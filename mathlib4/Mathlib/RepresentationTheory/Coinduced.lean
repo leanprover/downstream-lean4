@@ -256,8 +256,8 @@ lemma resCoindToHom_hom_apply_coe (B : Rep k H) (A : Rep k G) (f : res φ B ⟶ 
 
 -- this `no_index` is to prevent simp discrimination tree from acting weird, i.e before
 -- adding it the discrimination tree looks like: (@DFunLike.coe
--- (@Representation.IntertwiningMap _ _ _.1 (@Rep.mk✝ ..).1 ..)).1 _ which is bad because `Rep.mk` is
--- private and should never be used.
+-- (@Representation.IntertwiningMap _ _ _.1 (@Rep.mk✝ ..).1 ..)).1 _ which is bad because
+-- `Rep.mk` is private and should never be used.
 
 /--
 info: (@DFunLike.coe _ _.1 _ _ (@ConcreteCategory.hom (Rep _ _ _ _) _ _ _ _ _ _ _ (@resCoindToHom _ _ _ _ _ _ _ _ _ _)) _).1 _
