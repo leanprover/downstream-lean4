@@ -223,7 +223,7 @@ private lemma resultant_add_mul_monomial_right (hk : k + m ≤ n) (hf : f.natDeg
           simp only [Fin.addCases_right, Fin.val_natAdd, sub_eq_self, this]
           rw [ite_eq_right, mul_zero]
           lia
-      lia
+      lia -filterFacts
   rw [resultant, resultant, ← this m le_rfl]
   congr 1
   ext i j
@@ -276,7 +276,7 @@ lemma resultant_C_mul_right (r : R) :
         induction j₂ using Fin.addCases with
         | left j₂ => simp
         | right i => simp at hi
-      lia
+      lia -filterFacts
   rw [resultant, resultant, ← this m le_rfl]
   congr 1
   ext i j
@@ -316,8 +316,8 @@ lemma resultant_succ_left_deg (hf : f.natDegree ≤ m) :
         have : ((Fin.last m).castAdd (n + 1)).succAbove ((j.natAdd m).cast (by grind)) =
           j.natAdd _ := by ext; simp [Fin.succAbove, Fin.lt_def, add_right_comm]
         simp only [ite_and, this, Fin.addCases_right]
-        split_ifs with h₁ h₂ h₃ h₃ <;> try lia
-        exact coeff_eq_zero_of_natDegree_lt (by lia)
+        split_ifs with h₁ h₂ h₃ h₃ <;> try lia -filterFacts
+        exact coeff_eq_zero_of_natDegree_lt (by lia -filterFacts)
   · rintro (b : Fin ((m + 1) + (n + 1))) - hb
     suffices f.sylvester g (m + 1) (n + 1) (.last (m + 1 + n)) b = 0 by simp [this]
     induction b using Fin.addCases with
@@ -1004,8 +1004,9 @@ private lemma sylvesterDeriv_of_natDegree_eq_three {f : R[X]} (hf : f.natDegree 
     Matrix.cons_val', Matrix.cons_val_fin_one]
   have hi' : i ∈ Finset.range 5 := Finset.mem_range.mpr hi
   have hj' : j ∈ Finset.range 5 := Finset.mem_range.mpr hj
-  fin_cases hi' <;>
-  · simp only [and_true, Fin.isValue, Fin.mk_one, Fin.reduceFinMk, Fin.zero_eta,
+  fin_cases hi'
+  all_goals
+    simp only [and_true, Fin.isValue, Fin.mk_one, Fin.reduceFinMk, Fin.zero_eta,
       le_add_iff_nonneg_left, Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.cons_val,
       Nat.reduceAdd, Nat.reduceEqDiff, Nat.reduceLeDiff, nonpos_iff_eq_zero,
       OfNat.one_ne_ofNat, ↓reduceIte, zero_add, zero_le]
