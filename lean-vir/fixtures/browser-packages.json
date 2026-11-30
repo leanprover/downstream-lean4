@@ -1,0 +1,298 @@
+{
+  "version": 2,
+  "defaultPackage": "fixtures-basic",
+  "hostPackage": "demo-host",
+  "packages": [
+    {
+      "id": "fixtures-basic",
+      "file": "fixtures-basic.irpkg",
+      "label": "Basic, list/option, interface shapes",
+      "report": "build/generated/fixtures-basic.report.md",
+      "targets": [
+        {
+          "module": "Fib",
+          "roots": ["fib"]
+        },
+        {
+          "module": "MergeSort",
+          "roots": [
+            "SortDemo.demo",
+            "SortDemo.demoFromArray",
+            "SortDemo.sortArray"
+          ]
+        },
+        {
+          "module": "fixtures.Basic",
+          "roots": [
+            "Vir.Fixtures.Basic.stringUtf8RoundtripScore",
+            "Vir.Fixtures.Basic.byteArrayInputScore"
+          ]
+        },
+        {
+          "module": "fixtures.RecursiveTypes",
+          "roots": [
+            "Vir.Fixtures.RecursiveTypes.treeRootScore",
+            "Vir.Fixtures.RecursiveTypes.chainRootScore",
+            "Vir.Fixtures.RecursiveTypes.jsonRootScore"
+          ]
+        }
+      ],
+      "fixtureInputs": [
+        { "source": "fixtures/Basic.lean", "module": "fixtures.Basic" },
+        {
+          "source": "fixtures/ListOption.lean",
+          "module": "fixtures.ListOption"
+        },
+        {
+          "source": "fixtures/InterfaceShapes.lean",
+          "module": "fixtures.InterfaceShapes"
+        },
+        {
+          "source": "fixtures/RecursiveTypes.lean",
+          "module": "fixtures.RecursiveTypes"
+        }
+      ]
+    },
+    {
+      "id": "demo-host",
+      "file": "demo-host.irpkg",
+      "label": "Browser host calls, React, and Tamagotchi demos",
+      "report": "build/generated/demo-host.report.md",
+      "lakeTargets": ["VirInfoview", "Vir.Examples.Tamagotchi"],
+      "targets": [
+        {
+          "module": "HostInterop",
+          "roots": [
+            "HostInterop.titleHandshake"
+          ]
+        },
+        {
+          "module": "fixtures.HostInterop",
+          "roots": [
+            "HostInterop.titleHandshakeLoop",
+            "HostInterop.callbackRoundTrip",
+            "HostInterop.callbackResults",
+            "HostInterop.floatRoundTrip",
+            "HostInterop.arrayThroughLean",
+            "HostInterop.nodeListThroughLean",
+            "HostInterop.querySelectorAllCount",
+            "HostInterop.querySelectorAllLeanCount",
+            "HostInterop.querySelectorAllArrayCount",
+            "HostInterop.querySelectorAllFirstText",
+            "HostInterop.querySelectorAllCountLoop",
+            "HostInterop.elementQuerySelectorAllCount",
+            "HostInterop.elementQuerySelectorText",
+            "HostInterop.elementInnerHTMLRoundTrip",
+            "HostInterop.setInlineStyleProperty",
+            "HostInterop.setElementClassList",
+            "HostInterop.runtimeRefRoundTrip",
+            "HostInterop.callbackRoundTripLoop",
+            "HostInterop.mountCallbackEvent",
+            "HostInterop.mountAndRemoveCallbackEvent",
+            "HostInterop.mountAndRemoveCallbackEventLoop",
+            "HostInterop.mountCallbackText",
+            "HostInterop.mountAndRemoveCallbackText",
+            "HostInterop.mountKeyTitle",
+            "HostInterop.timeoutRecord",
+            "HostInterop.timeoutTitle",
+            "HostInterop.delayedTimeoutTitle",
+            "HostInterop.clearTimeoutTitle",
+            "HostInterop.clearTimeoutRecord",
+            "HostInterop.startTimeoutLoop",
+            "HostInterop.animationRecord",
+            "HostInterop.animationTitle",
+            "HostInterop.cancelAnimationTitle",
+            "HostInterop.cancelAnimationRecord",
+            "HostInterop.startAnimationLoop"
+          ]
+        },
+        {
+          "module": "Tamagotchi",
+          "roots": [
+            "Tamagotchi.uiReset",
+            "Tamagotchi.uiResetFromDom",
+            "Tamagotchi.uiMountFromDom",
+            "Tamagotchi.uiRenameFromDom",
+            "Tamagotchi.uiStep",
+            "Tamagotchi.uiStepFromDom",
+            "ReactTamagotchi.mount",
+            "ReactTamagotchi.mountDefault"
+          ]
+        },
+        {
+          "module": "OptionalProps",
+          "roots": [
+            "Vir.Fixtures.OptionalProps.omitted", "Vir.Fixtures.OptionalProps.present",
+            "Vir.Fixtures.OptionalProps.readTitle", "Vir.Fixtures.OptionalProps.requiredUndefined",
+            "Vir.Fixtures.OptionalProps.optionalUndefined", "Vir.Fixtures.OptionalProps.omittedUndefined",
+            "Vir.Fixtures.OptionalProps.readUndefinedTitle", "Vir.Fixtures.OptionalProps.nullable",
+            "Vir.Fixtures.OptionalProps.omittedNullable", "Vir.Fixtures.OptionalProps.readNullableTitle",
+            "Vir.Fixtures.OptionalProps.component"
+          ]
+        },
+        {
+          "module": "fixtures.ReactCounter",
+          "roots": [
+            "ReactCounter.mount",
+            "ReactCounter.initialProbe",
+            "ReactCounter.callbackShapeProbe",
+            "ReactCounter.reducerInitializerProbe",
+            "ReactCounter.eventProbe",
+            "ReactCounter.mountDefault",
+            "ReactCounter.renderStatic",
+            "ReactCounter.renderStaticIntoSelector",
+            "ReactCounter.mountEffect",
+            "ReactCounter.mountMemo",
+            "ReactCounter.mountMemoStable",
+            "ReactCounter.mountRefFragment",
+            "ReactCounter.renderWideTextLoop",
+            "ReactCounter.renderCallbackTreeLoop",
+            "ReactCounter.mountAndUnmount",
+            "ReactCounter.mountAndUnmountLoop",
+            "ReactCounter.renderAfterUnmount",
+            "ReactCounter.renderTooDeep"
+          ]
+        },
+        {
+          "module": "fixtures.ReactInput",
+          "roots": [
+            "ReactInput.useIdField",
+            "ReactInput.mountInput",
+            "ReactInput.mountChangeInput",
+            "ReactInput.mountSelectTextarea",
+            "ReactInput.mountCheckbox",
+            "ReactInput.mountAttributes"
+          ]
+        },
+        {
+          "module": "fixtures.ProofWidgetsHtml",
+          "roots": ["ProofWidgetsHtml.mount", "ProofWidgetsHtml.mountDefault"]
+        },
+        {
+          "module": "fixtures.ProofWidgetsJsxSubset",
+          "roots": [
+            "ProofWidgetsJsxSubset.mount",
+            "ProofWidgetsJsxSubset.mountDefault",
+            "ProofWidgetsJsxSubset.nativeConstruction",
+            "ProofWidgetsJsxSubset.nativeConstructionOrder",
+            "ProofWidgetsJsxSubset.nativeChildConstructionOrder",
+            "ProofWidgetsJsxSubset.nativeTypedConstruction",
+            "ProofWidgetsJsxSubset.nativeTypedLabel",
+            "ProofWidgetsJsxSubset.nativeKeyedChildren",
+            "ProofWidgetsJsxSubset.nativeStringLength",
+            "ProofWidgetsJsxSubset.nativeChildSlots",
+            "ProofWidgetsJsxSubset.nativeMappedChildren",
+            "ProofWidgetsJsxSubset.nativePrimitiveChildren",
+            "ProofWidgetsJsxSubset.nativeNodeArray",
+            "ProofWidgetsJsxSubset.nativeRender",
+            "ProofWidgetsJsxSubset.nativeTextFragment",
+            "ProofWidgetsJsxSubset.nativeTuple",
+            "ProofWidgetsJsxSubset.nativeIndexedMap",
+            "ProofWidgetsJsxSubset.nativeLiteralConstruction"
+          ]
+        },
+        {
+          "module": "tutorials.ReactProofWidgetHello",
+          "roots": [
+            "ReactProofWidgetHello.createComponent"
+          ]
+        }
+      ],
+      "fixtureInputs": []
+    },
+    {
+      "id": "native-infoview",
+      "file": "native-infoview.irpkg",
+      "label": "Native goal panel and interactive code",
+      "report": "build/generated/native-infoview.report.md",
+      "lakeTargets": ["VirInfoview"],
+      "targets": [
+        { "module": "VirNativeInfoview", "roots": ["VirNativeInfoview.createComponent"] },
+        { "module": "VirNativeInfoview.Comparison", "roots": ["VirNativeInfoview.Comparison.createComponent"] }
+      ],
+      "fixtureInputs": []
+    },
+    {
+      "id": "pretty-printer",
+      "file": "pretty-printer.irpkg",
+      "label": "Std.Format.pretty component package",
+      "report": "build/generated/pretty-printer.report.md",
+      "targets": [
+        {
+          "module": "fixtures.FormatPretty",
+          "roots": [
+            "Vir.Fixtures.FormatPretty.formatPrettyPreview",
+            "Vir.Fixtures.FormatPretty.formatPrettyAtWidth",
+            "Vir.Fixtures.FormatPretty.formatPrettyCaseAtWidth",
+            "Vir.Fixtures.FormatPretty.formatBoundaryPretty",
+            "Vir.Fixtures.FormatPretty.formatBoundaryRoundtrip"
+          ]
+        }
+      ],
+      "fixtureInputs": [
+        {
+          "source": "fixtures/FormatPretty.lean",
+          "module": "fixtures.FormatPretty"
+        }
+      ]
+    },
+    {
+      "id": "fixtures-lean",
+      "file": "fixtures-lean.irpkg",
+      "label": "Lean Expr, parser, Task",
+      "report": "build/generated/fixtures-lean.report.md",
+      "targets": [
+        {
+          "module": "fixtures.JsonCompress",
+          "roots": [
+            "Vir.Fixtures.JsonCompress.jsonCompressObj",
+            "Vir.Fixtures.JsonCompress.jsonCompressWrapperObj"
+          ]
+        }
+      ],
+      "fixtureInputs": [
+        {
+          "source": "fixtures/ExprPrinter.lean",
+          "module": "fixtures.ExprPrinter"
+        },
+        {
+          "source": "fixtures/LeanParser.lean",
+          "module": "fixtures.LeanParser"
+        },
+        {
+          "source": "fixtures/LeanParserHeader.lean",
+          "module": "fixtures.LeanParserHeader"
+        },
+        {
+          "source": "fixtures/JsonCompress.lean",
+          "module": "fixtures.JsonCompress"
+        },
+        { "source": "fixtures/Task.lean", "module": "fixtures.Task" }
+      ]
+    },
+    {
+      "id": "fixtures-boundary",
+      "file": "fixtures-boundary.irpkg",
+      "label": "Numeric and runtime boundaries",
+      "report": "build/generated/fixtures-boundary.report.md",
+      "targets": [],
+      "fixtureInputs": [
+        { "source": "fixtures/Boundary.lean", "module": "fixtures.Boundary" }
+      ]
+    }
+  ],
+  "localPackages": [
+    {
+      "file": "local-quickstart.irpkg",
+      "label": "Six small exports from one Lean module"
+    },
+    {
+      "file": "local-fib.irpkg",
+      "label": "Focused fib package"
+    },
+    {
+      "file": "local-mergesort.irpkg",
+      "label": "Focused mergesort package"
+    }
+  ]
+}
