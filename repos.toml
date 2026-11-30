@@ -53,11 +53,6 @@ source_rev = "main"
 critical = false
 build_options = ["--wfail"]
 
-[lean4export]
-source_url = "https://github.com/leanprover/lean4export"
-source_rev = "master"
-critical = false
-
 [LeanSearchClient]
 source_url = "https://github.com/leanprover-community/LeanSearchClient"
 source_rev = "main"
