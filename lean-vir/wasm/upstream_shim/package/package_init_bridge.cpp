@@ -13,7 +13,7 @@ Author: Emilio J. Gallego Arias
 namespace lean {
 namespace {
 
-object * mk_option_some_borrowed(object * value) {
+lean_obj_res mk_option_some_borrowed(b_lean_obj_arg value) {
     object * result = lean_alloc_ctor(1, 1, 0);
     lean_inc(value);
     lean_ctor_set(result, 0, value);
@@ -21,7 +21,7 @@ object * mk_option_some_borrowed(object * value) {
 }
 
 optional<name> find_package_init_name_ref(name const & n) {
-    if (object * init_name = vir::find_package_init_name(n.raw())) {
+    if (b_lean_obj_res init_name = vir::find_package_init_name(n.raw())) {
         return optional<name>(name(init_name, true));
     }
     return optional<name>();
@@ -46,9 +46,9 @@ optional<name> get_init_fn_name_for(elab_environment const &, name const & n) {
 // Keep the upstream interpreter's same-module initializer guard aligned with
 // the package initializer table. Returning `none` here lets unreachable init
 // globals be evaluated as ordinary constants if the init table misses them.
-extern "C" lean::object * lean_get_regular_init_fn_name_for(lean::object * env, lean::object * n) {
-    lean::object * result = lean_box(0);
-    if (lean::object * init_name = lean::vir::find_package_init_name(n)) {
+extern "C" lean_obj_res lean_get_regular_init_fn_name_for(lean_obj_arg env, lean_obj_arg n) {
+    lean_obj_res result = lean_box(0);
+    if (b_lean_obj_res init_name = lean::vir::find_package_init_name(n)) {
         result = lean::mk_option_some_borrowed(init_name);
     }
     lean_dec(env);

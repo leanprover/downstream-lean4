@@ -18,9 +18,10 @@ struct package_call_runtime_summary {
     bool is_io;
 };
 
-object * find_package_decl(object * name);
-object * find_package_boxed_decl(object * name);
-object * find_package_init_name(object * name);
+// Borrow from the loaded package. A null result means there was no match.
+b_lean_obj_res find_package_decl(b_lean_obj_arg name);
+b_lean_obj_res find_package_boxed_decl(b_lean_obj_arg name);
+b_lean_obj_res find_package_init_name(b_lean_obj_arg name);
 uint32_t package_call_slot_for_export(uint32_t export_index);
 object * package_call_slot_name(uint32_t slot);
 bool package_call_summary(uint32_t slot, package_call_runtime_summary & out);

@@ -82,13 +82,13 @@ void register_option(name const &, name const &, data_value_kind, char const *, 
 
 } // namespace lean
 
-extern "C" lean::object * lean_decl_get_sorry_dep(lean::object * env, lean::object * n) {
+extern "C" lean_obj_res lean_decl_get_sorry_dep(lean_obj_arg env, lean_obj_arg n) {
     lean_dec(env);
     lean_dec(n);
     return lean_box(0);
 }
 
-extern "C" lean::object * lean_get_export_name_for(lean::object * env, lean::object * n) {
+extern "C" lean_obj_res lean_get_export_name_for(lean_obj_arg env, lean_obj_arg n) {
     lean_dec(env);
     lean_dec(n);
     return lean_box(0);

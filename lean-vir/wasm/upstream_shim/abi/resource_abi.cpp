@@ -66,7 +66,7 @@ object * vir_resource_object_from_externref(__externref_t value) {
     return lean_alloc_external(cls, encode_root_id(root_id));
 }
 
-uint32_t vir_resource_root_id(object * value) {
+uint32_t vir_resource_root_id(b_lean_obj_arg value) {
     if (value == nullptr || lean_is_scalar(value) || g_vir_resource_external_class == nullptr ||
         !lean_is_external(value) ||
         lean_get_external_class(value) != g_vir_resource_external_class) {

@@ -21,7 +21,7 @@ extern lean_object * l_ByteArray_empty;
 namespace lean {
 namespace {
 
-object * mk_some_borrowed(object * value) {
+lean_obj_res mk_some_borrowed(b_lean_obj_arg value) {
     object * obj = lean_alloc_ctor(1, 1, 0);
     lean_inc(value);
     lean_ctor_set(obj, 0, value);
@@ -74,9 +74,9 @@ static runtime_initializer g_runtime_initializer;
 } // namespace
 } // namespace lean
 
-extern "C" lean::object * lean_ir_find_env_decl(lean::object * env, lean::object * n) {
-    lean::object * result = lean_box(0);
-    if (lean::object * decl = lean::vir::find_package_decl(n)) {
+extern "C" lean_obj_res lean_ir_find_env_decl(lean_obj_arg env, lean_obj_arg n) {
+    lean_obj_res result = lean_box(0);
+    if (b_lean_obj_res decl = lean::vir::find_package_decl(n)) {
         result = lean::mk_some_borrowed(decl);
     }
     lean_dec(env);
@@ -84,9 +84,9 @@ extern "C" lean::object * lean_ir_find_env_decl(lean::object * env, lean::object
     return result;
 }
 
-extern "C" lean::object * lean_ir_find_env_decl_boxed(lean::object * env, lean::object * n) {
-    lean::object * result = lean_box(0);
-    if (lean::object * decl = lean::vir::find_package_boxed_decl(n)) {
+extern "C" lean_obj_res lean_ir_find_env_decl_boxed(lean_obj_arg env, lean_obj_arg n) {
+    lean_obj_res result = lean_box(0);
+    if (b_lean_obj_res decl = lean::vir::find_package_boxed_decl(n)) {
         result = lean::mk_some_borrowed(decl);
     }
     lean_dec(env);

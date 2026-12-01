@@ -496,17 +496,17 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
     return true;
 }
 
-object * find_package_decl(object * n) {
+b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
     decl_entry const * entry = find_indexed_decl(g_package.decl_index.get(), n);
     return entry == nullptr ? nullptr : entry->decl;
 }
 
-object * find_package_boxed_decl(object * n) {
+b_lean_obj_res find_package_boxed_decl(b_lean_obj_arg n) {
     decl_entry const * entry = find_indexed_decl(g_package.boxed_decl_index.get(), n);
     return entry == nullptr ? nullptr : entry->decl;
 }
 
-object * find_package_init_name(object * n) {
+b_lean_obj_res find_package_init_name(b_lean_obj_arg n) {
     for (init_global_entry const & entry : g_package.records.init_entries) {
         if (lean_name_eq(n, entry.name)) {
             return entry.init_name;

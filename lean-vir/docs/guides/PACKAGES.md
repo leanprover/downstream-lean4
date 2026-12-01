@@ -137,8 +137,10 @@ it in Lean's dependency order, excluding meta-only import edges. Each member
 owns its declarations and initializer metadata; only the root owns exports,
 export summaries, native extern registrations and the aggregate host-import
 table. Importing an otherwise-unreferenced module solely for initializer side
-effects does not include it. Expose browser lifecycle work as a reached
-`@[vir_startup]` hook.
+effects does not include it. The native importer can run ordinary Lean
+`initialize` declarations during package generation. Initialize host-independent
+state there and acquire JavaScript-only resources in a reached `@[vir_startup]`
+hook. For example, initialize an empty reference in Lean and fill it in the hook.
 
 Every member is an ordinary format-11 `.irpkg`. The descriptor binds its module,
 role and bytes; the runtime validates the set before running initializers.
@@ -253,8 +255,10 @@ const vir = await createVirRuntime({
 vir.runStartupEntries();
 ```
 
-Startup runs once per runtime, invoking hooks in manifest order. After success,
-repeated calls do nothing. Failure stops the sequence and throws the error;
+The factory initializes the Wasm reactor once per instance before installing the
+package. `runStartupEntries()` runs the application hooks once per runtime in
+manifest order. After success, repeated calls do nothing. Failure stops the
+sequence and throws the error;
 later startup calls report failure without retrying the failed hook or running
 remaining hooks. Effects already performed are not rolled back. Enable the
 application only after startup succeeds. Synchronous host reentry does not invoke hooks
