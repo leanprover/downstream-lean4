@@ -30,7 +30,7 @@ Let `𝕜` be a nontrivially normed field, and `F` a normed vector space over `�
   obtained by starting from `f` and differentiating it `n` times within `s`. This only holds when
   `s` has the unique derivative property.
 
-## Implementation details
+## Implementation notes
 
 The results are deduced from the corresponding results for the more general (multilinear) iterated
 Fréchet derivative. For this, we write `iteratedDeriv n f` as the composition of
@@ -72,7 +72,6 @@ theorem iteratedDerivWithin_eq_iteratedDeriv (hs : UniqueDiffOn 𝕜 s) (h : Con
   rw [iteratedDerivWithin, iteratedDeriv, iteratedFDerivWithin_eq_iteratedFDeriv hs h hx]
 
 /-! ### Properties of the iterated derivative within a set -/
-
 
 theorem iteratedDerivWithin_eq_iteratedFDerivWithin : iteratedDerivWithin n f s x =
     (iteratedFDerivWithin 𝕜 n f s x : (Fin n → 𝕜) → F) fun _ : Fin n => 1 :=
@@ -211,7 +210,9 @@ theorem iteratedDerivWithin_eq_iterate {x : 𝕜} :
 taking the `n`-th derivative of the derivative. -/
 theorem iteratedDerivWithin_succ' :
     iteratedDerivWithin (n + 1) f s = (iteratedDerivWithin n (derivWithin f s) s) := by
-  ext x; rw [iteratedDerivWithin_eq_iterate, iteratedDerivWithin_eq_iterate]; rfl
+  ext x
+  rw [iteratedDerivWithin_eq_iterate, iteratedDerivWithin_eq_iterate]
+  exact congrFun (Function.iterate_succ_apply _ _ _) x
 
 /-- `C^{n + 1}` is equivalent to `C^n` and the `n`-th derivative being `C^1`. -/
 theorem contDiffOn_nat_succ_iff_contDiffOn_one_iteratedDerivWithin {n : ℕ}
@@ -222,7 +223,6 @@ theorem contDiffOn_nat_succ_iff_contDiffOn_one_iteratedDerivWithin {n : ℕ}
   grind
 
 /-! ### Properties of the iterated derivative on the whole space -/
-
 
 theorem iteratedDeriv_eq_iteratedFDeriv :
     iteratedDeriv n f x = (iteratedFDeriv 𝕜 n f x : (Fin n → 𝕜) → F) fun _ : Fin n => 1 :=

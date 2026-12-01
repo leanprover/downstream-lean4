@@ -333,7 +333,7 @@ lemma lequivCongrLeft_lof [DecidableEq ι] [DecidableEq κ] {e : ι ≃ κ}
   subst hik hxy
   ext j
   simp [lof_eq_of, of_apply]
-  lia
+  lia -filterFacts
 
 lemma lequivCongrLeft_symm_lof [DecidableEq ι] [DecidableEq κ] {h : ι ≃ κ}
     {k : κ} {x : M (h.symm k)} :
@@ -549,7 +549,6 @@ lemma isInternal_biSup_submodule_of_iSupIndep {A : ι → Submodule R M} (s : Se
   rw [Submodule.map_comap_subtype, inf_of_le_right (hp i i.property)]
 
 /-! Now copy the lemmas for subgroup and submonoids. -/
-
 
 theorem IsInternal.addSubmonoid_iSupIndep {M : Type*} [AddCommMonoid M] {A : ι → AddSubmonoid M}
     (h : IsInternal A) : iSupIndep A :=

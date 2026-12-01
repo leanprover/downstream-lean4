@@ -79,6 +79,15 @@ If specified, an origin should precede the channel, with a colon, so `stable` is
 When installing nightly releases, `-nightly` is appended to the origin, so `leanprover/lean4:nightly-2025-03-25` consults the [`leanprover/lean4-nightly`](https://github.com/leanprover/lean4-nightly/releases) repository to download releases.
 Origins are not used for custom toolchain names.
 
+If the {envVar +def}`GH_TOKEN` or {envVar +def}`GITHUB_TOKEN` environment variable is set, Elan uses its value as a GitHub access token when it looks up or installs toolchains from origins other than the default.
+A token is required to access origins that are private repositories.
+Using a token also avoids the rate limits that GitHub applies to unauthenticated requests.
+If both variables are set, then {envVar}`GH_TOKEN` takes precedence.
+If neither is set, then Elan asks the GitHub CLI for a token by running `gh auth token`, which provides one when `gh` is installed and logged in.
+The GitHub CLI is consulted at most once per invocation of Elan, and only when an origin other than the default is about to be accessed.
+To keep Elan from running the GitHub CLI at all, set `github_token_source` to `none` in the `settings.toml` file in {ref "elan-dir"}[Elan's directory], or set the {envVar +def}`ELAN_GITHUB_TOKEN_SOURCE` environment variable to `none`.
+The environment variable takes precedence over the setting, so {envVar}`ELAN_GITHUB_TOKEN_SOURCE` may also be set to `gh` to re-enable the GitHub CLI.
+
 ## Determining the Current Toolchain
 %%%
 tag := "elan-toolchain-config"
@@ -299,10 +308,14 @@ DISCUSSION:
     the toolchain is downloaded from the archive for that date.
     'origin' can be used to refer to custom forks of Lean on Github;
     the default is 'leanprover/lean4'. For nightly versions, '-nightly'
-    is appended to the value of 'origin'. If the environment variable
-    'GH_TOKEN' (or 'GITHUB_TOKEN') is set to a GitHub access token, it
-    is used for accessing such forks, which is required for forks in
-    private repositories.
+    is appended to the value of 'origin'. Such forks are accessed
+    using a GitHub access token if one is available, which is required
+    for forks in private repositories. The token is taken from the
+    environment variable 'GH_TOKEN' (or 'GITHUB_TOKEN') or else from
+    the GitHub CLI ('gh auth token') if it is installed and logged in.
+    To never ask the GitHub CLI, set 'github_token_source' to 'none'
+    in elan's 'settings.toml' or 'ELAN_GITHUB_TOKEN_SOURCE=none' in
+    the environment.
 
     elan can also manage symlinked local toolchain builds, which are
     often used to for developing Lean itself. For more information see

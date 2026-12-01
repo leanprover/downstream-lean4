@@ -51,7 +51,6 @@ linearly dependent, linear dependence, linearly independent, linear independence
 
 @[expose] public section
 
-
 assert_not_exists Cardinal
 
 noncomputable section
@@ -64,7 +63,6 @@ variable {ι : Type u'} {ι' : Type*} {R : Type*} {K : Type*} {s : Set ι}
 variable {M : Type*} {M' : Type*} {V : Type u}
 
 section Semiring
-
 
 variable {v : ι → M}
 variable [Semiring R] [AddCommMonoid M] [AddCommMonoid M']
@@ -394,7 +392,6 @@ end Module
 
 /-! ### Properties which require `Ring R` -/
 
-
 section Module
 
 variable {v : ι → M}
@@ -532,7 +529,7 @@ theorem LinearIndependent.of_pairwise_dual_eq_zero_one (v : ι → M) (f : ι �
     LinearIndependent R v := by
   refine linearIndependent_iff'.mpr fun s g hrel i hi ↦ ?_
   have aux (j : ι) (hjs : j ∈ s) (hji : j ≠ i) : g j * (f i) (v j) = 0 := by simp [h1 hji.symm]
-  simpa [s.sum_eq_single i aux (by lia), h2 i] using congr(f i $hrel)
+  simpa [s.sum_eq_single i aux (by lia -filterFacts), h2 i] using congr(f i $hrel)
 
 end Module
 
@@ -583,7 +580,6 @@ lemma LinearIndependent.update [DecidableEq ι] [CommRing R] [AddCommGroup M] [M
 
 These can be considered generalizations of properties of linear independence in vector spaces.
 -/
-
 
 section Module
 

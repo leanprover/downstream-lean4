@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Perm.ConjAct
 public import Mathlib.GroupTheory.Perm.Cycle.PossibleTypes
 
 import Mathlib.GroupTheory.Perm.DomMulAct
+import Mathlib.GroupTheory.Perm.Support.NoncommProd
 import Mathlib.GroupTheory.Rank
 
 /-!
@@ -383,7 +384,7 @@ theorem ofPermHom_support :
       rw [← notMem_support]
       have := g.cycleFactorsFinset_pairwise_disjoint c.prop d.prop
       rw [disjoint_iff_disjoint_support, Finset.disjoint_left] at this
-      exact this (by lia) hc
+      exact this (by lia -filterFacts) hc
     · simpa only [H, iff_false, not_not] using ⟨c, H, mem_support.mp hc⟩
 
 theorem card_ofPermHom_support :

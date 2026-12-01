@@ -38,7 +38,6 @@ A vector-valued inequality variant of the second mean value theorem
   `∃ ξ ∈ Icc a b, ‖∫ x in a..b, f x • g x‖ ≤ f a * ‖∫ x in a..ξ, g x‖`
 * `exists_le_const_mul_norm_intervalIntegral_of_nonneg_of_monotoneOn` (nondecreasing variant)
 
-
 ## References
 
 * [V. A. Zorich, *Mathematical Analysis I*][zorich2015],
@@ -79,7 +78,8 @@ theorem exists_eq_const_mul_intervalIntegral_of_ae_nonneg
   wlog hab : a < b generalizing a b
   · simp only [not_lt] at hab
     obtain ⟨c, c_in_uIcc, that⟩ :=
-      this (by rwa [uIcc_comm]) hg.symm (by rwa [uIoc_comm]) (by lia) (lt_of_le_of_ne' hab h)
+      this (by rwa [uIcc_comm]) hg.symm (by rwa [uIoc_comm]) (by lia -filterFacts)
+        (lt_of_le_of_ne' hab h)
     exact ⟨c, by rwa [uIcc_comm], by simpa [integral_symm b a]⟩
   let s := Ι a b
   have hs : s = Ioc a b := uIoc_of_le hab.le
