@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Binding explorer template; data is injected by scripts/bindings/generate-binding-explorer.mjs. -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Lean VIR binding reference</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body><main>
+  <header><div><div class="eyebrow">Lean VIR · generated boundary documentation</div><h1>Binding reference</h1><p class="lede">Browse upstream declarations, inspect generated Lean boundaries and provider-key presence, and resolve the remaining binding-author actions from one report.</p></div><button class="theme" id="theme" type="button">Toggle theme</button></header>
+  <section class="metrics">
+    <article class="metric"><strong id="catalog-metric"></strong><span>upstream API entries</span></article>
+    <article class="metric good"><strong id="preserving-metric"></strong><span>upstream entries with preserving contracts</span></article>
+    <article class="metric warn"><strong id="adapter-metric"></strong><span>entries including semantic adapters</span></article>
+    <article class="metric good"><strong id="generated-metric"></strong><span>generated host boundaries</span></article>
+    <article class="metric" id="work-card"><strong id="work-metric"></strong><span>binding-author actions</span></article>
+  </section>
+  <div class="scope" id="scope"></div>
+  <section class="workspace">
+    <div class="left">
+      <div class="view-tabs"><button class="view-tab" id="reference-view" type="button">Upstream reference</button><button class="view-tab" id="inventory-view" type="button">Shipped VIR surface</button><button class="view-tab" id="workbench-view" type="button">Author actions</button></div>
+      <div class="toolbar"><input id="search" type="search" placeholder="Search upstream APIs, host boundaries, or actions…" aria-label="Search bindings"><select id="library"><option value="all">All libraries</option></select></div>
+      <div class="filters"><select id="coverage" aria-label="Filter upstream semantic coverage"><option value="all">All upstream entries</option></select><select id="boundary" aria-label="Filter boundary evidence"><option value="all">All generated boundaries</option><option value="typescript-derived">TypeScript-derived</option><option value="upstream-adapter">Upstream adapters</option><option value="vir-owned">VIR-owned</option><option value="local-contract">Local contracts</option></select><select id="semantics" aria-label="Filter semantic relation"><option value="all">All semantic relations</option></select><select id="disposition" aria-label="Filter author disposition"><option value="all">All author actions</option><option value="needs-annotation">Needs annotation</option><option value="generated">Generated diagnostics</option></select></div>
+      <div class="result-head" id="count"></div><div id="results"></div>
+    </div>
+    <article class="detail" id="detail"></article>
+  </section>
+</main>
+<script id="report-data" type="application/json">__VIR_BINDING_REPORT__</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

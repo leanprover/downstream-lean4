@@ -1,0 +1,8 @@
+/artifacts/
+/dist/
+/_artifacts/
+/node_modules/
+/test-results/
+/_results/
+/_sources/
+/toolchains.local.json

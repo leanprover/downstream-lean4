@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lean IR Package Runner</title>
+  </head>
+  <body>
+    <main id="app">
+      <section class="workspace">
+        <header class="topbar">
+          <div class="topbar-title">
+            <p class="eyebrow">Lean IR / wasm32-wasip1</p>
+            <h1>IR Package Runner</h1>
+          </div>
+          <div class="runtime-summary" aria-label="Runtime summary">
+            <div id="status" class="status">Loading WASM</div>
+            <div>
+              <span>Package</span>
+              <strong id="dev-package-name">...</strong>
+            </div>
+            <div>
+              <span>Size</span>
+              <strong id="dev-package-size">...</strong>
+            </div>
+            <div>
+              <span>Decls</span>
+              <strong id="dev-decl-count">...</strong>
+            </div>
+            <div>
+              <span>Exports</span>
+              <strong id="dev-export-count">...</strong>
+            </div>
+            <div>
+              <span>Ptr</span>
+              <strong id="dev-ptr-width">...</strong>
+            </div>
+            <div>
+              <span>Target</span>
+              <strong id="dev-source-targets">...</strong>
+            </div>
+            <div>
+              <span>Toolchain</span>
+              <strong id="dev-toolchain">...</strong>
+            </div>
+          </div>
+        </header>
+
+        <section class="dev-runner" aria-labelledby="dev-package-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Local package</p>
+              <h2 id="dev-package-title">Load Package</h2>
+              <p>
+                This developer runner includes experimental DOM/UI packages and
+                automatic conversion of records and custom inductives. See the
+                <a href="https://github.com/ejgallego/lean-vir/blob/main/docs/SUPPORT.md"
+                  >support scope</a>.
+              </p>
+            </div>
+          </div>
+          <div class="dev-runner-grid">
+            <label class="dev-field">
+              <span>Package preset</span>
+              <select id="dev-package-preset"></select>
+            </label>
+            <label class="dev-field">
+              <span>Served package URL</span>
+              <input
+                id="dev-package-url"
+                type="text"
+                value="fixtures-basic.irpkg"
+              />
+            </label>
+            <button id="dev-load-url" type="button">Load</button>
+            <label class="dev-field">
+              <span>Upload .irpkg</span>
+              <input
+                id="dev-package-file"
+                type="file"
+                accept=".irpkg,application/octet-stream"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section class="dev-runner" aria-labelledby="dev-eval-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Embedded interface</p>
+              <h2 id="dev-eval-title">Evaluate entry</h2>
+            </div>
+          </div>
+          <div class="dev-eval-row">
+            <label class="dev-field">
+              <span>Entry</span>
+              <select id="dev-entry-select"></select>
+            </label>
+            <div id="dev-input-fields" class="dev-input-fields"></div>
+            <div class="dev-eval-actions">
+              <button id="dev-run-entry" type="button" disabled>Run</button>
+              <button id="dev-reload-runtime" type="button" hidden disabled>
+                Reload runtime
+              </button>
+            </div>
+            <output id="dev-result">...</output>
+          </div>
+        </section>
+
+        <section
+          class="dev-runner dev-help"
+          aria-labelledby="dev-command-title"
+        >
+          <details>
+            <summary>
+              <span class="eyebrow">Package your own module</span>
+              <strong id="dev-command-title">Command shape</strong>
+            </summary>
+            <div class="dev-command-grid">
+              <pre><code>// Save as my-module.virpkg.json:
+{
+  "version": 2,
+  "module": "MyModule",
+  "package": "web/public/local.irpkg",
+  "roots": ["Namespace.entry1", "Namespace.entry2"]
+}
+
+npm run prepare:irpkg -- my-module.virpkg.json</code></pre>
+              <pre><code>npm run dev -- --port 5173
+http://127.0.0.1:5173/dev.html?package=local.irpkg</code></pre>
+            </div>
+          </details>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="/app/dev.js"></script>
+  </body>
+</html>
