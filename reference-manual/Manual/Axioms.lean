@@ -210,6 +210,7 @@ The {tactic}`native_decide` tactic creates a bespoke axiom for each invocation.
 This allows each axiom to be audited for the precise statement that it proves.
 
 ```lean (name := printAxExC2)
+set_option trustEvalAsAxioms true in
 def bigSum : (List.range 1_001).sum = 500_500 := by native_decide
 #print axioms bigSum
 ```
