@@ -103,10 +103,6 @@ const supplied = published ? null : resolve(source);
 if (published) delete process.env.VIR_RUNTIME_PACK;
 else process.env.VIR_RUNTIME_PACK = supplied;
 const key = published ? revision : packId(readFileSync(supplied));
-const tag = releaseTagFromToolchain(readFileSync(join(root, "lean-toolchain"), "utf8"));
-const lock = {
-  source: `https://github.com/leanprover/lean-vir/releases/download/${tag}/${runtimeAssetName(revision)}`,
-};
 const runtimeCache = join(root, ".lake/build/vir/resources/runtime", `${key}.virres`);
 const runtimeStage = join(root, ".vir-generated/VirResourceRuntime.virres");
 const build = (label) =>
@@ -126,8 +122,8 @@ run(leaf, "dependency-owned-cold", "lake", ["build", "UserAssets"]);
 assert.ok(existsSync(programStage));
 assertProducedRuntime(readFileSync(runtimeStage), expectedRuntime, "actual Lake stage");
 assertProducedRuntime(readFileSync(runtimeCache), expectedRuntime, "actual Lake cache");
-lock.contentId = packId(readFileSync(runtimeStage));
-assert.equal(lock.contentId, expectedRuntime.contentId);
+const runtimeContentId = packId(readFileSync(runtimeStage));
+assert.equal(runtimeContentId, expectedRuntime.contentId);
 assert.ok(!existsSync(producerCarrier));
 assert.ok(!existsSync(join(leaf, ".lake/build/lib/lean/vir-assets/Client/Program.virres")));
 const embeddedPack = join(evidence, "embedded-runtime.virres");
@@ -154,9 +150,9 @@ let chromium, cdp;
 try {
   chromium = await launchChromium();
   cdp = await openChromiumPage(chromium);
-  const runtimeUrl = `${siteServer.origin}/${lock.contentId}/bundle.json`;
+  const runtimeUrl = `${siteServer.origin}/${runtimeContentId}/bundle.json`;
   const programUrl = `${siteServer.origin}/${packId(directProgram)}/bundle.json`;
-  const emittedRuntime = JSON.parse(readFileSync(join(evidence, "site", lock.contentId, "bundle.json")));
+  const emittedRuntime = JSON.parse(readFileSync(join(evidence, "site", runtimeContentId, "bundle.json")));
   const modulePath = emittedRuntime.descriptor.fileEntries.find(entry => entry.role === "runtimeModule").path;
   await navigate(cdp, runtimeUrl);
   const observed = await evaluate(cdp, `(async () => {
@@ -178,13 +174,15 @@ try {
 }
 
 if (published) {
+  const tag = releaseTagFromToolchain(readFileSync(join(root, "lean-toolchain"), "utf8"));
+  const publicSource = `https://github.com/leanprover/lean-vir/releases/download/${tag}/${runtimeAssetName(revision)}`;
   const before = [snapshot(runtimeCache), snapshot(runtimeStage)];
   const tool = join(root, ".lake/build/bin/vir_resource_pack");
   const acquisition = [
     "acquire",
     join(root, "vir-resources/compatibility.json"),
-    lock.contentId,
-    lock.source,
+    runtimeContentId,
+    publicSource,
   ];
   run(root, "warm-offline", tool, [
     ...acquisition,
@@ -203,7 +201,7 @@ if (published) {
       join(evidence, "absent-stage.virres"),
       "--offline",
     ],
-    new RegExp(`RESOURCE_OFFLINE_MISS: required bundle ${lock.contentId}`),
+    new RegExp(`RESOURCE_OFFLINE_MISS: required bundle ${runtimeContentId}`),
   );
   assert.ok(!existsSync(join(evidence, "absent-cache.virres")));
   assert.ok(!existsSync(join(evidence, "absent-stage.virres")));

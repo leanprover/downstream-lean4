@@ -126,6 +126,17 @@ structure InitGlobal where
   name : Name
   initName : Name
 
+/-- Why one package input could not resolve a selected native declaration. -/
+structure NativeExternResolutionFailure where
+  origin : PackageTargetOrigin
+  reason : String
+
+def NativeExternResolutionFailure.message (failure : NativeExternResolutionFailure) : String :=
+  s!"from {failure.origin.display}: {failure.reason}"
+
+structure MissingExtern extends ClosureDependency where
+  resolutionFailures : Array NativeExternResolutionFailure := #[]
+
 structure Closure where
   seen : NameSet := {}
   initGlobalSeen : NameSet := {}
@@ -133,7 +144,7 @@ structure Closure where
   externs : Array NativeExtern := #[]
   initGlobals : Array InitGlobal := #[]
   missingDecls : Array ClosureDependency := #[]
-  missingExterns : Array ClosureDependency := #[]
+  missingExterns : Array MissingExtern := #[]
   unsupportedInitGlobals : Array ClosureDependency := #[]
 
 /-- A public callable identified by its full Lean declaration name. -/

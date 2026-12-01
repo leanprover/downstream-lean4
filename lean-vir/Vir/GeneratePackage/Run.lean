@@ -159,7 +159,9 @@ def printBlockingDiagnostics
   if !closure.missingExterns.isEmpty then
     IO.eprintln "missing native extern registrations:"
     for dependency in closure.missingExterns do
-      IO.eprintln s!"  - {dependency.name}{dependency.pathSuffix}"
+      IO.eprintln s!"  - {dependency.name}{dependency.toClosureDependency.pathSuffix}"
+      for failure in dependency.resolutionFailures do
+        IO.eprintln s!"    - {failure.message}"
   if !closure.unsupportedInitGlobals.isEmpty then
     IO.eprintln "unsupported initializer globals:"
     for dependency in closure.unsupportedInitGlobals do

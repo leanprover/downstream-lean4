@@ -34,7 +34,9 @@ def reportFor
       s!"- `{dependency.name}`{dependency.pathSuffix}"
   let missingExternLines :=
     if closure.missingExterns.isEmpty then #["None."] else closure.missingExterns.map fun dependency =>
-      s!"- `{dependency.name}`{dependency.pathSuffix}"
+      s!"- `{dependency.name}`{dependency.toClosureDependency.pathSuffix}" ++
+        String.join (dependency.resolutionFailures.toList.map fun failure =>
+          s!"\n  - {failure.message}")
   let unsupportedInitGlobalLines :=
     if closure.unsupportedInitGlobals.isEmpty then #["None."] else closure.unsupportedInitGlobals.map fun dependency =>
       s!"- `{dependency.name}`{dependency.pathSuffix}"

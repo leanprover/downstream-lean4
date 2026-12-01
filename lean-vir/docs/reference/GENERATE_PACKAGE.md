@@ -264,6 +264,12 @@ IR, postponed compilation, generated boundaries, raw metadata and package-wide
 constraints. The three closure-blocker report sections append one
 first-discovered root-to-blocker path after `via`; the CLI prints the same path.
 
+When a selected native entry cannot resolve in any input environment, its missing
+extern diagnostic also lists each input and the resolution failure. This
+distinguishes absent compiled IR from a declaration with no standard C extern
+symbol or VIR override. A later input that resolves the entry still succeeds;
+unsuccessful attempts do not become blockers when an implementation is found.
+
 | Report or diagnostic | Meaning and next check |
 | --- | --- |
 | `Missing IR Declarations` | Check module identity, imports, explicit roots and package-only support targets. Automatic owner loading normally supplies module-system dependencies; a remaining failure means ownership is unresolved or the owner supplies no compiled body. |

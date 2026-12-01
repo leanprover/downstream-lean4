@@ -40,6 +40,7 @@ jobs:
       - run: npm run test:mailbox
       - run: npm run test:native-client
       - run: npm run test:packages:unit
+      - run: npm run test:generator:diagnostics
       - run: npm run test:native:unit
       - run: npm run test:tutorials
       - run: npm run check:bindings

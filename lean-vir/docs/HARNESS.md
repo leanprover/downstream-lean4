@@ -442,6 +442,20 @@ The [workflow files](../.github/workflows) own job definitions. Pages runs
 `npm run build:site`; [surface analysis](development/SURFACE_ANALYSIS.md) explains its
 deployed surface/size explorers.
 
+### Lean nightly checks
+
+The [Lean Nightly workflow](../.github/workflows/nightly.yml) follows lean-beam's
+schedule at 12:37 UTC daily. It also runs on relevant PRs and accepts an exact
+`leanprover/lean4-nightly:nightly-YYYY-MM-DD` override when dispatched manually.
+Each run selects one published nightly for two independent jobs. The Lake job
+runs cold and offline with the same build, test, and lint checks as
+`lake-downstream` in pinned CI. The runtime job checks that the fetched Lean
+C++ source matches the nightly compiler, builds Wasm and the run-local SDK and
+runtime pack, and exercises them through the downstream client, browser smokes,
+and full fixture suite. GitHub retains the selected toolchain, source revisions,
+local overrides, and diagnostics for 14 days. The workflow is advisory
+alongside CI for the repository's pinned toolchain. It creates CI artifacts only.
+
 ## Repository Protection
 
 To enforce the [PR landing workflow](../CONTRIBUTING.md#landing-and-completion)

@@ -25,8 +25,15 @@ def addInitGlobal (name initName : Name) (state : Closure) : Closure :=
       initGlobalSeen := state.initGlobalSeen.insert name
       initGlobals := state.initGlobals.push { name, initName } }
 
-def DeclIndex.resolveNativeExtern? (index : DeclIndex) (spec : NativeExternSpec) : Option NativeExtern :=
-  index.sources.findSome? fun source => spec.resolve source.env |>.toOption
+/-- Keep unsuccessful input attempts only when no input resolves the declaration. -/
+def DeclIndex.resolveNativeExtern (index : DeclIndex) (spec : NativeExternSpec) :
+    Except (Array NativeExternResolutionFailure) NativeExtern := Id.run do
+  let mut failures := #[]
+  for source in index.sources do
+    match spec.resolve source.env with
+    | .ok ext => return .ok ext
+    | .error reason => failures := failures.push { origin := source.origin, reason }
+  return .error failures
 
 private def DeclIndex.selectedNativeExternSpec?
     (index : DeclIndex) (name : Name) : Option NativeExternSpec :=
@@ -43,18 +50,18 @@ partial def collectName
     let state := { state with seen := state.seen.insert name }
     match index.selectedNativeExternSpec? name with
     | some spec =>
-        match index.resolveNativeExtern? spec with
-        | some ext =>
+        match index.resolveNativeExtern spec with
+        | .ok ext =>
             let state := { state with externs := state.externs.push ext }
             spec.deps.foldl (fun state dep => collectName index dep (path.push dep) state) state
-        | none =>
-            { state with missingExterns := state.missingExterns.push { name, path } }
+        | .error resolutionFailures =>
+            { state with missingExterns := state.missingExterns.push { name, path, resolutionFailures } }
     | none =>
         match index.find? name with
         | none =>
             let dependency : ClosureDependency := { name := name, path := path }
             if isNativeExternCandidate name then
-              { state with missingExterns := state.missingExterns.push dependency }
+              { state with missingExterns := state.missingExterns.push { toClosureDependency := dependency } }
             else
               { state with missingDecls := state.missingDecls.push dependency }
         | some loaded =>
@@ -137,7 +144,7 @@ unsafe def resolveImportedModuleClosure
     (targets : Array Target)
     (index : DeclIndex) (constructorRoots : Array Name := #[]) : IO DeclIndex := do
   let closure := collectClosure targets index constructorRoots
-  let deferred := closure.missingDecls ++ closure.missingExterns
+  let deferred := closure.missingDecls ++ closure.missingExterns.map (·.toClosureDependency)
   let modules := deferred.foldl (init := #[]) fun modules dependency =>
     match index.opaqueImportedModuleForDecl? dependency.name with
     | some moduleName =>
