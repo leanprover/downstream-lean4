@@ -24,7 +24,7 @@ cpSync(join(root, "examples/tutorials/quickstart"), app, {
 cpSync(join(root, "lean-toolchain"), join(app, "lean-toolchain"));
 const lakefile = join(app, "lakefile.lean");
 writeFileSync(lakefile, replaceFixture(readFileSync(lakefile, "utf8"),
-  'require lean_vir from git "https://github.com/ejgallego/lean-vir.git" @\n  "aa465b873387a0bf46669031da1af99f59b0f3b9"',
+  'require lean_vir from git "https://github.com/leanprover/lean-vir.git" @\n  "aa465b873387a0bf46669031da1af99f59b0f3b9"',
   `require lean_vir from ${JSON.stringify(root)}`));
 const site = join(evidence, "site");
 function publish(label) {

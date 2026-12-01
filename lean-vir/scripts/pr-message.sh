@@ -21,7 +21,7 @@ Options:
   --change TEXT    Add one optional behavior/review bullet. Repeat as needed.
   --base REF       Override the base branch shown in the scaffold. Defaults to main.
   --repo OWNER/REPO
-                   Override the repository shown in the scaffold. Defaults to ejgallego/lean-vir.
+                   Override the repository shown in the scaffold. Defaults to leanprover/lean-vir.
   --backport-of PR  Link a source PR by number and provide a default backport summary.
                    Requires --base to name a non-main target.
   -h, --help       Show this help.
@@ -40,7 +40,7 @@ current_commit_subject() {
   git log -1 --pretty=%s
 }
 
-repo="ejgallego/lean-vir"
+repo="leanprover/lean-vir"
 base="main"
 title="$(current_commit_subject)"
 summary="This PR <short summary of the problem solved and useful outcome>."

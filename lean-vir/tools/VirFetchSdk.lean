@@ -91,7 +91,7 @@ def readJsonFile (path : FilePath) : IO Json := do
   | .error err => throw <| IO.userError s!"failed to parse {path}: {err}"
 
 def sourceFromOptions (opts : Options) : IO Source := do
-  let repo := (opts.repo? <|> (← nonemptyEnv "VIR_SDK_REPO")).getD "ejgallego/lean-vir"
+  let repo := (opts.repo? <|> (← nonemptyEnv "VIR_SDK_REPO")).getD "leanprover/lean-vir"
   let release (tag : String) :=
     Source.url s!"https://github.com/{repo}/releases/download/{tag}/lean-vir-sdk.tar.gz"
   if let some archive := opts.archive? then return .archive archive

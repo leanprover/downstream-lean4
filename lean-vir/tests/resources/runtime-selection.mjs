@@ -51,7 +51,7 @@ execFileSync("git", ["clone", "--quiet", "--shared", root, checkout]);
 const plan = JSON.parse(run("default-plan", ["runtime-plan", checkout]));
 assert.deepEqual(plan, {
   identity: { kind: "sourceRevision", value: revision },
-  source: `https://github.com/ejgallego/lean-vir/releases/download/${releaseTagFromToolchain(readFileSync(join(root, "lean-toolchain"), "utf8"))}/${runtimeAssetName(revision)}`,
+  source: `https://github.com/leanprover/lean-vir/releases/download/${releaseTagFromToolchain(readFileSync(join(root, "lean-toolchain"), "utf8"))}/${runtimeAssetName(revision)}`,
 });
 assert.deepEqual(JSON.parse(run("empty-override-uses-default", ["runtime-plan", checkout], {
   extra: { VIR_RUNTIME_PACK: "" },

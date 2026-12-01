@@ -23,8 +23,8 @@ persisted format requires it.
 ## Origins and application regressions
 
 This direction grew from the constructor review in
-[PR221](https://github.com/ejgallego/lean-vir/pull/221) and the recursive-context
-repair in [PR224](https://github.com/ejgallego/lean-vir/pull/224). The subsequent
+[PR221](https://github.com/leanprover/lean-vir/pull/221) and the recursive-context
+repair in [PR224](https://github.com/leanprover/lean-vir/pull/224). The subsequent
 implementation reuses compiler-generated descriptors and construction plans;
 it does not require a separate handwritten decoder for each application type.
 

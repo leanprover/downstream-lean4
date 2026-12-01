@@ -49,17 +49,17 @@
     },
     "vir-lean-zip": {
       "kind": "git",
-      "repository": "https://github.com/ejgallego/lean-vir",
+      "repository": "https://github.com/leanprover/lean-vir",
       "revision": "6259590afa7ba2550b10908c9a6448d5eac21d86"
     },
     "vir-illuminate": {
       "kind": "git",
-      "repository": "https://github.com/ejgallego/lean-vir",
+      "repository": "https://github.com/leanprover/lean-vir",
       "revision": "ab4245189a5877412f52e549261c12b9f1733a5e"
     },
     "vir-prettyM": {
       "kind": "git",
-      "repository": "https://github.com/ejgallego/lean-vir",
+      "repository": "https://github.com/leanprover/lean-vir",
       "revision": "b519d5adf48c6f208939819b556671007271ec11"
     }
   },

@@ -128,7 +128,7 @@ mappings, physical storage and recursive scope remain distinct facts.
 
 ## Recorded comparisons and next measurement
 
-The [historical mechanism screens](https://github.com/ejgallego/lean-vir/blob/b6d11badcb5119589cd861cc6901be2a4b0ad677/benchmarks/NATIVE_CODECS.md#performance-and-slow-paths)
+The [historical mechanism screens](https://github.com/leanprover/lean-vir/blob/b6d11badcb5119589cd861cc6901be2a4b0ad677/benchmarks/NATIVE_CODECS.md#performance-and-slow-paths)
 record the initial pair migration, scalar-Nat path and scratch-view comparisons,
 with their separate immediate baselines and limitations. Preserve their SDK/
 program identities and raw samples when comparing another change. Do not combine

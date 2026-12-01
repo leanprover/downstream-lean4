@@ -22,7 +22,7 @@ Pin `lean_vir` to a release tag or exact commit in the client `lakefile.lean`:
 
 ```lean
 require lean_vir from git
-  "https://github.com/ejgallego/lean-vir" @ "<tag-or-commit>"
+  "https://github.com/leanprover/lean-vir" @ "<tag-or-commit>"
 ```
 
 Resolve it once with `lake update lean_vir`. Use the same revision when

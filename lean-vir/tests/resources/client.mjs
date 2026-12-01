@@ -105,7 +105,7 @@ else process.env.VIR_RUNTIME_PACK = supplied;
 const key = published ? revision : packId(readFileSync(supplied));
 const tag = releaseTagFromToolchain(readFileSync(join(root, "lean-toolchain"), "utf8"));
 const lock = {
-  source: `https://github.com/ejgallego/lean-vir/releases/download/${tag}/${runtimeAssetName(revision)}`,
+  source: `https://github.com/leanprover/lean-vir/releases/download/${tag}/${runtimeAssetName(revision)}`,
 };
 const runtimeCache = join(root, ".lake/build/vir/resources/runtime", `${key}.virres`);
 const runtimeStage = join(root, ".vir-generated/VirResourceRuntime.virres");

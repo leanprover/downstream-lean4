@@ -421,12 +421,20 @@ records the pinned-version findings and their implications for hook adoption.
 
 ## CI Shape
 
-CI builds the release/debug Wasm pair and browser packages once, runs upstream
-smoke, and uploads demo artifacts, a commit-addressed `lean-vir-sdk` archive,
-and a `lean-vir-runtime` artifact containing the content-named pack and provenance.
-Pure runtime jobs consume those artifacts without installing Lean;
-Lean-dependent runtime and fixture jobs reuse them while building their Lean
-inputs. They do not refetch Lean source or reinstall the WASI SDK.
+The `build-demo` job builds the release and debug Wasm pair and browser
+packages. It uploads `vir-demo-artifacts`, a commit-addressed `lean-vir-sdk`
+archive, and a `lean-vir-runtime` artifact containing the content-named pack
+and provenance. The browser job also takes the built site, the runtime build
+identity, and Lean notices from the same producer. Browser, runtime, resource,
+and fixture checks run in parallel after the upload, building any additional
+Lean inputs locally.
+
+Contract checks run independently of artifact production. The
+`lake-downstream` job starts cold and runs the Lake build, test, and lint
+entry points with networking disabled and a restricted PATH. It checks that
+the default targets leave the resource runtime and infoview unbuilt. Compiled
+Lake and Wasm object caches use exact input and toolchain keys and are confined
+to `build-demo`. The native-client and Lake downstream checks run cold.
 
 For PRs, jobs check out the PR head SHA. GitHub artifact lookup and the SDK
 manifest use that same commit, keeping source and downloaded artifacts aligned.

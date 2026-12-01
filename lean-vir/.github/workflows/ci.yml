@@ -11,44 +11,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Compiler/Node contracts do not require published runtime bytes or demo artifacts.
+  # Source contracts and generated bindings are independent of demo artifacts.
   contracts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - &checkout
+        uses: actions/checkout@v5
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install Lean
+      - &install-lean
+        name: Install Lean
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v5
+      - &setup-node
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - &install-node-deps
+        run: npm ci
       - run: npm run test:runtime:unit
       - run: npm run test:interface
       - run: npm run test:writer:native
       - run: node tests/runtime/library-adapter-imports-smoke.mjs
-
-  build-demo:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install Lean
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
       - run: npm run test:quiet
       - run: npm run test:mailbox
       - run: npm run test:native-client
@@ -66,52 +53,149 @@ jobs:
       - run: npm run check:native-wrappers
       - run: npm run check:api-coverage
       - run: npm run test:wasm-extensions
-      - name: Cache Lean source
+
+  lake-downstream:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - name: Run Lake downstream checks offline
+        run: |
+          set -euo pipefail
+          lean_bin="$(lean --print-prefix)/bin"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          mkdir -p "$scratch/bin" "$scratch/home" "$scratch/tmp"
+          ln -s "$(command -v git)" "$scratch/bin/git"
+
+          if unshare --user --map-root-user --net true; then
+            offline=(unshare --user --map-root-user --net)
+          else
+            offline=(sudo -n unshare --net --setgid "$(id -g)" --setuid "$(id -u)")
+          fi
+          "${offline[@]}" /usr/bin/env -i HOME="$scratch/home" TMPDIR="$scratch/tmp" \
+            PATH="$lean_bin:$scratch/bin" LAKE_CACHE_DIR="$scratch/cache" \
+            LAKE_ARTIFACT_CACHE=0 LEAN_ABORT_ON_PANIC=1 /bin/bash -eux <<'LAKE'
+          for tool in node npm curl; do
+            if command -v "$tool"; then exit 1; fi
+          done
+          test ! -e .lake/build
+          lake check-build
+          lake check-test
+          lake check-lint
+          lake build
+          lake test
+          lake lint
+          test ! -e .lake/build/lib/lean/Vir/Infoview.olean
+          test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
+          test ! -e .vir-generated
+          test ! -e build/generated/infoview
+          test ! -e .lake/build/vir/sdk
+          LAKE
+
+  generator-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - run: npm run test:lake:facets
+      - run: npm run test:generator:imports
+      - run: npm run test:generator:memory
+
+  wasm-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - &cache-lean-source
+        name: Cache Lean source
         uses: actions/cache@v4
         with:
           path: third_party/lean4-src
           key: ${{ runner.os }}-lean4-src-${{ hashFiles('lean-toolchain', 'scripts/fetch-lean-source.sh') }}
-      - name: Cache WASI SDK
+      - &cache-wasi-sdk
+        name: Cache WASI SDK
         uses: actions/cache@v4
         with:
           path: |
             .tools/cache
             .tools/wasi-sdk-33.0-x86_64-linux
           key: ${{ runner.os }}-${{ runner.arch }}-wasi-sdk-${{ hashFiles('scripts/install-wasi-sdk.sh') }}
-      - run: npm run fetch:lean
+      - &fetch-lean
+        run: npm run fetch:lean
+      - &install-wasi
+        run: npm run install:wasi
+      - run: mkdir -p build
       - run: npm run test:resources:production
       - run: npm run test:package-ir-builders
       - run: npm run check:client-native-externs
-      - run: npm run install:wasi
       - run: npm run test:wasm-build-deps
       - run: npm run check:boundary-registry
       - run: node tests/native/client-native-provider-cache.mjs
+      - run: npm run test:resource-roots
+
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - *cache-lean-source
+      - *cache-wasi-sdk
+      - *fetch-lean
+      - *install-wasi
+      - name: Fingerprint producer cache inputs
+        id: cache-keys
+        run: |
+          set -euo pipefail
+          inputs="$(
+            git ls-tree -r HEAD -- lean-toolchain lakefile.lean lake-manifest.json \
+              Vir.lean Vir tools scripts wasm fixtures examples tests web benchmarks \
+              vir-resources package.json package-lock.json .github/workflows/ci.yml |
+              sha256sum | cut -d ' ' -f1
+          )"
+          native="$(
+            {
+              printf '%s\n' "${ImageOS:-}" "${ImageVersion:-}" "$GITHUB_WORKSPACE"
+              lean --version
+              lean --print-prefix
+              node --version
+              npm --version
+              cc --version
+              ld --version
+            } | sha256sum | cut -d ' ' -f1
+          )"
+          wasm="$(
+            VIR_WASM_PROFILE=release node scripts/wasm-build-identity.mjs --print-identity |
+              sha256sum | cut -d ' ' -f1
+          )"
+          printf 'inputs=%s\nnative=%s\nwasm=%s\n' "$inputs" "$native" "$wasm" >> "$GITHUB_OUTPUT"
+      - name: Cache compiled Lake tools and modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/build/bin
+            .lake/build/ir
+            .lake/build/lib
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-lake-v1-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.inputs }}
+      - name: Cache production Wasm objects and headers
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/upstream-probe/obj
+            build/upstream-probe/include
+            build/upstream-probe/generated
+            build/generated/wasm
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v1-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm }}-${{ steps.cache-keys.outputs.inputs }}
       - run: npm run build:site
       - run: lake build vir_resource_pack
       - run: npm run package:runtime
-      - name: Select this source's runtime candidate
-        run: |
-          packs=("$GITHUB_WORKSPACE"/build/artifacts/runtime/*.virres)
-          test "${#packs[@]}" -eq 1
-          echo "VIR_RUNTIME_PACK=${packs[0]}" >> "$GITHUB_ENV"
       - run: npm run test:constructor-providers
-      - run: npm run test:resource-roots
-      - run: npm run test:env-lookup:wasm-pair
-      - run: npm run test:pages
-      - run: npm run test:pages:browser
-      - run: npm run test:quickstart:browser
-      - run: npm run test:infoview:browser
-      - run: npm run test:resources:browser
-      - name: Retain resource browser diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: resource-browser-diagnostics
-          path: |
-            build/resources-browser/
-            build/quickstart-*/*.log
-          if-no-files-found: ignore
-      - run: npm run test:upstream:no-build
       - name: Upload runtime pack and provenance
         uses: actions/upload-artifact@v4
         with:
@@ -136,54 +220,73 @@ jobs:
             web/public/vir-upstream.dev.wasm
             web/public/*.irpkg
           if-no-files-found: error
+      - name: Bundle browser inputs
+        run: |
+          tar -czf build/artifacts/vir-browser-inputs.tar.gz \
+            web/dist build/upstream-probe/wasm-build-identity.json \
+            third_party/lean4-src/LICENSE third_party/lean4-src/LICENSES
+      - name: Upload browser inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: vir-browser-inputs
+          path: build/artifacts/vir-browser-inputs.tar.gz
+          compression-level: 0
+          if-no-files-found: error
 
   runtime:
     runs-on: ubuntu-latest
     needs: build-demo
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Download demo artifacts
+      - *checkout
+      - *setup-node
+      - *install-node-deps
+      - &download-demo
+        name: Download demo artifacts
         uses: actions/download-artifact@v4
         with:
           name: vir-demo-artifacts
           path: web/public
       - run: npm run test:runtime:pure
+      - run: npm run test:env-lookup:wasm-pair
 
   runtime-lean:
     runs-on: ubuntu-latest
     needs: build-demo
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install Lean
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v4
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - &download-runtime
+        uses: actions/download-artifact@v4
         with:
           name: lean-vir-runtime
           path: build/artifacts/runtime
-      - name: Select this source's runtime candidate
+      - &select-runtime
+        name: Select this source's runtime candidate
         run: |
+          shopt -s nullglob
           packs=("$GITHUB_WORKSPACE"/build/artifacts/runtime/*.virres)
           test "${#packs[@]}" -eq 1
           echo "VIR_RUNTIME_PACK=${packs[0]}" >> "$GITHUB_ENV"
-      - run: npm run test:lake:facets
-      - run: npm run test:generator:imports
+      - *download-demo
+      - run: npm run test:infoview
+      - uses: actions/download-artifact@v4
+        with:
+          name: lean-vir-sdk
+          path: build/artifacts/sdk
+      - run: VIR_SDK_TEST_ARCHIVE=build/artifacts/sdk/lean-vir-sdk.tar.gz VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" npm run test:runtime:lean
+
+  resources-lean:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - *download-runtime
+      - *select-runtime
       - run: npm run test:resources:core
       - run: npm run test:resources:embedding
       - run: npm run test:resources:acquisition
@@ -223,13 +326,7 @@ jobs:
             build/resource-client-*/*.log
             build/quickstart-*/*.log
           if-no-files-found: ignore
-      - run: npm run test:generator:memory
-      - name: Download demo artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: vir-demo-artifacts
-          path: web/public
-      - run: npm run test:infoview
+      - *download-demo
       - run: npm run test:lake:cache:wasm
         id: lake_cache
         env:
@@ -243,30 +340,46 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
-      - uses: actions/download-artifact@v4
+
+  browser-checks:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - *download-runtime
+      - *select-runtime
+      - *download-demo
+      - name: Download browser inputs
+        uses: actions/download-artifact@v4
         with:
-          name: lean-vir-sdk
-          path: build/artifacts/sdk
-      - run: VIR_SDK_TEST_ARCHIVE=build/artifacts/sdk/lean-vir-sdk.tar.gz VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" npm run test:runtime:lean
+          name: vir-browser-inputs
+          path: build/artifacts/browser
+      - run: tar -xzf build/artifacts/browser/vir-browser-inputs.tar.gz
+      - run: npm run test:pages
+      - run: npm run test:pages:browser
+      - run: npm run test:quickstart:browser
+      - run: npm run test:infoview:browser
+      - run: npm run test:resources:browser
+      - name: Retain resource browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-browser-diagnostics
+          path: |
+            build/resources-browser/
+            build/quickstart-*/*.log
+          if-no-files-found: ignore
+      - run: npm run test:upstream:no-build
 
   fixtures:
     runs-on: ubuntu-latest
     needs: build-demo
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Install Lean
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Download demo artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: vir-demo-artifacts
-          path: web/public
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *download-demo
       - run: npm run test:fixtures:no-build

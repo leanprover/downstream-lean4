@@ -129,7 +129,7 @@ assert.match(
 );
 assert.match(
   sourcePlan.stdout,
-  /vir: https:\/\/github\.com\/ejgallego\/lean-vir/,
+  /vir: https:\/\/github\.com\/leanprover\/lean-vir/,
 );
 assert.match(
   sourcePlan.stdout,

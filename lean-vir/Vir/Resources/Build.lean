@@ -168,7 +168,7 @@ private def selectRuntime (root : FilePath) : IO RuntimeSelection := do
   | none =>
     let revision ← Vir.Release.sourceRevision root
     return { identity := .sourceRevision revision
-             source := s!"https://github.com/ejgallego/lean-vir/releases/download/{Vir.Release.tag}/{Vir.Release.runtimeName revision}" }
+             source := s!"https://github.com/leanprover/lean-vir/releases/download/{Vir.Release.tag}/{Vir.Release.runtimeName revision}" }
 
 def runtimePlan (root : FilePath) : IO Unit := do
   let selection ← selectRuntime root

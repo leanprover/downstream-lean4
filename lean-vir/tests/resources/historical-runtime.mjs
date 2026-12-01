@@ -33,7 +33,7 @@ if (!matches(path)) {
         "120",
         "--retry",
         "2",
-        `https://github.com/ejgallego/lean-vir/releases/download/resource-${cid}/${cid}.virres`,
+        `https://github.com/leanprover/lean-vir/releases/download/resource-${cid}/${cid}.virres`,
         "-o",
         downloaded,
       ],

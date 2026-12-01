@@ -69,7 +69,7 @@ test("the prettyM catalog selects the complete source and component graph", asyn
   assert.equal(config.setId, "prettyM-bounded-set-0003");
   assert.equal(
     config.components.vir.runtime.repository,
-    "https://github.com/ejgallego/lean-vir",
+    "https://github.com/leanprover/lean-vir",
   );
   assert.equal(
     config.components.vir.runtime.sourceCommit,
