@@ -105,6 +105,34 @@ The page/JavaScript are embedded with Lean's standard `include_str`. An ordinary
 Lake input-directory dependency tracks those files, so frontend edits rebuild
 the publisher without regenerating the Lean program.
 
+## Test a VIR pull request in your application
+
+Pin your application's VIR dependency to the exact PR commit and use its Lean
+toolchain. Download the `lean-vir-runtime` artifact from the VIR CI run for that
+commit. From the application's root, set `VIR_CI_RUN_ID` to that run's numeric
+ID and run the following in Bash.
+
+```bash
+runtime_dir=$(mktemp -d /tmp/vir-runtime.XXXXXX)
+gh run download "$VIR_CI_RUN_ID" --repo leanprover/lean-vir \
+  --name lean-vir-runtime --dir "$runtime_dir"
+packs=("$runtime_dir"/*.virres)
+test "${#packs[@]}" -eq 1 && test -f "${packs[0]}" &&
+  VIR_RUNTIME_PACK="${packs[0]}" lake build
+```
+
+`VIR_RUNTIME_PACK` points to the downloaded pack by absolute path. Lake
+validates the pack during the build. The published site includes its runtime
+assets and can be served independently of the pack file.
+
+After the release publishes a runtime for the landed VIR commit, pin that
+commit and check default acquisition separately in a fresh application
+checkout with an empty Lake build cache.
+
+```bash
+env -u VIR_RUNTIME_PACK lake build
+```
+
 ## Initialize once and call Lean
 
 [main.js](../../examples/tutorials/quickstart/web/main.js) reads the generated

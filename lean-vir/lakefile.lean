@@ -2,7 +2,7 @@ import Lake
 open Lake DSL
 
 package lean_vir where
-  releaseRepo := "https://github.com/ejgallego/lean-vir"
+  releaseRepo := "https://github.com/leanprover/lean-vir"
 
 private def npmCmd : String :=
   if System.Platform.isWindows then "npm.cmd" else "npm"
@@ -34,6 +34,8 @@ target infoviewBundle (pkg) : System.FilePath := do
 
 -- Library ownership
 
+-- Default targets exercise the Lean code without preparing browser assets.
+
 /- Lake roots claim all descendants, even when globs build only the root.
 Use explicit owners so native imports never load the browser library by accident.
 The cold native-client regression checks one owner for every Vir module. -/
@@ -46,6 +48,7 @@ lean_lib Vir where
     .andSubmodules `Vir.ProofWidgets, .submodules `Vir.Examples]
 
 /-- Pure format, JSON, Name and hashing utilities shared by native libraries. -/
+@[default_target]
 lean_lib VirPackageFormat where
   -- Resource embedding calls Vir.sha256 during elaboration.
   precompileModules := true
@@ -53,17 +56,20 @@ lean_lib VirPackageFormat where
   globs := #[.submodules `Vir.Package, .one `Vir.Hash]
 
 /-- Native compiler APIs and the public authoring attributes. No browser externs. -/
+@[default_target]
 lean_lib VirCompiler where
   roots := #[]
   globs := #[.submodules `Vir.Compiler, .one `Vir.Attributes,
     .one `Vir.Host, .one `Vir.ExternFallback]
 
 /-- Native package generation, independent of resource preparation and carriers. -/
+@[default_target]
 lean_lib VirPackage where
   roots := #[]
   globs := #[.andSubmodules `Vir.GeneratePackage]
 
 /-- Resource data/tools must never depend on the optional runtime carrier. -/
+@[default_target]
 lean_lib VirResourceCore where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral, .one `Vir.Resources, .one `Vir.Resources.Types,
@@ -71,6 +77,7 @@ lean_lib VirResourceCore where
     .one `Vir.Resources.Build, .one `Vir.Resources.Program, .one `Vir.NativePayload,
     .one `Vir.Release]
 
+@[default_target]
 lean_lib VirResourceEmbed where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral.ToExpr, .one `Vir.Resources.Embed]
@@ -109,6 +116,12 @@ lean_lib VirModuleFixtures where
   srcDir := "fixtures/module-set"
   globs := #[.submodules `ModuleSetFixture]
 
+/-- Compile-time interface tests in both the defining and importing modules. -/
+lean_lib VirInterfaceReductionTests where
+  srcDir := "tests/packages"
+  roots := #[]
+  globs := #[.one `VirTests.InterfaceReduction, .one `VirTests.InterfaceReductionImported]
+
 /-- Infoview-only regression fixtures kept outside the public library. -/
 lean_lib VirInfoviewFixtures where
   srcDir := "fixtures/infoview"
@@ -128,15 +141,18 @@ lean_lib VirTypeAnchorFixtures where
 
 -- Native tools
 
+@[default_target]
 lean_exe vir_irpkg where
   root := `tools.GeneratePackage
   supportInterpreter := true
 
 /-- Internal canonical marked-program producer and output adapters. -/
+@[default_target]
 lean_exe vir_program where
   root := `tools.VirProgram
   supportInterpreter := true
 
+@[default_target]
 lean_exe vir_fetch_sdk where
   root := `tools.VirFetchSdk
   supportInterpreter := true
@@ -146,21 +162,26 @@ lean_exe vir_resource_tests where
   root := `tests.resources.Unit
 
 /-- Native preparation only; never depends on a resource carrier. -/
+@[default_target]
 lean_exe vir_resource_pack where
   root := `tools.VirResourcePack
 
 /-- Resource wrapping only; does not import the compiler or interpreter. -/
+@[default_target]
 lean_exe vir_resource_program where
   root := `tools.VirResourceProgram
 
+@[default_target]
 lean_exe vir_native_wrappers where
   root := `tools.GenerateNativeWrappers
   supportInterpreter := true
 
+@[default_target]
 lean_exe vir_surface where
   root := `tools.AnalyzeSurface
   supportInterpreter := true
 
+@[default_target]
 lean_exe vir_js_inventory where
   root := `tools.ExportVirJsInventory
   supportInterpreter := true
@@ -339,6 +360,114 @@ dependency members and the root member owns the public interface manifest.
 -/
 module_facet vir (mod : Module) : System.FilePath :=
   buildVirPackageSetFacet mod
+
+private def checkQuickstartEmbedding (compiled wrapper : System.FilePath) : ScriptM UInt32 := do
+  let ws ← getWorkspace
+  let configured ← IO.ofExcept <| Lean.Json.parse
+    (← IO.FS.readFile (ws.root.dir / "vir-resources/compatibility.json"))
+  let virVersion ← IO.ofExcept <| configured.getObjValAs? Nat "virVersion"
+  IO.FS.withTempDir fun dir => do
+    let compatibility := dir / "compatibility.json"
+    let profile := Lean.Json.mkObj [
+      ("leanRevision", Lean.toJson Lean.githash), ("virVersion", Lean.toJson virVersion)]
+    IO.FS.writeFile compatibility profile.compress
+    let status ← Lake.env wrapper.toString #["build", "QuickstartApp.Program",
+      compatibility.toString, compiled.toString, (dir / "quickstart.virres").toString]
+    if status != 0 then return status
+    let source := dir / "CheckBundle.lean"
+    IO.FS.writeFile source
+      "import Vir.Resources.Embed\nopen Vir.Resources\n\
+      private def embedded : Bundle := include_vir_bundle \"quickstart.virres\"\n\
+      #guard embedded.descriptor.kind == .program\n\
+      #guard embedded.descriptor.logicalId == \"QuickstartApp.Program\"\n\
+      #eval embedded.descriptor.logicalId\n"
+    ws.evalLeanFile source
+
+/-- Exercise native compilation, package generation and bindings on the active Lean toolchain. -/
+@[test_driver]
+script test do
+  let (compiled, wrapper) ← runBuild do
+    let interfaces ← VirInterfaceReductionTests.fetch
+    let fixtures ← #[`ModuleSetFixture.InputSelection, `fixtures.HostInterop,
+      `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi].mapM fun name => do
+      let some mod ← findModule? name | error s!"VIR test module `{name}` not found"
+      mod.irArts.fetch
+    let some program ← findModule? `QuickstartApp.Program
+      | error "VIR quickstart program not found"
+    let packageSet ← (program.facet `vir).fetch
+    let compiled ← (program.facet `virProgram).fetch
+    let wrapper ← vir_resource_program.fetch
+    let checks := (interfaces.mix (Job.mixArray fixtures)).mix packageSet
+    return (compiled.zipWith Prod.mk wrapper).add checks
+  let status ← checkQuickstartEmbedding compiled wrapper
+  if status != 0 then return status
+  let ws ← getWorkspace
+  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
+    let status ← ws.evalLeanFile (ws.root.dir / file)
+    if status != 0 then return status
+  let importCache := (ws.root.dir / "tests/packages/ImportCache.lean").toString
+  for mode in #["module", "host"] do
+    let status ← Lake.env (← getLean).toString #["--run", importCache, mode]
+    if status != 0 then return status
+  Lake.exe `vir_resource_tests
+
+private def splitLintArgs (args : List String) : Except String (Array String × Array String) :=
+  go args #[] #[]
+where
+  -- Forward only options whose arity is known, so each subprocess receives
+  -- a module even when an option takes a separate value.
+  shortValueOptions := #["-d", "-f", "-o", "-K"]
+  valueOptions := shortValueOptions ++ #["--dir", "--file", "--packages", "--linters",
+    "--lint-only", "--checks", "--log-level", "--fail-level"]
+  flags := #["-q", "-v", "-U", "-R", "-h", "-H", "-J", "--quiet", "--verbose",
+    "--update", "--keep-toolchain", "--reconfigure", "--old", "--text", "--json",
+    "--allow-empty", "--no-build", "--fail-fast", "--no-cache", "--try-cache", "--rehash",
+    "--offline", "--wfail", "--iofail", "--ansi", "--no-ansi", "--help", "--builtin-lint",
+    "--builtin-only", "--record-exceptions", "--code-quality"]
+  go : List String → Array String → Array String → Except String (Array String × Array String)
+    | [], options, modules => .ok (options, modules)
+    | "--" :: rest, options, modules =>
+      match rest.find? (fun arg => arg.startsWith "-" || arg.all Char.isWhitespace) with
+      | some arg => .error s!"expected a lint module after --, got {arg}"
+      | none => .ok (options, modules ++ rest.toArray)
+    | arg :: rest, options, modules =>
+      if valueOptions.contains arg then
+        match rest with
+        | [] | "--" :: _ => .error s!"missing argument for {arg}"
+        | value :: tail => go tail (options.push s!"{arg}={value}") modules
+      else if flags.contains arg ||
+          valueOptions.any (fun opt => arg.startsWith (opt ++ "=")) ||
+          shortValueOptions.any (arg.startsWith ·) then
+        go rest (options.push arg) modules
+      else if arg.startsWith "-" then
+        .error s!"unsupported lint option {arg}"
+      else if arg.all Char.isWhitespace then
+        .error "expected a nonblank lint module"
+      else
+        go rest options (modules.push arg)
+
+/-- Run Lake's built-in linters on the default build, or pass modules and options after `lake lint --`. -/
+@[lint_driver]
+script lint (args) do
+  let pkg ← getRootPackage
+  let (options, selected) ← IO.ofExcept (splitLintArgs args)
+  let mut modules := selected
+  if modules.isEmpty then
+    for targetName in pkg.defaultTargets do
+      if let some lib := pkg.findLeanLib? targetName then
+        -- Use the build globs so glob-owned libraries are included.
+        modules := modules ++ (← lib.getModuleArray).map (·.name.toString)
+      else if let some exe := pkg.findLeanExe? targetName then
+        modules := modules.push exe.root.name.toString
+  let lake ← getLake
+  let lintArgs := #["-d", pkg.dir.toString, "lint", "--builtin-only"] ++ options
+  -- Lake retains imported environments until the lint subprocess exits.
+  let batchSize := 1
+  let mut result := 0
+  for start in [0:modules.size:batchSize] do
+    let status ← Lake.env lake.toString (lintArgs ++ modules.extract start (start + batchSize))
+    if status != 0 then result := status
+  return result
 
 -- Browser SDK acquisition
 

@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import InterfaceReduction
+public import VirTests.InterfaceReduction
 public meta import Vir.Attributes
 
 public section

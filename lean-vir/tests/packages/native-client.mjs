@@ -40,7 +40,16 @@ for (const path of ["lakefile.lean", "NativeClient.lean", "GeneratorClient.lean"
 }
 cpSync(join(root, "lean-toolchain"), join(client, "lean-toolchain"));
 const lakefile = join(client, "lakefile.lean");
-writeFileSync(lakefile, readFileSync(lakefile, "utf8").replace('"../.."', '"../producer"'));
+writeFileSync(lakefile, readFileSync(lakefile, "utf8").replace('"../.."', '"../producer"') +
+  "\nlean_lib InterfaceReduction\nlean_lib InterfaceReductionClient\n");
+// VIR's interface fixtures must not claim a client's own module names.
+mkdirSync(join(client, "InterfaceReduction"));
+writeFileSync(join(client, "InterfaceReduction.lean"), "module\npublic def clientRoot : Nat := 40\n");
+writeFileSync(join(client, "InterfaceReduction/Basic.lean"),
+  "module\npublic def clientNested : Nat := 2\n");
+writeFileSync(join(client, "InterfaceReductionClient.lean"),
+  "module\nimport InterfaceReduction\nimport InterfaceReduction.Basic\n" +
+  "public def clientSum : Nat := clientRoot + clientNested\n");
 console.log(`native client evidence: ${evidence}`);
 
 function run(args, name, expectedStatus = 0) {
@@ -54,6 +63,7 @@ function run(args, name, expectedStatus = 0) {
   return result.stdout;
 }
 run(["lake", "--no-cache", "build"], "cold-build");
+run(["lake", "--no-cache", "build", "InterfaceReductionClient"], "downstream-interface-reduction");
 // The compiler API exposes interface methods, not package JSON helpers.
 const visibility = join(client, "CodecVisibility.lean");
 writeFileSync(visibility, "module\npublic meta import Vir.Compiler.Interface.Encode\n" +
