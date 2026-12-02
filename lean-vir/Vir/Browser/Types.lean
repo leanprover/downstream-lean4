@@ -74,6 +74,84 @@ Reference: [MDN `Element`](https://developer.mozilla.org/en-US/docs/Web/API/Elem
 -/
 opaque Element : Type
 
+/-- Exact DOM node, including nodes that are not elements. -/
+opaque DOMNode : Type
+
+/-- Exact HTML element, including its HTML-specific focus and reflection APIs. -/
+opaque HTMLElement : Type
+
+/-- Exact native `Node | string` value for child replacement. -/
+opaque NodeOrText : Type
+
+/-- Exact browser `DOMRect` returned by layout calculations. -/
+opaque DOMRect : Type
+
+/-- Exact browser `DOMStringMap` returned by `HTMLElement.dataset`. -/
+opaque DOMStringMap : Type
+
+/-- Exact native `HTMLElement.hidden` value, including the `"until-found"` state. -/
+opaque HiddenState : Type
+
+/-- Exact current browser window. -/
+opaque Window : Type
+
+/-- Exact browser location associated with a window. -/
+opaque Location : Type
+
+/-- Native resize observer. The caller owns its observation lifetime. -/
+opaque ResizeObserver : Type
+
+/-- Exact notification entry passed to a native resize observer. -/
+opaque ResizeObserverEntry : Type
+
+/-- The native callback receives both the native entries array and the same observer. -/
+abbrev ResizeObserverCallback : Type :=
+  Lean.Vir.Js.Function.Binary (Lean.Vir.Js.Array ResizeObserverEntry)
+    (Lean.Vir.Js ResizeObserver) Unit
+
+/-- Exact JavaScript `URL` object. -/
+opaque URL : Type
+
+/-- Exact native Fetch response, with the browser's body and consumption state. -/
+opaque Response : Type
+
+/-- Views an HTML element as a DOM element, preserving its identity. -/
+@[inline] def HTMLElement.toElement (element : Lean.Vir.Js HTMLElement) : Lean.Vir.Js Element := by
+  unfold Lean.Vir.Js at *
+  exact element
+
+/-- Views a DOM element as a node, preserving its identity. -/
+@[inline] def Element.toNode (element : Lean.Vir.Js Element) : Lean.Vir.Js DOMNode := by
+  unfold Lean.Vir.Js at *
+  exact element
+
+/-- Selects the node arm of a native child replacement argument. -/
+@[inline] def NodeOrText.ofNode (node : Lean.Vir.Js DOMNode) : Lean.Vir.Js NodeOrText := by
+  unfold Lean.Vir.Js at *
+  exact node
+
+/-- Selects the string arm of a native child replacement argument. -/
+@[inline] def NodeOrText.ofString (text : Lean.Vir.Js String) : Lean.Vir.Js NodeOrText := by
+  unfold Lean.Vir.Js at *
+  exact text
+
+/-- Reads or writes dataset properties through the existing JavaScript object API. -/
+@[inline] def DOMStringMap.toObject (map : Lean.Vir.Js DOMStringMap) : Lean.Vir.Js.Object := by
+  unfold Lean.Vir.Js.Object Lean.Vir.Js at *
+  exact map
+
+/-- Selects the boolean arm of the native hidden state. -/
+@[inline] def HiddenState.ofBool (value : Lean.Vir.Js Bool) : Lean.Vir.Js HiddenState := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+/-- Selects the native hidden-until-found state. -/
+def HiddenState.untilFound : DomM (Lean.Vir.Js HiddenState) := do
+  let value ← Lean.Vir.JsValue.ofString "until-found"
+  return by
+    unfold Lean.Vir.Js at *
+    exact value
+
 /-- Exact browser `DOMTokenList` value returned by `Element.classList`. -/
 opaque DOMTokenList : Type
 

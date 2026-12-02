@@ -290,6 +290,152 @@ try {
     path === `/${notice}` || path === `/talk/nested/${notice}`)), false);
   override = null;
   outcomes.push("minimized runtime: callable export retained, no notice startup requests PASS");
+  const hostOptions = await evaluate(cdp, `(async () => {
+    const label = 'Vir.Resources.Test.readHostLabel';
+    const readDocument = 'Vir.Resources.Test.readDocument';
+    const hostBindings = { 'test.resources.hostLabel': () => 'user' };
+    const basic = await openResourceProgram({hostBindings, imports: {}});
+    const withoutDefaults = await openResourceProgram({hostBindings, defaultHostBindings: null});
+    const disposer = Symbol.for('lean-vir.hostDispose');
+    let disposed = 0;
+    const defaultHostBindings = () => ({
+      'test.resources.hostLabel': () => 'default',
+      [disposer]: () => { disposed++; },
+    });
+    const owned = await openResourceProgram({hostBindings, defaultHostBindings});
+    const primary = new Error('test imports factory failed');
+    let startupError, missing;
+    try {
+      try { await openResourceProgram({defaultHostBindings, imports: () => { throw primary; }}); }
+      catch (error) { startupError = error.phase === 'runtime-creation' && error.cause === primary; }
+      try { withoutDefaults.call(readDocument); }
+      catch (error) { missing = /browser.document.current/.test(error.message); }
+      const observed = {
+        browserDefault: basic.call(readDocument) === document,
+        absentDefault: missing,
+        userLabels: [basic.call(label), withoutDefaults.call(label), owned.call(label)],
+        startupError,
+        failureDisposal: disposed,
+      };
+      owned.dispose();
+      owned.dispose();
+      return {...observed, ownedDisposal: disposed};
+    } finally {
+      basic.dispose();
+      withoutDefaults.dispose();
+      owned.dispose();
+    }
+  })()`);
+  assert.deepEqual(hostOptions, {
+    browserDefault: true, absentDefault: true, userLabels: ["user", "user", "user"],
+    startupError: true, failureDisposal: 1, ownedDisposal: 2,
+  });
+  outcomes.push("URL loader: custom host imports, disabled defaults, precedence, failure and ownership PASS");
+  inventory.set("priority.json", { bytes: Buffer.from('{"label":"VIR"}'), mediaType: "application/json" });
+  const browserBindings = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    const parent = document.createElement('section');
+    const child = document.createElement('input');
+    parent.className = 'vir-priority-parent';
+    parent.dataset.marker = 'original';
+    parent.style.cssText = 'width: 120px; height: 23px; color: red';
+    child.id = 'vir-priority-child';
+    parent.append(child);
+    document.body.append(parent);
+    const originalUrl = location.href;
+    history.replaceState(null, '', '#layout');
+    let observer, timer;
+    const events = [];
+    function listener(event) { events.push([this, event.target]); }
+    try {
+      const layout = call('inspectLayout', parent);
+      const rect = parent.getBoundingClientRect();
+      const nativeLayout = [rect.left, rect.top, rect.right, rect.bottom, rect.width,
+        rect.height, rect.x, rect.y, innerWidth, innerHeight, scrollX, scrollY];
+      const [body, root, found, focused, blurred, matches, closest, contains,
+        clone, parentElement, hasClass, computedColor, removedColor,
+        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed] =
+        call('inspectDOM', parent, child);
+      const dom = body === document.body && root === document.documentElement &&
+        found === child && focused === child && blurred !== child &&
+        matches && closest === parent && contains && clone !== parent &&
+        clone.firstElementChild?.id === child.id &&
+        parentElement === parent && hasClass && computedColor === getComputedStyle(parent).color &&
+        removedColor === 'red' && hadAttribute && !hasAttribute && hidden === 'until-found' &&
+        parent.hidden === false && dataset === parent.dataset && hash === '#layout' &&
+        narrowed === parent;
+      call('replaceContent', parent, child);
+      const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
+
+      call('addPriorityListeners', listener);
+      window.dispatchEvent(new Event('vir-priority'));
+      document.dispatchEvent(new Event('vir-priority'));
+      call('removePriorityListeners', listener);
+      window.dispatchEvent(new Event('vir-priority'));
+      document.dispatchEvent(new Event('vir-priority'));
+      const listenerIdentity = events.length === 2 &&
+        events[0][0] === window && events[0][1] === window &&
+        events[1][0] === document && events[1][1] === document;
+
+      let notifications = 0;
+      const resized = await new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('no ResizeObserver delivery')), 5000);
+        observer = call('observePrioritySize', parent, (entries, source) => {
+          notifications++;
+          resolve(source === observer && entries[0].target === parent);
+        });
+      });
+      clearTimeout(timer);
+      call('disconnectPrioritySize', observer);
+      const delivered = notifications;
+      parent.style.width = '200px';
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+      const relative = './priority.json?wire=exact#hash';
+      const url = new URL(relative, originalUrl);
+      const urlFields = call('inspectURL', relative, originalUrl);
+      const fetchPromise = call('fetchPriority', url.href, undefined);
+      const response = await fetchPromise;
+      const [ok, status] = call('inspectResponse', response);
+      const jsonPromise = call('jsonResponse', response);
+      const json = await jsonPromise;
+      const textResponse = await call('fetchPriority', url.href, {});
+      const textPromise = call('textResponse', textResponse);
+      const text = await textPromise;
+      let usedBodyRejected = false;
+      try { await call('textResponse', response); }
+      catch (error) { usedBodyRejected = error instanceof TypeError; }
+      const controller = new AbortController();
+      controller.abort();
+      let signalRetained = false;
+      try { await call('fetchPriority', url.href, {signal: controller.signal}); }
+      catch (error) { signalRetained = error.name === 'AbortError'; }
+      return {
+        layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
+        dom, replacement, listenerIdentity,
+        resize: resized && observer instanceof ResizeObserver && notifications === delivered,
+        url: JSON.stringify(urlFields) === JSON.stringify([url.href, url.pathname, url.search, url.hash]),
+        fetch: fetchPromise instanceof Promise && response instanceof Response && ok && status === 200,
+        nativeBodies: jsonPromise instanceof Promise && textPromise instanceof Promise &&
+          json.label === 'VIR' && text === '{"label":"VIR"}' && usedBodyRejected,
+        signalRetained,
+      };
+    } finally {
+      clearTimeout(timer);
+      if (observer) observer.disconnect();
+      window.removeEventListener('vir-priority', listener);
+      document.removeEventListener('vir-priority', listener);
+      parent.remove();
+      history.replaceState(null, '', originalUrl);
+      program.dispose();
+    }
+  })()`);
+  assert.deepEqual(browserBindings, {
+    layout: true, dom: true, replacement: true, listenerIdentity: true,
+    resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
+  });
+  outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);

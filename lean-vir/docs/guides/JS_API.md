@@ -32,8 +32,10 @@ reusable program creator. It additionally needs a matching resource runtime
 bundle's envelope and independently expected content ID;
 see [in-memory program admission](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes).
 
-The URL loader does not accept custom `hostBindings`. SDK preparation accepts
-host bindings while keeping each owned program's runtime private. Hosts needing
+Both URL-based `createProgram` and SDK `prepareRuntime` accept `hostBindings`,
+`defaultHostBindings`, and `imports` while keeping each owned program's runtime
+private. These options configure instantiation. The URL loader still verifies
+the acquired manifests and bytes before creating the instance. Hosts needing
 the direct runtime/object APIs use the low-level SDK factory with a matching
 Wasm and package set. See
 [SDK acquisition](PACKAGES.md#install-the-browser-sdk) for its prerequisites.
@@ -176,6 +178,15 @@ Preconstructed `hostBindings` and `defaultHostBindings` maps are application-own
 A `defaultHostBindings` function transfers ownership of each fresh provider and
 its cleanup scope to VIR. Use a map for shared services and a builder for
 per-runtime providers; the browser and Node entry points accept both forms.
+
+The experimental `Vir.Browser` layout and DOM bindings pass native browser
+objects through the bridge. `ResizeObserver.create` accepts a native callback
+with the entries array and observer as its two arguments. Call
+`ResizeObserver.disconnect` and remove registered event listeners while their
+owner is live. Event registration uses the browser's default options.
+`HTMLElement.getHidden` preserves both booleans and the native `"until-found"`
+string. `Fetch.fetch`, `Response.text`, and `Response.json` return native
+promises. `Response.json` leaves the result shape erased for the caller to check.
 
 To enable browser React roots while keeping non-React imports free
 of React dependencies, compose the React binding group explicitly:
