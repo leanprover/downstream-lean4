@@ -69,15 +69,19 @@ test("native mismatch and lost tag representation prevent a timing claim", async
   }
 });
 
-for (const [field, wrong] of [["text", { text: "jello", tags: [7n] }],
-  ["tag", { text: "hello", tags: [8n] }]]) {
+for (const [field, wrong] of [
+  ["text", [{ text: "jello", tags: [7n] }]],
+  ["tag", [{ text: "hello", tags: [8n] }]],
+  ["result with a missing segment slot", new Array(1)],
+  ["result with a missing tag slot", [{ text: "hello", tags: new Array(1) }]],
+]) {
   test(`an earlier same-size incorrect ${field} cannot hide behind the final pass`, async () => {
     const { options } = fixture();
     const original = options.format;
     let candidateCalls = 0;
     const result = await screenPrettyPublicCalls({ ...options, repeats: 2, warmups: 0, rounds: 2,
       format: (program, ...args) => {
-        if (program.side === "candidate" && args[0] !== null && ++candidateCalls === 2) return [wrong];
+        if (program.side === "candidate" && args[0] !== null && ++candidateCalls === 2) return wrong;
         return original(program, ...args);
       },
     });
