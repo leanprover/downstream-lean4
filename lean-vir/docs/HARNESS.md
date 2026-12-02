@@ -432,9 +432,23 @@ Lean inputs locally.
 Contract checks run independently of artifact production. The
 `lake-downstream` job starts cold and runs the Lake build, test, and lint
 entry points with networking disabled and a restricted PATH. It checks that
-the default targets leave the resource runtime and infoview unbuilt. Compiled
-Lake and Wasm object caches use exact input and toolchain keys and are confined
-to `build-demo`. The native-client and Lake downstream checks run cold.
+the default targets leave the resource runtime and infoview unbuilt. The
+native-client and Lake downstream checks run cold.
+
+The `build-demo` Lake and Wasm caches key their inputs separately. Lake can
+reuse a cache across Lean edits when the toolchain, package configuration,
+and source paths and modes match. Lake checks content traces during the
+build. A source rename or deletion changes the layout key, so an old
+compiled module cannot survive under a removed name.
+
+The Wasm key covers both shipped profiles and the compilation inputs. The
+release probe links once, strips the release output, and copies the
+unstripped reactor for the debug output. A compatible restore records which
+shim files changed by content hash and makes those files newer than the restored
+objects. Unchanged shim files and matching Lean sources keep their objects
+across fresh checkouts. Clang depfiles and compile stamps still check the
+inputs, including regenerated headers. A restore with a different compiler,
+source layout, or build recipe starts with empty Wasm cache paths.
 
 For PRs, jobs check out the PR head SHA. GitHub artifact lookup and the SDK
 manifest use that same commit, keeping source and downloaded artifacts aligned.
