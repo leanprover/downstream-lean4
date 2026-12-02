@@ -755,7 +755,7 @@ theorem continuousWithinAt_id {s : Set α} {x : α} : ContinuousWithinAt id s x 
 protected theorem ContinuousOn.iterate {f : α → α} {s : Set α} (hcont : ContinuousOn f s)
     (hmaps : MapsTo f s s) : ∀ n, ContinuousOn (f^[n]) s
   | 0 => continuousOn_id
-  | (n + 1) => (hcont.iterate hmaps n).comp hcont hmaps
+  | (n + 1) => hcont.comp (hcont.iterate hmaps n) (hmaps.iterate n)
 
 section Fin
 variable {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, TopologicalSpace (X i)]
@@ -863,7 +863,7 @@ theorem IsOpenMap.continuousOn_image_of_leftInvOn {f : α → β} {s : Set α}
     ContinuousOn finv (f '' s) := by
   refine continuousOn_iff'.2 fun t ht => ⟨f '' (t ∩ s), ?_, ?_⟩
   · rw [← image_domRestrict]
-    exact h _ (ht.preimage continuous_subtype_val)
+    exact h _ (ht.preimage continuous_subtypeVal)
   · rw [inter_eq_self_of_subset_left (image_mono inter_subset_right), hleft.image_inter']
 
 theorem IsOpenMap.continuousOn_range_of_leftInverse {f : α → β} (hf : IsOpenMap f) {finv : β → α}
