@@ -180,6 +180,7 @@ is not definitionally equal to the right-hand side
 
 However, the {tactic}`native_decide` tactic can invoke the underlying platform's floating-point primitives that are used by Lean for run-time programs:
 ```lean
+set_option trustEvalAsAxioms true in
 theorem Float.sin_zero_eq_zero :
     ((0.0 : Float).sin == (0.0 : Float)) = true := by
   native_decide

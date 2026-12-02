@@ -3,6 +3,8 @@ module
 public import Mathlib.Tactic.Cases
 public import Mathlib.Tactic.Linter.DeprecatedSyntaxLinter
 
+set_option trustEvalAsAxioms true
+
 set_option linter.style.refine true
 /--
 warning:
