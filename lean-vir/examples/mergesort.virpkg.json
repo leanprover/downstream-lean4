@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "module": "MergeSort",
+  "package": "web/public/local-mergesort.irpkg",
+  "report": "build/generated/local-mergesort.report.md",
+  "roots": ["SortDemo.demo", "SortDemo.demoFromArray", "SortDemo.sortArray"]
+}

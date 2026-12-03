@@ -42,6 +42,11 @@ source_url = "https://github.com/leanprover-community/import-graph"
 source_rev = "main"
 critical = true
 
+[lean-vir]
+source_url = "https://github.com/leanprover/lean-vir"
+source_rev = "main"
+critical = false
+
 [lean4-cli]
 source_url = "https://github.com/leanprover/lean4-cli"
 source_rev = "main"
@@ -52,11 +57,6 @@ source_url = "https://github.com/fgdorais/lean4-unicode-basic"
 source_rev = "main"
 critical = false
 build_options = ["--wfail"]
-
-[lean4export]
-source_url = "https://github.com/leanprover/lean4export"
-source_rev = "master"
-critical = false
 
 [LeanSearchClient]
 source_url = "https://github.com/leanprover-community/LeanSearchClient"
