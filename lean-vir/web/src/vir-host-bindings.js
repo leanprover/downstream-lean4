@@ -12,7 +12,9 @@ import {
 import {
   createBrowserElementHostBindings,
   createBrowserEventHostBindings,
+  createBrowserFetchHostBindings,
   createBrowserHtmlInputElementHostBindings,
+  createBrowserViewportHostBindings,
   createDOMTokenListHostBindings,
 } from "./host/vir-dom-host-bindings.js";
 import { createInfoviewHostBindings } from "./host/vir-infoview-host-bindings.js";
@@ -53,6 +55,15 @@ export function createBrowserDocumentHostBindings() {
       documentValue.querySelectorAll(selector),
     "browser.document.createElement": (documentValue, tagName) =>
       documentValue.createElement(tagName),
+    "browser.document.getBody": (documentValue) => documentValue.body,
+    "browser.document.getDocumentElement": (documentValue) => documentValue.documentElement,
+    "browser.document.getActiveElement": (documentValue) => documentValue.activeElement,
+    "browser.document.getElementById": (documentValue, id) =>
+      documentValue.getElementById(id),
+    "browser.document.addEventListener": (documentValue, eventName, listener) =>
+      documentValue.addEventListener(eventName, listener),
+    "browser.document.removeEventListener": (documentValue, eventName, listener) =>
+      documentValue.removeEventListener(eventName, listener),
   };
 }
 
@@ -144,6 +155,8 @@ export function createBrowserHostBindings({
     ...createBrowserElementHostBindings(),
     ...createDOMTokenListHostBindings(),
     ...createBrowserHtmlInputElementHostBindings(),
+    ...createBrowserViewportHostBindings(),
+    ...createBrowserFetchHostBindings(),
     ...createBrowserCanvasHostBindings(),
     ...createTimerHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),

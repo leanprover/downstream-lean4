@@ -209,7 +209,15 @@ assert.equal(
     item.code === "semantic-fidelity-review-required").length,
   report.summary.generation.semanticRelations.unreviewed,
 );
-assert.equal(report.workItems.length, 0);
+const expectedReadOnlyMembers = [
+  "Document.body", "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
+  "Window.location",
+];
+assert.deepEqual(
+  report.workItems.map(({ library, code, member, accessor }) =>
+    `${library}/${code}/${member}/${accessor}`).sort(),
+  expectedReadOnlyMembers.map((member) => `browser/upstream-accessor-missing/${member}/set`),
+);
 assert.ok(report.workItems.every((item) => item.disposition !== "unsupported"));
 assert.equal(publicEntries.has("Lean.Vir.Browser.Document.getTitleString"), false);
 assert.equal(publicEntries.has("Lean.Vir.Browser.Document.setTitleString"), false);
@@ -256,17 +264,17 @@ assert.deepEqual(documentRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(documentRoot?.findingStatus, "none");
-assert.deepEqual(documentRoot?.upstream.roots, ["Document"]);
+assert.deepEqual(documentRoot?.upstream.roots, ["Document", "DocumentOrShadowRoot"]);
 assert.ok(documentRoot?.bindings.some((binding) => binding.target === "browser.document.getTitle"));
 assert.deepEqual(documentRoot?.coverage.summary, {
-  derived: 4,
+  derived: 9,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 267,
-  mappedTargets: 5,
+  missing: 272,
+  mappedTargets: 11,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,
@@ -336,14 +344,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 16,
-  "protocol-linked": 0,
+  derived: 26,
+  "protocol-linked": 2,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 728,
-  mappedTargets: 20,
+  missing: 826,
+  mappedTargets: 32,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,

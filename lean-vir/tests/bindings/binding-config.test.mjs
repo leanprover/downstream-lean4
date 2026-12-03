@@ -23,10 +23,11 @@ test("the shared loader validates a complete binding library", async () => {
   assert.equal(loaded.version, 2);
   assert.equal(loaded.id, "browser");
   assert.equal(loaded.path, "Vir/Browser.bindings.json");
-  assert.equal(loaded.generation.members.length, 56);
+  for (const member of ["Document.title", "Element.closest", "Window.getComputedStyle", "Body.json"])
+    assert.ok(loaded.generation.members.includes(member), member);
   assert.deepEqual(
     loaded.generation.members,
-    [...loaded.generation.members].sort(),
+    [...new Set(loaded.generation.members)].sort(),
     "selected members are derived deterministically from reviewed mappings",
   );
 });
@@ -189,10 +190,10 @@ test("binding configuration rejects manual declaration exceptions", async () => 
 
 test("method policies are selected and schema checked", async () => {
   const unselected = structuredClone(browser);
-  unselected.generation.methodPolicies["Element.closest"] = { signature: 0 };
+  unselected.generation.methodPolicies["Element.checkVisibility"] = { signature: 0 };
   await assert.rejects(
     validateBindingConfig(unselected, browserPath),
-    /defines a method policy for unselected member Element\.closest/u,
+    /defines a method policy for unselected member Element\.checkVisibility/u,
   );
 
   const vague = structuredClone(browser);

@@ -220,11 +220,14 @@ export async function createProgram(options) {
           "programManifestUrl",
           "expectedExports",
           "signal",
+          "hostBindings",
+          "defaultHostBindings",
+          "imports",
         ].includes(key),
     )
   ) {
     throw new TypeError(
-      "createProgram expects runtimeManifestUrl, programManifestUrl and optional expectedExports/signal",
+      "createProgram expects runtimeManifestUrl, programManifestUrl and optional expectedExports, signal or host configuration",
     );
   }
   const signal = options.signal;
@@ -247,6 +250,13 @@ export async function createProgram(options) {
   } catch (cause) {
     throw creationError("program-manifest", cause);
   }
+  const hostOptions = {};
+  if (Object.hasOwn(options, "hostBindings"))
+    hostOptions.hostBindings = options.hostBindings;
+  if (Object.hasOwn(options, "defaultHostBindings"))
+    hostOptions.defaultHostBindings = options.defaultHostBindings;
+  if (Object.hasOwn(options, "imports"))
+    hostOptions.imports = options.imports;
   return openOwnedProgram({
     signal,
     expected,
@@ -302,6 +312,7 @@ export async function createProgram(options) {
           return bytes;
         };
         const factory = createVirRuntimeFactory({
+          ...hostOptions,
           wasmBytes: engine.files.get(wasmUrl.href),
           fetchBytes: verifiedBytes,
         });
