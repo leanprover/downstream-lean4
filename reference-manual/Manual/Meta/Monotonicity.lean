@@ -147,15 +147,16 @@ meta def mkMonotonicityLemmas : TermElabM Name := do
 
             let hlCall ← withOptions (·.setBool `pp.tagAppFns true) do
               let sigCache ← IO.mkRef {}
-              let ctxt := {
-                ids := {},
+              let ctxt : SubVerso.Highlighting.Context := {
                 definitionsPossible := false,
                 includeUnparsed := false,
                 suppressNamespaces := [],
                 sigCache
               }
               let fmt ← Lean.Widget.ppExprTagged call'
-              (renderTagged none fmt : ReaderT SubVerso.Highlighting.Context _ _).run ctxt
+              (renderTagged none fmt :
+                  ReaderT SubVerso.Highlighting.AliasTable
+                    (ReaderT SubVerso.Highlighting.Context _) _) {} ctxt
             let n ← mkFreshUserName `monotonicity.hl
 
             -- This used to be a call to quote in the next quasiquotation, but that led to stack overflows in CI (but not locally)
