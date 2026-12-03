@@ -303,14 +303,16 @@ List.findIndex.partial_correctness.{u_1} {α : Type u_1}
   (p : α → Bool)
   (motive : List α → Nat → Prop)
   (h :
-    ∀ (findIndex : List α → Option Nat),
-      (∀ (xs : List α) (r : Nat), findIndex xs = some r → motive xs r) →
+    ∀ (findIndex' : List α → Option Nat),
+      (∀ (xs : List α) (r : Nat),
+        findIndex' xs = some r → xs.findIndex p = some r) →
+      (∀ (xs : List α) (r : Nat), findIndex' xs = some r → motive xs r) →
         ∀ (xs : List α) (r : Nat),
           (match xs with
               | [] => none
               | x :: ys =>
                 if p x = true then some 0
-                else (fun x => x + 1) <$> findIndex ys) = some r →
+                else (fun x => x + 1) <$> findIndex' ys) = some r →
             motive xs r)
   (xs : List α) (r : Nat) :
   xs.findIndex p = some r →
@@ -320,6 +322,8 @@ List.findIndex.partial_correctness.{u_1} {α : Type u_1}
 :::paragraph
 Here, the motive is a relation between the parameter and return types of {lean}`List.findIndex`, with the {name}`Option` removed from the return type.
 If, when given an arbitrary partial function with a signature that's compatible with {lean}`List.findIndex`, the following hold:
+
+ * the arbitrary function returns only values that {lean}`List.findIndex` also returns,
 
  * the motive is satisfied for all inputs for which the arbitrary function returns a value (rather than {name}`none`),
 
@@ -339,7 +343,7 @@ theorem List.findIndex_implies_pred
     ∃x, xs[i]? = some x ∧ p x := by
   apply List.findIndex.partial_correctness
           (motive := fun xs i => ∃ x, xs[i]? = some x ∧ p x)
-  intro findIndex ih xs r hsome
+  intro findIndex' _ ih xs r hsome
   split at hsome
   next => contradiction
   next x ys =>

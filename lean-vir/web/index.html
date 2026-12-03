@@ -1,0 +1,218 @@
+<!doctype html>
+<!--
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Run selected Lean 4 declarations in the browser through Lean's IR interpreter compiled to WebAssembly."
+    />
+    <title>Lean VIR · Lean IR in the browser</title>
+    <link rel="stylesheet" href="/app/landing.css" />
+  </head>
+  <body>
+    <div class="landing-shell">
+      <header class="site-header">
+        <a class="wordmark" href="./" aria-label="Lean VIR home">
+          <span class="wordmark-mark" aria-hidden="true">V</span>
+          <span>
+            <strong>Lean VIR</strong>
+            <small>IR interpreter · WebAssembly</small>
+          </span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="#run">Run</a>
+          <a href="#use">Use</a>
+          <a href="#inspect">Inspect</a>
+          <a href="https://github.com/leanprover/lean-vir">Source</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="project-heading">
+          <p class="kicker">Lean 4 IR runtime</p>
+          <h1 id="project-heading">Lean VIR</h1>
+          <p class="intro-copy">
+            Lean VIR packages selected executable Lean declarations as focused
+            <code>.irpkg</code> files and runs them in the browser with Lean’s
+            IR interpreter compiled to <code>wasm32-wasip1</code>.
+          </p>
+          <p class="intro-note">
+            This is a proof of concept for selected declarations, not a general
+            browser target. Unsupported dependencies and JavaScript boundary
+            types are reported during packaging.
+          </p>
+          <p class="intro-note">
+            Official support covers the runtime, packages, object API and minimal
+            JS/Lean interop. DOM, React/JSX and editor widgets are experimental conveniences.
+          </p>
+          <nav class="intro-links" aria-label="Project links">
+            <a href="#try">Try it</a>
+            <a
+              href="https://github.com/leanprover/lean-vir/blob/main/docs/guides/EMBEDDED_RESOURCES.md"
+              >Integration guide</a
+            >
+            <a href="https://github.com/leanprover/lean-vir">Source</a>
+            <a href="https://github.com/leanprover/lean-vir/blob/main/docs/SUPPORT.md"
+              >Support scope</a
+            >
+          </nav>
+        </section>
+
+        <section id="try" class="project-section try-section" aria-labelledby="try-heading">
+          <div class="section-heading">
+            <p class="section-number">01</p>
+            <div>
+              <h2 id="try-heading">Try Lean in the browser</h2>
+              <p>
+                Edit an array. Lean’s merge sort produces the result through VIR.
+              </p>
+            </div>
+          </div>
+          <form id="sort-demo" class="sort-demo">
+            <label for="sort-input">Natural numbers</label>
+            <div class="sort-controls">
+              <input
+                id="sort-input"
+                name="values"
+                value="7, 3, 9, 1, 4, 1, 5, 2"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="sort-run" type="submit">Sort with Lean</button>
+            </div>
+            <output id="sort-result" aria-live="polite">Ready</output>
+            <p id="sort-status" class="sort-status">
+              <code>SortDemo.sortArray : Array Nat → Array Nat</code>
+            </p>
+          </form>
+        </section>
+
+        <section id="run" class="project-section" aria-labelledby="run-heading">
+          <div class="section-heading">
+            <p class="section-number">02</p>
+            <div>
+              <h2 id="run-heading">Examples</h2>
+              <p>Applications that show a reason to run Lean in a browser.</p>
+            </div>
+          </div>
+          <nav class="resource-list" aria-label="Runnable pages">
+            <a href="react.html">
+              <span
+                ><strong>React Tamagotchi</strong
+                ><small
+                  >Experimental React and infoview integration</small
+                ></span
+              >
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="format.html?case=list&amp;width=12">
+              <span
+                ><strong>Format.pretty</strong
+                ><small>Focused pretty-printer workload</small></span
+              >
+              <span aria-hidden="true">→</span>
+            </a>
+          </nav>
+          <nav class="section-links" aria-label="Developer tools">
+            <a href="demo.html">Runtime diagnostics</a>
+            <a href="dev.html">Package runner</a>
+          </nav>
+        </section>
+
+        <section id="use" class="project-section" aria-labelledby="use-heading">
+          <div class="section-heading">
+            <p class="section-number">03</p>
+            <div>
+              <h2 id="use-heading">Use from a Lean project</h2>
+              <p>
+                Mark a Lean function, publish its files, and call it from JavaScript.
+              </p>
+            </div>
+          </div>
+          <ol class="use-flow">
+            <li>
+              <span>1</span>
+              <div><strong>Mark</strong><code>@[vir_export]</code></div>
+            </li>
+            <li>
+              <span>2</span>
+              <div>
+                <strong>Publish</strong><code>lake exe publish _site</code>
+              </div>
+            </li>
+            <li>
+              <span>3</span>
+              <div>
+                <strong>Call</strong><code>program.call("QuickstartApp.Program.greet", "world")</code>
+              </div>
+            </li>
+          </ol>
+          <nav class="section-links" aria-label="Integration resources">
+            <a href="https://github.com/leanprover/lean-vir/tree/main/examples/tutorials/quickstart">Runnable Quickstart</a>
+            <a
+              href="https://github.com/leanprover/lean-vir/blob/main/docs/guides/EMBEDDED_RESOURCES.md"
+              >Integration guide</a
+            >
+            <a href="downloads/lean-vir-sdk.tar.gz" download>Developer SDK archive</a>
+            <a href="downloads/lean-vir-local.tar.gz" download>Local demo bundle</a>
+          </nav>
+        </section>
+
+        <section
+          id="inspect"
+          class="project-section"
+          aria-labelledby="inspect-heading"
+        >
+          <div class="section-heading">
+            <p class="section-number">04</p>
+            <div>
+              <h2 id="inspect-heading">Inspect</h2>
+              <p>Comparisons and reports generated alongside the runtime.</p>
+            </div>
+          </div>
+          <nav class="resource-list" aria-label="Reports and comparisons">
+            <a href="https://leanprover.github.io/lean-vir/benchmarks/">
+              <span
+                ><strong>Browser benchmarks</strong
+                ><small
+                  >JS, FIR, LLVM, and VIR under one differential suite</small
+                ></span
+              >
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="surface/">
+              <span
+                ><strong>Runnable surface</strong
+                ><small
+                  >Installed declarations with complete VIR closures</small
+                ></span
+              >
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="size/">
+              <span
+                ><strong>Wasm size</strong
+                ><small
+                  >Retained bytes by section, symbol, and runtime code</small
+                ></span
+              >
+              <span aria-hidden="true">→</span>
+            </a>
+          </nav>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>Lean VIR · Apache 2.0</p>
+        <p>Lean IR interpreter · wasm32-wasip1</p>
+      </footer>
+    </div>
+    <script type="module" src="/app/landing.js"></script>
+  </body>
+</html>
