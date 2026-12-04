@@ -182,8 +182,9 @@ jobs:
             ^(name = "Cli"\nscope = "leanprover"\nrev =) ".*"$ -> \1 "<lean4-cli target_rev>"
 
   mathlib4:
+    needs: [batteries, import-graph]
     if: |
-      ${{ true
+      ${{ !cancelled()
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.path == '.github/workflows/build.yml'
       && github.event.workflow_run.event == 'push'
@@ -288,8 +289,9 @@ jobs:
             be opened while this PR is still open.
 
   cslib:
+    needs: [batteries, import-graph, mathlib4]
     if: |
-      ${{ true
+      ${{ !cancelled()
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.path == '.github/workflows/build.yml'
       && github.event.workflow_run.event == 'push'
