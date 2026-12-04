@@ -296,6 +296,7 @@ module.depTrace
 module.deps
 module.dynlib
 module.elabArts
+module.elabImportInfo
 module.exportInfo
 module.header
 module.ilean
