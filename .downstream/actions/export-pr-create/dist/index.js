@@ -25274,16 +25274,35 @@ async function findBaseCommit() {
   ]);
   return JSON.parse(result);
 }
-async function fetchFromRepo(repo, token, revOrSha) {
+async function tryFetchFromRepo(repo, token, revOrSha) {
   info(`Fetching ${revOrSha} from ${repo.fullName}...`);
-  await cRun("git", [
-    ...["fetch", "--quiet", "--filter=blob:none"],
-    ...[authUrl(token, repo), revOrSha]
-  ]);
+  let stderr = "";
+  const exitCode = await cRun(
+    "git",
+    [
+      ...["fetch", "--quiet", "--filter=blob:none"],
+      ...[authUrl(token, repo), revOrSha]
+    ],
+    {
+      ignoreReturnCode: true,
+      // Ensure the error message is not localized
+      env: { ...process.env, LC_ALL: "C" },
+      listeners: { stderr: (data) => stderr += data.toString() }
+    }
+  );
+  if (exitCode !== 0) {
+    if (stderr.includes("couldn't find remote ref")) return void 0;
+    abort(`Failed to fetch ${revOrSha} from ${repo.fullName}`);
+  }
   return await cCapture("git", [
     ...["rev-parse", "--verify", "--quiet"],
     "FETCH_HEAD^{commit}"
   ]);
+}
+async function fetchFromRepo(repo, token, revOrSha) {
+  const sha = await tryFetchFromRepo(repo, token, revOrSha);
+  assert(sha !== void 0, `Couldn't find ${revOrSha} in ${repo.fullName}`);
+  return sha;
 }
 async function pushToRepo(repo, token, sha, branch, force = false) {
   await cRun("git", [
@@ -25403,11 +25422,17 @@ async function exportTargetBranch(config, sha) {
     sourceToken,
     baseCommit.sha
   );
-  const targetSha = await fetchFromRepo(
+  let targetSha = await tryFetchFromRepo(
     config.targetRepo,
     targetToken,
     config.targetBranch
   );
+  if (targetSha === void 0) {
+    info(
+      `Target branch ${config.targetBranch} does not exist yet, creating it from ${baseCommit.rev} (${baseSha})...`
+    );
+    targetSha = baseSha;
+  }
   info(
     `Merging ${baseCommit.rev} (${baseSha}) into ${config.targetBranch}...`
   );
