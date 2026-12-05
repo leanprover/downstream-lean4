@@ -154,11 +154,16 @@ jobs:
         id: cache-keys
         run: |
           set -euo pipefail
-          inputs="$(
-            git ls-tree -r HEAD -- lean-toolchain lakefile.lean lake-manifest.json \
-              Vir.lean Vir tools scripts wasm fixtures examples tests web benchmarks \
-              vir-resources package.json package-lock.json .github/workflows/ci.yml |
-              sha256sum | cut -d ' ' -f1
+          lake_config=(lean-toolchain lakefile.lean lake-manifest.json)
+          lake_sources=(Vir.lean Vir tools examples fixtures vir-resources/compatibility.json)
+          lake="$(
+            git ls-tree -r -z HEAD -- "${lake_config[@]}" "${lake_sources[@]}" | sha256sum | cut -d ' ' -f1
+          )"
+          lake_layout="$(
+            {
+              git ls-tree -r -z HEAD -- "${lake_config[@]}"
+              git ls-tree -r -z --format='%(objectmode) %(path)' HEAD -- "${lake_sources[@]}"
+            } | sha256sum | cut -d ' ' -f1
           )"
           native="$(
             {
@@ -171,11 +176,22 @@ jobs:
               ld --version
             } | sha256sum | cut -d ' ' -f1
           )"
-          wasm="$(
-            VIR_WASM_PROFILE=release node scripts/wasm-build-identity.mjs --print-identity |
-              sha256sum | cut -d ' ' -f1
+          wasm_scope="$(
+            {
+              for profile in release dev; do
+                VIR_WASM_PROFILE="$profile" node scripts/wasm-build-identity.mjs --print-identity
+              done
+              git ls-files -z -- 'scripts/build-wasm*' | xargs -0 -r git ls-tree -r -z HEAD --
+              git ls-tree -r -z HEAD -- lean-toolchain \
+                scripts/build-upstream-probe.sh scripts/wasm-compile-common.sh \
+                scripts/wasm-build-identity.mjs scripts/install-wasi-sdk.sh \
+                scripts/native scripts/packages/check-package-abi.mjs scripts/file-utils.mjs
+              git ls-tree -r -z --format='%(objectmode) %(path)' HEAD -- wasm
+            } | sha256sum | cut -d ' ' -f1
           )"
-          printf 'inputs=%s\nnative=%s\nwasm=%s\n' "$inputs" "$native" "$wasm" >> "$GITHUB_OUTPUT"
+          wasm="$(git ls-tree -r -z HEAD -- wasm | sha256sum | cut -d ' ' -f1)"
+          printf 'native=%s\nlake=%s\nlake-layout=%s\nwasm=%s\nwasm-scope=%s\n' \
+            "$native" "$lake" "$lake_layout" "$wasm" "$wasm_scope" >> "$GITHUB_OUTPUT"
       - name: Cache compiled Lake tools and modules
         uses: actions/cache@v4
         with:
@@ -183,7 +199,9 @@ jobs:
             .lake/build/bin
             .lake/build/ir
             .lake/build/lib
-          key: ${{ runner.os }}-${{ runner.arch }}-demo-lake-v1-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.inputs }}
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-lake-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.lake-layout }}-${{ steps.cache-keys.outputs.lake }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-demo-lake-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.lake-layout }}-
       - name: Cache production Wasm objects and headers
         uses: actions/cache@v4
         with:
@@ -192,7 +210,58 @@ jobs:
             build/upstream-probe/include
             build/upstream-probe/generated
             build/generated/wasm
-          key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v1-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm }}-${{ steps.cache-keys.outputs.inputs }}
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-${{ steps.cache-keys.outputs.wasm }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-
+      - name: Prepare restored Wasm objects
+        env:
+          WASM_CACHE_SCOPE: ${{ steps.cache-keys.outputs.wasm-scope }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess, time
+          from pathlib import Path
+
+          probe = Path("build/upstream-probe")
+          archive = probe / "obj" / "ci-inputs.json"
+          scope = os.environ["WASM_CACHE_SCOPE"]
+          tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "wasm"])
+          paths = [Path(os.fsdecode(name)) for name in tracked.split(b"\0")[:-1]]
+          regular = all(not path.is_symlink() and path.is_file() for path in paths)
+          files = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths} if regular else {}
+          objects = list(archive.parent.glob("*.o"))
+          now = time.time_ns()
+          if objects:
+              previous = json.loads(archive.read_text()) if archive.exists() else {}
+              compatible = (previous.get("scope") == scope
+                            and previous.get("files", {}).keys() == files.keys()
+                            and regular
+                            and max(obj.stat().st_mtime_ns for obj in objects) < now)
+              if compatible:
+                  # Fresh checkouts have fresh mtimes, even for unchanged bytes.
+                  # Changed inputs must also be newer than every restored object.
+                  older = min(obj.stat().st_mtime_ns for obj in objects) - 1
+                  for name, digest in files.items():
+                      stamp = older if digest == previous["files"][name] else now
+                      os.utime(name, ns=(stamp, stamp))
+                  # The scope includes the clean, exact Lean source identity.
+                  upstream = Path("third_party/lean4-src")
+                  paths = subprocess.check_output(["git", "-C", upstream, "ls-files", "-z",
+                                                  "--", "src", "stage0/stdlib"])
+                  for name in paths.split(b"\0")[:-1]:
+                      path = upstream / os.fsdecode(name)
+                      if not path.is_symlink() and path.is_file():
+                          os.utime(path, ns=(older, older))
+                  changed = sum(digest != previous["files"][name] for name, digest in files.items())
+                  print(f"Wasm cache restored with {changed} changed source files")
+              else:
+                  print("Discarding incompatible Wasm cache")
+                  for path in (archive.parent, probe / "include", probe / "generated",
+                               Path("build/generated/wasm")):
+                      if path.exists():
+                          shutil.rmtree(path)
+          archive.parent.mkdir(parents=True, exist_ok=True)
+          archive.write_text(json.dumps({"scope": scope, "files": files}) + "\n")
+          PY
       - run: npm run build:site
       - run: lake build vir_resource_pack
       - run: npm run package:runtime

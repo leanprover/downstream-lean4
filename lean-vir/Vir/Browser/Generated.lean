@@ -554,6 +554,44 @@ end Console
 namespace CSSStyleDeclaration
 
 /--
+Faithful generated method binding for TypeScript `CSSStyleDeclaration.getPropertyValue`.
+
+The **`CSSStyleDeclaration.getPropertyValue()`** method interface returns a string containing the value of a specified CSS property.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CSSStyleDeclaration/getPropertyValue)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6570
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): cSSStyleDeclaration js-resource/borrowed/call; property js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.cssStyleDeclaration.getPropertyValue"]
+opaque getPropertyValue
+    (cSSStyleDeclaration : @& Lean.Vir.Js CSSStyleDeclaration)
+    (property : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated method binding for TypeScript `CSSStyleDeclaration.removeProperty`.
+
+The **`CSSStyleDeclaration.removeProperty()`** method interface removes a property from a CSS style declaration object.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CSSStyleDeclaration/removeProperty)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6582
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): cSSStyleDeclaration js-resource/borrowed/call; property js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.cssStyleDeclaration.removeProperty"]
+opaque removeProperty
+    (cSSStyleDeclaration : @& Lean.Vir.Js CSSStyleDeclaration)
+    (property : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js String)
+
+/--
 Generated reviewed method call policy for TypeScript `CSSStyleDeclaration.setProperty`.
 
 The **`CSSStyleDeclaration.setProperty()`** method interface sets a new value for a property on a CSS style declaration object.
@@ -580,6 +618,44 @@ end CSSStyleDeclaration
 namespace Document
 
 /--
+Generated reviewed method specialization of TypeScript `Document.addEventListener`.
+
+Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13199
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; event js-resource/borrowed/call; listener js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.addEventListener"]
+opaque addEventListener
+    (document : @& Lean.Vir.Js Document)
+    (event : @& Lean.Vir.Js String)
+    (listener : @& Lean.Vir.Js EventListener) :
+    DomM Unit
+
+/--
+Generated reviewed getter specialization of TypeScript `Document.body`.
+
+The **`Document.body`** property represents the <body> or <frameset> node of the current document, or null if no such element exists.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/body)
+
+Specialization policy: Preserves a null body on documents with no body and the exact HTML element otherwise.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12607
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.getBody"]
+opaque getBody
+    (document : @& Lean.Vir.Js Document) :
+    DomM (Lean.Vir.Js.Nullable HTMLElement)
+
+/--
 Generated reviewed method specialization of TypeScript `Document.createElement`.
 
 In an HTML document, the **`document.createElement()`** method creates the HTML element specified by localName, or an HTMLUnknownElement if localName isn't recognized.
@@ -599,6 +675,45 @@ opaque createElement
     (document : @& Lean.Vir.Js Document)
     (tagName : @& Lean.Vir.Js String) :
     DomM (Lean.Vir.Js Element)
+
+/--
+Generated reviewed getter specialization of TypeScript `Document.documentElement`.
+
+The **`documentElement`** read-only property of the Document interface returns the Element that is the root element of the document (for example, the <html> element for HTML documents).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/documentElement)
+
+Specialization policy: Preserves the native root Element and the null result of a document with no root.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12673
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.getDocumentElement"]
+opaque getDocumentElement
+    (document : @& Lean.Vir.Js Document) :
+    DomM (Lean.Vir.Js.Nullable Element)
+
+/--
+Generated reviewed method specialization of TypeScript `Document.getElementById`.
+
+The **`getElementById()`** method of the Document interface returns an Element object representing the element whose id property matches the specified string. Since element IDs are required to be unique if specified, they're a useful way to get access to a specific element quickly.
+
+Specialization policy: Preserves null and the actual Element, including non-HTML elements.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13080
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; elementId js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.getElementById"]
+opaque getElementById
+    (document : @& Lean.Vir.Js Document)
+    (elementId : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js.Nullable Element)
 
 /--
 Generated reviewed method specialization of TypeScript `Document.querySelector`.
@@ -643,6 +758,24 @@ opaque querySelectorAll
     DomM (Lean.Vir.Js.NodeList (Lean.Vir.Js Element))
 
 /--
+Generated reviewed method specialization of TypeScript `Document.removeEventListener`.
+
+Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13201
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; event js-resource/borrowed/call; listener js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.removeEventListener"]
+opaque removeEventListener
+    (document : @& Lean.Vir.Js Document)
+    (event : @& Lean.Vir.Js String)
+    (listener : @& Lean.Vir.Js EventListener) :
+    DomM Unit
+
+/--
 Faithful generated getter binding for TypeScript `Document.title`.
 
 The **`document.title`** property gets or sets the current title of the document. When present, it defaults to the value of the <title>.
@@ -680,6 +813,30 @@ opaque setTitle
     DomM Unit
 
 /--
+Generated reviewed getter specialization of TypeScript `DocumentOrShadowRoot.activeElement`.
+
+Returns the deepest element in the document through which or to which key events are being routed. This is, roughly speaking, the focused element in the document.
+
+For the purposes of this API, when a child browsing context is focused, its container is focused in the parent browsing context. For example, if the user moves the focus to a text control in an iframe, the iframe is the element returned by the activeElement API in the iframe's node document.
+
+Similarly, when the focused element is in a different node tree than documentOrShadowRoot, the element returned will be the host that's located in the same node tree as documentOrShadowRoot if documentOrShadowRoot is a shadow-including inclusive ancestor of the focused element, and null if not.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/activeElement)
+
+Specialization policy: Selects the exact Document receiver for the upstream DocumentOrShadowRoot accessor.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13245
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.getActiveElement"]
+opaque getActiveElement
+    (document : @& Lean.Vir.Js Document) :
+    DomM (Lean.Vir.Js.Nullable Element)
+
+/--
 Generated binding for reviewed VIR protocol `browser.document.current`.
 
 Returns the host-global Document as an exact JavaScript value; this is explicit environment access rather than an implicit receiver adapter.
@@ -694,6 +851,154 @@ This declaration is generated; edit the binding configuration.
 opaque current : DomM (Lean.Vir.Js Document)
 
 end Document
+
+namespace DOMRect
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.bottom`.
+
+The **`bottom`** read-only property of the DOMRectReadOnly interface returns the bottom coordinate value of the DOMRect. (Has the same value as y + height, or y if height is negative.)
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/bottom)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getBottom"]
+opaque getBottom
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.height`.
+
+The **`height`** read-only property of the DOMRectReadOnly interface represents the height of the DOMRect.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/height)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getHeight"]
+opaque getHeight
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.left`.
+
+The **`left`** read-only property of the DOMRectReadOnly interface returns the left coordinate value of the DOMRect. (Has the same value as x, or x + width if width is negative.)
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/left)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getLeft"]
+opaque getLeft
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.right`.
+
+The **`right`** read-only property of the DOMRectReadOnly interface returns the right coordinate value of the DOMRect. (Has the same value as x + width, or x if width is negative.)
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/right)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getRight"]
+opaque getRight
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.top`.
+
+The **`top`** read-only property of the DOMRectReadOnly interface returns the top coordinate value of the DOMRect. (Has the same value as y, or y + height if height is negative.)
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/top)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getTop"]
+opaque getTop
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.width`.
+
+The **`width`** read-only property of the DOMRectReadOnly interface represents the width of the DOMRect.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/width)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getWidth"]
+opaque getWidth
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.x`.
+
+The **`x`** read-only property of the DOMRectReadOnly interface represents the x coordinate of the DOMRect's origin.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/x)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getX"]
+opaque getX
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `DOMRectReadOnly.y`.
+
+The **`y`** read-only property of the DOMRectReadOnly interface represents the y coordinate of the DOMRect's origin.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMRectReadOnly/y)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domRect.getY"]
+opaque getY
+    (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
+    DomM (Lean.Vir.Js Float)
+
+end DOMRect
 
 namespace DOMTokenList
 
@@ -717,6 +1022,25 @@ opaque add
     (tokenList : @& Lean.Vir.Js DOMTokenList)
     (className : @& Lean.Vir.Js String) :
     DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `DOMTokenList.contains`.
+
+The **`contains()`** method of the DOMTokenList interface returns a boolean value — true if the underlying list contains the given token, otherwise false.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/DOMTokenList/contains)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12171
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMTokenList js-resource/borrowed/call; token js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.domTokenList.contains"]
+opaque contains
+    (dOMTokenList : @& Lean.Vir.Js DOMTokenList)
+    (token : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Bool)
 
 /--
 Generated reviewed method call policy for TypeScript `DOMTokenList.remove`.
@@ -841,6 +1165,27 @@ opaque setClassList
     DomM Unit
 
 /--
+Generated reviewed method specialization of TypeScript `Element.closest`.
+
+The **`closest()`** method of the Element interface traverses the element and its parents (heading toward the document root) until it finds a node that matches the specified CSS selector.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/closest)
+
+Specialization policy: The general string selector returns the exact matching Element or null.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; selectors js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.closest"]
+opaque closest
+    (element : @& Lean.Vir.Js Element)
+    (selectors : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js.Nullable Element)
+
+/--
 Faithful generated method binding for TypeScript `Element.getAttribute`.
 
 The **`getAttribute()`** method of the Element interface returns the value of a specified attribute on the element.
@@ -858,6 +1203,43 @@ opaque getAttribute
     (element : @& Lean.Vir.Js Element)
     (qualifiedName : @& Lean.Vir.Js String) :
     DomM (Lean.Vir.Js.Nullable String)
+
+/--
+Faithful generated method binding for TypeScript `Element.getBoundingClientRect`.
+
+The **`Element.getBoundingClientRect()`** method returns a DOMRect object providing information about the size of an element and its position relative to the viewport.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/getBoundingClientRect)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13711
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.getBoundingClientRect"]
+opaque getBoundingClientRect
+    (element : @& Lean.Vir.Js Element) :
+    DomM (Lean.Vir.Js DOMRect)
+
+/--
+Faithful generated method binding for TypeScript `Element.hasAttribute`.
+
+The **`Element.hasAttribute()`** method returns a Boolean value indicating whether the specified element has the specified attribute or not.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/hasAttribute)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13755
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.hasAttribute"]
+opaque hasAttribute
+    (element : @& Lean.Vir.Js Element)
+    (qualifiedName : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Bool)
 
 /--
 Faithful generated getter binding for TypeScript `Element.innerHTML`.
@@ -895,6 +1277,27 @@ opaque setInnerHTML
     (element : @& Lean.Vir.Js Element)
     (innerHTML : @& Lean.Vir.Js String) :
     DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `Element.matches`.
+
+The **`matches()`** method of the Element interface tests whether the element would be selected by the specified CSS selector.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/matches)
+
+Call policy: The general string selector overload preserves the native boolean result.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; selectors js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.matches"]
+opaque matchesSelector
+    (element : @& Lean.Vir.Js Element)
+    (selectors : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Bool)
 
 /--
 Generated reviewed method specialization of TypeScript `Element.querySelector`.
@@ -954,6 +1357,25 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.element.remove"]
 opaque remove
     (element : @& Lean.Vir.Js Element) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Element.removeAttribute`.
+
+The Element method **`removeAttribute()`** removes the attribute with the specified name from the element.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/removeAttribute)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13812
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.removeAttribute"]
+opaque removeAttribute
+    (element : @& Lean.Vir.Js Element)
+    (qualifiedName : @& Lean.Vir.Js String) :
     DomM Unit
 
 /--
@@ -1025,6 +1447,81 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque setTextContent
     (element : @& Lean.Vir.Js Element)
     (textContent : @& Lean.Vir.Js.Nullable String) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `Node.contains`.
+
+The **`contains()`** method of the Node interface returns a boolean value indicating whether a node is a descendant of a given node, that is the node itself, one of its direct children (childNodes), one of the children's direct children, and so on.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/contains)
+
+Specialization policy: Uses Node.contains on an Element receiver. The nullable Node argument is passed unchanged.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; other js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.contains"]
+opaque contains
+    (element : @& Lean.Vir.Js Element)
+    (other : @& Lean.Vir.Js.Nullable DOMNode) :
+    DomM (Lean.Vir.Js Bool)
+
+/--
+Generated reviewed getter specialization of TypeScript `Node.parentElement`.
+
+The read-only **`parentElement`** property of Node interface returns the DOM node's parent Element, or null if the node either has no parent, or its parent isn't a DOM Element. Node.parentNode on the other hand returns any kind of parent, regardless of its type.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/parentElement)
+
+Specialization policy: Element receivers expose the native parent Element or null, including parents outside HTML.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26101
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.getParentElement"]
+opaque getParentElement
+    (element : @& Lean.Vir.Js Element) :
+    DomM (Lean.Vir.Js.Nullable Element)
+
+/--
+Generated binding for reviewed VIR protocol `browser.element.cloneNode`.
+
+Calls native Node.cloneNode on an Element and forwards the explicit depth flag. Cloning an Element returns an Element.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; deep js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.element.cloneNode"]
+opaque cloneNode
+    (element : @& Lean.Vir.Js Element)
+    (deep : @& Lean.Vir.Js Bool) :
+    DomM (Lean.Vir.Js Element)
+
+/--
+Generated binding for reviewed VIR protocol `browser.element.replaceChildren`.
+
+Spreads the exact native array of Node or string arguments into Element.replaceChildren.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; children js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.element.replaceChildren"]
+opaque replaceChildren
+    (element : @& Lean.Vir.Js Element)
+    (children : @& Lean.Vir.Js.Array NodeOrText) :
     DomM Unit
 
 /--
@@ -1230,6 +1727,27 @@ opaque asElementNullable
 
 end EventTarget
 
+namespace Fetch
+
+/--
+Generated binding for reviewed VIR protocol `browser.fetch`.
+
+Calls native fetch with a string URL and the exact options object or undefined, and returns its native promise.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; url js-resource/borrowed/call; init js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.fetch"]
+opaque fetch
+    (url : @& Lean.Vir.Js String)
+    (init : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object.Value) :
+    DomM (Lean.Vir.Js.Promise Response)
+
+end Fetch
+
 namespace HTMLCanvasElement
 
 /--
@@ -1343,6 +1861,119 @@ opaque fromElementNullable
     DomM (Lean.Vir.Js.Nullable HTMLCanvasElement)
 
 end HTMLCanvasElement
+
+namespace HTMLElement
+
+/--
+Faithful generated method binding for TypeScript `HTMLElement.blur`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/blur)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLElement js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlElement.blur"]
+opaque blur
+    (hTMLElement : @& Lean.Vir.Js HTMLElement) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `HTMLElement.focus`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/focus)
+
+Call policy: The zero-option call preserves native focus behavior.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLElement js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlElement.focus"]
+opaque focus
+    (hTMLElement : @& Lean.Vir.Js HTMLElement) :
+    DomM Unit
+
+/--
+Generated reviewed getter specialization of TypeScript `HTMLElement.hidden`.
+
+The HTMLElement property **`hidden`** reflects the value of the element's hidden attribute.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/hidden)
+
+Specialization policy: Passes the native boolean or until-found string without coercion.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlElement.getHidden"]
+opaque getHidden
+    (hTMLElement : @& Lean.Vir.Js HTMLElement) :
+    DomM (Lean.Vir.Js HiddenState)
+
+/--
+Generated reviewed setter specialization of TypeScript `HTMLElement.hidden`.
+
+The HTMLElement property **`hidden`** reflects the value of the element's hidden attribute.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/hidden)
+
+Specialization policy: Passes the native boolean or until-found string without coercion.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLElement js-resource/borrowed/call; hidden js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlElement.setHidden"]
+opaque setHidden
+    (hTMLElement : @& Lean.Vir.Js HTMLElement)
+    (hidden : @& Lean.Vir.Js HiddenState) :
+    DomM Unit
+
+/--
+Generated reviewed getter specialization of TypeScript `HTMLOrSVGElement.dataset`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLElement/dataset)
+
+Specialization policy: Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlElement.getDataset"]
+opaque getDataset
+    (element : @& Lean.Vir.Js HTMLElement) :
+    DomM (Lean.Vir.Js DOMStringMap)
+
+/--
+Generated binding for reviewed VIR protocol `browser.htmlElement.fromElement`.
+
+Checks the native HTMLElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.htmlElement.fromElement"]
+opaque fromElementNullable
+    (element : @& Lean.Vir.Js Element) :
+    DomM (Lean.Vir.Js.Nullable HTMLElement)
+
+end HTMLElement
 
 namespace HTMLInputElement
 
@@ -1512,6 +2143,163 @@ opaque fromEventNullable
 
 end KeyboardEvent
 
+namespace Location
+
+/--
+Faithful generated getter binding for TypeScript `Location.hash`.
+
+The **`hash`** property of the Location interface is a string containing a "#" followed by the fragment identifier of the location URL. If the URL does not have a fragment identifier, this property contains an empty string, "".
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Location/hash)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): location js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.location.getHash"]
+opaque getHash
+    (location : @& Lean.Vir.Js Location) :
+    DomM (Lean.Vir.Js String)
+
+end Location
+
+namespace ResizeObserver
+
+/--
+Faithful generated method binding for TypeScript `ResizeObserver.disconnect`.
+
+The **`disconnect()`** method of the ResizeObserver interface unobserves all observed Element or SVGElement targets.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/ResizeObserver/disconnect)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): resizeObserver js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.resizeObserver.disconnect"]
+opaque disconnect
+    (resizeObserver : @& Lean.Vir.Js ResizeObserver) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `ResizeObserver.observe`.
+
+The **`observe()`** method of the ResizeObserver interface starts observing the specified Element or SVGElement.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/ResizeObserver/observe)
+
+Call policy: Omitting options selects the native default content-box observation.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): resizeObserver js-resource/borrowed/call; target js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.resizeObserver.observe"]
+opaque observe
+    (resizeObserver : @& Lean.Vir.Js ResizeObserver)
+    (target : @& Lean.Vir.Js Element) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.resizeObserver.create`.
+
+Constructs a native ResizeObserver with the exact two-argument callback. The caller disconnects the observer when finished.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.resizeObserver.create"]
+opaque create
+    (callback : @& Lean.Vir.Js ResizeObserverCallback) :
+    DomM (Lean.Vir.Js ResizeObserver)
+
+end ResizeObserver
+
+namespace Response
+
+/--
+Generated reviewed method specialization of TypeScript `Body.json`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/json)
+
+Specialization policy: Returns the native promise with an erased JSON result and keeps rejection behavior.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.response.json"]
+opaque json
+    (response : @& Lean.Vir.Js Response) :
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.Any.Value)
+
+/--
+Generated reviewed method specialization of TypeScript `Body.text`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Request/text)
+
+Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.response.text"]
+opaque text
+    (response : @& Lean.Vir.Js Response) :
+    DomM (Lean.Vir.Js.Promise String)
+
+/--
+Faithful generated getter binding for TypeScript `Response.ok`.
+
+The **`ok`** read-only property of the Response interface contains a Boolean stating whether the response was successful (status in the range 200-299) or not.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Response/ok)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.response.getOk"]
+opaque getOk
+    (response : @& Lean.Vir.Js Response) :
+    DomM (Lean.Vir.Js Bool)
+
+/--
+Faithful generated getter binding for TypeScript `Response.status`.
+
+The **`status`** read-only property of the Response interface contains the HTTP status codes of the response.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Response/status)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.response.getStatus"]
+opaque getStatus
+    (response : @& Lean.Vir.Js Response) :
+    DomM (Lean.Vir.Js Float)
+
+end Response
+
 namespace TextMetrics
 
 /--
@@ -1607,5 +2395,263 @@ opaque setInterval
     DomM (Lean.Vir.Js Interval)
 
 end Timer
+
+namespace URL
+
+/--
+Faithful generated getter binding for TypeScript `URL.hash`.
+
+The **`hash`** property of the URL interface is a string containing a "#" followed by the fragment identifier of the URL. If the URL does not have a fragment identifier, this property contains an empty string, "".
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/hash)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): uRL js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.url.getHash"]
+opaque getHash
+    (uRL : @& Lean.Vir.Js URL) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated getter binding for TypeScript `URL.href`.
+
+The **`href`** property of the URL interface is a string containing the whole URL.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/href)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): uRL js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.url.getHref"]
+opaque getHref
+    (uRL : @& Lean.Vir.Js URL) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated getter binding for TypeScript `URL.pathname`.
+
+The **`pathname`** property of the URL interface represents a location in a hierarchical structure. It is a string constructed from a list of path segments, each of which is prefixed by a / character.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/pathname)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): uRL js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.url.getPathname"]
+opaque getPathname
+    (uRL : @& Lean.Vir.Js URL) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated getter binding for TypeScript `URL.search`.
+
+The **`search`** property of the URL interface is a search string, also called a query string, that is a string containing a "?" followed by the parameters of the URL. If the URL does not have a search query, this property contains an empty string, "".
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/URL/search)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): uRL js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.url.getSearch"]
+opaque getSearch
+    (uRL : @& Lean.Vir.Js URL) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Generated binding for reviewed VIR protocol `browser.url.create`.
+
+Constructs a native URL from two exact string arguments and preserves native failures.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; relative js-resource/borrowed/call; base js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.url.create"]
+opaque create
+    (relative : @& Lean.Vir.Js String)
+    (base : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js URL)
+
+end URL
+
+namespace Window
+
+/--
+Generated reviewed method specialization of TypeScript `Window.addEventListener`.
+
+Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; event js-resource/borrowed/call; listener js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.addEventListener"]
+opaque addEventListener
+    (window : @& Lean.Vir.Js Window)
+    (event : @& Lean.Vir.Js String)
+    (listener : @& Lean.Vir.Js EventListener) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `Window.getComputedStyle`.
+
+The **`Window.getComputedStyle()`** method returns a live read-only CSSStyleProperties object containing the resolved values of all CSS properties of an element, after applying active stylesheets and resolving any computation those values may contain.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/getComputedStyle)
+
+Call policy: Omitting the optional pseudo-element selects style for the element itself.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; elt js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getComputedStyle"]
+opaque getComputedStyle
+    (window : @& Lean.Vir.Js Window)
+    (elt : @& Lean.Vir.Js Element) :
+    DomM (Lean.Vir.Js CSSStyleDeclaration)
+
+/--
+Faithful generated getter binding for TypeScript `Window.innerHeight`.
+
+The read-only **`innerHeight`** property of the Window interface returns the interior height of the window in pixels, including the height of the horizontal scroll bar, if present.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/innerHeight)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getInnerHeight"]
+opaque getInnerHeight
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `Window.innerWidth`.
+
+The read-only Window property **`innerWidth`** returns the interior width of the window in pixels (that is, the width of the window's layout viewport). That includes the width of the vertical scroll bar, if one is present.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/innerWidth)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getInnerWidth"]
+opaque getInnerWidth
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `Window.location`.
+
+The read-only **`location`** property of the Window interface returns a Location object with information about the current location of the document.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/location)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getLocation"]
+opaque getLocation
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Lean.Vir.Js Location)
+
+/--
+Generated reviewed method specialization of TypeScript `Window.removeEventListener`.
+
+Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; event js-resource/borrowed/call; listener js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.removeEventListener"]
+opaque removeEventListener
+    (window : @& Lean.Vir.Js Window)
+    (event : @& Lean.Vir.Js String)
+    (listener : @& Lean.Vir.Js EventListener) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `Window.scrollX`.
+
+The read-only **`scrollX`** property of the Window interface returns the number of pixels by which the document is currently scrolled horizontally. This value is subpixel precise in modern browsers, meaning that it isn't necessarily a whole number. You can get the number of pixels the document is scrolled vertically from the scrollY property.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/scrollX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getScrollX"]
+opaque getScrollX
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `Window.scrollY`.
+
+The read-only **`scrollY`** property of the Window interface returns the number of pixels by which the document is currently scrolled vertically. This value is subpixel precise in modern browsers, meaning that it isn't necessarily a whole number. You can get the number of pixels the document is scrolled horizontally from the scrollX property.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/scrollY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getScrollY"]
+opaque getScrollY
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.window.current`.
+
+Returns the exact host-global Window.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.window.current"]
+opaque current : DomM (Lean.Vir.Js Window)
+
+end Window
 
 end Lean.Vir.Browser

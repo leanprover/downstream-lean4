@@ -24,15 +24,30 @@ export async function screenPrettyPublicCalls({
       return tag.toString();
     }),
   }));
-  function checkSegments(segments, index) {
-    const wanted = expected[index];
-    if (segments.length !== wanted.length || segments.some((segment, i) =>
-      segment.text !== wanted[i].text || segment.tags.length !== wanted[i].tags.length ||
-      segment.tags.some((tag, j) => tag !== wanted[i].tags[j]))) {
-      const error = new Error("PrettyM output differs from the native oracle");
-      error.actual = projected(segments);
-      throw error;
+  function matchesSegments(segments, wanted) {
+    if (!Array.isArray(segments) || segments.length !== wanted.length) return false;
+    for (let i = 0; i < wanted.length; i++) {
+      if (!Object.hasOwn(segments, i)) return false;
+      const segment = segments[i];
+      if (segment === null || typeof segment !== "object" || segment.text !== wanted[i].text) return false;
+      const { tags } = segment;
+      const wantedTags = wanted[i].tags;
+      if (!Array.isArray(tags) || tags.length !== wantedTags.length) return false;
+      for (let j = 0; j < wantedTags.length; j++) {
+        if (!Object.hasOwn(tags, j) || tags[j] !== wantedTags[j]) return false;
+      }
     }
+    return true;
+  }
+  function checkSegments(segments, index) {
+    if (matchesSegments(segments, expected[index])) return;
+    const error = new Error("PrettyM output differs from the native oracle");
+    try {
+      error.actual = projected(segments);
+    } catch {
+      // The malformed result may not be projectable for diagnostics.
+    }
+    throw error;
   }
   function check(outputs) {
     outputs.forEach(checkSegments);

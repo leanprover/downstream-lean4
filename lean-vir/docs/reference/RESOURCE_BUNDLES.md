@@ -431,7 +431,8 @@ a program does not download them. Publishers must retain the notice files;
 this retrieval policy does not remove distribution content or exclude notices
 from content identity.
 
-Two optional creation fields are supported, with no compatibility aliases:
+The optional `expectedExports` and `signal` fields configure the export
+contract and cancellation.
 
 ```ts
 expectedExports?: Readonly<Record<string, {
@@ -441,6 +442,12 @@ expectedExports?: Readonly<Record<string, {
 }>>;
 signal?: AbortSignal;
 ```
+
+The loader also accepts the optional `hostBindings`, `defaultHostBindings`,
+and `imports` fields for runtime instantiation. Omit `defaultHostBindings` to
+select the browser defaults or pass `null` to disable them. See the
+[JavaScript host bindings guide](../guides/JS_API.md#host-bindings) for ownership
+and cleanup.
 
 `InterfaceType` and `InterfaceEffect` mean the existing manifest representations,
 not a new wire format. Complete expectations are validated and privately copied

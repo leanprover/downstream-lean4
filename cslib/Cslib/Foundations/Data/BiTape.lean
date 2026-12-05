@@ -6,9 +6,10 @@ Authors: Bolton Bailey
 
 module
 
+public import Aesop.Frontend
+public import Aesop.Frontend.Basic
 public import Cslib.Foundations.Data.StackTape
 public import Mathlib.Computability.TuringMachine.Tape
-public import Mathlib.Data.Finset.Attr
 public import Mathlib.Tactic.SetLike
 public import Mathlib.Algebra.Order.Group.Nat
 

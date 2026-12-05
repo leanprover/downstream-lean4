@@ -3,6 +3,8 @@ module
 public import Mathlib.Tactic.Cases
 public import Mathlib.Tactic.Linter.DeprecatedSyntaxLinter
 
+set_option trustEvalAsAxioms true
+
 -- TODO: clean up this test when fully deprecating all of the primed tactics (https://leanprover.zulipchat.com/#narrow/channel/287929-mathlib4/topic/Fully.20deprecating.20.60refine.27.60.2C.20.60induction.27.60.20and.20.60cases.27.60/near/645128746)
 
 set_option linter.style.refine true
@@ -205,6 +207,23 @@ Note: This linter can be disabled with `set_option linter.style.native false`
 example : 1 + 1 = 2 := by decide (config := { native := true, kernel := false })
 
 set_option linter.style.native false
+
+set_option linter.style.includeStr true
+/--
+warning: Using `include_str` is not allowed in mathlib.
+
+This is because the cache and Lake only track the Lean imports of any given module. If the module reads a file via `include_str` and that file is changed, `cache get` gives stale outputs for the module, and `lake build` fails to detect that the module should be rebuilt.
+
+Hint: Define the content of the file as a string literal in a Lean file and use that constant instead.
+
+Note: This linter can be disabled with `set_option linter.style.includeStr false`
+-/
+#guard_msgs in
+example : String := include_str "DeprecatedSyntax.lean"
+
+set_option linter.style.includeStr false in
+-- This is quiet because `linter.style.includeStr` is false.
+example : String := include_str "DeprecatedSyntax.lean"
 
 set_option linter.style.maxHeartbeats true
 /--
