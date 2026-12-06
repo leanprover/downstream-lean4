@@ -12,7 +12,7 @@ import {
   buildGeneratedOperations,
   validateGenerationProfile,
 } from "./binding-modalities.mjs";
-import { validateLeanIdentifier } from "./lean-syntax.mjs";
+import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -192,9 +192,39 @@ function renderOperation(operation, profile) {
   };
 }
 
-export function renderLeanOperations(generation, operations) {
-  const declarations = operations.map((operation) =>
-    renderOperation(operation, generation.abiProfile));
+function renderNumericConstants(config, generation, descriptorsByRoot) {
+  const declarations = [];
+  for (const interfaceName of generation.numericConstantInterfaces ?? []) {
+    const namespace = validateLeanIdentifier(interfaceName, "numeric constant interface");
+    const roots = config.roots.filter((root) => root.upstream?.roots?.includes(interfaceName));
+    if (roots.length !== 1) {
+      throw new Error(`${interfaceName} numeric constants require one configured interface root`);
+    }
+    const symbols = descriptorsByRoot.get(roots[0].id)?.symbols ?? [];
+    if (!symbols.some((symbol) => symbol.id === interfaceName && symbol.kind === "interface")) {
+      throw new Error(`${interfaceName} numeric constants require a TypeScript interface descriptor`);
+    }
+    const constants = symbols.filter((symbol) => symbol.surfaceRoot === interfaceName &&
+      symbol.readonlyNumericLiteral === true);
+    if (constants.length === 0) {
+      throw new Error(`${interfaceName} has no readonly numeric constants`);
+    }
+    const definitions = constants.map(({ id, shape, originalId }) => {
+      const name = leanBinderIdentifier(id.slice(interfaceName.length + 1), id);
+      if (!Number.isFinite(shape.value)) throw new Error(`${id} is not a finite Float literal`);
+      const literal = Object.is(shape.value, -0) ? "-0.0" : String(shape.value);
+      return `/-- TypeScript \`${originalId ?? id}\`. -/\n@[inline] def ${name} : Float := ${literal}`;
+    });
+    declarations.push({ namespace, text: definitions.join("\n") });
+  }
+  return declarations;
+}
+
+export function renderLeanOperations(generation, operations, constants = []) {
+  const declarations = [
+    ...constants,
+    ...operations.map((operation) => renderOperation(operation, generation.abiProfile)),
+  ];
   const byNamespace = new Map();
   for (const declaration of declarations) {
     const entries = byNamespace.get(declaration.namespace) ?? [];
@@ -213,6 +243,7 @@ export function renderLeanBindings(config, generation, descriptorsByRoot) {
   return renderLeanOperations(
     generation,
     buildGeneratedOperations(config, generation, descriptorsByRoot),
+    renderNumericConstants(config, generation, descriptorsByRoot),
   );
 }
 
@@ -238,7 +269,9 @@ export async function generateLeanBindings(configPath) {
       operation.group === root.id && operation.upstreamRelation.kind === "upstream-adapter");
     const hasLocalContract = (generation.protocolOperations ?? []).some((operation) =>
       operation.group === root.id && operation.upstreamRelation.kind === "local-contract");
-    if (!hasSelectedMember && !hasUpstreamAdapter && !hasLocalContract) continue;
+    const hasConstants = (generation.numericConstantInterfaces ?? []).some((name) =>
+      root.upstream?.roots?.includes(name));
+    if (!hasSelectedMember && !hasUpstreamAdapter && !hasLocalContract && !hasConstants) continue;
     const upstream = root.upstream;
     if (!["typescript", "local"].includes(upstream?.kind)) {
       throw new Error(`${config.id}/${root.id} does not define a declaration surface`);
@@ -255,10 +288,9 @@ export async function generateLeanBindings(configPath) {
       dependencyPolicyData: upstream.dependencyPolicy ?? null,
     }));
   }
-  const operations = buildGeneratedOperations(config, generation, descriptorsByRoot);
   return {
     output: generatedPath(generation.output, ".lean", "generated output"),
-    text: renderLeanOperations(generation, operations),
+    text: renderLeanBindings(config, generation, descriptorsByRoot),
     members: generation.members.length,
   };
 }

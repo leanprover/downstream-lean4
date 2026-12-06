@@ -159,7 +159,6 @@ run(
 assert.equal(statSync(retained).size, first.length + 100);
 assert.ok(existsSync(stagedPath));
 
-const altered = Buffer.from(first);
 const descriptorText = first
   .subarray(12, 12 + descriptorLength)
   .toString("utf8");
@@ -168,10 +167,15 @@ const changedText = replaceFixture(descriptorText,
   `"virVersion":${descriptor.compatibility.virVersion + 1}`,
 );
 assert.notEqual(changedText, descriptorText, "compatibility negative must change virVersion");
-assert.equal(changedText.length, descriptorText.length);
-Buffer.from(changedText).copy(altered, 12);
+const changedDescriptor = Buffer.from(changedText);
+const changedHeader = Buffer.from(first.subarray(0, 12));
+changedHeader.writeUInt32LE(changedDescriptor.length, 8);
 const incompatiblePath = join(evidence, "incompatible.virres");
-writeFileSync(incompatiblePath, altered);
+writeFileSync(incompatiblePath, Buffer.concat([
+  changedHeader,
+  changedDescriptor,
+  first.subarray(12 + descriptorLength),
+]));
 run(
   "stage-incompatible",
   ["stage", compat, incompatiblePath, packPath],

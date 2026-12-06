@@ -194,7 +194,7 @@ def natFromAttr (attr : Option String) (fallback : Nat) : Nat :=
 
 def withElement
     (selector : String) (f : Lean.Vir.Js Lean.Vir.Browser.Element → DomM Unit) : DomM Unit := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element => f element
@@ -202,15 +202,15 @@ def withElement
 def setText (selector text : String) : DomM Unit := do
   withElement selector fun element => do
     let jsText ← Lean.Vir.JsValue.ofString text
-    Lean.Vir.Browser.Element.setTextContent element (← Lean.Vir.Js.Nullable.ofJs jsText)
+    Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs jsText)
 
 def getAttribute (selector name : String) : DomM (Option String) := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure none
   | some element => do
       let value ← Lean.Vir.Browser.Element.getAttribute element (← Lean.Vir.JsValue.ofString name)
-      (← Lean.Vir.Js.Nullable.toOption value).mapM fun value => do
+      (Lean.Vir.Js.Nullable.toOption value).mapM fun value => do
         Lean.Vir.JsValue.toString value
 
 def setAttribute (selector name value : String) : DomM Unit :=
@@ -219,27 +219,26 @@ def setAttribute (selector name value : String) : DomM Unit :=
       (← Lean.Vir.JsValue.ofString name) (← Lean.Vir.JsValue.ofString value)
 
 def getChecked (selector : String) : DomM Bool := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
       match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
       | none => pure false
-      | some input => Lean.Vir.JsValue.toBool (← Lean.Vir.Browser.HTMLInputElement.getChecked input)
+      | some input => Lean.Vir.Browser.HTMLInputElement.getChecked input
 
 def setChecked (selector : String) (checked : Bool) : DomM Unit := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
       match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
       | none => pure ()
       | some input => do
-          Lean.Vir.Browser.HTMLInputElement.setChecked input
-            (← Lean.Vir.JsValue.ofBool checked)
+          Lean.Vir.Browser.HTMLInputElement.setChecked input checked
 
 def getValue (selector : String) : DomM String := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ""
   | some element =>
@@ -248,7 +247,7 @@ def getValue (selector : String) : DomM String := do
       | some input => Lean.Vir.JsValue.toString (← Lean.Vir.Browser.HTMLInputElement.getValue input)
 
 def setValue (selector value : String) : DomM Unit := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
@@ -350,7 +349,7 @@ def uiRenameFromDom : DomM PetState := do
 def mountCallback
     (selector event : String)
     (callback : Lean.Vir.Js Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure 0
   | some element =>
@@ -805,7 +804,7 @@ def tick (hook : ViewReducerState) : DomM Unit :=
 def useLiveTick (hook : ViewReducerState) : ReactM Unit := do
   let effect ← Js.Function.ofLean0 <| DomM.toRuntime do
     let interval ← Lean.Vir.Browser.Timer.setInterval (tick hook)
-      (← Lean.Vir.JsValue.ofFloat (UInt64.ofNat liveTickMs.toNat).toFloat)
+      (UInt64.ofNat liveTickMs.toNat).toFloat
     let cleanup ← Js.Function.ofLean0Void <| DomM.toRuntime do
       Lean.Vir.Browser.Timer.clearInterval interval
     pure (Js.UndefinedOr.ofJs cleanup)
@@ -877,8 +876,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
       match input with
       | none => pure ()
       | some input => do
-          let checked ← Lean.Vir.JsValue.toBool
-            (← Lean.Vir.Browser.HTMLInputElement.getChecked input)
+          let checked ← Lean.Vir.Browser.HTMLInputElement.getChecked input
           dispatchViewAction hook (.artwork checked)
     let props ← js%{
       "id" := (← js#"react-pet-art-toggle"),
@@ -956,7 +954,7 @@ def mount (selector : String) : DomM Bool := do
   let component ← View
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container

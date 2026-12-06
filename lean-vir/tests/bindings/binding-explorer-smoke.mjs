@@ -267,14 +267,14 @@ assert.equal(documentRoot?.findingStatus, "none");
 assert.deepEqual(documentRoot?.upstream.roots, ["Document", "DocumentOrShadowRoot"]);
 assert.ok(documentRoot?.bindings.some((binding) => binding.target === "browser.document.getTitle"));
 assert.deepEqual(documentRoot?.coverage.summary, {
-  derived: 9,
+  derived: 10,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 272,
-  mappedTargets: 11,
+  missing: 271,
+  mappedTargets: 12,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,
@@ -344,14 +344,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 26,
+  derived: 28,
   "protocol-linked": 2,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 826,
-  mappedTargets: 32,
+  missing: 824,
+  mappedTargets: 34,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -462,7 +462,7 @@ assert.equal(generatedMeasureText?.receiver.argument.name, "ctx");
 assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js String");
 assert.equal(generatedMeasureText?.result.lean, "Lean.Vir.Js TextMetrics");
 assert.equal(generatedTextMetricsWidth?.receiver.argument.name, "metrics");
-assert.equal(generatedTextMetricsWidth?.result.lean, "Lean.Vir.Js Float");
+assert.equal(generatedTextMetricsWidth?.result.lean, "Float");
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.CanvasRenderingContext2D.measureText")?.type,
   "Lean.Vir.Js Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js String → " +
@@ -470,7 +470,7 @@ assert.equal(
 );
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.TextMetrics.getWidth")?.type,
-  "Lean.Vir.Js Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM (Lean.Vir.Js Float)",
+  "Lean.Vir.Js Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM Float",
 );
 
 const canvasElementRoot = roots.find((root) =>
@@ -550,16 +550,16 @@ assert.deepEqual(canvasElement?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(canvasElement?.findingStatus, "none");
-assert.deepEqual(canvasElement?.summary, { bindings: 6, provided: 6, issues: 0, roadmap: 0 });
+assert.deepEqual(canvasElement?.summary, { bindings: 8, provided: 8, issues: 0, roadmap: 0 });
 assert.deepEqual(canvasElement?.coverage.summary, {
-  derived: 3,
+  derived: 4,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 330,
-  mappedTargets: 5,
+  missing: 329,
+  mappedTargets: 7,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,

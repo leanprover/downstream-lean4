@@ -60,6 +60,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     require(!["Float", "String", "Bool", "Unit"].includes(parameter),
       `type parameter ${parameter} shadows a fixed Lean type; choose a distinct name`);
   }
+  const immediate = (lean) => ({ lean, representation: "immediate" });
   const jsType = (inner) => ({
     lean: `Lean.Vir.Js ${inner}`, representation: "js-resource", resourceInner: inner,
   });
@@ -145,7 +146,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     } else {
       require(parameters.length === 0, "the predicate checks a fixed primitive only, never an arbitrary phantom");
       const result = { "js.string.fromAny": "String", "js.number.fromAny": "Float" }[protocol.target] ?? "Bool";
-      checkSignature([any], jsType(result), false);
+      checkSignature([any], protocol.target.endsWith(".fromAny") ? jsType(result) : immediate("Bool"), false);
     }
     return;
   }
@@ -202,7 +203,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
         shape.args.length === 1 && shape.args[0].rest && !shape.args[0].optional &&
         shape.args[0].type.kind === "array" && element(shape.args[0].type.element) && number(shape.result),
       "upstream push(...items: T[]): number must use the receiver's T; only one-item arity is supported");
-      checkSignature([receiver, value], jsNumber);
+      checkSignature([receiver, value], immediate("Float"));
       break;
     }
     case "js.array.map": {
@@ -270,7 +271,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
       } else {
         require(shape.result?.kind === "primitive" && shape.result.name === "boolean",
           `upstream ${arrayOperation} ordinary overload must return boolean`);
-        checkSignature([arrayType(input), callback], jsType("Bool"));
+        checkSignature([arrayType(input), callback], immediate("Bool"));
       }
       break;
     }
@@ -304,12 +305,12 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
       break;
     }
     case "js.array.item":
-      checkSignature([receiver, jsNumber], value);
+      checkSignature([receiver, immediate("Float")], value);
       break;
     case "js.array.length":
       require(symbols.get("Array.length")?.optional !== true, "upstream Array.length must not be optional");
       require(number(symbols.get("Array.length")?.accessors?.get), "upstream length getter must return number");
-      checkSignature([receiver], jsNumber);
+      checkSignature([receiver], immediate("Float"));
       break;
   }
 }

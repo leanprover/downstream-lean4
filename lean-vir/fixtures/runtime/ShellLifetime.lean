@@ -42,7 +42,7 @@ def continuation (stale : RuntimeRef Bool) (owner kind : String) (_ : Js.Any) : 
     record ("mutation:" ++ kind ++ ":" ++ owner)
 
 def schedule (owner : String) (_ : Js Event) : DomM Unit := do
-  let token ← Timer.setTimeout (record ("timer:" ++ owner)) (← JsValue.ofFloat 60000)
+  let token ← Timer.setTimeout (record ("timer:" ++ owner)) 60000
   Timer.clearTimeout token
   record ("scheduled:" ++ owner)
 

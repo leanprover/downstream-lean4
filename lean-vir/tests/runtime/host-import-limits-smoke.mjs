@@ -54,10 +54,6 @@ open Lean.Vir
 meta import Vir.Attributes
 public import Vir.Js
 public section
-namespace Lean.Vir.Js.Nullable
-@[inline] def isNullHandle {α : Type} (value : @& Js.Nullable α) : Bool :=
-  isNullNative (by unfold Js.Nullable Lean.Vir.Js at value; exact value)
-end Lean.Vir.Js.Nullable
 namespace HostScalar
 open Lean.Vir
 @[vir_js "test.lossless.bool"] opaque hostBool (a : Bool) : Bool := a
@@ -74,10 +70,14 @@ open Lean.Vir
 @[vir_export] def callPredicate : RuntimeM Bool := hostPredicate fun value flag =>
   pure (if flag then value == 12.5 else value.isNaN)
 @[noinline, nospecialize] def countNulls {α : Type} (a b : @& Js.Nullable α) : UInt8 :=
-  (if Js.Nullable.isNullHandle a then 1 else 0) +
-  (if Js.Nullable.isNullHandle b then 1 else 0)
+  (if Js.Nullable.isNull a then 1 else 0) +
+  (if Js.Nullable.isNull b then 1 else 0)
 @[vir_export] def nullsUnit (a : Js.Nullable Unit) : UInt8 := countNulls a a
 @[vir_export] def nullsString (a : Js.Nullable String) : UInt8 := countNulls a a
+@[vir_export] def nullableValue (value : @& Js.Nullable Js.Any.Value) : RuntimeM Js.Any :=
+  match Js.Nullable.toOption value with
+  | none => pure (Js.erase value)
+  | some present => pure present
 @[vir_export] def floatArray (x : Float) : Float :=
   let a := (FloatArray.emptyWithCapacity 2).push x |>.push 0.0
   let a := FloatArray.mk (a.set! 1 (x + 0.5)).data
@@ -214,7 +214,6 @@ ${raw.stdout}`, /raw Lean type `String` is not a JavaScript boundary type/);
       assert.match(`${callbacks.stderr}\n${callbacks.stdout}`,
         new RegExp(`invalid .+ declaration \`${name}\`: unsupported JavaScript import argument`));
     }
-
   });
 
   await test("load-time dispatch preserves lossless immediate scalar codecs and native providers", async () => {
@@ -246,11 +245,14 @@ ${raw.stdout}`, /raw Lean type `String` is not a JavaScript boundary type/);
         }
       }
       assert.equal(runtime.call("HostScalar.floatArray", 2), 7.5);
-      for (const name of ["nullsUnit", "nullsString"]) {
-        const roots = runtime.hostState.resourceRootCounts().active;
-        assert.equal(runtime.call(`HostScalar.${name}`, null), 2);
-        for (const value of [undefined, {}, false, 0, ""]) {
-          assert.equal(runtime.call(`HostScalar.${name}`, value), 0);
+      const object = {};
+      const roots = runtime.hostState.resourceRootCounts().active;
+      for (let iteration = 0; iteration < 128; iteration++) {
+        for (const value of [null, undefined, object, false, 0, ""]) {
+          for (const name of ["nullsUnit", "nullsString"]) {
+            assert.equal(runtime.call(`HostScalar.${name}`, value), value === null ? 2 : 0);
+          }
+          assert.equal(runtime.call("HostScalar.nullableValue", value), value);
         }
         assert.equal(runtime.hostState.resourceRootCounts().active, roots);
       }

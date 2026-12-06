@@ -26,36 +26,6 @@ def JsValue.ofNatNumber? (value : Nat) : RuntimeM (Option (Js Float)) := do
 
 namespace Js
 
-namespace Function
-
--- These identity-only instantiations avoid passing erased type parameters to
--- the six-argument host ABI. They do not wrap the native function or its values.
-/-- Plain binary invocation with exact native arguments and result. -/
-@[inline] def call2 {α β γ : Type}
-    (fn : Js.Function2 (Js α) (Js β) (Js γ)) (a : Js α) (b : Js β) :
-    RuntimeM (Js γ) := by
-  have invoke := Internal.call2
-  unfold Js.Function2 Js.Any Js at *
-  exact invoke fn a b
-
-/-- Plain ternary invocation with exact native arguments and result. -/
-@[inline] def call3 {α β γ δ : Type}
-    (fn : Js.Function3 (Js α) (Js β) (Js γ) (Js δ))
-    (a : Js α) (b : Js β) (c : Js γ) : RuntimeM (Js δ) := by
-  have invoke := Internal.call3
-  unfold Js.Function3 Js.Any Js at *
-  exact invoke fn a b c
-
-/-- Plain ternary invocation, discarding its native return value. -/
-@[inline] def call3Void {α β γ : Type}
-    (fn : Js.Function3 (Js α) (Js β) (Js γ) Unit)
-    (a : Js α) (b : Js β) (c : Js γ) : RuntimeM Unit := by
-  have invoke := Internal.call3Void
-  unfold Js.Function3 Js.Any Js at *
-  exact invoke fn a b c
-
-end Function
-
 /-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
 scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
 
@@ -173,36 +143,44 @@ def cast [Monad m] [Cast m target]
 instance : Cast RuntimeM String where
   expected := "string"
   check value := do
-    if ← JsValue.toBool (← String.isString value) then
+    if ← String.isString value then
       return some (by unfold Any Lean.Vir.Js at *; exact value)
     else return none
 
 instance : Cast RuntimeM Float where
   expected := "number"
   check value := do
-    if ← JsValue.toBool (← Number.isNumber value) then
+    if ← Number.isNumber value then
       return some (by unfold Any Lean.Vir.Js at *; exact value)
     else return none
 
 instance : Cast RuntimeM Bool where
   expected := "boolean"
   check value := do
-    if ← JsValue.toBool (← Boolean.isBoolean value) then
+    if ← Boolean.isBoolean value then
       return some (by unfold Any Lean.Vir.Js at *; exact value)
     else return none
 
 namespace Nullable
 
-def toOption {α : Type} (value : @& Lean.Vir.Js.Nullable α) : RuntimeM (Option (Lean.Vir.Js α)) := do
-  if ← Lean.Vir.JsValue.toBool (← isNull value) then
-    pure none
-  else
-    some <$> get value
+/-- Tests a borrowed JavaScript value for exact native null. -/
+@[inline] def isNull {α : Type} (value : @& Lean.Vir.Js.Nullable α) : Bool :=
+  isNullNative (by unfold Lean.Vir.Js.Nullable Lean.Vir.Js at value; exact value)
+
+/-- Views a known non-null resource without allocating a new handle. -/
+@[inline] def get {α : Type} (value : Lean.Vir.Js.Nullable α)
+    (_ : isNull value = false) : Lean.Vir.Js α := by
+  unfold Lean.Vir.Js.Nullable Lean.Vir.Js at *
+  exact value
+
+/-- Keeps the same native resource when the value is present. -/
+def toOption {α : Type} (value : @& Lean.Vir.Js.Nullable α) : Option (Lean.Vir.Js α) :=
+  if h : isNull value = false then some (get value h) else none
 
 def ofOption {α : Type} (value : Option (Lean.Vir.Js α)) : RuntimeM (Lean.Vir.Js.Nullable α) :=
   match value with
   | none => null
-  | some value => ofJs value
+  | some value => pure (ofJs value)
 
 end Nullable
 
@@ -211,7 +189,7 @@ namespace UndefinedOr
 /-- Inspects native absence without decoding or copying a present value. -/
 def toOption {α : Type} (value : @& Lean.Vir.Js.UndefinedOr α) :
     RuntimeM (Option (Lean.Vir.Js α)) := do
-  if ← Lean.Vir.JsValue.toBool (← isUndefined value) then
+  if ← isUndefined value then
     pure none
   else
     some <$> get value
@@ -233,11 +211,10 @@ def ofArray {α : Type}
 def toLeanArray {α : Type}
     (array : @& Lean.Vir.Js.Array α) :
     RuntimeM (_root_.Array (Lean.Vir.Js α)) := do
-  let size := (← Lean.Vir.JsValue.toFloat (← length array)).toUInt64.toNat
+  let size := (← length array).toUInt64.toNat
   let mut values := _root_.Array.mkEmpty size
   for index in [:size] do
-    let jsIndex ← Lean.Vir.JsValue.ofFloat index.toFloat
-    values := values.push (← get array jsIndex)
+    values := values.push (← get array index.toFloat)
   pure values
 
 end Array
@@ -248,12 +225,11 @@ namespace NodeList
 def toLeanArray {α : Type}
     (nodes : @& Lean.Vir.Js.NodeList (Lean.Vir.Js α)) :
     RuntimeM (_root_.Array (Lean.Vir.Js α)) := do
-  let size := (← Lean.Vir.JsValue.toFloat (← length nodes)).toUInt64.toNat
+  let size := (← length nodes).toUInt64.toNat
   let mut values := _root_.Array.mkEmpty size
   for index in [:size] do
-    let jsIndex ← Lean.Vir.JsValue.ofFloat index.toFloat
     -- A live NodeList can shrink after the length snapshot.
-    if let some value ← Lean.Vir.Js.Nullable.toOption (← item nodes jsIndex) then
+    if let some value := Lean.Vir.Js.Nullable.toOption (← item nodes index.toFloat) then
       values := values.push value
   pure values
 

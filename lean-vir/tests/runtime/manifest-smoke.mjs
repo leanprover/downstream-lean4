@@ -186,13 +186,8 @@ assert.throws(
     const sharedElementNullable = documentBindings[
       "browser.document.querySelector"
     ](documentValue, "#shared");
-    assert.equal(
-      commonBindings["js.nullable.isNull"](sharedElementNullable),
-      false,
-    );
-    const sharedElement = commonBindings["js.nullable.value"](
-      sharedElementNullable,
-    );
+    assert.notEqual(sharedElementNullable, null);
+    const sharedElement = sharedElementNullable;
     const sharedText =
       elementBindings["browser.element.getTextContent"](sharedElement);
     assert.equal(sharedText, "shared element");
@@ -432,15 +427,17 @@ assert.equal(setStylePropertyImport?.args[0]?.type?.native?.metadata?.declaratio
 const getCheckedImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.htmlInputElement.getChecked",
 );
-assert.equal(getCheckedImport?.result?.value?.tag, "jsReference");
+assert.equal(getCheckedImport?.result?.value?.tag, "boolean");
+const setCheckedImport = hostImportTarget("browser.htmlInputElement.setChecked");
+assert.equal(setCheckedImport?.args[1]?.type?.value?.tag, "boolean");
 const setTimeoutImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.timer.setTimeout",
 );
 assert.equal(setTimeoutImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setTimeoutImport?.args[1]?.type?.value?.tag, "jsReference");
+assert.equal(setTimeoutImport?.args[1]?.type?.value?.tag, "number");
 const setIntervalImport = hostImportTarget("browser.timer.setInterval");
 assert.equal(setIntervalImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setIntervalImport?.args[1]?.type?.value?.tag, "jsReference");
+assert.equal(setIntervalImport?.args[1]?.type?.value?.tag, "number");
 assert.equal(setIntervalImport?.result?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
 const clearIntervalImport = hostImportTarget("browser.timer.clearInterval");
 assert.equal(clearIntervalImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
@@ -448,7 +445,7 @@ const animationFrameImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.animation.requestAnimationFrame",
 );
 assert.equal(animationFrameImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(animationFrameImport?.args[0]?.type?.value?.args[0]?.tag, "jsReference");
+assert.equal(animationFrameImport?.args[0]?.type?.value?.args[0]?.tag, "number");
 const testCallNatCallbackImport =
   hostRuntime.interfaceManifest.hostImports.find(
     (entry) => entry.target === "test.callNatCallback",

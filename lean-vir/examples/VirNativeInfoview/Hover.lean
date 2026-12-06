@@ -49,7 +49,7 @@ def later (control : Control) (delay : Float) (f : State → State) : Browser.Do
   cancel control
   let timer ← Browser.Timer.setTimeout (do
     control.timer.set none
-    change control f) (← JsValue.ofFloat delay)
+    change control f) delay
   control.timer.set (some timer)
 
 def hideLater (control : Control) : Browser.DomM Unit :=
@@ -124,7 +124,7 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
 
 private def byId (id : Js String) : Browser.DomM (Option (Js Browser.Element)) := do
   let document ← Browser.Document.current
-  Js.Nullable.toOption (← Browser.Document.querySelector document
+  return Js.Nullable.toOption (← Browser.Document.querySelector document
     (← JsValue.ofString ("[id=\"" ++ (← JsValue.toString id) ++ "\"]")))
 
 /-- Fixed portal placement avoids reflow. Prefer above, flip below if needed,
@@ -146,15 +146,15 @@ def position (anchorId popupId : Js String) : Browser.DomM Unit := do
         -- A collapsed goal keeps its React subtree mounted, including portals.
         -- Hide the popup until its anchor has a rendered rectangle again.
         if anchorWidth <= 0 || anchorHeight <= 0 then
-          Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (← Js.Nullable.ofJs (← js#"hidden"))
+          Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"hidden"))
           return
         let above := top - height - 8
         let y := if above < (10 : Float) then bottom + 8 else above
         Browser.CSSStyleDeclaration.setProperty style (← js#"left")
-          (← Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {left}px, calc(100vw - {width}px - 10px))"))
+          (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {left}px, calc(100vw - {width}px - 10px))"))
         Browser.CSSStyleDeclaration.setProperty style (← js#"top")
-          (← Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {y}px, calc(100vh - {height}px - 10px))"))
-        Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (← Js.Nullable.ofJs (← js#"visible"))
+          (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {y}px, calc(100vh - {height}px - 10px))"))
+        Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"visible"))
 
 def usePosition (visible : Bool) (anchorId popupId : Js String) : ReactM Unit := do
   let effect ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do

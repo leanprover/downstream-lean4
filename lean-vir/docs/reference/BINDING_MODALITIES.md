@@ -157,6 +157,10 @@ Generated `Js` bindings transport the upstream value itself, not a VIR props,
 node or collection representation. Builders and conversions have separate
 names and contract classifications.
 
+An immediate scalar resource mapping requires an upstream declaration in the
+API group's descriptor. A TypeScript alias to `number` can map to `Float`, and
+an alias to `boolean` can map to `Bool`.
+
 ## Separate Questions
 
 Every operation answers separate representation, passing, and lifetime

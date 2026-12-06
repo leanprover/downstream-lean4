@@ -431,14 +431,14 @@ Reads the exact native boolean reporting whether the synthetic event's default a
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.defaultPrevented"]
 opaque defaultPrevented
     (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Bool)
+    Lean.Vir.React.ReactM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `react.synthetic-event.prevent-default`.

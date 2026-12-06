@@ -15,6 +15,7 @@ import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
@@ -39,27 +40,32 @@ const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const outputRoot = join(root, "build/resources-browser");
 await mkdir(outputRoot, { recursive: true });
 const output = await mkdtemp(join(outputRoot, "run-"));
-const programDir = join(output, "program");
-await mkdir(programDir);
-const generated = execFileSync(
-  "lake",
-  [
-    "env",
-    join(root, ".lake/build/bin/vir_irpkg"),
-    join(programDir, "root.irpkg"),
-    join(output, "program.report.md"),
-    "--module-set-output",
-    join(programDir, "set.json"),
-    join(programDir, "parts"),
-    "tests.resources.BrowserProgram",
-    "root.irpkg",
-    "parts",
-    "--target-marked-module",
-    "tests.resources.BrowserProgram",
-  ],
-  { cwd: root, encoding: "utf8" },
-);
-await writeFile(join(output, "generator.log"), generated);
+async function generateProgram(name, moduleName) {
+  const programDir = join(output, name);
+  await mkdir(programDir);
+  const generated = execFileSync(
+    "lake",
+    [
+      "env",
+      join(root, ".lake/build/bin/vir_irpkg"),
+      join(programDir, "root.irpkg"),
+      join(programDir, "program.report.md"),
+      "--module-set-output",
+      join(programDir, "set.json"),
+      join(programDir, "parts"),
+      moduleName,
+      "root.irpkg",
+      "parts",
+      "--target-marked-module",
+      moduleName,
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  await writeFile(join(programDir, "generator.log"), generated);
+  return programDir;
+}
+
+const programDir = await generateProgram("program", "tests.resources.BrowserProgram");
 const compiled = await buildRuntimeModule(root);
 const wasm = await readFile(join(root, "web/public/vir-upstream.wasm"));
 const buildIdentity = JSON.parse(
@@ -76,10 +82,10 @@ const compatibility = {
   virVersion: VIR_COMPATIBILITY_VERSION,
 };
 const inventory = new Map();
-async function bundle(kind, entries, fileEntries) {
+async function bundle(kind, entries, fileEntries, name = kind) {
   const descriptor = validateDescriptor({
     schemaVersion: 2,
-    logicalId: `vir/test/${kind}`,
+    logicalId: `vir/test/${name}`,
     kind,
     compatibility,
     files: entries.map(([path, bytes, mediaType]) => ({
@@ -95,8 +101,8 @@ async function bundle(kind, entries, fileEntries) {
     descriptor,
   };
   for (const [path, bytes, mediaType] of entries)
-    inventory.set(`${kind}/${path}`, { bytes, mediaType });
-  inventory.set(`${kind}/bundle.json`, {
+    inventory.set(`${name}/${path}`, { bytes, mediaType });
+  inventory.set(`${name}/bundle.json`, {
     bytes: Buffer.from(JSON.stringify(envelope)),
     mediaType: "application/json",
   });
@@ -125,22 +131,31 @@ const runtime = await bundle(
     { role: "wasm", path: "runtime.wasm" },
   ],
 );
-const setBytes = await readFile(join(programDir, "set.json"));
-const set = JSON.parse(setBytes);
-const program = await bundle(
-  "program",
-  [
-    ["set.json", setBytes, "application/json"],
-    ...(await Promise.all(
-      set.packages.map(async (member) => [
-        member.path,
-        await readFile(join(programDir, member.path)),
-        "application/octet-stream",
-      ]),
-    )),
-  ],
-  [{ role: "programSet", path: "set.json" }],
-);
+async function bundleProgram(directory, name) {
+  const setBytes = await readFile(join(directory, "set.json"));
+  const set = JSON.parse(setBytes);
+  const envelope = await bundle(
+    "program",
+    [
+      ["set.json", setBytes, "application/json"],
+      ...(await Promise.all(
+        set.packages.map(async (member) => [
+          member.path,
+          await readFile(join(directory, member.path)),
+          "application/octet-stream",
+        ]),
+      )),
+    ],
+    [{ role: "programSet", path: "set.json" }],
+    name,
+  );
+  return { set, envelope };
+}
+const { set, envelope: program } = await bundleProgram(programDir, "program");
+const hostImports = (await Promise.all(set.packages.map(async ({ path }) =>
+  readIrPackageInfo(await readFile(join(programDir, path))).manifest.hostImports.length
+))).reduce((total, count) => total + count, 0);
+assert(hostImports > 128, 'the combined browser program must exercise more than 128 host imports');
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
 const worker = await build({
@@ -170,6 +185,7 @@ await writeFile(
       runtime: runtime.contentId,
       program: program.contentId,
       packages: set.packages.length,
+      hostImports,
     },
     null,
     2,
@@ -436,6 +452,153 @@ try {
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
   outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");
+  const drawingInputs = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    try {
+      const bytes = new Uint8Array([0, 128, 255]);
+      const [floats, u16, u32, data, clamped, buffer, restored, allocated] = call('numericBuffers', bytes);
+      bytes.fill(42);
+      const view = new Uint16Array(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer, 2, 1);
+      const viewBytes = call('bufferViewBytes', view);
+      const pointer = new PointerEvent('pointerdown', {clientX: 12, clientY: 23, buttons: 3, pointerId: 7});
+      const wheel = new WheelEvent('wheel', {deltaX: 0.25, deltaY: -9.5, ctrlKey: true});
+      const events = call('inspectDrawingEvents', pointer, wheel);
+      return {
+        floats: floats instanceof Float32Array && floats[0] === Math.fround(1 / 3) &&
+          Object.is(floats[1], -0) && floats[2] === -2.5 &&
+          allocated instanceof Float32Array && allocated.join() === "0,0,0",
+        unsigned: u16 instanceof Uint16Array && u16[1] === 65535 &&
+          u32 instanceof Uint32Array && u32[1] === 4294967295,
+        bytes: data instanceof Uint8Array && clamped instanceof Uint8ClampedArray &&
+          buffer instanceof ArrayBuffer && restored instanceof Uint8Array &&
+          [data, clamped, new Uint8Array(buffer), restored].every(value => value.join() === '0,128,255'),
+        subview: viewBytes instanceof Uint8Array && viewBytes.join() === '3,4',
+        events: events.join() === [12, 23, 3, 7, 0.25, -9.5, true, devicePixelRatio].join() &&
+          call('inspectDrawingEvents', wheel, pointer).length === 0,
+      };
+    } finally { program.dispose(); }
+  })()`);
+  assert.deepEqual(drawingInputs, { floats: true, unsigned: true, bytes: true, subview: true, events: true });
+  outcomes.push("generated drawing inputs: typed-array copies, view offsets, pointer/wheel brands and DPR PASS");
+  const drawing2D = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    const canvas = document.createElement('canvas');
+    canvas.width = 3;
+    canvas.height = 2;
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 1;
+    const stampContext = stamp.getContext('2d');
+    stampContext.fillStyle = '#010203';
+    stampContext.fillRect(0, 0, 1, 1);
+    const destination = document.createElement('canvas');
+    destination.width = 4;
+    destination.height = 1;
+    const mount = document.body.appendChild(document.createElement('div'));
+    try {
+      const [pixels, blue, dataUrl, curves] = call('canvasDrawing', canvas);
+      const imageOverloads = call('canvasImageOverloads', destination, stamp);
+      const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
+      return {
+        canvas: pixels instanceof Uint8ClampedArray &&
+          pixels.join() === [0,255,0,255, 255,0,0,255, 255,0,0,255, 0,0,255,255, 0,0,255,255, 0,0,0,0].join(),
+        image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
+          dataUrl.startsWith('data:image/png;base64,') &&
+          imageOverloads.join() === [1,2,3,255, 1,2,3,255, 1,2,3,255, 1,2,3,255].join(),
+        curves: curves[0] === 255 && curves[1] === 0 && curves[4] === 255 && curves[5] > 0,
+        svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
+          svg === mount.firstChild && rect === svg.firstChild &&
+          original.join() === '1,4,20,30' && bounds.join() === '2,3,5,7',
+        liveViewBox: viewBox === svg.viewBox.baseVal && updated.join() === '6,8,40,50',
+      };
+    } finally { mount.remove(); program.dispose(); }
+  })()`);
+  assert.deepEqual(drawing2D, { canvas: true, image: true, curves: true, svg: true, liveViewBox: true });
+  outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
+  const drawing3D = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    try {
+      const [vertex, fragment, link, logs, error, center, corner] =
+        program.call('Vir.Resources.Test.webglTriangle', canvas);
+      return {
+        vertex, fragment, link, logs, error,
+        center: center instanceof Uint8Array ? Array.from(center) : null,
+        corner: corner instanceof Uint8Array ? Array.from(corner) : null,
+      };
+    } finally { program.dispose(); }
+  })()`);
+  const { logs: webglLogs, ...drawingResult } = drawing3D;
+  assert.deepEqual(drawingResult, {
+    vertex: true, fragment: true, link: true, error: 0,
+    center: [255, 0, 0, 255], corner: [0, 0, 255, 255],
+  }, `WebGL2 triangle failed: ${JSON.stringify({ ...drawingResult, logs: webglLogs })}`);
+  outcomes.push("generated WebGL2: shader/program, typed vertex and matrix upload, triangle and readPixels PASS");
+  const webglConstants = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const names = ['FLOAT_MAT2x3', 'FLOAT_MAT2x4', 'FLOAT_MAT3x2',
+        'FLOAT_MAT3x4', 'FLOAT_MAT4x2', 'FLOAT_MAT4x3'];
+      return {
+        values: program.call('Vir.Resources.Test.webglMatrixEnums'),
+        native: names.map(name => gl[name]),
+      };
+    } finally { program.dispose(); }
+  })()`);
+  const matrixEnums = [35685, 35686, 35687, 35688, 35689, 35690];
+  assert.deepEqual(webglConstants, {
+    values: matrixEnums, native: matrixEnums,
+  });
+  outcomes.push("generated WebGL2 constants: six generated matrix enums match native PASS");
+
+  for (const [failure, label, expectedAttempts] of [
+    ["Program", "program", ["Shader", "Shader", "Program"]],
+    ["VertexArray", "vertex array", ["Shader", "Shader", "Program", "Buffer", "VertexArray"]],
+  ]) {
+    const allocation = await evaluate(cdp, `(async () => {
+      const fail = ${JSON.stringify(failure)};
+      const attempts = [], acquired = [], released = [];
+      const hostBindings = {};
+      for (const kind of ['Shader', 'Program', 'Buffer', 'VertexArray']) {
+        const create = 'create' + kind;
+        const remove = 'delete' + kind;
+        hostBindings['browser.webgl2.' + create] = (gl, ...args) => {
+          attempts.push(kind);
+          if (fail === kind) return null;
+          const object = gl[create](...args);
+          if (object !== null) acquired.push({ kind, object });
+          return object;
+        };
+        hostBindings['browser.webgl2.' + remove] = (gl, object) => {
+          released.push({ kind, object });
+          gl[remove](object);
+        };
+      }
+      const program = await openResourceProgram({
+        hostBindings,
+      });
+      try {
+        const canvas = document.createElement('canvas');
+        const result = program.call('Vir.Resources.Test.webglTriangle', canvas);
+        return {
+          result, attempts, acquired: acquired.map(entry => entry.kind),
+          releasedAll: acquired.length === released.length && acquired.every(
+            ({kind, object}, i) => released.at(-i - 1).kind === kind && released.at(-i - 1).object === object,
+          ),
+        };
+      } finally { program.dispose(); }
+    })()`);
+    assert.deepEqual(allocation, {
+      result: [`WebGL allocation failed: ${label}`],
+      attempts: expectedAttempts,
+      acquired: expectedAttempts.slice(0, -1),
+      releasedAll: true,
+    });
+    outcomes.push(`generated WebGL2 allocation: create${failure} null stops drawing and releases acquired objects PASS`);
+  }
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);
@@ -643,6 +806,14 @@ try {
     "compatibility",
     (path) => (path === "program/bundle.json" ? incompatible : null),
     /incompatible/,
+    "compatibility",
+  );
+  // Version 8 programs may still call the retired nullable host imports.
+  const version8Program = await changed((d) => (d.compatibility.virVersion = 8));
+  await rejected(
+    "version 8 program compatibility",
+    (path) => (path === "program/bundle.json" ? version8Program : null),
+    /incompatible runtime and program resource bundles/,
     "compatibility",
   );
   const missingExport = await evaluate(cdp, `(async () => {

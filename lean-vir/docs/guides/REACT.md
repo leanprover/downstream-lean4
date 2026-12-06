@@ -133,9 +133,9 @@ Application-owned data uses explicit `Props.WithData.make (← LeanRef.toJSL dat
 Native strings need not be decoded for display: use `Node.text value`.
 `Node.text` and `ElementType.tag` only widen the native string's phantom type;
 their construction actions make no host call.
-`Js.String.length value` reads the native UTF-16 length as `Js Float`; convert
-only that number when Lean control flow needs to test whether the text is empty.
-This differs from counting Lean string characters.
+`Js.String.length value` returns a `Float` counting UTF-16 code units. Use
+`(← Js.String.length value) == 0` to test for an empty string. This differs
+from counting Lean string characters.
 
 `Html` is a deferred `ReactM (Js Node)`, not a serialized tree. Attributes
 are evaluated before children. `{node}`, `{text}` and `{nodes}` insert an

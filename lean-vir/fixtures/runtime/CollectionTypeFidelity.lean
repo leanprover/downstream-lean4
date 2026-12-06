@@ -18,12 +18,12 @@ open Lean.Vir.React
 -- Negative checks only elaborate candidate terms; no forged payload is executed.
 set_option linter.unusedVariables false
 
-def sameElement {α : Type} (value : Js α) (index : Js Float) : RuntimeM (Js α) := do
+def sameElement {α : Type} (value : Js α) (index : Float) : RuntimeM (Js α) := do
   let array ← Js.Array.empty
   let _ ← Js.Array.push array value
   Js.Array.get array index
 
-def sameJSL {α : Type} (value : JSL α) (index : Js Float) : RuntimeM (JSL α) :=
+def sameJSL {α : Type} (value : JSL α) (index : Float) : RuntimeM (JSL α) :=
   sameElement value index
 
 def mapElement {α β : Type} (array : Js.Array α)
@@ -102,14 +102,14 @@ example (value : JSL String) : True := by
       Js.Function.callVoid callback value
   trivial
 
-example {α β : Type} (array : Js.Array α) (index : Js Float) : True := by
+example {α β : Type} (array : Js.Array α) (index : Float) : True := by
   fail_if_success
     have wrong : RuntimeM (Js β) := Js.Array.get array index
   trivial
 
 example {α β : Type} (array : Js.Array α) (value : Js β) : True := by
   fail_if_success
-    have wrong : RuntimeM (Js Float) := Js.Array.push array value
+    have wrong : RuntimeM Float := Js.Array.push array value
   trivial
 
 example {α β γ : Type} (array : Js.Array α)
@@ -127,14 +127,14 @@ example {α β γ : Type} (array : Js.Array α)
       Js.Array.map array (show Js.Function3 (Js α) (Js Float) (Js.Array γ) (Js β) from callback)
   trivial
 
-example (array : Js.Array (LeanRef.Handle String)) (index : Js Float) : True := by
+example (array : Js.Array (LeanRef.Handle String)) (index : Float) : True := by
   fail_if_success
     have forged : RuntimeM (JSL Nat) := Js.Array.get array index
   trivial
 
 example (array : Js.Array Nat) (value : Nat) : True := by
   fail_if_success
-    have rawLeanValue : RuntimeM (Js Float) := Js.Array.push array value
+    have rawLeanValue : RuntimeM Float := Js.Array.push array value
   trivial
 
 example {α β : Type} (tuple : Js (StateTuple α)) : True := by

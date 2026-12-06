@@ -39,11 +39,11 @@ test("pinned Array<T> produces correlated Lean array signatures", async () => {
   const text = render();
   assert.match(text, /opaque push\s+\{α : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(value : @& Lean\.Vir\.Js α\)/u);
   assert.match(text, /opaque map\s+\{α : Type\}\s+\{β : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(callback : @& Lean\.Vir\.Js\.Function3 \(Lean\.Vir\.Js α\) \(Lean\.Vir\.Js Float\)\s+\(Lean\.Vir\.Js\.Array α\) \(Lean\.Vir\.Js β\)\) :\s+RuntimeM \(Lean\.Vir\.Js\.Array β\)/u);
-  assert.match(text, /opaque get\s+\{α : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(index : @& Lean\.Vir\.Js Float\) :\s+RuntimeM \(Lean\.Vir\.Js α\)/u);
+  assert.match(text, /opaque get\s+\{α : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(index : Float\) :\s+RuntimeM \(Lean\.Vir\.Js α\)/u);
   assert.doesNotMatch(text, /getAs/u);
   const shipped = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
   for (const name of ["push", "get", "map"]) {
-    const declaration = text.match(new RegExp(`opaque ${name}[^]*?RuntimeM \\(Lean\\.Vir\\.Js(?:\\.Array)? (?:Float|α|β)\\)`))[0];
+    const declaration = text.match(new RegExp(`opaque ${name}[^]*?RuntimeM (?:\\(Float\\)|\\(Lean\\.Vir\\.Js(?:\\.Array)? (?:α|β)\\))`))[0];
     assert.ok(shipped.includes(declaration), `${name}: shipped Lean signature must be the validated translation`);
   }
   assert.match(text, /opaque ofLean3\s+\{α : Type\}\s+\{β : Type\}\s+\{γ : Type\}\s+\{δ : Type\}\s+\(callback : Lean\.Vir\.Js α → Lean\.Vir\.Js β → Lean\.Vir\.Js γ → RuntimeM \(Lean\.Vir\.Js δ\)\) :\s+RuntimeM \(Lean\.Vir\.Js\.Function3 \(Lean\.Vir\.Js α\) \(Lean\.Vir\.Js β\) \(Lean\.Vir\.Js γ\) \(Lean\.Vir\.Js δ\)\)/u);

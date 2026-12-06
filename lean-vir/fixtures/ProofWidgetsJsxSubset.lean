@@ -167,7 +167,7 @@ def mount (selector : String) : DomM Bool := do
   let component ← View
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -240,7 +240,7 @@ def nativeKeyedChildren (Component : Lean.Vir.React.FunctionComponent KeyedProps
       (_ : Js.Array String) => jsx%{<Component key={name} name={name}/>}
   jsx%{<div>{names.map render}</div>}
 
-def nativeStringLength (value : Js String) : RuntimeM (Js Float) :=
+def nativeStringLength (value : Js String) : RuntimeM Float :=
   Js.String.length value
 
 /-- Existing native arrays occupy one child slot, without fragments or flattening. -/

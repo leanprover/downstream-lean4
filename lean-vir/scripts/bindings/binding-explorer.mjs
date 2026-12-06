@@ -226,9 +226,9 @@ function reviewedMappingOperations(mapping) {
             lean: [operation.lean],
           });
   }
-  return mapping.targets.map((target) => ({
+  return mapping.targets.map((target, index) => ({
     target,
-    lean: mapping.lean ?? [],
+    lean: mapping.signatures === undefined ? mapping.lean ?? [] : [mapping.lean[index]],
   }));
 }
 

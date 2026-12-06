@@ -140,7 +140,7 @@ def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent Pa
     js#let (copyValue, copySetter) ← Hooks.useState (← js#"")
     let settings : GoalSettings ← LeanRef.fromJSL settingsValue
     let goals ← PanelWidgetProps.goals panel
-    let goalCount := (← JsValue.toFloat (← Js.Array.length goals)).toUInt64.toNat
+    let goalCount := (← Js.Array.length goals).toUInt64.toNat
     let term? ← Js.UndefinedOr.toOption (← PanelWidgetProps.termGoal panel)
     let copy ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => do
       let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
@@ -153,7 +153,7 @@ def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent Pa
       pure ()
     let cards ← Js.Array.empty (α := Node)
     for index in [:goalCount] do
-      let goal ← Js.Array.get goals (← JsValue.ofFloat index.toFloat)
+      let goal ← Js.Array.get goals index.toFloat
       let name? ← Js.UndefinedOr.toOption (← InteractiveGoal.userName goal)
       let name ← match name? with | none => pure "" | some n => JsValue.toString n
       let id? ← Js.UndefinedOr.toOption (← InteractiveGoal.mvarId goal)

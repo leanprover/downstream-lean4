@@ -127,7 +127,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.defaultPrevented", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool" } }
+        "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
         "id": "react.synthetic-event.prevent-default", "group": "events", "target": "react.syntheticEvent.preventDefault",

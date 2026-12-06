@@ -35,8 +35,48 @@ function objectFromLiteralFields(fields) {
   return object;
 }
 
+function typedArrayFromBytes(Constructor, bytes) {
+  if (bytes.byteLength % Constructor.BYTES_PER_ELEMENT !== 0) {
+    throw new RangeError("byte length must be a multiple of the typed-array element size");
+  }
+  // ByteArray lifting already supplies a private copy. A subview needs a
+  // buffer containing exactly the visible bytes.
+  const buffer = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+    ? bytes.buffer
+    : bytes.slice().buffer;
+  return new Constructor(buffer);
+}
+
+function typedArrayBytes(value) {
+  return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+}
+
 export function createJsCollectionHostBindings() {
   return {
+    "js.arrayBuffer.create": (length) => new ArrayBuffer(length),
+    "js.arrayBuffer.ofBytes": (bytes) => bytes.slice().buffer,
+    "js.arrayBuffer.toBytes": (buffer) => new Uint8Array(buffer),
+    "js.float32Array.create": (length) => new Float32Array(length),
+    "js.float32Array.ofBytes": (bytes) => typedArrayFromBytes(Float32Array, bytes),
+    "js.float32Array.toBytes": typedArrayBytes,
+    "js.float32Array.ofArray": (values) => Float32Array.from(values),
+    "js.float32Array.toArray": (value) => Array.from(value),
+    "js.uint16Array.create": (length) => new Uint16Array(length),
+    "js.uint16Array.ofBytes": (bytes) => typedArrayFromBytes(Uint16Array, bytes),
+    "js.uint16Array.toBytes": typedArrayBytes,
+    "js.uint16Array.ofArray": (values) => Uint16Array.from(values),
+    "js.uint16Array.toArray": (value) => Array.from(value),
+    "js.uint32Array.create": (length) => new Uint32Array(length),
+    "js.uint32Array.ofBytes": (bytes) => typedArrayFromBytes(Uint32Array, bytes),
+    "js.uint32Array.toBytes": typedArrayBytes,
+    "js.uint32Array.ofArray": (values) => Uint32Array.from(values),
+    "js.uint32Array.toArray": (value) => Array.from(value),
+    "js.uint8Array.create": (length) => new Uint8Array(length),
+    "js.uint8Array.ofBytes": (bytes) => typedArrayFromBytes(Uint8Array, bytes),
+    "js.uint8Array.toBytes": typedArrayBytes,
+    "js.uint8ClampedArray.create": (length) => new Uint8ClampedArray(length),
+    "js.uint8ClampedArray.ofBytes": (bytes) => typedArrayFromBytes(Uint8ClampedArray, bytes),
+    "js.uint8ClampedArray.toBytes": typedArrayBytes,
     "js.object.empty": () => ({}),
     "js.construction.field": defineLiteralProperty,
     "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
@@ -84,6 +124,7 @@ export function createJsCollectionHostBindings() {
       promise.then(onFulfilled, onRejected),
     "js.promise.catchValue": (promise, onRejected) => promise.catch(onRejected),
     "js.array.empty": () => [],
+    "js.array.ofFloats": (values) => values,
     "js.array.push": (array, value) => array.push(value),
     "js.array.map": (array, callback) => array.map(callback),
     "js.array.filter": (array, callback) => array.filter(callback),

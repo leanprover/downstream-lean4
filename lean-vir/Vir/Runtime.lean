@@ -42,6 +42,14 @@ instance : Monad RuntimeM where
         unfold RuntimeM at next
         exact next value
 
+instance : MonadExceptOf IO.Error RuntimeM := by
+  unfold RuntimeM
+  infer_instance
+
+instance : MonadFinally RuntimeM := by
+  unfold RuntimeM
+  infer_instance
+
 instance : Nonempty (RuntimeM α) :=
   by
     unfold RuntimeM

@@ -8,9 +8,21 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { typeScriptDiagnostics } from "../support/typescript-probe.mjs";
+import { createJsCollectionHostBindings } from "../../web/src/host/vir-js-collection-bindings.js";
 import { createJsValueHostBindings } from "../../web/src/host/vir-js-value-bindings.js";
 
 const bindings = createJsValueHostBindings();
+
+test("typed arrays reuse whole ByteArray snapshots and isolate byte subviews", () => {
+  const typedArrays = createJsCollectionHostBindings();
+  const fromBytes = typedArrays["js.uint16Array.ofBytes"];
+  const bytes = Uint8Array.of(10, 20, 30, 40);
+  assert.equal(fromBytes(bytes).buffer, bytes.buffer);
+  const middle = fromBytes(bytes.subarray(1, 3));
+  assert.notEqual(middle.buffer, bytes.buffer);
+  assert.deepEqual([...new Uint8Array(middle.buffer)], [20, 30]);
+  assert.throws(() => fromBytes(bytes.subarray(1)), RangeError);
+});
 
 test("string bindings preserve native UTF-16 operations and default positions", () => {
   const loneHigh = "\ud800";

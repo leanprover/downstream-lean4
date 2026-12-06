@@ -5,9 +5,13 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { buildGeneratedOperations } from "../../scripts/bindings/binding-modalities.mjs";
+import { generateDescriptorFile } from "../../scripts/bindings/typescript-descriptors.mjs";
 import {
   leanType,
   renderLeanBindings,
@@ -89,6 +93,49 @@ const descriptor = {
 };
 const descriptors = new Map([["widget", descriptor]]);
 
+test("selected constants generate pure Float definitions from readonly numeric TypeScript literals", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "lean-vir-ts-constants-"));
+  try {
+    const declarations = join(directory, "constants.d.ts");
+    await writeFile(declarations, `
+export interface Base {
+  readonly FLOAT_MAT2x3: 0x8B65;
+  mutable: 2;
+  get computed(): 3;
+}
+export interface Child extends Base {
+  readonly TIMEOUT_IGNORED: -1;
+  readonly fraction: 1.25;
+  readonly do: 2;
+  readonly text: "ignored";
+  readonly dynamic: number;
+  readonly optional?: 42;
+}
+`);
+    const literalConfig = {
+      id: "constants",
+      roots: [{ id: "child", upstream: { kind: "typescript", roots: ["Child"] } }],
+    };
+    const literalGeneration = { ...generation, members: [], numericConstantInterfaces: ["Child"] };
+    const literalDescriptor = await generateDescriptorFile({
+      files: [declarations], anchors: null, anchorsData: { version: 1, anchors: [] },
+      symbols: new Set(["Child"]), symbolFiles: [], sourceUrl: null,
+      dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
+    });
+    const output = renderLeanBindings(literalConfig, literalGeneration,
+      new Map([["child", literalDescriptor]]));
+    assert.match(output, /namespace Child/u);
+    assert.match(output, /TypeScript `Base\.FLOAT_MAT2x3`/u);
+    assert.match(output, /def FLOAT_MAT2x3 : Float := 35685/u);
+    assert.match(output, /def TIMEOUT_IGNORED : Float := -1/u);
+    assert.match(output, /def fraction : Float := 1\.25/u);
+    assert.match(output, /def «do» : Float := 2/u);
+    assert.doesNotMatch(output, /vir_js|def (?:mutable|computed|text|dynamic|optional)/u);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("method visibility defaults public and privately renders only the selected declaration", () => {
   const initial = buildGeneratedOperations(config, generation, descriptors)
     .find((operation) => operation.id === "demo.widget.getAttribute");
@@ -158,6 +205,93 @@ test("TypeScript property shapes and an ABI profile determine Lean declarations"
   assert.match(output, /@\[vir_js "demo\.widget\.getLabel"\]/u);
   assert.match(output, /ABI profile `demo-faithful-v1` \(bridge-handle retention\): widget js-resource\/borrowed\/call/u);
   assert.doesNotMatch(output, /\(label : @& String\)/u);
+});
+
+test("the immediate profile emits Bool and Float values alongside borrowed strings and handles", () => {
+  const changed = structuredClone(generation);
+  changed.abiProfile.types.boolean = { lean: "Bool", representation: "immediate" };
+  changed.abiProfile.types.number = { lean: "Float", representation: "immediate" };
+  const number = { kind: "primitive", name: "number" };
+  const boolean = { kind: "primitive", name: "boolean" };
+  const scalarDescriptor = structuredClone(descriptor);
+  scalarDescriptor.symbols[0].accessors = { get: boolean, set: boolean };
+  const method = scalarDescriptor.symbols[1].shape;
+  method.args.push({ name: "scale", type: number }, { name: "enabled", type: boolean });
+  method.result = number;
+  const scalarDescriptors = new Map([["widget", scalarDescriptor]]);
+  const output = renderLeanBindings(config, changed, scalarDescriptors);
+  assert.match(output, /opaque getLabel\n    \(widget : @& Lean\.Vir\.Js Widget\) :\n    DomM \(Bool\)/u);
+  assert.match(output, /\(label : Bool\) :\n    DomM Unit/u);
+  assert.match(output, /\(name : @& Lean\.Vir\.Js String\)\n    \(scale : Float\)\n    \(enabled : Bool\) :\n    DomM \(Float\)/u);
+  assert.doesNotMatch(output, /Lean\.Vir\.Js (?:Float|Bool)|@& (?:Float|Bool)/u);
+  changed.abiProfile.types.string.representation = "immediate";
+  assert.throws(() => renderLeanBindings(config, changed, scalarDescriptors),
+    /type string cannot use immediate String/u);
+});
+
+test("immediate scalar mappings require TypeScript aliases to the matching primitives", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "lean-vir-ts-scalar-aliases-"));
+  try {
+    const declarations = join(directory, "scalar-aliases.d.ts");
+    await writeFile(declarations, `
+type GLboolean = boolean;
+type GLfloat = number;
+type WrongKind = string;
+interface DOMRect { width: number; }
+interface Widget { getAttribute(enabled: GLboolean, value: GLfloat): GLfloat; }
+`);
+    const upstream = await generateDescriptorFile({
+      files: [declarations],
+      symbols: new Set(["Widget", "WrongKind", "DOMRect"]), symbolFiles: [],
+      anchors: null, anchorsData: { version: 1, anchors: [] }, sourceUrl: null,
+      dependencyDepth: 1, dependencyPolicy: null, dependencyPolicyData: null,
+    });
+    const policy = {
+      ...generation,
+      members: ["Widget.getAttribute"],
+      resources: {
+        Widget: "Widget",
+        GLboolean: { lean: "Bool", representation: "immediate", semantics: "preserving", reason: "Native boolean." },
+        GLfloat: { lean: "Float", representation: "immediate", semantics: "preserving", reason: "Native number." },
+        DOMRect: { lean: "Float", representation: "immediate", semantics: "preserving", reason: "Deliberately incorrect mapping." },
+      },
+    };
+    const render = (descriptor) => renderLeanBindings(config, policy, new Map([["widget", descriptor]]));
+    assert.match(render(upstream), /\(enabled : Bool\)\s+\(value : Float\) :\s+DomM \(Float\)/u);
+
+    const wrongAlias = structuredClone(upstream);
+    wrongAlias.symbols.find((symbol) => symbol.id === "GLboolean").shape =
+      wrongAlias.symbols.find((symbol) => symbol.id === "WrongKind").shape;
+    assert.throws(() => render(wrongAlias), /immediate Bool mapping for GLboolean requires an upstream TypeScript type alias for boolean/u);
+
+    const objectResult = structuredClone(upstream);
+    objectResult.symbols.find((symbol) => symbol.id === "Widget.getAttribute").shape.result =
+      { kind: "ref", id: "DOMRect" };
+    assert.throws(() => render(objectResult), /immediate Float mapping for DOMRect requires an upstream TypeScript type alias for number/u);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("type-only scalar specializations use value modalities", () => {
+  const changed = structuredClone(generation);
+  const float = { lean: "Float", representation: "immediate" };
+  changed.exceptions["demo.widget.getAttribute"] = {
+    reason: "Replaces the fixture's types to test scalar policy.",
+    arguments: { name: { type: float } },
+    result: { type: float },
+  };
+  const operation = buildGeneratedOperations(config, changed, descriptors)
+    .find((entry) => entry.id === "demo.widget.getAttribute");
+  assert.deepEqual(operation.arguments[0].modalities, {
+    representation: "immediate", passing: "value", retention: "call",
+  });
+  assert.deepEqual(operation.result.modalities, {
+    representation: "immediate", ownership: "value",
+  });
+  changed.exceptions["demo.widget.getAttribute"].arguments.name.passing = "borrowed";
+  assert.throws(() => buildGeneratedOperations(config, changed, descriptors),
+    /is immediate and cannot override resource passing/u);
 });
 
 test("undefined and nullish options fail closed instead of using Js.Nullable", () => {
@@ -541,7 +675,7 @@ test("method generation defaults only unique signatures and fails closed on over
   method.shape = { kind: "union", options: [method.shape, method.shape] };
   assert.throws(
     () => renderLeanBindings(config, generation, overloadedDescriptors),
-    /is overloaded and requires an explicit generation\.methodPolicies signature/u,
+    /is overloaded and requires explicit overload selection/u,
   );
 });
 

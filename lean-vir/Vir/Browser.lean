@@ -19,7 +19,7 @@ namespace KeyboardEvent
 def fromEvent
     (event : @& Lean.Vir.Js Event) :
     DomM (Option (Lean.Vir.Js KeyboardEvent)) := do
-  Lean.Vir.Js.Nullable.toOption (← fromEventNullable event)
+  return Lean.Vir.Js.Nullable.toOption (← fromEventNullable event)
 
 end KeyboardEvent
 
@@ -29,7 +29,7 @@ namespace EventTarget
 def asElement
     (target : @& Lean.Vir.Js EventTarget) :
     DomM (Option (Lean.Vir.Js Element)) := do
-  Lean.Vir.Js.Nullable.toOption (← asElementNullable target)
+  return Lean.Vir.Js.Nullable.toOption (← asElementNullable target)
 
 end EventTarget
 
@@ -45,7 +45,7 @@ follows browser semantics.
 Reference: [MDN `Event.target`](https://developer.mozilla.org/en-US/docs/Web/API/Event/target).
 -/
 def targetOption (event : @& Lean.Vir.Js Event) : DomM (Option (Lean.Vir.Js Element)) := do
-  match ← Lean.Vir.Js.Nullable.toOption (← getTarget event) with
+  match Lean.Vir.Js.Nullable.toOption (← getTarget event) with
   | none => pure none
   | some target => EventTarget.asElement target
 
@@ -60,7 +60,7 @@ stronger event lifetime.
 Reference: [MDN `Event.currentTarget`](https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget).
 -/
 def currentTargetOption (event : @& Lean.Vir.Js Event) : DomM (Option (Lean.Vir.Js Element)) := do
-  match ← Lean.Vir.Js.Nullable.toOption (← getCurrentTarget event) with
+  match Lean.Vir.Js.Nullable.toOption (← getCurrentTarget event) with
   | none => pure none
   | some target => EventTarget.asElement target
 
@@ -75,7 +75,7 @@ its JavaScript identity.
 def fromElement
     (element : @& Lean.Vir.Js Element) :
     DomM (Option (Lean.Vir.Js ElementCSSInlineStyle)) := do
-  Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
+  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
 
 end ElementCSSInlineStyle
 
@@ -83,7 +83,7 @@ namespace Element
 
 /-- Checks whether an erased JavaScript value is a browser `Element`. -/
 def fromAny (value : @& Lean.Vir.Js.Any) : DomM (Option (Lean.Vir.Js Element)) := do
-  Lean.Vir.Js.Nullable.toOption (← fromAnyNullable value)
+  return Lean.Vir.Js.Nullable.toOption (← fromAnyNullable value)
 
 instance : Lean.Vir.Js.Cast DomM Element where
   expected := "Element"
@@ -102,7 +102,7 @@ In a browser this returns `some` exactly when the element is an
 Reference: [MDN `HTMLInputElement`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement).
 -/
 def fromElement (element : @& Lean.Vir.Js Element) : DomM (Option (Lean.Vir.Js HTMLInputElement)) := do
-  Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
+  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
 
 end HTMLInputElement
 
@@ -112,7 +112,7 @@ namespace HTMLCanvasElement
 def fromElement
     (element : @& Lean.Vir.Js Element) :
     DomM (Option (Lean.Vir.Js HTMLCanvasElement)) := do
-  Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
+  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
 
 end HTMLCanvasElement
 

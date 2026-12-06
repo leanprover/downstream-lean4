@@ -105,10 +105,34 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "browser.animation.requestAnimationFrame"]
 opaque requestAnimationFrame
-    (callback : Lean.Vir.Js Float → DomM Unit) :
+    (callback : Float → DomM Unit) :
     DomM (Lean.Vir.Js AnimationFrame)
 
 end Animation
+
+namespace CanvasGradient
+
+/--
+Faithful generated method binding for TypeScript `CanvasGradient.addColorStop`.
+
+The **`CanvasGradient.addColorStop()`** method adds a new color stop, defined by an offset and a color, to a given canvas gradient.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasGradient/addColorStop)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasGradient js-resource/borrowed/call; offset immediate/value/call; color js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvasGradient.addColorStop"]
+opaque addColorStop
+    (canvasGradient : @& Lean.Vir.Js CanvasGradient)
+    (offset : Float)
+    (color : @& Lean.Vir.Js String) :
+    DomM Unit
+
+end CanvasGradient
 
 namespace CanvasRenderingContext2D
 
@@ -121,18 +145,18 @@ Call policy: Omitting counterclockwise preserves the TypeScript default value fa
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; radius js-resource/borrowed/call; startAngle js-resource/borrowed/call; endAngle js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; radius immediate/value/call; startAngle immediate/value/call; endAngle immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.arc"]
 opaque arc
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (radius : @& Lean.Vir.Js Float)
-    (startAngle : @& Lean.Vir.Js Float)
-    (endAngle : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (radius : Float)
+    (startAngle : Float)
+    (endAngle : Float) :
     DomM Unit
 
 /--
@@ -152,23 +176,63 @@ opaque beginPath
     DomM Unit
 
 /--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.bezierCurveTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/bezierCurveTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; cp1x immediate/value/call; cp1y immediate/value/call; cp2x immediate/value/call; cp2y immediate/value/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.bezierCurveTo"]
+opaque bezierCurveTo
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (cp1x : Float)
+    (cp1y : Float)
+    (cp2x : Float)
+    (cp2y : Float)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.clearRect`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/clearRect)
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.clearRect"]
 opaque clearRect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.clip`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/clip)
+
+Call policy: Uses the current path with the default nonzero fill rule.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.clip"]
+opaque clip
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
     DomM Unit
 
 /--
@@ -185,6 +249,159 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.canvas2d.closePath"]
 opaque closePath
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.createImageData`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/createImageData)
+
+Call policy: Creates blank RGBA8 ImageData with the native default settings.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sw immediate/value/call; sh immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.createImageData"]
+opaque createImageData
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (sw : Float)
+    (sh : Float) :
+    DomM (Lean.Vir.Js ImageData)
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.createLinearGradient`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/createLinearGradient)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x0 immediate/value/call; y0 immediate/value/call; x1 immediate/value/call; y1 immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.createLinearGradient"]
+opaque createLinearGradient
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x0 : Float)
+    (y0 : Float)
+    (x1 : Float)
+    (y1 : Float) :
+    DomM (Lean.Vir.Js CanvasGradient)
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.createRadialGradient`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/createRadialGradient)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x0 immediate/value/call; y0 immediate/value/call; r0 immediate/value/call; x1 immediate/value/call; y1 immediate/value/call; r1 immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.createRadialGradient"]
+opaque createRadialGradient
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x0 : Float)
+    (y0 : Float)
+    (r0 : Float)
+    (x1 : Float)
+    (y1 : Float)
+    (r1 : Float) :
+    DomM (Lean.Vir.Js CanvasGradient)
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.drawImage`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/drawImage)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; image js-resource/borrowed/call; dx immediate/value/call; dy immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImage"]
+opaque drawImage
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (dx : Float)
+    (dy : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.drawImage`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/drawImage)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; image js-resource/borrowed/call; dx immediate/value/call; dy immediate/value/call; dw immediate/value/call; dh immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImageScaled"]
+opaque drawImageScaled
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (dx : Float)
+    (dy : Float)
+    (dw : Float)
+    (dh : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.drawImage`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/drawImage)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; image js-resource/borrowed/call; sx immediate/value/call; sy immediate/value/call; sw immediate/value/call; sh immediate/value/call; dx immediate/value/call; dy immediate/value/call; dw immediate/value/call; dh immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImageRegion"]
+opaque drawImageRegion
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (sx : Float)
+    (sy : Float)
+    (sw : Float)
+    (sh : Float)
+    (dx : Float)
+    (dy : Float)
+    (dw : Float)
+    (dh : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `CanvasRenderingContext2D.ellipse`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/ellipse)
+
+Specialization policy: Passes an explicit counterclockwise flag directly to the browser.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; radiusX immediate/value/call; radiusY immediate/value/call; rotation immediate/value/call; startAngle immediate/value/call; endAngle immediate/value/call; counterclockwise immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.ellipse"]
+opaque ellipse
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (radiusX : Float)
+    (radiusY : Float)
+    (rotation : Float)
+    (startAngle : Float)
+    (endAngle : Float)
+    (counterclockwise : Bool) :
     DomM Unit
 
 /--
@@ -212,17 +429,17 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.fillR
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.fillRect"]
 opaque fillRect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -263,21 +480,175 @@ opaque setFillStyle
     DomM Unit
 
 /--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.getImageData`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/getImageData)
+
+Call policy: Reads RGBA8 pixels with the native default settings.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sx immediate/value/call; sy immediate/value/call; sw immediate/value/call; sh immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getImageData"]
+opaque getImageData
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (sx : Float)
+    (sy : Float)
+    (sw : Float)
+    (sh : Float) :
+    DomM (Lean.Vir.Js ImageData)
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.globalAlpha`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalAlpha)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getGlobalAlpha"]
+opaque getGlobalAlpha
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.globalAlpha`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalAlpha)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; globalAlpha immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setGlobalAlpha"]
+opaque setGlobalAlpha
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (globalAlpha : Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.globalCompositeOperation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getGlobalCompositeOperation"]
+opaque getGlobalCompositeOperation
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.globalCompositeOperation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; globalCompositeOperation js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setGlobalCompositeOperation"]
+opaque setGlobalCompositeOperation
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (globalCompositeOperation : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.lineCap`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineCap)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getLineCap"]
+opaque getLineCap
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineCap`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineCap)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; lineCap js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setLineCap"]
+opaque setLineCap
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (lineCap : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.lineJoin`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineJoin)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getLineJoin"]
+opaque getLineJoin
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineJoin`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineJoin)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; lineJoin js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setLineJoin"]
+opaque setLineJoin
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (lineJoin : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.lineTo`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineTo)
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.lineTo"]
 opaque lineTo
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -287,14 +658,14 @@ Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.lineW
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getLineWidth"]
 opaque getLineWidth
     (ctx : @& Lean.Vir.Js CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineWidth`.
@@ -303,14 +674,14 @@ Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineW
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; width js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; width immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.setLineWidth"]
 opaque setLineWidth
     (ctx : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (width : @& Lean.Vir.Js Float) :
+    (width : Float) :
     DomM Unit
 
 /--
@@ -337,15 +708,92 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.moveT
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.moveTo"]
 opaque moveTo
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.putImageData`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/putImageData)
+
+Call policy: Writes the full ImageData without a dirty rectangle.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; imageData js-resource/borrowed/call; dx immediate/value/call; dy immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.putImageData"]
+opaque putImageData
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (imageData : @& Lean.Vir.Js ImageData)
+    (dx : Float)
+    (dy : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.quadraticCurveTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/quadraticCurveTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; cpx immediate/value/call; cpy immediate/value/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.quadraticCurveTo"]
+opaque quadraticCurveTo
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (cpx : Float)
+    (cpy : Float)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.rect`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/rect)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.rect"]
+opaque rect
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.resetTransform`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/resetTransform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.resetTransform"]
+opaque resetTransform
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
     DomM Unit
 
 /--
@@ -371,14 +819,37 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.rotat
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; angle js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; angle immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.rotate"]
 opaque rotate
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (angle : @& Lean.Vir.Js Float) :
+    (angle : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `CanvasRenderingContext2D.roundRect`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/roundRect)
+
+Specialization policy: Selects the overload with an explicit scalar radius.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; radii immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.roundRect"]
+opaque roundRect
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float)
+    (radii : Float) :
     DomM Unit
 
 /--
@@ -395,6 +866,180 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.canvas2d.save"]
 opaque save
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.scale`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/scale)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.scale"]
+opaque scale
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.setTransform`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/setTransform)
+
+Call policy: Passes the six affine matrix coefficients directly to the numeric overload.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; a immediate/value/call; b immediate/value/call; c immediate/value/call; d immediate/value/call; e immediate/value/call; f immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTransform"]
+opaque setTransform
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (a : Float)
+    (b : Float)
+    (c : Float)
+    (d : Float)
+    (e : Float)
+    (f : Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowBlur`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowBlur)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowBlur"]
+opaque getShadowBlur
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowBlur`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowBlur)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowBlur immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowBlur"]
+opaque setShadowBlur
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowBlur : Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowColor`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowColor)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowColor"]
+opaque getShadowColor
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowColor`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowColor)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowColor js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowColor"]
+opaque setShadowColor
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowColor : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetX`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowOffsetX"]
+opaque getShadowOffsetX
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetX`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetX immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowOffsetX"]
+opaque setShadowOffsetX
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowOffsetX : Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetY`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowOffsetY"]
+opaque getShadowOffsetY
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetY`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetY immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowOffsetY"]
+opaque setShadowOffsetY
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowOffsetY : Float) :
     DomM Unit
 
 /--
@@ -422,17 +1067,17 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.strok
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.strokeRect"]
 opaque strokeRect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -473,21 +1118,178 @@ opaque setStrokeStyle
     DomM Unit
 
 /--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.strokeText`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/strokeText)
+
+Call policy: Uses the native implicit text width.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; text js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.strokeText"]
+opaque strokeText
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (text : @& Lean.Vir.Js String)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.textAlign`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textAlign)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getTextAlign"]
+opaque getTextAlign
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.textAlign`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textAlign)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; textAlign js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTextAlign"]
+opaque setTextAlign
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (textAlign : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.textBaseline`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textBaseline)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getTextBaseline"]
+opaque getTextBaseline
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.textBaseline`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textBaseline)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; textBaseline js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTextBaseline"]
+opaque setTextBaseline
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (textBaseline : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.translate`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/translate)
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.translate"]
 opaque translate
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.fillPath`.
+
+Fills a native Path2D with an explicit fill rule.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; path js-resource/borrowed/call; rule js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.fillPath"]
+opaque fillPath
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (path : @& Lean.Vir.Js Path2D)
+    (rule : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.setLineDash`.
+
+Passes the native number array directly to setLineDash.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; segments js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.setLineDash"]
+opaque setLineDash
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (segments : @& Lean.Vir.Js.Array Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.strokePath`.
+
+Strokes a native Path2D.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; path js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.strokePath"]
+opaque strokePath
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (path : @& Lean.Vir.Js Path2D) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.clipPath`.
+
+Clips to a native Path2D with an explicit fill rule.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; path js-resource/borrowed/call; rule js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.clipPath"]
+opaque clipPath
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (path : @& Lean.Vir.Js Path2D)
+    (rule : @& Lean.Vir.Js String) :
     DomM Unit
 
 end CanvasRenderingContext2D
@@ -677,6 +1479,28 @@ opaque createElement
     DomM (Lean.Vir.Js Element)
 
 /--
+Generated reviewed method call policy for TypeScript `Document.createElementNS`.
+
+Creates an element with the specified namespace URI and qualified name.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/createElementNS)
+
+Call policy: Creates an Element in the specified namespace with native default options.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; namespaceURI js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.createElementNS"]
+opaque createElementNS
+    (document : @& Lean.Vir.Js Document)
+    (namespaceURI : @& Lean.Vir.Js.Nullable String)
+    (qualifiedName : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Element)
+
+/--
 Generated reviewed getter specialization of TypeScript `Document.documentElement`.
 
 The **`documentElement`** read-only property of the Document interface returns the Element that is the root element of the document (for example, the <html> element for HTML documents).
@@ -863,14 +1687,14 @@ The **`bottom`** read-only property of the DOMRectReadOnly interface returns the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getBottom"]
 opaque getBottom
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.height`.
@@ -881,14 +1705,14 @@ The **`height`** read-only property of the DOMRectReadOnly interface represents 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getHeight"]
 opaque getHeight
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.left`.
@@ -899,14 +1723,14 @@ The **`left`** read-only property of the DOMRectReadOnly interface returns the l
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getLeft"]
 opaque getLeft
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.right`.
@@ -917,14 +1741,14 @@ The **`right`** read-only property of the DOMRectReadOnly interface returns the 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getRight"]
 opaque getRight
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.top`.
@@ -935,14 +1759,14 @@ The **`top`** read-only property of the DOMRectReadOnly interface returns the to
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getTop"]
 opaque getTop
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.width`.
@@ -953,14 +1777,14 @@ The **`width`** read-only property of the DOMRectReadOnly interface represents t
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getWidth"]
 opaque getWidth
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.x`.
@@ -971,14 +1795,14 @@ The **`x`** read-only property of the DOMRectReadOnly interface represents the x
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getX"]
 opaque getX
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.y`.
@@ -989,14 +1813,14 @@ The **`y`** read-only property of the DOMRectReadOnly interface represents the y
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getY"]
 opaque getY
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end DOMRect
 
@@ -1032,7 +1856,7 @@ The **`contains()`** method of the DOMTokenList interface returns a boolean valu
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12171
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMTokenList js-resource/borrowed/call; token js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMTokenList js-resource/borrowed/call; token js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1040,7 +1864,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque contains
     (dOMTokenList : @& Lean.Vir.Js DOMTokenList)
     (token : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Generated reviewed method call policy for TypeScript `DOMTokenList.remove`.
@@ -1074,7 +1898,7 @@ Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavi
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): tokenList js-resource/borrowed/call; token js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): tokenList js-resource/borrowed/call; token js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1082,7 +1906,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque toggle
     (tokenList : @& Lean.Vir.Js DOMTokenList)
     (token : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 end DOMTokenList
 
@@ -1231,7 +2055,7 @@ The **`Element.hasAttribute()`** method returns a Boolean value indicating wheth
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13755
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1239,7 +2063,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque hasAttribute
     (element : @& Lean.Vir.Js Element)
     (qualifiedName : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated getter binding for TypeScript `Element.innerHTML`.
@@ -1289,7 +2113,7 @@ Call policy: The general string selector overload preserves the native boolean r
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; selectors js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; selectors js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1297,7 +2121,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque matchesSelector
     (element : @& Lean.Vir.Js Element)
     (selectors : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Generated reviewed method specialization of TypeScript `Element.querySelector`.
@@ -1340,6 +2164,25 @@ opaque querySelectorAll
     (element : @& Lean.Vir.Js Element)
     (selectors : @& Lean.Vir.Js String) :
     DomM (Lean.Vir.Js.NodeList (Lean.Vir.Js Element))
+
+/--
+Faithful generated method binding for TypeScript `Element.releasePointerCapture`.
+
+The **`releasePointerCapture()`** method of the Element interface releases (stops) pointer capture that was previously set for a specific (PointerEvent) pointer.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/releasePointerCapture)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.releasePointerCapture"]
+opaque releasePointerCapture
+    (element : @& Lean.Vir.Js Element)
+    (pointerId : Float) :
+    DomM Unit
 
 /--
 Faithful generated method binding for TypeScript `Element.remove`.
@@ -1417,6 +2260,25 @@ opaque setAttribute
     DomM Unit
 
 /--
+Faithful generated method binding for TypeScript `Element.setPointerCapture`.
+
+The **`setPointerCapture()`** method of the Element interface is used to designate a specific element as the capture target of future pointer events. Subsequent events for the pointer will be targeted at the capture element until capture is released (via Element.releasePointerCapture() or the pointerup event is fired).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/setPointerCapture)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.setPointerCapture"]
+opaque setPointerCapture
+    (element : @& Lean.Vir.Js Element)
+    (pointerId : Float) :
+    DomM Unit
+
+/--
 Faithful generated getter binding for TypeScript `Element.textContent`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/Node/textContent)
@@ -1460,7 +2322,7 @@ Specialization policy: Uses Node.contains on an Element receiver. The nullable N
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; other js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; other js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1468,7 +2330,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque contains
     (element : @& Lean.Vir.Js Element)
     (other : @& Lean.Vir.Js.Nullable DOMNode) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Generated reviewed getter specialization of TypeScript `Node.parentElement`.
@@ -1497,14 +2359,14 @@ Calls native Node.cloneNode on an Element and forwards the explicit depth flag. 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; deep js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; deep immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.element.cloneNode"]
 opaque cloneNode
     (element : @& Lean.Vir.Js Element)
-    (deep : @& Lean.Vir.Js Bool) :
+    (deep : Bool) :
     DomM (Lean.Vir.Js Element)
 
 /--
@@ -1779,14 +2641,14 @@ The **`HTMLCanvasElement.height`** property is a positive integer reflecting the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.getHeight"]
 opaque getHeight
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `HTMLCanvasElement.height`.
@@ -1797,15 +2659,35 @@ The **`HTMLCanvasElement.height`** property is a positive integer reflecting the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; height js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; height immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.setHeight"]
 opaque setHeight
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement)
-    (height : @& Lean.Vir.Js Float) :
+    (height : Float) :
     DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `HTMLCanvasElement.toDataURL`.
+
+The **`HTMLCanvasElement.toDataURL()`** method returns a data URL containing a representation of the image in the format specified by the type parameter.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLCanvasElement/toDataURL)
+
+Call policy: Uses the native default PNG encoding.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlCanvasElement.toDataURL"]
+opaque toDataURL
+    (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement) :
+    DomM (Lean.Vir.Js String)
 
 /--
 Faithful generated getter binding for TypeScript `HTMLCanvasElement.width`.
@@ -1816,14 +2698,14 @@ The **`HTMLCanvasElement.width`** property is a positive integer reflecting the 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.getWidth"]
 opaque getWidth
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `HTMLCanvasElement.width`.
@@ -1834,15 +2716,31 @@ The **`HTMLCanvasElement.width`** property is a positive integer reflecting the 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; width js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; width immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.setWidth"]
 opaque setWidth
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement)
-    (width : @& Lean.Vir.Js Float) :
+    (width : Float) :
     DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.htmlCanvasElement.getContextWebGL2`.
+
+Selects the webgl2 context with native default attributes and preserves null when unavailable.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; canvas js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.htmlCanvasElement.getContextWebGL2"]
+opaque getContextWebGL2
+    (canvas : @& Lean.Vir.Js HTMLCanvasElement) :
+    DomM (Lean.Vir.Js.Nullable WebGL2RenderingContext)
 
 /--
 Generated binding for reviewed VIR protocol `browser.canvas.fromElement`.
@@ -1986,14 +2884,14 @@ The **`checked`** property of the HTMLInputElement interface specifies the curre
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlInputElement.getChecked"]
 opaque getChecked
     (hTMLInputElement : @& Lean.Vir.Js HTMLInputElement) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated setter binding for TypeScript `HTMLInputElement.checked`.
@@ -2004,14 +2902,14 @@ The **`checked`** property of the HTMLInputElement interface specifies the curre
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; checked js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; checked immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlInputElement.setChecked"]
 opaque setChecked
     (hTMLInputElement : @& Lean.Vir.Js HTMLInputElement)
-    (checked : @& Lean.Vir.Js Bool) :
+    (checked : Bool) :
     DomM Unit
 
 /--
@@ -2069,6 +2967,80 @@ opaque fromElementNullable
 
 end HTMLInputElement
 
+namespace ImageData
+
+/--
+Faithful generated getter binding for TypeScript `ImageData.height`.
+
+The readonly **`ImageData.height`** property returns the number of rows in the ImageData object.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/ImageData/height)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.imageData.getHeight"]
+opaque getHeight
+    (imageData : @& Lean.Vir.Js ImageData) :
+    DomM (Float)
+
+/--
+Faithful generated getter binding for TypeScript `ImageData.width`.
+
+The readonly **`ImageData.width`** property returns the number of pixels per row in the ImageData object.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/ImageData/width)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.imageData.getWidth"]
+opaque getWidth
+    (imageData : @& Lean.Vir.Js ImageData) :
+    DomM (Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.imageData.getRGBA8Data`.
+
+Returns the exact RGBA8 pixel view, or null for a different native pixel format.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.imageData.getRGBA8Data"]
+opaque getRGBA8Data
+    (data : @& Lean.Vir.Js ImageData) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.Uint8ClampedArray)
+
+/--
+Generated binding for reviewed VIR protocol `browser.imageData.create`.
+
+Creates native RGBA8 ImageData using the supplied Uint8ClampedArray as storage.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; width immediate/value/call; height immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.imageData.create"]
+opaque create
+    (data : @& Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+    (width : Float)
+    (height : Float) :
+    DomM (Lean.Vir.Js ImageData)
+
+end ImageData
+
 namespace Internal
 
 /--
@@ -2086,22 +3058,6 @@ This declaration is generated; edit the binding configuration.
 opaque ownedString
     (value : @& String) :
     Lean.Vir.RuntimeM (Lean.Vir.Js String)
-
-/--
-Generated binding for reviewed VIR protocol `browser.internal.ownedFloat`.
-
-This explicit convenience conversion creates a JavaScript number value for the lower-level canvas binding.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; value immediate/value/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js_explicit_conversion "js.float.owned"]
-opaque ownedFloat
-    (value : Float) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js Float)
 
 end Internal
 
@@ -2164,6 +3120,204 @@ opaque getHash
     DomM (Lean.Vir.Js String)
 
 end Location
+
+namespace Path2D
+
+/--
+Faithful generated method binding for TypeScript `Path2D.closePath`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/closePath)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.closePath"]
+opaque closePath
+    (path2D : @& Lean.Vir.Js Path2D) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Path2D.lineTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.lineTo"]
+opaque lineTo
+    (path2D : @& Lean.Vir.Js Path2D)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Path2D.moveTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/moveTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.moveTo"]
+opaque moveTo
+    (path2D : @& Lean.Vir.Js Path2D)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Path2D.rect`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/rect)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.rect"]
+opaque rect
+    (path2D : @& Lean.Vir.Js Path2D)
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.path2D.fromString`.
+
+Constructs a native path from SVG path data.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; path js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.path2D.fromString"]
+opaque fromString
+    (path : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Path2D)
+
+/--
+Generated binding for reviewed VIR protocol `browser.path2D.create`.
+
+Constructs an empty native path.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.path2D.create"]
+opaque create : DomM (Lean.Vir.Js Path2D)
+
+end Path2D
+
+namespace PointerEvent
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.buttons`.
+
+The **`MouseEvent.buttons`** read-only property indicates which buttons are pressed on the mouse (or other input device) when a mouse event is triggered.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/buttons)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getButtons"]
+opaque getButtons
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Float)
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.clientX`.
+
+The **`clientX`** read-only property of the MouseEvent interface provides the horizontal coordinate within the application's viewport at which the event occurred (as opposed to the coordinate within the page).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/clientX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getClientX"]
+opaque getClientX
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Float)
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.clientY`.
+
+The **`clientY`** read-only property of the MouseEvent interface provides the vertical coordinate within the application's viewport at which the event occurred (as opposed to the coordinate within the page).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/clientY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getClientY"]
+opaque getClientY
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Float)
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.pointerId`.
+
+The **`pointerId`** read-only property of the PointerEvent interface is an identifier assigned to the pointer that triggered the event. The identifier is unique, being different from the identifiers of all other active pointer events.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/PointerEvent/pointerId)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getPointerId"]
+opaque getPointerId
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.pointerEvent.fromEvent`.
+
+Checks the native PointerEvent brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.pointerEvent.fromEvent"]
+opaque fromEventNullable
+    (event : @& Lean.Vir.Js Event) :
+    DomM (Lean.Vir.Js.Nullable PointerEvent)
+
+end PointerEvent
 
 namespace ResizeObserver
 
@@ -2271,14 +3425,14 @@ The **`ok`** read-only property of the Response interface contains a Boolean sta
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.response.getOk"]
 opaque getOk
     (response : @& Lean.Vir.Js Response) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated getter binding for TypeScript `Response.status`.
@@ -2289,16 +3443,204 @@ The **`status`** read-only property of the Response interface contains the HTTP 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.response.getStatus"]
 opaque getStatus
     (response : @& Lean.Vir.Js Response) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end Response
+
+namespace SVGAnimatedRect
+
+/--
+Generated reviewed getter specialization of TypeScript `SVGAnimatedRect.baseVal`.
+
+The **`baseVal`** read-only property of the SVGAnimatedRect interface represents the current non-animated value of the viewBox attribute of an SVG element.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAnimatedRect/baseVal)
+
+Specialization policy: Preserves the live native SVG rectangle, whose portable surface is x, y, width and height.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): sVGAnimatedRect js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.svgAnimatedRect.getBaseVal"]
+opaque getBaseVal
+    (sVGAnimatedRect : @& Lean.Vir.Js SVGAnimatedRect) :
+    DomM (Lean.Vir.Js SVGRect)
+
+end SVGAnimatedRect
+
+namespace SVGElement
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgElement.fromElementNullable`.
+
+Checks the native SVGElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgElement.fromElementNullable"]
+opaque fromElementNullable
+    (element : @& Lean.Vir.Js Element) :
+    DomM (Lean.Vir.Js.Nullable SVGElement)
+
+end SVGElement
+
+namespace SVGGraphicsElement
+
+/--
+Generated reviewed method specialization of TypeScript `SVGGraphicsElement.getBBox`.
+
+The **`SVGGraphicsElement.getBBox()`** method allows us to determine the coordinates of the smallest rectangle in which the object fits. The coordinates returned are with respect to the current SVG space (after the application of all geometry attributes on all the elements contained in the target element).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGGraphicsElement/getBBox)
+
+Specialization policy: Returns the native SVG rectangle with the default fill bounding box options.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): sVGGraphicsElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.svgGraphicsElement.getBBox"]
+opaque getBBox
+    (sVGGraphicsElement : @& Lean.Vir.Js SVGGraphicsElement) :
+    DomM (Lean.Vir.Js SVGRect)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgGraphicsElement.fromSVGElementNullable`.
+
+Checks the native SVGGraphicsElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgGraphicsElement.fromSVGElementNullable"]
+opaque fromSVGElementNullable
+    (element : @& Lean.Vir.Js SVGElement) :
+    DomM (Lean.Vir.Js.Nullable SVGGraphicsElement)
+
+end SVGGraphicsElement
+
+namespace SVGRect
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getX`.
+
+Reads the native SVG rectangle x. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getX"]
+opaque getX
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getY`.
+
+Reads the native SVG rectangle y. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getY"]
+opaque getY
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getWidth`.
+
+Reads the native SVG rectangle width. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getWidth"]
+opaque getWidth
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getHeight`.
+
+Reads the native SVG rectangle height. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getHeight"]
+opaque getHeight
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Float)
+
+end SVGRect
+
+namespace SVGSVGElement
+
+/--
+Faithful generated getter binding for TypeScript `SVGSVGElement.viewBox`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGMarkerElement/viewBox)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): sVGSVGElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.svgSvgElement.getViewBox"]
+opaque getViewBox
+    (sVGSVGElement : @& Lean.Vir.Js SVGSVGElement) :
+    DomM (Lean.Vir.Js SVGAnimatedRect)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgSvgElement.fromSVGElementNullable`.
+
+Checks the native SVGSVGElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgSvgElement.fromSVGElementNullable"]
+opaque fromSVGElementNullable
+    (element : @& Lean.Vir.Js SVGElement) :
+    DomM (Lean.Vir.Js.Nullable SVGSVGElement)
+
+end SVGSVGElement
 
 namespace TextMetrics
 
@@ -2311,14 +3653,14 @@ The read-only **`width`** property of the TextMetrics interface contains the tex
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): metrics js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): metrics js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.textMetrics.getWidth"]
 opaque getWidth
     (metrics : @& Lean.Vir.Js TextMetrics) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end TextMetrics
 
@@ -2367,14 +3709,14 @@ VIR selects the function callback arm, passes the callback and numeric delay in 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.timer.setTimeout"]
 opaque setTimeout
     (callback : DomM Unit)
-    (delayMs : @& Lean.Vir.Js Float) :
+    (delayMs : Float) :
     DomM (Lean.Vir.Js Timeout)
 
 /--
@@ -2384,14 +3726,14 @@ VIR selects the function callback arm, passes the callback and numeric delay in 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.timer.setInterval"]
 opaque setInterval
     (callback : DomM Unit)
-    (delayMs : @& Lean.Vir.Js Float) :
+    (delayMs : Float) :
     DomM (Lean.Vir.Js Interval)
 
 end Timer
@@ -2489,6 +3831,1953 @@ opaque create
 
 end URL
 
+namespace WebGL2RenderingContext
+
+/-- TypeScript `WebGLRenderingContextBase.ACTIVE_ATTRIBUTES`. -/
+@[inline] def ACTIVE_ATTRIBUTES : Float := 35721
+/-- TypeScript `WebGLRenderingContextBase.ACTIVE_TEXTURE`. -/
+@[inline] def ACTIVE_TEXTURE : Float := 34016
+/-- TypeScript `WebGL2RenderingContextBase.ACTIVE_UNIFORM_BLOCKS`. -/
+@[inline] def ACTIVE_UNIFORM_BLOCKS : Float := 35382
+/-- TypeScript `WebGLRenderingContextBase.ACTIVE_UNIFORMS`. -/
+@[inline] def ACTIVE_UNIFORMS : Float := 35718
+/-- TypeScript `WebGLRenderingContextBase.ALIASED_LINE_WIDTH_RANGE`. -/
+@[inline] def ALIASED_LINE_WIDTH_RANGE : Float := 33902
+/-- TypeScript `WebGLRenderingContextBase.ALIASED_POINT_SIZE_RANGE`. -/
+@[inline] def ALIASED_POINT_SIZE_RANGE : Float := 33901
+/-- TypeScript `WebGLRenderingContextBase.ALPHA`. -/
+@[inline] def ALPHA : Float := 6406
+/-- TypeScript `WebGLRenderingContextBase.ALPHA_BITS`. -/
+@[inline] def ALPHA_BITS : Float := 3413
+/-- TypeScript `WebGL2RenderingContextBase.ALREADY_SIGNALED`. -/
+@[inline] def ALREADY_SIGNALED : Float := 37146
+/-- TypeScript `WebGLRenderingContextBase.ALWAYS`. -/
+@[inline] def ALWAYS : Float := 519
+/-- TypeScript `WebGL2RenderingContextBase.ANY_SAMPLES_PASSED`. -/
+@[inline] def ANY_SAMPLES_PASSED : Float := 35887
+/-- TypeScript `WebGL2RenderingContextBase.ANY_SAMPLES_PASSED_CONSERVATIVE`. -/
+@[inline] def ANY_SAMPLES_PASSED_CONSERVATIVE : Float := 36202
+/-- TypeScript `WebGLRenderingContextBase.ARRAY_BUFFER`. -/
+@[inline] def ARRAY_BUFFER : Float := 34962
+/-- TypeScript `WebGLRenderingContextBase.ARRAY_BUFFER_BINDING`. -/
+@[inline] def ARRAY_BUFFER_BINDING : Float := 34964
+/-- TypeScript `WebGLRenderingContextBase.ATTACHED_SHADERS`. -/
+@[inline] def ATTACHED_SHADERS : Float := 35717
+/-- TypeScript `WebGLRenderingContextBase.BACK`. -/
+@[inline] def BACK : Float := 1029
+/-- TypeScript `WebGLRenderingContextBase.BLEND`. -/
+@[inline] def BLEND : Float := 3042
+/-- TypeScript `WebGLRenderingContextBase.BLEND_COLOR`. -/
+@[inline] def BLEND_COLOR : Float := 32773
+/-- TypeScript `WebGLRenderingContextBase.BLEND_DST_ALPHA`. -/
+@[inline] def BLEND_DST_ALPHA : Float := 32970
+/-- TypeScript `WebGLRenderingContextBase.BLEND_DST_RGB`. -/
+@[inline] def BLEND_DST_RGB : Float := 32968
+/-- TypeScript `WebGLRenderingContextBase.BLEND_EQUATION`. -/
+@[inline] def BLEND_EQUATION : Float := 32777
+/-- TypeScript `WebGLRenderingContextBase.BLEND_EQUATION_ALPHA`. -/
+@[inline] def BLEND_EQUATION_ALPHA : Float := 34877
+/-- TypeScript `WebGLRenderingContextBase.BLEND_EQUATION_RGB`. -/
+@[inline] def BLEND_EQUATION_RGB : Float := 32777
+/-- TypeScript `WebGLRenderingContextBase.BLEND_SRC_ALPHA`. -/
+@[inline] def BLEND_SRC_ALPHA : Float := 32971
+/-- TypeScript `WebGLRenderingContextBase.BLEND_SRC_RGB`. -/
+@[inline] def BLEND_SRC_RGB : Float := 32969
+/-- TypeScript `WebGLRenderingContextBase.BLUE_BITS`. -/
+@[inline] def BLUE_BITS : Float := 3412
+/-- TypeScript `WebGLRenderingContextBase.BOOL`. -/
+@[inline] def BOOL : Float := 35670
+/-- TypeScript `WebGLRenderingContextBase.BOOL_VEC2`. -/
+@[inline] def BOOL_VEC2 : Float := 35671
+/-- TypeScript `WebGLRenderingContextBase.BOOL_VEC3`. -/
+@[inline] def BOOL_VEC3 : Float := 35672
+/-- TypeScript `WebGLRenderingContextBase.BOOL_VEC4`. -/
+@[inline] def BOOL_VEC4 : Float := 35673
+/-- TypeScript `WebGLRenderingContextBase.BROWSER_DEFAULT_WEBGL`. -/
+@[inline] def BROWSER_DEFAULT_WEBGL : Float := 37444
+/-- TypeScript `WebGLRenderingContextBase.BUFFER_SIZE`. -/
+@[inline] def BUFFER_SIZE : Float := 34660
+/-- TypeScript `WebGLRenderingContextBase.BUFFER_USAGE`. -/
+@[inline] def BUFFER_USAGE : Float := 34661
+/-- TypeScript `WebGLRenderingContextBase.BYTE`. -/
+@[inline] def BYTE : Float := 5120
+/-- TypeScript `WebGLRenderingContextBase.CCW`. -/
+@[inline] def CCW : Float := 2305
+/-- TypeScript `WebGLRenderingContextBase.CLAMP_TO_EDGE`. -/
+@[inline] def CLAMP_TO_EDGE : Float := 33071
+/-- TypeScript `WebGL2RenderingContextBase.COLOR`. -/
+@[inline] def COLOR : Float := 6144
+/-- TypeScript `WebGLRenderingContextBase.COLOR_ATTACHMENT0`. -/
+@[inline] def COLOR_ATTACHMENT0 : Float := 36064
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT1`. -/
+@[inline] def COLOR_ATTACHMENT1 : Float := 36065
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT10`. -/
+@[inline] def COLOR_ATTACHMENT10 : Float := 36074
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT11`. -/
+@[inline] def COLOR_ATTACHMENT11 : Float := 36075
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT12`. -/
+@[inline] def COLOR_ATTACHMENT12 : Float := 36076
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT13`. -/
+@[inline] def COLOR_ATTACHMENT13 : Float := 36077
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT14`. -/
+@[inline] def COLOR_ATTACHMENT14 : Float := 36078
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT15`. -/
+@[inline] def COLOR_ATTACHMENT15 : Float := 36079
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT2`. -/
+@[inline] def COLOR_ATTACHMENT2 : Float := 36066
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT3`. -/
+@[inline] def COLOR_ATTACHMENT3 : Float := 36067
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT4`. -/
+@[inline] def COLOR_ATTACHMENT4 : Float := 36068
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT5`. -/
+@[inline] def COLOR_ATTACHMENT5 : Float := 36069
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT6`. -/
+@[inline] def COLOR_ATTACHMENT6 : Float := 36070
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT7`. -/
+@[inline] def COLOR_ATTACHMENT7 : Float := 36071
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT8`. -/
+@[inline] def COLOR_ATTACHMENT8 : Float := 36072
+/-- TypeScript `WebGL2RenderingContextBase.COLOR_ATTACHMENT9`. -/
+@[inline] def COLOR_ATTACHMENT9 : Float := 36073
+/-- TypeScript `WebGLRenderingContextBase.COLOR_BUFFER_BIT`. -/
+@[inline] def COLOR_BUFFER_BIT : Float := 16384
+/-- TypeScript `WebGLRenderingContextBase.COLOR_CLEAR_VALUE`. -/
+@[inline] def COLOR_CLEAR_VALUE : Float := 3106
+/-- TypeScript `WebGLRenderingContextBase.COLOR_WRITEMASK`. -/
+@[inline] def COLOR_WRITEMASK : Float := 3107
+/-- TypeScript `WebGL2RenderingContextBase.COMPARE_REF_TO_TEXTURE`. -/
+@[inline] def COMPARE_REF_TO_TEXTURE : Float := 34894
+/-- TypeScript `WebGLRenderingContextBase.COMPILE_STATUS`. -/
+@[inline] def COMPILE_STATUS : Float := 35713
+/-- TypeScript `WebGLRenderingContextBase.COMPRESSED_TEXTURE_FORMATS`. -/
+@[inline] def COMPRESSED_TEXTURE_FORMATS : Float := 34467
+/-- TypeScript `WebGL2RenderingContextBase.CONDITION_SATISFIED`. -/
+@[inline] def CONDITION_SATISFIED : Float := 37148
+/-- TypeScript `WebGLRenderingContextBase.CONSTANT_ALPHA`. -/
+@[inline] def CONSTANT_ALPHA : Float := 32771
+/-- TypeScript `WebGLRenderingContextBase.CONSTANT_COLOR`. -/
+@[inline] def CONSTANT_COLOR : Float := 32769
+/-- TypeScript `WebGLRenderingContextBase.CONTEXT_LOST_WEBGL`. -/
+@[inline] def CONTEXT_LOST_WEBGL : Float := 37442
+/-- TypeScript `WebGL2RenderingContextBase.COPY_READ_BUFFER`. -/
+@[inline] def COPY_READ_BUFFER : Float := 36662
+/-- TypeScript `WebGL2RenderingContextBase.COPY_READ_BUFFER_BINDING`. -/
+@[inline] def COPY_READ_BUFFER_BINDING : Float := 36662
+/-- TypeScript `WebGL2RenderingContextBase.COPY_WRITE_BUFFER`. -/
+@[inline] def COPY_WRITE_BUFFER : Float := 36663
+/-- TypeScript `WebGL2RenderingContextBase.COPY_WRITE_BUFFER_BINDING`. -/
+@[inline] def COPY_WRITE_BUFFER_BINDING : Float := 36663
+/-- TypeScript `WebGLRenderingContextBase.CULL_FACE`. -/
+@[inline] def CULL_FACE : Float := 2884
+/-- TypeScript `WebGLRenderingContextBase.CULL_FACE_MODE`. -/
+@[inline] def CULL_FACE_MODE : Float := 2885
+/-- TypeScript `WebGLRenderingContextBase.CURRENT_PROGRAM`. -/
+@[inline] def CURRENT_PROGRAM : Float := 35725
+/-- TypeScript `WebGL2RenderingContextBase.CURRENT_QUERY`. -/
+@[inline] def CURRENT_QUERY : Float := 34917
+/-- TypeScript `WebGLRenderingContextBase.CURRENT_VERTEX_ATTRIB`. -/
+@[inline] def CURRENT_VERTEX_ATTRIB : Float := 34342
+/-- TypeScript `WebGLRenderingContextBase.CW`. -/
+@[inline] def CW : Float := 2304
+/-- TypeScript `WebGLRenderingContextBase.DECR`. -/
+@[inline] def DECR : Float := 7683
+/-- TypeScript `WebGLRenderingContextBase.DECR_WRAP`. -/
+@[inline] def DECR_WRAP : Float := 34056
+/-- TypeScript `WebGLRenderingContextBase.DELETE_STATUS`. -/
+@[inline] def DELETE_STATUS : Float := 35712
+/-- TypeScript `WebGL2RenderingContextBase.DEPTH`. -/
+@[inline] def DEPTH : Float := 6145
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_ATTACHMENT`. -/
+@[inline] def DEPTH_ATTACHMENT : Float := 36096
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_BITS`. -/
+@[inline] def DEPTH_BITS : Float := 3414
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_BUFFER_BIT`. -/
+@[inline] def DEPTH_BUFFER_BIT : Float := 256
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_CLEAR_VALUE`. -/
+@[inline] def DEPTH_CLEAR_VALUE : Float := 2931
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_COMPONENT`. -/
+@[inline] def DEPTH_COMPONENT : Float := 6402
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_COMPONENT16`. -/
+@[inline] def DEPTH_COMPONENT16 : Float := 33189
+/-- TypeScript `WebGL2RenderingContextBase.DEPTH_COMPONENT24`. -/
+@[inline] def DEPTH_COMPONENT24 : Float := 33190
+/-- TypeScript `WebGL2RenderingContextBase.DEPTH_COMPONENT32F`. -/
+@[inline] def DEPTH_COMPONENT32F : Float := 36012
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_FUNC`. -/
+@[inline] def DEPTH_FUNC : Float := 2932
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_RANGE`. -/
+@[inline] def DEPTH_RANGE : Float := 2928
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_STENCIL`. -/
+@[inline] def DEPTH_STENCIL : Float := 34041
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_STENCIL_ATTACHMENT`. -/
+@[inline] def DEPTH_STENCIL_ATTACHMENT : Float := 33306
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_TEST`. -/
+@[inline] def DEPTH_TEST : Float := 2929
+/-- TypeScript `WebGLRenderingContextBase.DEPTH_WRITEMASK`. -/
+@[inline] def DEPTH_WRITEMASK : Float := 2930
+/-- TypeScript `WebGL2RenderingContextBase.DEPTH24_STENCIL8`. -/
+@[inline] def DEPTH24_STENCIL8 : Float := 35056
+/-- TypeScript `WebGL2RenderingContextBase.DEPTH32F_STENCIL8`. -/
+@[inline] def DEPTH32F_STENCIL8 : Float := 36013
+/-- TypeScript `WebGLRenderingContextBase.DITHER`. -/
+@[inline] def DITHER : Float := 3024
+/-- TypeScript `WebGLRenderingContextBase.DONT_CARE`. -/
+@[inline] def DONT_CARE : Float := 4352
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER0`. -/
+@[inline] def DRAW_BUFFER0 : Float := 34853
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER1`. -/
+@[inline] def DRAW_BUFFER1 : Float := 34854
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER10`. -/
+@[inline] def DRAW_BUFFER10 : Float := 34863
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER11`. -/
+@[inline] def DRAW_BUFFER11 : Float := 34864
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER12`. -/
+@[inline] def DRAW_BUFFER12 : Float := 34865
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER13`. -/
+@[inline] def DRAW_BUFFER13 : Float := 34866
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER14`. -/
+@[inline] def DRAW_BUFFER14 : Float := 34867
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER15`. -/
+@[inline] def DRAW_BUFFER15 : Float := 34868
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER2`. -/
+@[inline] def DRAW_BUFFER2 : Float := 34855
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER3`. -/
+@[inline] def DRAW_BUFFER3 : Float := 34856
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER4`. -/
+@[inline] def DRAW_BUFFER4 : Float := 34857
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER5`. -/
+@[inline] def DRAW_BUFFER5 : Float := 34858
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER6`. -/
+@[inline] def DRAW_BUFFER6 : Float := 34859
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER7`. -/
+@[inline] def DRAW_BUFFER7 : Float := 34860
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER8`. -/
+@[inline] def DRAW_BUFFER8 : Float := 34861
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_BUFFER9`. -/
+@[inline] def DRAW_BUFFER9 : Float := 34862
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_FRAMEBUFFER`. -/
+@[inline] def DRAW_FRAMEBUFFER : Float := 36009
+/-- TypeScript `WebGL2RenderingContextBase.DRAW_FRAMEBUFFER_BINDING`. -/
+@[inline] def DRAW_FRAMEBUFFER_BINDING : Float := 36006
+/-- TypeScript `WebGLRenderingContextBase.DST_ALPHA`. -/
+@[inline] def DST_ALPHA : Float := 772
+/-- TypeScript `WebGLRenderingContextBase.DST_COLOR`. -/
+@[inline] def DST_COLOR : Float := 774
+/-- TypeScript `WebGL2RenderingContextBase.DYNAMIC_COPY`. -/
+@[inline] def DYNAMIC_COPY : Float := 35050
+/-- TypeScript `WebGLRenderingContextBase.DYNAMIC_DRAW`. -/
+@[inline] def DYNAMIC_DRAW : Float := 35048
+/-- TypeScript `WebGL2RenderingContextBase.DYNAMIC_READ`. -/
+@[inline] def DYNAMIC_READ : Float := 35049
+/-- TypeScript `WebGLRenderingContextBase.ELEMENT_ARRAY_BUFFER`. -/
+@[inline] def ELEMENT_ARRAY_BUFFER : Float := 34963
+/-- TypeScript `WebGLRenderingContextBase.ELEMENT_ARRAY_BUFFER_BINDING`. -/
+@[inline] def ELEMENT_ARRAY_BUFFER_BINDING : Float := 34965
+/-- TypeScript `WebGLRenderingContextBase.EQUAL`. -/
+@[inline] def EQUAL : Float := 514
+/-- TypeScript `WebGLRenderingContextBase.FASTEST`. -/
+@[inline] def FASTEST : Float := 4353
+/-- TypeScript `WebGLRenderingContextBase.FLOAT`. -/
+@[inline] def FLOAT : Float := 5126
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_32_UNSIGNED_INT_24_8_REV`. -/
+@[inline] def FLOAT_32_UNSIGNED_INT_24_8_REV : Float := 36269
+/-- TypeScript `WebGLRenderingContextBase.FLOAT_MAT2`. -/
+@[inline] def FLOAT_MAT2 : Float := 35674
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_MAT2x3`. -/
+@[inline] def FLOAT_MAT2x3 : Float := 35685
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_MAT2x4`. -/
+@[inline] def FLOAT_MAT2x4 : Float := 35686
+/-- TypeScript `WebGLRenderingContextBase.FLOAT_MAT3`. -/
+@[inline] def FLOAT_MAT3 : Float := 35675
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_MAT3x2`. -/
+@[inline] def FLOAT_MAT3x2 : Float := 35687
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_MAT3x4`. -/
+@[inline] def FLOAT_MAT3x4 : Float := 35688
+/-- TypeScript `WebGLRenderingContextBase.FLOAT_MAT4`. -/
+@[inline] def FLOAT_MAT4 : Float := 35676
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_MAT4x2`. -/
+@[inline] def FLOAT_MAT4x2 : Float := 35689
+/-- TypeScript `WebGL2RenderingContextBase.FLOAT_MAT4x3`. -/
+@[inline] def FLOAT_MAT4x3 : Float := 35690
+/-- TypeScript `WebGLRenderingContextBase.FLOAT_VEC2`. -/
+@[inline] def FLOAT_VEC2 : Float := 35664
+/-- TypeScript `WebGLRenderingContextBase.FLOAT_VEC3`. -/
+@[inline] def FLOAT_VEC3 : Float := 35665
+/-- TypeScript `WebGLRenderingContextBase.FLOAT_VEC4`. -/
+@[inline] def FLOAT_VEC4 : Float := 35666
+/-- TypeScript `WebGLRenderingContextBase.FRAGMENT_SHADER`. -/
+@[inline] def FRAGMENT_SHADER : Float := 35632
+/-- TypeScript `WebGL2RenderingContextBase.FRAGMENT_SHADER_DERIVATIVE_HINT`. -/
+@[inline] def FRAGMENT_SHADER_DERIVATIVE_HINT : Float := 35723
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER`. -/
+@[inline] def FRAMEBUFFER : Float := 36160
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE : Float := 33301
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_BLUE_SIZE : Float := 33300
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING : Float := 33296
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE : Float := 33297
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE : Float := 33302
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_GREEN_SIZE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_GREEN_SIZE : Float := 33299
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_OBJECT_NAME : Float := 36049
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE : Float := 36048
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_RED_SIZE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_RED_SIZE : Float := 33298
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE : Float := 33303
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE : Float := 36051
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER : Float := 36052
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL`. -/
+@[inline] def FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL : Float := 36050
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_BINDING`. -/
+@[inline] def FRAMEBUFFER_BINDING : Float := 36006
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_COMPLETE`. -/
+@[inline] def FRAMEBUFFER_COMPLETE : Float := 36053
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_DEFAULT`. -/
+@[inline] def FRAMEBUFFER_DEFAULT : Float := 33304
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_INCOMPLETE_ATTACHMENT`. -/
+@[inline] def FRAMEBUFFER_INCOMPLETE_ATTACHMENT : Float := 36054
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_INCOMPLETE_DIMENSIONS`. -/
+@[inline] def FRAMEBUFFER_INCOMPLETE_DIMENSIONS : Float := 36057
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT`. -/
+@[inline] def FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT : Float := 36055
+/-- TypeScript `WebGL2RenderingContextBase.FRAMEBUFFER_INCOMPLETE_MULTISAMPLE`. -/
+@[inline] def FRAMEBUFFER_INCOMPLETE_MULTISAMPLE : Float := 36182
+/-- TypeScript `WebGLRenderingContextBase.FRAMEBUFFER_UNSUPPORTED`. -/
+@[inline] def FRAMEBUFFER_UNSUPPORTED : Float := 36061
+/-- TypeScript `WebGLRenderingContextBase.FRONT`. -/
+@[inline] def FRONT : Float := 1028
+/-- TypeScript `WebGLRenderingContextBase.FRONT_AND_BACK`. -/
+@[inline] def FRONT_AND_BACK : Float := 1032
+/-- TypeScript `WebGLRenderingContextBase.FRONT_FACE`. -/
+@[inline] def FRONT_FACE : Float := 2886
+/-- TypeScript `WebGLRenderingContextBase.FUNC_ADD`. -/
+@[inline] def FUNC_ADD : Float := 32774
+/-- TypeScript `WebGLRenderingContextBase.FUNC_REVERSE_SUBTRACT`. -/
+@[inline] def FUNC_REVERSE_SUBTRACT : Float := 32779
+/-- TypeScript `WebGLRenderingContextBase.FUNC_SUBTRACT`. -/
+@[inline] def FUNC_SUBTRACT : Float := 32778
+/-- TypeScript `WebGLRenderingContextBase.GENERATE_MIPMAP_HINT`. -/
+@[inline] def GENERATE_MIPMAP_HINT : Float := 33170
+/-- TypeScript `WebGLRenderingContextBase.GEQUAL`. -/
+@[inline] def GEQUAL : Float := 518
+/-- TypeScript `WebGLRenderingContextBase.GREATER`. -/
+@[inline] def GREATER : Float := 516
+/-- TypeScript `WebGLRenderingContextBase.GREEN_BITS`. -/
+@[inline] def GREEN_BITS : Float := 3411
+/-- TypeScript `WebGL2RenderingContextBase.HALF_FLOAT`. -/
+@[inline] def HALF_FLOAT : Float := 5131
+/-- TypeScript `WebGLRenderingContextBase.HIGH_FLOAT`. -/
+@[inline] def HIGH_FLOAT : Float := 36338
+/-- TypeScript `WebGLRenderingContextBase.HIGH_INT`. -/
+@[inline] def HIGH_INT : Float := 36341
+/-- TypeScript `WebGLRenderingContextBase.IMPLEMENTATION_COLOR_READ_FORMAT`. -/
+@[inline] def IMPLEMENTATION_COLOR_READ_FORMAT : Float := 35739
+/-- TypeScript `WebGLRenderingContextBase.IMPLEMENTATION_COLOR_READ_TYPE`. -/
+@[inline] def IMPLEMENTATION_COLOR_READ_TYPE : Float := 35738
+/-- TypeScript `WebGLRenderingContextBase.INCR`. -/
+@[inline] def INCR : Float := 7682
+/-- TypeScript `WebGLRenderingContextBase.INCR_WRAP`. -/
+@[inline] def INCR_WRAP : Float := 34055
+/-- TypeScript `WebGLRenderingContextBase.INT`. -/
+@[inline] def INT : Float := 5124
+/-- TypeScript `WebGL2RenderingContextBase.INT_2_10_10_10_REV`. -/
+@[inline] def INT_2_10_10_10_REV : Float := 36255
+/-- TypeScript `WebGL2RenderingContextBase.INT_SAMPLER_2D`. -/
+@[inline] def INT_SAMPLER_2D : Float := 36298
+/-- TypeScript `WebGL2RenderingContextBase.INT_SAMPLER_2D_ARRAY`. -/
+@[inline] def INT_SAMPLER_2D_ARRAY : Float := 36303
+/-- TypeScript `WebGL2RenderingContextBase.INT_SAMPLER_3D`. -/
+@[inline] def INT_SAMPLER_3D : Float := 36299
+/-- TypeScript `WebGL2RenderingContextBase.INT_SAMPLER_CUBE`. -/
+@[inline] def INT_SAMPLER_CUBE : Float := 36300
+/-- TypeScript `WebGLRenderingContextBase.INT_VEC2`. -/
+@[inline] def INT_VEC2 : Float := 35667
+/-- TypeScript `WebGLRenderingContextBase.INT_VEC3`. -/
+@[inline] def INT_VEC3 : Float := 35668
+/-- TypeScript `WebGLRenderingContextBase.INT_VEC4`. -/
+@[inline] def INT_VEC4 : Float := 35669
+/-- TypeScript `WebGL2RenderingContextBase.INTERLEAVED_ATTRIBS`. -/
+@[inline] def INTERLEAVED_ATTRIBS : Float := 35980
+/-- TypeScript `WebGLRenderingContextBase.INVALID_ENUM`. -/
+@[inline] def INVALID_ENUM : Float := 1280
+/-- TypeScript `WebGLRenderingContextBase.INVALID_FRAMEBUFFER_OPERATION`. -/
+@[inline] def INVALID_FRAMEBUFFER_OPERATION : Float := 1286
+/-- TypeScript `WebGL2RenderingContextBase.INVALID_INDEX`. -/
+@[inline] def INVALID_INDEX : Float := 4294967295
+/-- TypeScript `WebGLRenderingContextBase.INVALID_OPERATION`. -/
+@[inline] def INVALID_OPERATION : Float := 1282
+/-- TypeScript `WebGLRenderingContextBase.INVALID_VALUE`. -/
+@[inline] def INVALID_VALUE : Float := 1281
+/-- TypeScript `WebGLRenderingContextBase.INVERT`. -/
+@[inline] def INVERT : Float := 5386
+/-- TypeScript `WebGLRenderingContextBase.KEEP`. -/
+@[inline] def KEEP : Float := 7680
+/-- TypeScript `WebGLRenderingContextBase.LEQUAL`. -/
+@[inline] def LEQUAL : Float := 515
+/-- TypeScript `WebGLRenderingContextBase.LESS`. -/
+@[inline] def LESS : Float := 513
+/-- TypeScript `WebGLRenderingContextBase.LINE_LOOP`. -/
+@[inline] def LINE_LOOP : Float := 2
+/-- TypeScript `WebGLRenderingContextBase.LINE_STRIP`. -/
+@[inline] def LINE_STRIP : Float := 3
+/-- TypeScript `WebGLRenderingContextBase.LINE_WIDTH`. -/
+@[inline] def LINE_WIDTH : Float := 2849
+/-- TypeScript `WebGLRenderingContextBase.LINEAR`. -/
+@[inline] def LINEAR : Float := 9729
+/-- TypeScript `WebGLRenderingContextBase.LINEAR_MIPMAP_LINEAR`. -/
+@[inline] def LINEAR_MIPMAP_LINEAR : Float := 9987
+/-- TypeScript `WebGLRenderingContextBase.LINEAR_MIPMAP_NEAREST`. -/
+@[inline] def LINEAR_MIPMAP_NEAREST : Float := 9985
+/-- TypeScript `WebGLRenderingContextBase.LINES`. -/
+@[inline] def LINES : Float := 1
+/-- TypeScript `WebGLRenderingContextBase.LINK_STATUS`. -/
+@[inline] def LINK_STATUS : Float := 35714
+/-- TypeScript `WebGLRenderingContextBase.LOW_FLOAT`. -/
+@[inline] def LOW_FLOAT : Float := 36336
+/-- TypeScript `WebGLRenderingContextBase.LOW_INT`. -/
+@[inline] def LOW_INT : Float := 36339
+/-- TypeScript `WebGLRenderingContextBase.LUMINANCE`. -/
+@[inline] def LUMINANCE : Float := 6409
+/-- TypeScript `WebGLRenderingContextBase.LUMINANCE_ALPHA`. -/
+@[inline] def LUMINANCE_ALPHA : Float := 6410
+/-- TypeScript `WebGL2RenderingContextBase.MAX`. -/
+@[inline] def MAX : Float := 32776
+/-- TypeScript `WebGL2RenderingContextBase.MAX_3D_TEXTURE_SIZE`. -/
+@[inline] def MAX_3D_TEXTURE_SIZE : Float := 32883
+/-- TypeScript `WebGL2RenderingContextBase.MAX_ARRAY_TEXTURE_LAYERS`. -/
+@[inline] def MAX_ARRAY_TEXTURE_LAYERS : Float := 35071
+/-- TypeScript `WebGL2RenderingContextBase.MAX_CLIENT_WAIT_TIMEOUT_WEBGL`. -/
+@[inline] def MAX_CLIENT_WAIT_TIMEOUT_WEBGL : Float := 37447
+/-- TypeScript `WebGL2RenderingContextBase.MAX_COLOR_ATTACHMENTS`. -/
+@[inline] def MAX_COLOR_ATTACHMENTS : Float := 36063
+/-- TypeScript `WebGL2RenderingContextBase.MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS`. -/
+@[inline] def MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS : Float := 35379
+/-- TypeScript `WebGLRenderingContextBase.MAX_COMBINED_TEXTURE_IMAGE_UNITS`. -/
+@[inline] def MAX_COMBINED_TEXTURE_IMAGE_UNITS : Float := 35661
+/-- TypeScript `WebGL2RenderingContextBase.MAX_COMBINED_UNIFORM_BLOCKS`. -/
+@[inline] def MAX_COMBINED_UNIFORM_BLOCKS : Float := 35374
+/-- TypeScript `WebGL2RenderingContextBase.MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS`. -/
+@[inline] def MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS : Float := 35377
+/-- TypeScript `WebGLRenderingContextBase.MAX_CUBE_MAP_TEXTURE_SIZE`. -/
+@[inline] def MAX_CUBE_MAP_TEXTURE_SIZE : Float := 34076
+/-- TypeScript `WebGL2RenderingContextBase.MAX_DRAW_BUFFERS`. -/
+@[inline] def MAX_DRAW_BUFFERS : Float := 34852
+/-- TypeScript `WebGL2RenderingContextBase.MAX_ELEMENT_INDEX`. -/
+@[inline] def MAX_ELEMENT_INDEX : Float := 36203
+/-- TypeScript `WebGL2RenderingContextBase.MAX_ELEMENTS_INDICES`. -/
+@[inline] def MAX_ELEMENTS_INDICES : Float := 33001
+/-- TypeScript `WebGL2RenderingContextBase.MAX_ELEMENTS_VERTICES`. -/
+@[inline] def MAX_ELEMENTS_VERTICES : Float := 33000
+/-- TypeScript `WebGL2RenderingContextBase.MAX_FRAGMENT_INPUT_COMPONENTS`. -/
+@[inline] def MAX_FRAGMENT_INPUT_COMPONENTS : Float := 37157
+/-- TypeScript `WebGL2RenderingContextBase.MAX_FRAGMENT_UNIFORM_BLOCKS`. -/
+@[inline] def MAX_FRAGMENT_UNIFORM_BLOCKS : Float := 35373
+/-- TypeScript `WebGL2RenderingContextBase.MAX_FRAGMENT_UNIFORM_COMPONENTS`. -/
+@[inline] def MAX_FRAGMENT_UNIFORM_COMPONENTS : Float := 35657
+/-- TypeScript `WebGLRenderingContextBase.MAX_FRAGMENT_UNIFORM_VECTORS`. -/
+@[inline] def MAX_FRAGMENT_UNIFORM_VECTORS : Float := 36349
+/-- TypeScript `WebGL2RenderingContextBase.MAX_PROGRAM_TEXEL_OFFSET`. -/
+@[inline] def MAX_PROGRAM_TEXEL_OFFSET : Float := 35077
+/-- TypeScript `WebGLRenderingContextBase.MAX_RENDERBUFFER_SIZE`. -/
+@[inline] def MAX_RENDERBUFFER_SIZE : Float := 34024
+/-- TypeScript `WebGL2RenderingContextBase.MAX_SAMPLES`. -/
+@[inline] def MAX_SAMPLES : Float := 36183
+/-- TypeScript `WebGL2RenderingContextBase.MAX_SERVER_WAIT_TIMEOUT`. -/
+@[inline] def MAX_SERVER_WAIT_TIMEOUT : Float := 37137
+/-- TypeScript `WebGLRenderingContextBase.MAX_TEXTURE_IMAGE_UNITS`. -/
+@[inline] def MAX_TEXTURE_IMAGE_UNITS : Float := 34930
+/-- TypeScript `WebGL2RenderingContextBase.MAX_TEXTURE_LOD_BIAS`. -/
+@[inline] def MAX_TEXTURE_LOD_BIAS : Float := 34045
+/-- TypeScript `WebGLRenderingContextBase.MAX_TEXTURE_SIZE`. -/
+@[inline] def MAX_TEXTURE_SIZE : Float := 3379
+/-- TypeScript `WebGL2RenderingContextBase.MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS`. -/
+@[inline] def MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS : Float := 35978
+/-- TypeScript `WebGL2RenderingContextBase.MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS`. -/
+@[inline] def MAX_TRANSFORM_FEEDBACK_SEPARATE_ATTRIBS : Float := 35979
+/-- TypeScript `WebGL2RenderingContextBase.MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS`. -/
+@[inline] def MAX_TRANSFORM_FEEDBACK_SEPARATE_COMPONENTS : Float := 35968
+/-- TypeScript `WebGL2RenderingContextBase.MAX_UNIFORM_BLOCK_SIZE`. -/
+@[inline] def MAX_UNIFORM_BLOCK_SIZE : Float := 35376
+/-- TypeScript `WebGL2RenderingContextBase.MAX_UNIFORM_BUFFER_BINDINGS`. -/
+@[inline] def MAX_UNIFORM_BUFFER_BINDINGS : Float := 35375
+/-- TypeScript `WebGL2RenderingContextBase.MAX_VARYING_COMPONENTS`. -/
+@[inline] def MAX_VARYING_COMPONENTS : Float := 35659
+/-- TypeScript `WebGLRenderingContextBase.MAX_VARYING_VECTORS`. -/
+@[inline] def MAX_VARYING_VECTORS : Float := 36348
+/-- TypeScript `WebGLRenderingContextBase.MAX_VERTEX_ATTRIBS`. -/
+@[inline] def MAX_VERTEX_ATTRIBS : Float := 34921
+/-- TypeScript `WebGL2RenderingContextBase.MAX_VERTEX_OUTPUT_COMPONENTS`. -/
+@[inline] def MAX_VERTEX_OUTPUT_COMPONENTS : Float := 37154
+/-- TypeScript `WebGLRenderingContextBase.MAX_VERTEX_TEXTURE_IMAGE_UNITS`. -/
+@[inline] def MAX_VERTEX_TEXTURE_IMAGE_UNITS : Float := 35660
+/-- TypeScript `WebGL2RenderingContextBase.MAX_VERTEX_UNIFORM_BLOCKS`. -/
+@[inline] def MAX_VERTEX_UNIFORM_BLOCKS : Float := 35371
+/-- TypeScript `WebGL2RenderingContextBase.MAX_VERTEX_UNIFORM_COMPONENTS`. -/
+@[inline] def MAX_VERTEX_UNIFORM_COMPONENTS : Float := 35658
+/-- TypeScript `WebGLRenderingContextBase.MAX_VERTEX_UNIFORM_VECTORS`. -/
+@[inline] def MAX_VERTEX_UNIFORM_VECTORS : Float := 36347
+/-- TypeScript `WebGLRenderingContextBase.MAX_VIEWPORT_DIMS`. -/
+@[inline] def MAX_VIEWPORT_DIMS : Float := 3386
+/-- TypeScript `WebGLRenderingContextBase.MEDIUM_FLOAT`. -/
+@[inline] def MEDIUM_FLOAT : Float := 36337
+/-- TypeScript `WebGLRenderingContextBase.MEDIUM_INT`. -/
+@[inline] def MEDIUM_INT : Float := 36340
+/-- TypeScript `WebGL2RenderingContextBase.MIN`. -/
+@[inline] def MIN : Float := 32775
+/-- TypeScript `WebGL2RenderingContextBase.MIN_PROGRAM_TEXEL_OFFSET`. -/
+@[inline] def MIN_PROGRAM_TEXEL_OFFSET : Float := 35076
+/-- TypeScript `WebGLRenderingContextBase.MIRRORED_REPEAT`. -/
+@[inline] def MIRRORED_REPEAT : Float := 33648
+/-- TypeScript `WebGLRenderingContextBase.NEAREST`. -/
+@[inline] def NEAREST : Float := 9728
+/-- TypeScript `WebGLRenderingContextBase.NEAREST_MIPMAP_LINEAR`. -/
+@[inline] def NEAREST_MIPMAP_LINEAR : Float := 9986
+/-- TypeScript `WebGLRenderingContextBase.NEAREST_MIPMAP_NEAREST`. -/
+@[inline] def NEAREST_MIPMAP_NEAREST : Float := 9984
+/-- TypeScript `WebGLRenderingContextBase.NEVER`. -/
+@[inline] def NEVER : Float := 512
+/-- TypeScript `WebGLRenderingContextBase.NICEST`. -/
+@[inline] def NICEST : Float := 4354
+/-- TypeScript `WebGLRenderingContextBase.NO_ERROR`. -/
+@[inline] def NO_ERROR : Float := 0
+/-- TypeScript `WebGLRenderingContextBase.NONE`. -/
+@[inline] def NONE : Float := 0
+/-- TypeScript `WebGLRenderingContextBase.NOTEQUAL`. -/
+@[inline] def NOTEQUAL : Float := 517
+/-- TypeScript `WebGL2RenderingContextBase.OBJECT_TYPE`. -/
+@[inline] def OBJECT_TYPE : Float := 37138
+/-- TypeScript `WebGLRenderingContextBase.ONE`. -/
+@[inline] def ONE : Float := 1
+/-- TypeScript `WebGLRenderingContextBase.ONE_MINUS_CONSTANT_ALPHA`. -/
+@[inline] def ONE_MINUS_CONSTANT_ALPHA : Float := 32772
+/-- TypeScript `WebGLRenderingContextBase.ONE_MINUS_CONSTANT_COLOR`. -/
+@[inline] def ONE_MINUS_CONSTANT_COLOR : Float := 32770
+/-- TypeScript `WebGLRenderingContextBase.ONE_MINUS_DST_ALPHA`. -/
+@[inline] def ONE_MINUS_DST_ALPHA : Float := 773
+/-- TypeScript `WebGLRenderingContextBase.ONE_MINUS_DST_COLOR`. -/
+@[inline] def ONE_MINUS_DST_COLOR : Float := 775
+/-- TypeScript `WebGLRenderingContextBase.ONE_MINUS_SRC_ALPHA`. -/
+@[inline] def ONE_MINUS_SRC_ALPHA : Float := 771
+/-- TypeScript `WebGLRenderingContextBase.ONE_MINUS_SRC_COLOR`. -/
+@[inline] def ONE_MINUS_SRC_COLOR : Float := 769
+/-- TypeScript `WebGLRenderingContextBase.OUT_OF_MEMORY`. -/
+@[inline] def OUT_OF_MEMORY : Float := 1285
+/-- TypeScript `WebGLRenderingContextBase.PACK_ALIGNMENT`. -/
+@[inline] def PACK_ALIGNMENT : Float := 3333
+/-- TypeScript `WebGL2RenderingContextBase.PACK_ROW_LENGTH`. -/
+@[inline] def PACK_ROW_LENGTH : Float := 3330
+/-- TypeScript `WebGL2RenderingContextBase.PACK_SKIP_PIXELS`. -/
+@[inline] def PACK_SKIP_PIXELS : Float := 3332
+/-- TypeScript `WebGL2RenderingContextBase.PACK_SKIP_ROWS`. -/
+@[inline] def PACK_SKIP_ROWS : Float := 3331
+/-- TypeScript `WebGL2RenderingContextBase.PIXEL_PACK_BUFFER`. -/
+@[inline] def PIXEL_PACK_BUFFER : Float := 35051
+/-- TypeScript `WebGL2RenderingContextBase.PIXEL_PACK_BUFFER_BINDING`. -/
+@[inline] def PIXEL_PACK_BUFFER_BINDING : Float := 35053
+/-- TypeScript `WebGL2RenderingContextBase.PIXEL_UNPACK_BUFFER`. -/
+@[inline] def PIXEL_UNPACK_BUFFER : Float := 35052
+/-- TypeScript `WebGL2RenderingContextBase.PIXEL_UNPACK_BUFFER_BINDING`. -/
+@[inline] def PIXEL_UNPACK_BUFFER_BINDING : Float := 35055
+/-- TypeScript `WebGLRenderingContextBase.POINTS`. -/
+@[inline] def POINTS : Float := 0
+/-- TypeScript `WebGLRenderingContextBase.POLYGON_OFFSET_FACTOR`. -/
+@[inline] def POLYGON_OFFSET_FACTOR : Float := 32824
+/-- TypeScript `WebGLRenderingContextBase.POLYGON_OFFSET_FILL`. -/
+@[inline] def POLYGON_OFFSET_FILL : Float := 32823
+/-- TypeScript `WebGLRenderingContextBase.POLYGON_OFFSET_UNITS`. -/
+@[inline] def POLYGON_OFFSET_UNITS : Float := 10752
+/-- TypeScript `WebGL2RenderingContextBase.QUERY_RESULT`. -/
+@[inline] def QUERY_RESULT : Float := 34918
+/-- TypeScript `WebGL2RenderingContextBase.QUERY_RESULT_AVAILABLE`. -/
+@[inline] def QUERY_RESULT_AVAILABLE : Float := 34919
+/-- TypeScript `WebGL2RenderingContextBase.R11F_G11F_B10F`. -/
+@[inline] def R11F_G11F_B10F : Float := 35898
+/-- TypeScript `WebGL2RenderingContextBase.R16F`. -/
+@[inline] def R16F : Float := 33325
+/-- TypeScript `WebGL2RenderingContextBase.R16I`. -/
+@[inline] def R16I : Float := 33331
+/-- TypeScript `WebGL2RenderingContextBase.R16UI`. -/
+@[inline] def R16UI : Float := 33332
+/-- TypeScript `WebGL2RenderingContextBase.R32F`. -/
+@[inline] def R32F : Float := 33326
+/-- TypeScript `WebGL2RenderingContextBase.R32I`. -/
+@[inline] def R32I : Float := 33333
+/-- TypeScript `WebGL2RenderingContextBase.R32UI`. -/
+@[inline] def R32UI : Float := 33334
+/-- TypeScript `WebGL2RenderingContextBase.R8`. -/
+@[inline] def R8 : Float := 33321
+/-- TypeScript `WebGL2RenderingContextBase.R8_SNORM`. -/
+@[inline] def R8_SNORM : Float := 36756
+/-- TypeScript `WebGL2RenderingContextBase.R8I`. -/
+@[inline] def R8I : Float := 33329
+/-- TypeScript `WebGL2RenderingContextBase.R8UI`. -/
+@[inline] def R8UI : Float := 33330
+/-- TypeScript `WebGL2RenderingContextBase.RASTERIZER_DISCARD`. -/
+@[inline] def RASTERIZER_DISCARD : Float := 35977
+/-- TypeScript `WebGL2RenderingContextBase.READ_BUFFER`. -/
+@[inline] def READ_BUFFER : Float := 3074
+/-- TypeScript `WebGL2RenderingContextBase.READ_FRAMEBUFFER`. -/
+@[inline] def READ_FRAMEBUFFER : Float := 36008
+/-- TypeScript `WebGL2RenderingContextBase.READ_FRAMEBUFFER_BINDING`. -/
+@[inline] def READ_FRAMEBUFFER_BINDING : Float := 36010
+/-- TypeScript `WebGL2RenderingContextBase.RED`. -/
+@[inline] def RED : Float := 6403
+/-- TypeScript `WebGLRenderingContextBase.RED_BITS`. -/
+@[inline] def RED_BITS : Float := 3410
+/-- TypeScript `WebGL2RenderingContextBase.RED_INTEGER`. -/
+@[inline] def RED_INTEGER : Float := 36244
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER`. -/
+@[inline] def RENDERBUFFER : Float := 36161
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_ALPHA_SIZE`. -/
+@[inline] def RENDERBUFFER_ALPHA_SIZE : Float := 36179
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_BINDING`. -/
+@[inline] def RENDERBUFFER_BINDING : Float := 36007
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_BLUE_SIZE`. -/
+@[inline] def RENDERBUFFER_BLUE_SIZE : Float := 36178
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_DEPTH_SIZE`. -/
+@[inline] def RENDERBUFFER_DEPTH_SIZE : Float := 36180
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_GREEN_SIZE`. -/
+@[inline] def RENDERBUFFER_GREEN_SIZE : Float := 36177
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_HEIGHT`. -/
+@[inline] def RENDERBUFFER_HEIGHT : Float := 36163
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_INTERNAL_FORMAT`. -/
+@[inline] def RENDERBUFFER_INTERNAL_FORMAT : Float := 36164
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_RED_SIZE`. -/
+@[inline] def RENDERBUFFER_RED_SIZE : Float := 36176
+/-- TypeScript `WebGL2RenderingContextBase.RENDERBUFFER_SAMPLES`. -/
+@[inline] def RENDERBUFFER_SAMPLES : Float := 36011
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_STENCIL_SIZE`. -/
+@[inline] def RENDERBUFFER_STENCIL_SIZE : Float := 36181
+/-- TypeScript `WebGLRenderingContextBase.RENDERBUFFER_WIDTH`. -/
+@[inline] def RENDERBUFFER_WIDTH : Float := 36162
+/-- TypeScript `WebGLRenderingContextBase.RENDERER`. -/
+@[inline] def RENDERER : Float := 7937
+/-- TypeScript `WebGLRenderingContextBase.REPEAT`. -/
+@[inline] def REPEAT : Float := 10497
+/-- TypeScript `WebGLRenderingContextBase.REPLACE`. -/
+@[inline] def REPLACE : Float := 7681
+/-- TypeScript `WebGL2RenderingContextBase.RG`. -/
+@[inline] def RG : Float := 33319
+/-- TypeScript `WebGL2RenderingContextBase.RG_INTEGER`. -/
+@[inline] def RG_INTEGER : Float := 33320
+/-- TypeScript `WebGL2RenderingContextBase.RG16F`. -/
+@[inline] def RG16F : Float := 33327
+/-- TypeScript `WebGL2RenderingContextBase.RG16I`. -/
+@[inline] def RG16I : Float := 33337
+/-- TypeScript `WebGL2RenderingContextBase.RG16UI`. -/
+@[inline] def RG16UI : Float := 33338
+/-- TypeScript `WebGL2RenderingContextBase.RG32F`. -/
+@[inline] def RG32F : Float := 33328
+/-- TypeScript `WebGL2RenderingContextBase.RG32I`. -/
+@[inline] def RG32I : Float := 33339
+/-- TypeScript `WebGL2RenderingContextBase.RG32UI`. -/
+@[inline] def RG32UI : Float := 33340
+/-- TypeScript `WebGL2RenderingContextBase.RG8`. -/
+@[inline] def RG8 : Float := 33323
+/-- TypeScript `WebGL2RenderingContextBase.RG8_SNORM`. -/
+@[inline] def RG8_SNORM : Float := 36757
+/-- TypeScript `WebGL2RenderingContextBase.RG8I`. -/
+@[inline] def RG8I : Float := 33335
+/-- TypeScript `WebGL2RenderingContextBase.RG8UI`. -/
+@[inline] def RG8UI : Float := 33336
+/-- TypeScript `WebGLRenderingContextBase.RGB`. -/
+@[inline] def RGB : Float := 6407
+/-- TypeScript `WebGL2RenderingContextBase.RGB_INTEGER`. -/
+@[inline] def RGB_INTEGER : Float := 36248
+/-- TypeScript `WebGL2RenderingContextBase.RGB10_A2`. -/
+@[inline] def RGB10_A2 : Float := 32857
+/-- TypeScript `WebGL2RenderingContextBase.RGB10_A2UI`. -/
+@[inline] def RGB10_A2UI : Float := 36975
+/-- TypeScript `WebGL2RenderingContextBase.RGB16F`. -/
+@[inline] def RGB16F : Float := 34843
+/-- TypeScript `WebGL2RenderingContextBase.RGB16I`. -/
+@[inline] def RGB16I : Float := 36233
+/-- TypeScript `WebGL2RenderingContextBase.RGB16UI`. -/
+@[inline] def RGB16UI : Float := 36215
+/-- TypeScript `WebGL2RenderingContextBase.RGB32F`. -/
+@[inline] def RGB32F : Float := 34837
+/-- TypeScript `WebGL2RenderingContextBase.RGB32I`. -/
+@[inline] def RGB32I : Float := 36227
+/-- TypeScript `WebGL2RenderingContextBase.RGB32UI`. -/
+@[inline] def RGB32UI : Float := 36209
+/-- TypeScript `WebGLRenderingContextBase.RGB5_A1`. -/
+@[inline] def RGB5_A1 : Float := 32855
+/-- TypeScript `WebGLRenderingContextBase.RGB565`. -/
+@[inline] def RGB565 : Float := 36194
+/-- TypeScript `WebGL2RenderingContextBase.RGB8`. -/
+@[inline] def RGB8 : Float := 32849
+/-- TypeScript `WebGL2RenderingContextBase.RGB8_SNORM`. -/
+@[inline] def RGB8_SNORM : Float := 36758
+/-- TypeScript `WebGL2RenderingContextBase.RGB8I`. -/
+@[inline] def RGB8I : Float := 36239
+/-- TypeScript `WebGL2RenderingContextBase.RGB8UI`. -/
+@[inline] def RGB8UI : Float := 36221
+/-- TypeScript `WebGL2RenderingContextBase.RGB9_E5`. -/
+@[inline] def RGB9_E5 : Float := 35901
+/-- TypeScript `WebGLRenderingContextBase.RGBA`. -/
+@[inline] def RGBA : Float := 6408
+/-- TypeScript `WebGL2RenderingContextBase.RGBA_INTEGER`. -/
+@[inline] def RGBA_INTEGER : Float := 36249
+/-- TypeScript `WebGL2RenderingContextBase.RGBA16F`. -/
+@[inline] def RGBA16F : Float := 34842
+/-- TypeScript `WebGL2RenderingContextBase.RGBA16I`. -/
+@[inline] def RGBA16I : Float := 36232
+/-- TypeScript `WebGL2RenderingContextBase.RGBA16UI`. -/
+@[inline] def RGBA16UI : Float := 36214
+/-- TypeScript `WebGL2RenderingContextBase.RGBA32F`. -/
+@[inline] def RGBA32F : Float := 34836
+/-- TypeScript `WebGL2RenderingContextBase.RGBA32I`. -/
+@[inline] def RGBA32I : Float := 36226
+/-- TypeScript `WebGL2RenderingContextBase.RGBA32UI`. -/
+@[inline] def RGBA32UI : Float := 36208
+/-- TypeScript `WebGLRenderingContextBase.RGBA4`. -/
+@[inline] def RGBA4 : Float := 32854
+/-- TypeScript `WebGLRenderingContextBase.RGBA8`. -/
+@[inline] def RGBA8 : Float := 32856
+/-- TypeScript `WebGL2RenderingContextBase.RGBA8_SNORM`. -/
+@[inline] def RGBA8_SNORM : Float := 36759
+/-- TypeScript `WebGL2RenderingContextBase.RGBA8I`. -/
+@[inline] def RGBA8I : Float := 36238
+/-- TypeScript `WebGL2RenderingContextBase.RGBA8UI`. -/
+@[inline] def RGBA8UI : Float := 36220
+/-- TypeScript `WebGLRenderingContextBase.SAMPLE_ALPHA_TO_COVERAGE`. -/
+@[inline] def SAMPLE_ALPHA_TO_COVERAGE : Float := 32926
+/-- TypeScript `WebGLRenderingContextBase.SAMPLE_BUFFERS`. -/
+@[inline] def SAMPLE_BUFFERS : Float := 32936
+/-- TypeScript `WebGLRenderingContextBase.SAMPLE_COVERAGE`. -/
+@[inline] def SAMPLE_COVERAGE : Float := 32928
+/-- TypeScript `WebGLRenderingContextBase.SAMPLE_COVERAGE_INVERT`. -/
+@[inline] def SAMPLE_COVERAGE_INVERT : Float := 32939
+/-- TypeScript `WebGLRenderingContextBase.SAMPLE_COVERAGE_VALUE`. -/
+@[inline] def SAMPLE_COVERAGE_VALUE : Float := 32938
+/-- TypeScript `WebGLRenderingContextBase.SAMPLER_2D`. -/
+@[inline] def SAMPLER_2D : Float := 35678
+/-- TypeScript `WebGL2RenderingContextBase.SAMPLER_2D_ARRAY`. -/
+@[inline] def SAMPLER_2D_ARRAY : Float := 36289
+/-- TypeScript `WebGL2RenderingContextBase.SAMPLER_2D_ARRAY_SHADOW`. -/
+@[inline] def SAMPLER_2D_ARRAY_SHADOW : Float := 36292
+/-- TypeScript `WebGL2RenderingContextBase.SAMPLER_2D_SHADOW`. -/
+@[inline] def SAMPLER_2D_SHADOW : Float := 35682
+/-- TypeScript `WebGL2RenderingContextBase.SAMPLER_3D`. -/
+@[inline] def SAMPLER_3D : Float := 35679
+/-- TypeScript `WebGL2RenderingContextBase.SAMPLER_BINDING`. -/
+@[inline] def SAMPLER_BINDING : Float := 35097
+/-- TypeScript `WebGLRenderingContextBase.SAMPLER_CUBE`. -/
+@[inline] def SAMPLER_CUBE : Float := 35680
+/-- TypeScript `WebGL2RenderingContextBase.SAMPLER_CUBE_SHADOW`. -/
+@[inline] def SAMPLER_CUBE_SHADOW : Float := 36293
+/-- TypeScript `WebGLRenderingContextBase.SAMPLES`. -/
+@[inline] def SAMPLES : Float := 32937
+/-- TypeScript `WebGLRenderingContextBase.SCISSOR_BOX`. -/
+@[inline] def SCISSOR_BOX : Float := 3088
+/-- TypeScript `WebGLRenderingContextBase.SCISSOR_TEST`. -/
+@[inline] def SCISSOR_TEST : Float := 3089
+/-- TypeScript `WebGL2RenderingContextBase.SEPARATE_ATTRIBS`. -/
+@[inline] def SEPARATE_ATTRIBS : Float := 35981
+/-- TypeScript `WebGLRenderingContextBase.SHADER_TYPE`. -/
+@[inline] def SHADER_TYPE : Float := 35663
+/-- TypeScript `WebGLRenderingContextBase.SHADING_LANGUAGE_VERSION`. -/
+@[inline] def SHADING_LANGUAGE_VERSION : Float := 35724
+/-- TypeScript `WebGLRenderingContextBase.SHORT`. -/
+@[inline] def SHORT : Float := 5122
+/-- TypeScript `WebGL2RenderingContextBase.SIGNALED`. -/
+@[inline] def SIGNALED : Float := 37145
+/-- TypeScript `WebGL2RenderingContextBase.SIGNED_NORMALIZED`. -/
+@[inline] def SIGNED_NORMALIZED : Float := 36764
+/-- TypeScript `WebGLRenderingContextBase.SRC_ALPHA`. -/
+@[inline] def SRC_ALPHA : Float := 770
+/-- TypeScript `WebGLRenderingContextBase.SRC_ALPHA_SATURATE`. -/
+@[inline] def SRC_ALPHA_SATURATE : Float := 776
+/-- TypeScript `WebGLRenderingContextBase.SRC_COLOR`. -/
+@[inline] def SRC_COLOR : Float := 768
+/-- TypeScript `WebGL2RenderingContextBase.SRGB`. -/
+@[inline] def SRGB : Float := 35904
+/-- TypeScript `WebGL2RenderingContextBase.SRGB8`. -/
+@[inline] def SRGB8 : Float := 35905
+/-- TypeScript `WebGL2RenderingContextBase.SRGB8_ALPHA8`. -/
+@[inline] def SRGB8_ALPHA8 : Float := 35907
+/-- TypeScript `WebGL2RenderingContextBase.STATIC_COPY`. -/
+@[inline] def STATIC_COPY : Float := 35046
+/-- TypeScript `WebGLRenderingContextBase.STATIC_DRAW`. -/
+@[inline] def STATIC_DRAW : Float := 35044
+/-- TypeScript `WebGL2RenderingContextBase.STATIC_READ`. -/
+@[inline] def STATIC_READ : Float := 35045
+/-- TypeScript `WebGL2RenderingContextBase.STENCIL`. -/
+@[inline] def STENCIL : Float := 6146
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_ATTACHMENT`. -/
+@[inline] def STENCIL_ATTACHMENT : Float := 36128
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_FAIL`. -/
+@[inline] def STENCIL_BACK_FAIL : Float := 34817
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_FUNC`. -/
+@[inline] def STENCIL_BACK_FUNC : Float := 34816
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_PASS_DEPTH_FAIL`. -/
+@[inline] def STENCIL_BACK_PASS_DEPTH_FAIL : Float := 34818
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_PASS_DEPTH_PASS`. -/
+@[inline] def STENCIL_BACK_PASS_DEPTH_PASS : Float := 34819
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_REF`. -/
+@[inline] def STENCIL_BACK_REF : Float := 36003
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_VALUE_MASK`. -/
+@[inline] def STENCIL_BACK_VALUE_MASK : Float := 36004
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BACK_WRITEMASK`. -/
+@[inline] def STENCIL_BACK_WRITEMASK : Float := 36005
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BITS`. -/
+@[inline] def STENCIL_BITS : Float := 3415
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_BUFFER_BIT`. -/
+@[inline] def STENCIL_BUFFER_BIT : Float := 1024
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_CLEAR_VALUE`. -/
+@[inline] def STENCIL_CLEAR_VALUE : Float := 2961
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_FAIL`. -/
+@[inline] def STENCIL_FAIL : Float := 2964
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_FUNC`. -/
+@[inline] def STENCIL_FUNC : Float := 2962
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_INDEX8`. -/
+@[inline] def STENCIL_INDEX8 : Float := 36168
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_PASS_DEPTH_FAIL`. -/
+@[inline] def STENCIL_PASS_DEPTH_FAIL : Float := 2965
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_PASS_DEPTH_PASS`. -/
+@[inline] def STENCIL_PASS_DEPTH_PASS : Float := 2966
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_REF`. -/
+@[inline] def STENCIL_REF : Float := 2967
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_TEST`. -/
+@[inline] def STENCIL_TEST : Float := 2960
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_VALUE_MASK`. -/
+@[inline] def STENCIL_VALUE_MASK : Float := 2963
+/-- TypeScript `WebGLRenderingContextBase.STENCIL_WRITEMASK`. -/
+@[inline] def STENCIL_WRITEMASK : Float := 2968
+/-- TypeScript `WebGL2RenderingContextBase.STREAM_COPY`. -/
+@[inline] def STREAM_COPY : Float := 35042
+/-- TypeScript `WebGLRenderingContextBase.STREAM_DRAW`. -/
+@[inline] def STREAM_DRAW : Float := 35040
+/-- TypeScript `WebGL2RenderingContextBase.STREAM_READ`. -/
+@[inline] def STREAM_READ : Float := 35041
+/-- TypeScript `WebGLRenderingContextBase.SUBPIXEL_BITS`. -/
+@[inline] def SUBPIXEL_BITS : Float := 3408
+/-- TypeScript `WebGL2RenderingContextBase.SYNC_CONDITION`. -/
+@[inline] def SYNC_CONDITION : Float := 37139
+/-- TypeScript `WebGL2RenderingContextBase.SYNC_FENCE`. -/
+@[inline] def SYNC_FENCE : Float := 37142
+/-- TypeScript `WebGL2RenderingContextBase.SYNC_FLAGS`. -/
+@[inline] def SYNC_FLAGS : Float := 37141
+/-- TypeScript `WebGL2RenderingContextBase.SYNC_FLUSH_COMMANDS_BIT`. -/
+@[inline] def SYNC_FLUSH_COMMANDS_BIT : Float := 1
+/-- TypeScript `WebGL2RenderingContextBase.SYNC_GPU_COMMANDS_COMPLETE`. -/
+@[inline] def SYNC_GPU_COMMANDS_COMPLETE : Float := 37143
+/-- TypeScript `WebGL2RenderingContextBase.SYNC_STATUS`. -/
+@[inline] def SYNC_STATUS : Float := 37140
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE`. -/
+@[inline] def TEXTURE : Float := 5890
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_2D`. -/
+@[inline] def TEXTURE_2D : Float := 3553
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_2D_ARRAY`. -/
+@[inline] def TEXTURE_2D_ARRAY : Float := 35866
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_3D`. -/
+@[inline] def TEXTURE_3D : Float := 32879
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_BASE_LEVEL`. -/
+@[inline] def TEXTURE_BASE_LEVEL : Float := 33084
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_BINDING_2D`. -/
+@[inline] def TEXTURE_BINDING_2D : Float := 32873
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_BINDING_2D_ARRAY`. -/
+@[inline] def TEXTURE_BINDING_2D_ARRAY : Float := 35869
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_BINDING_3D`. -/
+@[inline] def TEXTURE_BINDING_3D : Float := 32874
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_BINDING_CUBE_MAP`. -/
+@[inline] def TEXTURE_BINDING_CUBE_MAP : Float := 34068
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_COMPARE_FUNC`. -/
+@[inline] def TEXTURE_COMPARE_FUNC : Float := 34893
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_COMPARE_MODE`. -/
+@[inline] def TEXTURE_COMPARE_MODE : Float := 34892
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP`. -/
+@[inline] def TEXTURE_CUBE_MAP : Float := 34067
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP_NEGATIVE_X`. -/
+@[inline] def TEXTURE_CUBE_MAP_NEGATIVE_X : Float := 34070
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP_NEGATIVE_Y`. -/
+@[inline] def TEXTURE_CUBE_MAP_NEGATIVE_Y : Float := 34072
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP_NEGATIVE_Z`. -/
+@[inline] def TEXTURE_CUBE_MAP_NEGATIVE_Z : Float := 34074
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP_POSITIVE_X`. -/
+@[inline] def TEXTURE_CUBE_MAP_POSITIVE_X : Float := 34069
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP_POSITIVE_Y`. -/
+@[inline] def TEXTURE_CUBE_MAP_POSITIVE_Y : Float := 34071
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_CUBE_MAP_POSITIVE_Z`. -/
+@[inline] def TEXTURE_CUBE_MAP_POSITIVE_Z : Float := 34073
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_IMMUTABLE_FORMAT`. -/
+@[inline] def TEXTURE_IMMUTABLE_FORMAT : Float := 37167
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_IMMUTABLE_LEVELS`. -/
+@[inline] def TEXTURE_IMMUTABLE_LEVELS : Float := 33503
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_MAG_FILTER`. -/
+@[inline] def TEXTURE_MAG_FILTER : Float := 10240
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_MAX_LEVEL`. -/
+@[inline] def TEXTURE_MAX_LEVEL : Float := 33085
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_MAX_LOD`. -/
+@[inline] def TEXTURE_MAX_LOD : Float := 33083
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_MIN_FILTER`. -/
+@[inline] def TEXTURE_MIN_FILTER : Float := 10241
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_MIN_LOD`. -/
+@[inline] def TEXTURE_MIN_LOD : Float := 33082
+/-- TypeScript `WebGL2RenderingContextBase.TEXTURE_WRAP_R`. -/
+@[inline] def TEXTURE_WRAP_R : Float := 32882
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_WRAP_S`. -/
+@[inline] def TEXTURE_WRAP_S : Float := 10242
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE_WRAP_T`. -/
+@[inline] def TEXTURE_WRAP_T : Float := 10243
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE0`. -/
+@[inline] def TEXTURE0 : Float := 33984
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE1`. -/
+@[inline] def TEXTURE1 : Float := 33985
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE10`. -/
+@[inline] def TEXTURE10 : Float := 33994
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE11`. -/
+@[inline] def TEXTURE11 : Float := 33995
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE12`. -/
+@[inline] def TEXTURE12 : Float := 33996
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE13`. -/
+@[inline] def TEXTURE13 : Float := 33997
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE14`. -/
+@[inline] def TEXTURE14 : Float := 33998
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE15`. -/
+@[inline] def TEXTURE15 : Float := 33999
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE16`. -/
+@[inline] def TEXTURE16 : Float := 34000
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE17`. -/
+@[inline] def TEXTURE17 : Float := 34001
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE18`. -/
+@[inline] def TEXTURE18 : Float := 34002
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE19`. -/
+@[inline] def TEXTURE19 : Float := 34003
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE2`. -/
+@[inline] def TEXTURE2 : Float := 33986
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE20`. -/
+@[inline] def TEXTURE20 : Float := 34004
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE21`. -/
+@[inline] def TEXTURE21 : Float := 34005
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE22`. -/
+@[inline] def TEXTURE22 : Float := 34006
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE23`. -/
+@[inline] def TEXTURE23 : Float := 34007
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE24`. -/
+@[inline] def TEXTURE24 : Float := 34008
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE25`. -/
+@[inline] def TEXTURE25 : Float := 34009
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE26`. -/
+@[inline] def TEXTURE26 : Float := 34010
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE27`. -/
+@[inline] def TEXTURE27 : Float := 34011
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE28`. -/
+@[inline] def TEXTURE28 : Float := 34012
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE29`. -/
+@[inline] def TEXTURE29 : Float := 34013
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE3`. -/
+@[inline] def TEXTURE3 : Float := 33987
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE30`. -/
+@[inline] def TEXTURE30 : Float := 34014
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE31`. -/
+@[inline] def TEXTURE31 : Float := 34015
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE4`. -/
+@[inline] def TEXTURE4 : Float := 33988
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE5`. -/
+@[inline] def TEXTURE5 : Float := 33989
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE6`. -/
+@[inline] def TEXTURE6 : Float := 33990
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE7`. -/
+@[inline] def TEXTURE7 : Float := 33991
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE8`. -/
+@[inline] def TEXTURE8 : Float := 33992
+/-- TypeScript `WebGLRenderingContextBase.TEXTURE9`. -/
+@[inline] def TEXTURE9 : Float := 33993
+/-- TypeScript `WebGL2RenderingContextBase.TIMEOUT_EXPIRED`. -/
+@[inline] def TIMEOUT_EXPIRED : Float := 37147
+/-- TypeScript `WebGL2RenderingContextBase.TIMEOUT_IGNORED`. -/
+@[inline] def TIMEOUT_IGNORED : Float := -1
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK`. -/
+@[inline] def TRANSFORM_FEEDBACK : Float := 36386
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_ACTIVE`. -/
+@[inline] def TRANSFORM_FEEDBACK_ACTIVE : Float := 36388
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_BINDING`. -/
+@[inline] def TRANSFORM_FEEDBACK_BINDING : Float := 36389
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_BUFFER`. -/
+@[inline] def TRANSFORM_FEEDBACK_BUFFER : Float := 35982
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_BUFFER_BINDING`. -/
+@[inline] def TRANSFORM_FEEDBACK_BUFFER_BINDING : Float := 35983
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_BUFFER_MODE`. -/
+@[inline] def TRANSFORM_FEEDBACK_BUFFER_MODE : Float := 35967
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_BUFFER_SIZE`. -/
+@[inline] def TRANSFORM_FEEDBACK_BUFFER_SIZE : Float := 35973
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_BUFFER_START`. -/
+@[inline] def TRANSFORM_FEEDBACK_BUFFER_START : Float := 35972
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_PAUSED`. -/
+@[inline] def TRANSFORM_FEEDBACK_PAUSED : Float := 36387
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN`. -/
+@[inline] def TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN : Float := 35976
+/-- TypeScript `WebGL2RenderingContextBase.TRANSFORM_FEEDBACK_VARYINGS`. -/
+@[inline] def TRANSFORM_FEEDBACK_VARYINGS : Float := 35971
+/-- TypeScript `WebGLRenderingContextBase.TRIANGLE_FAN`. -/
+@[inline] def TRIANGLE_FAN : Float := 6
+/-- TypeScript `WebGLRenderingContextBase.TRIANGLE_STRIP`. -/
+@[inline] def TRIANGLE_STRIP : Float := 5
+/-- TypeScript `WebGLRenderingContextBase.TRIANGLES`. -/
+@[inline] def TRIANGLES : Float := 4
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_ARRAY_STRIDE`. -/
+@[inline] def UNIFORM_ARRAY_STRIDE : Float := 35388
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES`. -/
+@[inline] def UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES : Float := 35395
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_ACTIVE_UNIFORMS`. -/
+@[inline] def UNIFORM_BLOCK_ACTIVE_UNIFORMS : Float := 35394
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_BINDING`. -/
+@[inline] def UNIFORM_BLOCK_BINDING : Float := 35391
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_DATA_SIZE`. -/
+@[inline] def UNIFORM_BLOCK_DATA_SIZE : Float := 35392
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_INDEX`. -/
+@[inline] def UNIFORM_BLOCK_INDEX : Float := 35386
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_REFERENCED_BY_FRAGMENT_SHADER`. -/
+@[inline] def UNIFORM_BLOCK_REFERENCED_BY_FRAGMENT_SHADER : Float := 35398
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER`. -/
+@[inline] def UNIFORM_BLOCK_REFERENCED_BY_VERTEX_SHADER : Float := 35396
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BUFFER`. -/
+@[inline] def UNIFORM_BUFFER : Float := 35345
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BUFFER_BINDING`. -/
+@[inline] def UNIFORM_BUFFER_BINDING : Float := 35368
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BUFFER_OFFSET_ALIGNMENT`. -/
+@[inline] def UNIFORM_BUFFER_OFFSET_ALIGNMENT : Float := 35380
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BUFFER_SIZE`. -/
+@[inline] def UNIFORM_BUFFER_SIZE : Float := 35370
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_BUFFER_START`. -/
+@[inline] def UNIFORM_BUFFER_START : Float := 35369
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_IS_ROW_MAJOR`. -/
+@[inline] def UNIFORM_IS_ROW_MAJOR : Float := 35390
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_MATRIX_STRIDE`. -/
+@[inline] def UNIFORM_MATRIX_STRIDE : Float := 35389
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_OFFSET`. -/
+@[inline] def UNIFORM_OFFSET : Float := 35387
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_SIZE`. -/
+@[inline] def UNIFORM_SIZE : Float := 35384
+/-- TypeScript `WebGL2RenderingContextBase.UNIFORM_TYPE`. -/
+@[inline] def UNIFORM_TYPE : Float := 35383
+/-- TypeScript `WebGLRenderingContextBase.UNPACK_ALIGNMENT`. -/
+@[inline] def UNPACK_ALIGNMENT : Float := 3317
+/-- TypeScript `WebGLRenderingContextBase.UNPACK_COLORSPACE_CONVERSION_WEBGL`. -/
+@[inline] def UNPACK_COLORSPACE_CONVERSION_WEBGL : Float := 37443
+/-- TypeScript `WebGLRenderingContextBase.UNPACK_FLIP_Y_WEBGL`. -/
+@[inline] def UNPACK_FLIP_Y_WEBGL : Float := 37440
+/-- TypeScript `WebGL2RenderingContextBase.UNPACK_IMAGE_HEIGHT`. -/
+@[inline] def UNPACK_IMAGE_HEIGHT : Float := 32878
+/-- TypeScript `WebGLRenderingContextBase.UNPACK_PREMULTIPLY_ALPHA_WEBGL`. -/
+@[inline] def UNPACK_PREMULTIPLY_ALPHA_WEBGL : Float := 37441
+/-- TypeScript `WebGL2RenderingContextBase.UNPACK_ROW_LENGTH`. -/
+@[inline] def UNPACK_ROW_LENGTH : Float := 3314
+/-- TypeScript `WebGL2RenderingContextBase.UNPACK_SKIP_IMAGES`. -/
+@[inline] def UNPACK_SKIP_IMAGES : Float := 32877
+/-- TypeScript `WebGL2RenderingContextBase.UNPACK_SKIP_PIXELS`. -/
+@[inline] def UNPACK_SKIP_PIXELS : Float := 3316
+/-- TypeScript `WebGL2RenderingContextBase.UNPACK_SKIP_ROWS`. -/
+@[inline] def UNPACK_SKIP_ROWS : Float := 3315
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNALED`. -/
+@[inline] def UNSIGNALED : Float := 37144
+/-- TypeScript `WebGLRenderingContextBase.UNSIGNED_BYTE`. -/
+@[inline] def UNSIGNED_BYTE : Float := 5121
+/-- TypeScript `WebGLRenderingContextBase.UNSIGNED_INT`. -/
+@[inline] def UNSIGNED_INT : Float := 5125
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_10F_11F_11F_REV`. -/
+@[inline] def UNSIGNED_INT_10F_11F_11F_REV : Float := 35899
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_2_10_10_10_REV`. -/
+@[inline] def UNSIGNED_INT_2_10_10_10_REV : Float := 33640
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_24_8`. -/
+@[inline] def UNSIGNED_INT_24_8 : Float := 34042
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_5_9_9_9_REV`. -/
+@[inline] def UNSIGNED_INT_5_9_9_9_REV : Float := 35902
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_SAMPLER_2D`. -/
+@[inline] def UNSIGNED_INT_SAMPLER_2D : Float := 36306
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_SAMPLER_2D_ARRAY`. -/
+@[inline] def UNSIGNED_INT_SAMPLER_2D_ARRAY : Float := 36311
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_SAMPLER_3D`. -/
+@[inline] def UNSIGNED_INT_SAMPLER_3D : Float := 36307
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_SAMPLER_CUBE`. -/
+@[inline] def UNSIGNED_INT_SAMPLER_CUBE : Float := 36308
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_VEC2`. -/
+@[inline] def UNSIGNED_INT_VEC2 : Float := 36294
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_VEC3`. -/
+@[inline] def UNSIGNED_INT_VEC3 : Float := 36295
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_INT_VEC4`. -/
+@[inline] def UNSIGNED_INT_VEC4 : Float := 36296
+/-- TypeScript `WebGL2RenderingContextBase.UNSIGNED_NORMALIZED`. -/
+@[inline] def UNSIGNED_NORMALIZED : Float := 35863
+/-- TypeScript `WebGLRenderingContextBase.UNSIGNED_SHORT`. -/
+@[inline] def UNSIGNED_SHORT : Float := 5123
+/-- TypeScript `WebGLRenderingContextBase.UNSIGNED_SHORT_4_4_4_4`. -/
+@[inline] def UNSIGNED_SHORT_4_4_4_4 : Float := 32819
+/-- TypeScript `WebGLRenderingContextBase.UNSIGNED_SHORT_5_5_5_1`. -/
+@[inline] def UNSIGNED_SHORT_5_5_5_1 : Float := 32820
+/-- TypeScript `WebGLRenderingContextBase.UNSIGNED_SHORT_5_6_5`. -/
+@[inline] def UNSIGNED_SHORT_5_6_5 : Float := 33635
+/-- TypeScript `WebGLRenderingContextBase.VALIDATE_STATUS`. -/
+@[inline] def VALIDATE_STATUS : Float := 35715
+/-- TypeScript `WebGLRenderingContextBase.VENDOR`. -/
+@[inline] def VENDOR : Float := 7936
+/-- TypeScript `WebGLRenderingContextBase.VERSION`. -/
+@[inline] def VERSION : Float := 7938
+/-- TypeScript `WebGL2RenderingContextBase.VERTEX_ARRAY_BINDING`. -/
+@[inline] def VERTEX_ARRAY_BINDING : Float := 34229
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_BUFFER_BINDING : Float := 34975
+/-- TypeScript `WebGL2RenderingContextBase.VERTEX_ATTRIB_ARRAY_DIVISOR`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_DIVISOR : Float := 35070
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_ENABLED`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_ENABLED : Float := 34338
+/-- TypeScript `WebGL2RenderingContextBase.VERTEX_ATTRIB_ARRAY_INTEGER`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_INTEGER : Float := 35069
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_NORMALIZED`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_NORMALIZED : Float := 34922
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_POINTER`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_POINTER : Float := 34373
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_SIZE`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_SIZE : Float := 34339
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_STRIDE`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_STRIDE : Float := 34340
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_ATTRIB_ARRAY_TYPE`. -/
+@[inline] def VERTEX_ATTRIB_ARRAY_TYPE : Float := 34341
+/-- TypeScript `WebGLRenderingContextBase.VERTEX_SHADER`. -/
+@[inline] def VERTEX_SHADER : Float := 35633
+/-- TypeScript `WebGLRenderingContextBase.VIEWPORT`. -/
+@[inline] def VIEWPORT : Float := 2978
+/-- TypeScript `WebGL2RenderingContextBase.WAIT_FAILED`. -/
+@[inline] def WAIT_FAILED : Float := 37149
+/-- TypeScript `WebGLRenderingContextBase.ZERO`. -/
+@[inline] def ZERO : Float := 0
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.attachShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/attachShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; shader js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.attachShader"]
+opaque attachShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (shader : @& Lean.Vir.Js WebGLShader) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.bindBuffer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bindBuffer)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; target immediate/value/call; buffer js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.bindBuffer"]
+opaque bindBuffer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (target : Float)
+    (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.bindVertexArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bindVertexArray)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; array js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.bindVertexArray"]
+opaque bindVertexArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (array : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.blendFunc`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/blendFunc)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; sfactor immediate/value/call; dfactor immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.blendFunc"]
+opaque blendFunc
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (sfactor : Float)
+    (dfactor : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.clear`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/clear)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mask immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.clear"]
+opaque clear
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (mask : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.clearColor`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/clearColor)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; red immediate/value/call; green immediate/value/call; blue immediate/value/call; alpha immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.clearColor"]
+opaque clearColor
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (red : Float)
+    (green : Float)
+    (blue : Float)
+    (alpha : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.compileShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compileShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.compileShader"]
+opaque compileShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createBuffer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/createBuffer)
+
+Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createBuffer"]
+opaque createBuffer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js.Nullable WebGLBuffer)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/createProgram)
+
+Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createProgram"]
+opaque createProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js.Nullable WebGLProgram)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.createShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/createShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; kind immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createShader"]
+opaque createShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (kind : Float) :
+    DomM (Lean.Vir.Js.Nullable WebGLShader)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createVertexArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/createVertexArray)
+
+Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createVertexArray"]
+opaque createVertexArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js.Nullable WebGLVertexArrayObject)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteBuffer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/deleteBuffer)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; buffer js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteBuffer"]
+opaque deleteBuffer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/deleteProgram)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteProgram"]
+opaque deleteProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/deleteShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteShader"]
+opaque deleteShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js.Nullable WebGLShader) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteVertexArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/deleteVertexArray)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; vertexArray js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteVertexArray"]
+opaque deleteVertexArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (vertexArray : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.depthFunc`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/depthFunc)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; func immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.depthFunc"]
+opaque depthFunc
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (func : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.disable`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/disable)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.disable"]
+opaque disable
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (cap : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.drawArrays`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/drawArrays)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode immediate/value/call; first immediate/value/call; count immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.drawArrays"]
+opaque drawArrays
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (mode : Float)
+    (first : Float)
+    (count : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.drawElements`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/drawElements)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode immediate/value/call; count immediate/value/call; kind immediate/value/call; offset immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.drawElements"]
+opaque drawElements
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (mode : Float)
+    (count : Float)
+    (kind : Float)
+    (offset : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.enable`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/enable)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.enable"]
+opaque enable
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (cap : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.enableVertexAttribArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/enableVertexAttribArray)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; index immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.enableVertexAttribArray"]
+opaque enableVertexAttribArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (index : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getAttribLocation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getAttribLocation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; name js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getAttribLocation"]
+opaque getAttribLocation
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (name : @& Lean.Vir.Js String) :
+    DomM (Float)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getError`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getError)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getError"]
+opaque getError
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Float)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getProgramInfoLog`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getProgramInfoLog)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getProgramInfoLog"]
+opaque getProgramInfoLog
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram) :
+    DomM (Lean.Vir.Js.Nullable String)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.getProgramParameter`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getProgramParameter)
+
+Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; pname immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getProgramParameter"]
+opaque getProgramParameter
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (pname : Float) :
+    DomM (Lean.Vir.Js.Any)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getShaderInfoLog`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getShaderInfoLog)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getShaderInfoLog"]
+opaque getShaderInfoLog
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader) :
+    DomM (Lean.Vir.Js.Nullable String)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.getShaderParameter`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getShaderParameter)
+
+Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; pname immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getShaderParameter"]
+opaque getShaderParameter
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader)
+    (pname : Float) :
+    DomM (Lean.Vir.Js.Any)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getUniformLocation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getUniformLocation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getUniformLocation"]
+opaque getUniformLocation
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (name : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js.Nullable WebGLUniformLocation)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.linkProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/linkProgram)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.linkProgram"]
+opaque linkProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.readPixels`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+
+Specialization policy: Passes a native ArrayBufferView destination for the selected overload.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; width immediate/value/call; height immediate/value/call; format immediate/value/call; kind immediate/value/call; dstData js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.readPixels"]
+opaque readPixels
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (x : Float)
+    (y : Float)
+    (width : Float)
+    (height : Float)
+    (format : Float)
+    (kind : Float)
+    (dstData : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.shaderSource`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/shaderSource)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; source js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.shaderSource"]
+opaque shaderSource
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader)
+    (source : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform1f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform1f"]
+opaque uniform1f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform1i`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform1i"]
+opaque uniform1i
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform2f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform2f"]
+opaque uniform2f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform3f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; z immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform3f"]
+opaque uniform3f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : Float)
+    (y : Float)
+    (z : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform4f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; z immediate/value/call; w immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform4f"]
+opaque uniform4f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : Float)
+    (y : Float)
+    (z : Float)
+    (w : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.useProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/useProgram)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.useProgram"]
+opaque useProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.vertexAttribPointer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttribPointer)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; index immediate/value/call; size immediate/value/call; kind immediate/value/call; normalized immediate/value/call; stride immediate/value/call; offset immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.vertexAttribPointer"]
+opaque vertexAttribPointer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (index : Float)
+    (size : Float)
+    (kind : Float)
+    (normalized : Bool)
+    (stride : Float)
+    (offset : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.viewport`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/viewport)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; width immediate/value/call; height immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.viewport"]
+opaque viewport
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (x : Float)
+    (y : Float)
+    (width : Float)
+    (height : Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.uniformMatrix4fv`.
+
+Uploads the complete native Float32Array with the explicit transpose flag.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; location js-resource/borrowed/call; transpose immediate/value/call; matrix js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.uniformMatrix4fv"]
+opaque uniformMatrix4fv
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (transpose : Bool)
+    (matrix : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.bufferData`.
+
+Uploads exactly the visible byte range of the typed-array view.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; target immediate/value/call; source js-resource/borrowed/call; usage immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.bufferData"]
+opaque bufferData
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (target : Float)
+    (source : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView)
+    (usage : Float) :
+    DomM Unit
+
+end WebGL2RenderingContext
+
+namespace WheelEvent
+
+/--
+Faithful generated getter binding for TypeScript `WheelEvent.ctrlKey`.
+
+The **`MouseEvent.ctrlKey`** read-only property is a boolean value that indicates whether the ctrl key was pressed or not when a given mouse event occurs.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/ctrlKey)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.wheelEvent.getCtrlKey"]
+opaque getCtrlKey
+    (wheelEvent : @& Lean.Vir.Js WheelEvent) :
+    DomM (Bool)
+
+/--
+Faithful generated getter binding for TypeScript `WheelEvent.deltaX`.
+
+The **`WheelEvent.deltaX`** read-only property is a double representing the horizontal scroll amount in the WheelEvent.deltaMode unit.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WheelEvent/deltaX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.wheelEvent.getDeltaX"]
+opaque getDeltaX
+    (wheelEvent : @& Lean.Vir.Js WheelEvent) :
+    DomM (Float)
+
+/--
+Faithful generated getter binding for TypeScript `WheelEvent.deltaY`.
+
+The **`WheelEvent.deltaY`** read-only property is a double representing the vertical scroll amount in the WheelEvent.deltaMode unit.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WheelEvent/deltaY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.wheelEvent.getDeltaY"]
+opaque getDeltaY
+    (wheelEvent : @& Lean.Vir.Js WheelEvent) :
+    DomM (Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.wheelEvent.fromEvent`.
+
+Checks the native WheelEvent brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.wheelEvent.fromEvent"]
+opaque fromEventNullable
+    (event : @& Lean.Vir.Js Event) :
+    DomM (Lean.Vir.Js.Nullable WheelEvent)
+
+end WheelEvent
+
 namespace Window
 
 /--
@@ -2508,6 +5797,24 @@ opaque addEventListener
     (event : @& Lean.Vir.Js String)
     (listener : @& Lean.Vir.Js EventListener) :
     DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `Window.devicePixelRatio`.
+
+The **`devicePixelRatio`** of Window interface returns the ratio of the resolution in physical pixels to the resolution in CSS pixels for the current display device.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/devicePixelRatio)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getDevicePixelRatio"]
+opaque getDevicePixelRatio
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Float)
 
 /--
 Generated reviewed method call policy for TypeScript `Window.getComputedStyle`.
@@ -2539,14 +5846,14 @@ The read-only **`innerHeight`** property of the Window interface returns the int
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getInnerHeight"]
 opaque getInnerHeight
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `Window.innerWidth`.
@@ -2557,14 +5864,14 @@ The read-only Window property **`innerWidth`** returns the interior width of the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getInnerWidth"]
 opaque getInnerWidth
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `Window.location`.
@@ -2611,14 +5918,14 @@ The read-only **`scrollX`** property of the Window interface returns the number 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getScrollX"]
 opaque getScrollX
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `Window.scrollY`.
@@ -2629,14 +5936,14 @@ The read-only **`scrollY`** property of the Window interface returns the number 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getScrollY"]
 opaque getScrollY
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.window.current`.

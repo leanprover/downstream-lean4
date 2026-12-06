@@ -356,9 +356,9 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-Manifest 14 requires resource compatibility 8 and matching JavaScript/Wasm SDK
-publication. The earlier published manifest-12/runtime-6 pair does not support
-these additions.
+This SDK uses manifest 14 and resource compatibility 9. Version 8 programs may
+use nullable host imports retired in version 9. Rebuild those programs with the
+matching SDK before loading them with a version 9 runtime.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
 representation, generator and current limits. Value validation and helper ABI
 agreement do not prove application invariants or codec inverse laws.

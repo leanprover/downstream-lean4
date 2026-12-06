@@ -10,6 +10,10 @@ import {
 } from "./lean-syntax.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
+const immediateTypeScriptScalars = new Map([
+  ["boolean", "Bool"], ["number", "Float"], ["void", "Unit"],
+]);
+
 function nonemptyString(value) {
   return typeof value === "string" && value.length !== 0;
 }
@@ -114,7 +118,11 @@ function resourceMapping(generation, id, context = `generation resource ${id}`) 
   if (!object(mapping) || !nonemptyString(mapping.lean)) {
     throw new Error(`${context} must define a Lean marker`);
   }
-  validateSemanticPolicy(mapping, context, ["lean"]);
+  validateSemanticPolicy(mapping, context, ["lean", "representation"]);
+  if (mapping.representation !== undefined &&
+      (mapping.representation !== "immediate" || !["Bool", "Float"].includes(mapping.lean))) {
+    throw new Error(`${context} only supports immediate Bool or Float aliases`);
+  }
   return { ...mapping, explicit: true };
 }
 
@@ -242,6 +250,9 @@ export function validateGenerationProfile(generation, context = "generation") {
         !["immediate", "js-resource"].includes(type.representation)) {
       throw new Error(`${context} ABI profile type ${name} is invalid`);
     }
+    if (type.representation === "immediate" && immediateTypeScriptScalars.get(name) !== type.lean) {
+      throw new Error(`${context} ABI profile type ${name} cannot use immediate ${type.lean}`);
+    }
   }
   validatePassing(profile.resource.argument.passing, `${context} resource argument`);
   validateRetention(profile.resource.argument.retention, `${context} resource argument`);
@@ -366,13 +377,13 @@ function overriddenType(override, context, source = "generation.exceptions") {
   );
 }
 
-function operationType(shape, override, generation, profile, context) {
+function operationType(shape, override, translate, context) {
   return override?.type === undefined
-    ? translateType(shape, generation, profile, context)
+    ? translate(shape, context)
     : overriddenType(override.type, `${context} override`);
 }
 
-function nullableResource(shape, generation, profile, context) {
+function nullableResource(shape, generation, profile, context, symbols) {
   const absence = shape.absence;
   if (absence === undefined) {
     throw new Error(`${context} option is missing TypeScript absence provenance`);
@@ -384,7 +395,7 @@ function nullableResource(shape, generation, profile, context) {
       `${context} uses TypeScript ${absence} absence without a matching native resource constructor`,
     );
   }
-  const element = translateType(shape.element, generation, profile, context);
+  const element = translateType(shape.element, generation, profile, context, symbols);
   if (element.representation !== "js-resource" || element.resourceInner === null) {
     throw new Error(`${context} nullable values require a JavaScript resource element`);
   }
@@ -402,7 +413,7 @@ function nullableResource(shape, generation, profile, context) {
   );
 }
 
-function translateType(shape, generation, profile, context) {
+function translateType(shape, generation, profile, context, symbols) {
   if (shape?.kind === "primitive") {
     const type = profile.types[shape.name];
     if (type !== undefined) {
@@ -428,13 +439,26 @@ function translateType(shape, generation, profile, context) {
       );
     }
   }
-  if (shape?.kind === "option") return nullableResource(shape, generation, profile, context);
+  if (shape?.kind === "option") return nullableResource(shape, generation, profile, context, symbols);
   if (shape?.kind === "ref") {
     const mapping = resourceMapping(generation, shape.id, `${context} resource ${shape.id}`);
     if (mapping === null) {
       throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
     }
     const marker = mapping.lean;
+    if (mapping.representation === "immediate") {
+      const expected = marker === "Float" ? "number" : "boolean";
+      const declaration = symbols?.get(shape.id);
+      if (declaration?.kind !== "type" || declaration.shape?.kind !== "primitive" ||
+          declaration.shape.name !== expected || (shape.args?.length ?? 0) !== 0) {
+        throw new Error(
+          `${context} immediate ${marker} mapping for ${shape.id} requires an upstream TypeScript type alias for ${expected}`,
+        );
+      }
+      return translatedType(marker, "immediate", [
+        typeProvenance(`generation.resources.${shape.id}`, mapping.reason),
+      ]);
+    }
     return translatedType(
       `${profile.resource.constructor} ${marker}`,
       "js-resource",
@@ -598,7 +622,7 @@ function modalityArgument(
   if (resource) {
     validatePassing(passing, `${name} argument`);
     validateRetention(retention, `${name} argument`);
-  } else if (override !== null) {
+  } else if (override?.passing !== undefined || override?.retention !== undefined) {
     throw new Error(`${name} is immediate and cannot override resource passing or retention`);
   }
   if (passing === "borrowed" && retention !== "call") {
@@ -667,9 +691,13 @@ function receiverFor(member, identity, generation, profile, exception, defaultNa
     exception?.receiver?.name ?? defaultName ?? ownerName[0].toLowerCase() + ownerName.slice(1),
     `${identity.id} receiver name`,
   );
-  const marker = resourceMapping(generation, owner, `${identity.id} receiver resource ${owner}`)?.lean;
+  const mapping = resourceMapping(generation, owner, `${identity.id} receiver resource ${owner}`);
+  const marker = mapping?.lean;
   const type = exception?.receiver?.type === undefined
     ? (() => {
+      if (mapping?.representation === "immediate") {
+        throw new Error(`${member} requires a resource mapping for receiver ${owner}`);
+      }
       if (!nonemptyString(marker)) {
         throw new Error(`${identity.id} has no Lean resource mapping for receiver ${owner}`);
       }
@@ -702,7 +730,7 @@ function resultFor(type, profile, exception, overrideSource = "generation.except
   if (resource && !["owned", "borrowed"].includes(ownership)) {
     throw new Error(`resource result ownership must be owned or borrowed`);
   }
-  if (!resource && exception?.result !== undefined) {
+  if (!resource && exception?.result?.ownership !== undefined) {
     throw new Error(`immediate result cannot override resource ownership`);
   }
   return {
@@ -755,6 +783,7 @@ function propertyOperation(
   operation,
   generation,
   profile,
+  translate,
 ) {
   const member = mapping.typescript;
   const identity = { id: operation.target };
@@ -785,7 +814,7 @@ function propertyOperation(
   let result;
   if (accessor === "get") {
     result = resultFor(
-      operationType(shape, exception?.result, generation, profile, `${member} getter`),
+      operationType(shape, exception?.result, translate, `${member} getter`),
       profile,
       exception,
     );
@@ -793,8 +822,7 @@ function propertyOperation(
     const value = operationType(
       shape,
       exception?.arguments?.[propertyParameterName],
-      generation,
-      profile,
+      translate,
       `${member} setter`,
     );
     arguments_.push(modalityArgument(
@@ -806,10 +834,8 @@ function propertyOperation(
       exception?.arguments?.[propertyParameterName] ?? null,
     ));
     result = resultFor(
-      translateType(
+      translate(
         { kind: "primitive", name: "void" },
-        generation,
-        profile,
         `${member} setter result`,
       ),
       profile,
@@ -861,11 +887,10 @@ function propertyOperation(
   };
 }
 
-function selectedMethodShape(member, symbol, policy) {
-  const signature = policy?.signature;
+function selectedMethodShape(member, symbol, signature, source) {
   if (signature === undefined) {
     if (symbol.shape?.kind !== "function") {
-      throw new Error(`${member} is overloaded and requires an explicit generation.methodPolicies signature`);
+      throw new Error(`${member} is overloaded and requires explicit overload selection`);
     }
     return {
       shape: symbol.shape,
@@ -879,18 +904,24 @@ function selectedMethodShape(member, symbol, policy) {
   if (shape?.kind !== "function") {
     throw new Error(`${member} policy selects missing or non-function overload ${signature}`);
   }
-  return { shape, provenance: `generation.methodPolicies.signature=${signature}` };
+  return { shape, provenance: `${source}=${signature}` };
 }
 
-function methodOperation(config, root, mapping, symbol, generation, profile, { free = false } = {}) {
+function methodOperation(config, root, mapping, symbol, generation, profile, translate, { free = false, signature } = {}) {
   const member = mapping.typescript;
   if (mapping.targets?.length !== 1 || mapping.lean?.length !== 1) {
     throw new Error(`${member} generation requires exactly one host target and one Lean declaration`);
   }
   const target = mapping.targets[0];
   const operationId = target;
-  const policy = generation.methodPolicies?.[member] ?? {};
-  const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, policy);
+  const memberPolicy = generation.methodPolicies?.[member] ?? {};
+  if (signature !== undefined && memberPolicy.signature !== undefined) {
+    throw new Error(`${member} selects overloads in both its mapping and method policy`);
+  }
+  const policy = memberPolicy;
+  const selectedSignature = signature ?? policy.signature;
+  const signatureSource = signature === undefined ? "generation.methodPolicies.signature" : "roots.mappings.signatures";
+  const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, selectedSignature, signatureSource);
   const omitted = new Set(policy.omittedOptionalParameters ?? []);
   const forwarded = new Set(policy.forwardedOptionalParameters ?? []);
   const omittedRequired = new Set(policy.omittedRequiredParameters ?? []);
@@ -992,8 +1023,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
       operationType(
         typeShape,
         exception?.arguments?.[name],
-        generation,
-        profile,
+        translate,
         `${member} parameter ${name}`,
       ),
       profile.resource.argument,
@@ -1059,7 +1089,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
     );
   const leanName = operationName({ lean: mapping.lean[0] }, generation.namespace);
   const result = resultFor(
-    operationType(shape.result, exception?.result, generation, profile, `${member} result`),
+    operationType(shape.result, exception?.result, translate, `${member} result`),
     profile,
     exception,
   );
@@ -1081,7 +1111,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
       display: symbol.display,
       documentation: symbol.hover,
       signaturePolicy: {
-        selection: policy.signature ?? "unique",
+        selection: selectedSignature ?? "unique",
         omittedOptionalParameters: [...omitted],
         forwardedOptionalParameters: [...forwarded],
         omittedRequiredParameters: [...omittedRequired],
@@ -1119,7 +1149,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
   };
 }
 
-function functionOperation(config, root, mapping, symbol, generation, profile) {
+function functionOperation(config, root, mapping, symbol, generation, profile, translate) {
   const operation = methodOperation(
     config,
     root,
@@ -1127,6 +1157,7 @@ function functionOperation(config, root, mapping, symbol, generation, profile) {
     symbol,
     generation,
     profile,
+    translate,
     { free: true },
   );
   return {
@@ -1160,8 +1191,24 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     if (descriptor === undefined) {
       throw new Error(`generated member ${member} has no TypeScript descriptor`);
     }
-    const symbol = symbolsByRoot.get(entry.root.id).get(member);
+    const symbols = symbolsByRoot.get(entry.root.id);
+    const symbol = symbols.get(member);
+    const translate = (shape, context) => translateType(shape, generation, profile, context, symbols);
     if (entry.mapping.accessors === undefined) {
+      const { mapping } = entry;
+      if (mapping.signatures !== undefined) {
+        if (symbol?.kind !== "method" || symbol.optional === true ||
+            mapping.signatures.length !== mapping.targets.length ||
+            mapping.signatures.length !== mapping.lean?.length) {
+          throw new Error(`${member} needs one method target and Lean declaration per mapped signature`);
+        }
+        for (const [index, signature] of mapping.signatures.entries()) {
+          operations.push(methodOperation(config, entry.root, {
+            ...mapping, targets: [mapping.targets[index]], lean: [mapping.lean[index]],
+          }, symbol, generation, profile, translate, { signature }));
+        }
+        continue;
+      }
       if (symbol?.kind === "method") {
         if (symbol.optional === true) {
           throw new Error(`${member} is optional; optional method generation is not supported yet`);
@@ -1173,6 +1220,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
           symbol,
           generation,
           profile,
+          translate,
         ));
       } else if (symbol?.kind === "function") {
         operations.push(functionOperation(
@@ -1182,6 +1230,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
           symbol,
           generation,
           profile,
+          translate,
         ));
       } else {
         throw new Error(`${member} is not a TypeScript method or function`);
@@ -1214,6 +1263,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         operation,
         generation,
         profile,
+        translate,
       ));
     }
   }

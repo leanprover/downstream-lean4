@@ -69,7 +69,8 @@ Choose the effect according to the operation:
 | `React.ReactM` | Transparent `RuntimeM` alias naming React construction and hooks. |
 
 `RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Use `RuntimeM.run` or
-`DomM.run` at an explicit exported `IO` boundary. The source-level `react`
+`DomM.run` at an explicit exported `IO` boundary. Both effects support Lean
+`try`, `catch` and `finally` with `IO.Error`. The source-level `react`
 classification remains available to tooling; it does not enforce purity or
 hook ordering, and requires no separate monad implementation.
 
@@ -116,12 +117,11 @@ it does not materialize a Lean array. `Js.Array.toLeanArray` and
 `Js.NodeList.toLeanArray` explicitly produce `Array (Js α)`. The resulting
 entry handles remain usable when the source collection is no longer reachable.
 
-Use `Js.Array.get` with a JavaScript number index for native indexing.
+Use `Js.Array.get` with a `Float` index for native indexing.
 Its result type follows the array's element parameter; native sparse or missing
-slots still contain `undefined`. `Js.NodeList.item` takes a JavaScript number
+slots still contain `undefined`. `Js.NodeList.item` also takes a `Float`
 index and returns `Js.Nullable`; convert its result explicitly with
-`Js.Nullable.toOption` when a Lean `Option` is needed. Collection lengths are
-JavaScript numbers too.
+`Js.Nullable.toOption` when a Lean `Option` is needed. Collection lengths are returned as `Float`.
 
 `Js.Array.filter`, `find`, `some` and `every` forward native predicates. Their
 results may have any JS shape: JavaScript truthiness decides the match.
@@ -175,7 +175,7 @@ missing property. Prefer a generated getter for a known field contract.
 `Js.String.fromAny`, `Js.Number.fromAny` and `Js.Boolean.fromAny` check the
 primitive kind and return the exact value, throwing `TypeError` for other
 kinds. They do not coerce or accept boxed primitives. Their `isString`,
-`isNumber` and `isBoolean` predicates return native `Js Bool` values.
+`isNumber` and `isBoolean` predicates return `Bool`.
 The corresponding `Js.Cast RuntimeM` instances support `Js.cast?` and
 `Js.cast` when absence or a Lean error value is preferable to an exception:
 
@@ -187,8 +187,10 @@ These checks establish only the JavaScript primitive kind: `NaN`, infinities
 and negative zero are all numbers and remain unchanged.
 
 `Js.Nullable α` represents native `null` or a `Js α` value.
-`Js.Nullable.toOption` and `ofOption` explicitly convert that view at the
-Lean API edge.
+`Js.Nullable.isNull` and `toOption` inspect the borrowed resource in Wasm.
+`toOption` preserves the original resource when present. `Js.Nullable.get`
+uses a proof that the value is present to make the same identity conversion.
+`ofOption` constructs native null when needed.
 
 `Js.Function0` through `Js.Function3` describe exact JavaScript functions.
 `Js.Function.call0`, `call`, `call2`, and `call3` invoke those arities directly,
@@ -201,25 +203,20 @@ and `ofLean2`/`ofLean2Void`, `ofLean3`/`ofLean3Void`. A void callback's Lean
 `Unit` result becomes JavaScript `undefined`, not a transported unit object.
 The ternary constructors support native array value/index/source callbacks.
 
-`call2`, `call3` and `call3Void` use inline identity-only instantiations of
-monomorphic `Function.Internal` imports: otherwise erased type parameters
-would exceed the current host ABI's six-argument limit. They add no JavaScript
-wrapper, argument array or value conversion.
-
 ## Native Primitive Operations
 
-These operations keep their inputs and results native; they do not decode
-values into Lean or add coercions beyond the selected JavaScript operation.
+These operations follow the selected JavaScript semantics. Direct number and
+boolean arguments and results use Lean `Float` and `Bool`. Strings and nonnegative
+bigints use exact JavaScript resources.
 
 | Surface | JavaScript domain | Operations |
 | --- | --- | --- |
 | `Js.String` on `Js String` | UTF-16 string | `equal`, `concat`, `slice`, `includes`, `startsWith`, `endsWith`, `trim`, `toLowerCase`, `toUpperCase` |
-| `Js.Number` on `Js Float` | Number | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `equal`, `lt`, `le`, `isNaN`, `isFinite`, `isInteger`, `toString` |
+| `Js.Number` on `Float` | Number | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `equal`, `lt`, `le`, `isNaN`, `isFinite`, `isInteger`, `toString` |
 | `Js.Nat` on `Js Nat` | Nonnegative bigint | `add`, `mul`, `equal`, `lt`, `le`, `toString` |
-| `Js.Boolean` on `Js Bool` | Boolean | `not`, `equal` |
+| `Js.Boolean` on `Bool` | Boolean | `not`, `equal` |
 
-Predicates return `Js Bool`; use `JsValue.toBool` only where Lean control flow
-needs a `Bool`. Equality is JavaScript `===`, so `NaN` is unequal to itself
+Predicates return `Bool`. Equality is JavaScript `===`, so `NaN` is unequal to itself
 and positive and negative zero compare equal. Number arithmetic preserves
 infinities, negative zero and `NaN`; `rem` is `%`, not mathematical modulo.
 The bigint surface intentionally excludes operations such as subtraction
@@ -268,17 +265,17 @@ Exported Lean functions may use the implemented
 Automatic conversion of records and custom inductives remains experimental as
 described above; arrays inherit the support status of their elements.
 Ordinary `@[vir_js "target.name"]` host imports have a narrower boundary:
-`Unit`, exact `Js`/nullable values, and top-level Lean callback arguments
-whose own arguments and result are `Unit` or JS values. Nested callbacks
+`Unit`, `Bool`, `Float`, exact `Js`/nullable values, and top-level Lean callback arguments
+whose arguments and result can use the same immediate scalars and JS resources.
+Nested callbacks
 and polymorphic callback signatures are unsupported. Conversion operations are
 separately marked with `@[vir_js_explicit_conversion]`; ordinary bindings
-cannot silently decode raw Lean scalars or structures.
+require an explicit conversion for other Lean scalars and structures.
 
-Leading erased type parameters are allowed on host imports and are skipped
-before dispatch to JavaScript. They still count toward the IR arity limit of
-six, as does the world token of an effectful call. A package supports at most
-128 host imports. Exported entrypoints with erased type parameters require a
-concrete wrapper.
+Each host call can pass up to 15 JavaScript value arguments. Leading erased
+type parameters and the world token of effectful calls are separate IR
+parameters. Exported entrypoints with erased type parameters require a concrete
+wrapper.
 
 Host calls execute synchronously. A native Promise can cross as an exact
 `Js` result, but the dispatcher does not await it. A host import is separate
@@ -288,6 +285,9 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
 ## Browser And Widget Workflows
+
+`Animation.requestAnimationFrame` passes the browser timestamp to its Lean
+callback as a `Float` and returns the native animation frame token.
 
 Browser methods take explicit JS receivers. `Document.current` and
 `Console.current` separately obtain host-global objects; helpers ending in
@@ -302,6 +302,40 @@ controller, signal and no-reason abort operation. Dropping a handle or disposing
 VIR does not abort the controller. Applications also remove native DOM listeners
 using their exact receiver, event name and function identity; see
 [active-resource ownership](../reference/HOST_BINDINGS.md#active-resources).
+
+### Browser drawing
+
+`Vir.Browser` exposes pointer and wheel events, native Canvas 2D and SVG
+geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
+`PointerEvent.fromEventNullable` or `WheelEvent.fromEventNullable` to preserve
+the same browser object. For SVG, create elements with
+`Document.createElementNS` and narrow to `SVGSVGElement` or
+`SVGGraphicsElement` before reading the view box or bounding box. Both
+rectangle results expose `SVGRect` coordinates `x`, `y`, `width`, and `height`.
+The view box's base value stays live as the element changes.
+
+`Js.Float32Array.ofArray` takes a Lean `Array Float` and applies native
+float32 rounding. `Js.Uint16Array` and `Js.Uint32Array` also accept Lean
+arrays. All five typed arrays and `Js.ArrayBuffer` support bulk
+`ofBytes` and `toBytes`. These operations copy the visible bytes.
+Multi-byte elements use the host's byte order and require a whole number of
+elements. Typed-array constructors such as `Js.Float32Array.create` take a
+`Float` length.
+
+For WebGL2, `HTMLCanvasElement.getContextWebGL2` returns the native context
+or null. `Js.Nullable.toOption` checks for null and preserves the same
+resource for a present value. Constants such as `WebGL2RenderingContext.TRIANGLES`
+are Lean `Float` values that can be passed directly. Widen a typed array with
+its `toView` helper for `bufferData` and `readPixels`. Readback
+mutates the destination view. Use `toBytes` to copy those pixels into Lean.
+Release the GPU objects you create with the corresponding WebGL deletion
+operations. Dropping Lean handles releases VIR's references.
+
+Drawing methods take positional numbers and booleans. Use `drawImage`,
+`drawImageScaled`, or `drawImageRegion` for the position, destination-size,
+or source-and-destination rectangle overload. `setLineDash` takes the native
+`Js.Array Float` required by the browser. See the
+[binding reference](../SHIPPED_BINDINGS.md) for argument orders and overloads.
 
 The [React guide](REACT.md) owns nodes, roots, component identity and hooks;
 [ReactCounter](../../examples/tutorials/ReactCounter.lean) is the small executable

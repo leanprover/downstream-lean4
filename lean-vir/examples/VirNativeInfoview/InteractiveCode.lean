@@ -29,7 +29,7 @@ Documentation is separately checked by `Js.String.fromAny` before display. -/
 private def popupField {α : Type} (value : Js.UndefinedOr α) : RuntimeM (Option (Js α)) := do
   match ← Js.UndefinedOr.toOption value with
   | none => pure none
-  | some value => Js.Nullable.toOption (← Js.Nullable.ofJs value)
+  | some value => pure (Js.Nullable.toOption (Js.Nullable.ofJs value))
 
 private def malformed : RuntimeM (Js Node) := by
   unfold RuntimeM
@@ -162,7 +162,7 @@ private def Tag : RuntimeM (FunctionComponent (Props.WithData TagProps)) :=
         let _ ← Js.Array.push contents wrapped
         if let some value ← popupField (Js.UndefinedOr.ofJs (← Js.Object.get reply (← js#"doc"))) then
           let doc ← Js.String.fromAny value
-          if (← JsValue.toFloat (← Js.String.length doc)) != 0 then
+          if (← Js.String.length doc) != 0 then
             let _ ← Js.Array.push contents (← separator (← js#"doc-separator"))
             let _ ← Js.Array.push contents (← jsx%{<span key="doc" className="vir-native-infoview-doc" style={(← js%{
                 "display" := (← js#"block"), "whiteSpace" := (← js#"pre-wrap") })}>{Node.text doc}</span>})
@@ -225,9 +225,9 @@ private partial def renderTaggedText (TagComponent : FunctionComponent (Props.Wi
     return ← Node.text text
   if let some append ← Js.UndefinedOr.toOption (← CodeWithInfos.append fmt) then
     let children ← Js.Array.empty
-    let size := (← JsValue.toFloat (← Js.Array.length append)).toUInt64.toNat
+    let size := (← Js.Array.length append).toUInt64.toNat
     for index in [:size] do
-      let child ← Js.Array.get append (← JsValue.ofFloat index.toFloat)
+      let child ← Js.Array.get append index.toFloat
       let _ ← Js.Array.push children (← keyed (← JsValue.ofString (toString index))
         (renderTaggedText TagComponent session parent child))
     return ← Node.fragment (← Js.Object.empty) children
@@ -235,7 +235,7 @@ private partial def renderTaggedText (TagComponent : FunctionComponent (Props.Wi
     let data ← Js.Tuple2.first tag
     let body ← Js.Tuple2.second tag
     let info ← Js.Object.get data (← js#"info")
-    if ← JsValue.toBool (← Js.UndefinedOr.isUndefined (Js.UndefinedOr.ofJs info)) then
+    if ← Js.UndefinedOr.isUndefined (Js.UndefinedOr.ofJs info) then
       if (← JsValue.toString (← Js.String.fromAny data)) == "highlighted" then
         return ← jsx%{<span className="highlighted-text">{renderTaggedText TagComponent session parent body}</span>}
       else return ← malformed

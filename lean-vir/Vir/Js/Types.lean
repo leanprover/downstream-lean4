@@ -22,6 +22,72 @@ opaque JsHandle : Type
 
 namespace Js
 
+/-- Exact native JavaScript `ArrayBufferView`. -/
+opaque ArrayBufferView : Type
+
+/-- Exact native JavaScript `ArrayBuffer`. -/
+opaque ArrayBuffer : Type
+
+/-- Exact native JavaScript `Float32Array`. -/
+opaque Float32Array : Type
+
+/-- Exact native JavaScript `Uint16Array`. -/
+opaque Uint16Array : Type
+
+/-- Exact native JavaScript `Uint32Array`. -/
+opaque Uint32Array : Type
+
+/-- Exact native JavaScript `Uint8Array`. -/
+opaque Uint8Array : Type
+
+/-- Exact native JavaScript `Uint8ClampedArray`. -/
+opaque Uint8ClampedArray : Type
+
+namespace Float32Array
+
+/-- Views the same native typed array as an ArrayBufferView. -/
+@[inline] def toView (value : Lean.Vir.Js Float32Array) : Lean.Vir.Js ArrayBufferView := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+end Float32Array
+
+namespace Uint16Array
+
+/-- Views the same native typed array as an ArrayBufferView. -/
+@[inline] def toView (value : Lean.Vir.Js Uint16Array) : Lean.Vir.Js ArrayBufferView := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+end Uint16Array
+
+namespace Uint32Array
+
+/-- Views the same native typed array as an ArrayBufferView. -/
+@[inline] def toView (value : Lean.Vir.Js Uint32Array) : Lean.Vir.Js ArrayBufferView := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+end Uint32Array
+
+namespace Uint8Array
+
+/-- Views the same native typed array as an ArrayBufferView. -/
+@[inline] def toView (value : Lean.Vir.Js Uint8Array) : Lean.Vir.Js ArrayBufferView := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+end Uint8Array
+
+namespace Uint8ClampedArray
+
+/-- Views the same native typed array as an ArrayBufferView. -/
+@[inline] def toView (value : Lean.Vir.Js Uint8ClampedArray) : Lean.Vir.Js ArrayBufferView := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+end Uint8ClampedArray
+
 namespace Object
 
 /-- Phantom shape for an ordinary JavaScript object. -/
@@ -156,6 +222,15 @@ end Nullable
 /-- JavaScript-owned nullable value. -/
 abbrev Nullable (α : Type) : Type :=
   Lean.Vir.Js (Nullable.Value α)
+
+namespace Nullable
+
+/-- Widens the phantom type without changing the value, root, or lifetime. -/
+@[inline] def ofJs {α : Type} (value : Lean.Vir.Js α) : Nullable α := by
+  unfold Nullable Lean.Vir.Js at *
+  exact value
+
+end Nullable
 
 namespace Array
 

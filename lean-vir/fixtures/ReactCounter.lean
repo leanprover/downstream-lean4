@@ -97,7 +97,7 @@ partial def renderInto (root : Lean.Vir.Js Root) (value : Nat) : DomM Unit := do
 def mount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -118,7 +118,7 @@ def staticTree : ReactM (Lean.Vir.Js Node) := do
 def renderStatic (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -129,7 +129,7 @@ def renderStaticIntoSelector (selector : String) : DomM Bool := do
   let component ← FunctionComponent.ofLean fun _ => staticTree
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -155,7 +155,7 @@ def mountEffect (selector : String) : DomM Bool := do
   let component ← effectProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -180,7 +180,7 @@ def mountMemo (selector : String) : DomM Bool := do
   let component ← memoProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -212,7 +212,7 @@ def mountMemoStable (selector : String) : DomM Bool := do
   let component ← memoStableProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -249,7 +249,7 @@ def mountRefFragment (selector : String) : DomM Bool := do
   let component ← refFragmentProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -292,7 +292,7 @@ partial def renderWideTextLoopAux (root : Lean.Vir.Js Root) (width remaining acc
 def renderWideTextLoop (selector : String) (width count : Nat) : DomM Nat := do
   let container ← Browser.Document.querySelector
     (← Browser.Document.current) (← JsValue.ofString selector)
-  match ← Js.Nullable.toOption container with
+  match Js.Nullable.toOption container with
   | none => pure 0
   | some container => do
       let root ← Root.create container
@@ -337,7 +337,7 @@ partial def renderCallbackTreeLoopAux (root : Lean.Vir.Js Root) (width remaining
 def renderCallbackTreeLoop (selector : String) (width count : Nat) : DomM Nat := do
   let container ← Browser.Document.querySelector
     (← Browser.Document.current) (← JsValue.ofString selector)
-  match ← Js.Nullable.toOption container with
+  match Js.Nullable.toOption container with
   | none => pure 0
   | some container => do
       let root ← Root.create container
@@ -348,7 +348,7 @@ def renderCallbackTreeLoop (selector : String) (width count : Nat) : DomM Nat :=
 def mountAndUnmount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -369,7 +369,7 @@ def mountAndUnmountLoop (selector : String) (count : Nat) : DomM Nat :=
 def renderAfterUnmount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -387,7 +387,7 @@ def nestedDivs (depth : Nat) : ReactM (Lean.Vir.Js Node) := do
 def renderTooDeep (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container

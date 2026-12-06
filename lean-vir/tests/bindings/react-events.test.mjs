@@ -48,7 +48,7 @@ test("synthetic event declarations keep native resource types and dispatch-scope
     ["nativeEvent", "Lean.Vir.Js Lean.Vir.Browser.Event"],
     ["target", "Lean.Vir.Js Lean.Vir.Browser.EventTarget"],
     ["currentTarget", "Lean.Vir.Js Lean.Vir.Browser.EventTarget"],
-    ["defaultPrevented", "Lean.Vir.Js Bool"],
+    ["defaultPrevented", "Bool"],
     ["preventDefault", "Unit"],
     ["stopPropagation", "Unit"],
   ]) {

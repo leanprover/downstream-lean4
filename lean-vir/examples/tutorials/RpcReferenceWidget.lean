@@ -84,7 +84,7 @@ private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (
   let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
     let document ← Js.Object.get params (← js#"textDocument")
     let uri ← Js.String.fromAny (← Js.Object.get document (← js#"uri"))
-    if ← JsValue.toBool (← Js.String.equal uri input.uri) then
+    if ← Js.String.equal uri input.uri then
       let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
       Js.Function.callVoid revisionSetter (React.SetStateAction.ofUpdater update)
   -- Undefined dependencies also follow replacement of the upstream editor context.
@@ -134,7 +134,7 @@ private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (
     | none => Js.Nullable.null
     | some reply => do
         let props ← Props.WithData.make (← LeanRef.toJSL reply)
-        Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty))
+        pure (Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty)))
   jsx%{<section aria-busy={← JsValue.ofBool (state.status == "loading")}>
     <p role={← JsValue.ofString (if state.status == "error" then "alert" else "status")}
         data-rpc-status={← JsValue.ofString state.status}>

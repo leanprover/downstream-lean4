@@ -17,6 +17,22 @@ namespace Lean.Vir
 namespace Js.Array
 
 /--
+Generated binding for reviewed VIR protocol `js.array.ofFloats`.
+
+Copies a Lean array of floats to an ordinary JavaScript number array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.array.ofFloats"]
+opaque ofFloats
+    (values : @& _root_.Array Float) :
+    RuntimeM (Lean.Vir.Js.Array Float)
+
+/--
 Generated binding for reviewed VIR protocol `javascript.array.empty`.
 
 Constructs an empty native JavaScript Array.
@@ -39,7 +55,7 @@ Selects the one-item arity of Array<T>.push(...items: T[]): number. The receiver
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; value js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -48,7 +64,7 @@ opaque push
     {α : Type}
     (array : @& Lean.Vir.Js.Array α)
     (value : @& Lean.Vir.Js α) :
-    RuntimeM (Lean.Vir.Js Float)
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.array.map`.
@@ -114,7 +130,7 @@ Selects Array<T>.some's ordinary three-argument predicate with no thisArg. Its g
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -124,7 +140,7 @@ opaque some
     {β : Type}
     (array : @& Lean.Vir.Js.Array α)
     (callback : @& Lean.Vir.Js.Function3 (Lean.Vir.Js α) (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) (Lean.Vir.Js β)) :
-    RuntimeM (Lean.Vir.Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.array.every`.
@@ -133,7 +149,7 @@ Selects Array<T>.every's ordinary predicate overload with no thisArg and no type
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -143,7 +159,7 @@ opaque every
     {β : Type}
     (array : @& Lean.Vir.Js.Array α)
     (callback : @& Lean.Vir.Js.Function3 (Lean.Vir.Js α) (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) (Lean.Vir.Js β)) :
-    RuntimeM (Lean.Vir.Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.array.for-each`.
@@ -188,7 +204,7 @@ Returns the exact native JavaScript Number stored in Array.length.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -196,7 +212,7 @@ This declaration is generated; edit the binding configuration.
 opaque length
     {α : Type}
     (array : @& Lean.Vir.Js.Array α) :
-    RuntimeM (Lean.Vir.Js Float)
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.array.item`.
@@ -205,7 +221,7 @@ Preserves Array<T>'s [n: number]: T relationship. This is the TypeScript uncheck
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; index js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; index immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -213,10 +229,62 @@ This declaration is generated; edit the binding configuration.
 opaque get
     {α : Type}
     (array : @& Lean.Vir.Js.Array α)
-    (index : @& Lean.Vir.Js Float) :
+    (index : Float) :
     RuntimeM (Lean.Vir.Js α)
 
 end Js.Array
+
+namespace Js.ArrayBuffer
+
+/--
+Generated binding for reviewed VIR protocol `js.arrayBuffer.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.arrayBuffer.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.ArrayBuffer) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.arrayBuffer.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.arrayBuffer.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.ArrayBuffer)
+
+/--
+Generated binding for reviewed VIR protocol `js.arrayBuffer.create`.
+
+Constructs a zero-initialized native ArrayBuffer with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.arrayBuffer.create"]
+opaque create
+    (length : Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.ArrayBuffer)
+
+end Js.ArrayBuffer
 
 namespace Js.Boolean
 
@@ -227,14 +295,14 @@ Native typeof boolean test, preserving false and rejecting boxed Boolean values 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.boolean.isBoolean"]
 opaque isBoolean
     (value : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.boolean.from-any`.
@@ -259,14 +327,14 @@ VIR-owned native JavaScript ! operator for boolean resources, without a Lean Boo
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.boolean.not"]
 opaque not
-    (value : @& Js Bool) :
-    RuntimeM (Js Bool)
+    (value : Bool) :
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.boolean.equal`.
@@ -275,15 +343,15 @@ VIR-owned native JavaScript boolean strict-equality operator, without a Lean Boo
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.boolean.equal"]
 opaque equal
-    (left : @& Js Bool)
-    (right : @& Js Bool) :
-    RuntimeM (Js Bool)
+    (left : Bool)
+    (right : Bool) :
+    RuntimeM (Bool)
 
 end Js.Boolean
 
@@ -360,6 +428,90 @@ opaque objectFromFields
     RuntimeM (Lean.Vir.Js.Object)
 
 end Js.Construction
+
+namespace Js.Float32Array
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.toArray`.
+
+Copies the native elements to a Lean array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.toArray"]
+opaque toArray
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    RuntimeM (_root_.Array Float)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.ofArray`.
+
+Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.ofArray"]
+opaque ofArray
+    (values : @& _root_.Array Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.create`.
+
+Constructs a zero-initialized native Float32Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.float32Array.create"]
+opaque create
+    (length : Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+
+end Js.Float32Array
 
 namespace Js.Function
 
@@ -578,6 +730,27 @@ opaque call0Void
     RuntimeM Unit
 
 /--
+Generated binding for reviewed VIR protocol `javascript.function.call2`.
+
+Calls the exact JavaScript function with 2 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; function js-resource/borrowed/call; argument1 js-resource/borrowed/call; argument2 js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.function.call2"]
+opaque call2
+    {α : Type}
+    {β : Type}
+    {γ : Type}
+    (function : @& Lean.Vir.Js.Function2 (Lean.Vir.Js α) (Lean.Vir.Js β) (Lean.Vir.Js γ))
+    (argument1 : @& Lean.Vir.Js α)
+    (argument2 : @& Lean.Vir.Js β) :
+    RuntimeM (Lean.Vir.Js γ)
+
+/--
 Generated binding for reviewed VIR protocol `javascript.function.call2-void`.
 
 Calls the exact JavaScript function with 2 exact arguments and discards its void return; this is a plain call without a receiver.
@@ -597,32 +770,10 @@ opaque call2Void
     (argument2 : @& Lean.Vir.Js β) :
     RuntimeM Unit
 
-end Js.Function
-
-namespace Js.Function.Internal
-
-/--
-Generated binding for reviewed VIR protocol `javascript.function.call2`.
-
-Calls the exact JavaScript function with 2 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver. Internal monomorphic import keeps erased Lean type parameters out of the fixed-arity host ABI; the public inline declaration preserves the call's argument/result relationships.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; function js-resource/borrowed/call; argument1 js-resource/borrowed/call; argument2 js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "js.function.call2"]
-opaque call2
-    (function : @& Lean.Vir.Js.Function2 Lean.Vir.Js.Any Lean.Vir.Js.Any Lean.Vir.Js.Any)
-    (argument1 : @& Lean.Vir.Js.Any)
-    (argument2 : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js.Any)
-
 /--
 Generated binding for reviewed VIR protocol `javascript.function.call3`.
 
-Calls the exact JavaScript function with 3 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver. Internal monomorphic import keeps erased Lean type parameters out of the fixed-arity host ABI; the public inline declaration preserves the call's argument/result relationships.
+Calls the exact JavaScript function with 3 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -632,16 +783,20 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.function.call3"]
 opaque call3
-    (function : @& Lean.Vir.Js.Function3 Lean.Vir.Js.Any Lean.Vir.Js.Any Lean.Vir.Js.Any Lean.Vir.Js.Any)
-    (argument1 : @& Lean.Vir.Js.Any)
-    (argument2 : @& Lean.Vir.Js.Any)
-    (argument3 : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js.Any)
+    {α : Type}
+    {β : Type}
+    {γ : Type}
+    {δ : Type}
+    (function : @& Lean.Vir.Js.Function3 (Lean.Vir.Js α) (Lean.Vir.Js β) (Lean.Vir.Js γ) (Lean.Vir.Js δ))
+    (argument1 : @& Lean.Vir.Js α)
+    (argument2 : @& Lean.Vir.Js β)
+    (argument3 : @& Lean.Vir.Js γ) :
+    RuntimeM (Lean.Vir.Js δ)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.function.call3-void`.
 
-Calls the exact JavaScript function with 3 exact arguments and discards its void return; this is a plain call without a receiver. Internal monomorphic import keeps erased Lean type parameters out of the fixed-arity host ABI; the public inline declaration preserves the call's argument/result relationships.
+Calls the exact JavaScript function with 3 exact arguments and discards its void return; this is a plain call without a receiver.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -651,13 +806,16 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.function.call3Void"]
 opaque call3Void
-    (function : @& Lean.Vir.Js.Function3 Lean.Vir.Js.Any Lean.Vir.Js.Any Lean.Vir.Js.Any Unit)
-    (argument1 : @& Lean.Vir.Js.Any)
-    (argument2 : @& Lean.Vir.Js.Any)
-    (argument3 : @& Lean.Vir.Js.Any) :
+    {α : Type}
+    {β : Type}
+    {γ : Type}
+    (function : @& Lean.Vir.Js.Function3 (Lean.Vir.Js α) (Lean.Vir.Js β) (Lean.Vir.Js γ) Unit)
+    (argument1 : @& Lean.Vir.Js α)
+    (argument2 : @& Lean.Vir.Js β)
+    (argument3 : @& Lean.Vir.Js γ) :
     RuntimeM Unit
 
-end Js.Function.Internal
+end Js.Function
 
 namespace Js.Nat
 
@@ -719,7 +877,7 @@ VIR-owned native JavaScript bigint strict-equality operator for the nonnegative 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -727,7 +885,7 @@ This declaration is generated; edit the binding configuration.
 opaque equal
     (left : @& Js Nat)
     (right : @& Js Nat) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.nat.lt`.
@@ -736,7 +894,7 @@ VIR-owned native JavaScript bigint < operator for the nonnegative bigint Nat sub
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -744,7 +902,7 @@ This declaration is generated; edit the binding configuration.
 opaque lt
     (left : @& Js Nat)
     (right : @& Js Nat) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.nat.le`.
@@ -753,7 +911,7 @@ VIR-owned native JavaScript bigint <= operator for the nonnegative bigint Nat su
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -761,7 +919,7 @@ This declaration is generated; edit the binding configuration.
 opaque le
     (left : @& Js Nat)
     (right : @& Js Nat) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 end Js.Nat
 
@@ -774,7 +932,7 @@ Returns the exact native JavaScript Number stored in NodeList.length.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; nodes js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; nodes js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -782,7 +940,7 @@ This declaration is generated; edit the binding configuration.
 opaque length
     {α : Type}
     (nodes : @& Lean.Vir.Js.NodeList α) :
-    RuntimeM (Lean.Vir.Js Float)
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.node-list.item`.
@@ -791,7 +949,7 @@ Calls NodeList.item and represents a missing entry as JavaScript null.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; nodes js-resource/borrowed/call; index js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; nodes js-resource/borrowed/call; index immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -799,7 +957,7 @@ This declaration is generated; edit the binding configuration.
 opaque item
     {α : Type}
     (nodes : @& Lean.Vir.Js.NodeList (Lean.Vir.Js α))
-    (index : @& Lean.Vir.Js Float) :
+    (index : Float) :
     RuntimeM (Lean.Vir.Js.Nullable α)
 
 /--
@@ -839,57 +997,6 @@ opaque null
     {α : Type} :
     RuntimeM (Lean.Vir.Js.Nullable α)
 
-/--
-Generated binding for reviewed VIR protocol `javascript.nullable.of`.
-
-Injects a JavaScript resource into VIR's JavaScript nullable representation.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "js.nullable.of"]
-opaque ofJs
-    {α : Type}
-    (value : @& Lean.Vir.Js α) :
-    RuntimeM (Lean.Vir.Js.Nullable α)
-
-/--
-Generated binding for reviewed VIR protocol `javascript.nullable.is-null`.
-
-Tests a JavaScript nullable resource without decoding its payload.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "js.nullable.isNull"]
-opaque isNull
-    {α : Type}
-    (value : @& Lean.Vir.Js.Nullable α) :
-    RuntimeM (Lean.Vir.Js Bool)
-
-/--
-Generated binding for reviewed VIR protocol `javascript.nullable.value`.
-
-Extracts the non-null payload of a JavaScript nullable resource.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "js.nullable.value"]
-opaque get
-    {α : Type}
-    (value : @& Lean.Vir.Js.Nullable α) :
-    RuntimeM (Lean.Vir.Js α)
-
 end Js.Nullable
 
 namespace Js.Number
@@ -901,14 +1008,14 @@ Native typeof number test, including NaN, infinities and negative zero; boxed nu
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.isNumber"]
 opaque isNumber
     (value : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.from-any`.
@@ -933,13 +1040,13 @@ Calls the native numeric toString method with an explicit value-or-undefined rad
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; radix js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; radix js-resource/borrowed/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.toString"]
 opaque toString
-    (value : @& Lean.Vir.Js Float)
+    (value : Float)
     (radix : @& Lean.Vir.Js.UndefinedOr Float) :
     RuntimeM (Lean.Vir.Js String)
 
@@ -950,15 +1057,15 @@ VIR-owned native JavaScript number + operator, with native IEEE-754 semantics an
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.add"]
 opaque add
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Float)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.sub`.
@@ -967,15 +1074,15 @@ VIR-owned native JavaScript number - operator, with native IEEE-754 semantics an
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.sub"]
 opaque sub
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Float)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.mul`.
@@ -984,15 +1091,15 @@ VIR-owned native JavaScript number * operator, with native IEEE-754 semantics an
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.mul"]
 opaque mul
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Float)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.div`.
@@ -1001,15 +1108,15 @@ VIR-owned native JavaScript number / operator, including native zero-divisor beh
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.div"]
 opaque div
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Float)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.rem`.
@@ -1018,15 +1125,15 @@ VIR-owned native JavaScript number % operator, with native IEEE-754 semantics an
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.rem"]
 opaque rem
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Float)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.neg`.
@@ -1035,14 +1142,14 @@ VIR-owned native JavaScript unary - operator, preserving native IEEE-754 signed-
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.neg"]
 opaque neg
-    (value : @& Js Float) :
-    RuntimeM (Js Float)
+    (value : Float) :
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.equal`.
@@ -1051,15 +1158,15 @@ VIR-owned native JavaScript number strict-equality operator, preserving NaN and 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.equal"]
 opaque equal
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Bool)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.lt`.
@@ -1068,15 +1175,15 @@ VIR-owned native JavaScript number < operator, preserving NaN behavior without c
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.lt"]
 opaque lt
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Bool)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.le`.
@@ -1085,15 +1192,15 @@ VIR-owned native JavaScript number <= operator, preserving NaN behavior without 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.le"]
 opaque le
-    (left : @& Js Float)
-    (right : @& Js Float) :
-    RuntimeM (Js Bool)
+    (left : Float)
+    (right : Float) :
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.is-nan`.
@@ -1102,14 +1209,14 @@ Forwards Number.isNaN without coercion or conversion to a Lean Bool.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.isNaN"]
 opaque isNaN
-    (value : @& Js Float) :
-    RuntimeM (Js Bool)
+    (value : Float) :
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.is-finite`.
@@ -1118,14 +1225,14 @@ Forwards Number.isFinite without coercion or conversion to a Lean Bool.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.isFinite"]
 opaque isFinite
-    (value : @& Js Float) :
-    RuntimeM (Js Bool)
+    (value : Float) :
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.is-integer`.
@@ -1134,14 +1241,14 @@ Forwards Number.isInteger without coercion or conversion to a Lean Bool.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.number.isInteger"]
 opaque isInteger
-    (value : @& Js Float) :
-    RuntimeM (Js Bool)
+    (value : Float) :
+    RuntimeM (Bool)
 
 end Js.Number
 
@@ -1326,14 +1433,14 @@ Native typeof string test without coercion, boxing or schema validation.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.isString"]
 opaque isString
     (value : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.interpolate`.
@@ -1360,14 +1467,14 @@ Reads native String.length as a JavaScript number of UTF-16 code units, without 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.length"]
 opaque length
     (value : @& Lean.Vir.Js String) :
-    RuntimeM (Lean.Vir.Js Float)
+    RuntimeM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.equal`.
@@ -1376,7 +1483,7 @@ VIR-owned native JavaScript strict-equality operator for string resources, prese
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -1384,7 +1491,7 @@ This declaration is generated; edit the binding configuration.
 opaque equal
     (left : @& Js String)
     (right : @& Js String) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.concat`.
@@ -1410,14 +1517,14 @@ Forwards String.prototype.slice's selected start and optional end arguments, pre
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; start js-resource/borrowed/call; «end» js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; start immediate/value/call; «end» js-resource/borrowed/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.slice"]
 opaque slice
     (value : @& Js String)
-    (start : @& Js Float)
+    (start : Float)
     («end» : @& Lean.Vir.Js.UndefinedOr Float) :
     RuntimeM (Js String)
 
@@ -1428,7 +1535,7 @@ Forwards one search string to String.prototype.includes and leaves its position 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -1436,7 +1543,7 @@ This declaration is generated; edit the binding configuration.
 opaque includes
     (value : @& Js String)
     (search : @& Js String) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.starts-with`.
@@ -1445,7 +1552,7 @@ Forwards one search string to String.prototype.startsWith and leaves its positio
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -1453,7 +1560,7 @@ This declaration is generated; edit the binding configuration.
 opaque startsWith
     (value : @& Js String)
     (search : @& Js String) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.ends-with`.
@@ -1462,7 +1569,7 @@ Forwards one search string to String.prototype.endsWith and leaves its position 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -1470,7 +1577,7 @@ This declaration is generated; edit the binding configuration.
 opaque endsWith
     (value : @& Js String)
     (search : @& Js String) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.trim`.
@@ -1578,6 +1685,278 @@ opaque second
 
 end Js.Tuple2
 
+namespace Js.Uint16Array
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.toArray`.
+
+Copies the native elements to a Lean array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.toArray"]
+opaque toArray
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint16Array) :
+    RuntimeM (_root_.Array UInt16)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.ofArray`.
+
+Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.ofArray"]
+opaque ofArray
+    (values : @& _root_.Array UInt16) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint16Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.create`.
+
+Constructs a zero-initialized native Uint16Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint16Array.create"]
+opaque create
+    (length : Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+
+end Js.Uint16Array
+
+namespace Js.Uint32Array
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.toArray`.
+
+Copies the native elements to a Lean array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.toArray"]
+opaque toArray
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint32Array) :
+    RuntimeM (_root_.Array UInt32)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.ofArray`.
+
+Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.ofArray"]
+opaque ofArray
+    (values : @& _root_.Array UInt32) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint32Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.create`.
+
+Constructs a zero-initialized native Uint32Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint32Array.create"]
+opaque create
+    (length : Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+
+end Js.Uint32Array
+
+namespace Js.Uint8Array
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint8Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8Array.create`.
+
+Constructs a zero-initialized native Uint8Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint8Array.create"]
+opaque create
+    (length : Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8Array)
+
+end Js.Uint8Array
+
+namespace Js.Uint8ClampedArray
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8ClampedArray.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8ClampedArray.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8ClampedArray.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8ClampedArray.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8ClampedArray.create`.
+
+Constructs a zero-initialized native Uint8ClampedArray with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint8ClampedArray.create"]
+opaque create
+    (length : Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+
+end Js.Uint8ClampedArray
+
 namespace Js.UndefinedOr
 
 /--
@@ -1603,7 +1982,7 @@ Tests for the exact JavaScript undefined value without decoding the payload or t
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -1611,7 +1990,7 @@ This declaration is generated; edit the binding configuration.
 opaque isUndefined
     {α : Type}
     (value : @& Lean.Vir.Js.UndefinedOr α) :
-    RuntimeM (Js Bool)
+    RuntimeM (Bool)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.undefined-or.value`.

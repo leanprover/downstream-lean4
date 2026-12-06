@@ -19,6 +19,17 @@ export function createDOMTokenListHostBindings() {
 
 export function createBrowserEventHostBindings() {
   return {
+    "browser.pointerEvent.fromEvent": (event) =>
+      hasNativeGetterBrand(event, globalThis.PointerEvent, "pointerId") ? event : null,
+    "browser.pointerEvent.getClientX": (event) => event.clientX,
+    "browser.pointerEvent.getClientY": (event) => event.clientY,
+    "browser.pointerEvent.getButtons": (event) => event.buttons,
+    "browser.pointerEvent.getPointerId": (event) => event.pointerId,
+    "browser.wheelEvent.fromEvent": (event) =>
+      hasNativeGetterBrand(event, globalThis.WheelEvent, "deltaY") ? event : null,
+    "browser.wheelEvent.getDeltaX": (event) => event.deltaX,
+    "browser.wheelEvent.getDeltaY": (event) => event.deltaY,
+    "browser.wheelEvent.getCtrlKey": (event) => event.ctrlKey,
     "browser.abortController.create": () => new AbortController(),
     "browser.abortController.getSignal": (controller) => controller.signal,
     "browser.abortController.abort": (controller) => controller.abort(),
@@ -38,6 +49,21 @@ export function createBrowserEventHostBindings() {
 
 export function createBrowserElementHostBindings() {
   return {
+    "browser.svgSvgElement.getViewBox": (svg) => svg.viewBox,
+    "browser.svgAnimatedRect.getBaseVal": (rect) => rect.baseVal,
+    "browser.svgGraphicsElement.getBBox": (element) => element.getBBox(),
+    "browser.svgRect.getX": (rect) => rect.x,
+    "browser.svgRect.getY": (rect) => rect.y,
+    "browser.svgRect.getWidth": (rect) => rect.width,
+    "browser.svgRect.getHeight": (rect) => rect.height,
+    "browser.svgElement.fromElementNullable": (element) =>
+      hasNativeGetterBrand(element, globalThis.SVGElement, "ownerSVGElement") ? element : null,
+    "browser.svgSvgElement.fromSVGElementNullable": (element) =>
+      hasNativeGetterBrand(element, globalThis.SVGSVGElement, "viewBox") ? element : null,
+    "browser.svgGraphicsElement.fromSVGElementNullable": (element) =>
+      hasNativeGetterBrand(element, globalThis.SVGGraphicsElement, "transform") ? element : null,
+    "browser.element.setPointerCapture": (element, pointerId) => element.setPointerCapture(pointerId),
+    "browser.element.releasePointerCapture": (element, pointerId) => element.releasePointerCapture(pointerId),
     "browser.element.fromAny": (value) => (isElement(value) ? value : null),
     "browser.elementCSSInlineStyle.fromElement": (element) =>
       isElementCSSInlineStyle(element) ? element : null,
@@ -108,6 +134,7 @@ export function createBrowserElementHostBindings() {
 
 export function createBrowserViewportHostBindings() {
   return {
+    "browser.window.getDevicePixelRatio": (window) => window.devicePixelRatio,
     "browser.window.current": () => {
       const current = globalThis.window;
       if (current == null)

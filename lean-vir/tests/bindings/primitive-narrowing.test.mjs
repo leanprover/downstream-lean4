@@ -75,7 +75,7 @@ test("primitive narrowing metadata is fixed and cannot be generic or retagged", 
     assert.throws(() => render(generic), /fixed primitive only, never an arbitrary phantom/u);
 
     const retagged = structuredClone(generation);
-    operation(retagged, target).result.type.resourceInner = "Unrelated";
-    assert.throws(() => render(retagged), /result resourceInner must be/u);
+    operation(retagged, target).result.type.lean = "Unrelated";
+    assert.throws(() => render(retagged), /result lean must be/u);
   }
 });

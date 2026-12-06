@@ -49,6 +49,14 @@ instance : MonadLift Lean.Vir.RuntimeM DomM where
       unfold DomM
       exact action
 
+instance : MonadExceptOf IO.Error DomM := by
+  unfold DomM
+  infer_instance
+
+instance : MonadFinally DomM := by
+  unfold DomM
+  infer_instance
+
 instance : Nonempty (DomM α) :=
   by
     unfold DomM
@@ -91,6 +99,12 @@ opaque DOMStringMap : Type
 
 /-- Exact native `HTMLElement.hidden` value, including the `"until-found"` state. -/
 opaque HiddenState : Type
+
+/-- Exact native JavaScript `PointerEvent`. -/
+opaque PointerEvent : Type
+
+/-- Exact native JavaScript `WheelEvent`. -/
+opaque WheelEvent : Type
 
 /-- Exact current browser window. -/
 opaque Window : Type
@@ -189,6 +203,33 @@ opaque HTMLCanvasElement : Type
 /-- Browser two-dimensional canvas rendering context. -/
 opaque CanvasRenderingContext2D : Type
 
+/-- Exact native JavaScript `CanvasGradient`. -/
+opaque CanvasGradient : Type
+
+/-- Exact native JavaScript `CanvasImageSource`. -/
+opaque CanvasImageSource : Type
+
+/-- Exact native JavaScript `Path2D`. -/
+opaque Path2D : Type
+
+/-- Exact native JavaScript `ImageData`. -/
+opaque ImageData : Type
+
+/-- Exact native JavaScript `SVGElement`. -/
+opaque SVGElement : Type
+
+/-- Exact native JavaScript `SVGSVGElement`. -/
+opaque SVGSVGElement : Type
+
+/-- Exact native JavaScript `SVGGraphicsElement`. -/
+opaque SVGGraphicsElement : Type
+
+/-- Exact native JavaScript `SVGAnimatedRect`. -/
+opaque SVGAnimatedRect : Type
+
+/-- Native SVG geometry with x, y, width and height. An animated rectangle's base value stays live. -/
+opaque SVGRect : Type
+
 /-- Browser-owned dimensions returned by `CanvasRenderingContext2D.measureText`. -/
 opaque TextMetrics : Type
 
@@ -199,6 +240,49 @@ This faithfully represents the string, `CanvasGradient`, and `CanvasPattern`
 arms of the browser union without choosing a Lean-side conversion policy.
 -/
 opaque CanvasStyle : Type
+
+/-- Widens the phantom shape of the same native CanvasGradient. -/
+@[inline] def CanvasGradient.toStyle (value : Lean.Vir.Js CanvasGradient) : Lean.Vir.Js CanvasStyle := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+/-- Widens the phantom shape of the same native HTMLCanvasElement. -/
+@[inline] def HTMLCanvasElement.toImageSource (value : Lean.Vir.Js HTMLCanvasElement) : Lean.Vir.Js CanvasImageSource := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+/-- Widens the phantom shape of the same native SVGElement. -/
+@[inline] def SVGElement.toElement (value : Lean.Vir.Js SVGElement) : Lean.Vir.Js Element := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+/-- Widens the phantom shape of the same native SVGSVGElement. -/
+@[inline] def SVGSVGElement.toSVGElement (value : Lean.Vir.Js SVGSVGElement) : Lean.Vir.Js SVGElement := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+/-- Widens the phantom shape of the same native SVGGraphicsElement. -/
+@[inline] def SVGGraphicsElement.toSVGElement (value : Lean.Vir.Js SVGGraphicsElement) : Lean.Vir.Js SVGElement := by
+  unfold Lean.Vir.Js at *
+  exact value
+
+/-- Exact native JavaScript `WebGL2RenderingContext`. -/
+opaque WebGL2RenderingContext : Type
+
+/-- Exact native JavaScript `WebGLShader`. -/
+opaque WebGLShader : Type
+
+/-- Exact native JavaScript `WebGLProgram`. -/
+opaque WebGLProgram : Type
+
+/-- Exact native JavaScript `WebGLBuffer`. -/
+opaque WebGLBuffer : Type
+
+/-- Exact native JavaScript `WebGLVertexArrayObject`. -/
+opaque WebGLVertexArrayObject : Type
+
+/-- Exact native JavaScript `WebGLUniformLocation`. -/
+opaque WebGLUniformLocation : Type
 
 /-- Browser timeout registration resource. -/
 opaque Timeout : Type

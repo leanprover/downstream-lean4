@@ -168,19 +168,22 @@ try {
       runtime.interfaceManifest.hostImports.find(
         (entry) => entry.target === target,
       );
-    // Check the conversions reached by the example's explicit call sites.
-    for (const target of [
-      "js.float",
-      "js.float.value",
-      "js.value.browser.canvasStyle.string",
+    for (const target of ["js.float", "js.float.value"]) {
+      assert.equal(hostImport(target), undefined, `unexpected boxed Float conversion: ${target}`);
+    }
+    for (const [target, scalarArgs] of [
+      ["browser.canvas2d.clearRect", 4],
+      ["browser.canvas2d.fillRect", 4],
+      ["browser.canvas2d.strokeRect", 4],
+      ["browser.canvas2d.setLineWidth", 1],
+      ["browser.htmlCanvasElement.setWidth", 1],
+      ["browser.htmlCanvasElement.setHeight", 1],
     ]) {
       const entry = hostImport(target);
-      assert.ok(entry, `missing reachable conversion: ${target}`);
+      assert.equal(entry?.args.length, scalarArgs + 1, `${target} takes a receiver and ${scalarArgs} scalars`);
+      for (const arg of entry.args.slice(1)) assertBoundaryPair(arg.type, "float", "number");
     }
-    assertBoundaryPair(hostImport("js.float")?.args[0]?.type, "float", "number");
-    assertBoundaryPair(hostImport("js.float")?.result, "resource", "jsReference");
-    assertBoundaryPair(hostImport("js.float.value")?.args[0]?.type, "resource", "jsReference");
-    assertBoundaryPair(hostImport("js.float.value")?.result, "float", "number");
+    assertBoundaryPair(hostImport("browser.canvas2d.textMetrics.getWidth")?.result, "float", "number");
     assertBoundaryPair(
       hostImport("js.value.browser.canvasStyle.string")?.args[0]?.type,
       "string",

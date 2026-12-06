@@ -28,12 +28,11 @@ def View : RuntimeM (FunctionComponent PanelWidgetProps) :=
   let position ← PanelWidgetProps.pos props
   let uri ← PanelPosition.uri position
   let goals ← PanelWidgetProps.goals props
-  let zero ← JsValue.ofFloat 0
-  let isEmpty ← Js.Number.equal (← Js.Array.length goals) zero
-  let target : ReactM (Js Node) := if ← JsValue.toBool isEmpty then
+  let isEmpty := (← Js.Array.length goals) == 0
+  let target : ReactM (Js Node) := if isEmpty then
       jsx%{<pre>Move the cursor into a proof to see its first goal.</pre>}
     else do
-      let goal ← Js.Array.get goals zero
+      let goal ← Js.Array.get goals 0
       jsx%{<pre>⊢ {← CodeWithInfos.stripTags (← InteractiveGoal.type goal)}</pre>}
   jsx%{<section id="react-proof-hello">
     <h3>{← js#!"Hello from {uri}"}</h3>

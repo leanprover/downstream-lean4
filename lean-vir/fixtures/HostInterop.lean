@@ -70,7 +70,7 @@ def nodeListThroughLean (values : Lean.Vir.Js.NodeList Lean.Vir.Js.Any) :
 def querySelectorAllCount (selector : String) : DomM Nat := do
   let nodes ← Lean.Vir.Browser.Document.querySelectorAll
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  return (← Lean.Vir.JsValue.toFloat (← Lean.Vir.Js.NodeList.length nodes)).toUInt64.toNat
+  return (← Lean.Vir.Js.NodeList.length nodes).toUInt64.toNat
 
 def querySelectorAllLeanCount (selector : String) : DomM Nat := do
   let nodes ← Lean.Vir.Browser.Document.querySelectorAll
@@ -89,7 +89,7 @@ def querySelectorAllFirstText (selector : String) : DomM String := do
   let element? ← do
     let nodes ← Lean.Vir.Browser.Document.querySelectorAll
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-    Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Js.NodeList.item nodes (← Lean.Vir.JsValue.ofFloat 0.0))
+    pure (Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Js.NodeList.item nodes 0.0))
   match element? with
   | none => pure ""
   | some element => Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Element.getTextContent element)
@@ -106,25 +106,25 @@ def querySelectorAllCountLoop (selector : String) (count : Nat) : DomM Nat :=
   querySelectorAllCountLoopAux selector count 0
 
 def elementQuerySelectorAllCount (selector childSelector : String) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure 0
   | some element =>
     let nodes ← Lean.Vir.Browser.Element.querySelectorAll element (← Lean.Vir.JsValue.ofString childSelector)
-    return (← Lean.Vir.JsValue.toFloat (← Lean.Vir.Js.NodeList.length nodes)).toUInt64.toNat
+    return (← Lean.Vir.Js.NodeList.length nodes).toUInt64.toNat
 
 def elementQuerySelectorText (selector childSelector : String) : DomM String := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ""
   | some element =>
-    match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Element.querySelector
+    match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Element.querySelector
         element (← Lean.Vir.JsValue.ofString childSelector)) with
     | none => pure ""
     | some child => Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Element.getTextContent child)
 
 def elementInnerHTMLRoundTrip (selector html : String) : DomM String := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ""
   | some element =>
@@ -135,7 +135,7 @@ def elementInnerHTMLRoundTrip (selector html : String) : DomM String := do
 
 def setInlineStyleProperty
     (selector name value : String) : DomM Bool := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
@@ -146,11 +146,11 @@ def setInlineStyleProperty
           let jsName ← Lean.Vir.JsValue.ofString name
           let jsValue ← Lean.Vir.JsValue.ofString value
           Lean.Vir.Browser.CSSStyleDeclaration.setProperty declaration jsName
-            (← Lean.Vir.Js.Nullable.ofJs jsValue)
+            (Lean.Vir.Js.Nullable.ofJs jsValue)
           pure true
 
 def setElementClassList (selector classes : String) : DomM Bool := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
@@ -176,7 +176,7 @@ def callbackRoundTripLoop (count : Nat) : Lean.Vir.RuntimeM Nat :=
   callbackRoundTripLoopAux count 0
 
 def mountCallbackEvent (selector : String) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | some element =>
       let event ← Lean.Vir.JsValue.ofString "click"
@@ -187,7 +187,7 @@ def mountCallbackEvent (selector : String) : DomM Nat := do
   | none => pure 0
 
 def mountAndRemoveCallbackEvent (selector : String) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | some element =>
       let event ← Lean.Vir.JsValue.ofString "click"
@@ -209,32 +209,32 @@ def mountAndRemoveCallbackEventLoop (selector : String) (count : Nat) : DomM Nat
   mountAndRemoveCallbackEventLoopAux selector count 0
 
 def mountCallbackText (selector : String) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | some element =>
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:clicked"
-        Lean.Vir.Browser.Element.setTextContent element (← Lean.Vir.Js.Nullable.ofJs text)
+        Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
       Lean.Vir.Browser.Element.addEventListener element event listener
       pure 1
   | none => pure 0
 
 def mountAndRemoveCallbackText (selector : String) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | some element =>
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:removed-fired"
-        Lean.Vir.Browser.Element.setTextContent element (← Lean.Vir.Js.Nullable.ofJs text)
+        Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
       Lean.Vir.Browser.Element.addEventListener element event listener
       Lean.Vir.Browser.Element.removeEventListener element event listener
       pure 1
   | none => pure 0
 
 def mountKeyTitle (selector : String) : DomM Nat := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | some element =>
       let eventName ← Lean.Vir.JsValue.ofString "keydown"
@@ -249,34 +249,34 @@ def mountKeyTitle (selector : String) : DomM Nat := do
 
 def timeoutRecord (value : Nat) : DomM Nat := do
   let _ ← Lean.Vir.Browser.Timer.setTimeout
-    (recordNat (value + 1)) (← Lean.Vir.JsValue.ofFloat 0.0)
+    (recordNat (value + 1)) 0.0
   pure 1
 
 def timeoutTitle (label : String) : DomM Nat := do
   let _ ← Lean.Vir.Browser.Timer.setTimeout (do
     Lean.Vir.Browser.Document.setTitle (← Lean.Vir.Browser.Document.current)
       (← Lean.Vir.JsValue.ofString ("timeout:" ++ label)))
-    (← Lean.Vir.JsValue.ofFloat 0.0)
+    0.0
   pure 1
 
 def delayedTimeoutTitle (label : String) : DomM Nat := do
   let _ ← Lean.Vir.Browser.Timer.setTimeout (do
     Lean.Vir.Browser.Document.setTitle (← Lean.Vir.Browser.Document.current)
       (← Lean.Vir.JsValue.ofString ("timeout:" ++ label)))
-    (← Lean.Vir.JsValue.ofFloat 80.0)
+    80.0
   pure 1
 
 def clearTimeoutTitle (label : String) : DomM Nat := do
   let timeout ← Lean.Vir.Browser.Timer.setTimeout (do
     Lean.Vir.Browser.Document.setTitle (← Lean.Vir.Browser.Document.current)
       (← Lean.Vir.JsValue.ofString ("timeout:" ++ label)))
-    (← Lean.Vir.JsValue.ofFloat 20.0)
+    20.0
   Lean.Vir.Browser.Timer.clearTimeout timeout
   pure 1
 
 def clearTimeoutRecord (value : Nat) : DomM Nat := do
   let timeout ← Lean.Vir.Browser.Timer.setTimeout
-    (recordNat (value + 10)) (← Lean.Vir.JsValue.ofFloat 20.0)
+    (recordNat (value + 10)) 20.0
   Lean.Vir.Browser.Timer.clearTimeout timeout
   pure 1
 
@@ -284,11 +284,11 @@ def timeoutLoop : Nat → DomM Unit
   | 0 => recordNat 0
   | n + 1 => do
       recordNat (n + 1)
-      let _ ← Lean.Vir.Browser.Timer.setTimeout (timeoutLoop n) (← Lean.Vir.JsValue.ofFloat 0.0)
+      let _ ← Lean.Vir.Browser.Timer.setTimeout (timeoutLoop n) 0.0
       pure ()
 
 def startTimeoutLoop (count : Nat) : DomM Nat := do
-  let _ ← Lean.Vir.Browser.Timer.setTimeout (timeoutLoop count) (← Lean.Vir.JsValue.ofFloat 0.0)
+  let _ ← Lean.Vir.Browser.Timer.setTimeout (timeoutLoop count) 0.0
   pure 1
 
 def animationRecord (value : Nat) : DomM Nat := do
@@ -320,12 +320,12 @@ def animationLoop : Nat → Float → DomM Unit
   | n + 1, _ => do
       recordNat (n + 1)
       let _ ← Lean.Vir.Browser.Animation.requestAnimationFrame fun timestamp => do
-        animationLoop n (← Lean.Vir.JsValue.toFloat timestamp)
+        animationLoop n timestamp
       pure ()
 
 def startAnimationLoop (count : Nat) : DomM Nat := do
   let _ ← Lean.Vir.Browser.Animation.requestAnimationFrame fun timestamp => do
-    animationLoop count (← Lean.Vir.JsValue.toFloat timestamp)
+    animationLoop count timestamp
   pure 1
 
 end HostInterop

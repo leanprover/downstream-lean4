@@ -46,6 +46,11 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "namespace": { "type": "string", "minLength": 1 },
+        "numericConstantInterfaces": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "abiProfile": { "$ref": "#/$defs/abiProfile" },
         "resources": {
           "type": "object",
@@ -354,6 +359,7 @@
           "required": ["lean", "semantics", "reason"],
           "properties": {
             "lean": { "type": "string", "minLength": 1 },
+            "representation": { "const": "immediate" },
             "semantics": { "$ref": "#/$defs/upstreamSemantics" },
             "reason": { "type": "string", "minLength": 1 }
           }
@@ -471,6 +477,12 @@
           "type": "array",
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0 }
         },
         "receiverName": { "type": "string", "minLength": 1 },
         "note": { "type": "string", "minLength": 1 }

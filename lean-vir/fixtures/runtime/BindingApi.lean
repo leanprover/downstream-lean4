@@ -266,7 +266,7 @@ example (object value : Js.Object) : RuntimeM Unit := do
 example (first second : Js String) : RuntimeM (Js.Array String) :=
   js#[first, second]
 
-example (text : Js String) : RuntimeM (Js Float) := Js.String.length text
+example (text : Js String) : RuntimeM Float := Js.String.length text
 
 example (value : Js String) : React.ReactM (Js React.Node) :=
   jsx%{<span title={value}>{React.Node.text value}</span>}
@@ -539,13 +539,16 @@ example (_component : React.FunctionComponent (React.Props.WithData String))
 example (console : Js Console) (message : Js String) : RuntimeM Unit :=
   Console.log console message
 
-example (ctx : Js CanvasRenderingContext2D) (x y width height : Js Float) : DomM Unit :=
+example (ctx : Js CanvasRenderingContext2D) (x y width height : Float) : DomM Unit :=
   CanvasRenderingContext2D.fillRect ctx x y width height
 
-example (callback : DomM Unit) (delay : Js Float) : DomM (Js Timeout) :=
+example (callback : DomM Unit) (delay : Float) : DomM (Js Timeout) :=
   Timer.setTimeout callback delay
 
-example (array : Js.Array α) (index : Js Float) : RuntimeM (Js α) :=
+example (callback : Float → DomM Unit) : DomM (Js AnimationFrame) :=
+  Animation.requestAnimationFrame callback
+
+example (array : Js.Array α) (index : Float) : RuntimeM (Js α) :=
   Js.Array.get array index
 
 example (setup : Js React.EffectCallback) : React.ReactM Unit := do
@@ -602,7 +605,7 @@ example (values : Js.Array String) (p : Js.Function1 (Js String) (Js Bool)) :
     RuntimeM (Js.Array String) := Js.Array.filter (β := Bool) values p
 
 example (values : Js.Array String) (p : Js.Function1 (Js String) (Js Float)) :
-    RuntimeM (Js Bool) := Js.Array.some (β := Float) values p
+    RuntimeM Bool := Js.Array.some (β := Float) values p
 
 example (values : Js.Array String) (f : Js.Function1 (Js String) Unit) :
     RuntimeM Unit := Js.Array.forEach values f
@@ -659,13 +662,13 @@ example (_f : Js.Function2 (Js String) (Js Float) (Js Bool))
   fail_if_success have _ := Js.Function.call0 _void
   trivial
 
-example (s : Js String) (n : Js Float) (end_ : Js.UndefinedOr Float) : RuntimeM (Js String) :=
+example (s : Js String) (n : Float) (end_ : Js.UndefinedOr Float) : RuntimeM (Js String) :=
   Js.String.slice s n end_
 
-example (a b : Js Float) : RuntimeM (Js Bool) := Js.Number.equal a b
+example (a b : Float) : RuntimeM Bool := Js.Number.equal a b
 example (a b : Js Nat) : RuntimeM (Js Nat) := Js.Nat.mul a b
-example (a b : Js String) : RuntimeM (Js Bool) := Js.String.equal a b
-example (b : Js Bool) : RuntimeM (Js Bool) := Js.Boolean.not b
+example (a b : Js String) : RuntimeM Bool := Js.String.equal a b
+example (b : Bool) : RuntimeM Bool := Js.Boolean.not b
 
 example (_n : Js Nat) (_f : Js Float) (_s : String) : True := by
   fail_if_success have _ := Js.Number.add _n _n
@@ -678,6 +681,6 @@ example (_console : Js Console) (_message : String) : True := by
   fail_if_success have _ := Console.log _console _message
   trivial
 
-example (_ctx : Js CanvasRenderingContext2D) (_x _y _width _height : Float) : True := by
+example (_ctx : Js CanvasRenderingContext2D) (_x _y _width _height : Js Float) : True := by
   fail_if_success have _ := CanvasRenderingContext2D.fillRect _ctx _x _y _width _height
   trivial
