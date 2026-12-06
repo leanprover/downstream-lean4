@@ -17,7 +17,7 @@ const FNV64_PRIME = 1099511628211n;
 const U64_MASK = 0xffffffffffffffffn;
 
 export const IR_PACKAGE_MAGIC = "lean-vir-ir-package";
-export const IR_PACKAGE_VERSION = 11;
+export const IR_PACKAGE_VERSION = 12;
 export const IR_PACKAGE_SECTION = Object.freeze({
   DECLARATIONS: 1,
   INIT_GLOBALS: 2,

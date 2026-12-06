@@ -35,10 +35,6 @@ uint64_t manifest_checksum(std::string const & value) {
     return hash;
 }
 
-static bool supported_package_version(uint32_t version) {
-    return version == 11;
-}
-
 class reader : public package_binary_reader {
 public:
     using package_binary_reader::package_binary_reader;
@@ -364,21 +360,20 @@ public:
     }
 
     host_import_entry host_import() {
-        object * n = name();
+        object_ref n(name());
         std::string target = string();
-        std::string symbol = string();
         uint32_t arity = u32();
         uint32_t erased_prefix_args = u32();
         bool is_io = boolean();
-        return { n, target, symbol, arity, erased_prefix_args, is_io };
+        return { std::move(n), std::move(target), arity, erased_prefix_args, is_io };
     }
 
     export_call_summary_entry export_summary() {
-        object * n = name();
+        object_ref n(name());
         bool is_io = boolean();
         uint32_t arg_count = u32();
         bool needs_boxed_wasm32_boundary = boolean();
-        return { n, is_io, arg_count, needs_boxed_wasm32_boundary };
+        return { std::move(n), is_io, arg_count, needs_boxed_wasm32_boundary };
     }
 
 private:
@@ -416,12 +411,12 @@ static std::vector<decl_entry> read_ir_decl_entries(reader & r, uint32_t count) 
     }
     entries.reserve(count);
     for (uint32_t i = 0; i < count && r.ok; i++) {
-        object * n = r.name();
-        object * boxed_base = r.boolean() ? r.name() : nullptr;
-        lean_inc(n);
+        object_ref n(r.name());
+        std::optional<object_ref> boxed_base;
+        if (r.boolean()) boxed_base.emplace(r.name());
         bool is_extern = false;
-        object * d = r.ir_decl(n, is_extern);
-        entries.push_back({ n, boxed_base, d, is_extern });
+        object_ref d(r.ir_decl(n.to_obj_arg(), is_extern));
+        entries.push_back({ std::move(n), std::move(boxed_base), std::move(d), is_extern });
     }
     return entries;
 }
@@ -431,15 +426,15 @@ static std::vector<init_global_entry> read_init_entries(reader & r) {
     std::vector<init_global_entry> entries;
     entries.reserve(count);
     for (uint32_t i = 0; i < count && r.ok; i++) {
-        object * n = r.name();
-        object * init_name = r.name();
-        entries.push_back({ n, init_name });
+        object_ref n(r.name());
+        object_ref init_name(r.name());
+        entries.push_back({ std::move(n), std::move(init_name) });
     }
     return entries;
 }
 
 static std::vector<host_import_entry> read_host_imports(reader & r) {
-    uint32_t count = r.bounded_count("host import entry", 18);
+    uint32_t count = r.bounded_count("host import entry", 14);
     std::vector<host_import_entry> entries;
     entries.reserve(count);
     for (uint32_t i = 0; i < count && r.ok; i++) {
@@ -472,28 +467,7 @@ static bool finish_section(reader const & r, char const * label, std::string & e
 
 } // namespace
 
-decoded_ir_package::~decoded_ir_package() {
-    clear();
-}
-
 void decoded_ir_package::clear() {
-    for (decl_entry const & entry : entries) {
-        lean_dec(entry.name);
-        if (entry.boxed_base != nullptr) {
-            lean_dec(entry.boxed_base);
-        }
-        lean_dec(entry.decl);
-    }
-    for (init_global_entry const & entry : init_entries) {
-        lean_dec(entry.name);
-        lean_dec(entry.init_name);
-    }
-    for (host_import_entry const & entry : host_imports) {
-        lean_dec(entry.name);
-    }
-    for (export_call_summary_entry const & entry : export_summaries) {
-        lean_dec(entry.name);
-    }
     entries.clear();
     init_entries.clear();
     host_imports.clear();
@@ -522,7 +496,7 @@ bool decode_ir_package(uint8_t const * data, size_t size, decoded_ir_package & o
         error = "invalid IR package magic `" + magic + "`";
         return false;
     }
-    if (!supported_package_version(version)) {
+    if (version != supported_package_format_version) {
         error = "unsupported IR package version " + std::to_string(version);
         return false;
     }

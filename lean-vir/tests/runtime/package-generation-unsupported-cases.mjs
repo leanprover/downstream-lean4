@@ -18,9 +18,9 @@ import {
 const implicitHostImportReason =
   /unsupported JavaScript import signature: implicit or instance argument `value` is not supported; declare a wrapper with only explicit arguments/;
 const rawNatHostArgumentReason =
-  /unsupported JavaScript import argument `n`: raw Lean type `Nat` is not a JavaScript boundary type; use `Unit`, `Lean\.Vir\.Js \.\.\.`, `Lean\.Vir\.Js\.Nullable \.\.\.`, top-level callback arguments, or explicit conversion calls/;
+  /unsupported JavaScript import argument `n`: raw Lean type `Nat` is not a JavaScript boundary type; use `Unit`, `Bool`, `Float`, `Lean\.Vir\.Js \.\.\.`, `Lean\.Vir\.Js\.Nullable \.\.\.`, top-level callback arguments, or explicit conversion calls/;
 const callbackHostResultReason =
-  /unsupported JavaScript import result: callback `Function` is not a JavaScript boundary type; use `Unit`, `Lean\.Vir\.Js \.\.\.`, `Lean\.Vir\.Js\.Nullable \.\.\.`, top-level callback arguments, or explicit conversion calls/;
+  /unsupported JavaScript import result: callback `Function` is not a JavaScript boundary type; use `Unit`, `Bool`, `Float`, `Lean\.Vir\.Js \.\.\.`, `Lean\.Vir\.Js\.Nullable \.\.\.`, top-level callback arguments, or explicit conversion calls/;
 const explicitConversionReason =
   /declaration is marked with `@\[vir_js_explicit_conversion\]`, but `js\.value\.bad\.action` does not convert between exactly one `Lean\.Vir\.Js \.\.\.` resource and one Lean value/;
 const indexedPairReason =

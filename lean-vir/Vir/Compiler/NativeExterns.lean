@@ -218,6 +218,10 @@ private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
 
 def nativeExternSpecs : Array NativeExternSpec := #[
   {
+    name := `Lean.Vir.Js.Nullable.isNullNative,
+    generateBoxedWrapper := true
+  },
+  {
     name := `getObjTagNat,
     generateBoxedWrapper := true
   },
@@ -1177,20 +1181,26 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
   floatGeometryMathExternSpecs ++ floatLogExternSpecs ++ floatMathCompletionExternSpecs ++
   stringByteAccessorExternSpecs ++
+  boxedExternSpecs `FloatArray #["mk", "data", "size", "usize", "get!", "uget", "set!",
+    "uset", "push", "emptyWithCapacity"] ++
   byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs
 
 def resolveNativeExterns (env : Environment) : Except String (Array NativeExtern) :=
   nativeExternSpecs.mapM (·.resolve env)
 
-def resolveNativeExternsWithExtras
-    (env : Environment) (extraNames : Array Name) : Except String (Array NativeExtern) := do
-  let mut externs ← resolveNativeExterns env
+def resolveExtraNativeExterns (env : Environment) (builtins : Array NativeExtern)
+    (extraNames : Array Name) : Except String (Array NativeExtern) := do
+  let mut externs := builtins
   for name in extraNames do
     if externs.any (·.name == name) then
       throw s!"extra native extern `{name}` is already registered"
     let spec : NativeExternSpec := { name, generateBoxedWrapper := true }
     externs := externs.push (← spec.resolve env)
   return externs
+
+def resolveNativeExternsWithExtras
+    (env : Environment) (extraNames : Array Name) : Except String (Array NativeExtern) := do
+  resolveExtraNativeExterns env (← resolveNativeExterns env) extraNames
 
 def nativeExternSpec? (n : Name) : Option NativeExternSpec :=
   nativeExternSpecs.find? fun spec => spec.name == n
@@ -1201,7 +1211,7 @@ def isUnsupportedInitGlobal : Decl -> Bool
 
 def primitiveNamespaces : List String :=
   [
-    "Array", "Bool", "ByteArray", "Char", "Float", "Float32", "IO", "ISize", "Int",
+    "Array", "Bool", "ByteArray", "Char", "Float", "Float32", "FloatArray", "IO", "ISize", "Int",
     "Int8", "Int16", "Int32", "Int64", "Lean", "Nat", "Ptr", "ST", "String",
     "Substring", "UInt8", "UInt16", "UInt32", "UInt64", "USize"
   ]

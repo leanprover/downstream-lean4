@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { PACKAGE_FORMAT_VERSION } from "../../web/src/runtime/versions.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { validateInterfaceManifest, interfaceSignatureKey, INTERFACE_MANIFEST_VERSION } from "../../web/src/runtime/interface-manifest.js";
 import { encodeInterfaceManifest } from "../../scripts/packages/irpkg-format.mjs";
@@ -13,7 +14,7 @@ const nat = primitiveBoundary("nat", "bigint");
 function wire(interfaces, argument = 0, result = 0) {
   return {
     version: INTERFACE_MANIFEST_VERSION,
-    metadata: { packageFormatVersion: 11 },
+    metadata: { packageFormatVersion: PACKAGE_FORMAT_VERSION },
     interfaces,
     exports: [{ entry: "Example.echo", nameKey: "s4578616d706c65/s6563686f/", args: [{ name: "value", type: argument }], result, effect: "pure", startup: false }],
   };
@@ -126,7 +127,7 @@ test("edited manifest encoding compares complete views and canonical property or
 function runtimeFor(manifest) {
   const text = JSON.stringify(manifest), runtime = Object.create(VirRuntime.prototype);
   let bindings = 0;
-  runtime.exports = { vir_package_interface_manifest: () => 1, vir_package_interface_manifest_size: () => text.length, vir_package_format_version: () => 11, vir_validate_package_contract: () => 1 };
+  runtime.exports = { vir_package_interface_manifest: () => 1, vir_package_interface_manifest_size: () => text.length, vir_package_format_version: () => PACKAGE_FORMAT_VERSION, vir_validate_package_contract: () => 1 };
   runtime.requireFunction = () => {};
   runtime.readWasmString = () => text;
   runtime.allocBytes = () => 1; runtime.freeBytes = () => {};

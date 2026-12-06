@@ -139,7 +139,6 @@ export function assertValidManifestShape() {
       source: "Example.lean",
       target: "test.pureHost",
       boundary: "hostResource",
-      symbol: "vir_host_import_0",
       arity: 1,
       erasedPrefixArgs: 0,
       args: [

@@ -13,7 +13,7 @@ import { validatePackageTargets } from "./package-targets.js";
 import { requireModuleIdentity } from "./module-name.js";
 
 export const INTERFACE_MANIFEST_ARTIFACT = "lean-vir-ir-package";
-export const INTERFACE_MANIFEST_VERSION = 13;
+export const INTERFACE_MANIFEST_VERSION = 14;
 export const HOST_IMPORT_BOUNDARY = Object.freeze({
   HOST_RESOURCE: "hostResource",
   EXPLICIT_CONVERSION: "explicitConversion",
@@ -286,7 +286,6 @@ function validatePackageSetSurface(member, exports, hostImports, codecOperations
 
 function validateManifestHostImports(hostImports, interfaces) {
   const identities = new Set();
-  const symbolAliases = new Map();
   return hostImports.map((entry, index) => {
     const label = `embedded interface manifest hostImports[${index}]`;
     if (!isRecord(entry)) {
@@ -296,17 +295,8 @@ function validateManifestHostImports(hostImports, interfaces) {
     if (entry.slot !== index) {
       throw new Error(`${label}.slot must be ${index}`);
     }
-    for (const field of ["name", "source", "target", "symbol"]) {
+    for (const field of ["name", "source", "target"]) {
       requireString(entry[field], `${label}.${field}`);
-    }
-    for (const alias of [entry.symbol, `${entry.symbol}___boxed`]) {
-      const previous = symbolAliases.get(alias);
-      if (previous !== undefined && previous !== index) {
-        throw new Error(
-          `${label}.symbol alias ${JSON.stringify(alias)} belongs to more than one host import (hostImports[${previous}])`,
-        );
-      }
-      symbolAliases.set(alias, index);
     }
     requireNonNegativeInteger(entry.arity, `${label}.arity`);
     requireNonNegativeInteger(

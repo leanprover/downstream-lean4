@@ -294,6 +294,11 @@ function validateMappings(fields, mappings, label) {
 
 // Canonical key ignores property insertion order. All admitted descriptor facts
 // and mappings participate; parameter display names are outside the pair.
+export function isImmediateHostScalar({ native, value }) {
+  return value.tag === "boolean" ||
+    (native.type.tag === "float" && native.type.width === 64);
+}
+
 export function boundaryInterfaceShape(value) {
   if (Array.isArray(value)) return value.map(boundaryInterfaceShape);
   if (record(value)) return Object.fromEntries(Object.keys(value).sort().map(key => [key, boundaryInterfaceShape(value[key])]));

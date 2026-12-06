@@ -168,10 +168,8 @@ object and omits `abortSignal`. `ClientRequestOptions.setAbortSignal` assigns an
 value or changing cancellation behavior.
 JSL stores browser-local Lean values; it is not an RPC wire representation.
 
-`callWithOptions` takes `Js.Any` request data; use `Js.erase` to forget only its
-phantom type. Adding another request type parameter would exceed the current
-six-argument interpreter import limit, which includes erased parameters and the
-world token. The response type remains polymorphic.
+`callWithOptions` takes `Js.Any` request data. Use `Js.erase` to forget only its
+phantom type. The response type remains polymorphic.
 
 ## Promise continuations
 

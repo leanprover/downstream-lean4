@@ -85,3 +85,8 @@ bool vir_resource_is_valid(object * value) {
 }
 
 }
+
+
+extern "C" uint8_t vir_resource_is_null(b_lean_obj_arg handle) {
+    return vir_resource_root_is_null(lean::vir_resource_root_id(handle));
+}

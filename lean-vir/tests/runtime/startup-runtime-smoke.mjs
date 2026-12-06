@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 import assert from "node:assert/strict";
 
 import { VirRuntime } from "../../web/src/runtime/core.js";
+import { PACKAGE_FORMAT_VERSION } from "../../web/src/runtime/versions.js";
 import { INTERFACE_MANIFEST_VERSION } from "../../web/src/runtime/interface-manifest.js";
 import {
   immediateConstructor,
@@ -103,7 +104,7 @@ const invalidManifestText = JSON.stringify({
   version: INTERFACE_MANIFEST_VERSION,
   interfaces: [entry("invalid", undefined).result],
   metadata: {
-    packageFormatVersion: 11,
+    packageFormatVersion: PACKAGE_FORMAT_VERSION,
     manifestVersion: INTERFACE_MANIFEST_VERSION,
     targets: [],
   },
@@ -141,7 +142,7 @@ const invalidInstallRuntime = new VirRuntime({
   vir_package_interface_manifest: () => manifestPtr,
   vir_package_interface_manifest_size: () =>
     prepared ? invalidManifestBytes.length : 0,
-  vir_package_format_version: () => 11,
+  vir_package_format_version: () => PACKAGE_FORMAT_VERSION,
   vir_package_decl_count: () => 0,
 });
 assert.throws(

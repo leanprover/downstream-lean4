@@ -545,9 +545,10 @@ def discoverInstalledLibraryModules
   return modules.qsort fun lhs rhs => lhs.toString < rhs.toString
 
 /-- Import complete IR for all selected modules into one host analysis environment. -/
-unsafe def loadLibrarySurfaceEnvironment (modules : Array Name) : IO Environment := do
+unsafe def loadLibrarySurfaceEnvironment (modules : Array Name) (searchPath : SearchPath := []) :
+    IO Environment := do
   enableInitializersExecution
-  initSearchPath (← findSysroot)
+  initSearchPath (← findSysroot) searchPath
   let imports := modules.map fun moduleName => ({ module := moduleName, importAll := true } : Import)
   let opts := Elab.async.set ({} : Options) false
   importModules (loadExts := true) imports opts

@@ -42,8 +42,8 @@ Typed expressions use packed binder/let metadata. The raw bound-variable
 constructor rejects indices above `1048574` before the kernel's fatal range
 check; the JavaScript adapter validates the same limit.
 
-Native lookup is closed: `dlsym` accepts only the generated native registry and
-finite package host-import trampoline symbols. An `@[extern]` declaration alone
+Native lookup is closed. `dlsym` accepts the native registry and the fixed host
+dispatch entry points. An `@[extern]` declaration alone
 does not prove provider availability. Project providers extend this static
 selection through [CLIENT_NATIVE_EXTERNS.md](CLIENT_NATIVE_EXTERNS.md), using the
 same manifest for package native-over-fallback selection and the Wasm build.
@@ -211,8 +211,8 @@ and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
-2. `vir_append_ir_package` decodes each format-11 member transactionally.
-   Duplicate declarations, initializer globals, host imports/symbols and export
+2. `vir_append_ir_package` decodes each format-12 member transactionally.
+   Duplicate declarations, initializer globals, host imports and export
    summaries are rejected before append.
 3. `vir_prepare_ir_package_set` builds aggregate indices and resolves each public
    export against all appended declarations without running user initializers.
@@ -332,25 +332,45 @@ not the JavaScript application API.
 
 ## Host imports and reentrant callbacks
 
-A `@[vir_js]` declaration receives a finite package trampoline symbol; it does
-not widen native lookup. Preparation builds one symbol-to-slot index containing
-each stored symbol and its implicit `___boxed` spelling, rejecting conflicting
-ownership before initialization. Aliases also cannot claim a symbol from the
-generated native registry; native validation uses the same registry lookup as
-execution. Display names are diagnostic; structural name
-keys and numeric slots determine identity. Package metadata supplies arity,
-erased-prefix count and effect information. The shim passes borrowed object arguments to
-`env.vir_js_call_objects`; JavaScript lifts them with manifest descriptors and
-lowers the returned value to an owned Lean object.
+During preparation, each `@[vir_js]` extern is replaced by an IR function.
+The function calls a fixed dispatcher, `vir_js_dispatch_0` through
+`vir_js_dispatch_15`, with its unsigned 32-bit slot and up to 15 JavaScript
+value arguments. Slots follow the aggregate load order across package members.
+The erased parameter prefix and the IO world token occupy IR parameters
+outside that limit. Preparation checks arity and the matching extern declaration
+before initialization. Structural name keys
+identify declarations and the stored display names appear in diagnostics.
+Synthetic dispatch externs use numeric Lean names above the largest numeral
+encodable in the package format. The fixed C symbols remain allowlisted.
 
-The reusable trampoline grid covers slots 0–127 and IR arities 1–6. The producer's
-`maxHostImportSlots` and `maxHostImportArity` definitions generate the C++ limits
-through `scripts/packages/check-package-abi.mjs --write` during a Wasm build.
-Compile-time index sequences generate each slot's six fixed function
-signatures and their lookup tables. Preparation rejects aggregate slot overflow,
-excess arity, and impossible erased-prefix/world counts before initialization.
-The dispatch path retains its argument cleanup and excludes erased/world
-arguments from the values borrowed by JavaScript.
+The wrapper boxes scalar arguments and passes owned references to the
+dispatcher. The dispatcher lends them to `env.vir_js_call_objects` and releases
+them when the call returns. Ordinary host imports can use immediate Lean
+`Bool` and `Float` in addition to `Js` values such as `Js String`. JavaScript
+uses the existing object codecs for those scalars and returns an owned Lean
+object. The float codec preserves signed zero, infinities and NaN. Invalid
+returns and binding failures trap for pure calls and propagate an IO error
+for effectful calls.
+
+The native `vir_resource_is_null` checks a live JS resource root with
+`table.get` and `ref.is_null`. It returns true for JS `null` and false for JS
+`undefined` or any other live value, without entering JavaScript.
+Its boxed native entry has exactly one argument. The binding layer gives the
+registered extern a monomorphic borrowed `JsHandle` parameter in
+`Vir.Js.Types`. The catalog uses Lean's generated boxed adapter. Put the
+phantom type parameter on a Lean wrapper:
+
+```lean
+namespace Lean.Vir.Js.Nullable
+@[inline] def isNullHandle {α : Type} (value : @& Js.Nullable α) : Bool :=
+  isNullNative (by unfold Js.Nullable Lean.Vir.Js at value; exact value)
+end Lean.Vir.Js.Nullable
+```
+
+Inlining leaves a unary call to the extern. An erased binder on the extern
+itself would still occupy a boxed argument slot.
+Native Lake linking uses a host stub that reports the Wasm requirement if the
+primitive is called. The Wasm link supplies the resource-table implementation.
 
 Package generation and preparation reject nullary pure host declarations: upstream native lookup treats
 zero-arity declarations as addresses of constant storage, not callable function

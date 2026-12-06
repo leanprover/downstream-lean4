@@ -39,7 +39,6 @@ export function encodePackageContract(manifest) {
   for (const entry of imports) {
     string(entry.nameKey);
     string(entry.target);
-    string(entry.symbol);
     writer.u32(entry.arity);
     writer.u32(entry.erasedPrefixArgs);
     writer.u8(entry.effect !== "pure" ? 1 : 0);

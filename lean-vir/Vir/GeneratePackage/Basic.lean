@@ -23,9 +23,7 @@ namespace Vir.GeneratePackage
 open Lean.IR
 open Vir.Interface
 
-def maxHostImportSlots : Nat := 128
-
-def maxHostImportArity : Nat := 6
+def maxHostImportArity : Nat := 15
 
 inductive TargetMode where
   | explicit (roots : Array Name)
@@ -162,7 +160,6 @@ structure HostImport where
   source : String
   target : String
   boundary : HostImportBoundary
-  symbol : String
   arity : Nat
   erasedPrefixArgs : Nat := 0
   args : Array InterfaceArg

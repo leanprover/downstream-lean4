@@ -142,14 +142,14 @@ effects does not include it. The native importer can run ordinary Lean
 state there and acquire JavaScript-only resources in a reached `@[vir_startup]`
 hook. For example, initialize an empty reference in Lean and fill it in the hook.
 
-Every member is an ordinary format-11 `.irpkg`. The descriptor binds its module,
+Every member is an ordinary format-12 `.irpkg`. The descriptor binds its module,
 role and bytes; the runtime validates the set before running initializers.
 See the [descriptor schema](../reference/IRPKG_FORMAT.md#package-set-descriptor) and
 [load transaction](../reference/UPSTREAM_BOUNDARY.md#package-instance-lifecycle) for exact
 ordering, integrity and duplicate-identity rules. Browsers load neither
 `.olean` nor Lean's raw `.ir` files.
 
-The supported compatibility tuple is manifest 13, package format 11 and runtime
+The supported compatibility tuple is manifest 14, package format 12 and runtime
 ABI 4. Generate the package set and install the JavaScript/Wasm SDK from the
 same `lean_vir` revision. After changing that revision or the generator,
 regenerate the `.irpkg` members and descriptor and reinstall the matching SDK.

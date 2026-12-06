@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 import Lean.DocString
 import Lean.Meta
 import Vir.GeneratePackage.Surface.Report
+import Vir.Js.Types
 
 open Lean
 
@@ -95,15 +96,17 @@ private def attachSurfaceMetadata
 
 private unsafe def resolveSurfaceNativeExterns
     (env : Environment) (extraNames : Array Name) : IO (Array NativeExtern) := do
-  match resolveNativeExternsWithExtras env extraNames with
+  let builtins ← match resolveNativeExterns env with
+    | .ok externs => pure (.ok externs)
+    | .error _ =>
+        -- Resolve the built-in catalog separately from the selected analysis
+        -- modules. The executable's Lake output also supports direct CLI use.
+        let catalogEnv ← loadLibrarySurfaceEnvironment #[`Lean, `Vir.Js.Types]
+          [← getLibDir (← getBuildDir)]
+        pure (resolveNativeExterns catalogEnv)
+  match builtins >>= fun externs => resolveExtraNativeExterns env externs extraNames with
   | .ok externs => return externs
-  | .error _ =>
-      -- A module-scoped scan need not import every declaration in the runtime
-      -- catalog. Resolve policy against Lean's umbrella module in that case.
-      let catalogEnv ← loadLibrarySurfaceEnvironment #[`Lean]
-      match resolveNativeExternsWithExtras catalogEnv extraNames with
-      | .ok externs => return externs
-      | .error error => throw <| IO.userError s!"native extern catalog: {error}"
+  | .error error => throw <| IO.userError s!"native extern catalog: {error}"
 
 /-- Force the complete in-memory analysis before measuring report rendering. -/
 private def forceSurfaceReport (report : SurfaceReport) : UInt64 :=

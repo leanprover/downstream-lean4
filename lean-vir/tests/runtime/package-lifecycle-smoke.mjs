@@ -196,7 +196,7 @@ public initialize Lifecycle.value : Nat ← do
       assert.equal(retryManifest.hostImports.length, 2);
       retryManifest.hostImports.reverse().forEach((entry, slot) => { entry.slot = slot; });
       const hostRecords = retryManifest.hostImports.flatMap(entry => [
-        ...encodeName(entry.name), ...encodeString(entry.target), ...encodeString(entry.symbol),
+        ...encodeName(entry.name), ...encodeString(entry.target),
         ...u32(entry.arity), ...u32(entry.erasedPrefixArgs), entry.effect === "pure" ? 0 : 1,
       ]);
       const retry = replaceIrPackageManifest(replaceSection(bytes, SECTION.HOST_IMPORTS,

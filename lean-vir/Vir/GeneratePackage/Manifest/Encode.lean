@@ -66,7 +66,6 @@ private def hostImportJson (entry : HostImport) : StateM BoundaryTable String :=
     ("source", jsonString entry.source),
     ("target", jsonString entry.target),
     ("boundary", jsonString entry.boundary.label),
-    ("symbol", jsonString entry.symbol),
     ("arity", jsonNat entry.arity),
     ("erasedPrefixArgs", jsonNat entry.erasedPrefixArgs),
     ("args", jsonArray args),

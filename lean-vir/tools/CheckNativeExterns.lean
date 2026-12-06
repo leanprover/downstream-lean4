@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 -/
 
 import Vir.Compiler.NativeExterns
+import Vir.Js.Types
 
 open Lean
 open Lean.IR

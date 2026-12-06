@@ -15,7 +15,7 @@ namespace {
 
 namespace tags = lean::vir::package_ir_tags;
 
-// Encode a small format-11 fixture independently of the native IR builders.
+// Encode a small format-12 fixture independently of the native IR builders.
 struct encoder {
     std::vector<uint8_t> data;
 
@@ -104,7 +104,7 @@ std::vector<uint8_t> frame_fixture() {
     };
     encoder package;
     package.string("lean-vir-ir-package");
-    package.u32(11);
+    package.u32(12);
     package.u32(4);
     package.u32(sections.size());
     uint32_t offset = package.data.size() + sections.size() * 12;
@@ -136,7 +136,7 @@ int main() {
     }
     size_t const expected[][2] = {{7, 19}, {2, 3}, {0, 1}, {0, 0}};
     for (size_t i = 0; i < package.entries.size(); ++i) {
-        lean::object * info = lean_ctor_get(package.entries[i].decl, 4);
+        lean::object * info = lean_ctor_get(package.entries[i].decl.raw(), 4);
         size_t max_jp = lean_unbox(lean_ctor_get(info, 1));
         size_t max_var = lean_unbox(lean_ctor_get(info, 2));
         if (max_jp != expected[i][0] || max_var != expected[i][1]) {

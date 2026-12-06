@@ -10,6 +10,7 @@ import Lean.Elab.Frontend
 import Vir.GeneratePackage.ClientNativeExternManifest
 import Vir.Package.Json
 import Vir.Compiler.NativeExterns
+import Vir.Js.Types
 
 open Lean
 
@@ -102,7 +103,7 @@ unsafe def loadEnvironment (modules : Array Name := #[]) : IO Environment := do
   initSearchPath (← getBuildDir)
   let opts := Elab.async.set ({} : Options) false
   let imports := modules.map fun moduleName => s!"import {moduleName}"
-  let contents := "import Lean\n" ++ "\n".intercalate imports.toList ++ "\n"
+  let contents := "import Lean\nimport Vir.Js.Types\n" ++ "\n".intercalate imports.toList ++ "\n"
   match ← Elab.runFrontend contents opts "VirNativeWrappers.lean" `VirNativeWrappers with
   | some env => return env
   | none => throw <| IO.userError "failed to load the Lean environment for native wrapper generation"

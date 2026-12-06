@@ -64,6 +64,11 @@ extern "C" __externref_t vir_resource_get(uint32_t id) {
     return __builtin_wasm_table_get(roots, id);
 }
 
+extern "C" bool vir_resource_root_is_null(uint32_t id) {
+    return !closed && id != 0 && id < table_capacity && slots[id].live &&
+        __builtin_wasm_ref_is_null_extern(__builtin_wasm_table_get(roots, id));
+}
+
 extern "C" void vir_resource_release(uint32_t id) {
     if (closed || id == 0 || id >= table_capacity || !slots[id].live) return;
     __builtin_wasm_table_set(roots, id, __builtin_wasm_ref_null_extern());

@@ -41,6 +41,25 @@ const initialRoots = rootCounts().active;
 assert.equal(typeof runtime.exports.vir_call_resolved, "undefined");
 assert.equal(typeof runtime.exports.vir_call_result_size, "undefined");
 
+{
+  const values = [0, -0, Infinity, -Infinity, NaN, 13.25];
+  const bytes = new Uint8Array(values.length * 8);
+  const source = new DataView(bytes.buffer);
+  values.forEach((value, i) => source.setFloat64(i * 8, value, true));
+  const ptr = runtime.allocBytes(bytes);
+  const e = runtime.exports;
+  assert.equal(e.vir_obj_float_array(0, 1), 0);
+  const array = e.vir_obj_float_array(ptr, values.length);
+  runtime.freeBytes(ptr);
+  try {
+    assert.equal(e.vir_obj_float_array_size(array), values.length);
+    const data = new DataView(e.memory.buffer, e.vir_obj_float_array_data(array));
+    values.forEach((value, i) => assert(Object.is(data.getFloat64(i * 8, true), value)));
+  } finally {
+    e.vir_obj_dec(array);
+  }
+}
+
 const objectValue = { name: "object" };
 const arrayValue = ["array"];
 

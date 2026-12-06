@@ -155,7 +155,7 @@ void reset_package_interpreter() {
 }
 
 void clear_package_interpreter_globals() {
-    // Cached host trampolines encode package-local slots. Trusted raw loaders
+    // Generated host wrapper bodies carry package-set slots. Trusted raw loaders
     // may reset a quiescent package; initializer failure never takes this path.
     if (ir::g_native_symbol_cache != nullptr) {
         ir::g_native_symbol_cache->clear();

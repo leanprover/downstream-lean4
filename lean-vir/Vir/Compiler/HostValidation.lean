@@ -52,7 +52,7 @@ private def hostBoundaryKind : InterfaceType → String
 
 private def hostBoundaryTypeDiagnostic (type : InterfaceType) : String :=
   s!"{hostBoundaryKind type} `{type.label}` is not a JavaScript boundary type; \
-    use `Unit`, `Lean.Vir.Js ...`, `Lean.Vir.Js.Nullable ...`, top-level callback arguments, \
+    use `Unit`, `Bool`, `Float`, `Lean.Vir.Js ...`, `Lean.Vir.Js.Nullable ...`, top-level callback arguments, \
     or explicit conversion calls"
 
 /-- Preserve a host-boundary policy failure for user-facing diagnostics. -/
@@ -101,8 +101,7 @@ private def isExplicitConversionArgument : InterfaceType → Bool
   | _ => true
 
 private def isJsBoundaryValueType : InterfaceType → Bool
-  | .unit => true
-  | .resource .. => true
+  | .unit | .bool | .float | .resource .. => true
   | _ => false
 
 private def isJsBoundaryArgType : InterfaceType → Bool

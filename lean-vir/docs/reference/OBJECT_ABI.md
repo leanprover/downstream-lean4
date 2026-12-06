@@ -128,6 +128,9 @@ upstream linker script and JavaScript runtime consume that same manifest.
 | `vir_obj_float_value`         | Inspect a Lean `Float`.                                                                           | No object ownership.                                                                                                |
 | `vir_obj_float32`             | Build a Lean `Float32`.                                                                           | Returns an owned boxed float32 object.                                                                              |
 | `vir_obj_float32_value`       | Inspect a Lean `Float32`.                                                                         | No object ownership.                                                                                                |
+| `vir_obj_float_array`         | Copy `len` contiguous f64 elements into a Lean `FloatArray`.                                      | Returns an owned array. Returns `0` for size overflow or a null source with a nonzero count.                          |
+| `vir_obj_float_array_data`    | Borrow the data pointer of a live Lean `FloatArray`.                                             | The caller must keep the array live and its data unmodified while reading.                                          |
+| `vir_obj_float_array_size`    | Read the f64 element count of a live Lean `FloatArray`.                                          | No ownership change.                                                                                                |
 | `vir_obj_decimal_size`        | Return the byte length of the most recent decimal inspection result.                              | No object ownership.                                                                                                |
 | `vir_obj_level_zero`          | Build `Lean.Level.zero`.                                                                          | Returns the scalar zero level.                                                                                      |
 | `vir_obj_level_succ`          | Build `Lean.Level.succ`.                                                                          | Consumes the child level on success; returns an owned level object.                                                 |
@@ -155,6 +158,7 @@ upstream linker script and JavaScript runtime consume that same manifest.
 | `vir_obj_resource`            | Represent an exact JavaScript `externref` value as a Lean object.                                 | Returns an owned Lean external object whose finalizer releases its externref-table slot.                            |
 | `vir_obj_resource_externref`  | Recover the exact JavaScript value from a Lean resource object.                                   | No ownership change; JavaScript identity is preserved.                                                              |
 | `vir_obj_resource_is_valid`   | Check whether a Lean object has the resource external class and a nonzero root ID.                | No allocation or ownership change; does not independently check root-table or generation liveness.                  |
+| `vir_resource_is_null`        | Test whether a live resource root holds JS `null`.                                                | Borrows the handle. Returns false for `undefined` and for unavailable roots.                                         |
 | `vir_resource_roots_clear`    | Terminally drop all JavaScript roots for this instance.                                           | Idempotent; forbids future rooting, retains metadata until instance collection, and is allowed after a fatal trap. |
 | `vir_resource_roots_active`   | Count live JavaScript roots.                                                                      | Diagnostic only; allowed after a fatal trap.                                                                        |
 | `vir_resource_roots_capacity` | Count allocated root slots, excluding reserved zero.                                               | Diagnostic only; capacity remains allocated after clearing.                                                        |
@@ -227,6 +231,15 @@ Low-level fixed-width callers use the scalar constructors/getters and borrowed
 constructor data above. Decimal text transport remains in use for Nat/Int.
 Use [matching JavaScript/Wasm assets](../guides/JS_API.md#matching-runtime-assets)
 and refresh the runtime and generated SDK together after updating VIR.
+
+## FloatArray data
+
+`vir_obj_float_array(values, len)` takes an element count. For a nonzero
+count, the source must cover `len * 8` readable bytes in Wasm memory, encoded
+as little-endian f64 elements. The constructor copies the bytes during the
+call. A zero count permits a null pointer. Read the data pointer while the
+array is live, before any operation that can mutate or consume it, and use
+the current Wasm memory buffer.
 
 ## Ownership
 

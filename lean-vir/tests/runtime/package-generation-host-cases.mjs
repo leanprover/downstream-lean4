@@ -97,12 +97,6 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
       },
     ],
     [
-      "symbol",
-      (m) => {
-        m.hostImports[0].symbol += "_mismatch";
-      },
-    ],
-    [
       "arity",
       (m) => {
         const entry = m.hostImports[0];

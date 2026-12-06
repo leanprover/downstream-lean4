@@ -9,37 +9,37 @@ Author: Emilio J. Gallego Arias
 #include <stddef.h>
 #include <stdint.h>
 
+#include <optional>
 #include <string>
 #include <vector>
 
-#include "runtime/object.h"
+#include "runtime/object_ref.h"
 
 namespace lean::vir {
 
 struct decl_entry {
-    object * name;
-    object * boxed_base;
-    object * decl;
+    object_ref name;
+    std::optional<object_ref> boxed_base;
+    object_ref decl;
     // The interpreter resolves an extern only through the native registry.
     bool is_extern = false;
 };
 
 struct init_global_entry {
-    object * name;
-    object * init_name;
+    object_ref name;
+    object_ref init_name;
 };
 
 struct host_import_entry {
-    object * name;
+    object_ref name;
     std::string target;
-    std::string symbol;
     uint32_t arity;
     uint32_t erased_prefix_args;
     bool is_io;
 };
 
 struct export_call_summary_entry {
-    object * name;
+    object_ref name;
     bool is_io;
     uint32_t arg_count;
     bool needs_boxed_wasm32_boundary;
@@ -56,7 +56,6 @@ struct decoded_ir_package {
     decoded_ir_package() = default;
     decoded_ir_package(decoded_ir_package const &) = delete;
     decoded_ir_package & operator=(decoded_ir_package const &) = delete;
-    ~decoded_ir_package();
 
     void clear();
 };

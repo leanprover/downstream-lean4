@@ -12,11 +12,7 @@ class name;
 
 namespace lean::vir {
 
-// Membership in the generated native registry; never performs dynamic lookup.
-bool is_registered_native_symbol(char const * symbol);
-
-// Whether the interpreter can resolve this extern declaration: a registered
-// native symbol or a JavaScript host import of the loaded package set.
+// Whether the interpreter can resolve a registered native or synthetic dispatch extern.
 bool has_native_implementation(lean::name const & declaration);
 
 }

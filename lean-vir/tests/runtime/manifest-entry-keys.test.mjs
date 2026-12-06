@@ -27,7 +27,7 @@ function manifest() {
   };
 }
 
-function hostImport(slot, symbol) {
+function hostImport(slot) {
   return {
     slot,
     name: `Example.host${slot}`,
@@ -35,7 +35,6 @@ function hostImport(slot, symbol) {
     source: "Example.lean",
     target: `test.host${slot}`,
     boundary: "hostResource",
-    symbol,
     arity: 2,
     erasedPrefixArgs: 0,
     args: [{ name: "value", type: nat() }],
@@ -75,21 +74,12 @@ test("entry names may be object property names", () => {
   }
 });
 
-test("host import symbols and their boxed spellings share one native namespace", () => {
-  for (const symbols of [
-    ["collision", "collision___boxed"],
-    ["collision___boxed", "collision"],
-  ]) {
-    const value = manifest();
-    value.hostImports = symbols.map((symbol, slot) => hostImport(slot, symbol));
-    assert.throws(
-      () => validateInterfaceManifest(encodeInterfaceManifest(value)),
-      /symbol alias "collision___boxed" belongs to more than one host import/,
-    );
-  }
-
-  const distinct = manifest();
-  distinct.hostImports = [hostImport(0, "native_first"), hostImport(1, "native_second")];
-  for (const entry of distinct.hostImports) entry.name = "same display name";
-  assert.deepEqual(validateInterfaceManifest(encodeInterfaceManifest(distinct)), distinct);
+test("host imports use structural identities even when display names coincide", () => {
+  const value = manifest();
+  value.hostImports = [hostImport(0), hostImport(1)];
+  for (const entry of value.hostImports) entry.name = "same display name";
+  assert.deepEqual(validateInterfaceManifest(encodeInterfaceManifest(value)), value);
+  value.hostImports[1].nameKey = value.hostImports[0].nameKey;
+  assert.throws(() => validateInterfaceManifest(encodeInterfaceManifest(value)),
+    /nameKey duplicates another host import/);
 });

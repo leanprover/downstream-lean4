@@ -224,6 +224,27 @@ try {
   assert.equal(sourceReport.declarations[0].doc,
     "Exercise the same dependency walk through both surface analyzers.");
 
+  const nativeSourceJsonPath = join(outputDir, "source-native-surface.json");
+  runSync(
+    ".lake/build/bin/vir_surface",
+    [
+      nativeSourceJsonPath,
+      join(outputDir, "source-native-surface.md"),
+      "--source", sourcePath,
+      "--source-module", "SurfaceSmoke",
+      "--root", "SurfaceSmoke.entry",
+      "--native-extern", "SurfaceSmoke.boundary",
+    ],
+    { cwd: repoRoot, capture: true },
+  );
+  const nativeSourceReport = JSON.parse(await readFile(nativeSourceJsonPath, "utf8"));
+  assert.deepEqual(nativeSourceReport.selectedDeclarations, sourceReport.selectedDeclarations);
+  assert.equal(nativeSourceReport.counts.runnable, 1);
+  assert.equal(
+    nativeSourceReport.externs.find((entry) => entry.name === "SurfaceSmoke.boundary").status,
+    "native",
+  );
+
   runSync(
     process.execPath,
     [

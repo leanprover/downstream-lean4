@@ -48,11 +48,11 @@ This check makes six mechanically enforceable claims:
 1. Every row comes from elaborated declarations and compiled IR metadata, not
    source-text matching.
 2. Lean revalidates every complete signature against `Vir.Compiler.HostValidation`.
-   Ordinary `@[vir_js]` declarations may use only `Unit`, JavaScript resources,
-   object handles, and resource-shaped callbacks at the boundary.
-3. Conversions between JavaScript values and ordinary Lean values must be
-   isolated behind `@[vir_js_explicit_conversion]`; they cannot be hidden in an
-   ordinary binding.
+   The [host import boundary table](reference/IRPKG_FORMAT.md#host-import-boundaries)
+   defines the allowed types, including immediate `Bool` and `Float` in host
+   imports and their callbacks.
+3. Conversions for other ordinary Lean values use
+   `@[vir_js_explicit_conversion]`.
 4. Every declared target must have a matching key in a shipped browser/React,
    environment-neutral Node, or runtime-intrinsic provider map, and every such
    provider key must have a compiled declaration.

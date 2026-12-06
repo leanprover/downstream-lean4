@@ -57,7 +57,7 @@ static NativeSymbol const g_native_symbols[] = {
 #undef VIR_NATIVE_SYMBOLS
 
 static char const * known_symbol_stem(lean::name const & n) {
-    if (char const * symbol = lean::vir::find_host_import_symbol(n.raw())) {
+    if (char const * symbol = lean::vir::host_dispatch_stem_for_name(n)) {
         return symbol;
     }
     std::string key = lean::vir::name_key(n);
@@ -82,20 +82,13 @@ static NativeSymbol const * find_native_symbol(char const * symbol) {
 #undef VIR_COMPILER_NATIVE_SYMBOLS
 #undef VIR_NATIVE_SYMBOLS
 
-bool lean::vir::is_registered_native_symbol(char const * symbol) {
-    return find_native_symbol(symbol) != nullptr;
-}
-
 bool lean::vir::has_native_implementation(lean::name const & declaration) {
     return known_symbol_stem(declaration) != nullptr;
 }
 
 extern "C" void * dlsym(void *, char const * sym) {
     if (auto entry = find_native_symbol(sym)) return entry->address;
-    if (void * host_import = lean::vir::host_import_trampoline(sym)) {
-        return host_import;
-    }
-    return nullptr;
+    return lean::vir::find_host_dispatch_symbol(sym);
 }
 
 extern "C" lean::obj_res lean_get_symbol_stem(lean::obj_arg env, lean::obj_arg fn) {

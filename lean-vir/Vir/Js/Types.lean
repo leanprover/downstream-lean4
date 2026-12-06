@@ -144,6 +144,10 @@ identity, root, or lifetime.
 
 namespace Nullable
 
+/-- Test the native resource root for JS null. Keep the extern monomorphic. -/
+@[extern "vir_resource_is_null"]
+opaque isNullNative (value : @& JsHandle) : Bool
+
 /-- Phantom marker for a JavaScript nullable value. -/
 opaque Value (α : Type) : Type
 
