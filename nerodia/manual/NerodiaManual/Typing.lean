@@ -5,7 +5,7 @@ Author: Mac Malone
 -/
 module
 public import VersoManual
-import all Nerodia.Data.Types
+import all Nerodia.Data.PyStr.Type
 import all Nerodia.Data.Typing.Raw
 import all Nerodia.Data.Py.Basic
 meta import Nerodia
@@ -33,7 +33,7 @@ which takes as a type parameter a {lean}`Typing`. For example, an instance of
 
 {docstring Nerodia.Py}
 {docstring Nerodia.Typing}
-{docstring Nerodia.PyObject.HasType}
+{docstring Nerodia.PyObject.HasTyping}
 {docstring Nerodia.PyObject.attachType}
 
 # Weak Typing
