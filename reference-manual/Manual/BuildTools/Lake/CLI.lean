@@ -1904,11 +1904,12 @@ overwrites any existing file. As such, the command will warn if the work tree
 currently has changes.
 ```
 
-::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--force-overwrite\"]"
+::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
 Uploads the input-to-outputs mappings contained in the specified file along with the corresponding output artifacts to a remote cache.
 By default, the outputs are uploaded for the {tech}[root package].
 The option {lakeOpt}`--package` specifies a different package in the workspace.
 Together with the {lakeOpt}`--package` option of {lake}`build`, this makes it possible to upload the build outputs of a dependency.
+Artifacts that already exist in the cache are not overwritten unless the {lakeOpt}`--force-overwrite` flag is specified.
 
 The cache service used can be specified via the {lakeOpt}`--service` option.
 If not specified, Lake will use the system default, or error if none is configured.
@@ -1918,6 +1919,9 @@ Files are uploaded using the AWS Signature Version 4 authentication protocol via
 Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the {envVar}`LAKE_CACHE_KEY` environment variable.
 With temporary credentials, {envVar}`LAKE_CACHE_KEY` holds the temporary key, and the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
+
+Temporary credentials, to be sent in the `x-amz-security-token` header, may be set in the {envVar +def}`LAKE_CACHE_SESSION_TOKEN` environment variable.
+This header is not sent if {envVar}`LAKE_CACHE_SESSION_TOKEN` is unset or empty.
 
 Since Lake does not currently use cryptographically secure hashes for artifacts and outputs, uploads to the cache are prefixed with a scope to avoid clashes.
 The scope is controlled by the following options:
@@ -2136,7 +2140,7 @@ via `--platform` and `--toolchain` (if needed). Similarly, the source revision
 the outputs correspond to must be manually specified via `--rev`.
 ```
 
-::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--force-overwrite\"]"
+::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
 Uploads the mappings and artifacts stored in {lakeMeta}`staging-directory` (e.g., via {lake}`cache stage`) to a remote service.
 This works like {lake}`cache put`, except that the outputs are taken from the staging directory rather than from the Lake {tech (key:="local cache")}[artifact cache].
 
