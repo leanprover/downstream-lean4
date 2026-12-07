@@ -238,6 +238,11 @@ Lake itself can be configured with the following environment variables:
     This key is always used for {lake}`cache put`, regardless of the selected {tech}[cache service].
 
 *
+  * {envVar +def}`LAKE_CACHE_SESSION_TOKEN`
+  * Defines the session token that goes with the temporary credentials in {envVar}`LAKE_CACHE_KEY`.
+    An empty or blank value counts as unset.
+
+*
   * {envVar +def}`LAKE_CACHE_ARTIFACT_ENDPOINT`
   * The base URL for the {ref "lake-cache-remote"}[remote artifact cache] used for artifact uploads.
     If set, then {envVar}`LAKE_CACHE_REVISION_ENDPOINT` must also be set.
@@ -1879,6 +1884,8 @@ use the system default, or error if none is configured. See the help page of
 Files are uploaded using the AWS Signature Version 4 authentication protocol
 via `curl`. Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the `LAKE_CACHE_KEY` environment variable.
+With temporary credentials, `LAKE_CACHE_KEY` holds the temporary key, and
+the `LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
 
 Since Lake does not currently use cryptographically secure hashes for
 artifacts and outputs, uploads to a multi-package cache are prefixed with a
@@ -1910,6 +1917,7 @@ See {lake}`cache services` for more information on how to configure services.
 Files are uploaded using the AWS Signature Version 4 authentication protocol via `curl`.
 Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the {envVar}`LAKE_CACHE_KEY` environment variable.
+With temporary credentials, {envVar}`LAKE_CACHE_KEY` holds the temporary key, and the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
 
 Since Lake does not currently use cryptographically secure hashes for artifacts and outputs, uploads to the cache are prefixed with a scope to avoid clashes.
 The scope is controlled by the following options:
