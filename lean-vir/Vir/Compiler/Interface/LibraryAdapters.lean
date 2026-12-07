@@ -44,12 +44,18 @@ def closedLibraryAdapter? (env : Environment) (type : Expr) : Except String (Opt
 def isLibraryAdapterOperation (env : Environment) (name : Name) : Bool :=
   (libraryAdapters.getState env).any fun rule => rule.decode == name || rule.encode == name
 
+def hasLibraryAdapterForDeclaration (name : Name) : MetaM Bool := do
+  (libraryAdapters.getState (← getEnv)).anyM fun rule => do
+    let source ← Meta.whnf rule.sourceType
+    return source.getAppFn.constName? == some name
+
 /-- Validate real helper types before registering a construction rule.
 Rules support closed Type-0 domains and monomorphic safe helpers;
 unsupported instantiations fail rather than acquiring erased ABI parameters. -/
 def registerClosedLibraryAdapter (sourceType wireType : Expr) (decode encode : Name) : MetaM Unit := do
   let source ← Meta.whnf sourceType
-  if (simpleInterfaceType? source).isSome || (resourceInterfaceType? source).isSome || source.isForall then
+  if (simpleInterfaceType? source).isSome ||
+      (resourceInterfaceType? (← getEnv) source).isSome || source.isForall then
     throwError "library adapters cannot replace primitive, reference or callable boundaries"
   for type in #[sourceType, wireType] do
     if type.hasFVar || type.hasMVar || type.hasLooseBVars then

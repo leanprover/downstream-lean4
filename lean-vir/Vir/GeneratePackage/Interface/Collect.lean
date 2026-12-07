@@ -11,6 +11,7 @@ public import Vir.Host
 public import Vir.Compiler.HostValidation
 public import Vir.Compiler.InterfaceValidation
 import Vir.Compiler.Interface.Classify.Basic
+import Vir.Compiler.Interface.Classify.JsInterface
 
 public section
 
@@ -153,6 +154,21 @@ private def capturedHostImport? (env : Environment) (name : Name)
   | .hostImport => virJsAttr.getParam? env name
   | .explicitConversion => virJsExplicitConversionAttr.getParam? env name
 
+-- A private import's captured signature can predate an implemented_by on one
+-- of its view constructors, so check the descriptors in the final environment.
+private partial def capturedViewError? (env : Environment) :
+    InterfaceType → Option InterfaceClassifierError
+  | .resource name _ => jsInterfaceConstructorError? env name
+  | .array element => capturedViewError? env element
+  | .function args result _ =>
+      (args.findSome? fun arg => capturedViewError? env arg.type) <|> capturedViewError? env result
+  | .structure _ _ descriptor => descriptor.fields.findSome? fun field => capturedViewError? env field.type
+  | .customInductive _ _ constructors =>
+      constructors.findSome? fun ctor => ctor.fields.findSome? fun field => capturedViewError? env field.type
+  | .libraryAdapter _ _ descriptor =>
+      capturedViewError? env descriptor.wire <|> capturedViewError? env descriptor.outcome
+  | _ => none
+
 def DeclIndex.hostImportContext? (index : DeclIndex) (name : Name)
     (marker : Vir.HostMetadata.HostImportMarker) : Option (String × Environment) := Id.run do
   let contextFor (accept : Environment → Bool) := index.sources.findSome? fun source =>
@@ -182,7 +198,13 @@ def hostImportFor (slot : Nat) (loaded : LoadedDecl) :
     }
   let analysis? ← match env.find? loaded.decl.name, captured with
     | some info, _ => some <$> Vir.HostValidation.analyzeHostImport hostMetadata.marker target info.type
-    | none, some data => pure (some (.ok data.analysis))
+    | none, some data =>
+      let signature := data.analysis.signature
+      let error? := (signature.args.findSome? fun arg => capturedViewError? env arg.type) <|>
+        capturedViewError? env signature.result
+      pure <| some <| match error? with
+        | some error => .error (.signature error)
+        | none => .ok data.analysis
     | none, none => pure none
   let some analysis := analysis?
     | return .error { name := loaded.decl.name, source := loaded.source, reason := "missing elaborated Lean declaration or validated attribute for JavaScript import" }

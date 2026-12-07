@@ -32,10 +32,10 @@ private def reduceScopedHead (fuel : Nat) (recordReceiver : Bool) (e : Lean.Expr
     CoreM (Option (Lean.Expr × Nat)) := do
   let fuel + 1 := fuel | return none
   let e := e.consumeMData
-  if preserveInterfaceHead e.getAppFn.constName then return some (e, fuel)
+  let env ← getEnv
+  if preserveInterfaceHead env e.getAppFn.constName then return some (e, fuel)
   let beta := e.headBeta
   if beta != e then return ← reduceScopedHead fuel recordReceiver beta
-  let env ← getEnv
   match e.getAppFn with
   | .proj typeName index receiver =>
       if !isClosedTypeExpr receiver then return some (e, fuel)
@@ -62,7 +62,7 @@ termination_by fuel
 decreasing_by all_goals omega
 
 def reduceTypeAliases (e : Lean.Expr) : CoreM Lean.Expr := do
-  let aliased ← Vir.InterfaceValidation.reduceTypeAliases preserveInterfaceHead e
+  let aliased ← Vir.InterfaceValidation.reduceTypeAliases (preserveInterfaceHead (← getEnv)) e
   let some (reduced, _) ← reduceScopedHead 32 false aliased | return aliased
   -- In particular, beta may discard a constructor-field bvar in a constant
   -- family, but may not turn a dependent field into the generic bvar ABI lane.

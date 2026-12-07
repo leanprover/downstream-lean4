@@ -23,6 +23,7 @@ public inductive HostImportBoundaryError where
   | unsupportedArgument (name : String) (type : InterfaceType)
   | unsupportedResult (type : InterfaceType)
   | invalidExplicitConversion (target : String)
+  | invalidLeanReferenceIntrinsic (target : String)
   deriving BEq, Repr
 
 private def hostBoundaryKind : InterfaceType → String
@@ -64,6 +65,8 @@ public def HostImportBoundaryError.toMessageData : HostImportBoundaryError → L
   | .invalidExplicitConversion target =>
       m!"declaration is marked with `@[vir_js_explicit_conversion]`, but `{target}` does not \
         convert between exactly one `Lean.Vir.Js ...` resource and one Lean value"
+  | .invalidLeanReferenceIntrinsic target =>
+      m!"reserved JavaScript target `{target}` requires an object-handle signature with the generic `Lean.Vir.Js` resource on the JavaScript side"
 
 /-- A semantic failure from host-import signature analysis or boundary policy. -/
 public inductive HostImportValidationError where
@@ -83,6 +86,11 @@ public structure HostImportAnalysis where
 
 private def isJsResource : InterfaceType → Bool
   | .resource .. => true
+  | _ => false
+
+private def isGenericJsResource : InterfaceType → Bool
+  -- The runtime dispatch for retained Lean objects requires this wire identity.
+  | .resource `Lean.Vir.Js _ => true
   | _ => false
 
 private def isLeanObjectHandle : InterfaceType → Bool
@@ -128,9 +136,9 @@ private def isLeanObjectHandleSignature
     match target, signature.args[0]? with
     | "js.leanRef", some arg =>
         signature.args.size == 1 && isLeanObjectHandle arg.type &&
-          isJsResource signature.result
+          isGenericJsResource signature.result
     | "js.leanRef.value", some arg =>
-        signature.args.size == 1 && isJsResource arg.type &&
+        signature.args.size == 1 && isGenericJsResource arg.type &&
           isLeanObjectHandle signature.result
     | _, _ => false
 
@@ -138,16 +146,19 @@ private def isLeanObjectHandleSignature
 public def validateHostImportBoundary
     (marker : HostImportMarker) (target : String) (signature : ClassifiedSignature) :
     Except HostImportBoundaryError HostImportBoundary :=
-  match marker with
-  | .explicitConversion =>
-      if isJsValueConversionSignature signature then
-        .ok .explicitConversion
-      else
-        .error (.invalidExplicitConversion target)
-  | .hostImport =>
-      if isLeanObjectHandleSignature target signature then
-        .ok .objectHandle
-      else
+  if target == "js.leanRef" || target == "js.leanRef.value" then
+    if marker == .hostImport && isLeanObjectHandleSignature target signature then
+      .ok .objectHandle
+    else
+      .error (.invalidLeanReferenceIntrinsic target)
+  else
+    match marker with
+    | .explicitConversion =>
+        if isJsValueConversionSignature signature then
+          .ok .explicitConversion
+        else
+          .error (.invalidExplicitConversion target)
+    | .hostImport =>
         match signature.args.findSome? fun arg =>
             if isJsBoundaryArgType arg.type then
               none

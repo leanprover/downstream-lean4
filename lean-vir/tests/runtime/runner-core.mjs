@@ -158,6 +158,7 @@ export const runtimeTests = Object.freeze(
     { id: "fatal-generation", file: "fatal-generation-smoke.mjs", group: "lean" },
     { id: "trap-diagnostics", file: "trap-diagnostics-smoke.mjs", group: "lean" },
     { id: "js-nat-number", file: "js-nat-number-smoke.mjs", group: "lean" },
+    { id: "js-interface-views", file: "js-interface-views-smoke.mjs", group: "lean" },
     {
       id: "package-generation",
       file: "package-generation-smoke.mjs",

@@ -245,12 +245,8 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   ], ["callImplicitValue"]);
 
   await assertUnsupportedInterfaceFixture(freshDir, "BadLeanRef.lean", [
-    /actionToJs/,
-    /unsupported JavaScript import argument `action`/,
-    /inductive `Vir\.Fixtures\.BadLeanRef\.Action` is not a JavaScript boundary type/,
-    /actionFromJs/,
-    /unsupported JavaScript import result/,
-    /inductive `Vir\.Fixtures\.BadLeanRef\.Action` is not a JavaScript boundary type/,
+    /actionToJs.*reserved JavaScript target `js\.leanRef` requires an object-handle signature/,
+    /actionFromJs.*reserved JavaScript target `js\.leanRef\.value` requires an object-handle signature/,
   ], ["Vir.Fixtures.BadLeanRef.roundtripFeed"]);
 
   await assertUnsupportedInterfaceFixture(freshDir, "BadJsValue.lean", [
