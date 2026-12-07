@@ -1868,6 +1868,7 @@ OPTIONS:
   --repo=<github-repo>            scope w/ repository + toolchain & platform
   --toolchain=<name>              without --scope, sets the toolchain
   --platform=<target-triple>      without --scope, sets the platform
+  --force-overwrite               overwrite artifacts already in the bucket
 
 Uploads the input-to-output mappings contained in the specified file along
 with the corresponding output artifacts to a remote cache. The cache service
@@ -1888,13 +1889,15 @@ Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived
 from their Lake content hash and, in a multi-package cache, prefixed by
-the repository or scope. The mappings file is uploaded to the revision
-endpoint with a file name derived from the package's current Git revision
-(and prefixed by the full scope). As such, the command will warn if the work
-tree currently has changes.
+the repository or scope. Unless `--force-overwrite` is specified, Lake does
+not overwrite any artifact that already exists in the bucket.
+The mappings file is uploaded to the revision endpoint with a file name derived
+from the package's current Git revision (and prefixed by the full scope), and
+overwrites any existing file. As such, the command will warn if the work tree
+currently has changes.
 ```
 
-::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
+::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--force-overwrite\"]"
 Uploads the input-to-outputs mappings contained in the specified file along with the corresponding output artifacts to a remote cache.
 By default, the outputs are uploaded for the {tech}[root package].
 The option {lakeOpt}`--package` specifies a different package in the workspace.
@@ -1930,7 +1933,8 @@ With {lakeOpt}`--repo`, Lake will produce a scope by augmenting the repository w
 With {lakeOpt}`--scope`, Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived from their Lake content hash (and prefixed by the repository or scope).
-The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision (and prefixed by the full scope).
+Artifacts that already exist in the bucket are not overwritten unless {lakeOpt}`--force-overwrite` is specified.
+The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision (and prefixed by the full scope), and it overwrites any existing file.
 As such, the command will warn if the work tree currently has changes.
 ::::
 
@@ -2112,6 +2116,7 @@ OPTIONS:
   --repo=<github-repo>            scope w/ repository + toolchain & platform
   --toolchain=<name>              without --scope, set the toolchain
   --platform=<target-triple>      without --scope, set the platform
+  --force-overwrite               overwrite artifacts already in the bucket
 
 Works like `lake cache put` but uploads outputs from the staging directory
 instead of the Lake cache.
@@ -2123,7 +2128,7 @@ via `--platform` and `--toolchain` (if needed). Similarly, the source revision
 the outputs correspond to must be manually specified via `--rev`.
 ```
 
-::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
+::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--force-overwrite\"]"
 Uploads the mappings and artifacts stored in {lakeMeta}`staging-directory` (e.g., via {lake}`cache stage`) to a remote service.
 This works like {lake}`cache put`, except that the outputs are taken from the staging directory rather than from the Lake {tech (key:="local cache")}[artifact cache].
 
