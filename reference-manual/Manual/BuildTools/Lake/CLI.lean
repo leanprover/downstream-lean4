@@ -1058,8 +1058,8 @@ Judges a solution against a {deftech}_challenge_: a trusted configuration that s
 The current Lake workspace is considered to be the {deftech}_solution_ project: it should satisfy the specification provided by the challenge.
 The solution is considered untrusted input.
 Its configuration is evaluated, and its code built and exported, inside a sandbox, and its {tech}[`.olean` files] are kept out of Lake's own address space.
-On Linux, the sandbox is [`bubblewrap`](https://github.com/containers/bubblewrap); on macOS, it is the system's `sandbox-exec`.
-Other platforms have no sandbox, so the command is available only on Linux and macOS.
+On Linux, the sandbox uses [`bubblewrap`](https://github.com/containers/bubblewrap), and on macOS, it uses the system's `sandbox-exec`.
+The sandbox is not available on other platforms.
 On Linux, the sandbox executable name is determined by the {envVar +def}`COMPARATOR_BWRAP` environment variable, defaulting to `bwrap` if this is not set.
 The executable is resolved via the {envVar}`PATH`.
 The export is produced by the toolchain's own `leanexport` executable, so the export format matches the compiler that produced the {tech}[`.olean` files].
@@ -1084,7 +1084,7 @@ Some reasons to use exports include:
 :::
 
 The {lakeOptDef flag}`--inadvisably-no-sandbox` flag runs the build, the export, and the checkers directly, without a sandbox.
-While this makes it possible to run {lake}`comparator` on platforms that have no sandbox, the untrusted project's code then runs with all of the invoking user's permissions, so the result is not trustworthy.
+While this makes it possible to run {lake}`comparator` on platforms other than Linux or macOS, the untrusted project's code then runs with all of the invoking user's permissions, so the result is not trustworthy.
 It is intended only for experts who provide isolation by other means.
 
 The {lakeOptDef flag}`--json` flag replaces the human-readable output after each step with a single JSON report that is printed to standard output once the judgment is complete.
@@ -1222,9 +1222,10 @@ When the {lakeOpt}`--paranoid` option is provided or when the `external_kernels`
 3. The build starts from a clean state.
    There is no pre-existing `.lake` directory.
 
-4. The build of the solution can be {ref "lake-comparator-sandbox"}[sandboxed].
+4. On Linux, `bubblewrap` is available for {ref "lake-comparator-sandbox"}[sandboxing] the build of the solution.
+   On macOS, `sandbox-exec` is available.
    Building code that was written by a {tech}[malicious] actor is potentially dangerous.
-   On Linux this requires `bubblewrap`, while on macOS the system provides `sandbox-exec`; there is no sandbox on other systems, so `comparator` can only be safely used on Linux and macOS.
+   `bubblewrap` and `sandbox-exec` are only available on Linux and macOS systems; as a result, `comparator` can only be safely used on Linux and macOS.
 
 5. {lake}`comparator` is not running as a privileged user.
 
@@ -1289,16 +1290,23 @@ tag := "lake-comparator-sandbox"
 %%%
 
 :::paragraph
-Unless {lakeOpt}`--inadvisably-no-sandbox` is specified, both {lake}`comparator` and {lake}`check` sandbox the untrusted code, with `bubblewrap` on Linux and a `sandbox-exec` profile on macOS, to restrict its access to files and the network:
+Unless {lakeOpt}`--inadvisably-no-sandbox` is specified, both {lake}`comparator` and {lake}`check` use a sandbox to restrict the untrusted code's access to files and the network.
+On Linux, `bubblewrap` is used, while `sandbox-exec` is used on macOS.
+The restrictions are:
 
 * The root filesystem is read-only, so the code may use tools and libraries as usual but not modify the system.
 * Home directories are hidden, so none of the invoking user's files, credentials, or caches are readable.
-* Writes are confined to the project's `.lake` directory.
+  On macOS, `/Volumes` is also hidden.
+* Persistent writes are confined to the project's `.lake` directory.
+* A temporary directory that does not persist past the run is available on Linux (via `tmpfs`) and macOS (created and discarded by `lake`).
+  The system's default temporary directories in `/tmp` or `/private/var/folders` are hidden from the sandbox.
 * Only dependency resolution has network access, which it needs to fetch `git` dependencies.
-  The build, the export, and any external checkers run without a network.
+  The build, the export, and any external checkers run without network access.
 :::
 
 Because home directories are hidden, dependencies that can be fetched only with the user's own credentials are unavailable inside the sandbox.
+On Linux, all processes created by the build are terminated when it completes.
+Due to limitations in sandboxing support, child processes may survive the build on macOS.
 
 On macOS, the profile restricts processes but does not isolate them in namespaces, so unlike on Linux, processes that the untrusted code starts are not terminated at the end of the run.
 
