@@ -113,6 +113,12 @@ protected theorem Splits.derivative {p : ℝ[X]} (hp : p.Splits) : p.derivative.
 protected theorem Splits.iterate_derivative {p : ℝ[X]} (hp : p.Splits) :
     ∀ n, (derivative^[n] p).Splits
   | 0 => by simp [hp]
-  | n + 1 => Splits.iterate_derivative hp.derivative n
+  | n + 1 => by
+    #adaptation_note /-- 2026-12-08 since leanprover/lean4#16694, kept deliberately by
+    leanprover/lean4#16725, the `Function.iterate` unfolding direction is
+    `f^[n + 1] x = f (f^[n] x)`, so the recursive call no longer closes this goal on its
+    own. -/
+    rw [Function.iterate_succ_apply]
+    exact Splits.iterate_derivative hp.derivative n
 
 end Polynomial
