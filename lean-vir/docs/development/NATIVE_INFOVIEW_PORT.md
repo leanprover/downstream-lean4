@@ -27,7 +27,7 @@ the Lean goal panel but keeping each panel's settings independent.
 upstream component to the shared goal panel:
 
 ```lean
-def View : RuntimeM (FunctionComponent PanelWidgetProps) := do
+def View : RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
   let Upstream ← interactiveCode
   GoalPanel.withCode fun fmt => do
     jsx%{<Upstream fmt={fmt}/>}

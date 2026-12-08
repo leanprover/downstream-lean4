@@ -31,7 +31,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "react.useEffect"]
 opaque useEffect
-    (setup : @& Lean.Vir.Js Lean.Vir.React.EffectCallback)
+    (setup : @& Lean.Vir.React.EffectCallback)
     (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
     Lean.Vir.React.ReactM Unit
 
@@ -47,6 +47,12 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "react.useId"]
 opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js String)
 
+@[vir_js "react.useReducer"]
+private opaque useReducerRaw
+    (reducer : @& Lean.Vir.React.Reducer Lean.Vir.Js.Any Lean.Vir.Js.Any)
+    (initial : @& Lean.Vir.Js.Any) :
+    Lean.Vir.React.ReactM (Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any Lean.Vir.Js.Any)
+
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-reducer`.
 
@@ -58,13 +64,21 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; re
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.useReducer"]
-opaque useReducer
+@[inline]
+def useReducer
     {state : Type}
     {action : Type}
-    (reducer : @& Lean.Vir.Js (Lean.Vir.React.Reducer state action))
-    (initial : @& Lean.Vir.Js state) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.ReducerTuple state action))
+    [Lean.Vir.JsHandleView state]
+    (reducer : @& Lean.Vir.React.Reducer state action)
+    (initial : @& state) :
+    Lean.Vir.React.ReactM (Lean.Vir.React.ReducerTuple state action) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← useReducerRaw (Lean.Vir.JsHandleView.unsafeCast reducer) (Lean.Vir.JsHandleView.unsafeCast initial))
+
+@[vir_js "react.useState"]
+private opaque useStateRaw
+    (initial : @& Lean.Vir.Js.Any) :
+    Lean.Vir.React.ReactM (Lean.Vir.React.StateTuple Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-state`.
@@ -77,13 +91,21 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; in
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.useState"]
-opaque useState
+@[inline]
+def useState
     {α : Type}
     {β : Type}
+    [Lean.Vir.JsHandleView β]
     [Lean.Vir.React.Initial.Accepts β α]
-    (initial : @& Lean.Vir.Js β) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.StateTuple α))
+    (initial : @& β) :
+    Lean.Vir.React.ReactM (Lean.Vir.React.StateTuple α) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← useStateRaw (Lean.Vir.JsHandleView.unsafeCast initial))
+
+@[vir_js "react.useRef"]
+private opaque useRefRaw
+    (initial : @& Lean.Vir.Js.Any) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.Ref Lean.Vir.Js.Any))
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-ref`.
@@ -96,11 +118,20 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; in
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.useRef"]
-opaque useRef
+@[inline]
+def useRef
     {α : Type}
-    (initial : @& Lean.Vir.Js α) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.Ref (Lean.Vir.Js α)))
+    [Lean.Vir.JsHandleView α]
+    (initial : @& α) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.Ref α)) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← useRefRaw (Lean.Vir.JsHandleView.unsafeCast initial))
+
+@[vir_js "react.useMemo"]
+private opaque useMemoRaw
+    (calculate : @& Lean.Vir.React.MemoCalculation Lean.Vir.Js.Any)
+    (deps : @& Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-memo`.
@@ -113,12 +144,21 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; ca
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.useMemo"]
-opaque useMemo
+@[inline]
+def useMemo
     {α : Type}
-    (calculate : @& Lean.Vir.Js (Lean.Vir.React.MemoCalculation α))
-    (deps : @& Lean.Vir.Js Lean.Vir.React.DependencyList) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js α)
+    [Lean.Vir.JsHandleView α]
+    (calculate : @& Lean.Vir.React.MemoCalculation α)
+    (deps : @& Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM (α) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← useMemoRaw (Lean.Vir.JsHandleView.unsafeCast calculate) deps)
+
+@[vir_js "react.useCallback"]
+private opaque useCallbackRaw
+    (callback : @& Lean.Vir.Js.Any)
+    (deps : @& Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-callback`.
@@ -131,13 +171,21 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; ca
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.useCallback"]
-opaque useCallback
+@[inline]
+def useCallback
     {α : Type}
+    [Lean.Vir.JsHandleView α]
     [Lean.Vir.Js.Function.Shape α]
-    (callback : @& Lean.Vir.Js α)
-    (deps : @& Lean.Vir.Js Lean.Vir.React.DependencyList) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js α)
+    (callback : @& α)
+    (deps : @& Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM (α) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← useCallbackRaw (Lean.Vir.JsHandleView.unsafeCast callback) deps)
+
+@[vir_js "react.useContext"]
+private opaque useContextRaw
+    (context : @& Lean.Vir.Js (Lean.Vir.React.Context Lean.Vir.Js.Any)) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-context`.
@@ -150,11 +198,14 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; co
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.useContext"]
-opaque useContext
+@[inline]
+def useContext
     {α : Type}
+    [Lean.Vir.JsHandleView α]
     (context : @& Lean.Vir.Js (Lean.Vir.React.Context α)) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js α)
+    Lean.Vir.React.ReactM (α) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← useContextRaw (Lean.Vir.JsHandleView.unsafeCast context))
 
 end React.Hooks
 
@@ -173,14 +224,21 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.useReducerWithInit"]
 opaque useReducerWithInit
-    (reducer : @& Lean.Vir.Js (Lean.Vir.React.Reducer Lean.Vir.Js.Any.Value Lean.Vir.Js.Any.Value))
+    (reducer : @& Lean.Vir.React.Reducer Lean.Vir.Js.Any Lean.Vir.Js.Any)
     (initial : @& Lean.Vir.Js.Any)
     (init : @& Lean.Vir.Js.Function1 Lean.Vir.Js.Any Lean.Vir.Js.Any) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any.Value Lean.Vir.Js.Any.Value))
+    Lean.Vir.React.ReactM (Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any Lean.Vir.Js.Any)
 
 end React.Hooks.Internal
 
 namespace React.Node
+
+@[vir_js "react.node.createElement"]
+private opaque createElementRaw
+    (elementType : @& Lean.Vir.Js Lean.Vir.React.ElementType)
+    (props : @& Lean.Vir.React.Props)
+    (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node)
 
 /--
 Generated binding for reviewed VIR protocol `react.node.create-element`.
@@ -193,13 +251,20 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; el
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.node.createElement"]
-opaque createElement
+@[inline]
+def createElement
     {α : Type}
     [Lean.Vir.React.Node.Shape α]
     (elementType : @& Lean.Vir.Js Lean.Vir.React.ElementType)
-    (props : @& Lean.Vir.Js Lean.Vir.React.Props)
+    (props : @& Lean.Vir.React.Props)
     (children : @& Lean.Vir.Js.Array α) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node) :=
+  createElementRaw elementType props (Lean.Vir.JsHandleView.unsafeCast children)
+
+@[vir_js "react.node.fragment"]
+private opaque fragmentRaw
+    (props : @& Lean.Vir.React.Props)
+    (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node)
 
 /--
@@ -213,13 +278,14 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; pr
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.node.fragment"]
-opaque fragment
+@[inline]
+def fragment
     {α : Type}
     [Lean.Vir.React.Node.Shape α]
-    (props : @& Lean.Vir.Js Lean.Vir.React.Props)
+    (props : @& Lean.Vir.React.Props)
     (children : @& Lean.Vir.Js.Array α) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node)
+    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node) :=
+  fragmentRaw props (Lean.Vir.JsHandleView.unsafeCast children)
 
 end React.Node
 
@@ -280,6 +346,11 @@ end React.Props.WithData
 
 namespace React.Ref
 
+@[vir_js "react.ref.get"]
+private opaque getRaw
+    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref Lean.Vir.Js.Any)) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Any)
+
 /--
 Generated binding for reviewed VIR protocol `react.ref.get`.
 
@@ -291,11 +362,20 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; re
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.ref.get"]
-opaque get
+@[inline]
+def get
     {α : Type}
-    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref (Lean.Vir.Js α))) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js α)
+    [Lean.Vir.JsHandleView α]
+    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref α)) :
+    Lean.Vir.RuntimeM (α) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← getRaw (Lean.Vir.JsHandleView.unsafeCast ref))
+
+@[vir_js "react.ref.set"]
+private opaque setRaw
+    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref Lean.Vir.Js.Any))
+    (value : @& Lean.Vir.Js.Any) :
+    Lean.Vir.RuntimeM Unit
 
 /--
 Generated binding for reviewed VIR protocol `react.ref.set`.
@@ -308,16 +388,24 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; re
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "react.ref.set"]
-opaque set
+@[inline]
+def set
     {α : Type}
-    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref (Lean.Vir.Js α)))
-    (value : @& Lean.Vir.Js α) :
-    Lean.Vir.RuntimeM Unit
+    [Lean.Vir.JsHandleView α]
+    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref α))
+    (value : @& α) :
+    Lean.Vir.RuntimeM Unit :=
+  setRaw (Lean.Vir.JsHandleView.unsafeCast ref) (Lean.Vir.JsHandleView.unsafeCast value)
 
 end React.Ref
 
 namespace React.Root
+
+@[vir_js "react.root.renderNode"]
+private opaque renderRaw
+    (root : @& Lean.Vir.Js Lean.Vir.React.Root)
+    (children : @& Lean.Vir.Js.Any) :
+    Lean.Vir.Browser.DomM Unit
 
 /--
 Generated reviewed method specialization of TypeScript `Root.render`.
@@ -330,13 +418,15 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): root js-resource/
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
-@[vir_js "react.root.renderNode"]
-opaque render
+@[inline]
+def render
     {α : Type}
+    [Lean.Vir.JsHandleView α]
     [Lean.Vir.React.Node.Shape α]
     (root : @& Lean.Vir.Js Lean.Vir.React.Root)
-    (children : @& Lean.Vir.Js α) :
-    Lean.Vir.Browser.DomM Unit
+    (children : @& α) :
+    Lean.Vir.Browser.DomM Unit :=
+  renderRaw root (Lean.Vir.JsHandleView.unsafeCast children)
 
 /--
 Generated reviewed method specialization of TypeScript `Root.unmount`.

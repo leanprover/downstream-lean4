@@ -777,7 +777,7 @@ def reduceViewState (view : ViewState) : ViewAction → Lean.Vir.RuntimeM ViewSt
         }
 
 abbrev ViewReducerState : Type :=
-  Js (ReducerTuple (Lean.Vir.LeanRef.Handle ViewState) (Lean.Vir.LeanRef.Handle ViewAction))
+  ReducerTuple (Lean.Vir.JSL ViewState) (Lean.Vir.JSL ViewAction)
 
 def reduceViewStateJs
     (viewJs : Lean.Vir.JSL ViewState)

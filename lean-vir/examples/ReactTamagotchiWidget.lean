@@ -29,7 +29,7 @@ def captionStyle : RuntimeM Js.Object := js%{
   "fontSize" := js#"0.78rem", "fontWeight" := js#"700", "overflowWrap" := js#"anywhere"
 }
 
-def View : Lean.Vir.RuntimeM (FunctionComponent PanelWidgetProps) := do
+def View : Lean.Vir.RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
   let petComponent ← ReactTamagotchi.View
   FunctionComponent.ofLean fun props => do
     let position ← PanelWidgetProps.pos props

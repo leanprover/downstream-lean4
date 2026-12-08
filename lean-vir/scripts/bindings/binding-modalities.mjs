@@ -119,7 +119,7 @@ function resourceMapping(generation, id, context = `generation resource ${id}`) 
     throw new Error(`${context} must define a Lean marker`);
   }
   validateSemanticPolicy(mapping, context, ["lean", "representation"]);
-  if (mapping.representation !== undefined &&
+  if (mapping.representation !== undefined && mapping.representation !== "view" &&
       (mapping.representation !== "immediate" || !["Bool", "Float"].includes(mapping.lean))) {
     throw new Error(`${context} only supports immediate Bool or Float aliases`);
   }
@@ -137,13 +137,15 @@ function validateTypeOverride(value, context) {
       !["immediate", "lean-owned", "js-resource", "callback"].includes(value.representation)) {
     throw new Error(`${context} must define a Lean type and representation`);
   }
-  validateKeys(value, ["lean", "representation", "resourceInner"], context);
-  if (value.resourceInner !== undefined && !nonemptyString(value.resourceInner)) {
-    throw new Error(`${context} resourceInner must be non-empty`);
+  validateKeys(value, ["lean", "representation"], context);
+}
+
+function validateViewParameters(value, typeParameters, context) {
+  const views = validateTypeParameters(value, context);
+  for (const view of views) {
+    if (!typeParameters.includes(view)) throw new Error(`${context} must select a declared type parameter: ${view}`);
   }
-  if (value.representation !== "js-resource" && value.resourceInner !== undefined) {
-    throw new Error(`${context} resourceInner is only valid for JavaScript resources`);
-  }
+  return views;
 }
 
 function validateModalityOverride(value, context, { receiver = false } = {}) {
@@ -281,6 +283,7 @@ export function validateGenerationProfile(generation, context = "generation") {
         "fixedArguments",
         "parameterRenames",
         "typeParameters",
+        "viewParameters",
         "proofParameters",
         "visibility",
         "semantics",
@@ -298,6 +301,7 @@ export function validateGenerationProfile(generation, context = "generation") {
       typeParameters,
       `${context} method policy ${member} proof parameters`,
     );
+    validateViewParameters(policy.viewParameters, typeParameters, `${context} method policy ${member} view parameters`);
     if (policy.signature !== undefined &&
         (!Number.isInteger(policy.signature) || policy.signature < 0)) {
       throw new Error(`${context} method policy ${member} requires an overload index`);
@@ -363,8 +367,8 @@ function typeProvenance(path, detail) {
   return { source: path, detail };
 }
 
-function translatedType(lean, representation, provenance, resourceInner = null) {
-  return { lean, representation, provenance, resourceInner };
+function translatedType(lean, representation, provenance) {
+  return { lean, representation, provenance };
 }
 
 function overriddenType(override, context, source = "generation.exceptions") {
@@ -373,7 +377,6 @@ function overriddenType(override, context, source = "generation.exceptions") {
     override.lean,
     override.representation,
     [typeProvenance(source, `explicit Lean type ${override.lean}`)],
-    override.resourceInner ?? null,
   );
 }
 
@@ -396,11 +399,11 @@ function nullableResource(shape, generation, profile, context, symbols) {
     );
   }
   const element = translateType(shape.element, generation, profile, context, symbols);
-  if (element.representation !== "js-resource" || element.resourceInner === null) {
+  if (element.representation !== "js-resource") {
     throw new Error(`${context} nullable values require a JavaScript resource element`);
   }
   return translatedType(
-    `${constructor} ${element.resourceInner}`,
+    `${constructor} ${element.lean.includes(" ") ? `(${element.lean})` : element.lean}`,
     "js-resource",
     [
       ...element.provenance,
@@ -409,7 +412,6 @@ function nullableResource(shape, generation, profile, context, symbols) {
         `${absence} resource constructor ${constructor}`,
       ),
     ],
-    element.resourceInner,
   );
 }
 
@@ -435,7 +437,6 @@ function translateType(shape, generation, profile, context, symbols) {
             `resource constructor ${profile.resource.constructor}`,
           ),
         ],
-        type.lean,
       );
     }
   }
@@ -459,18 +460,15 @@ function translateType(shape, generation, profile, context, symbols) {
         typeProvenance(`generation.resources.${shape.id}`, mapping.reason),
       ]);
     }
-    return translatedType(
-      `${profile.resource.constructor} ${marker}`,
-      "js-resource",
-      [
-        typeProvenance(`generation.resources.${shape.id}`, `TypeScript ${shape.id} uses Lean marker ${marker}`),
-        typeProvenance(
-          "generation.abiProfile.resource.constructor",
-          `resource constructor ${profile.resource.constructor}`,
-        ),
-      ],
-      marker,
-    );
+    if (mapping.representation === "view") {
+      return translatedType(marker, "js-resource", [
+        typeProvenance(`generation.resources.${shape.id}`, `TypeScript ${shape.id} uses Lean view ${marker}`),
+      ]);
+    }
+    return translatedType(`${profile.resource.constructor} ${marker}`, "js-resource", [
+      typeProvenance(`generation.resources.${shape.id}`, `TypeScript ${shape.id} uses Lean marker ${marker}`),
+      typeProvenance("generation.abiProfile.resource.constructor", `resource constructor ${profile.resource.constructor}`),
+    ]);
   }
   throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
 }
@@ -938,6 +936,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
     typeParameters,
     `${member} policy proof parameters`,
   );
+  const viewParameters = validateViewParameters(policy.viewParameters, typeParameters, `${member} policy view parameters`);
   const exception = exceptionFor(generation, operationId);
   if (policy.semantics !== undefined && exception !== null) {
     throw new Error(
@@ -1126,6 +1125,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
     },
     host: { target },
     typeParameters,
+    viewParameters,
     proofParameters,
     lean: {
       declaration: mapping.lean[0],
@@ -1332,6 +1332,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
       typeParameters,
       `generated protocol ${protocol.id} proof parameters`,
     );
+    const viewParameters = validateViewParameters(protocol.viewParameters, typeParameters, `generated protocol ${protocol.id} view parameters`);
     validateJsValueTypeRelationships(protocol, symbolsByRoot.get(protocol.group));
     const args = protocol.arguments.map((argument) => {
       const type = overriddenType(
@@ -1395,6 +1396,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         provenance: typeProvenance("generation.protocolOperations.effect", "explicit protocol effect"),
       },
       typeParameters,
+      viewParameters,
       proofParameters,
       receiver: {
         kind: "none",

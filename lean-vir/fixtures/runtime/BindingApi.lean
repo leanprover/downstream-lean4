@@ -32,18 +32,18 @@ example : True := by
   trivial
 
 -- Tuple notation keeps native position types and a hygienic temporary.
-example (tuple : Js.Tuple2 String Bool) : RuntimeM (Js Bool) := do
+example (tuple : Js.Tuple2 (Js String) (Js Bool)) : RuntimeM (Js Bool) := do
   js#let (text, flag) := tuple
   let _ : Js String := text
   return flag
 
-example (source : RuntimeM (Js.Tuple2 String Bool)) : RuntimeM (Js String) := do
+example (source : RuntimeM (Js.Tuple2 (Js String) (Js Bool))) : RuntimeM (Js String) := do
   js#let (tuple, flag) ← source
   let _ : Js Bool := flag
   return tuple
 
-example (_tuple : Js.Tuple2 String Bool) (_pair : Js String × Js Bool)
-    (_array : Js.Array String) : True := by
+example (_tuple : Js.Tuple2 (Js String) (Js Bool)) (_pair : Js String × Js Bool)
+    (_array : Js.Array (Js String)) : True := by
   fail_if_success
     have _ : RuntimeM (Js String) := do
       js#let (text, flag) := _tuple
@@ -64,49 +64,49 @@ private def inferredInitializer (value : Js.Function0 (Js String)) := React.Hook
 private def inferredFunction (value : Js.Function0 (Js.Function0 (Js String))) :=
   React.Hooks.useState value
 private def inferredGeneric (value : Js α) := React.Hooks.useState (React.Initial.ofValue value)
-private def inferredUnion (value : Js (React.Initial.Value α)) := React.Hooks.useState value
+private def inferredUnion (value : React.Initial (Js α)) := React.Hooks.useState value
 private def inferredVoidThunk (value : Js.Function0 (Js.Function0 Unit)) := React.Hooks.useState value
 private def inferredUnaryThunk (value : Js.Function0 (Js.Function1 (Js String) Unit)) :=
   React.Hooks.useState value
 
-example : Js String → React.ReactM (Js (React.StateTuple String)) := inferredValue
-example : Js.Function0 (Js String) → React.ReactM (Js (React.StateTuple String)) := inferredInitializer
+example : Js String → React.ReactM (React.StateTuple (Js String)) := inferredValue
+example : Js.Function0 (Js String) → React.ReactM (React.StateTuple (Js String)) := inferredInitializer
 example : Js.Function0 (Js.Function0 (Js String)) →
-    React.ReactM (Js (React.StateTuple (Js.Function.Nullary (Js String)))) := inferredFunction
-example : Js α → React.ReactM (Js (React.StateTuple α)) := inferredGeneric
-example : Js (React.Initial.Value α) → React.ReactM (Js (React.StateTuple α)) := inferredUnion
+    React.ReactM (React.StateTuple (Js.Function0 (Js String))) := inferredFunction
+example : Js α → React.ReactM (React.StateTuple (Js α)) := inferredGeneric
+example : React.Initial (Js α) → React.ReactM (React.StateTuple (Js α)) := inferredUnion
 example : Js.Function0 (Js.Function0 Unit) →
-    React.ReactM (Js (React.StateTuple (Js.Function.Nullary Unit))) := inferredVoidThunk
+    React.ReactM (React.StateTuple (Js.Function0 Unit)) := inferredVoidThunk
 example : Js.Function0 (Js.Function1 (Js String) Unit) →
-    React.ReactM (Js (React.StateTuple (Js.Function.Unary (Js String) Unit))) := inferredUnaryThunk
+    React.ReactM (React.StateTuple (Js.Function1 (Js String) Unit)) := inferredUnaryThunk
 
-example (value : Js String) : React.ReactM (Js (React.StateTuple String)) :=
+example (value : Js String) : React.ReactM (React.StateTuple (Js String)) :=
   React.Hooks.useState value
 
 example (value : Js.Function0 (Js String)) :
-    React.ReactM (Js (React.StateTuple (Js.Function.Nullary (Js String)))) :=
+    React.ReactM (React.StateTuple (Js.Function0 (Js String))) :=
   React.Hooks.useState value
 
 example (value : Js.Function0 (Js String)) :=
-  React.Hooks.useState (α := Js.Function.Nullary (Js String)) value
+  React.Hooks.useState (α := Js.Function0 (Js String)) value
 
 example (value : Js.Function0 Unit) :=
-  React.Hooks.useState (α := Js.Function.Nullary Unit) value
+  React.Hooks.useState (α := Js.Function0 Unit) value
 
 example (value : Js.Function1 (Js String) (Js String)) :
-    React.ReactM (Js (React.StateTuple (Js.Function.Unary (Js String) (Js String)))) :=
+    React.ReactM (React.StateTuple (Js.Function1 (Js String) (Js String))) :=
   React.Hooks.useState value
 
 -- Explicit union widenings remain available, without changing callable semantics.
-example (value : Js String) : React.ReactM (Js (React.StateTuple String)) :=
+example (value : Js String) : React.ReactM (React.StateTuple (Js String)) :=
   React.Hooks.useState (React.Initial.ofValue value)
 
 example (initializer : Js.Function0 (Js String)) :
-    React.ReactM (Js (React.StateTuple String)) :=
+    React.ReactM (React.StateTuple (Js String)) :=
   React.Hooks.useState (React.Initial.ofInitializer initializer)
 
 example (handler : Js.Function1 (Js String) Unit) :
-    React.ReactM (Js (React.StateTuple (Js.Function.Unary (Js String) Unit))) := do
+    React.ReactM (React.StateTuple (Js.Function1 (Js String) Unit)) := do
   let initializer ← Js.Function.ofLean0 (pure handler)
   React.Hooks.useState (React.Initial.ofInitializer initializer)
 
@@ -118,14 +118,14 @@ example (initializer : Js.Function0 (Js String)) :
 
 example (_value : Js String) (_initializer : Js.Function0 (Js String))
     (_void : Js.Function0 Unit) (_unary : Js.Function1 (Js String) (Js String)) : True := by
-  fail_if_success have _ : React.ReactM (Js (React.StateTuple Bool)) := React.Hooks.useState _value
-  fail_if_success have _ : React.ReactM (Js (React.StateTuple Bool)) := React.Hooks.useState _initializer
-  fail_if_success have _ : React.ReactM (Js (React.StateTuple Bool)) :=
+  fail_if_success have _ : React.ReactM (React.StateTuple (Js Bool)) := React.Hooks.useState _value
+  fail_if_success have _ : React.ReactM (React.StateTuple (Js Bool)) := React.Hooks.useState _initializer
+  fail_if_success have _ : React.ReactM (React.StateTuple (Js Bool)) :=
     React.Hooks.useState (React.Initial.ofInitializer _initializer)
   fail_if_success have _ := React.Initial.ofInitializer _void
   fail_if_success have _ := React.Initial.ofInitializer _unary
-  fail_if_success have _ : React.ReactM (Js (React.StateTuple String)) := React.Hooks.useState _void
-  fail_if_success have _ : React.ReactM (Js (React.StateTuple String)) := React.Hooks.useState _unary
+  fail_if_success have _ : React.ReactM (React.StateTuple (Js String)) := React.Hooks.useState _void
+  fail_if_success have _ : React.ReactM (React.StateTuple (Js String)) := React.Hooks.useState _unary
   fail_if_success have _ := React.Hooks.useStateNative
   fail_if_success have _ := React.Root.renderNative
   fail_if_success have _ := React.Node.createElementNative
@@ -147,7 +147,7 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 (Js String) (Js Strin
   trivial
 
 example : React.ReactM (Js React.Node) := do
-  let values : Js.Array React.Node ← Js.Array.empty
+  let values : Js.Array (Js React.Node) ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
   jsx%{<div>{← Js.Tuple2.first state}</div>}
 
@@ -175,7 +175,7 @@ run_cmd Lean.Elab.Command.liftCoreM do
     | throwError "proof after runtime argument accepted"
 
 -- Native function aliases preserve arity and complete result relationships.
-example (body : RuntimeM (Js String)) : RuntimeM (Js (React.MemoCalculation String)) :=
+example (body : RuntimeM (Js String)) : RuntimeM (React.MemoCalculation (Js String)) :=
   Js.Function.ofLean0 body
 
 -- DOM conversion is an explicit identity, not an implicit lift or a renamed effect.
@@ -186,18 +186,18 @@ example (_body : DomM Unit) : True := by
   fail_if_success have _ : RuntimeM Unit := _body
   trivial
 
-example (cleanup : RuntimeM Unit) : RuntimeM (Js React.EffectCallback) :=
+example (cleanup : RuntimeM Unit) : RuntimeM (React.EffectCallback) :=
   Js.Function.ofLean0 do
     let release ← Js.Function.ofLean0Void cleanup
     pure (Js.UndefinedOr.ofJs release)
 
-example : RuntimeM (Js React.EffectCallback) :=
+example : RuntimeM (React.EffectCallback) :=
   Js.Function.ofLean0 (Js.UndefinedOr.undefined)
 
 example (reduce : Js String → Js Bool → RuntimeM (Js String)) :
-    RuntimeM (Js (React.Reducer String Bool)) := Js.Function.ofLean2 reduce
+    RuntimeM (React.Reducer (Js String) (Js Bool)) := Js.Function.ofLean2 reduce
 
-example (setter : Js (React.StateSetter String)) (value : Js String)
+example (setter : React.StateSetter (Js String)) (value : Js String)
     (update : Js.Function1 (Js String) (Js String)) : RuntimeM Unit := do
   Js.Function.callVoid setter (React.SetStateAction.ofValue value)
   Js.Function.callVoid setter (React.SetStateAction.ofUpdater update)
@@ -206,18 +206,18 @@ example (_unary : Js.Function1 (Js String) (Js String))
     (_void : Js.Function0 Unit) (_string : Js.Function0 (Js String))
     (_wrongReducer : Js.Function2 (Js String) (Js Bool) (Js Bool))
     (_wrongUpdate : Js.Function1 (Js String) (Js Bool)) : True := by
-  fail_if_success have _ : Js React.EffectCallback := _void
-  fail_if_success have _ : Js React.EffectCallback := _string
-  fail_if_success have _ : Js (React.MemoCalculation String) := _unary
-  fail_if_success have _ : Js (React.Reducer String Bool) := _wrongReducer
-  fail_if_success have _ : Js (React.SetStateAction.Value String) :=
+  fail_if_success have _ : React.EffectCallback := _void
+  fail_if_success have _ : React.EffectCallback := _string
+  fail_if_success have _ : React.MemoCalculation (Js String) := _unary
+  fail_if_success have _ : React.Reducer (Js String) (Js Bool) := _wrongReducer
+  fail_if_success have _ : React.SetStateAction (Js String) :=
     React.SetStateAction.ofUpdater _wrongUpdate
   trivial
 
 -- Phantom shapes remain distinct unless a cast explicitly unfolds the handle view.
-example (_value : Js String) (_values : Js.Array String) : True := by
+example (_value : Js String) (_values : Js.Array (Js String)) : True := by
   fail_if_success have _ : Js Bool := _value
-  fail_if_success have _ : Js.Array Bool := _values
+  fail_if_success have _ : Js.Array (Js Bool) := _values
   fail_if_success have _ : Js String = Js Bool := rfl
   trivial
 
@@ -263,7 +263,7 @@ example (value : Js.Object) : RuntimeM Js.Object :=
 example (object value : Js.Object) : RuntimeM Unit := do
   Js.Object.set object (← js#"__proto__") value
 
-example (first second : Js String) : RuntimeM (Js.Array String) :=
+example (first second : Js String) : RuntimeM (Js.Array (Js String)) :=
   js#[first, second]
 
 example (text : Js String) : RuntimeM Float := Js.String.length text
@@ -272,25 +272,25 @@ example (value : Js String) : React.ReactM (Js React.Node) :=
   jsx%{<span title={value}>{React.Node.text value}</span>}
 
 -- Native children are inserted unchanged, not converted to Lean collections.
-example [React.Node.Shape α] (value : Js α) : Js React.Node := React.Node.ofJs value
+example [JsHandleView α] [React.Node.Shape α] (value : α) : Js React.Node := React.Node.ofJs value
 
-example [React.Node.Shape α] (value : Js α) :
+example [JsHandleView α] [React.Node.Shape α] (value : α) :
     Js.erase (React.Node.ofJs value) = Js.erase value := rfl
 
-example (root : Js React.Root) (values : Js.Array (Js.UndefinedOr.Value (Js.Nullable.Value String))) :
+example (root : Js React.Root) (values : Js.Array (Js.UndefinedOr (Js.Nullable (Js String)))) :
     DomM Unit := React.Root.render root values
 
-example (tag : Js React.ElementType) (props : Js React.Props) (values : Js.Array String) :
+example (tag : Js React.ElementType) (props : React.Props) (values : Js.Array (Js String)) :
     React.ReactM (Js React.Node) := React.Node.createElement tag props values
 
-example (props : Js React.Props) (values : Js.Array String) :
+example (props : React.Props) (values : Js.Array (Js String)) :
     React.ReactM (Js React.Node) := React.Node.fragment props values
 
-example (props : Js React.Props) : React.ReactM (Js React.Node) := do
+example (props : React.Props) : React.ReactM (Js React.Node) := do
   React.Node.fragment props (← Js.Array.empty)
 
-example (_root : Js React.Root) (_props : Js React.Props) (_object : Js.Object)
-    (_values : Js.Array Js.Any.Value) : True := by
+example (_root : Js React.Root) (_props : React.Props) (_object : Js.Object)
+    (_values : Js.Array Js.Any) : True := by
   fail_if_success have _ := React.Root.render _root _object
   fail_if_success have _ := React.Node.fragment _props _values
   trivial
@@ -306,7 +306,7 @@ example (node : Js React.Node) (text : Js String) (number : Js Float) (bigint : 
   trivial
 
 example (_object : Js.Object) (_any : Js.Any) (_lean : JSL String)
-    (_pending : Js.Promise String) (_fn : Js.Function0 (Js String))
+    (_pending : Js.Promise (Js String)) (_fn : Js.Function0 (Js String))
     (_values : Array (Js React.Node)) (_action : RuntimeM (Js String)) : True := by
   fail_if_success have _ := React.Node.ofJs _object
   fail_if_success have _ := React.Node.ofJs _any
@@ -318,10 +318,10 @@ example (_object : Js.Object) (_any : Js.Any) (_lean : JSL String)
   trivial
 
 example : True := by
-  fail_if_success have _ : React.Node.Shape Js.Object.Value := inferInstance
+  fail_if_success have _ : React.Node.Shape Js.Object := inferInstance
   trivial
 
-example (node : Js React.Node) (text : Js String) (nodes : Js.Array React.Node) :
+example (node : Js React.Node) (text : Js String) (nodes : Js.Array (Js React.Node)) :
     React.ReactM (Js React.Node) := jsx%{<div>{node}{text}{nodes}</div>}
 
 example (node : Js React.Node) :
@@ -332,41 +332,41 @@ example (text : Js String) :
     (jsx%{<div>{text}</div>} : React.ReactM (Js React.Node)) =
       jsx%{<div>{React.Node.ofJs text}</div>} := rfl
 
-example [React.Node.Shape α] (value : Js α) : React.ReactM (Js React.Node) :=
+example [JsHandleView α] [React.Node.Shape α] (value : α) : React.ReactM (Js React.Node) :=
   jsx%{<div>{value}</div>}
 
 example (action : RuntimeM (Js React.Node)) : React.ReactM (Js React.Node) :=
   jsx%{<div>{action}</div>}
 
-example (values : Js.Array String) (render : Js.Function1 (Js String) (Js React.Node)) :
-    React.ReactM (Js React.Node) := jsx%{<div>{values.map (β := React.Node) render}</div>}
+example (values : Js.Array (Js String)) (render : Js.Function1 (Js String) (Js React.Node)) :
+    React.ReactM (Js React.Node) := jsx%{<div>{values.map (β := Js React.Node) render}</div>}
 
-example (text : RuntimeM (Js String)) (nodes : React.ReactM (Js.Array React.Node)) :
+example (text : RuntimeM (Js String)) (nodes : React.ReactM (Js.Array (Js React.Node))) :
     React.ReactM (Js React.Node) := jsx%{<div>{text}{nodes}</div>}
 
 example : React.ReactM (Js React.Node) := jsx%{<div>{js#"native text"}</div>}
 
-example (nullable : Js.Nullable React.Node) (optional : Js.UndefinedOr String)
+example (nullable : Js.Nullable (Js React.Node)) (optional : Js.UndefinedOr (Js String))
     (absent : Js.Undefined) (flag : Js Bool) (number : Js Float) (bigint : Js Nat)
-    (nested : Js.Array (Js.Nullable.Value String)) : React.ReactM (Js React.Node) :=
+    (nested : Js.Array (Js.Nullable (Js String))) : React.ReactM (Js React.Node) :=
   jsx%{<div>{nullable}{optional}{absent}{flag}{number}{bigint}{nested}</div>}
 
-example (values : Js.Array String) : RuntimeM (Js React.Node) := do
+example (values : Js.Array (Js String)) : RuntimeM (Js React.Node) := do
   let render ← Js.Function.ofLean3 fun (text : Js String) (_ : Js Float)
-      (_ : Js.Array String) => jsx%{<span>{text}</span>}
+      (_ : Js.Array (Js String)) => jsx%{<span>{text}</span>}
   jsx%{<div>{values.map render}</div>}
 
 example : RuntimeM (Js.Function1 (Js String) (Js React.Node)) :=
   Js.Function.ofLean fun (text : Js String) => jsx%{<span>{text}</span>}
 
-example : RuntimeM (Js.Array String) := js#[js#"a", (js#"b"), ((js#"c"))]
+example : RuntimeM (Js.Array (Js String)) := js#[js#"a", (js#"b"), ((js#"c"))]
 
 example : RuntimeM Js.Object := js%{ "value" := ((js#"native")) }
 
 example : React.ReactM (Js React.Node) := jsx%{<span title={((js#"native"))}/>}
 
-example (_nullable : Js.Nullable Js.Object.Value) (_any : Js.Any)
-    (_values : Js.Array Js.Any.Value) (_action : RuntimeM (Js.Array Js.Object.Value)) : True := by
+example (_nullable : Js.Nullable Js.Object) (_any : Js.Any)
+    (_values : Js.Array Js.Any) (_action : RuntimeM (Js.Array Js.Object)) : True := by
   fail_if_success have _ : RuntimeM (Js React.Node) := jsx%{<div>{_nullable}</div>}
   fail_if_success have _ : RuntimeM (Js React.Node) := jsx%{<div>{_any}</div>}
   fail_if_success have _ : RuntimeM (Js React.Node) := jsx%{<div>{_values}</div>}
@@ -374,13 +374,13 @@ example (_nullable : Js.Nullable Js.Object.Value) (_any : Js.Any)
   trivial
 
 example (_action : RuntimeM (Js String)) : True := by
-  fail_if_success have _ : RuntimeM (Js.Array String) := js#[_action]
+  fail_if_success have _ : RuntimeM (Js.Array (Js String)) := js#[_action]
   fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := (_action) }
   fail_if_success have _ : RuntimeM (Js React.Node) := jsx%{<span title={(_action)}/>}
   trivial
 
 example (_raw : Js.Object) (_nodes : Array (Js React.Node))
-    (_actions : Js.Array (RuntimeM (Js React.Node)))
+    (_actions : Js.Array (Js (RuntimeM (Js React.Node))))
     (_leanActions : Array (React.ReactM (Js React.Node)))
     (_arrayAction : RuntimeM (Array (Js React.Node))) : True := by
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<div>{_raw}</div>}
@@ -393,17 +393,17 @@ example (_raw : Js.Object) (_nodes : Array (Js React.Node))
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent (React.Props.WithData String))
+example (Component : React.FunctionComponent (Js (React.Props.WithData String)))
     (props : Js (React.Props.WithData String)) : React.ReactM (Js React.Node) :=
   jsx%{<Component @props={props} />}
 
 #guard_msgs in
 example (Component : React.FunctionComponent React.Props)
-    (props : Js React.Props) : React.ReactM (Js React.Node) :=
+    (props : React.Props) : React.ReactM (Js React.Node) :=
   jsx%{<Component @props={props}></Component>}
 
 -- Exact props are not object spread, and cannot be mixed with field writes.
-example (_props : Js React.Props) : True := by
+example (_props : React.Props) : True := by
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<span {..._props}/>}
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<span @props={_props} id="mixed"/>}
   trivial
@@ -411,12 +411,12 @@ example (_props : Js React.Props) : True := by
 -- A schema describes native properties, not an allocated Lean record.
 structure NativeProps where
   title : Js String
-  values : Js.Array String
+  values : Js.Array (Js String)
   ref : Js.Any
 
-example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
+example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
     (key : Js String) (number : Js Float) (bigint : Js Nat)
-    (optional : Js.UndefinedOr String) (nullable : Js.Nullable String) : RuntimeM Unit := do
+    (optional : Js.UndefinedOr (Js String)) (nullable : Js.Nullable (Js String)) : RuntimeM Unit := do
   let _ ← jsx%{<Component key={key} title="x" values={(← Js.Array.empty)} ref={ref}/>}
   let _ ← jsx%{<Component key={number} title="x" values={(← Js.Array.empty)} ref={ref}/>}
   let _ ← jsx%{<Component key={bigint} title="x" values={(← Js.Array.empty)} ref={ref}/>}
@@ -425,7 +425,7 @@ example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
   let _ ← jsx%{<Component key={js#"literal"} title="x" values={(← Js.Array.empty)} ref={ref}/>}
   pure ()
 
-example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
+example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
     (_key : Js Bool) (_object : Js.Object) (_any : Js.Any) : True := by
   let _ := Component
   let _ := ref
@@ -440,41 +440,41 @@ example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
   trivial
 
 example (_text : Js String) (_number : Js Float) : True := by
-  fail_if_success have _ : RuntimeM (Js.Array String) := js#[_text, _number]
-  fail_if_success have _ : RuntimeM (Js.Array String) := js#[_number]
+  fail_if_success have _ : RuntimeM (Js.Array (Js String)) := js#[_text, _number]
+  fail_if_success have _ : RuntimeM (Js.Array (Js String)) := js#[_number]
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM (Js React.Node) :=
+example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM (Js React.Node) :=
   jsx%{<Component title="native" values={(← Js.Array.empty)} ref={ref}></Component>}
 
 #guard_msgs in
-example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM (Js React.Node) :=
+example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM (Js React.Node) :=
   jsx%{<Component title="native" values={(← Js.Array.empty)} ref={ref}/>}
 
 #guard_msgs in
-example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM (Js React.Node) :=
+example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM (Js React.Node) :=
   jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>}
 
-example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) :
+example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) :
     (jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>} : React.ReactM (Js React.Node)) =
     jsx%{<Component title={(← js#"native")} values={(← Js.Array.empty)} ref={ref}/>} := rfl
 
-example (Component : React.FunctionComponent NativeProps) (_ref : Js.Any) : True := by
+example (Component : React.FunctionComponent (Js NativeProps)) (_ref : Js.Any) : True := by
   let _ := Component
   fail_if_success have _ : React.ReactM (Js React.Node) :=
     jsx%{<Component title={js#"native"} values={js#"not an array"} ref={_ref}/>}
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent NativeProps) (props : Js NativeProps) : React.ReactM (Js React.Node) :=
+example (Component : React.FunctionComponent (Js NativeProps)) (props : Js NativeProps) : React.ReactM (Js React.Node) :=
   jsx%{<Component @props={props}/>}
 
 #guard_msgs in
 example (props : Js NativeProps) : RuntimeM (Js String) := js_field% props "title"
 
-example (component : React.FunctionComponent NativeProps) (_title : Js String)
-    (_values : Js.Array String) (_ref : Js.Any) (_wrong : Js Float) (_raw : Js.Object) : True := by
+example (component : React.FunctionComponent (Js NativeProps)) (_title : Js String)
+    (_values : Js.Array (Js String)) (_ref : Js.Any) (_wrong : Js Float) (_raw : Js.Object) : True := by
   let Component := component
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<Component title={_title} ref={_ref}/>}
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<Component title={_wrong} values={_values} ref={_ref}/>}
@@ -500,7 +500,7 @@ structure ReservedProps where
 structure KeyProps where
   key : Js String
 structure ChildrenProps where
-  children : Js.Array React.Node
+  children : Js.Array (Js React.Node)
 
 -- Deliberately bounded schema support; these are not unchecked cast routes.
 example (_nonNative : Js NonNativeProps) (_parameterized : Js (ParameterizedProps String))
@@ -511,14 +511,14 @@ example (_nonNative : Js NonNativeProps) (_parameterized : Js (ParameterizedProp
   fail_if_success have _ : RuntimeM (Js String) := js_field% _inherited "title"
   fail_if_success have _ : RuntimeM Js.Any := js_field% _reserved "__proto__"
   fail_if_success have _ : RuntimeM (Js String) := js_field% _key "key"
-  fail_if_success have _ : RuntimeM (Js.Array React.Node) := js_field% _children "children"
+  fail_if_success have _ : RuntimeM (Js.Array (Js React.Node)) := js_field% _children "children"
   trivial
 
 example (_value : String) (_callback : DomM Unit)
-    (_component : React.FunctionComponent (React.Props.WithData String))
+    (_component : React.FunctionComponent (Js (React.Props.WithData String)))
     (_props : Js (React.Props.WithData Nat)) : True := by
   fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := _value }
-  fail_if_success have _ : RuntimeM (Js.Array String) := js#[_value]
+  fail_if_success have _ : RuntimeM (Js.Array (Js String)) := js#[_value]
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<span title={_value} />}
   fail_if_success have _ : React.ReactM (Js React.Node) := jsx%{<button onClick={_callback} />}
   fail_if_success have _ := React.Node.functionComponent _component _props
@@ -530,8 +530,8 @@ example (_props : Js (React.Props.WithData String)) : True := by
   fail_if_success have _ : RuntimeM (JSL Nat) := React.Props.WithData.data _props
   trivial
 
-example (_component : React.FunctionComponent (React.Props.WithData String))
-    (_props : Js (React.Props.WithData Nat)) (_children : Js.Array React.Node) : True := by
+example (_component : React.FunctionComponent (Js (React.Props.WithData String)))
+    (_props : Js (React.Props.WithData Nat)) (_children : Js.Array (Js React.Node)) : True := by
   fail_if_success have _ := React.Node.functionComponent _component _props _children
   trivial
 
@@ -548,13 +548,13 @@ example (callback : DomM Unit) (delay : Float) : DomM (Js Timeout) :=
 example (callback : Float → DomM Unit) : DomM (Js AnimationFrame) :=
   Animation.requestAnimationFrame callback
 
-example (array : Js.Array α) (index : Float) : RuntimeM (Js α) :=
+example (array : Js.Array (Js α)) (index : Float) : RuntimeM (Js α) :=
   Js.Array.get array index
 
-example (setup : Js React.EffectCallback) : React.ReactM Unit := do
+example (setup : React.EffectCallback) : React.ReactM Unit := do
   React.Hooks.useEffect setup (← Js.UndefinedOr.undefined)
 
-example (setup : Js React.EffectCallback) (deps : Js React.DependencyList) : React.ReactM Unit :=
+example (setup : React.EffectCallback) (deps : React.DependencyList) : React.ReactM Unit :=
   React.Hooks.useEffect setup (Js.UndefinedOr.ofJs deps)
 
 -- Removed arity implementations and conversion wrappers stay absent.
@@ -566,10 +566,10 @@ example : True := by
   fail_if_success have _ := Lean.Vir.React.Hooks.useLeanEffect
   trivial
 
-example (_setup : Js React.EffectCallback) (_deps : Js React.DependencyList)
+example (_setup : React.EffectCallback) (_deps : React.DependencyList)
     (_null : Js.Nullable React.DependencyList) : True := by
   fail_if_success have _ := React.Hooks.useEffect _setup (some _deps)
-  fail_if_success have _ := React.Hooks.useEffect _setup (none : Option (Js React.DependencyList))
+  fail_if_success have _ := React.Hooks.useEffect _setup (none : Option (React.DependencyList))
   fail_if_success have _ := React.Hooks.useEffect _setup (Js.erase _deps)
   fail_if_success have _ := React.Hooks.useEffect _setup _null
   trivial
@@ -601,51 +601,51 @@ example (_s : String) : True := by
   fail_if_success have _ : RuntimeM (Js String) := js#!"{_s}"
   trivial
 
-example (values : Js.Array String) (p : Js.Function1 (Js String) (Js Bool)) :
-    RuntimeM (Js.Array String) := Js.Array.filter (β := Bool) values p
+example (values : Js.Array (Js String)) (p : Js.Function1 (Js String) (Js Bool)) :
+    RuntimeM (Js.Array (Js String)) := Js.Array.filter (β := Js Bool) values p
 
-example (values : Js.Array String) (p : Js.Function1 (Js String) (Js Float)) :
-    RuntimeM Bool := Js.Array.some (β := Float) values p
+example (values : Js.Array (Js String)) (p : Js.Function1 (Js String) (Js Float)) :
+    RuntimeM Bool := Js.Array.some (β := Js Float) values p
 
-example (values : Js.Array String) (f : Js.Function1 (Js String) Unit) :
+example (values : Js.Array (Js String)) (f : Js.Function1 (Js String) Unit) :
     RuntimeM Unit := Js.Array.forEach values f
 
-example (_values : Js.Array String) (_p : Js.Function1 (Js Float) (Js Bool)) : True := by
+example (_values : Js.Array (Js String)) (_p : Js.Function1 (Js Float) (Js Bool)) : True := by
   fail_if_success have _ := Js.Array.filter _values _p
   trivial
 
-example (reducer : Js (React.Reducer String Bool)) (initial : Js Float)
+example (reducer : React.Reducer (Js String) (Js Bool)) (initial : Js Float)
     (init : Js.Function1 (Js Float) (Js String)) :
-    React.ReactM (Js (React.ReducerTuple String Bool)) :=
+    React.ReactM (React.ReducerTuple (Js String) (Js Bool)) :=
   React.Hooks.useReducerWithInit reducer initial init
 
-example (_reducer : Js (React.Reducer String Bool)) (_initial : Js Float)
+example (_reducer : React.Reducer (Js String) (Js Bool)) (_initial : Js Float)
     (_initialize : Js.Function1 (Js String) (Js Float)) : True := by
   fail_if_success have _ := React.Hooks.useReducerWithInit _reducer _initial _initialize
   trivial
 
-example (initial : Js.Nullable Element) :
-    React.ReactM (Js (React.Ref (Js.Nullable Element))) := React.Hooks.useRef initial
+example (initial : Js.Nullable (Js Element)) :
+    React.ReactM (Js (React.Ref (Js.Nullable (Js Element)))) := React.Hooks.useRef initial
 
-example (initial : Js.UndefinedOr Element) :
-    React.ReactM (Js (React.Ref (Js.UndefinedOr Element))) := React.Hooks.useRef initial
+example (initial : Js.UndefinedOr (Js Element)) :
+    React.ReactM (Js (React.Ref (Js.UndefinedOr (Js Element)))) := React.Hooks.useRef initial
 
 -- useCallback preserves the supported native call shape, including its result.
-example (f : Js.Function0 (Js String)) (deps : Js React.DependencyList) :
+example (f : Js.Function0 (Js String)) (deps : React.DependencyList) :
     React.ReactM (Js.Function0 (Js String)) := React.Hooks.useCallback f deps
 
-example (f : Js.Function1 (Js Float) (Js String)) (deps : Js React.DependencyList) :
+example (f : Js.Function1 (Js Float) (Js String)) (deps : React.DependencyList) :
     React.ReactM (Js.Function1 (Js Float) (Js String)) := React.Hooks.useCallback f deps
 
-example (f : Js.Function2 Js.Any (Js String) Unit) (deps : Js React.DependencyList) :
+example (f : Js.Function2 Js.Any (Js String) Unit) (deps : React.DependencyList) :
     React.ReactM (Js.Function2 Js.Any (Js String) Unit) := React.Hooks.useCallback f deps
 
 example (f : Js.Function3 Js.Any (Js Float) (Js String) Js.Any)
-    (deps : Js React.DependencyList) :
+    (deps : React.DependencyList) :
     React.ReactM (Js.Function3 Js.Any (Js Float) (Js String) Js.Any) :=
   React.Hooks.useCallback f deps
 
-example (_s : Js String) (_o : Js.Object) (_a : Js.Any) (_deps : Js React.DependencyList) : True := by
+example (_s : Js String) (_o : Js.Object) (_a : Js.Any) (_deps : React.DependencyList) : True := by
   fail_if_success have _ := React.Hooks.useCallback _s _deps
   fail_if_success have _ := React.Hooks.useCallback _o _deps
   fail_if_success have _ := React.Hooks.useCallback _a _deps
@@ -662,7 +662,7 @@ example (_f : Js.Function2 (Js String) (Js Float) (Js Bool))
   fail_if_success have _ := Js.Function.call0 _void
   trivial
 
-example (s : Js String) (n : Float) (end_ : Js.UndefinedOr Float) : RuntimeM (Js String) :=
+example (s : Js String) (n : Float) (end_ : Js.UndefinedOr (Js Float)) : RuntimeM (Js String) :=
   Js.String.slice s n end_
 
 example (a b : Float) : RuntimeM Bool := Js.Number.equal a b

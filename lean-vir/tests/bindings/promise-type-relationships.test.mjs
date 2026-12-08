@@ -35,7 +35,7 @@ test("pinned Promise relationships render the shipped generic signatures and cat
   for (const declaration of declarations) {
     assert.ok(shipped.includes(declaration[0]), declaration[0]);
   }
-  assert.match(text, /opaque catchValue\s+\{α : Type\}\s+\(promise[^]*?Function1 Lean\.Vir\.Js\.Any \(Lean\.Vir\.Js α\)/u);
+  assert.match(text, /def catchValue\s+\{α : Type\}\s+\(promise[^]*?Function1 Lean\.Vir\.Js\.Any α/u);
   assert.doesNotMatch(text, /\{error : Type\}/u);
 });
 
@@ -43,8 +43,7 @@ for (const [label, mutate] of [
   ["invented parameter", (op) => op.typeParameters.push("Unrelated")],
   ["unrelated receiver", (op) => { op.arguments[0].type.lean = "Lean.Vir.Js.Promise Unrelated"; }],
   ["unrelated callback", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function1 (Lean.Vir.Js Unrelated) Unit"; }],
-  ["erased result", (op) => { op.result.type.lean = "Lean.Vir.Js.Promise Lean.Vir.Js.Any.Value"; }],
-  ["retagged result metadata", (op) => { op.result.type.resourceInner = "Lean.Vir.Js.Promise.Value Unrelated"; }],
+  ["erased result", (op) => { op.result.type.lean = "Lean.Vir.Js.Promise Lean.Vir.Js.Any"; }],
   ["extra runtime argument", (op) => op.arguments.push(structuredClone(op.arguments[1]))],
 ]) {
   test(`all selected Promise operations reject ${label}`, () => {

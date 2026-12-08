@@ -168,18 +168,18 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     /JavaScript object marker `Lean\.Vir\.Browser\.Element` must appear under `Lean\.Vir\.Js`/,
     /nakedReactRootIdentity/,
     /JavaScript object marker `Lean\.Vir\.React\.Root` must appear under `Lean\.Vir\.Js`/,
-    /nakedStateSetterIdentity/,
-    /unsupported type `Lean\.Vir\.Js\.Function\.Unary \(Lean\.Vir\.Js \(Lean\.Vir\.React\.SetStateAction\.Value Nat\)\) Unit`/,
-    /nakedPropsIdentity/,
-    /unsupported type `Lean\.Vir\.Js\.Object\.Value`/,
+    /nakedReactRefIdentity/,
+    /unsupported type `Lean\.Vir\.React\.Ref \(Lean\.Vir\.Js Nat\)`/,
+    /nakedPropsWithDataIdentity/,
+    /unsupported type `Lean\.Vir\.React\.Props\.WithData Nat`/,
   ], [
     "indexedPairIdentity",
     "implicitBump",
     "polymorphicJsIdentity",
     "nakedElementIdentity",
     "nakedReactRootIdentity",
-    "nakedStateSetterIdentity",
-    "nakedPropsIdentity",
+    "nakedReactRefIdentity",
+    "nakedPropsWithDataIdentity",
   ]);
 
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedRecursiveInductives.lean", [

@@ -76,7 +76,7 @@ one.
 
 Package format 12 has a fixed header followed by a section directory. All
 multi-byte integers are unsigned little-endian 32-bit values.
-Format 12 and manifest 14 identify host imports by structural Lean name
+Format 12 and manifest 15 identify host imports by structural Lean name
 and package order. The loader chooses the dispatch entry point by value arity.
 
 ## Header
@@ -192,7 +192,7 @@ Interface indices are package-local u32 positions in `interfaces`. Admission
 resolves them to complete pairs in the runtime manifest; see
 [interface descriptors](#interface-descriptors) for that distinction.
 
-The current manifest version is 14 and every generated package must use it.
+The current manifest version is 15 and every generated package must use it.
 Every export carries an explicit Boolean `startup` field. Volatile generation
 time is omitted from embedded metadata; only the adjacent Markdown report
 records wall-clock generation time.
@@ -226,9 +226,9 @@ Wasm. The pinned Wasm decoder derives the canonical key from its decoded Lean
 `Name`; the contract succeeds only when those structural identities agree.
 These checks use structural keys rather than parsing display names.
 
-Manifest 14 is the only supported schema. The current SDK contract is runtime
+Manifest 15 is the only supported schema. The current SDK contract is runtime
 ABI 4 with package format 12, so regenerate `.irpkg` members and descriptors
-with the manifest-14 generator and install the matching JavaScript and Wasm SDK
+with the manifest-15 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
@@ -356,9 +356,11 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 14 and resource compatibility 9. Version 8 programs may
-use nullable host imports retired in version 9. Rebuild those programs with the
-matching SDK before loading them with a version 9 runtime.
+This SDK uses manifest 15 and resource compatibility 10. Version 9 programs
+must be regenerated for the explicit JavaScript resource kinds and native
+`Float.ofNat` / `Float.ofScientific` providers introduced in version 10.
+Rebuild applications with the matching SDK and deploy its runtime alongside the
+generated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
 representation, generator and current limits. Value validation and helper ABI
 agreement do not prove application invariants or codec inverse laws.
@@ -378,7 +380,8 @@ facts where an optional codec needs them.
 | `leanObject` | — | Lean-owned object; layout metadata is optional. |
 | `resource` | — | JavaScript-rooted resource with its distinct release policy. |
 
-Compiler metadata is optional. `declaration` identifies or labels the Lean
+JavaScript resources require `metadata.jsKind`. Other compiler metadata is
+optional. `declaration` identifies or labels the Lean
 type; `constructors` describes object layouts; `arrayElement` identifies a
 compiler-confirmed native Lean array element; and `signature` describes a
 callable. A signature contains native `args`, native `result` and `effect`.
@@ -514,12 +517,24 @@ the [JS value reference](../guides/JS_API.md#calls-and-manifest) owns concrete s
 
 ### Resources and callbacks
 
-`Lean.Vir.Js α` always uses the generic `Js` resource descriptor: `α` is a
-Lean-side phantom and the value stays in the JavaScript externref lane.
-Resource-specific protocols belong to the Lean API and host bindings, not this
-descriptor. Naked markers such as `Lean.Vir.Browser.Element` are unsupported;
-they cross as `Js α`. React nodes likewise remain exact native JS values under
-`Js`, with no private React tree protocol.
+JavaScript values use the resource descriptor and stay in the externref lane.
+The required `jsKind` selects dispatch independently of `declaration`.
+
+| Kind | Source view and dispatch |
+| --- | --- |
+| `value` | `Js α` and ordinary nominal views. A host result must be synchronous and cannot be a Promise or thenable. |
+| `promise` | `Js.Promise α`. The host result crosses directly without awaiting it or inspecting `then`. |
+| `any` | `Js.Any`. The exact host result crosses directly, including any Promise or thenable. |
+| `leanRef` | `JSL α`. The Lean-reference intrinsics require this kind on their JavaScript side. |
+
+`Js.Nullable` and `Js.UndefinedOr` inherit `promise` or `any` from the
+contained view, including through nested wrappers. A `leanRef` resource
+requires a direct `JSL` view. Transparent aliases of the `LeanRef.Handle`
+marker inside `Js` have the same kind as `JSL`.
+
+Containers such as `Js.Array (Js String)` describe exact native values.
+Their view parameters are Lean types and add no runtime resource fields.
+Browser markers such as `Lean.Vir.Browser.Element` cross as `Js Element`.
 
 `leanObject` serves `Lean.Vir.LeanRef.toJSL` / `fromJSL`. Its `JSL α` handle
 retains an opaque Lean value and stays distinct from JavaScript-shaped `Js α`.

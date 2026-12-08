@@ -275,6 +275,12 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     check(runtime.call("ProofWidgetsJsxSubset.nativeTypedLabel", {
       get label() { reads++; return label; },
     }) === label && reads === 1, "declared-field projection performs one native property read");
+    const arrayChild = [label, "second"];
+    const arrayView = runtime.call("ProofWidgetsJsxSubset.nativeTypedChildren", {
+      get values() { reads++; return arrayChild; },
+    });
+    check(arrayView.props.children === arrayChild && reads === 2,
+      "a nominal array returned by a declared prop stays one exact JSX child");
     const fieldFailure = new Error("typed field getter failed");
     let thrown;
     try {

@@ -57,7 +57,7 @@ def callbackShapeProbe
     jsx%{<div id="react-callback-shapes">{nullaryResult}{unaryResult}
       {binaryResult}{ternaryResult}</div>}
 
-def reducerInitializerProbe (reducer : Js (Reducer String String)) (initial : Js.Any)
+def reducerInitializerProbe (reducer : Reducer (Js String) (Js String)) (initial : Js.Any)
     (init : Js.Function1 Js.Any (Js String)) (action : Js String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
@@ -82,7 +82,7 @@ def counter : RuntimeM (FunctionComponent Props) := do
   let one ← JsValue.ofNat 1
   let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
   FunctionComponent.ofLean fun _ => do
-    js#let (countValue, countSetter) ← Hooks.useState (α := Nat) initial
+    js#let (countValue, countSetter) ← Hooks.useState (α := Js Nat) initial
     let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) =>
       Js.Function.callVoid countSetter (SetStateAction.ofUpdater update)
     jsx%{<button type="button" id="react-counter-button" onClick={increment}>react:{countValue}</button>}
@@ -193,7 +193,7 @@ def mountMemo (selector : String) : DomM Bool := do
 def memoStableProbe : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let initial ← JsValue.ofNat 0
-    let count ← Hooks.useState (α := Nat) initial
+    let count ← Hooks.useState (α := Js Nat) initial
     let countValueJs ← Js.Tuple2.first count
     let countSetter ← Js.Tuple2.second count
     let calculation ← Js.Function.ofLean0 (pure countValueJs)
@@ -225,7 +225,7 @@ def mountMemoStable (selector : String) : DomM Bool := do
 def refFragmentProbe : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let initial ← JsValue.ofNat 0
-    let count ← Hooks.useState (α := Nat) initial
+    let count ← Hooks.useState (α := Js Nat) initial
     let countValueJs ← Js.Tuple2.first count
     let countSetter ← Js.Tuple2.second count
     let lastClick ← Hooks.useRef initial

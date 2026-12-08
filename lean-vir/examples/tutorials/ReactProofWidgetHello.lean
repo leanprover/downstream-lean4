@@ -23,7 +23,7 @@ namespace ReactProofWidgetHello
 open Lean.Vir Lean.Vir.React Lean.Vir.Infoview
 open scoped Lean.Vir.Js
 
-def View : RuntimeM (FunctionComponent PanelWidgetProps) :=
+def View : RuntimeM (FunctionComponent (Js PanelWidgetProps)) :=
   FunctionComponent.ofLean fun props => do
   let position ← PanelWidgetProps.pos props
   let uri ← PanelPosition.uri position

@@ -37,14 +37,14 @@ structure VisibleHypothesis where
   names : Array VisibleName
   sourceIndex : Nat
 
-def nativeFlag (value : Js.UndefinedOr Bool) : RuntimeM Bool := do
+def nativeFlag (value : Js.UndefinedOr (Js Bool)) : RuntimeM Bool := do
   match ← Js.UndefinedOr.toOption value with
   | none => pure false
   | some value => JsValue.toBool value
 
 /-- Mirrors the filtering order in upstream `getFilteredHypotheses`, followed by
 `InteractiveHypothesisBundle_nonAnonymousNames` at the presentation boundary. -/
-def visibleHypotheses (hyps : Js.Array InteractiveHypothesisBundle)
+def visibleHypotheses (hyps : Js.Array (Js InteractiveHypothesisBundle))
     (settings : GoalSettings) : RuntimeM (Array VisibleHypothesis) := do
   let mut visible := #[]
   let size := (← Js.Array.length hyps).toUInt64.toNat
@@ -73,7 +73,7 @@ def visibleHypotheses (hyps : Js.Array InteractiveHypothesisBundle)
 
 /-- Copy the complete tactic state, as upstream `goalsToString` does, independently
 of presentation filters and the display-only custom goal prefix. -/
-def goalsToString (goals : Js.Array InteractiveGoal) : RuntimeM String := do
+def goalsToString (goals : Js.Array (Js InteractiveGoal)) : RuntimeM String := do
   let size := (← Js.Array.length goals).toUInt64.toNat
   let mut result := ""
   for index in [:size] do

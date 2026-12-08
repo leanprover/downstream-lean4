@@ -86,6 +86,7 @@ def validateJsInterfaceLayout (name : Name) : CoreM JsInterfaceInfo := withoutEx
     | throwError "expected a structure with one constructor"
   let some structureInfo := getStructureInfo? env name
     | throwError "expected a non-recursive structure"
+  if isClass env name then throwError "JavaScript interfaces cannot be typeclasses"
   if info.isRec then
     throwError "expected a non-recursive structure"
   let .sort level := info.type.getForallBody

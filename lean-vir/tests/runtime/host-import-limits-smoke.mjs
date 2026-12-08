@@ -73,8 +73,8 @@ open Lean.Vir
   (if Js.Nullable.isNull a then 1 else 0) +
   (if Js.Nullable.isNull b then 1 else 0)
 @[vir_export] def nullsUnit (a : Js.Nullable Unit) : UInt8 := countNulls a a
-@[vir_export] def nullsString (a : Js.Nullable String) : UInt8 := countNulls a a
-@[vir_export] def nullableValue (value : @& Js.Nullable Js.Any.Value) : RuntimeM Js.Any :=
+@[vir_export] def nullsString (a : Js.Nullable (Js String)) : UInt8 := countNulls a a
+@[vir_export] def nullableValue (value : @& Js.Nullable Js.Any) : RuntimeM Js.Any :=
   match Js.Nullable.toOption value with
   | none => pure (Js.erase value)
   | some present => pure present
@@ -181,7 +181,7 @@ end HostSet
     new DataView(oldManifest.buffer).setBigUint64(section.offset, irPackageManifestChecksum(payload), true);
     await assert.rejects(
       () => factory.createRuntime({ irPackageSet: [oldManifest] }),
-      /version: 14.*regenerate packages with the matching SDK/,
+      new RegExp(`version: ${INTERFACE_MANIFEST_VERSION}.*regenerate packages with the matching SDK`),
     );
   });
 

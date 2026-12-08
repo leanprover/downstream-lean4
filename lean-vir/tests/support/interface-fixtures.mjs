@@ -29,7 +29,7 @@ export function objectBoundary(declaration, constructors, value, metadata = {}) 
 }
 
 export function resourceBoundary(value = { tag: "jsReference" }, metadata) {
-  return boundary(nativeDescriptor("resource", {}, metadata), value);
+  return boundary(nativeDescriptor("resource", {}, { jsKind: "value", ...metadata }), value);
 }
 
 export function functionBoundary(args, result, effect = "pure") {

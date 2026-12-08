@@ -953,7 +953,7 @@ creation leaves an already-owned runtime unchanged.
 JavaScript host imports execute synchronously. Each import accepts up to 15
 JavaScript value arguments. Erased parameters and the IO world token occupy
 separate IR parameters. Native
-Promises may cross as exact `Js` values and be observed with ordinary Promise
+Promises may cross as `Js.Promise α` or `Js.Any` values and be observed with ordinary Promise
 continuations. Those operations accept exact `Js.Function1` values; turning a
 Lean closure into one is an explicit `Js.Function.ofLean` conversion.
 Suspending a Lean call on a Promise still needs a later JSPI-shaped boundary.

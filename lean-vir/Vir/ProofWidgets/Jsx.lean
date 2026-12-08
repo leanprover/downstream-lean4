@@ -8,6 +8,7 @@ Authors: Emilio J. Gallego Arias, Wojciech Nawrocki, Sebastian Ullrich,
 module
 
 public import Vir.ProofWidgets.Html
+meta import Vir.Compiler.Interface.Classify.JsInterface
 
 public section
 
@@ -42,13 +43,15 @@ meta initialize jsOptionalAttr : TagAttribute ←
     unless (← getEnv).getProjectionFnInfo? name |>.isSome do
       throwError "`js_optional` applies only to a props schema field projection"
 
-/-- Emit an ordinary identity term after checking the relevant child/props shape.
-No private runtime constant or unsafe implementation must escape this module. -/
-private meta def phantomCast (value : Term) : MacroM Term :=
-  `((fun (nativeValue : Lean.Vir.Js _) =>
-      (show Lean.Vir.Js _ from by
-        unfold Lean.Vir.Js at *
-        exact nativeValue)) $value)
+/-- Reconstruct the view established by the props schema or constructor. -/
+private meta def knownView (value : Term) : MacroM Term :=
+  `(Lean.Vir.JsHandleView.unsafeCast $value)
+
+private meta def isNativeView (type : Expr) : MetaM Bool := do
+  if type.isFVar then
+    return (← Lean.Meta.synthInstance? (mkApp (mkConst ``Lean.Vir.JsHandleView) type)).isSome
+  return type.isAppOfArity ``Lean.Vir.Js 1 ||
+    (Vir.Interface.jsInterfaceForType? (← getEnv) type).isSome
 
 -- Verbose names avoid collisions with other packages' unscoped parser categories.
 declare_syntax_cat virProofWidgetsJsxElement
@@ -137,9 +140,11 @@ syntax (name := nativeKey) "vir_native_key% " term : term
 
 private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool := do
   let type ← Lean.Meta.whnf type
-  if #[``String, ``Float, ``Nat, ``Lean.Vir.Js.Undefined.Value].any type.isConstOf then
+  if type.isConstOf ``Lean.Vir.Js.Undefined then
     return true
-  for constructor in #[``Lean.Vir.Js.Nullable.Value, ``Lean.Vir.Js.UndefinedOr.Value] do
+  if type.isAppOfArity ``Lean.Vir.Js 1 then
+    return #[``String, ``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
+  for constructor in #[``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
     if type.isAppOfArity constructor 1 then
       return ← isNativeKeyShape type.appArg!
   return false
@@ -148,28 +153,28 @@ elab_rules : term
   | `(vir_native_key% $key) => do
     let value ← Lean.Elab.Term.elabTerm key none
     let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
-    unless type.isAppOfArity ``Lean.Vir.Js 1 && (← isNativeKeyShape type.appArg!) do
+    unless ← isNativeKeyShape type do
       throwErrorAt key "JSX key expects a native string, number or bigint, optionally null or undefined"
     return value
 
 elab_rules : term
   | `(vir_native_child% $child) => do
     let value ← Lean.Elab.Term.elabTerm child none
+    Lean.Elab.Term.synthesizeSyntheticMVarsUsingDefault
     let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
     let valueSyntax ← Lean.Elab.Term.exprToSyntax value
     let node := Lean.mkApp (Lean.mkConst ``Lean.Vir.Js) (Lean.mkConst ``Lean.Vir.React.Node)
     let action := Lean.mkApp (Lean.mkConst ``Lean.Vir.React.ReactM) node
-    let lowered ← if type.isAppOfArity ``Lean.Vir.Js 1 then do
+    let lowered ← if ← isNativeView type then do
         Lean.Elab.liftMacroM `(pure (Lean.Vir.React.Node.ofJs $valueSyntax))
       else
-        let shape ← Lean.Meta.mkFreshTypeMVar
-        let result := Lean.mkApp (Lean.mkConst ``Lean.Vir.Js) shape
-        let runtimeAction := Lean.mkApp (Lean.mkConst ``Lean.Vir.RuntimeM) result
+        let result ← Lean.Meta.mkFreshTypeMVar
+        let runtimeAction := mkApp (mkConst ``Lean.Vir.RuntimeM) result
         unless ← Lean.Meta.isDefEq type runtimeAction do
           throwErrorAt child "JSX children must be native values or actions returning native values; Lean arrays are not supported"
         Lean.Elab.liftMacroM `(do
           let nativeValue ← ($valueSyntax)
-          vir_native_child% nativeValue)
+          pure (Lean.Vir.React.Node.ofJs nativeValue))
     Lean.Elab.Term.elabTermEnsuringType lowered action
 
 private meta def trailingWhitespace (stx : Syntax) : String :=
@@ -266,7 +271,7 @@ private meta def transformTag
       let component ← componentIdent opening
       let closingComponent ← componentIdent closing
       let props ← if sealProps then
-          phantomCast propsId
+          knownView propsId
         else pure (propsId : Term)
       `(Lean.Vir.React.Node.functionComponent
         (with_annotate_term $closingComponent $component) $props $childrenId)
@@ -281,12 +286,9 @@ private meta def transformTag
 private meta def propsSchema? (component : Ident) : Lean.Elab.Term.TermElabM (Option Name) := do
   let value ← Lean.Elab.Term.elabTerm component none
   let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
-  if !type.isAppOfArity ``Lean.Vir.Js 1 then
+  if !type.isAppOfArity ``Lean.Vir.Js.Function1 2 then
     return none
-  let function := type.appArg!
-  if !function.isAppOfArity ``Lean.Vir.Js.Function.Unary 2 then
-    return none
-  let argument := function.getArg! 0
+  let argument ← Lean.Meta.whnf (type.getArg! 0)
   if !argument.isAppOfArity ``Lean.Vir.Js 1 then
     return none
   let props := argument.appArg!
@@ -313,8 +315,8 @@ private meta def schemaFields (schema : Name) :
       let result ← Lean.Meta.whnf result
       if arguments.size != 1 || result.hasFVar then
         throwError "JSX props schema `{schema}` has dependent field `{field}`; dependent schemas are unsupported"
-      if !result.isAppOfArity ``Lean.Vir.Js 1 then
-        throwError "JSX props schema `{schema}` field `{field}` must have type `Lean.Vir.Js α`"
+      unless ← isNativeView result do
+        throwError "JSX props schema `{schema}` field `{field}` must have a JavaScript view type"
       pure (field.getString!, result, jsOptionalAttr.hasTag (← Lean.getEnv) projection)
 
 private meta def typedAttributes
@@ -382,16 +384,14 @@ elab_rules : term
     let fields ← schemaFields schema
     let some (_, fieldType, isOptional) := fields.find? fun (candidate, _, _) => candidate == name |
       throwErrorAt field s!"unknown declared JSX prop `{name}` for schema `{schema}`"
-    let shape ← Lean.Meta.whnf fieldType.appArg!
-    let fieldType := if isOptional && !shape.isAppOfArity ``Lean.Vir.Js.UndefinedOr.Value 1 then
-        Lean.mkApp (Lean.mkConst ``Lean.Vir.Js)
-          (Lean.mkApp (Lean.mkConst ``Lean.Vir.Js.UndefinedOr.Value) fieldType.appArg!)
+    let fieldType := if isOptional && !fieldType.isAppOfArity ``Lean.Vir.Js.UndefinedOr 1 then
+        Lean.mkApp (Lean.mkConst ``Lean.Vir.Js.UndefinedOr) fieldType
       else fieldType
     let resultType := Lean.mkApp (Lean.mkConst ``Lean.Vir.RuntimeM) fieldType
     let objectType ← Lean.Elab.Term.exprToSyntax
       (Lean.mkApp (Lean.mkConst ``Lean.Vir.Js) (Lean.mkConst schema))
     let valueId ← Lean.Elab.liftMacroM (mkIdent <$> Macro.addMacroScope `value)
-    let narrowed ← Lean.Elab.liftMacroM (phantomCast valueId)
+    let narrowed ← Lean.Elab.liftMacroM (knownView valueId)
     Lean.Elab.Term.elabTermEnsuringType (← Lean.Elab.liftMacroM `(term| do
       let $valueId ← Lean.Vir.Js.Object.get ($object : $objectType) (← Lean.Vir.JsValue.ofString $(quote name))
       pure $narrowed)) resultType

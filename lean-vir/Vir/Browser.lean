@@ -13,6 +13,11 @@ public section
 
 namespace Lean.Vir.Browser
 
+/-- Use ordinary JavaScript predicates in DOM code, with DOM-specific casts taking precedence. -/
+instance (priority := low) [JsHandleView α] [Js.Cast RuntimeM α] : Js.Cast DomM α where
+  expected := Js.Cast.expected (m := RuntimeM) (target := α)
+  check value := liftM (Js.Cast.check (m := RuntimeM) (target := α) value)
+
 namespace KeyboardEvent
 
 /-- Checks whether an event is a keyboard event without changing its JavaScript identity. -/
@@ -85,7 +90,7 @@ namespace Element
 def fromAny (value : @& Lean.Vir.Js.Any) : DomM (Option (Lean.Vir.Js Element)) := do
   return Lean.Vir.Js.Nullable.toOption (← fromAnyNullable value)
 
-instance : Lean.Vir.Js.Cast DomM Element where
+instance : Lean.Vir.Js.Cast DomM (Lean.Vir.Js Element) where
   expected := "Element"
   check := fromAny
 

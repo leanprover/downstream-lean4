@@ -27,12 +27,12 @@
         "lean": "Lean.Vir.Infoview.useClientNotificationEffect", "marker": "vir_js",
         "reason": "Calls the upstream infoview hook with the exact method, callback and dependency array or undefined. Upstream treats undefined as omitted and owns subscription and cleanup; VIR neither queues nor filters notifications.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "useClientNotificationEffect", "semantics": "preserving" },
-        "typeParameters": ["params"],
+        "typeParameters": ["params"], "viewParameters": ["params"],
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String" } },
-          { "name": "callback", "type": { "lean": "Lean.Vir.Js.Function1 (Lean.Vir.Js params) Unit", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Function.Unary (Lean.Vir.Js params) Unit" } },
-          { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr React.DependencyList", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value React.DependencyList" } }
+          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "callback", "type": { "lean": "Lean.Vir.Js.Function1 params Unit", "representation": "js-resource" } },
+          { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr React.DependencyList", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
@@ -43,7 +43,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "ClientRequestOptions", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [],
-        "result": { "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource", "resourceInner": "Infoview.ClientRequestOptions" } }
+        "result": { "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource" } }
       },
       {
         "id": "infoview.request-options.abort-signal", "group": "request-options", "target": "infoview.clientRequestOptions.setAbortSignal",
@@ -52,8 +52,8 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "ClientRequestOptions.abortSignal", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
-          { "name": "options", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource", "resourceInner": "Infoview.ClientRequestOptions" } },
-          { "name": "signal", "type": { "lean": "Lean.Vir.Js Browser.AbortSignal", "representation": "js-resource", "resourceInner": "Browser.AbortSignal" } }
+          { "name": "options", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource" } },
+          { "name": "signal", "type": { "lean": "Lean.Vir.Js Browser.AbortSignal", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
@@ -62,27 +62,27 @@
         "lean": "Lean.Vir.Infoview.RpcSession.call", "marker": "vir_js",
         "reason": "Calls the exact position-specific infoview RPC session with the exact method string and request object, omits its optional ClientRequestOptions argument, and returns its native Promise.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "RpcSessionAtPos.call", "semantics": "preserving" },
-        "typeParameters": ["params", "result"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "typeParameters": ["params", "result"], "viewParameters": ["params", "result"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
-          { "name": "session", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource", "resourceInner": "Infoview.RpcSession" } },
-          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String" } },
-          { "name": "params", "type": { "lean": "Lean.Vir.Js params", "representation": "js-resource", "resourceInner": "params" } }
+          { "name": "session", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource" } },
+          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "params", "type": { "lean": "params", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Promise result", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Promise.Value result" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.Promise result", "representation": "js-resource" } }
       },
       {
         "id": "infoview.rpc-session.call-options", "group": "rpc-session", "target": "infoview.rpcSession.callWithOptions",
         "lean": "Lean.Vir.Infoview.RpcSession.callWithOptions", "marker": "vir_js",
         "reason": "Passes the exact ClientRequestOptions and AbortSignal to the position-specific session; params use Js.Any to fit the interpreter arity limit without changing their value. Cancellation and Promise settlement follow the official RPC client and server.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "RpcSessionAtPos.call", "semantics": "preserving" },
-        "typeParameters": ["result"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "typeParameters": ["result"], "viewParameters": ["result"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
-          { "name": "session", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource", "resourceInner": "Infoview.RpcSession" } },
-          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String" } },
-          { "name": "params", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Any.Value" } },
-          { "name": "options", "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource", "resourceInner": "Infoview.ClientRequestOptions" } }
+          { "name": "session", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource" } },
+          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "params", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
+          { "name": "options", "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Promise result", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Promise.Value result" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.Promise result", "representation": "js-resource" } }
       }
     ]
   },

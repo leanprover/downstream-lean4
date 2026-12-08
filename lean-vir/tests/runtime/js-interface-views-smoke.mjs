@@ -34,7 +34,7 @@ open Lean.Vir
 end Views
 `,
     ViewClient: `module
-public import Vir.Js
+public import Vir.Browser
 public import ViewLeft
 public import ViewRight
 meta import Vir.Attributes
@@ -51,13 +51,17 @@ abbrev Canvas := Child
 @[vir_js_interface] structure Phantom (_α : Sort u) : Type where
   private mk ::
   handle : JsHandle
+def Phantom.unsafeFromHandle {α : Sort u} (handle : JsHandle) : Phantom α := ⟨handle⟩
+instance {α : Sort u} : JsHandleView (Phantom α) where
+  toHandle := Phantom.handle
+  unsafeFromHandle := Phantom.unsafeFromHandle
 @[vir_js_interface] structure NestedPhantom (α : Sort u) : Type where
   private mk ::
   view : Phantom α
 abbrev Indexed := NestedPhantom (Type 1)
 
 run_meta do
-  let .ok (.resource name label) ← Vir.Interface.interfaceType (Lean.mkConst \`\`Diamond)
+  let .ok (.resource name label .value) ← Vir.Interface.interfaceType (Lean.mkConst \`\`Diamond)
     | Lean.throwError "expected a registered diamond view"
   unless name == \`\`Diamond && label == "DiamondView" do
     Lean.throwError "lost the nominal declaration or the custom label"
@@ -68,7 +72,31 @@ run_meta do
 @[vir_js "views.standalone"] opaque echoStandalone (value : @& Phantom String) :
     RuntimeM (Phantom String)
 @[vir_js_explicit_conversion "views.convert"] opaque fromText (text : String) : RuntimeM Diamond
-@[vir_js "views.promise"] opaque makePromise (_ : Unit) : RuntimeM (Js.Promise String)
+@[vir_js "views.promise"] opaque makePromise (_ : Unit) : RuntimeM (Js.Promise (Js String))
+@[vir_js "views.any"] opaque getAny (_ : Unit) : RuntimeM Js.Any
+abbrev Async (α : Type) := Js.Promise α
+abbrev PromiseView := Async (Js String)
+abbrev ResultView (F : Type → Type) := Js.Nullable (F (Js String))
+abbrev FamilyResult := ResultView (fun α => Async α)
+example : FamilyResult = Js.Nullable PromiseView := rfl
+@[vir_js "views.nullablePromise"] opaque getNullablePromise (_ : Unit) :
+    RuntimeM (Js.Nullable PromiseView)
+@[vir_js "views.familyPromise"] opaque getFamilyPromise (_ : Unit) : RuntimeM FamilyResult
+@[vir_js "views.nestedPromise"] opaque getNestedPromise (_ : Unit) :
+    RuntimeM (Js.UndefinedOr (Js.Nullable PromiseView))
+@[vir_js "views.optionalView"] opaque echoOptional (value : @& Js.UndefinedOr Canvas) :
+    RuntimeM (Js.UndefinedOr Canvas)
+
+abbrev Retained (α : Type) := LeanRef.Handle α
+abbrev JsView (F : Type → Type) (α : Type) := Js (F α)
+abbrev FamilyRef (α : Type) := JsView (fun t => Retained t) α
+abbrev LetRef (α : Type) := JsView (let F := fun t => Retained t; F) α
+example (α : Type) : FamilyRef α = JSL α := rfl
+example (α : Type) : LetRef α = JSL α := rfl
+@[vir_js "js.leanRef"] private opaque pack {α : Type} (value : @& α) :
+    RuntimeM (FamilyRef α)
+@[vir_js "js.leanRef.value"] private opaque unpack {α : Type} (value : @& LetRef α) :
+    RuntimeM α
 
 @[vir_export] def echoView (value : Canvas) : RuntimeM Canvas := echo value
 @[vir_export] def inherited (value : Canvas) : RuntimeM Left := value.echo
@@ -80,14 +108,26 @@ run_meta do
   echoStandalone value
 @[vir_export] def classRoundTrip (value : Js.ObjectRef) : Js.ObjectRef :=
   JsHandleView.unsafeFromHandle (JsHandleView.toHandle value)
-@[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise String) := makePromise value
-@[vir_export] def legacyArray (value : Js.Array String) : Js.Array String := value
-@[vir_export] def legacyNullable (value : Js.Nullable String) : Js.Nullable String := value
-@[vir_export] def legacyAny (value : Js.Any) : Js.Any := value
-@[vir_export] def legacyObject (value : Js.Object) : Js.Object := value
+@[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise (Js String)) := makePromise value
+@[vir_export] def any (value : Unit) : RuntimeM Js.Any := getAny value
+@[vir_export] def nullablePromise (value : Unit) := getNullablePromise value
+@[vir_export] def familyPromise (value : Unit) := getFamilyPromise value
+@[vir_export] def nestedPromise (value : Unit) := getNestedPromise value
+@[vir_export] def optionalView (value : Js.UndefinedOr Canvas) := echoOptional value
+@[vir_export] def findPromise (values : Js.Array PromiseView)
+    (predicate : Js.Function3 PromiseView (Js Float) (Js.Array PromiseView) (Js Bool)) :=
+  values.find predicate
+@[vir_export] def array (value : Js.Array Canvas) : Js.Array Canvas := value
+@[vir_export] def arrayFirst (value : Js.Array (Phantom String)) : RuntimeM (Phantom String) :=
+  value.get 0
+@[vir_export] def nullable (value : Js.Nullable Canvas) : Js.Nullable Canvas := value
+@[vir_export] def object (value : Js.Object) : Js.Object := value
+@[vir_export] def castStringInDom (value : Js.Any) : Browser.DomM (Option (Js String)) := do
+  let narrowed : Option (Js String) ← Js.cast? value
+  return narrowed
 @[vir_export] def retain (value : Nat) : RuntimeM Nat := do
-  let ref ← LeanRef.toJSL value
-  LeanRef.fromJSL ref
+  let ref ← pack value
+  unpack ref
 end Views
 `,
     InvalidViews: `module
@@ -96,6 +136,8 @@ meta import Vir.Host
 meta import Vir.Compiler.Interface.LibraryAdapters
 public section
 open Lean.Vir
+@[vir_js_interface] class ViewClass where
+  handle : JsHandle
 @[vir_js_interface] structure TooMany where
   handle : JsHandle
   extra : Bool
@@ -133,6 +175,10 @@ attribute [vir_js_interface] EarlyView
     RuntimeM (NominalRef α)
 @[vir_js "js.leanRef.value"] private opaque nominalUnbox {α : Type} (value : @& NominalRef α) :
     RuntimeM α
+@[vir_js "js.leanRef"] private opaque optionalBox {α : Type} (value : @& α) :
+    RuntimeM (Js.Nullable (JSL α))
+@[vir_js "js.leanRef.value"] private opaque optionalUnbox {α : Type}
+    (value : @& Js.UndefinedOr (JSL α)) : RuntimeM α
 @[vir_js "views.bare"] opaque bare (handle : JsHandle) : RuntimeM Js.ObjectRef
 @[vir_js "views.dictionary"] opaque dictionary {α : Type} [JsHandleView α]
     (value : Js.ObjectRef) : RuntimeM Js.ObjectRef
@@ -241,9 +287,10 @@ run_meta do
   const { manifest } = readIrPackageInfo(bytes);
   const imports = new Map(manifest.hostImports.map(entry => [entry.target, entry]));
   const exports = new Map(manifest.exports.map(entry => [entry.entry, entry]));
-  function checkResource(type, name) {
+  function checkResource(type, name, jsKind = "value") {
     assert.equal(type.native.type.tag, "resource");
     assert.equal(type.native.metadata.declaration, name);
+    assert.equal(type.native.metadata.jsKind, jsKind);
     assert.equal(type.value.tag, "jsReference");
   }
   checkResource(exports.get("Views.echoView").args[0].type, "Views.Child");
@@ -262,18 +309,25 @@ run_meta do
   checkResource({ native: callback.native.metadata.signature.args[0], value: callback.value.args[0] }, "Views.Child");
   checkResource({ native: callback.native.metadata.signature.result, value: callback.value.result }, "Views.Child");
 
-  checkResource(imports.get("views.promise").result, "Lean.Vir.Js");
-  for (const name of ["legacyArray", "legacyNullable", "legacyAny", "legacyObject"]) {
-    checkResource(exports.get(`Views.${name}`).result, "Lean.Vir.Js");
-  }
-  checkResource(imports.get("js.leanRef").result, "Lean.Vir.Js");
-  checkResource(imports.get("js.leanRef.value").args[0].type, "Lean.Vir.Js");
+  checkResource(imports.get("views.promise").result, "Lean.Vir.Js.Promise", "promise");
+  checkResource(imports.get("views.any").result, "Lean.Vir.Js.Any", "any");
+  checkResource(imports.get("views.nullablePromise").result, "Lean.Vir.Js.Nullable", "promise");
+  assert.deepEqual(imports.get("views.familyPromise").result, imports.get("views.nullablePromise").result);
+  checkResource(imports.get("views.nestedPromise").result, "Lean.Vir.Js.UndefinedOr", "promise");
+  checkResource(imports.get("js.array.find").result, "Lean.Vir.Js.UndefinedOr", "any");
+  checkResource(imports.get("views.optionalView").result, "Lean.Vir.Js.UndefinedOr");
+  checkResource(exports.get("Views.array").result, "Lean.Vir.Js.Array");
+  checkResource(exports.get("Views.nullable").result, "Lean.Vir.Js.Nullable");
+  checkResource(exports.get("Views.object").result, "Lean.Vir.Js.Object");
+  checkResource(imports.get("js.leanRef").result, "Lean.Vir.JSL", "leanRef");
+  checkResource(imports.get("js.leanRef.value").args[0].type, "Lean.Vir.JSL", "leanRef");
   assert.equal(imports.get("js.leanRef").boundary, "objectHandle");
   assert.equal(imports.get("js.leanRef.value").boundary, "objectHandle");
 
   const wasmBytes = await readFile(process.argv[2] ?? new URL("../../web/public/vir-upstream.wasm", import.meta.url));
   const promise = Promise.resolve("preserved");
   const object = { text: "view" };
+  let optionalValue = promise;
   const runtime = await createVirRuntimeFactory({ wasmBytes, hostBindings: {
     "views.echo": value => value,
     "views.left": value => value,
@@ -284,6 +338,11 @@ run_meta do
       return object;
     },
     "views.promise": () => promise,
+    "views.any": () => promise,
+    "views.nullablePromise": () => optionalValue,
+    "views.familyPromise": () => optionalValue,
+    "views.nestedPromise": () => optionalValue,
+    "views.optionalView": value => value,
   } }).createRuntime({ irPackageSet: [bytes] });
   try {
     for (const name of ["echoView", "inherited", "throughCallback", "indexed", "classRoundTrip"]) {
@@ -294,13 +353,39 @@ run_meta do
     }
     assert.equal(runtime.call("Views.convert", "view"), object);
     assert.equal(runtime.call("Views.promise", undefined), promise);
+    assert.equal(runtime.call("Views.any", undefined), promise);
+    assert.equal(runtime.call("Views.findPromise", [promise], () => true), promise);
+    assert.equal(runtime.call("Views.findPromise", [promise], () => false), undefined);
+    assert.equal(runtime.call("Views.nullablePromise", undefined), promise);
+    assert.equal(runtime.call("Views.familyPromise", undefined), promise);
+    assert.equal(runtime.call("Views.nestedPromise", undefined), promise);
+    optionalValue = null;
+    assert.equal(runtime.call("Views.nullablePromise", undefined), null);
+    assert.equal(runtime.call("Views.familyPromise", undefined), null);
+    assert.equal(runtime.call("Views.nestedPromise", undefined), null);
+    optionalValue = undefined;
+    assert.equal(runtime.call("Views.nestedPromise", undefined), undefined);
+    assert.throws(() => runtime.call("Views.optionalView", { then() {} }),
+      /requires a synchronously lowered value/);
+    assert.equal(runtime.call("Views.optionalView", object), object);
+    const array = [object];
+    assert.equal(runtime.call("Views.array", array), array);
+    assert.equal(runtime.call("Views.arrayFirst", array), object);
+    assert.equal(runtime.call("Views.nullable", null), null);
+    assert.equal(runtime.call("Views.nullable", object), object);
+    assert.equal(runtime.call("Views.object", object), object);
+    assert.deepEqual(runtime.call("Views.castStringInDom", "text"), { kind: "some", value: "text" });
+    assert.deepEqual(runtime.call("Views.castStringInDom", object), { kind: "none" });
     assert.equal(runtime.call("Views.retain", 42n), 42n);
+    assert.throws(() => runtime.call("Views.echoView", promise), /requires a synchronously lowered value/);
+    assert.equal(runtime.call("Views.echoView", object), object);
   } finally { runtime.dispose(); }
 
   const rejected = project.build(["InvalidViews"]);
   assert.notEqual(rejected.status, 0);
   const diagnostics = rejected.stderr + rejected.stdout;
   for (const pattern of [
+    /ViewClass.*JavaScript interfaces cannot be typeclasses/,
     /TooMany.*exactly one runtime-relevant object field/,
     /WrongField.*runtime field must have type Lean.Vir.JsHandle/,
     /Refined.*Prop refinement fields are unsupported/,
@@ -311,8 +396,10 @@ run_meta do
     /StoresAlongsideHandle.*exactly one runtime-relevant object field/,
     /HigherView.*must be in Type 0/,
     /EarlyView.*EarlyView\.mk.*has replacement implementation.*replaceEarly/,
-    /reserved JavaScript target `js\.leanRef` requires .*generic `Lean\.Vir\.Js`/,
-    /reserved JavaScript target `js\.leanRef\.value` requires .*generic `Lean\.Vir\.Js`/,
+    /nominalBox.*reserved JavaScript target `js\.leanRef` requires .*`Lean\.Vir\.JSL`/,
+    /nominalUnbox.*reserved JavaScript target `js\.leanRef\.value` requires .*`Lean\.Vir\.JSL`/,
+    /optionalBox.*reserved JavaScript target `js\.leanRef` requires .*`Lean\.Vir\.JSL`/,
+    /optionalUnbox.*reserved JavaScript target `js\.leanRef\.value` requires .*`Lean\.Vir\.JSL`/,
     /invalid .+ declaration `bare`/,
     /invalid .+ declaration `dictionary`/,
     /a declaration with a registered library adapter cannot use @\[vir_js_interface\]/,
@@ -343,7 +430,7 @@ run_meta do
     assert.match(latePackage.stderr + latePackage.stdout, pattern);
     await assert.rejects(readFile(output), { code: "ENOENT" });
   }
-  console.log("JS interface views: nominal layouts, imported diamond, callbacks and legacy resources passed");
+  console.log("JS interface views: nominal layouts, imported diamond, callbacks and resource kinds passed");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

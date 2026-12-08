@@ -27,13 +27,15 @@
     "resources": {
       "React.DependencyList": {
         "lean": "Lean.Vir.React.DependencyList",
+        "representation": "view",
         "semantics": "preserving",
         "reason": "The exact native array for React's readonly unknown[] dependency list; callers must not mutate arrays retained by React."
       },
       "React.EffectCallback": {
         "lean": "Lean.Vir.React.EffectCallback",
+        "representation": "view",
         "semantics": "preserving",
-        "reason": "Lean.Vir.React.EffectCallback is the phantom marker for the exact JavaScript setup function."
+        "reason": "Lean.Vir.React.EffectCallback is the view of the exact JavaScript setup function."
       },
       "React.ReactNode": {
         "lean": "Lean.Vir.React.Node",
@@ -49,6 +51,7 @@
     "methodPolicies": {
       "Root.render": {
         "typeParameters": ["α"],
+        "viewParameters": ["α"],
         "proofParameters": ["Lean.Vir.React.Node.Shape α"]
       },
       "React.useEffect": {
@@ -68,8 +71,7 @@
           "container": {
             "type": {
               "lean": "Lean.Vir.Js Lean.Vir.Browser.Element",
-              "representation": "js-resource",
-              "resourceInner": "Lean.Vir.Browser.Element"
+              "representation": "js-resource"
             }
           }
         },
@@ -80,7 +82,7 @@
         "semantics": "preserving",
         "activeEffect": "use",
         "arguments": {
-          "children": { "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }
+          "children": { "type": { "lean": "α", "representation": "js-resource" } }
         },
         "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" }
       },
@@ -99,8 +101,8 @@
         "reason": "Reads the exact underlying browser event from the supported React.SyntheticEvent<EventTarget, Event> view. The synthetic event itself is not a browser Event.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.nativeEvent", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.Browser.Event", "representation": "js-resource", "resourceInner": "Lean.Vir.Browser.Event" } }
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.Browser.Event", "representation": "js-resource" } }
       },
       {
         "id": "react.synthetic-event.target", "group": "events", "target": "react.syntheticEvent.target",
@@ -108,8 +110,8 @@
         "reason": "Reads the exact originating EventTarget; it can differ from the current listener target and is not assumed to be an Element.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.target", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.Browser.EventTarget", "representation": "js-resource", "resourceInner": "Lean.Vir.Browser.EventTarget" } }
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.Browser.EventTarget", "representation": "js-resource" } }
       },
       {
         "id": "react.synthetic-event.current-target", "group": "events", "target": "react.syntheticEvent.currentTarget",
@@ -117,8 +119,8 @@
         "reason": "Reads the exact current listener EventTarget without an element-subtype claim. The nonnullable TypeScript view is valid during dispatch; React clears this field afterward. No snapshot or lifetime extension is inserted.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.currentTarget", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.Browser.EventTarget", "representation": "js-resource", "resourceInner": "Lean.Vir.Browser.EventTarget" } }
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.Browser.EventTarget", "representation": "js-resource" } }
       },
       {
         "id": "react.synthetic-event.default-prevented", "group": "events", "target": "react.syntheticEvent.defaultPrevented",
@@ -126,7 +128,7 @@
         "reason": "Reads the exact native boolean reporting whether the synthetic event's default action was prevented.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.defaultPrevented", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
@@ -135,7 +137,7 @@
         "reason": "Invokes the native synthetic event's preventDefault method with its original receiver and no arguments.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.preventDefault", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
@@ -144,7 +146,7 @@
         "reason": "Invokes the native synthetic event's stopPropagation method with its original receiver and no arguments.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.BaseSyntheticEvent.stopPropagation", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource", "resourceInner": "Lean.Vir.React.SyntheticEvent" } }],
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
@@ -155,9 +157,9 @@
         "typeParameters": ["α"],
         "effect": {"id":"react","lean":"Lean.Vir.React.ReactM"},
         "arguments": [
-          {"name":"props","role":"receiver","type":{"lean":"Lean.Vir.Js (Lean.Vir.React.Props.WithData α)","representation":"js-resource","resourceInner":"Lean.Vir.React.Props.WithData α"}}
+          {"name":"props","role":"receiver","type":{"lean":"Lean.Vir.Js (Lean.Vir.React.Props.WithData α)","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js React.Node","representation":"js-resource","resourceInner":"React.Node"}}
+        "result": {"type":{"lean":"Lean.Vir.Js React.Node","representation":"js-resource"}}
       },
       {
         "id": "react.props.with-data.make", "group": "nodes", "target": "react.props.withData.make",
@@ -167,9 +169,9 @@
         "typeParameters": ["α"],
         "effect": {"id":"react","lean":"Lean.Vir.React.ReactM"},
         "arguments": [
-          {"name":"data","type":{"lean":"Lean.Vir.JSL α","representation":"js-resource","resourceInner":"Lean.Vir.LeanRef.Handle α"}}
+          {"name":"data","type":{"lean":"Lean.Vir.JSL α","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js (React.Props.WithData α)","representation":"js-resource","resourceInner":"React.Props.WithData α"}}
+        "result": {"type":{"lean":"Lean.Vir.Js (React.Props.WithData α)","representation":"js-resource"}}
       },
       {
         "id": "react.props.with-data.get", "group": "nodes", "target": "react.props.withData.get",
@@ -177,20 +179,20 @@
         "reason": "Reads the exact explicit native props.data field as its declared Lean-backed value.",
         "upstreamRelation": { "kind": "vir-owned" }, "typeParameters": ["α"],
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Props.WithData α)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Props.WithData α" } }],
-        "result": { "type": { "lean": "Lean.Vir.JSL α", "representation": "js-resource", "resourceInner": "α" } }
+        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Props.WithData α)", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.JSL α", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-reducer", "group": "hooks", "target": "react.useReducer",
         "lean": "Lean.Vir.React.Hooks.useReducer", "marker": "vir_js",
         "reason": "Passes the caller's native reducer and initial value unchanged to React.useReducer and returns React's exact result array.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useReducer", "semantics": "preserving" },
-        "typeParameters": ["state", "action"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "typeParameters": ["state", "action"], "viewParameters": ["state", "action"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "reducer", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Reducer state action)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Reducer state action" } },
-          { "name": "initial", "type": { "lean": "Lean.Vir.Js state", "representation": "js-resource", "resourceInner": "state" } }
+          { "name": "reducer", "type": { "lean": "Lean.Vir.React.Reducer state action", "representation": "js-resource" } },
+          { "name": "initial", "type": { "lean": "state", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.ReducerTuple state action)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.ReducerTuple state action" } }
+        "result": { "type": { "lean": "Lean.Vir.React.ReducerTuple state action", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-reducer-with-init", "group": "hooks", "target": "react.useReducerWithInit",
@@ -199,114 +201,114 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useReducer", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "reducer", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Reducer Lean.Vir.Js.Any.Value Lean.Vir.Js.Any.Value)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Reducer Lean.Vir.Js.Any.Value Lean.Vir.Js.Any.Value" } },
-          { "name": "initial", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Any.Value" } },
-          { "name": "init", "type": { "lean": "Lean.Vir.Js.Function1 Lean.Vir.Js.Any Lean.Vir.Js.Any", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Function.Unary Lean.Vir.Js.Any Lean.Vir.Js.Any" } }
+          { "name": "reducer", "type": { "lean": "Lean.Vir.React.Reducer Lean.Vir.Js.Any Lean.Vir.Js.Any", "representation": "js-resource" } },
+          { "name": "initial", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
+          { "name": "init", "type": { "lean": "Lean.Vir.Js.Function1 Lean.Vir.Js.Any Lean.Vir.Js.Any", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any.Value Lean.Vir.Js.Any.Value)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any.Value Lean.Vir.Js.Any.Value" } }
+        "result": { "type": { "lean": "Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any Lean.Vir.Js.Any", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-state", "group": "hooks", "target": "react.useState",
         "lean": "Lean.Vir.React.Hooks.useState", "marker": "vir_js",
         "reason": "Passes the exact native initial value or nullary initializer to React.useState and returns React's state/setter array with the initializer result type. Union membership does not change React's interpretation of functions.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useState", "semantics": "preserving" },
-        "typeParameters": ["α", "β"],
+        "typeParameters": ["α", "β"], "viewParameters": ["α", "β"],
         "proofParameters": ["Lean.Vir.React.Initial.Accepts β α"],
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "initial", "type": { "lean": "Lean.Vir.Js β", "representation": "js-resource", "resourceInner": "β" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.StateTuple α)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.StateTuple α" } }
+        "arguments": [{ "name": "initial", "type": { "lean": "β", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.React.StateTuple α", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-ref", "group": "hooks", "target": "react.useRef",
         "lean": "Lean.Vir.React.Hooks.useRef", "marker": "vir_js",
         "reason": "Creates a typed React ref object initialized with a JavaScript-owned value.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useRef", "semantics": "preserving" },
-        "typeParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "initial", "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Ref (Lean.Vir.Js α))", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Ref (Lean.Vir.Js α)" } }
+        "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [{ "name": "initial", "type": { "lean": "α", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Ref α)", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-memo", "group": "hooks", "target": "react.useMemo",
         "lean": "Lean.Vir.React.Hooks.useMemo", "marker": "vir_js",
         "reason": "Passes the caller's native calculation function and dependency array unchanged to React.useMemo.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useMemo", "semantics": "preserving" },
-        "typeParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "calculate", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.MemoCalculation α)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.MemoCalculation α" } },
-          { "name": "deps", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.DependencyList", "representation": "js-resource", "resourceInner": "Lean.Vir.React.DependencyList" } }
+          { "name": "calculate", "type": { "lean": "Lean.Vir.React.MemoCalculation α", "representation": "js-resource" } },
+          { "name": "deps", "type": { "lean": "Lean.Vir.React.DependencyList", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }
+        "result": { "type": { "lean": "α", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-callback", "group": "hooks", "target": "react.useCallback",
         "lean": "Lean.Vir.React.Hooks.useCallback", "marker": "vir_js",
         "reason": "Passes a caller-selected supported native JavaScript function and dependency array unchanged to React.useCallback and returns React's selected function without erasing its exact call shape.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useCallback", "semantics": "preserving" },
-        "typeParameters": ["α"], "proofParameters": ["Lean.Vir.Js.Function.Shape α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "typeParameters": ["α"], "viewParameters": ["α"], "proofParameters": ["Lean.Vir.Js.Function.Shape α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "callback", "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } },
-          { "name": "deps", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.DependencyList", "representation": "js-resource", "resourceInner": "Lean.Vir.React.DependencyList" } }
+          { "name": "callback", "type": { "lean": "α", "representation": "js-resource" } },
+          { "name": "deps", "type": { "lean": "Lean.Vir.React.DependencyList", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }
+        "result": { "type": { "lean": "α", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-context", "group": "hooks", "target": "react.useContext",
         "lean": "Lean.Vir.React.Hooks.useContext", "marker": "vir_js",
         "reason": "Passes a native React context object unchanged to React.useContext and returns its current JavaScript-owned value.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useContext", "semantics": "preserving" },
-        "typeParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "context", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Context α)", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Context α" } }
+          { "name": "context", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Context α)", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }
+        "result": { "type": { "lean": "α", "representation": "js-resource" } }
       },
       {
         "id": "react.ref.get", "group": "references", "target": "react.ref.get",
         "lean": "Lean.Vir.React.Ref.get", "marker": "vir_js",
         "reason": "Reads the current value from React's exact mutable ref object.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.RefObject.current", "accessor": "get", "semantics": "preserving" },
-        "typeParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Ref (Lean.Vir.Js α))", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Ref (Lean.Vir.Js α)" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }
+        "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "arguments": [{ "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Ref α)", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "α", "representation": "js-resource" } }
       },
       {
         "id": "react.ref.set", "group": "references", "target": "react.ref.set",
         "lean": "Lean.Vir.React.Ref.set", "marker": "vir_js",
         "reason": "Writes the exact JavaScript value to React's mutable ref object without scheduling a render.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.RefObject.current", "accessor": "set", "semantics": "preserving" },
-        "typeParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
-          { "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Ref (Lean.Vir.Js α))", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Ref (Lean.Vir.Js α)" } },
-          { "name": "value", "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }
+          { "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.Js (Lean.Vir.React.Ref α)", "representation": "js-resource" } },
+          { "name": "value", "type": { "lean": "α", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
         "id": "react.node.create-element", "group": "nodes", "target": "react.node.createElement",
         "lean": "Lean.Vir.React.Node.createElement", "marker": "vir_js",
-        "typeParameters": ["α"], "proofParameters": ["Lean.Vir.React.Node.Shape α"],
+        "typeParameters": ["α"], "viewParameters": ["α"], "proofParameters": ["Lean.Vir.React.Node.Shape α"],
         "reason": "Calls React.createElement with the exact ElementType, props object, and child array values.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.createElement", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "elementType", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.ElementType", "representation": "js-resource", "resourceInner": "Lean.Vir.React.ElementType" } },
-          { "name": "props", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.Props", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Props" } },
-          { "name": "children", "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Array.Value α" } }
+          { "name": "elementType", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.ElementType", "representation": "js-resource" } },
+          { "name": "props", "type": { "lean": "Lean.Vir.React.Props", "representation": "js-resource" } },
+          { "name": "children", "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.React.Node", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Node" } }
+        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.React.Node", "representation": "js-resource" } }
       },
       {
         "id": "react.node.fragment", "group": "nodes", "target": "react.node.fragment",
         "lean": "Lean.Vir.React.Node.fragment", "marker": "vir_js",
-        "typeParameters": ["α"], "proofParameters": ["Lean.Vir.React.Node.Shape α"],
+        "typeParameters": ["α"], "viewParameters": ["α"], "proofParameters": ["Lean.Vir.React.Node.Shape α"],
         "reason": "Calls React.createElement with React.Fragment, the exact props object, and child array values.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "props", "type": { "lean": "Lean.Vir.Js Lean.Vir.React.Props", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Props" } },
-          { "name": "children", "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Array.Value α" } }
+          { "name": "props", "type": { "lean": "Lean.Vir.React.Props", "representation": "js-resource" } },
+          { "name": "children", "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.React.Node", "representation": "js-resource", "resourceInner": "Lean.Vir.React.Node" } }
+        "result": { "type": { "lean": "Lean.Vir.Js Lean.Vir.React.Node", "representation": "js-resource" } }
       }
     ]
   },

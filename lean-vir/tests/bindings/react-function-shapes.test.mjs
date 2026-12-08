@@ -69,8 +69,8 @@ test("useState preserves inferred and explicit initial-value/initializer relatio
   assert.deepEqual(operation.proofParameters, ["Lean.Vir.React.Initial.Accepts β α"]);
   assert.notEqual(operation.visibility, "private");
   assert.equal(operation.lean, "Lean.Vir.React.Hooks.useState");
-  assert.equal(operation.arguments[0].type.lean, "Lean.Vir.Js β");
-  assert.equal(operation.result.type.lean, "Lean.Vir.Js (Lean.Vir.React.StateTuple α)");
+  assert.equal(operation.arguments[0].type.lean, "β");
+  assert.equal(operation.result.type.lean, "Lean.Vir.React.StateTuple α");
 });
 
 test("reducer initialization and nullable refs preserve pinned React relationships", () => {
@@ -142,8 +142,6 @@ test("useCallback preserves supported function signatures and rejects objects", 
   const operation = config.generation.protocolOperations.find(op => op.target === "react.useCallback");
   assert.deepEqual(operation.typeParameters, ["α"]);
   assert.deepEqual(operation.proofParameters, ["Lean.Vir.Js.Function.Shape α"]);
-  assert.equal(operation.arguments[0].type.lean, "Lean.Vir.Js α");
-  assert.equal(operation.arguments[0].type.resourceInner, "α");
-  assert.equal(operation.result.type.lean, "Lean.Vir.Js α");
-  assert.equal(operation.result.type.resourceInner, "α");
+  assert.equal(operation.arguments[0].type.lean, "α");
+  assert.equal(operation.result.type.lean, "α");
 });

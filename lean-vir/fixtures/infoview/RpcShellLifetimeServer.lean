@@ -30,7 +30,7 @@ open Lean.Vir Lean.Vir.React Lean.Vir.Infoview
 -- label proves that the package was rebuilt from unsaved source.
 def implementationLabel : String := "implementation-v1"
 
-def createEditableComponent : RuntimeM (FunctionComponent PanelWidgetProps) := do
+def createEditableComponent : RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
   let lifecycle ← Vir.Fixtures.ShellLifetime.createComponent
   FunctionComponent.ofLean fun props => do
     let label ← Node.text (← JsValue.ofString implementationLabel)

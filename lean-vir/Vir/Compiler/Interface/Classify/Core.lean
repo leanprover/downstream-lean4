@@ -347,9 +347,10 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
         return .libraryAdapter e.getAppFn.constName (exprTypeLabel e) {
           wire, decode := adapter.decode, encode := adapter.encode,
           outcome := ← libraryAdapterOutcome }
-      match simpleInterfaceType? e <|> resourceInterfaceType? env e with
+      if let some ty := simpleInterfaceType? e then return ty
+      match ← resourceInterfaceType? env e with
       | some ty =>
-          if let .resource name _ := ty then
+          if let .resource name .. := ty then
             if let some error := jsInterfaceConstructorError? env name then
               throwThe InterfaceClassifierError error
           return ty

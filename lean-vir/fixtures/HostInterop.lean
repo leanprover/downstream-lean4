@@ -59,12 +59,12 @@ def floatRoundTrip (value : Float) : Lean.Vir.RuntimeM Float := do
 
 -- Cross through a Lean array so runtime tests exercise the collection loops,
 -- not just the JavaScript providers. The values themselves stay JavaScript-owned.
-def arrayThroughLean (values : Lean.Vir.Js.Array Lean.Vir.Js.Any.Value) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Array Lean.Vir.Js.Any.Value) := do
+def arrayThroughLean (values : Lean.Vir.Js.Array Lean.Vir.Js.Any) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Array Lean.Vir.Js.Any) := do
   Lean.Vir.Js.Array.ofArray (← Lean.Vir.Js.Array.toLeanArray values)
 
 def nodeListThroughLean (values : Lean.Vir.Js.NodeList Lean.Vir.Js.Any) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Array Lean.Vir.Js.Any.Value) := do
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Array Lean.Vir.Js.Any) := do
   Lean.Vir.Js.Array.ofArray (← Lean.Vir.Js.NodeList.toLeanArray values)
 
 def querySelectorAllCount (selector : String) : DomM Nat := do

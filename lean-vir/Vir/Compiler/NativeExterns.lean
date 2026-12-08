@@ -136,6 +136,16 @@ private def floatCoreExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `Float32 #["decLe", "ofBits", "toModel"]
 
 /--
+Binary64 conversions use VIR's boxed WASI providers. Lean exposes
+`Float.ofScientific` as Lean IR and exports `Float.ofNat` to C. Selecting the
+providers here keeps their slow-path Float model out of application packages.
+-/
+private def floatConversionExternSpecs : Array NativeExternSpec := #[
+  { name := `Float.ofNat, symbolOverride? := some "lean_float_of_nat" },
+  { name := `Float.ofScientific, symbolOverride? := some "vir_float_of_scientific" }
+]
+
+/--
 The separately measured Float formatting frontier. Keeping it distinct from
 the arithmetic/model core records that these two wrappers retain string-format
 support and were accepted using their own size and surface A/B measurements.
@@ -1177,7 +1187,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := mkPrivateNameCore `Lean.ConstMap `Lean.ImportedConsts.findConstEntryCachedImpl,
     generateBoxedWrapper := true
   }
-] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++
+] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++ floatConversionExternSpecs ++
   floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
   floatGeometryMathExternSpecs ++ floatLogExternSpecs ++ floatMathCompletionExternSpecs ++
   stringByteAccessorExternSpecs ++

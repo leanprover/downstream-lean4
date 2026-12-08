@@ -87,7 +87,7 @@ test("primitive operation metadata distinguishes native methods from VIR-owned o
   const config = JSON.parse(await readFile(new URL("../../Vir/Js.bindings.json", import.meta.url), "utf8"));
   const operations = new Map(config.generation.protocolOperations.map(operation => [operation.target, operation]));
   assert.equal(operations.get("js.string.slice").arguments.length, 3);
-  assert.equal(operations.get("js.string.slice").arguments[2].type.lean, "Lean.Vir.Js.UndefinedOr Float");
+  assert.equal(operations.get("js.string.slice").arguments[2].type.lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)");
   assert.deepEqual(operations.get("js.number.isNaN").upstreamRelation, { kind: "upstream-adapter", member: "NumberConstructor.isNaN", semantics: "preserving" });
   assert.deepEqual(operations.get("js.number.add").upstreamRelation, { kind: "vir-owned" });
   assert.deepEqual(operations.get("js.boolean.equal").upstreamRelation, { kind: "vir-owned" });

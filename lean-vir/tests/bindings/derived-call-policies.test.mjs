@@ -39,7 +39,7 @@ for (const [library, group, members] of [
       const operation = operations().find((operation) => operation.typescript.member === member);
       const isEffect = member === "React.useEffect";
       const name = isEffect ? "setup" : member === "clearTimeout" ? "timeout" : "interval";
-      const type = isEffect ? "Lean.Vir.Js Lean.Vir.React.EffectCallback"
+      const type = isEffect ? "Lean.Vir.React.EffectCallback"
         : `Lean.Vir.Js ${member === "clearTimeout" ? "Timeout" : "Interval"}`;
       assert.equal(operation.host.target, mapping.targets[0]);
       assert.equal(operation.lean.declaration, mapping.lean[0]);

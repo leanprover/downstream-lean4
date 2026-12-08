@@ -36,10 +36,10 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"MouseEvent.getModifierState","semantics":"preserving"},
         "effect": {"id":"dom","lean":"Lean.Vir.Browser.DomM"},
         "arguments": [
-          {"name":"event","type":{"lean":"Lean.Vir.Js Browser.Event","representation":"js-resource","resourceInner":"Browser.Event"}},
-          {"name":"key","type":{"lean":"Lean.Vir.Js String","representation":"js-resource","resourceInner":"String"}}
+          {"name":"event","type":{"lean":"Lean.Vir.Js Browser.Event","representation":"js-resource"}},
+          {"name":"key","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js Bool","representation":"js-resource","resourceInner":"Bool"}}
+        "result": {"type":{"lean":"Lean.Vir.Js Bool","representation":"js-resource"}}
       },
       {
         "id": "infoview.hover.rect", "group": "hover-dom", "target": "infoview.hover.rect",
@@ -47,8 +47,8 @@
         "reason": "Returns the exact DOMRect from Element.getBoundingClientRect; placement policy remains in Lean.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"Element.getBoundingClientRect","semantics":"preserving"},
         "effect": {"id":"dom","lean":"Lean.Vir.Browser.DomM"},
-        "arguments": [{"name":"element","type":{"lean":"Lean.Vir.Js Browser.Element","representation":"js-resource","resourceInner":"Browser.Element"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js Infoview.HoverRect","representation":"js-resource","resourceInner":"Infoview.HoverRect"}}
+        "arguments": [{"name":"element","type":{"lean":"Lean.Vir.Js Browser.Element","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js Infoview.HoverRect","representation":"js-resource"}}
       },
       {
         "id": "infoview.hover.portal", "group": "hover-dom", "target": "infoview.hover.portal",
@@ -57,9 +57,9 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"createPortal","semantics":"preserving"},
         "effect": {"id":"react","lean":"Lean.Vir.React.ReactM"},
         "arguments": [
-          {"name":"node","type":{"lean":"Lean.Vir.Js React.Node","representation":"js-resource","resourceInner":"React.Node"}}
+          {"name":"node","type":{"lean":"Lean.Vir.Js React.Node","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js React.Node","representation":"js-resource","resourceInner":"React.Node"}}
+        "result": {"type":{"lean":"Lean.Vir.Js React.Node","representation":"js-resource"}}
       },
       {
         "id": "infoview.hover.observe", "group": "hover-dom", "target": "infoview.hover.observe",
@@ -68,11 +68,11 @@
         "upstreamRelation": {"kind":"vir-owned"},
         "effect": {"id":"dom","lean":"Lean.Vir.Browser.DomM"},
         "arguments": [
-          {"name":"reference","type":{"lean":"Lean.Vir.Js Browser.Element","representation":"js-resource","resourceInner":"Browser.Element"}},
-          {"name":"popup","type":{"lean":"Lean.Vir.Js Browser.Element","representation":"js-resource","resourceInner":"Browser.Element"}},
-          {"name":"callback","type":{"lean":"Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit","representation":"js-resource","resourceInner":"Lean.Vir.Js.Function.Unary Lean.Vir.Js.Any Unit"}}
+          {"name":"reference","type":{"lean":"Lean.Vir.Js Browser.Element","representation":"js-resource"}},
+          {"name":"popup","type":{"lean":"Lean.Vir.Js Browser.Element","representation":"js-resource"}},
+          {"name":"callback","type":{"lean":"Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit","representation":"js-resource","resourceInner":"Lean.Vir.Js.Function.Unary Lean.Vir.Js.Any Unit"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactiveCode", "group": "components", "target": "infoview.interactiveCode",
@@ -81,7 +81,7 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveCode","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [],
-        "result": {"type":{"lean":"React.FunctionComponent React.Props","representation":"js-resource","resourceInner":"Lean.Vir.Js.Function.Unary (Lean.Vir.Js React.Props) (Lean.Vir.Js React.Node)"}}
+        "result": {"type":{"lean":"React.FunctionComponent React.Props","representation":"js-resource"}}
       },
       {
         "id": "infoview.editorContext", "group": "editor", "target": "infoview.editorContext",
@@ -91,7 +91,7 @@
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js (React.Context Infoview.EditorConnection)","representation":"js-resource","resourceInner":"React.Context Infoview.EditorConnection"}}
+        "result": {"type":{"lean":"Lean.Vir.Js (React.Context (Lean.Vir.Js Infoview.EditorConnection))","representation":"js-resource"}}
       },
       {
         "id": "infoview.editorConnection.api", "group": "editor", "target": "infoview.editorConnection.api",
@@ -100,9 +100,9 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"EditorConnection.api","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
-          {"name":"connection","type":{"lean":"Lean.Vir.Js Infoview.EditorConnection","representation":"js-resource","resourceInner":"Infoview.EditorConnection"}}
+          {"name":"connection","type":{"lean":"Lean.Vir.Js Infoview.EditorConnection","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource","resourceInner":"Infoview.EditorApi"}}
+        "result": {"type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource"}}
       },
       {
         "id": "infoview.editorConnection.revealPosition", "group": "editor", "target": "infoview.editorConnection.revealPosition",
@@ -111,10 +111,10 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"EditorConnection.revealPosition","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
-          {"name":"connection","type":{"lean":"Lean.Vir.Js Infoview.EditorConnection","representation":"js-resource","resourceInner":"Infoview.EditorConnection"}},
-          {"name":"position","type":{"lean":"Lean.Vir.Js Infoview.PanelPosition","representation":"js-resource","resourceInner":"Infoview.PanelPosition"}}
+          {"name":"connection","type":{"lean":"Lean.Vir.Js Infoview.EditorConnection","representation":"js-resource"}},
+          {"name":"position","type":{"lean":"Lean.Vir.Js Infoview.PanelPosition","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js.Promise Unit","representation":"js-resource","resourceInner":"Lean.Vir.Js.Promise.Value Unit"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.Promise Lean.Vir.Js.Undefined","representation":"js-resource"}}
       },
       {
         "id": "infoview.editorApi.copyToClipboard", "group": "editor", "target": "infoview.editorApi.copyToClipboard",
@@ -123,10 +123,10 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"EditorApi.copyToClipboard","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
-          {"name":"api","type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource","resourceInner":"Infoview.EditorApi"}},
-          {"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource","resourceInner":"String"}}
+          {"name":"api","type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource"}},
+          {"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js.Promise Unit","representation":"js-resource","resourceInner":"Lean.Vir.Js.Promise.Value Unit"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.Promise Lean.Vir.Js.Undefined","representation":"js-resource"}}
       },
       {
         "id": "infoview.editorApi.insertText", "group": "editor", "target": "infoview.editorApi.insertText",
@@ -135,12 +135,12 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"EditorApi.insertText","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
-          {"name":"api","type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource","resourceInner":"Infoview.EditorApi"}},
-          {"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource","resourceInner":"String"}},
-          {"name":"kind","type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource","resourceInner":"Infoview.TextInsertKind"}},
-          {"name":"position","type":{"lean":"Lean.Vir.Js.UndefinedOr Infoview.TextDocumentPositionParams","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value Infoview.TextDocumentPositionParams"}}
+          {"name":"api","type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource"}},
+          {"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}},
+          {"name":"kind","type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource"}},
+          {"name":"position","type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.TextDocumentPositionParams)","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js.Promise Unit","representation":"js-resource","resourceInner":"Lean.Vir.Js.Promise.Value Unit"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.Promise Lean.Vir.Js.Undefined","representation":"js-resource"}}
       },
       {
         "id": "infoview.panelPosition.toTdpp", "group": "editor", "target": "infoview.panelPosition.toTdpp",
@@ -149,9 +149,9 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"DocumentPositionOperations.toTdpp","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
-          {"name":"position","type":{"lean":"Lean.Vir.Js Infoview.PanelPosition","representation":"js-resource","resourceInner":"Infoview.PanelPosition"}}
+          {"name":"position","type":{"lean":"Lean.Vir.Js Infoview.PanelPosition","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js Infoview.TextDocumentPositionParams","representation":"js-resource","resourceInner":"Infoview.TextDocumentPositionParams"}}
+        "result": {"type":{"lean":"Lean.Vir.Js Infoview.TextDocumentPositionParams","representation":"js-resource"}}
       },
       {
         "id": "infoview.textInsertKind.here", "group": "editor", "target": "infoview.textInsertKind.here",
@@ -161,7 +161,7 @@
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource","resourceInner":"Infoview.TextInsertKind"}}
+        "result": {"type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource"}}
       },
       {
         "id": "infoview.textInsertKind.above", "group": "editor", "target": "infoview.textInsertKind.above",
@@ -171,7 +171,7 @@
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
         ],
-        "result": {"type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource","resourceInner":"Infoview.TextInsertKind"}}
+        "result": {"type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource"}}
       },
       {
         "id": "infoview.use-rpc-session", "group": "panel-widget", "target": "infoview.useRpcSession",
@@ -179,7 +179,7 @@
         "reason": "Calls the actual upstream React hook and returns its exact position-specific RPC session object.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "useRpcSession", "semantics": "preserving" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" }, "arguments": [],
-        "result": { "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource", "resourceInner": "Infoview.RpcSession" } }
+        "result": { "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-widget-props.pos", "group": "panel-widget", "target": "infoview.panelWidgetProps.pos",
@@ -187,8 +187,8 @@
         "reason": "Returns the exact native PanelWidgetProps.pos value without normalizing its document position.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "PanelWidgetProps.pos", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelWidgetProps", "representation": "js-resource", "resourceInner": "Infoview.PanelWidgetProps" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource", "resourceInner": "Infoview.PanelPosition" } }
+        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelWidgetProps", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-widget-props.goals", "group": "panel-widget", "target": "infoview.panelWidgetProps.goals",
@@ -196,8 +196,8 @@
         "reason": "Returns PanelWidgetProps.goals as the exact native array.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "PanelWidgetProps.goals", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelWidgetProps", "representation": "js-resource", "resourceInner": "Infoview.PanelWidgetProps" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Array Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Array.Value Infoview.InteractiveGoal" } }
+        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelWidgetProps", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Array (Lean.Vir.Js Infoview.InteractiveGoal)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-widget-props.term-goal", "group": "panel-widget", "target": "infoview.panelWidgetProps.termGoal",
@@ -205,8 +205,8 @@
         "reason": "Returns the exact optional PanelWidgetProps.termGoal value, retaining undefined rather than supplying a default.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "PanelWidgetProps.termGoal", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelWidgetProps", "representation": "js-resource", "resourceInner": "Infoview.PanelWidgetProps" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Infoview.InteractiveTermGoal", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value Infoview.InteractiveTermGoal" } }
+        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelWidgetProps", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.InteractiveTermGoal)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-position.uri", "group": "panel-position", "target": "infoview.panelPosition.uri",
@@ -214,8 +214,8 @@
         "reason": "Returns the exact DocumentPosition.uri string.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "DocumentPosition.uri", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource", "resourceInner": "Infoview.PanelPosition" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String" } }
+        "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-position.line", "group": "panel-position", "target": "infoview.panelPosition.line",
@@ -223,8 +223,8 @@
         "reason": "Returns the exact native JavaScript number in DocumentPosition.line; it is not narrowed to Nat.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "Position.line", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource", "resourceInner": "Infoview.PanelPosition" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float" } }
+        "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-position.character", "group": "panel-position", "target": "infoview.panelPosition.character",
@@ -232,8 +232,8 @@
         "reason": "Returns the exact native JavaScript number in DocumentPosition.character; it is not narrowed to Nat.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "Position.character", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource", "resourceInner": "Infoview.PanelPosition" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float" } }
+        "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.hyps", "group": "interactive-goals", "target": "infoview.interactiveGoal.hyps",
@@ -241,8 +241,8 @@
         "reason": "Returns InteractiveGoal.hyps as its exact native array.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.hyps", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Array Infoview.InteractiveHypothesisBundle", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Array.Value Infoview.InteractiveHypothesisBundle" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Array (Lean.Vir.Js Infoview.InteractiveHypothesisBundle)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.type", "group": "interactive-goals", "target": "infoview.interactiveGoal.type",
@@ -250,8 +250,8 @@
         "reason": "Returns the exact InteractiveGoal.type tagged-text value.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.type", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource", "resourceInner": "Infoview.CodeWithInfos" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.user-name", "group": "interactive-goals", "target": "infoview.interactiveGoal.userName",
@@ -259,8 +259,8 @@
         "reason": "Returns the exact optional InteractiveGoal.userName value, retaining undefined.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.userName", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr String", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value String" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.mvar-id", "group": "interactive-goals", "target": "infoview.interactiveGoal.mvarId",
@@ -268,8 +268,8 @@
         "reason": "Returns the exact optional InteractiveGoal.mvarId value, retaining undefined.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.mvarId", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr String", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value String" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.is-inserted", "group": "interactive-goals", "target": "infoview.interactiveGoal.isInserted",
@@ -277,8 +277,8 @@
         "reason": "Returns the exact optional InteractiveGoal.isInserted value, retaining undefined.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.isInserted", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Bool", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value Bool" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.is-removed", "group": "interactive-goals", "target": "infoview.interactiveGoal.isRemoved",
@@ -286,8 +286,8 @@
         "reason": "Returns the exact optional InteractiveGoal.isRemoved value, retaining undefined.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.isRemoved", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Bool", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value Bool" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-term-goal.hyps", "group": "interactive-goals", "target": "infoview.interactiveTermGoal.hyps",
@@ -295,8 +295,8 @@
         "reason": "Returns InteractiveTermGoal.hyps as its exact native array.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveTermGoal.hyps", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveTermGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveTermGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Array Infoview.InteractiveHypothesisBundle", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Array.Value Infoview.InteractiveHypothesisBundle" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveTermGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Array (Lean.Vir.Js Infoview.InteractiveHypothesisBundle)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-term-goal.type", "group": "interactive-goals", "target": "infoview.interactiveTermGoal.type",
@@ -304,8 +304,8 @@
         "reason": "Returns the exact InteractiveTermGoal.type tagged-text value.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveTermGoal.type", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveTermGoal", "representation": "js-resource", "resourceInner": "Infoview.InteractiveTermGoal" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource", "resourceInner": "Infoview.CodeWithInfos" } }
+        "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveTermGoal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.names", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.names",
@@ -313,8 +313,8 @@
         "reason": "Returns InteractiveHypothesisBundle.names as its exact native array.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveHypothesisBundle.names", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource", "resourceInner": "Infoview.InteractiveHypothesisBundle" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Array String", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Array.Value String" } }
+        "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Array (Lean.Vir.Js String)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.type", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.type",
@@ -322,8 +322,8 @@
         "reason": "Returns the exact InteractiveHypothesisBundle.type tagged-text value.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveHypothesisBundle.type", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource", "resourceInner": "Infoview.InteractiveHypothesisBundle" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource", "resourceInner": "Infoview.CodeWithInfos" } }
+        "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.val", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.val",
@@ -331,8 +331,8 @@
         "reason": "Returns the exact optional InteractiveHypothesisBundle.val tagged-text value, retaining undefined.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveHypothesisBundle.val", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource", "resourceInner": "Infoview.InteractiveHypothesisBundle" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Infoview.CodeWithInfos", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.UndefinedOr.Value Infoview.CodeWithInfos" } }
+        "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.CodeWithInfos)", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.goal-prefix", "group": "interactive-goals", "target": "infoview.interactiveGoal.goalPrefix",
@@ -340,8 +340,8 @@
         "reason": "Returns the exact optional InteractiveGoal.goalPrefix value, retaining undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveGoal.goalPrefix","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"goal","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveGoal","representation":"js-resource","resourceInner":"Infoview.InteractiveGoal"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr String","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value String"}}
+        "arguments": [{"name":"goal","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveGoal","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.is-type", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.isType",
@@ -349,8 +349,8 @@
         "reason": "Returns the exact optional InteractiveHypothesisBundle.isType value, retaining undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveHypothesisBundle.isType","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource","resourceInner":"Infoview.InteractiveHypothesisBundle"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Bool","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value Bool"}}
+        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.is-instance", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.isInstance",
@@ -358,8 +358,8 @@
         "reason": "Returns the exact optional InteractiveHypothesisBundle.isInstance value, retaining undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveHypothesisBundle.isInstance","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource","resourceInner":"Infoview.InteractiveHypothesisBundle"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Bool","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value Bool"}}
+        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.is-inserted", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.isInserted",
@@ -367,8 +367,8 @@
         "reason": "Returns the exact optional InteractiveHypothesisBundle.isInserted value, retaining undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveHypothesisBundle.isInserted","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource","resourceInner":"Infoview.InteractiveHypothesisBundle"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Bool","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value Bool"}}
+        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.is-removed", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.isRemoved",
@@ -376,8 +376,8 @@
         "reason": "Returns the exact optional InteractiveHypothesisBundle.isRemoved value, retaining undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveHypothesisBundle.isRemoved","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource","resourceInner":"Infoview.InteractiveHypothesisBundle"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Bool","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value Bool"}}
+        "arguments": [{"name":"hypothesis","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveHypothesisBundle","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)","representation":"js-resource"}}
       },
       {
         "id": "infoview.code-with-infos.text", "group": "code-with-infos", "target": "infoview.codeWithInfos.text",
@@ -385,8 +385,8 @@
         "reason": "Projects TaggedText.text when present, otherwise undefined. The native tagged-text union and all nested values remain unchanged.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"CodeWithInfos","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource","resourceInner":"Infoview.CodeWithInfos"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (String)","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value (String)"}}
+        "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)","representation":"js-resource"}}
       },
       {
         "id": "infoview.code-with-infos.append", "group": "code-with-infos", "target": "infoview.codeWithInfos.append",
@@ -394,8 +394,8 @@
         "reason": "Projects TaggedText.append when present, otherwise undefined. The native tagged-text union and all nested values remain unchanged.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"CodeWithInfos","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource","resourceInner":"Infoview.CodeWithInfos"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Array.Value Infoview.CodeWithInfos)","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value (Lean.Vir.Js.Array.Value Infoview.CodeWithInfos)"}}
+        "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Array (Lean.Vir.Js Infoview.CodeWithInfos))","representation":"js-resource"}}
       },
       {
         "id": "infoview.code-with-infos.tag", "group": "code-with-infos", "target": "infoview.codeWithInfos.tag",
@@ -403,8 +403,8 @@
         "reason": "Projects TaggedText.tag when present, otherwise undefined. The native tagged-text union and all nested values remain unchanged.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"CodeWithInfos","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource","resourceInner":"Infoview.CodeWithInfos"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Tuple2.Value Lean.Vir.Js.Any.Value Infoview.CodeWithInfos)","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value (Lean.Vir.Js.Tuple2.Value Lean.Vir.Js.Any.Value Infoview.CodeWithInfos)"}}
+        "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Tuple2 Lean.Vir.Js.Any (Lean.Vir.Js Infoview.CodeWithInfos))","representation":"js-resource"}}
       },
       {
         "id": "infoview.info-popup.type", "group": "code-with-infos", "target": "infoview.infoPopup.type",
@@ -412,8 +412,8 @@
         "reason": "Returns exact optional InfoPopup.type, preserving tagged code and undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InfoPopup.type","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"popup","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InfoPopup","representation":"js-resource","resourceInner":"Infoview.InfoPopup"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Infoview.CodeWithInfos)","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value (Infoview.CodeWithInfos)"}}
+        "arguments": [{"name":"popup","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InfoPopup","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.CodeWithInfos)","representation":"js-resource"}}
       },
       {
         "id": "infoview.info-popup.expr-explicit", "group": "code-with-infos", "target": "infoview.infoPopup.exprExplicit",
@@ -421,8 +421,8 @@
         "reason": "Returns exact optional InfoPopup.exprExplicit, preserving tagged code and undefined.",
         "upstreamRelation": {"kind":"upstream-adapter","member":"InfoPopup.exprExplicit","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
-        "arguments": [{"name":"popup","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InfoPopup","representation":"js-resource","resourceInner":"Infoview.InfoPopup"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Infoview.CodeWithInfos)","representation":"js-resource","resourceInner":"Lean.Vir.Js.UndefinedOr.Value (Infoview.CodeWithInfos)"}}
+        "arguments": [{"name":"popup","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InfoPopup","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.CodeWithInfos)","representation":"js-resource"}}
       },
       {
         "id": "infoview.code-with-infos.strip-tags", "group": "code-with-infos", "target": "infoview.codeWithInfos.stripTags",
@@ -430,8 +430,8 @@
         "reason": "Specializes upstream TaggedText_stripTags to CodeWithInfos and returns its exact JavaScript string result.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "TaggedText_stripTags", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "code", "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource", "resourceInner": "Infoview.CodeWithInfos" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String" } }
+        "arguments": [{ "name": "code", "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
       }
     ]
   },

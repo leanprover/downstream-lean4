@@ -201,7 +201,7 @@ test("TypeScript property shapes and an ABI profile determine Lean declarations"
   const output = renderLeanBindings(config, generation, descriptors);
 
   assert.match(output, /opaque getLabel\n    \(widget : @& Lean\.Vir\.Js Widget\) :\n    DomM \(Lean\.Vir\.Js String\)/u);
-  assert.match(output, /opaque setLabel\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(label : @& Lean\.Vir\.Js\.Nullable String\) :\n    DomM Unit/u);
+  assert.match(output, /opaque setLabel\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(label : @& Lean\.Vir\.Js\.Nullable \(Lean\.Vir\.Js String\)\) :\n    DomM Unit/u);
   assert.match(output, /@\[vir_js "demo\.widget\.getLabel"\]/u);
   assert.match(output, /ABI profile `demo-faithful-v1` \(bridge-handle retention\): widget js-resource\/borrowed\/call/u);
   assert.doesNotMatch(output, /\(label : @& String\)/u);
@@ -297,7 +297,7 @@ test("type-only scalar specializations use value modalities", () => {
 test("undefined and nullish options fail closed instead of using Js.Nullable", () => {
   assert.equal(
     leanType(nullableStringShape, generation).lean,
-    "Lean.Vir.Js.Nullable String",
+    "Lean.Vir.Js.Nullable (Lean.Vir.Js String)",
   );
   for (const absence of ["undefined", "nullish"]) {
     assert.throws(
@@ -401,7 +401,6 @@ test("reviewed protocols generate polymorphic declarations with explicit callbac
       type: {
         lean: "Lean.Vir.Js Widget",
         representation: "js-resource",
-        resourceInner: "Widget",
       },
     }, {
       name: "callback",
@@ -414,7 +413,6 @@ test("reviewed protocols generate polymorphic declarations with explicit callbac
       type: {
         lean: "Lean.Vir.Js Subscription",
         representation: "js-resource",
-        resourceInner: "Subscription",
       },
     },
   }];
@@ -540,7 +538,7 @@ test("a unique TypeScript signature generates faithful methods and documentation
   const operations = buildGeneratedOperations(config, generation, descriptors);
   const method = operations.find((operation) => operation.id === "demo.widget.getAttribute");
 
-  assert.match(output, /opaque getAttribute\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(name : @& Lean\.Vir\.Js String\) :\n    DomM \(Lean\.Vir\.Js\.Nullable String\)/u);
+  assert.match(output, /opaque getAttribute\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(name : @& Lean\.Vir\.Js String\) :\n    DomM \(Lean\.Vir\.Js\.Nullable \(Lean\.Vir\.Js String\)\)/u);
   assert.match(output, /Returns the named attribute\./u);
   assert.equal(method.typescript.signaturePolicy.selection, "unique");
   assert.equal(method.typescript.documentation, "Returns the named attribute.");
@@ -582,7 +580,6 @@ test("generated exceptions distinguish unreviewed boundaries and semantic adapte
       type: {
         lean: "Lean.Vir.Js String",
         representation: "js-resource",
-        resourceInner: "String",
       },
     },
   };
@@ -642,7 +639,6 @@ test("method semantics have exactly one policy authority", () => {
       type: {
         lean: "Lean.Vir.Js String",
         representation: "js-resource",
-        resourceInner: "String",
       },
     },
   };
@@ -690,7 +686,7 @@ test("optional parameters can explicitly forward the native undefined union", ()
     .find((candidate) => candidate.id === "demo.widget.getAttribute");
   for (const type of [stringShape, { kind: "option", absence: "undefined", element: stringShape }]) {
     shape.args[1].type = type;
-    assert.equal(operation().arguments[1].type, "Lean.Vir.Js.UndefinedOr String");
+    assert.equal(operation().arguments[1].type, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)");
     assert.deepEqual(operation().typescript.signaturePolicy.forwardedOptionalParameters, ["mode"]);
     assert.deepEqual(operation().semantics, {
       relation: "unreviewed",
@@ -825,7 +821,6 @@ test("reviewed method specializations can project a disposer signature", () => {
         type: {
           lean: "Lean.Vir.Js Widget",
           representation: "js-resource",
-          resourceInner: "Widget",
         },
       },
     },
@@ -989,6 +984,6 @@ test("selected properties can explicitly leave one accessor unshipped", () => {
   assert.doesNotMatch(output, /opaque getLabel/u);
   assert.match(
     output,
-    /opaque setLabel\n    \(self : @& Lean\.Vir\.Js Widget\)\n    \(value : @& Lean\.Vir\.Js\.Nullable String\)/u,
+    /opaque setLabel\n    \(self : @& Lean\.Vir\.Js Widget\)\n    \(value : @& Lean\.Vir\.Js\.Nullable \(Lean\.Vir\.Js String\)\)/u,
   );
 });

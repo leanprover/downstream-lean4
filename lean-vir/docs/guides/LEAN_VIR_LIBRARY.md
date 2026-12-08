@@ -104,17 +104,17 @@ store these carriers as ordinary JS objects. The
 [host lifetime contract](../reference/HOST_BINDINGS.md#lean-backed-javascript-values)
 owns foreign-root retention, collection, invalidation and disposal.
 
-Collection parameters have two conventions. For the same DOM elements:
+JavaScript collections are indexed by the full Lean view of an element.
 
 | Type | Container and entries |
 | --- | --- |
-| `Js.Array Element` | Native JavaScript array; insertion and indexing use `Js Element`. |
+| `Js.Array (Js Element)` | Native JavaScript array whose entries use `Js Element`. |
 | `Js.NodeList (Js Element)` | Native DOM NodeList; its parameter is the complete Lean view of an entry. |
 | `Array (Js Element)` | Lean-owned array containing handles to the exact JS elements. |
 
 `Js.NodeList.toArray` copies the JavaScript container into a `Js.Array α`;
 it does not materialize a Lean array. `Js.Array.toLeanArray` and
-`Js.NodeList.toLeanArray` explicitly produce `Array (Js α)`. The resulting
+`Js.NodeList.toLeanArray` explicitly produce a Lean `Array α`. The resulting
 entry handles remain usable when the source collection is no longer reachable.
 
 Use `Js.Array.get` with a `Float` index for native indexing.
@@ -127,9 +127,9 @@ index and returns `Js.Nullable`; convert its result explicitly with
 results may have any JS shape: JavaScript truthiness decides the match.
 Callbacks receive value, number index and the original array; unary native
 functions can be used with an explicit predicate-result shape, for example
-`Js.Array.filter (β := Bool) values predicate`. `find` returns `Js.UndefinedOr α` and visits
+`Js.Array.filter (β := Js Bool) values predicate`. `find` returns `Js.UndefinedOr α` and visits
 holes; the other predicates and `forEach` skip them. `forEach` takes a void
-callback. `join` takes a `Js.UndefinedOr String` separator (`undefined` uses
+callback. `join` takes a `Js.UndefinedOr (Js String)` separator (`undefined` uses
 the native comma default). No intermediate Lean array is constructed.
 These signatures select ordinary predicates, not TypeScript type-guard
 narrowing overloads, and leave `thisArg` at its native default.
@@ -164,10 +164,10 @@ These host-value conversions are distinct from the
 JavaScript calls a Lean entrypoint. Automatic Nat export results also use bigint,
 including values nested in records and collections and returned from callbacks.
 
-For values whose shape is unknown, `Js.erase` forgets only the phantom type
+For values whose shape is unknown, `Js.erase` forgets the static view
 and returns the same value as `Js.Any`, including JS primitives, `null` and
 `undefined`. `Js.cast` uses the predicate and effect selected by a `Js.Cast`
-instance; its result is `Except Js.TypeConvError (Js target)` inside that
+instance. Its result is `Except Js.TypeConvError target` inside that
 effect. A successful check preserves identity.
 
 Dynamic `Js.Object.get` returns `Js.Any`, including `undefined` for a
@@ -186,16 +186,16 @@ let number : Option (Js Float) ← Js.cast? unknown
 These checks establish only the JavaScript primitive kind: `NaN`, infinities
 and negative zero are all numbers and remain unchanged.
 
-`Js.Nullable α` represents native `null` or a `Js α` value.
+`Js.Nullable α` represents native `null` or a value with view `α`.
 `Js.Nullable.isNull` and `toOption` inspect the borrowed resource in Wasm.
 `toOption` preserves the original resource when present. `Js.Nullable.get`
 uses a proof that the value is present to make the same identity conversion.
 `ofOption` constructs native null when needed.
 
 `Js.Function0` through `Js.Function3` describe exact JavaScript functions.
-`Js.Function.call0`, `call`, `call2`, and `call3` invoke those arities directly,
-without a `this` receiver. Their `Void` variants discard the native return;
-a value-returning call can instead return a rooted JavaScript `undefined`.
+`f.call` and `f.callVoid` invoke the signature's arity directly without a
+`this` receiver. The latter discards the native return. A value-returning call
+can return a rooted JavaScript `undefined`.
 The shape parameters describe full Lean boundary views, such as `Js α` and
 `Unit`, not just the inner JavaScript shape. Lean-closure conversion is
 explicit: `ofLean`/`ofLeanVoid` (unary), `ofLean0`/`ofLean0Void` (nullary),
@@ -223,14 +223,14 @@ The bigint surface intentionally excludes operations such as subtraction
 that would leave its nonnegative domain.
 
 String methods preserve UTF-16 code units, including lone surrogates.
-`slice` takes native number indices and an explicit `Js.UndefinedOr Float`
+`slice` takes native number indices and an explicit `Js.UndefinedOr (Js Float)`
 end. `concat` takes one string; search predicates use the native default
 position. These are selected native arities, not implementations of every
 TypeScript overload. Boolean short-circuiting remains control flow, not an
 eager host function.
 
 `Js.Number.toString` and `Js.Nat.toString` return native strings and accept
-an explicit `Js.UndefinedOr Float` radix. They use the native method, including
+an explicit `Js.UndefinedOr (Js Float)` radix. They use the native method, including
 its range errors. Unlike `JsValue.toString`, they do not decode into Lean.
 
 With `open scoped Lean.Vir.Js`, `js#!"Count: {count}"` interpolates native
@@ -334,7 +334,7 @@ operations. Dropping Lean handles releases VIR's references.
 Drawing methods take positional numbers and booleans. Use `drawImage`,
 `drawImageScaled`, or `drawImageRegion` for the position, destination-size,
 or source-and-destination rectangle overload. `setLineDash` takes the native
-`Js.Array Float` required by the browser. See the
+`Js.Array (Js Float)` required by the browser. See the
 [binding reference](../SHIPPED_BINDINGS.md) for argument orders and overloads.
 
 The [React guide](REACT.md) owns nodes, roots, component identity and hooks;
@@ -353,7 +353,7 @@ native editor connection. `EditorConnection.revealPosition` and
 errors remain observable by the caller. There is no clipboard fallback or
 Boolean dispatch status. `PanelPosition.toTdpp` delegates to the upstream
 conversion when insertion needs an LSP document/position pair. An infoview
-factory has type `RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)`:
+factory has type `RuntimeM (React.FunctionComponent (Js Infoview.PanelWidgetProps))`:
 React passes those native props directly, while `Infoview.useRpcSession` is the
 actual surrounding-context hook. Position coordinates remain JavaScript numbers
 as `Js Float`; optional upstream fields remain `Js.UndefinedOr` until an

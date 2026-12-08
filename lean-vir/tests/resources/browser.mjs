@@ -808,14 +808,16 @@ try {
     /incompatible/,
     "compatibility",
   );
-  // Version 8 programs may still call the retired nullable host imports.
-  const version8Program = await changed((d) => (d.compatibility.virVersion = 8));
-  await rejected(
-    "version 8 program compatibility",
-    (path) => (path === "program/bundle.json" ? version8Program : null),
-    /incompatible runtime and program resource bundles/,
-    "compatibility",
-  );
+  // Version 9 programs lack jsKind, and version 8 may use retired nullable calls.
+  for (const version of [8, 9]) {
+    const oldProgram = await changed((d) => (d.compatibility.virVersion = version));
+    await rejected(
+      `version ${version} program compatibility`,
+      (path) => (path === "program/bundle.json" ? oldProgram : null),
+      /incompatible runtime and program resource bundles/,
+      "compatibility",
+    );
+  }
   const missingExport = await evaluate(cdp, `(async () => {
     const expectedExports = {'Missing.export': {
       args: [], result: {native: {type: {tag: 'nat'}}, value: {tag: 'bigint'}}, effect: 'pure'}};

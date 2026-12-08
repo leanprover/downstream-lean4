@@ -22,14 +22,14 @@ const operation = (policy, target) => policy.protocolOperations.find((entry) => 
 test("a receiver type parameter cannot capture the fixed String key type", () => {
   const policy = structuredClone(generation);
   const op = operation(policy, "js.object.get");
-  op.typeParameters = ["String"];
-  op.arguments[0].type = { lean: "Lean.Vir.Js String", representation: "js-resource", resourceInner: "String" };
+  op.typeParameters = op.viewParameters = ["String"];
+  op.arguments[0].type = { lean: "Lean.Vir.Js String", representation: "js-resource" };
   assert.throws(() => render(policy), /type parameter String shadows a fixed Lean type/u);
 });
 
 test("dynamic property reads generate only an erased result; String narrowing is closed", async () => {
   const text = render();
-  const getter = /opaque get\s+\{object : Type\}\s+\(object : @& Lean\.Vir\.Js object\)\s+\(name : @& Lean\.Vir\.Js String\) :\s+RuntimeM \(Lean\.Vir\.Js\.Any\)/u;
+  const getter = /def get\s+\{object : Type\}\s+\[Lean\.Vir\.JsHandleView object\]\s+\(object : @& object\)\s+\(name : @& Lean\.Vir\.Js String\) :\s+RuntimeM \(Lean\.Vir\.Js\.Any\)/u;
   const stringCheck = /opaque fromAny\s+\(value : @& Lean\.Vir\.Js\.Any\) :\s+RuntimeM \(Lean\.Vir\.Js String\)/u;
   assert.match(text, getter);
   assert.match(text, stringCheck);
@@ -41,13 +41,12 @@ test("dynamic property reads generate only an erased result; String narrowing is
 for (const [label, mutate] of [
   ["unconstrained result parameter", (op) => {
     op.typeParameters.push("α");
-    op.result.type = { lean: "Lean.Vir.Js α", representation: "js-resource", resourceInner: "α" };
+    op.result.type = { lean: "Lean.Vir.Js α", representation: "js-resource" };
   }],
   ["concrete but unjustified JSL result", (op) => {
-    op.result.type = { lean: "Lean.Vir.JSL Nat", representation: "js-resource", resourceInner: "Lean.Vir.LeanRef.Handle Nat" };
+    op.result.type = { lean: "Lean.Vir.JSL Nat", representation: "js-resource" };
   }],
   ["caller-chosen String result", (op) => { op.result.type.lean = "Lean.Vir.Js String"; }],
-  ["retagged result descriptor", (op) => { op.result.type.resourceInner = "String"; }],
 ]) {
   test(`dynamic property contract rejects ${label}`, () => {
     const policy = structuredClone(generation);
@@ -60,7 +59,6 @@ test("the String predicate cannot be declared as a generic safe narrowing", () =
   for (const mutate of [
     (op) => { op.typeParameters = ["α"]; },
     (op) => { op.result.type.lean = "Lean.Vir.JSL String"; },
-    (op) => { op.result.type.resourceInner = "Lean.Vir.LeanRef.Handle String"; },
   ]) {
     const policy = structuredClone(generation);
     mutate(operation(policy, "js.string.fromAny"));

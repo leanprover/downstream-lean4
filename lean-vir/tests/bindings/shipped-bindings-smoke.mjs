@@ -84,7 +84,7 @@ assert.deepEqual(publicEntries.get("Lean.Vir.Browser.Document.getTitle")?.interf
       type: {
         native: {
           type: { tag: "resource" },
-          metadata: { declaration: "Lean.Vir.Js" },
+          metadata: { declaration: "Lean.Vir.Js", jsKind: "value" },
         },
         value: { tag: "jsReference" },
       },
@@ -93,7 +93,7 @@ assert.deepEqual(publicEntries.get("Lean.Vir.Browser.Document.getTitle")?.interf
   result: {
     native: {
       type: { tag: "resource" },
-      metadata: { declaration: "Lean.Vir.Js" },
+      metadata: { declaration: "Lean.Vir.Js", jsKind: "value" },
     },
     value: { tag: "jsReference" },
   },

@@ -52,26 +52,26 @@ Missing provenance or an unsupported upstream relationship is an error for
 these operations, even with a `preserving` label. Mutation tests change both
 the configured Lean types and the upstream descriptor relationships.
 
-`Js.Array α` describes a native array of JavaScript shape `α`: insertion takes
-`Js α`, and indexing returns `Js α`. It cannot store a raw Lean `α`; Lean-owned
-payloads require explicit `JSL` boxing. There is no redundant inner `Js` in the
-array type. `Js.Array.push` selects the one-item arity of TypeScript's variadic method.
+`Js.Array α` describes a native array indexed by the Lean view of an element.
+Both insertion and indexing use that view. For example, `Js.Array (Js String)`
+stores native strings and `Js.Array Js.Any` stores arbitrary JavaScript values.
+Lean-owned payloads require explicit `JSL` boxing. Arrays are invariant.
+`Js.Array.push` selects the one-item arity of TypeScript's variadic method.
 `Js.Array.get` follows TypeScript's **unchecked** `[n: number]: T` declaration:
 holes and missing entries remain exact JavaScript `undefined`. It does not
 implement `noUncheckedIndexedAccess` or turn `undefined` into `null`.
 Callers perform any desired bounds checks explicitly; numeric bounds alone do
 not detect sparse-array holes.
 
-Native two-position tuples use `Js.Tuple2 α β`, with JavaScript shape parameters
-like `Js.Array α`. Typed `first` and `second` projections return `Js α` and
-`Js β`, instead of using an unconstrained array getter. React's `StateTuple` and
+Native two-position tuples use `Js.Tuple2 α β`. Typed `first` and `second`
+projections return the corresponding views, `α` and `β`. React's `StateTuple` and
 `ReducerTuple` aliases retain their position types. These VIR-owned projections
 have a checked position contract and compile-time cross-type regressions; the
 React aliases are still authored, not inferred from React's TypeScript overloads.
-`NodeList.toArray` likewise has a checked VIR-owned representation contract:
-its input `Js.NodeList (Js α)` uses a full Lean-view parameter, while its output
-`Js.Array α` uses a JavaScript shape. This is not an upstream-derived NodeList
-generic translation.
+`NodeList.toArray` copies the collection while preserving the element view
+from `Js.NodeList α` to `Js.Array α`.
+Generated polymorphic wrappers use `JsHandleView` for Lean-side conversion
+and call private imports with concrete resource signatures.
 The selected Promise relationships below also have a bounded check. Other
 reviewed protocol operations do not yet receive an independent generic
 relationship check. These checks are not proof of all TypeScript semantics,
@@ -224,7 +224,7 @@ The normal property rules are therefore mechanical:
 | ------------------------------- | ------------------------------------------------------- |
 | `string` argument               | `@& Lean.Vir.Js String`, retained for the call          |
 | `string` result                 | `Lean.Vir.Js String`, owned result                      |
-| `string \| null` argument       | `@& Lean.Vir.Js.Nullable String`, retained for the call |
+| `string \| null` argument       | `@& Lean.Vir.Js.Nullable (Lean.Vir.Js String)`, retained for the call |
 | instance receiver               | profiled resource marker with receiver passing/lifetime |
 | configured host-global receiver | no Lean receiver argument                               |
 | `void` result                   | `Unit`                                                  |

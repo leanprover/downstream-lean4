@@ -158,7 +158,7 @@ function descriptorLabel(descriptor) {
     case "unsigned": return `unsigned${type.width}`;
     case "float": return `float${type.width}`;
     case "leanObject": return metadata?.declaration ?? "LeanObject";
-    case "resource": return `resource ${metadata?.declaration ?? "?"}`;
+    case "resource": return `resource ${metadata.jsKind} ${metadata.declaration ?? "?"}`;
     default: return type?.tag ?? "?";
   }
 }

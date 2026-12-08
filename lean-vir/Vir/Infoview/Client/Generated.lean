@@ -18,6 +18,13 @@ namespace Lean.Vir
 
 namespace Infoview
 
+@[vir_js "infoview.useClientNotificationEffect"]
+private opaque useClientNotificationEffectRaw
+    (method : @& Lean.Vir.Js String)
+    (callback : @& Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
 /--
 Generated binding for reviewed VIR protocol `infoview.client-notification-effect`.
 
@@ -29,13 +36,14 @@ ABI profile `vir-infoview-protocol-v1` (bridge-handle retention): receiver none;
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "infoview.useClientNotificationEffect"]
-opaque useClientNotificationEffect
+@[inline]
+def useClientNotificationEffect
     {params : Type}
     (method : @& Lean.Vir.Js String)
-    (callback : @& Lean.Vir.Js.Function1 (Lean.Vir.Js params) Unit)
+    (callback : @& Lean.Vir.Js.Function1 params Unit)
     (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
-    Lean.Vir.React.ReactM Unit
+    Lean.Vir.React.ReactM Unit :=
+  useClientNotificationEffectRaw method (Lean.Vir.JsHandleView.unsafeCast callback) deps
 
 end Infoview
 
@@ -76,6 +84,13 @@ end Infoview.ClientRequestOptions
 
 namespace Infoview.RpcSession
 
+@[vir_js "infoview.rpcSession.call"]
+private opaque callRaw
+    (session : @& Lean.Vir.Js Infoview.RpcSession)
+    (method : @& Lean.Vir.Js String)
+    (params : @& Lean.Vir.Js.Any) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Any)
+
 /--
 Generated binding for reviewed VIR protocol `infoview.rpc-session.call`.
 
@@ -87,14 +102,25 @@ ABI profile `vir-infoview-protocol-v1` (bridge-handle retention): receiver none;
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "infoview.rpcSession.call"]
-opaque call
+@[inline]
+def call
     {params : Type}
     {result : Type}
+    [Lean.Vir.JsHandleView params]
     (session : @& Lean.Vir.Js Infoview.RpcSession)
     (method : @& Lean.Vir.Js String)
-    (params : @& Lean.Vir.Js params) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result)
+    (params : @& params) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← callRaw session method (Lean.Vir.JsHandleView.unsafeCast params))
+
+@[vir_js "infoview.rpcSession.callWithOptions"]
+private opaque callWithOptionsRaw
+    (session : @& Lean.Vir.Js Infoview.RpcSession)
+    (method : @& Lean.Vir.Js String)
+    (params : @& Lean.Vir.Js.Any)
+    (options : @& Lean.Vir.Js Infoview.ClientRequestOptions) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.rpc-session.call-options`.
@@ -107,14 +133,16 @@ ABI profile `vir-infoview-protocol-v1` (bridge-handle retention): receiver none;
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js "infoview.rpcSession.callWithOptions"]
-opaque callWithOptions
+@[inline]
+def callWithOptions
     {result : Type}
     (session : @& Lean.Vir.Js Infoview.RpcSession)
     (method : @& Lean.Vir.Js String)
     (params : @& Lean.Vir.Js.Any)
     (options : @& Lean.Vir.Js Infoview.ClientRequestOptions) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result)
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← callWithOptionsRaw session method params options)
 
 end Infoview.RpcSession
 

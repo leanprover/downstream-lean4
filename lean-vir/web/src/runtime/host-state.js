@@ -68,7 +68,7 @@ export class VirHostState {
         entry,
         liftWithObject: entry.args.map(arg => explicitConversion || isImmediateHostScalar(arg.type)),
         lowerWithObject: explicitConversion || isImmediateHostScalar(entry.result),
-        allowsPromise: isGenericJsResourceDescriptor(entry.result),
+        allowsPromise: ["promise", "any"].includes(entry.result.native.metadata?.jsKind),
       };
     });
     this.manifest = manifest;
@@ -259,7 +259,7 @@ export class VirHostState {
       entry.target === RUNTIME_INTRINSIC_HOST_TARGETS.leanRef &&
       entry.args.length === 1 &&
       isLeanObjectDescriptor(entry.args[0]?.type) &&
-      isGenericJsResourceDescriptor(entry.result)
+      isLeanRefDescriptor(entry.result)
     ) {
       const resource = this.runtime.makeLeanObjectHandleResource(
         argObjects[0],
@@ -286,7 +286,7 @@ export class VirHostState {
     if (
       entry.target === RUNTIME_INTRINSIC_HOST_TARGETS.leanRefValue &&
       entry.args.length === 1 &&
-      isGenericJsResourceDescriptor(entry.args[0]?.type) &&
+      isLeanRefDescriptor(entry.args[0]?.type) &&
       isLeanObjectDescriptor(entry.result)
     ) {
       const resource = this.runtime.liftJsObjectValue(
@@ -378,12 +378,8 @@ function isLeanObjectDescriptor(type) {
   );
 }
 
-function isGenericJsResourceDescriptor(type) {
-  return (
-    type?.native?.type?.tag === "resource" &&
-    type?.value?.tag === "jsReference" &&
-    type?.native?.metadata?.declaration === "Lean.Vir.Js"
-  );
+function isLeanRefDescriptor(type) {
+  return type?.native?.metadata?.jsKind === "leanRef";
 }
 
 function lookupHostBinding(target, userBindings, defaultBindings) {

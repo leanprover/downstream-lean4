@@ -46,7 +46,7 @@ def schedule (owner : String) (_ : Js Event) : DomM Unit := do
   Timer.clearTimeout token
   record ("scheduled:" ++ owner)
 
-def createComponent : RuntimeM (FunctionComponent Lean.Vir.Infoview.PanelWidgetProps) := do
+def createComponent : RuntimeM (FunctionComponent (Js Lean.Vir.Infoview.PanelWidgetProps)) := do
   let owner ← JsValue.toString (← labelJs)
   let stale ← RuntimeRef.new false
   capture (← Js.Function.ofLeanVoid (continuation stale owner "success"))

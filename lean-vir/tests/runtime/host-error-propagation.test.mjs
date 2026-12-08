@@ -114,7 +114,7 @@ test("rejected Promises from either realm preserve synchronous Bool host errors"
   } finally { runtime.dispose(); }
 });
 
-test("a cross-realm Promise crossing as an exact Js resource keeps its identity", () => {
+test("promise and any views keep the exact cross-realm Promise", () => {
   const promise = runInNewContext("Promise.resolve(37)");
   Object.defineProperties(promise, {
     then: { get() { assert.fail("exact Js result must not have then read"); } },
@@ -129,11 +129,13 @@ test("a cross-realm Promise crossing as an exact Js resource keeps its identity"
     },
   }, { hostState });
   try {
-    hostState.setManifest({ hostImports: [{
-      target: "test.exactPromise", args: [],
-      result: resourceBoundary({ tag: "jsReference" }, { declaration: "Lean.Vir.Js" }),
-      boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
-    }] });
-    assert.equal(hostState.callObjects(0, 0, 0), 42);
+    for (const jsKind of ["promise", "any"]) {
+      hostState.setManifest({ hostImports: [{
+        target: "test.exactPromise", args: [],
+        result: resourceBoundary({ tag: "jsReference" }, { declaration: "Test.Resource", jsKind }),
+        boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+      }] });
+      assert.equal(hostState.callObjects(0, 0, 0), 42);
+    }
   } finally { runtime.dispose(); }
 });

@@ -12,7 +12,7 @@ owns shared JavaScript identity and foreign-heap lifetime rules.
 ## Values and construction
 
 `Js Node` is an actual React node, `Js ElementType` a native tag/component/type,
-`Js Props` an ordinary object, and `Js.Array Node` an actual JavaScript array.
+`Props` an ordinary object, and `Js.Array (Js Node)` an actual JavaScript array.
 The binding receives those values unchanged; `React.createElement` decides
 what to copy or retain. There is no VIR node graph or props protocol.
 
@@ -100,7 +100,7 @@ props. For a typed component, declare a flat structure whose fields are native
 structure LabelProps where
   title : Js String
 
-def Label : RuntimeM (FunctionComponent LabelProps) :=
+def Label : RuntimeM (FunctionComponent (Js LabelProps)) :=
   FunctionComponent.ofLean fun props => do
     Node.text (← js_field% props "title")
 ```
@@ -110,8 +110,8 @@ fields and value types at compile time. No `LabelProps` record is allocated:
 JSX still writes a fresh native object. Fields must be supplied unless their
 projection is tagged `attribute [js_optional] LabelProps.title`. Such a field
 may be omitted entirely (no property is written); if supplied, it must match
-the declared type. Its `js_field%` read returns `Js.UndefinedOr String`.
-A field declared `Js.UndefinedOr String` without the tag remains required;
+the declared type. Its `js_field%` read returns `Js.UndefinedOr (Js String)`.
+A field declared `Js.UndefinedOr (Js String)` without the tag remains required;
 explicit `undefined` and omission are distinct. Generic,
 dependent and inherited schemas are outside this bounded surface. The special
 `key` and `children` fields and `__proto__` are not supported schema fields.
@@ -139,8 +139,8 @@ from counting Lean string characters.
 
 `Html` is a deferred `ReactM (Js Node)`, not a serialized tree. Attributes
 are evaluated before children. `{node}`, `{text}` and `{nodes}` insert an
-existing native value unchanged. Supported shapes are `Node`, `String`,
-`Float` (number), `Nat` (bigint), `Bool`, `Js.Undefined.Value`, and recursively
+existing native value unchanged. Supported shapes are `Js Node`, `Js String`,
+`Js Float` (number), `Js Nat` (bigint), `Js Bool`, `Js.Undefined`, and recursively
 native arrays/nullable/undefined-or unions of these. Native `null`, `undefined`
 and booleans render nothing; optional children need no empty/singleton arrays.
 Arbitrary objects and `Js.Any` are not implicitly narrowed to nodes. A native array
@@ -150,7 +150,7 @@ Lean arrays (including arrays of actions) are not JSX children.
 Ordinary node-taking calls use the same closed membership rule:
 
 ```lean
-def renderLabels (root : Js Root) (values : Js.Array String) : DomM Unit :=
+def renderLabels (root : Js Root) (values : Js.Array (Js String)) : DomM Unit :=
   Root.render root values
 ```
 
@@ -167,9 +167,9 @@ broader TypeScript `ReactNode` union are not included in this subset.
 Use native mapping directly:
 
 ```lean
-def labels (values : Js.Array String) : ReactM (Js Node) := do
+def labels (values : Js.Array (Js String)) : ReactM (Js Node) := do
   let render ← Js.Function.ofLean3 fun (label : Js String) (_ : Js Float)
-      (_ : Js.Array String) =>
+      (_ : Js.Array (Js String)) =>
     jsx%{<span key={label}>{label}</span>}
   jsx%{<div>{values.map render}</div>}
 ```
@@ -211,7 +211,7 @@ neither enforces hooks, purity or replay safety beyond what React enforces.
 `FunctionComponent.ofLean` converts a Lean render function into one ordinary JavaScript
 function. That returned function is the React component type: reuse it to
 preserve identity; creating a new function asks React to mount a different type.
-Its callback receives native `Js props`. `Node.functionComponent` takes that
+Its callback receives the native props view. `Node.functionComponent` takes that
 function, a matching native props object, and native child array. There is no
 second component function wrapping the Lean callback. React owns invocation,
 hook state, replay and keys.
@@ -241,9 +241,9 @@ failed unmount remains available for runtime cleanup. See
 Hooks receive exact JavaScript inputs and return React's chosen values.
 `Hooks.useState value` checks the closed `Initial.Accepts input state` relation.
 Explicit `(α := S)` and contextual state types take precedence. Otherwise state
-is inferred only from `Initial.ofValue value`, an existing `Initial.Value S`, or
-a supported `Js.Function0 (Js S)` initializer. Only one function layer is removed.
-For a plain value use `Hooks.useState (α := String) text` or
+is inferred only from `Initial.ofValue value`, an existing `Initial S`, or
+a supported `Js.Function0 S` initializer. Only one function layer is removed.
+For a plain value use `Hooks.useState (α := Js String) text` or
 `Hooks.useState (Initial.ofValue text)`; generic `Js T` values follow the same rule.
 There is no universal value fallback: it would silently misclassify unsupported
 functions as stored state. Void-returning or argument-taking functions therefore
@@ -264,14 +264,13 @@ function-valued state: annotations change types, not React's callable test.
 `Initial.ofValue` and `Initial.ofInitializer` remain explicit identity widenings
 for generic code. There is no automatic thunk insertion or input conversion.
 
-These constrained operations are direct generated host imports. Their leading
-type and proof arguments are erased slots skipped by the host boundary, not
-runtime dictionaries or JavaScript arguments. No forwarding functions are needed.
+Generated inline wrappers check these relations in Lean and call monomorphic
+resource imports. The raw host signature has no view dictionaries.
 
 Bind native state/reducer tuple entries with `js#let` (in scope `Lean.Vir.Js`):
 
 ```lean
-js#let (value, setter) ← Hooks.useState (α := Nat) initial
+js#let (value, setter) ← Hooks.useState (α := Js Nat) initial
 ```
 
 `js#let (value, setter) := tuple` also accepts an existing native tuple. Both

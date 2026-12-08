@@ -20,6 +20,20 @@ const nativeSymbolsPath = repositoryPath("wasm", "upstream_shim", "runtime", "na
 // records why VIR needs an adapter instead of Lean's standard boxed wrapper.
 const intentionalHandwrittenWrapperExceptions = new Map([
   [
+    "lean_float_of_nat___boxed",
+    {
+      kind: "regular-direct",
+      reason: "adapts Lean's exported definition to the WASI Nat conversion provider",
+    },
+  ],
+  [
+    "vir_float_of_scientific___boxed",
+    {
+      kind: "regular-direct",
+      reason: "adapts a Lean definition to the WASI scientific conversion provider and consumes the boxed arguments",
+    },
+  ],
+  [
     "lean_array_uget_borrowed___boxed",
     {
       kind: "regular-direct",

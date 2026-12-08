@@ -91,6 +91,7 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
+        "viewParameters": { "$ref": "#/$defs/viewParameters" },
         "proofParameters": {
           "type": "array",
           "uniqueItems": true,
@@ -231,6 +232,7 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
+        "viewParameters": { "$ref": "#/$defs/viewParameters" },
         "proofParameters": {
           "type": "array",
           "uniqueItems": true,
@@ -331,14 +333,18 @@
         "type": { "$ref": "#/$defs/leanTypeOverride" }
       }
     },
+    "viewParameters": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
     "leanTypeOverride": {
       "type": "object",
       "additionalProperties": false,
       "required": ["lean", "representation"],
       "properties": {
         "lean": { "type": "string", "minLength": 1 },
-        "representation": { "enum": ["immediate", "lean-owned", "js-resource", "callback"] },
-        "resourceInner": { "type": "string", "minLength": 1 }
+        "representation": { "enum": ["immediate", "lean-owned", "js-resource", "callback"] }
       }
     },
     "semanticPolicy": {
@@ -359,7 +365,7 @@
           "required": ["lean", "semantics", "reason"],
           "properties": {
             "lean": { "type": "string", "minLength": 1 },
-            "representation": { "const": "immediate" },
+            "representation": { "enum": ["immediate", "view"] },
             "semantics": { "$ref": "#/$defs/upstreamSemantics" },
             "reason": { "type": "string", "minLength": 1 }
           }

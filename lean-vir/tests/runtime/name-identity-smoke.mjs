@@ -99,7 +99,7 @@ try {
   });
   await test("old manifests reject before initialization and permit a current-package retry", async () => {
     const canonical = replaceIrPackageManifest(bytes, info.manifest);
-    for (const version of [6, 7, 8, 9, 10, 11, 12]) {
+    for (const version of [6, 7, 8, 9, 10, 11, 12, 14]) {
       const legacy = structuredClone(info.manifest);
       legacy.version = legacy.metadata.manifestVersion = version;
       // Bypass the writer's current-schema validation. Changing only the two

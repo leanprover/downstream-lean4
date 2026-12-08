@@ -12,5 +12,5 @@ def implicitBump {offset : Nat} (n : Nat) : Nat := n + offset
 def polymorphicJsIdentity {α : Type} (value : Lean.Vir.Js α) : Lean.Vir.Js α := value
 def nakedElementIdentity (element : Lean.Vir.Browser.Element) : Lean.Vir.Browser.Element := element
 def nakedReactRootIdentity (root : Lean.Vir.React.Root) : Lean.Vir.React.Root := root
-def nakedStateSetterIdentity (setter : Lean.Vir.React.StateSetter Nat) : Lean.Vir.React.StateSetter Nat := setter
-def nakedPropsIdentity (props : Lean.Vir.React.Props) : Lean.Vir.React.Props := props
+def nakedReactRefIdentity (ref : Lean.Vir.React.Ref (Lean.Vir.Js Nat)) : Lean.Vir.React.Ref (Lean.Vir.Js Nat) := ref
+def nakedPropsWithDataIdentity (props : Lean.Vir.React.Props.WithData Nat) : Lean.Vir.React.Props.WithData Nat := props

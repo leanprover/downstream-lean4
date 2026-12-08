@@ -90,6 +90,70 @@ function renderSignature(name, typeParameters, proofParameters, args, effect, re
   return `${prefix}${name}\n${binders.join("\n")} :\n    ${effect} ${effectResult}`;
 }
 
+const viewCast = "Lean.Vir.JsHandleView.unsafeCast";
+
+// Only the checked Lean wrapper sees computational view dictionaries. The
+// raw import binds the same operation on monomorphic JavaScript resources.
+function viewBridge(operation, args, marker) {
+  const views = new Set(operation.viewParameters);
+  const needed = new Set();
+  const need = (type) => { if (views.has(type)) needed.add(type); };
+  const erase = (type) => type.replace(/[\p{L}_][\p{L}\p{N}_'.]*/gu,
+    (name) => views.has(name) ? "Lean.Vir.Js.Any" : name);
+  const rawArgs = args.map((arg) => ({ ...arg, type: erase(arg.type) }));
+  const rawResult = erase(operation.result.lean);
+  const bodyArgs = args.map((arg, index) => {
+    if (arg.type === rawArgs[index].type) return arg.name;
+    switch (arg.modalities.representation) {
+      case "js-resource":
+        need(arg.type);
+        return `(${viewCast} ${arg.name})`;
+      case "lean-owned": {
+        const element = arg.type.match(/^_root_\.Array (\S+)$/u)?.[1];
+        if (views.has(element)) {
+          need(element);
+          return `(${arg.name}.map ${viewCast})`;
+        }
+        break;
+      }
+      case "callback": {
+        // Configured callback bridges have flat argument views and a RuntimeM
+        // result. There is no conversion of native function objects here.
+        const parts = arg.type.split(" → ");
+        const output = parts.pop();
+        if (!output.startsWith("RuntimeM ")) break;
+        parts.forEach(need);
+        need(output.slice("RuntimeM ".length));
+        const names = parts.map((_, i) => `input${i}`);
+        const inputs = names.map((name, i) => erase(parts[i]) === parts[i] ? name : `(${viewCast} ${name})`);
+        const invocation = [arg.name, ...inputs].join(" ");
+        const body = erase(output) === output ? invocation : `do\n      return ${viewCast} (← ${invocation})`;
+        return names.length ? `(fun ${names.join(" ")} => ${body})` : `(${body})`;
+      }
+    }
+    throw new Error(`${operation.id} cannot bridge view argument ${arg.type}`);
+  });
+  if (rawResult !== operation.result.lean && operation.result.modalities.representation !== "js-resource")
+    throw new Error(`${operation.id} cannot bridge view result ${operation.result.lean}`);
+  const effect = operation.effect.lean;
+  const typeParameters = operation.typeParameters;
+  const rawName = `${operation.lean.name}Raw`;
+  need(operation.result.lean);
+  const raw = renderSignature(rawName, typeParameters.filter((type) => !views.has(type)), [],
+    rawArgs, effect, rawResult, "private opaque ");
+  const wrapper = renderSignature(operation.lean.name, typeParameters,
+    [...typeParameters.filter((view) => needed.has(view)).map((view) => `Lean.Vir.JsHandleView ${view}`),
+      ...operation.proofParameters],
+    args, effect, operation.result.lean,
+    operation.lean.visibility === "private" ? "private def " : "def ");
+  const call = [rawName, ...bodyArgs].join(" ");
+  const body = rawResult === operation.result.lean ? call : `do\n  return ${viewCast} (← ${call})`;
+  return {
+    raw: `@[${marker} "${operation.host.target}"]\n${raw}\n\n`,
+    declaration: `@[inline]\n${wrapper} :=\n  ${body}`,
+  };
+}
+
 function sourceReference(source) {
   if (!source?.url) return source?.path ?? "the configured TypeScript declarations";
   return `${source.url}#L${source.startLine}`;
@@ -186,9 +250,12 @@ function renderOperation(operation, profile) {
   const typeParameters = operation.typeParameters ?? [];
   const proofParameters = operation.proofParameters ?? [];
   const declarationPrefix = operation.lean.visibility === "private" ? "private opaque " : "opaque ";
+  const declaration = operation.viewParameters?.length
+    ? viewBridge(operation, args, marker)
+    : { raw: "", declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}` };
   return {
     namespace: operation.lean.namespace,
-    text: `/--\n${publicDocumentation}\n\n${operationModalities(operation, profile)}\n\nThis declaration is generated; edit ${operation.typescript.kind === "protocol" ? "the binding configuration" : "the TypeScript source or binding configuration"}.\n-/\n@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}`,
+    text: `${declaration.raw}/--\n${publicDocumentation}\n\n${operationModalities(operation, profile)}\n\nThis declaration is generated; edit ${operation.typescript.kind === "protocol" ? "the binding configuration" : "the TypeScript source or binding configuration"}.\n-/\n${declaration.declaration}`,
   };
 }
 

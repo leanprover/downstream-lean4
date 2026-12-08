@@ -202,7 +202,7 @@ unsafe def privateEffectSnapshot : IO Unit := do
   let source := "untitled:PrivateEffectSnapshot.lean"
   let env ← snapshotEnvironment source <|
     "module\npublic import InfoviewFixtures.PrivateHost\nopen Lean.Vir Lean.Vir.React\n" ++
-    "public def effectCalls (setup : Js EffectCallback) (deps : Js DependencyList) : Browser.DomM Unit := ReactM.run do\n" ++
+    "public def effectCalls (setup : EffectCallback) (deps : DependencyList) : Browser.DomM Unit := ReactM.run do\n" ++
     "  InfoviewFixtures.PrivateHost.call setup deps\n"
   let input ← IO.ofExcept <| Vir.GeneratePackage.prepareSnapshotInput source env #[`effectCalls]
   let pkg ← IO.ofExcept <| ← Vir.GeneratePackage.buildPackageFromIndex
@@ -224,10 +224,11 @@ unsafe def privateEffectSnapshot : IO Unit := do
     let invalidMarker : Lean.IR.Decl := .extern name params result {
       entries := [.standard `all "__vir_js_explicit_conversion:react.useEffect"]
     }
+    let wrongArityParams := if params.size > 1 then params.pop else params.push params[0]!
     for (decl, reason) in #[
       (invalidTarget, "JavaScript import target differs"),
       (invalidMarker, "missing elaborated Lean declaration or validated attribute"),
-      (.extern name params.pop result info, "JavaScript import IR arity mismatch")
+      (.extern name wrongArityParams result info, "JavaScript import IR arity mismatch")
     ] do
       let checked ← Vir.GeneratePackage.runCoreForSource source env <|
         Vir.GeneratePackage.hostImportFor 0 { loaded with decl }

@@ -55,7 +55,7 @@ unsupported instantiations fail rather than acquiring erased ABI parameters. -/
 def registerClosedLibraryAdapter (sourceType wireType : Expr) (decode encode : Name) : MetaM Unit := do
   let source ← Meta.whnf sourceType
   if (simpleInterfaceType? source).isSome ||
-      (resourceInterfaceType? (← getEnv) source).isSome || source.isForall then
+      (← resourceInterfaceType? (← getEnv) source).isSome || source.isForall then
     throwError "library adapters cannot replace primitive, reference or callable boundaries"
   for type in #[sourceType, wireType] do
     if type.hasFVar || type.hasMVar || type.hasLooseBVars then

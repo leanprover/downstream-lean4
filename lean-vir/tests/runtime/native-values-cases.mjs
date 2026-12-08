@@ -14,16 +14,15 @@ export async function runNativeValuesSmoke({ freshDir, wasmBytes }) {
   await generateIrPackage("FreshNativeValues", source, pkg);
   const packageBytes = await readFile(pkg);
   const imports = readIrPackageInfo(packageBytes).manifest.hostImports;
-  for (const [name, valueArgs, erasedPrefixArgs] of [
-    ["call2", 3, 3], ["call3", 4, 4], ["call3Void", 4, 3],
+  for (const [name, valueArgs] of [
+    ["call2", 3], ["call3", 4], ["call3Void", 4],
   ]) {
     const target = `js.function.${name}`;
     const entry = imports.find(entry => entry.target === target);
-    assert.equal(entry?.name, `Lean.Vir.Js.Function.${name}`);
-    assert.equal(entry.erasedPrefixArgs, erasedPrefixArgs, `${target} has erased type parameters`);
+    assert.ok(entry, `missing host import ${target}`);
+    assert.equal(entry.erasedPrefixArgs, 0, `${target} has a monomorphic host signature`);
     assert.equal(entry.args.length, valueArgs, `${target} has only JS values in its public signature`);
-    assert.equal(entry.arity, erasedPrefixArgs + valueArgs + 1,
-      `${target} IR arity includes erased parameters, JS values, and the IO world`);
+    assert.equal(entry.arity, valueArgs + 1, `${target} IR arity includes JS values and the IO world`);
   }
   const runtime = await createVirRuntimeFactory({ wasmBytes }).createRuntime({
     irPackageSet: [packageBytes],

@@ -37,10 +37,10 @@ test("Nat.add records the bounded VIR-owned bigint operator contract", async () 
     upstreamRelation: { kind: "vir-owned" },
     effect: { id: "runtime", lean: "RuntimeM" },
     arguments: [
-      { name: "left", type: { lean: "Js Nat", representation: "js-resource", resourceInner: "Nat" } },
-      { name: "right", type: { lean: "Js Nat", representation: "js-resource", resourceInner: "Nat" } },
+      { name: "left", type: { lean: "Js Nat", representation: "js-resource" } },
+      { name: "right", type: { lean: "Js Nat", representation: "js-resource" } },
     ],
-    result: { type: { lean: "Js Nat", representation: "js-resource", resourceInner: "Nat" } },
+    result: { type: { lean: "Js Nat", representation: "js-resource" } },
   });
   assert.deepEqual(config.roots.find(root => root.id === "numeric-operations"), {
     id: "numeric-operations",

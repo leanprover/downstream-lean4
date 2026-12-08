@@ -18,7 +18,7 @@ client and `@[server_rpc_method]` example. This guide owns editor integration;
 ## Widget activation
 
 Import `Vir.Infoview`. The [hello widget](../../examples/tutorials/ReactProofWidgetHello.lean)
-supplies a `RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)` factory
+supplies a `RuntimeM (React.FunctionComponent (Js Infoview.PanelWidgetProps))` factory
 and uses `vir_proof_widget View` inside its namespace. The command generates
 `createComponent`, `irPackage` and `widgetProps`. The package description contains
 exactly one factory `entry` and its required `fingerprint`. `show_panel_widgets` activates the bundled
@@ -29,7 +29,7 @@ Use the generated [WidgetProps](../../Vir/Infoview/Widget.lean) when embedding a
 widget yourself; its package description carries the required fingerprint. The factory returns:
 
 ```lean
-RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)
+RuntimeM (React.FunctionComponent (Js Infoview.PanelWidgetProps))
 ```
 
 `WidgetProps` identifies the Wasm asset and `IRPackage`; the shell calls
@@ -158,7 +158,7 @@ position from the surrounding infoview context, which may differ from
 | --- | --- |
 | `RpcSession.call session method params` | `session.call(method, params)` |
 | `RpcSession.callWithOptions session method params options` | `session.call(method, params, options)` |
-| `Js.Promise Response` | The exact returned Promise, not an awaited or decoded reply |
+| `Js.Promise (Js Response)` | The exact returned Promise, not an awaited or decoded reply |
 | `Js Response` | The exact response graph, including registered server references |
 
 Pass the JavaScript wire value expected by the server as request data.

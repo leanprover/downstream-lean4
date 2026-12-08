@@ -158,7 +158,7 @@ private def capturedHostImport? (env : Environment) (name : Name)
 -- of its view constructors, so check the descriptors in the final environment.
 private partial def capturedViewError? (env : Environment) :
     InterfaceType → Option InterfaceClassifierError
-  | .resource name _ => jsInterfaceConstructorError? env name
+  | .resource name .. => jsInterfaceConstructorError? env name
   | .array element => capturedViewError? env element
   | .function args result _ =>
       (args.findSome? fun arg => capturedViewError? env arg.type) <|> capturedViewError? env result

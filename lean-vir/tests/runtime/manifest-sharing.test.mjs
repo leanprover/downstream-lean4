@@ -8,7 +8,7 @@ import { PACKAGE_FORMAT_VERSION } from "../../web/src/runtime/versions.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { validateInterfaceManifest, interfaceSignatureKey, INTERFACE_MANIFEST_VERSION } from "../../web/src/runtime/interface-manifest.js";
 import { encodeInterfaceManifest } from "../../scripts/packages/irpkg-format.mjs";
-import { primitiveBoundary, nativeDescriptor, enumBoundary, unitBoundary, objectBoundary, objectConstructor, immediateConstructor, nativeField } from "../support/interface-fixtures.mjs";
+import { primitiveBoundary, nativeDescriptor, enumBoundary, unitBoundary, objectBoundary, objectConstructor, immediateConstructor, nativeField, resourceBoundary } from "../support/interface-fixtures.mjs";
 
 const nat = primitiveBoundary("nat", "bigint");
 function wire(interfaces, argument = 0, result = 0) {
@@ -38,6 +38,23 @@ test("the extended codec contract rejects manifest 12 before using its pairs", (
   assert.throws(() => validateInterfaceManifest(input), /regenerate packages with the matching SDK/);
   assert.equal(input.exports[0].result, 0, "rejected wire input stays unexpanded");
   assert.equal(validateInterfaceManifest(wire([nat])).exports[0].result, nat);
+});
+
+test("resource kinds are required, closed, and part of callable agreement", () => {
+  const keys = new Set();
+  for (const jsKind of ["value", "promise", "leanRef", "any"]) {
+    const type = resourceBoundary({ tag: "jsReference" }, { declaration: "SameName", jsKind });
+    const [{ result }] = validateInterfaceManifest(wire([type])).exports;
+    keys.add(interfaceSignatureKey({ args: [], result, effect: "pure" }));
+  }
+  assert.equal(keys.size, 4);
+  for (const jsKind of [undefined, "thenable"]) {
+    const type = resourceBoundary({ tag: "jsReference" }, { jsKind });
+    assert.throws(() => validateInterfaceManifest(wire([type])), /metadata\.jsKind must be/);
+  }
+  const type = structuredClone(nat);
+  type.native.metadata = { jsKind: "value" };
+  assert.throws(() => validateInterfaceManifest(wire([type])), /jsKind requires a JavaScript resource/);
 });
 
 test("table indices are local to each package", () => {

@@ -550,7 +550,7 @@ run_elab do
   let jsElement := mkApp (mkConst ``Lean.Vir.Js) element
   expectType "projected resource"
     (project (mkApp (mkConst ``Carrier.mk) jsElement))
-    (.resource ``Lean.Vir.Browser.Element "Element")
+    (.resource ``Lean.Vir.Browser.Element "Element" .value)
   for (name, effect) in #[( ``IO, InterfaceEffect.io), (``Lean.Vir.RuntimeM, .runtime),
       (``Lean.Vir.Browser.DomM, .dom), (``Lean.Vir.React.ReactM, .react)] do
     let ty := project (mkApp (mkConst ``Carrier.mk) (mkApp (mkConst name) string))

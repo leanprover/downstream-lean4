@@ -26,7 +26,7 @@ private def optionalString (value : Js.Any) : RuntimeM String := do
 /-- Popup wire policy: missing/undefined and null mean absent. Present values retain
 their native identity; this does not coerce or validate a present field's shape.
 Documentation is separately checked by `Js.String.fromAny` before display. -/
-private def popupField {α : Type} (value : Js.UndefinedOr α) : RuntimeM (Option (Js α)) := do
+private def popupField [JsHandleView α] (value : Js.UndefinedOr α) : RuntimeM (Option α) := do
   match ← Js.UndefinedOr.toOption value with
   | none => pure none
   | some value => pure (Js.Nullable.toOption (Js.Nullable.ofJs value))
@@ -70,7 +70,7 @@ private def keyed (key : Js String) (child : Html) : Html := do
   Js.Object.set props (← js#"key") key
   Node.fragment props (← js#[← child])
 
-private def Tag : RuntimeM (FunctionComponent (Props.WithData TagProps)) :=
+private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
   FunctionComponent.ofLean fun nativeProps => do
     let props : TagProps ← LeanRef.fromJSL (← Props.WithData.data nativeProps)
     let (hover, current) ← Hover.useControl props.parent
@@ -119,7 +119,7 @@ private def Tag : RuntimeM (FunctionComponent (Props.WithData TagProps)) :=
         Js.Function.callVoid responseSetter (SetStateAction.ofValue (← LeanRef.toJSL ({} : PopupState)))
         let options ← ClientRequestOptions.empty
         ClientRequestOptions.setAbortSignal options (← Browser.AbortController.getSignal abort)
-        let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions props.session
+        let pending : Js.Promise (Js InfoPopup) ← RpcSession.callWithOptions props.session
           (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") props.info options
         let succeed ← Js.Function.ofLeanVoid fun (reply : Js InfoPopup) => do
           if ← active.get then
@@ -144,7 +144,7 @@ private def Tag : RuntimeM (FunctionComponent (Props.WithData TagProps)) :=
     -- to an array when its popup opens would remount the nested term components.
     let mut popup : Html := Node.text (← js#"")
     if current.visible then
-      let mut contents ← Js.Array.empty (α := Node)
+      let mut contents ← Js.Array.empty (α := Js Node)
       if let some reply := state.reply then
         if let some expr ← popupField (← InfoPopup.exprExplicit reply) then
           let _ ← Js.Array.push contents (← keyed (← js#"expr")
@@ -219,7 +219,7 @@ private def Tag : RuntimeM (FunctionComponent (Props.WithData TagProps)) :=
       {props.render props.parent props.fmt}{popup}
     </span>}
 
-private partial def renderTaggedText (TagComponent : FunctionComponent (Props.WithData TagProps))
+private partial def renderTaggedText (TagComponent : FunctionComponent (Js (Props.WithData TagProps)))
     (session : Js RpcSession) (parent : Hover.Parent) (fmt : Js CodeWithInfos) : Html := do
   if let some text ← Js.UndefinedOr.toOption (← CodeWithInfos.text fmt) then
     return ← Node.text text
@@ -250,7 +250,7 @@ structure CodeProps where
   fmt : Js CodeWithInfos
 
 /-- Native tagged-text traversal and popup lifecycle; the upstream session owns RPC transport. -/
-def View : RuntimeM (FunctionComponent CodeProps) := do
+def View : RuntimeM (FunctionComponent (Js CodeProps)) := do
   let tag ← Tag
   FunctionComponent.ofLean fun props => do
     let fmt ← js_field% props "fmt"

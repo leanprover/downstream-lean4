@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Type grammar for manifest 14 / resource compatibility 9.
+// Type grammar for manifest 15 / resource compatibility 10.
 // Earlier manifest-12/runtime-6 clients must regenerate with the matching SDK.
 // Normative constraints: docs/reference/IRPKG_FORMAT.md#interface-descriptors.
 // This is neither a runtime module nor a public descriptor-construction API.
@@ -100,8 +100,8 @@ interface DeclarationMetadata {
   readonly declaration?: DeclarationName;
 }
 
-// Storage forms are mutually exclusive. Primitives/resources may carry identity
-// only; layout, array and callable facts belong exclusively to Lean objects.
+// Storage forms are mutually exclusive. Layout, array and callable facts
+// belong exclusively to Lean objects.
 type IdentityMetadata = DeclarationMetadata & {
   readonly constructors?: never;
   readonly arrayElement?: never;
@@ -143,8 +143,14 @@ export type CompilerMetadata = DeclarationMetadata & (
 
 export type NativeDescriptor =
   | {
-      readonly type: PrimitiveType | { readonly tag: "resource" };
+      readonly type: PrimitiveType;
       readonly metadata?: IdentityMetadata;
+    }
+  | {
+      readonly type: { readonly tag: "resource" };
+      readonly metadata: IdentityMetadata & {
+        readonly jsKind: "value" | "promise" | "leanRef" | "any";
+      };
     }
   | {
       readonly type: { readonly tag: "leanObject" };

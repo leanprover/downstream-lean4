@@ -363,7 +363,7 @@ phantom type parameter on a Lean wrapper:
 ```lean
 namespace Lean.Vir.Js.Nullable
 @[inline] def isNullHandle {α : Type} (value : @& Js.Nullable α) : Bool :=
-  isNullNative (by unfold Js.Nullable Lean.Vir.Js at value; exact value)
+  isNullNative value.handle
 end Lean.Vir.Js.Nullable
 ```
 

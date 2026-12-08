@@ -19,13 +19,13 @@ namespace Lean.Vir.React
 
 /-- React's initializer overload, with exact input, initializer and reducer.
 The identity-only definition keeps erased types out of the fixed-arity host ABI. -/
-@[inline] def Hooks.useReducerWithInit {state action input : Type}
-    (reducer : Lean.Vir.Js (Reducer state action)) (initial : Lean.Vir.Js input)
-    (init : Lean.Vir.Js.Function1 (Lean.Vir.Js input) (Lean.Vir.Js state)) :
-    ReactM (Lean.Vir.Js (ReducerTuple state action)) := by
-  have invoke := Hooks.Internal.useReducerWithInit
-  unfold Lean.Vir.Js.Function1 Lean.Vir.Js.Any Lean.Vir.Js at *
-  exact invoke reducer initial init
+@[inline] def Hooks.useReducerWithInit [Lean.Vir.JsHandleView input]
+    (reducer : Reducer state action) (initial : input)
+    (init : Lean.Vir.Js.Function1 input state) : ReactM (ReducerTuple state action) := do
+  let result ← Hooks.Internal.useReducerWithInit
+    (Lean.Vir.JsHandleView.unsafeCast reducer) (Lean.Vir.Js.erase initial)
+    (Lean.Vir.JsHandleView.unsafeCast init)
+  return Lean.Vir.JsHandleView.unsafeCast result
 
 namespace ElementType
 
@@ -37,8 +37,8 @@ namespace ElementType
 end ElementType
 
 /-- Creates a native function component from a Lean render callback. -/
-def FunctionComponent.ofLean
-    (render : Lean.Vir.Js props → ReactM (Lean.Vir.Js Node)) :
+def FunctionComponent.ofLean [Lean.Vir.JsHandleView props]
+    (render : props → ReactM (Lean.Vir.Js Node)) :
     Lean.Vir.RuntimeM (FunctionComponent props) :=
   Lean.Vir.Js.Function.ofLean render
 
@@ -48,21 +48,17 @@ namespace Node
 @[inline] def text (value : @& Lean.Vir.Js String) : ReactM (Lean.Vir.Js Node) :=
   pure (ofJs value)
 
-@[inline] private def componentProps {α : Type}
-    (props : Lean.Vir.Js α) : Lean.Vir.Js Props := by
-  unfold Lean.Vir.Js at *
-  exact props
-
 /--
 Builds an element from a native function component and its native props.
 The function and its matching native props are passed directly to React.
 -/
-def functionComponent [Shape α]
+def functionComponent [Shape α] [Lean.Vir.JsHandleView α] [Lean.Vir.JsHandleView props]
     (component : @& FunctionComponent props)
-    (props : @& Lean.Vir.Js props)
+    (props : @& props)
     (children : @& Lean.Vir.Js.Array α) :
     ReactM (Lean.Vir.Js Node) :=
-  createElement (FunctionComponent.asElementType component) (componentProps props) children
+  createElement (FunctionComponent.asElementType component)
+    (Lean.Vir.JsHandleView.unsafeCast props) children
 
 end Node
 

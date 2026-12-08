@@ -67,10 +67,10 @@ def jsPresent (value : Option Js.Any) : Bool := value.isSome
 def wrapJsPresent (value : Js.Any) : Bool := (wrapJs value).isSome
 
 @[vir_export]
-def nullableIdentity (value : Js.Nullable String) : Js.Nullable String := value
+def nullableIdentity (value : Js.Nullable (Js String)) : Js.Nullable (Js String) := value
 
 @[vir_export]
-def undefinedOrIdentity (value : Js.UndefinedOr String) : Js.UndefinedOr String := value
+def undefinedOrIdentity (value : Js.UndefinedOr (Js String)) : Js.UndefinedOr (Js String) := value
 
 structure Bundle where
   nested : Option (Option Nat)

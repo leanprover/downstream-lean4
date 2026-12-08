@@ -150,16 +150,41 @@ where
     else
       label
 
-def resourceInterfaceType? (env : Environment) (e : Lean.Expr) : Option InterfaceType :=
+/-- Reduce transparent head aliases, lambda applications and lets of a JS view. -/
+private partial def reduceJsViewHead (e : Lean.Expr) : CoreM Lean.Expr := do
+  let e ← Vir.InterfaceValidation.reduceTypeAliases (fun _ => false) e
+  let reduced := match e.getAppFn with
+    | .letE _ _ value body _ => mkAppN (body.instantiate1 value) e.getAppArgs
+    | .mdata _ body => mkAppN body e.getAppArgs
+    | _ => e.headBeta
+  if reduced == e then return e
+  reduceJsViewHead reduced
+
+/-- These views add only an absence sentinel to the same JavaScript value.
+They inherit Promise admission, while `leanRef` identifies a direct JSL handle. -/
+private partial def jsViewKind (e : Lean.Expr) : CoreM JsKind := do
+  match e.consumeMData with
+  | .app (.const `Lean.Vir.Js.Promise _) _ => return .promise
+  | .const `Lean.Vir.Js.Any _ => return .any
+  | .app (.const `Lean.Vir.Js.Nullable _) inner
+  | .app (.const `Lean.Vir.Js.UndefinedOr _) inner =>
+      jsViewKind (← reduceJsViewHead inner)
+  | _ => return .value
+
+def resourceInterfaceType? (env : Environment) (e : Lean.Expr) : CoreM (Option InterfaceType) := do
   let (fn, args) := e.consumeMData.getAppFnArgs
   match fn with
   | `Lean.Vir.Js =>
-      match args[0]? >>= jsResourceMarker? with
-      | some (name, label) => some (.resource name label)
-      | none => some (.resource `Lean.Vir.Js "Js")
-  | _ => do
-      let (name, info) ← jsInterfaceForType? env e
-      return .resource name (info.label?.getD (exprTypeLabel e))
+      if let some marker := args[0]? then
+        let reduced ← reduceJsViewHead marker
+        if reduced.getAppFn.isConstOf `Lean.Vir.LeanRef.Handle then
+          return some (.resource `Lean.Vir.JSL "JSL" .leanRef)
+        if let some (name, label) := jsResourceMarker? marker then
+          return some (.resource name label .value)
+      return some (.resource `Lean.Vir.Js "Js" .value)
+  | _ =>
+      let some (name, info) := jsInterfaceForType? env e | return none
+      return some (.resource name (info.label?.getD (exprTypeLabel e)) (← jsViewKind e))
 
 /-- Instantiate only syntactically present binders; do not reduce to expose more. -/
 def instantiateForallPrefix? (type : Lean.Expr) (args : Array Lean.Expr) : Option Lean.Expr :=

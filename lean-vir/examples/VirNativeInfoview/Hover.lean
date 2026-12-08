@@ -26,7 +26,7 @@ structure Parent where
   pin : Browser.DomM Unit := pure ()
 
 structure Control where
-  setter : Js (StateSetter (LeanRef.Handle State))
+  setter : StateSetter (Lean.Vir.JSL State)
   value : RuntimeRef State
   timer : RuntimeRef (Option (Js Browser.Timeout))
   live : RuntimeRef Bool
@@ -102,7 +102,7 @@ def focus (control : Control) (event : Js Browser.Event) : Browser.DomM Unit := 
 re-enables the same control, and cleanup cancels pending work before unmount. -/
 def useControl (parent : Parent) : ReactM (Control × State) := do
   js#let (state, setter) ← Hooks.useState (← LeanRef.toJSL ({} : State))
-  let slot ← Hooks.useRef (← Js.UndefinedOr.undefined (α := LeanRef.Handle Control))
+  let slot ← Hooks.useRef (← Js.UndefinedOr.undefined (α := JSL Control))
   let control ← match ← Js.UndefinedOr.toOption (← Ref.get slot) with
     | some value => LeanRef.fromJSL value
     | none => do

@@ -120,7 +120,7 @@ opaque ResizeObserverEntry : Type
 
 /-- The native callback receives both the native entries array and the same observer. -/
 abbrev ResizeObserverCallback : Type :=
-  Lean.Vir.Js.Function.Binary (Lean.Vir.Js.Array ResizeObserverEntry)
+  Lean.Vir.Js.Function2 (Lean.Vir.Js.Array (Lean.Vir.Js ResizeObserverEntry))
     (Lean.Vir.Js ResizeObserver) Unit
 
 /-- Exact JavaScript `URL` object. -/
@@ -150,9 +150,8 @@ opaque Response : Type
   exact text
 
 /-- Reads or writes dataset properties through the existing JavaScript object API. -/
-@[inline] def DOMStringMap.toObject (map : Lean.Vir.Js DOMStringMap) : Lean.Vir.Js.Object := by
-  unfold Lean.Vir.Js.Object Lean.Vir.Js at *
-  exact map
+@[inline] def DOMStringMap.toObject (map : Lean.Vir.Js DOMStringMap) : Lean.Vir.Js.Object :=
+  Lean.Vir.JsHandleView.unsafeCast map
 
 /-- Selects the boolean arm of the native hidden state. -/
 @[inline] def HiddenState.ofBool (value : Lean.Vir.Js Bool) : Lean.Vir.Js HiddenState := by
@@ -191,8 +190,7 @@ opaque AbortSignal : Type
 opaque KeyboardEvent : Type
 
 /-- Exact JavaScript function value accepted by the DOM event-listener APIs. -/
-abbrev EventListener : Type :=
-  Lean.Vir.Js.Function.Unary (Lean.Vir.Js Event) Unit
+opaque EventListener : Type
 
 /-- Browser `HTMLInputElement` object class. -/
 opaque HTMLInputElement : Type

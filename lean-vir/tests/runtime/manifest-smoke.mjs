@@ -262,7 +262,8 @@ assert.equal(reactUseStateImports.length, 1);
 assert.equal(reactUseStateImports[0]?.effect, "react");
 assert.equal(reactUseStateImports[0]?.boundary, "hostResource");
 assert.equal(reactUseStateImports[0]?.args[0]?.type?.native?.type?.tag, "resource");
-assert.equal(reactUseStateImports[0]?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Js");
+assert.equal(reactUseStateImports[0]?.args[0]?.type?.native?.metadata?.jsKind, "any");
+assert.equal(reactUseStateImports[0]?.erasedPrefixArgs, 0);
 assert.equal(reactUseStateImports[0]?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(reactUseStateImports[0]?.result?.value?.tag, "jsReference");
 const reactUseReducerImports = hostRuntime.interfaceManifest.hostImports.filter(
@@ -292,7 +293,7 @@ assert.equal(reactUseMemoImports[0]?.effect, "react");
 assert.equal(reactUseMemoImports[0]?.args[0]?.type?.native?.type?.tag, "resource");
 assert.equal(reactUseMemoImports[0]?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(reactUseMemoImports[0]?.args[1]?.type?.value?.tag, "jsReference");
-assert.equal(reactUseMemoImports[0]?.args[1]?.type?.native?.metadata?.declaration, "Lean.Vir.Js");
+assert.equal(reactUseMemoImports[0]?.args[1]?.type?.native?.metadata?.declaration, "Lean.Vir.Js.Array");
 assert.equal(reactUseMemoImports[0]?.result?.value?.tag, "jsReference");
 for (const target of [
   "js.value.function.binary",

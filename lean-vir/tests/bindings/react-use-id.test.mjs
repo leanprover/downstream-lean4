@@ -46,7 +46,7 @@ test("useId generation preserves undefined and rejects unsupported nullish absen
   symbol.shape.result = {
     kind: "option", absence: "undefined", element: symbol.shape.result,
   };
-  assert.equal(operations(changed)[0].result.lean, "Lean.Vir.Js.UndefinedOr String");
+  assert.equal(operations(changed)[0].result.lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)");
   symbol.shape.result.absence = "nullish";
   assert.throws(() => operations(changed), /without a matching native resource constructor/u);
 });

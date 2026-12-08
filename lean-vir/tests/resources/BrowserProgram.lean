@@ -39,7 +39,7 @@ public def Vir.Resources.Test.manualStartup : IO Unit :=
 namespace Vir.Resources.Test
 
 @[vir_export]
-public def inspectLayout (element : @& Js Element) : DomM (Js.Array Float) := do
+public def inspectLayout (element : @& Js Element) : DomM (Js.Array (Js Float)) := do
   let window ← Window.current
   let rect ← Element.getBoundingClientRect element
   Js.Array.ofFloats #[
@@ -51,7 +51,7 @@ public def inspectLayout (element : @& Js Element) : DomM (Js.Array Float) := do
 
 @[vir_export]
 public def inspectDOM (parent : @& Js HTMLElement) (child : @& Js HTMLElement) :
-    DomM (Js.Array Js.Any.Value) := do
+    DomM (Js.Array Js.Any) := do
   let doc ← Document.current
   let element := HTMLElement.toElement parent
   let childElement := HTMLElement.toElement child
@@ -112,7 +112,7 @@ public def removePriorityListeners (listener : @& Js EventListener) : DomM Unit 
   Document.removeEventListener (← Document.current) event listener
 
 @[vir_export]
-public def observePrioritySize (element : @& Js Element) (notify : @& Js ResizeObserverCallback) :
+public def observePrioritySize (element : @& Js Element) (notify : @& ResizeObserverCallback) :
     DomM (Js ResizeObserver) := do
   let observer ← ResizeObserver.create (← Js.Function.ofLean2Void fun entries observer =>
     Js.Function.call2Void notify entries observer)
@@ -124,29 +124,29 @@ public def disconnectPrioritySize (observer : @& Js ResizeObserver) : DomM Unit 
   ResizeObserver.disconnect observer
 
 @[vir_export]
-public def inspectURL (relative base : @& Js String) : DomM (Js.Array String) := do
+public def inspectURL (relative base : @& Js String) : DomM (Js.Array (Js String)) := do
   let url ← URL.create relative base
   Js.Array.ofArray #[← URL.getHref url, ← URL.getPathname url, ← URL.getSearch url, ← URL.getHash url]
 
 @[vir_export]
-public def fetchPriority (url : @& Js String) (init : @& Js.UndefinedOr Js.Object.Value) :
-    DomM (Js.Promise Response) :=
+public def fetchPriority (url : @& Js String) (init : @& Js.UndefinedOr Js.Object) :
+    DomM (Js.Promise (Js Response)) :=
   Fetch.fetch url init
 
 @[vir_export]
-public def inspectResponse (response : @& Js Response) : DomM (Js.Array Js.Any.Value) := do
+public def inspectResponse (response : @& Js Response) : DomM (Js.Array Js.Any) := do
   Js.Array.ofArray #[Js.erase (← JsValue.ofBool (← Response.getOk response)), Js.erase (← JsValue.ofFloat (← Response.getStatus response))]
 
 @[vir_export]
-public def textResponse (response : @& Js Response) : DomM (Js.Promise String) :=
+public def textResponse (response : @& Js Response) : DomM (Js.Promise (Js String)) :=
   Response.text response
 
 @[vir_export]
-public def jsonResponse (response : @& Js Response) : DomM (Js.Promise Js.Any.Value) :=
+public def jsonResponse (response : @& Js Response) : DomM (Js.Promise Js.Any) :=
   Response.json response
 
 @[vir_export]
-public def numericBuffers (bytes : @& ByteArray) : RuntimeM (Js.Array Js.Any.Value) := do
+public def numericBuffers (bytes : @& ByteArray) : RuntimeM (Js.Array Js.Any) := do
   let floats ← Js.Float32Array.ofArray #[1 / 3, -0.0, -2.5]
   let allocated ← Js.Float32Array.create 3
   let u16 ← Js.Uint16Array.ofArray #[0, 65535]
@@ -168,7 +168,7 @@ public def bufferViewBytes (value : @& Js Js.Uint16Array) : RuntimeM ByteArray :
   Js.Uint16Array.toBytes value
 
 @[vir_export]
-public def inspectDrawingEvents (pointer wheel : @& Js Event) : DomM (Js.Array Js.Any.Value) := do
+public def inspectDrawingEvents (pointer wheel : @& Js Event) : DomM (Js.Array Js.Any) := do
   let some pointer := Js.Nullable.toOption (← PointerEvent.fromEventNullable pointer)
     | return ← Js.Array.empty
   let some wheel := Js.Nullable.toOption (← WheelEvent.fromEventNullable wheel)
@@ -181,7 +181,7 @@ public def inspectDrawingEvents (pointer wheel : @& Js Event) : DomM (Js.Array J
   ]
 
 @[vir_export]
-public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any.Value) := do
+public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
   let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
     | return ← Js.Array.empty
   let zero : Float := 0
@@ -237,7 +237,7 @@ public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.
 
 @[vir_export]
 public def canvasImageOverloads (canvas stamp : @& Js HTMLCanvasElement) :
-    DomM (Js.Nullable Js.Uint8ClampedArray) := do
+    DomM (Js.Nullable (Js Js.Uint8ClampedArray)) := do
   let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
     | return ← Js.Nullable.null
   let image := HTMLCanvasElement.toImageSource stamp
@@ -246,13 +246,13 @@ public def canvasImageOverloads (canvas stamp : @& Js HTMLCanvasElement) :
   CanvasRenderingContext2D.drawImageRegion ctx image 0 0 1 1 3 0 1 1
   ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 4 1)
 
-private def svgCoordinates (rect : Js SVGRect) : DomM (Js.Array Float) :=
+private def svgCoordinates (rect : Js SVGRect) : DomM (Js.Array (Js Float)) :=
   do Js.Array.ofFloats #[
     ← SVGRect.getX rect, ← SVGRect.getY rect, ← SVGRect.getWidth rect, ← SVGRect.getHeight rect
   ]
 
 @[vir_export]
-public def svgDrawing (mount : @& Js Element) : DomM (Js.Array Js.Any.Value) := do
+public def svgDrawing (mount : @& Js Element) : DomM (Js.Array Js.Any) := do
   let doc ← Document.current
   let ns := Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
   let svgElement ← Document.createElementNS doc ns (← JsValue.ofString "svg")
@@ -290,12 +290,12 @@ public def webglMatrixEnums : Array Float :=
     WebGL2RenderingContext.FLOAT_MAT3x2, WebGL2RenderingContext.FLOAT_MAT3x4,
     WebGL2RenderingContext.FLOAT_MAT4x2, WebGL2RenderingContext.FLOAT_MAT4x3]
 
-private def drawingError (message : String) : DomM (Js.Array Js.Any.Value) :=
+private def drawingError (message : String) : DomM (Js.Array Js.Any) :=
   do Js.Array.ofArray #[Js.erase (← JsValue.ofString message)]
 
 private def withWebGLObject {α : Type} (label : String)
-    (acquire : DomM (Js.Nullable α)) (release : Js.Nullable α → DomM Unit)
-    (use : Js α → DomM (Js.Array Js.Any.Value)) : DomM (Js.Array Js.Any.Value) := do
+    (acquire : DomM (Js.Nullable (Js α))) (release : Js.Nullable (Js α) → DomM Unit)
+    (use : Js α → DomM (Js.Array Js.Any)) : DomM (Js.Array Js.Any) := do
   let handle ← acquire
   let some object := Js.Nullable.toOption handle
     | drawingError s!"WebGL allocation failed: {label}"
@@ -303,7 +303,7 @@ private def withWebGLObject {α : Type} (label : String)
 
 private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2RenderingContext)
     (vertex fragment : Js WebGLShader) (program : Js WebGLProgram) (buffer : Js WebGLBuffer)
-    (vao : Js WebGLVertexArrayObject) : DomM (Js.Array Js.Any.Value) := do
+    (vao : Js WebGLVertexArrayObject) : DomM (Js.Array Js.Any) := do
   WebGL2RenderingContext.shaderSource gl vertex (← JsValue.ofString
     "#version 300 es\nin vec2 position;\nuniform mat4 transform;\nvoid main() { gl_Position = transform * vec4(position, 0.0, 1.0); }")
   WebGL2RenderingContext.shaderSource gl fragment (← JsValue.ofString
@@ -361,7 +361,7 @@ private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2Renderin
   ]
 
 @[vir_export]
-public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any.Value) := do
+public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
   let some gl := Js.Nullable.toOption (← HTMLCanvasElement.getContextWebGL2 canvas)
     | drawingError "WebGL2 unavailable"
   let vertexKind : Float := WebGL2RenderingContext.VERTEX_SHADER

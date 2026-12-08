@@ -83,6 +83,16 @@ instances must be proposition-valued.
 | `Bool`                   | `true` or `false`                                                 | Immediate scalar argument or result.      |
 | `Float`                  | A number, including signed zero, infinities and NaN              | Immediate scalar argument or result.      |
 
+`@[vir_js_interface]` registers a nonrecursive structure in `Type`. Its sole
+stored field must be a `JsHandle` or a registered view, and the compiler must
+erase the structure to that field. The layout check rejects typeclasses,
+proof refinement fields, and constructor
+replacements, including replacements on registered parents. `Js.ObjectRef`
+is the common parent for object views. `JsHandleView` gives the binding access
+to the underlying handle and a way to reconstruct the view. VIR performs no
+runtime brand check. Safe Lean can call `unsafeFromHandle`, so the binding
+author must establish the JavaScript value's type before reconstructing a view.
+
 Callback parameters and results accept `Unit`, `Bool`, `Float` and resources.
 A callback can take a timestamp as `Float` and return `RuntimeM Unit`. The
 runtime uses the same lossless scalar codecs for callback values. Ordinary
@@ -115,9 +125,10 @@ React to invoke a unary component with its additional internal argument.
 
 Unknown values narrow through the polymorphic `Js.cast` operation. Its
 `Js.Cast` instance selects a type-specific predicate and returns
-`Except Js.TypeConvError (Js target)` in the instance's effect. The initial
-browser `Element` instance delegates to one brand check that returns the exact
-input on success. `Js.Object` is not the universal source type: JavaScript
+`Except Js.TypeConvError target` in the instance's effect. When `Vir.Browser`
+is imported, `DomM` can use the checks defined for `RuntimeM`. The browser
+`Element` instance uses its own brand check and returns the exact input on
+success. `Js.Object` is not the universal source type: JavaScript
 primitives, `null`, and `undefined` erase to `Js.Any` as well.
 
 Dynamic `Js.Object.get` reads a property once and returns `Js.Any`, including

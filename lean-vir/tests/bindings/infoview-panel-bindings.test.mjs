@@ -92,7 +92,7 @@ function callHoverThroughHostState({ environment, loweringError, captured, lifec
   const resourceType = {
     native: {
       type: { tag: "resource" },
-      metadata: { declaration: "Lean.Vir.Js" },
+      metadata: { declaration: "Lean.Vir.Js", jsKind: "value" },
     },
     value: { tag: "jsReference" },
   };

@@ -1254,7 +1254,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.canvas2d.setLineDash"]
 opaque setLineDash
     (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (segments : @& Lean.Vir.Js.Array Float) :
+    (segments : @& Lean.Vir.Js.Array (Lean.Vir.Js Float)) :
     DomM Unit
 
 /--
@@ -1412,7 +1412,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque setProperty
     (declaration : @& Lean.Vir.Js CSSStyleDeclaration)
     (property : @& Lean.Vir.Js String)
-    (value : @& Lean.Vir.Js.Nullable String) :
+    (value : @& Lean.Vir.Js.Nullable (Lean.Vir.Js String)) :
     DomM Unit
 
 end CSSStyleDeclaration
@@ -1455,7 +1455,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.document.getBody"]
 opaque getBody
     (document : @& Lean.Vir.Js Document) :
-    DomM (Lean.Vir.Js.Nullable HTMLElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js HTMLElement))
 
 /--
 Generated reviewed method specialization of TypeScript `Document.createElement`.
@@ -1496,7 +1496,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.document.createElementNS"]
 opaque createElementNS
     (document : @& Lean.Vir.Js Document)
-    (namespaceURI : @& Lean.Vir.Js.Nullable String)
+    (namespaceURI : @& Lean.Vir.Js.Nullable (Lean.Vir.Js String))
     (qualifiedName : @& Lean.Vir.Js String) :
     DomM (Lean.Vir.Js Element)
 
@@ -1518,7 +1518,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.document.getDocumentElement"]
 opaque getDocumentElement
     (document : @& Lean.Vir.Js Document) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Generated reviewed method specialization of TypeScript `Document.getElementById`.
@@ -1537,7 +1537,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque getElementById
     (document : @& Lean.Vir.Js Document)
     (elementId : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Generated reviewed method specialization of TypeScript `Document.querySelector`.
@@ -1558,7 +1558,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque querySelector
     (document : @& Lean.Vir.Js Document)
     (selectors : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Generated reviewed method specialization of TypeScript `Document.querySelectorAll`.
@@ -1658,7 +1658,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.document.getActiveElement"]
 opaque getActiveElement
     (document : @& Lean.Vir.Js Document) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Generated binding for reviewed VIR protocol `browser.document.current`.
@@ -2007,7 +2007,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque closest
     (element : @& Lean.Vir.Js Element)
     (selectors : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Faithful generated method binding for TypeScript `Element.getAttribute`.
@@ -2026,7 +2026,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque getAttribute
     (element : @& Lean.Vir.Js Element)
     (qualifiedName : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable String)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
 
 /--
 Faithful generated method binding for TypeScript `Element.getBoundingClientRect`.
@@ -2142,7 +2142,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque querySelector
     (element : @& Lean.Vir.Js Element)
     (selectors : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Generated reviewed method specialization of TypeScript `Element.querySelectorAll`.
@@ -2308,7 +2308,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.element.setTextContent"]
 opaque setTextContent
     (element : @& Lean.Vir.Js Element)
-    (textContent : @& Lean.Vir.Js.Nullable String) :
+    (textContent : @& Lean.Vir.Js.Nullable (Lean.Vir.Js String)) :
     DomM Unit
 
 /--
@@ -2329,7 +2329,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.element.contains"]
 opaque contains
     (element : @& Lean.Vir.Js Element)
-    (other : @& Lean.Vir.Js.Nullable DOMNode) :
+    (other : @& Lean.Vir.Js.Nullable (Lean.Vir.Js DOMNode)) :
     DomM (Bool)
 
 /--
@@ -2350,7 +2350,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.element.getParentElement"]
 opaque getParentElement
     (element : @& Lean.Vir.Js Element) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 /--
 Generated binding for reviewed VIR protocol `browser.element.cloneNode`.
@@ -2383,7 +2383,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.element.replaceChildren"]
 opaque replaceChildren
     (element : @& Lean.Vir.Js Element)
-    (children : @& Lean.Vir.Js.Array NodeOrText) :
+    (children : @& Lean.Vir.Js.Array (Lean.Vir.Js NodeOrText)) :
     DomM Unit
 
 /--
@@ -2400,7 +2400,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.element.fromAny"]
 opaque fromAnyNullable
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 end Element
 
@@ -2453,7 +2453,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.elementCSSInlineStyle.fromElement"]
 opaque fromElementNullable
     (element : @& Lean.Vir.Js Element) :
-    DomM (Lean.Vir.Js.Nullable ElementCSSInlineStyle)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js ElementCSSInlineStyle))
 
 end ElementCSSInlineStyle
 
@@ -2475,7 +2475,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.event.currentTarget"]
 opaque getCurrentTarget
     (event : @& Lean.Vir.Js Event) :
-    DomM (Lean.Vir.Js.Nullable EventTarget)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js EventTarget))
 
 /--
 Faithful generated method binding for TypeScript `Event.preventDefault`.
@@ -2529,7 +2529,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.event.target"]
 opaque getTarget
     (event : @& Lean.Vir.Js Event) :
-    DomM (Lean.Vir.Js.Nullable EventTarget)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js EventTarget))
 
 /--
 Generated binding for reviewed VIR protocol `browser.event.formValue`.
@@ -2545,7 +2545,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.event.formValue"]
 opaque formValueNullable
     (event : @& Lean.Vir.Js Event) :
-    DomM (Lean.Vir.Js.Nullable String)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
 
 end Event
 
@@ -2585,7 +2585,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.eventTarget.asElement"]
 opaque asElementNullable
     (target : @& Lean.Vir.Js EventTarget) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Element))
 
 end EventTarget
 
@@ -2605,8 +2605,8 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.fetch"]
 opaque fetch
     (url : @& Lean.Vir.Js String)
-    (init : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object.Value) :
-    DomM (Lean.Vir.Js.Promise Response)
+    (init : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
+    DomM (Lean.Vir.Js.Promise (Lean.Vir.Js Response))
 
 end Fetch
 
@@ -2630,7 +2630,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.htmlCanvasElement.getContext2D"]
 opaque getContext2D
     (canvas : @& Lean.Vir.Js HTMLCanvasElement) :
-    DomM (Lean.Vir.Js.Nullable CanvasRenderingContext2D)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js CanvasRenderingContext2D))
 
 /--
 Faithful generated getter binding for TypeScript `HTMLCanvasElement.height`.
@@ -2740,7 +2740,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.htmlCanvasElement.getContextWebGL2"]
 opaque getContextWebGL2
     (canvas : @& Lean.Vir.Js HTMLCanvasElement) :
-    DomM (Lean.Vir.Js.Nullable WebGL2RenderingContext)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WebGL2RenderingContext))
 
 /--
 Generated binding for reviewed VIR protocol `browser.canvas.fromElement`.
@@ -2756,7 +2756,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.htmlCanvasElement.fromElement"]
 opaque fromElementNullable
     (element : @& Lean.Vir.Js Element) :
-    DomM (Lean.Vir.Js.Nullable HTMLCanvasElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js HTMLCanvasElement))
 
 end HTMLCanvasElement
 
@@ -2869,7 +2869,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.htmlElement.fromElement"]
 opaque fromElementNullable
     (element : @& Lean.Vir.Js Element) :
-    DomM (Lean.Vir.Js.Nullable HTMLElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js HTMLElement))
 
 end HTMLElement
 
@@ -2963,7 +2963,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.htmlInputElement.fromElement"]
 opaque fromElementNullable
     (element : @& Lean.Vir.Js Element) :
-    DomM (Lean.Vir.Js.Nullable HTMLInputElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js HTMLInputElement))
 
 end HTMLInputElement
 
@@ -3019,7 +3019,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.imageData.getRGBA8Data"]
 opaque getRGBA8Data
     (data : @& Lean.Vir.Js ImageData) :
-    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.Uint8ClampedArray)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray))
 
 /--
 Generated binding for reviewed VIR protocol `browser.imageData.create`.
@@ -3095,7 +3095,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.keyboardEvent.fromEvent"]
 opaque fromEventNullable
     (event : @& Lean.Vir.Js Event) :
-    DomM (Lean.Vir.Js.Nullable KeyboardEvent)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js KeyboardEvent))
 
 end KeyboardEvent
 
@@ -3315,7 +3315,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.pointerEvent.fromEvent"]
 opaque fromEventNullable
     (event : @& Lean.Vir.Js Event) :
-    DomM (Lean.Vir.Js.Nullable PointerEvent)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js PointerEvent))
 
 end PointerEvent
 
@@ -3373,7 +3373,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.resizeObserver.create"]
 opaque create
-    (callback : @& Lean.Vir.Js ResizeObserverCallback) :
+    (callback : @& ResizeObserverCallback) :
     DomM (Lean.Vir.Js ResizeObserver)
 
 end ResizeObserver
@@ -3396,7 +3396,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.response.json"]
 opaque json
     (response : @& Lean.Vir.Js Response) :
-    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.Any.Value)
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.Any)
 
 /--
 Generated reviewed method specialization of TypeScript `Body.text`.
@@ -3414,7 +3414,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.response.text"]
 opaque text
     (response : @& Lean.Vir.Js Response) :
-    DomM (Lean.Vir.Js.Promise String)
+    DomM (Lean.Vir.Js.Promise (Lean.Vir.Js String))
 
 /--
 Faithful generated getter binding for TypeScript `Response.ok`.
@@ -3494,7 +3494,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.svgElement.fromElementNullable"]
 opaque fromElementNullable
     (element : @& Lean.Vir.Js Element) :
-    DomM (Lean.Vir.Js.Nullable SVGElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js SVGElement))
 
 end SVGElement
 
@@ -3534,7 +3534,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.svgGraphicsElement.fromSVGElementNullable"]
 opaque fromSVGElementNullable
     (element : @& Lean.Vir.Js SVGElement) :
-    DomM (Lean.Vir.Js.Nullable SVGGraphicsElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js SVGGraphicsElement))
 
 end SVGGraphicsElement
 
@@ -3638,7 +3638,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.svgSvgElement.fromSVGElementNullable"]
 opaque fromSVGElementNullable
     (element : @& Lean.Vir.Js SVGElement) :
-    DomM (Lean.Vir.Js.Nullable SVGSVGElement)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js SVGSVGElement))
 
 end SVGSVGElement
 
@@ -4985,7 +4985,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque bindBuffer
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (target : Float)
-    (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
+    (buffer : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLBuffer)) :
     DomM Unit
 
 /--
@@ -5002,7 +5002,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.bindVertexArray"]
 opaque bindVertexArray
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (array : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
+    (array : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLVertexArrayObject)) :
     DomM Unit
 
 /--
@@ -5093,7 +5093,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.createBuffer"]
 opaque createBuffer
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
-    DomM (Lean.Vir.Js.Nullable WebGLBuffer)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLBuffer))
 
 /--
 Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createProgram`.
@@ -5111,7 +5111,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.createProgram"]
 opaque createProgram
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
-    DomM (Lean.Vir.Js.Nullable WebGLProgram)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLProgram))
 
 /--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.createShader`.
@@ -5128,7 +5128,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque createShader
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (kind : Float) :
-    DomM (Lean.Vir.Js.Nullable WebGLShader)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLShader))
 
 /--
 Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createVertexArray`.
@@ -5146,7 +5146,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.createVertexArray"]
 opaque createVertexArray
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
-    DomM (Lean.Vir.Js.Nullable WebGLVertexArrayObject)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLVertexArrayObject))
 
 /--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteBuffer`.
@@ -5162,7 +5162,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.deleteBuffer"]
 opaque deleteBuffer
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
+    (buffer : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLBuffer)) :
     DomM Unit
 
 /--
@@ -5179,7 +5179,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.deleteProgram"]
 opaque deleteProgram
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
+    (program : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLProgram)) :
     DomM Unit
 
 /--
@@ -5196,7 +5196,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.deleteShader"]
 opaque deleteShader
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (shader : @& Lean.Vir.Js.Nullable WebGLShader) :
+    (shader : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLShader)) :
     DomM Unit
 
 /--
@@ -5213,7 +5213,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.deleteVertexArray"]
 opaque deleteVertexArray
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (vertexArray : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
+    (vertexArray : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLVertexArrayObject)) :
     DomM Unit
 
 /--
@@ -5372,7 +5372,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque getProgramInfoLog
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (program : @& Lean.Vir.Js WebGLProgram) :
-    DomM (Lean.Vir.Js.Nullable String)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
 
 /--
 Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.getProgramParameter`.
@@ -5409,7 +5409,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque getShaderInfoLog
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (shader : @& Lean.Vir.Js WebGLShader) :
-    DomM (Lean.Vir.Js.Nullable String)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
 
 /--
 Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.getShaderParameter`.
@@ -5447,7 +5447,7 @@ opaque getUniformLocation
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (program : @& Lean.Vir.Js WebGLProgram)
     (name : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable WebGLUniformLocation)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
 
 /--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.linkProgram`.
@@ -5523,7 +5523,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.uniform1f"]
 opaque uniform1f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (location : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
     (x : Float) :
     DomM Unit
 
@@ -5541,7 +5541,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.uniform1i"]
 opaque uniform1i
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (location : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
     (x : Float) :
     DomM Unit
 
@@ -5559,7 +5559,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.uniform2f"]
 opaque uniform2f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (location : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
     (x : Float)
     (y : Float) :
     DomM Unit
@@ -5578,7 +5578,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.uniform3f"]
 opaque uniform3f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (location : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
     (x : Float)
     (y : Float)
     (z : Float) :
@@ -5598,7 +5598,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.uniform4f"]
 opaque uniform4f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (location : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
     (x : Float)
     (y : Float)
     (z : Float)
@@ -5619,7 +5619,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.webgl2.useProgram"]
 opaque useProgram
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
+    (program : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLProgram)) :
     DomM Unit
 
 /--
@@ -5678,7 +5678,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.webgl2.uniformMatrix4fv"]
 opaque uniformMatrix4fv
     (context : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (location : @& Lean.Vir.Js.Nullable (Lean.Vir.Js WebGLUniformLocation))
     (transpose : Bool)
     (matrix : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
     DomM Unit
@@ -5774,7 +5774,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "browser.wheelEvent.fromEvent"]
 opaque fromEventNullable
     (event : @& Lean.Vir.Js Event) :
-    DomM (Lean.Vir.Js.Nullable WheelEvent)
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js WheelEvent))
 
 end WheelEvent
 

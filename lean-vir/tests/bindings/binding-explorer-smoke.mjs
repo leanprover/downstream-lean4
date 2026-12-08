@@ -240,7 +240,7 @@ for (const [declaration, expectedType] of [
   ],
   [
     "Lean.Vir.Browser.Element.setTextContent",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable String → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable (Lean.Vir.Js String) → Lean.Vir.Browser.DomM Unit",
   ],
 ]) {
   assert.equal(
@@ -378,7 +378,7 @@ const generatedGetAttribute = elementRoot?.generatedOperations.find((operation) 
 assert.equal(generatedGetAttribute?.typescript.signaturePolicy.selection, "unique");
 assert.match(generatedGetAttribute?.typescript.documentation, /MDN Reference/u);
 assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js String");
-assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable String");
+assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js String)");
 assert.equal(generatedGetAttribute?.semantics.relation, "preserving");
 const generatedAddEventListener = elementRoot?.generatedOperations.find((operation) =>
   operation.typescript.member === "Element.addEventListener");
@@ -482,7 +482,7 @@ assert.deepEqual(generatedContext2D?.typescript.signaturePolicy.fixedArguments, 
 });
 assert.deepEqual(generatedContext2D?.arguments, []);
 assert.equal(generatedContext2D?.receiver.argument.name, "canvas");
-assert.equal(generatedContext2D?.result.lean, "Lean.Vir.Js.Nullable CanvasRenderingContext2D");
+assert.equal(generatedContext2D?.result.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js CanvasRenderingContext2D)");
 const elementTextContent = elementRoot?.coverage.members.find(
   (member) => member.id === "Element.textContent",
 );
