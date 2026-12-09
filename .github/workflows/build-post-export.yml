@@ -90,9 +90,58 @@ jobs:
             been opened. Please review the changes. No new adaptation PRs will
             be opened while this PR is still open.
 
-  import-graph:
+  lean4-cli:
     if: |
       ${{ true
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.path == '.github/workflows/build.yml'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'master'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && !contains(github.event.workflow_run.head_commit.message, 'skip-checks: true')
+      }}
+    concurrency:
+      group: build-post-export/lean4-cli
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Create GitHub App token
+        uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          repositories: downstream-lean4,lean4-cli
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
+        with:
+          git-name: ${{ steps.app-token.outputs.app-slug }}[bot]
+
+      - name: Export
+        uses: ./.downstream/actions/export-pr-create
+        with:
+          subrepo: lean4-cli
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
+          clone-path: ${{ runner.temp }}/downstream
+          method: target-branch
+          downstream-token: ${{ steps.app-token.outputs.token }}
+          source-token: ${{ steps.app-token.outputs.token }}
+          pr: false
+          update-toolchains: true
+          update-manifests: true
+
+  import-graph:
+    needs: [lean4-cli]
+    if: |
+      ${{ !cancelled()
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.path == '.github/workflows/build.yml'
       && github.event.workflow_run.event == 'push'
@@ -150,8 +199,308 @@ jobs:
           lakefile-edits: |
             ^(name = "Cli"\nscope = "leanprover"\nrev =) ".*"$ -> \1 "<lean4-cli target_rev>"
 
+  quote4:
+    if: |
+      ${{ true
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.path == '.github/workflows/build.yml'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'master'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && !contains(github.event.workflow_run.head_commit.message, 'skip-checks: true')
+      }}
+    concurrency:
+      group: build-post-export/quote4
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Create GitHub App token (leanprover organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          repositories: downstream-lean4
+
+      - name: Create GitHub App token (leanprover-community organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover-community
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          owner: leanprover-community
+          repositories: quote4
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
+        with:
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
+
+      - name: Export
+        uses: ./.downstream/actions/export-pr-create
+        with:
+          subrepo: quote4
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
+          clone-path: ${{ runner.temp }}/downstream
+          method: target-branch
+          downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
+          source-token:
+            ${{ steps.app-token-leanprover-community.outputs.token }}
+          pr: false
+          update-toolchains: true
+          update-manifests: true
+
+  aesop:
+    needs: [batteries]
+    if: |
+      ${{ !cancelled()
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.path == '.github/workflows/build.yml'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'master'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && !contains(github.event.workflow_run.head_commit.message, 'skip-checks: true')
+      }}
+    concurrency:
+      group: build-post-export/aesop
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Create GitHub App token (leanprover organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          repositories: downstream-lean4
+
+      - name: Create GitHub App token (leanprover-community organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover-community
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          owner: leanprover-community
+          repositories: aesop
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
+        with:
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
+
+      - name: Export
+        uses: ./.downstream/actions/export-pr-create
+        with:
+          subrepo: aesop
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
+          clone-path: ${{ runner.temp }}/downstream
+          method: target-branch
+          downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
+          source-token:
+            ${{ steps.app-token-leanprover-community.outputs.token }}
+          pr: false
+          update-toolchains: true
+          update-manifests: true
+          lakefile-edits: |
+            ^(name = "batteries"\nscope = "leanprover-community"\nrev =) ".*"$ -> \1 "<batteries target_rev>"
+
+  ProofWidgets4:
+    if: |
+      ${{ true
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.path == '.github/workflows/build.yml'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'master'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && !contains(github.event.workflow_run.head_commit.message, 'skip-checks: true')
+      }}
+    concurrency:
+      group: build-post-export/ProofWidgets4
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Create GitHub App token (leanprover organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          repositories: downstream-lean4
+
+      - name: Create GitHub App token (leanprover-community organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover-community
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          owner: leanprover-community
+          repositories: ProofWidgets4
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
+        with:
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
+
+      - name: Export
+        uses: ./.downstream/actions/export-pr-create
+        with:
+          subrepo: ProofWidgets4
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
+          clone-path: ${{ runner.temp }}/downstream
+          method: target-branch
+          downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
+          source-token:
+            ${{ steps.app-token-leanprover-community.outputs.token }}
+          pr: false
+          update-toolchains: true
+          update-manifests: true
+
+  LeanSearchClient:
+    if: |
+      ${{ true
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.path == '.github/workflows/build.yml'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'master'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && !contains(github.event.workflow_run.head_commit.message, 'skip-checks: true')
+      }}
+    concurrency:
+      group: build-post-export/LeanSearchClient
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Create GitHub App token (leanprover organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          repositories: downstream-lean4
+
+      - name: Create GitHub App token (leanprover-community organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover-community
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          owner: leanprover-community
+          repositories: LeanSearchClient
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
+        with:
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
+
+      - name: Export
+        uses: ./.downstream/actions/export-pr-create
+        with:
+          subrepo: LeanSearchClient
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
+          clone-path: ${{ runner.temp }}/downstream
+          method: target-branch
+          downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
+          source-token:
+            ${{ steps.app-token-leanprover-community.outputs.token }}
+          pr: false
+          update-toolchains: true
+          update-manifests: true
+
+  plausible:
+    if: |
+      ${{ true
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.path == '.github/workflows/build.yml'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'master'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && !contains(github.event.workflow_run.head_commit.message, 'skip-checks: true')
+      }}
+    concurrency:
+      group: build-post-export/plausible
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Create GitHub App token (leanprover organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          repositories: downstream-lean4
+
+      - name: Create GitHub App token (leanprover-community organization)
+        uses: actions/create-github-app-token@v3
+        id: app-token-leanprover-community
+        with:
+          client-id: ${{ vars.DOWNSTREAM_LEAN4_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOWNSTREAM_LEAN4_APP_PRIVATE_KEY }}
+          owner: leanprover-community
+          repositories: plausible
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
+        with:
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
+
+      - name: Export
+        uses: ./.downstream/actions/export-pr-create
+        with:
+          subrepo: plausible
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
+          clone-path: ${{ runner.temp }}/downstream
+          method: target-branch
+          downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
+          source-token:
+            ${{ steps.app-token-leanprover-community.outputs.token }}
+          pr: false
+          update-toolchains: true
+          update-manifests: true
+
   mathlib4:
-    needs: [batteries, import-graph]
+    needs:
+      - batteries
+      - quote4
+      - aesop
+      - ProofWidgets4
+      - import-graph
+      - LeanSearchClient
+      - plausible
     if: |
       ${{ !cancelled()
       && github.event.workflow_run.head_repository.full_name == github.repository
@@ -219,6 +568,7 @@ jobs:
             ^(require "leanprover-community" / "aesop" @ git) "master"$ -> \1 "<aesop target_rev>"
             ^(require "leanprover-community" / "proofwidgets" @ git) "main"$ -> \1 "<ProofWidgets4 target_rev>"
             ^(require "leanprover-community" / "importGraph" @ git) "main"$ -> \1 "<import-graph target_rev>"
+            ^(require "leanprover-community" / "LeanSearchClient" @ git) "main"$ -> \1 "<LeanSearchClient target_rev>"
             ^(require "leanprover-community" / "plausible" @ git) "main"$ -> \1 "<plausible target_rev>"
 
       - name: Post message to Zulip
@@ -239,7 +589,7 @@ jobs:
             be opened while this PR is still open.
 
   cslib:
-    needs: [batteries, import-graph, mathlib4]
+    needs: [mathlib4]
     if: |
       ${{ !cancelled()
       && github.event.workflow_run.head_repository.full_name == github.repository
@@ -310,8 +660,9 @@ jobs:
             be opened while this PR is still open.
 
   verso:
+    needs: [plausible, lean4-cli]
     if: |
-      ${{ true
+      ${{ !cancelled()
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.path == '.github/workflows/build.yml'
       && github.event.workflow_run.event == 'push'
@@ -359,3 +710,6 @@ jobs:
             chore: downstream-lean4 adaptations for ${{ steps.prepare.outputs.toolchain }}
           update-toolchains: true
           update-manifests: true
+          lakefile-edits: |
+            ^(require plausible from git "https://github\.com/leanprover-community/plausible"@)".*"$ -> \1"<plausible target_rev>"
+            ^(require Cli from git "https://github\.com/leanprover/lean4-cli"@)".*"$ -> \1"<lean4-cli target_rev>"
