@@ -45,4 +45,15 @@ def bytes (values : ByteArray) (out : String) : String := Id.run do
     out := unsigned values[index]!.toNat out
   return out ++ "]"
 
+/-- Emit a JSON array from a linked list in order. -/
+def jsonList (write : α → Lean.Json) (values : List α) : Lean.Json :=
+  .arr (values.foldl (fun out value => out.push (write value)) #[])
+
+/-- Emit bytes as JSON numbers in order. -/
+def jsonBytes (values : ByteArray) : Lean.Json := Id.run do
+  let mut out := Array.mkEmpty values.size
+  for index in [:values.size] do
+    out := out.push (.num (.fromNat values[index]!.toNat))
+  return .arr out
+
 end Vir.JsonSafeWriter

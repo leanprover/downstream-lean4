@@ -182,6 +182,18 @@ partial def InterfaceType.codecOperations : InterfaceType → Array CodecOperati
     ] ++ descriptor.wire.codecOperations
   | _ => #[]
 
+/-- The first unsupported type in a JSON-safe decoder domain, if any.
+Packed conversion capabilities are checked by the runtime. -/
+partial def InterfaceType.unsupportedJsonSafeDecoderType? : InterfaceType → Option InterfaceType
+  | .unit | .nat | .int | .string | .bool | .uint8 | .uint16 | .uint32
+  | .uint64 | .usize | .byteArray | .simpleEnum .. | .recursiveRef .. => none
+  | .array element => element.unsupportedJsonSafeDecoderType?
+  | .structure _ _ descriptor => descriptor.fields.findSome? (·.type.unsupportedJsonSafeDecoderType?)
+  | .customInductive _ _ constructors =>
+      constructors.findSome? fun ctor => ctor.fields.findSome? (·.type.unsupportedJsonSafeDecoderType?)
+  | .libraryAdapter _ _ descriptor => descriptor.wire.unsupportedJsonSafeDecoderType?
+  | type => some type
+
 def InterfaceType.label : InterfaceType → String
   | .unit => "Unit"
   | .nat => "Nat"

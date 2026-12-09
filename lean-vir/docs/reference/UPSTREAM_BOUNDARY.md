@@ -217,7 +217,8 @@ generation and explicitly dispose the old one when its callbacks and resources
 should become invalid. See [runtime generations](../guides/JS_API.md#runtime-generations)
 and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
-The package-set transaction inside the fresh instance is:
+For resource-backed loading, the loader checks resource compatibility 14 before
+creating the instance. The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
 2. `vir_append_ir_package` validates each format-13 member and retains its

@@ -17,6 +17,7 @@ import {
   throwWithCleanup,
 } from "./cleanup.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
+import { isValueConversionError } from "./primitive-value-normalizers.js";
 import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
 
 const MAX_FINALIZER_ERRORS = 16;
@@ -27,6 +28,9 @@ export const RUNTIME_INTRINSIC_HOST_TARGETS = Object.freeze({
   leanRef: "js.leanRef",
   leanRefValue: "js.leanRef.value",
 });
+
+// Each use is emitted for a closed type by the compiler.
+const JSON_SAFE_DECODER = "js.jsonSafeV1.decode";
 
 export class VirHostState {
   constructor({
@@ -189,6 +193,9 @@ export class VirHostState {
     if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE) {
       return this.callObjectHandle(entry, argvPtr, argc);
     }
+    if (entry.target === JSON_SAFE_DECODER) {
+      return this.callJsonSafeDecoder(entry, argvPtr, argc);
+    }
     const binding = lookupHostBinding(
       entry.target,
       this.userBindings,
@@ -246,6 +253,45 @@ export class VirHostState {
         `Vir host import ${entry.target} failed during transactional rollback`,
       );
     }
+  }
+
+  callJsonSafeDecoder(entry, argvPtr, argc) {
+    const runtime = this.runtime;
+    const requireLive = () => {
+      this.requireActiveCall();
+      if (this.callError !== null) throw this.callError;
+      runtime.requireLiveRuntime();
+    };
+    requireLive();
+    if (argc !== 1) throw new Error("invalid generated JSON-safe decoder signature");
+    const options = { representation: "json-safe-v1" };
+    this.validatedJsonSafeDecoders ??= new WeakSet();
+    if (!this.validatedJsonSafeDecoders.has(entry)) {
+      requireJsonSafeDecoderSignature(entry);
+      runtime.nativeValueCodec(entry.result, options);
+      this.validatedJsonSafeDecoders.add(entry);
+    }
+    const [arg] = this.readObjectArgv(argvPtr, argc);
+    const value = runtime.liftJsObjectValue(entry.args[0].type, arg, "JSON-safe decoder input");
+    // A reply getter can start another conversion. Its errors belong to that call.
+    const mismatchScope = {};
+    const lower = (outcome, loweringOptions = options) =>
+      runtime.makeObjectValue(entry.result, outcome, "JSON-safe decoder result", loweringOptions);
+    requireLive();
+    let result;
+    try {
+      result = lower({ kind: "ok", value }, { ...options, mismatchScope });
+    } catch (error) {
+      requireLive();
+      if (!isValueConversionError(error, mismatchScope)) throw error;
+      result = lower({ kind: "error", value: error.message });
+    }
+    try {
+      requireLive();
+    } catch (error) {
+      throwWithCleanup(error, () => runtime.releaseOwnedObjects([result]), "JSON-safe decoder result release failed");
+    }
+    return result;
   }
 
   callObjectHandle(entry, argvPtr, argc) {
@@ -369,6 +415,21 @@ export class VirHostState {
     this.leanObjectHandleCells.clear();
     throwCollectedErrors(errors, "Lean object handle release failed");
   }
+}
+
+// The admitted result plans construct both outcomes and own the ABI layout.
+function requireJsonSafeDecoderSignature(entry) {
+  const input = entry.args[0]?.type;
+  const outcome = entry.result.value;
+  const cases = outcome.tag === "variant" ? outcome.cases : [];
+  const error = cases.find(candidate => candidate.kind === "error");
+  const ok = cases.find(candidate => candidate.kind === "ok");
+  if (entry.boundary !== HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION || entry.effect !== "runtime" ||
+      entry.args.length !== 1 || input.native.type.tag !== "resource" ||
+      input.native.metadata.jsKind !== "any" || input.value.tag !== "jsReference" ||
+      cases.length !== 2 || ok?.payload !== "value" ||
+      error?.payload !== "value" || error.value.tag !== "string")
+    throw new Error("invalid generated JSON-safe decoder signature");
 }
 
 function isLeanObjectDescriptor(type) {

@@ -155,7 +155,7 @@ ordering, integrity and duplicate-identity rules. Browsers load neither
 `.olean` nor Lean's raw `.ir` files.
 
 The supported compatibility tuple is manifest 15, package format 13 and runtime
-ABI 4, with resource compatibility 13. Regenerate format-12 packages and
+ABI 4, with resource compatibility 14. Regenerate format-12 packages and
 their descriptors before loading with this runtime. Generate the package set and install the JavaScript/Wasm SDK from the
 same `lean_vir` revision. After changing that revision or the generator,
 regenerate the `.irpkg` members and descriptor and reinstall the matching SDK.

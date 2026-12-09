@@ -176,6 +176,7 @@ export const runtimeTests = Object.freeze(
     { id: "adapter-values", file: "adapter-values-smoke.mjs", group: "lean" },
     { id: "library-adapter-imports", file: "library-adapter-imports-smoke.mjs", group: "lean" },
     { id: "json-safe-writer", file: "json-safe-writer-smoke.mjs", group: "lean" },
+    { id: "cast-typed-rpc", file: "cast-typed-rpc-smoke.mjs", group: "lean" },
     { id: "owned-program", file: "owned-program-smoke.mjs", group: "lean" },
     { id: "manifest-sharing", file: "manifest-sharing-smoke.mjs", group: "lean" },
     { id: "json-codecs", file: "json-codecs-smoke.mjs", group: "lean" },

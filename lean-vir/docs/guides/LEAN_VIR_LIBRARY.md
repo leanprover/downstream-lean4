@@ -18,33 +18,21 @@ effects and reviewed protocol operations.
 
 ## Choose a boundary representation
 
-Minimal interop lets you choose where a value lives and when to convert it:
+See [Data boundaries](DATA_BOUNDARIES.md) for the decision map across
+in-memory handles, native calls, and JSON-safe wire codecs.
 
-| Need | Use | What crosses the boundary |
-| --- | --- | --- |
-| Call a basic Lean function from JavaScript | An exported `String` or `Nat` function, as in the [application example](EMBEDDED_RESOURCES.md) | The runtime constructs Lean arguments and reads the result using the manifest's representation. |
-| Pass a JavaScript value to Lean and back | `Js α` | The exact JavaScript value; object identity is preserved. The phantom `α` describes the expected shape. |
-| Store a Lean value in JavaScript without decoding its contents | `JSL α`, using `LeanRef.toJSL` / `LeanRef.fromJSL` | An opaque JavaScript carrier retaining the Lean value. |
-| Let JavaScript invoke a Lean closure | Explicit `Js.Function.ofLean` / `ofLeanVoid` conversions and their arity variants | A JavaScript function backed by the Lean closure, within the [callback signature limits](#packages-and-host-imports). |
-| Construct or inspect Lean objects in a custom host | The [object API](../reference/OBJECT_ABI.md) | Lean objects with explicit construction, inspection and ownership rules. |
+Keep the three value kinds distinct: `String` (Lean value), `Js.String` (exact
+JavaScript string handle), and `JSL String` (opaque runtime-local carrier
+holding a Lean string). Use `JsValue.ofString` / `toString` to convert between
+`String` and `Js.String`, and `LeanRef.toJSL` / `fromJSL` to keep Lean state
+opaque in JavaScript. For explicit JSON transport or Lean-side RPC decoding
+(`Js.decode?`), use the experimental
+[JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md).
 
-For example, `String`, `Js.String` and `JSL String` are different contracts:
-a Lean string, a native JavaScript string, and an opaque carrier holding a Lean
-string. `JsValue.ofString` / `toString` explicitly convert between the first two;
-`LeanRef.toJSL` keeps the Lean value opaque instead. Their details are below.
-
-Automatic array conversion is supported when the element representation is
-supported, for example `Array Nat`. Automatic conversion of records and custom
-inductives remains experimental; see the
-[implemented call representations](JS_API.md#calls-and-manifest).
-Explicit host-value conversions and opaque carriers do not encode JSON. For an
-application that needs JSON transport, the experimental
-[JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) provide generated Lean
-writers and explicit call representation selection within their stated domains.
-
-Passing a DOM or React value through `Js` uses core reference interop; the DOM or
-React operation itself remains experimental. Choose focused imports below when
-useful; the umbrella import is a convenience, not a support classification.
+Passing a DOM or React value through a nominal `@[vir_js_interface]` view uses
+core reference interop; the DOM or React operation itself remains experimental.
+Choose focused imports below when useful; the umbrella import is a convenience,
+not a support classification.
 
 ## Modules And Effects
 
@@ -297,6 +285,12 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [JavaScript runtime composition](JS_API.md#host-bindings) for provider setup.
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
+For parsed structured replies, `Js.decode?` uses the generated
+`Js.FromJsonSafe` decoder for a closed type. Pair it with a
+`Vir.Interface.JsonSafeWriter.generateJson` server writer. The selected
+`json-safe-v1` representation preserves tagged options and exact integers.
+[Structured typed replies](INFOVIEW.md#structured-typed-replies)
+
 ### Native promises
 
 `Js.Promise.resolve` and `Js.Promise.reject` use the native constructors.
@@ -341,7 +335,7 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 13.
+encoding. The current SDK uses resource compatibility 14.
 
 ### Browser drawing
 

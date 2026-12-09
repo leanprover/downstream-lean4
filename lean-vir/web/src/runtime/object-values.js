@@ -16,6 +16,7 @@ import {
   normalizeDecimal,
 } from "./primitive-value-normalizers.js";
 import { requireString } from "./object-core.js";
+import { throwWithCleanup } from "./cleanup.js";
 
 // The pinned kernel stores index + 1 in a 20-bit loose-bound-variable range.
 const MAX_EXPR_BVAR_INDEX = 1048574n;
@@ -185,8 +186,19 @@ export function withObjectValues(Base) {
 
     makeObjectValue(type, value, label, options) {
       const scratch = new ConstructorScratch(this);
-      try { return this.nativeValueCodec(type, options).lower(value, label, scratch); }
-      finally { scratch.dispose(); }
+      scratch.mismatchScope = options?.mismatchScope;
+      let object;
+      try {
+        object = this.nativeValueCodec(type, options).lower(value, label, scratch);
+      } catch (error) {
+        throwWithCleanup(error, () => scratch.dispose(), "value conversion and scratch cleanup failed");
+      }
+      try {
+        scratch.dispose();
+      } catch (error) {
+        throwWithCleanup(error, () => this.releaseOwnedObjects([object]), "value result cleanup failed");
+      }
+      return object;
     }
 
     liftObjectValue(type, obj, label, options) {

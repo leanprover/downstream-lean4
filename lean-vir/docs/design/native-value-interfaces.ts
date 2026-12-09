@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Type grammar for manifest 15 / resource compatibility 13.
+// Type grammar for manifest 15 / resource compatibility 14.
 // Earlier manifest-12/runtime-6 clients must regenerate with the matching SDK.
 // Normative constraints: docs/reference/IRPKG_FORMAT.md#interface-descriptors.
 // This is neither a runtime module nor a public descriptor-construction API.

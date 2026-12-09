@@ -8,6 +8,8 @@ import { compileNativeValueCodec } from "../../web/src/runtime/native-value-code
 import { ConstructorScratch } from "../../web/src/runtime/constructor-scratch.js";
 import { validateBoundaryInterface } from "../../web/src/runtime/value-interfaces.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
+import { VirHostState } from "../../web/src/runtime/host-state.js";
+import { ValueConversionError } from "../../web/src/runtime/primitive-value-normalizers.js";
 import { PrimitiveObjectRuntime } from "../../web/src/runtime/primitive-values.js";
 import {
   arrayBoundary, booleanBoundary, enumBoundary, functionBoundary,
@@ -87,7 +89,9 @@ function harness() {
     makeObjectString: value => allocate({ value }), readObjectString: obj => heap.get(obj).value,
     makeObjectByteArray(value) { assert.ok(value instanceof Uint8Array); return allocate({ value }); },
     readObjectByteArray: obj => heap.get(obj).value,
-    makeObjectUint64(value, label) { return PrimitiveObjectRuntime.prototype.makeObjectUint64.call(runtime, value, label); },
+    makeObjectUint64(value, label, scope) {
+      return PrimitiveObjectRuntime.prototype.makeObjectUint64.call(runtime, value, label, scope);
+    },
     makeObjectUint32: value => allocate({ value }), makeObjectUSize: value => allocate({ value: Number(value) }),
     readBoundedObjectScalar(obj, _label, max) { const value = obj >>> 1; assert.ok(value <= max); return value; },
     ownedObjectField(obj, index) { const child = heap.get(obj).fields[index]; inc(child); return child; },
@@ -120,6 +124,99 @@ function roundtrip(pair, value) {
   finally { h.dec(obj); }
   assert.equal(h.heap.size, 0); assert.equal(h.buffers.size, 0);
 }
+
+// Use production dispatch and codec ownership with the modeled ABI above.
+function decoderHarness(domain) {
+  const h = harness();
+  const state = new VirHostState();
+  let input;
+  Object.assign(h.runtime, {
+    nativeValueCodec: VirRuntime.prototype.nativeValueCodec,
+    makeObjectValue: VirRuntime.prototype.makeObjectValue,
+    requireLiveRuntime() {},
+    liftJsObjectValue: () => input,
+  });
+  state.attach(h.runtime.exports);
+  state.attachRuntime(h.runtime);
+  const cases = [["error", string], ["ok", domain]];
+  const result = validateBoundaryInterface(objectBoundary("Except", cases.map(([kind, pair]) =>
+    objectConstructor(`Except.${kind}`, {
+      objectFieldCount: 1, usizeFieldCount: 0, scalarByteSize: 0,
+    }, [nativeField("value", pair.native, { tag: "object", index: 0 })])), {
+    tag: "variant", cases: cases.map(([kind, pair]) => ({ kind, payload: "value", value: pair.value })),
+  }));
+  state.setManifest({ hostImports: [{
+    target: "js.jsonSafeV1.decode", boundary: "explicitConversion", effect: "runtime",
+    args: [{ name: "value", type: resourceBoundary(undefined, { jsKind: "any" }) }], result,
+  }] });
+  return {
+    runtime: h.runtime, heap: h.heap, buffers: h.buffers,
+    set failConstructor(value) { h.failConstructor = value; },
+    call(value) {
+      input = value;
+      const object = state.callObjectsImpl(0, 4, 1);
+      try { return h.runtime.nativeValueCodec(result, jsonSafe).lift(object, "outcome"); }
+      finally { h.dec(object); }
+    },
+  };
+}
+
+test("the structured decoder releases allocations on schema and operational failures", () => {
+  const row = record([["amount", nat]]);
+  const h = decoderHarness(arrayBoundary(row.native, row.value));
+  const good = [{ amount: "42" }], bad = [...good, { amount: "-01" }];
+  const rejected = h.call(bad);
+  assert.equal(rejected.kind, "error");
+  assert.match(rejected.value, /canonical/);
+  assert.deepEqual(h.call(good), { kind: "ok", value: good });
+
+  h.failConstructor = true;
+  assert.throws(() => h.call(good), /could not be lowered to a Lean constructor object/);
+  h.failConstructor = false;
+  const cleanup = new Error("scratch free failed");
+  const free = h.runtime.freeBytes;
+  h.runtime.freeBytes = pointer => { free(pointer); throw cleanup; };
+  assert.throws(() => h.call(good), error => error === cleanup);
+  assert.throws(() => h.call(bad), error => {
+    assert.ok(error instanceof AggregateError);
+    assert.ok(error.errors[0] instanceof ValueConversionError);
+    assert.match(error.errors[0].message, /canonical/);
+    assert.equal(error.errors[1], cleanup);
+    return true;
+  });
+  assert.equal(h.heap.size, 0);
+  assert.equal(h.buffers.size, 0);
+});
+
+test("the decoder binds capability before reading input and never inspects thrown values", () => {
+  const unsupported = decoderHarness(resourceBoundary());
+  unsupported.runtime.liftJsObjectValue = () => assert.fail("input read before capability check");
+  assert.throws(() => unsupported.call(null), /unsupported by json-safe-v1/);
+
+  const h = decoderHarness(nat);
+  let inspections = 0;
+  const failure = new Proxy({}, { getPrototypeOf() { inspections++; throw new Error("inspection"); } });
+  h.runtime.makeObjectDecimal = () => { throw failure; };
+  assert.throws(() => h.call("42"), error => error === failure);
+  assert.equal(inspections, 0);
+  assert.equal(h.heap.size, 0);
+  assert.equal(h.buffers.size, 0);
+});
+
+test("the decoder catches packed mismatches from its own lowering operation", () => {
+  const pair = record([["amount", u64, { tag: "scalar", offset: 0, size: 8 }]],
+    { objectFieldCount: 0, usizeFieldCount: 0, scalarByteSize: 8 });
+  const h = decoderHarness(pair);
+  const rejected = h.call({ amount: "18446744073709551616" });
+  assert.equal(rejected.kind, "error");
+  assert.match(rejected.value, /out of range for UInt64/);
+
+  const otherOperation = new ValueConversionError("a different lowering operation failed", {});
+  assert.throws(() => h.call({ get amount() { throw otherOperation; } }), error => error === otherOperation);
+  assert.deepEqual(h.call({ amount: "42" }), { kind: "ok", value: { amount: "42" } });
+  assert.equal(h.heap.size, 0);
+  assert.equal(h.buffers.size, 0);
+});
 
 test("JSON-safe scalar and byte leaves preserve precision through ordinary JSON", () => {
   for (const pair of [nat, int, u64]) roundtrip(pair, "9007199254740993");

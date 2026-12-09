@@ -245,6 +245,16 @@ instance {first second third result : Type} : JsHandleView (Function3 first seco
 @[inline] def erase [JsHandleView α] (value : α) : Any :=
   JsHandleView.unsafeCast value
 
+/-- A compiler-generated decoder for a closed `json-safe-v1` value type. -/
+class FromJsonSafe (α : Type) where
+  decode : (value : @& Any) → RuntimeM (Except _root_.String α)
+
+/-- Materialize a parsed `json-safe-v1` value in the current runtime.
+The error result describes an input mismatch. Runtime failures propagate
+through `RuntimeM`. -/
+@[inline] def decode? [FromJsonSafe α] (value : @& Any) : RuntimeM (Except _root_.String α) :=
+  FromJsonSafe.decode value
+
 namespace UndefinedOr
 
 /-- Widens the view while preserving the original JavaScript value. -/

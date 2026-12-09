@@ -7,7 +7,7 @@ Author: Emilio J. Gallego Arias
 import { compileConstructorValueInterface } from "./constructor-value-interface.js";
 import { compilePrimitiveValueCodec } from "./primitive-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
-import { normalizeBoundedUnsignedBigInt } from "./primitive-value-normalizers.js";
+import { normalizeBoundedUnsignedBigInt, ValueConversionError } from "./primitive-value-normalizers.js";
 
 // Precondition: immutable admitted compiler facts and a supported selected view.
 // Bind those facts to the selected JS representation.
@@ -46,7 +46,7 @@ export function compileLibraryValueAdapter(runtime, { decode, encode }, wireCode
             throw new Error(`${label}: adapter returned an invalid Except constructor`);
           const payload = runtime.ownedObjectField(result, 0, label);
           if (tag === 1) return payload; // Acquired ref survives outer Except cleanup.
-          try { throw new Error(`${label}: ${runtime.readObjectString(payload)}`); }
+          try { throw new ValueConversionError(`${label}: ${runtime.readObjectString(payload)}`, scratch?.mismatchScope); }
           finally { runtime.exports.vir_obj_dec(payload); }
         });
       } finally {
@@ -162,7 +162,7 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
         const elementType = native.metadata.arrayElement;
         const element = compile(elementType, view.element);
         codec.lower = (value, label, scratch) => {
-          requireArray(value, label);
+          requireArray(value, label, scratch?.mismatchScope);
           const objects = [];
           try {
             for (let i = 0; i < value.length; i++) objects.push(element.lower(value[i], `${label}[${i}]`, scratch));
@@ -197,8 +197,9 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
             entry.payload === "value", shape.cases[index].wrap);
         });
         codec.lower = (value, label, scratch) => {
-          const index = shape.select(value, label);
-          const payload = shape.cases[index].read(value, label);
+          const mismatchScope = scratch?.mismatchScope;
+          const index = shape.select(value, label, mismatchScope);
+          const payload = shape.cases[index].read(value, label, mismatchScope);
           return plans[index].lower(index, payload, label, scratch);
         };
         codec.lift = (obj, label) => {
@@ -207,9 +208,9 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
             throw new Error(`${label} constructor is out of range`);
           return plans[index].lift(obj, label);
         };
-        if (identity) preservePackedOperations(codec, plans[0], (value, label) => {
-          shape.select(value, label);
-          return shape.cases[0].read(value, label);
+        if (identity) preservePackedOperations(codec, plans[0], (value, label, mismatchScope) => {
+          shape.select(value, label, mismatchScope);
+          return shape.cases[0].read(value, label, mismatchScope);
         });
       } else if (view.tag === "record") {
         const fieldKeys = view.fields.map(field => field.key);
@@ -217,12 +218,12 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
         const ctor = constructorKernel(runtime, constructors[0], view.fields, scope, compile,
           key => value => value[key], false, value => value);
         codec.lower = (value, label, scratch) => {
-          requireRecord(value, keys, label);
+          requireRecord(value, keys, label, scratch?.mismatchScope);
           return ctor.lower(0, value, label, scratch);
         };
         codec.lift = (obj, label) => ctor.lift(obj, label);
-        preservePackedOperations(codec, ctor, (value, label) => {
-          requireRecord(value, keys, label);
+        preservePackedOperations(codec, ctor, (value, label, mismatchScope) => {
+          requireRecord(value, keys, label, mismatchScope);
           return value;
         });
       } else throw new Error(`unsupported constructor view ${view.tag}`);
@@ -275,11 +276,12 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
       lift: (obj, label) => rebuild(entry.codec.lift(obj, label)),
     };
     if (entry.codec.scalar) result.scalar = {
-      write: (bytes, offset, size, value, label) => entry.codec.scalar.write(bytes, offset, size, entry.read(value), label),
+      write: (bytes, offset, size, value, label, mismatchScope) =>
+        entry.codec.scalar.write(bytes, offset, size, entry.read(value), label, mismatchScope),
       read: (bytes, offset, size, label) => rebuild(entry.codec.scalar.read(bytes, offset, size, label)),
     };
     if (entry.codec.usize) result.usize = {
-      write: (value, label) => entry.codec.usize.write(entry.read(value), label),
+      write: (value, label, mismatchScope) => entry.codec.usize.write(entry.read(value), label, mismatchScope),
       read: value => rebuild(entry.codec.usize.read(value)),
     };
     return result;
@@ -376,13 +378,14 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
       const usize = objectOnly ? null : Array(storage.usizeFieldCount).fill(0n);
       const bytes = objectOnly ? null : new Uint8Array(storage.scalarByteSize);
       const scalars = objectOnly ? null : new DataView(bytes.buffer);
+      const mismatchScope = scratch?.mismatchScope;
       try {
         for (const entry of fields) {
           const at = entry.field.location, child = entry.read(value);
           const fieldLabel = `${label}.${entry.field.name}`;
           if (at.tag === "object") objects[at.index] = entry.codec.lower(child, fieldLabel, scratch);
-          else if (at.tag === "usize") usize[at.index] = entry.codec.usize.write(child, fieldLabel);
-          else entry.codec.scalar.write(scalars, at.offset, at.size, child, fieldLabel);
+          else if (at.tag === "usize") usize[at.index] = entry.codec.usize.write(child, fieldLabel, mismatchScope);
+          else entry.codec.scalar.write(scalars, at.offset, at.size, child, fieldLabel, mismatchScope);
         }
         return objectOnly ? scratch.createObjects(index, objects, label)
           : scratch.create(index, { objectFields: objects, usizeFields: usize, scalarBytes: bytes }, label);
@@ -400,11 +403,12 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
 
 function preservePackedOperations(target, source, read) {
   if (source.scalar) target.scalar = {
-    write: (bytes, offset, size, value, label) => source.scalar.write(bytes, offset, size, read(value, label), label),
+    write: (bytes, offset, size, value, label, scope) =>
+      source.scalar.write(bytes, offset, size, read(value, label, scope), label, scope),
     read: source.scalar.read,
   };
   if (source.usize) target.usize = {
-    write: (value, label) => source.usize.write(read(value, label), label),
+    write: (value, label, scope) => source.usize.write(read(value, label, scope), label, scope),
     read: source.usize.read,
   };
 }
@@ -412,19 +416,20 @@ function preservePackedOperations(target, source, read) {
 function checkedFieldCodec(codec, check) {
   if (check === undefined) return codec;
   const max = check.tag === "natLt" ? BigInt(check.bound) - 1n : null;
-  function validate(value, label) {
+  function validate(value, label, scope) {
     if (check.tag === "unicodeScalar") {
       if (!Number.isInteger(value) || value < 0 || value >= 0x110000 || (value >= 0xd800 && value <= 0xdfff))
-        throw new Error(`${label} must be a Unicode scalar value`);
-    } else normalizeBoundedUnsignedBigInt(value, label, max, `Fin ${check.bound}`);
+        throw new ValueConversionError(`${label} must be a Unicode scalar value`, scope);
+    } else normalizeBoundedUnsignedBigInt(value, label, max, `Fin ${check.bound}`, scope);
     return value;
   }
   const result = {
-    lower: (value, label, scratch) => codec.lower(validate(value, label), label, scratch),
+    lower: (value, label, scratch) => codec.lower(validate(value, label, scratch?.mismatchScope), label, scratch),
     lift: (obj, label) => validate(codec.lift(obj, label), label),
   };
   if (codec.scalar) result.scalar = {
-    write: (bytes, offset, size, value, label) => codec.scalar.write(bytes, offset, size, validate(value, label), label),
+    write: (bytes, offset, size, value, label, scope) =>
+      codec.scalar.write(bytes, offset, size, validate(value, label, scope), label, scope),
     read: (bytes, offset, size, label) => validate(codec.scalar.read(bytes, offset, size, label), label),
   };
   return Object.freeze(result);
@@ -438,7 +443,7 @@ function compileChain(runtime, constructors, view, scope, compile) {
   const headIndex = cell.fields[head].location.index, tailIndex = cell.fields[tail].location.index;
   return {
     lower(value, label, scratch) {
-      requireArray(value, label);
+      requireArray(value, label, scratch?.mismatchScope);
       let cursor = runtime.makeObjectScalar(nil, label);
       try {
         for (let i = value.length - 1; i >= 0; i--) {
@@ -458,11 +463,16 @@ function compileChain(runtime, constructors, view, scope, compile) {
   };
 }
 
-function requireArray(value, label) { if (!Array.isArray(value)) throw new Error(`${label} must be an array`); }
-function requireRecord(value, keys, label) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be a record`);
-  for (const key of Object.keys(value)) if (!keys.has(key)) throw new Error(`${label}.${key} is unexpected`);
-  for (const key of keys) if (!Object.hasOwn(value, key)) throw new Error(`${label}.${key} is missing`);
+function requireArray(value, label, scope) {
+  if (!Array.isArray(value)) throw new ValueConversionError(`${label} must be an array`, scope);
+}
+function requireRecord(value, keys, label, scope) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new ValueConversionError(`${label} must be a record`, scope);
+  for (const key of Object.keys(value))
+    if (!keys.has(key)) throw new ValueConversionError(`${label}.${key} is unexpected`, scope);
+  for (const key of keys)
+    if (!Object.hasOwn(value, key)) throw new ValueConversionError(`${label}.${key} is missing`, scope);
 }
 function own(target, key, value) {
   Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
