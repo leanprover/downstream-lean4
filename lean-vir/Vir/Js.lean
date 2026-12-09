@@ -112,7 +112,7 @@ macro_rules
 
 /-- Expected JavaScript shape rejected by a checked cast. -/
 structure TypeConvError where
-  expected : String
+  expected : _root_.String
 deriving BEq, Repr
 
 /--
@@ -122,7 +122,7 @@ Instances own the relevant JavaScript predicate. A successful check preserves
 the exact JavaScript value; it does not decode, copy, or wrap it.
 -/
 class Cast (m : Type → Type) (target : Type) [JsHandleView target] where
-  expected : String
+  expected : _root_.String
   check : @& Lean.Vir.Js.Any → m (Option target)
 
 /-- Returns a checked JavaScript narrowing as an `Option`. -/
@@ -140,7 +140,7 @@ def cast [Monad m] [JsHandleView target] [Cast m target]
   | none => pure (.error { expected := Cast.expected (m := m) (target := target) })
 
 /-- Checked native primitive narrowing. Identity casts occur only after typeof. -/
-instance : Cast RuntimeM (Lean.Vir.Js String) where
+instance : Cast RuntimeM Lean.Vir.Js.String where
   expected := "string"
   check value := do
     if ← String.isString value then

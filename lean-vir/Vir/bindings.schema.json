@@ -46,6 +46,31 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "namespace": { "type": "string", "minLength": 1 },
+        "families": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+        },
+        "views": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["output", "imports", "objects"],
+          "properties": {
+            "output": { "type": "string", "minLength": 1 },
+            "imports": { "$ref": "#/$defs/nonemptyNames" },
+            "namespace": { "type": "string", "minLength": 1 },
+            "objects": { "$ref": "#/$defs/nonemptyNames" },
+            "standalone": { "$ref": "#/$defs/nonemptyNames" },
+            "handwrittenMethods": {
+              "description": "Public instance methods defined in the handwritten Lean modules, grouped by Lean view.",
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            },
+            "parents": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            }
+          }
+        },
         "numericConstantInterfaces": {
           "type": "array",
           "uniqueItems": true,
@@ -70,6 +95,11 @@
           "items": { "$ref": "#/$defs/protocolOperation" }
         }
       }
+    },
+    "nonemptyNames": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
     },
     "protocolOperation": {
       "type": "object",
@@ -266,7 +296,7 @@
             "required": ["lean", "representation"],
             "properties": {
               "lean": { "type": "string", "minLength": 1 },
-              "representation": { "enum": ["immediate", "js-resource"] }
+              "representation": { "enum": ["immediate", "js-resource", "view"] }
             }
           }
         },

@@ -13,14 +13,14 @@ public import fixtures.FormatPretty
 open Lean.Vir Lean.Vir.Browser
 
 @[vir_js "test.resources.hostLabel"]
-public opaque Vir.Resources.Test.hostLabel : RuntimeM (Js String)
+public opaque Vir.Resources.Test.hostLabel : RuntimeM Js.String
 
 @[vir_export]
-public def Vir.Resources.Test.readHostLabel : RuntimeM (Js String) :=
+public def Vir.Resources.Test.readHostLabel : RuntimeM Js.String :=
   Vir.Resources.Test.hostLabel
 
 @[vir_export]
-public def Vir.Resources.Test.readDocument : DomM (Js Document) :=
+public def Vir.Resources.Test.readDocument : DomM (Document) :=
   Document.current
 
 @[vir_export]
@@ -39,22 +39,22 @@ public def Vir.Resources.Test.manualStartup : IO Unit :=
 namespace Vir.Resources.Test
 
 @[vir_export]
-public def inspectLayout (element : @& Js Element) : DomM (Js.Array (Js Float)) := do
+public def inspectLayout (element : @& Element) : DomM (Js.Array (Js Float)) := do
   let window ← Window.current
   let rect ← Element.getBoundingClientRect element
   Js.Array.ofFloats #[
-    ← DOMRect.getLeft rect, ← DOMRect.getTop rect, ← DOMRect.getRight rect, ← DOMRect.getBottom rect,
-    ← DOMRect.getWidth rect, ← DOMRect.getHeight rect, ← DOMRect.getX rect, ← DOMRect.getY rect,
+    ← rect.getLeft, ← rect.getTop, ← rect.getRight, ← rect.getBottom,
+    ← rect.getWidth, ← rect.getHeight, ← rect.getX, ← rect.getY,
     ← Window.getInnerWidth window, ← Window.getInnerHeight window,
     ← Window.getScrollX window, ← Window.getScrollY window
   ]
 
 @[vir_export]
-public def inspectDOM (parent : @& Js HTMLElement) (child : @& Js HTMLElement) :
+public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
     DomM (Js.Array Js.Any) := do
   let doc ← Document.current
-  let element := HTMLElement.toElement parent
-  let childElement := HTMLElement.toElement child
+  let element := parent
+  let childElement := child
   let id ← JsValue.ofString "vir-priority-child"
   let className ← JsValue.ofString "vir-priority-parent"
   let selector ← JsValue.ofString ".vir-priority-parent"
@@ -62,15 +62,13 @@ public def inspectDOM (parent : @& Js HTMLElement) (child : @& Js HTMLElement) :
   let color ← JsValue.ofString "color"
   let tokens ← Element.getClassList element
   let style ← Window.getComputedStyle (← Window.current) element
-  let inlineStyle ← ElementCSSInlineStyle.fromElementNullable element
-  let removed ← match Js.Nullable.toOption inlineStyle with
-    | some value => CSSStyleDeclaration.removeProperty (← ElementCSSInlineStyle.getStyle value) color
-    | none => JsValue.ofString ""
+  let removed ← (← parent.getStyle).removeProperty color
   let matched ← Element.matchesSelector element selector
   let closest ← Element.closest childElement selector
-  let contains ← Element.contains element (Js.Nullable.ofJs (Element.toNode childElement))
+  let contains ← parent.contains child
   let clone ← Element.cloneNode element true
   let found ← Document.getElementById doc id
+  let attributeNames ← element.getAttributeNames
   let hadAttribute ← Element.hasAttribute element marker
   Element.removeAttribute element marker
   HTMLElement.focus child
@@ -79,7 +77,7 @@ public def inspectDOM (parent : @& Js HTMLElement) (child : @& Js HTMLElement) :
   let blurred ← Document.getActiveElement doc
   HTMLElement.setHidden parent (← HiddenState.untilFound)
   let hidden ← HTMLElement.getHidden parent
-  HTMLElement.setHidden parent (HiddenState.ofBool (← JsValue.ofBool false))
+  HTMLElement.setHidden parent (← HiddenState.ofBool false)
   let hostHash ← Location.getHash (← Window.getLocation (← Window.current))
   Js.Array.ofArray #[
     Js.erase (← Document.getBody doc), Js.erase (← Document.getDocumentElement doc),
@@ -89,60 +87,129 @@ public def inspectDOM (parent : @& Js HTMLElement) (child : @& Js HTMLElement) :
     Js.erase (← CSSStyleDeclaration.getPropertyValue style color), Js.erase removed,
     Js.erase (← JsValue.ofBool hadAttribute), Js.erase (← JsValue.ofBool (← Element.hasAttribute element marker)),
     Js.erase hidden, Js.erase (← HTMLElement.getDataset parent), Js.erase hostHash,
-    Js.erase (← HTMLElement.fromElementNullable element)
+    Js.erase (← HTMLElement.fromElementNullable element), Js.erase attributeNames
   ]
 
 @[vir_export]
-public def replaceContent (element : @& Js Element) (child : @& Js Element) : DomM Unit :=
+public def narrowInputElement (element : Element) : DomM (Js.Nullable HTMLInputElement) := do
+  match ← HTMLInputElement.fromElement element with
+  | none => Js.Nullable.null
+  | some input => pure (Js.Nullable.ofJs input)
+
+@[vir_export]
+public def replaceContent (element : @& Element) (child : @& Element) : DomM Unit :=
   do
     let text ← JsValue.ofString "VIR"
     Element.replaceChildren element (← Js.Array.ofArray #[
-      NodeOrText.ofString text, NodeOrText.ofNode (Element.toNode child)])
+      NodeOrText.ofString text, NodeOrText.ofNode child])
 
 @[vir_export]
-public def addPriorityListeners (listener : @& Js EventListener) : DomM Unit := do
+public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"
-  Window.addEventListener (← Window.current) event listener
-  Document.addEventListener (← Document.current) event listener
+  (← Window.current).addEventListener event listener
+  (← Document.current).addEventListener event listener
 
 @[vir_export]
-public def removePriorityListeners (listener : @& Js EventListener) : DomM Unit := do
+public def removePriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"
-  Window.removeEventListener (← Window.current) event listener
-  Document.removeEventListener (← Document.current) event listener
+  (← Window.current).removeEventListener event listener
+  (← Document.current).removeEventListener event listener
 
 @[vir_export]
-public def observePrioritySize (element : @& Js Element) (notify : @& ResizeObserverCallback) :
-    DomM (Js ResizeObserver) := do
+public def observePrioritySize (element : @& Element) (notify : @& ResizeObserverCallback) :
+    DomM (ResizeObserver) := do
   let observer ← ResizeObserver.create (← Js.Function.ofLean2Void fun entries observer =>
     Js.Function.call2Void notify entries observer)
   ResizeObserver.observe observer element
   pure observer
 
 @[vir_export]
-public def disconnectPrioritySize (observer : @& Js ResizeObserver) : DomM Unit :=
+public def disconnectPrioritySize (observer : @& ResizeObserver) : DomM Unit :=
   ResizeObserver.disconnect observer
 
 @[vir_export]
-public def inspectURL (relative base : @& Js String) : DomM (Js.Array (Js String)) := do
+public def unobservePrioritySize (observer : ResizeObserver) (element : Element) : DomM Unit :=
+  observer.unobserve element
+
+@[vir_export]
+public def inspectResizeEntry (entry : ResizeObserverEntry) : DomM (Js.Array Js.Any) := do
+  let rect ← entry.getContentRect
+  Js.Array.ofArray #[Js.erase (← entry.getTarget), Js.erase (← JsValue.ofFloat (← rect.getWidth))]
+
+@[vir_export]
+public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
+  target.addEventListener event listener true
+
+@[vir_export]
+public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
+  target.removeEventListener event listener true
+
+@[vir_export]
+public def appendNominalChild (parent : Element) (child : HTMLDivElement) : DomM HTMLDivElement := do
+  let appended : HTMLDivElement ← parent.appendChild child
+  pure appended
+
+@[vir_export]
+public def moveNominalChild (parent : Element) (child : HTMLDivElement) (before : DOMNode) :
+    DomM HTMLDivElement := do
+  let removed : HTMLDivElement ← parent.removeChild child
+  parent.insertBefore removed (Js.Nullable.ofJs before)
+
+@[vir_export]
+public def sameNode (left : HTMLElement) (right : DOMNode) : RuntimeM Bool :=
+  Js.strictEqual left right
+
+@[vir_export]
+public def inspectNominalEvents (mouse focus : Event) : DomM (Js.Array Js.Any) := do
+  let some mouse ← MouseEvent.fromEvent mouse
+    | Js.Array.empty
+  let some focus ← FocusEvent.fromEvent focus
+    | Js.Array.empty
+  Js.Array.ofArray #[
+    Js.erase (← mouse.getRelatedTarget), Js.erase (← focus.getRelatedTarget),
+    Js.erase (← JsValue.ofFloat (← mouse.getDetail)), Js.erase (← JsValue.ofFloat (← focus.getDetail)),
+    Js.erase (← JsValue.ofFloat (← mouse.getClientX)), Js.erase (← JsValue.ofFloat (← mouse.getClientY))
+  ]
+
+@[vir_export]
+public def inspectNominalGeometry (element : HTMLElement) (details : Element) :
+    DomM (Js.Array Js.Any) := do
+  let some details ← HTMLDetailsElement.fromElement details
+    | Js.Array.empty
+  let openBefore ← details.getOpen
+  details.setOpen true
+  element.setTabIndex 3
+  let rects ← element.getClientRects
+  let metrics ← Js.Array.ofFloats #[
+    ← element.getTabIndex, ← element.getClientLeft, ← element.getClientTop,
+    ← element.getScrollLeft, ← element.getScrollTop, ← rects.getLength
+  ]
+  Js.Array.ofArray #[
+    Js.erase (← JsValue.ofBool openBefore), Js.erase (← JsValue.ofBool (← details.getOpen)),
+    Js.erase (← JsValue.ofBool (← element.isConnected)), Js.erase (← element.getOffsetParent),
+    Js.erase metrics, Js.erase (← rects.item 0)
+  ]
+
+@[vir_export]
+public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do
   let url ← URL.create relative base
   Js.Array.ofArray #[← URL.getHref url, ← URL.getPathname url, ← URL.getSearch url, ← URL.getHash url]
 
 @[vir_export]
-public def fetchPriority (url : @& Js String) (init : @& Js.UndefinedOr Js.Object) :
-    DomM (Js.Promise (Js Response)) :=
+public def fetchPriority (url : @& Js.String) (init : @& Js.UndefinedOr Js.Object) :
+    DomM (Js.Promise (Response)) :=
   Fetch.fetch url init
 
 @[vir_export]
-public def inspectResponse (response : @& Js Response) : DomM (Js.Array Js.Any) := do
+public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := do
   Js.Array.ofArray #[Js.erase (← JsValue.ofBool (← Response.getOk response)), Js.erase (← JsValue.ofFloat (← Response.getStatus response))]
 
 @[vir_export]
-public def textResponse (response : @& Js Response) : DomM (Js.Promise (Js String)) :=
+public def textResponse (response : @& Response) : DomM (Js.Promise Js.String) :=
   Response.text response
 
 @[vir_export]
-public def jsonResponse (response : @& Js Response) : DomM (Js.Promise Js.Any) :=
+public def jsonResponse (response : @& Response) : DomM (Js.Promise Js.Any) :=
   Response.json response
 
 @[vir_export]
@@ -164,24 +231,24 @@ public def numericBuffers (bytes : @& ByteArray) : RuntimeM (Js.Array Js.Any) :=
   ]
 
 @[vir_export]
-public def bufferViewBytes (value : @& Js Js.Uint16Array) : RuntimeM ByteArray :=
+public def bufferViewBytes (value : @& Js.Uint16Array) : RuntimeM ByteArray :=
   Js.Uint16Array.toBytes value
 
 @[vir_export]
-public def inspectDrawingEvents (pointer wheel : @& Js Event) : DomM (Js.Array Js.Any) := do
+public def inspectDrawingEvents (pointer wheel : @& Event) : DomM (Js.Array Js.Any) := do
   let some pointer := Js.Nullable.toOption (← PointerEvent.fromEventNullable pointer)
     | return ← Js.Array.empty
   let some wheel := Js.Nullable.toOption (← WheelEvent.fromEventNullable wheel)
     | return ← Js.Array.empty
   Js.Array.ofArray #[
-    Js.erase (← JsValue.ofFloat (← PointerEvent.getClientX pointer)), Js.erase (← JsValue.ofFloat (← PointerEvent.getClientY pointer)),
+    Js.erase (← JsValue.ofFloat (← pointer.getClientX)), Js.erase (← JsValue.ofFloat (← pointer.getClientY)),
     Js.erase (← JsValue.ofFloat (← PointerEvent.getButtons pointer)), Js.erase (← JsValue.ofFloat (← PointerEvent.getPointerId pointer)),
     Js.erase (← JsValue.ofFloat (← WheelEvent.getDeltaX wheel)), Js.erase (← JsValue.ofFloat (← WheelEvent.getDeltaY wheel)),
     Js.erase (← JsValue.ofBool (← WheelEvent.getCtrlKey wheel)), Js.erase (← JsValue.ofFloat (← Window.getDevicePixelRatio (← Window.current)))
   ]
 
 @[vir_export]
-public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
+public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
   let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
     | return ← Js.Array.empty
   let zero : Float := 0
@@ -198,13 +265,13 @@ public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.
   let path ← Path2D.create
   Path2D.rect path zero zero one one
   CanvasRenderingContext2D.clipPath ctx path (← JsValue.ofString "nonzero")
-  CanvasRenderingContext2D.setFillStyle ctx (CanvasGradient.toStyle gradient)
+  CanvasRenderingContext2D.setFillStyle ctx (CanvasStyle.ofGradient gradient)
   CanvasRenderingContext2D.fillRect ctx zero zero two one
   CanvasRenderingContext2D.restore ctx
   let radial ← CanvasRenderingContext2D.createRadialGradient ctx 0 0 0 0 0 1
   CanvasGradient.addColorStop radial zero green
   CanvasGradient.addColorStop radial one green
-  CanvasRenderingContext2D.setFillStyle ctx (CanvasGradient.toStyle radial)
+  CanvasRenderingContext2D.setFillStyle ctx (CanvasStyle.ofGradient radial)
   CanvasRenderingContext2D.beginPath ctx
   CanvasRenderingContext2D.roundRect ctx 0 0 1 1 zero
   CanvasRenderingContext2D.fill ctx
@@ -213,7 +280,7 @@ public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.
   let pixels ← Js.Uint8ClampedArray.ofBytes (ByteArray.mk #[0, 0, 255, 255])
   let blueImage ← ImageData.create pixels one one
   CanvasRenderingContext2D.putImageData ctx blueImage zero one
-  CanvasRenderingContext2D.drawImageRegion ctx (HTMLCanvasElement.toImageSource canvas)
+  CanvasRenderingContext2D.drawImageRegion ctx (CanvasImageSource.ofCanvas canvas)
     0 1 1 1 1 1 1 1
   let bytes ← CanvasRenderingContext2D.getImageData ctx zero zero (← HTMLCanvasElement.getWidth canvas) two
   let bytes ← ImageData.getRGBA8Data bytes
@@ -236,34 +303,34 @@ public def canvasDrawing (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.
   Js.Array.ofArray #[Js.erase bytes, Js.erase sourcePixels, Js.erase encoded, Js.erase curves]
 
 @[vir_export]
-public def canvasImageOverloads (canvas stamp : @& Js HTMLCanvasElement) :
-    DomM (Js.Nullable (Js Js.Uint8ClampedArray)) := do
+public def canvasImageOverloads (canvas stamp : @& HTMLCanvasElement) :
+    DomM (Js.Nullable (Js.Uint8ClampedArray)) := do
   let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
     | return ← Js.Nullable.null
-  let image := HTMLCanvasElement.toImageSource stamp
+  let image := CanvasImageSource.ofCanvas stamp
   CanvasRenderingContext2D.drawImage ctx image 0 0
   CanvasRenderingContext2D.drawImageScaled ctx image 1 0 2 1
   CanvasRenderingContext2D.drawImageRegion ctx image 0 0 1 1 3 0 1 1
   ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 4 1)
 
-private def svgCoordinates (rect : Js SVGRect) : DomM (Js.Array (Js Float)) :=
+private def svgCoordinates (rect : SVGRect) : DomM (Js.Array (Js Float)) :=
   do Js.Array.ofFloats #[
     ← SVGRect.getX rect, ← SVGRect.getY rect, ← SVGRect.getWidth rect, ← SVGRect.getHeight rect
   ]
 
 @[vir_export]
-public def svgDrawing (mount : @& Js Element) : DomM (Js.Array Js.Any) := do
+public def svgDrawing (mount : @& Element) : DomM (Js.Array Js.Any) := do
   let doc ← Document.current
   let ns := Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
   let svgElement ← Document.createElementNS doc ns (← JsValue.ofString "svg")
   let rectElement ← Document.createElementNS doc ns (← JsValue.ofString "rect")
-  let some svg := Js.Nullable.toOption (← SVGElement.fromElementNullable svgElement)
+  let some svg ← SVGElement.fromElement svgElement
     | return ← Js.Array.empty
-  let some rect := Js.Nullable.toOption (← SVGElement.fromElementNullable rectElement)
+  let some rect ← SVGElement.fromElement rectElement
     | return ← Js.Array.empty
-  let some root := Js.Nullable.toOption (← SVGSVGElement.fromSVGElementNullable svg)
+  let some root ← SVGSVGElement.fromSVGElement svg
     | return ← Js.Array.empty
-  let some shape := Js.Nullable.toOption (← SVGGraphicsElement.fromSVGElementNullable rect)
+  let some shape ← SVGGraphicsElement.fromSVGElement rect
     | return ← Js.Array.empty
   let viewBoxAttr ← JsValue.ofString "viewBox"
   Element.setAttribute svgElement viewBoxAttr (← JsValue.ofString "1 4 20 30")
@@ -271,8 +338,8 @@ public def svgDrawing (mount : @& Js Element) : DomM (Js.Array Js.Any) := do
   Element.setAttribute rectElement (← JsValue.ofString "y") (← JsValue.ofString "3")
   Element.setAttribute rectElement (← JsValue.ofString "width") (← JsValue.ofString "5")
   Element.setAttribute rectElement (← JsValue.ofString "height") (← JsValue.ofString "7")
-  Element.replaceChildren svgElement (← Js.Array.ofArray #[NodeOrText.ofNode (Element.toNode rectElement)])
-  Element.replaceChildren mount (← Js.Array.ofArray #[NodeOrText.ofNode (Element.toNode svgElement)])
+  Element.replaceChildren svgElement (← Js.Array.ofArray #[NodeOrText.ofNode rectElement])
+  Element.replaceChildren mount (← Js.Array.ofArray #[NodeOrText.ofNode svgElement])
   let viewBox ← SVGAnimatedRect.getBaseVal (← SVGSVGElement.getViewBox root)
   let bbox ← SVGGraphicsElement.getBBox shape
   let original ← svgCoordinates viewBox
@@ -293,17 +360,17 @@ public def webglMatrixEnums : Array Float :=
 private def drawingError (message : String) : DomM (Js.Array Js.Any) :=
   do Js.Array.ofArray #[Js.erase (← JsValue.ofString message)]
 
-private def withWebGLObject {α : Type} (label : String)
-    (acquire : DomM (Js.Nullable (Js α))) (release : Js.Nullable (Js α) → DomM Unit)
-    (use : Js α → DomM (Js.Array Js.Any)) : DomM (Js.Array Js.Any) := do
+private def withWebGLObject [JsHandleView α] (label : String)
+    (acquire : DomM (Js.Nullable α)) (release : Js.Nullable α → DomM Unit)
+    (use : α → DomM (Js.Array Js.Any)) : DomM (Js.Array Js.Any) := do
   let handle ← acquire
   let some object := Js.Nullable.toOption handle
     | drawingError s!"WebGL allocation failed: {label}"
   tryFinally (use object) (release handle)
 
-private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2RenderingContext)
-    (vertex fragment : Js WebGLShader) (program : Js WebGLProgram) (buffer : Js WebGLBuffer)
-    (vao : Js WebGLVertexArrayObject) : DomM (Js.Array Js.Any) := do
+private def drawTriangle (canvas : HTMLCanvasElement) (gl : WebGL2RenderingContext)
+    (vertex fragment : WebGLShader) (program : WebGLProgram) (buffer : WebGLBuffer)
+    (vao : WebGLVertexArrayObject) : DomM (Js.Array Js.Any) := do
   WebGL2RenderingContext.shaderSource gl vertex (← JsValue.ofString
     "#version 300 es\nin vec2 position;\nuniform mat4 transform;\nvoid main() { gl_Position = transform * vec4(position, 0.0, 1.0); }")
   WebGL2RenderingContext.shaderSource gl fragment (← JsValue.ofString
@@ -327,7 +394,7 @@ private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2Renderin
   WebGL2RenderingContext.bindVertexArray gl (Js.Nullable.ofJs vao)
   WebGL2RenderingContext.bindBuffer gl target (Js.Nullable.ofJs buffer)
   let points ← Js.Float32Array.ofArray #[-0.8, -0.8, 0.8, -0.8, 0, 0.8]
-  WebGL2RenderingContext.bufferData gl target (Js.Float32Array.toView points) WebGL2RenderingContext.STATIC_DRAW
+  WebGL2RenderingContext.bufferData gl target points WebGL2RenderingContext.STATIC_DRAW
   let position ← WebGL2RenderingContext.getAttribLocation gl program (← JsValue.ofString "position")
   let falseValue : Bool := false
   let zero : Float := 0
@@ -349,8 +416,8 @@ private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2Renderin
   let corner ← Js.Uint8Array.create 4
   let format : Float := WebGL2RenderingContext.RGBA
   let pixelType : Float := WebGL2RenderingContext.UNSIGNED_BYTE
-  WebGL2RenderingContext.readPixels gl 16 16 1 1 format pixelType (Js.Uint8Array.toView center)
-  WebGL2RenderingContext.readPixels gl 0 31 1 1 format pixelType (Js.Uint8Array.toView corner)
+  WebGL2RenderingContext.readPixels gl 16 16 1 1 format pixelType center
+  WebGL2RenderingContext.readPixels gl 0 31 1 1 format pixelType corner
   let error ← WebGL2RenderingContext.getError gl
   WebGL2RenderingContext.useProgram gl (← Js.Nullable.null)
   WebGL2RenderingContext.bindVertexArray gl (← Js.Nullable.null)
@@ -361,7 +428,7 @@ private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2Renderin
   ]
 
 @[vir_export]
-public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
+public def webglTriangle (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
   let some gl := Js.Nullable.toOption (← HTMLCanvasElement.getContextWebGL2 canvas)
     | drawingError "WebGL2 unavailable"
   let vertexKind : Float := WebGL2RenderingContext.VERTEX_SHADER

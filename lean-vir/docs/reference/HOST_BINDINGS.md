@@ -93,6 +93,12 @@ to the underlying handle and a way to reconstruct the view. VIR performs no
 runtime brand check. Safe Lean can call `unsafeFromHandle`, so the binding
 author must establish the JavaScript value's type before reconstructing a view.
 
+Generated browser views inherit through Lean structures. The
+`CoeOut` instances follow the unique TypeScript constructor parent.
+Secondary parents expose inherited methods and explicit projections.
+Use `Js.strictEqual` to compare any two native views with JavaScript `===`.
+Timer, animation-frame, and React root tokens are standalone views.
+
 Callback parameters and results accept `Unit`, `Bool`, `Float` and resources.
 A callback can take a timestamp as `Float` and return `RuntimeM Unit`. The
 runtime uses the same lossless scalar codecs for callback values. Ordinary
@@ -361,11 +367,11 @@ The built-in groups closely follow their browser APIs:
 - `infoview.*` connects the widget host, including its exact native RPC session.
 
 Faithful bindings own the short operation names. For example,
-`Document.querySelector` accepts exact `Js Document` and `Js String` values.
+`Document.querySelector` accepts exact `Document` and `Js.String` values.
 Callers convert Lean text with `JsValue.ofString` and nullable results with
 `Js.Nullable.toOption` explicitly; there is no parallel call-and-convert API.
 
-Canvas fill and stroke properties use the exact `Js CanvasStyle` union value.
+Canvas fill and stroke properties use the exact `CanvasStyle` union value.
 `CanvasStyle.ofString` is the explicit conversion from Lean-owned text into
 the union's string arm; callers pass that value directly to the faithful
 generated property setter used for gradients and patterns.

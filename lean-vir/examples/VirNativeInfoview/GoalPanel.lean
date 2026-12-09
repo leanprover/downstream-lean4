@@ -21,13 +21,13 @@ private structure HypProps where
   hypothesis : VisibleHypothesis
   showValue : Bool
 
-private def Hypothesis (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (Js (Props.WithData HypProps))) :=
+private def Hypothesis (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent ((Props.WithData HypProps))) :=
   FunctionComponent.ofLean fun props => do
     let props : HypProps ← LeanRef.fromJSL (← Props.WithData.data props)
     let h := props.hypothesis
     let inserted ← nativeFlag (← InteractiveHypothesisBundle.isInserted h.source)
     let removed ← nativeFlag (← InteractiveHypothesisBundle.isRemoved h.source)
-    let names ← Js.Array.empty (α := Js Node)
+    let names ← Js.Array.empty (α := Node)
     let mut index := 0
     for name in h.names do
       let classes := "goal-hyp" ++ (if inserted then " inserted-text" else "") ++
@@ -37,7 +37,7 @@ private def Hypothesis (code : Js CodeWithInfos → Html) : RuntimeM (FunctionCo
         className={(← JsValue.ofString classes)}>{Node.text name.value}{Html.text " "}</strong>})
       index := index + 1
     let value? ← Js.UndefinedOr.toOption (← InteractiveHypothesisBundle.val h.source)
-    let values ← Js.Array.empty (α := Js Node)
+    let values ← Js.Array.empty (α := Node)
     if props.showValue then
       if let some value := value? then
         let _ ← Js.Array.push values (← jsx%{<span key="value" className="vir-native-infoview-hyp-value"> := {code value}</span>})
@@ -49,10 +49,10 @@ private def Hypothesis (code : Js CodeWithInfos → Html) : RuntimeM (FunctionCo
     </div>}
 
 private structure GoalProps where
-  hyps : Js.Array (Js InteractiveHypothesisBundle)
-  target : Js CodeWithInfos
+  hyps : Js.Array InteractiveHypothesisBundle
+  target : CodeWithInfos
   name : String
-  goalPrefix : Js String
+  goalPrefix : Js.String
   key : String
   index : Nat
   settings : GoalSettings
@@ -60,21 +60,21 @@ private structure GoalProps where
   removed : Bool := false
   term : Bool := false
 
-private def Goal (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (Js (Props.WithData GoalProps))) := do
+private def Goal (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent ((Props.WithData GoalProps))) := do
   let Hyp ← Hypothesis code
   FunctionComponent.ofLean fun props => do
     let props : GoalProps ← LeanRef.fromJSL (← Props.WithData.data props)
     js#let (collapsed, setCollapsed) ← Hooks.useState (← JsValue.ofBool false)
     let isCollapsed ← JsValue.toBool collapsed
     let detailsId ← Hooks.useId
-    let toggle ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let toggle ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       -- React owns open state; suppress the summary's second, native toggle.
       Browser.Event.preventDefault event
       let update ← Js.Function.ofLean fun (previous : Js Bool) => do
         JsValue.ofBool (!(← JsValue.toBool previous))
       Js.Function.callVoid setCollapsed (SetStateAction.ofUpdater update)
     let visible ← visibleHypotheses props.hyps props.settings
-    let hypotheses ← Js.Array.empty (α := Js Node)
+    let hypotheses ← Js.Array.empty (α := Node)
     for hypothesis in visible do
       let hypProps ← Props.WithData.make (← LeanRef.toJSL
         ({ hypothesis, showValue := props.settings.showLetValue } : HypProps))
@@ -122,7 +122,7 @@ private def setting (currentValue : JSL GoalSettings)
     (setter : StateSetter (Lean.Vir.JSL GoalSettings))
     (label : String) (get : GoalSettings → Bool) (change : GoalSettings → GoalSettings) : Html := do
   let current : GoalSettings ← LeanRef.fromJSL currentValue
-  let onChange ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => do
+  let onChange ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => do
     let update ← Js.Function.ofLean fun (previous : JSL GoalSettings) => do
       LeanRef.toJSL (change (← LeanRef.fromJSL previous))
     Js.Function.callVoid setter (SetStateAction.ofUpdater update)
@@ -132,7 +132,7 @@ private def setting (currentValue : JSL GoalSettings)
   </label>}
 
 /-- Shared Lean goal presentation with an explicit code-rendering boundary. -/
-def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
+def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent PanelWidgetProps) := do
   let GoalCard ← Goal code
   FunctionComponent.ofLean fun panel => do
     let editor ← Hooks.useContext (← editorContext)
@@ -142,7 +142,7 @@ def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (J
     let goals ← PanelWidgetProps.goals panel
     let goalCount := (← Js.Array.length goals).toUInt64.toNat
     let term? ← Js.UndefinedOr.toOption (← PanelWidgetProps.termGoal panel)
-    let copy ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => do
+    let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => do
       let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
         (← JsValue.ofString (← goalsToString goals))
       let copied ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => do
@@ -151,7 +151,7 @@ def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (J
         Js.Function.callVoid copySetter (SetStateAction.ofValue (← js#"Copy failed"))
       let _ ← Js.Promise.thenVoidWithRejection pending copied failed
       pure ()
-    let cards ← Js.Array.empty (α := Js Node)
+    let cards ← Js.Array.empty (α := Node)
     for index in [:goalCount] do
       let goal ← Js.Array.get goals index.toFloat
       let name? ← Js.UndefinedOr.toOption (← InteractiveGoal.userName goal)
@@ -211,7 +211,7 @@ def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (J
     </section>}
 
 /-- The main port owns both goal presentation and interactive code in Lean. -/
-def View : RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
+def View : RuntimeM (FunctionComponent PanelWidgetProps) := do
   let Code ← InteractiveCode.View
   withCode fun value => do
     jsx%{<Code fmt={value}/>}

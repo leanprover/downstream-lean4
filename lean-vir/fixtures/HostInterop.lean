@@ -182,7 +182,7 @@ def mountCallbackEvent (selector : String) : DomM Nat := do
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         recordNat 101
-      Lean.Vir.Browser.Element.addEventListener element event listener
+      element.addEventListener event listener
       pure 1
   | none => pure 0
 
@@ -193,8 +193,8 @@ def mountAndRemoveCallbackEvent (selector : String) : DomM Nat := do
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         recordNat 102
-      Lean.Vir.Browser.Element.addEventListener element event listener
-      Lean.Vir.Browser.Element.removeEventListener element event listener
+      element.addEventListener event listener
+      element.removeEventListener event listener
       pure 1
   | none => pure 0
 
@@ -216,7 +216,7 @@ def mountCallbackText (selector : String) : DomM Nat := do
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:clicked"
         Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
-      Lean.Vir.Browser.Element.addEventListener element event listener
+      element.addEventListener event listener
       pure 1
   | none => pure 0
 
@@ -228,8 +228,8 @@ def mountAndRemoveCallbackText (selector : String) : DomM Nat := do
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:removed-fired"
         Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
-      Lean.Vir.Browser.Element.addEventListener element event listener
-      Lean.Vir.Browser.Element.removeEventListener element event listener
+      element.addEventListener event listener
+      element.removeEventListener event listener
       pure 1
   | none => pure 0
 
@@ -243,7 +243,7 @@ def mountKeyTitle (selector : String) : DomM Nat := do
           | none => do Lean.Vir.JsValue.ofString ""
           | some keyboard => Lean.Vir.Browser.KeyboardEvent.getKey keyboard
         Lean.Vir.Browser.Document.setTitle (← Lean.Vir.Browser.Document.current) title
-      Lean.Vir.Browser.Element.addEventListener element eventName listener
+      element.addEventListener eventName listener
       pure 1
   | none => pure 0
 

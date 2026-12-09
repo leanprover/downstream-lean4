@@ -722,7 +722,7 @@ the exported-call boundary: custom `@[vir_js]` declarations should use
 `Lean.Vir.Js.Nullable α` resources for
 JavaScript `null`, and callback arguments whose own arguments/results are
 `Unit`, `Bool`, `Float` or resources. `Bool` maps to a JavaScript boolean and `Float` to a
-number, including signed zero, infinities and NaN. Use `Js String` for ordinary
+number, including signed zero, infinities and NaN. Use `Js.String` for ordinary
 string arguments and results. Explicit conversion targets such as
 `js.string.value` and `js.nat.value` use the corresponding Lean value codecs.
 
@@ -738,7 +738,7 @@ def titleRoundtrip (title : String) : Lean.Vir.Browser.DomM String := do
 ```
 
 `Document.title` is exposed as the faithful `getTitle`/`setTitle` property
-pair with an explicit `Js Document` receiver. `Document.current` separately
+pair with an explicit `Document` receiver. `Document.current` separately
 retrieves the host-global document as an exact JavaScript value. Applications
 choose where to place conversions or other policy; the binding layer does not
 hide global receiver selection inside the upstream operation.
@@ -788,12 +788,17 @@ overrides on top of the generated import table. If you provide a custom
 operations are local to Wasm and no longer require JavaScript imports.
 
 The default import table recognizes the VIR hooks and the Preview 1 imports
-linked by the shipped reactor. It provides no WASI process arguments,
-environment, clock, file descriptors or polling service: these calls return
-`NOSYS` or `BADF`; `sched_yield` succeeds and `proc_exit` throws. Supply explicit
-overrides when an extension needs these services. Any other unresolved import
-is rejected by name before instantiation. Low-level `createVirImports` can link a
-module without an attached host state, but invoking its host-dispatch hook throws.
+linked by the shipped reactor. In a managed runtime, `clock_time_get` serves
+`CLOCK_MONOTONIC` from the host's `performance.now()` at the host timer's
+resolution. Reads are non-decreasing within an instance. Other clock IDs
+return `ENOSYS`.
+
+WASI process argument, environment, file descriptor, and polling calls return
+`NOSYS` or `BADF`. The `sched_yield` call succeeds and `proc_exit` throws. Supply
+explicit overrides when an extension needs additional services. The runtime
+rejects any other unresolved import by name before instantiation. Low-level
+`createVirImports` can link a module without an attached host state, but invoking
+its host-dispatch hook throws.
 This linking utility does not provide managed runtime construction or disposal;
 use the factory for that lifecycle. A raw instance must call the reactor's
 `_initialize` export once, before any other export, to run its C++ global

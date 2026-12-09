@@ -21,7 +21,7 @@ structure StatProps where
   label : String
   value : String
 
-def Stat : RuntimeM (Lean.Vir.React.FunctionComponent (Js (Lean.Vir.React.Props.WithData StatProps))) :=
+def Stat : RuntimeM (Lean.Vir.React.FunctionComponent ((Lean.Vir.React.Props.WithData StatProps))) :=
   Lean.Vir.React.FunctionComponent.ofLean fun nativeProps => do
     let data ← Lean.Vir.React.Props.WithData.data nativeProps
     let props ← Lean.Vir.LeanRef.fromJSL data

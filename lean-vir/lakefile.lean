@@ -91,7 +91,7 @@ lean_lib VirResourceEmbed where
   globs := #[.one `Vir.BinaryLiteral.ToExpr, .one `Vir.Resources.Embed]
 
 lean_lib VirResourceBrowserFixture where
-  roots := #[`tests.resources.BrowserProgram]
+  roots := #[`tests.resources.BrowserProgram, `tests.resources.BrowserCompat10Program]
 
 /-- Optional Lean infoview integration and its generated JavaScript shell. -/
 lean_lib VirInfoview where

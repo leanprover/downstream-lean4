@@ -146,11 +146,11 @@ const element = {
   setAttribute(name, value) {
     this.attributes.set(name, value);
   },
-  addEventListener: (name, listener) => {
-    calls.push(["listener.add", name, listener]);
+  addEventListener: (name, listener, capture) => {
+    calls.push(["listener.add", name, listener, capture]);
   },
-  removeEventListener: (name, listener) => {
-    calls.push(["listener.remove", name, listener]);
+  removeEventListener: (name, listener, capture) => {
+    calls.push(["listener.remove", name, listener, capture]);
   },
 };
 const elementBindings = createBrowserElementHostBindings();
@@ -199,12 +199,8 @@ assert.equal(
   eventBindings["js.value.browser.eventListener"](listener),
   listener,
 );
-elementBindings["browser.element.addEventListener"](element, "click", listener);
-elementBindings["browser.element.removeEventListener"](
-  element,
-  "click",
-  listener,
-);
+eventBindings["browser.eventTarget.addEventListener"](element, "click", listener, true);
+eventBindings["browser.eventTarget.removeEventListener"](element, "click", listener, true);
 
 assert.equal(
   elementBindings["browser.element.appendChild"](element, child),
@@ -246,8 +242,8 @@ elementBindings["browser.elementCSSInlineStyle.setStyle"](
 );
 elementBindings["browser.element.remove"](element);
 assert.deepEqual(calls, [
-  ["listener.add", "click", listener],
-  ["listener.remove", "click", listener],
+  ["listener.add", "click", listener, true],
+  ["listener.remove", "click", listener, true],
   ["append", child],
   ["class.add", "active"],
   ["class.remove", "hidden"],

@@ -17,10 +17,10 @@ open scoped Lean.Vir.Js
 
 -- Test-only host observations. The state and stale branch live in Lean.
 @[vir_js "test.shell.label"]
-opaque labelJs : RuntimeM (Js String)
+opaque labelJs : RuntimeM Js.String
 
 @[vir_js "test.shell.record"]
-opaque recordJs (event : Js String) : RuntimeM Unit
+opaque recordJs (event : Js.String) : RuntimeM Unit
 
 def record (event : String) : RuntimeM Unit := do
   recordJs (← JsValue.ofString event)
@@ -31,7 +31,7 @@ opaque context : RuntimeM Unit
 @[vir_js "test.shell.capture"]
 opaque capture
     (success failure : Js.Function1 Js.Any Unit)
-    (schedule : Js EventListener)
+    (schedule : EventListener)
     (payload : JSL String) : RuntimeM Unit
 
 def continuation (stale : RuntimeRef Bool) (owner kind : String) (_ : Js.Any) : RuntimeM Unit := do
@@ -41,12 +41,12 @@ def continuation (stale : RuntimeRef Bool) (owner kind : String) (_ : Js.Any) : 
   else
     record ("mutation:" ++ kind ++ ":" ++ owner)
 
-def schedule (owner : String) (_ : Js Event) : DomM Unit := do
+def schedule (owner : String) (_ : Event) : DomM Unit := do
   let token ← Timer.setTimeout (record ("timer:" ++ owner)) 60000
   Timer.clearTimeout token
   record ("scheduled:" ++ owner)
 
-def createComponent : RuntimeM (FunctionComponent (Js Lean.Vir.Infoview.PanelWidgetProps)) := do
+def createComponent : RuntimeM (FunctionComponent Lean.Vir.Infoview.PanelWidgetProps) := do
   let owner ← JsValue.toString (← labelJs)
   let stale ← RuntimeRef.new false
   capture (← Js.Function.ofLeanVoid (continuation stale owner "success"))

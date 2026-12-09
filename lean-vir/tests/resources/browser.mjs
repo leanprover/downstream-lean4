@@ -82,12 +82,12 @@ const compatibility = {
   virVersion: VIR_COMPATIBILITY_VERSION,
 };
 const inventory = new Map();
-async function bundle(kind, entries, fileEntries, name = kind) {
+async function bundle(kind, entries, fileEntries, name = kind, profile = compatibility) {
   const descriptor = validateDescriptor({
     schemaVersion: 2,
     logicalId: `vir/test/${name}`,
     kind,
-    compatibility,
+    compatibility: profile,
     files: entries.map(([path, bytes, mediaType]) => ({
       path,
       mediaType,
@@ -131,7 +131,7 @@ const runtime = await bundle(
     { role: "wasm", path: "runtime.wasm" },
   ],
 );
-async function bundleProgram(directory, name) {
+async function bundleProgram(directory, name, profile) {
   const setBytes = await readFile(join(directory, "set.json"));
   const set = JSON.parse(setBytes);
   const envelope = await bundle(
@@ -148,6 +148,7 @@ async function bundleProgram(directory, name) {
     ],
     [{ role: "programSet", path: "set.json" }],
     name,
+    profile,
   );
   return { set, envelope };
 }
@@ -156,6 +157,16 @@ const hostImports = (await Promise.all(set.packages.map(async ({ path }) =>
   readIrPackageInfo(await readFile(join(programDir, path))).manifest.hostImports.length
 ))).reduce((total, count) => total + count, 0);
 assert(hostImports > 128, 'the combined browser program must exercise more than 128 host imports');
+const compat10Name = "compat10-dom";
+const compat10Dir = await generateProgram(compat10Name, "tests.resources.BrowserCompat10Program");
+const { set: compat10Set } = await bundleProgram(
+  compat10Dir, compat10Name, { ...compatibility, virVersion: 10 },
+);
+const compat10Imports = (await Promise.all(compat10Set.packages.map(async ({ path }) =>
+  readIrPackageInfo(await readFile(join(compat10Dir, path))).manifest.hostImports
+))).flat();
+assert.deepEqual(compat10Imports.map(({ target }) => target), ["browser.element.contains"]);
+
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
 const worker = await build({
@@ -358,7 +369,8 @@ try {
     parent.style.cssText = 'width: 120px; height: 23px; color: red';
     child.id = 'vir-priority-child';
     parent.append(child);
-    document.body.append(parent);
+    const frame = document.createElement('iframe');
+    document.body.append(parent, frame);
     const originalUrl = location.href;
     history.replaceState(null, '', '#layout');
     let observer, timer;
@@ -369,9 +381,10 @@ try {
       const rect = parent.getBoundingClientRect();
       const nativeLayout = [rect.left, rect.top, rect.right, rect.bottom, rect.width,
         rect.height, rect.x, rect.y, innerWidth, innerHeight, scrollX, scrollY];
+      const expectedAttributes = parent.getAttributeNames();
       const [body, root, found, focused, blurred, matches, closest, contains,
         clone, parentElement, hasClass, computedColor, removedColor,
-        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed] =
+        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed, attributeNames] =
         call('inspectDOM', parent, child);
       const dom = body === document.body && root === document.documentElement &&
         found === child && focused === child && blurred !== child &&
@@ -381,6 +394,13 @@ try {
         removedColor === 'red' && hadAttribute && !hasAttribute && hidden === 'until-found' &&
         parent.hidden === false && dataset === parent.dataset && hash === '#layout' &&
         narrowed === parent;
+      const nativeAttributes = JSON.stringify(attributeNames) === JSON.stringify(expectedAttributes);
+      const foreignInput = frame.contentDocument.createElement('input');
+      const narrowInput = !(foreignInput instanceof HTMLInputElement) &&
+        call('narrowInputElement', foreignInput) === foreignInput &&
+        call('narrowInputElement', child) === child &&
+        call('narrowInputElement', Object.create(HTMLInputElement.prototype)) === null &&
+        call('narrowInputElement', parent) === null;
       call('replaceContent', parent, child);
       const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
 
@@ -394,19 +414,58 @@ try {
         events[0][0] === window && events[0][1] === window &&
         events[1][0] === document && events[1][1] === document;
 
+      const captureTrace = [];
+      const capture = event => captureTrace.push(event.eventPhase);
+      child.addEventListener('vir-capture', event => captureTrace.push(event.eventPhase));
+      call('addCapture', parent, 'vir-capture', capture);
+      child.dispatchEvent(new Event('vir-capture', { bubbles: true }));
+      call('removeCapture', parent, 'vir-capture', capture);
+      child.dispatchEvent(new Event('vir-capture', { bubbles: true }));
+
+      const div = document.createElement('div');
+      const appended = call('appendNominalChild', parent, div);
+      const moved = call('moveNominalChild', parent, div, child);
+      let nativeError = false;
+      try { call('appendNominalChild', div, div); }
+      catch (error) { nativeError = error.name === 'HierarchyRequestError'; }
+      const nominalChild = appended === div && moved === div && div.nextSibling === child &&
+        call('sameNode', parent, parent) && !call('sameNode', parent, child) && nativeError;
+      const [mouseTarget, focusTarget, mouseDetail, focusDetail, x, y] = call(
+        'inspectNominalEvents',
+        new MouseEvent('click', {relatedTarget: parent, detail: 4, clientX: 12, clientY: 23}),
+        new FocusEvent('focus', {relatedTarget: child, detail: 2}),
+      );
+      const nominalEvents = mouseTarget === parent && focusTarget === child &&
+        [mouseDetail, focusDetail, x, y].join() === '4,2,12,23' &&
+        call('inspectNominalEvents', new Event('click'), new FocusEvent('focus')).length === 0;
+      const details = parent.appendChild(document.createElement('details'));
+      const [closed, open, connected, offset, metrics, clientRect] =
+        call('inspectNominalGeometry', child, details);
+      const nativeRects = child.getClientRects();
+      const nativeMetrics = [
+        child.tabIndex, child.clientLeft, child.clientTop, child.scrollLeft, child.scrollTop,
+        nativeRects.length,
+      ];
+      const nominalGeometry = !closed && open && details.open && connected &&
+        offset === child.offsetParent && child.tabIndex === 3 &&
+        metrics.join() === nativeMetrics.join() && clientRect?.width === nativeRects[0]?.width &&
+        call('inspectNominalGeometry', child, div).length === 0;
+
       let notifications = 0;
-      const resized = await new Promise((resolve, reject) => {
+      const entry = await new Promise((resolve, reject) => {
         timer = setTimeout(() => reject(new Error('no ResizeObserver delivery')), 5000);
         observer = call('observePrioritySize', parent, (entries, source) => {
           notifications++;
-          resolve(source === observer && entries[0].target === parent);
+          resolve(source === observer ? entries[0] : null);
         });
       });
       clearTimeout(timer);
-      call('disconnectPrioritySize', observer);
+      const [observed, observedWidth] = call('inspectResizeEntry', entry);
+      call('unobservePrioritySize', observer, parent);
       const delivered = notifications;
       parent.style.width = '200px';
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      call('disconnectPrioritySize', observer);
 
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
@@ -429,8 +488,10 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, replacement, listenerIdentity,
-        resize: resized && observer instanceof ResizeObserver && notifications === delivered,
+        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        capture: captureTrace.join() === '1,2,2',
+        resize: observed === parent && observedWidth === entry.contentRect.width &&
+          observer instanceof ResizeObserver && notifications === delivered,
         url: JSON.stringify(urlFields) === JSON.stringify([url.href, url.pathname, url.search, url.hash]),
         fetch: fetchPromise instanceof Promise && response instanceof Response && ok && status === 200,
         nativeBodies: jsonPromise instanceof Promise && textPromise instanceof Promise &&
@@ -443,12 +504,15 @@ try {
       window.removeEventListener('vir-priority', listener);
       document.removeEventListener('vir-priority', listener);
       parent.remove();
+      frame.remove();
       history.replaceState(null, '', originalUrl);
       program.dispose();
     }
   })()`);
   assert.deepEqual(browserBindings, {
-    layout: true, dom: true, replacement: true, listenerIdentity: true,
+    layout: true, dom: true, nativeAttributes: true, narrowInput: true,
+    replacement: true, listenerIdentity: true,
+    nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
   outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");
@@ -818,6 +882,20 @@ try {
       "compatibility",
     );
   }
+  const compatibilityRequests = requests.length;
+  await rejected(
+    "version 10 DOM program with retired containment import",
+    (path) => path.startsWith("program/")
+      ? inventory.get(compat10Name + path.slice("program".length))
+      : null,
+    /incompatible runtime and program resource bundles/,
+    "compatibility",
+  );
+  const compatibilityPaths = requests.slice(compatibilityRequests)
+    .map((url) => new URL(url, origin).pathname);
+  assert(compatibilityPaths.some((path) => path.endsWith("/program/bundle.json")));
+  assert(compatibilityPaths.every((path) => path.endsWith("/bundle.json")),
+    "reject the old program before fetching runtime or program payloads");
   const missingExport = await evaluate(cdp, `(async () => {
     const expectedExports = {'Missing.export': {
       args: [], result: {native: {type: {tag: 'nat'}}, value: {tag: 'bigint'}}, effect: 'pure'}};

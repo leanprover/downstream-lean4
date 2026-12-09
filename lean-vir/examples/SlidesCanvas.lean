@@ -25,8 +25,8 @@ private def bounceX (elapsed : Float) : Float :=
   Float.scaleB (UInt64.ofNat distanceMs).toFloat (-2)
 
 partial def drawFrame
-    (ctx : Lean.Vir.Js CanvasRenderingContext2D)
-    (status : Lean.Vir.Js Element)
+    (ctx : CanvasRenderingContext2D)
+    (status : Element)
     (frame : Nat)
     (origin : Float)
     (timestamp : Float) : DomM Unit := do
@@ -57,7 +57,7 @@ def mount : DomM Unit := do
         (← Lean.Vir.JsValue.ofString "vir-slide-status")
       let startingText ← Lean.Vir.JsValue.ofString "Starting Lean animation…"
       Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs startingText)
-      discard <| Element.appendChild root status
+      discard <| root.appendChild status
       let canvasElement ← Document.createElement document (← Lean.Vir.JsValue.ofString "canvas")
       DOMTokenList.add (← Element.getClassList canvasElement)
         (← Lean.Vir.JsValue.ofString "vir-slide-canvas")
@@ -65,12 +65,12 @@ def mount : DomM Unit := do
         (← Lean.Vir.JsValue.ofString "role") (← Lean.Vir.JsValue.ofString "img")
       Element.setAttribute canvasElement (← Lean.Vir.JsValue.ofString "aria-label")
         (← Lean.Vir.JsValue.ofString "A blue rectangle bouncing horizontally across a canvas")
-      discard <| Element.appendChild root canvasElement
       match ← HTMLCanvasElement.fromElement canvasElement with
       | none =>
           let text ← Lean.Vir.JsValue.ofString "Lean could not initialize the canvas element"
           Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)
       | some canvas =>
+          let canvas : HTMLCanvasElement ← root.appendChild canvas
           HTMLCanvasElement.setWidth canvas 640.0
           HTMLCanvasElement.setHeight canvas 360.0
           match Lean.Vir.Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas) with

@@ -67,7 +67,7 @@ This check makes six mechanically enforceable claims:
    presented as additional upstream property operations.
 
 This prevents accidental representation drift such as exposing a raw Lean
-`String` where the JavaScript API returns a `Js String`. Applications may
+`String` where the JavaScript API returns a `Js.String`. Applications may
 convert at call sites or in their own policy layer, but the reviewed binding
 surface remains one-to-one with the upstream property operations.
 

@@ -284,7 +284,7 @@ assert.equal(reactUseRefImports.length, 1);
 assert.equal(reactUseRefImports[0]?.effect, "react");
 assert.equal(reactUseRefImports[0]?.args[0]?.type?.native?.type?.tag, "resource");
 assert.equal(reactUseRefImports[0]?.result?.value?.tag, "jsReference");
-assert.equal(reactUseRefImports[0]?.result?.native?.metadata?.declaration, "Lean.Vir.Js");
+assert.equal(reactUseRefImports[0]?.result?.native?.metadata?.declaration, "Lean.Vir.React.Ref");
 const reactUseMemoImports = hostRuntime.interfaceManifest.hostImports.filter(
   (entry) => entry.target === "react.useMemo",
 );

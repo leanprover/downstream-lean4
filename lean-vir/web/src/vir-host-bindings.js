@@ -61,10 +61,6 @@ export function createBrowserDocumentHostBindings() {
     "browser.document.getActiveElement": (documentValue) => documentValue.activeElement,
     "browser.document.getElementById": (documentValue, id) =>
       documentValue.getElementById(id),
-    "browser.document.addEventListener": (documentValue, eventName, listener) =>
-      documentValue.addEventListener(eventName, listener),
-    "browser.document.removeEventListener": (documentValue, eventName, listener) =>
-      documentValue.removeEventListener(eventName, listener),
   };
 }
 

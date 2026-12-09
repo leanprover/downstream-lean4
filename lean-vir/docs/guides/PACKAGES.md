@@ -83,6 +83,9 @@ includes only reached declarations. If no compiled body is available, it
 reports the original root-to-boundary path. Disable `compiler.postponeCompile`
 for package inputs so Lean can produce the required IR. Package generation
 still checks raw markers, generated boxed boundaries and package-wide limits.
+Export and host import signatures use registered JavaScript views directly,
+for example `Element` or `Js.Nullable Element`. Package classification rejects
+an additional `Js` wrapper around a registered view.
 
 Marked selection belongs to the requested module: dependency markers do not
 implicitly re-export declarations. A marked build with no matching declarations

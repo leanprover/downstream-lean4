@@ -65,7 +65,7 @@ test("primitive narrowing metadata is fixed and cannot be generic or retagged", 
     assert.deepEqual(candidate.typeParameters ?? [], []);
     assert.equal(candidate.arguments[0].type.lean, "Lean.Vir.Js.Any");
   }
-  assert.equal(operation(generation, "js.string.fromAny").result.type.lean, "Lean.Vir.Js String");
+  assert.equal(operation(generation, "js.string.fromAny").result.type.lean, "Lean.Vir.Js.String");
   assert.equal(operation(generation, "js.number.fromAny").result.type.lean, "Lean.Vir.Js Float");
   assert.equal(operation(generation, "js.boolean.fromAny").result.type.lean, "Lean.Vir.Js Bool");
 

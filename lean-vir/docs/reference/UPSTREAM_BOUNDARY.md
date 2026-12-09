@@ -48,6 +48,15 @@ does not prove provider availability. Project providers extend this static
 selection through [CLIENT_NATIVE_EXTERNS.md](CLIENT_NATIVE_EXTERNS.md), using the
 same manifest for package native-over-fallback selection and the Wasm build.
 
+## Monotonic time
+
+`IO.monoNanosNow` and `IO.monoMsNow` read WASI Preview 1's
+`CLOCK_MONOTONIC`. The JavaScript runtime converts each `performance.now()`
+sample from milliseconds to integer nanoseconds and clamps clock regressions
+within the Wasm instance. Lean receives an exact `Nat` in the requested unit.
+The host timer's resolution applies to both results. Use differences within
+an instance for elapsed time. The default WASI import rejects other clock IDs.
+
 ## Native floating-point math
 
 Use Lean's ordinary `Float` and `Float32` operations, not a VIR-specific math
@@ -346,7 +355,7 @@ encodable in the package format. The fixed C symbols remain allowlisted.
 The wrapper boxes scalar arguments and passes owned references to the
 dispatcher. The dispatcher lends them to `env.vir_js_call_objects` and releases
 them when the call returns. Ordinary host imports can use immediate Lean
-`Bool` and `Float` in addition to `Js` values such as `Js String`. JavaScript
+`Bool` and `Float` in addition to `Js` values such as `Js.String`. JavaScript
 uses the existing object codecs for those scalars and returns an owned Lean
 object. The float codec preserves signed zero, infinities and NaN. Invalid
 returns and binding failures trap for pure calls and propagate an IO error

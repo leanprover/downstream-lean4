@@ -97,13 +97,26 @@ function validateLibrarySemantics(config, label) {
   }
 }
 
+export function generatedFamilyPath(generation, family) {
+  return generation.output.replace(/\.lean$/u, `/${family}.lean`);
+}
+
+export function generatedBindingPaths(generation) {
+  return [generation.output, ...Object.keys(generation.families ?? {})
+    .map(family => generatedFamilyPath(generation, family))];
+}
+
 export async function validateBindingConfig(config, path = schemaPath) {
   const label = labelFor(path);
   const validate = await bindingConfigValidator();
   if (!validate(config)) throw new Error(validationMessage(label, validate.errors ?? []));
   const normalized = deriveGeneratedMembers(config);
   validateLibrarySemantics(normalized, label);
-  return { ...normalized, path: label };
+  const modules = new Set(normalized.lean.modules);
+  for (const path of generatedBindingPaths(normalized.generation)) {
+    modules.add(path.slice(0, -5).replaceAll("/", "."));
+  }
+  return { ...normalized, lean: { ...normalized.lean, modules: [...modules] }, path: label };
 }
 
 export async function loadBindingConfig(path) {

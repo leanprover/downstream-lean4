@@ -67,6 +67,7 @@ export const runtimeTests = Object.freeze(
     { id: "float-math", file: "float-math-smoke.mjs", group: "lean" },
     { id: "float-minmax", file: "float-minmax-smoke.mjs", group: "lean" },
     { id: "float-conversions", file: "float-conversions-smoke.mjs", group: "lean" },
+    { id: "mono-clock", file: "mono-clock-smoke.mjs", group: "lean" },
     { id: "primitives", file: "primitives-smoke.mjs", group: "lean" },
     {
       id: "object-abi-structural",

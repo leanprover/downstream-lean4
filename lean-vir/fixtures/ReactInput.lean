@@ -18,7 +18,7 @@ open Lean.Vir.React
 open scoped Lean.Vir.Js
 
 /-- Uses native IDs without converting them to Lean strings or constructing IDs locally. -/
-def useIdField (caption : String) : ReactM (Js Node) := do
+def useIdField (caption : String) : ReactM Node := do
   let inputId ← Hooks.useId
   let hintId ← Hooks.useId
   jsx%{<div>
@@ -35,10 +35,10 @@ def selectTextareaLabel (note flavor : String) : String :=
 
 def inputComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let name ← Hooks.useState (α := Js String) (← js#"")
+    let name ← Hooks.useState (α := Js.String) (← js#"")
     let nameValue ← Js.Tuple2.first name
     let nameSetter ← Js.Tuple2.second name
-    let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
       let input ← match ← Browser.EventTarget.asElement target with
         | none => pure none
@@ -56,10 +56,10 @@ def inputComponent : RuntimeM (FunctionComponent Props) :=
 
 def changeInputComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let value ← Hooks.useState (α := Js String) (← js#"")
+    let value ← Hooks.useState (α := Js.String) (← js#"")
     let valueValue ← Js.Tuple2.first value
     let valueSetter ← Js.Tuple2.second value
-    let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       ReactM.run (SyntheticEvent.preventDefault event)
       ReactM.run (SyntheticEvent.stopPropagation event)
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
@@ -71,7 +71,7 @@ def changeInputComponent : RuntimeM (FunctionComponent Props) :=
       | some input => do
         Js.Function.callVoid valueSetter
           (React.SetStateAction.ofValue (← Browser.HTMLInputElement.getValue input))
-    let submit ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => do
+    let submit ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => do
       SyntheticEvent.preventDefault event
       SyntheticEvent.stopPropagation event
     jsx%{<form id="react-change-widget" onSubmit={submit}>
@@ -87,7 +87,7 @@ def checkboxComponent : RuntimeM (FunctionComponent Props) :=
     let checkedValue ← Js.Tuple2.first checked
     let checkedSetter ← Js.Tuple2.second checked
     let checkedLabelValue ← JsValue.toBool checkedValue
-    let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
       let input ← match ← Browser.EventTarget.asElement target with
         | none => pure none
@@ -106,18 +106,18 @@ def checkboxComponent : RuntimeM (FunctionComponent Props) :=
 
 def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let note ← Hooks.useState (α := Js String) (← js#"draft")
+    let note ← Hooks.useState (α := Js.String) (← js#"draft")
     let noteValue ← Js.Tuple2.first note
     let noteSetter ← Js.Tuple2.second note
-    let flavor ← Hooks.useState (α := Js String) (← js#"vanilla")
+    let flavor ← Hooks.useState (α := Js.String) (← js#"vanilla")
     let flavorValue ← Js.Tuple2.first flavor
     let flavorSetter ← Js.Tuple2.second flavor
-    let noteChange ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let noteChange ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       match Js.Nullable.toOption (← Browser.Event.formValueNullable
           (← ReactM.run (SyntheticEvent.nativeEvent event))) with
       | none => pure ()
       | some next => Js.Function.callVoid noteSetter (React.SetStateAction.ofValue next)
-    let flavorChange ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let flavorChange ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       match Js.Nullable.toOption (← Browser.Event.formValueNullable
           (← ReactM.run (SyntheticEvent.nativeEvent event))) with
       | none => pure ()
@@ -141,7 +141,7 @@ def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
       <span id="react-select-textarea-output">{Node.text (← JsValue.ofString label)}</span>
     </main>}
 
-def renderAttributesInto (root : Js Root) : DomM Unit := do
+def renderAttributesInto (root : Root) : DomM Unit := do
   let node ← ReactM.run do
     let style ← js%{ "color" := (← js#"rgb(1, 2, 3)"), "marginTop" := (← js#"4px") }
     jsx%{<div id="react-attributes-widget" role="group" aria-label="React attribute fixture"

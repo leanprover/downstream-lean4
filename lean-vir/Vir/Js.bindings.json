@@ -7,7 +7,21 @@
   "lean": { "modules": ["Vir.Js", "Vir.Js.Generated"] },
   "generation": {
     "output": "Vir/Js/Generated.lean",
-    "imports": ["Vir.Js.Types"],
+    "imports": ["Vir.Js.BufferViews"],
+    "views": {
+      "output": "Vir/Js/BufferViews.lean",
+      "namespace": "Lean.Vir.Js",
+      "imports": ["Vir.Js.Types"],
+      "objects": ["ArrayBuffer", "Float32Array", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray"],
+      "parents": {
+        "ArrayBufferView": [],
+        "Float32Array": ["ArrayBufferView"],
+        "Uint16Array": ["ArrayBufferView"],
+        "Uint32Array": ["ArrayBufferView"],
+        "Uint8Array": ["ArrayBufferView"],
+        "Uint8ClampedArray": ["ArrayBufferView"]
+      }
+    },
     "namespace": "Lean.Vir",
     "abiProfile": {
       "id": "vir-javascript-protocol-v1",
@@ -26,6 +40,7 @@
     },
     "resources": {},
     "protocolOperations": [
+      {"id": "js.strictEqual", "group": "object", "target": "js.strictEqual", "lean": "Lean.Vir.Js.strictEqual", "marker": "vir_js", "reason": "Compares exact native values with JavaScript strict equality.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "runtime", "lean": "RuntimeM"}, "typeParameters": ["α", "β"], "viewParameters": ["α", "β"], "arguments": [{"name": "left", "type": {"lean": "α", "representation": "js-resource"}}, {"name": "right", "type": {"lean": "β", "representation": "js-resource"}}], "result": {"type": {"lean": "Bool", "representation": "immediate"}}},
       {
         "id": "js.array.ofFloats", "group": "array", "target": "js.array.ofFloats",
         "lean": "Lean.Vir.Js.Array.ofFloats", "marker": "vir_js_explicit_conversion",
@@ -44,7 +59,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -57,7 +72,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
       },
       {
         "id": "js.uint8ClampedArray.create", "group": "numeric-buffers", "target": "js.uint8ClampedArray.create",
@@ -68,7 +83,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
       },
       {
         "id": "js.uint8Array.toBytes", "group": "numeric-buffers", "target": "js.uint8Array.toBytes",
@@ -77,7 +92,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -90,7 +105,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint8Array.create", "group": "numeric-buffers", "target": "js.uint8Array.create",
@@ -101,7 +116,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint32Array.toArray", "group": "numeric-buffers", "target": "js.uint32Array.toArray",
@@ -110,7 +125,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "_root_.Array UInt32", "representation": "lean-owned"}}
       },
@@ -123,7 +138,7 @@
         "arguments": [
           {"name": "values", "type": {"lean": "_root_.Array UInt32", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint32Array.toBytes", "group": "numeric-buffers", "target": "js.uint32Array.toBytes",
@@ -132,7 +147,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -145,7 +160,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint32Array.create", "group": "numeric-buffers", "target": "js.uint32Array.create",
@@ -156,7 +171,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint16Array.toArray", "group": "numeric-buffers", "target": "js.uint16Array.toArray",
@@ -165,7 +180,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "_root_.Array UInt16", "representation": "lean-owned"}}
       },
@@ -178,7 +193,7 @@
         "arguments": [
           {"name": "values", "type": {"lean": "_root_.Array UInt16", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint16Array.toBytes", "group": "numeric-buffers", "target": "js.uint16Array.toBytes",
@@ -187,7 +202,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -200,7 +215,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint16Array.create", "group": "numeric-buffers", "target": "js.uint16Array.create",
@@ -211,7 +226,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
       },
       {
         "id": "js.float32Array.toArray", "group": "numeric-buffers", "target": "js.float32Array.toArray",
@@ -220,7 +235,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
       },
@@ -233,7 +248,7 @@
         "arguments": [
           {"name": "values", "type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.float32Array.toBytes", "group": "numeric-buffers", "target": "js.float32Array.toBytes",
@@ -242,7 +257,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -255,7 +270,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.float32Array.create", "group": "numeric-buffers", "target": "js.float32Array.create",
@@ -266,7 +281,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.arrayBuffer.toBytes", "group": "numeric-buffers", "target": "js.arrayBuffer.toBytes",
@@ -275,7 +290,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -288,7 +303,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
       },
       {
         "id": "js.arrayBuffer.create", "group": "numeric-buffers", "target": "js.arrayBuffer.create",
@@ -299,7 +314,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
       },
       {
         "id": "javascript.string.is-string", "group": "primitive-conversions", "target": "js.string.isString",
@@ -353,8 +368,8 @@
         "upstreamRelation": {"kind":"vir-owned"},
         "typeParameters": ["α"], "viewParameters": ["α"],
         "effect": {"id":"runtime","lean":"RuntimeM"},
-        "arguments": [{"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}},{"name":"value","type":{"lean":"α","representation":"js-resource"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
+        "arguments": [{"name":"text","type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}},{"name":"value","type":{"lean":"α","representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}}
       },
       {
         "id": "javascript.number.to-string", "group": "number", "target": "js.number.toString",
@@ -363,7 +378,7 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"Number.toString","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"RuntimeM"},
         "arguments": [{"name":"value","role":"receiver","type":{ "lean": "Float", "representation": "immediate" }},{"name":"radix","type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)","representation":"js-resource"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}}
       },
       {
         "id": "javascript.nat.to-string", "group": "numeric-operations", "target": "js.nat.toString",
@@ -372,7 +387,7 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"BigInt.toString","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"RuntimeM"},
         "arguments": [{"name":"value","role":"receiver","type":{"lean":"Lean.Vir.Js Nat","representation":"js-resource"}},{"name":"radix","type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)","representation":"js-resource"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}}
       },
       {
         "id": "javascript.string.length", "group": "string", "target": "js.string.length",
@@ -380,7 +395,7 @@
         "reason": "Reads native String.length as a JavaScript number of UTF-16 code units, without decoding the string or counting Unicode code points.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.length", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }],
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Float", "representation": "immediate" } }
       },
       {
@@ -388,7 +403,7 @@
         "lean": "Lean.Vir.Js.String.equal", "marker": "vir_js",
         "reason": "VIR-owned native JavaScript strict-equality operator for string resources, preserving UTF-16 code-unit identity without decoding or coercion.",
         "upstreamRelation": { "kind": "vir-owned" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "left", "type": { "lean": "Js String", "representation": "js-resource" } }, { "name": "right", "type": { "lean": "Js String", "representation": "js-resource" } }],
+        "arguments": [{ "name": "left", "type": { "lean": "Js.String", "representation": "js-resource" } }, { "name": "right", "type": { "lean": "Js.String", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
@@ -396,23 +411,23 @@
         "lean": "Lean.Vir.Js.String.concat", "marker": "vir_js",
         "reason": "Forwards one JavaScript string argument to String.prototype.concat without decoding, coercion, or a variadic adapter.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.concat", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }, { "name": "suffix", "type": { "lean": "Js String", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Js String", "representation": "js-resource" } }
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }, { "name": "suffix", "type": { "lean": "Js.String", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.string.slice", "group": "string", "target": "js.string.slice",
         "lean": "Lean.Vir.Js.String.slice", "marker": "vir_js",
         "reason": "Forwards String.prototype.slice's selected start and optional end arguments, preserving native UTF-16 indexing and JavaScript coercion.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.slice", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }, { "name": "start", "type": { "lean": "Float", "representation": "immediate" } }, { "name": "end", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Js String", "representation": "js-resource" } }
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }, { "name": "start", "type": { "lean": "Float", "representation": "immediate" } }, { "name": "end", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.string.includes", "group": "string", "target": "js.string.includes",
         "lean": "Lean.Vir.Js.String.includes", "marker": "vir_js",
         "reason": "Forwards one search string to String.prototype.includes and leaves its position at the native default.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.includes", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }, { "name": "search", "type": { "lean": "Js String", "representation": "js-resource" } }],
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }, { "name": "search", "type": { "lean": "Js.String", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
@@ -420,7 +435,7 @@
         "lean": "Lean.Vir.Js.String.startsWith", "marker": "vir_js",
         "reason": "Forwards one search string to String.prototype.startsWith and leaves its position at the native default.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.startsWith", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }, { "name": "search", "type": { "lean": "Js String", "representation": "js-resource" } }],
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }, { "name": "search", "type": { "lean": "Js.String", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
@@ -428,7 +443,7 @@
         "lean": "Lean.Vir.Js.String.endsWith", "marker": "vir_js",
         "reason": "Forwards one search string to String.prototype.endsWith and leaves its position at the native default.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.endsWith", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }, { "name": "search", "type": { "lean": "Js String", "representation": "js-resource" } }],
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }, { "name": "search", "type": { "lean": "Js.String", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
@@ -436,24 +451,24 @@
         "lean": "Lean.Vir.Js.String.trim", "marker": "vir_js",
         "reason": "Forwards String.prototype.trim on the native receiver without decoding or replacement whitespace semantics.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.trim", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Js String", "representation": "js-resource" } }
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.string.to-lower-case", "group": "string", "target": "js.string.toLowerCase",
         "lean": "Lean.Vir.Js.String.toLowerCase", "marker": "vir_js",
         "reason": "Forwards String.prototype.toLowerCase on the native receiver without decoding or locale-specific replacement semantics.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.toLowerCase", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Js String", "representation": "js-resource" } }
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.string.to-upper-case", "group": "string", "target": "js.string.toUpperCase",
         "lean": "Lean.Vir.Js.String.toUpperCase", "marker": "vir_js",
         "reason": "Forwards String.prototype.toUpperCase on the native receiver without decoding or locale-specific replacement semantics.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "String.toUpperCase", "semantics": "preserving" }, "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js String", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Js String", "representation": "js-resource" } }
+        "arguments": [{ "name": "value", "role": "receiver", "type": { "lean": "Js.String", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.undefined", "group": "undefined", "target": "js.undefined",
@@ -492,7 +507,7 @@
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "runtime", "lean": "RuntimeM" },
         "arguments": [{ "name": "value", "type": { "lean": "String", "representation": "lean-owned" } }],
-        "result": { "type": { "lean": "Js String", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.string.value", "group": "primitive-conversions", "target": "js.string.value",
@@ -500,7 +515,7 @@
         "reason": "Explicitly decodes a JavaScript string resource into a Lean-owned String.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "type": { "lean": "Js String", "representation": "js-resource" } }],
+        "arguments": [{ "name": "value", "type": { "lean": "Js.String", "representation": "js-resource" } }],
         "result": { "type": { "lean": "String", "representation": "lean-owned" } }
       },
       {
@@ -510,7 +525,7 @@
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "runtime", "lean": "RuntimeM" },
         "arguments": [{ "name": "value", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.nat.of", "group": "primitive-conversions", "target": "js.nat",
@@ -716,7 +731,7 @@
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "RuntimeM" },
         "arguments": [
           { "name": "object", "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } },
-          { "name": "name", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "name", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
           { "name": "value", "type": { "lean": "α", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
@@ -748,7 +763,7 @@
         "reason": "Compiler-only JSX lowering: makes fresh native props with ordered own writable enumerable configurable data properties from temporary Lean field pairs.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "fields", "type": { "lean": "_root_.Array (String × Lean.Vir.Js.Any)", "representation": "lean-owned" } }],
+        "arguments": [{ "name": "fields", "type": { "lean": "_root_.Array (_root_.String × Lean.Vir.Js.Any)", "representation": "lean-owned" } }],
         "result": { "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
       },
       {
@@ -759,7 +774,7 @@
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "RuntimeM" },
         "arguments": [
           { "name": "object", "role": "receiver", "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } },
-          { "name": "name", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "name", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
           { "name": "value", "type": { "lean": "α", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
@@ -772,7 +787,7 @@
         "typeParameters": ["object"], "viewParameters": ["object"], "effect": { "id": "runtime", "lean": "RuntimeM" },
         "arguments": [
           { "name": "object", "role": "receiver", "type": { "lean": "object", "representation": "js-resource" } },
-          { "name": "name", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
+          { "name": "name", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
       },
@@ -1141,9 +1156,9 @@
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "RuntimeM" },
         "arguments": [
           { "name": "array", "role": "receiver", "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource" } },
-          { "name": "separator", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)", "representation": "js-resource" } }
+          { "name": "separator", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource" } }
         ],
-        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
       },
       {
         "id": "javascript.array.length", "group": "array", "target": "js.array.length",
@@ -1256,8 +1271,8 @@
     {
       "id": "object",
       "title": "Object",
-      "targets": ["js.object.*"],
-      "lean": { "public": ["Lean.Vir.Js.Object"] },
+      "targets": ["js.object.*", "js.strictEqual"],
+      "lean": { "public": ["Lean.Vir.Js.Object", "Lean.Vir.Js.strictEqual"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["Object"] }
     },
     {

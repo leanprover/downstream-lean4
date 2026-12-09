@@ -193,7 +193,7 @@ def natFromAttr (attr : Option String) (fallback : Nat) : Nat :=
   attr.bind String.toNat? |>.getD fallback
 
 def withElement
-    (selector : String) (f : Lean.Vir.Js Lean.Vir.Browser.Element → DomM Unit) : DomM Unit := do
+    (selector : String) (f : Lean.Vir.Browser.Element → DomM Unit) : DomM Unit := do
   match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
@@ -348,12 +348,12 @@ def uiRenameFromDom : DomM PetState := do
 
 def mountCallback
     (selector event : String)
-    (callback : Lean.Vir.Js Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
+    (callback : Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
   match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure 0
   | some element =>
-      Lean.Vir.Browser.Element.addEventListener element
+      element.addEventListener
         (← Lean.Vir.JsValue.ofString event) (← Lean.Vir.Browser.EventListener.ofLean callback)
       pure 1
 
@@ -540,7 +540,7 @@ def widgetCss : String :=
   ".react-pet-widget .react-pet-progress-fill{transition:none!important;}" ++
   "}"
 
-def emptySpanWith (classes : Array String) (style : Js.Object) : ReactM (Lean.Vir.Js Node) := do
+def emptySpanWith (classes : Array String) (style : Js.Object) : ReactM Node := do
   let props ← js%{
     "className" := (← JsValue.ofString (String.intercalate " " classes.toList)),
     "aria-hidden" := (← JsValue.ofBool true),
@@ -548,10 +548,10 @@ def emptySpanWith (classes : Array String) (style : Js.Object) : ReactM (Lean.Vi
   }
   jsx%{<span @props={props}/>}
 
-def emptySpan (classes : Array String) : ReactM (Lean.Vir.Js Node) := do
+def emptySpan (classes : Array String) : ReactM Node := do
   emptySpanWith classes (← Js.Object.empty)
 
-def pixelPart (classes : Array String) (style : RuntimeM Js.Object) : ReactM (Lean.Vir.Js Node) := do
+def pixelPart (classes : Array String) (style : RuntimeM Js.Object) : ReactM Node := do
   emptySpanWith classes (← style)
 
 def petPixelStyle : RuntimeM Js.Object := js%{
@@ -619,18 +619,18 @@ def signalText : Tamagotchi.Mood → String
   | .angry => "!!"
   | _ => ""
 
-def tentacle (index left transform : String) (ink : String) : ReactM (Lean.Vir.Js Node) :=
+def tentacle (index left transform : String) (ink : String) : ReactM Node :=
   pixelPart #["pet-tentacle", "pet-tentacle-" ++ index] (js%{
     "position" := (← js#"absolute"), "top" := (← js#"34px"), "left" := (← JsValue.ofString left),
     "width" := (← js#"7px"), "height" := (← js#"14px"), "background" := (← JsValue.ofString ink),
     "borderRadius" := (← js#"0 0 7px 7px"), "transform" := (← JsValue.ofString transform) })
 
-def foot (left : String) (ink : String) : ReactM (Lean.Vir.Js Node) :=
+def foot (left : String) (ink : String) : ReactM Node :=
   pixelPart #["pet-foot"] (js%{ "position" := (← js#"absolute"), "left" := (← JsValue.ofString left),
     "top" := (← js#"43px"), "width" := (← js#"10px"), "height" := (← js#"7px"),
     "background" := (← JsValue.ofString ink), "borderRadius" := (← js#"0 0 5px 5px") })
 
-def pixelPet (state : Tamagotchi.PetState) : ReactM (Lean.Vir.Js Node) := do
+def pixelPet (state : Tamagotchi.PetState) : ReactM Node := do
   let artwork := Tamagotchi.normalizeArtwork state.artwork
   let ink := petInk artwork
   let screen := petScreen state.mood
@@ -684,7 +684,7 @@ def deviceButtonStyle (left right : Option String) : RuntimeM Js.Object := do
   | none, none => pure ()
   pure style
 
-def device (state : Tamagotchi.PetState) : ReactM (Lean.Vir.Js Node) := do
+def device (state : Tamagotchi.PetState) : ReactM Node := do
   let artwork := Tamagotchi.normalizeArtwork state.artwork
   let moodLabel := state.mood.label
   let pet ← pixelPet state
@@ -810,11 +810,11 @@ def useLiveTick (hook : ViewReducerState) : ReactM Unit := do
     pure (Js.UndefinedOr.ofJs cleanup)
   Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[]))
 
-def widgetStyleNode : ReactM (Lean.Vir.Js Node) := do
+def widgetStyleNode : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString widgetCss)
   jsx%{<style>{pure text}</style>}
 
-def progressBar (secondsLeft : Nat) : ReactM (Lean.Vir.Js Node) := do
+def progressBar (secondsLeft : Nat) : ReactM Node := do
   let fillProps ← js%{
     "id" := (← js#"react-pet-progress-fill"),
     "className" := (← js#"react-pet-progress-fill"),
@@ -852,9 +852,9 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
   let view ← Lean.Vir.LeanRef.fromJSL (← Js.Tuple2.first hook)
   let state := normalizeViewState view.state
   useLiveTick hook
-  let actionButton : Tamagotchi.Action → ReactM (Js Node) := fun action => do
+  let actionButton : Tamagotchi.Action → ReactM Node := fun action => do
     let text ← Node.text (← Lean.Vir.JsValue.ofString action.label)
-    let onClick ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.Js Lean.Vir.React.SyntheticEvent) =>
+    let onClick ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
       DomM.toRuntime (dispatchViewAction hook (.care action))
     let props ← js%{
       "key" := (← JsValue.ofString action.label),
@@ -867,8 +867,8 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
       "onClick" := onClick
     }
     jsx%{<button @props={props}>{pure text}</button>}
-  let artInput ← show ReactM (Js Node) from do
-    let onChange ← Js.Function.ofLeanVoid fun (event : Lean.Vir.Js Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
+  let artInput ← show ReactM Node from do
+    let onChange ← Js.Function.ofLeanVoid fun (event : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
       let target ← ReactM.run (Lean.Vir.React.SyntheticEvent.currentTarget event)
       let input ← match ← Lean.Vir.Browser.EventTarget.asElement target with
         | none => pure none
@@ -919,7 +919,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
   let actionsNode ← Node.createElement
     (← ElementType.tag (← js#"div")) actionsProps (← Js.Array.ofArray actionButtons)
   let resetText ← Node.text (← Lean.Vir.JsValue.ofString "Reset")
-  let resetClick ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.Js Lean.Vir.React.SyntheticEvent) =>
+  let resetClick ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
     DomM.toRuntime (dispatchViewAction hook .reset)
   let resetProps ← js%{
     "id" := (← js#"react-pet-reset"),

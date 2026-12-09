@@ -6,8 +6,8 @@ public import Vir.React
 public section
 
 @[vir_js "test.runtime.echoString"]
-opaque freshEchoStringHost (value : @& Lean.Vir.Js String) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js String)
+opaque freshEchoStringHost (value : @& Lean.Vir.Js.String) :
+    Lean.Vir.RuntimeM Lean.Vir.Js.String
 
 def freshEchoBang (s : String) : Lean.Vir.RuntimeM String := do
   Lean.Vir.JsValue.toString

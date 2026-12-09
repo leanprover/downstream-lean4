@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 
 import {
   discoverBindingConfigPaths,
+  generatedBindingPaths,
   loadBindingConfig,
 } from "../../scripts/bindings/binding-config.mjs";
 
@@ -18,7 +19,7 @@ const report = JSON.parse(await readFile("build/bindings/shipped-v1.coverage.jso
 const declarations = report.bindings.flatMap((binding) => binding.declarations);
 const configPaths = await discoverBindingConfigPaths(resolve("Vir"));
 const configs = await Promise.all(configPaths.map(loadBindingConfig));
-const generatedSources = new Set(configs.map((config) => config.generation?.output));
+const generatedSources = new Set(configs.flatMap(({ generation }) => generatedBindingPaths(generation)));
 
 assert.equal(generatedSources.has(undefined), false, "every shipped binding library must generate Lean");
 for (const declaration of declarations) {
@@ -84,7 +85,7 @@ assert.deepEqual(publicEntries.get("Lean.Vir.Browser.Document.getTitle")?.interf
       type: {
         native: {
           type: { tag: "resource" },
-          metadata: { declaration: "Lean.Vir.Js", jsKind: "value" },
+          metadata: { declaration: "Lean.Vir.Browser.Document", jsKind: "value" },
         },
         value: { tag: "jsReference" },
       },
@@ -93,7 +94,7 @@ assert.deepEqual(publicEntries.get("Lean.Vir.Browser.Document.getTitle")?.interf
   result: {
     native: {
       type: { tag: "resource" },
-      metadata: { declaration: "Lean.Vir.Js", jsKind: "value" },
+      metadata: { declaration: "Lean.Vir.Js.String", jsKind: "value" },
     },
     value: { tag: "jsReference" },
   },
@@ -121,7 +122,7 @@ assert.deepEqual(
 
 const byTarget = new Map(report.bindings.map((entry) => [entry.target, entry]));
 assert.equal(byTarget.get("browser.document.getTitle")?.declarations[0]?.boundary, "hostResource");
-assert.match(byTarget.get("browser.document.getTitle")?.declarations[0]?.type ?? "", /Lean\.Vir\.Js String/u);
+assert.match(byTarget.get("browser.document.getTitle")?.declarations[0]?.type ?? "", /Lean\.Vir\.Js\.String/u);
 assert.equal(byTarget.get("js.string")?.declarations[0]?.boundary, "explicitConversion");
 assert.equal(byTarget.get("infoview.editorApi.insertText")?.status, "provided");
 assert.equal(

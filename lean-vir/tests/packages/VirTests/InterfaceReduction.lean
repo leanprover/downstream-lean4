@@ -26,6 +26,11 @@ structure Carrier where
 @[expose] def stringCarrier : Carrier := ⟨String⟩
 @[expose] def carrierOf (α : Type) : Carrier := ⟨α⟩
 abbrev Text := stringCarrier.type
+@[expose] def elementCarrier : Carrier := ⟨Lean.Vir.Browser.Element⟩
+abbrev ProjectedElement := elementCarrier.type
+opaque PhantomMarker : Type
+@[expose] def phantomCarrier : Carrier := ⟨PhantomMarker⟩
+abbrev ProjectedPhantom := phantomCarrier.type
 
 example : Text = String := rfl
 
@@ -71,20 +76,20 @@ inductive FamilyValue (β : Nat → Type) where
     FamilyValue (fun _ => String) := x
 
 abbrev CallbackTail := (right : String) → Unit
-abbrev HostTail := (right : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit
-abbrev ErasedHostTail := (_proof : True) → (value : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit
+abbrev HostTail := (right : Lean.Vir.Js.String) → Lean.Vir.RuntimeM Unit
+abbrev ErasedHostTail := (_proof : True) → (value : Lean.Vir.Js.String) → Lean.Vir.RuntimeM Unit
 abbrev LateProofTail := (_proof : True) → Lean.Vir.RuntimeM Unit
 
 def aliasedCallback (_f : (left : Nat) → CallbackTail) : Unit := ()
-def aliasedHost (_left : Lean.Vir.Js String) : HostTail := fun _ => pure ()
+def aliasedHost (_left : Lean.Vir.Js.String) : HostTail := fun _ => pure ()
 def aliasedErasedHost {_α : Type} : ErasedHostTail := fun _ _ => pure ()
-def aliasedLateProof (_left : Lean.Vir.Js String) : LateProofTail := fun _ => pure ()
+def aliasedLateProof (_left : Lean.Vir.Js.String) : LateProofTail := fun _ => pure ()
 
 def valueCallback (_f : (value : Nat) → String) : Unit := ()
-def hostCallback (_f : (value : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit) :
+def hostCallback (_f : (value : Lean.Vir.Js.String) → Lean.Vir.RuntimeM Unit) :
     Lean.Vir.RuntimeM Unit := pure ()
 
-def erasedHost {α : Type} (_proof : True) (_left _right : Lean.Vir.Js String) :
+def erasedHost {α : Type} (_proof : True) (_left _right : Lean.Vir.Js.String) :
     Lean.Vir.RuntimeM Unit := pure ()
 
 inductive «Constructor.names» where
@@ -546,11 +551,18 @@ run_elab do
       ((← reduceTypeAliases (mkApp (.lam `key (mkConst ``Nat) ty .default) (.bvar 0))) == ty)
   let element := mkConst ``Lean.Vir.Browser.Element
   rejected "naked internal handle" (mkConst ``Lean.Vir.JsHandle)
-  rejected "naked resource marker" (project (mkApp (mkConst ``Carrier.mk) element))
   let jsElement := mkApp (mkConst ``Lean.Vir.Js) element
+  rejected "wrapped nominal resource" (project (mkApp (mkConst ``Carrier.mk) jsElement))
   expectType "projected resource"
-    (project (mkApp (mkConst ``Carrier.mk) jsElement))
+    (project (mkApp (mkConst ``Carrier.mk) element))
     (.resource ``Lean.Vir.Browser.Element "Element" .value)
+  let .error (.wrappedJsView view) ←
+      interfaceType (mkApp (mkConst ``Lean.Vir.Js) (mkConst ``ProjectedElement))
+    | throwError "a closed projection under Js must reject a nominal view"
+  expect "wrapped view diagnostic names the projected view" (view == ``Lean.Vir.Browser.Element)
+  expectType "projected unregistered marker"
+    (mkApp (mkConst ``Lean.Vir.Js) (mkConst ``ProjectedPhantom))
+    (.resource ``Lean.Vir.Js "Js" .value)
   for (name, effect) in #[( ``IO, InterfaceEffect.io), (``Lean.Vir.RuntimeM, .runtime),
       (``Lean.Vir.Browser.DomM, .dom), (``Lean.Vir.React.ReactM, .react)] do
     let ty := project (mkApp (mkConst ``Carrier.mk) (mkApp (mkConst name) string))

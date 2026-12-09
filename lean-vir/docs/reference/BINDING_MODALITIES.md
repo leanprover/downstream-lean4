@@ -53,7 +53,7 @@ these operations, even with a `preserving` label. Mutation tests change both
 the configured Lean types and the upstream descriptor relationships.
 
 `Js.Array α` describes a native array indexed by the Lean view of an element.
-Both insertion and indexing use that view. For example, `Js.Array (Js String)`
+Both insertion and indexing use that view. For example, `Js.Array Js.String`
 stores native strings and `Js.Array Js.Any` stores arbitrary JavaScript values.
 Lean-owned payloads require explicit `JSL` boxing. Arrays are invariant.
 `Js.Array.push` selects the one-item arity of TypeScript's variadic method.
@@ -79,7 +79,7 @@ callback invocation, or provider behavior.
 
 For VIR-owned dynamic `Object.get`, the same checker enforces an erased `Js.Any`
 result, not a caller-chosen result parameter. The closed `Js.String.fromAny`
-predicate has no type parameters and can return only `Js String`. These are
+predicate has no type parameters and can return only `Js.String`. These are
 explicit checked contracts with negative compile/configuration tests and native
 predicate tests, not derived evidence for arbitrary TypeScript indexed access.
 No generic narrowing from `Js.Any` to a `Js α` or `JSL α` is supplied.
@@ -198,7 +198,7 @@ Each generated library has a named `generation.abiProfile` in its
 
 - every `Js` resource transports the exact JavaScript value; public host
   wrappers and payload envelopes are not an allowed profile;
-- TypeScript `string` is represented faithfully as `Lean.Vir.Js String`;
+- TypeScript `string` is represented faithfully as `Lean.Vir.Js.String`;
 - TypeScript `void` is represented as immediate `Unit`;
 - nullable resources use `Lean.Vir.Js.Nullable`;
 - ordinary resource arguments and instance receivers are borrowed for one
@@ -210,8 +210,9 @@ Each generated library has a named `generation.abiProfile` in its
   needed.
 
 Binding-library configuration format version 2 makes semantic policy explicit.
-Only exactly identical resource marker names may use the short string form.
-Qualified or renamed Lean markers, and every host-global receiver choice, must
+Only exactly identical phantom marker names may use the short string form.
+Nominal resources specify `representation: "view"`. Qualified or renamed Lean
+types, and every host-global receiver choice, must
 instead carry `semantics` plus `reason`. These are
 operation-policy facts: a changing fact makes the generated operation an
 adapter, while only identity mappings and explicitly preserving facts can
@@ -222,9 +223,9 @@ The normal property rules are therefore mechanical:
 
 | TypeScript position             | Generated rule                                          |
 | ------------------------------- | ------------------------------------------------------- |
-| `string` argument               | `@& Lean.Vir.Js String`, retained for the call          |
-| `string` result                 | `Lean.Vir.Js String`, owned result                      |
-| `string \| null` argument       | `@& Lean.Vir.Js.Nullable (Lean.Vir.Js String)`, retained for the call |
+| `string` argument               | `@& Lean.Vir.Js.String`, retained for the call          |
+| `string` result                 | `Lean.Vir.Js.String`, owned result                      |
+| `string \| null` argument       | `@& Lean.Vir.Js.Nullable Lean.Vir.Js.String`, retained for the call |
 | instance receiver               | profiled resource marker with receiver passing/lifetime |
 | configured host-global receiver | no Lean receiver argument                               |
 | `void` result                   | `Unit`                                                  |
@@ -297,10 +298,8 @@ cannot be inferred from that declaration:
     "semantics": "preserving",
     "reason": "Omitting counterclockwise preserves the TypeScript default value false."
   },
-  "Element.removeEventListener": {
-    "signature": 1,
-    "omittedOptionalParameters": ["options"],
-    "omittedRequiredParameters": ["type"]
+  "Element.querySelector": {
+    "signature": 4
   }
 }
 ```
@@ -395,12 +394,17 @@ JavaScript reachability and official React own their normal lifetime.
 
 The TypeScript compiler extracts declaration display text, JSDoc, source
 locations, and documentation links into the descriptor. Generation copies
-those fields into the generated binding operation and emits the JSDoc plus an
-upstream source link on the public Lean declaration. The explorer consumes the
+those fields into the operation record. Browser bindings are emitted by API
+family with compact docstrings linking to their upstream declarations.
+The explorer consumes the
 same descriptor and operation record: it renders JSDoc paragraphs and links,
 TypeScript and Lean code with language-aware token classes, and the exact
 conversion policy that produced each generated declaration. No separate
 handwritten method documentation database is involved.
+
+The nominal view generator reads TypeScript inheritance from the pinned
+declarations. It orders the unique constructor parent first, retains
+the other parents as mixins, and reports overlapping inherited method names.
 
 The explorer documents the generated operation's derived policy and provenance.
 Provider behavior remains a separately tested runtime claim; it is never

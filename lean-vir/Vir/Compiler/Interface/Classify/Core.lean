@@ -367,9 +367,7 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
                   match ← simpleEnumType? env e with
                   | some ty => return ty
                   | none =>
-                      if let some (markerName, _) := jsResourceMarker? e then
-                        throwThe InterfaceClassifierError (.jsMarkerOutsideResource markerName)
-                      else if (getStructureInfo? env fn).isSome then
+                      if (getStructureInfo? env fn).isSome then
                         structureType context e
                       else
                         inductiveType context e

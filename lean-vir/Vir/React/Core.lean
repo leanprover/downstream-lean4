@@ -30,22 +30,21 @@ The identity-only definition keeps erased types out of the fixed-arity host ABI.
 namespace ElementType
 
 /-- Views the exact native string as an element type, without a host call. -/
-@[inline] def tag (tag : @& Lean.Vir.Js String) : ReactM (Lean.Vir.Js ElementType) := by
-  unfold Lean.Vir.Js at *
-  exact pure tag
+@[inline] def tag (tag : @& Lean.Vir.Js.String) : ReactM ElementType :=
+  pure (Lean.Vir.JsHandleView.unsafeCast tag)
 
 end ElementType
 
 /-- Creates a native function component from a Lean render callback. -/
 def FunctionComponent.ofLean [Lean.Vir.JsHandleView props]
-    (render : props → ReactM (Lean.Vir.Js Node)) :
+    (render : props → ReactM Node) :
     Lean.Vir.RuntimeM (FunctionComponent props) :=
   Lean.Vir.Js.Function.ofLean render
 
 namespace Node
 
 /-- Views the exact native string as a text node, without a host call. -/
-@[inline] def text (value : @& Lean.Vir.Js String) : ReactM (Lean.Vir.Js Node) :=
+@[inline] def text (value : @& Lean.Vir.Js.String) : ReactM Node :=
   pure (ofJs value)
 
 /--
@@ -56,7 +55,7 @@ def functionComponent [Shape α] [Lean.Vir.JsHandleView α] [Lean.Vir.JsHandleVi
     (component : @& FunctionComponent props)
     (props : @& props)
     (children : @& Lean.Vir.Js.Array α) :
-    ReactM (Lean.Vir.Js Node) :=
+    ReactM Node :=
   createElement (FunctionComponent.asElementType component)
     (Lean.Vir.JsHandleView.unsafeCast props) children
 

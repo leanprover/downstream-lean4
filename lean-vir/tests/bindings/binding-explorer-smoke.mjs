@@ -210,7 +210,8 @@ assert.equal(
   report.summary.generation.semanticRelations.unreviewed,
 );
 const expectedReadOnlyMembers = [
-  "Document.body", "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
+  "Document.body", "Element.scrollLeft", "Element.scrollTop",
+  "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
   "Window.location",
 ];
 assert.deepEqual(
@@ -228,19 +229,19 @@ assert.equal(publicEntries.has("Lean.Vir.Browser.Element.setTextContentString"),
 for (const [declaration, expectedType] of [
   [
     "Lean.Vir.Browser.Element.getInnerHTML",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
+    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM Lean.Vir.Js.String",
   ],
   [
     "Lean.Vir.Browser.Element.setInnerHTML",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Js String → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Browser.Element → Lean.Vir.Js.String → Lean.Vir.Browser.DomM Unit",
   ],
   [
     "Lean.Vir.Browser.Element.getTextContent",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
+    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM Lean.Vir.Js.String",
   ],
   [
     "Lean.Vir.Browser.Element.setTextContent",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable (Lean.Vir.Js String) → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable Lean.Vir.Js.String → Lean.Vir.Browser.DomM Unit",
   ],
 ]) {
   assert.equal(
@@ -267,14 +268,14 @@ assert.equal(documentRoot?.findingStatus, "none");
 assert.deepEqual(documentRoot?.upstream.roots, ["Document", "DocumentOrShadowRoot"]);
 assert.ok(documentRoot?.bindings.some((binding) => binding.target === "browser.document.getTitle"));
 assert.deepEqual(documentRoot?.coverage.summary, {
-  derived: 10,
+  derived: 8,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 271,
-  mappedTargets: 12,
+  missing: 273,
+  mappedTargets: 10,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,
@@ -297,7 +298,7 @@ const documentTitleGetter = documentRoot?.generatedOperations.find(
 assert.equal(documentTitleGetter?.receiver.kind, "argument");
 assert.equal(
   documentTitleGetter?.receiver.argument.type,
-  "Lean.Vir.Js Document",
+  "Document",
 );
 assert.deepEqual(documentTitleGetter?.result.modalities, {
   representation: "js-resource",
@@ -344,14 +345,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 28,
-  "protocol-linked": 2,
+  derived: 30,
+  "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 824,
-  mappedTargets: 34,
+  missing: 819,
+  mappedTargets: 41,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -377,27 +378,19 @@ const generatedGetAttribute = elementRoot?.generatedOperations.find((operation) 
   operation.typescript.member === "Element.getAttribute");
 assert.equal(generatedGetAttribute?.typescript.signaturePolicy.selection, "unique");
 assert.match(generatedGetAttribute?.typescript.documentation, /MDN Reference/u);
-assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js String");
-assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js String)");
+assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js.String");
+assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable Lean.Vir.Js.String");
 assert.equal(generatedGetAttribute?.semantics.relation, "preserving");
-const generatedAddEventListener = elementRoot?.generatedOperations.find((operation) =>
-  operation.typescript.member === "Element.addEventListener");
-const generatedRemoveEventListener = elementRoot?.generatedOperations.find((operation) =>
-  operation.typescript.member === "Element.removeEventListener");
-assert.equal(generatedAddEventListener?.arguments[1].role, "argument");
-assert.equal(generatedAddEventListener?.arguments[1].modalities.representation, "js-resource");
-assert.equal(generatedAddEventListener?.arguments[1].modalities.retention, "call");
-assert.equal(generatedAddEventListener?.result.lean, "Unit");
-assert.equal(generatedAddEventListener?.semantics.relation, "preserving");
-assert.equal(generatedAddEventListener?.activeEffect, undefined);
-assert.equal(generatedRemoveEventListener?.receiver.kind, "argument");
-assert.deepEqual(
-  generatedRemoveEventListener?.typescript.signaturePolicy.omittedRequiredParameters,
-  [],
-);
-assert.equal(generatedRemoveEventListener?.arguments[1].modalities.passing, "borrowed");
-assert.equal(generatedRemoveEventListener?.semantics.relation, "preserving");
-assert.equal(generatedRemoveEventListener?.activeEffect, undefined);
+const eventRoot = roots.find((root) => root.library === "browser" && root.id === "event");
+for (const name of ["addEventListener", "removeEventListener"]) {
+  const operation = eventRoot?.generatedOperations.find(({ host }) =>
+    host.target === `browser.eventTarget.${name}`);
+  assert.equal(operation?.protocol.upstreamRelation.member, `EventTarget.${name}`);
+  assert.equal(operation?.arguments[2].type, "EventListener");
+  assert.equal(operation?.arguments[2].modalities.passing, "borrowed");
+  assert.equal(operation?.arguments[3].type, "Bool");
+  assert.equal(operation?.result.lean, "Unit");
+}
 assert.match(app, /function highlightCode/u);
 assert.match(app, /Generated conversion policy/u);
 assert.match(style, /\.tok-keyword/u);
@@ -423,7 +416,7 @@ assert.equal(
     operation.semantics.relation === "unreviewed").length,
 );
 assert.equal(generatedFillStyleGetter?.receiver.argument.name, "ctx");
-assert.equal(generatedFillStyleGetter?.result.lean, "Lean.Vir.Js CanvasStyle");
+assert.equal(generatedFillStyleGetter?.result.lean, "CanvasStyle");
 assert.match(generatedFillStyleGetter?.exception.reason, /full string, CanvasGradient, and CanvasPattern union/u);
 assert.equal(generatedFillStyleGetter?.semantics.relation, "preserving");
 assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
@@ -431,7 +424,7 @@ assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
   relations: ["preserving"],
 });
 assert.equal(generatedFillStyleSetter?.arguments[0].name, "style");
-assert.equal(generatedFillStyleSetter?.arguments[0].type, "Lean.Vir.Js CanvasStyle");
+assert.equal(generatedFillStyleSetter?.arguments[0].type, "CanvasStyle");
 assert.ok(canvasRoot?.generatedOperations.some((operation) =>
   operation.host.target === "js.value.browser.canvasStyle.string" &&
   operation.protocol?.upstreamRelation.kind === "vir-owned"));
@@ -459,18 +452,18 @@ const generatedMeasureText = canvasRoot?.generatedOperations.find((operation) =>
 const generatedTextMetricsWidth = canvasRoot?.generatedOperations.find((operation) =>
   operation.host.target === "browser.canvas2d.textMetrics.getWidth");
 assert.equal(generatedMeasureText?.receiver.argument.name, "ctx");
-assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js String");
-assert.equal(generatedMeasureText?.result.lean, "Lean.Vir.Js TextMetrics");
+assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js.String");
+assert.equal(generatedMeasureText?.result.lean, "TextMetrics");
 assert.equal(generatedTextMetricsWidth?.receiver.argument.name, "metrics");
 assert.equal(generatedTextMetricsWidth?.result.lean, "Float");
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.CanvasRenderingContext2D.measureText")?.type,
-  "Lean.Vir.Js Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js String → " +
-    "Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.TextMetrics)",
+  "Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js.String → " +
+    "Lean.Vir.Browser.DomM Lean.Vir.Browser.TextMetrics",
 );
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.TextMetrics.getWidth")?.type,
-  "Lean.Vir.Js Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM Float",
+  "Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM Float",
 );
 
 const canvasElementRoot = roots.find((root) =>
@@ -482,7 +475,7 @@ assert.deepEqual(generatedContext2D?.typescript.signaturePolicy.fixedArguments, 
 });
 assert.deepEqual(generatedContext2D?.arguments, []);
 assert.equal(generatedContext2D?.receiver.argument.name, "canvas");
-assert.equal(generatedContext2D?.result.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js CanvasRenderingContext2D)");
+assert.equal(generatedContext2D?.result.lean, "Lean.Vir.Js.Nullable CanvasRenderingContext2D");
 const elementTextContent = elementRoot?.coverage.members.find(
   (member) => member.id === "Element.textContent",
 );
@@ -685,9 +678,13 @@ assert.match(style, /data-js-wrapper="highlight"/u);
 assert.match(app, /Required action/u);
 assert.match(app, /Unselected upstream entries are documentation coverage/u);
 assert.match(style, /\.work-item/u);
-const dataMatch = html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/u);
-assert.ok(dataMatch, "explorer should embed its machine report");
-assert.deepEqual(JSON.parse(dataMatch[1]).summary, report.summary);
+const reportTag = '<script id="report-data" type="application/json">';
+const reportStart = html.indexOf(reportTag);
+assert.notEqual(reportStart, -1, "explorer should embed its machine report");
+const jsonStart = reportStart + reportTag.length;
+const jsonEnd = html.indexOf("</script>", jsonStart);
+assert.notEqual(jsonEnd, -1, "explorer should close its machine report script");
+assert.deepEqual(JSON.parse(html.slice(jsonStart, jsonEnd)).summary, report.summary);
 Function(app);
 
 console.log(

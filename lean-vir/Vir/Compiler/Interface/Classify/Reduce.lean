@@ -7,8 +7,10 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Lean
+public import Vir.Compiler.Interface.Classify.Error
 public import Vir.Compiler.Interface.Model
 import Vir.Compiler.Interface.Classify.Basic
+import Vir.Compiler.Interface.Classify.JsInterface
 import Vir.Compiler.InterfaceValidation
 
 public section
@@ -67,6 +69,44 @@ def reduceTypeAliases (e : Lean.Expr) : CoreM Lean.Expr := do
   -- In particular, beta may discard a constructor-field bvar in a constant
   -- family, but may not turn a dependent field into the generic bvar ABI lane.
   return if isClosedTypeExpr reduced then reduced else aliased
+
+/-- Normalize the marker using the classifier's bounded head policy. View aliases
+may also put lets or metadata around the head. -/
+private partial def reduceJsViewHead (e : Lean.Expr) : CoreM Lean.Expr := do
+  let e ← reduceTypeAliases e
+  let reduced := match e.getAppFn with
+    | .letE _ _ value body _ => mkAppN (body.instantiate1 value) e.getAppArgs
+    | .mdata _ body => mkAppN body e.getAppArgs
+    | _ => e.headBeta
+  if reduced == e then return e
+  reduceJsViewHead reduced
+
+/-- These views add only an absence sentinel to the same JavaScript value.
+They inherit Promise admission, while `leanRef` identifies a direct JSL handle. -/
+private partial def jsViewKind (e : Lean.Expr) : CoreM JsKind := do
+  match e.consumeMData with
+  | .app (.const `Lean.Vir.Js.Promise _) _ => return .promise
+  | .const `Lean.Vir.Js.Any _ => return .any
+  | .app (.const `Lean.Vir.Js.Nullable _) inner
+  | .app (.const `Lean.Vir.Js.UndefinedOr _) inner =>
+      jsViewKind (← reduceJsViewHead inner)
+  | _ => return .value
+
+def resourceInterfaceType? (env : Environment) (e : Lean.Expr) :
+    ExceptT InterfaceClassifierError CoreM (Option InterfaceType) := do
+  let (fn, args) := e.consumeMData.getAppFnArgs
+  match fn with
+  | `Lean.Vir.Js =>
+      if let some marker := args[0]? then
+        let reduced ← reduceJsViewHead marker
+        if reduced.getAppFn.isConstOf `Lean.Vir.LeanRef.Handle then
+          return some (.resource `Lean.Vir.JSL "JSL" .leanRef)
+        if let some (name, _) := jsInterfaceForType? env reduced then
+          throwThe InterfaceClassifierError (.wrappedJsView name)
+      return some (.resource `Lean.Vir.Js "Js" .value)
+  | _ =>
+      let some (name, info) := jsInterfaceForType? env e | return none
+      return some (.resource name (info.label?.getD (exprTypeLabel e)) (← jsViewKind e))
 
 /-- Resolve discarded constructor-field dependencies beneath applications and lambdas.
 Closed expressions retain their identity for adapter selection and recursion.

@@ -16,7 +16,7 @@ public import Vir.Js
 public section
 open Lean.Vir
 namespace StartupReentry
-@[vir_js "startup.record"] opaque record (stage : Js String) : RuntimeM Unit
+@[vir_js "startup.record"] opaque record (stage : Js.String) : RuntimeM Unit
 @[vir_startup] def first : RuntimeM Unit := do
   record (← JsValue.ofString "first.enter")
   record (← JsValue.ofString "first.exit")

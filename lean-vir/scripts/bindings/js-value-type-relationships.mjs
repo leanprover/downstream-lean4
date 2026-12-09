@@ -63,6 +63,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
   const immediate = (lean) => ({ lean, representation: "immediate" });
   const resource = (lean) => ({ lean, representation: "js-resource" });
   const jsType = (inner) => resource(`Lean.Vir.Js ${inner}`);
+  const string = resource("Lean.Vir.Js.String");
   const group = (type) => type.includes(" ") ? `(${type})` : type;
   const arrayType = (element) => resource(`Lean.Vir.Js.Array ${group(element)}`);
   const ternaryCallbackType = (first, second, third, output) => {
@@ -120,11 +121,15 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     const any = resource("Lean.Vir.Js.Any");
     if (protocol.target === "js.object.get") {
       require(parameters.length === 1, "only the receiver may be polymorphic; a dynamic key cannot determine a result parameter");
-      checkSignature([resource(parameters[0]), jsType("String")], any);
+      checkSignature([resource(parameters[0]), string], any);
     } else {
       require(parameters.length === 0, "the predicate checks a fixed primitive only, never an arbitrary phantom");
-      const result = { "js.string.fromAny": "String", "js.number.fromAny": "Float" }[protocol.target] ?? "Bool";
-      checkSignature([any], protocol.target.endsWith(".fromAny") ? jsType(result) : immediate("Bool"), false);
+      const result = {
+        "js.string.fromAny": string,
+        "js.number.fromAny": jsType("Float"),
+        "js.boolean.fromAny": jsType("Bool"),
+      }[protocol.target] ?? immediate("Bool");
+      checkSignature([any], result, false);
     }
     return;
   }
@@ -275,7 +280,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
         shape.args[0].optional && !shape.args[0].rest && shape.args[0].type?.kind === "primitive" &&
         shape.args[0].type.name === "string" && shape.result?.kind === "primitive" && shape.result.name === "string",
       "upstream join(separator?: string): string must retain its optional string separator");
-      checkSignature([receiver, undefinedOrType(jsType("String").lean)], jsType("String"));
+      checkSignature([receiver, undefinedOrType(string.lean)], string);
       break;
     }
     case "js.array.item":

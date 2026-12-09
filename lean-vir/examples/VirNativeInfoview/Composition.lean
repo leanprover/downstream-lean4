@@ -17,7 +17,7 @@ open scoped Lean.Vir.Js
 
 /-- Interoperability checkpoint, not the completed port: React renders the exact
 upstream component with the exact native tagged text. No traversal or RPC here. -/
-def View : RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
+def View : RuntimeM (FunctionComponent PanelWidgetProps) := do
   let Upstream ← interactiveCode
   GoalPanel.withCode fun fmt => do
     jsx%{<Upstream fmt={fmt}/>}

@@ -35,6 +35,7 @@ import {
   smokeWasmSizeExplorer,
 } from "./page-suites.mjs";
 import { smokeBrowserReactLifetimes } from "./react-lifetimes.mjs";
+import { smokeBrowserMonoClock } from "./mono-clock.mjs";
 import { smokeReactTamagotchi } from "./react-tamagotchi.mjs";
 import {
   smokeDemoRuntimeRecovery,
@@ -57,6 +58,7 @@ try {
   chromium = await launchChromium();
   const cdp = await openChromiumPage(chromium);
 
+  await smokeBrowserMonoClock(cdp, distRoot);
   await smokeLanding(cdp, server.origin);
   await smokeRuntimeExample(cdp, server.origin);
   await smokeRuntimeDemo(cdp, server.origin);

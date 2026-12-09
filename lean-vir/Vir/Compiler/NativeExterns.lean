@@ -145,6 +145,10 @@ private def floatConversionExternSpecs : Array NativeExternSpec := #[
   { name := `Float.ofScientific, symbolOverride? := some "vir_float_of_scientific" }
 ]
 
+/-- The WASI monotonic clock providers return integer nanoseconds and milliseconds as Nat. -/
+private def monoClockExternSpecs : Array NativeExternSpec :=
+  boxedExternSpecs `IO #["monoNanosNow", "monoMsNow"]
+
 /--
 The separately measured Float formatting frontier. Keeping it distinct from
 the arithmetic/model core records that these two wrappers retain string-format
@@ -1188,7 +1192,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     generateBoxedWrapper := true
   }
 ] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++ floatConversionExternSpecs ++
-  floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
+  monoClockExternSpecs ++ floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
   floatGeometryMathExternSpecs ++ floatLogExternSpecs ++ floatMathCompletionExternSpecs ++
   stringByteAccessorExternSpecs ++
   boxedExternSpecs `FloatArray #["mk", "data", "size", "usize", "get!", "uget", "set!",

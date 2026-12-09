@@ -3,7 +3,7 @@
   "aliases": [
     {
       "lean": "Lean.Vir.React.Root",
-      "type": "Lean.Vir.Js Lean.Vir.React.Root",
+      "type": "Lean.Vir.React.Root",
       "via": "Lean.Vir.TypeAnchors.reactRootIdentity",
       "source": "fixtures/type-anchors/TypeAnchorFixture.lean",
       "descriptor": "resource"

@@ -62,7 +62,7 @@ for (const [label, target, mutate] of [
   ["redundant element resource wrapper", "js.array.push", (op) => { op.arguments[0].type.lean = "Lean.Vir.Js.Array (Lean.Vir.Js α)"; }],
   ["map erased output", "js.array.map", (op) => { op.result.type.lean = "Lean.Vir.Js.Array Lean.Vir.Js.Any"; }],
   ["map unrelated callback input", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 β (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) β"; }],
-  ["map unrelated callback index", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α (Lean.Vir.Js String) (Lean.Vir.Js.Array α) β"; }],
+  ["map unrelated callback index", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α Lean.Vir.Js.String (Lean.Vir.Js.Array α) β"; }],
   ["map unrelated callback source", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α (Lean.Vir.Js Float) (Lean.Vir.Js.Array β) β"; }],
   ["map unrelated callback result", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) α"; }],
   ["map extra thisArg", "js.array.map", (op) => { op.arguments.push(structuredClone(op.arguments[0])); }],

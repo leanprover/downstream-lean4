@@ -23,14 +23,14 @@ test("a receiver type parameter cannot capture the fixed String key type", () =>
   const policy = structuredClone(generation);
   const op = operation(policy, "js.object.get");
   op.typeParameters = op.viewParameters = ["String"];
-  op.arguments[0].type = { lean: "Lean.Vir.Js String", representation: "js-resource" };
+  op.arguments[0].type = { lean: "Lean.Vir.Js.String", representation: "js-resource" };
   assert.throws(() => render(policy), /type parameter String shadows a fixed Lean type/u);
 });
 
 test("dynamic property reads generate only an erased result; String narrowing is closed", async () => {
   const text = render();
-  const getter = /def get\s+\{object : Type\}\s+\[Lean\.Vir\.JsHandleView object\]\s+\(object : @& object\)\s+\(name : @& Lean\.Vir\.Js String\) :\s+RuntimeM \(Lean\.Vir\.Js\.Any\)/u;
-  const stringCheck = /opaque fromAny\s+\(value : @& Lean\.Vir\.Js\.Any\) :\s+RuntimeM \(Lean\.Vir\.Js String\)/u;
+  const getter = /def get\s+\{object : Type\}\s+\[Lean\.Vir\.JsHandleView object\]\s+\(object : @& object\)\s+\(name : @& Lean\.Vir\.Js\.String\) :\s+RuntimeM \(Lean\.Vir\.Js\.Any\)/u;
+  const stringCheck = /opaque fromAny\s+\(value : @& Lean\.Vir\.Js\.Any\) :\s+RuntimeM \(Lean\.Vir\.Js\.String\)/u;
   assert.match(text, getter);
   assert.match(text, stringCheck);
   const shipped = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
@@ -46,7 +46,7 @@ for (const [label, mutate] of [
   ["concrete but unjustified JSL result", (op) => {
     op.result.type = { lean: "Lean.Vir.JSL Nat", representation: "js-resource" };
   }],
-  ["caller-chosen String result", (op) => { op.result.type.lean = "Lean.Vir.Js String"; }],
+  ["caller-chosen String result", (op) => { op.result.type.lean = "Lean.Vir.Js.String"; }],
 ]) {
   test(`dynamic property contract rejects ${label}`, () => {
     const policy = structuredClone(generation);

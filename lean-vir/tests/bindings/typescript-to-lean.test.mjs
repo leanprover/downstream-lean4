@@ -27,7 +27,7 @@ const generation = {
     id: "demo-faithful-v1",
     effect: { id: "dom", lean: "DomM" },
     types: {
-      string: { lean: "String", representation: "js-resource" },
+      string: { lean: "Lean.Vir.Js.String", representation: "view" },
       void: { lean: "Unit", representation: "immediate" },
     },
     resource: {
@@ -200,8 +200,8 @@ test("generation requires complete descriptors and rejects stale exceptions", ()
 test("TypeScript property shapes and an ABI profile determine Lean declarations", () => {
   const output = renderLeanBindings(config, generation, descriptors);
 
-  assert.match(output, /opaque getLabel\n    \(widget : @& Lean\.Vir\.Js Widget\) :\n    DomM \(Lean\.Vir\.Js String\)/u);
-  assert.match(output, /opaque setLabel\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(label : @& Lean\.Vir\.Js\.Nullable \(Lean\.Vir\.Js String\)\) :\n    DomM Unit/u);
+  assert.match(output, /opaque getLabel\n    \(widget : @& Lean\.Vir\.Js Widget\) :\n    DomM \(Lean\.Vir\.Js\.String\)/u);
+  assert.match(output, /opaque setLabel\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(label : @& Lean\.Vir\.Js\.Nullable Lean\.Vir\.Js\.String\) :\n    DomM Unit/u);
   assert.match(output, /@\[vir_js "demo\.widget\.getLabel"\]/u);
   assert.match(output, /ABI profile `demo-faithful-v1` \(bridge-handle retention\): widget js-resource\/borrowed\/call/u);
   assert.doesNotMatch(output, /\(label : @& String\)/u);
@@ -222,11 +222,11 @@ test("the immediate profile emits Bool and Float values alongside borrowed strin
   const output = renderLeanBindings(config, changed, scalarDescriptors);
   assert.match(output, /opaque getLabel\n    \(widget : @& Lean\.Vir\.Js Widget\) :\n    DomM \(Bool\)/u);
   assert.match(output, /\(label : Bool\) :\n    DomM Unit/u);
-  assert.match(output, /\(name : @& Lean\.Vir\.Js String\)\n    \(scale : Float\)\n    \(enabled : Bool\) :\n    DomM \(Float\)/u);
+  assert.match(output, /\(name : @& Lean\.Vir\.Js\.String\)\n    \(scale : Float\)\n    \(enabled : Bool\) :\n    DomM \(Float\)/u);
   assert.doesNotMatch(output, /Lean\.Vir\.Js (?:Float|Bool)|@& (?:Float|Bool)/u);
   changed.abiProfile.types.string.representation = "immediate";
   assert.throws(() => renderLeanBindings(config, changed, scalarDescriptors),
-    /type string cannot use immediate String/u);
+    /type string cannot use immediate Lean\.Vir\.Js\.String/u);
 });
 
 test("immediate scalar mappings require TypeScript aliases to the matching primitives", async () => {
@@ -297,7 +297,7 @@ test("type-only scalar specializations use value modalities", () => {
 test("undefined and nullish options fail closed instead of using Js.Nullable", () => {
   assert.equal(
     leanType(nullableStringShape, generation).lean,
-    "Lean.Vir.Js.Nullable (Lean.Vir.Js String)",
+    "Lean.Vir.Js.Nullable Lean.Vir.Js.String",
   );
   for (const absence of ["undefined", "nullish"]) {
     assert.throws(
@@ -538,7 +538,7 @@ test("a unique TypeScript signature generates faithful methods and documentation
   const operations = buildGeneratedOperations(config, generation, descriptors);
   const method = operations.find((operation) => operation.id === "demo.widget.getAttribute");
 
-  assert.match(output, /opaque getAttribute\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(name : @& Lean\.Vir\.Js String\) :\n    DomM \(Lean\.Vir\.Js\.Nullable \(Lean\.Vir\.Js String\)\)/u);
+  assert.match(output, /opaque getAttribute\n    \(widget : @& Lean\.Vir\.Js Widget\)\n    \(name : @& Lean\.Vir\.Js\.String\) :\n    DomM \(Lean\.Vir\.Js\.Nullable Lean\.Vir\.Js\.String\)/u);
   assert.match(output, /Returns the named attribute\./u);
   assert.equal(method.typescript.signaturePolicy.selection, "unique");
   assert.equal(method.typescript.documentation, "Returns the named attribute.");
@@ -578,7 +578,7 @@ test("generated exceptions distinguish unreviewed boundaries and semantic adapte
     reason: "The demo specializes the result representation.",
     result: {
       type: {
-        lean: "Lean.Vir.Js String",
+        lean: "Lean.Vir.Js.String",
         representation: "js-resource",
       },
     },
@@ -637,7 +637,7 @@ test("method semantics have exactly one policy authority", () => {
     semantics: "changing",
     result: {
       type: {
-        lean: "Lean.Vir.Js String",
+        lean: "Lean.Vir.Js.String",
         representation: "js-resource",
       },
     },
@@ -657,7 +657,7 @@ test("TypeScript parameter names that are Lean keywords are escaped", () => {
 
   const output = renderLeanBindings(config, generation, keywordDescriptors);
 
-  assert.match(output, /\(«namespace» : @& Lean\.Vir\.Js String\)/u);
+  assert.match(output, /\(«namespace» : @& Lean\.Vir\.Js\.String\)/u);
   assert.match(output, /opaque getAttribute/u);
 });
 
@@ -686,7 +686,7 @@ test("optional parameters can explicitly forward the native undefined union", ()
     .find((candidate) => candidate.id === "demo.widget.getAttribute");
   for (const type of [stringShape, { kind: "option", absence: "undefined", element: stringShape }]) {
     shape.args[1].type = type;
-    assert.equal(operation().arguments[1].type, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)");
+    assert.equal(operation().arguments[1].type, "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String");
     assert.deepEqual(operation().typescript.signaturePolicy.forwardedOptionalParameters, ["mode"]);
     assert.deepEqual(operation().semantics, {
       relation: "unreviewed",
@@ -789,7 +789,7 @@ test("rest parameters require an explicit fixed-arity specialization", () => {
     tokens: ["className"],
   });
   assert.deepEqual(operation.arguments.map((argument) => argument.name), ["className"]);
-  assert.match(output, /\(className : @& Lean\.Vir\.Js String\)/u);
+  assert.match(output, /\(className : @& Lean\.Vir\.Js\.String\)/u);
 
   const conflicting = structuredClone(restGeneration);
   conflicting.methodPolicies["Widget.getAttribute"].omittedRestParameters = ["tokens"];
@@ -984,6 +984,6 @@ test("selected properties can explicitly leave one accessor unshipped", () => {
   assert.doesNotMatch(output, /opaque getLabel/u);
   assert.match(
     output,
-    /opaque setLabel\n    \(self : @& Lean\.Vir\.Js Widget\)\n    \(value : @& Lean\.Vir\.Js\.Nullable \(Lean\.Vir\.Js String\)\)/u,
+    /opaque setLabel\n    \(self : @& Lean\.Vir\.Js Widget\)\n    \(value : @& Lean\.Vir\.Js\.Nullable Lean\.Vir\.Js\.String\)/u,
   );
 });

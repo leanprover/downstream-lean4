@@ -321,6 +321,9 @@ Common Lean values map to JavaScript values like this:
 - Custom inductive constructors use `{ kind }`, `{ kind, value }`, or
   `{ kind, fields }` depending on field count.
 - `ByteArray` uses `Uint8Array` in both directions.
+- Nominal views such as `Element` and `Js.Float32Array` carry the exact
+  JavaScript object. The JavaScript caller passes that object directly and
+  supplies the declared native type.
 
 See the [JavaScript API guide](JS_API.md#calls-and-manifest) for integer bounds
 and the complete type surface, including `Sum`, `Except`, `Lean.Expr`, nested

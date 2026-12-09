@@ -18,7 +18,7 @@ open scoped Lean.Vir.Js
 
 /-- Identical Lean goal panels; only the code-rendering implementation differs.
 The host supplies both panels with the same native data and upstream contexts. -/
-def View : RuntimeM (FunctionComponent (Js PanelWidgetProps)) := do
+def View : RuntimeM (FunctionComponent PanelWidgetProps) := do
   let Native ← VirNativeInfoview.GoalPanel.View
   let Composed ← VirNativeInfoview.Composition.View
   FunctionComponent.ofLean fun panel => do

@@ -15,11 +15,11 @@ test("String.length retains the pinned TypeScript numeric property contract", as
   assert.ok(typeScriptDiagnostics("export const length = (s: string): string => s.length;").length > 0);
   const config = JSON.parse(await readFile(new URL("../../Vir/Js.bindings.json", import.meta.url), "utf8"));
   const operation = config.generation.protocolOperations.find(op => op.target === "js.string.length");
-  assert.equal(operation.arguments[0].type.lean, "Lean.Vir.Js String");
+  assert.equal(operation.arguments[0].type.lean, "Lean.Vir.Js.String");
   assert.deepEqual(operation.result.type, { lean: "Float", representation: "immediate" });
   assert.equal(operation.upstreamRelation.member, "String.length");
   const generated = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
-  assert.match(generated, /opaque length\s+\(value : @& Lean\.Vir\.Js String\) :\s+RuntimeM \(Float\)/u);
+  assert.match(generated, /opaque length\s+\(value : @& Lean\.Vir\.Js\.String\) :\s+RuntimeM \(Float\)/u);
 });
 
 test("String.length reads native UTF-16 length without coercion or repeated access", () => {

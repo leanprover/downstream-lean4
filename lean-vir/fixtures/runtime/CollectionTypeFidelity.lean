@@ -121,7 +121,7 @@ example {α β γ : Type} (array : Js.Array (Js α))
       Js.Array.map array (show Js.Function3 (Js γ) (Js Float) (Js.Array (Js γ)) (Js β) from callback)
   fail_if_success
     have wrongIndex : RuntimeM (Js.Array (Js β)) :=
-      Js.Array.map array (show Js.Function3 (Js α) (Js String) (Js.Array (Js α)) (Js β) from callback)
+      Js.Array.map array (show Js.Function3 (Js α) Js.String (Js.Array (Js α)) (Js β) from callback)
   fail_if_success
     have wrongSource : RuntimeM (Js.Array (Js β)) :=
       Js.Array.map array (show Js.Function3 (Js α) (Js Float) (Js.Array (Js γ)) (Js β) from callback)

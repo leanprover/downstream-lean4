@@ -23,13 +23,13 @@ namespace ReactProofWidgetHello
 open Lean.Vir Lean.Vir.React Lean.Vir.Infoview
 open scoped Lean.Vir.Js
 
-def View : RuntimeM (FunctionComponent (Js PanelWidgetProps)) :=
+def View : RuntimeM (FunctionComponent PanelWidgetProps) :=
   FunctionComponent.ofLean fun props => do
   let position ← PanelWidgetProps.pos props
   let uri ← PanelPosition.uri position
   let goals ← PanelWidgetProps.goals props
   let isEmpty := (← Js.Array.length goals) == 0
-  let target : ReactM (Js Node) := if isEmpty then
+  let target : ReactM Node := if isEmpty then
       jsx%{<pre>Move the cursor into a proof to see its first goal.</pre>}
     else do
       let goal ← Js.Array.get goals 0

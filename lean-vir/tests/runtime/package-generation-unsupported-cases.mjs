@@ -33,8 +33,8 @@ const indexedPairPackageReason = new RegExp(
 const indexedPairPackageElaborationEvidence = new RegExp(
   `PackageFallbackMarkers\\.badIndexed: ${indexedPairElaborationEvidence.source}`,
 );
-const nakedElementReason =
-  /unsupported argument type `Lean\.Vir\.Browser\.Element`: JavaScript object marker `Lean\.Vir\.Browser\.Element` must appear under `Lean\.Vir\.Js`/;
+const wrappedElementReason =
+  /unsupported argument type `Lean\.Vir\.Js Lean\.Vir\.Browser\.Element`: JavaScript view `Lean\.Vir\.Browser\.Element` must appear directly/;
 
 async function assertInvalidAttributeSource(freshDir, stem, lines, patterns) {
   const project = await createRuntimeModuleProject(join(freshDir, `${stem}.modules`), {
@@ -73,7 +73,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   );
   assert.doesNotMatch(indexedAttributeOutput, indexedPairElaborationEvidence);
 
-  await assertInvalidAttributeSource(freshDir, "InvalidNakedResourceExportAttribute", [
+  await assertInvalidAttributeSource(freshDir, "InvalidWrappedViewExportAttribute", [
     "module",
     "public meta import Vir.Attributes",
     "public import Vir.Browser",
@@ -81,11 +81,11 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     "public section",
     "",
     "@[vir_export]",
-    "def nakedElementIdentity (element : Lean.Vir.Browser.Element) : Lean.Vir.Browser.Element := element",
+    "def wrappedElementIdentity (element : Lean.Vir.Js Lean.Vir.Browser.Element) : Lean.Vir.Js Lean.Vir.Browser.Element := element",
     "",
   ], [
-    /invalid `@\[vir_export\]` declaration `nakedElementIdentity`/,
-    nakedElementReason,
+    /invalid `@\[vir_export\]` declaration `wrappedElementIdentity`/,
+    wrappedElementReason,
   ]);
 
   await assertInvalidAttributeSource(freshDir, "InvalidImplicitHostAttribute", [
@@ -164,22 +164,22 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     /VIR exports cannot have implicit or instance arguments \(`offset`\); export a wrapper with only explicit arguments/,
     /polymorphicJsIdentity/,
     /VIR exports must use concrete runtime types; type parameter `α` is erased; export a concrete wrapper instead/,
-    /nakedElementIdentity/,
-    /JavaScript object marker `Lean\.Vir\.Browser\.Element` must appear under `Lean\.Vir\.Js`/,
-    /nakedReactRootIdentity/,
-    /JavaScript object marker `Lean\.Vir\.React\.Root` must appear under `Lean\.Vir\.Js`/,
-    /nakedReactRefIdentity/,
-    /unsupported type `Lean\.Vir\.React\.Ref \(Lean\.Vir\.Js Nat\)`/,
-    /nakedPropsWithDataIdentity/,
-    /unsupported type `Lean\.Vir\.React\.Props\.WithData Nat`/,
+    /wrappedElementIdentity/,
+    /JavaScript view `Lean\.Vir\.Browser\.Element` must appear directly/,
+    /wrappedReactRootIdentity/,
+    /JavaScript view `Lean\.Vir\.React\.Root` must appear directly/,
+    /wrappedReactRefIdentity/,
+    /JavaScript view `Lean\.Vir\.React\.Ref` must appear directly/,
+    /wrappedPropsWithDataIdentity/,
+    /JavaScript view `Lean\.Vir\.React\.Props\.WithData` must appear directly/,
   ], [
     "indexedPairIdentity",
     "implicitBump",
     "polymorphicJsIdentity",
-    "nakedElementIdentity",
-    "nakedReactRootIdentity",
-    "nakedReactRefIdentity",
-    "nakedPropsWithDataIdentity",
+    "wrappedElementIdentity",
+    "wrappedReactRootIdentity",
+    "wrappedReactRefIdentity",
+    "wrappedPropsWithDataIdentity",
   ]);
 
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedRecursiveInductives.lean", [
@@ -260,11 +260,11 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     BadJSLString: await readFile(badJslStringSource, "utf8"),
   });
   const checkedBadJslString = badJslProject.build();
-  assert.notEqual(checkedBadJslString.status, 0, "LeanRef-wrapped String unexpectedly typechecked as Js String");
+  assert.notEqual(checkedBadJslString.status, 0, "LeanRef-wrapped String unexpectedly typechecked as Js.String");
   const badJslStringOutput = `${checkedBadJslString.stderr}${checkedBadJslString.stdout}`;
   assert.match(badJslStringOutput, /Application type mismatch/);
   assert.match(badJslStringOutput, /Lean\.Vir\.JSL String/);
-  assert.match(badJslStringOutput, /Lean\.Vir\.Js String/);
+  assert.match(badJslStringOutput, /Lean\.Vir\.Js\.String/);
 
   const leftSource = join(freshDir, "CollisionLeft.lean");
   const rightSource = join(freshDir, "CollisionRight.lean");
@@ -290,7 +290,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     "    (boxes : Array (IndexedPair 0 × Option (IndexedPair 1))) :",
     "    Array (IndexedPair 0 × Option (IndexedPair 1)) := boxes",
     "",
-    "def badNakedElement (element : Lean.Vir.Browser.Element) : Lean.Vir.Browser.Element := element",
+    "def badWrappedElement (element : Lean.Vir.Js Lean.Vir.Browser.Element) : Lean.Vir.Js Lean.Vir.Browser.Element := element",
     "",
     "def badErased {α : Type} (value : α) : α := value",
     "",
@@ -303,7 +303,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     "def badPureResult : Nat := 1",
     "",
     "run_meta vir_export.add `PackageFallbackMarkers.badIndexed",
-    "run_meta vir_export.add `PackageFallbackMarkers.badNakedElement",
+    "run_meta vir_export.add `PackageFallbackMarkers.badWrappedElement",
     "run_meta vir_export.add `PackageFallbackMarkers.badErased",
     "run_meta vir_export.add `PackageFallbackMarkers.badImplicit",
     "run_meta vir_startup.add `PackageFallbackMarkers.badArguments",
@@ -343,7 +343,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   assert.doesNotMatch(generated.stderr, indexedPairPackageElaborationEvidence);
   assert.match(
     generated.stderr,
-    /PackageFallbackMarkers\.badNakedElement: unsupported argument type `Lean\.Vir\.Browser\.Element`: JavaScript object marker `Lean\.Vir\.Browser\.Element` must appear under `Lean\.Vir\.Js`/,
+    /PackageFallbackMarkers\.badWrappedElement: unsupported argument type `Lean\.Vir\.Js Lean\.Vir\.Browser\.Element`: JavaScript view `Lean\.Vir\.Browser\.Element` must appear directly/,
   );
   assert.match(
     generated.stderr,
@@ -369,7 +369,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   assert.match(report, /collisionBump/);
   assert.match(report, /declaration name collides/);
   assert.match(report, /PackageFallbackMarkers\.badIndexed/);
-  assert.match(report, /PackageFallbackMarkers\.badNakedElement/);
+  assert.match(report, /PackageFallbackMarkers\.badWrappedElement/);
   assert.match(report, /PackageFallbackMarkers\.badErased/);
   assert.match(report, /PackageFallbackMarkers\.badImplicit/);
   assert.match(report, /PackageFallbackMarkers\.badArguments/);

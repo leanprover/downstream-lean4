@@ -12,7 +12,7 @@ open Lean.Vir.React
 open scoped Lean.Vir.Js
 
 @[vir_js "test.react.externalBadge"]
-opaque externalBadge : ReactM (Lean.Vir.Js ElementType)
+opaque externalBadge : ReactM ElementType
 
 def externalComponentProbe : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do

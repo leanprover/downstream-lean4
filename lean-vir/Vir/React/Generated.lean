@@ -45,7 +45,7 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; re
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "react.useId"]
-opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js String)
+opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js.String)
 
 @[vir_js "react.useReducer"]
 private opaque useReducerRaw
@@ -105,7 +105,7 @@ def useState
 @[vir_js "react.useRef"]
 private opaque useRefRaw
     (initial : @& Lean.Vir.Js.Any) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.Ref Lean.Vir.Js.Any))
+    Lean.Vir.React.ReactM (Lean.Vir.React.Ref Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-ref`.
@@ -123,7 +123,7 @@ def useRef
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (initial : @& α) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (Lean.Vir.React.Ref α)) :=
+    Lean.Vir.React.ReactM (Lean.Vir.React.Ref α) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← useRefRaw (Lean.Vir.JsHandleView.unsafeCast initial))
 
@@ -184,7 +184,7 @@ def useCallback
 
 @[vir_js "react.useContext"]
 private opaque useContextRaw
-    (context : @& Lean.Vir.Js (Lean.Vir.React.Context Lean.Vir.Js.Any)) :
+    (context : @& Lean.Vir.React.Context Lean.Vir.Js.Any) :
     Lean.Vir.React.ReactM (Lean.Vir.Js.Any)
 
 /--
@@ -202,7 +202,7 @@ This declaration is generated; edit the binding configuration.
 def useContext
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (context : @& Lean.Vir.Js (Lean.Vir.React.Context α)) :
+    (context : @& Lean.Vir.React.Context α) :
     Lean.Vir.React.ReactM (α) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← useContextRaw (Lean.Vir.JsHandleView.unsafeCast context))
@@ -235,10 +235,10 @@ namespace React.Node
 
 @[vir_js "react.node.createElement"]
 private opaque createElementRaw
-    (elementType : @& Lean.Vir.Js Lean.Vir.React.ElementType)
+    (elementType : @& Lean.Vir.React.ElementType)
     (props : @& Lean.Vir.React.Props)
     (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node)
+    Lean.Vir.React.ReactM (Lean.Vir.React.Node)
 
 /--
 Generated binding for reviewed VIR protocol `react.node.create-element`.
@@ -255,17 +255,17 @@ This declaration is generated; edit the binding configuration.
 def createElement
     {α : Type}
     [Lean.Vir.React.Node.Shape α]
-    (elementType : @& Lean.Vir.Js Lean.Vir.React.ElementType)
+    (elementType : @& Lean.Vir.React.ElementType)
     (props : @& Lean.Vir.React.Props)
     (children : @& Lean.Vir.Js.Array α) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node) :=
+    Lean.Vir.React.ReactM (Lean.Vir.React.Node) :=
   createElementRaw elementType props (Lean.Vir.JsHandleView.unsafeCast children)
 
 @[vir_js "react.node.fragment"]
 private opaque fragmentRaw
     (props : @& Lean.Vir.React.Props)
     (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node)
+    Lean.Vir.React.ReactM (Lean.Vir.React.Node)
 
 /--
 Generated binding for reviewed VIR protocol `react.node.fragment`.
@@ -284,7 +284,7 @@ def fragment
     [Lean.Vir.React.Node.Shape α]
     (props : @& Lean.Vir.React.Props)
     (children : @& Lean.Vir.Js.Array α) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node) :=
+    Lean.Vir.React.ReactM (Lean.Vir.React.Node) :=
   fragmentRaw props (Lean.Vir.JsHandleView.unsafeCast children)
 
 end React.Node
@@ -305,8 +305,8 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "react.props.withData.children"]
 opaque children
     {α : Type}
-    (props : @& Lean.Vir.Js (Lean.Vir.React.Props.WithData α)) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js React.Node)
+    (props : @& Lean.Vir.React.Props.WithData α) :
+    Lean.Vir.React.ReactM (React.Node)
 
 /--
 Generated binding for reviewed VIR protocol `react.props.with-data.make`.
@@ -323,7 +323,7 @@ This declaration is generated; edit the binding configuration.
 opaque make
     {α : Type}
     (data : @& Lean.Vir.JSL α) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js (React.Props.WithData α))
+    Lean.Vir.React.ReactM (React.Props.WithData α)
 
 /--
 Generated binding for reviewed VIR protocol `react.props.with-data.get`.
@@ -339,7 +339,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "react.props.withData.get"]
 opaque data
     {α : Type}
-    (props : @& Lean.Vir.Js (Lean.Vir.React.Props.WithData α)) :
+    (props : @& Lean.Vir.React.Props.WithData α) :
     Lean.Vir.React.ReactM (Lean.Vir.JSL α)
 
 end React.Props.WithData
@@ -348,7 +348,7 @@ namespace React.Ref
 
 @[vir_js "react.ref.get"]
 private opaque getRaw
-    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref Lean.Vir.Js.Any)) :
+    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Any)
 
 /--
@@ -366,14 +366,14 @@ This declaration is generated; edit the binding configuration.
 def get
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref α)) :
+    (ref : @& Lean.Vir.React.Ref α) :
     Lean.Vir.RuntimeM (α) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← getRaw (Lean.Vir.JsHandleView.unsafeCast ref))
 
 @[vir_js "react.ref.set"]
 private opaque setRaw
-    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref Lean.Vir.Js.Any))
+    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any)
     (value : @& Lean.Vir.Js.Any) :
     Lean.Vir.RuntimeM Unit
 
@@ -392,7 +392,7 @@ This declaration is generated; edit the binding configuration.
 def set
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (ref : @& Lean.Vir.Js (Lean.Vir.React.Ref α))
+    (ref : @& Lean.Vir.React.Ref α)
     (value : @& α) :
     Lean.Vir.RuntimeM Unit :=
   setRaw (Lean.Vir.JsHandleView.unsafeCast ref) (Lean.Vir.JsHandleView.unsafeCast value)
@@ -403,7 +403,7 @@ namespace React.Root
 
 @[vir_js "react.root.renderNode"]
 private opaque renderRaw
-    (root : @& Lean.Vir.Js Lean.Vir.React.Root)
+    (root : @& Lean.Vir.React.Root)
     (children : @& Lean.Vir.Js.Any) :
     Lean.Vir.Browser.DomM Unit
 
@@ -423,7 +423,7 @@ def render
     {α : Type}
     [Lean.Vir.JsHandleView α]
     [Lean.Vir.React.Node.Shape α]
-    (root : @& Lean.Vir.Js Lean.Vir.React.Root)
+    (root : @& Lean.Vir.React.Root)
     (children : @& α) :
     Lean.Vir.Browser.DomM Unit :=
   renderRaw root (Lean.Vir.JsHandleView.unsafeCast children)
@@ -441,7 +441,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "react.root.unmount"]
 opaque unmount
-    (root : Lean.Vir.Js Lean.Vir.React.Root) :
+    (root : Lean.Vir.React.Root) :
     Lean.Vir.Browser.DomM Unit
 
 /--
@@ -459,8 +459,8 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "react.root.create"]
 opaque create
-    (container : @& Lean.Vir.Js Lean.Vir.Browser.Element) :
-    Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.React.Root)
+    (container : @& Lean.Vir.Browser.Element) :
+    Lean.Vir.Browser.DomM (Lean.Vir.React.Root)
 
 end React.Root
 
@@ -479,8 +479,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.nativeEvent"]
 opaque nativeEvent
-    (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.Browser.Event)
+    (event : @& Lean.Vir.React.SyntheticEvent) :
+    Lean.Vir.React.ReactM (Lean.Vir.Browser.Event)
 
 /--
 Generated binding for reviewed VIR protocol `react.synthetic-event.target`.
@@ -495,8 +495,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.target"]
 opaque target
-    (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.Browser.EventTarget)
+    (event : @& Lean.Vir.React.SyntheticEvent) :
+    Lean.Vir.React.ReactM (Lean.Vir.Browser.EventTarget)
 
 /--
 Generated binding for reviewed VIR protocol `react.synthetic-event.current-target`.
@@ -511,8 +511,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.currentTarget"]
 opaque currentTarget
-    (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.Browser.EventTarget)
+    (event : @& Lean.Vir.React.SyntheticEvent) :
+    Lean.Vir.React.ReactM (Lean.Vir.Browser.EventTarget)
 
 /--
 Generated binding for reviewed VIR protocol `react.synthetic-event.default-prevented`.
@@ -527,7 +527,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.defaultPrevented"]
 opaque defaultPrevented
-    (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
+    (event : @& Lean.Vir.React.SyntheticEvent) :
     Lean.Vir.React.ReactM (Bool)
 
 /--
@@ -543,7 +543,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.preventDefault"]
 opaque preventDefault
-    (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
+    (event : @& Lean.Vir.React.SyntheticEvent) :
     Lean.Vir.React.ReactM Unit
 
 /--
@@ -559,7 +559,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.syntheticEvent.stopPropagation"]
 opaque stopPropagation
-    (event : @& Lean.Vir.Js Lean.Vir.React.SyntheticEvent) :
+    (event : @& Lean.Vir.React.SyntheticEvent) :
     Lean.Vir.React.ReactM Unit
 
 end React.SyntheticEvent

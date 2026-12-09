@@ -28,7 +28,7 @@ Minimal interop lets you choose where a value lives and when to convert it:
 | Let JavaScript invoke a Lean closure | Explicit `Js.Function.ofLean` / `ofLeanVoid` conversions and their arity variants | A JavaScript function backed by the Lean closure, within the [callback signature limits](#packages-and-host-imports). |
 | Construct or inspect Lean objects in a custom host | The [object API](../reference/OBJECT_ABI.md) | Lean objects with explicit construction, inspection and ownership rules. |
 
-For example, `String`, `Js String` and `JSL String` are different contracts:
+For example, `String`, `Js.String` and `JSL String` are different contracts:
 a Lean string, a native JavaScript string, and an opaque carrier holding a Lean
 string. `JsValue.ofString` / `toString` explicitly convert between the first two;
 `LeanRef.toJSL` keeps the Lean value opaque instead. Their details are below.
@@ -85,21 +85,27 @@ downstream project, follow [Lake integration](PACKAGES.md).
 
 ## JavaScript Values And Collections
 
-`Js α` carries an exact JavaScript value. Its phantom parameter describes
-the expected shape; it neither decodes that value as Lean `α` nor validates
-an arbitrary incoming value. DOM markers therefore appear as `Js Element`
-or `Js Event`, rather than naked Lean marker types.
+`Js α` carries an exact JavaScript value with a phantom parameter for its
+expected shape. Nominal views such as `Js.String`, `Element`, and
+`Js.Uint8Array` also preserve the underlying JavaScript value. Use
+`js#"text"` or `JsValue.ofString` to construct a `Js.String` from Lean.
+Operations such as `text.trim` and `text.length` use the native string.
+Use `JsValue.toString` to decode it to Lean's `String`.
 
-`Js α` is an irreducible phantom alias over one opaque handle type. Ordinary
-type checking keeps shapes distinct; explicit casts unfold the alias and return
-the same handle. The built-in widenings and JSX-generated casts use these
-identity terms, without cast axioms, unsafe implementations or runtime wrappers.
-This is static API discipline, not a proof of a JavaScript value's shape.
+The primary inheritance chain supports dot notation and argument coercion.
+For example, an `HTMLCanvasElement` can call `getAttribute` and can be
+passed to an operation on `DOMNode`. Mixins provide methods and explicit
+parent projections. Checked downcasts use the native object brand.
+
+Register and remove listeners with `target.addEventListener event listener` and
+`target.removeEventListener event listener`. Both default to `capture := false`.
+For a capture listener, pass `true` to both calls and reuse the exact listener.
+`Js.strictEqual` compares the original JavaScript values with `===`.
 
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
 Lean value. `JSL α` abbreviates `Js (LeanRef.Handle α)`: a `JSL String`
-stores a Lean string, whereas `Js String` is a JavaScript string. Frameworks
+stores a Lean string, whereas `Js.String` is a JavaScript string. Frameworks
 store these carriers as ordinary JS objects. The
 [host lifetime contract](../reference/HOST_BINDINGS.md#lean-backed-javascript-values)
 owns foreign-root retention, collection, invalidation and disposal.
@@ -108,9 +114,9 @@ JavaScript collections are indexed by the full Lean view of an element.
 
 | Type | Container and entries |
 | --- | --- |
-| `Js.Array (Js Element)` | Native JavaScript array whose entries use `Js Element`. |
-| `Js.NodeList (Js Element)` | Native DOM NodeList; its parameter is the complete Lean view of an entry. |
-| `Array (Js Element)` | Lean-owned array containing handles to the exact JS elements. |
+| `Js.Array Element` | Native JavaScript array whose entries use `Element`. |
+| `Js.NodeList Element` | Native DOM NodeList whose entries use `Element`. |
+| `Array Element` | Lean-owned array containing handles to the exact JS elements. |
 
 `Js.NodeList.toArray` copies the JavaScript container into a `Js.Array α`;
 it does not materialize a Lean array. `Js.Array.toLeanArray` and
@@ -129,7 +135,7 @@ Callbacks receive value, number index and the original array; unary native
 functions can be used with an explicit predicate-result shape, for example
 `Js.Array.filter (β := Js Bool) values predicate`. `find` returns `Js.UndefinedOr α` and visits
 holes; the other predicates and `forEach` skip them. `forEach` takes a void
-callback. `join` takes a `Js.UndefinedOr (Js String)` separator (`undefined` uses
+callback. `join` takes a `Js.UndefinedOr Js.String` separator (`undefined` uses
 the native comma default). No intermediate Lean array is constructed.
 These signatures select ordinary predicates, not TypeScript type-guard
 narrowing overloads, and leave `thisArg` at its native default.
@@ -211,7 +217,7 @@ bigints use exact JavaScript resources.
 
 | Surface | JavaScript domain | Operations |
 | --- | --- | --- |
-| `Js.String` on `Js String` | UTF-16 string | `equal`, `concat`, `slice`, `includes`, `startsWith`, `endsWith`, `trim`, `toLowerCase`, `toUpperCase` |
+| `Js.String` on `Js.String` | UTF-16 string | `equal`, `concat`, `slice`, `includes`, `startsWith`, `endsWith`, `trim`, `toLowerCase`, `toUpperCase` |
 | `Js.Number` on `Float` | Number | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `equal`, `lt`, `le`, `isNaN`, `isFinite`, `isInteger`, `toString` |
 | `Js.Nat` on `Js Nat` | Nonnegative bigint | `add`, `mul`, `equal`, `lt`, `le`, `toString` |
 | `Js.Boolean` on `Bool` | Boolean | `not`, `equal` |
@@ -307,10 +313,11 @@ using their exact receiver, event name and function identity; see
 
 `Vir.Browser` exposes pointer and wheel events, native Canvas 2D and SVG
 geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
-`PointerEvent.fromEventNullable` or `WheelEvent.fromEventNullable` to preserve
+`PointerEvent.fromEvent` or `WheelEvent.fromEvent` to preserve
 the same browser object. For SVG, create elements with
-`Document.createElementNS` and narrow to `SVGSVGElement` or
-`SVGGraphicsElement` before reading the view box or bounding box. Both
+`Document.createElementNS` and use `SVGElement.fromElement` first.
+Then use `SVGSVGElement.fromSVGElement` or `SVGGraphicsElement.fromSVGElement`
+before reading the view box or bounding box. Both
 rectangle results expose `SVGRect` coordinates `x`, `y`, `width`, and `height`.
 The view box's base value stays live as the element changes.
 
@@ -325,8 +332,8 @@ elements. Typed-array constructors such as `Js.Float32Array.create` take a
 For WebGL2, `HTMLCanvasElement.getContextWebGL2` returns the native context
 or null. `Js.Nullable.toOption` checks for null and preserves the same
 resource for a present value. Constants such as `WebGL2RenderingContext.TRIANGLES`
-are Lean `Float` values that can be passed directly. Widen a typed array with
-its `toView` helper for `bufferData` and `readPixels`. Readback
+are Lean `Float` values that can be passed directly. Typed arrays coerce to
+`Js.ArrayBufferView` for `bufferData` and `readPixels`. Readback
 mutates the destination view. Use `toBytes` to copy those pixels into Lean.
 Release the GPU objects you create with the corresponding WebGL deletion
 operations. Dropping Lean handles releases VIR's references.
@@ -342,7 +349,7 @@ The [React guide](REACT.md) owns nodes, roots, component identity and hooks;
 introduction. React providers require the real browser host. The Node wrapper
 provides environment-neutral JavaScript-value and console operations only.
 
-`React.Hooks.useId : ReactM (Js String)` returns React's native accessibility
+`React.Hooks.useId : ReactM Js.String` returns React's native accessibility
 ID. Use it inside a component, not as a list key or application identity.
 
 For `Vir.Infoview`, follow [Infoview widgets](INFOVIEW.md#widget-activation)
@@ -353,7 +360,7 @@ native editor connection. `EditorConnection.revealPosition` and
 errors remain observable by the caller. There is no clipboard fallback or
 Boolean dispatch status. `PanelPosition.toTdpp` delegates to the upstream
 conversion when insertion needs an LSP document/position pair. An infoview
-factory has type `RuntimeM (React.FunctionComponent (Js Infoview.PanelWidgetProps))`:
+factory has type `RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)`:
 React passes those native props directly, while `Infoview.useRpcSession` is the
 actual surrounding-context hook. Position coordinates remain JavaScript numbers
 as `Js Float`; optional upstream fields remain `Js.UndefinedOr` until an

@@ -84,7 +84,7 @@ test("array method contracts retain generic predicate results, find absence and 
     assert.doesNotMatch(candidate.arguments[1].type.lean, /Bool/u);
   }
   assert.equal(operation("js.array.find").result.type.lean, "Lean.Vir.Js.UndefinedOr α");
-  assert.equal(operation("js.array.join").arguments[1].type.lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)");
+  assert.equal(operation("js.array.join").arguments[1].type.lean, "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String");
   assert.ok(config.roots.find((root) => root.id === "array").upstream.declarations
     .includes("node_modules/typescript/lib/lib.es2015.core.d.ts"), "Array.find provenance includes its ES2015 declaration root");
 

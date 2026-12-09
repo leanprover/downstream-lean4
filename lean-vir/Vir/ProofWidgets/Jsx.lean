@@ -9,6 +9,7 @@ module
 
 public import Vir.ProofWidgets.Html
 meta import Vir.Compiler.Interface.Classify.JsInterface
+public meta import Vir.Compiler.Interface.Classify.Reduce
 
 public section
 
@@ -140,10 +141,10 @@ syntax (name := nativeKey) "vir_native_key% " term : term
 
 private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool := do
   let type ← Lean.Meta.whnf type
-  if type.isConstOf ``Lean.Vir.Js.Undefined then
+  if type.isConstOf ``Lean.Vir.Js.String || type.isConstOf ``Lean.Vir.Js.Undefined then
     return true
   if type.isAppOfArity ``Lean.Vir.Js 1 then
-    return #[``String, ``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
+    return #[``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
   for constructor in #[``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
     if type.isAppOfArity constructor 1 then
       return ← isNativeKeyShape type.appArg!
@@ -163,7 +164,7 @@ elab_rules : term
     Lean.Elab.Term.synthesizeSyntheticMVarsUsingDefault
     let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
     let valueSyntax ← Lean.Elab.Term.exprToSyntax value
-    let node := Lean.mkApp (Lean.mkConst ``Lean.Vir.Js) (Lean.mkConst ``Lean.Vir.React.Node)
+    let node := Lean.mkConst ``Lean.Vir.React.Node
     let action := Lean.mkApp (Lean.mkConst ``Lean.Vir.React.ReactM) node
     let lowered ← if ← isNativeView type then do
         Lean.Elab.liftMacroM `(pure (Lean.Vir.React.Node.ofJs $valueSyntax))
@@ -279,9 +280,15 @@ private meta def transformTag
       `(Lean.Vir.React.Node.createElement
         (← Lean.Vir.React.ElementType.tag (← Lean.Vir.JsValue.ofString $(quote openingName)))
         $propsId $childrenId)
-  `(show Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node) from do
+  `(show Lean.Vir.React.ReactM Lean.Vir.React.Node from do
     $[$writes:doElem]*
     ($result))
+
+-- Only plain phantom markers can describe a structural props schema.
+private meta def checkPropsObject (ref : Syntax) (type : Lean.Expr) :
+    Lean.Elab.Term.TermElabM Unit := do
+  if let .error error ← (Vir.Interface.resourceInterfaceType? (← getEnv) type).run then
+    throwErrorAt ref "{error.toMessageData}"
 
 private meta def propsSchema? (component : Ident) : Lean.Elab.Term.TermElabM (Option Name) := do
   let value ← Lean.Elab.Term.elabTerm component none
@@ -291,6 +298,7 @@ private meta def propsSchema? (component : Ident) : Lean.Elab.Term.TermElabM (Op
   let argument ← Lean.Meta.whnf (type.getArg! 0)
   if !argument.isAppOfArity ``Lean.Vir.Js 1 then
     return none
+  checkPropsObject component argument
   let props := argument.appArg!
   if props.getAppNumArgs != 0 then
     return none
@@ -315,8 +323,12 @@ private meta def schemaFields (schema : Name) :
       let result ← Lean.Meta.whnf result
       if arguments.size != 1 || result.hasFVar then
         throwError "JSX props schema `{schema}` has dependent field `{field}`; dependent schemas are unsupported"
-      unless ← isNativeView result do
+      match ← (Vir.Interface.resourceInterfaceType? (← getEnv) result).run with
+      | .ok (some _) => pure ()
+      | .ok none =>
         throwError "JSX props schema `{schema}` field `{field}` must have a JavaScript view type"
+      | .error error =>
+        throwError "JSX props schema `{schema}` field `{field}`: {error.toMessageData}"
       pure (field.getString!, result, jsOptionalAttr.hasTag (← Lean.getEnv) projection)
 
 private meta def typedAttributes
@@ -368,6 +380,7 @@ private meta def schemaOfObject (object : Term) : Lean.Elab.Term.TermElabM Name 
   let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
   unless type.isAppOfArity ``Lean.Vir.Js 1 do
     throwErrorAt object "`js_field%` expects a JavaScript-owned typed props object"
+  checkPropsObject object type
   let schema := type.appArg!
   if schema.getAppNumArgs != 0 then
     throwErrorAt object "`js_field%` does not support parameterized or dependent props schemas"

@@ -31,7 +31,7 @@ private def popupField [JsHandleView α] (value : Js.UndefinedOr α) : RuntimeM 
   | none => pure none
   | some value => pure (Js.Nullable.toOption (Js.Nullable.ofJs value))
 
-private def malformed : RuntimeM (Js Node) := by
+private def malformed : RuntimeM Node := by
   unfold RuntimeM
   exact throw (IO.userError "Malformed tagged code")
 
@@ -51,26 +51,26 @@ private def diffDescription : String → String
 
 private structure TagProps where
   info : Js.Any
-  fmt : Js CodeWithInfos
+  fmt : CodeWithInfos
   diff : String
-  session : Js RpcSession
+  session : RpcSession
   parent : Hover.Parent
-  render : Hover.Parent → Js CodeWithInfos → Html
+  render : Hover.Parent → CodeWithInfos → Html
 
 private structure PopupState where
-  reply : Option (Js InfoPopup) := none
+  reply : Option InfoPopup := none
   status : String := "Loading…"
 
-private def separator (key : Js String) : Html := do
+private def separator (key : Js.String) : Html := do
   jsx%{<hr key={key} style={(← js%{ "margin" := (← js#"4px 0"), "border" := (← js#"0"),
     "borderTop" := (← js#"1px solid var(--vscode-editorHoverWidget-border, #888)") })}/>}
 
-private def keyed (key : Js String) (child : Html) : Html := do
+private def keyed (key : Js.String) (child : Html) : Html := do
   let props ← Js.Object.empty
   Js.Object.set props (← js#"key") key
   Node.fragment props (← js#[← child])
 
-private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
+private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
   FunctionComponent.ofLean fun nativeProps => do
     let props : TagProps ← LeanRef.fromJSL (← Props.WithData.data nativeProps)
     let (hover, current) ← Hover.useControl props.parent
@@ -78,32 +78,32 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
     let popupId ← Hooks.useId
     let anchorId ← Hooks.useId
     Hover.usePosition current.visible anchorId popupId
-    let over ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let over ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Hover.over hover event
-    let leave ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let leave ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Hover.out hover event
-    let focus ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let focus ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Hover.focus hover event
-    let toggle ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let toggle ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
       Browser.Event.preventDefault event
       Hover.toggle hover
-    let close ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let close ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
       Hover.close hover
-    let popupEnter ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupEnter ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
       Hover.enterPopup hover
-    let popupLeave ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupLeave ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
       Hover.leavePopup hover
-    let popupOver ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupOver ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
     -- Portal keys must not reach the term's activation handler. Let native
     -- buttons handle Enter/Space themselves; Escape dismisses the popup.
-    let popupKeyboard ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupKeyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
       if (← optionalString (← Js.Object.get event (← js#"key"))) == "Escape" then
         Hover.close hover
-    let keyboard ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let keyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       let key ← optionalString (← Js.Object.get event (← js#"key"))
       if key == "Escape" then
         Browser.Event.stopPropagation event
@@ -119,9 +119,9 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
         Js.Function.callVoid responseSetter (SetStateAction.ofValue (← LeanRef.toJSL ({} : PopupState)))
         let options ← ClientRequestOptions.empty
         ClientRequestOptions.setAbortSignal options (← Browser.AbortController.getSignal abort)
-        let pending : Js.Promise (Js InfoPopup) ← RpcSession.callWithOptions props.session
+        let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions props.session
           (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") props.info options
-        let succeed ← Js.Function.ofLeanVoid fun (reply : Js InfoPopup) => do
+        let succeed ← Js.Function.ofLeanVoid fun (reply : InfoPopup) => do
           if ← active.get then
             Js.Function.callVoid responseSetter (SetStateAction.ofValue
               (← LeanRef.toJSL ({ reply := some reply, status := "" } : PopupState)))
@@ -144,7 +144,7 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
     -- to an array when its popup opens would remount the nested term components.
     let mut popup : Html := Node.text (← js#"")
     if current.visible then
-      let mut contents ← Js.Array.empty (α := Js Node)
+      let mut contents ← Js.Array.empty (α := Node)
       if let some reply := state.reply then
         if let some expr ← popupField (← InfoPopup.exprExplicit reply) then
           let _ ← Js.Array.push contents (← keyed (← js#"expr")
@@ -219,8 +219,8 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
       {props.render props.parent props.fmt}{popup}
     </span>}
 
-private partial def renderTaggedText (TagComponent : FunctionComponent (Js (Props.WithData TagProps)))
-    (session : Js RpcSession) (parent : Hover.Parent) (fmt : Js CodeWithInfos) : Html := do
+private partial def renderTaggedText (TagComponent : FunctionComponent ((Props.WithData TagProps)))
+    (session : RpcSession) (parent : Hover.Parent) (fmt : CodeWithInfos) : Html := do
   if let some text ← Js.UndefinedOr.toOption (← CodeWithInfos.text fmt) then
     return ← Node.text text
   if let some append ← Js.UndefinedOr.toOption (← CodeWithInfos.append fmt) then
@@ -247,7 +247,7 @@ private partial def renderTaggedText (TagComponent : FunctionComponent (Js (Prop
 
 /-- Compile-time schema only: JSX carries the exact native tagged text, not a Lean record. -/
 structure CodeProps where
-  fmt : Js CodeWithInfos
+  fmt : CodeWithInfos
 
 /-- Native tagged-text traversal and popup lifecycle; the upstream session owns RPC transport. -/
 def View : RuntimeM (FunctionComponent (Js CodeProps)) := do

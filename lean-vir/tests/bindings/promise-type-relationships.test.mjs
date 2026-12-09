@@ -57,7 +57,7 @@ for (const [label, mutate] of [
 
 test("rejection callbacks cannot claim a typed error or an unrelated branch result", () => {
   for (const target of ["catchValue", "thenValueWithRejection", "thenVoidWithRejection"]) {
-    for (const type of ["Lean.Vir.Js.Function1 (Lean.Vir.Js String) (Lean.Vir.Js α)",
+    for (const type of ["Lean.Vir.Js.Function1 Lean.Vir.Js.String (Lean.Vir.Js α)",
       "Lean.Vir.Js.Function1 Lean.Vir.Js.Any (Lean.Vir.Js Unrelated)"]) {
       const policy = structuredClone(generation);
       policy.protocolOperations.find((op) => op.target === `js.promise.${target}`).arguments.at(-1).type.lean = type;

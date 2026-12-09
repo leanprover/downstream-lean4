@@ -249,7 +249,7 @@ export function validateGenerationProfile(generation, context = "generation") {
   }
   for (const [name, type] of Object.entries(profile.types)) {
     if (!object(type) || !nonemptyString(type.lean) ||
-        !["immediate", "js-resource"].includes(type.representation)) {
+        !["immediate", "js-resource", "view"].includes(type.representation)) {
       throw new Error(`${context} ABI profile type ${name} is invalid`);
     }
     if (type.representation === "immediate" && immediateTypeScriptScalars.get(name) !== type.lean) {
@@ -425,6 +425,13 @@ function translateType(shape, generation, profile, context, symbols) {
           type.lean,
           "immediate",
           [typeProvenance(path, `TypeScript ${shape.name} uses immediate Lean type ${type.lean}`)],
+        );
+      }
+      if (type.representation === "view") {
+        return translatedType(
+          type.lean,
+          "js-resource",
+          [typeProvenance(path, `TypeScript ${shape.name} uses JavaScript view ${type.lean}`)],
         );
       }
       return translatedType(
@@ -700,9 +707,9 @@ function receiverFor(member, identity, generation, profile, exception, defaultNa
         throw new Error(`${identity.id} has no Lean resource mapping for receiver ${owner}`);
       }
       return translatedType(
-        `${profile.resource.constructor} ${marker}`,
+        mapping.representation === "view" ? marker : `${profile.resource.constructor} ${marker}`,
         "js-resource",
-        [typeProvenance(`generation.resources.${owner}`, `receiver uses Lean marker ${marker}`)],
+        [typeProvenance(`generation.resources.${owner}`, `receiver uses Lean type ${marker}`)],
         marker,
       );
     })()

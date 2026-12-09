@@ -19,15 +19,15 @@ def eraseExact (value : Lean.Vir.Js Request) : Lean.Vir.Js.Any :=
 /-- Exercise the generic checked-cast class while preserving successful identity. -/
 def castElementOr
     (value : Lean.Vir.Js.Any)
-    (fallback : Lean.Vir.Js Lean.Vir.Browser.Element) :
-    Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.Element) := do
-  match ← Lean.Vir.Js.cast (target := Lean.Vir.Js Lean.Vir.Browser.Element) value with
+    (fallback : Lean.Vir.Browser.Element) :
+    Lean.Vir.Browser.DomM (Lean.Vir.Browser.Element) := do
+  match ← Lean.Vir.Js.cast (target := Lean.Vir.Browser.Element) value with
   | .ok element => pure element
   | .error _ => pure fallback
 
 /-- Return the exact native Promise produced by the position-specific session. -/
 def callExact
-    (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
+    (session : Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do
   let method ← Lean.Vir.JsValue.ofString "Vir.Fixtures.InfoviewRpcPromise.echo"
@@ -46,9 +46,9 @@ primitive string; malformed fields reject the chained Promise without coercion.
 No request or response object is decoded into a parallel Lean representation.
 -/
 def callMessage
-    (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
+    (session : Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js String)) := do
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.String) := do
   let pending ← callExact session request
   let projectMessage ← Lean.Vir.Js.Function.ofLean fun response => do
     let key ← Lean.Vir.JsValue.ofString "message"
@@ -57,7 +57,7 @@ def callMessage
 
 /-- Recover a rejected native Promise with an exact caller-supplied object. -/
 def recover
-    (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
+    (session : Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request)
     (fallback : Lean.Vir.Js Response) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do
@@ -79,8 +79,8 @@ def settleIntoState
 /-- Expose native Promise assimilation without a VIR scheduler or wrapper. -/
 def thenPromiseExact
     (pending : Lean.Vir.Js.Promise (Lean.Vir.Js Response))
-    (next : Lean.Vir.Js.Function1 (Lean.Vir.Js Response) (Lean.Vir.Js.Promise (Lean.Vir.Js String))) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js String)) :=
+    (next : Lean.Vir.Js.Function1 (Lean.Vir.Js Response) (Lean.Vir.Js.Promise Lean.Vir.Js.String)) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.String) :=
   Lean.Vir.Js.Promise.thenPromise pending next
 
 def thenBothValue
@@ -97,14 +97,14 @@ def thenBothVoid
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined) :=
   Lean.Vir.Js.Promise.thenVoidWithRejection pending onFulfilled onRejected
 
-def createAbortController : Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.AbortController) :=
+def createAbortController : Lean.Vir.Browser.DomM (Lean.Vir.Browser.AbortController) :=
   Lean.Vir.Browser.AbortController.create
 
-def abortSignal (controller : Lean.Vir.Js Lean.Vir.Browser.AbortController) :
-    Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.AbortSignal) :=
+def abortSignal (controller : Lean.Vir.Browser.AbortController) :
+    Lean.Vir.Browser.DomM (Lean.Vir.Browser.AbortSignal) :=
   Lean.Vir.Browser.AbortController.getSignal controller
 
-def abort (controller : Lean.Vir.Js Lean.Vir.Browser.AbortController) :
+def abort (controller : Lean.Vir.Browser.AbortController) :
     Lean.Vir.Browser.DomM Unit :=
   Lean.Vir.Browser.AbortController.abort controller
 

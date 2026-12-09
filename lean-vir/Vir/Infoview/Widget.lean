@@ -60,7 +60,7 @@ elab "vir_proof_widget " component:term : command => do
   let componentName : TSyntax `str := ⟨Syntax.mkStrLit root.toString⟩
   Lean.Elab.Command.elabCommand (← `(
     def $componentIdent : Lean.Vir.RuntimeM
-        (Lean.Vir.React.FunctionComponent (Lean.Vir.Js Lean.Vir.Infoview.PanelWidgetProps)) := $component))
+        (Lean.Vir.React.FunctionComponent Lean.Vir.Infoview.PanelWidgetProps) := $component))
   let (fingerprint, package) ← match ← prepareWidgetPackage (← getFileName) (← getEnv) root with
     | .ok result => pure result
     | .error message => throwError "{message}"
