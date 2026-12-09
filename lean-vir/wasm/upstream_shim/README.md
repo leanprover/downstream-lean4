@@ -32,7 +32,7 @@ directory; the build script records the actual linked inputs.
 | Area | Files | Package coupling | Notes |
 | --- | --- | --- | --- |
 | Package envelope decoding | `package/package_section_directory.cpp`, `package/package_section_directory.h`, `package/package_binary_reader.h`, `package/package_decl_provider_types.h` | Direct | Reads the `.irpkg` header and section directory, checks required sections, and validates section bounds. |
-| Package payload decoding | `package/package_ir_decoder.cpp` | Direct | Decodes section payloads into package declarations, init globals, host imports, export summaries, and the embedded manifest, with scoped cleanup for partial graphs. |
+| Package payload decoding | `package/package_ir_decoder.cpp` | Direct | Reads format v13 string and Name tables, extern signatures, metadata, and declaration spans at load. Decodes and caches function declarations on first lookup. |
 | Package IR object materialization | `package/package_ir_builders.cpp`, `package/package_ir_builders.h` | Direct IR object layout | Reconstructs Lean IR objects from decoded package fields under a consuming-child ownership convention. |
 | Standalone package IR builder test | `package/package_ir_builders_test.cpp` | Native test only | Checks package IR object construction and ownership; excluded from the browser Wasm link. |
 | Loaded package state and declaration provider | `package/package_decl_provider.cpp`, `package/decl_provider.h` | Direct | Owns loaded package indices, declaration lookup, structural export-index call slots, direct export call summaries, interface manifest, and init globals. |

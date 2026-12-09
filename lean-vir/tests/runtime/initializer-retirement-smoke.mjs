@@ -7,10 +7,7 @@ import { countLiveCallbacks } from "../support/lean-ownership.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
-import {
-  IR_PACKAGE_SECTION,
-  readIrPackageInfo,
-} from "../../scripts/packages/irpkg-format.mjs";
+import { appendInitializerRecords } from "./irpkg-fixture.mjs";
 import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "vir-initializer-retirement-"));
@@ -53,7 +50,7 @@ end InitializerRetirement`,
   ]);
   assert.equal(generated.status, 0, `${generated.stderr}\n${generated.stdout}`);
 
-  const packageBytes = await appendInitializers(
+  const packageBytes = appendInitializers(
     await readFile(packagePath),
     "InitializerRetirement.persistentJs",
     "InitializerRetirement.retainFirst",
@@ -141,39 +138,6 @@ end InitializerRetirement`,
   await rm(directory, { recursive: true, force: true });
 }
 
-async function appendInitializers(input, ...entries) {
-  const info = readIrPackageInfo(input);
-  const sectionIndex = info.package.sections.findIndex(
-    (section) => section.kind === IR_PACKAGE_SECTION.INIT_GLOBALS,
-  );
-  assert.notEqual(sectionIndex, -1, "IR package must have an initializer section");
-  const section = info.package.sections[sectionIndex];
-  const old = input.subarray(section.offset, section.offset + section.byteLength);
-  const oldCount = new DataView(old.buffer, old.byteOffset).getUint32(0, true);
-  const contents = Uint8Array.from([
-    ...u32(oldCount + entries.length),
-    ...old.subarray(4),
-    ...entries.flatMap(entry => [...encodeName(`${entry}Value`), ...encodeName(entry)]),
-  ]);
-  const result = Uint8Array.from([...input, ...contents]);
-  const view = new DataView(result.buffer);
-  const entryOffset = 4 + view.getUint32(0, true) + 4 + 8 + 12 * sectionIndex;
-  view.setUint32(entryOffset + 4, input.length, true);
-  view.setUint32(entryOffset + 8, contents.length, true);
-  return result;
-}
-
-function u32(value) {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, value, true);
-  return bytes;
-}
-
-function encodeName(name) {
-  let encoded = [0];
-  for (const part of name.split(".")) {
-    const text = new TextEncoder().encode(part);
-    encoded = [1, ...encoded, ...u32(text.length), ...text];
-  }
-  return encoded;
+function appendInitializers(input, ...entries) {
+  return appendInitializerRecords(input, entries.map(entry => [`${entry}Value`, entry]));
 }

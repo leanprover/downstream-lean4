@@ -12,11 +12,19 @@ import {
   readIrPackageInfo,
   replaceIrPackageManifest,
 } from "../../scripts/packages/irpkg-format.mjs";
+import { editPackageTables, readUleb, replaceSection, uleb } from "./irpkg-fixture.mjs";
 import { assert, readRuntimeArtifacts } from "./shared.mjs";
 import { primitiveBoundary } from "../support/interface-fixtures.mjs";
 
 const { wasmBytes, defaultPackageBytes } = await readRuntimeArtifacts();
 const factory = createVirRuntimeFactory({ wasmBytes });
+
+const seededTable = editPackageTables(defaultPackageBytes);
+const prefixed = "\uFEFFwire";
+const prefixedIndex = seededTable.string(prefixed);
+const reopenedTable = editPackageTables(seededTable.finish());
+assert.deepEqual(reopenedTable.string(prefixed), prefixedIndex);
+assert.notDeepEqual(reopenedTable.string("wire"), prefixedIndex);
 
 const renamedExportManifest = structuredClone(
   readIrPackageInfo(defaultPackageBytes).manifest,
@@ -117,12 +125,13 @@ for (const [field, mutate] of [
 for (const [field, offset, value] of [
   ["effect", 0, 1],
   ["argument count", 1, 2],
-  ["boxed boundary", 5, 1],
+  ["boxed boundary", 2, 1],
 ]) {
   const bytes = Uint8Array.from(defaultPackageBytes);
   const view = dataView(bytes);
   const section = findPackageSection(view, IR_PACKAGE_SECTION.EXPORT_SUMMARIES);
-  const fields = skipName(view, section.offset + 4);
+  const count = readUleb(bytes, section.offset);
+  const fields = readUleb(bytes, count.offset).offset;
   bytes[fields + offset] = value;
   assertFailedCleanly(
     badPackageRuntime,
@@ -132,11 +141,30 @@ for (const [field, offset, value] of [
 }
 const badPackage = encodeInvalidMagicPackage();
 assertFailedCleanly(badPackageRuntime, badPackage, /invalid IR package magic/);
-assertFailedCleanly(
-  badPackageRuntime,
-  invalidateFirstDeclarationNameTag(defaultPackageBytes),
-  /unsupported name tag 255/,
-);
+for (const [length, expected] of [
+  [7, /unexpected end of IR package/],
+  [null, /string length .* exceeds remaining package bytes/],
+]) {
+  // Leave following bytes in the file but shorten the manifest's own span.
+  const bytes = Uint8Array.from(defaultPackageBytes);
+  const view = dataView(bytes);
+  const section = findPackageSection(view, IR_PACKAGE_SECTION.INTERFACE_MANIFEST);
+  const originalLength = view.getUint32(section.byteLengthOffset, true);
+  view.setUint32(section.byteLengthOffset, length ?? originalLength - 1, true);
+  assertFailedCleanly(badPackageRuntime, bytes, expected);
+}
+for (const [kind, contents, error] of [
+  [IR_PACKAGE_SECTION.STRINGS, [0x80], /unexpected end/],
+  [IR_PACKAGE_SECTION.STRINGS, [0x80, 0], /non-canonical ULEB128/],
+  [IR_PACKAGE_SECTION.STRINGS, [0xff, 0xff, 0xff, 0xff, 0x10], /ULEB128 integer overflow/],
+  [IR_PACKAGE_SECTION.STRINGS, [1, 1, 0xff], /invalid UTF-8/],
+  [IR_PACKAGE_SECTION.NAMES, [1, 0xff, 1, 0], /unsupported name table node tag/],
+  [IR_PACKAGE_SECTION.NAMES, [1, 1, 1, 0], /name table index out of bounds/],
+  [IR_PACKAGE_SECTION.NAMES, [1, 1, 0, ...uleb(0xffffffff)], /string table index out of bounds/],
+  [IR_PACKAGE_SECTION.DECLARATIONS, [0, 0, 0, 0], /declaration count/],
+]) {
+  assertFailedCleanly(badPackageRuntime, replaceSection(defaultPackageBytes, kind, contents), error);
+}
 assertFailedCleanly(
   badPackageRuntime,
   oversizeDeclarationCount(defaultPackageBytes),
@@ -281,24 +309,6 @@ function truncateDeclarationSection(packageBytes) {
   return bytes;
 }
 
-function skipName(view, offset) {
-  const tag = view.getUint8(offset++);
-  if (tag === 0) return offset;
-  assert.ok(tag === 1 || tag === 2, `unexpected name tag ${tag}`);
-  offset = skipName(view, offset);
-  return offset + 4 + (tag === 1 ? view.getUint32(offset, true) : 0);
-}
-
-function invalidateFirstDeclarationNameTag(packageBytes) {
-  const bytes = Uint8Array.from(packageBytes);
-  const declarations = findPackageSection(
-    dataView(bytes),
-    IR_PACKAGE_SECTION.DECLARATIONS,
-  );
-  bytes[declarations.offset] = 255;
-  return bytes;
-}
-
 function oversizeDeclarationCount(packageBytes) {
   const bytes = Uint8Array.from(packageBytes);
   const view = dataView(bytes);
@@ -339,11 +349,7 @@ function overlapFirstTwoSections(packageBytes) {
 }
 
 function oversizeSectionEntryCount(packageBytes, kind) {
-  const bytes = Uint8Array.from(packageBytes);
-  const view = dataView(bytes);
-  const section = findPackageSection(view, kind);
-  view.setUint32(section.offset, 0xffffffff, true);
-  return bytes;
+  return replaceSection(packageBytes, kind, uleb(0xffffffff));
 }
 
 function findPackageSection(view, kind) {

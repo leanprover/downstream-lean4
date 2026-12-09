@@ -30,10 +30,6 @@ static object * mk_nat(size_t n) {
     return lean_usize_to_nat(n);
 }
 
-static object * mk_lean_string(std::string const & value) {
-    return lean_mk_string_from_bytes(value.data(), value.size());
-}
-
 static void set_bool_scalar(object * obj, size_t object_fields, size_t scalar_index, bool value) {
     lean_ctor_set_uint8(
         obj,
@@ -56,14 +52,12 @@ static object * mk_refcount_body(
 
 }
 
-object * mk_name_str(object * prefix, std::string const & part) {
-    object * suffix = mk_lean_string(part);
-    return lean_name_mk_string(prefix, suffix);
+object * mk_name_str(object * prefix, object * part) {
+    return lean_name_mk_string(prefix, part);
 }
 
-object * mk_name_num(object * prefix, size_t value) {
-    object * suffix = mk_nat(value);
-    return lean_name_mk_numeral(prefix, suffix);
+object * mk_name_num(object * prefix, object * value) {
+    return lean_name_mk_numeral(prefix, value);
 }
 
 object * mk_array(std::vector<object *> const & fields) {
@@ -93,9 +87,8 @@ object * mk_lit_num(size_t value) {
     return mk_lit_num(mk_nat(value));
 }
 
-object * mk_lit_str(std::string const & value) {
-    object * str = mk_lean_string(value);
-    object * lit_val = mk_ctor(1, { str });
+object * mk_lit_str(object * value) {
+    object * lit_val = mk_ctor(1, { value });
     return mk_ctor(11, { lit_val });
 }
 

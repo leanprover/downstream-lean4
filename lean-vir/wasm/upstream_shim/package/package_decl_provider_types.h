@@ -10,6 +10,7 @@ Author: Emilio J. Gallego Arias
 #include <stdint.h>
 
 #include <optional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,12 +18,21 @@ Author: Emilio J. Gallego Arias
 
 namespace lean::vir {
 
+struct package_ir_storage {
+    std::vector<uint8_t> declarations;
+    std::vector<object_ref> strings;
+    std::vector<object_ref> names;
+};
+
 struct decl_entry {
     object_ref name;
     std::optional<object_ref> boxed_base;
-    object_ref decl;
+    mutable object_ref decl;
     // The interpreter resolves an extern only through the native registry.
     bool is_extern = false;
+    package_ir_storage const * storage = nullptr;
+    size_t payload_offset = 0;
+    size_t payload_size = 0;
 };
 
 struct init_global_entry {
@@ -46,6 +56,7 @@ struct export_call_summary_entry {
 };
 
 struct decoded_ir_package {
+    std::unique_ptr<package_ir_storage> storage;
     std::vector<decl_entry> entries;
     std::vector<init_global_entry> init_entries;
     std::vector<host_import_entry> host_imports;
@@ -61,5 +72,6 @@ struct decoded_ir_package {
 };
 
 bool decode_ir_package(uint8_t const * data, size_t size, decoded_ir_package & out, std::string & error);
+object * materialize_ir_decl(decl_entry const & entry, std::string & error);
 
 }

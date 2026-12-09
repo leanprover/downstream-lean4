@@ -30,7 +30,6 @@ uint32_t package_call_slot_for_export(uint32_t export_index);
 object * package_call_slot_name(uint32_t slot);
 bool package_call_summary(uint32_t slot, package_call_runtime_summary & out);
 uint32_t host_import_value_arity(uint32_t slot);
-name mk_host_dispatch_name(uint32_t value_arity);
 std::optional<size_t> host_dispatch_arity(name const & n);
 char const * host_dispatch_stem_for_name(name const & n);
 void * find_host_dispatch_symbol(char const * symbol);

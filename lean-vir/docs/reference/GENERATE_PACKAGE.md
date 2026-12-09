@@ -246,7 +246,7 @@ metadata records exact build-time React/ReactDOM versions from
 `package-lock.json` for the optional React host. ABI 4 is the current SDK
 contract: loader success status and declaration counts remain separate,
 including for successful empty packages. It requires manifest 15, package
-format 12, and matching JavaScript/Wasm artifacts. Installed manifest metadata
+format 13, and matching JavaScript/Wasm artifacts. Installed manifest metadata
 remains deeply frozen; installers reject older ABIs before replacing an SDK.
 When the generator or runtime revision changes, regenerate the package set and
 install the SDK produced from that same revision.

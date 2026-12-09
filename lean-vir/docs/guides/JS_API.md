@@ -948,7 +948,7 @@ runtime-owned `exports` facade intact; replacing it bypasses these guards.
 
 ## Current Limits
 
-The browser loads descriptor-ordered sets of format-12 `.irpkg` members. A
+The browser loads descriptor-ordered sets of format-13 `.irpkg` members. A
 focused package is represented as a one-member set. It does not load `.olean` or
 Lean's raw `.ir` format in the browser. Unsupported requested
 exports fail during package generation instead of being omitted silently.

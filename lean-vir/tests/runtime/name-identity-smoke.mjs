@@ -11,14 +11,36 @@ import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import { encodeInterfaceManifest, readIrPackageInfo, replaceIrPackageManifest } from "../../scripts/packages/irpkg-format.mjs";
 import { INTERFACE_MANIFEST_VERSION } from "../../web/src/runtime/interface-manifest.js";
 import { IR_PACKAGE_SECTION, irPackageManifestChecksum } from "../../web/src/runtime/ir-package.js";
+import { declarationRecords, readUleb, replaceSection, sectionBytes, uleb } from "./irpkg-fixture.mjs";
 import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs";
+
+const dispatchNumerals = [4294967296n, 4294967297n];
+const hostSource = `
+open Lean.Vir
+
+@[vir_js "test.nameIdentity.zero"] opaque hostZero : RuntimeM Bool
+@[vir_export] def dispatchZero : RuntimeM Bool := hostZero
+
+@[vir_js "test.nameIdentity.one"] opaque hostOne (value : Bool) : Bool := value
+@[vir_export] def dispatchOne (value : Bool) : Bool := hostOne value
+`;
+const hostBindings = {
+  "test.nameIdentity.zero": () => true,
+  "test.nameIdentity.one": value => !value,
+};
 
 const directory = await mkdtemp(join(tmpdir(), "vir-name-identity-"));
 try {
   const source = await readFile(new URL("../../fixtures/runtime/EscapedCallNames.lean", import.meta.url), "utf8");
+  const numerals = [4294967295n, 4294967296n, (1n << 64n) - 2n, (1n << 64n) - 1n, 1n << 128n];
+  const numeralNames = [
+    ...numerals.map(n => "Lean.Name.num `Large " + n + ","),
+    ...dispatchNumerals.map(n => "Lean.Name.num .anonymous " + n + ","),
+  ].join(" ");
   const project = await createRuntimeModuleProject(join(directory, "modules"), {
-    NameIdentity: (source + '\n@[vir_export] def boxedIdentity (n : UInt64) : UInt64 := n\n').replace("Lean.Name.num `Numeral 1,", "Lean.Name.num `Numeral 1, Lean.Name.num `Large 4294967295,"),
-    TooLargeName: source.replace("Lean.Name.num `Numeral 1,", "Lean.Name.num `Numeral 1, Lean.Name.num `TooLarge 4294967296,"),
+    NameIdentity: source.replace("public meta import Vir.Attributes", "public import Vir.Js\npublic meta import Vir.Attributes")
+      .replace("Lean.Name.num `Numeral 1,", "Lean.Name.num `Numeral 1, " + numeralNames)
+      + '\n@[vir_export] def boxedIdentity (n : UInt64) : UInt64 := n\n' + hostSource,
   });
   const built = project.build();
   assert.equal(built.status, 0, `${built.stderr}\n${built.stdout}`);
@@ -28,14 +50,18 @@ try {
   const bytes = await readFile(path);
   const info = readIrPackageInfo(bytes);
   assert.equal(info.manifest.version, INTERFACE_MANIFEST_VERSION);
-  const factory = createVirRuntimeFactory({ wasmBytes: await readFile(new URL("../../web/public/vir-upstream.wasm", import.meta.url)) });
+  const runtimeFactory = async profile => createVirRuntimeFactory({
+    wasmBytes: await readFile(new URL(`../../web/public/${profile}`, import.meta.url)),
+    hostBindings,
+  });
+  const factory = await runtimeFactory("vir-upstream.wasm");
   const key = parts => parts.map(part => typeof part === "string"
     ? `s${Buffer.from(part, "utf8").toString("hex")}/` : `n${part.num}/`).join("");
   const cases = [
     ["«foo.bar»", ["foo.bar"], 1],
     ["Numeric.«1»", ["Numeric", "1"], 2],
     ["Numeral.1", ["Numeral", { num: "1" }], 2],
-    ["Large.4294967295", ["Large", { num: "4294967295" }], 2],
+    ...numerals.map(n => [`Large.${n}`, ["Large", { num: n.toString() }], 2]),
     ["café", ["café"], 3],
     ["αβ₁", ["αβ₁"], 4],
     ["Empty.«»", ["Empty", ""], 2],
@@ -52,6 +78,38 @@ try {
       }
     } finally { runtime.dispose(); }
   });
+  for (const [profile, profileFactory] of [
+    ["release", factory],
+    ["dev", await runtimeFactory("vir-upstream.dev.wasm")],
+  ]) {
+    for (const numeral of dispatchNumerals) {
+      const entry = String(numeral);
+      const exportIndex = info.manifest.exports.findIndex(value => value.nameKey === `n${entry}/`);
+      assert.equal(info.manifest.exports[exportIndex]?.entry, entry);
+      await test(`${profile} preserves atomic Name ${entry} alongside dispatchers of both arities`, async () => {
+        const runtime = await profileFactory.createRuntime({ irPackageSet: [bytes] });
+        try {
+          assert.equal(runtime.call("dispatchZero"), true);
+          assert.equal(runtime.call("dispatchOne", true), false);
+          assert.equal(runtime.call(entry, 10), 12n);
+          assert.equal(runtime.call("dispatchOne", false), true);
+        } finally { runtime.dispose(); }
+      });
+      await test(`${profile} rejects an unimplemented atomic extern ${entry} during preparation`, async () => {
+        const malformed = replaceWithExtern(bytes, exportIndex);
+        const runtime = await profileFactory.createRuntime();
+        try {
+          assert.throws(() => runtime.loadIrPackageSetBytes([malformed]),
+            new RegExp(`IR declaration \`${entry}\` is an extern with no native implementation`));
+          assert.equal(runtime.packageDeclCount(), 0);
+          assert.equal(runtime.failure, null);
+          runtime.loadIrPackageSetBytes([bytes]);
+          assert.equal(runtime.call(entry, 10), 12n);
+          assert.equal(runtime.call("dispatchZero"), true);
+        } finally { runtime.dispose(); }
+      });
+    }
+  }
   await test("checksum-consistent structural identity mismatch rejects before finish and permits retry", async () => {
     const renamed = structuredClone(info.manifest);
     renamed.exports[0].nameKey = key(["missing"]);
@@ -127,12 +185,32 @@ try {
       } finally { runtime.dispose(); }
     }
   });
-  await test("package numeral components above the binary u32 domain reject explicitly", () => {
-    const result = project.runVirIrpkg([join(directory, "large.irpkg"), join(directory, "large.report.md"), "--target-marked-module", "TooLargeName"]);
-    assert.notEqual(result.status, 0);
-    assert.match(`${result.stderr}\n${result.stdout}`, /package format stores this field as u32, but got 4294967296/);
-  });
 } finally { await rm(directory, { recursive: true, force: true }); }
+
+// Rewrite only the chosen declaration's tag and payload. The producer
+// correctly refuses to emit an unimplemented extern for this runtime.
+function replaceWithExtern(bytes, exportIndex) {
+  const summaries = sectionBytes(bytes, IR_PACKAGE_SECTION.EXPORT_SUMMARIES);
+  let offset = readUleb(summaries).offset;
+  for (let i = 0; i < exportIndex; i++) {
+    const ref = readUleb(summaries, offset);
+    offset = readUleb(summaries, ref.offset + 1).offset + 1;
+  }
+  const name = readUleb(summaries, offset).value;
+  const record = declarationRecords(bytes).find(record => record.name === name);
+  assert.equal(record.tag, 0, "fixture export should have an interpreted base declaration");
+  const decls = sectionBytes(bytes, IR_PACKAGE_SECTION.DECLARATIONS);
+  const params = readUleb(decls, record.payloadOffset);
+  let resultType = params.offset;
+  for (let i = 0; i < params.value; i++) resultType = readUleb(decls, resultType).offset + 2;
+  const signature = decls.subarray(record.payloadOffset, resultType + 1);
+  return replaceSection(bytes, IR_PACKAGE_SECTION.DECLARATIONS, Buffer.concat([
+    decls.subarray(0, record.lengthOffset - 1),
+    Buffer.from([1, ...uleb(signature.length)]),
+    signature,
+    decls.subarray(record.payloadOffset + record.payloadLength),
+  ]));
+}
 
 function rewriteSameLengthManifest(bytes, manifest) {
   const section = readIrPackageInfo(bytes).package.sections.find(

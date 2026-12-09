@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import test from "node:test";
+import { appendInitializerRecords, editPackageTables, replaceHostRecords, replaceSection, uleb } from "./irpkg-fixture.mjs";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import {
   IR_PACKAGE_SECTION as SECTION, readIrPackageInfo, replaceIrPackageManifest,
@@ -60,7 +61,7 @@ public initialize Lifecycle.value : Nat ← do
   for (const kind of [SECTION.DECLARATIONS, SECTION.INIT_GLOBALS,
     SECTION.HOST_IMPORTS, SECTION.EXPORT_SUMMARIES]) {
     empty = replaceSection(empty, kind,
-      kind === SECTION.DECLARATIONS ? new Uint8Array() : u32(0));
+      kind === SECTION.DECLARATIONS ? new Uint8Array() : uleb(0));
   }
   empty = replaceIrPackageManifest(empty, emptyManifest);
 
@@ -139,8 +140,9 @@ public initialize Lifecycle.value : Nat ← do
       assert.equal(e.vir_package_interface_manifest_size(), 0);
       assert.equal(e.vir_package_format_version(), 0);
       assert.equal(e.vir_begin_ir_package_set(), 1);
-      const missingExport = replaceSection(bytes, SECTION.EXPORT_SUMMARIES,
-        Uint8Array.from([...u32(1), ...encodeName("Lifecycle.missing"), 0, ...u32(0), 0]));
+      const table = editPackageTables(bytes);
+      const missingExport = table.finish(replaceSection(bytes, SECTION.EXPORT_SUMMARIES,
+        Uint8Array.from([1, ...table.name("Lifecycle.missing"), 0, 0, 0])));
       assert.equal(append(missingExport), 1);
       assert.equal(e.vir_prepare_ir_package_set(), 0);
       assert.match(runtime.lastPackageError(), /has no IR declaration/);
@@ -157,15 +159,10 @@ public initialize Lifecycle.value : Nat ← do
   });
 
   await test("initializer failure retires the instance and recovery uses a fresh installation", async () => {
-    const section = info.package.sections.find(section => section.kind === SECTION.INIT_GLOBALS);
-    const original = bytes.subarray(section.offset, section.offset + section.byteLength);
-    const count = new DataView(original.buffer, original.byteOffset).getUint32(0, true);
-    assert.ok(count >= 2);
-    const failing = replaceSection(bytes, SECTION.INIT_GLOBALS, Uint8Array.from([
-      ...u32(count + 2), ...original.subarray(4),
-      ...encodeName("Lifecycle.hostValue"), ...encodeName("Lifecycle.readA"),
-      ...encodeName("Lifecycle.failed"), ...encodeName("Lifecycle.failure"),
-    ]));
+    const failing = appendInitializerRecords(bytes, [
+      ["Lifecycle.hostValue", "Lifecycle.readA"],
+      ["Lifecycle.failed", "Lifecycle.failure"],
+    ]);
     // The native primitive also refuses to reopen the failed initializer's
     // generation, independently of the JavaScript installer's failure latch.
     const raw = await factory.createRuntime();
@@ -195,12 +192,7 @@ public initialize Lifecycle.value : Nat ← do
       const retryManifest = structuredClone(info.manifest);
       assert.equal(retryManifest.hostImports.length, 2);
       retryManifest.hostImports.reverse().forEach((entry, slot) => { entry.slot = slot; });
-      const hostRecords = retryManifest.hostImports.flatMap(entry => [
-        ...encodeName(entry.name), ...encodeString(entry.target),
-        ...u32(entry.arity), ...u32(entry.erasedPrefixArgs), entry.effect === "pure" ? 0 : 1,
-      ]);
-      const retry = replaceIrPackageManifest(replaceSection(bytes, SECTION.HOST_IMPORTS,
-        Uint8Array.from([...u32(2), ...hostRecords])), retryManifest);
+      const retry = replaceIrPackageManifest(replaceHostRecords(bytes, retryManifest.hostImports), retryManifest);
       const recovered = await factory.createRuntime({ irPackageSet: [retry] });
       try {
         assert.equal(recovered.call("Lifecycle.answer"), 1n);
@@ -221,39 +213,4 @@ function withBytes(runtime, bytes, action) {
   const ptr = runtime.allocBytes(bytes);
   try { return action(ptr, bytes.length); }
   finally { runtime.freeBytes(ptr); }
-}
-
-function u32(value) {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, value, true);
-  return bytes;
-}
-
-function encodeString(value) {
-  const text = new TextEncoder().encode(value);
-  return Uint8Array.from([...u32(text.length), ...text]);
-}
-
-function encodeName(value) {
-  let name = Uint8Array.of(0);
-  for (const part of value.split(".")) {
-    const text = new TextEncoder().encode(part);
-    name = Uint8Array.from([1, ...name, ...u32(text.length), ...text]);
-  }
-  return name;
-}
-
-// Relocate only the selected section; keep the actual compiler-produced IR.
-function replaceSection(input, kind, contents) {
-  const sections = readIrPackageInfo(input).package.sections;
-  const bytes = Uint8Array.from([...input, ...contents]);
-  const view = new DataView(bytes.buffer);
-  const declarationCountOffset = 4 + view.getUint32(0, true) + 4;
-  const directoryEntry = declarationCountOffset + 8 + 12 * sections.findIndex(s => s.kind === kind);
-  view.setUint32(directoryEntry + 4, input.length, true);
-  view.setUint32(directoryEntry + 8, contents.length, true);
-  if (kind === SECTION.DECLARATIONS && contents.length === 0) {
-    view.setUint32(declarationCountOffset, 0, true);
-  }
-  return bytes;
 }

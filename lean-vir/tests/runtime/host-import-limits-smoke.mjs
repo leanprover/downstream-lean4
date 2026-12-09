@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import test from "node:test";
+import { replaceHostRecords } from "./irpkg-fixture.mjs";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import {
   IR_PACKAGE_SECTION as SECTION, readIrPackageInfo, replaceIrPackageManifest,
@@ -161,7 +162,7 @@ end HostSet
     try {
       assert.equal(runtime.exports.vir_begin_ir_package_set(), 1);
       assert.equal(runtime.exports.vir_append_ir_package(ptr, oldPackage.length), 0);
-      assert.match(runtime.lastPackageError(), /unsupported IR package version 11/);
+      assert.match(runtime.lastPackageError(), /unsupported IR package version 12 \(expected 13\)/);
       assert.equal(runtime.packageDeclCount(), 0);
     } finally {
       runtime.freeBytes(ptr);
@@ -350,16 +351,16 @@ ${result.stdout}`);
     // Keep the aggregate manifest, but place the first binary host record in
     // a dependency member. The dispatcher must still use global slot order.
     await checkCalls([
-      replaceSection(members[0], SECTION.HOST_IMPORTS, encodeHosts(imports.slice(0, 1))),
+      replaceHostRecords(members[0], imports.slice(0, 1)),
       ...members.slice(1, -1),
-      replaceSection(members.at(-1), SECTION.HOST_IMPORTS, encodeHosts(imports.slice(1))),
+      replaceHostRecords(members.at(-1), imports.slice(1)),
     ]);
   });
 
   await test("raw loader rejects duplicate structural host identities before initialization", async () => {
     const conflicting = structuredClone(info.manifest.hostImports);
     conflicting[1].name = conflicting[0].name;
-    const malformed = replaceSection(bytes, SECTION.HOST_IMPORTS, encodeHosts(conflicting));
+    const malformed = replaceHostRecords(bytes, conflicting);
     const runtime = await factory.createRuntime();
     const e = runtime.exports;
     try {
@@ -423,7 +424,7 @@ ${result.stdout}`);
     mutate(manifest.hostImports[0]);
     // Keep the original valid manifest: this probe exercises the raw binary
     // boundary independently of the JS schema/contract checks.
-    const malformed = replaceSection(bytes, SECTION.HOST_IMPORTS, encodeHosts(manifest.hostImports));
+    const malformed = replaceHostRecords(bytes, manifest.hostImports);
     const runtime = await factory.createRuntime();
     const e = runtime.exports;
     const ptr = runtime.allocBytes(malformed);
@@ -463,37 +464,6 @@ function moduleSource(module, entries) {
         `  host${pad(id)} ${entry.erased ? "(α := Unit) True.intro" : ""} ${args.join(" ")}`];
     }), `end ${module}`, ""].join("\n");
 }
-function u32(value) {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, value, true);
-  return bytes;
-}
-function string(value) {
-  const bytes = new TextEncoder().encode(value);
-  return [...u32(bytes.length), ...bytes];
-}
-function name(value) {
-  let bytes = [0];
-  for (const part of value.split(".")) bytes = [1, ...bytes, ...string(part)];
-  return bytes;
-}
-function encodeHosts(entries) {
-  return Uint8Array.from([...u32(entries.length), ...entries.flatMap(entry => [
-    ...name(entry.name), ...string(entry.target),
-    ...u32(entry.arity), ...u32(entry.erasedPrefixArgs), entry.effect === "pure" ? 0 : 1,
-  ])]);
-}
-function replaceSection(input, kind, contents) {
-  const sections = readIrPackageInfo(input).package.sections;
-  const bytes = Uint8Array.from([...input, ...contents]);
-  const view = new DataView(bytes.buffer);
-  const declarationCountOffset = 4 + view.getUint32(0, true) + 4;
-  const entry = declarationCountOffset + 8 + 12 * sections.findIndex(s => s.kind === kind);
-  view.setUint32(entry + 4, input.length, true);
-  view.setUint32(entry + 8, contents.length, true);
-  return bytes;
-}
 function withHosts(bytes, manifest) {
-  return replaceIrPackageManifest(replaceSection(bytes, SECTION.HOST_IMPORTS,
-    encodeHosts(manifest.hostImports)), manifest);
+  return replaceIrPackageManifest(replaceHostRecords(bytes, manifest.hostImports), manifest);
 }
