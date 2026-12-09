@@ -48,37 +48,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Configure git
-        uses: ./.downstream/actions/configure-git
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
         with:
-          name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
-
-      - name: Download build report
-        uses: actions/download-artifact@v8
-        with:
-          name: build-report
-          path: ${{ runner.temp }}/report
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Determine toolchain
-        id: toolchain
-        run: |
-          TOOLCHAIN=$(jq .toolchain "${{ runner.temp }}/report/build-report.json" -r)
-          TOOLCHAIN=${TOOLCHAIN#leanprover/lean4:}
-          echo "toolchain=$TOOLCHAIN" >> "$GITHUB_OUTPUT"
-
-      - name: Install elan
-        run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
 
       - name: Create export PR
         id: export-pr
         uses: ./.downstream/actions/export-pr-create
         with:
           subrepo: batteries
-          build-report-path: ${{ runner.temp }}/report/build-report.json
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
           clone-path: ${{ runner.temp }}/downstream
           method: target-branch
           downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
@@ -88,7 +69,7 @@ jobs:
           pr-repo: leanprover/downstream-lean4-fork-batteries
           pr-token: ${{ steps.app-token-leanprover.outputs.token }}
           pr-title: |-
-            chore: downstream-lean4 adaptations for ${{ steps.toolchain.outputs.toolchain }}
+            chore: downstream-lean4 adaptations for ${{ steps.prepare.outputs.toolchain }}
           update-toolchains: true
           update-manifests: true
 
@@ -105,7 +86,7 @@ jobs:
           content: >
             PR batteries#${{ steps.export-pr.outputs.pr-number }} with
             [downstream-lean4](https://github.com/leanprover/downstream-lean4)
-            adaptations for `${{ steps.toolchain.outputs.toolchain }}` has just
+            adaptations for `${{ steps.prepare.outputs.toolchain }}` has just
             been opened. Please review the changes. No new adaptation PRs will
             be opened while this PR is still open.
 
@@ -147,29 +128,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Configure git
-        uses: ./.downstream/actions/configure-git
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
         with:
-          name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
-
-      - name: Download build report
-        uses: actions/download-artifact@v8
-        with:
-          name: build-report
-          path: ${{ runner.temp }}/report
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Install elan
-        run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
 
       - name: Export
         uses: ./.downstream/actions/export-pr-create
         with:
           subrepo: import-graph
-          build-report-path: ${{ runner.temp }}/report/build-report.json
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
           clone-path: ${{ runner.temp }}/downstream
           method: target-branch
           downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
@@ -220,37 +189,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Configure git
-        uses: ./.downstream/actions/configure-git
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
         with:
-          name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
-
-      - name: Download build report
-        uses: actions/download-artifact@v8
-        with:
-          name: build-report
-          path: ${{ runner.temp }}/report
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Determine toolchain
-        id: toolchain
-        run: |
-          TOOLCHAIN=$(jq .toolchain "${{ runner.temp }}/report/build-report.json" -r)
-          TOOLCHAIN=${TOOLCHAIN#leanprover/lean4:}
-          echo "toolchain=$TOOLCHAIN" >> "$GITHUB_OUTPUT"
-
-      - name: Install elan
-        run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git-name: ${{ steps.app-token-leanprover.outputs.app-slug }}[bot]
 
       - name: Create export PR
         id: export-pr
         uses: ./.downstream/actions/export-pr-create
         with:
           subrepo: mathlib4
-          build-report-path: ${{ runner.temp }}/report/build-report.json
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
           clone-path: ${{ runner.temp }}/downstream
           method: target-branch
           downstream-token: ${{ steps.app-token-leanprover.outputs.token }}
@@ -260,7 +210,7 @@ jobs:
           pr-repo: leanprover/downstream-lean4-fork-mathlib4
           pr-token: ${{ steps.app-token-leanprover.outputs.token }}
           pr-title: |-
-            chore: downstream-lean4 adaptations for ${{ steps.toolchain.outputs.toolchain }}
+            chore: downstream-lean4 adaptations for ${{ steps.prepare.outputs.toolchain }}
           update-toolchains: true
           update-manifests: true
           lakefile-edits: |
@@ -284,7 +234,7 @@ jobs:
           content: >
             PR #${{ steps.export-pr.outputs.pr-number }} with
             [downstream-lean4](https://github.com/leanprover/downstream-lean4)
-            adaptations for `${{ steps.toolchain.outputs.toolchain }}` has just
+            adaptations for `${{ steps.prepare.outputs.toolchain }}` has just
             been opened. Please review the changes. No new adaptation PRs will
             be opened while this PR is still open.
 
@@ -318,44 +268,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Configure git
-        uses: ./.downstream/actions/configure-git
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
         with:
-          name: ${{ steps.app-token.outputs.app-slug }}[bot]
-
-      - name: Download build report
-        uses: actions/download-artifact@v8
-        with:
-          name: build-report
-          path: ${{ runner.temp }}/report
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Determine toolchain
-        id: toolchain
-        run: |
-          TOOLCHAIN=$(jq .toolchain "${{ runner.temp }}/report/build-report.json" -r)
-          TOOLCHAIN=${TOOLCHAIN#leanprover/lean4:}
-          echo "toolchain=$TOOLCHAIN" >> "$GITHUB_OUTPUT"
-
-      - name: Install elan
-        run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git-name: ${{ steps.app-token.outputs.app-slug }}[bot]
 
       - name: Create export PR
         id: export-pr
         uses: ./.downstream/actions/export-pr-create
         with:
           subrepo: cslib
-          build-report-path: ${{ runner.temp }}/report/build-report.json
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
           clone-path: ${{ runner.temp }}/downstream
           method: target-branch
           downstream-token: ${{ steps.app-token.outputs.token }}
           source-token: ${{ steps.app-token.outputs.token }}
           pr: true
           pr-title: |-
-            chore: downstream-lean4 adaptations for ${{ steps.toolchain.outputs.toolchain }}
+            chore: downstream-lean4 adaptations for ${{ steps.prepare.outputs.toolchain }}
           update-toolchains: true
           update-manifests: true
           lakefile-edits: |
@@ -374,7 +305,7 @@ jobs:
           content: >
             PR cslib#${{ steps.export-pr.outputs.pr-number }} with
             [downstream-lean4](https://github.com/leanprover/downstream-lean4)
-            adaptations for `${{ steps.toolchain.outputs.toolchain }}` has just
+            adaptations for `${{ steps.prepare.outputs.toolchain }}` has just
             been opened. Please review the changes. No new adaptation PRs will
             be opened while this PR is still open.
 
@@ -407,43 +338,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Configure git
-        uses: ./.downstream/actions/configure-git
+      - name: Prepare export
+        id: prepare
+        uses: ./.github/actions/prepare-export
         with:
-          name: ${{ steps.app-token.outputs.app-slug }}[bot]
-
-      - name: Download build report
-        uses: actions/download-artifact@v8
-        with:
-          name: build-report
-          path: ${{ runner.temp }}/report
-          github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Determine toolchain
-        id: toolchain
-        run: |
-          TOOLCHAIN=$(jq .toolchain "${{ runner.temp }}/report/build-report.json" -r)
-          TOOLCHAIN=${TOOLCHAIN#leanprover/lean4:}
-          echo "toolchain=$TOOLCHAIN" >> "$GITHUB_OUTPUT"
-
-      - name: Install elan
-        run: |
-          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git-name: ${{ steps.app-token.outputs.app-slug }}[bot]
 
       - name: Create export PR
         id: export-pr
         uses: ./.downstream/actions/export-pr-create
         with:
           subrepo: verso
-          build-report-path: ${{ runner.temp }}/report/build-report.json
+          build-report-path: ${{ steps.prepare.outputs.build-report-path }}
           clone-path: ${{ runner.temp }}/downstream
           method: target-branch
           downstream-token: ${{ steps.app-token.outputs.token }}
           source-token: ${{ steps.app-token.outputs.token }}
           pr: true
           pr-title: |-
-            chore: downstream-lean4 adaptations for ${{ steps.toolchain.outputs.toolchain }}
+            chore: downstream-lean4 adaptations for ${{ steps.prepare.outputs.toolchain }}
           update-toolchains: true
           update-manifests: true
