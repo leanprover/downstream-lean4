@@ -8,6 +8,8 @@ module
 
 public import Lean.Compiler.IR.CompilerM
 public import Vir.Package.Name
+meta import Lean.Elab.Tactic.ElabTerm
+meta import all Init.Data.Repr
 
 public section
 
@@ -66,6 +68,14 @@ private def boxedExternSpecs (baseName : Name) (members : Array String) : Array 
     name := .str baseName member
     generateBoxedWrapper := true
   }
+
+-- Lean 4.38's Nat.reprFast calls a private extern for large values. Check
+-- the imported declaration so 4.37 continues to use its original closure.
+private def bignumExternNames : Array Name := by
+  run_tac
+    let name := mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal
+    let names := if (getExternNameFor (← getEnv) `c name).isSome then #[name] else #[]
+    Lean.Elab.Tactic.closeMainGoal `bignumExternNames (toExpr names)
 
 private def stringCompletionExternSpecs : Array NativeExternSpec :=
   -- String.data has no IR in this compiler; String.toList uses csimp/ordinary
@@ -1197,7 +1207,8 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   stringByteAccessorExternSpecs ++
   boxedExternSpecs `FloatArray #["mk", "data", "size", "usize", "get!", "uget", "set!",
     "uset", "push", "emptyWithCapacity"] ++
-  byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs
+  byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs ++
+  bignumExternNames.map (fun name => { name, generateBoxedWrapper := true })
 
 def resolveNativeExterns (env : Environment) : Except String (Array NativeExtern) :=
   nativeExternSpecs.mapM (·.resolve env)

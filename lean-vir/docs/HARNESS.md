@@ -470,6 +470,15 @@ and full fixture suite. GitHub retains the selected toolchain, source revisions,
 local overrides, and diagnostics for 14 days. The workflow is advisory
 alongside CI for the repository's pinned toolchain. It creates CI artifacts only.
 
+The Wasm probe takes the integer runtime from the matching Lean source tree.
+Lean 4.37 uses the upstream `mpn.cpp` and `mpz.cpp` fallback without system GMP.
+Sources with `Init.Data.Nat.BigRuntime` use the upstream generated C providers
+introduced in [lean4#16240](https://github.com/leanprover/lean4/pull/16240).
+The reactor initializes the Prelude values needed by those providers. The
+Wasm catalog registers the decimal extern used by `Nat.reprFast` when Lean
+provides it. Keep both source lists while the pinned toolchain uses the older
+runtime.
+
 ## Repository Protection
 
 To enforce the [PR landing workflow](../CONTRIBUTING.md#landing-and-completion)

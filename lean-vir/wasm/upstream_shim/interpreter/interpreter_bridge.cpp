@@ -16,6 +16,10 @@ Author: Emilio J. Gallego Arias
 
 extern "C" {
 extern lean_object * l_ByteArray_empty;
+#ifdef VIR_LEAN_BIGNUM_RUNTIME
+extern lean_object * l_System_Platform_numBits;
+lean_obj_res lean_system_platform_nbits(lean_obj_arg);
+#endif
 }
 
 namespace lean {
@@ -36,6 +40,13 @@ void ensure_runtime_initialized() {
     static bool initialized = false;
     if (!initialized) {
         initialize_object();
+#ifdef VIR_LEAN_BIGNUM_RUNTIME
+        // Generated bignum providers use Prelude values without running its
+        // full module initializer. Use Lean's own platform-width primitive.
+        l_System_Platform_numBits = lean_system_platform_nbits(lean_box(0));
+#endif
+        l_ByteArray_empty = lean_mk_empty_byte_array(lean_box(0));
+        lean_mark_persistent(l_ByteArray_empty);
         initialized = true;
     }
 }
@@ -45,8 +56,6 @@ void ensure_ir_interpreter_initialized() {
     if (!initialized) {
         ensure_runtime_initialized();
         initialize_ir_interpreter();
-        l_ByteArray_empty = lean_mk_empty_byte_array(lean_box(0));
-        lean_mark_persistent(l_ByteArray_empty);
         initialized = true;
     }
 }

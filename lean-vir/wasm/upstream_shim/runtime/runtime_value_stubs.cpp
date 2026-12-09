@@ -9,7 +9,7 @@ Author: Emilio J. Gallego Arias
 #include <string>
 #include <utility>
 
-#include "runtime/object.h"
+#include "util/nat.h"
 
 namespace {
 
@@ -31,31 +31,30 @@ bool bounded_exponent(b_lean_obj_arg exponent, uint64_t limit, uint64_t & value)
         value = lean_unbox(exponent);
         return value <= limit;
     }
-    const lean::mpz & n = lean::mpz_value(exponent);
-    if (n > lean::mpz(static_cast<lean::uint64>(limit))) return false;
-    value = n.mod64();
+    const lean::nat bound(lean_uint64_to_nat(limit));
+    if (!lean_nat_dec_le(exponent, bound.raw())) return false;
+    value = lean_uint64_of_nat(exponent);
     return true;
 }
 
-lean::mpz power_of_ten(uint64_t exponent) {
+lean::nat power_of_ten(uint64_t exponent) {
     // The bound is derived from the mantissa's allocated size. It can
-    // exceed the unsigned exponent accepted by lean::mpz::pow on wasm32.
-    lean::mpz result(1);
-    lean::mpz base(10);
+    // exceed the old runtime's exponent limit for lean_nat_pow on wasm32.
+    lean::nat result(1);
+    lean::nat base(10);
     while (exponent != 0) {
-        if (exponent & 1) result *= base;
+        if (exponent & 1) result = result * base;
         exponent >>= 1;
-        if (exponent != 0) base *= base;
+        if (exponent != 0) base = base * base;
     }
     return result;
 }
 
 double nat_to_double(b_lean_obj_arg value) {
     if (lean_is_scalar(value)) return static_cast<double>(lean_unbox(value));
-    const lean::mpz & n = lean::mpz_value(value);
-    // The limb sizes of both Lean mpz backends divide 128 bytes.
-    if (n.size_in_bytes() > 128) return infinity;
-    return std::strtod(n.to_string().c_str(), nullptr);
+    // Lean's bigint limb sizes divide 128 bytes.
+    if (lean_nat_size_in_bytes(value) > 128) return infinity;
+    return std::strtod(lean::nat(value, true).to_std_string().c_str(), nullptr);
 }
 
 double scientific_to_double(b_lean_obj_arg mantissa, bool negative_exponent, b_lean_obj_arg exponent) {
@@ -67,42 +66,48 @@ double scientific_to_double(b_lean_obj_arg mantissa, bool negative_exponent, b_l
         if (!bounded_exponent(exponent, max_positive_scale, scale)) return infinity;
         if (lean_is_scalar(mantissa))
             return parse_decimal(std::to_string(lean_unbox(mantissa)), static_cast<int>(scale));
-        const lean::mpz & n = lean::mpz_value(mantissa);
-        if (n.size_in_bytes() > 128) return infinity;
-        return parse_decimal(n.to_string(), static_cast<int>(scale));
+        if (lean_nat_size_in_bytes(mantissa) > 128) return infinity;
+        return parse_decimal(lean::nat(mantissa, true).to_std_string(), static_cast<int>(scale));
     }
 
     // The limb allocation bounds the binary length. 2.40824 bounds
     // log10(256) from above. Widen before multiplication on wasm32.
     static_assert(sizeof(size_t) <= sizeof(uint32_t));
     const bool small = lean_is_scalar(mantissa);
-    const uint64_t bytes = small ? sizeof(size_t) : lean::mpz_value(mantissa).size_in_bytes();
+    const uint64_t bytes = lean_nat_size_in_bytes(mantissa);
     const uint64_t decimal_digits = bytes * 240824 / 100000 + 1;
     // Values below 1e-324 round to zero even at the subnormal boundary.
     if (!bounded_exponent(exponent, decimal_digits + 323, scale)) return 0.0;
     if (small)
         return parse_decimal(std::to_string(lean_unbox(mantissa)), -static_cast<int>(scale));
 
-    const lean::mpz & n = lean::mpz_value(mantissa);
+    const lean::nat n(mantissa, true);
     if (scale <= midpoint_scale) {
-        if (n.size_in_bytes() > max_coefficient_bytes) return infinity;
-        return parse_decimal(n.to_string(), -static_cast<int>(scale));
+        if (bytes > max_coefficient_bytes) return infinity;
+        return parse_decimal(n.to_std_string(), -static_cast<int>(scale));
     }
 
     // Every binary64 rounding midpoint is on the 10^-1075 grid. Keep
     // the exact coefficient on that grid, plus one sticky decimal digit
     // for a nonzero remainder. Both values are in the same rounding
     // interval, including ties and the overflow threshold.
-    const lean::mpz divisor = power_of_ten(scale - midpoint_scale);
-    const lean::mpz leading = n / divisor;
-    if (leading.size_in_bytes() > max_coefficient_bytes) return infinity;
+    const lean::nat divisor = power_of_ten(scale - midpoint_scale);
+    const lean::nat leading = n / divisor;
+    if (lean_nat_size_in_bytes(leading.raw()) > max_coefficient_bytes) return infinity;
     const bool sticky = leading * divisor != n;
-    std::string digits = leading.to_string();
+    std::string digits = leading.to_std_string();
     if (sticky) digits.push_back('1');
     return parse_decimal(std::move(digits), -static_cast<int>(midpoint_scale + sticky));
 }
 
 } // namespace
+
+#ifdef VIR_LEAN_BIGNUM_RUNTIME
+extern "C" lean_obj_res vir_bignum_nat_repr(b_lean_obj_arg value) {
+    if (lean_is_scalar(value)) return lean_string_of_usize(lean_unbox(value));
+    return lean_nat_big_to_decimal(value);
+}
+#endif
 
 extern "C" double lean_float_of_nat(lean_obj_arg a) {
     double result = nat_to_double(a);
@@ -118,7 +123,7 @@ extern "C" double vir_float_of_scientific(
 extern "C" float lean_float32_of_nat(lean_obj_arg a) {
     float result = lean_is_scalar(a) ?
         static_cast<float>(lean_unbox(a)) :
-        std::strtof(lean::mpz_value(a).to_string().c_str(), nullptr);
+        std::strtof(lean::nat(a, true).to_std_string().c_str(), nullptr);
     lean_dec(a);
     return result;
 }
