@@ -171,6 +171,7 @@ export const runtimeTests = Object.freeze(
     { id: "option-values", file: "option-values-smoke.mjs", group: "lean" },
     { id: "native-value-codecs", file: "native-value-codecs-smoke.mjs", group: "lean" },
     { id: "json-safe-values", file: "json-safe-values-smoke.mjs", group: "lean" },
+    { id: "object-codec-scaling", file: "object-codec-scaling-smoke.mjs", group: "lean" },
     { id: "descriptor-regressions", file: "descriptor-regressions-smoke.mjs", group: "lean" },
     { id: "adapter-values", file: "adapter-values-smoke.mjs", group: "lean" },
     { id: "library-adapter-imports", file: "library-adapter-imports-smoke.mjs", group: "lean" },

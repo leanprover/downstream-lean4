@@ -70,7 +70,7 @@ visibility flags nor extension state are shared between these contexts.
 `importModulesCore` at exported level with
 interpretation IR. It uses `import all Lean.Environment` for its internal
 acquisition types/readers and ordinary `finalizeImport`; see [the upstream
-implementation at the source revision used for this adapter](https://github.com/leanprover/lean4/blob/0b77e12952ad39077d80d8bd6b66d601f225c321/src/Lean/Environment.lean#L2508).
+implementation at the source revision used for this adapter](https://github.com/leanprover/lean4/blob/97c12b4b3a30da846df0acb6ea9bedffa21428ea/src/Lean/Environment.lean#L2508).
 On toolchain changes, compare it with the new upstream implementation, update
 the source link, and run the import-cache equivalence tests.
 `CompiledImportCache.empty` fixes the resolved artifact map for one index;

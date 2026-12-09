@@ -356,7 +356,7 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 15 and resource compatibility 11. Version 10 programs
+This SDK uses manifest 15 and resource compatibility 12. Version 10 programs
 must be regenerated because version 11 replaces the Element containment import
 and receiver-specific listener imports with Node and EventTarget operations.
 Rebuild applications with the matching SDK and deploy its runtime alongside the

@@ -93,6 +93,11 @@ export function createBrowserElementHostBindings() {
       element.querySelector(selector),
     "browser.element.querySelectorAll": (element, selector) =>
       element.querySelectorAll(selector),
+    "browser.domParser.create": () => new DOMParser(),
+    "browser.domParser.parseFromString": (parser, source, mimeType) =>
+      parser.parseFromString(source, mimeType),
+    "browser.element.getOuterHTML": (element) => element.outerHTML,
+    "browser.element.getTagName": (element) => element.tagName,
     "browser.element.getInnerHTML": (element) => element.innerHTML,
     "browser.element.setInnerHTML": (element, html) => {
       element.innerHTML = html;
@@ -175,6 +180,7 @@ export function createBrowserViewportHostBindings() {
     "browser.window.getLocation": (window) => window.location,
     "browser.window.getComputedStyle": (window, element) =>
       window.getComputedStyle(element),
+    "browser.location.getHref": (location) => location.href,
     "browser.location.getHash": (location) => location.hash,
     "browser.domRect.getLeft": (rect) => rect.left,
     "browser.domRect.getTop": (rect) => rect.top,
@@ -202,11 +208,15 @@ export function createBrowserFetchHostBindings() {
     "browser.response.getStatus": (response) => response.status,
     "browser.response.text": (response) => response.text(),
     "browser.response.json": (response) => response.json(),
+    "browser.url.createAbsolute": (url) => new URL(url),
     "browser.url.create": (relative, base) => new URL(relative, base),
     "browser.url.getHref": (url) => url.href,
     "browser.url.getPathname": (url) => url.pathname,
     "browser.url.getSearch": (url) => url.search,
     "browser.url.getHash": (url) => url.hash,
+    "browser.url.setHash": (url, hash) => {
+      url.hash = hash;
+    },
   };
 }
 

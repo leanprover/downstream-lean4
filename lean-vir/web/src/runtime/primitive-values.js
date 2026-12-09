@@ -64,7 +64,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
     }
   }
 
-  makeObjectString(value, label) {
+  makeObjectString(value, label, scratch) {
     return this.withWasmString(value, label, (inputPtr, inputLen) => {
       const argObj = this.exports.vir_obj_string(inputPtr, inputLen);
       if (argObj === 0) {
@@ -73,7 +73,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
         );
       }
       return argObj;
-    });
+    }, scratch);
   }
 
   makeObjectUint32(value, label) {
@@ -156,10 +156,10 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
     case "nat":
     case "int": {
       const signed = type.tag === "int";
-      codec.lower = (value, label) => {
+      codec.lower = (value, label, scratch) => {
         if (jsonSafe) {
           requireCanonicalDecimal(value, label, signed);
-          return runtime.makeObjectDecimal(signed ? "vir_obj_int" : "vir_obj_nat", value, label);
+          return runtime.makeObjectDecimal(signed ? "vir_obj_int" : "vir_obj_nat", value, label, scratch);
         }
         // Use the native scalar operation for exactly representable wasm32 Nats.
         // Heap naturals and textual inputs keep arbitrary-precision conversion.
@@ -168,7 +168,7 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
           (Number.isInteger(value) && value >= 0 && value <= Number(MAX_WASM32_SCALAR_NAT))))
           return runtime.makeObjectScalar(Number(value), label);
         return runtime.makeObjectDecimal(signed ? "vir_obj_int" : "vir_obj_nat",
-          normalizeDecimal(value, label, { signed }), label);
+          normalizeDecimal(value, label, { signed }), label, scratch);
       };
       if (jsonSafe) codec.lift = obj => {
         if (!signed && runtime.targetPointerBytes() === 4 && runtime.exports.vir_obj_is_scalar(obj) !== 0)
@@ -179,7 +179,7 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
       break;
     }
     case "string":
-      codec.lower = (value, label) => runtime.makeObjectString(value, label);
+      codec.lower = (value, label, scratch) => runtime.makeObjectString(value, label, scratch);
       codec.lift = obj => runtime.readObjectString(obj);
       break;
     case "byteArray":

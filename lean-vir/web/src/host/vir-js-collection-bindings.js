@@ -77,6 +77,10 @@ export function createJsCollectionHostBindings() {
     "js.uint8ClampedArray.create": (length) => new Uint8ClampedArray(length),
     "js.uint8ClampedArray.ofBytes": (bytes) => typedArrayFromBytes(Uint8ClampedArray, bytes),
     "js.uint8ClampedArray.toBytes": typedArrayBytes,
+    "js.typeof": (value) => typeof value,
+    "js.json.parse": (text) => JSON.parse(text),
+    "js.object.keys": (object) => Object.keys(object),
+    "js.object.hasOwn": (object, key) => Object.hasOwn(object, key),
     "js.object.empty": () => ({}),
     "js.construction.field": defineLiteralProperty,
     "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
@@ -115,6 +119,10 @@ export function createJsCollectionHostBindings() {
       fn(first, second, third);
       return undefined;
     },
+    "js.promise.resolve": (value) => Promise.resolve(value),
+    "js.promise.reject": (reason) => Promise.reject(reason),
+    "js.promise.all": (values) => Promise.all(values),
+    "js.promise.catchPromise": (promise, onRejected) => promise.catch(onRejected),
     "js.promise.thenValue": (promise, onFulfilled) => promise.then(onFulfilled),
     "js.promise.thenPromise": (promise, onFulfilled) => promise.then(onFulfilled),
     "js.promise.thenVoid": (promise, onFulfilled) => promise.then(onFulfilled),
@@ -123,6 +131,7 @@ export function createJsCollectionHostBindings() {
     "js.promise.thenVoidWithRejection": (promise, onFulfilled, onRejected) =>
       promise.then(onFulfilled, onRejected),
     "js.promise.catchValue": (promise, onRejected) => promise.catch(onRejected),
+    "js.array.isArray": (value) => Array.isArray(value),
     "js.array.empty": () => [],
     "js.array.ofFloats": (values) => values,
     "js.array.push": (array, value) => array.push(value),

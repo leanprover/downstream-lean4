@@ -97,6 +97,23 @@ timings are marked diagnostic and are not before/after evidence. The
 [upstream boundary](../reference/UPSTREAM_BOUNDARY.md#real-ir-and-declaration-lookup)
 explains declaration lookup and package ownership.
 
+For a Node CPU profile, pass `web/public/vir-upstream.dev.wasm` explicitly
+when supplying Wasm bytes. `npm run build:demo:release` retains the function
+names in that companion and strips them from `vir-upstream.wasm`. V8 and
+Chromium DevTools can then label interpreter frames from the dev artifact.
+
+```bash
+mkdir -p build/perf/codecs
+node --cpu-prof --cpu-prof-dir=build/perf/codecs \
+  tests/runtime/object-codec-scaling-smoke.mjs \
+  --wasm web/public/vir-upstream.dev.wasm --runs 5
+```
+
+When comparing codec calls, keep the same input representation and Lean
+reference lifetime policy. A synchronous loop can accumulate pending
+finalizers and hold earlier results in the Wasm heap. Record that heap size
+separately from time spent lowering the current input.
+
 When the intervention is a Wasm build mode rather than a source-checkout
 change, compare two frozen artifacts in one process:
 

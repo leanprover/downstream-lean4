@@ -28,7 +28,7 @@ const descriptor = await generateDescriptorFile({
     new URL("../../node_modules/typescript/lib/lib.es2015.core.d.ts", import.meta.url).pathname,
   ],
   anchors: null, anchorsData: { version: 1, anchors: [] },
-  symbols: new Set(["Array"]), symbolFiles: [], sourceUrl: null,
+  symbols: new Set(["Array", "ArrayConstructor"]), symbolFiles: [], sourceUrl: null,
   dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
 });
 const render = (policy = generation, upstream = descriptor) =>
@@ -131,7 +131,7 @@ for (const [member, original, replacement, wrapper, code] of [
       const upstream = await generateDescriptorFile({
         files: [path, new URL("../../node_modules/typescript/lib/lib.es2015.core.d.ts", import.meta.url).pathname],
         anchors: null, anchorsData: { version: 1, anchors: [] },
-        symbols: new Set(["Array"]), symbolFiles: [], sourceUrl: null,
+        symbols: new Set(["Array", "ArrayConstructor"]), symbolFiles: [], sourceUrl: null,
         dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
       });
       assert.equal(upstream.symbols.find((symbol) => symbol.id === member).optional, true);
@@ -193,7 +193,7 @@ test("source-level Array.map output relationship is independently checked by Typ
     await writeFile(path, mutated);
     const upstream = await generateDescriptorFile({
       files: [path], anchors: null, anchorsData: { version: 1, anchors: [] },
-      symbols: new Set(["Array"]), symbolFiles: [], sourceUrl: null,
+      symbols: new Set(["Array", "ArrayConstructor"]), symbolFiles: [], sourceUrl: null,
       dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
     });
     assert.throws(() => render(generation, upstream), /map<U>\(value: T, index: number/u);
@@ -217,7 +217,7 @@ test("source-level keyof index results cannot masquerade as the Array element", 
     await writeFile(path, mutated);
     const upstream = await generateDescriptorFile({
       files: [path], anchors: null, anchorsData: { version: 1, anchors: [] },
-      symbols: new Set(["Array"]), symbolFiles: [], sourceUrl: null,
+      symbols: new Set(["Array", "ArrayConstructor"]), symbolFiles: [], sourceUrl: null,
       dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
     });
     assert.deepEqual(upstream.symbols.find((symbol) => symbol.id === "Array").indexSignatures[0].result,

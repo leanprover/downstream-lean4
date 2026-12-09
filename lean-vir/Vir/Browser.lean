@@ -18,6 +18,41 @@ instance (priority := low) [JsHandleView α] [Js.Cast RuntimeM α] : Js.Cast Dom
   expected := Js.Cast.expected (m := RuntimeM) (target := α)
   check value := liftM (Js.Cast.check (m := RuntimeM) (target := α) value)
 
+namespace DomM
+
+/-- Runs a DOM action on fulfillment and resolves the native chain with its value. -/
+@[inline] def thenValue [JsHandleView α] [JsHandleView β] (promise : Js.Promise α)
+    (onFulfilled : α → DomM β) : DomM (Js.Promise β) := do
+  promise.thenValue (← Js.Function.ofLean fun value => (onFulfilled value).toRuntime)
+
+/-- Runs a DOM action on fulfillment and adopts its returned Promise. -/
+@[inline] def thenPromise [JsHandleView α] (promise : Js.Promise α)
+    (onFulfilled : α → DomM (Js.Promise β)) : DomM (Js.Promise β) := do
+  promise.thenPromise (← Js.Function.ofLean fun value => (onFulfilled value).toRuntime)
+
+/-- Runs a DOM action on fulfillment and resolves the chain with undefined. -/
+@[inline] def thenVoid [JsHandleView α] (promise : Js.Promise α)
+    (onFulfilled : α → DomM Unit) : DomM (Js.Promise Js.Undefined) := do
+  promise.thenVoid (← Js.Function.ofLeanVoid fun value => (onFulfilled value).toRuntime)
+
+/-- Handles the native rejection in a DOM action and adopts its returned Promise. -/
+@[inline] def catchPromise (promise : Js.Promise α)
+    (onRejected : Js.Any → DomM (Js.Promise α)) : DomM (Js.Promise α) := do
+  promise.catchPromise (← Js.Function.ofLean fun reason => (onRejected reason).toRuntime)
+
+/-- Observes one native element. The caller owns the returned observer and
+disconnects it when observations are no longer needed. -/
+@[inline] def observeResize (element : @& Element)
+    (onResize : Js.Array ResizeObserverEntry → ResizeObserver → DomM Unit) :
+    DomM ResizeObserver := do
+  let callback ← Js.Function.ofLean2Void fun entries observer =>
+    (onResize entries observer).toRuntime
+  let observer ← ResizeObserver.create callback
+  observer.observe element
+  return observer
+
+end DomM
+
 namespace DOMNode
 
 /-- Tests whether the parent is the child itself or contains it as a descendant. -/

@@ -307,6 +307,7 @@ shim_sources=(
   "wasm/upstream_shim/package/package_loader_abi.cpp"
   "wasm/upstream_shim/runtime/runtime_value_stubs.cpp"
   "wasm/upstream_shim/runtime/io_stubs.cpp"
+  "wasm/upstream_shim/runtime/heap_growth.cpp"
   "wasm/upstream_shim/package/package_ir_builders.cpp"
   "wasm/upstream_shim/package/package_section_directory.cpp"
   "wasm/upstream_shim/package/package_ir_decoder.cpp"
@@ -673,6 +674,14 @@ if [ "$strict_status" = "0" ]; then
   if copy_profile_wasm_if_needed "dev" "$strict_wasm" "$demo_dev_wasm" "$demo_dev_wasm_stamp" "copy"; then
     copied_demo_dev_wasm=1
   fi
+
+  # Profile the optimized companion using the linker's actual function names.
+  # Check the copied artifacts too, including when a warm build reused them.
+  profile_checks=("$demo_dev_wasm")
+  if [ "$wasm_output_profile" = "release" ]; then
+    profile_checks+=("$demo_wasm")
+  fi
+  node tests/packages/wasm-profile-names.mjs "${profile_checks[@]}"
 fi
 
 if command -v wasm-objdump >/dev/null 2>&1; then

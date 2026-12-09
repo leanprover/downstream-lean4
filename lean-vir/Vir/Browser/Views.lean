@@ -555,6 +555,21 @@ structure DOMRectList extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : CoeOut DOMRectList Lean.Vir.Js.ObjectRef where
   coe := DOMRectList.toObjectRef
 
+/-- Exact native `DOMParser` view. -/
+@[vir_js_interface "DOMParser"]
+structure DOMParser extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def DOMParser.unsafeFromHandle (handle : Lean.Vir.JsHandle) : DOMParser :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView DOMParser where
+  toHandle value := value.handle
+  unsafeFromHandle := DOMParser.unsafeFromHandle
+
+@[inline] instance : CoeOut DOMParser Lean.Vir.Js.ObjectRef where
+  coe := DOMParser.toObjectRef
+
 /-- Exact native `DOMStringMap` view. -/
 @[vir_js_interface "DOMStringMap"]
 structure DOMStringMap extends Lean.Vir.Js.ObjectRef where

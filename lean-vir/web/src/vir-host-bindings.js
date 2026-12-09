@@ -44,6 +44,7 @@ export { createInfoviewHostBindings } from "./host/vir-infoview-host-bindings.js
 export function createBrowserDocumentHostBindings() {
   return {
     "browser.document.createElementNS": (document, namespace, name) => document.createElementNS(namespace, name),
+    "browser.document.getBaseURI": (document) => document.baseURI,
     "browser.document.current": () => browserDocument(),
     "browser.document.getTitle": (documentValue) => documentValue.title,
     "browser.document.setTitle": (documentValue, title) => {

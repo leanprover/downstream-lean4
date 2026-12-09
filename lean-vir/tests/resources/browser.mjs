@@ -516,6 +516,45 @@ try {
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
   outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");
+  const standardBindings = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    try {
+      const htmlText = '<article title="😀">text</article>';
+      const parsed = call('parseMarkup', htmlText, 'text/html');
+      const xml = call('parseMarkup', '<Book/>', 'application/xml');
+      const element = parsed.querySelector('article');
+      const badXml = call('parseMarkup', '<Book>', 'application/xml');
+      let invalidMime = false;
+      try { call('parseMarkup', htmlText, 'unsupported/type'); }
+      catch (error) { invalidMime = error instanceof TypeError; }
+      const absolute = 'https://example.test/a?query=1#old';
+      const hash = 'a b😀';
+      const expected = new URL(absolute);
+      expected.hash = hash;
+      const fields = call('inspectMarkup', document, element, absolute, hash);
+      const expectedFields = [document.baseURI, element.tagName, element.outerHTML, location.href, expected.href];
+      const messages = [];
+      const receiver = { error(message) { messages.push([this, message]); } };
+      call('logBrowserError', receiver, 'test error');
+      const reason = { get then() { throw new Error('must never read rejection reason'); } };
+      const pending = call('domPromisePipeline', element, 'exact😀', reason);
+      const async = pending instanceof Promise && !element.hasAttribute('data-value');
+      const settled = await pending;
+      return {
+        parser: parsed instanceof Document && element?.textContent === 'text' &&
+          xml.documentElement.tagName === 'Book' && badXml.querySelector('parsererror') !== null &&
+          invalidMime,
+        fields: JSON.stringify(fields) === JSON.stringify(expectedFields),
+        console: messages.length === 1 && messages[0][0] === receiver && messages[0][1] === 'test error',
+        promise: async && settled === undefined && element.dataset.value === 'exact😀' &&
+          element.dataset.tag === 'ARTICLE',
+      };
+    } finally { program.dispose(); }
+  })()`);
+  assert.deepEqual(standardBindings, { parser: true, fields: true, console: true, promise: true });
+  outcomes.push("VIR-2b DOMParser, markup, URL, Console and DomM Promise composition PASS");
+
   const drawingInputs = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
@@ -872,8 +911,9 @@ try {
     /incompatible/,
     "compatibility",
   );
-  // Version 9 programs lack jsKind, and version 8 may use retired nullable calls.
-  for (const version of [8, 9]) {
+  // Older runtimes may lack providers that programs built with this SDK use.
+  for (const version of [8, 9, 11]) {
+    const requestStart = requests.length;
     const oldProgram = await changed((d) => (d.compatibility.virVersion = version));
     await rejected(
       `version ${version} program compatibility`,
@@ -881,6 +921,9 @@ try {
       /incompatible runtime and program resource bundles/,
       "compatibility",
     );
+    assert(requests.slice(requestStart).every((url) =>
+      new URL(url, origin).pathname.endsWith("/bundle.json")),
+      `version ${version}: reject before fetching any payloads`);
   }
   const compatibilityRequests = requests.length;
   await rejected(

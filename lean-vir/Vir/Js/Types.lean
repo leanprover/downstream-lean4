@@ -164,6 +164,23 @@ instance {α : Type} : JsHandleView (Promise α) where
   toHandle value := value.handle
   unsafeFromHandle := Promise.unsafeFromHandle
 
+/-- The fulfillment view selected by native resolution. Portable typed inputs
+are the primitive views and their Promise, Nullable and UndefinedOr wrappers.
+Use `Js.erase` for an input with an opaque or dynamically determined shape. -/
+class Promise.Awaited (input : Type) (result : outParam Type) : Prop where
+  private mk ::
+
+instance : Promise.Awaited Any Any := ⟨⟩
+instance : Promise.Awaited Undefined Undefined := ⟨⟩
+instance : Promise.Awaited String String := ⟨⟩
+instance : Promise.Awaited (Lean.Vir.Js Bool) (Lean.Vir.Js Bool) := ⟨⟩
+instance : Promise.Awaited (Lean.Vir.Js Float) (Lean.Vir.Js Float) := ⟨⟩
+instance : Promise.Awaited (Lean.Vir.Js Nat) (Lean.Vir.Js Nat) := ⟨⟩
+
+instance [Promise.Awaited α β] : Promise.Awaited (Promise α) β := ⟨⟩
+instance [Promise.Awaited α β] : Promise.Awaited (Nullable α) (Nullable β) := ⟨⟩
+instance [Promise.Awaited α β] : Promise.Awaited (UndefinedOr α) (UndefinedOr β) := ⟨⟩
+
 /-- Native two-element tuple with independent views for its positions. -/
 @[vir_js_interface]
 structure Tuple2 (α β : Type) extends ObjectRef where

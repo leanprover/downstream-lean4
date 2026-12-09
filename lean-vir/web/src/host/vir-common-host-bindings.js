@@ -18,6 +18,7 @@ export function createCommonHostBindings() {
 export function createConsoleHostBindings() {
   return {
     "browser.console.current": () => browserConsole(),
+    "browser.console.error": (consoleValue, message) => consoleValue.error(message),
     "browser.console.log": (consoleValue, message) => consoleValue.log(message),
   };
 }

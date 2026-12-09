@@ -102,6 +102,13 @@ Register and remove listeners with `target.addEventListener event listener` and
 For a capture listener, pass `true` to both calls and reuse the exact listener.
 `Js.strictEqual` compares the original JavaScript values with `===`.
 
+`Js.typeof` and `Js.Array.isArray` apply the native checks without asserting an
+element type. `Js.Object.keys` returns the native array of own enumerable string
+keys. `Js.Object.hasOwn` checks a string key, including non-enumerable own
+properties. `Js.JSON.parse` takes `Js.String` and returns the native value as
+`Js.Any`. Invalid JSON raises the original `SyntaxError` through the JavaScript
+caller. The runtime can still accept another call after that error.
+
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
 Lean value. `JSL α` abbreviates `Js (LeanRef.Handle α)`: a `JSL String`
@@ -290,6 +297,19 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [JavaScript runtime composition](JS_API.md#host-bindings) for provider setup.
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
+### Native promises
+
+`Js.Promise.resolve` and `Js.Promise.reject` use the native constructors.
+`resolve` infers the fulfillment view for primitive inputs, recursively
+unwrapping native promises and retaining `Nullable` and `UndefinedOr`.
+For an opaque value or a custom thenable, pass `Js.erase value` to get a
+`Js.Promise Js.Any` and narrow the fulfillment value as needed.
+`Js.Promise.all` takes a `Js.Array (Js.Promise α)` and fulfills with a
+`Js.Array α` in input order. Rejections preserve the exact reason.
+`catchPromise` recovers through a returned promise with the same fulfillment
+view. Native resolution assimilates thenables. The fulfillment view is a
+static contract, and VIR does not check the eventual payload.
+
 ## Browser And Widget Workflows
 
 `Animation.requestAnimationFrame` passes the browser timestamp to its Lean
@@ -308,6 +328,20 @@ controller, signal and no-reason abort operation. Dropping a handle or disposing
 VIR does not abort the controller. Applications also remove native DOM listeners
 using their exact receiver, event name and function identity; see
 [active-resource ownership](../reference/HOST_BINDINGS.md#active-resources).
+
+Use `DomM.thenValue`, `DomM.thenPromise`, `DomM.thenVoid`, or
+`DomM.catchPromise` to attach a Lean DOM action to a native promise. These
+operations return the native chain. `DomM.observeResize` registers one
+element with a DOM callback and returns the observer. Store it for the
+lifetime of the registration and call `disconnect` on cleanup.
+
+`DOMParser.create` creates a native parser. Its `parseFromString` takes the
+source and MIME type as `Js.String` values and returns a native `Document`.
+For example, use `text/html` for HTML and `application/xml` for XML. The
+browser validates the MIME type and reports malformed XML in the returned
+document. `URL.createAbsolute` takes a standalone URL string, while
+`URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
+encoding. These bindings require resource compatibility 12.
 
 ### Browser drawing
 
