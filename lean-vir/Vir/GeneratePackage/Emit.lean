@@ -165,6 +165,7 @@ def emitArg : Arg -> EmitM Unit
 def emitLit : LitVal -> EmitM Unit
   | .num value => emitU8 PackageIRTags.litNum *> emitNatValue value
   | .str value => emitU8 PackageIRTags.litString *> emitString value
+  | .byteArray _ => throw "unsupported literal: byte array literals are not encoded by the demo package yet"
 
 def emitCtorInfo (info : CtorInfo) : EmitM Unit := do
   emitName info.name
