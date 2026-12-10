@@ -374,6 +374,7 @@ meta def elabLeanTerm [Literal k]
   -- Async elab is turned off to make sure that info trees and messages are available when highlighting
   withoutAsync do
     let stx ← parseStrLitAsCategory `term term
+    EmbeddedLeanSyntax.save stx
     let (value?, tree, messages) ←
       elabTermCollectingMessages elaborator ref stx type? universes? act
     saveAndReportMessages config.name config.error term messages
@@ -408,8 +409,13 @@ meta def elabCommands [Literal k] (config : LeanBlockConfig) (str : TSyntax k)
     let (ictx, startPos) ← SyntaxUtils.strLitInputContext str.raw (← getFileName)
     let cctx : Command.Context := { fileName := ← getFileName, fileMap := text, snap? := none, cancelTk? := none}
 
-    let mut cmdState : Command.State := { env := ← getEnv, maxRecDepth := ← MonadRecDepth.getMaxRecDepth, scopes := origScopes }
-    let mut pstate := { pos := startPos, recovering := false, hasLeading := false }
+    -- Name auxiliary declarations under the module's private prefix, as `Command.mkState` does,
+    -- so that documents elaborated in different modules don't create clashing names.
+    let mut cmdState : Command.State := {
+      env := ← getEnv, maxRecDepth := ← MonadRecDepth.getMaxRecDepth, scopes := origScopes,
+      auxDeclNGen := .ofPrefix <| mkPrivateName (← getEnv) .anonymous
+    }
+    let mut pstate := { pos := startPos, recovering := false, leadingStartPos? := none }
     let mut cmds := #[]
     let mut cmdTrees : Array (Option Lean.Elab.InfoTree) := #[]
 
@@ -418,6 +424,7 @@ meta def elabCommands [Literal k] (config : LeanBlockConfig) (str : TSyntax k)
       let pmctx := { env := cmdState.env, options := scope.opts, currNamespace := scope.currNamespace, openDecls := scope.openDecls }
       let (cmd, ps', messages) := Parser.parseCommand ictx pmctx pstate cmdState.messages
       cmds := cmds.push cmd
+      EmbeddedLeanSyntax.save cmd
       pstate := ps'
       cmdState := { cmdState with messages := messages }
 

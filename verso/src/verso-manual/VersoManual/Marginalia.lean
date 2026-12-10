@@ -10,7 +10,7 @@ public import Verso.Doc.ArgParse
 public import Verso.Doc.Elab.Monad
 public import Verso.Code
 public import VersoManual.Basic
-public import VersoManual.Html.Hoist
+public import Verso.Output.Html.Hoist
 public meta import Verso.Doc.Elab.Inline
 meta import Verso.Doc.Elab.InlineString
 meta import MultiVerso.Slug
@@ -21,7 +21,7 @@ namespace Verso.Genre.Manual
 
 open Lean Elab
 open Verso ArgParse Doc Elab Genre.Manual Html Code Highlighted.WebAssets
-open Verso.Genre.Manual.Html
+open Verso.Output.Html
 open SubVerso.Highlighting Highlighted
 
 def Marginalia.css := r#"
@@ -229,44 +229,7 @@ default ToC width these are the old 1400px and 1500px viewport breakpoints):
 }
 "#
 
-def Marginalia.js := r#"
-(() => {
-  const setupHover = () => {
-    document.querySelectorAll(".marginalia-reference").forEach(reference => {
-      const marker = reference.querySelector("[aria-details]");
-      const note = marker && document.getElementById(marker.getAttribute("aria-details"));
-      if (!note) return;
-
-      const highlight = () => {
-        reference.classList.add("marginalia-highlight");
-        note.classList.add("marginalia-highlight");
-      };
-      const unhighlight = () => {
-        reference.classList.remove("marginalia-highlight");
-        note.classList.remove("marginalia-highlight");
-      };
-      reference.addEventListener("pointerenter", highlight);
-      reference.addEventListener("pointerleave", unhighlight);
-      note.addEventListener("pointerenter", highlight);
-      note.addEventListener("pointerleave", unhighlight);
-    });
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupHover, {once: true});
-  } else {
-    setupHover();
-  }
-
-  const mobile = matchMedia("(width <= 700px)");
-  mobile.addEventListener("change", event => {
-    if (!event.matches) {
-      document.querySelectorAll(".marginalia-note:popover-open")
-        .forEach(note => note.hidePopover());
-    }
-  });
-})();
-"#
+def Marginalia.js := include_str "../../../static-web/marginalia.js"
 
 open Verso.Output Html in
 /--

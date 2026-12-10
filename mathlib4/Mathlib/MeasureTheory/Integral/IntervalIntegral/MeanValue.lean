@@ -20,24 +20,26 @@ We prove versions of the first and second mean value theorems for interval integ
 ## Main results
 
 First mean value theorem
+
 * `exists_eq_const_mul_intervalIntegral_of_ae_nonneg` (a.e. nonnegativity of `g` on `s`):
     `∃ c ∈ uIcc a b, (∫ x in a..b, f x * g x ∂μ) = f c * (∫ x in a..b, g x ∂μ)`.
 * `exists_eq_const_mul_intervalIntegral_of_nonneg` (pointwise nonnegativity of `g` on `s`):
     `∃ c ∈ uIcc a b, (∫ x in a..b, f x * g x ∂μ) = f c * (∫ x in a..b, g x ∂μ)`.
 
 Second mean value theorem
+
 * `exists_eq_const_mul_intervalIntegral_of_nonneg_of_antitoneOn`
   For nonnegative and nonincreasing `f : ℝ → ℝ` and integrable `g : ℝ → ℝ` on `Icc a b`:
     `∃ ξ ∈ Icc a b, ∫ x in a..b, f x * g x = f a * ∫ x in a..ξ, g x`
 * `exists_eq_const_mul_intervalIntegral_of_nonneg_of_monotoneOn` (nondecreasing variant)
 
 A vector-valued inequality variant of the second mean value theorem
+
 * `exists_le_const_mul_norm_intervalIntegral_of_nonneg_of_antitoneOn`
   Let `E` be a real Banach space. For nonnegative and nonincreasing
   `f : ℝ → ℝ` and integrable `g : ℝ → E` on `Icc a b`:
   `∃ ξ ∈ Icc a b, ‖∫ x in a..b, f x • g x‖ ≤ f a * ‖∫ x in a..ξ, g x‖`
 * `exists_le_const_mul_norm_intervalIntegral_of_nonneg_of_monotoneOn` (nondecreasing variant)
-
 
 ## References
 
@@ -79,7 +81,8 @@ theorem exists_eq_const_mul_intervalIntegral_of_ae_nonneg
   wlog hab : a < b generalizing a b
   · simp only [not_lt] at hab
     obtain ⟨c, c_in_uIcc, that⟩ :=
-      this (by rwa [uIcc_comm]) hg.symm (by rwa [uIoc_comm]) (by lia) (lt_of_le_of_ne' hab h)
+      this (by rwa [uIcc_comm]) hg.symm (by rwa [uIoc_comm]) (by lia -filterFacts)
+        (lt_of_le_of_ne' hab h)
     exact ⟨c, by rwa [uIcc_comm], by simpa [integral_symm b a]⟩
   let s := Ι a b
   have hs : s = Ioc a b := uIoc_of_le hab.le

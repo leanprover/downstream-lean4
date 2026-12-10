@@ -19,11 +19,9 @@ but it has different type class instances.
 
 [1]: https://typing.python.org/en/latest/spec/special-types.html#any
 -/
-public opaque any : Constant
-
 @[irreducible] public def Typing.any : Typing := .object
 
-public instance : CoeDep Constant any Typing := ⟨.any⟩
+export Typing (any)
 
 @[simp, grind =] public theorem Typing.any_eq_object : any = object := by
   unfold any; rfl
@@ -55,6 +53,6 @@ will be given the type {lit}`(o: object) -> object` by Nerodia, whereas
 
 will have the type {lit}`(o)` with no annotated parameter or return types.
 -/
-public abbrev PyAny := PyObjectView <| Py any
+public abbrev PyAny := Py any
 
 public instance : ViewPy any PyAny := ⟨rfl⟩

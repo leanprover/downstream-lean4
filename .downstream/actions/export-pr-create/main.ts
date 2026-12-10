@@ -3,7 +3,13 @@ import * as exec from "@actions/exec";
 import * as github from "@actions/github";
 import * as fs from "node:fs/promises";
 
-import { getInput, getInputOpt, parseBool, parseRepo } from "../lib/input";
+import {
+  getInput,
+  getInputOpt,
+  parseBool,
+  parseReplacements,
+  parseRepo,
+} from "../lib/input";
 import type { BuildReport } from "../lib/reports";
 import { githubRepo, loadSubrepoFromGithub } from "../lib/repos";
 import {
@@ -26,17 +32,6 @@ function parseMethod(input: string): Method {
     `Invalid method "${input}"`,
   );
   return input;
-}
-
-function parseLakefileEdits(input: string): [string, string][] {
-  const edits: [string, string][] = [];
-  for (const line of input.split("\n")) {
-    if (line.trim() === "") continue;
-    const i = line.indexOf(" -> ");
-    assert(i >= 0, `Expected "pattern -> replacement", not "${line}"`);
-    edits.push([line.slice(0, i), line.slice(i + " -> ".length)]);
-  }
-  return edits;
 }
 
 const subrepo = getInput("subrepo");
@@ -63,7 +58,7 @@ const prExplanation = getInputOpt("pr-explanation");
 // Export options
 const updateToolchains = getInput("update-toolchains", parseBool);
 const toolchainInteresting = getInput("toolchain-interesting", parseBool);
-const lakefileEdits = getInputOpt("lakefile-edits", parseLakefileEdits) ?? [];
+const lakefileEdits = getInputOpt("lakefile-edits", parseReplacements) ?? [];
 const lakefileInteresting = getInput("lakefile-interesting", parseBool);
 const updateManifests = getInput("update-manifests", parseBool);
 const manifestInteresting = getInput("manifest-interesting", parseBool);
@@ -185,21 +180,46 @@ async function findBaseCommit(): Promise<BaseCommit> {
 }
 
 // Fetch parts of a repo. Uses a blobless partial clone with full history since
-// we may need to create merge commits. Returns the fetched sha.
+// we may need to create merge commits. Returns the fetched sha, or undefined if
+// the rev does not exist in the repo.
+async function tryFetchFromRepo(
+  repo: Repo,
+  token: string,
+  revOrSha: string,
+): Promise<string | undefined> {
+  core.info(`Fetching ${revOrSha} from ${repo.fullName}...`);
+  let stderr = "";
+  const exitCode = await cRun(
+    "git",
+    [
+      ...["fetch", "--quiet", "--filter=blob:none"],
+      ...[authUrl(token, repo), revOrSha],
+    ],
+    {
+      ignoreReturnCode: true,
+      // Ensure the error message is not localized
+      env: { ...process.env, LC_ALL: "C" },
+      listeners: { stderr: (data) => (stderr += data.toString()) },
+    },
+  );
+  if (exitCode !== 0) {
+    if (stderr.includes("couldn't find remote ref")) return undefined;
+    abort(`Failed to fetch ${revOrSha} from ${repo.fullName}`);
+  }
+  return await cCapture("git", [
+    ...["rev-parse", "--verify", "--quiet"],
+    "FETCH_HEAD^{commit}",
+  ]);
+}
+
 async function fetchFromRepo(
   repo: Repo,
   token: string,
   revOrSha: string,
 ): Promise<string> {
-  core.info(`Fetching ${revOrSha} from ${repo.fullName}...`);
-  await cRun("git", [
-    ...["fetch", "--quiet", "--filter=blob:none"],
-    ...[authUrl(token, repo), revOrSha],
-  ]);
-  return await cCapture("git", [
-    ...["rev-parse", "--verify", "--quiet"],
-    "FETCH_HEAD^{commit}",
-  ]);
+  const sha = await tryFetchFromRepo(repo, token, revOrSha);
+  assert(sha !== undefined, `Couldn't find ${revOrSha} in ${repo.fullName}`);
+  return sha;
 }
 
 async function pushToRepo(
@@ -367,11 +387,18 @@ async function exportTargetBranch(
     sourceToken,
     baseCommit.sha,
   );
-  const targetSha = await fetchFromRepo(
+
+  let targetSha = await tryFetchFromRepo(
     config.targetRepo,
     targetToken,
     config.targetBranch,
   );
+  if (targetSha === undefined) {
+    core.info(
+      `Target branch ${config.targetBranch} does not exist yet, creating it from ${baseCommit.rev} (${baseSha})...`,
+    );
+    targetSha = baseSha;
+  }
 
   // Merge source branch, resolving conflicts in favor of the source branch
   core.info(

@@ -47,6 +47,7 @@ The function representation is lightweight and has native support from core Lean
 good fit when a relation is primarily applied to two arguments. The set-of-pairs representation is
 useful when the relation itself is manipulated as a mathematical object, as `R` is in the examples
 below, because the standard `Set` API applies directly. For example:
+
 * the inverse relation is the preimage `Prod.swap ⁻¹' R`;
 * transporting a relation along `f : α → γ` and `g : β → δ` is the image
   `(Prod.map f g) '' R`;
@@ -421,7 +422,7 @@ lemma right_subset_comp [R.IsRefl] {S : SetRel α β} : S ⊆ R ○ S := by
 
 lemma subset_iterate_comp [R.IsRefl] {S : SetRel α β} : ∀ {n}, S ⊆ (R ○ ·)^[n] S
   | 0 => .rfl
-  | _n + 1 => right_subset_comp.trans subset_iterate_comp
+  | _n + 1 => subset_iterate_comp.trans right_subset_comp
 
 lemma self_subset_image [R.IsRefl] (s : Set α) : s ⊆ R.image s :=
   fun x hx => ⟨x, hx, R.rfl⟩

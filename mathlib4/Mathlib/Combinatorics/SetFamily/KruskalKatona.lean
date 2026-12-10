@@ -18,6 +18,7 @@ This file proves the Kruskal-Katona theorem. This is a sharp statement about how
 ## Main declarations
 
 The key results proved here are:
+
 * `Finset.kruskal_katona`: The basic Kruskal-Katona theorem. Given a set family `𝒜` consisting of
   `r`-sets, and `𝒞` an initial segment of the colex order of the same size, the shadow of `𝒞` is
   smaller than the shadow of `𝒜`. In particular, this shows that the minimum shadow size is
@@ -288,6 +289,7 @@ theorem iterated_kk (h₁ : (𝒜 : Set (Finset (Fin n))).Sized r) (h₂ : #𝒞
   induction k generalizing r 𝒜 𝒞 with
   | zero => simpa
   | succ _ ih =>
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
     refine ih h₁.shadow (kruskal_katona h₁ h₂ h₃) ?_
     convert h₃.shadow
 

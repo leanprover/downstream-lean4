@@ -9,11 +9,15 @@ public import Mathlib.Data.PNat.Prime
 
 import Mathlib.Tactic.Ring
 
+set_option doc.verso true
+set_option doc.verso.suggestions false
+
 /-!
 # Euclidean algorithm for ℕ
 
 This file sets up a version of the Euclidean algorithm that only works with natural numbers.
 Given `0 < a, b`, it computes the unique `(w, x, y, z, d)` such that the following identities hold:
+
 * `a = (w + x) d`
 * `b = (y + z) d`
 * `w * z = x * y + 1`
@@ -36,7 +40,6 @@ See `Nat.Xgcd` for a very similar algorithm allowing values in `ℤ`.
 -/
 
 @[expose] public section
-
 
 open Nat
 
@@ -238,7 +241,7 @@ theorem start_v (a b : ℕ+) : (start a b).v = ⟨a, b⟩ := by
   have := b.pos
   #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
   we need to re-enable model-based theory combination in `lia` for this to go through. -/
-  lia +mbtc
+  lia +mbtc -filterFacts
 
 /-- `finish` happens when the reducing process ends. -/
 def finish : XgcdType :=

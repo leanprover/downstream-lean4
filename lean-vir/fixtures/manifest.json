@@ -1,0 +1,751 @@
+{
+  "version": 1,
+  "fixtures": [
+    {
+      "id": "fib12",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.fib12",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "inductive-match",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.inductiveMatch",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "local-list-reverse",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.localListReverseChecksum",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-list-map-filter-fold",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamListMapFilterFoldScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-list-any-all-find",
+      "source": "fixtures/ListOption.lean",
+      "entry": "Vir.Fixtures.ListOption.listAnyAllFindScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-list-zip",
+      "source": "fixtures/ListOption.lean",
+      "entry": "Vir.Fixtures.ListOption.listZipScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "nested-option-sum",
+      "source": "fixtures/ListOption.lean",
+      "entry": "Vir.Fixtures.ListOption.nestedOptionSumScore",
+      "roots": [
+        "Vir.Fixtures.ListOption.classifySum",
+        "Vir.Fixtures.ListOption.sumScore"
+      ],
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "except-option-sum",
+      "source": "fixtures/ListOption.lean",
+      "entry": "Vir.Fixtures.ListOption.exceptOptionSumScore",
+      "roots": [
+        "Vir.Fixtures.ListOption.classifyExcept"
+      ],
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "assoc-list-lookup",
+      "source": "fixtures/ListOption.lean",
+      "entry": "Vir.Fixtures.ListOption.assocLookupScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "partial-application",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.partialApplication",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "array-push-to-list",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.arrayPushChecksum",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "branch-and-sub",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.branchAndSub",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-bool-gate",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamBoolGateScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-option-prod-some",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamOptionProdSomeScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-option-prod-none",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamOptionProdNoneScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-map",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayMapChecksum",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-foldl",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayFoldlSum",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-any",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayAnyScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-filter",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayFilterChecksum",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-find",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayFindScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-find-option-prod",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayFindOptionProdScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-array-mutating-ops",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamArrayMutatingScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-append-length",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringAppendLength",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-eq",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringEqScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-utf8-byte-size",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringUtf8ByteScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-embedded-nul-literal",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamEmbeddedNulLiteralByteSize",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-byte-at",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringByteAtScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-raw-iteration",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringRawIterationScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-slice-extract",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringSliceExtractScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-search-drop",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringSearchDropScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-split-intercalate",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringSplitIntercalateScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-predicate-position",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringPredicatePositionScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-find-offset",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringFindOffsetScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-to-utf8-bytearray",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringToUtf8ByteArrayScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-from-utf8-valid",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringFromUtf8ValidScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-from-utf8-invalid",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.stringFromUtf8InvalidScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-utf8-roundtrip",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringUtf8RoundtripScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-case-modify",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamStringCaseModifyScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-takedrop-frontier",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.stringTakeDropFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-foldl-frontier",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.stringFoldlFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-internal-isempty-frontier",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.stringInternalIsEmptyFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-bytearray-push-get",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamByteArrayPushGetScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-bytearray-set",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamByteArraySetScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-bytearray-extract",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamByteArrayExtractScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-bytearray-input",
+      "source": "fixtures/Basic.lean",
+      "entry": "Vir.Fixtures.Basic.upstreamByteArrayInputScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "expr-sample-score",
+      "source": "fixtures/ExprPrinter.lean",
+      "entry": "Vir.Fixtures.ExprPrinter.sampleScore",
+      "roots": [
+        "Vir.Fixtures.ExprPrinter.constNatExpr",
+        "Vir.Fixtures.ExprPrinter.twoLitExpr",
+        "Vir.Fixtures.ExprPrinter.appExpr",
+        "Vir.Fixtures.ExprPrinter.sortParamExpr",
+        "Vir.Fixtures.ExprPrinter.fvarExpr",
+        "Vir.Fixtures.ExprPrinter.anonymousNameExpr",
+        "Vir.Fixtures.ExprPrinter.unicodeNameExpr",
+        "Vir.Fixtures.ExprPrinter.numeralNameExpr",
+        "Vir.Fixtures.ExprPrinter.largeNumeralNameExpr",
+        "Vir.Fixtures.ExprPrinter.dottedStringNameExpr",
+        "Vir.Fixtures.ExprPrinter.emptyComponentNameExpr",
+        "Vir.Fixtures.ExprPrinter.escapedNameExpr",
+        "Vir.Fixtures.ExprPrinter.mvarExpr",
+        "Vir.Fixtures.ExprPrinter.lambdaExpr",
+        "Vir.Fixtures.ExprPrinter.forallExpr",
+        "Vir.Fixtures.ExprPrinter.letExpr",
+        "Vir.Fixtures.ExprPrinter.stringLitExpr",
+        "Vir.Fixtures.ExprPrinter.mdataExpr",
+        "Vir.Fixtures.ExprPrinter.projExpr",
+        "Vir.Fixtures.ExprPrinter.exprCoverageScore",
+        "Vir.Fixtures.ExprPrinter.exprKindScore",
+        "Vir.Fixtures.ExprPrinter.bumpBVar"
+      ],
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-expr-eqv",
+      "source": "fixtures/ExprPrinter.lean",
+      "entry": "Vir.Fixtures.ExprPrinter.exprEqvScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-small-runtime-frontier",
+      "source": "fixtures/ExprPrinter.lean",
+      "entry": "Vir.Fixtures.ExprPrinter.smallRuntimeFrontierScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "upstream-linked-primitives-frontier",
+      "source": "fixtures/ExprPrinter.lean",
+      "entry": "Vir.Fixtures.ExprPrinter.linkedPrimitiveFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "interface-shape-score",
+      "source": "fixtures/InterfaceShapes.lean",
+      "entry": "Vir.Fixtures.InterfaceShapes.interfaceShapeScore",
+      "roots": [
+        "Vir.Fixtures.InterfaceShapes.stringRoundtrip",
+        "Vir.Fixtures.InterfaceShapes.baseUnitRoundtrip",
+        "Vir.Fixtures.InterfaceShapes.baseBoolFlip",
+        "Vir.Fixtures.InterfaceShapes.baseNatBump",
+        "Vir.Fixtures.InterfaceShapes.baseIntNegate",
+        "Vir.Fixtures.InterfaceShapes.baseStringRoundtrip",
+        "Vir.Fixtures.InterfaceShapes.baseUInt8Bump",
+        "Vir.Fixtures.InterfaceShapes.baseUInt16Bump",
+        "Vir.Fixtures.InterfaceShapes.arrayStringTotalLength",
+        "Vir.Fixtures.InterfaceShapes.listUInt32Sum",
+        "Vir.Fixtures.InterfaceShapes.uint32Bump",
+        "Vir.Fixtures.InterfaceShapes.uint64Bump",
+        "Vir.Fixtures.InterfaceShapes.floatScale",
+        "Vir.Fixtures.InterfaceShapes.floatScore",
+        "Vir.Fixtures.InterfaceShapes.float32Roundtrip",
+        "Vir.Fixtures.InterfaceShapes.baseUSizeBump",
+        "Vir.Fixtures.InterfaceShapes.baseByteArrayRoundtrip",
+        "Vir.Fixtures.InterfaceShapes.baseArrayNatSum",
+        "Vir.Fixtures.InterfaceShapes.arrayNatBumpAll",
+        "Vir.Fixtures.InterfaceShapes.listStringBangAll",
+        "Vir.Fixtures.InterfaceShapes.optionNatBump",
+        "Vir.Fixtures.InterfaceShapes.optionStringBang",
+        "Vir.Fixtures.InterfaceShapes.optionNatScore",
+        "Vir.Fixtures.InterfaceShapes.prodNatNatSwap",
+        "Vir.Fixtures.InterfaceShapes.prodNatNatSum",
+        "Vir.Fixtures.InterfaceShapes.optionArrayNatSum",
+        "Vir.Fixtures.InterfaceShapes.listProdNatStringScore",
+        "Vir.Fixtures.InterfaceShapes.prodStringNatSwap",
+        "Vir.Fixtures.InterfaceShapes.arrayExprKindScore",
+        "Vir.Fixtures.InterfaceShapes.optionExprBump",
+        "Vir.Fixtures.InterfaceShapes.profileBump",
+        "Vir.Fixtures.InterfaceShapes.profileScore",
+        "Vir.Fixtures.InterfaceShapes.profileSummary",
+        "Vir.Fixtures.InterfaceShapes.profileEnvelopeScore",
+        "Vir.Fixtures.InterfaceShapes.profileStatsBump",
+        "Vir.Fixtures.InterfaceShapes.profileStatsScore",
+        "Vir.Fixtures.InterfaceShapes.boxNatBump",
+        "Vir.Fixtures.InterfaceShapes.boxUInt32Bump",
+        "Vir.Fixtures.InterfaceShapes.boxUInt64Bump",
+        "Vir.Fixtures.InterfaceShapes.uint32BoxBump",
+        "Vir.Fixtures.InterfaceShapes.uint64BoxBump",
+        "Vir.Fixtures.InterfaceShapes.nestedBoxNatBump",
+        "Vir.Fixtures.InterfaceShapes.taggedArrayScore",
+        "Vir.Fixtures.InterfaceShapes.taggedProfileBump",
+        "Vir.Fixtures.InterfaceShapes.meteredBoxBump",
+        "Vir.Fixtures.InterfaceShapes.boxExprKindScore",
+        "Vir.Fixtures.InterfaceShapes.extendedProfileBump",
+        "Vir.Fixtures.InterfaceShapes.extendedProfileScore"
+      ],
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-parser-input-context",
+      "source": "fixtures/LeanParser.lean",
+      "entry": "Vir.Fixtures.LeanParser.upstreamParserInputContextScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-parser-header",
+      "source": "fixtures/LeanParserHeader.lean",
+      "entry": "Vir.Fixtures.LeanParserHeader.upstreamParseHeaderScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "upstream-imported-const-cache",
+      "source": "fixtures/LeanParserHeader.lean",
+      "entry": "Vir.Fixtures.LeanParserHeader.importedConstCacheScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-expr-minimal-printer",
+      "source": "fixtures/ExprPrinter.lean",
+      "entry": "Vir.Fixtures.ExprPrinter.minimalExprPrinterScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-format-pretty",
+      "source": "fixtures/FormatPretty.lean",
+      "entry": "Vir.Fixtures.FormatPretty.formatPrettyScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-string-compare-ordering",
+      "source": "fixtures/JsonCompress.lean",
+      "entry": "Vir.Fixtures.JsonCompress.stringCompareScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-json-compress-wrapper-object",
+      "source": "fixtures/JsonCompress.lean",
+      "entry": "Vir.Fixtures.JsonCompress.jsonCompressWrapperObjScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-task-pure-get",
+      "source": "fixtures/Task.lean",
+      "entry": "Vir.Fixtures.Task.taskPureGetScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-task-map-get",
+      "source": "fixtures/Task.lean",
+      "entry": "Vir.Fixtures.Task.taskMapGetScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "recursive-tree-score",
+      "source": "fixtures/RecursiveTypes.lean",
+      "entry": "Vir.Fixtures.RecursiveTypes.treeScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "recursive-lambda-score",
+      "source": "fixtures/RecursiveTypes.lean",
+      "entry": "Vir.Fixtures.RecursiveTypes.lambdaScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "recursive-structure-score",
+      "source": "fixtures/RecursiveTypes.lean",
+      "entry": "Vir.Fixtures.RecursiveTypes.chainScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "mixed-inductive-score",
+      "source": "fixtures/RecursiveTypes.lean",
+      "entry": "Vir.Fixtures.RecursiveTypes.jsonScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "upstream-uint32-literal-to-nat",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint32LiteralToNatScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-nat-shift-pow-div",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.natShiftPowDivScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-int-arithmetic",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.intArithmeticScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-int-division",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.intDivisionScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-primitive-abi-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.primitiveAbiFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-primitive-scalar-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.scalarPrimitiveFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-primitive-string-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.stringPrimitiveFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-string-slice-order",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.stringSliceOrderScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-thunk-repeat-force",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.thunkRepeatForceScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "boundary-primitive-nat-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.natPrimitiveFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-int-compare",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.intCompareScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint32-ofnat-tonat",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint32OfNatToNatScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint32-arithmetic",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint32ArithmeticScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint8-ofnatlt",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint8OfNatLTScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint32-bitwise",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint32BitwiseScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint32-compare",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint32CompareScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint8-operations",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint8OperationsScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint16-operations",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint16OperationsScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint64-arithmetic",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint64ArithmeticScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint64-bitwise-compare",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint64BitwiseCompareScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint64-large-to-nat",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint64LargeToNatScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-large-nat-literal",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.largeNatLiteralScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint64-to-float",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint64ToFloatScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-usize-parser-data",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.usizeParserDataScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint-conversion-parser-data",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uintConversionParserDataScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-platform-num-bits-wasm32",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.platformNumBitsScore",
+      "result": { "type": "Nat" },
+      "expect": {
+        "host": "64",
+        "wasm": "32",
+        "reason": "System.Platform.numBits reflects the execution target."
+      }
+    },
+    {
+      "id": "boundary-uint64-to-usize-wasm32",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint64ToUSizeTargetScore",
+      "result": { "type": "Nat" },
+      "expect": {
+        "host": "4294967296",
+        "wasm": "0",
+        "reason": "UInt64.toUSize narrows to the execution target's word size."
+      }
+    },
+    {
+      "id": "boundary-usize-ofnat-runtime-coherence",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.usizeOfNatRuntimeCoherenceScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-uint16-uint32-conversion",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.uint16UInt32ConversionScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-array-proof-ops",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.arrayProofOpsScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-bytearray-mk-get",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.byteArrayMkGetScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-bytearray-copy-slice-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.byteArrayCopySliceFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-bytearray-runtime-bindings-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.byteArrayRuntimeBindingsFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-string-parser-data",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.stringParserDataScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-string-internal-get-utf8-byte-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.stringInternalGetUTF8ByteFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-name-hash-substring-ptr",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.nameHashSubstringPtrScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "boundary-io-ref-read",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.ioRefReadBoundaryScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "boundary-io-ref-modify",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.ioRefModifyBoundaryScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "boundary-io-ref-swap",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.ioRefSwapBoundaryScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
+      "id": "boundary-float-scale",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.floatScaleScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-float-to-uint32",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.floatToUInt32Score",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-float-core-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.floatCoreFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-float-formatting-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.floatFormattingFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-float-basic-completion-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.floatBasicCompletionFrontierScore",
+      "result": { "type": "Nat" }
+    },
+    {
+      "id": "boundary-float-geometry-math-frontier",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.floatGeometryMathFrontierScore",
+      "result": { "type": "Nat" }
+    }
+  ]
+}

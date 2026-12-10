@@ -68,6 +68,9 @@ instance instInfty (p : ℝ≥0∞) : HolderTriple p ∞ p where
 instance instZero (p : ℝ≥0∞) : HolderTriple p 0 0 where
   inv_add_inv_eq_inv := by simp
 
+lemma zero_iff {p q : ℝ≥0∞} : HolderTriple p q 0 ↔ p = 0 ∨ q = 0 := by
+  simp [holderTriple_iff]
+
 variable (p q r : ℝ≥0∞) [HolderTriple p q r]
 
 lemma inv_eq : r⁻¹ = p⁻¹ + q⁻¹ := (inv_add_inv_eq_inv ..).symm
@@ -175,7 +178,7 @@ lemma lt_top_iff_one_lt : p < ∞ ↔ 1 < q := by
 
 lemma sub_one_mul_inv (hp : p ≠ ⊤) : (p - 1) * p⁻¹ = q⁻¹ := by
   have := pos p q |>.ne'
-  rw [ENNReal.sub_mul (by simp_all), ENNReal.mul_inv_cancel this (by lia)]
+  rw [ENNReal.sub_mul (by simp_all), ENNReal.mul_inv_cancel this (by lia -filterFacts)]
   simp [one_sub_inv p q]
 
 end HolderConjugate

@@ -18,9 +18,11 @@ public import VersoBlog.Theme
 public import VersoBlog.Traverse
 public import Verso.Doc.ArgParse
 public import Verso.Doc.Lsp
+public meta import Verso.Doc.SemanticTokens.EmbeddedSyntax
 public import Verso.Doc.Suggestion
 public import Verso.Hover
 public import Verso.WithoutAsync
+import Verso.Output.Html.KaTeX
 public meta import Lean.Data.FuzzyMatching
 public meta import Lean.Elab.Frontend
 public meta import Lean.Elab.GuardMsgs
@@ -427,6 +429,7 @@ meta def leanInit : CodeBlockExpanderOf LeanInitBlockConfig
   | config , str => withTraceNode `Elab.Verso.block.lean (fun _ => pure m!"leanInit") <| do
     let context := Parser.mkInputContext (← parserInputString str) (← getFileName)
     let (header, state, msgs) ← Parser.parseHeader context
+    EmbeddedLeanSyntax.save header
     if !header.raw[0].isNone then
       throwErrorAt header "Modules not yet supported here"
     for imp in header.raw[2].getArgs do
@@ -467,9 +470,11 @@ meta def lean : CodeBlockExpanderOf LeanBlockConfig
     -- Process with empty messages to avoid duplicate output
     let s ←
       withTraceNode `Elab.Verso.block.lean (fun _ => pure m!"Elaborating commands") <|
-      IO.processCommands context { state with pos := startPos, hasLeading := false } { commandState with messages.unreported := {} }
+      IO.processCommands context { state with pos := startPos, leadingStartPos? := none } { commandState with messages.unreported := {} }
     for t in s.commandState.infoState.trees do
       pushInfoTree t
+    for cmd in s.commands do
+      EmbeddedLeanSyntax.save cmd
 
     if config.error then
       if s.commandState.messages.hasErrors then
@@ -617,7 +622,9 @@ private meta def leanInlineImpl : RoleExpanderOf LeanInlineConfig
         setEnv env
         match Parser.runParserCategory env `term altStr (← getFileName) with
         | .error e => throwErrorAt str e
-        | .ok stx => withOptions (fun _ => opts) <| runWithOpenDecls scopes <| runWithVariables scopes fun _ => do
+        | .ok stx =>
+          EmbeddedLeanSyntax.save stx
+          withOptions (fun _ => opts) <| runWithOpenDecls scopes <| runWithVariables scopes fun _ => do
           let (newMsgs, type, tree) ← do
             let initMsgs ← Core.getMessageLog
             try
@@ -801,12 +808,14 @@ Optional parameters:
  * `components` contains the implementation of the components. This is automatically filled out from
    a table.
  * `header` is emitted prior to each HTML document. By default, it produces a `<doctype>`, but it
-   can be overridden to integrate with other static site generators.
+   can be overridden to integrate with other static site generators. With content security policies
+   enabled, the header must be whitespace or the standard HTML doctype.
 -/
 
 def blogMain (theme : Theme) (site : Site) (linkTargets : Code.LinkTargets TraverseContext := {})
     (options : List String) (components : Components := by exact %registered_components)
-    (header : String := Html.doctype) :
+    (header : String := Html.doctype)
+    (contentSecurityPolicy : ContentSecurityPolicy.Config := {}) :
     IO UInt32 :=
   withLogger fun logger => do
     let cfg ← opts {} options
@@ -818,6 +827,7 @@ def blogMain (theme : Theme) (site : Site) (linkTargets : Code.LinkTargets Trave
       dir := cfg.destination,
       config := cfg,
       header := header,
+      contentSecurityPolicy := contentSecurityPolicy,
       linkTargets := linkTargets,
       components := components
     }
@@ -834,6 +844,7 @@ def blogMain (theme : Theme) (site : Site) (linkTargets : Code.LinkTargets Trave
     for (name, content) in theme.cssFiles ++ xref.cssFiles do
       FS.ensureDir (cfg.destination.join "-verso-data")
       IO.FS.writeFile (cfg.destination.join "-verso-data" |>.join name) content
+    writeKaTeX (cfg.destination / "-verso-data" / "katex")
 where
   opts (cfg : Config)
     | ("--output"::dir::more) => opts {cfg with destination := dir} more

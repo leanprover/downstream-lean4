@@ -33,7 +33,6 @@ fraction obtained by an explicit transformation of its coefficient stream.
 
 * https://en.wikipedia.org/wiki/Euler%27s_continued_fraction_formula
 * [Wall, H.S., *Analytic Theory of Continued Fractions*][wall2018analytic]
-
 -/
 
 public section
@@ -228,6 +227,7 @@ $$
   \dfrac{A_n}{B_n} = h + \sum_{i = 0}^{n - 1} \prod_{j = 0}^i \rho_j
 $$
 for example:
+
 - `A₀ / B₀ = h`
 - `A₁ / B₁ = h + ρ₀`
 - `A₂ / B₂ = h + ρ₀ + ρ₀ * ρ₁`

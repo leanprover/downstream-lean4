@@ -18,7 +18,7 @@ public import Std.Data.HashSet
 
 public import VersoManual.Basic
 public import VersoManual.HighlightedCode
-public import VersoManual.Html.Hoist
+public import Verso.Output.Html.Hoist
 public import VersoManual.Index
 public import VersoManual.Markdown
 public meta import VersoManual.Markdown
@@ -56,7 +56,7 @@ open Verso.Doc.Elab.PartElabM
 open Verso.Code
 open Verso.ArgParse
 open Verso.Code.Highlighted.WebAssets
-open Verso.Genre.Manual.Html
+open Verso.Output.Html (Hoist.barrier)
 open Lean.Doc (CodeView)
 
 open SubVerso.Highlighting
@@ -91,15 +91,15 @@ meta def ValDesc.documentableName : ValDesc m (Ident × Name) where
             m!"Set option 'verso.docstring.allowDeprecated' to '{true}' to allow documentation for deprecated names."
       else
         -- Defer to default Lean deprecation warnings and settings if it's not a hard error
-        Lean.Linter.checkDeprecated x false
+        Lean.Linter.checkDeprecated x .none
       pure (n, x)
     | other => throwError "Expected identifier, got {other}"
 
 end Verso.ArgParse
 
+open Verso.Code in
 private meta def renderTaggedInMeta (code : Lean.Widget.CodeWithInfos) : MetaM Highlighted := do
-  let hlCtx : SubVerso.Highlighting.Context := ⟨{}, false, false, [], false, (← IO.mkRef {})⟩
-  (renderTagged none code : ReaderT SubVerso.Highlighting.Context MetaM _) hlCtx
+  highlightCodeWithInfos (← mkHighlightingContext) code
 
 namespace Verso.Genre.Manual.Block.Docstring
 
@@ -1196,7 +1196,7 @@ meta def tryElabBlockCodeCommand (str : String) (ignoreElabErrors := false) : Do
     let cctx : Command.Context := { fileName := ← getFileName, fileMap := FileMap.ofString str, snap? := none, cancelTk? := none}
 
     let mut cmdState : Command.State := {env := ← getEnv, maxRecDepth := ← MonadRecDepth.getMaxRecDepth, scopes := [{header := ""}]}
-    let mut pstate := { pos := 0, recovering := false, hasLeading := false}
+    let mut pstate := { pos := 0, recovering := false, leadingStartPos? := none}
     let mut cmds := #[]
 
     repeat

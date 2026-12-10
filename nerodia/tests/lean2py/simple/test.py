@@ -9,7 +9,7 @@ exports = [x for x in dir(testmodule) if not x.startswith('__')]
 expected = [
   "addBit", "alwaysRaise", "bnot", "countbytes", "encodeUTF8", "greet", "greet2",
   "greetUser", "greeting", "greeting_for", "my_add", "narrow", "optToNat",
-  "scale", "setUser", "tripleAdd"
+  "reverseList", "reverseTuple", "scale", "setUser", "tripleAdd"
 ]
 assert exports == expected, exports
 
@@ -24,6 +24,11 @@ assert testmodule.addBit(42, 1) == 43
 
 assert testmodule.countbytes(b'ab') == 2
 assert testmodule.encodeUTF8('ab') == b'ab'
+
+assert testmodule.reverseTuple((1, 'a', None)) == (None, 'a', 1)
+assert testmodule.reverseTuple(()) == ()
+
+assert testmodule.reverseList([1, 'a', None]) == [None, 'a', 1]
 
 assert testmodule.tripleAdd(1, -1, 1) == 1
 
@@ -138,6 +143,18 @@ try:
   raise AssertionError('expected TypeError')
 except TypeError as e:
   assert str(e) == "testmodule.countbytes() argument 1 must be Buffer, got int"
+
+try:
+  testmodule.reverseTuple([1]) # type: ignore[ty:invalid-argument-type]
+  raise AssertionError('expected TypeError')
+except TypeError as e:
+  assert str(e) == "testmodule.reverseTuple() argument 1 must be tuple, got list"
+
+try:
+  testmodule.reverseList((1,)) # type: ignore[ty:invalid-argument-type]
+  raise AssertionError('expected TypeError')
+except TypeError as e:
+  assert str(e) == "testmodule.reverseList() argument 1 must be list, got tuple"
 
 try:
   testmodule.greet("a") # type: ignore[ty:too-many-positional-arguments]
