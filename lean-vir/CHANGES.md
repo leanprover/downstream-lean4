@@ -1,6 +1,8 @@
 # unreleased
 ------------------------------
 
+ - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds.
+
  - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK.
 
  - [runtime] Prepare a verified runtime before opening owned programs from in-memory

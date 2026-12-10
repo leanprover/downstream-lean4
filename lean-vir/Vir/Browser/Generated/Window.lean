@@ -52,6 +52,13 @@ end Animation
 
 namespace Console
 
+/-- Specialization policy: Selects one exact message like Console.log. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L42834). -/
+@[vir_js "browser.console.error"]
+opaque error
+    (console : @& Console)
+    (message : @& Lean.Vir.Js.String) :
+    Lean.Vir.RuntimeM Unit
+
 /-- Specialization policy: The selected one-message call passes the exact Console receiver and JavaScript string unchanged; additional variadic values remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L42864). -/
 @[vir_js "browser.console.log"]
 opaque log
@@ -91,6 +98,12 @@ namespace Location
 /-- Native getter `Location.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23378). -/
 @[vir_js "browser.location.getHash"]
 opaque getHash
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `Location.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23396). -/
+@[vir_js "browser.location.getHref"]
+opaque getHref
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
@@ -162,6 +175,13 @@ opaque getHash
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
 
+/-- Native setter `URL.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37320). -/
+@[vir_js "browser.url.setHash"]
+opaque setHash
+    (uRL : @& URL)
+    (hash : @& Lean.Vir.Js.String) :
+    DomM Unit
+
 /-- Native getter `URL.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37338). -/
 @[vir_js "browser.url.getHref"]
 opaque getHref
@@ -179,6 +199,12 @@ opaque getPathname
 opaque getSearch
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.url.createAbsolute`. -/
+@[vir_js "browser.url.createAbsolute"]
+opaque createAbsolute
+    (url : @& Lean.Vir.Js.String) :
+    DomM (URL)
 
 /-- Native protocol operation `browser.url.create`. -/
 @[vir_js "browser.url.create"]

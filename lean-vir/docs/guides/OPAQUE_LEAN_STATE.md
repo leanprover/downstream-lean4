@@ -37,7 +37,15 @@ try {
 The carriers are ordinary objects with private ownership associations, not arrays
 or callable JavaScript functions. Pass them back to the same program; JSON,
 property copying or structured cloning does not reproduce their retained values.
+To persist Lean state across disposal or send it over a network, use
+[JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) instead; see
+[Data boundaries](DATA_BOUNDARIES.md) for the full locality map.
 The captured function can outlive the model's JavaScript carrier.
+
+When calling `LeanRef.toJSL` from Lean, each call allocates a fresh JavaScript
+carrier object. In React components, retain and forward an existing JS carrier
+(or store state in a `RuntimeRef` cell) when you need stable JavaScript object
+identity for `useMemo` or effect dependency arrays.
 
 While the program is active, JavaScript can schedule a named Lean invocation:
 

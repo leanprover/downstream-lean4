@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Type grammar for manifest 15 / resource compatibility 11.
-// Earlier manifest-12/runtime-6 clients must regenerate with the matching SDK.
+// Type grammar for manifest 16 / resource compatibility 16.
+// Regenerate packages with the matching SDK when upgrading.
 // Normative constraints: docs/reference/IRPKG_FORMAT.md#interface-descriptors.
 // This is neither a runtime module nor a public descriptor-construction API.
 // NativeType is the core boundary. Compiler metadata feeds optional codecs;
@@ -107,6 +107,7 @@ type IdentityMetadata = DeclarationMetadata & {
   readonly arrayElement?: never;
   readonly signature?: never;
   readonly adapter?: never;
+  readonly jsonOperations?: never;
 };
 export type CompilerMetadata = DeclarationMetadata & (
   | IdentityMetadata
@@ -115,28 +116,44 @@ export type CompilerMetadata = DeclarationMetadata & (
       readonly arrayElement?: never;
       readonly signature?: never;
       readonly adapter?: never;
+      readonly jsonOperations?: never;
     }
   | {
       readonly constructors?: never;
       readonly arrayElement: DescriptorRef;
       readonly signature?: never;
       readonly adapter?: never;
+      readonly jsonOperations?: never;
     }
   | {
       readonly constructors?: never;
       readonly arrayElement?: never;
       readonly signature: NativeSignature;
       readonly adapter?: never;
+      readonly jsonOperations?: never;
     }
   | {
       readonly constructors?: never;
       readonly arrayElement?: never;
       readonly signature?: never;
+      readonly jsonOperations?: never;
       readonly adapter: {
         // A complete closed domain; it cannot capture enclosing recursive owners.
         readonly wire: NativeDescriptor;
         readonly decode: string; // private operation nameKey
         readonly encode: string; // private operation nameKey
+      };
+    }
+  | {
+      readonly declaration: "Lean.Json";
+      readonly constructors?: never;
+      readonly arrayElement?: never;
+      readonly signature?: never;
+      readonly adapter?: never;
+      // Private pure operation nameKeys for Std.TreeMap.Raw construction/iteration.
+      readonly jsonOperations: {
+        readonly object: string;
+        readonly entries: string;
       };
     }
 );
@@ -215,7 +232,8 @@ export type ValueInterface =
       readonly args: readonly ValueInterface[];
       readonly result: ValueInterface;
     }
-  | { readonly tag: "expr" };
+  | { readonly tag: "expr" }
+  | { readonly tag: "json" };
 
 export type ValueTag = ValueInterface["tag"];
 

@@ -13,7 +13,7 @@ import { validatePackageTargets } from "./package-targets.js";
 import { requireModuleIdentity } from "./module-name.js";
 
 export const INTERFACE_MANIFEST_ARTIFACT = "lean-vir-ir-package";
-export const INTERFACE_MANIFEST_VERSION = 15;
+export const INTERFACE_MANIFEST_VERSION = 16;
 export const HOST_IMPORT_BOUNDARY = Object.freeze({
   HOST_RESOURCE: "hostResource",
   EXPLICIT_CONVERSION: "explicitConversion",
@@ -138,6 +138,17 @@ function validateConstructorOperations(native, operations) {
   if (metadata.signature !== undefined) {
     metadata.signature.args.forEach(arg => validateConstructorOperations(arg, operations));
     validateConstructorOperations(metadata.signature.result, operations);
+  }
+  if (metadata.jsonOperations !== undefined) {
+    for (const [role, key] of Object.entries(metadata.jsonOperations)) {
+      const entry = operations.get(key);
+      // Admitted operation identities are already canonical. A missing entry
+      // still distinguishes malformed keys from well-formed unresolved keys.
+      if (entry === undefined) requireNameKey(key, `JSON codec ${role} reference`);
+      if (entry?.args.length !== 1 ||
+          !opaqueInterface(entry.args[0].type) || !opaqueInterface(entry.result))
+        throw new Error(`Lean.Json requires its matching ${role} operation`);
+    }
   }
   if (metadata.adapter !== undefined) {
     const adapter = metadata.adapter;

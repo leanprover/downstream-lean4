@@ -153,7 +153,7 @@ bool name_from_key(char const * text, size_t len, name & out) {
             size_t digits = end - pos;
             if (!all_ascii_digits(text + pos, digits) || (digits > 1 && text[pos] == '0')) return false;
             std::string decimal(text + pos, digits);
-            current = name(current, nat(mk_nat_obj(mpz(decimal.c_str()))));
+            current = name(current, nat(lean_cstr_to_nat(decimal.c_str())));
         } else {
             return false;
         }

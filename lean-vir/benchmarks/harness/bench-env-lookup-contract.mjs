@@ -48,6 +48,7 @@ const environmentLookupSharedHarnessPaths = [
   "web/src/runtime/interface-manifest.js",
   "web/src/runtime/value-interfaces.js",
   "web/src/runtime/constructor-value-interface.js",
+  "web/src/runtime/expr-values.js",
   "web/src/runtime/ir-package.js",
   "web/src/runtime/js-value-support.js",
   "web/src/runtime/managed-core.js",

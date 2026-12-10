@@ -141,6 +141,7 @@ larger harness machinery out unless the maintainer requests them.
 - `docs/HARNESS.md`: setup, generated artifacts, and validation command map.
 - `docs/development/MAILBOX_PROTOCOL.md`: local inter-agent coordination and worktree
   ownership protocol.
+- `docs/guides/DATA_BOUNDARIES.md`: choosing between in-memory handles, native calls, and wire/RPC codecs.
 - `docs/guides/PACKAGES.md`: local `.irpkg` package workflow.
 - `docs/guides/CALL_LEAN_FROM_JS.md` and `docs/guides/JS_API.md`: JavaScript runtime usage.
 - `docs/reference/UPSTREAM_BOUNDARY.md`: current upstream interpreter boundary details.

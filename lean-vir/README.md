@@ -8,7 +8,9 @@ VIR officially supports the runtime, package workflow, low-level object API and
 minimal two-way JS/Lean interop. DOM, React/JSX and editor/widget integrations are
 experimental conveniences, including when available through default imports.
 See [support scope](docs/SUPPORT.md) for the boundary, including the experimental
-[JSON-safe codecs](docs/design/JSON_SAFE_VALUE_CODEC.md).
+[JSON-safe codecs](docs/design/JSON_SAFE_VALUE_CODEC.md), and the
+[data boundaries guide](docs/guides/DATA_BOUNDARIES.md) to choose between
+in-memory handles, native calls, and wire/RPC codecs.
 
 See [CHANGES.md](CHANGES.md) for release notes.
 

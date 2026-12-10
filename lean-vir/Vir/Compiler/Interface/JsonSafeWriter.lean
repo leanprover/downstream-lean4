@@ -34,8 +34,12 @@ private structure PendingHelper where
   source : PreparedType
   name : Name
   body : Option Term := none
+private inductive Output where
+  | text
+  | json
 private structure State where
   helperPrefix : Name
+  output : Output
   entries : Array PendingHelper := #[]
 private abbrev BuildM := StateT State TermElabM
 
@@ -50,8 +54,36 @@ private structure PreparedWriter where
 
 private def append (out : Term) (text : String) : BuildM Term :=
   `(String.append $out $(quote text))
+
+private def emitAs (text json : BuildM Term) : BuildM Term := do
+  match (← get).output with
+  | .text => text
+  | .json => json
+
 private def invoke (name : Name) (value out : Term) : BuildM Term :=
-  `($(mkIdent name) $value $out)
+  emitAs (`($(mkIdent name) $value $out)) (`($(mkIdent name) $value))
+
+-- Both outputs use the same keys, payload shape, and child helpers.
+private inductive Piece where
+  | string (text : String)
+  | child (name : Name) (value : Term)
+  | object (fields : Array (String × Piece))
+
+private partial def renderPiece (piece : Piece) (out : Term) : BuildM Term := do
+  match piece with
+  | .string text => emitAs (append out (Json.renderString text)) (`(Lean.Json.str $(quote text)))
+  | .child name value => invoke name value out
+  | .object fields => emitAs (do
+      let mut result ← append out "{"
+      for h : index in [:fields.size] do
+        let (key, field) := fields[index]
+        let fieldPrefix := (if index == 0 then "" else ",") ++ Json.renderString key ++ ":"
+        result ← renderPiece field (← append result fieldPrefix)
+      append result "}") (do
+      let entries ← fields.mapM fun (key, field) => do
+        let term ← renderPiece field out
+        `(($(quote key), $term))
+      `(Lean.Json.mkObj [$entries,*]))
 
 private def fieldVar (index : Nat) : Term := ⟨mkIdent (.str .anonymous s!"field{index}")⟩
 
@@ -102,22 +134,27 @@ private partial def plan (source : PreparedType) (owners : Array Nat) : BuildM N
 private partial def bodyFor (source : PreparedType) (owners : Array Nat)
     (value out : Term) : BuildM Term := do
   match source.model with
-  | .unit => append out "null"
-  | .nat => `(Vir.JsonSafeWriter.nat $value $out)
-  | .int => `(Vir.JsonSafeWriter.int $value $out)
-  | .uint64 => `(Vir.JsonSafeWriter.nat ($value).toNat $out)
-  | .string => `(String.append $out (Lean.Json.renderString $value))
-  | .bool => `(String.append $out (if $value then "true" else "false"))
-  | .uint8 | .uint16 | .uint32 => `(Vir.JsonSafeWriter.unsigned ($value).toNat $out)
-  | .byteArray => `(Vir.JsonSafeWriter.bytes $value $out)
+  | .unit => emitAs (append out "null") (`(Lean.Json.null))
+  | .nat => emitAs (`(Vir.JsonSafeWriter.nat $value $out)) (`(Lean.Json.str (Nat.repr $value)))
+  | .int => emitAs (`(Vir.JsonSafeWriter.int $value $out)) (`(Lean.Json.str (Int.repr $value)))
+  | .uint64 =>
+      emitAs (`(Vir.JsonSafeWriter.nat ($value).toNat $out)) (`(Lean.Json.str (Nat.repr ($value).toNat)))
+  | .string => emitAs (`(String.append $out (Lean.Json.renderString $value))) (`(Lean.Json.str $value))
+  | .bool => emitAs (`(String.append $out (if $value then "true" else "false"))) (`(Lean.Json.bool $value))
+  | .json => emitAs (`(String.append $out (Lean.Json.compress $value))) (pure value)
+  | .uint8 | .uint16 | .uint32 =>
+      emitAs (`(Vir.JsonSafeWriter.unsigned ($value).toNat $out))
+        (`(Lean.Json.num (Lean.JsonNumber.fromNat ($value).toNat)))
+  | .byteArray => emitAs (`(Vir.JsonSafeWriter.bytes $value $out)) (`(Vir.JsonSafeWriter.jsonBytes $value))
   | .array element =>
       let type ← reduceTypeAliases source.type
       let some actualElement := type.getAppArgs[0]? | throwError "missing array type"
       let fn ← plan (← prepareType actualElement element) owners
-      `(Vir.JsonSafeWriter.array $(mkIdent fn) $value $out)
+      emitAs (`(Vir.JsonSafeWriter.array $(mkIdent fn) $value $out))
+        (`(Lean.Json.arr (($value).map $(mkIdent fn))))
   | .simpleEnum name constructors =>
       let alternatives ← constructors.mapM fun ctor => do
-        let output ← append out (Json.renderString (constructorLabel name ctor))
+        let output ← renderPiece (.string (constructorLabel name ctor)) out
         `(Parser.Term.matchAltExpr| | $(mkCIdent ctor) => $output)
       `(match ($value) with $alternatives:matchAlt*)
   | .structure _ _ descriptor =>
@@ -125,15 +162,14 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
         throwError "inherited record fields are not yet supported by this writer"
       let (fields, pat) ← prepareConstructor source descriptor.constructorName
         (descriptor.fields.map (·.type))
-      let mut output ← append out "{"
+      let mut parts := #[]
       for h : index in [:descriptor.fields.size] do
         let field := descriptor.fields[index]
         -- Classification preserves constructor order; only the trailing
         -- Char/Fin proof field is omitted from supported record descriptors.
         let fn ← plan (← preparedField fields index) owners
-        let fieldPrefix := (if index == 0 then "" else ",") ++ Json.renderString field.name ++ ":"
-        output ← invoke fn (fieldVar index) (← append output fieldPrefix)
-      output ← append output "}"
+        parts := parts.push (field.name, Piece.child fn (fieldVar index))
+      let output ← renderPiece (.object parts) out
       `(match ($value) with | $pat => $output)
   | .libraryAdapter _ _ descriptor =>
       let signature ← Meta.whnf (← getConstInfo descriptor.encode).type
@@ -144,7 +180,8 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
       if let some element := linkedListElement? name constructors then
         let (fields, _) ← prepareConstructor source `List.cons #[element]
         let fn ← plan (← preparedField fields 0) owners
-        return ← `(Vir.JsonSafeWriter.list $(mkIdent fn) $value $out)
+        return ← emitAs (`(Vir.JsonSafeWriter.list $(mkIdent fn) $value $out))
+          (`(Vir.JsonSafeWriter.jsonList $(mkIdent fn) $value))
       let mut alternatives := #[]
       for h : index in [:constructors.size] do
         let ctor := constructors[index]
@@ -152,19 +189,18 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
         let payload := constructorPayload ctor.fields
         let (fields, pat) ← prepareConstructor source ctor.constructorName
           (ctor.fields.map (·.type))
-        let mut output ← append out ("{\"kind\":" ++ Json.renderString kind)
+        let mut parts := #[("kind", Piece.string kind)]
         if let .value _ := payload then
           let fn ← plan (← preparedField fields 0) owners
-          output ← invoke fn (fieldVar 0) (← append output ",\"value\":")
+          parts := parts.push ("value", .child fn (fieldVar 0))
         else if let .fields payloadFields := payload then
-          output ← append output ",\"fields\":{"
+          let mut payload := #[]
           for h : fieldIndex in [:payloadFields.size] do
             let field := payloadFields[fieldIndex]
             let fn ← plan (← preparedField fields fieldIndex) owners
-            let fieldPrefix := (if fieldIndex == 0 then "" else ",") ++ Json.renderString field.name ++ ":"
-            output ← invoke fn (fieldVar fieldIndex) (← append output fieldPrefix)
-          output ← append output "}"
-        output ← append output "}"
+            payload := payload.push (field.name, Piece.child fn (fieldVar fieldIndex))
+          parts := parts.push ("fields", .object payload)
+        let output ← renderPiece (.object parts) out
         alternatives := alternatives.push (← `(Parser.Term.matchAltExpr| | $pat => $output))
       `(match ($value) with $alternatives:matchAlt*)
   | _ => throwError "unsupported JSON-safe writer domain: {source.model.label}"
@@ -174,40 +210,52 @@ end
 complete body. Adapter signatures and numeric choices are resolved here too;
 emission only elaborates this prepared result. Native classification alone does
 not promise writer capability. -/
-private def prepare (name : Name) (type : Expr) : TermElabM PreparedWriter := do
+private def prepare (name : Name) (type : Expr) (output : Output) : TermElabM PreparedWriter := do
   let model ← match ← interfaceType type with
     | .ok model => pure model
     | .error error => throwError error.toMessageData
   let source ← prepareType type model
-  let (root, state) ← (plan source #[]).run { helperPrefix := name.str "_codec" }
+  let (root, state) ← (plan source #[]).run { helperPrefix := name.str "_codec", output }
   let helpers ← state.entries.mapM fun entry => do
     let some body := entry.body | throwError "incomplete writer helper: {entry.name}"
     pure { source := entry.source, name := entry.name, body : PreparedHelper }
   return { source, root, helpers }
 
-private def emit (name : Name) (writer : PreparedWriter) : TermElabM Unit := do
+private def emit (name : Name) (writer : PreparedWriter) (output : Output) : TermElabM Unit := do
   let mut views := #[]
   for entry in writer.helpers do
-    let definition ← `(Parser.Command.definition|
-      def $(mkIdent <| `_root_ ++ entry.name)
-        ($(mkIdent `value) : $(← Term.exprToSyntax entry.source.type))
-        ($(mkIdent `out) : String) : String := $(entry.body))
+    let helper := mkIdent <| `_root_ ++ entry.name
+    let type ← Term.exprToSyntax entry.source.type
+    let definition ← match output with
+      | .text => `(Parser.Command.definition|
+          def $helper ($(mkIdent `value) : $type) ($(mkIdent `out) : String) : String := $(entry.body))
+      | .json => `(Parser.Command.definition|
+          def $helper ($(mkIdent `value) : $type) : Lean.Json := $(entry.body))
     views := views.push (Command.mkDefViewOfDef
       { visibility := .private, recKind := .partial } definition)
   Term.elabMutualDef #[] { header := "" } views
-  let definition ← `(Parser.Command.definition|
-    def $(mkIdent <| `_root_ ++ name)
-      ($(mkIdent `value) : $(← Term.exprToSyntax writer.source.type)) : String :=
-        $(mkIdent writer.root) $(mkIdent `value) "")
+  let root := mkIdent <| `_root_ ++ name
+  let type ← Term.exprToSyntax writer.source.type
+  let definition ← match output with
+    | .text => `(Parser.Command.definition|
+        def $root ($(mkIdent `value) : $type) : String := $(mkIdent writer.root) $(mkIdent `value) "")
+    | .json => `(Parser.Command.definition|
+        def $root ($(mkIdent `value) : $type) : Lean.Json := $(mkIdent writer.root) $(mkIdent `value))
   Term.elabMutualDef #[] { header := "" }
     #[Command.mkDefViewOfDef { visibility := .public } definition]
 
-/-- Generate a typed JSON-safe String writer from the ordinary classified boundary.
-Traversal helpers are private; the named root can be used by an application
-wrapper. Call from `run_elab` with a fully qualified name and closed source type.
-Unsupported domains fail preparation instead of selecting a `ToJson` fallback. -/
-def generate (name : Name) (type : Expr) : TermElabM Unit := do
+private def generateWriter (name : Name) (type : Expr) (output : Output) : TermElabM Unit := do
   if (← getEnv).contains name then throwError "writer declaration already exists: {name}"
-  emit name (← prepare name type)
+  emit name (← prepare name type output) output
+
+/-- Generate a typed JSON-safe String writer. Call from `run_elab` with a fully
+qualified name and closed source type. Unsupported domains fail preparation. -/
+def generate (name : Name) (type : Expr) : TermElabM Unit :=
+  generateWriter name type .text
+
+/-- Generate a structured JSON-safe writer with the same representation as
+`generate`. The resulting `Lean.Json` can be returned directly by a server RPC. -/
+def generateJson (name : Name) (type : Expr) : TermElabM Unit :=
+  generateWriter name type .json
 
 end Vir.Interface.JsonSafeWriter

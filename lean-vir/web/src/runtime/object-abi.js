@@ -15,7 +15,7 @@ function supported(native, view, result, owners) {
   if (view.tag === "function") return result;
   if (view.tag === "adapted") return supported(native.metadata.adapter.wire, view.wire, false, []) &&
     supported(native.metadata.adapter.wire, view.wire, true, []);
-  if (["unit", "boolean", "enum", "expr", "leanReference"].includes(view.tag)) return true;
+  if (["unit", "boolean", "enum", "expr", "json", "leanReference"].includes(view.tag)) return true;
   const constructors = native.metadata?.constructors, scope = [native, ...owners];
   if (view.tag === "sequence") {
     const child = view.chain === undefined ? native.metadata.arrayElement

@@ -26,12 +26,14 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
   ]).get(protocol.target);
   const tuplePosition = { "js.tuple2.first": 0, "js.tuple2.second": 1 }[protocol.target];
   const promiseOperation = {
+    "js.promise.resolve": "resolve",
     "js.promise.thenValue": "value",
     "js.promise.thenPromise": "promise",
     "js.promise.thenVoid": "void",
     "js.promise.thenValueWithRejection": "both-value",
     "js.promise.thenVoidWithRejection": "both-void",
-    "js.promise.catchValue": "catch",
+    "js.promise.catchValue": "catch-value",
+    "js.promise.catchPromise": "catch-promise",
   }[protocol.target];
   const dynamicContract = {
     "js.object.get": "dynamic property result",
@@ -92,20 +94,35 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
   }
 
   if (promiseOperation !== undefined) {
-    const catching = promiseOperation === "catch";
+    const resolve = promiseOperation === "resolve";
+    const catching = promiseOperation.startsWith("catch-");
     const voidResult = promiseOperation.endsWith("void");
     const both = promiseOperation.startsWith("both-");
-    const member = catching ? "Promise.catch" : "Promise.then";
+    const member = resolve ? "PromiseConstructor.resolve" : catching ? "Promise.catch" : "Promise.then";
     require(protocol.upstreamRelation.kind === "upstream-adapter" &&
       protocol.upstreamRelation.member === member, `must reference ${member}`);
     checkPromiseDeclaration(symbols, member, require);
+    const promise = (inner) => resource(`Lean.Vir.Js.Promise ${inner}`);
+    if (resolve) {
+      require(parameters.length === 2, "resolve needs separate input and fulfillment parameters");
+      const [input, output] = parameters;
+      require(protocol.proofParameters?.length === 1 &&
+        protocol.proofParameters[0] === `Lean.Vir.Js.Promise.Awaited ${input} ${output}`,
+      "the fulfillment view must be selected by Awaited");
+      require(protocol.viewParameters?.length === 2 &&
+        parameters.every(parameter => protocol.viewParameters.includes(parameter)),
+      "resolve must erase both views at the host boundary");
+      checkSignature([resource(input)], promise(output), false);
+      return;
+    }
     require(parameters.length === (catching || voidResult ? 1 : 2),
       "receiver and selected result need correlated parameters; rejection input is always Any");
     const [input, output] = parameters;
-    const promise = (inner) => resource(`Lean.Vir.Js.Promise ${inner}`);
     const result = promise(voidResult ? "Lean.Vir.Js.Undefined" : catching ? input : output);
-    const callbackResult = voidResult ? "Unit" : promiseOperation === "promise" ?
-      promise(output).lean : catching ? input : output;
+    const callbackValue = catching ? input : output;
+    const returnsPromise = promiseOperation.endsWith("promise");
+    const callbackResult = voidResult ? "Unit" :
+      returnsPromise ? promise(callbackValue).lean : callbackValue;
     const callback = (argument) => {
       const args = `${group(argument)} ${group(callbackResult)}`;
       return resource(`Lean.Vir.Js.Function1 ${args}`);
@@ -306,14 +323,34 @@ function checkPromiseDeclaration(symbols, member, require) {
   const union = (shape, left, right) => shape?.kind === "union" && shape.options.length === 2 &&
     ((left(shape.options[0]) && right(shape.options[1])) ||
      (right(shape.options[0]) && left(shape.options[1])));
+  const method = symbols?.get(member);
+  require(method?.optional !== true, `upstream ${member} must not be optional`);
+  if (member === "PromiseConstructor.resolve") {
+    const shapes = method?.shape?.kind === "union" ? method.shape.options : [];
+    require(method?.kind === "method" && method.owner === "PromiseConstructor",
+      "upstream resolve must be a Promise constructor method");
+    const unary = shapes.filter(shape => shape.kind === "function" && shape.effect === "pure" &&
+      shape.args.length === 1 && !shape.args[0].optional && !shape.args[0].rest &&
+      shape.args[0].name !== "this");
+    const resolves = (shape, accepts) => {
+      const parameter = shape.result?.args?.[0]?.args?.[0]?.id;
+      return parameter !== undefined &&
+        applied(shape.result, "Promise", result => applied(result, "Awaited", t => isRef(t, parameter))) &&
+        accepts(shape.args[0].type, parameter);
+    };
+    require(unary.length === 2 &&
+      unary.some(shape => resolves(shape, isRef)) &&
+      unary.some(shape => resolves(shape, (argument, parameter) => union(argument,
+        t => isRef(t, parameter), t => applied(t, "PromiseLike", inner => isRef(inner, parameter))))),
+    "upstream resolve must return Promise<Awaited<T>> for T and T | PromiseLike<T>");
+    return;
+  }
   const promise = symbols?.get("Promise");
   require(promise?.kind === "interface" && promise.typeParameters?.length === 1,
     "upstream Promise must have one type parameter");
   const parameter = promise.typeParameters[0];
   require(parameter.constraint === undefined && parameter.default === undefined,
     "upstream Promise parameter must be unconstrained and have no default");
-  const method = symbols.get(member);
-  require(method?.optional !== true, `upstream ${member} must not be optional`);
   const catching = member === "Promise.catch";
   const parameters = method?.typeParameters;
   require(method?.kind === "method" && parameters?.length === (catching ? 1 : 2),

@@ -11,8 +11,10 @@ manifest-bearing `.irpkg` members, and exposes their aggregate Lean declarations
 through a generic JavaScript call API without requiring callers to manage WASM
 memory. A focused `.irpkg` is loaded as a one-member set.
 
-Applications use `createProgram` with library-prepared runtime and program
-manifests; start with [application setup](EMBEDDED_RESOURCES.md).
+Applications use `createProgram` with a library-prepared runtime manifest and
+program pack; start with [application setup](EMBEDDED_RESOURCES.md) and
+[data boundaries](DATA_BOUNDARIES.md) to choose between in-memory handles,
+native calls, and `json-safe-v1` wire codecs.
 This page documents the underlying runtime API for contributors and existing
 hosts. [Direct runtime calls](CALL_LEAN_FROM_JS.md) is a repository development
 example, not another application workflow.
@@ -24,7 +26,7 @@ interpreter:
 
 | Distribution | JavaScript entry | Available interface |
 | --- | --- | --- |
-| Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` loads runtime/program manifests and returns `status`, `call`, `callWith` and `dispose`. |
+| Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` loads the runtime manifest and program pack and returns `status`, `call`, `callWith` and `dispose`. |
 | SDK archive for custom hosts and existing integrations | `js/vir-runtime.js` or `js/vir-runtime-node.js` | `prepareRuntime` for owned programs; `createVirRuntime` and `createVirRuntimeFactory` for direct call, host-binding and object APIs. |
 
 SDK `prepareRuntime` verifies selected in-memory runtime bytes and returns a
@@ -35,7 +37,7 @@ see [in-memory program admission](RESOURCE_LIFETIME.md#owned-programs-from-in-me
 Both URL-based `createProgram` and SDK `prepareRuntime` accept `hostBindings`,
 `defaultHostBindings`, and `imports` while keeping each owned program's runtime
 private. These options configure instantiation. The URL loader still verifies
-the acquired manifests and bytes before creating the instance. Hosts needing
+the acquired resources before creating the instance. Hosts needing
 the direct runtime/object APIs use the low-level SDK factory with a matching
 Wasm and package set. See
 [SDK acquisition](PACKAGES.md#install-the-browser-sdk) for its prerequisites.
@@ -123,6 +125,9 @@ build to refresh its deployed assets, and replace the JavaScript modules and
 both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
+
+The resource loader expects compatibility 16 for both runtime and program
+bundles.
 
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has
 undefined behavior. Instantiation may succeed without establishing compatible
@@ -474,32 +479,16 @@ recursive `Array α`, `List α`, `Option α`, `α × β`, `Sum α β`, and `Exce
 shapes over accepted types, non-indexed user-defined structures including
 parameterized instances, nullary inductive enums, non-indexed custom inductives
 with nullary or runtime-payload constructors, opaque host resources, and
-`Lean.Expr`. `Lean.Vir.Js α` is an opaque `Js` resource for JavaScript-owned
-objects; the `α` parameter is not decoded while the value remains in the JS
-object lane. DOM and React object markers such as `Lean.Vir.Browser.Element`
-and `Lean.Vir.React.Root` must therefore appear as `Lean.Vir.Js ...` at the
-boundary.
+`Lean.Expr`. Nominal `@[vir_js_interface]` views (such as `Js.String`,
+`Js.Any`, `Lean.Vir.Browser.Element`, and `Lean.Vir.React.Root`) and `Lean.Vir.Js α`
+pass exact JavaScript handles directly at the boundary. See
+[Data boundaries](DATA_BOUNDARIES.md) to choose between native calls, opaque
+`Js`/`JSL` handles ([Keep application state in Lean](OPAQUE_LEAN_STATE.md)), and
+explicit `json-safe-v1` wire codecs ([JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md)).
 
-The experimental [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) provide
-an explicitly selected representation through `callWith` and generated Lean
-writers. Ordinary calls retain their native value representations.
-
-Export calls from JavaScript use descriptor-guided object lowering.
-See [Lean to JavaScript host imports](#lean-to-javascript-host-imports) for
-supported host signatures and explicit conversions. Lean-owned values can
-cross as opaque `Lean.Vir.JSL α` resources through the
-`js.leanRef`/`js.leanRef.value` object-handle boundary.
-The JSL payload is an ordinary self-owning JavaScript object.
-Ordinary Lean references and JavaScript references use their respective native
-reachability rules; VIR does not expose a separate JSL retain/release protocol.
-
-For a complete model-and-function example using the public program facade, see
-[Keep application state in Lean](OPAQUE_LEAN_STATE.md).
-The retained Lean value is released when JavaScript collects the object on a
-host with finalization support, or synchronously when the package/runtime is
-disposed. Host imports may additionally receive Lean function values as
-callbacks, including event handlers retained by `Lean.Vir.React.Node` resources
-created through `react.node.createElement`.
+Export calls from JavaScript use descriptor-guided object lowering; see
+[Lean to JavaScript host imports](#lean-to-javascript-host-imports) for
+supported host signatures, `JSL α` handles, callbacks, and explicit conversions.
 Exported Lean entrypoints and host imports may be pure or use a
 recognized synchronous effect. JavaScript resource/runtime APIs use
 `Lean.Vir.RuntimeM α`; DOM and React-root imports use
@@ -948,7 +937,7 @@ runtime-owned `exports` facade intact; replacing it bypasses these guards.
 
 ## Current Limits
 
-The browser loads descriptor-ordered sets of format-12 `.irpkg` members. A
+The browser loads descriptor-ordered sets of format-13 `.irpkg` members. A
 focused package is represented as a one-member set. It does not load `.olean` or
 Lean's raw `.ir` format in the browser. Unsupported requested
 exports fail during package generation instead of being omitted silently.

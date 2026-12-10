@@ -11,6 +11,7 @@ import {
 import { VIR_COMPATIBILITY_VERSION } from "../../web/src/runtime/versions.js";
 import {
   IR_PACKAGE_MAGIC,
+  IR_PACKAGE_SECTION,
   IR_PACKAGE_VERSION,
   irPackageManifestChecksum,
   validateIrPackageSetMembers,
@@ -105,8 +106,11 @@ function packageBytes(
   });
   const json = encoder.encode(JSON.stringify(manifest)),
     magic = encoder.encode(IR_PACKAGE_MAGIC);
-  const headerSize = 4 + magic.length + 12 + 5 * 12;
-  const output = new Uint8Array(headerSize + 16 + 12 + json.length),
+  const kinds = Object.values(IR_PACKAGE_SECTION);
+  const sizes = kinds.map(kind => kind === IR_PACKAGE_SECTION.INTERFACE_MANIFEST
+    ? 12 + json.length : kind === IR_PACKAGE_SECTION.DECLARATIONS ? 0 : 1);
+  const headerSize = 4 + magic.length + 12 + kinds.length * 12;
+  const output = new Uint8Array(headerSize + sizes.reduce((sum, size) => sum + size, 0)),
     view = new DataView(output.buffer);
   let cursor = 0;
   const u32 = (n) => {
@@ -118,13 +122,17 @@ function packageBytes(
   cursor += magic.length;
   u32(IR_PACKAGE_VERSION);
   u32(0);
-  u32(5);
-  for (let i = 0; i < 5; i++) {
-    u32(i + 1);
-    u32(headerSize + i * 4);
-    u32(i === 4 ? 12 + json.length : 4);
+  u32(kinds.length);
+  let payload = headerSize;
+  let manifestOffset;
+  for (const [i, kind] of kinds.entries()) {
+    if (kind === IR_PACKAGE_SECTION.INTERFACE_MANIFEST) manifestOffset = payload;
+    u32(kind);
+    u32(payload);
+    u32(sizes[i]);
+    payload += sizes[i];
   }
-  cursor = headerSize + 16;
+  cursor = manifestOffset;
   view.setBigUint64(cursor, irPackageManifestChecksum(json), true);
   cursor += 8;
   u32(json.length);

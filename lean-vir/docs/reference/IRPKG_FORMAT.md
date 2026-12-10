@@ -74,23 +74,24 @@ See [Packages](../guides/PACKAGES.md#build-a-module-package-set) for producing/p
 a module set and [the JavaScript API](../guides/JS_API.md#module-package-sets) for loading
 one.
 
-Package format 12 has a fixed header followed by a section directory. All
-multi-byte integers are unsigned little-endian 32-bit values.
-Format 12 and manifest 15 identify host imports by structural Lean name
-and package order. The loader chooses the dispatch entry point by value arity.
+Package format 13 keeps a fixed little-endian envelope for section lookup and
+version checks. The binary tables and declaration payloads use shortest-form
+unsigned LEB128 for counts, lengths, indices and IR integer operands. Each
+u32 varint is bounded to five bytes and each u64 varint to ten bytes. Tags
+and booleans occupy one byte. All current IR integer operands are nonnegative,
+so the wire schema has no signed field requiring SLEB128.
 
 ## Header
 
 | Field             | Encoding | Meaning                                                    |
 | ----------------- | -------- | ---------------------------------------------------------- |
 | magic             | string   | Must be `lean-vir-ir-package`.                             |
-| package format    | u32      | Currently `12`.                                            |
+| package format    | u32      | Currently `13`.                                            |
 | declaration count | u32      | Number of declaration entries in the declarations section. |
 | section count     | u32      | Number of section directory entries.                       |
 
-Strings are encoded as `u32 byteLength` followed by UTF-8 bytes. They are
-length-delimited rather than NUL-terminated, so embedded zero bytes are
-preserved.
+The envelope magic and manifest text use a fixed little-endian u32 byte
+length followed by UTF-8 bytes. Other binary string values use table indices.
 
 ## Section Directory
 
@@ -111,6 +112,8 @@ The loader requires exactly one of each current section kind:
 |    3 | `hostImports`       | Encoded array of package-owned host import metadata.                |
 |    4 | `exportSummaries`   | Encoded array of direct export call summaries.                      |
 |    5 | `interfaceManifest` | FNV-1a-64 checksum followed by the encoded JSON interface manifest. |
+|    6 | `strings`           | Count and length-prefixed UTF-8 entries.                            |
+|    7 | `names`             | Count and prefix-linked Name nodes.                                |
 
 The manifest payload starts with the checksum's low and high halves as two
 little-endian `u32` values, followed by the usual length-prefixed UTF-8 string.
@@ -123,6 +126,48 @@ the manifest checksum, embedded schema, and package-set identities. The checksum
 detects corruption of the manifest bytes, not agreement with other sections;
 it is not an authenticity boundary because an IR package already contains
 executable code.
+
+## Interning and declaration records
+
+The string table has zero-based indices. Each entry is a ULEB128 u32 byte
+length followed by that many UTF-8 bytes. Length delimiting preserves
+embedded zero bytes. The table covers binary Name components, IR string
+literals, wide natural values and host-import target strings. The manifest
+remains independent JSON so JavaScript can read it without decoding the IR.
+
+Name index zero denotes the implicit anonymous root. The name table count
+excludes that root. Each explicit node stores a string or numeral tag, an
+earlier Name index for the parent, and either a string index or an encoded
+natural. A natural, including an IR numeral literal, uses ULEB128 u64 for
+its value plus one. Zero marks an interned canonical decimal string for a
+value of at least `2^64 - 1`. The encoder assigns indices in encounter order
+and stores each prefix before any child that uses it. No table is shared
+between package-set members.
+
+Each declaration record stores a Name index, a Boolean and optional boxed
+base Name index, its declaration tag, and a ULEB128 u32 payload length.
+The payload starts with its IR parameter array and result type. A function
+continues with its body; an extern ends after the result type. The declaration
+section contains exactly the number of records in the envelope.
+
+## Load and first lookup
+
+Wasm validates the directory, table encodings and references, declaration
+headers and exact payload bounds, extern signatures, and initializer,
+host-import and export-summary records during append. Preparation still
+checks aggregate declaration indices, native availability, host wrappers and
+call slots. The manifest agreement check still precedes initializers.
+
+The runtime owns a copy of the encoded declaration section for each member.
+It decodes an interpreted declaration's signature and body on its first
+lookup and caches the resulting Lean declaration until package reset.
+Untouched function payloads incur no IR AST construction. Body-level errors
+such as an invalid type, tag, frame identifier, table reference or trailing
+byte are detected at that lookup. A malformed reached function raises a
+diagnostic naming the declaration and retires the Wasm instance through
+the interpreter's ordinary exception path. This includes lookups made by
+initializers. Structural errors found before initialization still fail the
+transaction and allow a fresh installation in the same instance.
 
 ## Manifest and binary agreement
 
@@ -153,11 +198,11 @@ when the package state is cleared.
 Package `Name` tags and IR declaration payload tag values live in
 `Vir/Package/IRTags.lean`. The mapping in
 `scripts/native/ir-codec-tags.mjs` generates
-`build/generated/wasm/package/package_ir_tags.h`. Name encoding is shared by the
+`build/generated/wasm/package/package_ir_tags.h`. Name indices are shared by the
 declaration, initializer-global, host-import, and export-summary sections; the
 other generated tag groups are specific to IR declarations.
 
-These assignments are part of the format-12 wire contract; incompatible changes
+These assignments are part of the format-13 wire contract; incompatible changes
 require a new `packageFormatVersion`. IR type tags `10` and `11` remain reserved
 for unsupported `Lean.IR.IRType.struct` and `Lean.IR.IRType.union` cases.
 After editing the Lean constants or enum mapping, run `npm run generate:ir-codec-tags`, then
@@ -217,18 +262,18 @@ boxed-boundary requirements and host targets.
 `s` followed by lowercase hexadecimal UTF-8 bytes and `/`; a numeral component
 is `n` followed by canonical decimal digits and `/`. Anonymous is the empty key;
 an empty string component is `s/`. Thus string `"1"` (`s31/`) and numeral `1`
-(`n1/`) differ, as do a dotted component and multiple components. The key itself
-does not narrow numerals; format 12 still rejects Name numerals above u32 when
-emitting their binary representation. Native registry lookup uses the same key.
+(`n1/`) differ, as do a dotted component and multiple components. Both the key and the binary
+name table support arbitrary natural numerals. Native registry lookup uses
+the same key.
 
 JavaScript validates the key grammar and UTF-8 before it sends the contract to
 Wasm. The pinned Wasm decoder derives the canonical key from its decoded Lean
 `Name`; the contract succeeds only when those structural identities agree.
 These checks use structural keys rather than parsing display names.
 
-Manifest 15 is the only supported schema. The current SDK contract is runtime
-ABI 4 with package format 12, so regenerate `.irpkg` members and descriptors
-with the manifest-15 generator and install the matching JavaScript and Wasm SDK
+Manifest 16 is the only supported schema. The current SDK contract is runtime
+ABI 4 with package format 13, so regenerate `.irpkg` members and descriptors
+with the manifest-16 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
@@ -348,6 +393,11 @@ metadata form: `adapter: { wire, decode, encode }`. Its selected value interface
 is `{ tag: "adapted", wire: <ValueInterface> }`. The adapter's wire descriptor
 starts a fresh closed recursive scope.
 
+The exclusive `jsonOperations: { object, entries }` form
+requires declaration `Lean.Json`. It selects two distinct codec operations
+for object-map construction and iteration and the `{ tag: "json" }` view.
+Each consumes one opaque argument and returns an opaque Lean object.
+
 Operation references are canonical `nameKey` strings selecting pure, non-startup
 entries in the optional manifest `codecOperations` array. That array uses the
 same callable records and package-local interface indices as `exports`, but
@@ -356,11 +406,9 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 15 and resource compatibility 11. Version 10 programs
-must be regenerated because version 11 replaces the Element containment import
-and receiver-specific listener imports with Node and EventTarget operations.
-Rebuild applications with the matching SDK and deploy its runtime alongside the
-generated packages.
+This SDK uses manifest 16 and resource compatibility 16. Format 12 and
+earlier packages fail the version check. Rebuild applications with the matching
+SDK and deploy its runtime alongside the regenerated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
 representation, generator and current limits. Value validation and helper ABI
 agreement do not prove application invariants or codec inverse laws.
@@ -385,8 +433,9 @@ optional. `declaration` identifies or labels the Lean
 type; `constructors` describes object layouts; `arrayElement` identifies a
 compiler-confirmed native Lean array element; and `signature` describes a
 callable. A signature contains native `args`, native `result` and `effect`.
-Constructor, array and signature facts are mutually exclusive and require
-`leanObject`; declaration identity may also accompany primitives/resources.
+Constructor, array, signature, adapter, and JSON operation facts are mutually
+exclusive and require `leanObject`. Declaration identity may also accompany
+primitives and resources.
 Native fields and array elements hold `DescriptorRef` values. Callable
 argument/result positions start closed NativeDescriptor roots, with no reference
 to an enclosing aggregate. None of these facts contain JavaScript mappings.
@@ -440,6 +489,7 @@ selector. Each pair admits only its specified spelling and shape.
 | `jsReference`, `leanReference` | Exact JavaScript resource and opaque Lean-object views. |
 | `function` | Per-argument mappings and a result mapping, paired with native signature metadata. |
 | `expr` | The explicit structural `Lean.Expr` representation. |
+| `json` | A JSON value tree, paired with the dedicated `Lean.Json` metadata. |
 
 A record or named variant field mapping has a JavaScript `key`, a logical
 `path`, and a nested `value` interface. Path components index declaration-order

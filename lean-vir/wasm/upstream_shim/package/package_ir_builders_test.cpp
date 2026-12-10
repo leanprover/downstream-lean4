@@ -27,14 +27,14 @@ int main() {
 
     // Builders consume their prefix. Keep one caller reference to verify
     // the generated Name provider owns exactly the transferred reference.
-    lean::object * prefix = mk_name_str(lean_box(0), "Prefix");
+    lean::object * prefix = mk_name_str(lean_box(0), lean_mk_string("Prefix"));
     lean_inc(prefix);
-    lean::object * named = mk_name_str(prefix, "suffix");
+    lean::object * named = mk_name_str(prefix, lean_mk_string("suffix"));
     bool names_ok = lean_internal_get_rc(prefix) == 2;
     lean_dec(named);
     names_ok = names_ok && lean_internal_get_rc(prefix) == 1;
     lean_inc(prefix);
-    named = mk_name_num(prefix, 42);
+    named = mk_name_num(prefix, lean_box(42));
     names_ok = names_ok && lean_internal_get_rc(prefix) == 2;
     lean_dec(named);
     names_ok = names_ok && lean_internal_get_rc(prefix) == 1;

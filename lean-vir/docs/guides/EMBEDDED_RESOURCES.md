@@ -76,19 +76,22 @@ lake exe publish _site
 python3 -m http.server --directory _site 8000
 ```
 
-Open <http://localhost:8000/> to see **Hello, world**. You can copy the project
-out of the repository; its configuration pins a compatible VIR revision and
+Open <http://localhost:8000/> to see **Hello, world**. You can copy out the
+authored example with its published VIR pin and matching
 [toolchain](../../examples/tutorials/quickstart/lean-toolchain). Lean/Elan, Git
 and `curl` are build prerequisites. Python is only the example HTTP server.
 No npm, WASI SDK, supplied pack or repository website build is needed.
 
 ## Publish with the application's writer
 
-[Main.lean](../../examples/tutorials/quickstart/Main.lean) imports `Vir.Resources`
-and calls `resources.forSite "lib/vir"`. It writes the returned `files` through
-ordinary filesystem operations and encodes the returned runtime/program paths
-as `app.json`. An existing application's asset writer can consume that same
-inventory. Do not reconstruct manifests or content-ID directory names.
+[Main.lean](../../examples/tutorials/quickstart/Main.lean) calls
+`resources.forSite "lib/vir"`, writes the returned `files`, and records the
+returned loader paths in `app.json`. The authored example follows its published
+pin. Application hosts using compatibility 16 read program paths from
+`site.programPacks` and pass each selected path as `programPackUrl`. The runtime
+uses a directory containing its ESM module and Wasm. Each program uses a single
+`.virres` file containing its package set and all its members. Existing asset
+writers can write the returned inventory directly.
 
 `forSite` performs no I/O. The host owns other-asset conflicts, stale files and
 publication failure; the simple example writer is not transactional. Program

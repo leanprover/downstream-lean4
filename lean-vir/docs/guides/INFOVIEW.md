@@ -167,6 +167,56 @@ Pass the JavaScript wire value expected by the server as request data.
 object and omits `abortSignal`. `ClientRequestOptions.setAbortSignal` assigns an
 `AbortController`'s exact native signal to that object without wrapping either
 value or changing cancellation behavior.
+
+### Structured typed replies
+
+For a closed Lean response type, generate a `json-safe-v1` writer on the
+server and a decoder in the client. A server RPC can return the writer's
+`Lean.Json` directly. The infoview session delivers the parsed JavaScript
+value, which `Js.decode?` materializes inside the current `RuntimeM`. Keep
+shared protocol types in a pure Lean module without `Vir.Js.*` imports so the
+native LSP server compiles cleanly; see
+[Data boundaries](DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
+for how wire replies, browser-local `JSL` state, and server `RpcPtr` references
+fit together.
+
+```lean
+-- Server module
+public import Vir.Package.JsonSafeWriter
+meta import Vir.Compiler.Interface.JsonSafeWriter
+
+run_elab
+  Vir.Interface.JsonSafeWriter.generateJson `Preview.write (Lean.mkConst ``Preview.Page)
+
+-- Client module, with meta import Vir.Compiler.Interface.JsonSafeDecoder.
+run_elab
+  Vir.Interface.JsonSafeDecoder.generate `Preview.decode (Lean.mkConst ``Preview.Page)
+
+instance : Lean.Vir.Js.FromJsonSafe Preview.Page where
+  decode := Preview.decode
+```
+
+In the fulfillment handler, pass the `Js.Any` reply from
+`RpcSession.callWithOptions` to `Js.decode? (α := Preview.Page)`. Check
+`Except.error` for a rejected wire value and keep the last rendered page if
+appropriate. The error message is for display. RPC rejection, runtime failure,
+and callback retirement continue through their existing channels. This
+composition keeps request options and cancellation on the ordinary session API.
+
+For a reply with a large hover table, the client can declare its field as
+`Js.Lazy (Array HoverInfo)` to defer the entire table, or
+`Array (Js.Lazy HoverInfo)` to defer individual entries. Generate the client
+decoder for that projection and register a `Js.FromJsonSafe` instance for the
+type you decode on demand. The server writer still uses its full pure Lean
+type. An extension field declared as `Lean.Json` carries a regular JSON subtree.
+See [deferred fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields).
+
+For a typed prop holding an optional Lean-owned snapshot, declare
+`Js.Nullable (JSL Snapshot)` for a null sentinel or
+`Js.UndefinedOr (JSL Snapshot)` for undefined. Read it with `toOption`,
+then use `LeanRef.fromJSL` on a present value. This requires a prop producer
+whose type already establishes the snapshot type. The runtime validates
+handle ownership, and the Lean type index is erased.
 JSL stores browser-local Lean values; it is not an RPC wire representation.
 
 `call` and `callWithOptions` both accept request data through its

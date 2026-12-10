@@ -8,14 +8,17 @@ import { sha256Hex } from "../runtime/vir-codec.js";
 export { requireSha256, sha256Hex } from "../runtime/vir-codec.js";
 
 // Browser-side counterpart of Vir.Resources.Validate's v2 descriptor rules.
-// This intentionally receives already-parsed JSON: callers must bound JSON
-// input and reject duplicate JSON keys before calling it.
+// Wire readers use the bounded JSON preflight before descriptor validation.
 
 const textEncoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
 const MAX_FILES = 4096;
 const MAX_PAYLOAD_BYTES = 512 * 1024 * 1024;
 const MAX_DESCRIPTOR_BYTES = 4 * 1024 * 1024;
 const MAX_METADATA_BYTES = 4096;
+const PACK_MAGIC = [86, 73, 82, 82, 69, 83, 0, 1];
+const PACK_HEADER_BYTES = 12;
+export const RESOURCE_PACK_LIMIT = MAX_PAYLOAD_BYTES + MAX_DESCRIPTOR_BYTES + PACK_HEADER_BYTES;
 const DOMAIN_PREFIX = textEncoder.encode("vir-resource-bundle-v2\n");
 
 const descriptorKeys = [
@@ -130,6 +133,79 @@ export async function validateEnvelope(value) {
     fail("CONTENT_ID_MISMATCH");
   }
   return { contentId, descriptor };
+}
+
+// Reject duplicates before JSON.parse discards them. This is a bounded lexical
+// preflight, not a second JSON grammar: JSON.parse still checks complete syntax.
+export function parseJson(bytes, label, limit) {
+  if (bytes.length > limit)
+    throw new Error(`${label}: JSON too large`);
+  const text = decoder.decode(bytes);
+  const stack = [];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      const start = i;
+      for (i++; i < text.length; i++) {
+        if (text[i] === "\\") i++;
+        else if (text[i] === '"') break;
+      }
+      const frame = stack.at(-1);
+      if (frame?.key) {
+        const key = JSON.parse(text.slice(start, i + 1));
+        if (frame.keys.has(key))
+          throw new Error(`${label}: duplicate JSON key ${key}`);
+        frame.keys.add(key);
+        frame.key = false;
+      }
+    } else if (ch === "{" || ch === "[") {
+      stack.push(ch === "{" ? { keys: new Set(), key: true } : null);
+      if (stack.length > 16) throw new Error(`${label}: JSON nesting limit`);
+    } else if (ch === "}" || ch === "]") stack.pop();
+    else if (ch === "," && stack.at(-1)) stack.at(-1).key = true;
+  }
+  return JSON.parse(text);
+}
+
+export async function verifyResourceFile(bytes, info) {
+  if (bytes.length !== info.byteLength || (await sha256Hex(bytes)) !== info.sha256)
+    throw new Error(`resource integrity mismatch: ${info.path}`);
+}
+
+// The v1 pack contains its canonical descriptor and concatenated payloads.
+// As in Lean's decoder, the descriptor determines the content identity.
+export async function decodeResourcePack(bytes, signal) {
+  signal?.throwIfAborted();
+  if (bytes.length > RESOURCE_PACK_LIMIT) fail("PACK_LIMIT");
+  if (bytes.length < PACK_HEADER_BYTES) fail("TRUNCATED_PACK");
+  if (!PACK_MAGIC.every((byte, index) => byte === bytes[index])) fail("PACK_VERSION");
+  const descriptorLength = new DataView(bytes.buffer, bytes.byteOffset, PACK_HEADER_BYTES).getUint32(8, true);
+  if (descriptorLength > MAX_DESCRIPTOR_BYTES) fail("DESCRIPTOR_LIMIT");
+  const descriptorEnd = PACK_HEADER_BYTES + descriptorLength;
+  if (descriptorEnd > bytes.length) fail("TRUNCATED_PACK");
+
+  const raw = bytes.subarray(PACK_HEADER_BYTES, descriptorEnd);
+  const { descriptor, encoded } = prepareDescriptor(parseJson(raw, "resource pack descriptor", MAX_DESCRIPTOR_BYTES));
+  if (raw.length !== encoded.length || !raw.every((byte, index) => byte === encoded[index]))
+    fail("NONCANONICAL_DESCRIPTOR");
+
+  const expectedSize = descriptor.files.reduce((end, info) => end + info.byteLength, descriptorEnd);
+  if (expectedSize > bytes.length) fail("TRUNCATED_PACK");
+  if (expectedSize < bytes.length) fail("TRAILING_PACK_DATA");
+
+  const files = new Map();
+  let offset = descriptorEnd;
+  for (const info of descriptor.files) {
+    signal?.throwIfAborted();
+    const file = bytes.subarray(offset, offset + info.byteLength);
+    await verifyResourceFile(file, info);
+    files.set(info.path, file);
+    offset += info.byteLength;
+  }
+  signal?.throwIfAborted();
+  const contentId = await encodedContentId(encoded);
+  signal?.throwIfAborted();
+  return { contentId, descriptor, files };
 }
 
 function normalizeEntries(value, files) {

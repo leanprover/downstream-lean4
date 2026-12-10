@@ -210,8 +210,8 @@ assert.equal(
   report.summary.generation.semanticRelations.unreviewed,
 );
 const expectedReadOnlyMembers = [
-  "Document.body", "Element.scrollLeft", "Element.scrollTop",
-  "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
+  "Document.body", "Element.outerHTML", "Element.scrollLeft", "Element.scrollTop",
+  "Location.hash", "Location.href", "URL.href", "URL.pathname", "URL.search",
   "Window.location",
 ];
 assert.deepEqual(
@@ -268,14 +268,14 @@ assert.equal(documentRoot?.findingStatus, "none");
 assert.deepEqual(documentRoot?.upstream.roots, ["Document", "DocumentOrShadowRoot"]);
 assert.ok(documentRoot?.bindings.some((binding) => binding.target === "browser.document.getTitle"));
 assert.deepEqual(documentRoot?.coverage.summary, {
-  derived: 8,
+  derived: 9,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 273,
-  mappedTargets: 10,
+  missing: 272,
+  mappedTargets: 11,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,
@@ -339,20 +339,28 @@ assert.equal(documentQuerySelector?.generation.disposition, "generated");
 assert.equal(documentQuerySelector?.generation.provenance, "generator");
 assert.equal(documentQuerySelector?.generation.semanticCoverage.status, "preserving");
 
+const parserRoot = roots.find((root) => root.library === "browser" && root.id === "dom-parser");
+const parsedDocument = parserRoot?.generatedOperations.find(
+  (operation) => operation.host.target === "browser.domParser.parseFromString",
+);
+assert.equal(parsedDocument?.typescript.member, "DOMParser.parseFromString");
+assert.equal(parsedDocument?.receiver.argument.type, "DOMParser");
+assert.equal(parsedDocument?.result.lean, "Document");
+
 const elementRoot = roots.find((root) => root.library === "browser" && root.id === "element");
 assert.deepEqual(elementRoot?.analysis, {
   status: "complete",
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 30,
+  derived: 31,
   "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 819,
-  mappedTargets: 41,
+  missing: 818,
+  mappedTargets: 43,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,

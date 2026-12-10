@@ -28,6 +28,54 @@ export async function runNativeValuesSmoke({ freshDir, wasmBytes }) {
     irPackageSet: [packageBytes],
   });
   try {
+    const fulfilledValue = {};
+    let resolveFirst;
+    const pending = new Promise(resolve => { resolveFirst = resolve; });
+    const native = Promise.resolve(fulfilledValue);
+    assert.equal(runtime.call("promiseResolve", native), native);
+    assert.equal(await runtime.call("promiseResolve", fulfilledValue), fulfilledValue);
+    const textPromise = Promise.resolve("  exact  ");
+    assert.equal(await runtime.call("promiseResolveKnown", textPromise), "exact");
+    assert.equal(await runtime.call("promiseResolveOptional", textPromise), "exact");
+    assert.equal(await runtime.call("promiseResolveOptional", undefined), undefined);
+    const joined = runtime.call("promiseAll", [pending, native]);
+    resolveFirst("first");
+    const joinedValues = await joined;
+    assert.equal(joinedValues[0], "first");
+    assert.equal(joinedValues[1], fulfilledValue);
+    assert.deepEqual(await runtime.call("promiseAll", []), []);
+
+    const rejection = { get then() { throw new Error("reasons are never assimilated"); } };
+    const exactReason = error => error === rejection;
+    assert.equal(await runtime.call("promiseReject", rejection).then(() => false, exactReason), true);
+    assert.equal(await runtime.call("promiseAll", [native, Promise.reject(rejection)])
+      .then(() => false, exactReason), true);
+    const recovery = runtime.call("promiseCatch", Promise.reject(rejection), reason => {
+      assert.equal(reason, rejection);
+      return native;
+    });
+    assert.equal(await recovery, fulfilledValue);
+    assert.equal(await runtime.call("promiseCatch", native, () => {
+      assert.fail("a fulfilled promise skips the rejection handler");
+    }), fulfilledValue);
+
+    assert.deepEqual(runtime.call("parseJson", '{"a":[null,false,2]}'), { a: [null, false, 2] });
+    assert.equal(runtime.call("parseJson", '"\\ud800"'), "\ud800");
+    assert.throws(() => runtime.call("parseJson", "{"), SyntaxError);
+    assert.equal(runtime.call("parseJson", "false"), false, "native parse failure leaves the runtime callable");
+    assert.equal(runtime.call("isArray", []), true);
+    assert.equal(runtime.call("isArray", new Uint8Array()), false);
+    assert.equal(runtime.call("isArray", null), false);
+    for (const value of [undefined, null, false, 1, 2n, "text", Symbol(), () => {}, native])
+      assert.equal(runtime.call("nativeTypeof", value), typeof value);
+
+    const object = Object.assign(Object.create({ inherited: 1 }), { z: 0, 3: 1, 1: 2 });
+    Object.defineProperty(object, "hidden", { value: undefined });
+    object[Symbol()] = 3;
+    assert.deepEqual(runtime.call("objectKeys", object), ["1", "3", "z"]);
+    assert.equal(runtime.call("objectHasOwn", object, "hidden"), true);
+    assert.equal(runtime.call("objectHasOwn", object, "inherited"), false);
+
     assert.equal(runtime.call("stringEqual", "\ud800", "\ud801"), false);
     assert.equal(runtime.call("stringConcat", "\ud800", "\udfff"), "\ud800\udfff");
     assert.equal(runtime.call("stringSlice", "a😀z", 1, 2), "\ud83d");

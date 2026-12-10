@@ -118,10 +118,8 @@ public def removePriorityListeners (listener : @& EventListener) : DomM Unit := 
 @[vir_export]
 public def observePrioritySize (element : @& Element) (notify : @& ResizeObserverCallback) :
     DomM (ResizeObserver) := do
-  let observer ← ResizeObserver.create (← Js.Function.ofLean2Void fun entries observer =>
-    Js.Function.call2Void notify entries observer)
-  ResizeObserver.observe observer element
-  pure observer
+  DomM.observeResize element fun entries observer =>
+    Js.Function.call2Void notify entries observer
 
 @[vir_export]
 public def disconnectPrioritySize (observer : @& ResizeObserver) : DomM Unit :=
@@ -189,6 +187,37 @@ public def inspectNominalGeometry (element : HTMLElement) (details : Element) :
     Js.erase (← JsValue.ofBool (← element.isConnected)), Js.erase (← element.getOffsetParent),
     Js.erase metrics, Js.erase (← rects.item 0)
   ]
+
+@[vir_export]
+public def parseMarkup (source mimeType : Js.String) : DomM Document := do
+  let parser ← DOMParser.create
+  parser.parseFromString source mimeType
+
+@[vir_export]
+public def inspectMarkup (doc : Document) (element : Element) (absolute hash : Js.String) :
+    DomM (Js.Array Js.String) := do
+  let url ← URL.createAbsolute absolute
+  url.setHash hash
+  let location ← (← Window.current).getLocation
+  Js.Array.ofArray #[← doc.getBaseURI, ← element.getTagName, ← element.getOuterHTML,
+    ← location.getHref, ← url.getHref]
+
+@[vir_export]
+public def logBrowserError (console : Console) (message : Js.String) : RuntimeM Unit :=
+  console.error message
+
+@[vir_export]
+public def domPromisePipeline (element : Element) (value : Js.String) (reason : Js.Any) :
+    DomM (Js.Promise Js.Undefined) := do
+  let rejected : Js.Promise Js.String ← Js.Promise.reject reason
+  let recovered ← DomM.catchPromise rejected fun actual => do
+    if ← Js.strictEqual actual reason then Js.Promise.resolve value else Js.Promise.reject actual
+  let tag ← DomM.thenValue recovered fun text => do
+    element.setAttribute (← JsValue.ofString "data-value") text
+    element.getTagName
+  let tag ← DomM.thenPromise tag fun name => Js.Promise.resolve name
+  DomM.thenVoid tag fun name => do
+    element.setAttribute (← JsValue.ofString "data-tag") name
 
 @[vir_export]
 public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do

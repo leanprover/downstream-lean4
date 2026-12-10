@@ -16,11 +16,17 @@ import { generateDescriptorFile } from "../../scripts/bindings/typescript-descri
 import { renderLeanBindings } from "../../scripts/bindings/typescript-to-lean.mjs";
 
 const config = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
+const resolveMember = "PromiseConstructor.resolve";
 const generation = { ...config.generation,
-  protocolOperations: config.generation.protocolOperations.filter((op) => op.group === "promise") };
+  protocolOperations: config.generation.protocolOperations.filter(
+    (op) => op.upstreamRelation.member?.startsWith("Promise.") ||
+      op.upstreamRelation.member === resolveMember) };
+const reactionGeneration = { ...generation, protocolOperations: generation.protocolOperations.filter(
+  op => op.upstreamRelation.member !== resolveMember) };
 const descriptor = await generateDescriptorFile({
-  files: [new URL("../../node_modules/typescript/lib/lib.es5.d.ts", import.meta.url).pathname],
-  anchors: null, anchorsData: { version: 1, anchors: [] }, symbols: new Set(["Promise"]),
+  files: ["lib.es5.d.ts", "lib.es2015.promise.d.ts"].map(
+    file => new URL(`../../node_modules/typescript/lib/${file}`, import.meta.url).pathname),
+  anchors: null, anchorsData: { version: 1, anchors: [] }, symbols: new Set(["Promise", "PromiseConstructor"]),
   symbolFiles: [], sourceUrl: null, dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
 });
 const render = (policy = generation, upstream = descriptor) =>
@@ -31,11 +37,12 @@ test("pinned Promise relationships render the shipped generic signatures and cat
   const text = render();
   const shipped = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
   const declarations = [...text.matchAll(/opaque [^]*?RuntimeM \([^\n]+\)/gu)];
-  assert.equal(declarations.length, 6);
+  assert.equal(declarations.length, 8);
   for (const declaration of declarations) {
     assert.ok(shipped.includes(declaration[0]), declaration[0]);
   }
   assert.match(text, /def catchValue\s+\{α : Type\}\s+\(promise[^]*?Function1 Lean\.Vir\.Js\.Any α/u);
+  assert.match(text, /def resolve\b[^]*?\[Lean\.Vir\.Js\.Promise\.Awaited α β\][^]*?RuntimeM \(Lean\.Vir\.Js\.Promise β\)/u);
   assert.doesNotMatch(text, /\{error : Type\}/u);
 });
 
@@ -46,8 +53,8 @@ for (const [label, mutate] of [
   ["erased result", (op) => { op.result.type.lean = "Lean.Vir.Js.Promise Lean.Vir.Js.Any"; }],
   ["extra runtime argument", (op) => op.arguments.push(structuredClone(op.arguments[1]))],
 ]) {
-  test(`all selected Promise operations reject ${label}`, () => {
-    for (const original of generation.protocolOperations) {
+  test(`all selected Promise reactions reject ${label}`, () => {
+    for (const original of reactionGeneration.protocolOperations) {
       const policy = structuredClone(generation);
       mutate(policy.protocolOperations.find((op) => op.id === original.id));
       assert.throws(() => render(policy), diagnostic, original.target);
@@ -55,8 +62,31 @@ for (const [label, mutate] of [
   });
 }
 
+test("resolve requires an Awaited result and a monomorphic host import", () => {
+  for (const mutate of [
+    op => { op.result.type.lean = "Lean.Vir.Js.Promise α"; },
+    op => { delete op.proofParameters; },
+    op => { op.proofParameters[0] = "Lean.Vir.Js.Promise.Awaited β α"; },
+    op => { op.viewParameters.pop(); },
+  ]) {
+    const policy = structuredClone(generation);
+    mutate(policy.protocolOperations.find(op => op.upstreamRelation.member === resolveMember));
+    assert.throws(() => render(policy), diagnostic);
+  }
+});
+
+test("both upstream unary resolve overloads must retain Awaited", () => {
+  for (const index of [1, 2]) {
+    const upstream = structuredClone(descriptor);
+    const method = upstream.symbols.find(symbol => symbol.id === resolveMember);
+    const result = method.shape.options[index].result;
+    result.args[0] = result.args[0].args[0];
+    assert.throws(() => render(generation, upstream), /resolve must return Promise<Awaited<T>>/u);
+  }
+});
+
 test("rejection callbacks cannot claim a typed error or an unrelated branch result", () => {
-  for (const target of ["catchValue", "thenValueWithRejection", "thenVoidWithRejection"]) {
+  for (const target of ["catchValue", "catchPromise", "thenValueWithRejection", "thenVoidWithRejection"]) {
     for (const type of ["Lean.Vir.Js.Function1 Lean.Vir.Js.String (Lean.Vir.Js α)",
       "Lean.Vir.Js.Function1 Lean.Vir.Js.Any (Lean.Vir.Js Unrelated)"]) {
       const policy = structuredClone(generation);
@@ -88,7 +118,7 @@ for (const [member, original] of [["Promise.then", "then<TResult1"], ["Promise.c
         dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
       });
       assert.equal(upstream.symbols.find((symbol) => symbol.id === member).optional, true);
-      assert.throws(() => render(generation, upstream), /must not be optional/u);
+      assert.throws(() => render(reactionGeneration, upstream), /must not be optional/u);
       assert.ok(diagnostics(wrappers, mutated).some((d) => d.code === 2722 && d.file?.text === wrappers),
         "the independent TS wrappers reject calling an optional method");
     } finally {
@@ -142,7 +172,7 @@ for (const [label, input, unsupportedPart, syntax] of [
       const unsupported = unsupportedPart(handler);
       assert.equal(unsupported.kind, "opaque");
       assert.match(unsupported.name, syntax, "unsupported syntax must not be erased");
-      assert.throws(() => render(generation, upstream), diagnostic);
+      assert.throws(() => render(reactionGeneration, upstream), diagnostic);
       assert.ok(diagnostics(wrappers, mutated).some((d) => d.code === 2345 && d.file?.text === wrappers),
         "the TS compiler independently rejects our callback at the mutated boundary");
     } finally {
@@ -212,9 +242,17 @@ export function value<A, B>(p: Promise<A>, f: (a: A) => B): Promise<B> { return 
 export function promise<A, B>(p: Promise<A>, f: (a: A) => Promise<B>): Promise<B> { return p.then<B>(f); }
 export function both<A, B>(p: Promise<A>, f: (a: A) => B, g: (e: unknown) => B): Promise<B> { return p.then<B, B>(f, g); }
 export function recover<A>(p: Promise<A>, g: (e: unknown) => A): Promise<A> { return p.catch<A>(g); }
+export function recoverPromise<A>(p: Promise<A>, g: (e: unknown) => Promise<A>): Promise<A> { return p.catch<A>(g); }
 export function discard<A>(p: Promise<A>, f: (a: A) => undefined): Promise<undefined> { return p.then<undefined>(f); }
 export function discardBoth<A>(p: Promise<A>, f: (a: A) => undefined, g: (e: unknown) => undefined): Promise<undefined> { return p.then<undefined, undefined>(f, g); }
 declare const input: Promise<number>;
+declare const nestedInput: Promise<Promise<string>>;
+const scalarResolution: Promise<string> = Promise.resolve("text");
+const promiseResolution: Promise<number> = Promise.resolve<Promise<number>>(input);
+const nestedResolution: Promise<string> = Promise.resolve(nestedInput);
+const optionalResolution: Promise<string | undefined> = Promise.resolve(
+  Math.random() > 0.5 ? nestedInput : undefined
+);
 // Explicit generic subsets are not equivalent to full native .then inference.
 const nested: Promise<Promise<string>> = value(input, () => Promise.resolve("text"));
 const row = { then(resolve: (s: string) => void) { resolve("text"); } };
@@ -223,4 +261,6 @@ const selectedRow: Promise<typeof row> = value(input, () => row);
 test("selected wrappers compile against pinned TS; an unrelated result does not", () => {
   assert.deepEqual(diagnostics(wrappers).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n")), []);
   assert.ok(diagnostics(wrappers.replace("return p.then<B>(f)", "return p.then<A>(f)")).length > 0);
+  assert.ok(diagnostics(wrappers.replace("nestedResolution: Promise<string>",
+    "nestedResolution: Promise<Promise<string>>")).length > 0);
 });

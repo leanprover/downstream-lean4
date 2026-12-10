@@ -17,13 +17,15 @@ const FNV64_PRIME = 1099511628211n;
 const U64_MASK = 0xffffffffffffffffn;
 
 export const IR_PACKAGE_MAGIC = "lean-vir-ir-package";
-export const IR_PACKAGE_VERSION = 12;
+export const IR_PACKAGE_VERSION = 13;
 export const IR_PACKAGE_SECTION = Object.freeze({
   DECLARATIONS: 1,
   INIT_GLOBALS: 2,
   HOST_IMPORTS: 3,
   EXPORT_SUMMARIES: 4,
   INTERFACE_MANIFEST: 5,
+  STRINGS: 6,
+  NAMES: 7,
 });
 
 const SECTION_NAMES = new Map([
@@ -32,6 +34,8 @@ const SECTION_NAMES = new Map([
   [IR_PACKAGE_SECTION.HOST_IMPORTS, "hostImports"],
   [IR_PACKAGE_SECTION.EXPORT_SUMMARIES, "exportSummaries"],
   [IR_PACKAGE_SECTION.INTERFACE_MANIFEST, "interfaceManifest"],
+  [IR_PACKAGE_SECTION.STRINGS, "strings"],
+  [IR_PACKAGE_SECTION.NAMES, "names"],
 ]);
 
 const PACKAGE_SET_IDENTITY_FIELDS = Object.freeze([
@@ -138,7 +142,7 @@ export function readIrPackageInfo(input, { path = null } = {}) {
     throw new Error(`invalid IR package magic \`${header.magic}\``);
   }
   if (header.version !== IR_PACKAGE_VERSION) {
-    throw new Error(`unsupported IR package version ${header.version}`);
+    throw new Error(`unsupported IR package version ${header.version} (expected ${IR_PACKAGE_VERSION})`);
   }
   const sections = readSectionDirectory(bytes, header.nextOffset);
   for (const kind of Object.values(IR_PACKAGE_SECTION)) {
@@ -148,18 +152,16 @@ export function readIrPackageInfo(input, { path = null } = {}) {
     sections,
     IR_PACKAGE_SECTION.INTERFACE_MANIFEST,
   );
-  const expectedManifestChecksum = readU64(bytes, manifestSection.offset);
-  const manifestString = readString(bytes, manifestSection.offset + 8);
-  if (
-    manifestString.nextOffset !==
-    manifestSection.offset + manifestSection.byteLength
-  ) {
+  const manifestPayload = bytes.subarray(
+    manifestSection.offset,
+    manifestSection.offset + manifestSection.byteLength,
+  );
+  const expectedManifestChecksum = readU64(manifestPayload, 0);
+  const manifestString = readString(manifestPayload, 8);
+  if (manifestString.nextOffset !== manifestPayload.byteLength) {
     throw new Error("interface manifest section has trailing bytes");
   }
-  const manifestBytes = bytes.subarray(
-    manifestSection.offset + 12,
-    manifestString.nextOffset,
-  );
+  const manifestBytes = manifestPayload.subarray(12);
   if (irPackageManifestChecksum(manifestBytes) !== expectedManifestChecksum) {
     throw new Error(
       "IR package interface manifest checksum mismatch",

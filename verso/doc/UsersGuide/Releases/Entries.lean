@@ -7,6 +7,7 @@ module
 
 public import UsersGuide.Releases.Entries.BlogExampleSubprojects
 public import UsersGuide.Releases.Entries.BlogLeanRole
+public import UsersGuide.Releases.Entries.BlogSubtitleFeatureImage
 public import UsersGuide.Releases.Entries.BuildLog
 public import UsersGuide.Releases.Entries.BuildTimeDocstringMarkdown
 public import UsersGuide.Releases.Entries.CodeColorVariables
@@ -37,6 +38,7 @@ public import UsersGuide.Releases.Entries.MethodInMultiVerso
 public import UsersGuide.Releases.Entries.MissingDocstringMetric
 public import UsersGuide.Releases.Entries.ReleaseNotesChapter
 public import UsersGuide.Releases.Entries.RoleDiagnostics
+public import UsersGuide.Releases.Entries.ScopedVariableHighlighting
 public import UsersGuide.Releases.Entries.SearchPriority
 public import UsersGuide.Releases.Entries.SubprojectRefactor
 public import UsersGuide.Releases.Entries.TestFramework

@@ -21,14 +21,13 @@ source checkout lacks vendored mimalloc sources for a WASI rebuild; Lean's
 ordinary allocator is used. The `githash.h` overlay records the source commit,
 and `LEAN_BUILD_TYPE` is supplied to the platform implementation.
 
-Pinned generated `Init/Prelude.c`, `Lean/Level.c` and `Lean/Expr.c` supply the
-`Name`, `Level` and `Expr` constructors and their consuming accessors. Upstream
-`expr.cpp`/`level.cpp` supply the cached-data primitives; section garbage
-collection retains only the linked dependency closure. The shim does not
-duplicate constructor hashes, flags or reference-counting formulas. Identifier
-wrapper structures erase to `Name` at runtime, but their generated hashes
-include the wrapper's hash seed. `npm run test:constructor-providers` compares
-native Lean and Wasm metadata and ownership, including large Nat values.
+Pinned stage0 `Init/Prelude.c` supplies the `Name` constructors. The build
+generates the `Level` and `Expr` constructor providers from matching Lean
+sources with the active compiler so derived identifier hashes match native
+Lean. Upstream `expr.cpp` and `level.cpp` supply the cached-data primitives.
+Linker garbage collection retains the dependency closure. The shim delegates
+hashes, flags and ownership to those providers. `npm run test:constructor-providers`
+compares native Lean and Wasm metadata and ownership, including large Nat values.
 
 Pinned stage0 `Lean/ConstMap.c` and `Lean/ConstTrie.c` and upstream
 `const_cache.cpp` supply imported constant-entry lookup. The global lookup table
@@ -217,12 +216,14 @@ generation and explicitly dispose the old one when its callbacks and resources
 should become invalid. See [runtime generations](../guides/JS_API.md#runtime-generations)
 and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
-The package-set transaction inside the fresh instance is:
+For resource-backed loading, the loader checks resource compatibility 16 before
+creating the instance. The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
-2. `vir_append_ir_package` decodes each format-12 member transactionally.
-   Duplicate declarations, initializer globals, host imports and export
-   summaries are rejected before append.
+2. `vir_append_ir_package` validates each format-13 member and retains its
+   declaration payloads. It decodes the intern tables, extern signatures and
+   call metadata eagerly. Duplicate declarations, initializer globals, host
+   imports and export summaries are rejected before append.
 3. `vir_prepare_ir_package_set` builds aggregate indices and resolves each public
    export against all appended declarations without running user initializers.
    Missing declarations and required boxed wrappers are rejected here. Call slots
@@ -236,6 +237,10 @@ The package-set transaction inside the fresh instance is:
    interpreter's upstream `run_init`
    once for a successful set. Generated descriptors order members dependency-first,
    with each member retaining its owning initializer metadata.
+
+The interpreter decodes and caches each function payload when it first looks up
+that declaration. This also applies to lookups by initializers. A malformed
+reached payload raises a declaration diagnostic and retires the Wasm instance.
 
 Preparation also rejects an extern declaration that this runtime cannot resolve
 through its native registry or the package set's host imports, naming the
@@ -349,8 +354,10 @@ The erased parameter prefix and the IO world token occupy IR parameters
 outside that limit. Preparation checks arity and the matching extern declaration
 before initialization. Structural name keys
 identify declarations and the stored display names appear in diagnostics.
-Synthetic dispatch externs use numeric Lean names above the largest numeral
-encodable in the package format. The fixed C symbols remain allowlisted.
+Preparation chooses a block of synthetic numeric Lean names disjoint from all
+loaded declarations and boxed bases. Only installed dispatchers resolve to the
+fixed allowlisted C symbols. Package extern admission checks the native
+registry after host import wrappers are installed.
 
 The wrapper boxes scalar arguments and passes owned references to the
 dispatcher. The dispatcher lends them to `env.vir_js_call_objects` and releases

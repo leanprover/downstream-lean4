@@ -61,8 +61,7 @@ static lean::object * mk_nat_from_decimal(char const * text, uint32_t len) {
         return nullptr;
     }
     std::string decimal(text, len);
-    lean::mpz value(decimal.c_str());
-    return lean::mk_nat_obj(value);
+    return lean_cstr_to_nat(decimal.c_str());
 }
 
 // The packed Expr metadata reserves 20 bits for the loose bound-variable

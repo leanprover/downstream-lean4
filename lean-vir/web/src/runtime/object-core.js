@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { ValueConversionError } from "./primitive-value-normalizers.js";
+
 import {
   directJsArgumentSupported,
   directJsResultSupported,
@@ -102,9 +104,9 @@ function requireLeanObjectHandle(resource, runtime, label) {
   return requireLiveLeanObjectCell(cell, runtime, label);
 }
 
-export function requireString(value, label) {
+export function requireString(value, label, scope) {
   if (typeof value !== "string") {
-    throw new Error(`${label} must be a string`);
+    throw new ValueConversionError(`${label} must be a string`, scope);
   }
   return value;
 }
@@ -131,22 +133,23 @@ export class ObjectRuntime {
     return argObj;
   }
 
-  makeObjectDecimal(constructorName, decimal, label) {
-    const bytes = textEncoder.encode(decimal);
-    const inputPtr = this.allocBytes(bytes);
-    try {
-      const argObj = this.exports[constructorName](inputPtr, bytes.byteLength);
+  makeObjectDecimal(constructorName, decimal, label, scratch) {
+    return this.withWasmUtf8(decimal, (inputPtr, inputLen) => {
+      const argObj = this.exports[constructorName](inputPtr, inputLen);
       if (argObj === 0) {
         throw new Error(`${label} could not be lowered to a Lean object`);
       }
       return argObj;
-    } finally {
-      this.freeBytes(inputPtr);
-    }
+    }, scratch);
   }
 
-  withWasmString(value, label, callback) {
-    const bytes = textEncoder.encode(requireString(value, label));
+  withWasmString(value, label, callback, scratch) {
+    return this.withWasmUtf8(requireString(value, label, scratch?.mismatchScope), callback, scratch);
+  }
+
+  withWasmUtf8(text, callback, scratch) {
+    if (scratch !== undefined) return scratch.withUtf8(text, callback);
+    const bytes = textEncoder.encode(text);
     const inputPtr = this.allocBytes(bytes);
     try {
       return callback(inputPtr, bytes.byteLength);

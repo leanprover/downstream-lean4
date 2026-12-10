@@ -8,6 +8,7 @@ import { cpus, platform, arch } from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { serveDist, launchChromium, openChromiumPage, navigate, evaluate } from "../../tests/browser/harness.mjs";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { sha256, summarizePairedSamples } from "./bench-utils.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -65,7 +66,7 @@ try {
     const bootstrap = document.querySelector('script[data-runtime-module]');
     if (!bootstrap) throw Error('site has no resource bootstrap');
     const base = new URL('prepared/index.html', location.href);
-    const urls = Object.fromEntries(['runtimeModule', 'runtimeManifest', 'programManifest']
+    const urls = Object.fromEntries(['runtimeModule', 'runtimeManifest', 'programPack']
       .map(key => [key, new URL(bootstrap.dataset[key], base).href]));
     return urls;
   })()`);
@@ -82,7 +83,7 @@ try {
       const {screenPrettyPublicCalls} = await import('./screen.js');
       for (const side of creationOrder) programs[side] = await createProgram({
         runtimeManifestUrl: new URL(${JSON.stringify(selected.runtimeManifest)}),
-        programManifestUrl: new URL(${JSON.stringify(selected.programManifest)})});
+        programPackUrl: new URL(${JSON.stringify(selected.programPack)})});
       result = await screenPrettyPublicCalls({corpus: ${JSON.stringify(corpus)}, programs,
         format: formatCompactSegments, sample: runDifferentialSamples,
         ...${JSON.stringify(report.policy)}});
@@ -138,11 +139,18 @@ if (report.status !== "passed") {
 
 async function artifactSnapshot(selected, origin) {
   const snapshot = {};
-  for (const key of ["runtimeManifest", "programManifest"]) {
+  for (const key of ["runtimeManifest", "programPack"]) {
     const url = new URL(selected[key]);
-    if (url.origin !== origin || !url.pathname.startsWith("/prepared/")) throw new Error("published manifest is outside the prepared site");
+    if (url.origin !== origin || !url.pathname.startsWith("/prepared/")) throw new Error("published resource is outside the prepared site");
     const path = resolve(options.site, decodeURIComponent(url.pathname.slice("/prepared/".length)));
-    const bytes = await readFile(path), envelope = JSON.parse(bytes);
+    const bytes = await readFile(path);
+    if (key === "programPack") {
+      const { contentId, descriptor, files } = await decodeResourcePack(bytes);
+      const payloads = Array.from(files, ([path, content]) => ({ path, sha256: sha256(content) }));
+      snapshot[key] = { contentId, descriptor, packSha256: sha256(bytes), payloads };
+      continue;
+    }
+    const envelope = JSON.parse(bytes);
     const payloads = [];
     for (const info of envelope.descriptor.files) {
       payloads.push({ path: info.path, sha256: sha256(await readFile(resolve(dirname(path), info.path))) });

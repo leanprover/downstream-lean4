@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Lean.Data.Name
+import Vir.Package.JsonSafeWriter
 
 public section
 
@@ -104,6 +105,7 @@ inductive InterfaceType where
   | resource (name : Name) (label : String) (jsKind : JsKind)
   | function (args : Array InterfaceArg) (result : InterfaceType) (effect : InterfaceEffect)
   | expr
+  | json
   | leanObject
   deriving BEq, Repr
 
@@ -164,6 +166,14 @@ structure CodecOperation where
   args : Array InterfaceType
   result : InterfaceType
 
+/-- The private calls used by the Json leaf codec to keep `Std.TreeMap.Raw`
+construction and iteration in Lean. All parameters use the boxed object ABI. -/
+def jsonCodecOperations : Array (String × CodecOperation) :=
+  #[
+    ("object", ⟨``Vir.JsonSafeWriter.Internal.jsonObject, #[.leanObject], .leanObject⟩),
+    ("entries", ⟨``Vir.JsonSafeWriter.Internal.jsonObjectEntries, #[.leanObject], .leanObject⟩)
+  ]
+
 /-- Required closed codec operations, deduplicated by declaration identity.
 Recursive references already name an enclosing description and need no traversal. -/
 partial def InterfaceType.codecOperations : InterfaceType → Array CodecOperation
@@ -180,7 +190,23 @@ partial def InterfaceType.codecOperations : InterfaceType → Array CodecOperati
       { name := descriptor.decode, args := #[.leanObject], result := descriptor.outcome },
       { name := descriptor.encode, args := #[.leanObject], result := .leanObject }
     ] ++ descriptor.wire.codecOperations
+  | .json => jsonCodecOperations.map (·.2)
   | _ => #[]
+
+/-- The first unsupported type in a JSON-safe decoder domain, if any.
+Packed conversion capabilities are checked by the runtime. -/
+partial def InterfaceType.unsupportedJsonSafeDecoderType? : InterfaceType → Option InterfaceType
+  | .unit | .nat | .int | .string | .bool | .uint8 | .uint16 | .uint32
+  | .uint64 | .usize | .byteArray | .json
+  | .simpleEnum .. | .recursiveRef .. => none
+  | type@(.resource name _ .any) =>
+      if name == `Lean.Vir.Js.Any || name == `Lean.Vir.Js.Lazy then none else some type
+  | .array element => element.unsupportedJsonSafeDecoderType?
+  | .structure _ _ descriptor => descriptor.fields.findSome? (·.type.unsupportedJsonSafeDecoderType?)
+  | .customInductive _ _ constructors =>
+      constructors.findSome? fun ctor => ctor.fields.findSome? (·.type.unsupportedJsonSafeDecoderType?)
+  | .libraryAdapter _ _ descriptor => descriptor.wire.unsupportedJsonSafeDecoderType?
+  | type => some type
 
 def InterfaceType.label : InterfaceType → String
   | .unit => "Unit"
@@ -205,6 +231,7 @@ def InterfaceType.label : InterfaceType → String
   | .resource _ label _ => label
   | .function .. => "Function"
   | .expr => "Lean.Expr"
+  | .json => "Lean.Json"
   | .leanObject => "LeanObject"
 
 /-- The JavaScript-facing constructor name relative to its inductive type. -/

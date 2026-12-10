@@ -31,9 +31,11 @@ Start with [application setup](guides/EMBEDDED_RESOURCES.md). The underlying
 access; the current `createProgram` resource facade exposes only
 `status`, `call`, `callWith` and `dispose`.
 
-For two-way interop, [choose a boundary representation](guides/LEAN_VIR_LIBRARY.md#choose-a-boundary-representation):
-exact JavaScript values, opaque Lean-owned values and callbacks have different
-contracts from automatic structural conversion.
+For two-way interop, start with the
+[data boundaries guide](guides/DATA_BOUNDARIES.md) and
+[choose a boundary representation](guides/LEAN_VIR_LIBRARY.md#choose-a-boundary-representation):
+exact JavaScript values, opaque Lean-owned values, callbacks, and wire codecs
+have different locality and host contracts from automatic structural conversion.
 
 ## Experimental conveniences
 
@@ -54,10 +56,14 @@ not determine its support status.
 
 ## Experimental JSON-safe codecs
 
-Generated Lean JSON writers and explicit `callWith` selection of the
-`json-safe-v1` representation are implemented and experimental. The
-[JSON-safe contract](design/JSON_SAFE_VALUE_CODEC.md) defines the supported
-domains, encodings, adapter rules and writer limitations. This does not promise
+Generated Lean JSON writers (`JsonSafeWriter.generate` and
+`JsonSafeWriter.generateJson`), Lean-side `Js.decode?` decoders
+(`JsonSafeDecoder.generate` / `Js.FromJsonSafe`), and explicit `callWith`
+selection of the `json-safe-v1` representation are implemented and experimental.
+The [JSON-safe contract](design/JSON_SAFE_VALUE_CODEC.md) defines the supported
+domains, encodings, adapter rules and writer limitations; see
+[data boundaries](guides/DATA_BOUNDARIES.md) for when to pick `json-safe-v1`
+over in-memory handles or native calls. This does not promise
 conversion of every Lean type or availability in an older runtime or SDK release;
 use matching assets containing this implementation.
 

@@ -35,6 +35,8 @@ export async function openOwnedProgram({
   const controller = new AbortController();
   let primary = null;
   let phase = initialPhase;
+  const pendingPhases = [];
+  const currentPhase = () => pendingPhases.at(-1)?.phase ?? phase;
   const stop = (error) => {
     if (primary === null) {
       primary = error;
@@ -46,7 +48,7 @@ export async function openOwnedProgram({
     if (primary !== null) throw primary;
   };
   const abort = () =>
-    stop(creationError(phase, signal.reason, {}, "AbortError"));
+    stop(creationError(currentPhase(), signal.reason, {}, "AbortError"));
   signal?.addEventListener("abort", abort, { once: true });
   const timeout =
     acquisitionTimeoutMs === null
@@ -55,7 +57,7 @@ export async function openOwnedProgram({
           () =>
             stop(
               creationError(
-                phase,
+                currentPhase(),
                 new Error("resource acquisition timeout"),
                 {},
                 "TimeoutError",
@@ -71,7 +73,8 @@ export async function openOwnedProgram({
     signal?.removeEventListener("abort", abort);
   };
   const perform = async (nextPhase, action, context = {}) => {
-    phase = nextPhase;
+    const pending = { phase: nextPhase };
+    pendingPhases.push(pending);
     try {
       checkStopped();
       const value = await action();
@@ -79,6 +82,8 @@ export async function openOwnedProgram({
       return value;
     } catch (cause) {
       throw stop(primary ?? creationError(nextPhase, cause, context));
+    } finally {
+      pendingPhases.splice(pendingPhases.indexOf(pending), 1);
     }
   };
   let runtime = null;
@@ -162,7 +167,7 @@ export async function openOwnedProgram({
       },
     });
   } catch (error) {
-    const failure = stop(primary ?? creationError(phase, error));
+    const failure = stop(primary ?? creationError(currentPhase(), error));
     const owned = runtime;
     runtime = null; // Detach before invoking arbitrary cleanup, even on throw.
     if (owned !== null) {

@@ -13,7 +13,7 @@ namespace Vir.GeneratePackage
 namespace PackageIRTags
 
 /-!
-These constants are the source of truth for the format-12 wire tags. The C++
+These constants are the source of truth for the package wire tags. The C++
 enum names and reserved slots are mapped in
 `scripts/native/ir-codec-tags.mjs`; the codec check validates both consumers
 and generates the ignored C++ header.

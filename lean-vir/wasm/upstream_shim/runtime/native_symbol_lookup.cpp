@@ -56,10 +56,7 @@ static NativeSymbol const g_native_symbols[] = {
 };
 #undef VIR_NATIVE_SYMBOLS
 
-static char const * known_symbol_stem(lean::name const & n) {
-    if (char const * symbol = lean::vir::host_dispatch_stem_for_name(n)) {
-        return symbol;
-    }
+static char const * registered_symbol_stem(lean::name const & n) {
     std::string key = lean::vir::name_key(n);
     for (NativeSymbol const & entry : g_native_symbols) {
         if (key == entry.name_key) {
@@ -83,7 +80,7 @@ static NativeSymbol const * find_native_symbol(char const * symbol) {
 #undef VIR_NATIVE_SYMBOLS
 
 bool lean::vir::has_native_implementation(lean::name const & declaration) {
-    return known_symbol_stem(declaration) != nullptr;
+    return registered_symbol_stem(declaration) != nullptr;
 }
 
 extern "C" void * dlsym(void *, char const * sym) {
@@ -94,7 +91,10 @@ extern "C" void * dlsym(void *, char const * sym) {
 extern "C" lean::obj_res lean_get_symbol_stem(lean::obj_arg env, lean::obj_arg fn) {
     lean_dec(env);
     lean::name n(fn);
-    if (char const * stem = known_symbol_stem(n)) {
+    if (char const * stem = lean::vir::host_dispatch_stem_for_name(n)) {
+        return lean_mk_string(stem);
+    }
+    if (char const * stem = registered_symbol_stem(n)) {
         return lean_mk_string(stem);
     }
     std::string fallback = lean::name_to_string(n);

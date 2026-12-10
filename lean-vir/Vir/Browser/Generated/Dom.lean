@@ -42,6 +42,12 @@ end CSSStyleDeclaration
 
 namespace Document
 
+/-- Native getter `Document.baseURI`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26041). -/
+@[vir_js "browser.document.getBaseURI"]
+opaque getBaseURI
+    (document : @& Document) :
+    DomM (Lean.Vir.Js.String)
+
 /-- Specialization policy: Preserves a null body on documents with no body and the exact HTML element otherwise. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12607). -/
 @[vir_js "browser.document.getBody"]
 opaque getBody
@@ -131,6 +137,22 @@ opaque isConnected
     DomM (Bool)
 
 end DOMNode
+
+namespace DOMParser
+
+/-- Specialization policy: Passes the source and MIME strings unchanged. Platform MIME validation and parse behavior remain native. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11780). -/
+@[vir_js "browser.domParser.parseFromString"]
+opaque parseFromString
+    (dOMParser : @& DOMParser)
+    (source : @& Lean.Vir.Js.String)
+    (mimeType : @& Lean.Vir.Js.String) :
+    DomM (Document)
+
+/-- Native protocol operation `browser.domParser.create`. -/
+@[vir_js "browser.domParser.create"]
+opaque create : DomM (DOMParser)
+
+end DOMParser
 
 namespace DOMRectList
 
@@ -319,6 +341,12 @@ opaque matchesSelector
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
+/-- Native getter `Element.outerHTML`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13592). -/
+@[vir_js "browser.element.getOuterHTML"]
+opaque getOuterHTML
+    (element : @& Element) :
+    DomM (Lean.Vir.Js.String)
+
 /-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
 @[vir_js "browser.element.querySelector"]
 opaque querySelector
@@ -379,6 +407,12 @@ opaque setPointerCapture
     (element : @& Element)
     (pointerId : Float) :
     DomM Unit
+
+/-- Native getter `Element.tagName`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13648). -/
+@[vir_js "browser.element.getTagName"]
+opaque getTagName
+    (element : @& Element) :
+    DomM (Lean.Vir.Js.String)
 
 /-- Native getter `Element.textContent`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13913). -/
 @[vir_js "browser.element.getTextContent"]

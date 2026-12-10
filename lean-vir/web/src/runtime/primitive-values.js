@@ -11,6 +11,7 @@ import {
   normalizeDecimal,
   normalizeFloat,
   normalizeInteger,
+  ValueConversionError,
 } from "./primitive-value-normalizers.js";
 
 import { ObjectRuntime } from "./object-core.js";
@@ -64,7 +65,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
     }
   }
 
-  makeObjectString(value, label) {
+  makeObjectString(value, label, scratch) {
     return this.withWasmString(value, label, (inputPtr, inputLen) => {
       const argObj = this.exports.vir_obj_string(inputPtr, inputLen);
       if (argObj === 0) {
@@ -73,7 +74,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
         );
       }
       return argObj;
-    });
+    }, scratch);
   }
 
   makeObjectUint32(value, label) {
@@ -84,9 +85,9 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
     return argObj;
   }
 
-  makeObjectUint64(value, label) {
+  makeObjectUint64(value, label, scope) {
     const argObj = this.exports.vir_obj_uint64_scalar(
-      normalizeBoundedUnsignedBigInt(value, label, MAX_UINT64, "UInt64"),
+      normalizeBoundedUnsignedBigInt(value, label, MAX_UINT64, "UInt64", scope),
     );
     if (argObj === 0) {
       throw new Error(`${label} could not be lowered to a Lean UInt64 object`);
@@ -156,10 +157,10 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
     case "nat":
     case "int": {
       const signed = type.tag === "int";
-      codec.lower = (value, label) => {
+      codec.lower = (value, label, scratch) => {
         if (jsonSafe) {
-          requireCanonicalDecimal(value, label, signed);
-          return runtime.makeObjectDecimal(signed ? "vir_obj_int" : "vir_obj_nat", value, label);
+          requireCanonicalDecimal(value, label, signed, scratch?.mismatchScope);
+          return runtime.makeObjectDecimal(signed ? "vir_obj_int" : "vir_obj_nat", value, label, scratch);
         }
         // Use the native scalar operation for exactly representable wasm32 Nats.
         // Heap naturals and textual inputs keep arbitrary-precision conversion.
@@ -168,7 +169,7 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
           (Number.isInteger(value) && value >= 0 && value <= Number(MAX_WASM32_SCALAR_NAT))))
           return runtime.makeObjectScalar(Number(value), label);
         return runtime.makeObjectDecimal(signed ? "vir_obj_int" : "vir_obj_nat",
-          normalizeDecimal(value, label, { signed }), label);
+          normalizeDecimal(value, label, { signed }), label, scratch);
       };
       if (jsonSafe) codec.lift = obj => {
         if (!signed && runtime.targetPointerBytes() === 4 && runtime.exports.vir_obj_is_scalar(obj) !== 0)
@@ -179,11 +180,12 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
       break;
     }
     case "string":
-      codec.lower = (value, label) => runtime.makeObjectString(value, label);
+      codec.lower = (value, label, scratch) => runtime.makeObjectString(value, label, scratch);
       codec.lift = obj => runtime.readObjectString(obj);
       break;
     case "byteArray":
-      codec.lower = (value, label) => runtime.makeObjectByteArray(jsonSafe ? jsonBytes(value, label) : value, label);
+      codec.lower = (value, label, scratch) =>
+        runtime.makeObjectByteArray(jsonSafe ? jsonBytes(value, label, scratch?.mismatchScope) : value, label);
       codec.lift = obj => jsonSafe ? Array.from(runtime.readObjectByteArray(obj)) : runtime.readObjectByteArray(obj);
       break;
     case "resource":
@@ -194,29 +196,30 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
       const width = type.width;
       if (width === "usize") runtime.requireWasm32USize();
       if (width === 8 || width === 16) {
-        codec.lower = (value, label) => runtime.makeObjectScalar(
-          normalizeInteger(value, label, 0, 2 ** width - 1), label);
+        codec.lower = (value, label, scratch) => runtime.makeObjectScalar(
+          normalizeInteger(value, label, 0, 2 ** width - 1, scratch?.mismatchScope), label);
         codec.lift = (obj, label) => runtime.readBoundedObjectScalar(obj, label, 2 ** width - 1);
       } else {
         const suffix = width === "usize" ? "USize" : `Uint${width}`;
-        codec.lower = (value, label) => runtime[`makeObject${suffix}`](value, label);
+        codec.lower = (value, label, scratch) => runtime[`makeObject${suffix}`](value, label, scratch?.mismatchScope);
         codec.lift = obj => width === 64 ? BigInt.asUintN(64, runtime.exports.vir_obj_uint64_value(obj))
           : runtime.exports[width === "usize" ? "vir_obj_usize_value" : "vir_obj_uint32_value"](obj) >>> 0;
       }
       // Packed scalar storage uses the same validation as an object boundary.
       if (jsonSafe) {
         const lower = codec.lower;
-        codec.lower = (value, label) => {
-          if (width === 64) requireCanonicalDecimal(value, label, false);
-          else normalizeInteger(value, label, 0, width === "usize" ? 0xffffffff : 2 ** width - 1);
-          return lower(value, label);
+        codec.lower = (value, label, scratch) => {
+          const scope = scratch?.mismatchScope;
+          if (width === 64) requireCanonicalDecimal(value, label, false, scope);
+          else normalizeInteger(value, label, 0, width === "usize" ? 0xffffffff : 2 ** width - 1, scope);
+          return lower(value, label, scratch);
         };
         if (width === 64) codec.lift = obj => BigInt.asUintN(64, runtime.exports.vir_obj_uint64_value(obj)).toString();
       }
       codec.scalar = unsignedScalar(width === "usize" ? 32 : width, jsonSafe);
       if (width === "usize") codec.usize = {
-        write(value, label) {
-          if (jsonSafe) normalizeInteger(value, label, 0, 0xffffffff);
+        write(value, label, scope) {
+          if (jsonSafe) normalizeInteger(value, label, 0, 0xffffffff, scope);
           return normalizeBoundedUnsignedBigInt(value, label, MAX_WASM32_USIZE, "USize");
         },
         read: value => value,
@@ -247,14 +250,15 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
         const scalar = immediateView(constructors, view, jsonSafe);
         const objects = constructors.map((_ctor, index) => runtime.makeObjectScalar(index, "immediate constructor binding"));
         const ordinals = new Map(objects.map((obj, index) => [obj, index]));
-        codec.lower = (value, label) => objects[scalar.encode(value, label)];
+        codec.lower = (value, label, scratch) => objects[scalar.encode(value, label, scratch?.mismatchScope)];
         codec.lift = (obj, label) => {
           const index = ordinals.get(obj);
           if (index === undefined) throw new Error(`${label} constructor is out of range`);
           return scalar.decode(index, label);
         };
         codec.scalar = {
-          write: (bytes, offset, size, value, label) => writeOrdinal(bytes, offset, size, scalar.encode(value, label)),
+          write: (bytes, offset, size, value, label, scope) =>
+            writeOrdinal(bytes, offset, size, scalar.encode(value, label, scope)),
           read: (bytes, offset, size, label) => scalar.decode(readOrdinal(bytes, offset, size), label),
         };
       } else return null;
@@ -269,15 +273,26 @@ function immediateView(constructors, view, jsonSafe) {
   const count = constructors.length;
   let encode, decode;
   if (view.tag === "unit") {
-    encode = (value, label) => { if (jsonSafe ? value !== null : value !== undefined && value !== null) throw new Error(`${label} must be Unit${jsonSafe ? " (null)" : ""}`); return 0; };
+    encode = (value, label, scope) => {
+      if (value !== null && (jsonSafe || value !== undefined))
+        throw new ValueConversionError(`${label} must be Unit${jsonSafe ? " (null)" : ""}`, scope);
+      return 0;
+    };
     decode = () => jsonSafe ? null : undefined;
   } else if (view.tag === "boolean") {
     const no = view.false, yes = view.true;
-    encode = (value, label) => { if (typeof value !== "boolean") throw new Error(`${label} must be a boolean`); return value ? yes : no; };
+    encode = (value, label, scope) => {
+      if (typeof value !== "boolean") throw new ValueConversionError(`${label} must be a boolean`, scope);
+      return value ? yes : no;
+    };
     decode = value => value === yes;
   } else {
     const names = [...view.cases], ordinals = new Map(names.map((name, index) => [name, index]));
-    encode = (value, label) => { const index = ordinals.get(value); if (index === undefined) throw new Error(`${label} has unknown enum value`); return index; };
+    encode = (value, label, scope) => {
+      const index = ordinals.get(value);
+      if (index === undefined) throw new ValueConversionError(`${label} has unknown enum value`, scope);
+      return index;
+    };
     decode = value => names[value];
   }
   return { encode, decode(index, label) {
@@ -289,12 +304,12 @@ function immediateView(constructors, view, jsonSafe) {
 function unsignedScalar(width, jsonSafe) {
   const max = width === 64 ? 0xffffffffffffffffn : 2 ** width - 1;
   return {
-    write(bytes, offset, _size, value, label) {
+    write(bytes, offset, _size, value, label, scope) {
       if (width === 64) {
-        if (jsonSafe) requireCanonicalDecimal(value, label, false);
-        const n = normalizeBoundedUnsignedBigInt(value, label, max, "UInt64");
+        if (jsonSafe) requireCanonicalDecimal(value, label, false, scope);
+        const n = normalizeBoundedUnsignedBigInt(value, label, max, "UInt64", scope);
         bytes.setBigUint64(offset, n, true);
-      } else bytes[`setUint${width}`](offset, normalizeInteger(value, label, 0, max), true);
+      } else bytes[`setUint${width}`](offset, normalizeInteger(value, label, 0, max, scope), true);
     },
     read(bytes, offset) {
       const value = bytes[width === 64 ? "getBigUint64" : `getUint${width}`](offset, true);
@@ -302,17 +317,17 @@ function unsignedScalar(width, jsonSafe) {
     },
   };
 }
-function requireCanonicalDecimal(value, label, signed) {
+function requireCanonicalDecimal(value, label, signed, scope) {
   const pattern = signed ? /^(?:0|-?[1-9][0-9]*)$/ : /^(?:0|[1-9][0-9]*)$/;
   // JS's $ anchor also matches before a final line terminator.
   if (typeof value !== "string" || !pattern.test(value) || value.trim() !== value)
-    throw new Error(`${label} must be a canonical ${signed ? "signed" : "unsigned"} decimal string`);
+    throw new ValueConversionError(`${label} must be a canonical ${signed ? "signed" : "unsigned"} decimal string`, scope);
 }
-function jsonBytes(value, label) {
-  if (!Array.isArray(value)) throw new Error(`${label} must be a byte array`);
+function jsonBytes(value, label, scope) {
+  if (!Array.isArray(value)) throw new ValueConversionError(`${label} must be a byte array`, scope);
   const bytes = new Uint8Array(value.length);
   for (let index = 0; index < value.length; index++)
-    bytes[index] = normalizeInteger(value[index], `${label}[${index}]`, 0, 255);
+    bytes[index] = normalizeInteger(value[index], `${label}[${index}]`, 0, 255, scope);
   return bytes;
 }
 function writeOrdinal(bytes, offset, size, value) {

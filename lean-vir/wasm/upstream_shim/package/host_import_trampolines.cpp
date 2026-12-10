@@ -13,7 +13,6 @@ Author: Emilio J. Gallego Arias
 
 #include "runtime/io.h"
 #include "runtime/object.h"
-#include "util/name.h"
 
 extern "C" lean_obj_res vir_js_call_objects(uint32_t slot, lean_object ** argv, uint32_t argc);
 
@@ -78,27 +77,12 @@ auto const & dispatch_symbols() {
     return symbols;
 }
 
-// The wire format caps each name numeral at UINT32_MAX.
-constexpr unsigned long long dispatch_name_base = static_cast<unsigned long long>(UINT32_MAX) + 1;
-
 } // namespace
 
 namespace lean::vir {
 
-name mk_host_dispatch_name(uint32_t arity) {
-    return name(name(), nat(dispatch_name_base + arity));
-}
-
-std::optional<size_t> host_dispatch_arity(name const & n) {
-    if (!n.is_numeral() || !n.is_atomic()) return std::nullopt;
-    static nat const first(dispatch_name_base);
-    static nat const last(dispatch_name_base + max_host_import_arity);
-    nat const & numeral = n.get_numeral();
-    if (numeral < first || numeral > last) return std::nullopt;
-    return (numeral - first).get_small_value();
-}
-
 char const * host_dispatch_stem_for_name(name const & n) {
+    // The prepared package supplies the identities of its installed dispatchers.
     auto arity = host_dispatch_arity(n);
     return arity ? dispatch_symbols()[*arity].stem.c_str() : nullptr;
 }

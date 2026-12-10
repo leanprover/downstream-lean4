@@ -128,6 +128,19 @@ instance {α : Type} : JsHandleView (Nullable α) where
   toHandle value := value.handle
   unsafeFromHandle := Nullable.unsafeFromHandle
 
+/-- A JavaScript-owned value whose representation as `α` can be checked on demand. -/
+@[vir_js_interface]
+structure Lazy (α : Type) where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def Lazy.unsafeFromHandle {α : Type} (handle : JsHandle) : Lazy α :=
+  ⟨handle⟩
+
+instance {α : Type} : JsHandleView (Lazy α) where
+  toHandle := Lazy.handle
+  unsafeFromHandle := Lazy.unsafeFromHandle
+
 /-- JavaScript array with an invariant element view. -/
 @[vir_js_interface]
 structure Array (α : Type) extends ObjectRef where
@@ -163,6 +176,23 @@ structure Promise (α : Type) extends ObjectRef where
 instance {α : Type} : JsHandleView (Promise α) where
   toHandle value := value.handle
   unsafeFromHandle := Promise.unsafeFromHandle
+
+/-- The fulfillment view selected by native resolution. Portable typed inputs
+are the primitive views and their Promise, Nullable and UndefinedOr wrappers.
+Use `Js.erase` for an input with an opaque or dynamically determined shape. -/
+class Promise.Awaited (input : Type) (result : outParam Type) : Prop where
+  private mk ::
+
+instance : Promise.Awaited Any Any := ⟨⟩
+instance : Promise.Awaited Undefined Undefined := ⟨⟩
+instance : Promise.Awaited String String := ⟨⟩
+instance : Promise.Awaited (Lean.Vir.Js Bool) (Lean.Vir.Js Bool) := ⟨⟩
+instance : Promise.Awaited (Lean.Vir.Js Float) (Lean.Vir.Js Float) := ⟨⟩
+instance : Promise.Awaited (Lean.Vir.Js Nat) (Lean.Vir.Js Nat) := ⟨⟩
+
+instance [Promise.Awaited α β] : Promise.Awaited (Promise α) β := ⟨⟩
+instance [Promise.Awaited α β] : Promise.Awaited (Nullable α) (Nullable β) := ⟨⟩
+instance [Promise.Awaited α β] : Promise.Awaited (UndefinedOr α) (UndefinedOr β) := ⟨⟩
 
 /-- Native two-element tuple with independent views for its positions. -/
 @[vir_js_interface]
@@ -227,6 +257,23 @@ instance {first second third result : Type} : JsHandleView (Function3 first seco
 /-- Erases a static view while preserving the original JavaScript value and lifetime. -/
 @[inline] def erase [JsHandleView α] (value : α) : Any :=
   JsHandleView.unsafeCast value
+
+/-- A compiler-generated decoder for a closed `json-safe-v1` value type. -/
+class FromJsonSafe (α : Type) where
+  decode : (value : @& Any) → RuntimeM (Except _root_.String α)
+
+/-- Materialize a parsed `json-safe-v1` value in the current runtime.
+The error result describes an input mismatch. Runtime failures propagate
+through `RuntimeM`. -/
+@[inline] def decode? [FromJsonSafe α] (value : @& Any) : RuntimeM (Except _root_.String α) :=
+  FromJsonSafe.decode value
+
+/-- Decode the retained JavaScript value with the selected codec in this runtime. -/
+@[inline] def Lazy.decode? [FromJsonSafe α] (value : @& Lazy α) : RuntimeM (Except _root_.String α) :=
+  FromJsonSafe.decode (JsHandleView.unsafeCast value)
+
+/-- View the retained JavaScript value without decoding it. -/
+@[inline] def Lazy.toAny (value : Lazy α) : Any := Js.erase value
 
 namespace UndefinedOr
 

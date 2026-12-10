@@ -49,6 +49,7 @@ private def primitiveInterfaceType? : Name → Option InterfaceType
   | `USize => some .usize
   | `ByteArray => some .byteArray
   | `Lean.Expr => some .expr
+  | `Lean.Json => some .json
   | _ => none
 
 def preserveInterfaceHead (env : Environment) (name : Name) : Bool :=

@@ -21,14 +21,14 @@ using ir::type;
 
 // Every builder consumes each `object *` argument and returns one owned result.
 // `mk_array` likewise consumes every object stored in `fields`.
-object * mk_name_str(object * prefix, std::string const & part);
-object * mk_name_num(object * prefix, size_t value);
+object * mk_name_str(object * prefix, object * part);
+object * mk_name_num(object * prefix, object * value);
 object * mk_array(std::vector<object *> const & fields);
 object * mk_arg_var(size_t var);
 object * mk_arg_erased();
 object * mk_lit_num(object * value);
 object * mk_lit_num(size_t value);
-object * mk_lit_str(std::string const & value);
+object * mk_lit_str(object * value);
 object * mk_ctor_info(object * n, size_t tag, size_t size, size_t usize, size_t ssize);
 object * mk_ctor_expr(object * ctor_info, object * args);
 object * mk_reset(size_t n, size_t var);

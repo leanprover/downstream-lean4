@@ -89,6 +89,32 @@ private def constructorStorage (layout : Lean.Compiler.LCNF.CtorLayout) : Constr
   usizeFieldCount := layout.ctorInfo.usize
   scalarByteSize := layout.ctorInfo.ssize }
 
+/-- The Json codec uses only the pinned shallow `Json`, `JsonNumber`, and `Prod`
+layouts. Pure codec operations own object-map construction and inspection. -/
+private def jsonInterfaceType : ClassifyM InterfaceType := do
+  let env ← getEnv
+  for (name, tag) in (#[`Lean.Json.null, `Lean.Json.bool, `Lean.Json.num,
+      `Lean.Json.str, `Lean.Json.arr, `Lean.Json.obj] : Array Name).zipIdx do
+    let some (.ctorInfo info) := env.find? name
+      | throwThe InterfaceClassifierError (.constructorLayoutUnavailable name)
+    unless info.cidx == tag do
+      throwThe InterfaceClassifierError (.constructorOperationUnsupported name "unexpected JSON constructor ordinal")
+  for (name, storage, fields) in (#[
+      (`Lean.Json.null, ⟨0, 0, 0⟩, #[]),
+      (`Lean.Json.bool, ⟨0, 0, 1⟩, #[.scalar 1 0]),
+      (`Lean.Json.num, ⟨1, 0, 0⟩, #[.object 0]),
+      (`Lean.Json.str, ⟨1, 0, 0⟩, #[.object 0]),
+      (`Lean.Json.arr, ⟨1, 0, 0⟩, #[.object 0]),
+      (`Lean.JsonNumber.mk, ⟨2, 0, 0⟩, #[.object 0, .object 1]),
+      (`Prod.mk, ⟨2, 0, 0⟩, #[.object 0, .object 1])
+    ] : Array (Name × ConstructorStorage × Array FieldLayout)) do
+    let layout ← constructorLayout name (.constructorLayoutUnavailable name)
+    unless (Lean.Compiler.getImplementedBy? env name).isNone &&
+        constructorStorage layout == storage &&
+        layout.fieldInfo.map fieldLayout? == fields.map some do
+      throwThe InterfaceClassifierError (.constructorOperationUnsupported name "unexpected JSON codec layout")
+  return .json
+
 /-- Follow the compiler's registered implementation, rather than allocating from
 the source constructor's layout. The pinned computed-field transform preserves
 logical arguments and prepends computed storage. Retain its typed operation;
@@ -347,7 +373,9 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
         return .libraryAdapter e.getAppFn.constName (exprTypeLabel e) {
           wire, decode := adapter.decode, encode := adapter.encode,
           outcome := ← libraryAdapterOutcome }
-      if let some ty := simpleInterfaceType? e then return ty
+      if let some ty := simpleInterfaceType? e then
+        if let .json := ty then return ← jsonInterfaceType
+        return ty
       match ← resourceInterfaceType? env e with
       | some ty =>
           if let .resource name .. := ty then

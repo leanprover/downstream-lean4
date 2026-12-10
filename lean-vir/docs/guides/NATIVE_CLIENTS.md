@@ -50,7 +50,7 @@ to its generated JavaScript:
 
 ```js
 const program = await createProgram({
-  runtimeManifestUrl, programManifestUrl,
+  runtimeManifestUrl, programPackUrl,
   expectedExports: {
     "MyProgram.greet": JSON.parse(greetSignature),
   },

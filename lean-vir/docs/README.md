@@ -11,6 +11,9 @@ experimental conveniences; shipped coverage is not a support commitment.
 - [Quickstart](../examples/tutorials/quickstart/README.md): the complete plain
   greeting project. [Application setup](guides/EMBEDDED_RESOURCES.md) explains
   its ordinary Lake build, publication and JavaScript call.
+- [Data boundaries](guides/DATA_BOUNDARIES.md): choose between in-memory
+  handles (`Js.*`, `JSL`), native calls (`call`), and JSON-safe wire codecs
+  (`callWith`, `Js.decode?`) across browser apps and LSP widgets.
 - [Lean library](guides/LEAN_VIR_LIBRARY.md#choose-a-boundary-representation): choose
   value representations for core interop,
   alongside explicitly identified experimental helpers.

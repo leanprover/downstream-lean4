@@ -105,3 +105,39 @@ def call3 (fn : Js.Function3 Js.Any Js.Any Js.Any Js.Any) (a0 : Js.Any) (a1 : Js
 
 def call3Void (fn : Js.Function3 Js.Any Js.Any Js.Any Unit) (a0 : Js.Any) (a1 : Js.Any) (a2 : Js.Any) : RuntimeM Unit :=
   Js.Function.call3Void fn a0 a1 a2
+
+def promiseResolve (value : Js.Any) : RuntimeM (Js.Promise Js.Any) :=
+  Js.Promise.resolve value
+
+def promiseResolveKnown (value : Js.Promise Js.String) : RuntimeM (Js.Promise Js.String) := do
+  let resolved ← Js.Promise.resolve value
+  resolved.thenValue (← Js.Function.ofLean fun text => text.trim)
+
+def promiseResolveOptional (value : Js.UndefinedOr (Js.Promise Js.String)) :
+    RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) := do
+  let resolved ← Js.Promise.resolve value
+  resolved.thenValue (← Js.Function.ofLean fun input => do
+    match ← input.toOption with
+    | none => pure input
+    | some text => Js.UndefinedOr.ofJs <$> text.trim)
+
+def promiseReject (reason : Js.Any) : RuntimeM (Js.Promise Js.Any) :=
+  Js.Promise.reject reason
+
+def promiseAll (values : Js.Array (Js.Promise Js.Any)) :
+    RuntimeM (Js.Promise (Js.Array Js.Any)) :=
+  Js.Promise.all values
+
+def promiseCatch (promise : Js.Promise Js.Any) (recover : Js.Function1 Js.Any (Js.Promise Js.Any)) :
+    RuntimeM (Js.Promise Js.Any) :=
+  promise.catchPromise recover
+
+def parseJson := Js.JSON.parse
+
+def isArray (value : Js.Any) : RuntimeM Bool := Js.Array.isArray value
+
+def nativeTypeof (value : Js.Any) : RuntimeM Js.String := Js.typeof value
+
+def objectKeys (value : Js.Any) : RuntimeM (Js.Array Js.String) := Js.Object.keys value
+
+def objectHasOwn (value : Js.Any) (key : Js.String) : RuntimeM Bool := Js.Object.hasOwn value key
