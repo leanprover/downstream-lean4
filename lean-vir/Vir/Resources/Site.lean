@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.Resources.Validate
+import Vir.Resources.Pack
 
 public section
 namespace Vir.Resources
@@ -18,14 +19,14 @@ structure SiteFiles where
   runtimeModule : String
   runtimeManifest : String
   /-- In the original program order, including references to repeated programs. -/
-  programManifests : Array String
+  programPacks : Array String
 
 private def manifestBytes (bundle : Bundle) : ByteArray :=
   ("{\"contentId\":\"" ++ bundle.contentId ++ "\",\"descriptor\":" ++
     String.fromUTF8! (encodeDescriptor bundle.descriptor) ++ "}").toUTF8
 
-/-- Prepare manifests and complete payloads, validating/deduplicating
-the resource set once. `outputPrefix` is a portable output-relative directory;
+/-- Prepare the runtime directory and one pack per unique program.
+`outputPrefix` is a portable output-relative directory;
 empty means the output root. Spellings are preserved, never normalized.
 Payload bytes, identities and bundle-relative paths are preserved. Outer JSON
 spelling and file enumeration order are not part of the contract.
@@ -37,22 +38,24 @@ def ResourceSet.forSite (resources : ResourceSet) (outputPrefix : String) :
   let bundles ← resources.bundles
   let base (bundle : Bundle) :=
     if outputPrefix.isEmpty then bundle.contentId else outputPrefix ++ "/" ++ bundle.contentId
-  let manifest (bundle : Bundle) := base bundle ++ "/bundle.json"
+  let runtimeBase := base resources.runtime
+  let runtimeManifest := runtimeBase ++ "/bundle.json"
+  let programPack (bundle : Bundle) := base bundle ++ ".virres"
   -- The validated runtime has this required role; reuse its declared spelling.
   let some runtimeModule := resources.runtime.entryPath? "runtimeModule"
     | throw {
         code := "MISSING_ROLE"
         logicalId := resources.runtime.descriptor.logicalId
         role := some "runtimeModule" }
-  let mut files := #[]
-  for bundle in bundles do
-    files := files.push { path := manifest bundle, bytes := manifestBytes bundle }
-    for file in bundle.files do
-      files := files.push { file with path := base bundle ++ "/" ++ file.path }
+  let mut files := #[{ path := runtimeManifest, bytes := manifestBytes resources.runtime }]
+  for file in resources.runtime.files do
+    files := files.push { file with path := runtimeBase ++ "/" ++ file.path }
+  for bundle in bundles.extract 1 bundles.size do
+    files := files.push { path := programPack bundle, bytes := ← Pack.encode bundle }
   return {
     files
-    runtimeModule := base resources.runtime ++ "/" ++ runtimeModule
-    runtimeManifest := manifest resources.runtime
-    programManifests := resources.programs.map manifest }
+    runtimeModule := runtimeBase ++ "/" ++ runtimeModule
+    runtimeManifest
+    programPacks := resources.programs.map programPack }
 
 end Vir.Resources

@@ -11,8 +11,8 @@ manifest-bearing `.irpkg` members, and exposes their aggregate Lean declarations
 through a generic JavaScript call API without requiring callers to manage WASM
 memory. A focused `.irpkg` is loaded as a one-member set.
 
-Applications use `createProgram` with library-prepared runtime and program
-manifests; start with [application setup](EMBEDDED_RESOURCES.md) and
+Applications use `createProgram` with a library-prepared runtime manifest and
+program pack; start with [application setup](EMBEDDED_RESOURCES.md) and
 [data boundaries](DATA_BOUNDARIES.md) to choose between in-memory handles,
 native calls, and `json-safe-v1` wire codecs.
 This page documents the underlying runtime API for contributors and existing
@@ -26,7 +26,7 @@ interpreter:
 
 | Distribution | JavaScript entry | Available interface |
 | --- | --- | --- |
-| Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` loads runtime/program manifests and returns `status`, `call`, `callWith` and `dispose`. |
+| Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` loads the runtime manifest and program pack and returns `status`, `call`, `callWith` and `dispose`. |
 | SDK archive for custom hosts and existing integrations | `js/vir-runtime.js` or `js/vir-runtime-node.js` | `prepareRuntime` for owned programs; `createVirRuntime` and `createVirRuntimeFactory` for direct call, host-binding and object APIs. |
 
 SDK `prepareRuntime` verifies selected in-memory runtime bytes and returns a
@@ -37,7 +37,7 @@ see [in-memory program admission](RESOURCE_LIFETIME.md#owned-programs-from-in-me
 Both URL-based `createProgram` and SDK `prepareRuntime` accept `hostBindings`,
 `defaultHostBindings`, and `imports` while keeping each owned program's runtime
 private. These options configure instantiation. The URL loader still verifies
-the acquired manifests and bytes before creating the instance. Hosts needing
+the acquired resources before creating the instance. Hosts needing
 the direct runtime/object APIs use the low-level SDK factory with a matching
 Wasm and package set. See
 [SDK acquisition](PACKAGES.md#install-the-browser-sdk) for its prerequisites.
@@ -126,7 +126,7 @@ both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
 
-The resource loader expects compatibility 14 for both runtime and program
+The resource loader expects compatibility 16 for both runtime and program
 bundles.
 
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has

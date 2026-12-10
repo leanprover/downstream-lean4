@@ -56,4 +56,17 @@ def jsonBytes (values : ByteArray) : Lean.Json := Id.run do
     out := out.push (.num (.fromNat values[index]!.toNat))
   return .arr out
 
+namespace Internal
+
+/-- Private package codec operations keeping `Std.TreeMap.Raw` storage in Lean. -/
+def jsonObject (entries : Array (String × Lean.Json)) : Lean.Json :=
+  .obj (Std.TreeMap.Raw.ofArray entries)
+
+def jsonObjectEntries (value : Lean.Json) : Array (String × Lean.Json) :=
+  match value with
+  | .obj entries => entries.toArray
+  | _ => #[]
+
+end Internal
+
 end Vir.JsonSafeWriter

@@ -129,6 +129,11 @@ private partial def nativeMetadataFields (type : InterfaceType) : Array (String 
       ]
       #[("signature", signature)]
   | .expr => #[("declaration", jsonName `Lean.Expr)]
+  | .json => #[
+      ("declaration", jsonName `Lean.Json),
+      ("jsonOperations", jsonObject (jsonCodecOperations.map fun (role, operation) =>
+        (role, jsonString (Vir.nameKey operation.name))))
+    ]
   | _ => #[]
 
 private partial def storedFieldJson
@@ -282,6 +287,7 @@ private partial def valueInterfaceJson (type : InterfaceType) : String :=
         ("result", valueInterfaceJson result)
       ]
   | .expr => jsonObject #[("tag", jsonString "expr")]
+  | .json => jsonObject #[("tag", jsonString "json")]
   | .leanObject => jsonObject #[("tag", jsonString "leanReference")]
 
 partial def InterfaceType.toJson (ty : InterfaceType) : String :=

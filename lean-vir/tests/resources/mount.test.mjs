@@ -15,10 +15,10 @@ const source = guide.match(/<!-- resource-mount-example -->\s*```js\n([\s\S]*?)\
 function setup() {
   const pending = [], states = [];
   const create = () => new Promise((resolve, reject) => pending.push({ resolve, reject }));
-  const host = new Function("createProgram", "setStatus", "runtimeManifestUrl", "programManifestUrl",
+  const host = new Function("createProgram", "setStatus", "runtimeManifestUrl", "programPackUrl",
     `${source}\nreturn { mount, unmount, get current() { return current; } };`)(
     create, state => states.push(state), new URL("https://example.test/runtime/bundle.json"),
-    new URL("https://example.test/program/bundle.json"));
+    new URL("https://example.test/program.virres"));
   return { host, pending, states };
 }
 function program(name, cleanupError = null) {

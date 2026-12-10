@@ -87,6 +87,7 @@ private partial def jsViewKind (e : Lean.Expr) : CoreM JsKind := do
   match e.consumeMData with
   | .app (.const `Lean.Vir.Js.Promise _) _ => return .promise
   | .const `Lean.Vir.Js.Any _ => return .any
+  | .app (.const `Lean.Vir.Js.Lazy _) _ => return .any
   | .app (.const `Lean.Vir.Js.Nullable _) inner
   | .app (.const `Lean.Vir.Js.UndefinedOr _) inner =>
       jsViewKind (← reduceJsViewHead inner)

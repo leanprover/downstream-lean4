@@ -141,6 +141,7 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
       emitAs (`(Vir.JsonSafeWriter.nat ($value).toNat $out)) (`(Lean.Json.str (Nat.repr ($value).toNat)))
   | .string => emitAs (`(String.append $out (Lean.Json.renderString $value))) (`(Lean.Json.str $value))
   | .bool => emitAs (`(String.append $out (if $value then "true" else "false"))) (`(Lean.Json.bool $value))
+  | .json => emitAs (`(String.append $out (Lean.Json.compress $value))) (pure value)
   | .uint8 | .uint16 | .uint32 =>
       emitAs (`(Vir.JsonSafeWriter.unsigned ($value).toNat $out))
         (`(Lean.Json.num (Lean.JsonNumber.fromNat ($value).toNat)))

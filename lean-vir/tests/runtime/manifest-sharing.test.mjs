@@ -32,12 +32,41 @@ test("admission shares complete pair identity and leaves the wire input unchange
     interfaceSignatureKey({ args: [nat], result: nat, effect: "pure" }));
 });
 
-test("the extended codec contract rejects manifest 12 before using its pairs", () => {
+test("the JSON codec contract rejects the previous manifest before using its pairs", () => {
   const input = wire([nat]);
-  input.version = 12;
+  input.version = 15;
   assert.throws(() => validateInterfaceManifest(input), /regenerate packages with the matching SDK/);
   assert.equal(input.exports[0].result, 0, "rejected wire input stays unexpanded");
   assert.equal(validateInterfaceManifest(wire([nat])).exports[0].result, nat);
+});
+
+test("Lean.Json admits only the complete private helper protocol", () => {
+  const jsonOperations = {
+    object: "s6f626a656374/", entries: "s656e7472696573/",
+  };
+  const pair = {
+    native: nativeDescriptor("leanObject", {}, { declaration: "Lean.Json", jsonOperations }),
+    value: { tag: "json" },
+  };
+  const opaque = { native: nativeDescriptor("leanObject"), value: { tag: "leanReference" } };
+  const manifest = wire([pair, opaque]);
+  manifest.codecOperations = Object.entries(jsonOperations).map(([entry, nameKey]) => ({
+    entry, nameKey, effect: "pure", startup: false, result: 1,
+    args: [{ name: "value", type: 1 }],
+  }));
+  const admitted = validateInterfaceManifest(manifest);
+  assert.deepEqual(validateInterfaceManifest(encodeInterfaceManifest(admitted)), admitted);
+  for (const [mutate, error] of [
+    [m => { delete m.interfaces[0].native.metadata.jsonOperations; }, /requires Lean.Json codec operations/],
+    [m => { m.interfaces[0].native.metadata.jsonOperations.object = jsonOperations.entries; }, /distinct codec operations/],
+    [m => { m.codecOperations.shift(); }, /matching object operation/],
+    [m => { m.codecOperations[0].args.pop(); }, /matching object operation/],
+    [m => { m.codecOperations[1].result = 0; }, /matching entries operation/],
+  ]) {
+    const invalid = structuredClone(manifest);
+    mutate(invalid);
+    assert.throws(() => validateInterfaceManifest(invalid), error);
+  }
 });
 
 test("resource kinds are required, closed, and part of callable agreement", () => {

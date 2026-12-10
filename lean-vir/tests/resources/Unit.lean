@@ -68,35 +68,36 @@ private def siteTests : IO Unit := do
   let second := withDescriptor program { program.descriptor with logicalId := "test/second" }
   let resources : ResourceSet := ⟨runtime, #[program, second, program]⟩
   let site ← success "prepare nested site" (resources.forSite "lib/vir")
-  let uniqueBundles := #[runtime, program, second]
-  check "deduplicated complete inventory" (site.files.size ==
-    uniqueBundles.foldl (fun n b => n + b.files.size + 1) 0)
-  for bundle in uniqueBundles do
-    let base := "lib/vir/" ++ bundle.contentId
-    for payload in bundle.files do
-      check "unique unchanged payload" ((site.files.filter fun f =>
-        f.path == base ++ "/" ++ payload.path && f.bytes == payload.bytes).size == 1)
-    let manifests := site.files.filter (·.path == base ++ "/bundle.json")
-    check "one manifest per bundle" (manifests.size == 1)
-    let envelope ← IO.ofExcept <| Lean.Json.parse (String.fromUTF8! manifests[0]!.bytes)
-    let id ← IO.ofExcept <| envelope.getObjValAs? String "contentId"
-    let descriptor ← IO.ofExcept <| envelope.getObjVal? "descriptor"
-    let expected ← IO.ofExcept <| Lean.Json.parse (String.fromUTF8! (encodeDescriptor bundle.descriptor))
-    check "manifest retains identity and descriptor" (id == bundle.contentId && descriptor == expected)
+  check "runtime inventory and two unique program packs" (site.files.size == runtime.files.size + 3)
+  let base := "lib/vir/" ++ runtime.contentId
+  for payload in runtime.files do
+    check "unique unchanged runtime payload" ((site.files.filter fun f =>
+      f.path == base ++ "/" ++ payload.path && f.bytes == payload.bytes).size == 1)
+  let manifests := site.files.filter (·.path == base ++ "/bundle.json")
+  check "one runtime manifest" (manifests.size == 1)
+  let envelope ← IO.ofExcept <| Lean.Json.parse (String.fromUTF8! manifests[0]!.bytes)
+  let id ← IO.ofExcept <| envelope.getObjValAs? String "contentId"
+  let descriptor ← IO.ofExcept <| envelope.getObjVal? "descriptor"
+  let expected ← IO.ofExcept <| Lean.Json.parse (String.fromUTF8! (encodeDescriptor runtime.descriptor))
+  check "runtime manifest retains identity and descriptor" (id == runtime.contentId && descriptor == expected)
+  for bundle in #[program, second] do
+    let bytes ← success "encode canonical program" (Pack.encode bundle)
+    check "one canonical pack per unique program" ((site.files.filter fun file =>
+      file.path == "lib/vir/" ++ bundle.contentId ++ ".virres" && file.bytes == bytes).size == 1)
   check "runtime module path" (site.runtimeModule == "lib/vir/" ++ runtime.contentId ++ "/runtime.js")
   check "runtime manifest path" (site.runtimeManifest == "lib/vir/" ++ runtime.contentId ++ "/bundle.json")
-  check "program order and duplicate references" (site.programManifests ==
-    #[program, second, program].map (fun b => "lib/vir/" ++ b.contentId ++ "/bundle.json"))
+  check "program order and duplicate references" (site.programPacks ==
+    #[program, second, program].map (fun b => "lib/vir/" ++ b.contentId ++ ".virres"))
   let root ← success "prepare site root" (resources.forSite "")
   check "prefix preserves inventory and bytes" (root.files.size == site.files.size &&
     root.files.all fun f => site.files.any fun prefixed =>
       prefixed.path == "lib/vir/" ++ f.path && prefixed.bytes == f.bytes)
   check "root runtime manifest" (root.runtimeManifest == runtime.contentId ++ "/bundle.json")
   check "root runtime module" (root.runtimeModule == runtime.contentId ++ "/runtime.js")
-  check "root program manifests" (root.programManifests ==
-    #[program, second, program].map (fun b => b.contentId ++ "/bundle.json"))
+  check "root program packs" (root.programPacks ==
+    #[program, second, program].map (fun b => b.contentId ++ ".virres"))
   let empty ← success "runtime-only site" ({ resources with programs := #[] }.forSite "Assets/VIR")
-  check "runtime-only programs" empty.programManifests.isEmpty
+  check "runtime-only programs" empty.programPacks.isEmpty
   check "runtime-only inventory" (empty.files.size == runtime.files.size + 1)
   check "prefix spelling preserved" (empty.runtimeModule == "Assets/VIR/" ++ runtime.contentId ++ "/runtime.js")
   let entryPath := "assets/runtime-entry.js"
@@ -132,14 +133,14 @@ private def sitePackTests (runtimePath programPath : String) : IO Unit := do
   let p ← success "read program pack" (Pack.decode (← IO.FS.readBinFile programPath))
   for outputPrefix in #["", "lib/vir", "nested/Assets"] do
     let site ← success "prepare real site" ((ResourceSet.mk r #[p]).forSite outputPrefix)
-    let mut expected : Array File := #[]
-    for bundle in #[r, p] do
-      let base := if outputPrefix.isEmpty then bundle.contentId else outputPrefix ++ "/" ++ bundle.contentId
-      let bytes := ("{\"contentId\":\"" ++ bundle.contentId ++ "\",\"descriptor\":" ++
-        String.fromUTF8! (encodeDescriptor bundle.descriptor) ++ "}").toUTF8
-      expected := expected.push ⟨base ++ "/bundle.json", bytes⟩
-      for file in bundle.files do
-        expected := expected.push { file with path := base ++ "/" ++ file.path }
+    let pathPrefix := if outputPrefix.isEmpty then "" else outputPrefix ++ "/"
+    let base := pathPrefix ++ r.contentId
+    let bytes := ("{\"contentId\":\"" ++ r.contentId ++ "\",\"descriptor\":" ++
+      String.fromUTF8! (encodeDescriptor r.descriptor) ++ "}").toUTF8
+    let programBytes ← IO.FS.readBinFile programPath
+    let expected : Array File := #[⟨base ++ "/bundle.json", bytes⟩] ++
+      r.files.map (fun file => { file with path := base ++ "/" ++ file.path }) ++
+      #[⟨pathPrefix ++ p.contentId ++ ".virres", programBytes⟩]
     check "real publication paths" (site.files.map (·.path) == expected.map (·.path))
     check "real publication bytes" (site.files.map (·.bytes) == expected.map (·.bytes))
     IO.println s!"resource site packs: {repr outputPrefix}, {site.files.size} exact files, runtime {r.contentId}, program {p.contentId}"

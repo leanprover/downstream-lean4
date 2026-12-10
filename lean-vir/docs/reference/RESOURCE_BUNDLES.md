@@ -372,10 +372,11 @@ called by an application's build or renderer.
 
 `resources.forSite outputPrefix` returns `Except ResourceError SiteFiles`:
 
-- `files` is the complete output-relative inventory, including manifests and
-  unchanged payload bytes. Identical bundles are emitted once.
+- `files` contains the runtime's `<contentId>/bundle.json` and individual files,
+  plus one `<contentId>.virres` file per unique program. A program pack contains
+  the package-set descriptor and all its package members.
 - `runtimeModule` and `runtimeManifest` are the loader paths for the runtime.
-- `programManifests` follows the original program list, including repeated
+- `programPacks` follows the original program list, including repeated
   references to the same program.
 
 The prefix is a portable relative directory spelling; empty selects the output
@@ -396,7 +397,7 @@ The runtime distribution's `runtimeModule` role exports `createProgram`:
 
 ```js
 const { createProgram } = await import(runtimeModuleUrl.href);
-const program = await createProgram({ runtimeManifestUrl, programManifestUrl });
+const program = await createProgram({ runtimeManifestUrl, programPackUrl });
 try {
   const result = program.call("My.Program.pretty", requestJson);
 } finally {
@@ -405,23 +406,30 @@ try {
 ```
 
 All three URLs come from the returned `SiteFiles` loader paths, not build paths.
-For declared `text/javascript` files, responses may use `text/javascript` or
-`application/javascript` (with optional parameters). Other declared media types,
-including `application/wasm`, still require their matching response type.
+For the runtime's declared `text/javascript` module, responses may use
+`text/javascript` or `application/javascript` (with optional parameters). Its
+Wasm requires `application/wasm`.
 Declared lengths and hashes describe the payload bytes after Fetch decodes HTTP
 content encoding. A compressed response's wire `Content-Length` may differ.
-The two manifest arguments must be explicit same-origin HTTP(S) `URL` objects,
+The runtime manifest and program pack arguments must be explicit same-origin HTTP(S) `URL` objects,
 without credentials, query strings or fragments. The page must provide WebCrypto
 SHA-256 in a secure context: use HTTPS for deployment, or trusted localhost/loopback
 HTTP for development. Remote plain HTTP is not supported. The loader checks this
 capability before making any requests; a secure context also depends on the
-embedding page, not only the manifest URL's scheme. The envelope is
-`{contentId, descriptor}`. The loader bounds requests/JSON, rejects duplicate
-keys and redirects, validates canonical identity, the runtime's declared module
-and Wasm bytes, and every program payload,
-checks exact compatibility, then delegates complete package-set validation and
-loading to the existing interpreter. The set can only read members present in
-the verified outer inventory. Full Lean names are resolved against actual package
+embedding page and the resource URLs. The loader fetches the runtime manifest
+and program pack in parallel. One request supplies the entire program, including
+every member of a multi-package set. The pack may be served as
+`application/octet-stream`.
+
+The runtime manifest's `{contentId, descriptor}` envelope and the pack's
+canonical v2 descriptor establish bundle identities. The loader checks pack
+framing, exact length, duplicate keys, compatibility, the runtime module and
+Wasm bytes, and each program payload's SHA-256. It rejects redirects and gives
+the interpreter an in-memory reader limited to the verified files. Fetch uses
+the browser's default HTTP cache policy, so publishers can give
+content-addressed paths long freshness lifetimes and revalidate the page or
+configuration that selects those paths. Cached payloads receive the same
+integrity checks. Full Lean names are resolved against actual package
 root exports and bound to exact installed Lean entries.
 Dependency-only exports do not become call entrypoints. No PrettyM protocol or
 Slides policy is built into this API.
@@ -496,7 +504,7 @@ intervening await. Timers/listeners detach on every exit. Attempts remain
 independent; abort after handoff neither disposes the program nor interrupts calls.
 
 Creation errors have a bounded `phase`, safe `context` and original `cause`:
-`runtime-manifest`, `program-manifest`, `resource-fetch`, `integrity`,
+`runtime-manifest`, `program-pack`, `resource-fetch`, `integrity`,
 `compatibility`, `program-validation` or `runtime-creation`. Primary messages
 do not stringify arbitrary causes, raw payloads or URLs. Caller cancellation is
 named `AbortError`, with the original signal reason as cause (no `DOMException`

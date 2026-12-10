@@ -264,7 +264,7 @@ export class VirHostState {
     };
     requireLive();
     if (argc !== 1) throw new Error("invalid generated JSON-safe decoder signature");
-    const options = { representation: "json-safe-v1" };
+    const options = { representation: "json-safe-v1-decode" };
     this.validatedJsonSafeDecoders ??= new WeakSet();
     if (!this.validatedJsonSafeDecoders.has(entry)) {
       requireJsonSafeDecoderSignature(entry);

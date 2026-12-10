@@ -13,6 +13,7 @@ wire/storage vs. build-time) and **who drives the call** (JavaScript vs. Lean).
 | JS host calls `@[vir_export]` with idiomatic JS values | In-memory | `program.call` / `runtime.call` (`"native"` codec) | Same process; `BigInt` (`Nat`/`Int`/`UInt64`), `undefined` (`Unit`), `Uint8Array` (`ByteArray`), tagged `{ kind }` variants/options. | [JavaScript API](JS_API.md#calls-and-manifest) |
 | JS host loads/persists JSON for a Lean type | Wire / storage | `JsonSafeWriter.generate` (`T → String`) + `callWith({ argumentRepresentation / resultRepresentation: "json-safe-v1" })` | Closed `Type 0` domain (no `Float`, native-server `USize`, handles, or callbacks; stdlib maps via `registerClosedLibraryAdapter`). Requires JS glue around `callWith`. | [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) |
 | Lean widget/client decodes a parsed JSON-RPC or `fetch` reply | Wire / storage | `JsonSafeWriter.generateJson` (`T → Lean.Json`) on server + `JsonSafeDecoder.generate` / `Js.FromJsonSafe` / `Js.decode?` in client | Host already parsed JSON into `Js.Any` (avoids JSON-in-JSON string escaping and Wasm `Lean.Json.parse`). Wire mismatches yield `Except.error`; operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md#structured-leanjson-replies-and-lean-side-jsdecode) |
+| Defer a field in a parsed reply until it is used | In-memory projection | `Js.Lazy α` and `Js.Lazy.decode?` | Retains the exact JS value. Generate the client's decoder for the shallow projection and the server's writer for the full type. | [Deferred client fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields) |
 | Keep an opaque server Lean object alive across Infoview RPC | Wire (server-owned) | `Server.WithRpcRef` / `RpcPtr` kept as exact JS objects | Registered by `@leanprover/infoview`'s RPC client; copying tokens into a Lean record or JSON string breaks liveness. | [Infoview server references](INFOVIEW.md#server-references-and-response-types) |
 | Read external / third-party JSON schemas | Wire / storage | `Js.Object.get` + narrowing (`Js.String.fromAny`) or ordinary `Lean.Json` (`FromJson`) | Use for non-VIR schemas (LSP objects, external APIs). | [Infoview sessions](INFOVIEW.md#server-references-and-response-types) |
 | Ship static immutable code/data with a site | Build-time | `.irpkg` / `.virres` resource bundles | Compiled ahead of time; no runtime JSON parsing; cannot carry live server state. | [Application setup](EMBEDDED_RESOURCES.md) |
@@ -43,6 +44,11 @@ share Lean types over `RpcSession`, separate code into three layers:
 Keep the widget's three state kinds distinct: **server snapshots** cross as
 `json-safe-v1`, **browser-local widget state** stays in `JSL` / `RuntimeRef`,
 and **server-owned handles** (`RpcPtr`) stay as exact JS objects.
+
+Use a `Lean.Json` field for an extension payload whose shape is defined by the
+application. The writer emits that field as JSON and the client constructs the
+Lean value from the parsed tree. Precision across JS follows the JSON number
+mapping, while typed `Nat` and `Int` fields keep their canonical decimal strings.
 
 ### Current `json-safe-v1` symmetry
 

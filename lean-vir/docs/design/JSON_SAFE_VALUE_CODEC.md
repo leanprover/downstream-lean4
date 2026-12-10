@@ -5,10 +5,9 @@ constructor layouts, recursive scopes and value mappings used by `call`.
 It changes the leaves that ordinary JSON cannot preserve. It is an explicit
 application boundary: ordinary calls retain their native JavaScript values.
 
-This implementation is experimental. It uses manifest 15 and resource compatibility 14. A matching
+This implementation is experimental. It uses manifest 16 and resource compatibility 16. A matching
 published runtime and SDK are required before applications can acquire it
-through the standard resource workflow. The earlier published
-manifest-12/runtime-6 pair does not support these additions.
+through the standard resource workflow.
 
 ## Encode in Lean, construct typed values in VIR
 
@@ -67,9 +66,8 @@ undefined Unit, Uint8Array bytes and instance-bound references.
 The complete selected domains are checked before argument construction or
 invocation, even when the actual collection is empty. Conversion then uses the
 existing consuming call ABI, rollback on lowering failure and handle lifetimes.
-Each runtime caches native and JSON-safe plans separately by immutable admitted
-pair identity. There is no application pointer API or whole-value adaptation
-pass before the normal constructor plan.
+Each runtime caches plans by admitted immutable pair identity and conversion
+policy. Conversion follows the normal constructor plan directly.
 
 ## Wire values
 
@@ -83,6 +81,7 @@ compiler-selected shape. Only the following leaves change:
 | Unit | Exactly `null` |
 | ByteArray | Array of integer Numbers in 0..255 |
 | String | String |
+| Lean.Json | Native JSON tree in both representations |
 
 Canonical decimals have no whitespace, plus sign, exponent, leading zeros or
 negative zero. Only Int accepts a negative sign. Large integers never pass
@@ -99,8 +98,9 @@ For example, these constructor distinctions survive ordinary JSON:
 
 The selected codec supports wasm32 USize Numbers, but the Lean writer currently
 rejects USize: a native-server value needs an explicit checked wasm32 range rule.
-Floats, resources, opaque references, callbacks and specialized Expr views are
-excluded from the JSON-safe domain. Inherited record flattening is not yet
+Floats, opaque references, callbacks and specialized Expr views are excluded
+from the JSON-safe domain. The Lean-side decoder also accepts the passthrough
+fields described below. Inherited record flattening is not yet
 supported by the writer. Unsupported domains fail generation or binding; there
 is no silent `ToJson` fallback. Ordinary native calls keep their existing scope.
 
@@ -166,6 +166,37 @@ See [Infoview structured replies](../guides/INFOVIEW.md#structured-typed-replies
 for the complete server/client snippet and
 [Data boundaries](../guides/DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
 for the current symmetry scope.
+
+A `Lean.Json` field uses ordinary JSON values in both `call` and `callWith`.
+The structured writer inserts the field directly. The text writer compresses
+it as JSON. Lowering accepts null, booleans, finite numbers, Unicode strings,
+dense arrays (including cross-realm arrays), and plain objects whose prototype
+is the runtime realm's `Object.prototype` or `null` (cross-realm objects from
+another iframe must be copied into the runtime realm or given a `null`
+prototype). Own enumerable string keys, including
+`"__proto__"`, are preserved. Cycles, unpaired UTF-16 surrogates, and values
+outside that domain yield conversion errors. Each finite JS number becomes
+the exact Lean decimal denoted by its shortest JS spelling. Both signs of zero
+use a zero mantissa and exponent. Lifting a Lean decimal rounds to a JS Number and
+rejects overflow. Use a typed Nat or Int field to preserve integers beyond
+the precision of JS Number over parsed JSON.
+
+### Deferred client fields
+
+A client-only projection can declare a field as `Js.Lazy Item` or
+`Js.Lazy (Array Item)` to retain the exact JS value and defer all decoding of
+that subtree. With `Array (Js.Lazy Item)`, the decoder reads the array and
+retains each element without inspecting it. Call `item.decode?` inside
+`RuntimeM` with a `Js.FromJsonSafe Item` instance when the value is needed,
+or `item.toAny` to access the exact JS value. A `Js.Any` field also retains
+its input verbatim. Required fields still have to be present.
+
+These passthrough fields are available through the generated Lean-side
+decoder. Both JSON-safe `callWith` directions and both Lean writers reject
+such domains. For a server protocol and a shallow client projection, generate
+the writer from the full pure server type and the decoder from the
+client projection of the same wire shape. Handles remain local to the
+current runtime.
 
 ## Qualification
 

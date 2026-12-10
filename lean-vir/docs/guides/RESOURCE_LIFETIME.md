@@ -6,7 +6,7 @@ cancellation or overlapping loads. None is required for the first greeting call.
 UI mounting is an experimental integration; see [support scope](../SUPPORT.md).
 The generic creation, status and disposal APIs retain their documented behavior.
 
-The examples assume the runtime and program manifest URLs supplied by the
+The examples assume the runtime manifest and program pack URLs supplied by the
 publisher. Keep the exact resource files together when deploying them.
 
 ## Independent callable contracts
@@ -22,7 +22,7 @@ const stringInterface = {
 };
 const program = await createProgram({
   runtimeManifestUrl,
-  programManifestUrl,
+  programPackUrl,
   signal: pending.signal,
   expectedExports: {
     "Client.Program.greet": {
@@ -198,7 +198,7 @@ async function mount() {
   setStatus("Loading");
   let candidate;
   try {
-    candidate = await createProgram({ runtimeManifestUrl, programManifestUrl });
+    candidate = await createProgram({ runtimeManifestUrl, programPackUrl });
   } catch (error) {
     if (mine === generation) setStatus("Failed");
     throw error;

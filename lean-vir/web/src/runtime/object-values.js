@@ -172,10 +172,12 @@ export function withObjectValues(Base) {
       return objectResultSupported(type);
     }
     nativeValueCodec(type, { representation = "native" } = {}) {
-      if (representation !== "native" && representation !== "json-safe-v1")
-        throw new Error(`unsupported value representation ${representation}`);
       const cache = representation === "native" ? (this.nativeValueCodecs ??= new WeakMap())
-        : (this.jsonSafeValueCodecs ??= new WeakMap());
+        : representation === "json-safe-v1" ? (this.jsonSafeValueCodecs ??= new WeakMap())
+        : representation === "json-safe-v1-decode" ? (this.jsonSafeDecoderCodecs ??= new WeakMap())
+        : null;
+      if (cache === null)
+        throw new Error(`unsupported value representation ${representation}`);
       let codec = cache.get(type);
       if (codec === undefined) {
         codec = compileNativeValueCodec(this, type, { representation });

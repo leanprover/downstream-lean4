@@ -16,6 +16,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
+import { packFixture } from "./pack-fixture.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
@@ -100,6 +101,16 @@ async function bundle(kind, entries, fileEntries, name = kind, profile = compati
     contentId: await descriptorContentId(descriptor),
     descriptor,
   };
+  if (kind === "program") {
+    const files = new Map(entries.map(([path, bytes]) => [path, bytes]));
+    inventory.set(`${name}.virres`, {
+      bytes: packFixture(descriptor, files), mediaType: "application/octet-stream",
+    });
+    if (name === "program")
+      for (const [path, bytes, mediaType] of entries)
+        inventory.set(`worker-input/${path}`, { bytes, mediaType });
+    return { ...envelope, files };
+  }
   for (const [path, bytes, mediaType] of entries)
     inventory.set(`${name}/${path}`, { bytes, mediaType });
   inventory.set(`${name}/bundle.json`, {
@@ -211,12 +222,15 @@ for (const envelope of [runtime, program]) {
     [
       "pack",
       descriptorPath,
-      join(output, "site", kind),
+      kind === "runtime" ? join(output, "site", kind) : programDir,
       join(output, `${kind}.virres`),
     ],
     { cwd: root, stdio: "pipe" },
   );
 }
+const nativeProgram = await readFile(join(output, "program.virres"));
+assert.deepEqual(nativeProgram, inventory.get("program.virres").bytes);
+inventory.get("program.virres").bytes = nativeProgram;
 
 // Same inventory under two unrelated URL roots, without rebuilding or rewriting.
 const requests = [];
@@ -269,12 +283,13 @@ try {
         ? { ...wasmItem, bytes: gzipWasm, headers: { "content-encoding": "gzip" } }
         : null;
     await navigate(cdp, origin + prefix);
+    const requestStart = requests.length;
     const result = await evaluate(
       cdp,
       `(async () => {
       const {createProgram} = await import('./runtime/runtime.js');
       const options = {runtimeManifestUrl: new URL('runtime/bundle.json', location.href),
-        programManifestUrl: new URL('program/bundle.json', location.href)};
+        programPackUrl: new URL('program.virres', location.href)};
       const controller = new AbortController();
       const checkedOptions = {
         ...options,
@@ -309,6 +324,11 @@ try {
       disposed: true,
       loaderCallable: true,
     });
+    const creationPaths = requests.slice(requestStart);
+    assert.ok(set.packages.length > 1, "the fetched program has multiple package members");
+    assert.equal(creationPaths.filter(path => path === prefix + "program.virres").length, 3,
+      "the three creations require one program request each");
+    assert.ok(creationPaths.every(path => !/\.irpkg$|set\.json$/.test(path)));
     outcomes.push(
       `${prefix}: JavaScript MIME alias, ${prefix === "/" ? "plain" : "gzip"} Wasm, full-name call, independent instance, disposal, remount PASS`,
     );
@@ -316,6 +336,22 @@ try {
   assert.equal(requests.some((path) => noticePaths.some((notice) =>
     path === `/${notice}` || path === `/talk/nested/${notice}`)), false);
   override = null;
+  inventory.set("cached-program.virres", {
+    ...inventory.get("program.virres"), headers: { "cache-control": "public, max-age=3600, immutable" },
+  });
+  const cacheStart = requests.length;
+  assert.equal(await evaluate(cdp, `(async () => {
+    const options = {programPackUrl: new URL('cached-program.virres', location.href)};
+    for (let i = 0; i < 2; i++) {
+      const program = await openResourceProgram(options);
+      try {
+        if (program.call('Vir.Resources.Test.prettyScore') !== 6093n) return false;
+      } finally { program.dispose(); }
+    }
+    return true;
+  })()`), true);
+  assert.equal(requests.slice(cacheStart).filter(path => path.endsWith("/cached-program.virres")).length, 1);
+  outcomes.push("fresh HTTP cache: second creation reuses the multi-member program response PASS");
   outcomes.push("minimized runtime: callable export retained, no notice startup requests PASS");
   const hostOptions = await evaluate(cdp, `(async () => {
     const label = 'Vir.Resources.Test.readHostLabel';
@@ -704,7 +740,7 @@ try {
   }
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
-    const setUrl = new URL('program/set.json', location.href);
+    const setUrl = new URL('worker-input/set.json', location.href);
     const [runtimeManifest, wasmBytes, packageSet] = await Promise.all([
       fetch('runtime/bundle.json').then(response => response.json()),
       readBytes('runtime/runtime.wasm'),
@@ -887,18 +923,19 @@ try {
   assert.equal(unavailableCrypto.requests, 0, "capability rejection before acquisition");
   assert.equal(await evaluate(cdp, "resourceInstances"), 0);
   outcomes.push("unavailable WebCrypto: reject before requests/instantiation PASS");
-  const changed = async (f) => {
-    const value = structuredClone(program);
-    f(value.descriptor);
-    value.contentId = await descriptorContentId(value.descriptor);
-    return jsonItem(value);
+  const programItem = (descriptor, encoded) => ({
+    bytes: packFixture(descriptor, program.files, encoded),
+    mediaType: "application/octet-stream",
+  });
+  const changed = (f) => {
+    const descriptor = structuredClone(program.descriptor);
+    f(descriptor);
+    return programItem(descriptor);
   };
   await rejected(
-    "outer identity",
-    (path) =>
-      path === "program/bundle.json"
-        ? jsonItem({ ...program, contentId: "0".repeat(64) })
-        : null,
+    "runtime envelope identity",
+    (path) => path === "runtime/bundle.json"
+      ? jsonItem({ ...runtime, contentId: "0".repeat(64) }) : null,
     /CONTENT_ID_MISMATCH/,
     "integrity",
   );
@@ -907,38 +944,36 @@ try {
   );
   await rejected(
     "compatibility",
-    (path) => (path === "program/bundle.json" ? incompatible : null),
+    (path) => (path === "program.virres" ? incompatible : null),
     /incompatible/,
     "compatibility",
   );
   // Older runtimes may lack providers that programs built with this SDK use.
-  for (const version of [8, 9, 11]) {
+  for (const version of [8, 9, 11, 14]) {
     const requestStart = requests.length;
     const oldProgram = await changed((d) => (d.compatibility.virVersion = version));
     await rejected(
       `version ${version} program compatibility`,
-      (path) => (path === "program/bundle.json" ? oldProgram : null),
+      (path) => (path === "program.virres" ? oldProgram : null),
       /incompatible runtime and program resource bundles/,
       "compatibility",
     );
     assert(requests.slice(requestStart).every((url) =>
-      new URL(url, origin).pathname.endsWith("/bundle.json")),
+      /(?:bundle\.json|program\.virres)$/.test(new URL(url, origin).pathname)),
       `version ${version}: reject before fetching any payloads`);
   }
   const compatibilityRequests = requests.length;
   await rejected(
     "version 10 DOM program with retired containment import",
-    (path) => path.startsWith("program/")
-      ? inventory.get(compat10Name + path.slice("program".length))
-      : null,
+    (path) => path === "program.virres" ? inventory.get(compat10Name + ".virres") : null,
     /incompatible runtime and program resource bundles/,
     "compatibility",
   );
   const compatibilityPaths = requests.slice(compatibilityRequests)
     .map((url) => new URL(url, origin).pathname);
-  assert(compatibilityPaths.some((path) => path.endsWith("/program/bundle.json")));
-  assert(compatibilityPaths.every((path) => path.endsWith("/bundle.json")),
-    "reject the old program before fetching runtime or program payloads");
+  assert(compatibilityPaths.some((path) => path.endsWith("/program.virres")));
+  assert(compatibilityPaths.every((path) => /(?:bundle\.json|program\.virres)$/.test(path)),
+    "reject the old program before fetching runtime payloads");
   const missingExport = await evaluate(cdp, `(async () => {
     const expectedExports = {'Missing.export': {
       args: [], result: {native: {type: {tag: 'nat'}}, value: {tag: 'bigint'}}, effect: 'pure'}};
@@ -988,45 +1023,35 @@ try {
     /Content-Type/,
     "resource-fetch",
   );
+  const canonicalDescriptor = Buffer.from(encodeDescriptor(program.descriptor)).toString("utf8");
+  const duplicate = programItem(program.descriptor,
+    Buffer.from(`{"logicalId":"duplicate",${canonicalDescriptor.slice(1)}`));
   await rejected(
-    "duplicate envelope key",
-    (path) =>
-      path === "program/bundle.json"
-        ? {
-            bytes: Buffer.from(
-              `{"contentId":"x",${JSON.stringify(program).slice(1)}`,
-            ),
-            mediaType: "application/json",
-          }
-        : null,
+    "duplicate pack descriptor key",
+    (path) => path === "program.virres" ? duplicate : null,
     /duplicate JSON key/,
-    "program-manifest",
+    "integrity",
   );
   const missingMember = await changed(
     (d) => (d.files = d.files.filter((f) => f.path !== "root.irpkg")),
   );
   await rejected(
     "undeclared member",
-    (path) => (path === "program/bundle.json" ? missingMember : null),
+    (path) => (path === "program.virres" ? missingMember : null),
     /outside verified inventory/,
     "program-validation",
   );
+  const nested = programItem(program.descriptor, Buffer.from("[".repeat(17) + "0" + "]".repeat(17)));
   await rejected(
-    "nested JSON",
-    (path) =>
-      path === "program/bundle.json"
-        ? {
-            bytes: Buffer.from("[".repeat(17) + "0" + "]".repeat(17)),
-            mediaType: "application/json",
-          }
-        : null,
+    "nested pack descriptor JSON",
+    (path) => path === "program.virres" ? nested : null,
     /nesting limit/,
-    "program-manifest",
+    "integrity",
   );
   await rejected(
     "redirect",
     (path) =>
-      path === "program/bundle.json"
+      path === "program.virres"
         ? {
             bytes: Buffer.alloc(0),
             mediaType: "application/json",
@@ -1035,7 +1060,7 @@ try {
           }
         : null,
     /fetch/i,
-    "program-manifest",
+    "program-pack",
   );
   assert.equal(requests.includes("/elsewhere"), false);
   const strict = await evaluate(cdp, `(async () => {

@@ -86,6 +86,88 @@ private def observe (document : Document) : String :=
 
 @[vir_export] def onlyString (value : String) : String := value
 
+structure Item where
+  count : Nat
+
+structure Projection where
+  batch : Js.Lazy (Array Item)
+  items : Array (Js.Lazy Item)
+  json : Js.Lazy Json
+  raw : Js.Any
+  optional : Option (Js.Lazy Item)
+
+inductive Block where
+  | extension (data : Json) (children : Array Block)
+
+run_elab Vir.Interface.JsonSafeDecoder.generate `CastTypedRpcValues.decodeItem (mkConst ``Item)
+run_elab
+  Vir.Interface.JsonSafeDecoder.generate `CastTypedRpcValues.decodeItems
+    (mkApp (mkConst ``Array [.zero]) (mkConst ``Item))
+run_elab Vir.Interface.JsonSafeDecoder.generate `CastTypedRpcValues.decodeJson (mkConst ``Json)
+run_elab Vir.Interface.JsonSafeDecoder.generate `CastTypedRpcValues.decodeProjection (mkConst ``Projection)
+run_elab Vir.Interface.JsonSafeDecoder.generate `CastTypedRpcValues.decodeBlock (mkConst ``Block)
+run_elab Vir.Interface.JsonSafeWriter.generateJson `CastTypedRpcValues.writeBlock (mkConst ``Block)
+run_elab Vir.Interface.JsonSafeWriter.generate `CastTypedRpcValues.writeBlockText (mkConst ``Block)
+
+instance : Js.FromJsonSafe Item where decode := decodeItem
+instance : Js.FromJsonSafe (Array Item) where decode := decodeItems
+instance : Js.FromJsonSafe Json where decode := decodeJson
+
+def blockSample : Block := .extension
+  (Json.mkObj [("__proto__", .str "λ🦀"), ("exact", .num ⟨-12345, 3⟩),
+    ("array", .arr #[.null, .bool true, .bool false, .arr #[], Json.mkObj []])])
+  #[.extension (.str "leaf") #[]]
+
+#guard (Json.parse (writeBlockText blockSample)).toOption == some (writeBlock blockSample)
+#guard (((writeBlock blockSample).getObjVal? "fields").toOption.bind
+    (fun fields => (fields.getObjVal? "data").toOption)) ==
+  some (match blockSample with | .extension data _ => data)
+
+@[vir_export] def project (reply : @& Js.Any) : RuntimeM (Except String Projection) :=
+  decodeProjection reply
+
+@[vir_export] def readItem (item : @& Js.Lazy Item) : RuntimeM (Except String Nat) :=
+  return (← item.decode?).map (·.count)
+
+@[vir_export] def readBatch (batch : @& Js.Lazy (Array Item)) :
+    RuntimeM (Except String (Array Nat)) :=
+  return (← batch.decode?).map (·.map (·.count))
+
+@[vir_export] def rawItem (item : Js.Lazy Item) : Js.Any := item.toAny
+
+@[vir_export] def readLazyJson (value : @& Js.Lazy Json) : RuntimeM (Except String Json) :=
+  value.decode?
+
+@[vir_export] def readBlock (reply : @& Js.Any) : RuntimeM (Except String Block) :=
+  decodeBlock reply
+
+@[vir_export] def jsonIdentity (value : Json) : Json := value
+
+@[vir_export] def blockIdentity (value : Block) : Block := value
+
+@[vir_export] def jsonOverflow : Json := .num ⟨10 ^ 400, 0⟩
+
+@[vir_export] def observeNumber (reply : @& Js.Any) : RuntimeM String := do
+  match ← decodeJson reply with
+  | .ok (.num value) => return Int.repr value.mantissa ++ "/" ++ Nat.repr value.exponent
+  | .ok _ => return "not a number"
+  | .error message => return "error: " ++ message
+
+run_elab do
+  let before := (← getEnv).constants.toList.length
+  let name := `CastTypedRpcValues.unsupportedWriter
+  for type in #[mkConst ``Js.Any, mkApp (mkConst ``Js.Lazy) (mkConst ``Item), mkConst ``Projection] do
+    for generate in #[Vir.Interface.JsonSafeWriter.generate, Vir.Interface.JsonSafeWriter.generateJson] do
+      let rejected ← try
+        let _ ← generate name type
+        pure false
+      catch error =>
+        unless (← error.toMessageData.toString).contains "unsupported JSON-safe writer" do
+          throw error
+        pure true
+      unless rejected && !(← getEnv).contains name && (← getEnv).constants.toList.length == before do
+        throwError "writer must reject passthrough values before emission"
+
 abbrev Model := RuntimeRef (Option Document)
 
 @[vir_export] def newModel : RuntimeM (JSL Model) := do
@@ -135,7 +217,8 @@ end CastTypedRpcValues
 -- Exercise the ordinary RPC encoder for Json in a native Lean process.
 def main (args : List String) : IO Unit := do
   let (result, _) := (Lean.Server.rpcEncode (CastTypedRpcValues.writeDocument CastTypedRpcValues.sample)).run {}
-  let envelope := (Lean.Json.mkObj [("jsonrpc", .str "2.0"), ("id", .num 1), ("result", result)]).compress
+  let envelope := (Lean.Json.mkObj [("jsonrpc", .str "2.0"), ("id", .num 1), ("result", result),
+    ("block", CastTypedRpcValues.writeBlock CastTypedRpcValues.blockSample)]).compress
   match args with
   | [path] => IO.FS.writeFile path envelope
   | _ => IO.println envelope

@@ -128,6 +128,19 @@ instance {α : Type} : JsHandleView (Nullable α) where
   toHandle value := value.handle
   unsafeFromHandle := Nullable.unsafeFromHandle
 
+/-- A JavaScript-owned value whose representation as `α` can be checked on demand. -/
+@[vir_js_interface]
+structure Lazy (α : Type) where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def Lazy.unsafeFromHandle {α : Type} (handle : JsHandle) : Lazy α :=
+  ⟨handle⟩
+
+instance {α : Type} : JsHandleView (Lazy α) where
+  toHandle := Lazy.handle
+  unsafeFromHandle := Lazy.unsafeFromHandle
+
 /-- JavaScript array with an invariant element view. -/
 @[vir_js_interface]
 structure Array (α : Type) extends ObjectRef where
@@ -254,6 +267,13 @@ The error result describes an input mismatch. Runtime failures propagate
 through `RuntimeM`. -/
 @[inline] def decode? [FromJsonSafe α] (value : @& Any) : RuntimeM (Except _root_.String α) :=
   FromJsonSafe.decode value
+
+/-- Decode the retained JavaScript value with the selected codec in this runtime. -/
+@[inline] def Lazy.decode? [FromJsonSafe α] (value : @& Lazy α) : RuntimeM (Except _root_.String α) :=
+  FromJsonSafe.decode (JsHandleView.unsafeCast value)
+
+/-- View the retained JavaScript value without decoding it. -/
+@[inline] def Lazy.toAny (value : Lazy α) : Any := Js.erase value
 
 namespace UndefinedOr
 

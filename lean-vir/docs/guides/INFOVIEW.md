@@ -203,6 +203,14 @@ appropriate. The error message is for display. RPC rejection, runtime failure,
 and callback retirement continue through their existing channels. This
 composition keeps request options and cancellation on the ordinary session API.
 
+For a reply with a large hover table, the client can declare its field as
+`Js.Lazy (Array HoverInfo)` to defer the entire table, or
+`Array (Js.Lazy HoverInfo)` to defer individual entries. Generate the client
+decoder for that projection and register a `Js.FromJsonSafe` instance for the
+type you decode on demand. The server writer still uses its full pure Lean
+type. An extension field declared as `Lean.Json` carries a regular JSON subtree.
+See [deferred fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields).
+
 For a typed prop holding an optional Lean-owned snapshot, declare
 `Js.Nullable (JSL Snapshot)` for a null sentinel or
 `Js.UndefinedOr (JSL Snapshot)` for undefined. Read it with `toOption`,
