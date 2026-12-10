@@ -39,6 +39,7 @@ namespace Typing
 export ToTypeExpr (toTypeExpr)
 end Typing
 
+set_option linter.deprecated false in
 /--
 Auxiliary type used for values representing a static Python constant.
 
@@ -48,25 +49,20 @@ content, they simply reserve names that can be coerced into other types (e.g.,
 
 **Users of Nerodia should not define values of this type themselves.**
 -/
+@[deprecated "Deprecated without replacement." (since := "2026-12-04")]
 public structure Constant where
   private mk ::
     private val : NonScalar
     deriving Inhabited
 
 unseal Typing in
-public def Internal.Py.Raw.HasType (T : Typing) (o : Py.Raw) : Prop :=
+public def Internal.Py.Raw.HasTyping (T : Typing) (o : Py.Raw) : Prop :=
   T o
 
 unseal Typing in
-public theorem Internal.Py.Raw.HasType.ext
-  {T U : Typing} (h : ∀ o, HasType T o ↔ HasType U o) : T = U
+public theorem Internal.Py.Raw.HasTyping.ext
+  {T U : Typing} (h : ∀ o, HasTyping T o ↔ HasTyping U o) : T = U
 := funext fun o => propext (h o)
-
-@[deprecated "Use `PyObject.HasType` or `o ⦂ T` instead."  (since := "2026-09-19")]
-public protected abbrev Typing.HasType (T : Typing) (o : Internal.Py.Raw) : Prop :=
-  o.HasType T
-
-export Typing (HasType)
 
 unseal Typing in
 public def Internal.Nerodia.Typing.ofRawFn (p : Py.Raw → Prop) : Typing :=
@@ -74,33 +70,32 @@ public def Internal.Nerodia.Typing.ofRawFn (p : Py.Raw → Prop) : Typing :=
 
 unseal Typing in
 open Internal in
-public theorem Internal.Py.Raw.HasType.ofRawFn_iff :
-  HasType (.ofRawFn p) o ↔ p o
+public theorem Internal.Py.Raw.HasTyping.ofRawFn_iff :
+  HasTyping (.ofRawFn p) o ↔ p o
 := Iff.intro id id
 
 /-! ## object -/
 
+open Internal in
 /--
 The ultimate Python base class, [{lit}`object`][1].
 
+This is the top (⊤) element of the set of typings.
+
 [1]: https://docs.python.org/3/library/functions.html#object
 -/
-public opaque object : Constant
-
-open Internal in
-/-- Python {lit}`object`. The top (⊤) element of the set of typings. -/
 public def Typing.object : Typing :=
   .ofRawFn fun _ => True
 
-public instance : CoeDep Constant object Typing := ⟨.object⟩
+export Typing (object)
 
 @[inline, irreducible, expose] -- for Nerodia compiler reduction
 public protected def TypeExpr.object : TypeExpr :=
   ⟨"object"⟩
 
-public instance : CoeDep Constant object TypeExpr := ⟨.object⟩
+public instance : CoeDep Typing object TypeExpr := ⟨.object⟩
 public instance : ToTypeExpr object := ⟨object⟩
 
 open Internal Nerodia in
-public theorem Internal.Py.Raw.HasType.object : HasType .object o := by
-  simp [Typing.object, Typing.ofRawFn, HasType]
+public theorem Internal.Py.Raw.HasTyping.object : HasTyping .object o := by
+  simp [Typing.object, Typing.ofRawFn, HasTyping]

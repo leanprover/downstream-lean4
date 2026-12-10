@@ -40,7 +40,13 @@ test_options = ["--wfail"]
 [import-graph]
 source_url = "https://github.com/leanprover-community/import-graph"
 source_rev = "main"
+target_rev = "nightly/v4.38.0"
 critical = true
+
+[lean-vir]
+source_url = "https://github.com/leanprover/lean-vir"
+source_rev = "main"
+critical = false
 
 [lean4-cli]
 source_url = "https://github.com/leanprover/lean4-cli"

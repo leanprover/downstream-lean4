@@ -1,0 +1,448 @@
+/-
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
+-/
+
+module
+
+meta import Vir.Attributes
+public import Vir.Browser
+public import fixtures.FormatPretty
+
+open Lean.Vir Lean.Vir.Browser
+
+@[vir_js "test.resources.hostLabel"]
+public opaque Vir.Resources.Test.hostLabel : RuntimeM Js.String
+
+@[vir_export]
+public def Vir.Resources.Test.readHostLabel : RuntimeM Js.String :=
+  Vir.Resources.Test.hostLabel
+
+@[vir_export]
+public def Vir.Resources.Test.readDocument : DomM (Document) :=
+  Document.current
+
+@[vir_export]
+public def Vir.Resources.Test.prettyScore : Nat :=
+  Vir.Fixtures.FormatPretty.formatPrettyScore
+
+@[vir_export]
+public def Vir.Resources.Test.leanError : IO Unit :=
+  throw (IO.userError "resource recoverable error")
+
+-- Startup markers remain callable exports, not an automatic creation action.
+@[vir_startup]
+public def Vir.Resources.Test.manualStartup : IO Unit :=
+  throw (IO.userError "startup requires an explicit call")
+
+namespace Vir.Resources.Test
+
+@[vir_export]
+public def inspectLayout (element : @& Element) : DomM (Js.Array (Js Float)) := do
+  let window ← Window.current
+  let rect ← Element.getBoundingClientRect element
+  Js.Array.ofFloats #[
+    ← rect.getLeft, ← rect.getTop, ← rect.getRight, ← rect.getBottom,
+    ← rect.getWidth, ← rect.getHeight, ← rect.getX, ← rect.getY,
+    ← Window.getInnerWidth window, ← Window.getInnerHeight window,
+    ← Window.getScrollX window, ← Window.getScrollY window
+  ]
+
+@[vir_export]
+public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
+    DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let element := parent
+  let childElement := child
+  let id ← JsValue.ofString "vir-priority-child"
+  let className ← JsValue.ofString "vir-priority-parent"
+  let selector ← JsValue.ofString ".vir-priority-parent"
+  let marker ← JsValue.ofString "data-marker"
+  let color ← JsValue.ofString "color"
+  let tokens ← Element.getClassList element
+  let style ← Window.getComputedStyle (← Window.current) element
+  let removed ← (← parent.getStyle).removeProperty color
+  let matched ← Element.matchesSelector element selector
+  let closest ← Element.closest childElement selector
+  let contains ← parent.contains child
+  let clone ← Element.cloneNode element true
+  let found ← Document.getElementById doc id
+  let attributeNames ← element.getAttributeNames
+  let hadAttribute ← Element.hasAttribute element marker
+  Element.removeAttribute element marker
+  HTMLElement.focus child
+  let focused ← Document.getActiveElement doc
+  HTMLElement.blur child
+  let blurred ← Document.getActiveElement doc
+  HTMLElement.setHidden parent (← HiddenState.untilFound)
+  let hidden ← HTMLElement.getHidden parent
+  HTMLElement.setHidden parent (← HiddenState.ofBool false)
+  let hostHash ← Location.getHash (← Window.getLocation (← Window.current))
+  Js.Array.ofArray #[
+    Js.erase (← Document.getBody doc), Js.erase (← Document.getDocumentElement doc),
+    Js.erase found, Js.erase focused, Js.erase blurred,
+    Js.erase (← JsValue.ofBool matched), Js.erase closest, Js.erase (← JsValue.ofBool contains), Js.erase clone,
+    Js.erase (← Element.getParentElement childElement), Js.erase (← JsValue.ofBool (← DOMTokenList.contains tokens className)),
+    Js.erase (← CSSStyleDeclaration.getPropertyValue style color), Js.erase removed,
+    Js.erase (← JsValue.ofBool hadAttribute), Js.erase (← JsValue.ofBool (← Element.hasAttribute element marker)),
+    Js.erase hidden, Js.erase (← HTMLElement.getDataset parent), Js.erase hostHash,
+    Js.erase (← HTMLElement.fromElementNullable element), Js.erase attributeNames
+  ]
+
+@[vir_export]
+public def narrowInputElement (element : Element) : DomM (Js.Nullable HTMLInputElement) := do
+  match ← HTMLInputElement.fromElement element with
+  | none => Js.Nullable.null
+  | some input => pure (Js.Nullable.ofJs input)
+
+@[vir_export]
+public def replaceContent (element : @& Element) (child : @& Element) : DomM Unit :=
+  do
+    let text ← JsValue.ofString "VIR"
+    Element.replaceChildren element (← Js.Array.ofArray #[
+      NodeOrText.ofString text, NodeOrText.ofNode child])
+
+@[vir_export]
+public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
+  let event ← JsValue.ofString "vir-priority"
+  (← Window.current).addEventListener event listener
+  (← Document.current).addEventListener event listener
+
+@[vir_export]
+public def removePriorityListeners (listener : @& EventListener) : DomM Unit := do
+  let event ← JsValue.ofString "vir-priority"
+  (← Window.current).removeEventListener event listener
+  (← Document.current).removeEventListener event listener
+
+@[vir_export]
+public def observePrioritySize (element : @& Element) (notify : @& ResizeObserverCallback) :
+    DomM (ResizeObserver) := do
+  let observer ← ResizeObserver.create (← Js.Function.ofLean2Void fun entries observer =>
+    Js.Function.call2Void notify entries observer)
+  ResizeObserver.observe observer element
+  pure observer
+
+@[vir_export]
+public def disconnectPrioritySize (observer : @& ResizeObserver) : DomM Unit :=
+  ResizeObserver.disconnect observer
+
+@[vir_export]
+public def unobservePrioritySize (observer : ResizeObserver) (element : Element) : DomM Unit :=
+  observer.unobserve element
+
+@[vir_export]
+public def inspectResizeEntry (entry : ResizeObserverEntry) : DomM (Js.Array Js.Any) := do
+  let rect ← entry.getContentRect
+  Js.Array.ofArray #[Js.erase (← entry.getTarget), Js.erase (← JsValue.ofFloat (← rect.getWidth))]
+
+@[vir_export]
+public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
+  target.addEventListener event listener true
+
+@[vir_export]
+public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
+  target.removeEventListener event listener true
+
+@[vir_export]
+public def appendNominalChild (parent : Element) (child : HTMLDivElement) : DomM HTMLDivElement := do
+  let appended : HTMLDivElement ← parent.appendChild child
+  pure appended
+
+@[vir_export]
+public def moveNominalChild (parent : Element) (child : HTMLDivElement) (before : DOMNode) :
+    DomM HTMLDivElement := do
+  let removed : HTMLDivElement ← parent.removeChild child
+  parent.insertBefore removed (Js.Nullable.ofJs before)
+
+@[vir_export]
+public def sameNode (left : HTMLElement) (right : DOMNode) : RuntimeM Bool :=
+  Js.strictEqual left right
+
+@[vir_export]
+public def inspectNominalEvents (mouse focus : Event) : DomM (Js.Array Js.Any) := do
+  let some mouse ← MouseEvent.fromEvent mouse
+    | Js.Array.empty
+  let some focus ← FocusEvent.fromEvent focus
+    | Js.Array.empty
+  Js.Array.ofArray #[
+    Js.erase (← mouse.getRelatedTarget), Js.erase (← focus.getRelatedTarget),
+    Js.erase (← JsValue.ofFloat (← mouse.getDetail)), Js.erase (← JsValue.ofFloat (← focus.getDetail)),
+    Js.erase (← JsValue.ofFloat (← mouse.getClientX)), Js.erase (← JsValue.ofFloat (← mouse.getClientY))
+  ]
+
+@[vir_export]
+public def inspectNominalGeometry (element : HTMLElement) (details : Element) :
+    DomM (Js.Array Js.Any) := do
+  let some details ← HTMLDetailsElement.fromElement details
+    | Js.Array.empty
+  let openBefore ← details.getOpen
+  details.setOpen true
+  element.setTabIndex 3
+  let rects ← element.getClientRects
+  let metrics ← Js.Array.ofFloats #[
+    ← element.getTabIndex, ← element.getClientLeft, ← element.getClientTop,
+    ← element.getScrollLeft, ← element.getScrollTop, ← rects.getLength
+  ]
+  Js.Array.ofArray #[
+    Js.erase (← JsValue.ofBool openBefore), Js.erase (← JsValue.ofBool (← details.getOpen)),
+    Js.erase (← JsValue.ofBool (← element.isConnected)), Js.erase (← element.getOffsetParent),
+    Js.erase metrics, Js.erase (← rects.item 0)
+  ]
+
+@[vir_export]
+public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do
+  let url ← URL.create relative base
+  Js.Array.ofArray #[← URL.getHref url, ← URL.getPathname url, ← URL.getSearch url, ← URL.getHash url]
+
+@[vir_export]
+public def fetchPriority (url : @& Js.String) (init : @& Js.UndefinedOr Js.Object) :
+    DomM (Js.Promise (Response)) :=
+  Fetch.fetch url init
+
+@[vir_export]
+public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := do
+  Js.Array.ofArray #[Js.erase (← JsValue.ofBool (← Response.getOk response)), Js.erase (← JsValue.ofFloat (← Response.getStatus response))]
+
+@[vir_export]
+public def textResponse (response : @& Response) : DomM (Js.Promise Js.String) :=
+  Response.text response
+
+@[vir_export]
+public def jsonResponse (response : @& Response) : DomM (Js.Promise Js.Any) :=
+  Response.json response
+
+@[vir_export]
+public def numericBuffers (bytes : @& ByteArray) : RuntimeM (Js.Array Js.Any) := do
+  let floats ← Js.Float32Array.ofArray #[1 / 3, -0.0, -2.5]
+  let allocated ← Js.Float32Array.create 3
+  let u16 ← Js.Uint16Array.ofArray #[0, 65535]
+  let u32 ← Js.Uint32Array.ofArray #[0, 4294967295]
+  let data ← Js.Uint8Array.ofBytes bytes
+  let clamped ← Js.Uint8ClampedArray.ofBytes (← Js.Uint8Array.toBytes data)
+  let buffer ← Js.ArrayBuffer.ofBytes (← Js.Uint8ClampedArray.toBytes clamped)
+  let restored ← Js.Uint8Array.ofBytes (← Js.ArrayBuffer.toBytes buffer)
+  let copiedFloats ← Js.Float32Array.ofArray (← Js.Float32Array.toArray floats)
+  let copiedU16 ← Js.Uint16Array.ofArray (← Js.Uint16Array.toArray u16)
+  let copiedU32 ← Js.Uint32Array.ofArray (← Js.Uint32Array.toArray u32)
+  Js.Array.ofArray #[
+    Js.erase copiedFloats, Js.erase copiedU16, Js.erase copiedU32,
+    Js.erase data, Js.erase clamped, Js.erase buffer, Js.erase restored, Js.erase allocated
+  ]
+
+@[vir_export]
+public def bufferViewBytes (value : @& Js.Uint16Array) : RuntimeM ByteArray :=
+  Js.Uint16Array.toBytes value
+
+@[vir_export]
+public def inspectDrawingEvents (pointer wheel : @& Event) : DomM (Js.Array Js.Any) := do
+  let some pointer := Js.Nullable.toOption (← PointerEvent.fromEventNullable pointer)
+    | return ← Js.Array.empty
+  let some wheel := Js.Nullable.toOption (← WheelEvent.fromEventNullable wheel)
+    | return ← Js.Array.empty
+  Js.Array.ofArray #[
+    Js.erase (← JsValue.ofFloat (← pointer.getClientX)), Js.erase (← JsValue.ofFloat (← pointer.getClientY)),
+    Js.erase (← JsValue.ofFloat (← PointerEvent.getButtons pointer)), Js.erase (← JsValue.ofFloat (← PointerEvent.getPointerId pointer)),
+    Js.erase (← JsValue.ofFloat (← WheelEvent.getDeltaX wheel)), Js.erase (← JsValue.ofFloat (← WheelEvent.getDeltaY wheel)),
+    Js.erase (← JsValue.ofBool (← WheelEvent.getCtrlKey wheel)), Js.erase (← JsValue.ofFloat (← Window.getDevicePixelRatio (← Window.current)))
+  ]
+
+@[vir_export]
+public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
+  let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
+    | return ← Js.Array.empty
+  let zero : Float := 0
+  let one : Float := 1
+  let two : Float := 2
+  let red ← JsValue.ofString "#ff0000"
+  let green ← JsValue.ofString "#00ff00"
+  let gradient ← CanvasRenderingContext2D.createLinearGradient ctx zero zero one zero
+  CanvasGradient.addColorStop gradient zero red
+  CanvasGradient.addColorStop gradient one red
+  CanvasRenderingContext2D.save ctx
+  CanvasRenderingContext2D.setTransform ctx 1 0 0 1 1 0
+  CanvasRenderingContext2D.scale ctx two one
+  let path ← Path2D.create
+  Path2D.rect path zero zero one one
+  CanvasRenderingContext2D.clipPath ctx path (← JsValue.ofString "nonzero")
+  CanvasRenderingContext2D.setFillStyle ctx (CanvasStyle.ofGradient gradient)
+  CanvasRenderingContext2D.fillRect ctx zero zero two one
+  CanvasRenderingContext2D.restore ctx
+  let radial ← CanvasRenderingContext2D.createRadialGradient ctx 0 0 0 0 0 1
+  CanvasGradient.addColorStop radial zero green
+  CanvasGradient.addColorStop radial one green
+  CanvasRenderingContext2D.setFillStyle ctx (CanvasStyle.ofGradient radial)
+  CanvasRenderingContext2D.beginPath ctx
+  CanvasRenderingContext2D.roundRect ctx 0 0 1 1 zero
+  CanvasRenderingContext2D.fill ctx
+  let image ← CanvasRenderingContext2D.createImageData ctx one one
+  CanvasRenderingContext2D.putImageData ctx image two one
+  let pixels ← Js.Uint8ClampedArray.ofBytes (ByteArray.mk #[0, 0, 255, 255])
+  let blueImage ← ImageData.create pixels one one
+  CanvasRenderingContext2D.putImageData ctx blueImage zero one
+  CanvasRenderingContext2D.drawImageRegion ctx (CanvasImageSource.ofCanvas canvas)
+    0 1 1 1 1 1 1 1
+  let bytes ← CanvasRenderingContext2D.getImageData ctx zero zero (← HTMLCanvasElement.getWidth canvas) two
+  let bytes ← ImageData.getRGBA8Data bytes
+  let sourceCopy ← CanvasRenderingContext2D.getImageData ctx zero one one one
+  let sourcePixels ← ImageData.getRGBA8Data sourceCopy
+  let encoded ← HTMLCanvasElement.toDataURL canvas
+  CanvasRenderingContext2D.beginPath ctx
+  CanvasRenderingContext2D.moveTo ctx 0 0
+  CanvasRenderingContext2D.bezierCurveTo ctx 0 0 2 0 2 0
+  CanvasRenderingContext2D.lineTo ctx 2 2
+  CanvasRenderingContext2D.lineTo ctx 0 2
+  CanvasRenderingContext2D.closePath ctx
+  CanvasRenderingContext2D.setFillStyle ctx (← CanvasStyle.ofString "#ff0000")
+  CanvasRenderingContext2D.fill ctx
+  CanvasRenderingContext2D.beginPath ctx
+  CanvasRenderingContext2D.ellipse ctx 1.5 0.5 0.45 0.45 0 0 7 false
+  CanvasRenderingContext2D.setFillStyle ctx (← CanvasStyle.ofString "#ffffff")
+  CanvasRenderingContext2D.fill ctx
+  let curves ← ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 2 1)
+  Js.Array.ofArray #[Js.erase bytes, Js.erase sourcePixels, Js.erase encoded, Js.erase curves]
+
+@[vir_export]
+public def canvasImageOverloads (canvas stamp : @& HTMLCanvasElement) :
+    DomM (Js.Nullable (Js.Uint8ClampedArray)) := do
+  let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
+    | return ← Js.Nullable.null
+  let image := CanvasImageSource.ofCanvas stamp
+  CanvasRenderingContext2D.drawImage ctx image 0 0
+  CanvasRenderingContext2D.drawImageScaled ctx image 1 0 2 1
+  CanvasRenderingContext2D.drawImageRegion ctx image 0 0 1 1 3 0 1 1
+  ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 4 1)
+
+private def svgCoordinates (rect : SVGRect) : DomM (Js.Array (Js Float)) :=
+  do Js.Array.ofFloats #[
+    ← SVGRect.getX rect, ← SVGRect.getY rect, ← SVGRect.getWidth rect, ← SVGRect.getHeight rect
+  ]
+
+@[vir_export]
+public def svgDrawing (mount : @& Element) : DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let ns := Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
+  let svgElement ← Document.createElementNS doc ns (← JsValue.ofString "svg")
+  let rectElement ← Document.createElementNS doc ns (← JsValue.ofString "rect")
+  let some svg ← SVGElement.fromElement svgElement
+    | return ← Js.Array.empty
+  let some rect ← SVGElement.fromElement rectElement
+    | return ← Js.Array.empty
+  let some root ← SVGSVGElement.fromSVGElement svg
+    | return ← Js.Array.empty
+  let some shape ← SVGGraphicsElement.fromSVGElement rect
+    | return ← Js.Array.empty
+  let viewBoxAttr ← JsValue.ofString "viewBox"
+  Element.setAttribute svgElement viewBoxAttr (← JsValue.ofString "1 4 20 30")
+  Element.setAttribute rectElement (← JsValue.ofString "x") (← JsValue.ofString "2")
+  Element.setAttribute rectElement (← JsValue.ofString "y") (← JsValue.ofString "3")
+  Element.setAttribute rectElement (← JsValue.ofString "width") (← JsValue.ofString "5")
+  Element.setAttribute rectElement (← JsValue.ofString "height") (← JsValue.ofString "7")
+  Element.replaceChildren svgElement (← Js.Array.ofArray #[NodeOrText.ofNode rectElement])
+  Element.replaceChildren mount (← Js.Array.ofArray #[NodeOrText.ofNode svgElement])
+  let viewBox ← SVGAnimatedRect.getBaseVal (← SVGSVGElement.getViewBox root)
+  let bbox ← SVGGraphicsElement.getBBox shape
+  let original ← svgCoordinates viewBox
+  let bounds ← svgCoordinates bbox
+  Element.setAttribute svgElement viewBoxAttr (← JsValue.ofString "6 8 40 50")
+  let updated ← svgCoordinates viewBox
+  Js.Array.ofArray #[
+    Js.erase svg, Js.erase rect, Js.erase viewBox,
+    Js.erase original, Js.erase bounds, Js.erase updated
+  ]
+
+@[vir_export]
+public def webglMatrixEnums : Array Float :=
+  #[WebGL2RenderingContext.FLOAT_MAT2x3, WebGL2RenderingContext.FLOAT_MAT2x4,
+    WebGL2RenderingContext.FLOAT_MAT3x2, WebGL2RenderingContext.FLOAT_MAT3x4,
+    WebGL2RenderingContext.FLOAT_MAT4x2, WebGL2RenderingContext.FLOAT_MAT4x3]
+
+private def drawingError (message : String) : DomM (Js.Array Js.Any) :=
+  do Js.Array.ofArray #[Js.erase (← JsValue.ofString message)]
+
+private def withWebGLObject [JsHandleView α] (label : String)
+    (acquire : DomM (Js.Nullable α)) (release : Js.Nullable α → DomM Unit)
+    (use : α → DomM (Js.Array Js.Any)) : DomM (Js.Array Js.Any) := do
+  let handle ← acquire
+  let some object := Js.Nullable.toOption handle
+    | drawingError s!"WebGL allocation failed: {label}"
+  tryFinally (use object) (release handle)
+
+private def drawTriangle (canvas : HTMLCanvasElement) (gl : WebGL2RenderingContext)
+    (vertex fragment : WebGLShader) (program : WebGLProgram) (buffer : WebGLBuffer)
+    (vao : WebGLVertexArrayObject) : DomM (Js.Array Js.Any) := do
+  WebGL2RenderingContext.shaderSource gl vertex (← JsValue.ofString
+    "#version 300 es\nin vec2 position;\nuniform mat4 transform;\nvoid main() { gl_Position = transform * vec4(position, 0.0, 1.0); }")
+  WebGL2RenderingContext.shaderSource gl fragment (← JsValue.ofString
+    "#version 300 es\nprecision highp float;\nuniform vec4 paint;\nout vec4 color;\nvoid main() { color = paint; }")
+  WebGL2RenderingContext.compileShader gl vertex
+  WebGL2RenderingContext.compileShader gl fragment
+  let compileStatus : Float := WebGL2RenderingContext.COMPILE_STATUS
+  let vertexCompiled ← WebGL2RenderingContext.getShaderParameter gl vertex compileStatus
+  let fragmentCompiled ← WebGL2RenderingContext.getShaderParameter gl fragment compileStatus
+  WebGL2RenderingContext.attachShader gl program vertex
+  WebGL2RenderingContext.attachShader gl program fragment
+  WebGL2RenderingContext.linkProgram gl program
+  let linked ← WebGL2RenderingContext.getProgramParameter gl program WebGL2RenderingContext.LINK_STATUS
+  let logs ← Js.Array.ofArray #[
+    ← WebGL2RenderingContext.getShaderInfoLog gl vertex,
+    ← WebGL2RenderingContext.getShaderInfoLog gl fragment,
+    ← WebGL2RenderingContext.getProgramInfoLog gl program
+  ]
+  WebGL2RenderingContext.useProgram gl (Js.Nullable.ofJs program)
+  let target : Float := WebGL2RenderingContext.ARRAY_BUFFER
+  WebGL2RenderingContext.bindVertexArray gl (Js.Nullable.ofJs vao)
+  WebGL2RenderingContext.bindBuffer gl target (Js.Nullable.ofJs buffer)
+  let points ← Js.Float32Array.ofArray #[-0.8, -0.8, 0.8, -0.8, 0, 0.8]
+  WebGL2RenderingContext.bufferData gl target points WebGL2RenderingContext.STATIC_DRAW
+  let position ← WebGL2RenderingContext.getAttribLocation gl program (← JsValue.ofString "position")
+  let falseValue : Bool := false
+  let zero : Float := 0
+  let one : Float := 1
+  WebGL2RenderingContext.enableVertexAttribArray gl position
+  WebGL2RenderingContext.vertexAttribPointer gl position 2 WebGL2RenderingContext.FLOAT falseValue 0 0
+  let transform ← WebGL2RenderingContext.getUniformLocation gl program (← JsValue.ofString "transform")
+  let paint ← WebGL2RenderingContext.getUniformLocation gl program (← JsValue.ofString "paint")
+  let matrix ← Js.Float32Array.ofArray #[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+  WebGL2RenderingContext.uniformMatrix4fv gl transform falseValue matrix
+  WebGL2RenderingContext.uniform4f gl paint 1 0 0 1
+  let width ← HTMLCanvasElement.getWidth canvas
+  let height ← HTMLCanvasElement.getHeight canvas
+  WebGL2RenderingContext.viewport gl zero zero width height
+  WebGL2RenderingContext.clearColor gl zero zero one one
+  WebGL2RenderingContext.clear gl WebGL2RenderingContext.COLOR_BUFFER_BIT
+  WebGL2RenderingContext.drawArrays gl WebGL2RenderingContext.TRIANGLES zero 3
+  let center ← Js.Uint8Array.create 4
+  let corner ← Js.Uint8Array.create 4
+  let format : Float := WebGL2RenderingContext.RGBA
+  let pixelType : Float := WebGL2RenderingContext.UNSIGNED_BYTE
+  WebGL2RenderingContext.readPixels gl 16 16 1 1 format pixelType center
+  WebGL2RenderingContext.readPixels gl 0 31 1 1 format pixelType corner
+  let error ← WebGL2RenderingContext.getError gl
+  WebGL2RenderingContext.useProgram gl (← Js.Nullable.null)
+  WebGL2RenderingContext.bindVertexArray gl (← Js.Nullable.null)
+  WebGL2RenderingContext.bindBuffer gl target (← Js.Nullable.null)
+  Js.Array.ofArray #[
+    vertexCompiled, fragmentCompiled, linked, Js.erase logs, Js.erase (← JsValue.ofFloat error),
+    Js.erase center, Js.erase corner
+  ]
+
+@[vir_export]
+public def webglTriangle (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
+  let some gl := Js.Nullable.toOption (← HTMLCanvasElement.getContextWebGL2 canvas)
+    | drawingError "WebGL2 unavailable"
+  let vertexKind : Float := WebGL2RenderingContext.VERTEX_SHADER
+  let fragmentKind : Float := WebGL2RenderingContext.FRAGMENT_SHADER
+  withWebGLObject "vertex shader" (WebGL2RenderingContext.createShader gl vertexKind)
+      (WebGL2RenderingContext.deleteShader gl) fun vertex =>
+    withWebGLObject "fragment shader" (WebGL2RenderingContext.createShader gl fragmentKind)
+        (WebGL2RenderingContext.deleteShader gl) fun fragment =>
+      withWebGLObject "program" (WebGL2RenderingContext.createProgram gl)
+          (WebGL2RenderingContext.deleteProgram gl) fun program =>
+        withWebGLObject "buffer" (WebGL2RenderingContext.createBuffer gl)
+            (WebGL2RenderingContext.deleteBuffer gl) fun buffer =>
+          withWebGLObject "vertex array" (WebGL2RenderingContext.createVertexArray gl)
+              (WebGL2RenderingContext.deleteVertexArray gl) fun vao =>
+            drawTriangle canvas gl vertex fragment program buffer vao
+
+end Vir.Resources.Test

@@ -14,11 +14,13 @@ namespace Nerodia
 public protected structure Internal.Py (T : Typing) where
   private mk ::
     private raw : Py.Raw
-    private raw_hasType : raw.HasType T
+    private raw_hasTyping : raw.HasTyping T
+
+public abbrev PyObjectView (α : Type u) := α
 
 /-- A typed Python object. -/
-@[irreducible, expose] -- for codegen
-public def Py (T : Typing) := Internal.Py T
+@[expose] -- for codegen & dot notation
+public def Py (T : Typing) := PyObjectView <| Internal.Py T
 
 /-! ## IsPy -/
 
@@ -67,11 +69,9 @@ public abbrev ToPyObject := ToPy object
 
 namespace Py
 
-unseal Py in
 @[inline] public def toPyObject (self : Py T) : PyObject :=
   Internal.Py.mk self.raw .object
 
-unseal Py in
 -- `@[ext, grind ext]` would loop as both sides are `Py`
 @[grind →] public theorem ext : toPyObject a = toPyObject b → a = b := by
   cases a <;> cases b <;> grind only [toPyObject]
@@ -79,9 +79,7 @@ unseal Py in
 public protected theorem ext_iff : a = b ↔ toPyObject a = toPyObject b :=
   Iff.intro (congrArg toPyObject) ext
 
-unseal Py in
---@[simp, grind =]
-public theorem toPyObject_eq_self :
+@[simp, grind =] public theorem toPyObject_eq_self :
   (self : Py object).toPyObject = self := by rfl
 
 public instance : ToPyObject (Py T) := ⟨toPyObject⟩
@@ -93,7 +91,6 @@ public instance : CoeOut (Py T) PyObject := ⟨toPyObject⟩
 
 end Py
 
-unseal Py in
 @[inline] public def Internal.Py.Raw.toPyObject (self : Py.Raw) : PyObject :=
   Internal.Py.mk self .object
 
@@ -101,11 +98,9 @@ namespace Internal.Nerodia.PyObject
 
 open Internal
 
-unseal Nerodia.Py in
 public noncomputable nonrec def ofModel (o : Py.Model) : PyObject :=
   ⟨.ofModel o, .object⟩
 
-unseal Nerodia.Py in
 public noncomputable nonrec def toModel (o : PyObject) : Py.Model :=
   o.raw.toModel
 
@@ -118,7 +113,7 @@ end Internal.Nerodia.PyObject
 /-! ## PyObjectView -/
 
 /-- Equips {lean}`α` with the dot notation methods of a {lean}`PyObject`. -/
-public abbrev PyObjectView (α : Type u) := α
+add_decl_doc PyObjectView
 
 namespace PyObjectView
 
@@ -136,18 +131,17 @@ public instance [ToPyObject α] :
 
 end PyObjectView
 
-/-! ## HasType -/
+/-! ## HasTyping -/
 
-unseal Py in
 --/-- Holds if {lean}`self` has the Python typing {lean}`T`. -/
-public def PyObject.HasType (T : Typing) (self : PyObject) : Prop :=
-  self.raw.HasType T
+public def PyObject.HasTyping (T : Typing) (self : PyObject) : Prop :=
+  self.raw.HasTyping T
 
 public section
-scoped notation:50 a:51 " ⦂ " T:51 => Nerodia.PyObject.HasType T a
+scoped notation:50 a:51 " ⦂ " T:51 => Nerodia.PyObject.HasTyping T a
 end
 
-recommended_spelling "hasType" for "⦂" in [«term_⦂_»]
+recommended_spelling "hasTyping" for "⦂" in [«term_⦂_»]
 
 /--
 {given -show}`o : PyObject, T : Typing`
@@ -160,55 +154,53 @@ add_decl_doc «term_⦂_»
 Holds if {lean}`self` has the Python typing {lean}`T`.
 Written as {lean}`self ⦂ T`.
 -/
-add_decl_doc PyObject.HasType
+add_decl_doc PyObject.HasTyping
+
+@[deprecated PyObject.HasTyping (since := "2026-12-04")]
+public abbrev PyObject.HasType (T : Typing) (self : PyObject) : Prop :=
+  self.HasTyping T
 
 open Internal in
 public def Typing.ofFn (p : PyObject → Prop) : Typing :=
   .ofRawFn fun o => p o.toPyObject
 
-unseal Py in
 open Internal in
 @[simp, grind =] public theorem Typing.ofFn_iff :
   o ⦂ .ofFn p ↔ p o
 := by
   cases o
   simp [
-    Typing.ofFn, PyObject.HasType,
-    Py.Raw.HasType.ofRawFn_iff, Py.Raw.toPyObject
+    Typing.ofFn, PyObject.HasTyping,
+    Py.Raw.HasTyping.ofRawFn_iff, Py.Raw.toPyObject
   ]
-
-@[deprecated ofFn_iff (since := "2026-09-20")]
-public theorem Typing.hasType_ofFn_iff :
-  o ⦂ .ofFn p ↔ p o
-:= Typing.ofFn_iff
 
 open Internal in
 @[ext, grind ext] public theorem Typing.ext
   (h : ∀ o : PyObject, o ⦂ T ↔ o ⦂ U)
 : T = U := by
-  apply Py.Raw.HasType.ext
+  apply Py.Raw.HasTyping.ext
   intro o
   specialize h o.toPyObject
-  simpa [PyObject.HasType, Py.Raw.toPyObject] using h
+  simpa [PyObject.HasTyping, Py.Raw.toPyObject] using h
 
 open Internal in
-@[simp, grind .] public theorem PyObject.HasType.object : o ⦂ object :=
-  Py.Raw.HasType.object
+@[simp, grind .] public theorem PyObject.HasTyping.object : o ⦂ object :=
+  Py.Raw.HasTyping.object
 
-@[deprecated PyObject.HasType.object (since := "2026-09-22")]
-public abbrev Typing.HasType.object := @PyObject.HasType.object
+@[deprecated PyObject.HasTyping.object (since := "2026-12-04")]
+public abbrev PyObject.HasType.object := @PyObject.HasTyping.object
 
 namespace Py
 
-unseal Py in
-@[simp, grind! .] public theorem toPyObject_hasType  :
-  (self : Py T) ⦂ T := self.raw_hasType
+@[simp, grind! .] public theorem toPyObject_hasTyping  :
+  (self : Py T) ⦂ T := self.raw_hasTyping
 
-unseal Py in
+@[deprecated toPyObject_hasTyping (since := "2026-12-04")]
+public abbrev toPyObject_hasType := @toPyObject_hasTyping
+
 @[inline] public def ofPyObject (o : PyObject) (h : o ⦂ T) : Py T :=
   Internal.Py.mk o.raw h
 
-unseal Py in
 @[simp, grind =] public theorem toPyObject_ofPyObject  :
   toPyObject (ofPyObject o h) = o := by rfl
 
@@ -245,15 +237,12 @@ the Lean view type corresponding to the Python typing {lean}`T`.
 While {lean}`Py T` is the uniform Lean data type that attaches a typing to a
 Python object, it is not equipped with the dot notation methods specific to said
 type. Instead, the dot notation is defined on definitionally equal view types
-(e.g., {name (scope := "Nerodia.Data.Types")}`PyStr`). {lean}`ViewPy` serves to
+(e.g., {name (scope := "Nerodia.Data.PyStr.Type")}`PyStr`). {lean}`ViewPy` serves to
 bridge the two, synthesizing the view type {lean}`α` from its respective typing
 {lean}`T`.
 -/
 public class ViewPy (T : Typing) (α : outParam $ Type) : Prop where
   eq_py : α = Py T
-
-@[deprecated eq_py (since := "2026-09-20")]
-public abbrev ViewPy.isPyT := @ViewPy.eq_py
 
 public instance (priority := low) : ViewPy T (Py T) := ⟨rfl⟩
 
@@ -313,6 +302,5 @@ public abbrev NonemptyPy (T : Typing) := Nonempty (Py T)
 public theorem NonemptyPy.intro (o : PyObject) (h : o ⦂ T) : NonemptyPy T :=
   ⟨.ofPyObject o h⟩
 
-unseal Py in
 public instance : NonemptyPy object :=
   ⟨⟨Classical.ofNonempty, .object⟩⟩

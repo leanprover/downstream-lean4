@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "module": "QuickstartApp.Program",
+  "package": "web/public/local-quickstart.irpkg",
+  "report": "build/generated/local-quickstart.report.md",
+  "roots": [
+    "QuickstartApp.Program.double",
+    "QuickstartApp.Program.greet",
+    "QuickstartApp.Program.total",
+    "QuickstartApp.Program.choose",
+    "QuickstartApp.Program.classify",
+    "QuickstartApp.Program.validateName"
+  ]
+}

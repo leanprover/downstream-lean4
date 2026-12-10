@@ -1,0 +1,234 @@
+# Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+# Released under Apache 2.0 license as described in the file LICENSE.
+# Author: Emilio J. Gallego Arias
+
+name: Lean Nightly
+
+on:
+  schedule:
+    - cron: '37 12 * * *'
+  workflow_dispatch:
+    inputs:
+      toolchain:
+        description: 'Dated Lean nightly toolchain (empty resolves the latest published nightly)'
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - 'Vir/**'
+      - 'vir-resources/**'
+      - 'tools/**'
+      - 'wasm/**'
+      - 'web/src/**'
+      - 'fixtures/**'
+      - 'examples/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'Vir.lean'
+      - 'lean-toolchain'
+      - 'lakefile.lean'
+      - 'lake-manifest.json'
+      - 'package*.json'
+      - '.github/workflows/nightly.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-nightly-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      toolchain: ${{ steps.select.outputs.toolchain }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Select one dated nightly
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TOOLCHAIN: ${{ inputs.toolchain || '' }}
+        run: |
+          node scripts/nightly-toolchain.mjs "$REQUESTED_TOOLCHAIN" build/nightly-selection
+          echo "toolchain=$(cat build/nightly-selection/toolchain.txt)" >> "$GITHUB_OUTPUT"
+          git rev-parse HEAD > build/nightly-selection/source.txt
+          cp lean-toolchain build/nightly-selection/original-toolchain.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-selection
+          path: build/nightly-selection/
+          retention-days: 14
+          if-no-files-found: error
+
+  lake-downstream:
+    name: nightly offline Lake
+    runs-on: ubuntu-latest
+    needs: select
+    timeout-minutes: 30
+    env:
+      NIGHTLY_TOOLCHAIN: ${{ needs.select.outputs.toolchain }}
+    steps:
+      - *checkout
+      - &install
+        name: Install selected compiler and record its identity
+        run: |
+          set -euo pipefail
+          unset ELAN_TOOLCHAIN LEAN_SYSROOT LAKE_CACHE_DIR
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          elan toolchain install "$NIGHTLY_TOOLCHAIN"
+          printf '%s\n' "$NIGHTLY_TOOLCHAIN" > lean-toolchain
+          mkdir -p build/nightly-selection
+          lean --version | tee build/nightly-selection/compiler.txt
+          grep -Fq -- "${NIGHTLY_TOOLCHAIN#*:}" build/nightly-selection/compiler.txt
+          lean --githash > build/nightly-selection/compiler-revision.txt
+          grep -Eq '^[0-9a-f]{40}$' build/nightly-selection/compiler-revision.txt
+      - name: Run Lake downstream checks offline
+        run: |
+          set -euo pipefail
+          mkdir -p build/logs
+          lean_bin="$(lean --print-prefix)/bin"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          mkdir -p "$scratch/bin" "$scratch/home" "$scratch/tmp"
+          ln -s "$(command -v git)" "$scratch/bin/git"
+
+          if unshare --user --map-root-user --net true; then
+            offline=(unshare --user --map-root-user --net)
+          else
+            offline=(sudo -n unshare --net --setgid "$(id -g)" --setuid "$(id -u)")
+          fi
+          "${offline[@]}" /usr/bin/env -i HOME="$scratch/home" TMPDIR="$scratch/tmp" \
+            PATH="$lean_bin:$scratch/bin" LAKE_CACHE_DIR="$scratch/cache" \
+            LAKE_ARTIFACT_CACHE=0 LEAN_ABORT_ON_PANIC=1 /bin/bash -eux <<'LAKE' 2>&1 | tee build/logs/nightly-lake.log
+          for tool in node npm curl; do
+            if command -v "$tool"; then exit 1; fi
+          done
+          test ! -e .lake/build
+          lake check-build
+          lake check-test
+          lake check-lint
+          lake build
+          lake test
+          lake lint
+          test ! -e .lake/build/lib/lean/Vir/Infoview.olean
+          test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
+          test ! -e .vir-generated
+          test ! -e build/generated/infoview
+          test ! -e .lake/build/vir/sdk
+          LAKE
+      - name: Retain Lake qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-lake-qualification
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            build/nightly-selection/
+            build/logs/nightly-lake.log
+            lean-toolchain
+
+  nightly:
+    name: nightly runtime qualification
+    runs-on: ubuntu-latest
+    needs: select
+    timeout-minutes: 45
+    env:
+      NIGHTLY_TOOLCHAIN: ${{ needs.select.outputs.toolchain }}
+    steps:
+      - *checkout
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: nightly-selection
+          path: build/nightly-selection
+      - *install
+      - name: Select run-local resource compatibility
+        run: |
+          cp lean-toolchain fixtures/client-native-extern/lean-toolchain
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const revision = (await readFile('build/nightly-selection/compiler-revision.txt', 'utf8')).trim();
+          const path = 'vir-resources/compatibility.json';
+          const profile = JSON.parse(await readFile(path, 'utf8'));
+          profile.leanRevision = revision;
+          await writeFile(path, JSON.stringify(profile, null, 2) + '\n');
+          NODE
+      - name: Fetch matching upstream source
+        run: |
+          npm run fetch:lean
+          git -C third_party/lean4-src rev-parse HEAD > build/nightly-selection/lean-source-revision.txt
+      - run: npm run install:wasi
+      - name: Build the matching runtime and SDK
+        env:
+          VIR_SKIP_PACKAGES: '1'
+        run: npm run quiet -- --log build/logs/nightly-build.log -- npm run build:sdk-artifact
+      - run: lake build vir_resource_pack
+      - run: npm run package:runtime
+      - name: Select the run-local runtime and SDK
+        run: |
+          shopt -s nullglob
+          packs=("$GITHUB_WORKSPACE"/build/artifacts/runtime/*.virres)
+          test "${#packs[@]}" -eq 1
+          test -f "${packs[0]}"
+          test -f "$GITHUB_WORKSPACE/build/artifacts/lean-vir-sdk.tar.gz"
+          {
+            echo "VIR_RUNTIME_PACK=${packs[0]}"
+            echo "VIR_SDK_ARCHIVE=$GITHUB_WORKSPACE/build/artifacts/lean-vir-sdk.tar.gz"
+            echo "VIR_SDK_EXPECT_COMMIT=$(git rev-parse HEAD)"
+          } >> "$GITHUB_ENV"
+      - run: node tests/resources/historical-runtime.mjs build/stale-runtime-426c.virres
+      - run: npm run quiet -- --log build/logs/nightly-client.log -- npm run test:resources:client -- "$VIR_RUNTIME_PACK" --expect-runtime-pack "$VIR_RUNTIME_PACK" --stale-runtime-pack build/stale-runtime-426c.virres
+      - run: npm run quiet -- --log build/logs/nightly-quickstart.log -- npm run test:quickstart:browser
+      - run: npm run quiet -- --log build/logs/nightly-browser.log -- npm run test:resources:browser
+      - run: npm run quiet -- --log build/logs/nightly-constructors.log -- npm run test:constructor-providers
+      - run: npm run quiet -- --log build/logs/nightly-decoder.log -- npm run test:package-ir-builders
+      - name: Generate all browser packages
+        run: npm run quiet -- --log build/logs/nightly-packages.log -- npm run generate:package -- --copy-public
+      - run: npm run quiet -- --log build/logs/nightly-fixtures.log -- npm run test:fixtures:no-build
+      - name: Test the run-local SDK and runtime pack
+        run: |
+          VIR_SDK_TEST_ARCHIVE="$VIR_SDK_ARCHIVE" VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" \
+            npm run quiet -- --log build/logs/nightly-sdk.log -- node tests/runtime/sdk-import-smoke.mjs
+      - name: Record the run-local toolchain overrides
+        if: always()
+        run: |
+          mkdir -p build/nightly-selection
+          git diff --binary > build/nightly-selection/worktree.patch
+      - name: Retain nightly qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-runtime-qualification
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            build/nightly-selection/
+            build/logs/nightly-*.log
+            build/upstream-probe/boundary.md
+            build/upstream-probe/strict-link.log
+            build/upstream-probe/unresolved-symbols.txt
+            build/artifacts/runtime/*.virres
+            build/artifacts/runtime/provenance.json
+            build/artifacts/runtime/payloads/bundle.json
+            build/artifacts/lean-vir-sdk.tar.gz
+            build/fixtures/summary.json
+            build/resource-client-*/*.log
+            build/quickstart-*/*.log
+            build/resources-browser/

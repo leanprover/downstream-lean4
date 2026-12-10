@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "module": "Fib",
+  "package": "web/public/local-fib.irpkg",
+  "report": "build/generated/local-fib.report.md",
+  "roots": ["fib"]
+}

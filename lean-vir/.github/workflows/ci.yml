@@ -1,0 +1,455 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  # Source contracts and generated bindings are independent of demo artifacts.
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - &install-lean
+        name: Install Lean
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - &setup-node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - &install-node-deps
+        run: npm ci
+      - run: npm run test:runtime:unit
+      - run: npm run test:interface
+      - run: npm run test:writer:native
+      - run: node tests/runtime/library-adapter-imports-smoke.mjs
+      - run: npm run test:quiet
+      - run: npm run test:mailbox
+      - run: npm run test:native-client
+      - run: npm run test:packages:unit
+      - run: npm run test:generator:diagnostics
+      - run: npm run test:native:unit
+      - run: npm run test:tutorials
+      - run: npm run check:bindings
+      - run: npm run check:type-anchors
+      - run: npm run test:bench
+      - run: npm run test:surface
+      - run: npm run test:surface:browser
+      - run: npm run check:package-abi
+      - run: npm run check:ir-codec-tags
+      - run: npm run check:native-externs
+      - run: npm run check:native-wrappers
+      - run: npm run check:api-coverage
+      - run: npm run test:wasm-extensions
+
+  lake-downstream:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - name: Run Lake downstream checks offline
+        run: |
+          set -euo pipefail
+          lean_bin="$(lean --print-prefix)/bin"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          mkdir -p "$scratch/bin" "$scratch/home" "$scratch/tmp"
+          ln -s "$(command -v git)" "$scratch/bin/git"
+
+          if unshare --user --map-root-user --net true; then
+            offline=(unshare --user --map-root-user --net)
+          else
+            offline=(sudo -n unshare --net --setgid "$(id -g)" --setuid "$(id -u)")
+          fi
+          "${offline[@]}" /usr/bin/env -i HOME="$scratch/home" TMPDIR="$scratch/tmp" \
+            PATH="$lean_bin:$scratch/bin" LAKE_CACHE_DIR="$scratch/cache" \
+            LAKE_ARTIFACT_CACHE=0 LEAN_ABORT_ON_PANIC=1 /bin/bash -eux <<'LAKE'
+          for tool in node npm curl; do
+            if command -v "$tool"; then exit 1; fi
+          done
+          test ! -e .lake/build
+          lake check-build
+          lake check-test
+          lake check-lint
+          lake build
+          lake test
+          lake lint
+          test ! -e .lake/build/lib/lean/Vir/Infoview.olean
+          test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
+          test ! -e .vir-generated
+          test ! -e build/generated/infoview
+          test ! -e .lake/build/vir/sdk
+          LAKE
+
+  generator-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - run: npm run test:lake:facets
+      - run: npm run test:generator:imports
+      - run: npm run test:generator:memory
+
+  wasm-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - &cache-lean-source
+        name: Cache Lean source
+        uses: actions/cache@v4
+        with:
+          path: third_party/lean4-src
+          key: ${{ runner.os }}-lean4-src-${{ hashFiles('lean-toolchain', 'scripts/fetch-lean-source.sh') }}
+      - &cache-wasi-sdk
+        name: Cache WASI SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/cache
+            .tools/wasi-sdk-33.0-x86_64-linux
+          key: ${{ runner.os }}-${{ runner.arch }}-wasi-sdk-${{ hashFiles('scripts/install-wasi-sdk.sh') }}
+      - &fetch-lean
+        run: npm run fetch:lean
+      - &install-wasi
+        run: npm run install:wasi
+      - run: mkdir -p build
+      - run: npm run test:resources:production
+      - run: npm run test:package-ir-builders
+      - run: npm run check:client-native-externs
+      - run: npm run test:wasm-build-deps
+      - run: npm run check:boundary-registry
+      - run: node tests/native/client-native-provider-cache.mjs
+      - run: npm run test:resource-roots
+
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - *cache-lean-source
+      - *cache-wasi-sdk
+      - *fetch-lean
+      - *install-wasi
+      - name: Fingerprint producer cache inputs
+        id: cache-keys
+        run: |
+          set -euo pipefail
+          lake_config=(lean-toolchain lakefile.lean lake-manifest.json)
+          lake_sources=(Vir.lean Vir tools examples fixtures vir-resources/compatibility.json)
+          lake="$(
+            git ls-tree -r -z HEAD -- "${lake_config[@]}" "${lake_sources[@]}" | sha256sum | cut -d ' ' -f1
+          )"
+          lake_layout="$(
+            {
+              git ls-tree -r -z HEAD -- "${lake_config[@]}"
+              git ls-tree -r -z --format='%(objectmode) %(path)' HEAD -- "${lake_sources[@]}"
+            } | sha256sum | cut -d ' ' -f1
+          )"
+          native="$(
+            {
+              printf '%s\n' "${ImageOS:-}" "${ImageVersion:-}" "$GITHUB_WORKSPACE"
+              lean --version
+              lean --print-prefix
+              node --version
+              npm --version
+              cc --version
+              ld --version
+            } | sha256sum | cut -d ' ' -f1
+          )"
+          wasm_scope="$(
+            {
+              for profile in release dev; do
+                VIR_WASM_PROFILE="$profile" node scripts/wasm-build-identity.mjs --print-identity
+              done
+              git ls-files -z -- 'scripts/build-wasm*' | xargs -0 -r git ls-tree -r -z HEAD --
+              git ls-tree -r -z HEAD -- lean-toolchain \
+                scripts/build-upstream-probe.sh scripts/wasm-compile-common.sh \
+                scripts/wasm-build-identity.mjs scripts/install-wasi-sdk.sh \
+                scripts/native scripts/packages/check-package-abi.mjs scripts/file-utils.mjs
+              git ls-tree -r -z --format='%(objectmode) %(path)' HEAD -- wasm
+            } | sha256sum | cut -d ' ' -f1
+          )"
+          wasm="$(git ls-tree -r -z HEAD -- wasm | sha256sum | cut -d ' ' -f1)"
+          printf 'native=%s\nlake=%s\nlake-layout=%s\nwasm=%s\nwasm-scope=%s\n' \
+            "$native" "$lake" "$lake_layout" "$wasm" "$wasm_scope" >> "$GITHUB_OUTPUT"
+      - name: Cache compiled Lake tools and modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            .lake/build/bin
+            .lake/build/ir
+            .lake/build/lib
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-lake-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.lake-layout }}-${{ steps.cache-keys.outputs.lake }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-demo-lake-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.lake-layout }}-
+      - name: Cache production Wasm objects and headers
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/upstream-probe/obj
+            build/upstream-probe/include
+            build/upstream-probe/generated
+            build/generated/wasm
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-${{ steps.cache-keys.outputs.wasm }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-
+      - name: Prepare restored Wasm objects
+        env:
+          WASM_CACHE_SCOPE: ${{ steps.cache-keys.outputs.wasm-scope }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess, time
+          from pathlib import Path
+
+          probe = Path("build/upstream-probe")
+          archive = probe / "obj" / "ci-inputs.json"
+          scope = os.environ["WASM_CACHE_SCOPE"]
+          tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "wasm"])
+          paths = [Path(os.fsdecode(name)) for name in tracked.split(b"\0")[:-1]]
+          regular = all(not path.is_symlink() and path.is_file() for path in paths)
+          files = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths} if regular else {}
+          objects = list(archive.parent.glob("*.o"))
+          now = time.time_ns()
+          if objects:
+              previous = json.loads(archive.read_text()) if archive.exists() else {}
+              compatible = (previous.get("scope") == scope
+                            and previous.get("files", {}).keys() == files.keys()
+                            and regular
+                            and max(obj.stat().st_mtime_ns for obj in objects) < now)
+              if compatible:
+                  # Fresh checkouts have fresh mtimes, even for unchanged bytes.
+                  # Changed inputs must also be newer than every restored object.
+                  older = min(obj.stat().st_mtime_ns for obj in objects) - 1
+                  for name, digest in files.items():
+                      stamp = older if digest == previous["files"][name] else now
+                      os.utime(name, ns=(stamp, stamp))
+                  # The scope includes the clean, exact Lean source identity.
+                  upstream = Path("third_party/lean4-src")
+                  paths = subprocess.check_output(["git", "-C", upstream, "ls-files", "-z",
+                                                  "--", "src", "stage0/stdlib"])
+                  for name in paths.split(b"\0")[:-1]:
+                      path = upstream / os.fsdecode(name)
+                      if not path.is_symlink() and path.is_file():
+                          os.utime(path, ns=(older, older))
+                  changed = sum(digest != previous["files"][name] for name, digest in files.items())
+                  print(f"Wasm cache restored with {changed} changed source files")
+              else:
+                  print("Discarding incompatible Wasm cache")
+                  for path in (archive.parent, probe / "include", probe / "generated",
+                               Path("build/generated/wasm")):
+                      if path.exists():
+                          shutil.rmtree(path)
+          archive.parent.mkdir(parents=True, exist_ok=True)
+          archive.write_text(json.dumps({"scope": scope, "files": files}) + "\n")
+          PY
+      - run: npm run build:site
+      - run: lake build vir_resource_pack
+      - run: npm run package:runtime
+      - run: npm run test:constructor-providers
+      - name: Upload runtime pack and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-vir-runtime
+          path: |
+            build/artifacts/runtime/*.virres
+            build/artifacts/runtime/provenance.json
+            build/artifacts/runtime/payloads/bundle.json
+          if-no-files-found: error
+      - name: Upload SDK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-vir-sdk
+          path: build/artifacts/lean-vir-sdk.tar.gz
+          if-no-files-found: error
+      - name: Upload demo artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vir-demo-artifacts
+          path: |
+            web/public/vir-upstream.wasm
+            web/public/vir-upstream.dev.wasm
+            web/public/*.irpkg
+          if-no-files-found: error
+      - name: Bundle browser inputs
+        run: |
+          tar -czf build/artifacts/vir-browser-inputs.tar.gz \
+            web/dist build/upstream-probe/wasm-build-identity.json \
+            third_party/lean4-src/LICENSE third_party/lean4-src/LICENSES
+      - name: Upload browser inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: vir-browser-inputs
+          path: build/artifacts/vir-browser-inputs.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+
+  runtime:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *setup-node
+      - *install-node-deps
+      - &download-demo
+        name: Download demo artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: vir-demo-artifacts
+          path: web/public
+      - run: npm run test:runtime:pure
+      - run: npm run test:env-lookup:wasm-pair
+
+  runtime-lean:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - &download-runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-vir-runtime
+          path: build/artifacts/runtime
+      - &select-runtime
+        name: Select this source's runtime candidate
+        run: |
+          shopt -s nullglob
+          packs=("$GITHUB_WORKSPACE"/build/artifacts/runtime/*.virres)
+          test "${#packs[@]}" -eq 1
+          echo "VIR_RUNTIME_PACK=${packs[0]}" >> "$GITHUB_ENV"
+      - *download-demo
+      - run: npm run test:infoview
+      - uses: actions/download-artifact@v4
+        with:
+          name: lean-vir-sdk
+          path: build/artifacts/sdk
+      - run: VIR_SDK_TEST_ARCHIVE=build/artifacts/sdk/lean-vir-sdk.tar.gz VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" npm run test:runtime:lean
+
+  resources-lean:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - *download-runtime
+      - *select-runtime
+      - run: npm run test:resources:core
+      - run: npm run test:resources:embedding
+      - run: npm run test:resources:acquisition
+      - run: npm run test:resources:packing
+      - run: npm run test:resources:program
+      - run: node tests/resources/historical-runtime.mjs build/stale-runtime-426c.virres
+      - run: npm run test:resources:client -- "$VIR_RUNTIME_PACK" --expect-runtime-pack "$VIR_RUNTIME_PACK" --stale-runtime-pack build/stale-runtime-426c.virres
+      - run: npm run test:quickstart
+      - run: npm run test:resources:cache
+      - name: Preserve failed resource cache campaign
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-cache-failure
+          path: |
+            /tmp/vir-resource-cache-*/*.log
+            /tmp/vir-resource-cache-*/producer/vir-resources/*.json
+            /tmp/vir-resource-cache-*/client/lakefile.lean
+            /tmp/vir-resource-cache-*/client/build with spaces/vir/resources/programs/*
+            /tmp/vir-resource-cache-*/client/build with spaces/lib/lean/vir-assets/**/*.virres
+            /tmp/vir-resource-cache-*/peer/lakefile.lean
+            /tmp/vir-resource-cache-*/peer/build with spaces/vir/resources/programs/*
+            /tmp/vir-resource-cache-*/peer/build with spaces/lib/lean/vir-assets/**/*.virres
+          if-no-files-found: ignore
+      - run: npm run test:resources:descriptor
+      - name: Retain resource diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-diagnostics
+          path: |
+            build/resource-embedding-*/*.log
+            build/resource-acquisition-*/*.log
+            build/resource-acquisition-*/interrupted.json
+            build/resource-acquisition-*/transport/args.json
+            build/resource-packing-*/
+            build/resource-client-*/*.log
+            build/quickstart-*/*.log
+          if-no-files-found: ignore
+      - *download-demo
+      - run: npm run test:lake:cache:wasm
+        id: lake_cache
+        env:
+          TMPDIR: ${{ runner.temp }}
+      - name: Preserve failed Lake cache campaign
+        if: failure() && steps.lake_cache.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lake-cache-failure
+          path: ${{ runner.temp }}/vir-lake-cache-artifacts-*
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  browser-checks:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *install-node-deps
+      - *download-runtime
+      - *select-runtime
+      - *download-demo
+      - name: Download browser inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: vir-browser-inputs
+          path: build/artifacts/browser
+      - run: tar -xzf build/artifacts/browser/vir-browser-inputs.tar.gz
+      - run: npm run test:pages
+      - run: npm run test:pages:browser
+      - run: npm run test:quickstart:browser
+      - run: npm run test:infoview:browser
+      - run: npm run test:resources:browser
+      - name: Retain resource browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resource-browser-diagnostics
+          path: |
+            build/resources-browser/
+            build/quickstart-*/*.log
+          if-no-files-found: ignore
+      - run: npm run test:upstream:no-build
+
+  fixtures:
+    runs-on: ubuntu-latest
+    needs: build-demo
+    steps:
+      - *checkout
+      - *install-lean
+      - *setup-node
+      - *download-demo
+      - run: npm run test:fixtures:no-build

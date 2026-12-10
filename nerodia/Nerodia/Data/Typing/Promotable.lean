@@ -73,16 +73,19 @@ public instance : PromotableLtr (T ∪ U) U := ⟨.union_right⟩
 
 /-! ## Promoting Objects -/
 
-public theorem PyObject.HasType.promote
+public theorem PyObject.HasTyping.promote
   [Promotable T U] (h : self ⦂ U) : self ⦂ T
-:= Typing.Subset.of_promotable.hasType_of_hasType h
+:= Typing.Subset.of_promotable.hasTyping_of_hasTyping h
+
+@[deprecated PyObject.HasTyping.promote (since := "2026-12-04")]
+public abbrev PyObject.HasType.promote := @PyObject.HasTyping.promote
 
 /--
 **Type promotion.**
 Casts a Python object from {lean}`U` to its supertype {lean}`T`.
 -/
 @[inline] public def Py.promote [Promotable T U] (self : Py U) : Py T :=
-  ofPyObject self self.toPyObject_hasType.promote
+  ofPyObject self self.toPyObject_hasTyping.promote
 
 @[simp, grind =] public theorem Py.toPyObject_promote [Promotable T U] :
   (promote (T := T) (U := U) self).toPyObject = self := by simp [promote]
@@ -91,17 +94,3 @@ public instance [Promotable T U] : ToPy T (Py U) := ⟨Py.promote⟩
 
 @[simp, grind =] public theorem toPy_eq_promote [Promotable T U] :
   toPy o = Py.promote o (T := T) (U := U) := by rfl
-
-/-! ## IsSubtypeOf -/
-
-/-- Type class used to automatically infer supertypes. -/
-public class IsSubtypeOf (T U : Typing) : Prop where
-  infer_subtype : U ⊆ T
-
-export IsSubtypeOf (infer_subtype)
-
-public instance [Promotable T U] : IsSubtypeOf T U := ⟨Promotable.infer⟩
-public instance [IsSubtypeOf T U] : Promotable T U := ⟨infer_subtype⟩
-
-attribute [deprecated "Use one of the `Promotable` classes." (since := "2026-09-16")] IsSubtypeOf
-attribute [deprecated Typing.Subset.of_promotable +typeChanged (since := "2026-09-16")] infer_subtype
