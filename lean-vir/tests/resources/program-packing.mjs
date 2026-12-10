@@ -21,7 +21,7 @@ import {
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { encodeDescriptor } from "../../web/src/resources/descriptor.js";
-import { INTERFACE_MANIFEST_VERSION } from "../../web/src/runtime/interface-manifest.js";
+import { INTERFACE_MANIFEST_VERSION, PACKAGE_FORMAT_VERSION } from "../../web/src/runtime/versions.js";
 import {
   irPackageManifestChecksum,
   readIrPackageInfo,
@@ -159,7 +159,6 @@ run(
 assert.equal(statSync(retained).size, first.length + 100);
 assert.ok(existsSync(stagedPath));
 
-const altered = Buffer.from(first);
 const descriptorText = first
   .subarray(12, 12 + descriptorLength)
   .toString("utf8");
@@ -168,10 +167,15 @@ const changedText = replaceFixture(descriptorText,
   `"virVersion":${descriptor.compatibility.virVersion + 1}`,
 );
 assert.notEqual(changedText, descriptorText, "compatibility negative must change virVersion");
-assert.equal(changedText.length, descriptorText.length);
-Buffer.from(changedText).copy(altered, 12);
+const changedDescriptor = Buffer.from(changedText);
+const changedHeader = Buffer.from(first.subarray(0, 12));
+changedHeader.writeUInt32LE(changedDescriptor.length, 8);
 const incompatiblePath = join(evidence, "incompatible.virres");
-writeFileSync(incompatiblePath, altered);
+writeFileSync(incompatiblePath, Buffer.concat([
+  changedHeader,
+  changedDescriptor,
+  first.subarray(12 + descriptorLength),
+]));
 run(
   "stage-incompatible",
   ["stage", compat, incompatiblePath, packPath],
@@ -303,7 +307,7 @@ for (const role of ["root", "dependency"]) {
   for (const [label, transform] of [
     ["obsolete-interface", (text) => obsoleteManifestField(text, "version")],
     ["wrong-manifest-metadata", (text) => obsoleteManifestField(text, "manifestVersion")],
-    ["wrong-package-metadata", (text) => replaceFixture(text, '"packageFormatVersion":11', '"packageFormatVersion":10')],
+    ["wrong-package-metadata", (text) => replaceFixture(text, `"packageFormatVersion":${PACKAGE_FORMAT_VERSION}`, `"packageFormatVersion":${PACKAGE_FORMAT_VERSION - 1}`)],
     ["wrong-lean-revision", (text, manifest) => replaceFixture(text,
       `"leanGithash":${JSON.stringify(manifest.metadata.leanGithash)}`,
       `"leanGithash":${JSON.stringify("0".repeat(manifest.metadata.leanGithash.length))}`)],

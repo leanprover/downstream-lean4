@@ -14,13 +14,15 @@ export async function runNativeValuesSmoke({ freshDir, wasmBytes }) {
   await generateIrPackage("FreshNativeValues", source, pkg);
   const packageBytes = await readFile(pkg);
   const imports = readIrPackageInfo(packageBytes).manifest.hostImports;
-  for (const [target, arguments_] of [["js.function.call2", 3], ["js.function.call3", 4],
-    ["js.function.call3Void", 4]]) {
+  for (const [name, valueArgs] of [
+    ["call2", 3], ["call3", 4], ["call3Void", 4],
+  ]) {
+    const target = `js.function.${name}`;
     const entry = imports.find(entry => entry.target === target);
-    assert.ok(entry, `${target} is reached through its inline typed declaration`);
-    assert.equal(entry.erasedPrefixArgs, 0, "monomorphic import needs no phantom arguments");
-    assert.equal(entry.args.length, arguments_);
-    assert.equal(entry.arity, arguments_ + 1, "native arguments plus the IO world only");
+    assert.ok(entry, `missing host import ${target}`);
+    assert.equal(entry.erasedPrefixArgs, 0, `${target} has a monomorphic host signature`);
+    assert.equal(entry.args.length, valueArgs, `${target} has only JS values in its public signature`);
+    assert.equal(entry.arity, valueArgs + 1, `${target} IR arity includes JS values and the IO world`);
   }
   const runtime = await createVirRuntimeFactory({ wasmBytes }).createRuntime({
     irPackageSet: [packageBytes],

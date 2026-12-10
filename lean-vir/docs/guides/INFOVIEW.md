@@ -150,7 +150,8 @@ dependencies.
 ## Sessions and calls
 
 `Infoview.useRpcSession` calls the actual upstream `useRpcSession()` hook and
-returns its exact official, position-specific `RpcSessionAtPos`. It obtains its
+returns the exact position-specific `RpcSessionAtPos` as `Infoview.RpcSession`.
+It obtains its
 position from the surrounding infoview context, which may differ from
 `PanelWidgetProps.pos`; use each value for the contract that supplied it.
 
@@ -158,8 +159,8 @@ position from the surrounding infoview context, which may differ from
 | --- | --- |
 | `RpcSession.call session method params` | `session.call(method, params)` |
 | `RpcSession.callWithOptions session method params options` | `session.call(method, params, options)` |
-| `Js.Promise Response` | The exact returned Promise, not an awaited or decoded reply |
-| `Js Response` | The exact response graph, including registered server references |
+| `Js.Promise Response` | The exact returned Promise |
+| `Response` | The exact response graph, including registered server references |
 
 Pass the JavaScript wire value expected by the server as request data.
 `ClientRequestOptions.empty` constructs an ordinary empty JavaScript options
@@ -168,10 +169,12 @@ object and omits `abortSignal`. `ClientRequestOptions.setAbortSignal` assigns an
 value or changing cancellation behavior.
 JSL stores browser-local Lean values; it is not an RPC wire representation.
 
-`callWithOptions` takes `Js.Any` request data; use `Js.erase` to forget only its
-phantom type. Adding another request type parameter would exceed the current
-six-argument interpreter import limit, which includes erased parameters and the
-world token. The response type remains polymorphic.
+`call` and `callWithOptions` both accept request data through its
+`JsHandleView` instance and return a Promise with the selected response view.
+For example,
+`Infoview.InteractiveGoals` names the upstream RPC result object, and its
+`goals` method reads the exact native array. `PanelWidgetProps.goals` reads
+the corresponding array from panel props.
 
 ## Promise continuations
 
@@ -223,7 +226,7 @@ official RPC client registers the reference objects it receives; copying a token
 into a Lean record or JSON string would not keep that registered object alive.
 
 ```text
-Js Response → externref root → exact response → exact nested RpcPtr objects
+Response → externref root → exact response → exact nested RpcPtr objects
 ```
 
 Property access must preserve the exact nested reference. Passive fields can be
@@ -264,7 +267,7 @@ Its serialized component nodes carry a component identifier/export, encoded
 props and children.
 
 VIR's similarly named `Lean.Vir.ProofWidgets.Html` is a native
-`ReactM (Js React.Node)` action, not that wire datatype. For upstream wire
+`ReactM React.Node` action, not that wire datatype. For upstream wire
 compatibility, pass the existing upstream value to upstream `HtmlDisplay`.
 The [component coverage](#component-coverage-and-gaps) below distinguishes
 interoperability from a Lean implementation of the same component.

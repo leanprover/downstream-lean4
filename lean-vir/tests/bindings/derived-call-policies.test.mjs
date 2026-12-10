@@ -39,8 +39,8 @@ for (const [library, group, members] of [
       const operation = operations().find((operation) => operation.typescript.member === member);
       const isEffect = member === "React.useEffect";
       const name = isEffect ? "setup" : member === "clearTimeout" ? "timeout" : "interval";
-      const type = isEffect ? "Lean.Vir.Js Lean.Vir.React.EffectCallback"
-        : `Lean.Vir.Js ${member === "clearTimeout" ? "Timeout" : "Interval"}`;
+      const type = isEffect ? "Lean.Vir.React.EffectCallback"
+        : member === "clearTimeout" ? "Timeout" : "Interval";
       assert.equal(operation.host.target, mapping.targets[0]);
       assert.equal(operation.lean.declaration, mapping.lean[0]);
       assert.equal(operation.typescript.kind, "function");
@@ -81,3 +81,35 @@ for (const [library, group, members] of [
     });
   }
 }
+
+test("drawImage overloads derive three statically typed calls from Canvas2D declarations", async () => {
+  const config = await loadBindingConfig(new URL("../../Vir/Browser.bindings.json", import.meta.url).pathname);
+  const group = "canvas-2d";
+  const root = config.roots.find((entry) => entry.id === group);
+  const member = "CanvasRenderingContext2D.drawImage";
+  const mapping = root.mappings.find((entry) => entry.typescript === member);
+  const descriptor = await generateDescriptorFile({
+    files: root.upstream.declarations.map((path) => new URL("../../" + path, import.meta.url).pathname),
+    anchors: null, anchorsData: { version: 1, anchors: [] }, symbols: new Set(root.upstream.roots),
+    symbolFiles: [], sourceUrl: null, dependencyDepth: 0, dependencyPolicy: null, dependencyPolicyData: null,
+  });
+  const generation = {
+    ...config.generation, members: [member], exceptions: {}, protocolOperations: [],
+    numericConstantInterfaces: [],
+  };
+  const descriptors = new Map([[group, descriptor]]);
+  const operations = buildGeneratedOperations(config, generation, descriptors);
+  assert.deepEqual(operations.map((operation) => operation.lean.name),
+    ["drawImage", "drawImageScaled", "drawImageRegion"]);
+  assert.deepEqual(operations.map((operation) => operation.host.target), mapping.targets);
+  assert.deepEqual(operations.map((operation) => operation.typescript.signaturePolicy.selection), [0, 1, 2]);
+  assert.deepEqual(operations.map((operation) => operation.arguments.slice(1).map((argument) => argument.type)), [
+    ["Float", "Float"],
+    ["Float", "Float", "Float", "Float"],
+    ["Float", "Float", "Float", "Float", "Float", "Float", "Float", "Float"],
+  ]);
+  assert(operations.every((operation) => operation.arguments[0].type === "CanvasImageSource"));
+  assert.throws(() => buildGeneratedOperations(config, {
+    ...generation, methodPolicies: { ...generation.methodPolicies, [member]: { signature: 0 } },
+  }, descriptors), /selects overloads in both its mapping and method policy/u);
+});

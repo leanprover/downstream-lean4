@@ -236,4 +236,108 @@ object * mk_extern_decl(object * fn, object * params, type result_type) {
     return mk_ctor(1, { fn, params, lean_box(static_cast<unsigned>(result_type)), extern_data });
 }
 
+namespace {
+
+bool host_object_type(type t) {
+    return t == type::Object || t == type::TObject || t == type::Tagged;
+}
+
+bool host_erased_type(type t) {
+    return t == type::Void || t == type::Irrelevant;
+}
+
+struct host_param {
+    size_t var;
+    type ir_type;
+    bool borrow;
+    size_t boxed_var = 0;
+};
+
+} // namespace
+
+object_ref mk_host_dispatch_decl(object_ref const & dispatcher_name, size_t value_arity) {
+    object_ref params(lean_alloc_array(value_arity + 1, value_arity + 1));
+    lean_array_set_core(params.raw(), 0, mk_param(1, type::UInt32, false));
+    for (size_t i = 0; i < value_arity; ++i) {
+        lean_array_set_core(params.raw(), i + 1, mk_param(i + 2, type::Object, false));
+    }
+    return object_ref(mk_extern_decl(dispatcher_name.to_obj_arg(), params.steal(), type::Object));
+}
+
+object_ref mk_host_import_wrapper(object_ref const & declaration, object_ref const & dispatcher,
+    uint32_t slot, size_t erased_prefix, size_t value_arity, bool is_io) {
+    b_lean_obj_arg params_obj = lean_ctor_get(declaration.raw(), 1);
+    type result_type = static_cast<type>(lean_unbox(lean_ctor_get(declaration.raw(), 2)));
+    size_t argc = lean_array_size(params_obj);
+    if (argc != erased_prefix + value_arity + (is_io ? 1 : 0) ||
+        result_type == type::Struct || result_type == type::Union ||
+        (is_io && !host_object_type(result_type))) return {};
+
+    std::vector<host_param> params;
+    params.reserve(argc);
+    size_t max_var = 0;
+    for (size_t i = 0; i < argc; ++i) {
+        b_lean_obj_arg p = lean_array_get_core(params_obj, i);
+        host_param param{
+            lean_usize_of_nat(lean_ctor_get(p, 0)),
+            static_cast<type>(lean_unbox(lean_ctor_get(p, 1))),
+            lean_ctor_get_uint8(p, 2 * sizeof(void *)) != 0,
+        };
+        if (param.ir_type == type::Struct || param.ir_type == type::Union) return {};
+        if (param.var > max_var) max_var = param.var;
+        params.push_back(param);
+    }
+    if (max_var > SIZE_MAX - value_arity - 3) return {};
+
+    size_t slot_var = ++max_var;
+    object_ref args(lean_alloc_array(value_arity + 1, value_arity + 1));
+    lean_array_set_core(args.raw(), 0, mk_arg_var(slot_var));
+    size_t end = erased_prefix + value_arity;
+    for (size_t i = erased_prefix; i < end; ++i) {
+        auto & p = params[i];
+        object * arg;
+        if (host_object_type(p.ir_type)) {
+            arg = mk_arg_var(p.var);
+        } else if (host_erased_type(p.ir_type)) {
+            arg = mk_arg_erased();
+        } else {
+            p.boxed_var = ++max_var;
+            arg = mk_arg_var(p.boxed_var);
+        }
+        lean_array_set_core(args.raw(), i - erased_prefix + 1, arg);
+    }
+
+    size_t result_var = ++max_var;
+    object_ref cont;
+    if (host_object_type(result_type) || host_erased_type(result_type)) {
+        cont = object_ref(mk_ret(mk_arg_var(result_var)));
+    } else {
+        size_t unboxed_var = ++max_var;
+        cont = object_ref(mk_vdecl(unboxed_var, result_type, mk_unbox(result_var),
+            mk_dec(result_var, 1, true, false, mk_ret(mk_arg_var(unboxed_var)))));
+    }
+    object_ref dispatcher_name(lean_ctor_get(dispatcher.raw(), 0), true);
+    cont = object_ref(mk_vdecl(result_var, type::Object,
+        mk_fap(dispatcher_name.steal(), args.steal()), cont.steal()));
+
+    // Dispatch owns its boxed arguments. Preserve borrowed arguments and
+    // release dropped owned object arguments before a pure call can trap.
+    for (size_t i = argc; i-- > 0;) {
+        auto const & p = params[i];
+        if (i < erased_prefix || i >= end) {
+            if (host_object_type(p.ir_type) && !p.borrow) {
+                cont = object_ref(mk_dec(p.var, 1, true, false, cont.steal()));
+            }
+        } else if (p.boxed_var != 0) {
+            cont = object_ref(mk_vdecl(p.boxed_var, type::Object, mk_box(p.ir_type, p.var), cont.steal()));
+        } else if (host_object_type(p.ir_type) && p.borrow) {
+            cont = object_ref(mk_inc(p.var, 1, true, false, cont.steal()));
+        }
+    }
+    cont = object_ref(mk_vdecl(slot_var, type::UInt32, mk_lit_num(static_cast<size_t>(slot)), cont.steal()));
+    object_ref name(lean_ctor_get(declaration.raw(), 0), true);
+    object_ref original_params(params_obj, true);
+    return object_ref(mk_fun_decl(name.steal(), original_params.steal(), result_type, cont.steal(), 0, max_var));
+}
+
 }

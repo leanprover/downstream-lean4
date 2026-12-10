@@ -60,25 +60,17 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     require(!["Float", "String", "Bool", "Unit"].includes(parameter),
       `type parameter ${parameter} shadows a fixed Lean type; choose a distinct name`);
   }
-  const jsType = (inner) => ({
-    lean: `Lean.Vir.Js ${inner}`, representation: "js-resource", resourceInner: inner,
-  });
-  const arrayType = (element) => ({
-    lean: `Lean.Vir.Js.Array ${element}`,
-    representation: "js-resource", resourceInner: `Lean.Vir.Js.Array.Value ${element}`,
-  });
+  const immediate = (lean) => ({ lean, representation: "immediate" });
+  const resource = (lean) => ({ lean, representation: "js-resource" });
+  const jsType = (inner) => resource(`Lean.Vir.Js ${inner}`);
+  const string = resource("Lean.Vir.Js.String");
+  const group = (type) => type.includes(" ") ? `(${type})` : type;
+  const arrayType = (element) => resource(`Lean.Vir.Js.Array ${group(element)}`);
   const ternaryCallbackType = (first, second, third, output) => {
-    const group = (type) => type.includes(" ") ? `(${type})` : type;
     const args = [first, second, third, output].map(group).join(" ");
-    return {
-      lean: `Lean.Vir.Js.Function3 ${args}`, representation: "js-resource",
-      resourceInner: `Lean.Vir.Js.Function.Ternary ${args}`,
-    };
+    return resource(`Lean.Vir.Js.Function3 ${args}`);
   };
-  const undefinedOrType = (inner) => ({
-    lean: `Lean.Vir.Js.UndefinedOr ${inner}`, representation: "js-resource",
-    resourceInner: `Lean.Vir.Js.UndefinedOr.Value ${inner}`,
-  });
+  const undefinedOrType = (inner) => resource(`Lean.Vir.Js.UndefinedOr ${group(inner)}`);
   const checkType = (actual, expected, position) => {
     for (const [key, value] of Object.entries(expected)) {
       require(actual?.[key] === value, `${position} ${key} must be ${value}, got ${actual?.[key]}`);
@@ -95,12 +87,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     require(protocol.upstreamRelation.kind === "vir-owned", "must remain a VIR-owned conversion");
     require(parameters.length === 1, "input and output must share one element parameter");
     const [element] = parameters;
-    // NodeList retains its full Lean-view parameter; Array uses a JS shape.
-    // This checks VIR's representation contract, not upstream NodeList<T> derivation.
-    checkSignature([{
-      lean: `Lean.Vir.Js.NodeList (Lean.Vir.Js ${element})`, representation: "js-resource",
-      resourceInner: `Lean.Vir.Js.NodeList.Value (Lean.Vir.Js ${element})`,
-    }], arrayType(element));
+    checkSignature([resource(`Lean.Vir.Js.NodeList ${element}`)], arrayType(element));
     return;
   }
 
@@ -115,20 +102,15 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     require(parameters.length === (catching || voidResult ? 1 : 2),
       "receiver and selected result need correlated parameters; rejection input is always Any");
     const [input, output] = parameters;
-    const promise = (inner) => ({
-      lean: `Lean.Vir.Js.Promise ${inner}`, representation: "js-resource",
-      resourceInner: `Lean.Vir.Js.Promise.Value ${inner}`,
-    });
-    const result = promise(voidResult ? "Lean.Vir.Js.Undefined.Value" : catching ? input : output);
+    const promise = (inner) => resource(`Lean.Vir.Js.Promise ${inner}`);
+    const result = promise(voidResult ? "Lean.Vir.Js.Undefined" : catching ? input : output);
     const callbackResult = voidResult ? "Unit" : promiseOperation === "promise" ?
-      promise(output).lean : jsType(catching ? input : output).lean;
+      promise(output).lean : catching ? input : output;
     const callback = (argument) => {
-      const group = (type) => type.includes(" ") ? `(${type})` : type;
       const args = `${group(argument)} ${group(callbackResult)}`;
-      return { lean: `Lean.Vir.Js.Function1 ${args}`, representation: "js-resource",
-        resourceInner: `Lean.Vir.Js.Function.Unary ${args}` };
+      return resource(`Lean.Vir.Js.Function1 ${args}`);
     };
-    const args = [promise(input), callback(catching ? "Lean.Vir.Js.Any" : jsType(input).lean)];
+    const args = [promise(input), callback(catching ? "Lean.Vir.Js.Any" : input)];
     if (both) args.push(callback("Lean.Vir.Js.Any"));
     checkSignature(args, result);
     return;
@@ -136,16 +118,18 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
 
   if (dynamicContract !== undefined) {
     require(protocol.upstreamRelation.kind === "vir-owned", "must remain a VIR-owned dynamic operation");
-    const any = {
-      lean: "Lean.Vir.Js.Any", representation: "js-resource", resourceInner: "Lean.Vir.Js.Any.Value",
-    };
+    const any = resource("Lean.Vir.Js.Any");
     if (protocol.target === "js.object.get") {
       require(parameters.length === 1, "only the receiver may be polymorphic; a dynamic key cannot determine a result parameter");
-      checkSignature([jsType(parameters[0]), jsType("String")], any);
+      checkSignature([resource(parameters[0]), string], any);
     } else {
       require(parameters.length === 0, "the predicate checks a fixed primitive only, never an arbitrary phantom");
-      const result = { "js.string.fromAny": "String", "js.number.fromAny": "Float" }[protocol.target] ?? "Bool";
-      checkSignature([any], jsType(result), false);
+      const result = {
+        "js.string.fromAny": string,
+        "js.number.fromAny": jsType("Float"),
+        "js.boolean.fromAny": jsType("Bool"),
+      }[protocol.target] ?? immediate("Bool");
+      checkSignature([any], result, false);
     }
     return;
   }
@@ -153,11 +137,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
   if (tuplePosition !== undefined) {
     require(parameters.length === 2, "each tuple position needs its own parameter");
     const [first, second] = parameters;
-    checkSignature([{
-      lean: `Lean.Vir.Js.Tuple2 ${first} ${second}`,
-      representation: "js-resource",
-      resourceInner: `Lean.Vir.Js.Tuple2.Value ${first} ${second}`,
-    }], jsType(parameters[tuplePosition]));
+    checkSignature([resource(`Lean.Vir.Js.Tuple2 ${first} ${second}`)], resource(parameters[tuplePosition]));
     return;
   }
 
@@ -187,7 +167,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
       : "receiver/item/result must share one parameter, never independent parameters");
   const [leanElement] = parameters;
   const receiver = arrayType(leanElement);
-  const value = jsType(leanElement);
+  const value = resource(leanElement);
   const jsNumber = jsType("Float");
 
   switch (protocol.target) {
@@ -202,7 +182,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
         shape.args.length === 1 && shape.args[0].rest && !shape.args[0].optional &&
         shape.args[0].type.kind === "array" && element(shape.args[0].type.element) && number(shape.result),
       "upstream push(...items: T[]): number must use the receiver's T; only one-item arity is supported");
-      checkSignature([receiver, value], jsNumber);
+      checkSignature([receiver, value], immediate("Float"));
       break;
     }
     case "js.array.map": {
@@ -229,7 +209,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
       require(parameters.length === 2, "receiver, ternary callback and result need correlated input/output parameters");
       const [input, result] = parameters;
       checkSignature([arrayType(input), ternaryCallbackType(
-        jsType(input).lean, jsType("Float").lean, arrayType(input).lean, jsType(result).lean,
+        input, jsNumber.lean, arrayType(input).lean, result,
       )], arrayType(result));
       break;
     }
@@ -256,7 +236,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
         `upstream ${arrayOperation} must have exactly one ordinary three-argument unknown-result predicate overload`);
       const [input, callbackResult] = parameters;
       const callback = ternaryCallbackType(
-        jsType(input).lean, jsType("Float").lean, arrayType(input).lean, jsType(callbackResult).lean,
+        input, jsNumber.lean, arrayType(input).lean, callbackResult,
       );
       const shape = ordinary[0];
       if (protocol.target === "js.array.filter") {
@@ -270,7 +250,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
       } else {
         require(shape.result?.kind === "primitive" && shape.result.name === "boolean",
           `upstream ${arrayOperation} ordinary overload must return boolean`);
-        checkSignature([arrayType(input), callback], jsType("Bool"));
+        checkSignature([arrayType(input), callback], immediate("Bool"));
       }
       break;
     }
@@ -300,16 +280,16 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
         shape.args[0].optional && !shape.args[0].rest && shape.args[0].type?.kind === "primitive" &&
         shape.args[0].type.name === "string" && shape.result?.kind === "primitive" && shape.result.name === "string",
       "upstream join(separator?: string): string must retain its optional string separator");
-      checkSignature([receiver, undefinedOrType("String")], jsType("String"));
+      checkSignature([receiver, undefinedOrType(string.lean)], string);
       break;
     }
     case "js.array.item":
-      checkSignature([receiver, jsNumber], value);
+      checkSignature([receiver, immediate("Float")], value);
       break;
     case "js.array.length":
       require(symbols.get("Array.length")?.optional !== true, "upstream Array.length must not be optional");
       require(number(symbols.get("Array.length")?.accessors?.get), "upstream length getter must return number");
-      checkSignature([receiver], jsNumber);
+      checkSignature([receiver], immediate("Float"));
       break;
   }
 }

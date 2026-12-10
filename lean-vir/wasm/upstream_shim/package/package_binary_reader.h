@@ -13,6 +13,8 @@ Author: Emilio J. Gallego Arias
 
 namespace lean::vir {
 
+inline constexpr uint32_t supported_package_format_version = 12;
+
 class package_binary_reader {
     uint8_t const * m_data;
     size_t m_size;

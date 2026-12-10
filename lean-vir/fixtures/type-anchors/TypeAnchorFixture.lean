@@ -19,28 +19,28 @@ review fixtures, not application APIs.
 -/
 
 def browserEventIdentity
-    (value : Lean.Vir.Js Lean.Vir.Browser.Event) :
-    Lean.Vir.Js Lean.Vir.Browser.Event :=
+    (value : Lean.Vir.Browser.Event) :
+    Lean.Vir.Browser.Event :=
   value
 
 def reactRootIdentity
-    (value : Lean.Vir.Js Lean.Vir.React.Root) :
-    Lean.Vir.Js Lean.Vir.React.Root :=
+    (value : Lean.Vir.React.Root) :
+    Lean.Vir.React.Root :=
   value
 
 def reactRootCreateCall
-    (container : Lean.Vir.Js Lean.Vir.Browser.Element) :
-    Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.React.Root) :=
+    (container : Lean.Vir.Browser.Element) :
+    Lean.Vir.Browser.DomM (Lean.Vir.React.Root) :=
   Lean.Vir.React.Root.create container
 
 def reactRootRenderCall
-    (root : Lean.Vir.Js Lean.Vir.React.Root)
-    (node : Lean.Vir.Js Lean.Vir.React.Node) :
+    (root : Lean.Vir.React.Root)
+    (node : Lean.Vir.React.Node) :
     Lean.Vir.Browser.DomM Unit :=
   Lean.Vir.React.Root.render root node
 
 def reactRootUnmountCall
-    (root : Lean.Vir.Js Lean.Vir.React.Root) :
+    (root : Lean.Vir.React.Root) :
     Lean.Vir.Browser.DomM Unit :=
   Lean.Vir.React.Root.unmount root
 

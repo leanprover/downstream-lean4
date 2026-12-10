@@ -27,17 +27,17 @@ structure GoalSettings where
 
 /-- Retain the native name for display after computing Lean presentation policy. -/
 structure VisibleName where
-  value : Js String
+  value : Js.String
   inaccessible : Bool
 
 /-- A presentation projection keeps the original native hypothesis and its tagged code.
 Filtering names must not mutate the server's array or lose fields such as `fvarIds`. -/
 structure VisibleHypothesis where
-  source : Js InteractiveHypothesisBundle
+  source : InteractiveHypothesisBundle
   names : Array VisibleName
   sourceIndex : Nat
 
-def nativeFlag (value : Js.UndefinedOr Bool) : RuntimeM Bool := do
+def nativeFlag (value : Js.UndefinedOr (Js Bool)) : RuntimeM Bool := do
   match ← Js.UndefinedOr.toOption value with
   | none => pure false
   | some value => JsValue.toBool value
@@ -47,9 +47,9 @@ def nativeFlag (value : Js.UndefinedOr Bool) : RuntimeM Bool := do
 def visibleHypotheses (hyps : Js.Array InteractiveHypothesisBundle)
     (settings : GoalSettings) : RuntimeM (Array VisibleHypothesis) := do
   let mut visible := #[]
-  let size := (← JsValue.toFloat (← Js.Array.length hyps)).toUInt64.toNat
+  let size := (← Js.Array.length hyps).toUInt64.toNat
   for sourceIndex in [:size] do
-    let source ← Js.Array.get hyps (← JsValue.ofFloat sourceIndex.toFloat)
+    let source ← Js.Array.get hyps sourceIndex.toFloat
     if !settings.showInstance && (← nativeFlag (← InteractiveHypothesisBundle.isInstance source)) then
       continue
     if !settings.showType && (← nativeFlag (← InteractiveHypothesisBundle.isType source)) then
@@ -57,9 +57,9 @@ def visibleHypotheses (hyps : Js.Array InteractiveHypothesisBundle)
     let mut names : Array VisibleName := #[]
     let mut hasVisibleName := false
     let sourceNames ← InteractiveHypothesisBundle.names source
-    let nameCount := (← JsValue.toFloat (← Js.Array.length sourceNames)).toUInt64.toNat
+    let nameCount := (← Js.Array.length sourceNames).toUInt64.toNat
     for index in [:nameCount] do
-      let value ← Js.Array.get sourceNames (← JsValue.ofFloat index.toFloat)
+      let value ← Js.Array.get sourceNames index.toFloat
       let name ← JsValue.toString value
       let inaccessible := name.contains '✝'
       if !settings.showHiddenAssumption && inaccessible then continue
@@ -74,22 +74,22 @@ def visibleHypotheses (hyps : Js.Array InteractiveHypothesisBundle)
 /-- Copy the complete tactic state, as upstream `goalsToString` does, independently
 of presentation filters and the display-only custom goal prefix. -/
 def goalsToString (goals : Js.Array InteractiveGoal) : RuntimeM String := do
-  let size := (← JsValue.toFloat (← Js.Array.length goals)).toUInt64.toNat
+  let size := (← Js.Array.length goals).toUInt64.toNat
   let mut result := ""
   for index in [:size] do
-    let goal ← Js.Array.get goals (← JsValue.ofFloat index.toFloat)
+    let goal ← Js.Array.get goals index.toFloat
     let name? ← Js.UndefinedOr.toOption (← InteractiveGoal.userName goal)
     let name ← match name? with | none => pure "" | some name => JsValue.toString name
     let mut text := if name.isEmpty then "" else "case " ++ name ++ "\n"
     let hyps ← InteractiveGoal.hyps goal
-    let hypCount := (← JsValue.toFloat (← Js.Array.length hyps)).toUInt64.toNat
+    let hypCount := (← Js.Array.length hyps).toUInt64.toNat
     for hypIndex in [:hypCount] do
-      let hyp ← Js.Array.get hyps (← JsValue.ofFloat hypIndex.toFloat)
+      let hyp ← Js.Array.get hyps hypIndex.toFloat
       let names ← InteractiveHypothesisBundle.names hyp
-      let nameCount := (← JsValue.toFloat (← Js.Array.length names)).toUInt64.toNat
+      let nameCount := (← Js.Array.length names).toUInt64.toNat
       let mut separator := ""
       for nameIndex in [:nameCount] do
-        let name ← JsValue.toString (← Js.Array.get names (← JsValue.ofFloat nameIndex.toFloat))
+        let name ← JsValue.toString (← Js.Array.get names nameIndex.toFloat)
         if name.contains "[anonymous]" then continue
         text := text ++ separator ++ name
         separator := " "

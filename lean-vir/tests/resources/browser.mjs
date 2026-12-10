@@ -15,6 +15,7 @@ import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
@@ -39,27 +40,32 @@ const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const outputRoot = join(root, "build/resources-browser");
 await mkdir(outputRoot, { recursive: true });
 const output = await mkdtemp(join(outputRoot, "run-"));
-const programDir = join(output, "program");
-await mkdir(programDir);
-const generated = execFileSync(
-  "lake",
-  [
-    "env",
-    join(root, ".lake/build/bin/vir_irpkg"),
-    join(programDir, "root.irpkg"),
-    join(output, "program.report.md"),
-    "--module-set-output",
-    join(programDir, "set.json"),
-    join(programDir, "parts"),
-    "tests.resources.BrowserProgram",
-    "root.irpkg",
-    "parts",
-    "--target-marked-module",
-    "tests.resources.BrowserProgram",
-  ],
-  { cwd: root, encoding: "utf8" },
-);
-await writeFile(join(output, "generator.log"), generated);
+async function generateProgram(name, moduleName) {
+  const programDir = join(output, name);
+  await mkdir(programDir);
+  const generated = execFileSync(
+    "lake",
+    [
+      "env",
+      join(root, ".lake/build/bin/vir_irpkg"),
+      join(programDir, "root.irpkg"),
+      join(programDir, "program.report.md"),
+      "--module-set-output",
+      join(programDir, "set.json"),
+      join(programDir, "parts"),
+      moduleName,
+      "root.irpkg",
+      "parts",
+      "--target-marked-module",
+      moduleName,
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  await writeFile(join(programDir, "generator.log"), generated);
+  return programDir;
+}
+
+const programDir = await generateProgram("program", "tests.resources.BrowserProgram");
 const compiled = await buildRuntimeModule(root);
 const wasm = await readFile(join(root, "web/public/vir-upstream.wasm"));
 const buildIdentity = JSON.parse(
@@ -76,12 +82,12 @@ const compatibility = {
   virVersion: VIR_COMPATIBILITY_VERSION,
 };
 const inventory = new Map();
-async function bundle(kind, entries, fileEntries) {
+async function bundle(kind, entries, fileEntries, name = kind, profile = compatibility) {
   const descriptor = validateDescriptor({
     schemaVersion: 2,
-    logicalId: `vir/test/${kind}`,
+    logicalId: `vir/test/${name}`,
     kind,
-    compatibility,
+    compatibility: profile,
     files: entries.map(([path, bytes, mediaType]) => ({
       path,
       mediaType,
@@ -95,8 +101,8 @@ async function bundle(kind, entries, fileEntries) {
     descriptor,
   };
   for (const [path, bytes, mediaType] of entries)
-    inventory.set(`${kind}/${path}`, { bytes, mediaType });
-  inventory.set(`${kind}/bundle.json`, {
+    inventory.set(`${name}/${path}`, { bytes, mediaType });
+  inventory.set(`${name}/bundle.json`, {
     bytes: Buffer.from(JSON.stringify(envelope)),
     mediaType: "application/json",
   });
@@ -125,22 +131,42 @@ const runtime = await bundle(
     { role: "wasm", path: "runtime.wasm" },
   ],
 );
-const setBytes = await readFile(join(programDir, "set.json"));
-const set = JSON.parse(setBytes);
-const program = await bundle(
-  "program",
-  [
-    ["set.json", setBytes, "application/json"],
-    ...(await Promise.all(
-      set.packages.map(async (member) => [
-        member.path,
-        await readFile(join(programDir, member.path)),
-        "application/octet-stream",
-      ]),
-    )),
-  ],
-  [{ role: "programSet", path: "set.json" }],
+async function bundleProgram(directory, name, profile) {
+  const setBytes = await readFile(join(directory, "set.json"));
+  const set = JSON.parse(setBytes);
+  const envelope = await bundle(
+    "program",
+    [
+      ["set.json", setBytes, "application/json"],
+      ...(await Promise.all(
+        set.packages.map(async (member) => [
+          member.path,
+          await readFile(join(directory, member.path)),
+          "application/octet-stream",
+        ]),
+      )),
+    ],
+    [{ role: "programSet", path: "set.json" }],
+    name,
+    profile,
+  );
+  return { set, envelope };
+}
+const { set, envelope: program } = await bundleProgram(programDir, "program");
+const hostImports = (await Promise.all(set.packages.map(async ({ path }) =>
+  readIrPackageInfo(await readFile(join(programDir, path))).manifest.hostImports.length
+))).reduce((total, count) => total + count, 0);
+assert(hostImports > 128, 'the combined browser program must exercise more than 128 host imports');
+const compat10Name = "compat10-dom";
+const compat10Dir = await generateProgram(compat10Name, "tests.resources.BrowserCompat10Program");
+const { set: compat10Set } = await bundleProgram(
+  compat10Dir, compat10Name, { ...compatibility, virVersion: 10 },
 );
+const compat10Imports = (await Promise.all(compat10Set.packages.map(async ({ path }) =>
+  readIrPackageInfo(await readFile(join(compat10Dir, path))).manifest.hostImports
+))).flat();
+assert.deepEqual(compat10Imports.map(({ target }) => target), ["browser.element.contains"]);
+
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
 const worker = await build({
@@ -170,6 +196,7 @@ await writeFile(
       runtime: runtime.contentId,
       program: program.contentId,
       packages: set.packages.length,
+      hostImports,
     },
     null,
     2,
@@ -342,7 +369,8 @@ try {
     parent.style.cssText = 'width: 120px; height: 23px; color: red';
     child.id = 'vir-priority-child';
     parent.append(child);
-    document.body.append(parent);
+    const frame = document.createElement('iframe');
+    document.body.append(parent, frame);
     const originalUrl = location.href;
     history.replaceState(null, '', '#layout');
     let observer, timer;
@@ -353,9 +381,10 @@ try {
       const rect = parent.getBoundingClientRect();
       const nativeLayout = [rect.left, rect.top, rect.right, rect.bottom, rect.width,
         rect.height, rect.x, rect.y, innerWidth, innerHeight, scrollX, scrollY];
+      const expectedAttributes = parent.getAttributeNames();
       const [body, root, found, focused, blurred, matches, closest, contains,
         clone, parentElement, hasClass, computedColor, removedColor,
-        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed] =
+        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed, attributeNames] =
         call('inspectDOM', parent, child);
       const dom = body === document.body && root === document.documentElement &&
         found === child && focused === child && blurred !== child &&
@@ -365,6 +394,13 @@ try {
         removedColor === 'red' && hadAttribute && !hasAttribute && hidden === 'until-found' &&
         parent.hidden === false && dataset === parent.dataset && hash === '#layout' &&
         narrowed === parent;
+      const nativeAttributes = JSON.stringify(attributeNames) === JSON.stringify(expectedAttributes);
+      const foreignInput = frame.contentDocument.createElement('input');
+      const narrowInput = !(foreignInput instanceof HTMLInputElement) &&
+        call('narrowInputElement', foreignInput) === foreignInput &&
+        call('narrowInputElement', child) === child &&
+        call('narrowInputElement', Object.create(HTMLInputElement.prototype)) === null &&
+        call('narrowInputElement', parent) === null;
       call('replaceContent', parent, child);
       const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
 
@@ -378,19 +414,58 @@ try {
         events[0][0] === window && events[0][1] === window &&
         events[1][0] === document && events[1][1] === document;
 
+      const captureTrace = [];
+      const capture = event => captureTrace.push(event.eventPhase);
+      child.addEventListener('vir-capture', event => captureTrace.push(event.eventPhase));
+      call('addCapture', parent, 'vir-capture', capture);
+      child.dispatchEvent(new Event('vir-capture', { bubbles: true }));
+      call('removeCapture', parent, 'vir-capture', capture);
+      child.dispatchEvent(new Event('vir-capture', { bubbles: true }));
+
+      const div = document.createElement('div');
+      const appended = call('appendNominalChild', parent, div);
+      const moved = call('moveNominalChild', parent, div, child);
+      let nativeError = false;
+      try { call('appendNominalChild', div, div); }
+      catch (error) { nativeError = error.name === 'HierarchyRequestError'; }
+      const nominalChild = appended === div && moved === div && div.nextSibling === child &&
+        call('sameNode', parent, parent) && !call('sameNode', parent, child) && nativeError;
+      const [mouseTarget, focusTarget, mouseDetail, focusDetail, x, y] = call(
+        'inspectNominalEvents',
+        new MouseEvent('click', {relatedTarget: parent, detail: 4, clientX: 12, clientY: 23}),
+        new FocusEvent('focus', {relatedTarget: child, detail: 2}),
+      );
+      const nominalEvents = mouseTarget === parent && focusTarget === child &&
+        [mouseDetail, focusDetail, x, y].join() === '4,2,12,23' &&
+        call('inspectNominalEvents', new Event('click'), new FocusEvent('focus')).length === 0;
+      const details = parent.appendChild(document.createElement('details'));
+      const [closed, open, connected, offset, metrics, clientRect] =
+        call('inspectNominalGeometry', child, details);
+      const nativeRects = child.getClientRects();
+      const nativeMetrics = [
+        child.tabIndex, child.clientLeft, child.clientTop, child.scrollLeft, child.scrollTop,
+        nativeRects.length,
+      ];
+      const nominalGeometry = !closed && open && details.open && connected &&
+        offset === child.offsetParent && child.tabIndex === 3 &&
+        metrics.join() === nativeMetrics.join() && clientRect?.width === nativeRects[0]?.width &&
+        call('inspectNominalGeometry', child, div).length === 0;
+
       let notifications = 0;
-      const resized = await new Promise((resolve, reject) => {
+      const entry = await new Promise((resolve, reject) => {
         timer = setTimeout(() => reject(new Error('no ResizeObserver delivery')), 5000);
         observer = call('observePrioritySize', parent, (entries, source) => {
           notifications++;
-          resolve(source === observer && entries[0].target === parent);
+          resolve(source === observer ? entries[0] : null);
         });
       });
       clearTimeout(timer);
-      call('disconnectPrioritySize', observer);
+      const [observed, observedWidth] = call('inspectResizeEntry', entry);
+      call('unobservePrioritySize', observer, parent);
       const delivered = notifications;
       parent.style.width = '200px';
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      call('disconnectPrioritySize', observer);
 
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
@@ -413,8 +488,10 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, replacement, listenerIdentity,
-        resize: resized && observer instanceof ResizeObserver && notifications === delivered,
+        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        capture: captureTrace.join() === '1,2,2',
+        resize: observed === parent && observedWidth === entry.contentRect.width &&
+          observer instanceof ResizeObserver && notifications === delivered,
         url: JSON.stringify(urlFields) === JSON.stringify([url.href, url.pathname, url.search, url.hash]),
         fetch: fetchPromise instanceof Promise && response instanceof Response && ok && status === 200,
         nativeBodies: jsonPromise instanceof Promise && textPromise instanceof Promise &&
@@ -427,15 +504,165 @@ try {
       window.removeEventListener('vir-priority', listener);
       document.removeEventListener('vir-priority', listener);
       parent.remove();
+      frame.remove();
       history.replaceState(null, '', originalUrl);
       program.dispose();
     }
   })()`);
   assert.deepEqual(browserBindings, {
-    layout: true, dom: true, replacement: true, listenerIdentity: true,
+    layout: true, dom: true, nativeAttributes: true, narrowInput: true,
+    replacement: true, listenerIdentity: true,
+    nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
   outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");
+  const drawingInputs = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    try {
+      const bytes = new Uint8Array([0, 128, 255]);
+      const [floats, u16, u32, data, clamped, buffer, restored, allocated] = call('numericBuffers', bytes);
+      bytes.fill(42);
+      const view = new Uint16Array(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer, 2, 1);
+      const viewBytes = call('bufferViewBytes', view);
+      const pointer = new PointerEvent('pointerdown', {clientX: 12, clientY: 23, buttons: 3, pointerId: 7});
+      const wheel = new WheelEvent('wheel', {deltaX: 0.25, deltaY: -9.5, ctrlKey: true});
+      const events = call('inspectDrawingEvents', pointer, wheel);
+      return {
+        floats: floats instanceof Float32Array && floats[0] === Math.fround(1 / 3) &&
+          Object.is(floats[1], -0) && floats[2] === -2.5 &&
+          allocated instanceof Float32Array && allocated.join() === "0,0,0",
+        unsigned: u16 instanceof Uint16Array && u16[1] === 65535 &&
+          u32 instanceof Uint32Array && u32[1] === 4294967295,
+        bytes: data instanceof Uint8Array && clamped instanceof Uint8ClampedArray &&
+          buffer instanceof ArrayBuffer && restored instanceof Uint8Array &&
+          [data, clamped, new Uint8Array(buffer), restored].every(value => value.join() === '0,128,255'),
+        subview: viewBytes instanceof Uint8Array && viewBytes.join() === '3,4',
+        events: events.join() === [12, 23, 3, 7, 0.25, -9.5, true, devicePixelRatio].join() &&
+          call('inspectDrawingEvents', wheel, pointer).length === 0,
+      };
+    } finally { program.dispose(); }
+  })()`);
+  assert.deepEqual(drawingInputs, { floats: true, unsigned: true, bytes: true, subview: true, events: true });
+  outcomes.push("generated drawing inputs: typed-array copies, view offsets, pointer/wheel brands and DPR PASS");
+  const drawing2D = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    const canvas = document.createElement('canvas');
+    canvas.width = 3;
+    canvas.height = 2;
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 1;
+    const stampContext = stamp.getContext('2d');
+    stampContext.fillStyle = '#010203';
+    stampContext.fillRect(0, 0, 1, 1);
+    const destination = document.createElement('canvas');
+    destination.width = 4;
+    destination.height = 1;
+    const mount = document.body.appendChild(document.createElement('div'));
+    try {
+      const [pixels, blue, dataUrl, curves] = call('canvasDrawing', canvas);
+      const imageOverloads = call('canvasImageOverloads', destination, stamp);
+      const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
+      return {
+        canvas: pixels instanceof Uint8ClampedArray &&
+          pixels.join() === [0,255,0,255, 255,0,0,255, 255,0,0,255, 0,0,255,255, 0,0,255,255, 0,0,0,0].join(),
+        image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
+          dataUrl.startsWith('data:image/png;base64,') &&
+          imageOverloads.join() === [1,2,3,255, 1,2,3,255, 1,2,3,255, 1,2,3,255].join(),
+        curves: curves[0] === 255 && curves[1] === 0 && curves[4] === 255 && curves[5] > 0,
+        svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
+          svg === mount.firstChild && rect === svg.firstChild &&
+          original.join() === '1,4,20,30' && bounds.join() === '2,3,5,7',
+        liveViewBox: viewBox === svg.viewBox.baseVal && updated.join() === '6,8,40,50',
+      };
+    } finally { mount.remove(); program.dispose(); }
+  })()`);
+  assert.deepEqual(drawing2D, { canvas: true, image: true, curves: true, svg: true, liveViewBox: true });
+  outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
+  const drawing3D = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    try {
+      const [vertex, fragment, link, logs, error, center, corner] =
+        program.call('Vir.Resources.Test.webglTriangle', canvas);
+      return {
+        vertex, fragment, link, logs, error,
+        center: center instanceof Uint8Array ? Array.from(center) : null,
+        corner: corner instanceof Uint8Array ? Array.from(corner) : null,
+      };
+    } finally { program.dispose(); }
+  })()`);
+  const { logs: webglLogs, ...drawingResult } = drawing3D;
+  assert.deepEqual(drawingResult, {
+    vertex: true, fragment: true, link: true, error: 0,
+    center: [255, 0, 0, 255], corner: [0, 0, 255, 255],
+  }, `WebGL2 triangle failed: ${JSON.stringify({ ...drawingResult, logs: webglLogs })}`);
+  outcomes.push("generated WebGL2: shader/program, typed vertex and matrix upload, triangle and readPixels PASS");
+  const webglConstants = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const names = ['FLOAT_MAT2x3', 'FLOAT_MAT2x4', 'FLOAT_MAT3x2',
+        'FLOAT_MAT3x4', 'FLOAT_MAT4x2', 'FLOAT_MAT4x3'];
+      return {
+        values: program.call('Vir.Resources.Test.webglMatrixEnums'),
+        native: names.map(name => gl[name]),
+      };
+    } finally { program.dispose(); }
+  })()`);
+  const matrixEnums = [35685, 35686, 35687, 35688, 35689, 35690];
+  assert.deepEqual(webglConstants, {
+    values: matrixEnums, native: matrixEnums,
+  });
+  outcomes.push("generated WebGL2 constants: six generated matrix enums match native PASS");
+
+  for (const [failure, label, expectedAttempts] of [
+    ["Program", "program", ["Shader", "Shader", "Program"]],
+    ["VertexArray", "vertex array", ["Shader", "Shader", "Program", "Buffer", "VertexArray"]],
+  ]) {
+    const allocation = await evaluate(cdp, `(async () => {
+      const fail = ${JSON.stringify(failure)};
+      const attempts = [], acquired = [], released = [];
+      const hostBindings = {};
+      for (const kind of ['Shader', 'Program', 'Buffer', 'VertexArray']) {
+        const create = 'create' + kind;
+        const remove = 'delete' + kind;
+        hostBindings['browser.webgl2.' + create] = (gl, ...args) => {
+          attempts.push(kind);
+          if (fail === kind) return null;
+          const object = gl[create](...args);
+          if (object !== null) acquired.push({ kind, object });
+          return object;
+        };
+        hostBindings['browser.webgl2.' + remove] = (gl, object) => {
+          released.push({ kind, object });
+          gl[remove](object);
+        };
+      }
+      const program = await openResourceProgram({
+        hostBindings,
+      });
+      try {
+        const canvas = document.createElement('canvas');
+        const result = program.call('Vir.Resources.Test.webglTriangle', canvas);
+        return {
+          result, attempts, acquired: acquired.map(entry => entry.kind),
+          releasedAll: acquired.length === released.length && acquired.every(
+            ({kind, object}, i) => released.at(-i - 1).kind === kind && released.at(-i - 1).object === object,
+          ),
+        };
+      } finally { program.dispose(); }
+    })()`);
+    assert.deepEqual(allocation, {
+      result: [`WebGL allocation failed: ${label}`],
+      attempts: expectedAttempts,
+      acquired: expectedAttempts.slice(0, -1),
+      releasedAll: true,
+    });
+    outcomes.push(`generated WebGL2 allocation: create${failure} null stops drawing and releases acquired objects PASS`);
+  }
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);
@@ -645,6 +872,30 @@ try {
     /incompatible/,
     "compatibility",
   );
+  // Version 9 programs lack jsKind, and version 8 may use retired nullable calls.
+  for (const version of [8, 9]) {
+    const oldProgram = await changed((d) => (d.compatibility.virVersion = version));
+    await rejected(
+      `version ${version} program compatibility`,
+      (path) => (path === "program/bundle.json" ? oldProgram : null),
+      /incompatible runtime and program resource bundles/,
+      "compatibility",
+    );
+  }
+  const compatibilityRequests = requests.length;
+  await rejected(
+    "version 10 DOM program with retired containment import",
+    (path) => path.startsWith("program/")
+      ? inventory.get(compat10Name + path.slice("program".length))
+      : null,
+    /incompatible runtime and program resource bundles/,
+    "compatibility",
+  );
+  const compatibilityPaths = requests.slice(compatibilityRequests)
+    .map((url) => new URL(url, origin).pathname);
+  assert(compatibilityPaths.some((path) => path.endsWith("/program/bundle.json")));
+  assert(compatibilityPaths.every((path) => path.endsWith("/bundle.json")),
+    "reject the old program before fetching runtime or program payloads");
   const missingExport = await evaluate(cdp, `(async () => {
     const expectedExports = {'Missing.export': {
       args: [], result: {native: {type: {tag: 'nat'}}, value: {tag: 'bigint'}}, effect: 'pure'}};

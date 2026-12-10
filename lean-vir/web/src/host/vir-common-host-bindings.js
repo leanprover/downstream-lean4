@@ -11,6 +11,7 @@ export function createCommonHostBindings() {
   return {
     ...createJsValueHostBindings(),
     ...createJsCollectionHostBindings(),
+    "js.strictEqual": (left, right) => left === right,
   };
 }
 

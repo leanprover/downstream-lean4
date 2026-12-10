@@ -12,7 +12,7 @@ open Lean.Vir.React
 open scoped Lean.Vir.Js
 
 @[vir_js "test.react.externalBadge"]
-opaque externalBadge : ReactM (Lean.Vir.Js ElementType)
+opaque externalBadge : ReactM ElementType
 
 def externalComponentProbe : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
@@ -27,7 +27,7 @@ def externalComponentProbe : RuntimeM (FunctionComponent Props) :=
 def mount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let component ← externalComponentProbe

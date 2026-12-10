@@ -67,9 +67,10 @@ Ordinary host imports use a deliberately narrow type surface:
 
 Leading type parameters and `Prop` proof parameters (including proposition-valued
 typeclass instances) are allowed. The compiler retains erased slots in an opaque
-import's IR arity; package validation checks that arity, and the host trampoline
-skips the prefix. No proof or type dictionary reaches JavaScript. Proofs after
-runtime arguments and data-carrying instances are not supported.
+import's IR arity. The package loader validates that arity and builds a wrapper
+that skips the erased prefix and the IO world token when forwarding up to
+15 values to JavaScript. Proofs must precede runtime arguments. Typeclass
+instances must be proposition-valued.
 
 | Lean type                | JavaScript value                                                | Purpose                                   |
 | ------------------------ | --------------------------------------------------------------- | ----------------------------------------- |
@@ -79,19 +80,41 @@ runtime arguments and data-carrying instances are not supported.
 | `Lean.Vir.Js.Function1 α β` | An exact ordinary JavaScript function                         | Native unary function with a phantom call shape. |
 | Lean function argument   | An ordinary JavaScript function backed by one retained Lean value | Explicit callback conversion into Lean.   |
 | `Unit`                   | `undefined`                                                     | No result.                                |
+| `Bool`                   | `true` or `false`                                                 | Immediate scalar argument or result.      |
+| `Float`                  | A number, including signed zero, infinities and NaN              | Immediate scalar argument or result.      |
 
-Raw Lean scalars and structures are rejected on an ordinary host-import
-boundary. Named declarations marked `@[vir_js_explicit_conversion "..."]`
-are the explicit exception used by conversions such as `js.string.value`.
-Exported Lean functions called from JavaScript use the separate structural
-interface codec.
+`@[vir_js_interface]` registers a nonrecursive structure in `Type`. Its sole
+stored field must be a `JsHandle` or a registered view, and the compiler must
+erase the structure to that field. The layout check rejects typeclasses,
+proof refinement fields, and constructor
+replacements, including replacements on registered parents. `Js.ObjectRef`
+is the common parent for object views. `JsHandleView` gives the binding access
+to the underlying handle and a way to reconstruct the view. VIR performs no
+runtime brand check. Safe Lean can call `unsafeFromHandle`, so the binding
+author must establish the JavaScript value's type before reconstructing a view.
+
+Generated browser views inherit through Lean structures. The
+`CoeOut` instances follow the unique TypeScript constructor parent.
+Secondary parents expose inherited methods and explicit projections.
+Use `Js.strictEqual` to compare any two native views with JavaScript `===`.
+Timer, animation-frame, and React root tokens are standalone views.
+
+Callback parameters and results accept `Unit`, `Bool`, `Float` and resources.
+A callback can take a timestamp as `Float` and return `RuntimeM Unit`. The
+runtime uses the same lossless scalar codecs for callback values. Ordinary
+string and array values cross as `Js` resources. Named
+`@[vir_js_explicit_conversion "..."]` declarations can use Lean value codecs,
+as in `js.string.value`. Exported Lean functions called from JavaScript use
+the structural interface codec.
 
 A failed effectful host import propagates an IO error inside Lean, stopping
 ordinary bind continuation. The owning JavaScript call reports the original
 host exception; catching the internal IO error does not clear that exception.
-Previously completed host effects are not rolled back as a group. This is not
-a general exception model for pure imports: their failures are reported at the
-JavaScript boundary, but early termination of pure Lean evaluation is not guaranteed.
+Previously completed host effects remain committed. Failures from pure imports
+trap and retire the Wasm instance. Return a Promise only at a `Js` resource
+boundary. A native Promise returned for a synchronous scalar result raises
+the synchronous host error, and the runtime observes the discarded Promise's
+rejection.
 
 `Js.Function1 argument result` does not wrap a function and VIR does not
 dynamically inspect its TypeScript signature. `Js.Function.ofLean` and
@@ -108,9 +131,10 @@ React to invoke a unary component with its additional internal argument.
 
 Unknown values narrow through the polymorphic `Js.cast` operation. Its
 `Js.Cast` instance selects a type-specific predicate and returns
-`Except Js.TypeConvError (Js target)` in the instance's effect. The initial
-browser `Element` instance delegates to one brand check that returns the exact
-input on success. `Js.Object` is not the universal source type: JavaScript
+`Except Js.TypeConvError target` in the instance's effect. When `Vir.Browser`
+is imported, `DomM` can use the checks defined for `RuntimeM`. The browser
+`Element` instance uses its own brand check and returns the exact input on
+success. `Js.Object` is not the universal source type: JavaScript
 primitives, `null`, and `undefined` erase to `Js.Any` as well.
 
 Dynamic `Js.Object.get` reads a property once and returns `Js.Any`, including
@@ -343,11 +367,11 @@ The built-in groups closely follow their browser APIs:
 - `infoview.*` connects the widget host, including its exact native RPC session.
 
 Faithful bindings own the short operation names. For example,
-`Document.querySelector` accepts exact `Js Document` and `Js String` values.
+`Document.querySelector` accepts exact `Document` and `Js.String` values.
 Callers convert Lean text with `JsValue.ofString` and nullable results with
 `Js.Nullable.toOption` explicitly; there is no parallel call-and-convert API.
 
-Canvas fill and stroke properties use the exact `Js CanvasStyle` union value.
+Canvas fill and stroke properties use the exact `CanvasStyle` union value.
 `CanvasStyle.ofString` is the explicit conversion from Lean-owned text into
 the union's string arm; callers pass that value directly to the faithful
 generated property setter used for gradients and patterns.

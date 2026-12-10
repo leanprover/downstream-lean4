@@ -87,7 +87,8 @@ public inductive InterfaceClassifierError where
   | structureLayoutFieldCountMismatch (name : Lean.Name) (expected actual : Nat)
   | structureFieldErasedRuntimeLayout (field structureName : Lean.Name)
   | nonLiteralFinBound (bound : Lean.Expr)
-  | jsMarkerOutsideResource (marker : Lean.Name)
+  | wrappedJsView (view : Lean.Name)
+  | jsInterfaceConstructorReplacement (constructor replacement : Lean.Name)
   | runtimeErasedParameterAfterArguments (name : Lean.Name)
   | implicitOrInstanceArgument (name : Lean.Name)
   deriving BEq, Repr
@@ -157,8 +158,10 @@ public def InterfaceClassifierError.toMessageData : InterfaceClassifierError →
       m!"field `{field}` of structure `{structureName}` has erased or void runtime layout"
   | .nonLiteralFinBound bound =>
       m!"Fin requires a closed natural-number literal bound, got {quotedExpr bound}"
-  | .jsMarkerOutsideResource marker =>
-      m!"JavaScript object marker `{marker}` must appear under `Lean.Vir.Js`; use `Lean.Vir.Js {marker}` at the boundary"
+  | .wrappedJsView view =>
+      m!"JavaScript view `{view}` must appear directly at the boundary; remove the enclosing `Lean.Vir.Js`"
+  | .jsInterfaceConstructorReplacement constructor replacement =>
+      m!"JavaScript interface constructor `{constructor}` has replacement implementation `{replacement}` via @[implemented_by]"
   | .runtimeErasedParameterAfterArguments name =>
       m!"unsupported runtime-erased type or proof parameter `{name}` after runtime arguments"
   | .implicitOrInstanceArgument name =>

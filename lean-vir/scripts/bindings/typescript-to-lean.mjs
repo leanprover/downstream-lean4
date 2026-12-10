@@ -7,12 +7,13 @@ Author: Emilio J. Gallego Arias
 import { basename, relative, resolve } from "node:path";
 
 import { repositoryRoot } from "../repository-paths.mjs";
-import { discoverBindingConfigPaths, loadBindingConfig } from "./binding-config.mjs";
+import { discoverBindingConfigPaths, generatedFamilyPath, loadBindingConfig } from "./binding-config.mjs";
 import {
   buildGeneratedOperations,
   validateGenerationProfile,
 } from "./binding-modalities.mjs";
-import { validateLeanIdentifier } from "./lean-syntax.mjs";
+import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
+import { checkAncestorMethods, planNominalViews, renderNominalViews } from "./nominal-views.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -90,6 +91,70 @@ function renderSignature(name, typeParameters, proofParameters, args, effect, re
   return `${prefix}${name}\n${binders.join("\n")} :\n    ${effect} ${effectResult}`;
 }
 
+const viewCast = "Lean.Vir.JsHandleView.unsafeCast";
+
+// Only the checked Lean wrapper sees computational view dictionaries. The
+// raw import binds the same operation on monomorphic JavaScript resources.
+function viewBridge(operation, args, marker) {
+  const views = new Set(operation.viewParameters);
+  const needed = new Set();
+  const need = (type) => { if (views.has(type)) needed.add(type); };
+  const erase = (type) => type.replace(/[\p{L}_][\p{L}\p{N}_'.]*/gu,
+    (name) => views.has(name) ? "Lean.Vir.Js.Any" : name);
+  const rawArgs = args.map((arg) => ({ ...arg, type: erase(arg.type) }));
+  const rawResult = erase(operation.result.lean);
+  const bodyArgs = args.map((arg, index) => {
+    if (arg.type === rawArgs[index].type) return arg.name;
+    switch (arg.modalities.representation) {
+      case "js-resource":
+        need(arg.type);
+        return `(${viewCast} ${arg.name})`;
+      case "lean-owned": {
+        const element = arg.type.match(/^_root_\.Array (\S+)$/u)?.[1];
+        if (views.has(element)) {
+          need(element);
+          return `(${arg.name}.map ${viewCast})`;
+        }
+        break;
+      }
+      case "callback": {
+        // Configured callback bridges have flat argument views and a RuntimeM
+        // result. There is no conversion of native function objects here.
+        const parts = arg.type.split(" → ");
+        const output = parts.pop();
+        if (!output.startsWith("RuntimeM ")) break;
+        parts.forEach(need);
+        need(output.slice("RuntimeM ".length));
+        const names = parts.map((_, i) => `input${i}`);
+        const inputs = names.map((name, i) => erase(parts[i]) === parts[i] ? name : `(${viewCast} ${name})`);
+        const invocation = [arg.name, ...inputs].join(" ");
+        const body = erase(output) === output ? invocation : `do\n      return ${viewCast} (← ${invocation})`;
+        return names.length ? `(fun ${names.join(" ")} => ${body})` : `(${body})`;
+      }
+    }
+    throw new Error(`${operation.id} cannot bridge view argument ${arg.type}`);
+  });
+  if (rawResult !== operation.result.lean && operation.result.modalities.representation !== "js-resource")
+    throw new Error(`${operation.id} cannot bridge view result ${operation.result.lean}`);
+  const effect = operation.effect.lean;
+  const typeParameters = operation.typeParameters;
+  const rawName = `${operation.lean.name}Raw`;
+  need(operation.result.lean);
+  const raw = renderSignature(rawName, typeParameters.filter((type) => !views.has(type)), [],
+    rawArgs, effect, rawResult, "private opaque ");
+  const wrapper = renderSignature(operation.lean.name, typeParameters,
+    [...typeParameters.filter((view) => needed.has(view)).map((view) => `Lean.Vir.JsHandleView ${view}`),
+      ...operation.proofParameters],
+    args, effect, operation.result.lean,
+    operation.lean.visibility === "private" ? "private def " : "def ");
+  const call = [rawName, ...bodyArgs].join(" ");
+  const body = rawResult === operation.result.lean ? call : `do\n  return ${viewCast} (← ${call})`;
+  return {
+    raw: `@[${marker} "${operation.host.target}"]\n${raw}\n\n`,
+    declaration: `@[inline]\n${wrapper} :=\n  ${body}`,
+  };
+}
+
 function sourceReference(source) {
   if (!source?.url) return source?.path ?? "the configured TypeScript declarations";
   return `${source.url}#L${source.startLine}`;
@@ -148,7 +213,7 @@ function semanticDocumentation(operation, operationLabel) {
   return null;
 }
 
-function renderOperation(operation, profile) {
+function renderOperation(operation, profile, compact) {
   const args = [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
     ...operation.arguments,
@@ -186,33 +251,105 @@ function renderOperation(operation, profile) {
   const typeParameters = operation.typeParameters ?? [];
   const proofParameters = operation.proofParameters ?? [];
   const declarationPrefix = operation.lean.visibility === "private" ? "private opaque " : "opaque ";
+  const declaration = operation.viewParameters?.length
+    ? viewBridge(operation, args, marker)
+    : { raw: "", declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}` };
+  const summary = semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`;
+  const link = operation.typescript.kind === "protocol" ? "" : ` [TypeScript](${source}).`;
+  const documentation = compact
+    ? `/-- ${summary}${link} -/`
+    : `/--\n${publicDocumentation}\n\n${operationModalities(operation, profile)}\n\nThis declaration is generated; edit ${operation.typescript.kind === "protocol" ? "the binding configuration" : "the TypeScript source or binding configuration"}.\n-/`;
   return {
     namespace: operation.lean.namespace,
-    text: `/--\n${publicDocumentation}\n\n${operationModalities(operation, profile)}\n\nThis declaration is generated; edit ${operation.typescript.kind === "protocol" ? "the binding configuration" : "the TypeScript source or binding configuration"}.\n-/\n@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}`,
+    text: `${declaration.raw}${documentation}\n${declaration.declaration}`,
   };
 }
 
-export function renderLeanOperations(generation, operations) {
-  const declarations = operations.map((operation) =>
-    renderOperation(operation, generation.abiProfile));
+function renderNumericConstants(config, generation, descriptorsByRoot) {
+  const declarations = [];
+  for (const interfaceName of generation.numericConstantInterfaces ?? []) {
+    const namespace = validateLeanIdentifier(interfaceName, "numeric constant interface");
+    const roots = config.roots.filter((root) => root.upstream?.roots?.includes(interfaceName));
+    if (roots.length !== 1) {
+      throw new Error(`${interfaceName} numeric constants require one configured interface root`);
+    }
+    const symbols = descriptorsByRoot.get(roots[0].id)?.symbols ?? [];
+    if (!symbols.some((symbol) => symbol.id === interfaceName && symbol.kind === "interface")) {
+      throw new Error(`${interfaceName} numeric constants require a TypeScript interface descriptor`);
+    }
+    const constants = symbols.filter((symbol) => symbol.surfaceRoot === interfaceName &&
+      symbol.readonlyNumericLiteral === true);
+    if (constants.length === 0) {
+      throw new Error(`${interfaceName} has no readonly numeric constants`);
+    }
+    const definitions = constants.map(({ id, shape, originalId }) => {
+      const name = leanBinderIdentifier(id.slice(interfaceName.length + 1), id);
+      if (!Number.isFinite(shape.value)) throw new Error(`${id} is not a finite Float literal`);
+      const literal = Object.is(shape.value, -0) ? "-0.0" : String(shape.value);
+      return `/-- TypeScript \`${originalId ?? id}\`. -/\n@[inline] def ${name} : Float := ${literal}`;
+    });
+    declarations.push({ namespace, group: roots[0].id, text: definitions.join("\n") });
+  }
+  return declarations;
+}
+
+export function renderLeanOperations(generation, operations, constants = [], compact = false) {
+  const declarations = [
+    ...constants,
+    ...operations.map((operation) => renderOperation(operation, generation.abiProfile, compact)),
+  ];
   const byNamespace = new Map();
   for (const declaration of declarations) {
     const entries = byNamespace.get(declaration.namespace) ?? [];
     entries.push(declaration.text);
     byNamespace.set(declaration.namespace, entries);
   }
-  const imports = [...generation.imports].sort().map((name) => `public import ${name}`).join("\n");
   const bodies = [...byNamespace.entries()].sort(([left], [right]) => left.localeCompare(right))
     .map(([namespace, entries]) =>
       `namespace ${namespace}\n\n${entries.join("\n\n")}\n\nend ${namespace}`)
     .join("\n\n");
-  return `/-\nCopyright (c) 2026 Lean FRO LLC. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthor: Emilio J. Gallego Arias\n-/\n\n-- Generated by scripts/bindings/generate-lean-bindings.mjs. Do not edit.\n\nmodule\n\n${imports}\n\npublic section\n\nnamespace ${generation.namespace}\n\n${bodies}\n\nend ${generation.namespace}\n`;
+  return renderLeanModule(generation.imports, generation.namespace, bodies);
+}
+
+function renderLeanModule(imports, namespace, body) {
+  const declarations = [...imports].sort().map(name => `public import ${name}`).join("\n");
+  return `/-\nCopyright (c) 2026 Lean FRO LLC. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthor: Emilio J. Gallego Arias\n-/\n\n-- Generated by scripts/bindings/generate-lean-bindings.mjs. Do not edit.\n\nmodule\n\n${declarations}\n${namespace === undefined ? "" : `\npublic section\n\nnamespace ${namespace}\n\n${body}\n\nend ${namespace}\n`}`;
+}
+
+function renderFamilies(generation, operations, constants) {
+  const byGroup = new Map();
+  for (const [family, groups] of Object.entries(generation.families)) {
+    validateLeanIdentifier(family, "binding module family");
+    for (const group of groups) {
+      if (byGroup.has(group)) throw new Error(`binding group ${group} belongs to multiple families`);
+      byGroup.set(group, family);
+    }
+  }
+  const familyFor = ({ group }) => {
+    const family = byGroup.get(group);
+    if (family === undefined) throw new Error(`binding group ${group} has no generated family`);
+    return family;
+  };
+  const parts = [];
+  for (const family of Object.keys(generation.families)) {
+    const file = generatedFamilyPath(generation, family);
+    parts.push({
+      file,
+      output: generatedPath(file, ".lean", "generated family"),
+      text: renderLeanOperations(generation,
+        operations.filter(operation => familyFor(operation) === family),
+        constants.filter(constant => familyFor(constant) === family), true),
+    });
+  }
+  const modules = parts.map(({ file }) => file.slice(0, -5).replaceAll("/", "."));
+  return { parts, text: renderLeanModule(modules) };
 }
 
 export function renderLeanBindings(config, generation, descriptorsByRoot) {
   return renderLeanOperations(
     generation,
     buildGeneratedOperations(config, generation, descriptorsByRoot),
+    renderNumericConstants(config, generation, descriptorsByRoot),
   );
 }
 
@@ -238,7 +375,9 @@ export async function generateLeanBindings(configPath) {
       operation.group === root.id && operation.upstreamRelation.kind === "upstream-adapter");
     const hasLocalContract = (generation.protocolOperations ?? []).some((operation) =>
       operation.group === root.id && operation.upstreamRelation.kind === "local-contract");
-    if (!hasSelectedMember && !hasUpstreamAdapter && !hasLocalContract) continue;
+    const hasConstants = (generation.numericConstantInterfaces ?? []).some((name) =>
+      root.upstream?.roots?.includes(name));
+    if (!hasSelectedMember && !hasUpstreamAdapter && !hasLocalContract && !hasConstants) continue;
     const upstream = root.upstream;
     if (!["typescript", "local"].includes(upstream?.kind)) {
       throw new Error(`${config.id}/${root.id} does not define a declaration surface`);
@@ -256,9 +395,23 @@ export async function generateLeanBindings(configPath) {
     }));
   }
   const operations = buildGeneratedOperations(config, generation, descriptorsByRoot);
+  const constants = renderNumericConstants(config, generation, descriptorsByRoot);
+  const { text, parts } = generation.families
+    ? renderFamilies(generation, operations, constants)
+    : { text: renderLeanOperations(generation, operations, constants), parts: [] };
+  if (generation.views) {
+    const views = await planNominalViews(config);
+    checkAncestorMethods(views, operations);
+    parts.push({
+      output: generatedPath(generation.views.output, ".lean", "nominal views"),
+      text: renderLeanModule(generation.views.imports, generation.views.namespace ?? generation.namespace,
+        renderNominalViews(views)),
+    });
+  }
   return {
     output: generatedPath(generation.output, ".lean", "generated output"),
-    text: renderLeanOperations(generation, operations),
+    text,
+    parts,
     members: generation.members.length,
   };
 }
@@ -272,12 +425,14 @@ export async function runTypeScriptToLeanCli(argv) {
   const configs = [...new Set([...options.configs, ...discovered])].sort();
   for (const config of configs) {
     const generated = await generateLeanBindings(config);
-    const sourceAction = await emitGeneratedFile(generated.output, generated.text, {
-      check: options.check,
-      root: repositoryRoot,
-      staleHint: `run npm run generate:lean-bindings`,
-    });
-    console.log(`${sourceAction} ${relative(repositoryRoot, generated.output)} from ${generated.members} TypeScript members (${basename(config)})`);
+    for (const { output, text } of [generated, ...generated.parts]) {
+      const sourceAction = await emitGeneratedFile(output, text, {
+        check: options.check,
+        root: repositoryRoot,
+        staleHint: `run npm run generate:lean-bindings`,
+      });
+      console.log(`${sourceAction} ${relative(repositoryRoot, output)} (${basename(config)})`);
+    }
   }
   return 0;
 }

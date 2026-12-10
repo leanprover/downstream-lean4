@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+#include <wasi/api.h>
+
 #include "runtime/io.h"
 #include "runtime/object.h"
 
@@ -19,6 +21,22 @@ extern "C" uint8_t vir_get_io_initializing(void) {
 
 extern "C" uint8_t lean_io_initializing(void) {
     return g_vir_io_initializing;
+}
+
+static uint64_t mono_nanos_now() {
+    // Preview 1 returns uint64 nanoseconds directly.
+    __wasi_timestamp_t nanos;
+    if (__wasi_clock_time_get(__WASI_CLOCKID_MONOTONIC, 1, &nanos) != 0)
+        lean_internal_panic("WASI monotonic clock unavailable");
+    return nanos;
+}
+
+extern "C" lean_obj_res lean_io_mono_nanos_now() {
+    return lean_uint64_to_nat(mono_nanos_now());
+}
+
+extern "C" lean_obj_res lean_io_mono_ms_now() {
+    return lean_uint64_to_nat(mono_nanos_now() / 1000000);
 }
 
 extern "C" lean_obj_res lean_st_mk_ref(lean_obj_arg value) {

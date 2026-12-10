@@ -221,6 +221,9 @@ jobs:
           path: |
             build/nightly-selection/
             build/logs/nightly-*.log
+            build/upstream-probe/boundary.md
+            build/upstream-probe/strict-link.log
+            build/upstream-probe/unresolved-symbols.txt
             build/artifacts/runtime/*.virres
             build/artifacts/runtime/provenance.json
             build/artifacts/runtime/payloads/bundle.json

@@ -11,6 +11,7 @@ Author: Emilio J. Gallego Arias
 // never in linear-memory objects. Root zero means allocation failed.
 extern "C" uint32_t vir_resource_root(__externref_t value);
 extern "C" __externref_t vir_resource_get(uint32_t root_id);
+extern "C" bool vir_resource_root_is_null(uint32_t root_id);
 extern "C" void vir_resource_release(uint32_t root_id);
 
 // Terminal instance retirement, not an allocator reset. Metadata remains in

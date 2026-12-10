@@ -6,8 +6,8 @@ public import Vir.React
 public section
 
 @[vir_js "test.runtime.echoString"]
-opaque freshEchoStringHost (value : @& Lean.Vir.Js String) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js String)
+opaque freshEchoStringHost (value : @& Lean.Vir.Js.String) :
+    Lean.Vir.RuntimeM Lean.Vir.Js.String
 
 def freshEchoBang (s : String) : Lean.Vir.RuntimeM String := do
   Lean.Vir.JsValue.toString
@@ -19,17 +19,17 @@ def freshTitleRoundtrip (s : String) : Lean.Vir.Browser.DomM String := do
   Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Document.getTitle document)
 
 def freshElementRoundtrip (s : String) : Lean.Vir.Browser.DomM (String × Option String) := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString "#fresh")) with
   | none => pure ("", none)
   | some fresh =>
       let jsText ← Lean.Vir.JsValue.ofString s
-      Lean.Vir.Browser.Element.setTextContent fresh (← Lean.Vir.Js.Nullable.ofJs jsText)
+      Lean.Vir.Browser.Element.setTextContent fresh (Lean.Vir.Js.Nullable.ofJs jsText)
       let attrName ← Lean.Vir.JsValue.ofString "data-fresh"
       Lean.Vir.Browser.Element.setAttribute fresh attrName
         (← Lean.Vir.JsValue.ofString (s ++ "!"))
       let text ← Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Element.getTextContent fresh)
-      let attr ← match ← Lean.Vir.Js.Nullable.toOption
+      let attr ← match Lean.Vir.Js.Nullable.toOption
           (← Lean.Vir.Browser.Element.getAttribute fresh attrName) with
         | none => pure none
         | some value => some <$> Lean.Vir.JsValue.toString value

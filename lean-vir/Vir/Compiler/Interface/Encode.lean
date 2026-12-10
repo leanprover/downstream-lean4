@@ -119,7 +119,8 @@ private partial def nativeMetadataFields (type : InterfaceType) : Array (String 
         ("encode", jsonString (Vir.nameKey descriptor.encode))
       ])
     ]
-  | .resource name _ => #[("declaration", jsonName name)]
+  | .resource name _ jsKind => #[
+      ("declaration", jsonName name), ("jsKind", jsonString jsKind.wireName)]
   | .function args result effect =>
       let signature := jsonObject #[
         ("args", jsonArray (args.map fun arg => descriptorRefJson arg.type)),

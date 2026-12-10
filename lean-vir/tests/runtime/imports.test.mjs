@@ -75,7 +75,7 @@ test("WASI defaults report unavailable services rather than false success", () =
   for (const [name, expected] of [
     ["args_get", 52], ["args_sizes_get", 52],
     ["environ_get", 52], ["environ_sizes_get", 52],
-    ["clock_time_get", 52], ["poll_oneoff", 52],
+    ["poll_oneoff", 52],
     ["fd_close", 8], ["fd_fdstat_get", 8], ["fd_prestat_get", 8],
     ["fd_prestat_dir_name", 8], ["fd_read", 8], ["fd_seek", 8], ["fd_write", 8],
     ["sched_yield", 0],
@@ -85,6 +85,44 @@ test("WASI defaults report unavailable services rather than false success", () =
   }
   const module = importModule("wasi_snapshot_preview1", "proc_exit");
   assert.throws(() => createVirImports(module).wasi_snapshot_preview1.proc_exit(7), /WASI proc_exit\(7\)/);
+});
+
+test("WASI clock writes only valid monotonic timestamps to the current memory", (t) => {
+  const module = importModule("wasi_snapshot_preview1", "clock_time_get");
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  const hostState = { exports: { memory } };
+  const clock = createVirImports(module, {}, hostState).wasi_snapshot_preview1.clock_time_get;
+  const view = new DataView(memory.buffer);
+  const ptr = memory.buffer.byteLength - 8;
+  view.setBigUint64(ptr, 99n, true);
+
+  // This binary64 is exactly 10^10 + 2^-19 ms. Scaling with a Number
+  // rounds up to 10^16 + 2 ns. The truncated exact result is 10^16 + 1 ns.
+  const now = t.mock.method(globalThis.performance, "now", () => 10_000_000_000.000002);
+  assert.equal(clock(0, 0n, ptr), 52); // REALTIME
+  assert.equal(clock(2, 0n, ptr), 52); // PROCESS_CPUTIME_ID
+  assert.equal(clock(1, 0n, ptr + 1), 21);
+  assert.equal(clock(1, 0n, -1), 21);
+  assert.equal(view.getBigUint64(ptr, true), 99n);
+  assert.equal(now.mock.callCount(), 0);
+  assert.equal(createVirImports(module).wasi_snapshot_preview1.clock_time_get(1, 0n, ptr), 21);
+
+  now.mock.mockImplementation(() => 2 ** 45);
+  assert.equal(clock(1, 0n, ptr), 61);
+  assert.equal(view.getBigUint64(ptr, true), 99n);
+  now.mock.mockImplementation(() => 10_000_000_000.000002);
+  assert.equal(clock(1, 0n, ptr), 0);
+  assert.equal(view.getBigUint64(ptr, true), 10_000_000_000_000_001n);
+
+  memory.grow(1);
+  const grownPtr = memory.buffer.byteLength - 9;
+  const grownView = new DataView(memory.buffer);
+  now.mock.mockImplementation(() => 1.5);
+  assert.equal(clock(1, 0n, grownPtr), 0);
+  assert.equal(grownView.getBigUint64(grownPtr, true), 10_000_000_000_000_001n);
+  const otherClock = createVirImports(module, {}, hostState).wasi_snapshot_preview1.clock_time_get;
+  assert.equal(otherClock(1, 0n, grownPtr), 0);
+  assert.equal(grownView.getBigUint64(grownPtr, true), 1_500_000n);
 });
 
 test("WASI overrides take precedence over unavailable defaults", () => {

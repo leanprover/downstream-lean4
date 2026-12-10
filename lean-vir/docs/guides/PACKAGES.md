@@ -53,9 +53,9 @@ def answer : Nat := 42
 def mount : DomM Unit := do
   let document ← Document.current
   let selector ← Lean.Vir.JsValue.ofString "#vir-slide-root"
-  let some root ← Lean.Vir.Js.Nullable.toOption (← Document.querySelector document selector) | pure ()
+  let some root := Lean.Vir.Js.Nullable.toOption (← Document.querySelector document selector) | pure ()
   let text ← Lean.Vir.JsValue.ofString "This DOM was updated from Lean"
-  Element.setTextContent root (← Lean.Vir.Js.Nullable.ofJs text)
+  Element.setTextContent root (Lean.Vir.Js.Nullable.ofJs text)
 
 end MySlides.Runtime
 ```
@@ -83,6 +83,9 @@ includes only reached declarations. If no compiled body is available, it
 reports the original root-to-boundary path. Disable `compiler.postponeCompile`
 for package inputs so Lean can produce the required IR. Package generation
 still checks raw markers, generated boxed boundaries and package-wide limits.
+Export and host import signatures use registered JavaScript views directly,
+for example `Element` or `Js.Nullable Element`. Package classification rejects
+an additional `Js` wrapper around a registered view.
 
 Marked selection belongs to the requested module: dependency markers do not
 implicitly re-export declarations. A marked build with no matching declarations
@@ -142,14 +145,14 @@ effects does not include it. The native importer can run ordinary Lean
 state there and acquire JavaScript-only resources in a reached `@[vir_startup]`
 hook. For example, initialize an empty reference in Lean and fill it in the hook.
 
-Every member is an ordinary format-11 `.irpkg`. The descriptor binds its module,
+Every member is an ordinary format-12 `.irpkg`. The descriptor binds its module,
 role and bytes; the runtime validates the set before running initializers.
 See the [descriptor schema](../reference/IRPKG_FORMAT.md#package-set-descriptor) and
 [load transaction](../reference/UPSTREAM_BOUNDARY.md#package-instance-lifecycle) for exact
 ordering, integrity and duplicate-identity rules. Browsers load neither
 `.olean` nor Lean's raw `.ir` files.
 
-The supported compatibility tuple is manifest 13, package format 11 and runtime
+The supported compatibility tuple is manifest 15, package format 12 and runtime
 ABI 4. Generate the package set and install the JavaScript/Wasm SDK from the
 same `lean_vir` revision. After changing that revision or the generator,
 regenerate the `.irpkg` members and descriptor and reinstall the matching SDK.

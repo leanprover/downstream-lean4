@@ -57,6 +57,7 @@ function harness(t, { lower = () => 1 } = {}) {
   const objects = new Map();
   const released = [];
   const decremented = [];
+  const hostImports = [];
   let nextObject = 0;
   const runtime = Object.create(VirRuntime.prototype);
   const state = new VirHostState({ defaultHostBindings: {} });
@@ -88,9 +89,10 @@ function harness(t, { lower = () => 1 } = {}) {
   return {
     runtime, objects, released, decremented, existing,
     call(types, args, binding, boundary = HOST_IMPORT_BOUNDARY.HOST_IMPORT) {
-      const slot = state.hostImports.length;
-      state.hostImports.push({ target: `test.${slot}`, boundary,
+      const slot = hostImports.length;
+      hostImports.push({ target: `test.${slot}`, boundary,
         args: types.map((type, i) => ({ name: `arg${i}`, type })), result: unit });
+      state.setManifest({ hostImports });
       state.defaultBindings[`test.${slot}`] = binding;
       args.forEach((obj, i) => new DataView(exports.memory.buffer).setUint32(4 + i * 4, obj, true));
       return state.callObjectsImpl(slot, 4, args.length);

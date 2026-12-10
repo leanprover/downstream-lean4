@@ -186,13 +186,8 @@ assert.throws(
     const sharedElementNullable = documentBindings[
       "browser.document.querySelector"
     ](documentValue, "#shared");
-    assert.equal(
-      commonBindings["js.nullable.isNull"](sharedElementNullable),
-      false,
-    );
-    const sharedElement = commonBindings["js.nullable.value"](
-      sharedElementNullable,
-    );
+    assert.notEqual(sharedElementNullable, null);
+    const sharedElement = sharedElementNullable;
     const sharedText =
       elementBindings["browser.element.getTextContent"](sharedElement);
     assert.equal(sharedText, "shared element");
@@ -267,7 +262,8 @@ assert.equal(reactUseStateImports.length, 1);
 assert.equal(reactUseStateImports[0]?.effect, "react");
 assert.equal(reactUseStateImports[0]?.boundary, "hostResource");
 assert.equal(reactUseStateImports[0]?.args[0]?.type?.native?.type?.tag, "resource");
-assert.equal(reactUseStateImports[0]?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Js");
+assert.equal(reactUseStateImports[0]?.args[0]?.type?.native?.metadata?.jsKind, "any");
+assert.equal(reactUseStateImports[0]?.erasedPrefixArgs, 0);
 assert.equal(reactUseStateImports[0]?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(reactUseStateImports[0]?.result?.value?.tag, "jsReference");
 const reactUseReducerImports = hostRuntime.interfaceManifest.hostImports.filter(
@@ -288,7 +284,7 @@ assert.equal(reactUseRefImports.length, 1);
 assert.equal(reactUseRefImports[0]?.effect, "react");
 assert.equal(reactUseRefImports[0]?.args[0]?.type?.native?.type?.tag, "resource");
 assert.equal(reactUseRefImports[0]?.result?.value?.tag, "jsReference");
-assert.equal(reactUseRefImports[0]?.result?.native?.metadata?.declaration, "Lean.Vir.Js");
+assert.equal(reactUseRefImports[0]?.result?.native?.metadata?.declaration, "Lean.Vir.React.Ref");
 const reactUseMemoImports = hostRuntime.interfaceManifest.hostImports.filter(
   (entry) => entry.target === "react.useMemo",
 );
@@ -297,7 +293,7 @@ assert.equal(reactUseMemoImports[0]?.effect, "react");
 assert.equal(reactUseMemoImports[0]?.args[0]?.type?.native?.type?.tag, "resource");
 assert.equal(reactUseMemoImports[0]?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(reactUseMemoImports[0]?.args[1]?.type?.value?.tag, "jsReference");
-assert.equal(reactUseMemoImports[0]?.args[1]?.type?.native?.metadata?.declaration, "Lean.Vir.Js");
+assert.equal(reactUseMemoImports[0]?.args[1]?.type?.native?.metadata?.declaration, "Lean.Vir.Js.Array");
 assert.equal(reactUseMemoImports[0]?.result?.value?.tag, "jsReference");
 for (const target of [
   "js.value.function.binary",
@@ -432,15 +428,17 @@ assert.equal(setStylePropertyImport?.args[0]?.type?.native?.metadata?.declaratio
 const getCheckedImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.htmlInputElement.getChecked",
 );
-assert.equal(getCheckedImport?.result?.value?.tag, "jsReference");
+assert.equal(getCheckedImport?.result?.value?.tag, "boolean");
+const setCheckedImport = hostImportTarget("browser.htmlInputElement.setChecked");
+assert.equal(setCheckedImport?.args[1]?.type?.value?.tag, "boolean");
 const setTimeoutImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.timer.setTimeout",
 );
 assert.equal(setTimeoutImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setTimeoutImport?.args[1]?.type?.value?.tag, "jsReference");
+assert.equal(setTimeoutImport?.args[1]?.type?.value?.tag, "number");
 const setIntervalImport = hostImportTarget("browser.timer.setInterval");
 assert.equal(setIntervalImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setIntervalImport?.args[1]?.type?.value?.tag, "jsReference");
+assert.equal(setIntervalImport?.args[1]?.type?.value?.tag, "number");
 assert.equal(setIntervalImport?.result?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
 const clearIntervalImport = hostImportTarget("browser.timer.clearInterval");
 assert.equal(clearIntervalImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
@@ -448,7 +446,7 @@ const animationFrameImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.animation.requestAnimationFrame",
 );
 assert.equal(animationFrameImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(animationFrameImport?.args[0]?.type?.value?.args[0]?.tag, "jsReference");
+assert.equal(animationFrameImport?.args[0]?.type?.value?.args[0]?.tag, "number");
 const testCallNatCallbackImport =
   hostRuntime.interfaceManifest.hostImports.find(
     (entry) => entry.target === "test.callNatCallback",

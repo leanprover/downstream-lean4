@@ -14,25 +14,25 @@ private opaque jsLength {α : Type} (value : @& Lean.Vir.Js (Array α)) : Lean.V
 private class ShapeEvidence (α : Type) : Prop where
   valid : True
 
-private instance : ShapeEvidence Lean.Vir.Js.Object.Value := ⟨True.intro⟩
+private instance : ShapeEvidence Lean.Vir.Js.Object := ⟨True.intro⟩
 
 @[vir_js "test.js.proofId"]
 private opaque proofId {α : Type} [ShapeEvidence α] (_h : True)
-    (value : @& Lean.Vir.Js α) : Lean.Vir.RuntimeM (Lean.Vir.Js α)
+    (value : @& Lean.Vir.Js.Object) : Lean.Vir.RuntimeM Lean.Vir.Js.Object
 
 @[vir_js "test.js.pureProofId"]
 private opaque pureProofId {α : Type} [ShapeEvidence α]
-    (value : @& Lean.Vir.Js α) : Lean.Vir.Js α := value
+    (value : @& Lean.Vir.Js.Object) : Lean.Vir.Js.Object := value
 
 def freshProofId (value : Lean.Vir.Js.Object) : Lean.Vir.RuntimeM Lean.Vir.Js.Object :=
-  proofId True.intro value
+  proofId (α := Lean.Vir.Js.Object) True.intro value
 
 def freshPureProofId (value : Lean.Vir.Js.Object) : Lean.Vir.Js.Object :=
-  pureProofId value
+  pureProofId (α := Lean.Vir.Js.Object) value
 
 def freshProofContinuation (value : Lean.Vir.Js.Object) : Lean.Vir.RuntimeM Lean.Vir.Js.Object := do
-  let result ← proofId True.intro value
-  proofId True.intro result
+  let result ← freshProofId value
+  freshProofId result
 
 def freshJsIdNat (value : Lean.Vir.Js Nat) : Lean.Vir.RuntimeM (Lean.Vir.Js Nat) :=
   jsId value

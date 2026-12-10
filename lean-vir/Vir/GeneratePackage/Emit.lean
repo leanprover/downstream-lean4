@@ -204,7 +204,6 @@ def emitHostImport (entry : HostImport) : EmitM Unit := do
   withEmitContext s!"while encoding JavaScript import `{entry.name}` mapped to `{entry.target}`" do
     emitName entry.name
     emitString entry.target
-    emitString entry.symbol
     emitU32 entry.arity
     emitU32 entry.erasedPrefixArgs
     emitBool entry.effect.isEffectful

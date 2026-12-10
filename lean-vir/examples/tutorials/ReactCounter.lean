@@ -30,8 +30,8 @@ def Counter : RuntimeM (FunctionComponent Props) := do
   let one ← JsValue.ofNat 1
   let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
   FunctionComponent.ofLean fun _ => do
-    js#let (value, setter) ← Hooks.useState (α := Nat) initial
-    let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) =>
+    js#let (value, setter) ← Hooks.useState (α := Js Nat) initial
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
       Js.Function.callVoid setter (React.SetStateAction.ofUpdater update)
     jsx%{<button type="button" onClick={increment}>Count: {value}</button>}
 
@@ -39,7 +39,7 @@ def mount (selector : String) : DomM Bool := do
   let component ← Counter
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container

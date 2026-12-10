@@ -66,6 +66,8 @@ export const runtimeTests = Object.freeze(
     { id: "fixed-width-interop", file: "fixed-width-interop-smoke.mjs", group: "lean" },
     { id: "float-math", file: "float-math-smoke.mjs", group: "lean" },
     { id: "float-minmax", file: "float-minmax-smoke.mjs", group: "lean" },
+    { id: "float-conversions", file: "float-conversions-smoke.mjs", group: "lean" },
+    { id: "mono-clock", file: "mono-clock-smoke.mjs", group: "lean" },
     { id: "primitives", file: "primitives-smoke.mjs", group: "lean" },
     {
       id: "object-abi-structural",
@@ -158,6 +160,7 @@ export const runtimeTests = Object.freeze(
     { id: "fatal-generation", file: "fatal-generation-smoke.mjs", group: "lean" },
     { id: "trap-diagnostics", file: "trap-diagnostics-smoke.mjs", group: "lean" },
     { id: "js-nat-number", file: "js-nat-number-smoke.mjs", group: "lean" },
+    { id: "js-interface-views", file: "js-interface-views-smoke.mjs", group: "lean" },
     {
       id: "package-generation",
       file: "package-generation-smoke.mjs",

@@ -37,17 +37,18 @@ const operation = (policy, target) => policy.protocolOperations.find((entry) => 
 
 test("pinned Array<T> produces correlated Lean array signatures", async () => {
   const text = render();
-  assert.match(text, /opaque push\s+\{α : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(value : @& Lean\.Vir\.Js α\)/u);
-  assert.match(text, /opaque map\s+\{α : Type\}\s+\{β : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(callback : @& Lean\.Vir\.Js\.Function3 \(Lean\.Vir\.Js α\) \(Lean\.Vir\.Js Float\)\s+\(Lean\.Vir\.Js\.Array α\) \(Lean\.Vir\.Js β\)\) :\s+RuntimeM \(Lean\.Vir\.Js\.Array β\)/u);
-  assert.match(text, /opaque get\s+\{α : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(index : @& Lean\.Vir\.Js Float\) :\s+RuntimeM \(Lean\.Vir\.Js α\)/u);
+  assert.match(text, /private opaque pushRaw\s+\(array : @& Lean\.Vir\.Js\.Array Lean\.Vir\.Js\.Any\)\s+\(value : @& Lean\.Vir\.Js\.Any\)/u);
+  assert.match(text, /def push\s+\{α : Type\}\s+\[Lean\.Vir\.JsHandleView α\]\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(value : @& α\)/u);
+  assert.match(text, /def map\s+\{α : Type\}\s+\{β : Type\}\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(callback : @& Lean\.Vir\.Js\.Function3 α \(Lean\.Vir\.Js Float\)\s+\(Lean\.Vir\.Js\.Array α\) β\) :\s+RuntimeM \(Lean\.Vir\.Js\.Array β\)/u);
+  assert.match(text, /def get\s+\{α : Type\}\s+\[Lean\.Vir\.JsHandleView α\]\s+\(array : @& Lean\.Vir\.Js\.Array α\)\s+\(index : Float\) :\s+RuntimeM \(α\)/u);
   assert.doesNotMatch(text, /getAs/u);
   const shipped = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
   for (const name of ["push", "get", "map"]) {
-    const declaration = text.match(new RegExp(`opaque ${name}[^]*?RuntimeM \\(Lean\\.Vir\\.Js(?:\\.Array)? (?:Float|α|β)\\)`))[0];
+    const declaration = text.slice(text.indexOf("def " + name + "\n")).split(" :=\n")[0];
     assert.ok(shipped.includes(declaration), `${name}: shipped Lean signature must be the validated translation`);
   }
-  assert.match(text, /opaque ofLean3\s+\{α : Type\}\s+\{β : Type\}\s+\{γ : Type\}\s+\{δ : Type\}\s+\(callback : Lean\.Vir\.Js α → Lean\.Vir\.Js β → Lean\.Vir\.Js γ → RuntimeM \(Lean\.Vir\.Js δ\)\) :\s+RuntimeM \(Lean\.Vir\.Js\.Function3 \(Lean\.Vir\.Js α\) \(Lean\.Vir\.Js β\) \(Lean\.Vir\.Js γ\) \(Lean\.Vir\.Js δ\)\)/u);
-  assert.match(shipped, /@\[vir_js_explicit_conversion "js\.value\.function\.ternary"\][^]*?opaque ofLean3/u);
+  assert.match(text, /\(callback : α → β → γ → RuntimeM δ\) :\s+RuntimeM \(Lean\.Vir\.Js\.Function3 α β γ δ\)/u);
+  assert.match(shipped, /@\[vir_js_explicit_conversion "js\.value\.function\.ternary"\]\nprivate opaque ofLean3Raw/u);
 });
 
 for (const [label, target, mutate] of [
@@ -56,15 +57,14 @@ for (const [label, target, mutate] of [
   ["unrelated item", "js.array.push", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js β"; }],
   ["unrelated result", "js.array.item", (op) => { op.result.type.lean = "Lean.Vir.Js β"; }],
   ["erased receiver", "js.array.item", (op) => { op.arguments[0].type.lean = "Lean.Vir.Js.Array Lean.Vir.Js.Any"; }],
-  ["retagged result descriptor", "js.array.item", (op) => { op.result.type.resourceInner = "β"; }],
   ["extra push arity", "js.array.push", (op) => { op.arguments.push(structuredClone(op.arguments[1])); }],
   ["unrelated constructor result", "js.array.empty", (op) => { op.result.type.lean = "Lean.Vir.Js.Array β"; }],
   ["redundant element resource wrapper", "js.array.push", (op) => { op.arguments[0].type.lean = "Lean.Vir.Js.Array (Lean.Vir.Js α)"; }],
   ["map erased output", "js.array.map", (op) => { op.result.type.lean = "Lean.Vir.Js.Array Lean.Vir.Js.Any"; }],
-  ["map unrelated callback input", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 (Lean.Vir.Js β) (Lean.Vir.Js Float) (Lean.Vir.Js.Array β) (Lean.Vir.Js β)"; }],
-  ["map unrelated callback index", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 (Lean.Vir.Js α) (Lean.Vir.Js String) (Lean.Vir.Js.Array α) (Lean.Vir.Js β)"; }],
-  ["map unrelated callback source", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 (Lean.Vir.Js α) (Lean.Vir.Js Float) (Lean.Vir.Js.Array β) (Lean.Vir.Js β)"; }],
-  ["map unrelated callback result", "js.array.map", (op) => { op.arguments[1].type.resourceInner = "Lean.Vir.Js.Function.Ternary (Lean.Vir.Js α) (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) (Lean.Vir.Js γ)"; }],
+  ["map unrelated callback input", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 β (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) β"; }],
+  ["map unrelated callback index", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α Lean.Vir.Js.String (Lean.Vir.Js.Array α) β"; }],
+  ["map unrelated callback source", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α (Lean.Vir.Js Float) (Lean.Vir.Js.Array β) β"; }],
+  ["map unrelated callback result", "js.array.map", (op) => { op.arguments[1].type.lean = "Lean.Vir.Js.Function3 α (Lean.Vir.Js Float) (Lean.Vir.Js.Array α) α"; }],
   ["map extra thisArg", "js.array.map", (op) => { op.arguments.push(structuredClone(op.arguments[0])); }],
 ]) {
   test(`array fidelity rejects ${label}, even when marked preserving`, () => {
@@ -176,9 +176,8 @@ test("ordinary predicate contracts preserve generic native truthiness rather tha
   for (const target of ["js.array.filter", "js.array.find", "js.array.some", "js.array.every"]) {
     const policy = structuredClone(generation);
     const predicate = operation(policy, target).arguments[1].type;
-    predicate.lean = predicate.lean.replace("(Lean.Vir.Js β)", "(Lean.Vir.Js Bool)");
-    predicate.resourceInner = predicate.resourceInner.replace("(Lean.Vir.Js β)", "(Lean.Vir.Js Bool)");
-    assert.throws(() => render(policy), /argument 1 lean must be .*Lean\.Vir\.Js β/u);
+    predicate.lean = predicate.lean.replace(/ β$/u, " (Lean.Vir.Js Bool)");
+    assert.throws(() => render(policy), /argument 1 lean must be .* β/u);
   }
 });
 
@@ -249,15 +248,13 @@ for (const target of ["js.tuple2.first", "js.tuple2.second"]) {
   });
 }
 
-test("VIR NodeList conversion preserves the full-view to JS-shape relationship", () => {
-  assert.match(render(), /opaque toArray\s+\{α : Type\}\s+\(nodes : @& Lean\.Vir\.Js\.NodeList \(Lean\.Vir\.Js α\)\) :\s+RuntimeM \(Lean\.Vir\.Js\.Array α\)/u);
+test("VIR NodeList conversion preserves the same element view", () => {
+  assert.match(render(), /def toArray\s+\{α : Type\}\s+\(nodes : @& Lean\.Vir\.Js\.NodeList α\) :\s+RuntimeM \(Lean\.Vir\.Js\.Array α\)/u);
   for (const mutate of [
     (op) => op.typeParameters.push("β"),
-    (op) => { op.arguments[0].type.lean = "Lean.Vir.Js.NodeList α"; },
-    (op) => { op.arguments[0].type.resourceInner = "Lean.Vir.Js.NodeList.Value α"; },
+    (op) => { op.arguments[0].type.lean = "Lean.Vir.Js.NodeList (Lean.Vir.Js α)"; },
     (op) => { op.result.type.lean = "Lean.Vir.Js.Array (Lean.Vir.Js α)"; },
     (op) => { op.result.type.lean = "Lean.Vir.Js.Array β"; },
-    (op) => { op.result.type.resourceInner = "Lean.Vir.Js.Array.Value β"; },
   ]) {
     const policy = structuredClone(generation);
     mutate(operation(policy, "js.nodeList.toArray"));

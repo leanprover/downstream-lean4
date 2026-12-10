@@ -484,14 +484,11 @@ The experimental [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) provide
 an explicitly selected representation through `callWith` and generated Lean
 writers. Ordinary calls retain their native value representations.
 
-This surface is the descriptor-guided object lowering
-surface for JavaScript-to-Lean export calls. Host imports are narrower than exports:
-low-level JavaScript imports use `Unit`, `Lean.Vir.Js α` resources,
-`Lean.Vir.Js.Nullable α` resources for JavaScript `null`, callback arguments
-whose own arguments/results are `Unit` or resources, or explicit conversion targets such as
-`js.nat.value`; concrete Lean-owned values can also opt into the
-`js.leanRef`/`js.leanRef.value` object-handle boundary, which stores the Lean
-object behind a `Lean.Vir.JSL α` resource instead of decoding it to JavaScript.
+Export calls from JavaScript use descriptor-guided object lowering.
+See [Lean to JavaScript host imports](#lean-to-javascript-host-imports) for
+supported host signatures and explicit conversions. Lean-owned values can
+cross as opaque `Lean.Vir.JSL α` resources through the
+`js.leanRef`/`js.leanRef.value` object-handle boundary.
 The JSL payload is an ordinary self-owning JavaScript object.
 Ordinary Lean references and JavaScript references use their respective native
 reachability rules; VIR does not expose a separate JSL retain/release protocol.
@@ -503,8 +500,6 @@ host with finalization support, or synchronously when the package/runtime is
 disposed. Host imports may additionally receive Lean function values as
 callbacks, including event handlers retained by `Lean.Vir.React.Node` resources
 created through `react.node.createElement`.
-Other raw Lean scalar, structure, array, list, option, and product imports are
-rejected by package generation.
 Exported Lean entrypoints and host imports may be pure or use a
 recognized synchronous effect. JavaScript resource/runtime APIs use
 `Lean.Vir.RuntimeM α`; DOM and React-root imports use
@@ -723,12 +718,13 @@ Lean sources can call synchronous JavaScript functions through declarations
 marked with `@[vir_js "..."]`. See `docs/guides/LEAN_VIR_LIBRARY.md` for the
 Lean-side API reference. The host-import boundary is deliberately narrower than
 the exported-call boundary: custom `@[vir_js]` declarations should use
-`Unit`, `Lean.Vir.Js α` resources, `Lean.Vir.Js.Nullable α` resources for
+`Unit`, immediate Lean `Bool` and `Float`, `Lean.Vir.Js α` resources,
+`Lean.Vir.Js.Nullable α` resources for
 JavaScript `null`, and callback arguments whose own arguments/results are
-`Unit` or resources. Nested callbacks are rejected. Raw Lean scalars,
-structures, arrays, lists, options, and products are rejected unless the
-declaration is an explicit conversion target such as `js.string.value` or
-`js.nat.value`.
+`Unit`, `Bool`, `Float` or resources. `Bool` maps to a JavaScript boolean and `Float` to a
+number, including signed zero, infinities and NaN. Use `Js.String` for ordinary
+string arguments and results. Explicit conversion targets such as
+`js.string.value` and `js.nat.value` use the corresponding Lean value codecs.
 
 Import one of the provided modules:
 
@@ -742,7 +738,7 @@ def titleRoundtrip (title : String) : Lean.Vir.Browser.DomM String := do
 ```
 
 `Document.title` is exposed as the faithful `getTitle`/`setTitle` property
-pair with an explicit `Js Document` receiver. `Document.current` separately
+pair with an explicit `Document` receiver. `Document.current` separately
 retrieves the host-global document as an exact JavaScript value. Applications
 choose where to place conversions or other policy; the binding layer does not
 hide global receiver selection inside the upstream operation.
@@ -792,12 +788,17 @@ overrides on top of the generated import table. If you provide a custom
 operations are local to Wasm and no longer require JavaScript imports.
 
 The default import table recognizes the VIR hooks and the Preview 1 imports
-linked by the shipped reactor. It provides no WASI process arguments,
-environment, clock, file descriptors or polling service: these calls return
-`NOSYS` or `BADF`; `sched_yield` succeeds and `proc_exit` throws. Supply explicit
-overrides when an extension needs these services. Any other unresolved import
-is rejected by name before instantiation. Low-level `createVirImports` can link a
-module without an attached host state, but invoking its host-dispatch hook throws.
+linked by the shipped reactor. In a managed runtime, `clock_time_get` serves
+`CLOCK_MONOTONIC` from the host's `performance.now()` at the host timer's
+resolution. Reads are non-decreasing within an instance. Other clock IDs
+return `ENOSYS`.
+
+WASI process argument, environment, file descriptor, and polling calls return
+`NOSYS` or `BADF`. The `sched_yield` call succeeds and `proc_exit` throws. Supply
+explicit overrides when an extension needs additional services. The runtime
+rejects any other unresolved import by name before instantiation. Low-level
+`createVirImports` can link a module without an attached host state, but invoking
+its host-dispatch hook throws.
 This linking utility does not provide managed runtime construction or disposal;
 use the factory for that lifecycle. A raw instance must call the reactor's
 `_initialize` export once, before any other export, to run its C++ global
@@ -947,16 +948,17 @@ runtime-owned `exports` facade intact; replacing it bypasses these guards.
 
 ## Current Limits
 
-The browser loads descriptor-ordered sets of format-11 `.irpkg` members. A
+The browser loads descriptor-ordered sets of format-12 `.irpkg` members. A
 focused package is represented as a one-member set. It does not load `.olean` or
 Lean's raw `.ir` format in the browser. Unsupported requested
 exports fail during package generation instead of being omitted silently.
 A failed first installation leaves the deferred runtime without a package;
 failed creation exposes no runtime to the caller. A failed new-generation
 creation leaves an already-owned runtime unchanged.
-JavaScript host imports execute synchronously and
-are limited to 128 imported declarations with IR arity at most 6. Native
-Promises may cross as exact `Js` values and be observed with ordinary Promise
+JavaScript host imports execute synchronously. Each import accepts up to 15
+JavaScript value arguments. Erased parameters and the IO world token occupy
+separate IR parameters. Native
+Promises may cross as `Js.Promise α` or `Js.Any` values and be observed with ordinary Promise
 continuations. Those operations accept exact `Js.Function1` values; turning a
 Lean closure into one is an explicit `Js.Function.ofLean` conversion.
 Suspending a Lean call on a Promise still needs a later JSPI-shaped boundary.

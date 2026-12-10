@@ -47,7 +47,7 @@ Goal prefixes, documentation and append children are not decoded and re-encoded
 for display. Clipboard formatting deliberately accumulates Lean text.
 
 - The native renderer's `CodeProps` is a compile-time schema with one
-  `fmt : Js CodeWithInfos` field. `jsx%{<Code fmt={value}/>}` constructs native props;
+  `fmt : CodeWithInfos` field. `jsx%{<Code fmt={value}/>}` constructs native props;
   `js_field% props "fmt"` projects the exact value without a Lean record or
   `WithData` box. External-component props remain the separate boundary above.
 - `Props.WithData` and `LeanRef` retain internal records and functional updates.

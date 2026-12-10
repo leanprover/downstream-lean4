@@ -66,6 +66,17 @@ inductive FieldCheck where
   | natLt (bound : Nat)
   deriving BEq, Repr
 
+/-- Dispatch policy for a JavaScript resource, independent of its Lean name. -/
+inductive JsKind where
+  | value | promise | leanRef | any
+  deriving BEq, Repr
+
+def JsKind.wireName : JsKind → String
+  | .value => "value"
+  | .promise => "promise"
+  | .leanRef => "leanRef"
+  | .any => "any"
+
 mutual
 
 /-- A Lean type classified for VIR's JavaScript interface. -/
@@ -90,7 +101,7 @@ inductive InterfaceType where
       (constructors : Array InductiveConstructor)
   | structure (name : Name) (label : String) (descriptor : StructureDescriptor)
   | libraryAdapter (name : Name) (label : String) (descriptor : LibraryAdapterDescriptor)
-  | resource (name : Name) (label : String)
+  | resource (name : Name) (label : String) (jsKind : JsKind)
   | function (args : Array InterfaceArg) (result : InterfaceType) (effect : InterfaceEffect)
   | expr
   | leanObject
@@ -191,7 +202,7 @@ def InterfaceType.label : InterfaceType → String
   | .customInductive _ label _ => label
   | .structure _ label .. => label
   | .libraryAdapter _ label .. => label
-  | .resource _ label => label
+  | .resource _ label _ => label
   | .function .. => "Function"
   | .expr => "Lean.Expr"
   | .leanObject => "LeanObject"

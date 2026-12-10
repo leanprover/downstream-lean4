@@ -11,6 +11,7 @@ import { scriptSafeJson } from "../json-utils.mjs";
 import { repositoryRoot } from "../repository-paths.mjs";
 import {
   discoverBindingConfigPaths,
+  generatedBindingPaths,
   loadBindingConfig,
   unsupportedEntryCoversSymbol,
 } from "./binding-config.mjs";
@@ -226,9 +227,9 @@ function reviewedMappingOperations(mapping) {
             lean: [operation.lean],
           });
   }
-  return mapping.targets.map((target) => ({
+  return mapping.targets.map((target, index) => ({
     target,
-    lean: mapping.lean ?? [],
+    lean: mapping.signatures === undefined ? mapping.lean ?? [] : [mapping.lean[index]],
   }));
 }
 
@@ -876,15 +877,15 @@ function reviewedPublicIssues(config, bindingRoot, surfaceCoverage, bindings, pu
       operation.host.target === mapping.target && mapping.lean?.includes(operation.lean.declaration));
     for (const declaration of mapping.lean ?? []) {
       if (generated?.lean.visibility === "private") {
-        const output = config.generation.output;
-        const module = output.slice(0, -".lean".length).replaceAll("/", ".");
+        const outputs = generatedBindingPaths(config.generation);
         const matches = bindings.find((binding) => binding.target === mapping.target)?.declarations
           .filter((entry) => entry.private === true && entry.userName === declaration &&
-            entry.module === module && entry.source?.path === output) ?? [];
+            outputs.includes(entry.source?.path) &&
+            entry.module === entry.source.path.slice(0, -5).replaceAll("/", ".")) ?? [];
         if (matches.length !== 1) {
           issues.push(issue(
             "mapped-private-binding-mismatch", "error",
-            `${declaration} must identify one compiler-private declaration in ${output} for ${mapping.target}`,
+            `${declaration} must identify one compiler-private generated declaration for ${mapping.target}`,
             { target: mapping.target, declaration, typescript: mapping.typescript },
           ));
         } else if (!callers.some((caller) => caller.reached.path.at(-1) === matches[0].declaration)) {
@@ -1145,7 +1146,7 @@ export function buildBindingExplorerReport(coverage, configs, typeScriptSurfaces
     generatedOperations.filter((operation) => operation.activeEffect === role).length,
   ]));
   const generatedSources = new Set(configs.flatMap((config) =>
-    config.generation === undefined ? [] : [config.generation.output]));
+    config.generation === undefined ? [] : generatedBindingPaths(config.generation)));
   const handwrittenDeclarations = coverage.bindings.flatMap((binding) => binding.declarations)
     .filter((declaration) => !generatedSources.has(declaration.source?.path));
   const generationSummary = {

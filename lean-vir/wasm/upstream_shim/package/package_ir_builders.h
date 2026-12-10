@@ -7,12 +7,13 @@ Author: Emilio J. Gallego Arias
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include <string>
 #include <vector>
 
 #include "library/ir_types.h"
-#include "runtime/object.h"
+#include "runtime/object_ref.h"
 
 namespace lean::vir::package_ir {
 
@@ -60,5 +61,10 @@ object * mk_unreachable();
 object * mk_fun_decl(object * fn, object * params, type result_type, object * body,
                     size_t max_jp, size_t max_var);
 object * mk_extern_decl(object * fn, object * params, type result_type);
+
+// Borrow the host and dispatch externs. Box zero denotes an invalid IR shape.
+object_ref mk_host_import_wrapper(object_ref const & declaration, object_ref const & dispatcher,
+    uint32_t slot, size_t erased_prefix, size_t value_arity, bool is_io);
+object_ref mk_host_dispatch_decl(object_ref const & dispatcher_name, size_t value_arity);
 
 }

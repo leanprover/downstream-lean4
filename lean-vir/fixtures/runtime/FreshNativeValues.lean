@@ -17,41 +17,41 @@ def narrowBoolean := Js.Boolean.fromAny
 def isString := Js.String.isString
 def isNumber := Js.Number.isNumber
 def isBoolean := Js.Boolean.isBoolean
-def castString (value : Js.Any) : RuntimeM (Js.Nullable String) := do
+def castString (value : Js.Any) : RuntimeM (Js.Nullable Js.String) := do
   Js.Nullable.ofOption (← Js.cast? value)
-def castNumber (value : Js.Any) : RuntimeM (Js.Nullable Float) := do
+def castNumber (value : Js.Any) : RuntimeM (Js.Nullable (Js Float)) := do
   Js.Nullable.ofOption (← Js.cast? value)
-def castBoolean (value : Js.Any) : RuntimeM (Js.Nullable Bool) := do
+def castBoolean (value : Js.Any) : RuntimeM (Js.Nullable (Js Bool)) := do
   Js.Nullable.ofOption (← Js.cast? value)
 
 def numberString := Js.Number.toString
 def natString := Js.Nat.toString
-def interpolate (value : Js.Any) : RuntimeM (Js String) := js#!"value:{value}!"
-def interpolateSequence (first second : Js.Function0 Js.Any) : RuntimeM (Js String) :=
-  js#!"{← Js.Function.call0 first}|{← Js.Function.call0 second}"
+def interpolate (value : Js.Any) : RuntimeM Js.String := js#!"value:{value}!"
+def interpolateSequence (first second : Js.Function0 Js.Any) : RuntimeM Js.String :=
+  js#!"{← first.call}|{← second.call}"
 
-def arrayFilter (values : Js.Array Js.Any.Value)
-    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any.Value) Js.Any) :=
+def arrayFilter (values : Js.Array Js.Any)
+    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any) Js.Any) :=
   Js.Array.filter values predicate
-def arrayFind (values : Js.Array Js.Any.Value)
-    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any.Value) Js.Any) :=
+def arrayFind (values : Js.Array Js.Any)
+    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any) Js.Any) :=
   Js.Array.find values predicate
-def arraySome (values : Js.Array Js.Any.Value)
-    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any.Value) Js.Any) :=
+def arraySome (values : Js.Array Js.Any)
+    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any) Js.Any) :=
   Js.Array.some values predicate
-def arrayEvery (values : Js.Array Js.Any.Value)
-    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any.Value) Js.Any) :=
+def arrayEvery (values : Js.Array Js.Any)
+    (predicate : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any) Js.Any) :=
   Js.Array.every values predicate
-def arrayJoin (values : Js.Array Js.Any.Value) (separator : Js.UndefinedOr String) :=
+def arrayJoin (values : Js.Array Js.Any) (separator : Js.UndefinedOr Js.String) :=
   Js.Array.join values separator
-def arrayForEach (values : Js.Array Js.Any.Value)
-    (visit : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any.Value) Unit) : RuntimeM Unit := do
+def arrayForEach (values : Js.Array Js.Any)
+    (visit : Js.Function3 Js.Any (Js Float) (Js.Array Js.Any) Unit) : RuntimeM Unit := do
   let visit ← Js.Function.ofLean3Void fun value index source =>
-    Js.Function.call3Void visit value index source
+    visit.callVoid value index source
   Js.Array.forEach values visit
 def binaryVoid (visit : Js.Function2 Js.Any Js.Any Unit) (a b : Js.Any) : RuntimeM Unit := do
-  let visit ← Js.Function.ofLean2Void fun a b => Js.Function.call2Void visit a b
-  Js.Function.call2Void visit a b
+  let visit ← Js.Function.ofLean2Void fun a b => visit.callVoid a b
+  visit.callVoid a b
 
 def stringEqual := Js.String.equal
 def stringConcat := Js.String.concat

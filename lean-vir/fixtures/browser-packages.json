@@ -178,6 +178,7 @@
             "ProofWidgetsJsxSubset.nativeChildConstructionOrder",
             "ProofWidgetsJsxSubset.nativeTypedConstruction",
             "ProofWidgetsJsxSubset.nativeTypedLabel",
+            "ProofWidgetsJsxSubset.nativeTypedChildren",
             "ProofWidgetsJsxSubset.nativeKeyedChildren",
             "ProofWidgetsJsxSubset.nativeStringLength",
             "ProofWidgetsJsxSubset.nativeChildSlots",

@@ -49,8 +49,12 @@ function validateNative(native, owners, label) {
     if (![32, 64].includes(native.type.width)) fail(`${label}.type.width`, "must be 32 or 64");
   } else if (native.type.width !== undefined) fail(`${label}.type.width`, "is not supported");
   const metadata = native.metadata;
+  if (tag === "resource" && !["value", "promise", "leanRef", "any"].includes(metadata?.jsKind))
+    fail(`${label}.metadata.jsKind`, "must be value, promise, leanRef, or any");
   if (metadata === undefined) return;
-  object(metadata, ["declaration", "constructors", "arrayElement", "signature", "adapter"], `${label}.metadata`);
+  object(metadata, ["declaration", "jsKind", "constructors", "arrayElement", "signature", "adapter"], `${label}.metadata`);
+  if (tag !== "resource" && metadata.jsKind !== undefined)
+    fail(`${label}.metadata.jsKind`, "requires a JavaScript resource type");
   if (metadata.declaration !== undefined) string(metadata.declaration, `${label}.metadata.declaration`);
   if (tag !== "leanObject" && ["constructors", "arrayElement", "signature", "adapter"].some(key => metadata[key] !== undefined))
     fail(`${label}.metadata`, "requires a Lean-object type");
@@ -294,6 +298,11 @@ function validateMappings(fields, mappings, label) {
 
 // Canonical key ignores property insertion order. All admitted descriptor facts
 // and mappings participate; parameter display names are outside the pair.
+export function isImmediateHostScalar({ native, value }) {
+  return value.tag === "boolean" ||
+    (native.type.tag === "float" && native.type.width === 64);
+}
+
 export function boundaryInterfaceShape(value) {
   if (Array.isArray(value)) return value.map(boundaryInterfaceShape);
   if (record(value)) return Object.fromEntries(Object.keys(value).sort().map(key => [key, boundaryInterfaceShape(value[key])]));

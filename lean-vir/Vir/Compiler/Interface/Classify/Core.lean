@@ -10,6 +10,7 @@ public import Vir.Compiler.Interface.Classify.Error
 public import Vir.Compiler.Interface.Model
 public import Vir.Compiler.Interface.LibraryAdapters
 import Vir.Compiler.Interface.Classify.Basic
+import Vir.Compiler.Interface.Classify.JsInterface
 import Vir.Compiler.Interface.Classify.Reduce
 
 public section
@@ -346,8 +347,13 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
         return .libraryAdapter e.getAppFn.constName (exprTypeLabel e) {
           wire, decode := adapter.decode, encode := adapter.encode,
           outcome := ← libraryAdapterOutcome }
-      match simpleInterfaceType? e <|> resourceInterfaceType? e with
-      | some ty => return ty
+      if let some ty := simpleInterfaceType? e then return ty
+      match ← resourceInterfaceType? env e with
+      | some ty =>
+          if let .resource name .. := ty then
+            if let some error := jsInterfaceConstructorError? env name then
+              throwThe InterfaceClassifierError error
+          return ty
       | none =>
           tryCatchThe InterfaceClassifierError (do
             if (← effectResult? e).isSome then
@@ -361,9 +367,7 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
                   match ← simpleEnumType? env e with
                   | some ty => return ty
                   | none =>
-                      if let some (markerName, _) := jsResourceMarker? e then
-                        throwThe InterfaceClassifierError (.jsMarkerOutsideResource markerName)
-                      else if (getStructureInfo? env fn).isSome then
+                      if (getStructureInfo? env fn).isSome then
                         structureType context e
                       else
                         inductiveType context e

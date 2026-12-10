@@ -18,7 +18,7 @@ open Lean.Vir.React
 open scoped Lean.Vir.Js
 
 /-- Uses native IDs without converting them to Lean strings or constructing IDs locally. -/
-def useIdField (caption : String) : ReactM (Js Node) := do
+def useIdField (caption : String) : ReactM Node := do
   let inputId ← Hooks.useId
   let hintId ← Hooks.useId
   jsx%{<div>
@@ -35,10 +35,10 @@ def selectTextareaLabel (note flavor : String) : String :=
 
 def inputComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let name ← Hooks.useState (α := String) (← js#"")
+    let name ← Hooks.useState (α := Js.String) (← js#"")
     let nameValue ← Js.Tuple2.first name
     let nameSetter ← Js.Tuple2.second name
-    let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
       let input ← match ← Browser.EventTarget.asElement target with
         | none => pure none
@@ -56,10 +56,10 @@ def inputComponent : RuntimeM (FunctionComponent Props) :=
 
 def changeInputComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let value ← Hooks.useState (α := String) (← js#"")
+    let value ← Hooks.useState (α := Js.String) (← js#"")
     let valueValue ← Js.Tuple2.first value
     let valueSetter ← Js.Tuple2.second value
-    let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       ReactM.run (SyntheticEvent.preventDefault event)
       ReactM.run (SyntheticEvent.stopPropagation event)
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
@@ -71,7 +71,7 @@ def changeInputComponent : RuntimeM (FunctionComponent Props) :=
       | some input => do
         Js.Function.callVoid valueSetter
           (React.SetStateAction.ofValue (← Browser.HTMLInputElement.getValue input))
-    let submit ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => do
+    let submit ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => do
       SyntheticEvent.preventDefault event
       SyntheticEvent.stopPropagation event
     jsx%{<form id="react-change-widget" onSubmit={submit}>
@@ -83,11 +83,11 @@ def changeInputComponent : RuntimeM (FunctionComponent Props) :=
 
 def checkboxComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let checked ← Hooks.useState (α := Bool) (← JsValue.ofBool false)
+    let checked ← Hooks.useState (α := Js Bool) (← JsValue.ofBool false)
     let checkedValue ← Js.Tuple2.first checked
     let checkedSetter ← Js.Tuple2.second checked
     let checkedLabelValue ← JsValue.toBool checkedValue
-    let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
+    let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
       let input ← match ← Browser.EventTarget.asElement target with
         | none => pure none
@@ -96,7 +96,7 @@ def checkboxComponent : RuntimeM (FunctionComponent Props) :=
       | none => pure ()
       | some input => do
         Js.Function.callVoid checkedSetter
-          (React.SetStateAction.ofValue (← Browser.HTMLInputElement.getChecked input))
+          (React.SetStateAction.ofValue (← JsValue.ofBool (← Browser.HTMLInputElement.getChecked input)))
     jsx%{<div id="react-checkbox-widget">
       <input id="react-checkbox-input" type="checkbox" checked={checkedValue} onChange={change} />
       <label id="react-checkbox-output" htmlFor="react-checkbox-input">
@@ -106,19 +106,19 @@ def checkboxComponent : RuntimeM (FunctionComponent Props) :=
 
 def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let note ← Hooks.useState (α := String) (← js#"draft")
+    let note ← Hooks.useState (α := Js.String) (← js#"draft")
     let noteValue ← Js.Tuple2.first note
     let noteSetter ← Js.Tuple2.second note
-    let flavor ← Hooks.useState (α := String) (← js#"vanilla")
+    let flavor ← Hooks.useState (α := Js.String) (← js#"vanilla")
     let flavorValue ← Js.Tuple2.first flavor
     let flavorSetter ← Js.Tuple2.second flavor
-    let noteChange ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
-      match ← Js.Nullable.toOption (← Browser.Event.formValueNullable
+    let noteChange ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
+      match Js.Nullable.toOption (← Browser.Event.formValueNullable
           (← ReactM.run (SyntheticEvent.nativeEvent event))) with
       | none => pure ()
       | some next => Js.Function.callVoid noteSetter (React.SetStateAction.ofValue next)
-    let flavorChange ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
-      match ← Js.Nullable.toOption (← Browser.Event.formValueNullable
+    let flavorChange ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
+      match Js.Nullable.toOption (← Browser.Event.formValueNullable
           (← ReactM.run (SyntheticEvent.nativeEvent event))) with
       | none => pure ()
       | some next => Js.Function.callVoid flavorSetter (React.SetStateAction.ofValue next)
@@ -141,7 +141,7 @@ def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
       <span id="react-select-textarea-output">{Node.text (← JsValue.ofString label)}</span>
     </main>}
 
-def renderAttributesInto (root : Js Root) : DomM Unit := do
+def renderAttributesInto (root : Root) : DomM Unit := do
   let node ← ReactM.run do
     let style ← js%{ "color" := (← js#"rgb(1, 2, 3)"), "marginTop" := (← js#"4px") }
     jsx%{<div id="react-attributes-widget" role="group" aria-label="React attribute fixture"
@@ -158,7 +158,7 @@ def mountInput (selector : String) : DomM Bool := do
   let component ← inputComponent
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -172,7 +172,7 @@ def mountChangeInput (selector : String) : DomM Bool := do
   let component ← changeInputComponent
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -186,7 +186,7 @@ def mountSelectTextarea (selector : String) : DomM Bool := do
   let component ← selectTextareaComponent
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -200,7 +200,7 @@ def mountCheckbox (selector : String) : DomM Bool := do
   let component ← checkboxComponent
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -213,7 +213,7 @@ def mountCheckbox (selector : String) : DomM Bool := do
 def mountAttributes (selector : String) : DomM Bool := do
   let container ← Browser.Document.querySelector
     (← Browser.Document.current) (← JsValue.ofString selector)
-  match ← Js.Nullable.toOption container with
+  match Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Root.create container

@@ -167,12 +167,12 @@ public section
 open Lean.Vir
 namespace HostErrorQuarantine
 @[vir_js "test.quarantine.fail"] opaque failHost : RuntimeM Unit
-@[vir_js "test.quarantine.effect"] opaque laterEffect (value : Js String) : RuntimeM Unit
-@[vir_js "test.quarantine.pure"] opaque pureProbe (value : Js String) : Js String := value
-@[vir_export] def catchThenEffect (value : Js String) : IO Unit := do
+@[vir_js "test.quarantine.effect"] opaque laterEffect (value : Js.String) : RuntimeM Unit
+@[vir_js "test.quarantine.pure"] opaque pureProbe (value : Js.String) : Js.String := value
+@[vir_export] def catchThenEffect (value : Js.String) : IO Unit := do
   try failHost.run catch _ => pure ()
   try (laterEffect value).run catch _ => pure ()
-@[vir_export] def catchThenContinue (value : Js String) : IO (Js String) := do
+@[vir_export] def catchThenContinue (value : Js.String) : IO Js.String := do
   catchThenEffect value
   pure (pureProbe value)
 end HostErrorQuarantine`,

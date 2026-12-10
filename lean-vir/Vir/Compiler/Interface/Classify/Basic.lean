@@ -10,6 +10,7 @@ public import Lean.Compiler.LCNF.ToImpureType
 public import Vir.Compiler.Interface.Model
 public import Vir.Compiler.Interface.Classify.Error
 public import Vir.Compiler.InterfaceValidation
+import Vir.Compiler.Interface.Classify.JsInterface
 
 public section
 
@@ -50,8 +51,9 @@ private def primitiveInterfaceType? : Name → Option InterfaceType
   | `Lean.Expr => some .expr
   | _ => none
 
-def preserveInterfaceHead (name : Name) : Bool :=
-  if (effectHead? name).isSome || (primitiveInterfaceType? name).isSome then
+def preserveInterfaceHead (env : Environment) (name : Name) : Bool :=
+  if (effectHead? name).isSome || (primitiveInterfaceType? name).isSome ||
+      (jsInterfaceInfo? env name).isSome then
     true
   else
     match name with
@@ -73,36 +75,6 @@ def optParamType? (e : Lean.Expr) : Option Lean.Expr := do
     args[0]?
   else
     none
-
-def jsResourceMarker? (e : Lean.Expr) : Option (Name × String) := do
-  let name ← e.consumeMData.constName?
-  match name with
-  | `Lean.Vir.Browser.CSSStyleDeclaration => some (name, "CSSStyleDeclaration")
-  | `Lean.Vir.Browser.Element => some (name, "Element")
-  | `Lean.Vir.Browser.DOMTokenList => some (name, "DOMTokenList")
-  | `Lean.Vir.Browser.ElementCSSInlineStyle => some (name, "ElementCSSInlineStyle")
-  | `Lean.Vir.Browser.Event => some (name, "Event")
-  | `Lean.Vir.Browser.KeyboardEvent => some (name, "KeyboardEvent")
-  | `Lean.Vir.Browser.EventListener => some (name, "EventListener")
-  | `Lean.Vir.Browser.HTMLInputElement => some (name, "HTMLInputElement")
-  | `Lean.Vir.Browser.HTMLCanvasElement => some (name, "HTMLCanvasElement")
-  | `Lean.Vir.Browser.CanvasRenderingContext2D => some (name, "CanvasRenderingContext2D")
-  | `Lean.Vir.Browser.TextMetrics => some (name, "TextMetrics")
-  | `Lean.Vir.Browser.CanvasStyle => some (name, "CanvasStyle")
-  | `Lean.Vir.Browser.Timeout => some (name, "Timeout")
-  | `Lean.Vir.Browser.Interval => some (name, "Interval")
-  | `Lean.Vir.Browser.AnimationFrame => some (name, "AnimationFrame")
-  | `Lean.Vir.React.Root => some (name, "ReactRoot")
-  | _ => none
-
-def resourceInterfaceType? (e : Lean.Expr) : Option InterfaceType :=
-  let (fn, args) := e.consumeMData.getAppFnArgs
-  match fn with
-  | `Lean.Vir.Js =>
-      match args[0]? >>= jsResourceMarker? with
-      | some (name, label) => some (.resource name label)
-      | none => some (.resource `Lean.Vir.Js "Js")
-  | _ => none
 
 /-- Inductive proofs have no runtime constructor representation, including Sort-polymorphic ones. -/
 def isPropInductiveType (env : Environment) (e : Lean.Expr) : CoreM Bool := do

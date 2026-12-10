@@ -35,6 +35,87 @@ wow
   let str ← bytes.decodeUTF8
   IO.println str
 
+/--
+info: ('a', 2)
+2
+2
+2
+'a'
+2
+()
+-/
+#guard_msgs in
+#eval PyIO.toIO do
+  let tup ← mkPyTuple #[← mkPyStr "a", ← mkPyInt 2]
+  IO.println (← tup.repr)
+  IO.println tup.size
+  IO.println tup.usize
+  IO.println tup.toArray.size
+  for x in tup.toArray do
+    IO.println (← x.repr)
+  IO.println (← (← mkPyTuple #[]).repr)
+
+/--
+info: ['a', 2]
+2
+2
+2
+'a'
+2
+[]
+-/
+#guard_msgs in
+#eval PyIO.toIO do
+  let list ← mkPyList #[← mkPyStr "a", ← mkPyInt 2]
+  IO.println (← list.repr)
+  IO.println (← list.getSize)
+  IO.println (← list.getUSize)
+  let xs ← list.getArray
+  IO.println xs.size
+  for x in xs do
+    IO.println (← x.repr)
+  IO.println (← (← mkPyList #[]).repr)
+
+/--
+info: 2
+2
+true
+false
+'a'
+['b', 2]
+['b']
+list index out of range
+object of type 'int' has no len()
+argument of type 'int' is not a container or iterable
+-/
+#guard_msgs in
+#eval PyIO.toIO do
+  let a ← mkPyStr "a"
+  let b ← mkPyStr "b"
+  let list ← mkPyList #[a, ← mkPyInt 2]
+  IO.println (← list.len)
+  IO.println (← list.ulen)
+  IO.println (← list.contains a)
+  IO.println (← list.contains b)
+  let i ← mkPyInt 0
+  IO.println (← (← list.getItem i).repr)
+  list.setItem i b
+  IO.println (← list.repr)
+  list.delItem (← mkPyInt 1)
+  IO.println (← list.repr)
+  try
+    discard <| list.getItem (← mkPyInt 1)
+  catch e =>
+    IO.println (← e.str)
+  try
+    discard <| i.len
+  catch e =>
+    IO.println (← e.str)
+  try
+    discard <| i.contains a
+  catch e =>
+    IO.println (← e.str)
+
 /-- info: [237, 160, 128] -/
 #guard_msgs in
 #eval PyIO.toIO do

@@ -82,6 +82,12 @@ void register_option(name const &, name const &, data_value_kind, char const *, 
 
 } // namespace lean
 
+// Lean's meta.restrict hook (lean4#16772). VIR executes precompiled IR without
+// an elaborator, so the option keeps its upstream default.
+extern "C" uint8_t lean_is_meta_restricted() {
+    return 0;
+}
+
 extern "C" lean_obj_res lean_decl_get_sorry_dep(lean_obj_arg env, lean_obj_arg n) {
     lean_dec(env);
     lean_dec(n);

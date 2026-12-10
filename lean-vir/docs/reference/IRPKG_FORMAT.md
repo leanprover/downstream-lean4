@@ -74,15 +74,17 @@ See [Packages](../guides/PACKAGES.md#build-a-module-package-set) for producing/p
 a module set and [the JavaScript API](../guides/JS_API.md#module-package-sets) for loading
 one.
 
-Package format 11 has a fixed header followed by a section directory. All
+Package format 12 has a fixed header followed by a section directory. All
 multi-byte integers are unsigned little-endian 32-bit values.
+Format 12 and manifest 15 identify host imports by structural Lean name
+and package order. The loader chooses the dispatch entry point by value arity.
 
 ## Header
 
 | Field             | Encoding | Meaning                                                    |
 | ----------------- | -------- | ---------------------------------------------------------- |
 | magic             | string   | Must be `lean-vir-ir-package`.                             |
-| package format    | u32      | Currently `11`.                                            |
+| package format    | u32      | Currently `12`.                                            |
 | declaration count | u32      | Number of declaration entries in the declarations section. |
 | section count     | u32      | Number of section directory entries.                       |
 
@@ -131,7 +133,7 @@ name components are never recovered by parsing `Name.toString` output. The
 runtime also calls `vir_validate_package_contract` between prepare and finish:
 one transient binary projection of the validated manifest is compared with the
 decoded call tables. It checks ordered export names, argument counts, IO and
-boxed-boundary flags, and ordered host-import names, targets, symbols, arities,
+boxed-boundary flags, and ordered host-import names, targets, arities,
 erased-prefix counts and IO flags. Manifest 10 compares canonical structural
 name keys. The current loader does not accept older manifest schemas or
 display-name fallback contracts.
@@ -155,7 +157,7 @@ Package `Name` tags and IR declaration payload tag values live in
 declaration, initializer-global, host-import, and export-summary sections; the
 other generated tag groups are specific to IR declarations.
 
-These assignments are part of the format-11 wire contract; incompatible changes
+These assignments are part of the format-12 wire contract; incompatible changes
 require a new `packageFormatVersion`. IR type tags `10` and `11` remain reserved
 for unsupported `Lean.IR.IRType.struct` and `Lean.IR.IRType.union` cases.
 After editing the Lean constants or enum mapping, run `npm run generate:ir-codec-tags`, then
@@ -183,14 +185,14 @@ The generator embeds the manifest and its complete interface-pair table in secti
 | Metadata | `generator`, `packageFormatVersion`, `manifestVersion`, `leanVersion`, `leanToolchain`, `leanGithash`, `targets`, optional `packageSetMember: { module, role }`. |
 | Target | Exactly one origin field: compiled `module` or live-snapshot `source`; plus `mode`, `roots`, `resolvedRoots`. Source is document provenance, not a source-loading request. |
 | Export | full Lean call key `entry`, structural `nameKey`, diagnostic `source`, `args`, `result` interface index, `effect`, Boolean `startup`. Each argument is `{ name, type: <interface index> }`. |
-| Host import | `slot`, display `name`, structural `nameKey`, `source`, JS `target`, `boundary`, generated Wasm `symbol`, IR `arity`, `erasedPrefixArgs`, `args: [{ name, type: <interface index> }]`, `result` interface index, `effect`. |
+| Host import | `slot`, display `name`, structural `nameKey`, `source`, JS `target`, `boundary`, IR `arity`, `erasedPrefixArgs`, `args: [{ name, type: <interface index> }]`, `result` interface index, `effect`. |
 | Diagnostic | `name`, `source`, `reason`. |
 
 Interface indices are package-local u32 positions in `interfaces`. Admission
 resolves them to complete pairs in the runtime manifest; see
 [interface descriptors](#interface-descriptors) for that distinction.
 
-The current manifest version is 13 and every generated package must use it.
+The current manifest version is 15 and every generated package must use it.
 Every export carries an explicit Boolean `startup` field. Volatile generation
 time is omitted from embedded metadata; only the adjacent Markdown report
 records wall-clock generation time.
@@ -209,14 +211,14 @@ host imports. It is the machine identity
 compared with the independently decoded binary Name. The full Lean `entry`
 selects the public callable; native dispatch uses its structural identity.
 Host import `name` is diagnostic display text. The runtime independently checks arity, effect,
-boxed-boundary requirements and host target/symbol metadata as before.
+boxed-boundary requirements and host targets.
 
 `Vir.nameKey` defines root-to-leaf component encoding: a string component is
 `s` followed by lowercase hexadecimal UTF-8 bytes and `/`; a numeral component
 is `n` followed by canonical decimal digits and `/`. Anonymous is the empty key;
 an empty string component is `s/`. Thus string `"1"` (`s31/`) and numeral `1`
 (`n1/`) differ, as do a dotted component and multiple components. The key itself
-does not narrow numerals; format 11 still rejects Name numerals above u32 when
+does not narrow numerals; format 12 still rejects Name numerals above u32 when
 emitting their binary representation. Native registry lookup uses the same key.
 
 JavaScript validates the key grammar and UTF-8 before it sends the contract to
@@ -224,9 +226,9 @@ Wasm. The pinned Wasm decoder derives the canonical key from its decoded Lean
 `Name`; the contract succeeds only when those structural identities agree.
 These checks use structural keys rather than parsing display names.
 
-Manifest 13 is the only supported schema. The current SDK contract is runtime
-ABI 4 with package format 11, so regenerate `.irpkg` members and descriptors
-with the manifest-13 generator and install the matching JavaScript and Wasm SDK
+Manifest 15 is the only supported schema. The current SDK contract is runtime
+ABI 4 with package format 12, so regenerate `.irpkg` members and descriptors
+with the manifest-15 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
@@ -240,25 +242,25 @@ source-level classification for tooling. Binary export/host summaries carry
 only pure versus effectful. These are synchronous effects (`RuntimeM`, `IO`,
 `DomM`, `ReactM`), not an asynchronous interpreter protocol.
 
-Host slots are zero-based array indices; an assembled package set supports at
-most 128 host imports with IR arity at most 6. The producer owns both limits in
-`Vir/GeneratePackage/Basic.lean`; the Wasm build generates the C++ constants from
-those definitions. Preparation checks the aggregate slot count and each import's
-arity and erased/world counts before initializers can run. Nullary pure host
-imports are rejected because upstream treats native constants as storage, not
-functions; use an explicit `Unit` argument or an effectful result. IR arity includes
-leading erased type/proof arguments and the final world argument for effectful
-imports. `erasedPrefixArgs` records the leading erased arguments, skipped before
-JavaScript-visible arguments (supported since package format 6). Boundary labels are:
+### Host import boundaries
+
+Host slots are zero-based u32 indices in package-member append order. Each
+import supports up to 15 JavaScript value arguments. IR arity also counts
+leading erased type and proof arguments and the final IO world argument.
+`erasedPrefixArgs` records the leading erased arguments. During preparation,
+the loader checks these counts and replaces each host extern with an IR wrapper
+that calls a fixed dispatcher with the global slot and the value arguments.
+Use an explicit `Unit` argument or an effectful result for a declaration
+that would otherwise have zero IR parameters. Boundary labels are:
 
 | Boundary | Accepted interface |
 | --- | --- |
-| `hostResource` | `Unit`, `Js`/nullable resources and callbacks whose own arguments/results are `Unit` or resources. Raw Lean scalars and structural containers are rejected. |
+| `hostResource` | Top-level `Unit`, `Bool`, `Float` and `Js`/nullable resources. Callback parameters and results use the same value types. |
 | `explicitConversion` | A named `@[vir_js_explicit_conversion]` operation between exactly one `Js` resource and one ordinary supported Lean value. |
 | `objectHandle` | The `js.leanRef` / `js.leanRef.value` boundary for opaque retained Lean objects. |
 
 Host attributes and generation share typed signature/boundary validation;
-generation adds package-only arity and slot checks. See
+generation checks each host import's value and IR arity. See
 [the generator](GENERATE_PACKAGE.md#shared-interface-analysis) for that split
 and [host bindings](HOST_BINDINGS.md) for authoring and lifetime rules.
 
@@ -269,7 +271,7 @@ This is the authoritative current manifest contract. The compact
 [design rationale](../design/NATIVE_VALUE_INTERFACES.md) explains the representation
 and sharing decisions without defining another format.
 
-Manifest 12 stores complete `{ native, value }` pairs once in the required
+The manifest stores complete `{ native, value }` pairs once in the required
 `interfaces` array. Exported and imported arguments retain their parameter names
 as `{ name, type: <index> }`; an entry result is an index. Indices are package-local
 nonnegative u32 positions in that array. A package with no callable surface can
@@ -339,7 +341,7 @@ rules belong to the [JS API](../guides/JS_API.md#calls-and-manifest).
 
 ### Generated-codec metadata
 
-Manifest 13 extends this grammar with optional record-field `check`
+The record-field grammar includes optional record-field `check`
 rules (`unicodeScalar` and `natLt` with a canonical decimal natural `bound`),
 object-constructor `operation` references, and a fourth exclusive Lean-object
 metadata form: `adapter: { wire, decode, encode }`. Its selected value interface
@@ -354,9 +356,11 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-Manifest 13 requires resource compatibility 7 and matching JavaScript/Wasm SDK
-publication. The earlier published manifest-12/runtime-6 pair does not support
-these additions.
+This SDK uses manifest 15 and resource compatibility 11. Version 10 programs
+must be regenerated because version 11 replaces the Element containment import
+and receiver-specific listener imports with Node and EventTarget operations.
+Rebuild applications with the matching SDK and deploy its runtime alongside the
+generated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
 representation, generator and current limits. Value validation and helper ABI
 agreement do not prove application invariants or codec inverse laws.
@@ -376,7 +380,8 @@ facts where an optional codec needs them.
 | `leanObject` | — | Lean-owned object; layout metadata is optional. |
 | `resource` | — | JavaScript-rooted resource with its distinct release policy. |
 
-Compiler metadata is optional. `declaration` identifies or labels the Lean
+JavaScript resources require `metadata.jsKind`. Other compiler metadata is
+optional. `declaration` identifies or labels the Lean
 type; `constructors` describes object layouts; `arrayElement` identifies a
 compiler-confirmed native Lean array element; and `signature` describes a
 callable. A signature contains native `args`, native `result` and `effect`.
@@ -512,12 +517,25 @@ the [JS value reference](../guides/JS_API.md#calls-and-manifest) owns concrete s
 
 ### Resources and callbacks
 
-`Lean.Vir.Js α` always uses the generic `Js` resource descriptor: `α` is a
-Lean-side phantom and the value stays in the JavaScript externref lane.
-Resource-specific protocols belong to the Lean API and host bindings, not this
-descriptor. Naked markers such as `Lean.Vir.Browser.Element` are unsupported;
-they cross as `Js α`. React nodes likewise remain exact native JS values under
-`Js`, with no private React tree protocol.
+JavaScript values use the resource descriptor and stay in the externref lane.
+The required `jsKind` selects dispatch independently of `declaration`.
+
+| Kind | Source view and dispatch |
+| --- | --- |
+| `value` | `Js α` and ordinary nominal views. A host result must be synchronous and cannot be a Promise or thenable. |
+| `promise` | `Js.Promise α`. The host result crosses directly without awaiting it or inspecting `then`. |
+| `any` | `Js.Any`. The exact host result crosses directly, including any Promise or thenable. |
+| `leanRef` | `JSL α`. The Lean-reference intrinsics require this kind on their JavaScript side. |
+
+`Js.Nullable` and `Js.UndefinedOr` inherit `promise` or `any` from the
+contained view, including through nested wrappers. A `leanRef` resource
+requires a direct `JSL` view. Transparent aliases of the `LeanRef.Handle`
+marker inside `Js` have the same kind as `JSL`.
+
+Containers such as `Js.Array Js.String` describe exact native values.
+Their view parameters are Lean types and add no runtime resource fields.
+Nominal browser views carry their declaration in the resource descriptor.
+The `Element` view crosses as the exact JavaScript element.
 
 `leanObject` serves `Lean.Vir.LeanRef.toJSL` / `fromJSL`. Its `JSL α` handle
 retains an opaque Lean value and stays distinct from JavaScript-shaped `Js α`.
@@ -526,7 +544,7 @@ Invocation uses their native signature and effect; each callback owns a retained
 handle, while callbacks of the same type reuse runtime-local codecs. Ordinary
 export argument conversion does not lower JavaScript functions into Lean
 closures. The `hostResource` import boundary further restricts callback arguments
-and results to `Unit` or resources, with no nested callbacks. Closure identity
+and results to `Unit`, `Bool`, `Float` and resources. Closure identity
 is instance-owned state, not a serialized descriptor field. Pointer calls and
 callback rooting are specified in
 [OBJECT_ABI.md](OBJECT_ABI.md) and

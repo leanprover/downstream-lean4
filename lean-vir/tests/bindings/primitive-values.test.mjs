@@ -8,9 +8,21 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { typeScriptDiagnostics } from "../support/typescript-probe.mjs";
+import { createJsCollectionHostBindings } from "../../web/src/host/vir-js-collection-bindings.js";
 import { createJsValueHostBindings } from "../../web/src/host/vir-js-value-bindings.js";
 
 const bindings = createJsValueHostBindings();
+
+test("typed arrays reuse whole ByteArray snapshots and isolate byte subviews", () => {
+  const typedArrays = createJsCollectionHostBindings();
+  const fromBytes = typedArrays["js.uint16Array.ofBytes"];
+  const bytes = Uint8Array.of(10, 20, 30, 40);
+  assert.equal(fromBytes(bytes).buffer, bytes.buffer);
+  const middle = fromBytes(bytes.subarray(1, 3));
+  assert.notEqual(middle.buffer, bytes.buffer);
+  assert.deepEqual([...new Uint8Array(middle.buffer)], [20, 30]);
+  assert.throws(() => fromBytes(bytes.subarray(1)), RangeError);
+});
 
 test("string bindings preserve native UTF-16 operations and default positions", () => {
   const loneHigh = "\ud800";
@@ -75,7 +87,7 @@ test("primitive operation metadata distinguishes native methods from VIR-owned o
   const config = JSON.parse(await readFile(new URL("../../Vir/Js.bindings.json", import.meta.url), "utf8"));
   const operations = new Map(config.generation.protocolOperations.map(operation => [operation.target, operation]));
   assert.equal(operations.get("js.string.slice").arguments.length, 3);
-  assert.equal(operations.get("js.string.slice").arguments[2].type.lean, "Lean.Vir.Js.UndefinedOr Float");
+  assert.equal(operations.get("js.string.slice").arguments[2].type.lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)");
   assert.deepEqual(operations.get("js.number.isNaN").upstreamRelation, { kind: "upstream-adapter", member: "NumberConstructor.isNaN", semantics: "preserving" });
   assert.deepEqual(operations.get("js.number.add").upstreamRelation, { kind: "vir-owned" });
   assert.deepEqual(operations.get("js.boolean.equal").upstreamRelation, { kind: "vir-owned" });

@@ -321,6 +321,9 @@ Common Lean values map to JavaScript values like this:
 - Custom inductive constructors use `{ kind }`, `{ kind, value }`, or
   `{ kind, fields }` depending on field count.
 - `ByteArray` uses `Uint8Array` in both directions.
+- Nominal views such as `Element` and `Js.Float32Array` carry the exact
+  JavaScript object. The JavaScript caller passes that object directly and
+  supplies the declared native type.
 
 See the [JavaScript API guide](JS_API.md#calls-and-manifest) for integer bounds
 and the complete type surface, including `Sum`, `Except`, `Lean.Expr`, nested
@@ -335,17 +338,13 @@ Exported Lean declarations can use the ordinary value types listed above. The
 runtime uses interface descriptors to lower JavaScript values into Lean objects
 and lift Lean results back to JavaScript values.
 
-Declarations marked with `@[vir_js "..."]` are lower-level host imports. They
-must expose `Unit`, JavaScript resource types such as `Lean.Vir.Js α`,
-`Lean.Vir.Js.Nullable α` for JavaScript `null`, or callback arguments whose own
-arguments/results are `Unit` or resources. Nested callbacks are rejected. Raw
-Lean scalars, structures, arrays, lists, options, and products are rejected at
-package generation unless the declaration is marked with
-`@[vir_js_explicit_conversion]` and converts between exactly one
-`Lean.Vir.Js ...` resource and one ordinary Lean value. Public Lean APIs should
-wrap those low-level imports with explicit `Lean.Vir.JsValue` or
-`Lean.Vir.Js.Nullable` conversions when they want to expose ordinary Lean
-values.
+Declarations marked with `@[vir_js "..."]` are lower-level host imports.
+Ordinary imports and their callbacks can use `Unit`, immediate `Bool` and
+`Float`, and JavaScript resources such as `Lean.Vir.Js α` or
+`Lean.Vir.Js.Nullable α`. Use `Lean.Vir.JsValue` and `Lean.Vir.Js.Nullable`
+conversions to expose other ordinary Lean values through a binding API.
+See the [host import boundary table](../reference/IRPKG_FORMAT.md#host-import-boundaries)
+for the supported types and explicit conversion rules.
 
 ## Lean Calling JavaScript
 

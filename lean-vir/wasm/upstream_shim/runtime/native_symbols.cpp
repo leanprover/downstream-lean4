@@ -21,6 +21,22 @@ Author: Emilio J. Gallego Arias
 
 extern "C" {
 lean_object * l_ByteArray_empty = nullptr;
+double lean_float_of_nat(lean_obj_arg value);
+double vir_float_of_scientific(
+    b_lean_obj_arg mantissa, bool negative_exponent, b_lean_obj_arg exponent);
+}
+
+extern "C" lean_object * lean_float_of_nat___boxed(lean_obj_arg value) {
+    return lean_box_float(lean_float_of_nat(value));
+}
+
+extern "C" lean_object * vir_float_of_scientific___boxed(
+        lean_obj_arg mantissa, lean_obj_arg negative_exponent, lean_obj_arg exponent) {
+    const double result = vir_float_of_scientific(mantissa, lean_unbox(negative_exponent) != 0, exponent);
+    lean_dec(mantissa);
+    lean_dec(negative_exponent);
+    lean_dec(exponent);
+    return lean_box_float(result);
 }
 
 // The interpreter retains borrowed parameters before entering a boxed native

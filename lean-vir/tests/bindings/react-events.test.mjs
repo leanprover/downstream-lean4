@@ -45,10 +45,10 @@ test("base synthetic event relationships match pinned React without DOM event or
 
 test("synthetic event declarations keep native resource types and dispatch-scoped currentTarget", () => {
   for (const [member, result] of [
-    ["nativeEvent", "Lean.Vir.Js Lean.Vir.Browser.Event"],
-    ["target", "Lean.Vir.Js Lean.Vir.Browser.EventTarget"],
-    ["currentTarget", "Lean.Vir.Js Lean.Vir.Browser.EventTarget"],
-    ["defaultPrevented", "Lean.Vir.Js Bool"],
+    ["nativeEvent", "Lean.Vir.Browser.Event"],
+    ["target", "Lean.Vir.Browser.EventTarget"],
+    ["currentTarget", "Lean.Vir.Browser.EventTarget"],
+    ["defaultPrevented", "Bool"],
     ["preventDefault", "Unit"],
     ["stopPropagation", "Unit"],
   ]) {
@@ -56,7 +56,7 @@ test("synthetic event declarations keep native resource types and dispatch-scope
     assert.equal(operation.lean, "Lean.Vir.React.SyntheticEvent." + member);
     assert.equal(operation.arguments.length, 1);
     assert.equal(operation.arguments[0].role, "receiver");
-    assert.equal(operation.arguments[0].type.lean, "Lean.Vir.Js Lean.Vir.React.SyntheticEvent");
+    assert.equal(operation.arguments[0].type.lean, "Lean.Vir.React.SyntheticEvent");
     assert.equal(operation.result.type.lean, result);
     assert.equal(operation.upstreamRelation.member, "React.BaseSyntheticEvent." + member);
   }

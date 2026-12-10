@@ -16,34 +16,34 @@ open Lean.Vir
 
 set_option linter.unusedVariables false
 
-def value {α β : Type} (p : Js.Promise α) (f : Js.Function1 (Js α) (Js β)) :
-    RuntimeM (Js.Promise β) := Js.Promise.thenValue p f
+def value {α β : Type} (p : Js.Promise (Js α)) (f : Js.Function1 (Js α) (Js β)) :
+    RuntimeM (Js.Promise (Js β)) := Js.Promise.thenValue p f
 
-def promise {α β : Type} (p : Js.Promise α) (f : Js.Function1 (Js α) (Js.Promise β)) :
-    RuntimeM (Js.Promise β) := Js.Promise.thenPromise p f
+def promise {α β : Type} (p : Js.Promise (Js α)) (f : Js.Function1 (Js α) (Js.Promise (Js β))) :
+    RuntimeM (Js.Promise (Js β)) := Js.Promise.thenPromise p f
 
-def both {α β : Type} (p : Js.Promise α) (f : Js.Function1 (Js α) (Js β))
-    (g : Js.Function1 Js.Any (Js β)) : RuntimeM (Js.Promise β) :=
+def both {α β : Type} (p : Js.Promise (Js α)) (f : Js.Function1 (Js α) (Js β))
+    (g : Js.Function1 Js.Any (Js β)) : RuntimeM (Js.Promise (Js β)) :=
   Js.Promise.thenValueWithRejection p f g
 
-def recover {α : Type} (p : Js.Promise α) (g : Js.Function1 Js.Any (Js α)) :
-    RuntimeM (Js.Promise α) := Js.Promise.catchValue p g
+def recover {α : Type} (p : Js.Promise (Js α)) (g : Js.Function1 Js.Any (Js α)) :
+    RuntimeM (Js.Promise (Js α)) := Js.Promise.catchValue p g
 
-def discard {α : Type} (p : Js.Promise α) (f : Js.Function1 (Js α) Unit) :
-    RuntimeM (Js.Promise Js.Undefined.Value) := Js.Promise.thenVoid p f
+def discard {α : Type} (p : Js.Promise (Js α)) (f : Js.Function1 (Js α) Unit) :
+    RuntimeM (Js.Promise Js.Undefined) := Js.Promise.thenVoid p f
 
-def discardBoth {α : Type} (p : Js.Promise α) (f : Js.Function1 (Js α) Unit)
-    (g : Js.Function1 Js.Any Unit) : RuntimeM (Js.Promise Js.Undefined.Value) :=
+def discardBoth {α : Type} (p : Js.Promise (Js α)) (f : Js.Function1 (Js α) Unit)
+    (g : Js.Function1 Js.Any Unit) : RuntimeM (Js.Promise Js.Undefined) :=
   Js.Promise.thenVoidWithRejection p f g
 
 -- Like the explicit TS subset, this does not compute Awaited or establish
 -- runtime settlement shape. Compile only; no foreign payload is executed.
-def selectedNested (p : Js.Promise String)
-    (f : Js.Function1 (Js String) (Js.Promise String)) :
-    RuntimeM (Js.Promise (Js.Promise.Value String)) := Js.Promise.thenValue p f
+def selectedNested (p : Js.Promise Js.String)
+    (f : Js.Function1 Js.String (Js.Promise Js.String)) :
+    RuntimeM (Js.Promise (Js.Promise Js.String)) := Js.Promise.thenValue p f
 
-example (p : Js.Promise String) (typedError : Js.Function1 (Js String) (Js String))
-    (forgedError : Js.Function1 (JSL Nat) (Js String))
+example (p : Js.Promise Js.String) (typedError : Js.Function1 Js.String Js.String)
+    (forgedError : Js.Function1 (JSL Nat) Js.String)
     (differentResult : Js.Function1 Js.Any (Js Float)) : True := by
   fail_if_success
     have bad := Js.Promise.catchValue p typedError
@@ -54,11 +54,11 @@ example (p : Js.Promise String) (typedError : Js.Function1 (Js String) (Js Strin
   fail_if_success
     have bad := Js.Promise.thenValueWithRejection p typedError differentResult
   fail_if_success
-    have bad : RuntimeM (Js.Promise Float) := Js.Promise.thenValue p typedError
+    have bad : RuntimeM (Js.Promise (Js Float)) := Js.Promise.thenValue p typedError
   trivial
 
-example (p : Js.Promise String) (wrongInput : Js.Function1 (Js Float) (Js String))
-    (wrongPromiseInput : Js.Function1 (Js Float) (Js.Promise String)) : True := by
+example (p : Js.Promise Js.String) (wrongInput : Js.Function1 (Js Float) Js.String)
+    (wrongPromiseInput : Js.Function1 (Js Float) (Js.Promise Js.String)) : True := by
   fail_if_success
     have bad := Js.Promise.thenValue p wrongInput
   fail_if_success

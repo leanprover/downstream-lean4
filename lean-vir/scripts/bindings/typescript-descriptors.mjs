@@ -443,6 +443,7 @@ function mergeDeclarationSymbols(left, right) {
   }
   if (left.kind === "property" && right.kind === "property") {
     const sameShape = JSON.stringify(left.shape) === JSON.stringify(right.shape);
+    const { readonlyNumericLiteral, ...property } = left;
     const accessors = { ...(left.accessors ?? {}) };
     for (const [accessor, shape] of Object.entries(right.accessors ?? {})) {
       if (accessors[accessor] !== undefined &&
@@ -452,12 +453,15 @@ function mergeDeclarationSymbols(left, right) {
       accessors[accessor] = shape;
     }
     return {
-      ...left,
+      ...property,
       display: `${left.display}\n${right.display}`,
       hover: left.hover || right.hover,
       shape: sameShape ? left.shape : { kind: "union", options: [left.shape, right.shape] },
       access: left.access === right.access ? left.access : "get-set",
       accessors,
+      ...(sameShape && readonlyNumericLiteral && right.readonlyNumericLiteral
+        ? { readonlyNumericLiteral: true }
+        : {}),
     };
   }
   throw new Error(`duplicate TypeScript descriptor id ${left.id}`);
@@ -579,6 +583,10 @@ function interfaceMemberSymbols(node, sourceFile, prefix) {
           ...(member.questionToken !== undefined ? { optional: true } : {}),
           access: readonly ? "get" : "get-set",
           accessors: readonly ? { get: shape } : { get: shape, set: shape },
+          ...(readonly && member.questionToken === undefined &&
+              shape.kind === "literal" && typeof shape.value === "number"
+            ? { readonlyNumericLiteral: true }
+            : {}),
         },
       ));
     } else if (ts.isGetAccessorDeclaration(member) && member.type !== undefined) {
@@ -738,6 +746,10 @@ function normalizeTypeNode(node, sourceFile, prefix) {
     if (node.literal.kind === ts.SyntaxKind.NullKeyword) return { kind: "primitive", name: "null" };
     if (ts.isStringLiteral(node.literal)) return { kind: "literal", value: node.literal.text };
     if (ts.isNumericLiteral(node.literal)) return { kind: "literal", value: Number(node.literal.text) };
+    if (ts.isPrefixUnaryExpression(node.literal) && node.literal.operator === ts.SyntaxKind.MinusToken &&
+        ts.isNumericLiteral(node.literal.operand)) {
+      return { kind: "literal", value: -Number(node.literal.operand.text) };
+    }
     if (node.literal.kind === ts.SyntaxKind.TrueKeyword) return { kind: "literal", value: true };
     if (node.literal.kind === ts.SyntaxKind.FalseKeyword) return { kind: "literal", value: false };
   }

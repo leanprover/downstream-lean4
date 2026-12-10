@@ -4,14 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { isImmediateHostScalar } from "./value-interfaces.js";
+
 export function directJsArgumentSupported(pair) {
-  if (directJsValueSupported(pair.value)) return true;
+  if (directJsValueSupported(pair)) return true;
   if (pair.value.tag !== "function") return false;
-  return pair.value.args.every(directJsValueSupported) && directJsValueSupported(pair.value.result);
+  const { args, result } = pair.native.metadata.signature;
+  return pair.value.args.every((value, i) => directJsValueSupported({ native: args[i], value })) &&
+    directJsValueSupported({ native: result, value: pair.value.result });
 }
 
-export function directJsResultSupported(pair) { return directJsValueSupported(pair.value); }
+export function directJsResultSupported(pair) { return directJsValueSupported(pair); }
 
-function directJsValueSupported(view) {
-  return view.tag === "unit" || view.tag === "jsReference";
+function directJsValueSupported(pair) {
+  return pair.value.tag === "unit" || pair.value.tag === "jsReference" || isImmediateHostScalar(pair);
 }

@@ -17,7 +17,7 @@ import {
   throwWithCleanup,
 } from "./cleanup.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
-import { formatBoundaryInterface } from "./value-interfaces.js";
+import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
 
 const MAX_FINALIZER_ERRORS = 16;
 const MAX_FINALIZER_ERROR_MESSAGE_LENGTH = 2048;
@@ -36,7 +36,7 @@ export class VirHostState {
   } = {}) {
     this.exports = null;
     this.manifest = null;
-    this.hostImports = [];
+    this.hostImportPlans = [];
     this.userBindings = hostBindings;
     this.defaultBindings = defaultHostBindings;
     this.ownsDefaultHostBindings = ownsDefaultHostBindings;
@@ -61,8 +61,17 @@ export class VirHostState {
   }
 
   setManifest(manifest) {
+    if (manifest === this.manifest) return;
+    this.hostImportPlans = (manifest?.hostImports ?? []).map(entry => {
+      const explicitConversion = entry.boundary === HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION;
+      return {
+        entry,
+        liftWithObject: entry.args.map(arg => explicitConversion || isImmediateHostScalar(arg.type)),
+        lowerWithObject: explicitConversion || isImmediateHostScalar(entry.result),
+        allowsPromise: ["promise", "any"].includes(entry.result.native.metadata?.jsKind),
+      };
+    });
     this.manifest = manifest;
-    this.hostImports = manifest?.hostImports ?? [];
   }
 
   clearCallError() {
@@ -170,10 +179,13 @@ export class VirHostState {
       throw new Error("Vir host import called before runtime was attached");
     }
     const runtime = this.runtime;
-    const entry = this.hostImports[slot] ?? null;
-    if (entry === null) {
-      throw new Error(`Vir host import slot ${slot} is not registered`);
+    // WebAssembly presents i32 imports as signed JS numbers.
+    const index = slot >>> 0;
+    const plan = this.hostImportPlans[index];
+    if (plan === undefined) {
+      throw new Error(`Vir host import slot ${index} is not registered`);
     }
+    const { entry, liftWithObject, lowerWithObject, allowsPromise } = plan;
     if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE) {
       return this.callObjectHandle(entry, argvPtr, argc);
     }
@@ -186,45 +198,42 @@ export class VirHostState {
       throw new Error(`Vir host import binding not found: ${entry.target}`);
     }
 
-    const explicitConversionTarget =
-      entry.boundary === HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION;
-    const argObjects = this.readObjectArgv(argvPtr, argc);
-    if (argObjects.length !== entry.args.length) {
+    const args = this.readObjectArgv(argvPtr, argc);
+    if (args.length !== entry.args.length) {
       throw new Error(
-        `Vir host import ${entry.target} expects ${entry.args.length} arguments, got ${argObjects.length}`,
+        `Vir host import ${entry.target} expects ${entry.args.length} arguments, got ${args.length}`,
       );
     }
     // Lifted callbacks own their closure roots through JS reachability, even if
     // this call fails. Explicit host effects still use transactional rollback.
-    const args = entry.args.map((arg, index) =>
-      explicitConversionTarget
-        ? runtime.liftObjectValue(
-            arg.type,
-            argObjects[index],
-            `${entry.target} argument ${arg.name}`,
-          )
-        : runtime.liftJsObjectValue(
-            arg.type,
-            argObjects[index],
-            `${entry.target} argument ${arg.name}`,
-          ),
-    );
+    for (let i = 0; i < args.length; i++) {
+      const { name, type } = entry.args[i];
+      const label = `${entry.target} argument ${name}`;
+      args[i] = liftWithObject[i]
+        ? runtime.liftObjectValue(type, args[i], label)
+        : runtime.liftJsObjectValue(type, args[i], label);
+    }
     this.requireActiveCall();
     const transaction = beginHostCallTransaction();
     try {
       const value = binding(...args);
       this.requireActiveCall();
-      const unexpectedPromise =
-        !isGenericJsResourceDescriptor(entry.result) && isPromiseLike(value);
+      const unexpectedPromise = !allowsPromise && isPromiseLike(value);
       // Looking up a thenable's `then` can itself enter application code.
       this.requireActiveCall();
       if (unexpectedPromise) {
+        try {
+          // The intrinsic checks the Promise brand across realms.
+          void Promise.prototype.then.call(value, undefined, () => {});
+        } catch {
+          // Preserve the synchronous boundary error if observation fails.
+        }
         throw new Error(
           `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );
       }
       const resultLabel = `${entry.target} result`;
-      const resultObject = explicitConversionTarget
+      const resultObject = lowerWithObject
         ? runtime.makeObjectValue(entry.result, value, resultLabel)
         : runtime.makeJsObjectValue(entry.result, value, resultLabel);
       this.requireActiveCall();
@@ -250,7 +259,7 @@ export class VirHostState {
       entry.target === RUNTIME_INTRINSIC_HOST_TARGETS.leanRef &&
       entry.args.length === 1 &&
       isLeanObjectDescriptor(entry.args[0]?.type) &&
-      isGenericJsResourceDescriptor(entry.result)
+      isLeanRefDescriptor(entry.result)
     ) {
       const resource = this.runtime.makeLeanObjectHandleResource(
         argObjects[0],
@@ -277,7 +286,7 @@ export class VirHostState {
     if (
       entry.target === RUNTIME_INTRINSIC_HOST_TARGETS.leanRefValue &&
       entry.args.length === 1 &&
-      isGenericJsResourceDescriptor(entry.args[0]?.type) &&
+      isLeanRefDescriptor(entry.args[0]?.type) &&
       isLeanObjectDescriptor(entry.result)
     ) {
       const resource = this.runtime.liftJsObjectValue(
@@ -319,9 +328,9 @@ export class VirHostState {
       throw new Error("Vir host import object argv pointer is null");
     }
     const view = new DataView(this.exports.memory.buffer, argvPtr >>> 0, argc * 4);
-    return Array.from({ length: argc }, (_value, index) =>
-      view.getUint32(index * 4, true),
-    );
+    const args = new Array(argc);
+    for (let i = 0; i < argc; i++) args[i] = view.getUint32(i * 4, true);
+    return args;
   }
 
   dispose() {
@@ -369,12 +378,8 @@ function isLeanObjectDescriptor(type) {
   );
 }
 
-function isGenericJsResourceDescriptor(type) {
-  return (
-    type?.native?.type?.tag === "resource" &&
-    type?.value?.tag === "jsReference" &&
-    type?.native?.metadata?.declaration === "Lean.Vir.Js"
-  );
+function isLeanRefDescriptor(type) {
+  return type?.native?.metadata?.jsKind === "leanRef";
 }
 
 function lookupHostBinding(target, userBindings, defaultBindings) {

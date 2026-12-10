@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 from downstream.updater import Updater
+from downstream.util import github_full_name
 
 
 def transitive_deps(graph: dict[str, set[str]], name: str) -> set[str]:
@@ -67,6 +68,9 @@ def main() -> None:
         indirect = indirect_deps(graph, subrepo.name) if args.prune else set()
 
         label = f'{subrepo.name}<BR/><FONT POINT-SIZE="8">{subrepo.source_rev}</FONT>'
+        if full_name := github_full_name(subrepo.source_url):
+            owner = full_name.split("/")[0]
+            label = f'<FONT POINT-SIZE="8">{owner}</FONT><BR/>{label}'
         attrs = {"label": label}
         if subrepo.critical:
             attrs["style"] = "filled"

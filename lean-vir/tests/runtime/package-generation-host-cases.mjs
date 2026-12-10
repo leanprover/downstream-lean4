@@ -97,12 +97,6 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
       },
     ],
     [
-      "symbol",
-      (m) => {
-        m.hostImports[0].symbol += "_mismatch";
-      },
-    ],
-    [
       "arity",
       (m) => {
         const entry = m.hostImports[0];
@@ -147,7 +141,6 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
     );
     candidate.dispose();
   }
-  assert.equal(hostRuntime.interfaceManifest.hostImports.length, 18);
   assert.equal(
     hostRuntime.interfaceManifest.exports.find(
       (entry) => entry.entry === "freshEchoBang",
@@ -222,12 +215,10 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
   assert.equal(fixtureEchoImport?.effect, "runtime");
   assertBoundaryPair(fixtureEchoImport?.args[0]?.type, "resource", "jsReference");
   assertBoundaryPair(fixtureEchoImport?.result, "resource", "jsReference");
-  const nullableOfImport = hostRuntime.interfaceManifest.hostImports.find(
-    (entry) => entry.target === "js.nullable.of",
-  );
-  assert.equal(nullableOfImport?.effect, "runtime");
-  assertBoundaryPair(nullableOfImport?.args[0]?.type, "resource", "jsReference");
-  assertBoundaryPair(nullableOfImport?.result, "resource", "jsReference");
+  const hostTargets = new Set(hostRuntime.interfaceManifest.hostImports.map((entry) => entry.target));
+  for (const target of ["js.nullable.of", "js.nullable.isNull", "js.nullable.value", "js.bool.value"]) {
+    assert.ok(!hostTargets.has(target), `native nullable operations should not reach ${target}`);
+  }
   assert.equal(hostRuntime.call("freshEchoBang", "ok"), "ok!");
   assert.equal(hostRuntime.call("freshTitleRoundtrip", "Lean.Vir"), "Lean.Vir");
   assert.equal(hostRuntime.call("freshReactValue"), 7n);

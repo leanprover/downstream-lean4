@@ -21,8 +21,8 @@ def label (value : Nat) : String :=
   "react:" ++ toString value
 
 /-- Exercise exact eager values, native initializers, and a Lean thunk storing a function. -/
-def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
-    (handler : Js.Function1 (Js String) Unit) : RuntimeM (FunctionComponent Props) :=
+def initialProbe (eager : Js.String) (initializer : Js.Function0 Js.String)
+    (handler : Js.Function1 Js.String Unit) : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let eagerState ← Hooks.useState (Initial.ofValue eager)
     let lazyState ← Hooks.useState initializer
@@ -30,7 +30,7 @@ def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
     let functionState ← Hooks.useState thunk
     let stored ← Js.Tuple2.first functionState
     let value ← Js.Tuple2.first lazyState
-    let click ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) =>
+    let click ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
       Js.Function.callVoid stored value
     jsx%{<button id="react-initial-probe" onClick={click}>
       {← Js.Tuple2.first eagerState}{value}
@@ -38,10 +38,10 @@ def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
 
 /-- Exercises the closed generic callback shapes without wrapping their native values. -/
 def callbackShapeProbe
-    (nullary : Js.Function0 (Js String))
-    (unary : Js.Function1 (Js String) (Js String))
-    (binary : Js.Function2 (Js String) (Js String) (Js String))
-    (ternary : Js.Function3 (Js String) (Js String) (Js String) (Js String)) :
+    (nullary : Js.Function0 Js.String)
+    (unary : Js.Function1 Js.String Js.String)
+    (binary : Js.Function2 Js.String Js.String Js.String)
+    (ternary : Js.Function3 Js.String Js.String Js.String Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let deps ← js#[]
@@ -57,19 +57,19 @@ def callbackShapeProbe
     jsx%{<div id="react-callback-shapes">{nullaryResult}{unaryResult}
       {binaryResult}{ternaryResult}</div>}
 
-def reducerInitializerProbe (reducer : Js (Reducer String String)) (initial : Js.Any)
-    (init : Js.Function1 Js.Any (Js String)) (action : Js String) :
+def reducerInitializerProbe (reducer : Reducer Js.String Js.String) (initial : Js.Any)
+    (init : Js.Function1 Js.Any Js.String) (action : Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     js#let (value, dispatch) ← Hooks.useReducerWithInit reducer initial init
-    let click ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) =>
+    let click ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
       Js.Function.callVoid dispatch action
     jsx%{<button onClick={click}>{value}</button>}
 
-def eventProbe (record : Js.Function1 (Js SyntheticEvent) Unit) :
+def eventProbe (record : Js.Function1 SyntheticEvent Unit) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let click ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => do
+    let click ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => do
       let _ ← SyntheticEvent.nativeEvent event
       let _ ← SyntheticEvent.currentTarget event
       SyntheticEvent.preventDefault event
@@ -82,22 +82,22 @@ def counter : RuntimeM (FunctionComponent Props) := do
   let one ← JsValue.ofNat 1
   let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
   FunctionComponent.ofLean fun _ => do
-    js#let (countValue, countSetter) ← Hooks.useState (α := Nat) initial
-    let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) =>
+    js#let (countValue, countSetter) ← Hooks.useState (α := Js Nat) initial
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
       Js.Function.callVoid countSetter (SetStateAction.ofUpdater update)
     jsx%{<button type="button" id="react-counter-button" onClick={increment}>react:{countValue}</button>}
 
-partial def renderInto (root : Lean.Vir.Js Root) (value : Nat) : DomM Unit := do
+partial def renderInto (root : Root) (value : Nat) : DomM Unit := do
   let node ← ReactM.run do
     let text ← Node.text (← Lean.Vir.JsValue.ofString (label value))
-    let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => DomM.toRuntime (renderInto root (value + 1))
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime (renderInto root (value + 1))
     jsx%{<button type="button" id="react-counter-button" onClick={increment}>{pure text}</button>}
   Root.render root node
 
 def mount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -111,14 +111,14 @@ def mount (selector : String) : DomM Bool := do
 def mountDefault : DomM Bool :=
   mount "#react-counter-root"
 
-def staticTree : ReactM (Lean.Vir.Js Node) := do
+def staticTree : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString "react:static")
   jsx%{<span id="react-static-label">{pure text}</span>}
 
 def renderStatic (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -129,7 +129,7 @@ def renderStaticIntoSelector (selector : String) : DomM Bool := do
   let component ← FunctionComponent.ofLean fun _ => staticTree
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -155,7 +155,7 @@ def mountEffect (selector : String) : DomM Bool := do
   let component ← effectProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -180,7 +180,7 @@ def mountMemo (selector : String) : DomM Bool := do
   let component ← memoProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -193,7 +193,7 @@ def mountMemo (selector : String) : DomM Bool := do
 def memoStableProbe : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let initial ← JsValue.ofNat 0
-    let count ← Hooks.useState (α := Nat) initial
+    let count ← Hooks.useState (α := Js Nat) initial
     let countValueJs ← Js.Tuple2.first count
     let countSetter ← Js.Tuple2.second count
     let calculation ← Js.Function.ofLean0 (pure countValueJs)
@@ -201,7 +201,7 @@ def memoStableProbe : RuntimeM (FunctionComponent Props) :=
     let countValue ← JsValue.toNat countValueJs
     let cachedValue ← JsValue.toNat memoValue
     let text ← Node.text (← Lean.Vir.JsValue.ofString s!"react:memo-stable:{countValue}:{cachedValue}")
-    let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => do
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) => do
       let update ← Js.Function.ofLean fun previous => do
         let value ← JsValue.toNat previous
         JsValue.ofNat (value + 1)
@@ -212,7 +212,7 @@ def mountMemoStable (selector : String) : DomM Bool := do
   let component ← memoStableProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -225,7 +225,7 @@ def mountMemoStable (selector : String) : DomM Bool := do
 def refFragmentProbe : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let initial ← JsValue.ofNat 0
-    let count ← Hooks.useState (α := Nat) initial
+    let count ← Hooks.useState (α := Js Nat) initial
     let countValueJs ← Js.Tuple2.first count
     let countSetter ← Js.Tuple2.second count
     let lastClick ← Hooks.useRef initial
@@ -233,7 +233,7 @@ def refFragmentProbe : RuntimeM (FunctionComponent Props) :=
     let lastValueResource ← Ref.get lastClick
     let lastValue ← JsValue.toNat lastValueResource
     let labelText ← Node.text (← Lean.Vir.JsValue.ofString s!"react:ref:{countValue}:{lastValue}")
-    let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => do
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) => do
       let update ← Js.Function.ofLean fun previous => do
         let value ← JsValue.toNat previous
         let next ← JsValue.ofNat (value + 1)
@@ -249,7 +249,7 @@ def mountRefFragment (selector : String) : DomM Bool := do
   let component ← refFragmentProbe
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -259,30 +259,30 @@ def mountRefFragment (selector : String) : DomM Bool := do
       Lean.Vir.React.Root.render root node
       pure true
 
-def benchTextSpan (index : Nat) : ReactM (Lean.Vir.Js Node) := do
+def benchTextSpan (index : Nat) : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString ("item:" ++ toString index))
   jsx%{<span className="react-bench-text" data-index={← JsValue.ofString (toString index)}>{pure text}</span>}
 
 partial def benchTextChildrenAux
     (index remaining : Nat)
-    (acc : Array (Lean.Vir.Js Node)) :
-    ReactM (Array (Lean.Vir.Js Node)) := do
+    (acc : Array Node) :
+    ReactM (Array Node) := do
   match remaining with
   | 0 => pure acc
   | n + 1 => do
       let span ← benchTextSpan index
       benchTextChildrenAux (index + 1) n (acc.push span)
 
-def benchTextChildren (count : Nat) : ReactM (Array (Lean.Vir.Js Node)) :=
+def benchTextChildren (count : Nat) : ReactM (Array Node) :=
   benchTextChildrenAux 0 count #[]
 
-def benchTextTree (count : Nat) : ReactM (Lean.Vir.Js Node) := do
+def benchTextTree (count : Nat) : ReactM Node := do
   let children ← benchTextChildren count
   Node.createElement (← ElementType.tag (← js#"div"))
     (← js%{ "id" := (← js#"react-bench-text-tree"), "className" := (← js#"react-bench-tree") })
     (← Js.Array.ofArray children)
 
-partial def renderWideTextLoopAux (root : Lean.Vir.Js Root) (width remaining acc : Nat) : DomM Nat := do
+partial def renderWideTextLoopAux (root : Root) (width remaining acc : Nat) : DomM Nat := do
   match remaining with
   | 0 => pure acc
   | n + 1 => do
@@ -292,7 +292,7 @@ partial def renderWideTextLoopAux (root : Lean.Vir.Js Root) (width remaining acc
 def renderWideTextLoop (selector : String) (width count : Nat) : DomM Nat := do
   let container ← Browser.Document.querySelector
     (← Browser.Document.current) (← JsValue.ofString selector)
-  match ← Js.Nullable.toOption container with
+  match Js.Nullable.toOption container with
   | none => pure 0
   | some container => do
       let root ← Root.create container
@@ -300,34 +300,34 @@ def renderWideTextLoop (selector : String) (width count : Nat) : DomM Nat := do
       Root.unmount root
       pure rendered
 
-def benchCallbackButton (root : Lean.Vir.Js Root) (index : Nat) : ReactM (Lean.Vir.Js Node) := do
+def benchCallbackButton (root : Root) (index : Nat) : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString ("callback:" ++ toString index))
-  let click ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
+  let click ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
     Root.render root (← ReactM.run (benchTextTree 1))
   jsx%{<button type="button" className="react-bench-callback"
     data-index={← JsValue.ofString (toString index)} onClick={click}>{pure text}</button>}
 
 partial def benchCallbackChildrenAux
-    (root : Lean.Vir.Js Root)
+    (root : Root)
     (index remaining : Nat)
-    (acc : Array (Lean.Vir.Js Node)) :
-    ReactM (Array (Lean.Vir.Js Node)) := do
+    (acc : Array Node) :
+    ReactM (Array Node) := do
   match remaining with
   | 0 => pure acc
   | n + 1 => do
       let button ← benchCallbackButton root index
       benchCallbackChildrenAux root (index + 1) n (acc.push button)
 
-def benchCallbackChildren (root : Lean.Vir.Js Root) (count : Nat) : ReactM (Array (Lean.Vir.Js Node)) :=
+def benchCallbackChildren (root : Root) (count : Nat) : ReactM (Array Node) :=
   benchCallbackChildrenAux root 0 count #[]
 
-def benchCallbackTree (root : Lean.Vir.Js Root) (count : Nat) : ReactM (Lean.Vir.Js Node) := do
+def benchCallbackTree (root : Root) (count : Nat) : ReactM Node := do
   let children ← benchCallbackChildren root count
   Node.createElement (← ElementType.tag (← js#"div"))
     (← js%{ "id" := (← js#"react-bench-callback-tree"), "className" := (← js#"react-bench-tree") })
     (← Js.Array.ofArray children)
 
-partial def renderCallbackTreeLoopAux (root : Lean.Vir.Js Root) (width remaining acc : Nat) : DomM Nat := do
+partial def renderCallbackTreeLoopAux (root : Root) (width remaining acc : Nat) : DomM Nat := do
   match remaining with
   | 0 => pure acc
   | n + 1 => do
@@ -337,7 +337,7 @@ partial def renderCallbackTreeLoopAux (root : Lean.Vir.Js Root) (width remaining
 def renderCallbackTreeLoop (selector : String) (width count : Nat) : DomM Nat := do
   let container ← Browser.Document.querySelector
     (← Browser.Document.current) (← JsValue.ofString selector)
-  match ← Js.Nullable.toOption container with
+  match Js.Nullable.toOption container with
   | none => pure 0
   | some container => do
       let root ← Root.create container
@@ -348,7 +348,7 @@ def renderCallbackTreeLoop (selector : String) (width count : Nat) : DomM Nat :=
 def mountAndUnmount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -369,7 +369,7 @@ def mountAndUnmountLoop (selector : String) (count : Nat) : DomM Nat :=
 def renderAfterUnmount (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container
@@ -377,7 +377,7 @@ def renderAfterUnmount (selector : String) : DomM Bool := do
       renderInto root 0
       pure true
 
-def nestedDivs (depth : Nat) : ReactM (Lean.Vir.Js Node) := do
+def nestedDivs (depth : Nat) : ReactM Node := do
   match depth with
   | 0 => Node.text (← Lean.Vir.JsValue.ofString "deep")
   | n + 1 => do
@@ -387,7 +387,7 @@ def nestedDivs (depth : Nat) : ReactM (Lean.Vir.Js Node) := do
 def renderTooDeep (selector : String) : DomM Bool := do
   let container ← Lean.Vir.Browser.Document.querySelector
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match ← Lean.Vir.Js.Nullable.toOption container with
+  match Lean.Vir.Js.Nullable.toOption container with
   | none => pure false
   | some container => do
       let root ← Lean.Vir.React.Root.create container

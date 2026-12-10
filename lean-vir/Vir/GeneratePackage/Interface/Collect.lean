@@ -11,6 +11,7 @@ public import Vir.Host
 public import Vir.Compiler.HostValidation
 public import Vir.Compiler.InterfaceValidation
 import Vir.Compiler.Interface.Classify.Basic
+import Vir.Compiler.Interface.Classify.JsInterface
 
 public section
 
@@ -153,15 +154,27 @@ private def capturedHostImport? (env : Environment) (name : Name)
   | .hostImport => virJsAttr.getParam? env name
   | .explicitConversion => virJsExplicitConversionAttr.getParam? env name
 
+-- A private import's captured signature can predate an implemented_by on one
+-- of its view constructors, so check the descriptors in the final environment.
+private partial def capturedViewError? (env : Environment) :
+    InterfaceType → Option InterfaceClassifierError
+  | .resource name .. => jsInterfaceConstructorError? env name
+  | .array element => capturedViewError? env element
+  | .function args result _ =>
+      (args.findSome? fun arg => capturedViewError? env arg.type) <|> capturedViewError? env result
+  | .structure _ _ descriptor => descriptor.fields.findSome? fun field => capturedViewError? env field.type
+  | .customInductive _ _ constructors =>
+      constructors.findSome? fun ctor => ctor.fields.findSome? fun field => capturedViewError? env field.type
+  | .libraryAdapter _ _ descriptor =>
+      capturedViewError? env descriptor.wire <|> capturedViewError? env descriptor.outcome
+  | _ => none
+
 def DeclIndex.hostImportContext? (index : DeclIndex) (name : Name)
     (marker : Vir.HostMetadata.HostImportMarker) : Option (String × Environment) := Id.run do
   let contextFor (accept : Environment → Bool) := index.sources.findSome? fun source =>
     if accept source.env then some (source.display, source.env) else none
   return contextFor (fun env => (env.find? name).isSome) <|>
     contextFor (fun env => (capturedHostImport? env name marker).isSome)
-
-def hostImportSymbol (slot arity : Nat) : String :=
-  s!"vir_js_import_{slot}_{arity}"
 
 def declParamCount : Decl → Nat
   | .fdecl _ params _ _ _ => params.size
@@ -172,13 +185,9 @@ def hostImportFor (slot : Nat) (loaded : LoadedDecl) :
   let some hostMetadata := virJsMetadataFromDecl? loaded.decl
     | return .error { name := loaded.decl.name, source := loaded.source, reason := "declaration is not a VIR JavaScript import" }
   let target := hostMetadata.target
-  if slot >= maxHostImportSlots then
-    return .error { name := loaded.decl.name, source := loaded.source, reason := s!"too many JavaScript imports; current package format supports at most {maxHostImportSlots}" }
   let arity := declParamCount loaded.decl
   if arity == 0 then
     return .error { name := loaded.decl.name, source := loaded.source, reason := "nullary JavaScript host imports are unsupported: native constants require storage; use an explicit Unit argument or RuntimeM result" }
-  if arity > maxHostImportArity then
-    return .error { name := loaded.decl.name, source := loaded.source, reason := s!"JavaScript import arity {arity} exceeds current limit {maxHostImportArity}" }
   let env ← getEnv
   let captured := capturedHostImport? env loaded.decl.name hostMetadata.marker
   if captured.any (fun data => data.target != target) then
@@ -189,7 +198,13 @@ def hostImportFor (slot : Nat) (loaded : LoadedDecl) :
     }
   let analysis? ← match env.find? loaded.decl.name, captured with
     | some info, _ => some <$> Vir.HostValidation.analyzeHostImport hostMetadata.marker target info.type
-    | none, some data => pure (some (.ok data.analysis))
+    | none, some data =>
+      let signature := data.analysis.signature
+      let error? := (signature.args.findSome? fun arg => capturedViewError? env arg.type) <|>
+        capturedViewError? env signature.result
+      pure <| some <| match error? with
+        | some error => .error (.signature error)
+        | none => .ok data.analysis
     | none, none => pure none
   let some analysis := analysis?
     | return .error { name := loaded.decl.name, source := loaded.source, reason := "missing elaborated Lean declaration or validated attribute for JavaScript import" }
@@ -203,6 +218,12 @@ def hostImportFor (slot : Nat) (loaded : LoadedDecl) :
       }
   | .ok analysis =>
     let signature := analysis.signature
+    if signature.args.size > maxHostImportArity then
+      return .error {
+        name := loaded.decl.name,
+        source := loaded.source,
+        reason := s!"JavaScript import value arity {signature.args.size} exceeds current limit {maxHostImportArity}"
+      }
     let expectedArity := signature.erasedPrefixArgs + signature.args.size +
       if signature.effect.isEffectful then 1 else 0
     if arity != expectedArity then
@@ -217,7 +238,6 @@ def hostImportFor (slot : Nat) (loaded : LoadedDecl) :
       source := loaded.source,
       target,
       boundary := analysis.boundary,
-      symbol := hostImportSymbol slot arity,
       arity,
       erasedPrefixArgs := signature.erasedPrefixArgs,
       args := signature.args,

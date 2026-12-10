@@ -29,36 +29,36 @@ open scoped Lean.Vir.Js
 /-- Response shape: a message and a nested server-owned RPC reference. -/
 opaque Reply : Type
 
-def request (session : Js Infoview.RpcSession) (method : Js String)
-    (params : Js.Object) (options : Js Infoview.ClientRequestOptions) :
-    RuntimeM (Js.Promise Reply) :=
-  Infoview.RpcSession.callWithOptions session method (Js.erase params) options
+def request (session : Infoview.RpcSession) (method : Js.String)
+    (params : Js.Object) (options : Infoview.ClientRequestOptions) :
+    RuntimeM (Js.Promise (Js Reply)) :=
+  Infoview.RpcSession.callWithOptions session method params options
 
 /-- Both projections preserve the exact nested values registered by the RPC client. -/
 def reference (reply : Js Reply) : RuntimeM Js.Any := do
   Js.Object.get reply (← js#"ref")
 
 /-- Checks the projected primitive string; malformed fields fail without coercion. -/
-def message (reply : Js Reply) : RuntimeM (Js String) := do
+def message (reply : Js Reply) : RuntimeM Js.String := do
   Js.String.fromAny (← Js.Object.get reply (← js#"message"))
 
 /-- Send the exact registered reference back to its owning RPC session. -/
-def readReference (session : Js Infoview.RpcSession) (reply : Js Reply) :
-    RuntimeM (Js.Promise String) := do
+def readReference (session : Infoview.RpcSession) (reply : Js Reply) :
+    RuntimeM (Js.Promise Js.String) := do
   let params ← Js.Object.empty
   Js.Object.set params (← js#"ref") (← reference reply)
   Infoview.RpcSession.call session (← js#"RpcBrowserServer.read") params
 
 /-- A native React function component; constructing it once preserves hook identity. -/
-private def ResponseView : RuntimeM (FunctionComponent (Props.WithData (Js Reply))) := do
+private def ResponseView : RuntimeM (FunctionComponent ((Props.WithData (Js Reply)))) := do
   let initial ← JsValue.ofNat 0
   let one ← JsValue.ofNat 1
   let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
   FunctionComponent.ofLean fun props => do
     let reply ← LeanRef.fromJSL (← Props.WithData.data props)
-    js#let (count, setCount) ← Hooks.useState (α := Nat) initial
+    js#let (count, setCount) ← Hooks.useState (α := Js Nat) initial
     let label ← message reply
-    let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) =>
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
       Js.Function.callVoid setCount (SetStateAction.ofUpdater update)
     jsx%{<button id="rpc-reference-view" onClick={increment}>
       {label} / local {count}
@@ -66,25 +66,25 @@ private def ResponseView : RuntimeM (FunctionComponent (Props.WithData (Js Reply
 
 /-- Keep the session and query identities stable until the request should change. -/
 structure Input where
-  session : Js Infoview.RpcSession
+  session : Infoview.RpcSession
   query : Js.Object
-  uri : Js String
+  uri : Js.String
 
 private structure ResponseState where
   reply : Option (Js Reply) := none
   status : String := "loading"
   error : String := ""
 
-private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (input : Input) :
-    ReactM (Js Node) := do
+private def renderView (child : FunctionComponent ((Props.WithData (Js Reply)))) (input : Input) :
+    ReactM Node := do
   let initializer ← Js.Function.ofLean0 (LeanRef.toJSL ({} : ResponseState))
   js#let (responseValue, responseSetter) ← Hooks.useState initializer
-  js#let (revisionValue, revisionSetter) ← Hooks.useState (α := Nat) (← JsValue.ofNat 0)
+  js#let (revisionValue, revisionSetter) ← Hooks.useState (α := Js Nat) (← JsValue.ofNat 0)
   let one ← JsValue.ofNat 1
   let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
     let document ← Js.Object.get params (← js#"textDocument")
     let uri ← Js.String.fromAny (← Js.Object.get document (← js#"uri"))
-    if ← JsValue.toBool (← Js.String.equal uri input.uri) then
+    if ← Js.String.equal uri input.uri then
       let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
       Js.Function.callVoid revisionSetter (React.SetStateAction.ofUpdater update)
   -- Undefined dependencies also follow replacement of the upstream editor context.
@@ -134,7 +134,7 @@ private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (
     | none => Js.Nullable.null
     | some reply => do
         let props ← Props.WithData.make (← LeanRef.toJSL reply)
-        Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty))
+        pure (Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty)))
   jsx%{<section aria-busy={← JsValue.ofBool (state.status == "loading")}>
     <p role={← JsValue.ofString (if state.status == "error" then "alert" else "status")}
         data-rpc-status={← JsValue.ofString state.status}>
@@ -144,13 +144,13 @@ private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (
   </section>}
 
 /-- Construct once: native React function identity preserves parent and child state. -/
-def View : RuntimeM (FunctionComponent (Props.WithData Input)) := do
+def View : RuntimeM (FunctionComponent ((Props.WithData Input))) := do
   let child ← ResponseView
   FunctionComponent.ofLean fun props => do
     renderView child (← LeanRef.fromJSL (← Props.WithData.data props))
 
 /-- Submit new inputs without replacing the native component type. -/
-def render (component : FunctionComponent (Props.WithData Input)) (input : Input) : ReactM (Js Node) := do
+def render (component : FunctionComponent ((Props.WithData Input))) (input : Input) : ReactM Node := do
   Node.functionComponent component (← Props.WithData.make (← LeanRef.toJSL input))
     (← Js.Array.empty)
 

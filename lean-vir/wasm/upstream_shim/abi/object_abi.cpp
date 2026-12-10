@@ -67,6 +67,22 @@ extern "C" lean::object * vir_obj_byte_array(uint8_t const * values, uint32_t le
     return array;
 }
 
+extern "C" lean_obj_res vir_obj_float_array(double const * values, uint32_t len) {
+    if ((values == nullptr && len != 0) ||
+        len > (SIZE_MAX - sizeof(lean_sarray_object)) / sizeof(double)) return nullptr;
+    lean_obj_res result = lean_alloc_sarray(sizeof(double), len, len);
+    if (len != 0) memcpy(lean_float_array_cptr(result), values, len * sizeof(double));
+    return result;
+}
+
+extern "C" double const * vir_obj_float_array_data(b_lean_obj_arg value) {
+    return lean_float_array_cptr(value);
+}
+
+extern "C" uint32_t vir_obj_float_array_size(b_lean_obj_arg value) {
+    return lean_sarray_size(value);
+}
+
 extern "C" uint8_t const * vir_obj_byte_array_data(lean::object * value) {
     return lean_sarray_cptr(value);
 }

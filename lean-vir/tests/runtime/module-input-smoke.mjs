@@ -175,9 +175,9 @@ try {
 public import Vir
 namespace PrivateHost
 @[vir_js "test.private.echo"]
-private opaque echo (value : @& Lean.Vir.Js String) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js String)
-@[inline] public def run (value : Lean.Vir.Js String) : Lean.Vir.RuntimeM (Lean.Vir.Js String) :=
+private opaque echo (value : @& Lean.Vir.Js.String) :
+    Lean.Vir.RuntimeM Lean.Vir.Js.String
+@[inline] public def run (value : Lean.Vir.Js.String) : Lean.Vir.RuntimeM Lean.Vir.Js.String :=
   echo value
 end PrivateHost
 `,

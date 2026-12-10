@@ -179,7 +179,7 @@ test("binding configuration rejects wildcards outside the target suffix", async 
 test("binding configuration rejects manual declaration exceptions", async () => {
   const invalid = structuredClone(browser);
   invalid.roots.find((root) => root.id === "element")
-    .mappings.find((mapping) => mapping.typescript === "Element.addEventListener")
+    .mappings.find((mapping) => mapping.typescript === "Element.getAttributeNames")
     .manualException = { reason: "Method generation is not available in this release." };
 
   await assert.rejects(

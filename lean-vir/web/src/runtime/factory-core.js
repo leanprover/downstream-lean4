@@ -70,7 +70,9 @@ export function createVirImports(module, overrides = {}, hostState = null) {
       const defaults = Object.hasOwn(VIR_DEFAULT_IMPORTS, spec.module)
         ? VIR_DEFAULT_IMPORTS[spec.module]
         : null;
-      if (defaults && Object.hasOwn(defaults, spec.name)) {
+      if (spec.module === "wasi_snapshot_preview1" && spec.name === "clock_time_get") {
+        imports[spec.module][spec.name] = createWasiMonotonicClock(hostState);
+      } else if (defaults && Object.hasOwn(defaults, spec.name)) {
         imports[spec.module][spec.name] = defaults[spec.name];
       }
     }
@@ -119,9 +121,9 @@ function requireHostState() {
 }
 
 // These are the imports linked by the release/development reactor and native
-// extensions. VIR supplies no WASI process, file descriptors, clock or polling
-// service. Report that absence using Preview 1 errno values, without writing
-// success outputs or throwing through a Lean frame. Embedders can override them.
+// extensions. For unsupported WASI services, return a Preview 1 errno without
+// writing success outputs or throwing through a Lean frame. Embedders can
+// override these defaults.
 const wasiUnavailable = () => 52; // __WASI_ERRNO_NOSYS
 const wasiBadDescriptor = () => 8; // __WASI_ERRNO_BADF
 const VIR_DEFAULT_IMPORTS = Object.freeze({
@@ -133,7 +135,6 @@ const VIR_DEFAULT_IMPORTS = Object.freeze({
     args_sizes_get: wasiUnavailable,
     environ_get: wasiUnavailable,
     environ_sizes_get: wasiUnavailable,
-    clock_time_get: wasiUnavailable,
     fd_close: wasiBadDescriptor,
     fd_fdstat_get: wasiBadDescriptor,
     fd_prestat_get: wasiBadDescriptor,
@@ -148,6 +149,38 @@ const VIR_DEFAULT_IMPORTS = Object.freeze({
     sched_yield: () => 0,
   }),
 });
+
+function createWasiMonotonicClock(hostState) {
+  const sample = new DataView(new ArrayBuffer(8));
+  let highWater = 0n;
+
+  return (clockId, _precision, outPtr) => {
+    // __WASI_CLOCKID_MONOTONIC is the only supported clock.
+    if (clockId !== 1) return wasiUnavailable();
+    const buffer = hostState?.exports?.memory?.buffer;
+    const ptr = outPtr >>> 0;
+    if (!buffer || ptr > buffer.byteLength - 8) return 21; // __WASI_ERRNO_FAULT
+
+    const ms = globalThis.performance.now();
+    if (!Number.isFinite(ms) || ms < 0) return 28; // __WASI_ERRNO_INVAL
+
+    // Scale the binary64 significand before shifting to integer nanoseconds.
+    // A Number multiplication can round before the truncation, especially
+    // once the result exceeds 2^53.
+    sample.setFloat64(0, ms);
+    const bits = sample.getBigUint64(0);
+    const exponent = (bits >> 52n) & 0x7ffn;
+    const fraction = bits & ((1n << 52n) - 1n);
+    const significand = exponent === 0n ? fraction : (1n << 52n) | fraction;
+    const shift = exponent === 0n ? -1074n : exponent - 1075n;
+    const nanos = (significand * 1_000_000n) << shift;
+    if (nanos >= (1n << 64n)) return 61; // __WASI_ERRNO_OVERFLOW
+
+    if (nanos > highWater) highWater = nanos;
+    new DataView(buffer).setBigUint64(ptr, highWater, true);
+    return 0;
+  };
+}
 
 // Internal composition parameter; public factories select their runtime class.
 // Acquisition, admission, host-state construction and failure cleanup are shared.

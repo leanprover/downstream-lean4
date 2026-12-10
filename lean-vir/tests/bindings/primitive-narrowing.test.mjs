@@ -65,7 +65,7 @@ test("primitive narrowing metadata is fixed and cannot be generic or retagged", 
     assert.deepEqual(candidate.typeParameters ?? [], []);
     assert.equal(candidate.arguments[0].type.lean, "Lean.Vir.Js.Any");
   }
-  assert.equal(operation(generation, "js.string.fromAny").result.type.lean, "Lean.Vir.Js String");
+  assert.equal(operation(generation, "js.string.fromAny").result.type.lean, "Lean.Vir.Js.String");
   assert.equal(operation(generation, "js.number.fromAny").result.type.lean, "Lean.Vir.Js Float");
   assert.equal(operation(generation, "js.boolean.fromAny").result.type.lean, "Lean.Vir.Js Bool");
 
@@ -75,7 +75,7 @@ test("primitive narrowing metadata is fixed and cannot be generic or retagged", 
     assert.throws(() => render(generic), /fixed primitive only, never an arbitrary phantom/u);
 
     const retagged = structuredClone(generation);
-    operation(retagged, target).result.type.resourceInner = "Unrelated";
-    assert.throws(() => render(retagged), /result resourceInner must be/u);
+    operation(retagged, target).result.type.lean = "Unrelated";
+    assert.throws(() => render(retagged), /result lean must be/u);
   }
 });

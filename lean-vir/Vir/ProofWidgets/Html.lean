@@ -16,7 +16,7 @@ abbrev ReactM := Lean.Vir.React.ReactM
 
 /-- A native React node construction action, not a serialized HTML tree. -/
 abbrev Html : Type :=
-  ReactM (Lean.Vir.Js Lean.Vir.React.Node)
+  ReactM Lean.Vir.React.Node
 
 namespace Html
 

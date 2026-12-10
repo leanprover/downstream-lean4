@@ -17,209 +17,255 @@ namespace Lean.Vir
 /-- Raw rooted JavaScript handle; its runtime representation is an external object. -/
 opaque JsHandle : Type
 
+/-- Transport a typed view through the raw JS handle representation. Only
+reconstruct a view when the binding has established its JavaScript type. -/
+class JsHandleView (α : Type) where
+  toHandle : α → JsHandle
+  unsafeFromHandle : JsHandle → α
+
 /-- A JavaScript handle with an explicit phantom shape. Unfold only at a reviewed cast. -/
 @[expose, irreducible] def Js (_α : Type) : Type := JsHandle
 
+instance {α : Type} : JsHandleView (Js α) where
+  toHandle value := by unfold Js at value; exact value
+  unsafeFromHandle handle := by unfold Js; exact handle
+
+/-- Internal cast for bindings whose JavaScript contract establishes the result view. -/
+@[inline] def JsHandleView.unsafeCast [JsHandleView α] [JsHandleView β] (value : α) : β :=
+  JsHandleView.unsafeFromHandle (JsHandleView.toHandle value)
+
 namespace Js
 
-namespace Object
+/-- Common parent for nominal JavaScript object interfaces. -/
+@[vir_js_interface]
+structure ObjectRef where
+  private mk ::
+  handle : JsHandle
 
-/-- Phantom shape for an ordinary JavaScript object. -/
-opaque Value : Type
+/-- Internal reconstruction for bindings that already know the handle is an object. -/
+@[inline] def ObjectRef.unsafeFromHandle (handle : JsHandle) : ObjectRef := ⟨handle⟩
 
-end Object
-
+instance : JsHandleView ObjectRef where
+  toHandle := ObjectRef.handle
+  unsafeFromHandle := ObjectRef.unsafeFromHandle
 
 /-- JavaScript-owned ordinary object. -/
-abbrev Object : Type :=
-  Lean.Vir.Js Object.Value
+@[vir_js_interface]
+structure Object extends ObjectRef where
+  private mk ::
 
-namespace Any
+@[inline] def Object.unsafeFromHandle (handle : JsHandle) : Object :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
 
-/-- Erased phantom shape for a JavaScript value whose static type is deliberately unknown. -/
-opaque Value : Type
+instance : JsHandleView Object where
+  toHandle value := value.handle
+  unsafeFromHandle := Object.unsafeFromHandle
 
-end Any
+@[inline] instance : CoeOut Object ObjectRef where
+  coe := Object.toObjectRef
 
+/-- JavaScript value with an explicitly erased static shape. -/
+@[vir_js_interface]
+structure Any where
+  private mk ::
+  handle : JsHandle
 
-/-- JavaScript-owned value with an explicitly erased static shape. -/
-abbrev Any : Type :=
-  Lean.Vir.Js Any.Value
+@[inline] def Any.unsafeFromHandle (handle : JsHandle) : Any :=
+  ⟨handle⟩
 
-namespace Undefined
+instance : JsHandleView Any where
+  toHandle value := value.handle
+  unsafeFromHandle := Any.unsafeFromHandle
 
-/-- Phantom shape for the exact JavaScript `undefined` value. -/
-opaque Value : Type
+/-- Exact JavaScript undefined. -/
+@[vir_js_interface]
+structure Undefined where
+  private mk ::
+  handle : JsHandle
 
-end Undefined
+@[inline] def Undefined.unsafeFromHandle (handle : JsHandle) : Undefined :=
+  ⟨handle⟩
 
-/-- JavaScript-owned `undefined` value. -/
-abbrev Undefined : Type :=
-  Lean.Vir.Js Undefined.Value
+instance : JsHandleView Undefined where
+  toHandle value := value.handle
+  unsafeFromHandle := Undefined.unsafeFromHandle
+
+/-- Exact JavaScript string, with native UTF-16 semantics. -/
+@[vir_js_interface]
+structure String where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def String.unsafeFromHandle (handle : JsHandle) : String := ⟨handle⟩
+
+@[inline] instance : JsHandleView String where
+  toHandle := String.handle
+  unsafeFromHandle := String.unsafeFromHandle
+
+/-- Exact JavaScript value or undefined, indexed by its present view. -/
+@[vir_js_interface]
+structure UndefinedOr (α : Type) where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def UndefinedOr.unsafeFromHandle {α : Type} (handle : JsHandle) : (UndefinedOr α) :=
+  ⟨handle⟩
+
+instance {α : Type} : JsHandleView (UndefinedOr α) where
+  toHandle value := value.handle
+  unsafeFromHandle := UndefinedOr.unsafeFromHandle
+
+/-- Exact JavaScript value or null, indexed by its present view. -/
+@[vir_js_interface]
+structure Nullable (α : Type) where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def Nullable.unsafeFromHandle {α : Type} (handle : JsHandle) : (Nullable α) :=
+  ⟨handle⟩
+
+instance {α : Type} : JsHandleView (Nullable α) where
+  toHandle value := value.handle
+  unsafeFromHandle := Nullable.unsafeFromHandle
+
+/-- JavaScript array with an invariant element view. -/
+@[vir_js_interface]
+structure Array (α : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Array.unsafeFromHandle {α : Type} (handle : JsHandle) : (Array α) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {α : Type} : JsHandleView (Array α) where
+  toHandle value := value.handle
+  unsafeFromHandle := Array.unsafeFromHandle
+
+/-- JavaScript DOM NodeList indexed by the view returned by indexing. -/
+@[vir_js_interface]
+structure NodeList (α : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def NodeList.unsafeFromHandle {α : Type} (handle : JsHandle) : (NodeList α) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {α : Type} : JsHandleView (NodeList α) where
+  toHandle value := value.handle
+  unsafeFromHandle := NodeList.unsafeFromHandle
+
+/-- Native JavaScript Promise indexed by its settlement view. -/
+@[vir_js_interface]
+structure Promise (α : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Promise.unsafeFromHandle {α : Type} (handle : JsHandle) : (Promise α) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {α : Type} : JsHandleView (Promise α) where
+  toHandle value := value.handle
+  unsafeFromHandle := Promise.unsafeFromHandle
+
+/-- Native two-element tuple with independent views for its positions. -/
+@[vir_js_interface]
+structure Tuple2 (α β : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Tuple2.unsafeFromHandle {α β : Type} (handle : JsHandle) : (Tuple2 α β) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {α β : Type} : JsHandleView (Tuple2 α β) where
+  toHandle value := value.handle
+  unsafeFromHandle := Tuple2.unsafeFromHandle
+
+/-- Native zero-argument JavaScript function. -/
+@[vir_js_interface]
+structure Function0 (result : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Function0.unsafeFromHandle {result : Type} (handle : JsHandle) : (Function0 result) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {result : Type} : JsHandleView (Function0 result) where
+  toHandle value := value.handle
+  unsafeFromHandle := Function0.unsafeFromHandle
+
+/-- Native unary JavaScript function. -/
+@[vir_js_interface]
+structure Function1 (argument result : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Function1.unsafeFromHandle {argument result : Type} (handle : JsHandle) : (Function1 argument result) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {argument result : Type} : JsHandleView (Function1 argument result) where
+  toHandle value := value.handle
+  unsafeFromHandle := Function1.unsafeFromHandle
+
+/-- Native binary JavaScript function. -/
+@[vir_js_interface]
+structure Function2 (first second result : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Function2.unsafeFromHandle {first second result : Type} (handle : JsHandle) : (Function2 first second result) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {first second result : Type} : JsHandleView (Function2 first second result) where
+  toHandle value := value.handle
+  unsafeFromHandle := Function2.unsafeFromHandle
+
+/-- Native ternary JavaScript function. -/
+@[vir_js_interface]
+structure Function3 (first second third result : Type) extends ObjectRef where
+  private mk ::
+
+@[inline] def Function3.unsafeFromHandle {first second third result : Type} (handle : JsHandle) : (Function3 first second third result) :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance {first second third result : Type} : JsHandleView (Function3 first second third result) where
+  toHandle value := value.handle
+  unsafeFromHandle := Function3.unsafeFromHandle
+
+/-- Erases a static view while preserving the original JavaScript value and lifetime. -/
+@[inline] def erase [JsHandleView α] (value : α) : Any :=
+  JsHandleView.unsafeCast value
 
 namespace UndefinedOr
 
-/-- Phantom shape for the native JavaScript union `α | undefined`. -/
-opaque Value (α : Type) : Type
+/-- Widens the view while preserving the original JavaScript value. -/
+@[inline] def ofJs [JsHandleView α] (value : α) : UndefinedOr α :=
+  JsHandleView.unsafeCast value
 
 end UndefinedOr
-
-/-- The exact JavaScript payload, not a Lean `Option` or a wrapper object. -/
-abbrev UndefinedOr (α : Type) : Type :=
-  Lean.Vir.Js (UndefinedOr.Value α)
-
-namespace UndefinedOr
-
-/-- Widens the phantom type without changing the value, root, or lifetime. -/
-@[inline] def ofJs {α : Type} (value : Lean.Vir.Js α) : UndefinedOr α := by
-  unfold UndefinedOr Lean.Vir.Js at *
-  exact value
-
-end UndefinedOr
-
-namespace Function
-
-/-- Exact zero-argument JavaScript function; `result` is its Lean boundary view. -/
-opaque Nullary (result : Type) : Type
-
-/-- Exact binary JavaScript function; parameters describe Lean boundary views. -/
-opaque Binary (first second result : Type) : Type
-
-/--
-Phantom shape for an exact unary JavaScript function.
-
-`argument` and `result` describe the Lean boundary views used when the
-function is called; this marker does not wrap the JavaScript function or make
-its signature dynamically inspectable.
--/
-opaque Unary (argument result : Type) : Type
-
-/--
-Phantom shape for an exact ternary JavaScript function.
-
-The argument and result types describe the Lean boundary views used when the
-function is called; this marker neither wraps the JavaScript function nor
-changes its native invocation arity.
--/
-opaque Ternary (first second third result : Type) : Type
-
-/--
-Closed evidence for the JavaScript function shapes VIR can invoke directly.
-The proposition is erased; it neither validates a JavaScript value nor changes
-its native call signature.
--/
-class inductive Shape : Type → Prop where
-  | nullary (result : Type) : Shape (Nullary result)
-  | unary (argument result : Type) : Shape (Unary argument result)
-  | binary (first second result : Type) : Shape (Binary first second result)
-  | ternary (first second third result : Type) : Shape (Ternary first second third result)
-
-attribute [instance] Shape.nullary Shape.unary Shape.binary Shape.ternary
-
-end Function
-
-/-- Exact zero-argument JavaScript function with a statically described result. -/
-abbrev Function0 (result : Type) : Type :=
-  Lean.Vir.Js (Function.Nullary result)
-
-/-- Exact binary JavaScript function with statically described arguments and result. -/
-abbrev Function2 (first second result : Type) : Type :=
-  Lean.Vir.Js (Function.Binary first second result)
-
-/-- Exact unary JavaScript function with a statically described call shape. -/
-abbrev Function1 (argument result : Type) : Type :=
-  Lean.Vir.Js (Function.Unary argument result)
-
-/-- Exact ternary JavaScript function with a statically described call shape. -/
-abbrev Function3 (first second third result : Type) : Type :=
-  Lean.Vir.Js (Function.Ternary first second third result)
-
-/--
-Forgets the phantom shape of a JavaScript value without changing its value,
-identity, root, or lifetime.
--/
-@[inline] def erase {α : Type} (value : Lean.Vir.Js α) : Lean.Vir.Js.Any := by
-  unfold Any Lean.Vir.Js at *
-  exact value
 
 namespace Nullable
 
-/-- Phantom marker for a JavaScript nullable value. -/
-opaque Value (α : Type) : Type
+/-- Test the native resource root for JS null. Keep the extern monomorphic. -/
+@[extern "vir_resource_is_null"]
+opaque isNullNative (value : @& JsHandle) : Bool
+
+/-- Widens the view while preserving the original JavaScript value. -/
+@[inline] def ofJs [JsHandleView α] (value : α) : Nullable α :=
+  JsHandleView.unsafeCast value
 
 end Nullable
 
-/-- JavaScript-owned nullable value. -/
-abbrev Nullable (α : Type) : Type :=
-  Lean.Vir.Js (Nullable.Value α)
-
-namespace Array
-
-/-- Phantom shape for a JavaScript `Array` whose entries have JavaScript shape `α`. -/
-opaque Value (α : Type) : Type
-
-end Array
-
-/-- JavaScript-owned array. Insertion and indexing use `Js α`, never a raw Lean `α`. -/
-abbrev Array (α : Type) : Type :=
-  Lean.Vir.Js (Array.Value α)
-
 namespace Function
 
-/-- The unary view of Array.map's callback, not general function subtyping.
-Only the phantom type changes; the original JS function still receives all
-arguments. Lean unary bridges ignore index/source as ordinary unary TS callbacks may. -/
-@[inline] instance instUnaryArrayMap {α β : Type} :
-    CoeHead (Function1 (Lean.Vir.Js α) (Lean.Vir.Js β))
-      (Function3 (Lean.Vir.Js α) (Lean.Vir.Js Float) (Array α) (Lean.Vir.Js β)) where
-  coe value := by
-    unfold Function1 Function3 Lean.Vir.Js at *
-    exact value
+/-- Closed evidence for the native JavaScript function families. -/
+class inductive Shape : Type → Prop where
+  | nullary (result : Type) : Shape (Function0 result)
+  | unary (argument result : Type) : Shape (Function1 argument result)
+  | binary (first second result : Type) : Shape (Function2 first second result)
+  | ternary (first second third result : Type) : Shape (Function3 first second third result)
 
-/-- The native unary-void subset of an Array.forEach callback. The callback
-still receives all native arguments; the Lean bridge ignores unused ones. -/
-@[inline] instance instUnaryArrayForEach {α : Type} :
-    CoeHead (Function1 (Lean.Vir.Js α) Unit)
-      (Function3 (Lean.Vir.Js α) (Lean.Vir.Js Float) (Array α) Unit) where
-  coe value := by
-    unfold Function1 Function3 Lean.Vir.Js at *
-    exact value
+attribute [instance] Shape.nullary Shape.unary Shape.binary Shape.ternary
+
+/-- Array traversals invoke the same native function with all three arguments.
+A Lean unary bridge ignores the index and source. -/
+@[inline] instance instUnaryArrayMap {α β : Type} :
+    CoeHead (Function1 α β) (Function3 α (Lean.Vir.Js Float) (Array α) β) where
+  coe := JsHandleView.unsafeCast
 
 end Function
-
-namespace Tuple2
-
-/-- Phantom shape for an exact native tuple with two independently typed positions. -/
-opaque Value (α β : Type) : Type
-
-end Tuple2
-
-/-- Exact JavaScript two-element tuple; parameters describe each position's JavaScript shape. -/
-abbrev Tuple2 (α β : Type) : Type :=
-  Lean.Vir.Js (Tuple2.Value α β)
-
-namespace NodeList
-
-/-- Phantom shape for a JavaScript DOM `NodeList` whose entries have Lean view `α`. -/
-opaque Value (α : Type) : Type
-
-end NodeList
-
-/-- JavaScript-owned DOM `NodeList`. The parameter describes the Lean view returned by indexing. -/
-abbrev NodeList (α : Type) : Type :=
-  Lean.Vir.Js (NodeList.Value α)
-
-namespace Promise
-
-/-- Phantom shape for a native JavaScript `Promise<T>` with selected JavaScript shape `α`.
-This annotation is not a runtime settlement check or a computed `Awaited` type. -/
-opaque Value (α : Type) : Type
-
-end Promise
-
-/-- JavaScript-owned native `Promise`; VIR does not await or schedule it. -/
-abbrev Promise (α : Type) : Type :=
-  Lean.Vir.Js (Promise.Value α)
 
 end Js
 

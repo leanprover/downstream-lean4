@@ -9,6 +9,7 @@ module
 public import Lean
 public import Lean.Compiler.ExternAttr
 public import Vir.Compiler.HostValidation
+public import Vir.Compiler.Interface.Classify.JsInterface
 
 public section
 
@@ -39,6 +40,9 @@ raw extern metadata still requires a visible declaration and typed validation.
 -/
 syntax (name := vir_js) "vir_js " str : attr
 syntax (name := vir_js_explicit_conversion) "vir_js_explicit_conversion " str : attr
+/-- Marks a nominal, unboxed Type 0 view over one JavaScript handle. The optional
+label is for interface diagnostics and does not change the Lean name. -/
+syntax (name := vir_js_interface) "vir_js_interface" (ppSpace str)? : attr
 
 namespace Lean.Vir
 
@@ -106,6 +110,28 @@ private def parseVirJsAttr
   return data
 
 end Lean.Vir
+
+initialize virJsInterfaceAttr : ParametricAttribute Vir.Interface.JsInterfaceInfo ←
+  registerParametricAttributeForExt {
+    name := `vir_js_interface
+    descr := "mark a JS handle view with a checked erased structure layout"
+    -- The compiler records constructor layout and representation during compilation.
+    applicationTime := .afterCompilation
+    getParam := fun name stx => do
+      let label? := Lean.Vir.firstStringLiteral? stx
+      if label? == some "" then
+        throwErrorAt stx "the @[vir_js_interface] label must not be empty"
+      let env ← getEnv
+      if (Vir.Interface.jsInterfaceInfo? env name).isSome then
+        throwErrorAt stx "the declaration already has @[vir_js_interface]"
+      if ← Meta.MetaM.run' (Vir.Interface.hasLibraryAdapterForDeclaration name) then
+        throwErrorAt stx m!"a declaration with a registered library adapter cannot use @[vir_js_interface]: {name}"
+      let info ← try
+        Vir.Interface.validateJsInterfaceLayout name
+      catch error =>
+        throwErrorAt stx m!"invalid @[vir_js_interface] declaration `{name}`: {error.toMessageData}"
+      return { info with label? }
+  } Vir.Interface.jsInterfaceAttrExt
 
 -- Private imports remain reachable runtime dependencies. Export their validated
 -- attribute data, not their Lean declarations or name-resolution aliases.

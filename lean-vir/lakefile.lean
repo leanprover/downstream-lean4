@@ -36,12 +36,20 @@ target infoviewBundle (pkg) : System.FilePath := do
 
 -- Default targets exercise the Lean code without preparing browser assets.
 
+input_file virResourceNullHostSource where
+  path := "wasm/upstream_shim/abi/resource_null_host.c"
+
+target virResourceNullHost (pkg) : System.FilePath := do
+  buildO (pkg.buildDir / "ir" / "vir-resource-null-host.o")
+    (← virResourceNullHostSource.fetch) #[] #[] (← getLeanCc)
+
 /- Lake roots claim all descendants, even when globs build only the root.
 Use explicit owners so native imports never load the browser library by accident.
 The cold native-client regression checks one owner for every Vir module. -/
 /-- Browser bindings and example support; native APIs have separate owners. -/
 @[default_target]
 lean_lib Vir where
+  moreLinkObjs := #[virResourceNullHost]
   roots := #[]
   globs := #[.one `Vir, .one `Vir.Runtime, .andSubmodules `Vir.Js,
     .andSubmodules `Vir.Browser, .andSubmodules `Vir.React,
@@ -83,7 +91,7 @@ lean_lib VirResourceEmbed where
   globs := #[.one `Vir.BinaryLiteral.ToExpr, .one `Vir.Resources.Embed]
 
 lean_lib VirResourceBrowserFixture where
-  roots := #[`tests.resources.BrowserProgram]
+  roots := #[`tests.resources.BrowserProgram, `tests.resources.BrowserCompat10Program]
 
 /-- Optional Lean infoview integration and its generated JavaScript shell. -/
 lean_lib VirInfoview where

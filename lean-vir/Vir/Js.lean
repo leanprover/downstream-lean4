@@ -26,36 +26,6 @@ def JsValue.ofNatNumber? (value : Nat) : RuntimeM (Option (Js Float)) := do
 
 namespace Js
 
-namespace Function
-
--- These identity-only instantiations avoid passing erased type parameters to
--- the six-argument host ABI. They do not wrap the native function or its values.
-/-- Plain binary invocation with exact native arguments and result. -/
-@[inline] def call2 {α β γ : Type}
-    (fn : Js.Function2 (Js α) (Js β) (Js γ)) (a : Js α) (b : Js β) :
-    RuntimeM (Js γ) := by
-  have invoke := Internal.call2
-  unfold Js.Function2 Js.Any Js at *
-  exact invoke fn a b
-
-/-- Plain ternary invocation with exact native arguments and result. -/
-@[inline] def call3 {α β γ δ : Type}
-    (fn : Js.Function3 (Js α) (Js β) (Js γ) (Js δ))
-    (a : Js α) (b : Js β) (c : Js γ) : RuntimeM (Js δ) := by
-  have invoke := Internal.call3
-  unfold Js.Function3 Js.Any Js at *
-  exact invoke fn a b c
-
-/-- Plain ternary invocation, discarding its native return value. -/
-@[inline] def call3Void {α β γ : Type}
-    (fn : Js.Function3 (Js α) (Js β) (Js γ) Unit)
-    (a : Js α) (b : Js β) (c : Js γ) : RuntimeM Unit := by
-  have invoke := Internal.call3Void
-  unfold Js.Function3 Js.Any Js at *
-  exact invoke fn a b c
-
-end Function
-
 /-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
 scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
 
@@ -142,76 +112,82 @@ macro_rules
 
 /-- Expected JavaScript shape rejected by a checked cast. -/
 structure TypeConvError where
-  expected : String
+  expected : _root_.String
 deriving BEq, Repr
 
 /--
-Checked narrowing from an erased JavaScript value to a target phantom type.
+Checked narrowing from an erased JavaScript value to a target view.
 
 Instances own the relevant JavaScript predicate. A successful check preserves
 the exact JavaScript value; it does not decode, copy, or wrap it.
 -/
-class Cast (m : Type → Type) (target : Type) where
-  expected : String
-  check : @& Lean.Vir.Js.Any → m (Option (Lean.Vir.Js target))
+class Cast (m : Type → Type) (target : Type) [JsHandleView target] where
+  expected : _root_.String
+  check : @& Lean.Vir.Js.Any → m (Option target)
 
 /-- Returns a checked JavaScript narrowing as an `Option`. -/
-def cast? [Cast m target]
-    (value : @& Lean.Vir.Js.Any) : m (Option (Lean.Vir.Js target)) :=
+def cast? [JsHandleView target] [Cast m target]
+    (value : @& Lean.Vir.Js.Any) : m (Option target) :=
   Cast.check value
 
 /--
 Narrows an erased JavaScript value with the predicate selected by `Cast`.
 -/
-def cast [Monad m] [Cast m target]
-    (value : @& Lean.Vir.Js.Any) : m (Except TypeConvError (Lean.Vir.Js target)) := do
+def cast [Monad m] [JsHandleView target] [Cast m target]
+    (value : @& Lean.Vir.Js.Any) : m (Except TypeConvError target) := do
   match ← cast? value with
   | some result => pure (.ok result)
   | none => pure (.error { expected := Cast.expected (m := m) (target := target) })
 
 /-- Checked native primitive narrowing. Identity casts occur only after typeof. -/
-instance : Cast RuntimeM String where
+instance : Cast RuntimeM Lean.Vir.Js.String where
   expected := "string"
   check value := do
-    if ← JsValue.toBool (← String.isString value) then
-      return some (by unfold Any Lean.Vir.Js at *; exact value)
+    if ← String.isString value then
+      return some (JsHandleView.unsafeCast value)
     else return none
 
-instance : Cast RuntimeM Float where
+instance : Cast RuntimeM (Lean.Vir.Js Float) where
   expected := "number"
   check value := do
-    if ← JsValue.toBool (← Number.isNumber value) then
-      return some (by unfold Any Lean.Vir.Js at *; exact value)
+    if ← Number.isNumber value then
+      return some (JsHandleView.unsafeCast value)
     else return none
 
-instance : Cast RuntimeM Bool where
+instance : Cast RuntimeM (Lean.Vir.Js Bool) where
   expected := "boolean"
   check value := do
-    if ← JsValue.toBool (← Boolean.isBoolean value) then
-      return some (by unfold Any Lean.Vir.Js at *; exact value)
+    if ← Boolean.isBoolean value then
+      return some (JsHandleView.unsafeCast value)
     else return none
 
 namespace Nullable
 
-def toOption {α : Type} (value : @& Lean.Vir.Js.Nullable α) : RuntimeM (Option (Lean.Vir.Js α)) := do
-  if ← Lean.Vir.JsValue.toBool (← isNull value) then
-    pure none
-  else
-    some <$> get value
+/-- Tests a borrowed JavaScript value for exact native null. -/
+@[inline] def isNull {α : Type} (value : @& Lean.Vir.Js.Nullable α) : Bool :=
+  isNullNative value.handle
 
-def ofOption {α : Type} (value : Option (Lean.Vir.Js α)) : RuntimeM (Lean.Vir.Js.Nullable α) :=
+/-- Views a known non-null resource without allocating a new handle. -/
+@[inline] def get [JsHandleView α] (value : Lean.Vir.Js.Nullable α)
+    (_ : isNull value = false) : α :=
+  JsHandleView.unsafeFromHandle value.handle
+
+/-- Keeps the same native resource when the value is present. -/
+def toOption [JsHandleView α] (value : @& Lean.Vir.Js.Nullable α) : Option α :=
+  if h : isNull value = false then some (get value h) else none
+
+def ofOption [JsHandleView α] (value : Option α) : RuntimeM (Lean.Vir.Js.Nullable α) :=
   match value with
   | none => null
-  | some value => ofJs value
+  | some value => pure (ofJs value)
 
 end Nullable
 
 namespace UndefinedOr
 
 /-- Inspects native absence without decoding or copying a present value. -/
-def toOption {α : Type} (value : @& Lean.Vir.Js.UndefinedOr α) :
-    RuntimeM (Option (Lean.Vir.Js α)) := do
-  if ← Lean.Vir.JsValue.toBool (← isUndefined value) then
+def toOption [JsHandleView α] (value : @& Lean.Vir.Js.UndefinedOr α) : RuntimeM (Option α) := do
+  if ← isUndefined value then
     pure none
   else
     some <$> get value
@@ -221,8 +197,8 @@ end UndefinedOr
 namespace Array
 
 /-- Builds a native JavaScript array from JavaScript-owned values. -/
-def ofArray {α : Type}
-    (values : _root_.Array (Lean.Vir.Js α)) :
+def ofArray [JsHandleView α]
+    (values : _root_.Array α) :
     RuntimeM (Lean.Vir.Js.Array α) := do
   let array ← empty
   for value in values do
@@ -230,14 +206,13 @@ def ofArray {α : Type}
   pure array
 
 /-- Collects Lean views of the entries, preserving native values and unchecked-index semantics. -/
-def toLeanArray {α : Type}
+def toLeanArray [JsHandleView α]
     (array : @& Lean.Vir.Js.Array α) :
-    RuntimeM (_root_.Array (Lean.Vir.Js α)) := do
-  let size := (← Lean.Vir.JsValue.toFloat (← length array)).toUInt64.toNat
+    RuntimeM (_root_.Array α) := do
+  let size := (← length array).toUInt64.toNat
   let mut values := _root_.Array.mkEmpty size
   for index in [:size] do
-    let jsIndex ← Lean.Vir.JsValue.ofFloat index.toFloat
-    values := values.push (← get array jsIndex)
+    values := values.push (← get array index.toFloat)
   pure values
 
 end Array
@@ -245,19 +220,37 @@ end Array
 namespace NodeList
 
 /-- Materializes independent Lean resource handles for the entries of a `NodeList`. -/
-def toLeanArray {α : Type}
-    (nodes : @& Lean.Vir.Js.NodeList (Lean.Vir.Js α)) :
-    RuntimeM (_root_.Array (Lean.Vir.Js α)) := do
-  let size := (← Lean.Vir.JsValue.toFloat (← length nodes)).toUInt64.toNat
+def toLeanArray [JsHandleView α]
+    (nodes : @& Lean.Vir.Js.NodeList α) :
+    RuntimeM (_root_.Array α) := do
+  let size := (← length nodes).toUInt64.toNat
   let mut values := _root_.Array.mkEmpty size
   for index in [:size] do
-    let jsIndex ← Lean.Vir.JsValue.ofFloat index.toFloat
     -- A live NodeList can shrink after the length snapshot.
-    if let some value ← Lean.Vir.Js.Nullable.toOption (← item nodes jsIndex) then
+    if let some value := Lean.Vir.Js.Nullable.toOption (← item nodes index.toFloat) then
       values := values.push value
   pure values
 
 end NodeList
+
+namespace Function0
+@[inherit_doc Function.call0] abbrev call := @Function.call0
+@[inherit_doc Function.call0Void] abbrev callVoid := @Function.call0Void
+end Function0
+
+namespace Function1
+export Function (call callVoid)
+end Function1
+
+namespace Function2
+@[inherit_doc Function.call2] abbrev call := @Function.call2
+@[inherit_doc Function.call2Void] abbrev callVoid := @Function.call2Void
+end Function2
+
+namespace Function3
+@[inherit_doc Function.call3] abbrev call := @Function.call3
+@[inherit_doc Function.call3Void] abbrev callVoid := @Function.call3Void
+end Function3
 
 end Js
 

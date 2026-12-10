@@ -46,6 +46,36 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "namespace": { "type": "string", "minLength": 1 },
+        "families": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+        },
+        "views": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["output", "imports", "objects"],
+          "properties": {
+            "output": { "type": "string", "minLength": 1 },
+            "imports": { "$ref": "#/$defs/nonemptyNames" },
+            "namespace": { "type": "string", "minLength": 1 },
+            "objects": { "$ref": "#/$defs/nonemptyNames" },
+            "standalone": { "$ref": "#/$defs/nonemptyNames" },
+            "handwrittenMethods": {
+              "description": "Public instance methods defined in the handwritten Lean modules, grouped by Lean view.",
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            },
+            "parents": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            }
+          }
+        },
+        "numericConstantInterfaces": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "abiProfile": { "$ref": "#/$defs/abiProfile" },
         "resources": {
           "type": "object",
@@ -65,6 +95,11 @@
           "items": { "$ref": "#/$defs/protocolOperation" }
         }
       }
+    },
+    "nonemptyNames": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
     },
     "protocolOperation": {
       "type": "object",
@@ -86,6 +121,7 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
+        "viewParameters": { "$ref": "#/$defs/viewParameters" },
         "proofParameters": {
           "type": "array",
           "uniqueItems": true,
@@ -226,6 +262,7 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
+        "viewParameters": { "$ref": "#/$defs/viewParameters" },
         "proofParameters": {
           "type": "array",
           "uniqueItems": true,
@@ -259,7 +296,7 @@
             "required": ["lean", "representation"],
             "properties": {
               "lean": { "type": "string", "minLength": 1 },
-              "representation": { "enum": ["immediate", "js-resource"] }
+              "representation": { "enum": ["immediate", "js-resource", "view"] }
             }
           }
         },
@@ -326,14 +363,18 @@
         "type": { "$ref": "#/$defs/leanTypeOverride" }
       }
     },
+    "viewParameters": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
     "leanTypeOverride": {
       "type": "object",
       "additionalProperties": false,
       "required": ["lean", "representation"],
       "properties": {
         "lean": { "type": "string", "minLength": 1 },
-        "representation": { "enum": ["immediate", "lean-owned", "js-resource", "callback"] },
-        "resourceInner": { "type": "string", "minLength": 1 }
+        "representation": { "enum": ["immediate", "lean-owned", "js-resource", "callback"] }
       }
     },
     "semanticPolicy": {
@@ -354,6 +395,7 @@
           "required": ["lean", "semantics", "reason"],
           "properties": {
             "lean": { "type": "string", "minLength": 1 },
+            "representation": { "enum": ["immediate", "view"] },
             "semantics": { "$ref": "#/$defs/upstreamSemantics" },
             "reason": { "type": "string", "minLength": 1 }
           }
@@ -471,6 +513,12 @@
           "type": "array",
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0 }
         },
         "receiverName": { "type": "string", "minLength": 1 },
         "note": { "type": "string", "minLength": 1 }

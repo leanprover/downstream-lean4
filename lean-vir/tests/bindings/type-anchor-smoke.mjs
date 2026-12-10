@@ -148,7 +148,7 @@ declare function schedule(value: number): void;
   const controlsType = {
     native: {
       type: { tag: "resource" },
-      metadata: { declaration: "Demo.Controls" },
+      metadata: { declaration: "Demo.Controls", jsKind: "value" },
     },
     value: { tag: "jsReference" },
   };

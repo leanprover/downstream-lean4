@@ -199,7 +199,7 @@ import {
       return value;
     },
   });
-  const resourceResult = resourceBoundary({ tag: "jsReference" }, { declaration: "Lean.Vir.Js" });
+  const resourceResult = resourceBoundary({ tag: "jsReference" }, { declaration: "Lean.Vir.Js.Any", jsKind: "any" });
   const structuralResult = objectBoundary(
     "Test.Result",
     [objectConstructor("Test.Result.mk", {
@@ -262,15 +262,7 @@ import {
   const lifecycle = createHostLifecycle();
   const bindings = createJsValueHostBindings();
   const object = { exact: true };
-  assert.equal(bindings["js.nullable.of"](object), object);
-  assert.equal(bindings["js.nullable.of"](undefined), undefined);
   assert.equal(bindings["js.nullable.null"](), null);
-  assert.equal(bindings["js.nullable.isNull"](null), true);
-  assert.equal(bindings["js.nullable.isNull"](object), false);
-  assert.equal(bindings["js.nullable.isNull"](undefined), false);
-  assert.equal(bindings["js.nullable.value"](object), object);
-  assert.equal(bindings["js.nullable.value"](undefined), undefined);
-  assert.throws(() => bindings["js.nullable.value"](null), /non-null/);
   assert.equal(bindings["js.undefinedOr.isUndefined"](undefined), true);
   for (const value of [null, object, false, 0, "", () => {}]) {
     assert.equal(bindings["js.undefinedOr.isUndefined"](value), false);
