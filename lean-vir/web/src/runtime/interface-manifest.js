@@ -141,10 +141,12 @@ function validateConstructorOperations(native, operations) {
   }
   if (metadata.jsonOperations !== undefined) {
     for (const [role, key] of Object.entries(metadata.jsonOperations)) {
-      requireNameKey(key, `JSON codec ${role} reference`);
       const entry = operations.get(key);
+      // Admitted operation identities are already canonical. A missing entry
+      // still distinguishes malformed keys from well-formed unresolved keys.
+      if (entry === undefined) requireNameKey(key, `JSON codec ${role} reference`);
       if (entry?.args.length !== 1 ||
-          !entry.args.every(arg => opaqueInterface(arg.type)) || !opaqueInterface(entry.result))
+          !opaqueInterface(entry.args[0].type) || !opaqueInterface(entry.result))
         throw new Error(`Lean.Json requires its matching ${role} operation`);
     }
   }

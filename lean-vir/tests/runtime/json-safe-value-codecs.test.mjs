@@ -125,6 +125,18 @@ function roundtrip(pair, value) {
   assert.equal(h.heap.size, 0); assert.equal(h.buffers.size, 0);
 }
 
+test("nested conversion errors report the exact path and release completed siblings", () => {
+  const counts = arrayBoundary(nat.native, nat.value);
+  const row = record([["counts", counts]]);
+  const h = harness();
+  const codec = h.bind(arrayBoundary(row.native, row.value));
+  assert.throws(() => h.lower(codec, [{ counts: ["0"] }, { counts: ["7", "08"] }]), {
+    message: "argument[1].counts[1] must be a canonical unsigned decimal string",
+  });
+  assert.equal(h.heap.size, 0);
+  assert.equal(h.buffers.size, 0);
+});
+
 // Use production dispatch and codec ownership with the modeled ABI above.
 function decoderHarness(domain) {
   const h = harness();

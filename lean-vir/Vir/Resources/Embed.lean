@@ -9,7 +9,7 @@ public import Vir.Resources.Types
 -- Only carriers need the pure binary-literal decoder, not resource data types.
 public import Vir.BinaryLiteral
 public meta import Lean.Elab.Term
-meta import Lean.Elab.Deriving.Meta.ToExpr
+meta import Lean.Elab.Deriving
 meta import Lean.Util.Path
 meta import Vir.Resources.Types
 public meta import Vir.BinaryLiteral.ToExpr

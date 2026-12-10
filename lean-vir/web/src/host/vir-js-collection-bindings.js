@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { identityBindings, methodBindings, propertyGetters } from "./vir-js-value-bindings.js";
+
 // Literal lowering needs own data properties, not assignment through inherited
 // setters. This uses the mutable JS Object.defineProperty function, not the
 // unobservable ECMA-262 CreateDataPropertyOrThrow abstract operation: a caller
@@ -51,103 +53,92 @@ function typedArrayBytes(value) {
   return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
 }
 
+const JS_COLLECTION_BINDINGS = Object.freeze({
+  "js.arrayBuffer.create": (length) => new ArrayBuffer(length),
+  "js.arrayBuffer.ofBytes": (bytes) => bytes.slice().buffer,
+  "js.arrayBuffer.toBytes": (buffer) => new Uint8Array(buffer),
+  "js.float32Array.create": (length) => new Float32Array(length),
+  "js.float32Array.ofBytes": (bytes) => typedArrayFromBytes(Float32Array, bytes),
+  "js.float32Array.toBytes": typedArrayBytes,
+  "js.float32Array.ofArray": (values) => Float32Array.from(values),
+  "js.float32Array.toArray": (value) => Array.from(value),
+  "js.uint16Array.create": (length) => new Uint16Array(length),
+  "js.uint16Array.ofBytes": (bytes) => typedArrayFromBytes(Uint16Array, bytes),
+  "js.uint16Array.toBytes": typedArrayBytes,
+  "js.uint16Array.ofArray": (values) => Uint16Array.from(values),
+  "js.uint16Array.toArray": (value) => Array.from(value),
+  "js.uint32Array.create": (length) => new Uint32Array(length),
+  "js.uint32Array.ofBytes": (bytes) => typedArrayFromBytes(Uint32Array, bytes),
+  "js.uint32Array.toBytes": typedArrayBytes,
+  "js.uint32Array.ofArray": (values) => Uint32Array.from(values),
+  "js.uint32Array.toArray": (value) => Array.from(value),
+  "js.uint8Array.create": (length) => new Uint8Array(length),
+  "js.uint8Array.ofBytes": (bytes) => typedArrayFromBytes(Uint8Array, bytes),
+  "js.uint8Array.toBytes": typedArrayBytes,
+  "js.uint8ClampedArray.create": (length) => new Uint8ClampedArray(length),
+  "js.uint8ClampedArray.ofBytes": (bytes) => typedArrayFromBytes(Uint8ClampedArray, bytes),
+  "js.uint8ClampedArray.toBytes": typedArrayBytes,
+  "js.typeof": (value) => typeof value,
+  "js.json.parse": (text) => JSON.parse(text),
+  "js.object.keys": (object) => Object.keys(object),
+  "js.object.hasOwn": (object, key) => Object.hasOwn(object, key),
+  "js.object.empty": () => ({}),
+  "js.construction.field": defineLiteralProperty,
+  "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
+  "js.construction.arrayFromValues": arrayFromLiteralValues,
+  "js.construction.objectFromFields": objectFromLiteralFields,
+  "js.object.set": (object, name, value) => {
+    object[name] = value;
+    return undefined;
+  },
+  "js.object.get": (object, name) => object[name],
+  ...identityBindings("js.value.function", [
+    "unary", "nullary", "nullaryVoid", "binary", "ternary", "binaryVoid", "ternaryVoid",
+    "unaryVoid",
+  ]),
+  "js.function.call": (fn, argument) => fn(argument),
+  "js.function.callVoid": (fn, argument) => {
+    fn(argument);
+    return undefined;
+  },
+  "js.function.call0": (fn) => fn(),
+  "js.function.call0Void": (fn) => {
+    fn();
+    return undefined;
+  },
+  "js.function.call2": (fn, first, second) => fn(first, second),
+  "js.function.call2Void": (fn, first, second) => {
+    fn(first, second);
+    return undefined;
+  },
+  "js.function.call3": (fn, first, second, third) => fn(first, second, third),
+  "js.function.call3Void": (fn, first, second, third) => {
+    fn(first, second, third);
+    return undefined;
+  },
+  "js.promise.resolve": (value) => Promise.resolve(value),
+  "js.promise.reject": (reason) => Promise.reject(reason),
+  "js.promise.all": (values) => Promise.all(values),
+  ...methodBindings("js.promise", {
+    catchPromise: [1, "catch"], thenValue: [1, "then"], thenPromise: [1, "then"],
+    thenVoid: [1, "then"], thenValueWithRejection: [2, "then"],
+    thenVoidWithRejection: [2, "then"], catchValue: [1, "catch"],
+  }),
+  "js.array.isArray": (value) => Array.isArray(value),
+  "js.array.empty": () => [],
+  ...identityBindings("js.array", ["ofFloats"]),
+  ...methodBindings("js.array", {
+    push: 1, map: 1, filter: 1, find: 1, some: 1, every: 1, forEach: 1, join: 1,
+  }),
+  ...propertyGetters("js.array", { length: "length" }),
+  "js.array.item": (array, index) => array[index],
+  "js.tuple2.first": (tuple) => tuple[0],
+  "js.tuple2.second": (tuple) => tuple[1],
+  ...propertyGetters("js.nodeList", { length: "length" }),
+  ...methodBindings("js.nodeList", { item: 1 }),
+  "js.nodeList.toArray": (nodeList) => Array.from(nodeList),
+});
+
 export function createJsCollectionHostBindings() {
-  return {
-    "js.arrayBuffer.create": (length) => new ArrayBuffer(length),
-    "js.arrayBuffer.ofBytes": (bytes) => bytes.slice().buffer,
-    "js.arrayBuffer.toBytes": (buffer) => new Uint8Array(buffer),
-    "js.float32Array.create": (length) => new Float32Array(length),
-    "js.float32Array.ofBytes": (bytes) => typedArrayFromBytes(Float32Array, bytes),
-    "js.float32Array.toBytes": typedArrayBytes,
-    "js.float32Array.ofArray": (values) => Float32Array.from(values),
-    "js.float32Array.toArray": (value) => Array.from(value),
-    "js.uint16Array.create": (length) => new Uint16Array(length),
-    "js.uint16Array.ofBytes": (bytes) => typedArrayFromBytes(Uint16Array, bytes),
-    "js.uint16Array.toBytes": typedArrayBytes,
-    "js.uint16Array.ofArray": (values) => Uint16Array.from(values),
-    "js.uint16Array.toArray": (value) => Array.from(value),
-    "js.uint32Array.create": (length) => new Uint32Array(length),
-    "js.uint32Array.ofBytes": (bytes) => typedArrayFromBytes(Uint32Array, bytes),
-    "js.uint32Array.toBytes": typedArrayBytes,
-    "js.uint32Array.ofArray": (values) => Uint32Array.from(values),
-    "js.uint32Array.toArray": (value) => Array.from(value),
-    "js.uint8Array.create": (length) => new Uint8Array(length),
-    "js.uint8Array.ofBytes": (bytes) => typedArrayFromBytes(Uint8Array, bytes),
-    "js.uint8Array.toBytes": typedArrayBytes,
-    "js.uint8ClampedArray.create": (length) => new Uint8ClampedArray(length),
-    "js.uint8ClampedArray.ofBytes": (bytes) => typedArrayFromBytes(Uint8ClampedArray, bytes),
-    "js.uint8ClampedArray.toBytes": typedArrayBytes,
-    "js.typeof": (value) => typeof value,
-    "js.json.parse": (text) => JSON.parse(text),
-    "js.object.keys": (object) => Object.keys(object),
-    "js.object.hasOwn": (object, key) => Object.hasOwn(object, key),
-    "js.object.empty": () => ({}),
-    "js.construction.field": defineLiteralProperty,
-    "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
-    "js.construction.arrayFromValues": arrayFromLiteralValues,
-    "js.construction.objectFromFields": objectFromLiteralFields,
-    "js.object.set": (object, name, value) => {
-      object[name] = value;
-      return undefined;
-    },
-    "js.object.get": (object, name) => object[name],
-    "js.value.function.unary": (callback) => callback,
-    "js.value.function.nullary": (callback) => callback,
-    "js.value.function.nullaryVoid": (callback) => callback,
-    "js.value.function.binary": (callback) => callback,
-    "js.value.function.ternary": (callback) => callback,
-    "js.value.function.binaryVoid": (callback) => callback,
-    "js.value.function.ternaryVoid": (callback) => callback,
-    "js.value.function.unaryVoid": (callback) => callback,
-    "js.function.call": (fn, argument) => fn(argument),
-    "js.function.callVoid": (fn, argument) => {
-      fn(argument);
-      return undefined;
-    },
-    "js.function.call0": (fn) => fn(),
-    "js.function.call0Void": (fn) => {
-      fn();
-      return undefined;
-    },
-    "js.function.call2": (fn, first, second) => fn(first, second),
-    "js.function.call2Void": (fn, first, second) => {
-      fn(first, second);
-      return undefined;
-    },
-    "js.function.call3": (fn, first, second, third) => fn(first, second, third),
-    "js.function.call3Void": (fn, first, second, third) => {
-      fn(first, second, third);
-      return undefined;
-    },
-    "js.promise.resolve": (value) => Promise.resolve(value),
-    "js.promise.reject": (reason) => Promise.reject(reason),
-    "js.promise.all": (values) => Promise.all(values),
-    "js.promise.catchPromise": (promise, onRejected) => promise.catch(onRejected),
-    "js.promise.thenValue": (promise, onFulfilled) => promise.then(onFulfilled),
-    "js.promise.thenPromise": (promise, onFulfilled) => promise.then(onFulfilled),
-    "js.promise.thenVoid": (promise, onFulfilled) => promise.then(onFulfilled),
-    "js.promise.thenValueWithRejection": (promise, onFulfilled, onRejected) =>
-      promise.then(onFulfilled, onRejected),
-    "js.promise.thenVoidWithRejection": (promise, onFulfilled, onRejected) =>
-      promise.then(onFulfilled, onRejected),
-    "js.promise.catchValue": (promise, onRejected) => promise.catch(onRejected),
-    "js.array.isArray": (value) => Array.isArray(value),
-    "js.array.empty": () => [],
-    "js.array.ofFloats": (values) => values,
-    "js.array.push": (array, value) => array.push(value),
-    "js.array.map": (array, callback) => array.map(callback),
-    "js.array.filter": (array, callback) => array.filter(callback),
-    "js.array.find": (array, callback) => array.find(callback),
-    "js.array.some": (array, callback) => array.some(callback),
-    "js.array.every": (array, callback) => array.every(callback),
-    "js.array.forEach": (array, callback) => array.forEach(callback),
-    "js.array.join": (array, separator) => array.join(separator),
-    "js.array.length": (array) => array.length,
-    "js.array.item": (array, index) => array[index],
-    "js.tuple2.first": (tuple) => tuple[0],
-    "js.tuple2.second": (tuple) => tuple[1],
-    "js.nodeList.length": (nodeList) => nodeList.length,
-    "js.nodeList.item": (nodeList, index) => nodeList.item(index),
-    "js.nodeList.toArray": (nodeList) => Array.from(nodeList),
-  };
+  return { ...JS_COLLECTION_BINDINGS };
 }

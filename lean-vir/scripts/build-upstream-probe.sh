@@ -295,12 +295,24 @@ local_native_support_sources=(
   "wasm/upstream_shim/runtime/native_symbols.cpp"
 )
 
-# These pinned stage0 providers supply kernel constructors and the Lean
-# lookup core for const_cache.cpp. The native support bundle keeps their
-# generated boxed wrappers under the same duplicate audit as the Init providers.
-lean_stage0_module_providers=(
-  "$src/stage0/stdlib/Lean/Level.c"
-  "$src/stage0/stdlib/Lean/Expr.c"
+# Constructor metadata depends on the active compiler's deriving handlers.
+# Bootstrap C can encode different hashes even in the matching source checkout.
+lean_module_providers=()
+for module in Level Expr; do
+  source="$src/src/Lean/$module.lean"
+  generated="$generated_dir/Lean-$module.c"
+  if [ ! -f "$generated" ] || [ "$source" -nt "$generated" ] ||
+      [ "$wasm_build_identity" -nt "$generated" ]; then
+    echo "generate $generated"
+    env -u LEAN_PATH "$lean_prefix/bin/lean" --root="$src/src" \
+      -c "$generated.tmp.c" "$source"
+    mv "$generated.tmp.c" "$generated"
+  fi
+  lean_module_providers+=("$generated")
+done
+
+# These stage0 modules supply the lookup core for const_cache.cpp.
+lean_module_providers+=(
   "$src/stage0/stdlib/Lean/ConstMap.c"
   "$src/stage0/stdlib/Lean/ConstTrie.c"
 )
@@ -431,7 +443,7 @@ done
 native_support_objects=()
 client_native_provider_objects=()
 for source in "${local_native_support_sources[@]}" "$generated_native_wrappers" \
-    "${client_native_provider_sources[@]}" "${lean_stage0_module_providers[@]}" \
+    "${client_native_provider_sources[@]}" "${lean_module_providers[@]}" \
     "${lean_stage0_support_sources[@]}"; do
   object="$(object_for_source "$source")"
   is_client_provider=0

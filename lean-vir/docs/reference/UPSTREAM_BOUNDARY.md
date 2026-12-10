@@ -21,14 +21,13 @@ source checkout lacks vendored mimalloc sources for a WASI rebuild; Lean's
 ordinary allocator is used. The `githash.h` overlay records the source commit,
 and `LEAN_BUILD_TYPE` is supplied to the platform implementation.
 
-Pinned generated `Init/Prelude.c`, `Lean/Level.c` and `Lean/Expr.c` supply the
-`Name`, `Level` and `Expr` constructors and their consuming accessors. Upstream
-`expr.cpp`/`level.cpp` supply the cached-data primitives; section garbage
-collection retains only the linked dependency closure. The shim does not
-duplicate constructor hashes, flags or reference-counting formulas. Identifier
-wrapper structures erase to `Name` at runtime, but their generated hashes
-include the wrapper's hash seed. `npm run test:constructor-providers` compares
-native Lean and Wasm metadata and ownership, including large Nat values.
+Pinned stage0 `Init/Prelude.c` supplies the `Name` constructors. The build
+generates the `Level` and `Expr` constructor providers from matching Lean
+sources with the active compiler so derived identifier hashes match native
+Lean. Upstream `expr.cpp` and `level.cpp` supply the cached-data primitives.
+Linker garbage collection retains the dependency closure. The shim delegates
+hashes, flags and ownership to those providers. `npm run test:constructor-providers`
+compares native Lean and Wasm metadata and ownership, including large Nat values.
 
 Pinned stage0 `Lean/ConstMap.c` and `Lean/ConstTrie.c` and upstream
 `const_cache.cpp` supply imported constant-entry lookup. The global lookup table

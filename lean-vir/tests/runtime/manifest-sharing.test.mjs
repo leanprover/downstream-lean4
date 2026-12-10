@@ -58,7 +58,11 @@ test("Lean.Json admits only the complete private helper protocol", () => {
   assert.deepEqual(validateInterfaceManifest(encodeInterfaceManifest(admitted)), admitted);
   for (const [mutate, error] of [
     [m => { delete m.interfaces[0].native.metadata.jsonOperations; }, /requires Lean.Json codec operations/],
+    [m => { delete m.interfaces[0].native.metadata.jsonOperations.entries; }, /jsonOperations.entries must be a non-empty string/],
+    [m => { m.interfaces[0].native.metadata.jsonOperations.extra = "extra"; }, /jsonOperations.extra is not supported/],
     [m => { m.interfaces[0].native.metadata.jsonOperations.object = jsonOperations.entries; }, /distinct codec operations/],
+    [m => { m.interfaces[0].native.metadata.jsonOperations.object = "object"; }, /JSON codec object reference must be a canonical structural Lean name key/],
+    [m => { m.interfaces[0].native.metadata.jsonOperations.object = "sff/"; }, /JSON codec object reference contains invalid UTF-8/],
     [m => { m.codecOperations.shift(); }, /matching object operation/],
     [m => { m.codecOperations[0].args.pop(); }, /matching object operation/],
     [m => { m.codecOperations[1].result = 0; }, /matching entries operation/],
