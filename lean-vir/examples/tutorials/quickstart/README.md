@@ -27,14 +27,16 @@ Python is just an example HTTP server; any server with JavaScript, JSON and Wasm
 content types can serve `_site`.
 
 No npm installation, WASI SDK, supplied runtime pack or VIR website build is
-needed. The ordinary Lake build acquires the runtime selected by the pinned VIR
-dependency. Missing acquisition is an error, not an implicit Wasm source build.
+needed. The example pins the VIR v4.37.0-rc2 release commit and the matching
+Lean toolchain. Lake fetches that commit's published runtime on a fresh build.
 You can copy this whole directory out of the repository and use the same command.
 
 ## Publish and call
 
 [Main.lean](Main.lean) calls `forSite`, writes its files and derives every browser
-URL from the returned paths. It also writes the page and JavaScript embedded
+URL from the returned paths. The site has a runtime directory and one
+`.virres` program file containing the package set and its members.
+The publisher also writes the page and JavaScript embedded
 through Lean's standard `include_str`; Lake's web-source dependency tracks edits.
 [main.js](web/main.js) initializes once, calls `QuickstartApp.Program.greet`,
 displays the result or original failure, and disposes the finite program.

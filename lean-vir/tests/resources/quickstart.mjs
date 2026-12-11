@@ -1,7 +1,7 @@
 // Execute the authored tutorial, not a reconstructed greeting fixture.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
@@ -19,21 +19,15 @@ cpSync(join(root, "examples/tutorials/quickstart"), app, {
   recursive: true,
   filter: path => ![".lake", "_site", "lake-manifest.json"].includes(basename(path)),
 });
-// The copy-out example uses its published dependency and toolchain. Test the
-// candidate by updating the dependency, toolchain and resource API in this copy.
+// Test the authored app with the candidate dependency and toolchain.
 cpSync(join(root, "lean-toolchain"), join(app, "lean-toolchain"));
 const lakefile = join(app, "lakefile.lean");
-writeFileSync(lakefile, replaceFixture(readFileSync(lakefile, "utf8"),
-  'require lean_vir from git "https://github.com/leanprover/lean-vir.git" @\n  "aa465b873387a0bf46669031da1af99f59b0f3b9"',
+const lakefileSource = readFileSync(lakefile, "utf8");
+const dependency = lakefileSource.match(/^require lean_vir from git .+ @\n  "[^"\n]+"$/m);
+assert.ok(dependency, "authored quickstart must pin a published VIR revision");
+writeFileSync(lakefile, replaceFixture(lakefileSource, dependency[0],
   `require lean_vir from ${JSON.stringify(root)}`));
-const publisher = join(app, "Main.lean");
-writeFileSync(publisher, replaceFixture(readFileSync(publisher, "utf8"),
-  '("programManifest", Lean.toJson site.programManifests[0]!)',
-  '("programPack", Lean.toJson site.programPacks[0]!)'));
 const entry = join(app, "web/main.js");
-writeFileSync(entry, replaceFixture(readFileSync(entry, "utf8"),
-  "programManifestUrl: new URL(config.programManifest, configUrl)",
-  "programPackUrl: new URL(config.programPack, configUrl)"));
 const site = join(evidence, "site");
 function publish(label) {
   const result = spawnSync("lake", ["exe", "publish", site], {
@@ -49,11 +43,15 @@ async function identities() {
   const config = JSON.parse(readFileSync(join(site, "app.json")));
   const runtime = JSON.parse(readFileSync(join(site, config.runtimeManifest)));
   const program = await decodeResourcePack(readFileSync(join(site, config.programPack)));
+  assert.equal(program.descriptor.kind, "program");
   assert.equal(config.programPack.split("/").at(-1), `${program.contentId}.virres`);
   return [runtime.contentId, program.contentId];
 }
 publish("cold");
 const initial = await identities();
+const config = JSON.parse(readFileSync(join(site, "app.json"), "utf8"));
+assert.deepEqual(readdirSync(site, { recursive: true }).filter(path => /\.(irpkg|virres)$/.test(path)),
+  [config.programPack], "a fresh site must serve only the single program pack");
 publish("warm");
 assert.deepEqual(await identities(), initial);
 

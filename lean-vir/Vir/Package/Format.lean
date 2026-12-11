@@ -14,14 +14,14 @@ def packageMagic : String := "lean-vir-ir-package"
 
 def currentPackageFormatVersion : Nat := 13
 
-def currentInterfaceManifestVersion : Nat := 16
+def currentInterfaceManifestVersion : Nat := 17
 
 /-- Native SDK and resource producers share these runtime contract versions. -/
 def currentRuntimeAbiVersion : Nat := 4
 
 /-- Resource contract covering the client API, runtime ABI and accepted program formats.
 Advance on a breaking change to any constituent contract; not an alias for runtime ABI. -/
-def currentVirCompatibilityVersion : Nat := 16
+def currentVirCompatibilityVersion : Nat := 17
 
 def packageSetFormat : String := "lean-vir-ir-package-set"
 

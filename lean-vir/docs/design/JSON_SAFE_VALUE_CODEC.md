@@ -5,7 +5,7 @@ constructor layouts, recursive scopes and value mappings used by `call`.
 It changes the leaves that ordinary JSON cannot preserve. It is an explicit
 application boundary: ordinary calls retain their native JavaScript values.
 
-This implementation is experimental. It uses manifest 16 and resource compatibility 16. A matching
+This implementation is experimental. It uses manifest 17 and resource compatibility 17. A matching
 published runtime and SDK are required before applications can acquire it
 through the standard resource workflow.
 
@@ -98,7 +98,7 @@ For example, these constructor distinctions survive ordinary JSON:
 
 The host codec supports wasm32 USize Numbers. The pure Lean writer excludes
 USize because a native-server value needs an explicit checked wasm32 range rule.
-Floats, opaque references, callbacks and specialized Expr views are excluded
+Floats, `FloatArray`, opaque references, callbacks and specialized Expr views are excluded
 from the JSON-safe domain. The browser decoder also accepts the passthrough
 fields described below. The pure codecs require records without inherited
 subobjects. Unsupported domains fail generation or binding. Ordinary native

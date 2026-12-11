@@ -7,7 +7,51 @@ Author: Emilio J. Gallego Arias
 import { compileConstructorValueInterface } from "./constructor-value-interface.js";
 import { compilePrimitiveValueCodec } from "./primitive-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
-import { normalizeBoundedUnsignedBigInt, ValueConversionError } from "./primitive-value-normalizers.js";
+import { normalizeBoundedUnsignedBigInt, typedArrayBytes, ValueConversionError } from "./primitive-value-normalizers.js";
+
+const packedArrayDomains = new WeakMap();
+
+export function hasPackedArrayInput(native) {
+  if (native.ref !== undefined) return false;
+  let hasArray = packedArrayDomains.get(native);
+  if (hasArray === undefined) {
+    const metadata = native.metadata;
+    hasArray = native.type.tag === "byteArray" || native.type.tag === "floatArray" ||
+      (metadata?.arrayElement !== undefined && hasPackedArrayInput(metadata.arrayElement)) ||
+      (metadata?.adapter !== undefined && hasPackedArrayInput(metadata.adapter.wire)) ||
+      (metadata?.constructors?.some(ctor => ctor.fields.some(field => hasPackedArrayInput(field.type))) ?? false);
+    packedArrayDomains.set(native, hasArray);
+  }
+  return hasArray;
+}
+
+// Discover borrowed array leaves before any argument allocates in Wasm.
+// Accessors still run in the ordinary lowering pass.
+export class BorrowedArrayInputs {
+  #seen = new WeakMap();
+  snapshots = new WeakMap();
+
+  constructor(buffer) { this.buffer = buffer; }
+
+  visit(codec, value) {
+    if (codec.capture === undefined || value === null || typeof value !== "object") return;
+    let seen = this.#seen.get(codec);
+    if (seen === undefined) this.#seen.set(codec, seen = new WeakSet());
+    if (seen.has(value)) return;
+    seen.add(value);
+    codec.capture(value, this);
+  }
+
+  keep(value) {
+    if (!ArrayBuffer.isView(value) || this.snapshots.has(value)) return;
+    let bytes;
+    try { bytes = typedArrayBytes(value); }
+    catch { return; } // Ordinary lowering diagnoses invalid views.
+    if (bytes.buffer === this.buffer) this.snapshots.set(value, bytes.slice());
+  }
+}
+
+const ownInputValue = (value, key) => Object.getOwnPropertyDescriptor(value, key)?.value;
 
 export function withOwned(runtime, use) {
   const owned = [];
@@ -28,7 +72,8 @@ export function compileNativeValueCodec(runtime, pair, { representation = "nativ
     if (!objectArgumentSupported(pair) || !objectResultSupported(pair))
       throw new Error("interface has unsupported packed conversion for json-safe-v1");
   }
-  return compileValueCodec(runtime, pair.native, pair.value, [], jsonSafe);
+  return compileValueCodec(runtime, pair.native, pair.value, [], jsonSafe,
+    !jsonSafe && hasPackedArrayInput(pair.native));
 }
 
 // Internal helper protocol. The generated wire codec handles values directly;
@@ -41,6 +86,7 @@ export function compileLibraryValueAdapter(runtime, { decode, encode }, wireCode
   // Precondition: helper protocols and wire facts have been admitted.
 
   return Object.freeze({
+    capture: wireCodec.capture,
     lower(value, label, scratch) {
       runtime.requireLiveRuntime();
       return withOwned(runtime, owned => {
@@ -294,7 +340,7 @@ function requireJsonSafeDomain(native, view, label, jsonSafeDecoder) {
     if (type.ref !== undefined) return;
     if (jsonSafeDecoder && type.type.tag === "resource" && type.metadata.jsKind === "any" &&
         ["Lean.Vir.Js.Any", "Lean.Vir.Js.Lazy"].includes(type.metadata.declaration)) return;
-    if (["float", "resource"].includes(type.type.tag))
+    if (["float", "floatArray", "resource"].includes(type.type.tag))
       throw new Error(`${path}: ${type.type.tag} is unsupported by json-safe-v1`);
     if (type.metadata?.arrayElement) nativeDomain(type.metadata.arrayElement, `${path}[]`);
     if (type.metadata?.adapter) nativeDomain(type.metadata.adapter.wire, `${path}.wire`);
@@ -305,16 +351,20 @@ function requireJsonSafeDomain(native, view, label, jsonSafeDecoder) {
   nativeDomain(native, label);
 }
 
-function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = false) {
+function compileValueCodec(runtime, native, view, bindings, jsonSafe, captureArrays) {
   if ("ref" in native) {
     return bindings[native.ref];
   }
   const primitive = compilePrimitiveValueCodec(runtime, native, view, { jsonSafe });
-  if (primitive !== null) return primitive;
+  if (primitive !== null) {
+    if (captureArrays && (native.type.tag === "byteArray" || native.type.tag === "floatArray"))
+      return Object.freeze({ ...primitive, capture: (value, inputs) => inputs.keep(value) });
+    return primitive;
+  }
   const type = native.type;
   const codec = {};
   const compile = (type, value, scope = bindings) =>
-    compileValueCodec(runtime, type, value, scope, jsonSafe);
+    compileValueCodec(runtime, type, value, scope, jsonSafe, captureArrays);
   switch (type.tag) {
     case "leanObject": {
       if (view.tag === "adapted") {
@@ -351,12 +401,13 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
           } finally { runtime.releaseOwnedObjects(objects); }
         };
         codec.lift = (obj, label) => liftArray(runtime, obj, label, element.lift);
+        if (captureArrays) codec.capture = captureSequence(element);
         break;
       }
       const constructors = native.metadata.constructors;
       const scope = [codec, ...bindings];
       if (view.tag === "sequence") {
-        Object.assign(codec, compileChain(runtime, constructors, view, scope, compile));
+        Object.assign(codec, compileChain(runtime, constructors, view, scope, compile, captureArrays));
       } else if (view.tag === "variant") {
         const shape = compileConstructorValueInterface(view);
         const identity = constructors.length === 1 && constructors[0].representation === "identity";
@@ -366,8 +417,27 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
             ? [{ path: [0], value: entry.value }] : entry.fields;
           return constructorKernel(runtime, ctor, mappings, scope, compile,
             entry.payload === "value" ? () => value => value : key => value => value[key],
-            entry.payload === "value", shape.cases[index].wrap);
+            entry.payload === "value", shape.cases[index].wrap, captureArrays);
         });
+        if (captureArrays) {
+          const captureCases = new Map();
+          for (const [index, entry] of view.cases.entries()) {
+            const capture = plans[index].capture;
+            if (capture === undefined || entry.payload === "none") continue;
+            const key = entry.payload === "value" ? "value" : "fields";
+            captureCases.set(entry.kind, (value, inputs) => capture(ownInputValue(value, key), inputs));
+          }
+          codec.capture = (value, inputs) => {
+            const tag = Object.getOwnPropertyDescriptor(value, "kind");
+            if (tag !== undefined && Object.hasOwn(tag, "value")) {
+              captureCases.get(tag.value)?.(value, inputs);
+            } else {
+              // Preserve own payload views for inherited or accessor tags.
+              // Lowering still reads and validates the tag at its usual point.
+              for (const capture of captureCases.values()) capture(value, inputs);
+            }
+          };
+        }
         codec.lower = (value, label, scratch) => {
           const mismatchScope = scratch?.mismatchScope;
           const index = shape.select(value, label, mismatchScope);
@@ -388,7 +458,8 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
         const fieldKeys = view.fields.map(field => field.key);
         const keys = new Set(fieldKeys);
         const ctor = constructorKernel(runtime, constructors[0], view.fields, scope, compile,
-          key => value => value[key], false, value => value);
+          key => value => value[key], false, value => value, captureArrays);
+        if (captureArrays) codec.capture = ctor.capture;
         codec.lower = (value, label, scratch) => {
           requireRecord(value, keys, label, scratch?.mismatchScope);
           return ctor.lower(0, value, label, scratch);
@@ -406,7 +477,7 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
   return Object.freeze(codec);
 }
 
-function constructorKernel(runtime, ctor, mappings, scope, compile, reader, single, build) {
+function constructorKernel(runtime, ctor, mappings, scope, compile, reader, single, build, captureArrays) {
   const groups = new Map();
   for (const mapping of mappings) {
     const index = mapping.path[0];
@@ -433,6 +504,15 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
     if (entry.nested) for (const key of entry.keys) output[key] = value[key];
     else output[entry.key] = value;
   }
+  const capture = captureArrays ? (value, inputs) => {
+    if (single) {
+      inputs.visit(fields[0].codec, value);
+    } else if (value !== null && typeof value === "object") {
+      for (const entry of fields)
+        if (entry.codec.capture !== undefined)
+          inputs.visit(entry.codec, entry.nested ? value : ownInputValue(value, entry.key));
+    }
+  } : undefined;
   if (ctor.representation === "immediate") return {
     lower: (index, _value, label) => runtime.makeObjectScalar(index, label),
     lift: () => build(undefined),
@@ -444,6 +524,7 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
       const output = { ...outputTemplate }; append(output, entry, value); return build(output);
     }
     const result = {
+      capture,
       lower: (_index, value, label, scratch) => entry.codec.lower(entry.read(value), label, scratch),
       lift: (obj, label) => rebuild(entry.codec.lift(obj, label)),
     };
@@ -506,6 +587,7 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
   });
   const singleFieldName = single && lowerObjects !== undefined ? fields[0].field.name : undefined;
   return {
+    capture,
     lower: lowerConstructed ?? lowerObjects ?? ((index, value, label, scratch) => {
       const objects = Array(storage.objectFieldCount).fill(0);
       const usize = objectOnly ? null : Array(storage.usizeFieldCount).fill(0n);
@@ -570,7 +652,14 @@ function checkedFieldCodec(codec, check) {
   return Object.freeze(result);
 }
 
-function compileChain(runtime, constructors, view, scope, compile) {
+function captureSequence(element) {
+  return (value, inputs) => {
+    if (element.capture === undefined || !Array.isArray(value)) return;
+    for (let i = 0; i < value.length; i++) inputs.visit(element, ownInputValue(value, i));
+  };
+}
+
+function compileChain(runtime, constructors, view, scope, compile, captureArrays) {
   const { nil, cons, head, tail } = view.chain;
   const cell = constructors[cons];
   const construct = constructorOperation(runtime, cell);
@@ -579,6 +668,7 @@ function compileChain(runtime, constructors, view, scope, compile) {
   const headSlot = construct === undefined ? headIndex : head;
   const tailSlot = construct === undefined ? tailIndex : tail;
   return {
+    capture: captureArrays ? captureSequence(element) : undefined,
     lower(value, label, scratch) {
       requireArray(value, label, scratch?.mismatchScope);
       const objects = [];

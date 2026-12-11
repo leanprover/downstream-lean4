@@ -48,6 +48,7 @@ private def primitiveInterfaceType? : Name → Option InterfaceType
   | `UInt64 => some .uint64
   | `USize => some .usize
   | `ByteArray => some .byteArray
+  | `FloatArray => some .floatArray
   | `Lean.Expr => some .expr
   | `Lean.Json => some .json
   | _ => none
