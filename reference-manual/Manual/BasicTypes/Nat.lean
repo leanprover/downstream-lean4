@@ -206,7 +206,7 @@ tag := "nat-api-pow2"
 %%%
 
 
-{docstring Nat.isPowerOfTwo}
+{docstring Nat.IsPowerOfTwo}
 
 {docstring Nat.nextPowerOfTwo}
 
