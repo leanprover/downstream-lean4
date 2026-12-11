@@ -8,7 +8,7 @@ try {
   const { createProgram } = await import(new URL(config.runtimeModule, configUrl).href);
   program = await createProgram({
     runtimeManifestUrl: new URL(config.runtimeManifest, configUrl),
-    programManifestUrl: new URL(config.programManifest, configUrl),
+    programPackUrl: new URL(config.programPack, configUrl),
   });
   result.textContent = program.call("QuickstartApp.Program.greet", "world");
 } catch (error) {

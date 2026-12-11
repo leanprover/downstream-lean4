@@ -77,9 +77,27 @@ export function normalizeInteger(value, label, min, max, scope) {
   return value;
 }
 
-export function requireByteArrayBytes(values) {
-  if (!(values instanceof Uint8Array)) {
-    throw new Error("byte array values must be a Uint8Array");
+const typedArrayPrototype = Object.getPrototypeOf(Uint8Array.prototype);
+const typedArrayAccessors = Object.getOwnPropertyDescriptors(typedArrayPrototype);
+
+export function typedArrayBytes(value) {
+  // Validate detached and out-of-bounds typed arrays without reading elements.
+  typedArrayPrototype.values.call(value);
+  return new Uint8Array(
+    typedArrayAccessors.buffer.get.call(value),
+    typedArrayAccessors.byteOffset.get.call(value),
+    typedArrayAccessors.byteLength.get.call(value),
+  );
+}
+
+export function requireTypedArrayBytes(value, brand, label, captured) {
+  if (typedArrayAccessors[Symbol.toStringTag].get.call(value) !== brand)
+    throw new TypeError(`${label} must be a ${brand}`);
+  const snapshot = captured?.get(value);
+  if (snapshot !== undefined) return snapshot;
+  try {
+    return typedArrayBytes(value);
+  } catch (cause) {
+    throw new TypeError(`${label} must be an in-bounds ${brand} with an attached buffer`, { cause });
   }
-  return values;
 }

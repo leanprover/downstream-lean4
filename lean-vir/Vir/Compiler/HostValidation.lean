@@ -42,6 +42,7 @@ private def hostBoundaryKind : InterfaceType → String
   | .uint64
   | .usize
   | .byteArray
+  | .floatArray
   | .json
   | .expr => "raw Lean type"
   | .simpleEnum .. => "enum"

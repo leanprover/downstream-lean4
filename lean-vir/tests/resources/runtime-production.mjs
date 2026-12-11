@@ -96,11 +96,16 @@ test("runtime packaging creates parents but never reuses an existing destination
   const module = await import(
     pathToFileURL(join(output, "payloads/runtime.js"))
   );
-  assert.deepEqual(Object.keys(module), ["createProgram"]);
+  assert.deepEqual(Object.keys(module), ["createProgram", "prepareProgramAssets"]);
   assert.equal(
     typeof module.createProgram,
     "function",
     "public loader export remains callable",
+  );
+  assert.equal(
+    typeof module.prepareProgramAssets,
+    "function",
+    "public asset preparation export remains callable",
   );
   for (const [name, source] of [
     ["LICENSE", join(root, "LICENSE")],

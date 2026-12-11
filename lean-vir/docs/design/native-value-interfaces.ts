@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Type grammar for manifest 16 / resource compatibility 16.
+// Type grammar for manifest 17 / resource compatibility 17.
 // Regenerate packages with the matching SDK when upgrading.
 // Normative constraints: docs/reference/IRPKG_FORMAT.md#interface-descriptors.
 // This is neither a runtime module nor a public descriptor-construction API.
@@ -62,13 +62,14 @@ export type ConstructorDescriptor = ConstructorIdentity & (
     }
 );
 
-// These primitive kinds select scalar, text and byte operations. Array storage
-// is Lean-object storage; its element fact belongs to optional codec metadata.
+// These primitive kinds select scalar, text and packed-array operations.
+// Lean Array storage has an element fact in optional codec metadata.
 export type PrimitiveType =
   | { readonly tag: "nat" }
   | { readonly tag: "int" }
   | { readonly tag: "string" }
   | { readonly tag: "byteArray" }
+  | { readonly tag: "floatArray" }
   | { readonly tag: "unsigned"; readonly width: UnsignedWidth }
   | { readonly tag: "float"; readonly width: FloatWidth };
 
@@ -210,6 +211,7 @@ export type ValueInterface =
   | { readonly tag: "number" }
   | { readonly tag: "string" }
   | { readonly tag: "bytes" }
+  | { readonly tag: "float64Array" }
   | { readonly tag: "unit" }
   | { readonly tag: "boolean"; readonly false: number; readonly true: number }
   | { readonly tag: "enum"; readonly cases: readonly [string, ...string[]] }

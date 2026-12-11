@@ -52,6 +52,7 @@ private def nativeTypeJson (type : InterfaceType) : String :=
   | .int => jsonObject #[("tag", jsonString "int")]
   | .string => jsonObject #[("tag", jsonString "string")]
   | .byteArray => jsonObject #[("tag", jsonString "byteArray")]
+  | .floatArray => jsonObject #[("tag", jsonString "floatArray")]
   | .uint8 => jsonObject #[("tag", jsonString "unsigned"), ("width", jsonNat 8)]
   | .uint16 => jsonObject #[("tag", jsonString "unsigned"), ("width", jsonNat 16)]
   | .uint32 => jsonObject #[("tag", jsonString "unsigned"), ("width", jsonNat 32)]
@@ -257,6 +258,7 @@ private partial def valueInterfaceJson (type : InterfaceType) : String :=
       jsonObject #[("tag", jsonString "number")]
   | .string => jsonObject #[("tag", jsonString "string")]
   | .byteArray => jsonObject #[("tag", jsonString "bytes")]
+  | .floatArray => jsonObject #[("tag", jsonString "float64Array")]
   | .bool => jsonObject #[
       ("tag", jsonString "boolean"),
       ("false", jsonNat 0),

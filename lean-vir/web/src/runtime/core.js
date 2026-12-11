@@ -20,7 +20,7 @@ import { objectValueMethods } from "./object-values.js";
 import { exprValueMethods } from "./expr-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
 import { ConstructorScratch } from "./constructor-scratch.js";
-import { compileNativeValueCodec, withOwned } from "./native-value-codecs.js";
+import { BorrowedArrayInputs, compileNativeValueCodec, hasPackedArrayInput, withOwned } from "./native-value-codecs.js";
 import { interfaceEffectRuntimeTag } from "./interface-effects.js";
 import {
   RESOURCE_ROOT_EXPORTS,
@@ -391,6 +391,8 @@ export class VirRuntime {
     try {
       const marshalStarted = timing?.beginPhase();
       try {
+        if (argumentRepresentation === "native")
+          argumentOptions.borrowedArrays = this.captureArrayArguments(entry.args, args, true);
         for (let index = 0; index < entry.args.length; index++) {
           const arg = entry.args[index];
           argObjs.push(
@@ -531,11 +533,12 @@ export class VirRuntime {
       let argvPtr = 0;
       let resultObj = 0;
       try {
+        const options = { borrowedArrays: this.captureArrayArguments(fnArgs, args) };
         // Match JS formal parameters: ignore extras, read absent values as
         // undefined, and convert each declared argument normally.
         fnArgs.forEach((arg, index) => {
           argObjs.push(
-            this.makeObjectValue(arg, args[index], `callback argument ${index + 1}`),
+            this.makeObjectValue(arg, args[index], `callback argument ${index + 1}`, options),
           );
         });
         if (hostState?.callError) throw hostState.callError;
@@ -601,12 +604,32 @@ export class VirRuntime {
     return codec;
   }
 
+  captureArrayArguments(params, args, named = false) {
+    let inputs;
+    for (let i = 0; i < params.length; i++) {
+      const pair = named ? params[i].type : params[i];
+      if (!hasPackedArrayInput(pair.native)) continue;
+      inputs ??= new BorrowedArrayInputs(this.exports.memory.buffer);
+      inputs.visit(this.nativeValueCodec(pair), args[i]);
+    }
+    if (inputs !== undefined) this.requireLiveRuntime();
+    return inputs?.snapshots ?? null;
+  }
+
   makeObjectValue(type, value, label, options) {
     const scratch = new ConstructorScratch(this);
     scratch.mismatchScope = options?.mismatchScope;
     let object;
     try {
-      object = this.nativeValueCodec(type, options).lower(value, label, scratch);
+      const codec = this.nativeValueCodec(type, options);
+      scratch.borrowedArrays = options?.borrowedArrays;
+      if (scratch.borrowedArrays === undefined && codec.capture !== undefined) {
+        const inputs = new BorrowedArrayInputs(this.exports.memory.buffer);
+        inputs.visit(codec, value);
+        this.requireLiveRuntime();
+        scratch.borrowedArrays = inputs.snapshots;
+      }
+      object = codec.lower(value, label, scratch);
     } catch (error) {
       throwWithCleanup(error, () => scratch.dispose(), "value conversion and scratch cleanup failed");
     }
