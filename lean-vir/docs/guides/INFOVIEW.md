@@ -170,9 +170,9 @@ value or changing cancellation behavior.
 
 ### Structured typed replies
 
-For a closed Lean response type, generate a `json-safe-v1` writer on the
-server and a decoder in the client. A server RPC can return the writer's
-`Lean.Json` directly. The infoview session delivers the parsed JavaScript
+For a closed Lean response type, derive a `json-safe-v1` writer on the
+server and a decoder in the client. A server RPC can return `Vir.toJsonSafe page`
+directly. The Infoview session delivers the parsed JavaScript
 value, which `Js.decode?` materializes inside the current `RuntimeM`. Keep
 shared protocol types in a pure Lean module without `Vir.Js.*` imports so the
 native LSP server compiles cleanly; see
@@ -181,19 +181,25 @@ for how wire replies, browser-local `JSL` state, and server `RpcPtr` references
 fit together.
 
 ```lean
--- Server module
-public import Vir.Package.JsonSafeWriter
-meta import Vir.Compiler.Interface.JsonSafeWriter
+-- Protocol.lean
+module
+public import Vir.Package.JsonSafe
+meta import Vir.Compiler.Interface.JsonSafeDeriving
 
-run_elab
-  Vir.Interface.JsonSafeWriter.generateJson `Preview.write (Lean.mkConst ``Preview.Page)
+public structure Preview.Page where
+  title : String
+  count : Nat
+  deriving Vir.ToJsonSafe
+```
 
--- Client module, with meta import Vir.Compiler.Interface.JsonSafeDecoder.
-run_elab
-  Vir.Interface.JsonSafeDecoder.generate `Preview.decode (Lean.mkConst ``Preview.Page)
+```lean
+-- Client.lean
+module
+public import Protocol
+public import Vir.Js
 
-instance : Lean.Vir.Js.FromJsonSafe Preview.Page where
-  decode := Preview.decode
+open Lean.Vir
+deriving instance Js.FromJsonSafe for Preview.Page
 ```
 
 In the fulfillment handler, pass the `Js.Any` reply from
@@ -205,8 +211,8 @@ composition keeps request options and cancellation on the ordinary session API.
 
 For a reply with a large hover table, the client can declare its field as
 `Js.Lazy (Array HoverInfo)` to defer the entire table, or
-`Array (Js.Lazy HoverInfo)` to defer individual entries. Generate the client
-decoder for that projection and register a `Js.FromJsonSafe` instance for the
+`Array (Js.Lazy HoverInfo)` to defer individual entries. Derive
+`Js.FromJsonSafe` on the projection and provide an instance for the
 type you decode on demand. The server writer still uses its full pure Lean
 type. An extension field declared as `Lean.Json` carries a regular JSON subtree.
 See [deferred fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields).

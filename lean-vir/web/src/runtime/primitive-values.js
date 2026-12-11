@@ -14,37 +14,16 @@ import {
   ValueConversionError,
 } from "./primitive-value-normalizers.js";
 
-import { ObjectRuntime } from "./object-core.js";
-
 const MAX_UINT64 = 0xffffffffffffffffn;
 const MAX_WASM32_USIZE = 0xffffffffn;
 const MAX_WASM32_SCALAR_NAT = 0x7fffffffn;
 
-const primitiveViews = new Set(["bigint", "number", "string", "bytes", "unit", "boolean", "jsReference", "leanReference"]);
-
-export class PrimitiveObjectRuntime extends ObjectRuntime {
-  objectArgumentSupported(pair) { return primitiveViews.has(pair?.value?.tag); }
-  objectResultSupported(pair) { return primitiveViews.has(pair?.value?.tag); }
-  nativeValueCodec(pair, { representation = "native" } = {}) {
-    if (representation !== "native")
-      throw new Error("selected value representation requires optional object conversion");
-    this.nativeValueCodecs ??= new WeakMap();
-    let codec = this.nativeValueCodecs.get(pair);
-    if (codec === undefined) {
-      codec = compilePrimitiveValueCodec(this, pair.native, pair.value);
-      if (codec === null) throw new Error("value interface requires optional object conversion");
-      this.nativeValueCodecs.set(pair, codec);
-    }
-    return codec;
-  }
-  makeObjectValue(pair, value, label, options) { return this.nativeValueCodec(pair, options).lower(value, label); }
-  liftObjectValue(pair, obj, label, options) { return this.nativeValueCodec(pair, options).lift(obj, label); }
-
+export const primitiveValueMethods = {
   readObjectNat(obj) {
     if (this.targetPointerBytes() === 4 && this.exports.vir_obj_is_scalar(obj) !== 0)
       return BigInt(this.exports.vir_obj_scalar_value(obj) >>> 0);
     return BigInt(this.readObjectDecimal(obj, "vir_obj_nat_decimal"));
-  }
+  },
 
   makeObjectByteArray(value, label) {
     const bytes = requireByteArrayBytes(value);
@@ -63,7 +42,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
     } finally {
       this.freeBytes(inputPtr);
     }
-  }
+  },
 
   makeObjectString(value, label, scratch) {
     return this.withWasmString(value, label, (inputPtr, inputLen) => {
@@ -75,7 +54,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       }
       return argObj;
     }, scratch);
-  }
+  },
 
   makeObjectUint32(value, label) {
     const argObj = this.exports.vir_obj_uint32(normalizeUint32(value, label));
@@ -83,7 +62,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       throw new Error(`${label} could not be lowered to a Lean UInt32 object`);
     }
     return argObj;
-  }
+  },
 
   makeObjectUint64(value, label, scope) {
     const argObj = this.exports.vir_obj_uint64_scalar(
@@ -93,13 +72,13 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       throw new Error(`${label} could not be lowered to a Lean UInt64 object`);
     }
     return argObj;
-  }
+  },
 
   requireWasm32USize() {
     if (this.targetPointerBytes() !== 4) {
       throw new Error("direct USize transport requires a wasm32 runtime");
     }
-  }
+  },
 
   makeObjectUSize(value, label) {
     this.requireWasm32USize();
@@ -112,7 +91,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       throw new Error(`${label} could not be lowered to a Lean USize object`);
     }
     return argObj;
-  }
+  },
 
   makeObjectFloat(value, label) {
     const argObj = this.exports.vir_obj_float(normalizeFloat(value, label));
@@ -120,7 +99,7 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       throw new Error(`${label} could not be lowered to a Lean Float object`);
     }
     return argObj;
-  }
+  },
 
   makeObjectFloat32(value, label) {
     const argObj = this.exports.vir_obj_float32(
@@ -130,14 +109,14 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       throw new Error(`${label} could not be lowered to a Lean Float32 object`);
     }
     return argObj;
-  }
+  },
 
   readObjectByteArray(obj) {
     return this.readWasmBytes(
       this.exports.vir_obj_byte_array_data(obj),
       this.exports.vir_obj_byte_array_size(obj),
     );
-  }
+  },
 
   readBoundedObjectScalar(obj, label, max) {
     const value = this.readObjectScalar(obj, label);
@@ -145,8 +124,8 @@ export class PrimitiveObjectRuntime extends ObjectRuntime {
       throw new Error(`${label} scalar value ${value} exceeds ${max}`);
     }
     return value;
-  }
-}
+  },
+};
 
 // Scalar operations and exact resource/reference passage belong to the managed
 // composition too. Structural traversal remains in optional object conversion.

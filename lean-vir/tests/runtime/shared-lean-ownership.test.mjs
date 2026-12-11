@@ -174,13 +174,13 @@ test("retirement detaches cells while preserving cleanup failures and finalizer 
     }
     unregister() {}
   };
-  let ObjectRuntime;
+  let objectCoreMethods;
   try {
-    ({ ObjectRuntime } = await import("../../web/src/runtime/object-core.js?finalizer-test"));
+    ({ objectCoreMethods } = await import("../../web/src/runtime/object-core.js?finalizer-test"));
   } finally {
     globalThis.FinalizationRegistry = OriginalRegistry;
   }
-  const runtime = new ObjectRuntime();
+  const runtime = Object.create(objectCoreMethods);
   const state = new VirHostState();
   state.attachRuntime(runtime);
   const native = new Error("native sentinel");

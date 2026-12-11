@@ -28,7 +28,6 @@ const SDK_PAYLOADS = [
   ["js/resources/compatibility.js", "web/src/resources/compatibility.js"],
   ["js/resources/program-exports.js", "web/src/resources/program-exports.js"],
   ["js/runtime/versions.js", "web/src/runtime/versions.js"],
-  ["js/runtime/managed-core.js", "web/src/runtime/managed-core.js"],
   ["js/runtime/object-core.js", "web/src/runtime/object-core.js"],
   ["js/runtime/primitive-values.js", "web/src/runtime/primitive-values.js"],
   [

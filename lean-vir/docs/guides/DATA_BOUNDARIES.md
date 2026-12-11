@@ -12,7 +12,7 @@ wire/storage vs. build-time) and **who drives the call** (JavaScript vs. Lean).
 | Keep Lean state in JS (e.g. React `useState`/props) without decoding | In-memory | `JSL α` (`LeanRef.toJSL` / `LeanRef.fromJSL`) and `RuntimeRef α` | Opaque carrier bound to one runtime instance; not serializable or clonable; dies on `dispose()`. `LeanRef.toJSL` allocates a fresh JS carrier per call. | [Opaque Lean state](OPAQUE_LEAN_STATE.md) |
 | JS host calls `@[vir_export]` with idiomatic JS values | In-memory | `program.call` / `runtime.call` (`"native"` codec) | Same process; `BigInt` (`Nat`/`Int`/`UInt64`), `undefined` (`Unit`), `Uint8Array` (`ByteArray`), tagged `{ kind }` variants/options. | [JavaScript API](JS_API.md#calls-and-manifest) |
 | JS host loads/persists JSON for a Lean type | Wire / storage | `JsonSafeWriter.generate` (`T → String`) + `callWith({ argumentRepresentation / resultRepresentation: "json-safe-v1" })` | Closed `Type 0` domain (no `Float`, native-server `USize`, handles, or callbacks; stdlib maps via `registerClosedLibraryAdapter`). Requires JS glue around `callWith`. | [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) |
-| Lean widget/client decodes a parsed JSON-RPC or `fetch` reply | Wire / storage | `JsonSafeWriter.generateJson` (`T → Lean.Json`) on server + `JsonSafeDecoder.generate` / `Js.FromJsonSafe` / `Js.decode?` in client | Host already parsed JSON into `Js.Any` (avoids JSON-in-JSON string escaping and Wasm `Lean.Json.parse`). Wire mismatches yield `Except.error`; operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md#structured-leanjson-replies-and-lean-side-jsdecode) |
+| Lean widget/client decodes a parsed JSON-RPC or `fetch` reply | Wire / storage | `Vir.toJsonSafe` on the server and `Js.decode?` in the client, with derived instances | The host parses JSON into `Js.Any`. Wire mismatches yield `Except.error`. Operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md#structured-leanjson-replies-and-lean-side-jsdecode) |
 | Defer a field in a parsed reply until it is used | In-memory projection | `Js.Lazy α` and `Js.Lazy.decode?` | Retains the exact JS value. Generate the client's decoder for the shallow projection and the server's writer for the full type. | [Deferred client fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields) |
 | Keep an opaque server Lean object alive across Infoview RPC | Wire (server-owned) | `Server.WithRpcRef` / `RpcPtr` kept as exact JS objects | Registered by `@leanprover/infoview`'s RPC client; copying tokens into a Lean record or JSON string breaks liveness. | [Infoview server references](INFOVIEW.md#server-references-and-response-types) |
 | Read external / third-party JSON schemas | Wire / storage | `Js.Object.get` + narrowing (`Js.String.fromAny`) or ordinary `Lean.Json` (`FromJson`) | Use for non-VIR schemas (LSP objects, external APIs). | [Infoview sessions](INFOVIEW.md#server-references-and-response-types) |
@@ -27,19 +27,25 @@ materialization kernel ([Native value interfaces](../design/NATIVE_VALUE_INTERFA
 For Infoview widgets where a native Lean LSP server and a browser VIR widget
 share Lean types over `RpcSession`, separate code into three layers:
 
-1. **`Protocol.lean` (shared pure types):** Closed Lean types and any
-   `registerClosedLibraryAdapter` rules. **Must not** import browser modules
-   (`Vir.Js`, `Vir.Browser`, `Vir.React`, or `Vir`), because native server C
-   compilation rejects `__vir_js:...` browser externs
-   ([native-precompiled clients](NATIVE_CLIENTS.md)).
-2. **`Server.lean` (native LSP server):** Imports `Protocol`,
-   `public import Vir.Package.JsonSafeWriter`, and
-   `meta import Vir.Compiler.Interface.JsonSafeWriter`; emits `T → Lean.Json`
-   via `JsonSafeWriter.generateJson` directly from `@[server_rpc_method]`.
-3. **`Client.lean` (browser VIR widget):** Imports `Protocol`, `Vir.Js`,
-   `Vir.React`, `Vir.Infoview`, and
-   `meta import Vir.Compiler.Interface.JsonSafeDecoder`; decodes `Js.Any`
-   replies with `Js.decode?` inside `RpcSession.callWithOptions` continuations.
+1. **`Protocol.lean` (shared pure types)** uses
+   `public import Vir.Package.JsonSafe` and
+   `meta import Vir.Compiler.Interface.JsonSafeDeriving`. Declare closed
+   types with `deriving Vir.ToJsonSafe` and keep any closed
+   library adapter rules here. Use only native-safe imports in this layer.
+   [Native-precompiled clients](NATIVE_CLIENTS.md)
+2. **`Server.lean` (native LSP server)** imports `Protocol`, returns
+   `Vir.toJsonSafe value` directly from `@[server_rpc_method]`. For an
+   imported monomorphic type without a writer instance, meta-import the
+   handler and use `deriving instance Vir.ToJsonSafe for T`.
+3. **`Client.lean` (browser VIR widget)** imports `Protocol` and `Vir.Js`.
+   The `Vir.Js` import makes browser deriving available. Add
+   `deriving instance Js.FromJsonSafe for T` and call `Js.decode?` on
+   `Js.Any` replies inside the `RpcSession.callWithOptions` continuation.
+   For a separate client projection with `Js.Lazy` fields, derive the
+   browser instance inline.
+
+Use non-mutual types in shared widget protocols. The generated writer and
+browser decoder support recursion within a single inductive definition.
 
 Keep the widget's three state kinds distinct: **server snapshots** cross as
 `json-safe-v1`, **browser-local widget state** stays in `JSL` / `RuntimeRef`,
@@ -55,19 +61,22 @@ mapping, while typed `Nat` and `Int` fields keep their canonical decimal strings
 | Side | Encode (`T → wire`) | Decode (`wire → Except String T`) |
 | --- | --- | --- |
 | **JS shell** | `callWith({ resultRepresentation: "json-safe-v1" })` | `callWith({ argumentRepresentation: "json-safe-v1" })` |
-| **Native Lean server** | `JsonSafeWriter.generateJson` / `generate` | *Planned* (`JsonSafeReader`) |
+| **Native Lean server** | `Vir.toJsonSafe` or `JsonSafeWriter.generate` for JSON text | *Deferred* (pure Lean JSON-safe reader) |
 | **Browser VIR client** | *Planned* (`Js.ToJsonSafe` / `Js.encode`) | `Js.FromJsonSafe` / `Js.decode?` |
 
 Small client-to-server requests currently pass ordinary `Js.Object` values to
-`RpcSession.callWithOptions`. Symmetric `Js.encode`, server `JsonSafeReader`,
-and Lean `deriving` handlers (inline `deriving` on pure `Protocol.lean` plus
-standalone `deriving instance` in `Client.lean` to keep browser externs out of
-native servers) are planned follow-ups.
+`RpcSession.callWithOptions`.
+
+The pure `Vir.Package.JsonSafe` import supplies writer instances for the standard
+wire primitives and for `Array`, `List`, `Option`, `Prod`, and `Except`.
+For example, deriving `Vir.ToJsonSafe` for `Item` also enables
+`Vir.toJsonSafe #[item1, item2]` and `Vir.toJsonSafe (some item)`.
+[Built-in codec details](../design/JSON_SAFE_VALUE_CODEC.md#structured-leanjson-replies-and-lean-side-jsdecode)
 
 ## Common pitfalls
 
-- **Double-escaping JSON over `RpcSession`:** Return `Lean.Json` from
-  `JsonSafeWriter.generateJson`, not the `String` from `generate`.
+- Use `Vir.toJsonSafe` to return a structured `Lean.Json` RPC result and
+  avoid double-escaping the payload.
 - **Serializing `JSL α`:** `JSL` is runtime-local; use `json-safe-v1` across
   `dispose()`, storage, or networks.
 - **Browser imports in shared/server modules:** Keep `Vir.Js.*` out of

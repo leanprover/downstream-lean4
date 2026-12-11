@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { build } from "esbuild";
 import * as browser from "../../web/src/vir-runtime.js";
 import * as node from "../../web/src/vir-runtime-node.js";
+import { VirRuntime } from "../../web/src/runtime/core.js";
+import { createVirRuntimeFactory as createNeutralFactory, VirRuntimeFactory } from "../../web/src/runtime/factory.js";
 
 const { createVirRuntimeFactory } = browser;
 
@@ -145,25 +146,15 @@ test("failed compilation of fetched bytes retries acquisition", async () => {
   assert.equal(a, b);
 });
 
-test("primitive factory composition excludes optional resource and value-conversion policy", async () => {
-  const bundle = await build({
-    entryPoints: [
-      new URL("../../web/src/runtime/primitive-factory.js", import.meta.url)
-        .pathname,
-    ],
-    bundle: true,
-    format: "esm",
-    platform: "neutral",
-    write: false,
-    metafile: true,
-  });
-  const inputs = Object.keys(bundle.metafile.inputs);
-  assert.equal(
-    inputs.some((path) => path.includes("web/src/resources/")),
-    false,
-  );
-  assert.equal(
-    inputs.some((path) => path.endsWith("runtime/object-values.js")),
-    false,
-  );
+test("the neutral factory directly creates a flat managed runtime", async () => {
+  const factory = createNeutralFactory({ wasmBytes });
+  assert.equal(Object.getPrototypeOf(VirRuntimeFactory.prototype), Object.prototype);
+  assert.equal(Object.getPrototypeOf(factory), VirRuntimeFactory.prototype);
+  const runtime = await factory.createRuntime();
+  try {
+    assert.equal(Object.getPrototypeOf(runtime), VirRuntime.prototype);
+    assert.deepEqual(runtime.hostState.defaultBindings, {});
+  } finally {
+    runtime.dispose();
+  }
 });

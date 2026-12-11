@@ -96,13 +96,13 @@ For example, these constructor distinctions survive ordinary JSON:
 { kind: "some", value: null } // some ()
 ```
 
-The selected codec supports wasm32 USize Numbers, but the Lean writer currently
-rejects USize: a native-server value needs an explicit checked wasm32 range rule.
+The host codec supports wasm32 USize Numbers. The pure Lean writer excludes
+USize because a native-server value needs an explicit checked wasm32 range rule.
 Floats, opaque references, callbacks and specialized Expr views are excluded
-from the JSON-safe domain. The Lean-side decoder also accepts the passthrough
-fields described below. Inherited record flattening is not yet
-supported by the writer. Unsupported domains fail generation or binding; there
-is no silent `ToJson` fallback. Ordinary native calls keep their existing scope.
+from the JSON-safe domain. The browser decoder also accepts the passthrough
+fields described below. The pure codecs require records without inherited
+subobjects. Unsupported domains fail generation or binding. Ordinary native
+calls keep their existing scope.
 
 ## Validated library construction
 
@@ -127,9 +127,13 @@ run_meta do
 ```
 
 Registration is persistent across imports and selects the exact closed source
-type. Source and wire must be object-backed Type-0 domains. Rules cannot replace
-primitive, resource, reference or callable boundaries. The rule applies to that
-closed type throughout the compiled boundary, in both native and JSON-safe calls.
+type. Both helpers must be public definitions visible to importing modules.
+Use public wrappers when the implementation should remain private. Source and
+wire must be object-backed Type-0 domains. Rules cannot replace primitive,
+resource, reference or callable boundaries, or the fixed codecs for
+`Array`, `List`, `Option`, `Prod`, `Except`, `Char`, `Fin`, and `Lean.Json`.
+The rule applies to that closed type throughout the compiled boundary, in both
+native and JSON-safe calls.
 Function-type aliases and implicit helper arguments retain their validated
 contract; generated helper calls supply the argument explicitly.
 Conflicting imported rules fail when the source type is classified or registered;
@@ -155,10 +159,9 @@ proof of a value invariant.
 ## Structured `Lean.Json` replies and Lean-side `Js.decode?`
 
 When the transport already frames and parses JSON (such as Infoview's
-`RpcSession.callWithOptions` or `fetch().then(r => r.json())`), generate a
-server-side `T → Lean.Json` writer with
-`Vir.Interface.JsonSafeWriter.generateJson` and a client-side decoder with
-`Vir.Interface.JsonSafeDecoder.generate` + `Js.FromJsonSafe`. Inside `RuntimeM`,
+`RpcSession.callWithOptions` or `fetch().then(r => r.json())`), use
+`Vir.toJsonSafe` on the server and derive `Js.FromJsonSafe` in the client.
+Inside `RuntimeM`,
 `Js.decode? (α := T) reply` materializes the already-parsed `Js.Any` value
 without JSON-in-JSON escaping or Wasm JSON parsing: wire/adapter mismatches
 return `Except.error`, while operational errors propagate through `RuntimeM`.
@@ -166,6 +169,26 @@ See [Infoview structured replies](../guides/INFOVIEW.md#structured-typed-replies
 for the complete server/client snippet and
 [Data boundaries](../guides/DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
 for the current symmetry scope.
+
+Writer generation requires distinct wire keys within a record or constructor
+payload. The generated writer and browser decoder support recursion within
+a single inductive definition. Use non-mutual types in shared widget protocols.
+
+Import `Vir.Package.JsonSafe` for built-in writers for Unit, Bool, String,
+Char, Nat, Int, UInt8, UInt16, UInt32, UInt64, ByteArray, Fin, and Lean.Json.
+Built-in Array, List, Option, Prod, and Except writers compose the instances
+for their type arguments. With a writer instance for `Item`,
+`Vir.toJsonSafe #[item1, item2]` and `Vir.toJsonSafe (some item)` work directly.
+
+Use `meta import Vir.Compiler.Interface.JsonSafeDeriving` at native deriving
+sites (ordinary `import` in files without `module`). Import `Vir.Js` for
+browser deriving.
+
+For named codecs, use `JsonSafeWriter.generateJson` on the server and
+`JsonSafeDecoder.generate` in the browser. The streaming writer
+`JsonSafeWriter.generate` follows declaration order for object keys. Compare
+its parsed JSON with the structured writer output, since `Lean.Json.compress`
+sorts object keys.
 
 A `Lean.Json` field uses ordinary JSON values in both `call` and `callWith`.
 The structured writer inserts the field directly. The text writer compresses
@@ -191,16 +214,14 @@ retains each element without inspecting it. Call `item.decode?` inside
 or `item.toAny` to access the exact JS value. A `Js.Any` field also retains
 its input verbatim. Required fields still have to be present.
 
-These passthrough fields are available through the generated Lean-side
-decoder. Both JSON-safe `callWith` directions and both Lean writers reject
-such domains. For a server protocol and a shallow client projection, generate
-the writer from the full pure server type and the decoder from the
-client projection of the same wire shape. Handles remain local to the
-current runtime.
+Use passthrough fields in a browser projection with `deriving Js.FromJsonSafe`.
+The pure writer and JSON-safe `callWith` reject handles. Derive the writer
+on the full server type and the decoder on the client projection of the same
+wire shape. Handles remain local to the current runtime.
 
 ## Qualification
 
-Writer and decoder preparation resolve closed helper types, recursive owners,
+Codec preparation resolves closed helper types, recursive owners,
 and library adapters before emission; unsupported domains fail closed without
 emitted declarations. Maintained checks (`npm run test:interface`,
 `npm run test:writer:native`, `tests/runtime/library-adapter-imports-smoke.mjs`,

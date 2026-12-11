@@ -60,8 +60,19 @@ private def emitAs (text json : BuildM Term) : BuildM Term := do
   | .text => text
   | .json => json
 
+-- Lean binds mutual helpers by short name, including for private targets.
+private def localRef (name : Name) : Ident :=
+  mkIdent (Name.mkSimple name.getString!)
+
 private def invoke (name : Name) (value out : Term) : BuildM Term :=
-  emitAs (`($(mkIdent name) $value $out)) (`($(mkIdent name) $value))
+  emitAs (`($(localRef name) $value $out)) (`($(localRef name) $value))
+
+private def checkWireKeys (constructor : Name) (keys : Array String) : CoreM Unit := do
+  let mut seen : Std.HashSet String := {}
+  for key in keys do
+    if seen.contains key then
+      throwError "JSON-safe constructor {constructor} has duplicate wire field `{key}`"
+    seen := seen.insert key
 
 -- Both outputs use the same keys, payload shape, and child helpers.
 private inductive Piece where
@@ -122,7 +133,7 @@ private partial def plan (source : PreparedType) (owners : Array Nat) : BuildM N
       (⟨entry.source.type⟩ : ExprStructEq) == ⟨source.type⟩ && entry.source.model == model) then
     return entry.name
   let index := state.entries.size
-  let name := state.helperPrefix.str s!"write{index}"
+  let name := state.helperPrefix ++ Name.mkSimple s!"write{index}"
   modify fun state => { state with entries := state.entries.push {source, name} }
   let nextOwners := match model with
     | .customInductive .. | .structure .. => owners.push index
@@ -150,8 +161,8 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
       let type ← reduceTypeAliases source.type
       let some actualElement := type.getAppArgs[0]? | throwError "missing array type"
       let fn ← plan (← prepareType actualElement element) owners
-      emitAs (`(Vir.JsonSafeWriter.array $(mkIdent fn) $value $out))
-        (`(Lean.Json.arr (($value).map $(mkIdent fn))))
+      emitAs (`(Vir.JsonSafeWriter.array $(localRef fn) $value $out))
+        (`(Lean.Json.arr (($value).map $(localRef fn))))
   | .simpleEnum name constructors =>
       let alternatives ← constructors.mapM fun ctor => do
         let output ← renderPiece (.string (constructorLabel name ctor)) out
@@ -160,6 +171,7 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
   | .structure _ _ descriptor =>
       if descriptor.fields.any (·.isSubobject) then
         throwError "inherited record fields are not yet supported by this writer"
+      checkWireKeys descriptor.constructorName (descriptor.fields.map (·.name))
       let (fields, pat) ← prepareConstructor source descriptor.constructorName
         (descriptor.fields.map (·.type))
       let mut parts := #[]
@@ -180,8 +192,8 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
       if let some element := linkedListElement? name constructors then
         let (fields, _) ← prepareConstructor source `List.cons #[element]
         let fn ← plan (← preparedField fields 0) owners
-        return ← emitAs (`(Vir.JsonSafeWriter.list $(mkIdent fn) $value $out))
-          (`(Vir.JsonSafeWriter.jsonList $(mkIdent fn) $value))
+        return ← emitAs (`(Vir.JsonSafeWriter.list $(localRef fn) $value $out))
+          (`(Vir.JsonSafeWriter.jsonList $(localRef fn) $value))
       let mut alternatives := #[]
       for h : index in [:constructors.size] do
         let ctor := constructors[index]
@@ -194,6 +206,7 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat)
           let fn ← plan (← preparedField fields 0) owners
           parts := parts.push ("value", .child fn (fieldVar 0))
         else if let .fields payloadFields := payload then
+          checkWireKeys ctor.constructorName (payloadFields.map (·.name))
           let mut payload := #[]
           for h : fieldIndex in [:payloadFields.size] do
             let field := payloadFields[fieldIndex]
@@ -215,13 +228,14 @@ private def prepare (name : Name) (type : Expr) (output : Output) : TermElabM Pr
     | .ok model => pure model
     | .error error => throwError error.toMessageData
   let source ← prepareType type model
-  let (root, state) ← (plan source #[]).run { helperPrefix := name.str "_codec", output }
+  let (root, state) ← (plan source #[]).run { helperPrefix := name ++ `_codec, output }
   let helpers ← state.entries.mapM fun entry => do
     let some body := entry.body | throwError "incomplete writer helper: {entry.name}"
     pure { source := entry.source, name := entry.name, body : PreparedHelper }
   return { source, root, helpers }
 
-private def emit (name : Name) (writer : PreparedWriter) (output : Output) : TermElabM Unit := do
+private def emit (name : Name) (writer : PreparedWriter) (output : Output)
+    (visibility : Visibility) : TermElabM Unit := do
   let mut views := #[]
   for entry in writer.helpers do
     let helper := mkIdent <| `_root_ ++ entry.name
@@ -242,11 +256,12 @@ private def emit (name : Name) (writer : PreparedWriter) (output : Output) : Ter
     | .json => `(Parser.Command.definition|
         def $root ($(mkIdent `value) : $type) : Lean.Json := $(mkIdent writer.root) $(mkIdent `value))
   Term.elabMutualDef #[] { header := "" }
-    #[Command.mkDefViewOfDef { visibility := .public } definition]
+    #[Command.mkDefViewOfDef { visibility } definition]
 
-private def generateWriter (name : Name) (type : Expr) (output : Output) : TermElabM Unit := do
+private def generateWriter (name : Name) (type : Expr) (output : Output)
+    (visibility := Visibility.public) : TermElabM Unit := do
   if (← getEnv).contains name then throwError "writer declaration already exists: {name}"
-  emit name (← prepare name type output) output
+  emit name (← prepare name type output) output visibility
 
 /-- Generate a typed JSON-safe String writer. Call from `run_elab` with a fully
 qualified name and closed source type. Unsupported domains fail preparation. -/
@@ -257,5 +272,9 @@ def generate (name : Name) (type : Expr) : TermElabM Unit :=
 `generate`. The resulting `Lean.Json` can be returned directly by a server RPC. -/
 def generateJson (name : Name) (type : Expr) : TermElabM Unit :=
   generateWriter name type .json
+
+/-- Generate the private implementation of a derived `Vir.ToJsonSafe`. -/
+def generateInstance (name : Name) (type : Expr) : TermElabM Unit :=
+  generateWriter name type .json .private
 
 end Vir.Interface.JsonSafeWriter

@@ -410,7 +410,8 @@ script test do
   let status ← checkQuickstartEmbedding compiled wrapper
   if status != 0 then return status
   let ws ← getWorkspace
-  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
+  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean",
+      "tests/packages/JsonSafeDeriving.lean"] do
     let status ← ws.evalLeanFile (ws.root.dir / file)
     if status != 0 then return status
   let importCache := (ws.root.dir / "tests/packages/ImportCache.lean").toString

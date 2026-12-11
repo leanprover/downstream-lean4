@@ -41,7 +41,8 @@ for (const path of ["lakefile.lean", "NativeClient.lean", "GeneratorClient.lean"
 cpSync(join(root, "lean-toolchain"), join(client, "lean-toolchain"));
 const lakefile = join(client, "lakefile.lean");
 writeFileSync(lakefile, readFileSync(lakefile, "utf8").replace('"../.."', '"../producer"') +
-  "\nlean_lib InterfaceReduction\nlean_lib InterfaceReductionClient\n");
+  "\nlean_lib InterfaceReduction\nlean_lib InterfaceReductionClient\n" +
+  "lean_lib JsonSafeProtocol\nlean_lib JsonSafeAdapterClient\nlean_lib JsonSafeNative\n");
 // VIR's interface fixtures must not claim a client's own module names.
 mkdirSync(join(client, "InterfaceReduction"));
 writeFileSync(join(client, "InterfaceReduction.lean"), "module\npublic def clientRoot : Nat := 40\n");
@@ -64,6 +65,92 @@ function run(args, name, expectedStatus = 0) {
 }
 run(["lake", "--no-cache", "build"], "cold-build");
 run(["lake", "--no-cache", "build", "InterfaceReductionClient"], "downstream-interface-reduction");
+// Derive in a protocol module and in an importing module, then use those
+// instances from an ordinary Lean file that also derives its own writers.
+writeFileSync(join(client, "JsonSafeProtocol.lean"), `
+module
+public import Vir.Package.JsonSafe
+meta import Vir.Compiler.Interface.JsonSafeDeriving
+meta import Vir.Compiler.Interface.LibraryAdapters
+public section
+structure Reply where
+  counts : Array Nat
+  deriving Vir.ToJsonSafe
+
+structure AdaptedCount where
+  count : Nat
+
+private def decodeCount (wire : Array Nat) : Except String AdaptedCount :=
+  match wire.toList with
+  | [count] => .ok ⟨count⟩
+  | _ => .error "expected exactly one count"
+
+private def encodeCount (value : AdaptedCount) : Array Nat := #[value.count]
+
+def decodeCountPublic : Array Nat → Except String AdaptedCount := decodeCount
+def encodeCountPublic : AdaptedCount → Array Nat := encodeCount
+
+/--
+error: persistent library adapter helper \`decodeCount\` must be public and visible to importing modules; register a public definition or wrapper
+-/
+#guard_msgs in
+run_meta do
+  Vir.Interface.registerClosedLibraryAdapter (Lean.mkConst \`\`AdaptedCount)
+    (Lean.mkApp (Lean.mkConst \`\`Array [.zero]) (Lean.mkConst \`\`Nat))
+    \`\`decodeCount \`\`encodeCountPublic
+
+/--
+error: persistent library adapter helper \`encodeCount\` must be public and visible to importing modules; register a public definition or wrapper
+-/
+#guard_msgs in
+run_meta do
+  Vir.Interface.registerClosedLibraryAdapter (Lean.mkConst \`\`AdaptedCount)
+    (Lean.mkApp (Lean.mkConst \`\`Array [.zero]) (Lean.mkConst \`\`Nat))
+    \`\`decodeCountPublic \`\`encodeCount
+
+run_meta do
+  Vir.Interface.registerClosedLibraryAdapter (Lean.mkConst \`\`AdaptedCount)
+    (Lean.mkApp (Lean.mkConst \`\`Array [.zero]) (Lean.mkConst \`\`Nat))
+    \`\`decodeCountPublic \`\`encodeCountPublic
+`);
+writeFileSync(join(client, "JsonSafeAdapterClient.lean"), `
+module
+public import JsonSafeProtocol
+meta import Vir.Compiler.Interface.JsonSafeDeriving
+public section
+structure AdapterReply where
+  payload : AdaptedCount
+
+deriving instance Vir.ToJsonSafe for AdapterReply
+`);
+writeFileSync(join(client, "JsonSafeNative.lean"), `
+import JsonSafeAdapterClient
+import Vir.Compiler.Interface.JsonSafeDeriving
+
+inductive State where | ready | pending
+deriving instance Vir.ToJsonSafe for State
+
+structure LocalReply where
+  state : State
+  deriving Vir.ToJsonSafe
+
+def main : IO Unit := do
+  let reply : Reply := ⟨#[0, 9007199254740993]⟩
+  unless Vir.toJsonSafe reply == Lean.Json.mkObj [("counts", .arr #[.str "0", .str "9007199254740993"])] do
+    throw (IO.userError "imported writer instance failed")
+  unless Vir.toJsonSafe State.pending == .str "pending" do
+    throw (IO.userError "non-module standalone writer instance failed")
+  unless Vir.toJsonSafe (LocalReply.mk .ready) == Lean.Json.mkObj [("state", .str "ready")] do
+    throw (IO.userError "non-module inline writer instance failed")
+  let adapted : AdapterReply := ⟨⟨37⟩⟩
+  let wire := Lean.Json.mkObj [("payload", .arr #[.str "37"])]
+  unless Vir.toJsonSafe adapted == wire do
+    throw (IO.userError "downstream writer did not use the imported adapter")
+`);
+run(["lake", "--no-cache", "build", "JsonSafeNative"], "json-safe-native-precompile");
+run(["lake", "env", "lean", "--run", "JsonSafeNative.lean"], "json-safe-native-run");
+assert.throws(() => readFileSync(join(producer, ".lake/build/lib/lean/Vir/Js/Types.olean")),
+  { code: "ENOENT" }, "the pure deriving path must not build the browser types");
 // The compiler API exposes interface methods, not package JSON helpers.
 const visibility = join(client, "CodecVisibility.lean");
 writeFileSync(visibility, "module\npublic meta import Vir.Compiler.Interface.Encode\n" +

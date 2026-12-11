@@ -10,7 +10,6 @@ import { validateBoundaryInterface } from "../../web/src/runtime/value-interface
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
 import { ValueConversionError } from "../../web/src/runtime/primitive-value-normalizers.js";
-import { PrimitiveObjectRuntime } from "../../web/src/runtime/primitive-values.js";
 import {
   arrayBoundary, booleanBoundary, enumBoundary, functionBoundary,
   identityConstructor, immediateConstructor, nativeField, objectBoundary,
@@ -90,7 +89,7 @@ function harness() {
     makeObjectByteArray(value) { assert.ok(value instanceof Uint8Array); return allocate({ value }); },
     readObjectByteArray: obj => heap.get(obj).value,
     makeObjectUint64(value, label, scope) {
-      return PrimitiveObjectRuntime.prototype.makeObjectUint64.call(runtime, value, label, scope);
+      return VirRuntime.prototype.makeObjectUint64.call(runtime, value, label, scope);
     },
     makeObjectUint32: value => allocate({ value }), makeObjectUSize: value => allocate({ value: Number(value) }),
     readBoundedObjectScalar(obj, _label, max) { const value = obj >>> 1; assert.ok(value <= max); return value; },
@@ -380,10 +379,11 @@ test("field-check admission rejects incompatible storage domains and inexact bou
     assert.throws(() => validateBoundaryInterface(checkedWrapper(nat, { tag: "natLt", bound })), /canonical natural bound/);
 });
 
-test("primitive composition rejects an unavailable representation instead of ignoring it", () => {
-  const runtime = Object.create(PrimitiveObjectRuntime.prototype);
+test("the runtime rejects unknown representation modes at codec dispatch", () => {
+  const runtime = Object.create(VirRuntime.prototype);
   const pair = validateBoundaryInterface(unitBoundary());
-  assert.throws(() => runtime.nativeValueCodec(pair, jsonSafe), /requires optional object conversion/);
-  assert.throws(() => runtime.makeObjectValue(pair, null, "argument", jsonSafe), /requires optional object conversion/);
-  assert.throws(() => runtime.liftObjectValue(pair, 1, "result", jsonSafe), /requires optional object conversion/);
+  const options = { representation: "unavailable" };
+  assert.throws(() => runtime.nativeValueCodec(pair, options), /unsupported value representation unavailable/);
+  assert.throws(() => runtime.makeObjectValue(pair, null, "argument", options), /unsupported value representation unavailable/);
+  assert.throws(() => runtime.liftObjectValue(pair, 1, "result", options), /unsupported value representation unavailable/);
 });

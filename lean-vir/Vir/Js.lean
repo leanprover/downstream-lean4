@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.Js.Generated
+public meta import Vir.Js.Deriving
 
 public section
 

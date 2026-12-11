@@ -66,6 +66,28 @@ test("a trap outside interpreter entry also retires the instance", () => {
   runtime.dispose();
 });
 
+test("runtime liveness takes precedence over call preparation", () => {
+  const failure = new WebAssembly.RuntimeError("failed instance");
+  const hostState = new VirHostState();
+  const runtime = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    trap() { throw failure; },
+  }, { hostState });
+  runtime.resolveCallSlot = () => assert.fail("slot resolution ran after retirement");
+  runtime.requireLiveLeanObjectCell = () => assert.fail("callback validation ran after retirement");
+  assert.throws(() => runtime.exports.trap(), error => error === failure);
+  hostState.recordCallError(new Error("pending host failure"));
+  const calls = [
+    () => runtime.callResolvedObjects({ entry: "test" }, null, [], () => {}),
+    () => runtime.callClosure(null, []),
+  ];
+  for (const call of calls) {
+    assert.throws(call, error => /create a fresh runtime/.test(error.message) && error.cause === failure);
+  }
+  runtime.dispose();
+  for (const call of calls) assert.throws(call, /VirRuntime has been disposed/);
+});
+
 // A real Wasm frame invoking the production import wrapper, followed by the
 // unreachable used by pure host trampolines when dispatch returns no value.
 function boundaryModule() {

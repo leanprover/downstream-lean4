@@ -194,14 +194,14 @@ try {
     assert.throws(() => callback(reply), /disposed|fresh runtime/);
     assert.equal(runtime.exports.vir_resource_roots_active(), 0);
 
-    // Trip the real guarded Wasm boundary as the private adapter helper enters.
+    // Trip the real guarded Wasm boundary as the adapter helper enters.
     const failed = await createRuntime();
     try {
       const state = failed.call("CastTypedRpcValues.newModel");
       const handler = failed.call("CastTypedRpcValues.handler", state);
       const adapter = failed.interfaceManifest.codecOperations.find(
         entry => entry.entry.endsWith(".decodeStore"));
-      assert.ok(adapter, "the admitted private adapter helper is present");
+      assert.ok(adapter, "the admitted adapter helper is present");
       const invoke = failed.callResolvedObjects;
       failed.callResolvedObjects = function (entry, ...args) {
         if (entry === adapter) this.exports.vir_obj_nat(0xfffffff0, 32);

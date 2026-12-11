@@ -13,10 +13,8 @@ public section
 open Lean Elab
 namespace Vir.Interface.JsonSafeDecoder
 
-/-- Generate a named decoder for a closed type. Install it as a
-`Js.FromJsonSafe` instance to use `Js.decode?`. The input is an already parsed
-native JS value. Its type is materialized by the current runtime's codec. -/
-def generate (name : Name) (type : Expr) : TermElabM Unit := do
+private def generateDecoder (name : Name) (type : Expr) (visibility : Visibility) :
+    TermElabM Unit := do
   if (← getEnv).contains name then throwError "decoder declaration already exists: {name}"
   let type ← reduceConstructorFieldType type
   if type.hasLooseBVars || type.hasFVar || type.hasMVar then
@@ -31,11 +29,22 @@ def generate (name : Name) (type : Expr) : TermElabM Unit := do
   let typeSyntax ← Term.exprToSyntax type
   let declaration ← `(command|
     @[vir_js_explicit_conversion "js.jsonSafeV1.decode"]
-    public opaque $(mkIdent <| `_root_ ++ name)
+    opaque $(mkIdent <| `_root_ ++ name)
       (value : @& $(mkIdent `_root_.Lean.Vir.Js.Any)) :
       $(mkIdent `_root_.Lean.Vir.RuntimeM) (Except String $typeSyntax))
   let modifiers ← elabModifiers ⟨declaration.raw[0]⟩
+  let modifiers := { modifiers with visibility }
   let view ← liftCommandElabM (Command.mkDefViewOfOpaque modifiers declaration.raw[1])
   Term.elabMutualDef #[] { header := "" } #[view]
+
+/-- Generate a named decoder for a closed type. Install it as a
+`Js.FromJsonSafe` instance to use `Js.decode?`. The input is an already parsed
+native JS value. Its type is materialized by the current runtime's codec. -/
+def generate (name : Name) (type : Expr) : TermElabM Unit :=
+  generateDecoder name type .public
+
+/-- Generate the private host conversion used by a derived JS decoder. -/
+def generateInstance (name : Name) (type : Expr) : TermElabM Unit :=
+  generateDecoder name type .private
 
 end Vir.Interface.JsonSafeDecoder

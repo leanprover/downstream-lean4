@@ -14,7 +14,7 @@ import { requireString } from "./object-core.js";
 // The pinned kernel stores index + 1 in a 20-bit loose-bound-variable range.
 const MAX_EXPR_BVAR_INDEX = 1048574n;
 
-const exprValueMethods = {
+export const exprValueMethods = {
   makeObjectStringConstructor(
     constructorName,
     value,
@@ -492,13 +492,6 @@ const exprValueMethods = {
       : { kind: "string", value: this.readObjectString(value) });
   },
 };
-
-// Install these methods with the same descriptors as the runtime's class methods.
-export function installExprValueMethods(prototype) {
-  for (const [name, value] of Object.entries(exprValueMethods)) {
-    Object.defineProperty(prototype, name, { value, writable: true, configurable: true });
-  }
-}
 
 // Lean.Expr constructor tag -> object fields holding Expr children.
 const EXPR_CHILD_FIELDS = Object.freeze([

@@ -12,9 +12,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import {
-  createPrimitiveRuntimeFactory,
+  createVirRuntimeFactory,
   VIR_HOST_DISPOSE,
-} from "../../web/src/runtime/primitive-factory.js";
+} from "../../web/src/vir-runtime-node.js";
 import { createCommonHostBindings } from "../../web/src/host/vir-common-host-bindings.js";
 import { generateIrPackage } from "./shared.mjs";
 import { collectUntil } from "./generation-gc-cases.js";
@@ -38,7 +38,7 @@ try {
     const fatal = new Error("managed-core pure host failure");
     const fresh = (options = {}) => {
       const { onReenter = () => {}, ...factoryOptions } = options;
-      return createPrimitiveRuntimeFactory({
+      return createVirRuntimeFactory({
         wasmBytes,
         defaultHostBindings: createCommonHostBindings,
         hostBindings: {
@@ -51,16 +51,13 @@ try {
       }).createRuntime({ irPackageSet: [packageBytes] });
     };
 
-    await test(`${profile}: opaque state/functions avoid automatic conversion and reject unsupported entries`, async () => {
+    await test(`${profile}: opaque state/functions coexist with structural array conversion`, async () => {
       const runtime = await fresh();
       try {
         runtime.exports.vir_closure_apply_objects = () => {
           throw new Error("unexpected callback conversion");
         };
-        assert.throws(
-          () => runtime.call("ManagedCore.buildPlain", 10),
-          /object ABI does not support/,
-        );
+        assert.deepEqual(runtime.call("ManagedCore.buildPlain", 3), [0n, 1n, 2n]);
         const state = runtime.call("ManagedCore.buildHeld", 10_000);
         const branch = runtime.call("ManagedCore.advanceHeld", state, 1);
         const fn = runtime.call("ManagedCore.makeSummaryHeld", state);
