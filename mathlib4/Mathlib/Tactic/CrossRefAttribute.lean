@@ -652,7 +652,7 @@ end Mathlib.CrossRef
 /-- Returns the array of `Tag`s in the environment, sorted alphabetically by tag. -/
 private def Lean.Environment.getSortedCrossRefs (env : Environment) : Array Tag :=
   let tags := PersistentEnvExtension.getState tagExt env
-  tags.2.flatten.appendList tags.1 |>.qsort (·.tag < ·.tag)
+  tags.2.get.flatten.appendList tags.1 |>.qsort (·.tag < ·.tag)
 
 /-- Returns the declaration names of results carrying the cross-reference `tag`. -/
 private def Lean.Environment.getCrossRefDeclNames (env : Environment) (tag : String) :

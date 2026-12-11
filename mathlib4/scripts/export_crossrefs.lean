@@ -40,7 +40,7 @@ cross-references (e.g. both a Stacks and a Wikidata tag) gets a single entry wit
 def buildEntries (env : Environment) : Array Json := Id.run do
   let mut byDecl : Std.HashMap Name (Array Tag) := {}
   let (localTags, importedTags) := PersistentEnvExtension.getState tagExt env
-  for tags in importedTags do
+  for tags in importedTags.get do
     for tag in tags do
       byDecl := byDecl.alter tag.declName fun val? => val?.getD #[] |>.push tag
   for tag in localTags do
