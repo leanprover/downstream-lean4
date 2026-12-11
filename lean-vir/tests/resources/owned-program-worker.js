@@ -55,9 +55,23 @@ async function run({ wasmBytes, runtimeManifest, expectedRuntimeContentId, irPac
   }
 }
 
+async function runShared(prepared) {
+  const { createProgram } = await import(new URL("runtime/runtime.js", self.location.href).href);
+  globalThis.fetch = () => { throw new Error("prepared worker fetched"); };
+  crypto.subtle.digest = () => { throw new Error("prepared worker hashed"); };
+  WebAssembly.compile = () => { throw new Error("prepared worker compiled Wasm"); };
+  WebAssembly.compileStreaming = WebAssembly.compile;
+  const program = await createProgram({ prepared });
+  let value;
+  try { value = program.call("Vir.Resources.Test.prettyScore") === 6093n; }
+  finally { program.dispose(); }
+  return { value, status: program.status };
+}
+
 self.onmessage = async ({ data }) => {
   try {
-    self.postMessage({ ok: true, result: await run(data) });
+    const result = await (data.prepared ? runShared(data.prepared) : run(data));
+    self.postMessage({ ok: true, result });
   } catch (error) {
     self.postMessage({
       ok: false,

@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import { normalizeUint32 } from "./vir-codec.js";
 import {
-  requireByteArrayBytes,
+  requireTypedArrayBytes,
   normalizeBoundedUnsignedBigInt,
   normalizeDecimal,
   normalizeFloat,
@@ -18,6 +18,35 @@ const MAX_UINT64 = 0xffffffffffffffffn;
 const MAX_WASM32_USIZE = 0xffffffffn;
 const MAX_WASM32_SCALAR_NAT = 0x7fffffffn;
 
+const float64Bytes = Float64Array.BYTES_PER_ELEMENT;
+const nativeLittleEndian = new Uint8Array(Uint16Array.of(1).buffer)[0] === 1;
+
+function swapFloat64Bytes(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let offset = 0; offset < view.byteLength; offset += float64Bytes)
+    view.setBigUint64(offset, view.getBigUint64(offset, true), false);
+}
+
+function lowerPackedArray(runtime, bytes, label, type, constructor, width) {
+  if (bytes.byteLength > 0xffffffff)
+    throw new RangeError(`${label} ${type} is too large for wasm32`);
+  if (bytes.buffer === runtime.exports.memory.buffer) bytes = bytes.slice();
+  const length = bytes.byteLength / width;
+  const ptr = length === 0 ? 0 : runtime.allocByteLength(bytes.byteLength, label);
+  try {
+    if (ptr !== 0) {
+      const destination = new Uint8Array(runtime.exports.memory.buffer, ptr, length * width);
+      destination.set(bytes);
+      if (width === float64Bytes && !nativeLittleEndian) swapFloat64Bytes(destination);
+    }
+    const obj = runtime.exports[constructor](ptr, length);
+    if (obj === 0) throw new Error(`${label} could not be lowered to a Lean ${type} object`);
+    return obj;
+  } finally {
+    if (ptr !== 0) runtime.freeBytes(ptr);
+  }
+}
+
 export const primitiveValueMethods = {
   readObjectNat(obj) {
     if (this.targetPointerBytes() === 4 && this.exports.vir_obj_is_scalar(obj) !== 0)
@@ -25,23 +54,14 @@ export const primitiveValueMethods = {
     return BigInt(this.readObjectDecimal(obj, "vir_obj_nat_decimal"));
   },
 
-  makeObjectByteArray(value, label) {
-    const bytes = requireByteArrayBytes(value);
-    const inputPtr = this.allocBytes(bytes);
-    try {
-      const argObj = this.exports.vir_obj_byte_array(
-        inputPtr,
-        bytes.byteLength,
-      );
-      if (argObj === 0) {
-        throw new Error(
-          `${label} could not be lowered to a Lean ByteArray object`,
-        );
-      }
-      return argObj;
-    } finally {
-      this.freeBytes(inputPtr);
-    }
+  makeObjectByteArray(value, label, scratch) {
+    const bytes = requireTypedArrayBytes(value, "Uint8Array", label, scratch?.borrowedArrays);
+    return lowerPackedArray(this, bytes, label, "ByteArray", "vir_obj_byte_array", 1);
+  },
+
+  makeObjectFloatArray(value, label, scratch) {
+    const bytes = requireTypedArrayBytes(value, "Float64Array", label, scratch?.borrowedArrays);
+    return lowerPackedArray(this, bytes, label, "FloatArray", "vir_obj_float_array", float64Bytes);
   },
 
   makeObjectString(value, label, scratch) {
@@ -118,6 +138,14 @@ export const primitiveValueMethods = {
     );
   },
 
+  readObjectFloatArray(obj) {
+    const data = this.exports.vir_obj_float_array_data(obj);
+    const size = this.exports.vir_obj_float_array_size(obj) >>> 0;
+    const bytes = this.readWasmBytes(data, size * float64Bytes);
+    if (!nativeLittleEndian) swapFloat64Bytes(bytes);
+    return new Float64Array(bytes.buffer);
+  },
+
   readBoundedObjectScalar(obj, label, max) {
     const value = this.readObjectScalar(obj, label);
     if (value > max) {
@@ -164,8 +192,12 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
       break;
     case "byteArray":
       codec.lower = (value, label, scratch) =>
-        runtime.makeObjectByteArray(jsonSafe ? jsonBytes(value, label, scratch?.mismatchScope) : value, label);
+        runtime.makeObjectByteArray(jsonSafe ? jsonBytes(value, label, scratch?.mismatchScope) : value, label, scratch);
       codec.lift = obj => jsonSafe ? Array.from(runtime.readObjectByteArray(obj)) : runtime.readObjectByteArray(obj);
+      break;
+    case "floatArray":
+      codec.lower = (value, label, scratch) => runtime.makeObjectFloatArray(value, label, scratch);
+      codec.lift = obj => runtime.readObjectFloatArray(obj);
       break;
     case "resource":
       codec.lower = (value, label) => runtime.makeObjectResource(value, label);

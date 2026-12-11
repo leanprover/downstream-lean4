@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import { requireInterfaceEffect, formatInterfaceEffectPrefix } from "./interface-effects.js";
 
-const primitiveTags = new Set(["nat", "int", "string", "byteArray", "unsigned", "float"]);
+const primitiveTags = new Set(["nat", "int", "string", "byteArray", "floatArray", "unsigned", "float"]);
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const fail = (label, message) => { throw new Error(`${label} ${message}`); };
 const uint = (value, label) => {
@@ -170,7 +170,7 @@ function validateView(native, view, label) {
     object(view, ["tag"], label);
     if (tag === "nat" || tag === "int") requireTag(["bigint"]);
     else if (tag === "unsigned") requireTag(native.type.width === 64 ? ["bigint"] : ["number"]);
-    else requireTag([{ string: "string", byteArray: "bytes", float: "number" }[tag]]);
+    else requireTag([{ string: "string", byteArray: "bytes", floatArray: "float64Array", float: "number" }[tag]]);
     return;
   }
   if (tag === "resource") { object(view, ["tag"], label); requireTag(["jsReference"]); return; }
@@ -332,5 +332,5 @@ export function formatBoundaryInterface({ native, value }) {
   const type = native.type;
   return type.tag === "unsigned" ? (type.width === "usize" ? "USize" : `UInt${type.width}`)
     : type.tag === "float" ? (type.width === 32 ? "Float32" : "Float")
-    : ({ nat: "Nat", int: "Int", string: "String", byteArray: "ByteArray", leanObject: "LeanObject", resource: "Resource" }[type.tag]);
+    : ({ nat: "Nat", int: "Int", string: "String", byteArray: "ByteArray", floatArray: "FloatArray", leanObject: "LeanObject", resource: "Resource" }[type.tag]);
 }

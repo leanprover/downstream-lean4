@@ -271,9 +271,9 @@ Wasm. The pinned Wasm decoder derives the canonical key from its decoded Lean
 `Name`; the contract succeeds only when those structural identities agree.
 These checks use structural keys rather than parsing display names.
 
-Manifest 16 is the only supported schema. The current SDK contract is runtime
+Manifest 17 is the only supported schema. The current SDK contract is runtime
 ABI 4 with package format 13, so regenerate `.irpkg` members and descriptors
-with the manifest-16 generator and install the matching JavaScript and Wasm SDK
+with the manifest-17 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
@@ -406,7 +406,7 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 16 and resource compatibility 16. Format 12 and
+This SDK uses manifest 17 and resource compatibility 17. Format 12 and
 earlier packages fail the version check. Rebuild applications with the matching
 SDK and deploy its runtime alongside the regenerated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
@@ -422,7 +422,8 @@ facts where an optional codec needs them.
 
 | Native type tag | Additional type field | Meaning |
 | --- | --- | --- |
-| `nat`, `int`, `string`, `byteArray` | — | Existing native integer, text and byte operations. |
+| `nat`, `int`, `string` | — | Native integer and text operations. |
+| `byteArray`, `floatArray` | — | Packed byte or binary64 array operations. |
 | `unsigned` | `width`: `8`, `16`, `32`, `64`, or `"usize"` | Native unsigned integer operation. |
 | `float` | `width`: `32` or `64` | Native floating-point operation. |
 | `leanObject` | — | Lean-owned object; layout metadata is optional. |
@@ -480,6 +481,7 @@ selector. Each pair admits only its specified spelling and shape.
 | --- | --- |
 | `bigint`, `number` | BigInt or Number mapping, as determined by the native type. |
 | `string`, `bytes`, `unit` | String, `Uint8Array`, or the unit mapping (`undefined`). |
+| `float64Array` | Native `Float64Array` mapping for `FloatArray`. |
 | `boolean` | `false` and `true` constructor ordinals. |
 | `enum` | `cases` string spellings in native constructor order. |
 | `record` | `fields: [{ key, path, value }]` mappings into one native constructor. |

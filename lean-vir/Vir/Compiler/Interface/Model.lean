@@ -95,6 +95,7 @@ inductive InterfaceType where
   | uint64
   | usize
   | byteArray
+  | floatArray
   | array (element : InterfaceType)
   | simpleEnum (name : Name) (constructors : Array Name)
   | recursiveRef (name : Name) (label : String) (depth : Nat)
@@ -222,6 +223,7 @@ def InterfaceType.label : InterfaceType → String
   | .uint64 => "UInt64"
   | .usize => "USize"
   | .byteArray => "ByteArray"
+  | .floatArray => "FloatArray"
   | .array element => s!"Array {element.label}"
   | .simpleEnum name _ => name.toString
   | .recursiveRef _ label _ => label

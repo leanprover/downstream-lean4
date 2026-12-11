@@ -770,6 +770,40 @@ try {
     bothDisposed: true, hostReferencesCleared: true,
   });
   outcomes.push("module worker: prepared public byte API, exact calls, independent instances, post-handoff abort and disposal PASS");
+  const sharedStart = requests.length;
+  const sharedWorkers = await evaluate(cdp, `(async () => {
+    const { prepareProgramAssets } = await import('./runtime/runtime.js');
+    const assets = await prepareProgramAssets({
+      runtimeManifestUrl: new URL('runtime/bundle.json', location.href),
+      programPackUrl: new URL('program.virres', location.href),
+    });
+    async function runWorker() {
+      const worker = new Worker(new URL('owned-program-worker.js', location.href), {type: 'module'});
+      const port = assets.share();
+      let timeout;
+      try {
+        return await new Promise((resolve, reject) => {
+          timeout = setTimeout(() => reject(new Error('shared asset worker timeout')), 30000);
+          worker.onerror = event => reject(new Error(event.message));
+          worker.onmessageerror = () => reject(new Error('shared asset worker message error'));
+          worker.onmessage = ({data}) => data.ok ? resolve(data.result) : reject(new Error(JSON.stringify(data.error)));
+          worker.postMessage({prepared: port}, [port]);
+        });
+      } finally {
+        clearTimeout(timeout);
+        worker.terminate();
+      }
+    }
+    return Promise.all([runWorker(), runWorker()]);
+  })()`);
+  assert.deepEqual(sharedWorkers, [
+    { value: true, status: "disposed" },
+    { value: true, status: "disposed" },
+  ]);
+  const sharedRequests = requests.slice(sharedStart);
+  for (const suffix of ["/runtime/bundle.json", "/program.virres", "/runtime/runtime.wasm"])
+    assert.equal(sharedRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
+  outcomes.push("shared prepared assets: one download, two real worker calls and disposal without fetching, hashing or compiling PASS");
   const browserVersion = await cdp.send("Browser.getVersion");
   await measureResourceRetention(cdp, async (observations) => {
     await writeFile(join(output, "retention.json"), JSON.stringify({

@@ -10,7 +10,7 @@ wire/storage vs. build-time) and **who drives the call** (JavaScript vs. Lean).
 | --- | --- | --- | --- | --- |
 | Pass DOM, Canvas, React, Promise, or AbortSignal values | In-memory | Nominal `@[vir_js_interface]` views (`Element`, `Js.String`, `Js.Promise`, `Js.Array α`, `Js.Any`) and `Js α` | Zero-copy handle table; host calls are **synchronous** (async APIs cross as `Js.Promise` + `Js.Function.ofLean` callbacks); instance-local. | [Vir library](LEAN_VIR_LIBRARY.md), [Host bindings](../reference/HOST_BINDINGS.md) |
 | Keep Lean state in JS (e.g. React `useState`/props) without decoding | In-memory | `JSL α` (`LeanRef.toJSL` / `LeanRef.fromJSL`) and `RuntimeRef α` | Opaque carrier bound to one runtime instance; not serializable or clonable; dies on `dispose()`. `LeanRef.toJSL` allocates a fresh JS carrier per call. | [Opaque Lean state](OPAQUE_LEAN_STATE.md) |
-| JS host calls `@[vir_export]` with idiomatic JS values | In-memory | `program.call` / `runtime.call` (`"native"` codec) | Same process; `BigInt` (`Nat`/`Int`/`UInt64`), `undefined` (`Unit`), `Uint8Array` (`ByteArray`), tagged `{ kind }` variants/options. | [JavaScript API](JS_API.md#calls-and-manifest) |
+| JS host calls `@[vir_export]` with idiomatic JS values | In-memory | `program.call` / `runtime.call` (`"native"` codec) | Same process; `BigInt` (`Nat`/`Int`/`UInt64`), `undefined` (`Unit`), `Uint8Array` (`ByteArray`), `Float64Array` (`FloatArray`), tagged `{ kind }` variants/options. | [JavaScript API](JS_API.md#calls-and-manifest) |
 | JS host loads/persists JSON for a Lean type | Wire / storage | `JsonSafeWriter.generate` (`T → String`) + `callWith({ argumentRepresentation / resultRepresentation: "json-safe-v1" })` | Closed `Type 0` domain (no `Float`, native-server `USize`, handles, or callbacks; stdlib maps via `registerClosedLibraryAdapter`). Requires JS glue around `callWith`. | [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) |
 | Lean widget/client decodes a parsed JSON-RPC or `fetch` reply | Wire / storage | `Vir.toJsonSafe` on the server and `Js.decode?` in the client, with derived instances | The host parses JSON into `Js.Any`. Wire mismatches yield `Except.error`. Operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md#structured-leanjson-replies-and-lean-side-jsdecode) |
 | Defer a field in a parsed reply until it is used | In-memory projection | `Js.Lazy α` and `Js.Lazy.decode?` | Retains the exact JS value. Generate the client's decoder for the shallow projection and the server's writer for the full type. | [Deferred client fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields) |
@@ -21,6 +21,12 @@ wire/storage vs. build-time) and **who drives the call** (JavaScript vs. Lean).
 `runtime.call`, `runtime.callWith`, and `Js.decode?` share one classifier, one
 `{ native, value }` manifest descriptor format, and one JS-to-Wasm
 materialization kernel ([Native value interfaces](../design/NATIVE_VALUE_INTERFACES.md)).
+
+For worker output, a `Uint8Array` lifted from `ByteArray` and a
+`Float64Array` lifted from `FloatArray` each own a fresh, standalone
+`ArrayBuffer`. Transfer it with `postMessage({ view }, [view.buffer])`
+without a separate application copy. The transfer detaches that view and
+leaves the runtime and other results usable. [JavaScript API](JS_API.md#calls-and-manifest)
 
 ## Sharing types across the LSP widget boundary
 

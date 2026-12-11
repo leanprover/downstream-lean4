@@ -89,6 +89,10 @@ function parseIrPackageSetDescriptor(bytes) {
   } catch (error) {
     throw new Error(`invalid IR package-set descriptor JSON: ${error.message}`);
   }
+  return validateIrPackageSetDescriptor(descriptor);
+}
+
+export function validateIrPackageSetDescriptor(descriptor) {
   if (
     descriptor === null ||
     typeof descriptor !== "object" ||
