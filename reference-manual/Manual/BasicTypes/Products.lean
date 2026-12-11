@@ -155,7 +155,11 @@ As a mere pair, the primary API for {lean}`Prod` is provided by pattern matching
 
 ### Ordering
 
-{docstring Prod.lexLt}
+{docstring Prod.Lex}
+
+{docstring Prod.Lex.left}
+
+{docstring Prod.Lex.right}
 
 
 # Dependent Pairs
