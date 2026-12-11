@@ -211,13 +211,16 @@ assert.equal(
 );
 const expectedReadOnlyMembers = [
   "Document.body", "Element.outerHTML", "Element.scrollLeft", "Element.scrollTop",
-  "Location.hash", "Location.href", "URL.href", "URL.pathname", "URL.search",
-  "Window.location",
+  ...["HTMLHyperlinkElementUtils", "Location", "URL"].flatMap((owner) =>
+    ["host", "hostname", "pathname", "port", "protocol", "search"].map(
+      (member) => `${owner}.${member}`,
+    )),
+  "URL.href", "Window.location",
 ];
 assert.deepEqual(
   report.workItems.map(({ library, code, member, accessor }) =>
     `${library}/${code}/${member}/${accessor}`).sort(),
-  expectedReadOnlyMembers.map((member) => `browser/upstream-accessor-missing/${member}/set`),
+  expectedReadOnlyMembers.map((member) => `browser/upstream-accessor-missing/${member}/set`).sort(),
 );
 assert.ok(report.workItems.every((item) => item.disposition !== "unsupported"));
 assert.equal(publicEntries.has("Lean.Vir.Browser.Document.getTitleString"), false);
@@ -268,14 +271,14 @@ assert.equal(documentRoot?.findingStatus, "none");
 assert.deepEqual(documentRoot?.upstream.roots, ["Document", "DocumentOrShadowRoot"]);
 assert.ok(documentRoot?.bindings.some((binding) => binding.target === "browser.document.getTitle"));
 assert.deepEqual(documentRoot?.coverage.summary, {
-  derived: 9,
+  derived: 8,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 272,
-  mappedTargets: 11,
+  missing: 273,
+  mappedTargets: 10,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,
@@ -348,19 +351,26 @@ assert.equal(parsedDocument?.receiver.argument.type, "DOMParser");
 assert.equal(parsedDocument?.result.lean, "Document");
 
 const elementRoot = roots.find((root) => root.library === "browser" && root.id === "element");
+const baseUriGetters = generatedOperations.filter((operation) =>
+  operation.typescript?.member === "Node.baseURI" ||
+  operation.typescript?.member === "Document.baseURI");
+assert.deepEqual(baseUriGetters.map((operation) =>
+  [operation.typescript.member, operation.host.target, operation.receiver.argument.type]), [
+  ["Node.baseURI", "browser.node.getBaseURI", "DOMNode"],
+]);
 assert.deepEqual(elementRoot?.analysis, {
   status: "complete",
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 31,
+  derived: 32,
   "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 818,
-  mappedTargets: 43,
+  missing: 817,
+  mappedTargets: 44,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,

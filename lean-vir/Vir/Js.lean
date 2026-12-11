@@ -27,6 +27,20 @@ def JsValue.ofNatNumber? (value : Nat) : RuntimeM (Option (Js Float)) := do
 
 namespace Js
 
+namespace String
+
+/-- First matching UTF-16 code-unit index, or `none` when absent. -/
+@[inline] def indexOf (value search : @& Lean.Vir.Js.String) : RuntimeM (Option Nat) := do
+  let index ← Internal.indexOf value search
+  return if index < 0 then none else some index.toUInt64.toNat
+
+/-- Last matching UTF-16 code-unit index, or `none` when absent. -/
+@[inline] def lastIndexOf (value search : @& Lean.Vir.Js.String) : RuntimeM (Option Nat) := do
+  let index ← Internal.lastIndexOf value search
+  return if index < 0 then none else some index.toUInt64.toNat
+
+end String
+
 /-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
 scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
 

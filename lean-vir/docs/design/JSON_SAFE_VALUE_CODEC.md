@@ -5,7 +5,7 @@ constructor layouts, recursive scopes and value mappings used by `call`.
 It changes the leaves that ordinary JSON cannot preserve. It is an explicit
 application boundary: ordinary calls retain their native JavaScript values.
 
-This implementation is experimental. It uses manifest 17 and resource compatibility 17. A matching
+This implementation is experimental. It uses manifest 17 and resource compatibility 18. A matching
 published runtime and SDK are required before applications can acquire it
 through the standard resource workflow.
 

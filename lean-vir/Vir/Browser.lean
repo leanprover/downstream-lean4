@@ -20,6 +20,21 @@ instance (priority := low) [JsHandleView α] [Js.Cast RuntimeM α] : Js.Cast Dom
 
 namespace DomM
 
+/-- Creates a native one-argument callback that runs a DOM action. -/
+@[inline] def domCallback [JsHandleView α] (action : α → DomM Unit) :
+    DomM (Js.Function1 α Unit) :=
+  Js.Function.ofLeanVoid fun value => (action value).toRuntime
+
+/-- Creates a native zero-argument callback that runs a DOM action. -/
+@[inline] def domAction (action : DomM Unit) : DomM (Js.Function0 Unit) :=
+  Js.Function.ofLean0Void action.toRuntime
+
+/-- Runs the selected DOM callback when the input Promise settles and returns the native chain. -/
+@[inline] def onSettled [JsHandleView α] (promise : Js.Promise α)
+    (onFulfilled : α → DomM Unit) (onRejected : Js.Any → DomM Unit) :
+    DomM (Js.Promise Js.Undefined) := do
+  promise.thenVoidWithRejection (← domCallback onFulfilled) (← domCallback onRejected)
+
 /-- Runs a DOM action on fulfillment and resolves the native chain with its value. -/
 @[inline] def thenValue [JsHandleView α] [JsHandleView β] (promise : Js.Promise α)
     (onFulfilled : α → DomM β) : DomM (Js.Promise β) := do
@@ -33,7 +48,7 @@ namespace DomM
 /-- Runs a DOM action on fulfillment and resolves the chain with undefined. -/
 @[inline] def thenVoid [JsHandleView α] (promise : Js.Promise α)
     (onFulfilled : α → DomM Unit) : DomM (Js.Promise Js.Undefined) := do
-  promise.thenVoid (← Js.Function.ofLeanVoid fun value => (onFulfilled value).toRuntime)
+  promise.thenVoid (← domCallback onFulfilled)
 
 /-- Handles the native rejection in a DOM action and adopts its returned Promise. -/
 @[inline] def catchPromise (promise : Js.Promise α)
@@ -102,6 +117,10 @@ end KeyboardEvent
 /-- Narrows an event to `WheelEvent`, preserving its native identity. -/
 @[inline] def WheelEvent.fromEvent (event : @& Event) : DomM (Option WheelEvent) := do
   return Js.Nullable.toOption (← WheelEvent.fromEventNullable event)
+
+/-- Narrows a window event to its exact native session history event. -/
+@[inline] def PopStateEvent.fromEvent (event : @& Event) : DomM (Option PopStateEvent) := do
+  return Js.Nullable.toOption (← PopStateEvent.fromEventNullable event)
 
 /-- Narrows an element to `HTMLElement`, preserving its native identity. -/
 @[inline] def HTMLElement.fromElement (element : @& Element) : DomM (Option HTMLElement) := do
@@ -202,6 +221,17 @@ instance : Lean.Vir.Js.Cast DomM (Element) where
   check := fromAny
 
 end Element
+
+/-- Narrows an element to an anchor, preserving its native identity. -/
+@[inline] def HTMLAnchorElement.fromElement (element : @& Element) :
+    DomM (Option HTMLAnchorElement) := do
+  return Js.Nullable.toOption (← HTMLAnchorElement.fromElementNullable element)
+
+instance : Lean.Vir.Js.Cast DomM HTMLAnchorElement where
+  expected := "HTMLAnchorElement"
+  check value := do
+    let some element ← Element.fromAny value | return none
+    HTMLAnchorElement.fromElement element
 
 namespace HTMLInputElement
 

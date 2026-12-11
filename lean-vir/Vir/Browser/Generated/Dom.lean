@@ -42,12 +42,6 @@ end CSSStyleDeclaration
 
 namespace Document
 
-/-- Native getter `Document.baseURI`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26041). -/
-@[vir_js "browser.document.getBaseURI"]
-opaque getBaseURI
-    (document : @& Document) :
-    DomM (Lean.Vir.Js.String)
-
 /-- Specialization policy: Preserves a null body on documents with no body and the exact HTML element otherwise. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12607). -/
 @[vir_js "browser.document.getBody"]
 opaque getBody
@@ -122,6 +116,12 @@ opaque current : DomM (Document)
 end Document
 
 namespace DOMNode
+
+/-- Native getter `Node.baseURI`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26041). -/
+@[vir_js "browser.node.getBaseURI"]
+opaque getBaseURI
+    (node : @& DOMNode) :
+    DomM (Lean.Vir.Js.String)
 
 /-- Specialization policy: Passes the nullable Node argument unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143). -/
 @[vir_js "browser.node.contains"]
@@ -487,6 +487,84 @@ opaque ofLean
     Lean.Vir.RuntimeM (EventListener)
 
 end EventListener
+
+namespace HTMLAnchorElement
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18373). -/
+@[vir_js "browser.htmlAnchorElement.getHash"]
+opaque getHash
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18373). -/
+@[vir_js "browser.htmlAnchorElement.setHash"]
+opaque setHash
+    (anchor : @& HTMLAnchorElement)
+    (hash : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18381). -/
+@[vir_js "browser.htmlAnchorElement.getHost"]
+opaque getHost
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18389). -/
+@[vir_js "browser.htmlAnchorElement.getHostname"]
+opaque getHostname
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18397). -/
+@[vir_js "browser.htmlAnchorElement.getHref"]
+opaque getHref
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18397). -/
+@[vir_js "browser.htmlAnchorElement.setHref"]
+opaque setHref
+    (anchor : @& HTMLAnchorElement)
+    (href : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18404). -/
+@[vir_js "browser.htmlAnchorElement.getOrigin"]
+opaque getOrigin
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18420). -/
+@[vir_js "browser.htmlAnchorElement.getPathname"]
+opaque getPathname
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18428). -/
+@[vir_js "browser.htmlAnchorElement.getPort"]
+opaque getPort
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18436). -/
+@[vir_js "browser.htmlAnchorElement.getProtocol"]
+opaque getProtocol
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Uses the HTMLAnchorElement receiver for the hyperlink accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18444). -/
+@[vir_js "browser.htmlAnchorElement.getSearch"]
+opaque getSearch
+    (anchor : @& HTMLAnchorElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.anchor.from-element`. -/
+@[vir_js "browser.htmlAnchorElement.fromElement"]
+opaque fromElementNullable
+    (element : @& Element) :
+    DomM (Lean.Vir.Js.Nullable (HTMLAnchorElement))
+
+end HTMLAnchorElement
 
 namespace HTMLDetailsElement
 

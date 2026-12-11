@@ -83,6 +83,59 @@ opaque fetch
 
 end Fetch
 
+namespace History
+
+/-- Native method `History.back`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21938). -/
+@[vir_js "browser.history.back"]
+opaque back
+    (history : @& History) :
+    DomM Unit
+
+/-- Native method `History.forward`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21944). -/
+@[vir_js "browser.history.forward"]
+opaque forward
+    (history : @& History) :
+    DomM Unit
+
+/-- Specialization policy: Passes an explicit signed numeric offset. Zero reloads the current entry. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21950). -/
+@[vir_js "browser.history.go"]
+opaque go
+    (history : @& History)
+    (delta : Float) :
+    DomM Unit
+
+/-- Native getter `History.length`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21920). -/
+@[vir_js "browser.history.getLength"]
+opaque getLength
+    (history : @& History) :
+    DomM (Float)
+
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
+@[vir_js "browser.history.pushState"]
+opaque pushState
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
+@[vir_js "browser.history.replaceState"]
+opaque replaceState
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: Returns the exact state value produced by the browser. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21932). -/
+@[vir_js "browser.history.getState"]
+opaque getState
+    (history : @& History) :
+    DomM (Lean.Vir.Js.Any)
+
+end History
+
 namespace Internal
 
 /-- Native protocol operation `browser.internal.ownedString`. -/
@@ -95,15 +148,85 @@ end Internal
 
 namespace Location
 
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
+@[vir_js "browser.location.assign"]
+opaque assign
+    (location : @& Location)
+    (url : @& Lean.Vir.Js.String) :
+    DomM Unit
+
 /-- Native getter `Location.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23378). -/
 @[vir_js "browser.location.getHash"]
 opaque getHash
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
+/-- Native setter `Location.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23378). -/
+@[vir_js "browser.location.setHash"]
+opaque setHash
+    (location : @& Location)
+    (hash : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native getter `Location.host`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23384). -/
+@[vir_js "browser.location.getHost"]
+opaque getHost
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `Location.hostname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23390). -/
+@[vir_js "browser.location.getHostname"]
+opaque getHostname
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
 /-- Native getter `Location.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23396). -/
 @[vir_js "browser.location.getHref"]
 opaque getHref
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native setter `Location.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23396). -/
+@[vir_js "browser.location.setHref"]
+opaque setHref
+    (location : @& Location)
+    (href : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native getter `Location.origin`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23403). -/
+@[vir_js "browser.location.getOrigin"]
+opaque getOrigin
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `Location.pathname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23409). -/
+@[vir_js "browser.location.getPathname"]
+opaque getPathname
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `Location.port`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23415). -/
+@[vir_js "browser.location.getPort"]
+opaque getPort
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `Location.protocol`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23421). -/
+@[vir_js "browser.location.getProtocol"]
+opaque getProtocol
+    (location : @& Location) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
+@[vir_js "browser.location.replace"]
+opaque replace
+    (location : @& Location)
+    (url : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native getter `Location.search`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23427). -/
+@[vir_js "browser.location.getSearch"]
+opaque getSearch
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
@@ -182,15 +305,45 @@ opaque setHash
     (hash : @& Lean.Vir.Js.String) :
     DomM Unit
 
+/-- Native getter `URL.host`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37326). -/
+@[vir_js "browser.url.getHost"]
+opaque getHost
+    (uRL : @& URL) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `URL.hostname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37332). -/
+@[vir_js "browser.url.getHostname"]
+opaque getHostname
+    (uRL : @& URL) :
+    DomM (Lean.Vir.Js.String)
+
 /-- Native getter `URL.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37338). -/
 @[vir_js "browser.url.getHref"]
 opaque getHref
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
 
+/-- Native getter `URL.origin`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37345). -/
+@[vir_js "browser.url.getOrigin"]
+opaque getOrigin
+    (uRL : @& URL) :
+    DomM (Lean.Vir.Js.String)
+
 /-- Native getter `URL.pathname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37357). -/
 @[vir_js "browser.url.getPathname"]
 opaque getPathname
+    (uRL : @& URL) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `URL.port`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37363). -/
+@[vir_js "browser.url.getPort"]
+opaque getPort
+    (uRL : @& URL) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `URL.protocol`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37369). -/
+@[vir_js "browser.url.getProtocol"]
+opaque getProtocol
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
 
@@ -229,6 +382,12 @@ opaque getComputedStyle
     (window : @& Window)
     (elt : @& Element) :
     DomM (CSSStyleDeclaration)
+
+/-- Native getter `Window.history`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41240). -/
+@[vir_js "browser.window.getHistory"]
+opaque getHistory
+    (window : @& Window) :
+    DomM (History)
 
 /-- Native getter `Window.innerHeight`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41246). -/
 @[vir_js "browser.window.getInnerHeight"]

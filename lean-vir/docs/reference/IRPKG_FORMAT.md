@@ -406,7 +406,7 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 17 and resource compatibility 17. Format 12 and
+This SDK uses manifest 17 and resource compatibility 18. Format 12 and
 earlier packages fail the version check. Rebuild applications with the matching
 SDK and deploy its runtime alongside the regenerated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value

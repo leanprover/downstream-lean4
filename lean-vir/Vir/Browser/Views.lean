@@ -930,6 +930,36 @@ structure HTMLElement extends Element, ElementCSSInlineStyle, ElementContentEdit
 @[inline] instance : CoeOut HTMLElement Element where
   coe := HTMLElement.toElement
 
+/-- Exact native `HTMLHyperlinkElementUtils` view. -/
+@[vir_js_interface "HTMLHyperlinkElementUtils"]
+structure HTMLHyperlinkElementUtils extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def HTMLHyperlinkElementUtils.unsafeFromHandle (handle : Lean.Vir.JsHandle) : HTMLHyperlinkElementUtils :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView HTMLHyperlinkElementUtils where
+  toHandle value := value.handle
+  unsafeFromHandle := HTMLHyperlinkElementUtils.unsafeFromHandle
+
+@[inline] instance : CoeOut HTMLHyperlinkElementUtils Lean.Vir.Js.ObjectRef where
+  coe := HTMLHyperlinkElementUtils.toObjectRef
+
+/-- Exact native `HTMLAnchorElement` view. -/
+@[vir_js_interface "HTMLAnchorElement"]
+structure HTMLAnchorElement extends HTMLElement, HTMLHyperlinkElementUtils where
+  private mk ::
+
+@[inline] def HTMLAnchorElement.unsafeFromHandle (handle : Lean.Vir.JsHandle) : HTMLAnchorElement :=
+  ⟨HTMLElement.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView HTMLAnchorElement where
+  toHandle value := value.handle
+  unsafeFromHandle := HTMLAnchorElement.unsafeFromHandle
+
+@[inline] instance : CoeOut HTMLAnchorElement HTMLElement where
+  coe := HTMLAnchorElement.toHTMLElement
+
 /-- Exact native `HTMLCanvasElement` view. -/
 @[vir_js_interface "HTMLCanvasElement"]
 structure HTMLCanvasElement extends HTMLElement where
@@ -944,6 +974,21 @@ structure HTMLCanvasElement extends HTMLElement where
 
 @[inline] instance : CoeOut HTMLCanvasElement HTMLElement where
   coe := HTMLCanvasElement.toHTMLElement
+
+/-- Exact native `History` view. -/
+@[vir_js_interface "History"]
+structure History extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def History.unsafeFromHandle (handle : Lean.Vir.JsHandle) : History :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView History where
+  toHandle value := value.handle
+  unsafeFromHandle := History.unsafeFromHandle
+
+@[inline] instance : CoeOut History Lean.Vir.Js.ObjectRef where
+  coe := History.toObjectRef
 
 /-- Exact native `HTMLDetailsElement` view. -/
 @[vir_js_interface "HTMLDetailsElement"]
@@ -1169,6 +1214,21 @@ structure PointerEvent extends MouseEvent where
 
 @[inline] instance : CoeOut PointerEvent MouseEvent where
   coe := PointerEvent.toMouseEvent
+
+/-- Exact native `PopStateEvent` view. -/
+@[vir_js_interface "PopStateEvent"]
+structure PopStateEvent extends Event where
+  private mk ::
+
+@[inline] def PopStateEvent.unsafeFromHandle (handle : Lean.Vir.JsHandle) : PopStateEvent :=
+  ⟨Event.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView PopStateEvent where
+  toHandle value := value.handle
+  unsafeFromHandle := PopStateEvent.unsafeFromHandle
+
+@[inline] instance : CoeOut PopStateEvent Event where
+  coe := PopStateEvent.toEvent
 
 /-- Exact native `ResizeObserver` view. -/
 @[vir_js_interface "ResizeObserver"]

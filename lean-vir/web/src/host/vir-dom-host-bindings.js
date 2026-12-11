@@ -26,7 +26,9 @@ export const EVENT_BINDINGS = Object.freeze({
     "browser.focusEvent.fromEvent": ["FocusEvent", "relatedTarget"],
     "browser.keyboardEvent.fromEvent": ["KeyboardEvent", "key"],
     "browser.wheelEvent.fromEvent": ["WheelEvent", "deltaY"],
+    "browser.popStateEvent.fromEvent": ["PopStateEvent", "state"],
   }),
+  ...propertyGetters("browser.popStateEvent", { getState: "state" }),
   ...propertyGetters("browser.mouseEvent", {
     getClientX: "clientX", getClientY: "clientY", getRelatedTarget: "relatedTarget",
   }),
@@ -68,7 +70,14 @@ export const ELEMENT_BINDINGS = Object.freeze({
     "browser.svgGraphicsElement.fromSVGElementNullable": ["SVGGraphicsElement", "transform"],
     "browser.htmlElement.fromElement": ["HTMLElement", "hidden"],
     "browser.htmlDetailsElement.fromElement": ["HTMLDetailsElement", "open"],
+    "browser.htmlAnchorElement.fromElement": ["HTMLAnchorElement", "target"],
   }),
+  ...propertyGetters("browser.htmlAnchorElement", {
+    getHref: "href", getHash: "hash", getPathname: "pathname", getSearch: "search",
+    getOrigin: "origin", getHost: "host", getHostname: "hostname",
+    getProtocol: "protocol", getPort: "port",
+  }),
+  ...propertySetters("browser.htmlAnchorElement", { setHref: "href", setHash: "hash" }),
   ...methodBindings("browser.element", {
     setPointerCapture: 1, releasePointerCapture: 1, querySelector: 1, querySelectorAll: 1,
     getAttribute: 1, setAttribute: 2, getBoundingClientRect: 0, removeAttribute: 1,
@@ -97,7 +106,7 @@ export const ELEMENT_BINDINGS = Object.freeze({
   ...methodBindings("browser.node", { contains: 1, removeChild: 1, insertBefore: 2 }),
   "browser.element.replaceChildren": (element, children) =>
     element.replaceChildren(...children),
-  ...propertyGetters("browser.node", { isConnected: "isConnected" }),
+  ...propertyGetters("browser.node", { isConnected: "isConnected", getBaseURI: "baseURI" }),
   ...propertyGetters("browser.htmlElement", {
     getHidden: "hidden", getDataset: "dataset", getOffsetParent: "offsetParent",
   }),
@@ -117,7 +126,7 @@ export const VIEWPORT_BINDINGS = Object.freeze({
   ...propertyGetters("browser.window", {
     getDevicePixelRatio: "devicePixelRatio", getInnerWidth: "innerWidth",
     getInnerHeight: "innerHeight", getScrollX: "scrollX", getScrollY: "scrollY",
-    getLocation: "location",
+    getLocation: "location", getHistory: "history",
   }),
   "browser.window.current": () => {
     const current = globalThis.window;
@@ -126,7 +135,15 @@ export const VIEWPORT_BINDINGS = Object.freeze({
     return current;
   },
   ...methodBindings("browser.window", { getComputedStyle: 1 }),
-  ...propertyGetters("browser.location", { getHref: "href", getHash: "hash" }),
+  ...propertyGetters("browser.location", {
+    getHref: "href", getHash: "hash", getPathname: "pathname", getSearch: "search",
+    getOrigin: "origin", getHost: "host", getHostname: "hostname",
+    getProtocol: "protocol", getPort: "port",
+  }),
+  ...propertySetters("browser.location", { setHash: "hash", setHref: "href" }),
+  ...methodBindings("browser.location", { assign: 1, replace: 1 }),
+  ...propertyGetters("browser.history", { getLength: "length", getState: "state" }),
+  ...methodBindings("browser.history", { pushState: 3, replaceState: 3, back: 0, forward: 0, go: 1 }),
   ...propertyGetters("browser.domRect", {
     getLeft: "left", getTop: "top", getRight: "right", getBottom: "bottom",
     getWidth: "width", getHeight: "height", getX: "x", getY: "y",
@@ -152,6 +169,8 @@ export const FETCH_BINDINGS = Object.freeze({
   "browser.url.create": (relative, base) => new URL(relative, base),
   ...propertyGetters("browser.url", {
     getHref: "href", getPathname: "pathname", getSearch: "search", getHash: "hash",
+    getOrigin: "origin", getHost: "host", getHostname: "hostname",
+    getProtocol: "protocol", getPort: "port",
   }),
   ...propertySetters("browser.url", { setHash: "hash" }),
 });

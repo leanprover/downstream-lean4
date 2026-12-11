@@ -12,7 +12,7 @@
     "views": {
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
-      "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLCanvasElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
+      "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
       "standalone": ["AnimationFrame", "CanvasImageSource", "CanvasStyle", "HiddenState", "Interval", "NodeOrText", "Timeout"],
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
@@ -23,8 +23,8 @@
       "parents": { "SVGRect": [] }
     },
     "families": {
-      "Dom": ["document", "dom-parser", "element", "html-element", "input-element", "dom-rect", "svg"],
-      "Events": ["event", "pointer-event", "wheel-event", "resize-observer"],
+      "Dom": ["document", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
+      "Events": ["event", "pointer-event", "wheel-event", "resize-observer", "popstate"],
       "Window": ["window", "timers", "animation", "console", "url", "fetch", "abort-controller", "owned-primitives"],
       "Canvas": ["canvas-2d", "canvas-element", "canvas-gradient", "canvas-image-data", "canvas-path"],
       "WebGL": ["webgl2"]
@@ -51,6 +51,9 @@
       }
     },
     "resources": {
+      "History": {"lean": "History", "representation": "view", "semantics": "preserving", "reason": "Preserves the native History."},
+      "PopStateEvent": {"lean": "PopStateEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native PopStateEvent."},
+      "HTMLAnchorElement": {"lean": "HTMLAnchorElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLAnchorElement."},
       "DOMParser": {"lean": "DOMParser", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMParser."},
       "UIEvent": {"lean": "UIEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native UI event."},
       "HTMLOrSVGElement": {"lean": "HTMLOrSVGElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the receiver of the HTML or SVG mixin."},
@@ -126,6 +129,9 @@
       "TextMetrics": {"lean": "TextMetrics", "representation": "view", "semantics": "preserving", "reason": "Preserves the native TextMetrics value."}
     },
     "methodPolicies": {
+      "History.pushState": {"forwardedOptionalParameters": ["url"]},
+      "History.replaceState": {"forwardedOptionalParameters": ["url"]},
+      "History.go": {"forwardedOptionalParameters": ["delta"]},
       "DOMParser.parseFromString": {"parameterRenames": {"string": "source", "type": "mimeType"}},
       "Console.error": {"fixedRestParameters": {"data": ["message"]}},
       "CanvasRenderingContext2D.ellipse": {"forwardedOptionalParameters": ["counterclockwise"]},
@@ -213,6 +219,24 @@
       }
     },
     "exceptions": {
+      "browser.popStateEvent.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
+      "browser.history.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
+      "browser.location.assign": {"reason": "Selects the string URL arm and lets the browser perform navigation.", "semantics": "preserving", "arguments": {"url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.location.replace": {"reason": "Selects the string URL arm and lets the browser perform navigation.", "semantics": "preserving", "arguments": {"url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.history.pushState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.history.replaceState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.history.go": {"reason": "Passes an explicit signed numeric offset. Zero reloads the current entry.", "semantics": "preserving", "arguments": {"delta": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlAnchorElement.getHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.setHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getHash": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.setHash": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getPathname": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getSearch": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getOrigin": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getHost": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getHostname": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getProtocol": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
+      "browser.htmlAnchorElement.getPort": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.domParser.parseFromString": {"reason": "Passes the source and MIME strings unchanged. Platform MIME validation and parse behavior remain native.", "semantics": "preserving", "arguments": {"mimeType": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.console.error": {"reason": "Selects one exact message like Console.log.", "semantics": "preserving", "arguments": {"message": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}, "effect": {"id": "runtime", "lean": "Lean.Vir.RuntimeM"}},
       "browser.canvas2d.ellipse": {"reason": "Passes an explicit counterclockwise flag directly to the browser.", "semantics": "preserving", "arguments": {"counterclockwise": {"type": {"lean": "Bool", "representation": "immediate"}}}},
@@ -413,6 +437,8 @@
       }
     },
     "protocolOperations": [
+      {"id": "browser.anchor.from-element", "group": "html-anchor", "target": "browser.htmlAnchorElement.fromElement", "lean": "Lean.Vir.Browser.HTMLAnchorElement.fromElementNullable", "marker": "vir_js", "reason": "Checks the native HTMLAnchorElement brand and preserves the exact value on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable (HTMLAnchorElement)", "representation": "js-resource"}}},
+      {"id": "browser.popstate.from-event", "group": "popstate", "target": "browser.popStateEvent.fromEvent", "lean": "Lean.Vir.Browser.PopStateEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native PopStateEvent brand and preserves the exact value on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable (PopStateEvent)", "representation": "js-resource"}}},
       {
         "id": "browser.domParser.create", "group": "dom-parser", "target": "browser.domParser.create",
         "lean": "Lean.Vir.Browser.DOMParser.create", "marker": "vir_js",
@@ -1101,19 +1127,36 @@
     },
     {
       "id": "window",
-      "title": "Window and location",
-      "targets": ["browser.window.*", "browser.location.*"],
-      "lean": {"public": ["Lean.Vir.Browser.Window", "Lean.Vir.Browser.Location"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Window", "Location"]},
+      "title": "Window, location and history",
+      "targets": ["browser.window.*", "browser.location.*", "browser.history.*"],
+      "lean": {"public": ["Lean.Vir.Browser.Window", "Lean.Vir.Browser.Location", "Lean.Vir.Browser.History"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Window", "Location", "History"]},
       "mappings": [
-        {"typescript": "Location.href", "accessors": {"get": {"target": "browser.location.getHref", "lean": "Lean.Vir.Browser.Location.getHref"}, "set": {"missing": true, "note": "Navigation is outside the selected read surface."}}},
+        {"typescript": "Location.href", "accessors": {"get": {"target": "browser.location.getHref", "lean": "Lean.Vir.Browser.Location.getHref"}, "set": {"target": "browser.location.setHref", "lean": "Lean.Vir.Browser.Location.setHref"}}},
+        {"typescript": "Location.pathname", "accessors": {"get": {"target": "browser.location.getPathname", "lean": "Lean.Vir.Browser.Location.getPathname"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "Location.search", "accessors": {"get": {"target": "browser.location.getSearch", "lean": "Lean.Vir.Browser.Location.getSearch"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "Location.origin", "accessors": {"get": {"target": "browser.location.getOrigin", "lean": "Lean.Vir.Browser.Location.getOrigin"}}},
+        {"typescript": "Location.host", "accessors": {"get": {"target": "browser.location.getHost", "lean": "Lean.Vir.Browser.Location.getHost"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "Location.hostname", "accessors": {"get": {"target": "browser.location.getHostname", "lean": "Lean.Vir.Browser.Location.getHostname"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "Location.protocol", "accessors": {"get": {"target": "browser.location.getProtocol", "lean": "Lean.Vir.Browser.Location.getProtocol"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "Location.port", "accessors": {"get": {"target": "browser.location.getPort", "lean": "Lean.Vir.Browser.Location.getPort"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "Location.replace", "targets": ["browser.location.replace"], "lean": ["Lean.Vir.Browser.Location.replace"]},
+        {"typescript": "Location.assign", "targets": ["browser.location.assign"], "lean": ["Lean.Vir.Browser.Location.assign"]},
+        {"typescript": "Window.history", "accessors": {"get": {"target": "browser.window.getHistory", "lean": "Lean.Vir.Browser.Window.getHistory"}}},
+        {"typescript": "History.length", "accessors": {"get": {"target": "browser.history.getLength", "lean": "Lean.Vir.Browser.History.getLength"}}},
+        {"typescript": "History.state", "accessors": {"get": {"target": "browser.history.getState", "lean": "Lean.Vir.Browser.History.getState"}}},
+        {"typescript": "History.pushState", "targets": ["browser.history.pushState"], "lean": ["Lean.Vir.Browser.History.pushState"]},
+        {"typescript": "History.replaceState", "targets": ["browser.history.replaceState"], "lean": ["Lean.Vir.Browser.History.replaceState"]},
+        {"typescript": "History.back", "targets": ["browser.history.back"], "lean": ["Lean.Vir.Browser.History.back"]},
+        {"typescript": "History.forward", "targets": ["browser.history.forward"], "lean": ["Lean.Vir.Browser.History.forward"]},
+        {"typescript": "History.go", "targets": ["browser.history.go"], "lean": ["Lean.Vir.Browser.History.go"]},
         {"typescript": "Window.devicePixelRatio", "accessors": {"get": {"target": "browser.window.getDevicePixelRatio", "lean": "Lean.Vir.Browser.Window.getDevicePixelRatio"}}},
         {"typescript": "Window.innerWidth", "accessors": {"get": {"target": "browser.window.getInnerWidth", "lean": "Lean.Vir.Browser.Window.getInnerWidth"}}},
         {"typescript": "Window.innerHeight", "accessors": {"get": {"target": "browser.window.getInnerHeight", "lean": "Lean.Vir.Browser.Window.getInnerHeight"}}},
         {"typescript": "Window.scrollX", "accessors": {"get": {"target": "browser.window.getScrollX", "lean": "Lean.Vir.Browser.Window.getScrollX"}}},
         {"typescript": "Window.scrollY", "accessors": {"get": {"target": "browser.window.getScrollY", "lean": "Lean.Vir.Browser.Window.getScrollY"}}},
         {"typescript": "Window.location", "accessors": {"get": {"target": "browser.window.getLocation", "lean": "Lean.Vir.Browser.Window.getLocation"}, "set": {"missing": true, "note": "Navigation is outside the selected read surface."}}},
-        {"typescript": "Location.hash", "accessors": {"get": {"target": "browser.location.getHash", "lean": "Lean.Vir.Browser.Location.getHash"}, "set": {"missing": true, "note": "Navigation is outside the selected read surface."}}},
+        {"typescript": "Location.hash", "accessors": {"get": {"target": "browser.location.getHash", "lean": "Lean.Vir.Browser.Location.getHash"}, "set": {"target": "browser.location.setHash", "lean": "Lean.Vir.Browser.Location.setHash"}}},
         {"typescript": "Window.getComputedStyle", "targets": ["browser.window.getComputedStyle"], "lean": ["Lean.Vir.Browser.Window.getComputedStyle"]}
       ]
     },
@@ -1131,6 +1174,32 @@
         {"typescript": "HTMLOrSVGElement.dataset", "accessors": {"get": {"target": "browser.htmlElement.getDataset", "lean": "Lean.Vir.Browser.HTMLElement.getDataset"}}},
         {"typescript": "HTMLElement.focus", "targets": ["browser.htmlElement.focus"], "lean": ["Lean.Vir.Browser.HTMLElement.focus"]},
         {"typescript": "HTMLElement.blur", "targets": ["browser.htmlElement.blur"], "lean": ["Lean.Vir.Browser.HTMLElement.blur"]}
+      ]
+    },
+    {
+      "id": "popstate",
+      "title": "Session history events",
+      "targets": ["browser.popStateEvent.*"],
+      "lean": {"public": ["Lean.Vir.Browser.PopStateEvent"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["PopStateEvent"]},
+      "mappings": [{"typescript": "PopStateEvent.state", "accessors": {"get": {"target": "browser.popStateEvent.getState", "lean": "Lean.Vir.Browser.PopStateEvent.getState"}}}]
+    },
+    {
+      "id": "html-anchor",
+      "title": "HTML anchor URL parts",
+      "targets": ["browser.htmlAnchorElement.*"],
+      "lean": {"public": ["Lean.Vir.Browser.HTMLAnchorElement"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLAnchorElement", "HTMLHyperlinkElementUtils"]},
+      "mappings": [
+        {"typescript": "HTMLHyperlinkElementUtils.href", "accessors": {"get": {"target": "browser.htmlAnchorElement.getHref", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getHref"}, "set": {"target": "browser.htmlAnchorElement.setHref", "lean": "Lean.Vir.Browser.HTMLAnchorElement.setHref"}}},
+        {"typescript": "HTMLHyperlinkElementUtils.hash", "accessors": {"get": {"target": "browser.htmlAnchorElement.getHash", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getHash"}, "set": {"target": "browser.htmlAnchorElement.setHash", "lean": "Lean.Vir.Browser.HTMLAnchorElement.setHash"}}},
+        {"typescript": "HTMLHyperlinkElementUtils.pathname", "accessors": {"get": {"target": "browser.htmlAnchorElement.getPathname", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getPathname"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "HTMLHyperlinkElementUtils.search", "accessors": {"get": {"target": "browser.htmlAnchorElement.getSearch", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getSearch"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "HTMLHyperlinkElementUtils.origin", "accessors": {"get": {"target": "browser.htmlAnchorElement.getOrigin", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getOrigin"}}},
+        {"typescript": "HTMLHyperlinkElementUtils.host", "accessors": {"get": {"target": "browser.htmlAnchorElement.getHost", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getHost"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "HTMLHyperlinkElementUtils.hostname", "accessors": {"get": {"target": "browser.htmlAnchorElement.getHostname", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getHostname"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "HTMLHyperlinkElementUtils.protocol", "accessors": {"get": {"target": "browser.htmlAnchorElement.getProtocol", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getProtocol"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
+        {"typescript": "HTMLHyperlinkElementUtils.port", "accessors": {"get": {"target": "browser.htmlAnchorElement.getPort", "lean": "Lean.Vir.Browser.HTMLAnchorElement.getPort"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}}
       ]
     },
     {
@@ -1157,6 +1226,11 @@
         {"typescript": "URL.href", "accessors": {"get": {"target": "browser.url.getHref", "lean": "Lean.Vir.Browser.URL.getHref"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
         {"typescript": "URL.pathname", "accessors": {"get": {"target": "browser.url.getPathname", "lean": "Lean.Vir.Browser.URL.getPathname"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
         {"typescript": "URL.search", "accessors": {"get": {"target": "browser.url.getSearch", "lean": "Lean.Vir.Browser.URL.getSearch"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
+        {"typescript": "URL.origin", "accessors": {"get": {"target": "browser.url.getOrigin", "lean": "Lean.Vir.Browser.URL.getOrigin"}}},
+        {"typescript": "URL.host", "accessors": {"get": {"target": "browser.url.getHost", "lean": "Lean.Vir.Browser.URL.getHost"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
+        {"typescript": "URL.hostname", "accessors": {"get": {"target": "browser.url.getHostname", "lean": "Lean.Vir.Browser.URL.getHostname"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
+        {"typescript": "URL.protocol", "accessors": {"get": {"target": "browser.url.getProtocol", "lean": "Lean.Vir.Browser.URL.getProtocol"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
+        {"typescript": "URL.port", "accessors": {"get": {"target": "browser.url.getPort", "lean": "Lean.Vir.Browser.URL.getPort"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
         {"typescript": "URL.hash", "accessors": {"get": {"target": "browser.url.getHash", "lean": "Lean.Vir.Browser.URL.getHash"}, "set": {"target": "browser.url.setHash", "lean": "Lean.Vir.Browser.URL.setHash"}}}
       ]
     },
@@ -1313,7 +1387,6 @@
       "lean": { "public": ["Lean.Vir.Browser.Document"] },
       "upstream": { "kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Document", "DocumentOrShadowRoot"], "docs": "https://developer.mozilla.org/docs/Web/API/Document" },
       "mappings": [
-        {"typescript": "Document.baseURI", "accessors": {"get": {"target": "browser.document.getBaseURI", "lean": "Lean.Vir.Browser.Document.getBaseURI"}}},
         {"typescript": "Document.createElementNS", "targets": ["browser.document.createElementNS"], "lean": ["Lean.Vir.Browser.Document.createElementNS"]},
         {"typescript": "Document.body", "accessors": {"get": {"target": "browser.document.getBody", "lean": "Lean.Vir.Browser.Document.getBody"}, "set": {"missing": true, "note": "The body setter is outside the selected read surface."}}},
         {"typescript": "Document.documentElement", "accessors": {"get": {"target": "browser.document.getDocumentElement", "lean": "Lean.Vir.Browser.Document.getDocumentElement"}}},
@@ -1354,6 +1427,7 @@
         {"typescript": "Element.hasAttribute", "targets": ["browser.element.hasAttribute"], "lean": ["Lean.Vir.Browser.Element.hasAttribute"]},
         {"typescript": "Element.matches", "targets": ["browser.element.matches"], "lean": ["Lean.Vir.Browser.Element.matchesSelector"]},
         {"typescript": "Element.closest", "targets": ["browser.element.closest"], "lean": ["Lean.Vir.Browser.Element.closest"]},
+        {"typescript": "Node.baseURI", "accessors": {"get": {"target": "browser.node.getBaseURI", "lean": "Lean.Vir.Browser.DOMNode.getBaseURI"}}},
         {"typescript": "Node.contains", "targets": ["browser.node.contains"], "lean": ["Lean.Vir.Browser.DOMNode.containsNullable"]},
         {"typescript": "Node.parentElement", "accessors": {"get": {"target": "browser.element.getParentElement", "lean": "Lean.Vir.Browser.Element.getParentElement"}}},
         {"typescript": "DOMTokenList.contains", "targets": ["browser.domTokenList.contains"], "lean": ["Lean.Vir.Browser.DOMTokenList.contains"]},

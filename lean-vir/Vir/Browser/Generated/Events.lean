@@ -162,6 +162,22 @@ opaque fromEventNullable
 
 end PointerEvent
 
+namespace PopStateEvent
+
+/-- Specialization policy: Returns the exact state value produced by the browser. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L28539). -/
+@[vir_js "browser.popStateEvent.getState"]
+opaque getState
+    (popStateEvent : @& PopStateEvent) :
+    DomM (Lean.Vir.Js.Any)
+
+/-- Native protocol operation `browser.popstate.from-event`. -/
+@[vir_js "browser.popStateEvent.fromEvent"]
+opaque fromEventNullable
+    (event : @& Event) :
+    DomM (Lean.Vir.Js.Nullable (PopStateEvent))
+
+end PopStateEvent
+
 namespace ResizeObserver
 
 /-- Native method `ResizeObserver.disconnect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30607). -/

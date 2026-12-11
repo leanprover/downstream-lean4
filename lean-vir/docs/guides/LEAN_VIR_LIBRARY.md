@@ -225,10 +225,21 @@ that would leave its nonnegative domain.
 
 String methods preserve UTF-16 code units, including lone surrogates.
 `slice` takes native number indices and an explicit `Js.UndefinedOr (Js Float)`
-end. `concat` takes one string; search predicates use the native default
-position. These are selected native arities, not implementations of every
-TypeScript overload. Boolean short-circuiting remains control flow, not an
-eager host function.
+end. `concat` takes one string. Search predicates, `indexOf`, and `lastIndexOf`
+use the native default positions. The index methods return
+`Option Nat` UTF-16 offsets. `split` takes a string separator and returns a
+native `Js.Array Js.String`. `replace` and `replaceAll` take a string search
+and replacement, including ordinary JavaScript replacement substitutions.
+`Js.encodeURIComponent` and `Js.decodeURIComponent` keep their values
+in `Js.String` and propagate native `URIError`. These methods operate on
+JavaScript strings throughout.
+
+Use `Js.Object.callMethod receiver key args` for one-off native method calls.
+It reads the property once, binds `this` to the same receiver, and passes the
+native `Js.Array Js.Any` as arguments. The return is `Js.Any` and native
+exceptions propagate. Use typed bindings for known method signatures.
+
+Use Lean control flow for Boolean short-circuiting.
 
 `Js.Number.toString` and `Js.Nat.toString` return native strings and accept
 an explicit `Js.UndefinedOr (Js Float)` radix. They use the native method, including
@@ -324,8 +335,11 @@ using their exact receiver, event name and function identity; see
 [active-resource ownership](../reference/HOST_BINDINGS.md#active-resources).
 
 Use `DomM.thenValue`, `DomM.thenPromise`, `DomM.thenVoid`, or
-`DomM.catchPromise` to attach a Lean DOM action to a native promise. These
-operations return the native chain. `DomM.observeResize` registers one
+`DomM.catchPromise` to attach a Lean DOM action to a native promise.
+`DomM.onSettled` attaches a DOM action to each settlement branch and returns
+the native chain, which resolves to undefined when the selected action
+succeeds. Use `DomM.domCallback` and `DomM.domAction` when you need the
+native callback itself. `DomM.observeResize` registers one
 element with a DOM callback and returns the observer. Store it for the
 lifetime of the registration and call `disconnect` on cleanup.
 
@@ -335,7 +349,28 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 17.
+encoding. The current SDK uses resource compatibility 18.
+
+### Browser navigation
+
+`Window.getHistory` returns the window's native history. `History.pushState`
+adds an entry and `History.replaceState` updates the current one. Both take
+an exact JS state value, the browser's unused title string, and a
+`Js.Nullable Js.String` URL. Pass native null to keep the current URL, or
+pass a URL string for the browser to resolve. History length, state cloning and
+same-origin URL checks follow the browser. `back`, `forward`, and `go`
+start traversal. Observe completion with the window's ordinary
+`addEventListener` and the event name `"popstate"`. Narrow the event using
+`PopStateEvent.fromEvent` and read its state with `getState`.
+
+`Location` exposes the live URL parts as `Js.String`. Use `setHash` for a
+fragment update, `setHref` or `assign` for navigation, and `replace` to
+replace the current history entry. `DOMNode.getBaseURI` exposes the base URL
+of any node, including through `doc.getBaseURI` on a `Document`. Narrow an
+element with `HTMLAnchorElement.fromElement` or
+`Js.cast?` to read or update the resolved anchor `href` and `hash`.
+`URL.create relative base` also resolves a reference against a base, and
+`URL` exposes its resulting URL parts.
 
 ### Browser drawing
 

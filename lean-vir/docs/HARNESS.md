@@ -270,7 +270,9 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
 - Runtime runner catalog, filtering or scheduling: `npm run test:runtime:unit`
   requires no generated artifacts. Runtime/host/manifest/callback behavior uses
   `npm run test:runtime:pure` with existing demo artifacts; package generation
-  and SDK imports use `npm run test:runtime:lean`.
+  and SDK imports use `npm run test:runtime:lean`. Use
+  `npm run test:runtime -- --group browser` for the navigation smoke with
+  Lean and Chromium installed and both demo Wasm profiles built.
 - Infoview bundle freshness, shell loading, widget-entry signatures, asset RPC
   or live module snapshots: `npm run test:infoview`. For actual-server RPC and
   lifetime behavior, use the [browser recipes below](#infoview-rpc-and-lifetime-checks).

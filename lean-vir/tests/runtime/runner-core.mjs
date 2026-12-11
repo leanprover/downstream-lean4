@@ -185,6 +185,7 @@ export const runtimeTests = Object.freeze(
     { id: "sdk-import", file: "sdk-import-smoke.mjs", group: "lean" },
     { id: "managed-core", file: "managed-core-smoke.mjs", group: "lean", nodeArgs: ["--expose-gc"] },
     { id: "shared-lean-ownership", file: "shared-lean-ownership-smoke.mjs", group: "lean" },
+    { id: "browser-navigation", file: "browser-navigation.mjs", group: "browser" },
   ].map(freezeRuntimeTest),
 );
 
@@ -192,7 +193,7 @@ export const runtimeGroupNames = Object.freeze(
   [...new Set(runtimeTests.map((test) => test.group))].sort(),
 );
 
-const serialRuntimeGroups = Object.freeze(["lean"]);
+const serialRuntimeGroups = Object.freeze(["lean", "browser"]);
 
 function parseRuntimeArgs(argv) {
   const positionalFilters = [];

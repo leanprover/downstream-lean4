@@ -57,7 +57,10 @@ const JS_VALUE_BINDINGS = Object.freeze({
   ...methodBindings("js.string", {
     concat: 1, slice: 2, includes: 1, startsWith: 1, endsWith: 1,
     trim: 0, toLowerCase: 0, toUpperCase: 0,
+    indexOf: 1, lastIndexOf: 1, split: 1, replace: 2, replaceAll: 2,
   }),
+  "js.encodeURIComponent": value => encodeURIComponent(value),
+  "js.decodeURIComponent": value => decodeURIComponent(value),
   ...methodBindings("js.number", { toString: 1 }),
   ...methodBindings("js.nat", { toString: 1 }),
   "js.string.equal": (left, right) => left === right,

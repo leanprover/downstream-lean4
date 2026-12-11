@@ -41,6 +41,103 @@
     "resources": {},
     "protocolOperations": [
       {
+        "id": "js.string.indexOf", "group": "string", "target": "js.string.indexOf",
+        "lean": "Lean.Vir.Js.String.Internal.indexOf", "marker": "vir_js",
+        "reason": "Uses the default start position and preserves the UTF-16 offset or -1.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "String.indexOf", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "role": "receiver", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "search", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Float", "representation": "immediate"}}
+      },
+      {
+        "id": "js.string.lastIndexOf", "group": "string", "target": "js.string.lastIndexOf",
+        "lean": "Lean.Vir.Js.String.Internal.lastIndexOf", "marker": "vir_js",
+        "reason": "Uses the default end position and preserves the UTF-16 offset or -1.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "String.lastIndexOf", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "role": "receiver", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "search", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Float", "representation": "immediate"}}
+      },
+      {
+        "id": "js.string.split", "group": "string", "target": "js.string.split",
+        "lean": "Lean.Vir.Js.String.split", "marker": "vir_js",
+        "reason": "Selects a string separator with no limit and returns the native string array.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "String.split", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "role": "receiver", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "separator", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Array Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.string.replace", "group": "string", "target": "js.string.replace",
+        "lean": "Lean.Vir.Js.String.replace", "marker": "vir_js",
+        "reason": "Selects string search and replacement values, preserving native replacement substitutions.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "String.replace", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "role": "receiver", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "search", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "replacement", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.string.replaceAll", "group": "string", "target": "js.string.replaceAll",
+        "lean": "Lean.Vir.Js.String.replaceAll", "marker": "vir_js",
+        "reason": "Selects string search and replacement values for every match, preserving native replacement substitutions.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "String.replaceAll", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "role": "receiver", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "search", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "replacement", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.encodeURIComponent", "group": "uri", "target": "js.encodeURIComponent",
+        "lean": "Lean.Vir.Js.encodeURIComponent", "marker": "vir_js",
+        "reason": "Calls the native URI component function with a JavaScript string. Native URIError propagates as a host exception.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "encodeURIComponent", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.decodeURIComponent", "group": "uri", "target": "js.decodeURIComponent",
+        "lean": "Lean.Vir.Js.decodeURIComponent", "marker": "vir_js",
+        "reason": "Calls the native URI component function with a JavaScript string. Native URIError propagates as a host exception.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "decodeURIComponent", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.object.callMethod", "group": "object", "target": "js.object.callMethod",
+        "lean": "Lean.Vir.Js.Object.callMethod", "marker": "vir_js",
+        "reason": "Reads the named property once and calls it with the original receiver and native argument array. Native TypeError and exceptions propagate.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "receiver", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}},
+          {"name": "key", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "args", "type": {"lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}
+      },
+      {
         "id": "js.promise.resolve", "group": "promise", "target": "js.promise.resolve",
         "lean": "Lean.Vir.Js.Promise.resolve", "marker": "vir_js",
         "reason": "Resolves the exact native value. The Awaited relation selects the settlement view for typed inputs, including nested native promises and absence wrappers.",
@@ -1374,9 +1471,9 @@
       "upstream": { "kind": "internal" }
     },
     {
-      "id": "string", "title": "String operations", "targets": ["js.string.length", "js.string.equal", "js.string.concat", "js.string.interpolate", "js.string.slice", "js.string.includes", "js.string.startsWith", "js.string.endsWith", "js.string.trim", "js.string.toLowerCase", "js.string.toUpperCase"],
+      "id": "string", "title": "String operations", "targets": ["js.string.length", "js.string.equal", "js.string.concat", "js.string.interpolate", "js.string.slice", "js.string.includes", "js.string.startsWith", "js.string.endsWith", "js.string.trim", "js.string.toLowerCase", "js.string.toUpperCase", "js.string.indexOf", "js.string.lastIndexOf", "js.string.split", "js.string.replace", "js.string.replaceAll"],
       "lean": { "public": ["Lean.Vir.Js.String"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts", "node_modules/typescript/lib/lib.es2015.core.d.ts"], "roots": ["String"] }
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts", "node_modules/typescript/lib/lib.es2015.core.d.ts", "node_modules/typescript/lib/lib.es2021.string.d.ts"], "roots": ["String"] }
     },
     {
       "id": "object",
@@ -1384,6 +1481,13 @@
       "targets": ["js.object.*", "js.strictEqual", "js.typeof"],
       "lean": { "public": ["Lean.Vir.Js.Object", "Lean.Vir.Js.strictEqual", "Lean.Vir.Js.typeof"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts", "node_modules/typescript/lib/lib.es2015.core.d.ts", "node_modules/typescript/lib/lib.es2022.object.d.ts"], "roots": ["Object", "ObjectConstructor"] }
+    },
+    {
+      "id": "uri",
+      "title": "URI component strings",
+      "targets": ["js.encodeURIComponent", "js.decodeURIComponent"],
+      "lean": {"public": ["Lean.Vir.Js.encodeURIComponent", "Lean.Vir.Js.decodeURIComponent"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["encodeURIComponent", "decodeURIComponent"]}
     },
     {
       "id": "json", "title": "JavaScript JSON parsing",

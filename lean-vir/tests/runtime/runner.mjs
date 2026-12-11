@@ -116,7 +116,7 @@ if (config.filters.length !== 0) {
     `runtime filter: ${config.filters.join(", ")} (${selected.length}/${runtimeTests.length})`,
   );
 }
-console.log(`runtime jobs: ${jobs}${includesSerialRuntimeTests(selected) ? " (lean serial)" : ""}`);
+console.log(`runtime jobs: ${jobs}${includesSerialRuntimeTests(selected) ? " (Lean builds serial)" : ""}`);
 
 const runStart = timerStart();
 const results = await runRuntimeTestBatches(planRuntimeTestBatches(selected), jobs);

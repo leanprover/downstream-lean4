@@ -78,3 +78,42 @@ test("property writes and explicit void calls return undefined", () => {
   assert.equal(events["browser.event.preventDefault"]({ preventDefault: () => marker }), marker);
   assert.equal(values["js.value.function.unary"](marker), marker);
 });
+
+test("History forwards the state, title, nullable URL, and signed offset unchanged", t => {
+  const bindings = createBrowserHostBindings();
+  t.after(() => bindings[VIR_HOST_DISPOSE]());
+  const state = {};
+  const history = {
+    pushState(...args) { assert.equal(this, history); return args; },
+    replaceState(...args) { assert.equal(this, history); return args; },
+    go(delta) { assert.equal(this, history); return delta; },
+  };
+  assert.deepEqual(bindings["browser.history.pushState"](history, state, "", "#state"),
+    [state, "", "#state"]);
+  assert.deepEqual(bindings["browser.history.replaceState"](history, state, "", null),
+    [state, "", null]);
+  assert.equal(bindings["browser.history.go"](history, -2), -2);
+});
+
+test("callMethod performs one lookup and forwards the original receiver and arguments", () => {
+  const { "js.object.callMethod": callMethod } = createJsCollectionHostBindings();
+  const argument = {};
+  const failure = new Error("native method failure");
+  let lookups = 0;
+  const receiver = {
+    get method() {
+      lookups++;
+      return function (value) {
+        assert.equal(this, receiver);
+        assert.equal(value, argument);
+        return value;
+      };
+    },
+    fail() { throw failure; },
+    nonCallable: 1,
+  };
+  assert.equal(callMethod(receiver, "method", [argument]), argument);
+  assert.equal(lookups, 1);
+  assert.throws(() => callMethod(receiver, "fail", []), error => error === failure);
+  assert.throws(() => callMethod(receiver, "nonCallable", []), TypeError);
+});

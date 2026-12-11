@@ -50,7 +50,7 @@ const DOCUMENT_BINDINGS = Object.freeze({
     getElementById: 1,
   }),
   ...propertyGetters("browser.document", {
-    getBaseURI: "baseURI", getTitle: "title", getBody: "body",
+    getTitle: "title", getBody: "body",
     getDocumentElement: "documentElement", getActiveElement: "activeElement",
   }),
   "browser.document.current": () => browserDocument(),

@@ -131,7 +131,7 @@ both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
 
-The resource loader expects compatibility 17 for both runtime and program
+The resource loader expects compatibility 18 for both runtime and program
 bundles.
 
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has

@@ -430,6 +430,7 @@ jobs:
       - run: tar -xzf build/artifacts/browser/vir-browser-inputs.tar.gz
       - run: npm run test:pages
       - run: npm run test:pages:browser
+      - run: node tests/runtime/runner.mjs --group browser
       - run: npm run test:quickstart:browser
       - run: npm run test:infoview:browser
       - run: npm run test:resources:browser
