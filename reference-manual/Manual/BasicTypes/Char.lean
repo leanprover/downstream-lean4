@@ -81,7 +81,7 @@ tag := "char-api"
 
 {docstring Char.toNat}
 
-{docstring Char.isValidCharNat}
+{docstring Nat.IsValidChar}
 
 {docstring Char.ofUInt8}
 
