@@ -295,7 +295,7 @@ private partial def structureType (context : ClassifyContext) (e : Lean.Expr) :
       -- Only the pinned Char/Fin declarations have a selected validating rule.
       -- Never skip proof fields merely because the compiler erased their storage.
       if check?.isSome && (structInfo.fieldNames.size != 2 || structInfo.fieldNames[0]! != `val ||
-          structInfo.fieldNames[1]! != (if name == ``Char then `valid else `isLt)) then
+          structInfo.fieldNames[1]! != (if name == ``Char then `isValidChar_val else `isLt)) then
         throwThe InterfaceClassifierError (.constructorInvalidType ctorName e)
       let mut fields : Array StructureField := #[]
       for h : idx in *...structInfo.fieldNames.size do
