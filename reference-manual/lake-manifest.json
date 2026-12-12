@@ -5,7 +5,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "b752161b413e6d1e04b948a9af73931cba549231",
+   "rev": "a7f1b8b45a7371fd8b71baf075c0ab45ce51c16d",
    "name": "verso",
    "manifestFile": "lake-manifest.json",
    "inputRev": "bump/v4.38.0",

@@ -336,7 +336,7 @@ conv =>
     enter [1, 2, 2]
     skip
 ---
-trace: f : ∀ {a : Nat} ⦃b : Nat⦄, optParam (0 < 1) Nat.zero_lt_one → ∀ (c : Nat), 1 < 0
+trace: f : ∀ {a : Nat} ⦃b : Nat⦄ (x : 0 < 1 := Nat.zero_lt_one) (c : Nat), 1 < 0
 | 17
 -/
 #guard_msgs in

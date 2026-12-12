@@ -100,6 +100,7 @@ meta def ctorInfoHash (info : CtorInfo) : UInt64 :=
 meta def litValHash : LitVal → UInt64
   | .num value => mixHash (hash "LitVal.num") (hash value)
   | .str value => mixHash (hash "LitVal.str") (hash value)
+  | .byteArray value => mixHash (hash "LitVal.byteArray") (hash value)
 
 meta def exprHash : IR.Expr → UInt64
   | .ctor info args =>
