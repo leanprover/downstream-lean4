@@ -28,8 +28,7 @@ const producer = path.join(temporary, "producer");
 const consumer = path.join(temporary, "consumer");
 const output = "build/generated/infoview/vir-infoview-widget.js";
 
-// Copy only bundle inputs. This tests the actual Lake/npm/esbuild path without
-// modifying the active checkout's sources, traces, or generated bundle.
+// Cold source dependency to exercise Lake ownership and bundle traces.
 try {
   mkdirSync(producer);
   mkdirSync(consumer);
@@ -38,6 +37,11 @@ try {
     "lean-toolchain",
     "package.json",
     "package-lock.json",
+    "Vir",
+    "Vir.lean",
+    "tools",
+    "vir-resources",
+    "wasm/upstream_shim/abi/resource_null_host.c",
     "scripts/build-infoview-widget.mjs",
     "web/app/vir-infoview-widget.js",
     "web/app/vir-widget-errors.js",
@@ -47,11 +51,6 @@ try {
     mkdirSync(path.dirname(destination), { recursive: true });
     cpSync(path.join(repo, file), destination, { recursive: true });
   }
-  symlinkSync(
-    path.join(repo, "node_modules"),
-    path.join(producer, "node_modules"),
-    "dir",
-  );
   cpSync(
     path.join(repo, "lean-toolchain"),
     path.join(consumer, "lean-toolchain"),
@@ -63,6 +62,11 @@ try {
       "open Lake DSL",
       "package bundle_consumer",
       'require lean_vir from "../producer"',
+      "@[default_target] lean_exe native_imports where",
+      "  root := `NativeImports",
+      "lean_lib BrowserImports",
+      "lean_lib WidgetImports",
+      "lean_lib InfoviewImports",
       "",
     ].join("\n"),
   );
@@ -72,20 +76,83 @@ try {
     scripts: { "build:infoview": 'node -e "process.exit(91)"' },
   });
   writeFileSync(path.join(consumer, "package.json"), consumerPackage);
+  for (const [module, lines] of [
+    ["NativeImports", [
+      "import Vir.Infoview.Client.Types",
+      "import Vir.Infoview.Panel.Types",
+      "import Vir.Infoview.Assets",
+      "import Vir.Infoview.Package",
+      "#check Lean.Vir.Infoview.RpcSession",
+      "#check Lean.Vir.Infoview.PanelWidgetProps",
+      'def main : IO Unit := IO.println "native Infoview imports ok"',
+    ]],
+    ["BrowserImports", [
+      "import Vir.Infoview.Client",
+      "import Vir.Infoview.Panel",
+      "#check Lean.Vir.Infoview.RpcSession.call",
+      "#check Lean.Vir.Infoview.InteractiveGoals.goals",
+    ]],
+    ["WidgetImports", ["import Vir.Infoview.Widget", "#check Lean.Vir.Infoview.widget"]],
+    ["InfoviewImports", ["import Vir.Infoview", "#check Lean.Vir.Infoview.widget"]],
+  ]) {
+    writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
+  }
 
-  function build() {
+  function lakeBuild(targets, env = process.env) {
     const result = spawnSync(
       "lake",
-      ["-v", "build", "@lean_vir/infoviewBundle"],
+      ["--offline", "-v", "build", ...targets],
       {
         cwd: consumer,
         encoding: "utf8",
-        timeout: 120_000,
+        env,
+        timeout: 300_000,
+        maxBuffer: 8 * 1024 * 1024,
       },
     );
     const log = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
     assert.ifError(result.error);
     assert.equal(result.status, 0, log);
+    return log;
+  }
+
+  const noNpmBin = path.join(temporary, "no-npm");
+  mkdirSync(noNpmBin);
+  const unexpectedNpm = "unexpected npm invocation from an Infoview import";
+  writeFileSync(path.join(noNpmBin, "npm"), `#!/bin/sh\necho '${unexpectedNpm}' >&2\nexit 92\n`, { mode: 0o755 });
+  writeFileSync(path.join(noNpmBin, "npm.cmd"), `@echo ${unexpectedNpm} 1>&2\r\n@exit /b 92\r\n`);
+  const withoutNpm = { ...process.env, PATH: [noNpmBin, process.env.PATH].join(path.delimiter) };
+  const leanArtifacts = path.join(producer, ".lake/build/lib/lean/Vir/Infoview");
+  function buildWithoutBundle(targets) {
+    assert.doesNotMatch(lakeBuild(targets, withoutNpm), /infoviewBundle|unexpected npm invocation/);
+    assert.ok(!existsSync(path.join(producer, output)));
+    assert.ok(!existsSync(path.join(producer, "node_modules")));
+    assert.ok(!existsSync(path.join(leanArtifacts, "Widget.olean")));
+  }
+  buildWithoutBundle([]);
+  for (const module of ["Client", "Panel"]) {
+    assert.ok(existsSync(path.join(leanArtifacts, module, "Types.olean")));
+    assert.ok(!existsSync(path.join(leanArtifacts, module, "Generated.olean")));
+  }
+  for (const module of ["Browser", "React", "Js/Generated"])
+    assert.ok(!existsSync(path.join(leanArtifacts, "..", `${module}.olean`)),
+      `native imports unexpectedly built Vir.${module}`);
+  const executable = process.platform === "win32" ? "native_imports.exe" : "native_imports";
+  const native = spawnSync(path.join(consumer, ".lake", "build", "bin", executable),
+    { cwd: consumer, encoding: "utf8", timeout: 10_000 });
+  assert.ifError(native.error);
+  assert.equal(native.status, 0, native.stderr);
+  assert.equal(native.stdout.trim(), "native Infoview imports ok");
+  console.log("VIR downstream native Infoview imports built and ran without npm or generated bindings");
+
+  buildWithoutBundle(["BrowserImports"]);
+  for (const module of ["Client", "Panel"])
+    assert.ok(existsSync(path.join(leanArtifacts, module, "Generated.olean")));
+  console.log("VIR downstream Infoview Client and Panel built without npm");
+
+  symlinkSync(path.join(repo, "node_modules"), path.join(producer, "node_modules"), "dir");
+  function build(targets = ["@lean_vir/infoviewBundle"]) {
+    const log = lakeBuild(targets);
     assert.ok(existsSync(path.join(producer, output)), log);
     assert.ok(
       !existsSync(path.join(consumer, "build")),
@@ -106,7 +173,11 @@ try {
     return log;
   }
 
-  build();
+  for (const target of ["WidgetImports", "InfoviewImports", "@lean_vir/VirInfoview"]) {
+    rmSync(path.join(producer, output), { force: true });
+    assert.match(build([target]), /Built .*infoviewBundle/, `${target} did not build its bundle`);
+  }
+  console.log("VIR downstream widget imports and library target build the bundle");
   const before = statSync(path.join(producer, output), {
     bigint: true,
   }).mtimeNs;

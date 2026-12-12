@@ -93,9 +93,24 @@ lean_lib VirResourceEmbed where
 lean_lib VirResourceBrowserFixture where
   roots := #[`tests.resources.BrowserProgram, `tests.resources.BrowserCompat10Program]
 
-/-- Optional Lean infoview integration and its generated JavaScript shell. -/
+/-- Infoview server helpers and handle types without browser bindings. -/
+@[default_target]
+lean_lib VirInfoviewCore where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Assets, .one `Vir.Infoview.Package,
+    .one `Vir.Infoview.Client.Types, .one `Vir.Infoview.Panel.Types]
+
+/-- Infoview client and panel bindings without the widget shell. -/
+@[default_target]
+lean_lib VirInfoviewBindings where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Client, .one `Vir.Infoview.Client.Generated,
+    .one `Vir.Infoview.Panel, .one `Vir.Infoview.Panel.Generated]
+
+/-- The optional widget shell and the umbrella that re-exports it. -/
 lean_lib VirInfoview where
-  roots := #[`Vir.Infoview]
+  roots := #[]
+  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Widget]
   needs := #[infoviewBundle]
 
 /-- Non-default, buildable sources used by the public VIR examples. -/
