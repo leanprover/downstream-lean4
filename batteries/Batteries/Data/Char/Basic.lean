@@ -192,20 +192,20 @@ instance (P : Char → Prop) [DecidablePred P] : Decidable (∃ c, P c) :=
       | ⟨c, hc⟩ => ⟨c, of_decide_eq_true hc⟩
 
 theorem forall_toNat_lt_iff {n : Nat} {P : Char → Prop} :
-    (∀ c : Char, c.toNat < n → P c) ↔ ∀ k, k < n → ∀ h : k.isValidChar, P (.ofNatAux k h) := by
+    (∀ c : Char, c.toNat < n → P c) ↔ ∀ k, k < n → ∀ h : k.IsValidChar, P (.ofNatAux k h) := by
   constructor
   · intro H k hk h
     exact H _ (by simpa using hk)
   · intro H c hc
-    have hv : c.toNat.isValidChar := c.valid
+    have hv : c.toNat.IsValidChar := c.isValidChar_val
     have := H c.toNat hc hv
     rwa [← ofNat_toNat c, ofNat, dite_eq_left hv]
 
 theorem exists_toNat_lt_iff {n : Nat} {P : Char → Prop} :
-    (∃ c : Char, c.toNat < n ∧ P c) ↔ ∃ k, k < n ∧ ∃ h : k.isValidChar, P (.ofNatAux k h) := by
+    (∃ c : Char, c.toNat < n ∧ P c) ↔ ∃ k, k < n ∧ ∃ h : k.IsValidChar, P (.ofNatAux k h) := by
   constructor
   · intro ⟨c, hc, h⟩
-    have hv : c.toNat.isValidChar := c.valid
+    have hv : c.toNat.IsValidChar := c.isValidChar_val
     refine ⟨c.toNat, hc, hv, ?_⟩
     rwa [← ofNat_toNat c, ofNat, dite_eq_left hv] at h
   · intro ⟨k, hk, h, hP⟩
