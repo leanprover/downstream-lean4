@@ -315,7 +315,7 @@ tag := "nat-api-conversion"
 
 {docstring Nat.toFloat32}
 
-{docstring Nat.isValidChar}
+{docstring Nat.IsValidChar}
 
 {docstring Nat.repr}
 

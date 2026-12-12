@@ -29,7 +29,7 @@ namespace Primitives
 @[vir_export] def byteEqual (left right : ByteArray) : Bool := left == right
 
 @[vir_export] def charValue (value : Nat) : Nat :=
-  if h : value.isValidChar then (Char.ofNatAux value h).toNat else 0
+  if h : value.IsValidChar then (Char.ofNatAux value h).toNat else 0
 
 -- Exercise the other declaration sharing the raw provider in the same package.
 @[vir_export] def uintValue (value : Nat) : UInt32 := UInt32.ofNat value

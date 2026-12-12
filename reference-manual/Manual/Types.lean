@@ -326,7 +326,7 @@ def Codec.char : Codec where
   encode buf ch := buf.push ch.val
   decode buf i := do
     let v ← buf[i]?
-    if h : v.isValidChar then
+    if h : v.IsValidChar then
       let ch : Char := ⟨v, h⟩
       return (ch, i + 1)
     else
