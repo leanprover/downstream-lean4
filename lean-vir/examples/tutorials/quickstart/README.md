@@ -39,7 +39,9 @@ URL from the returned paths. The site has a runtime directory and one
 The publisher also writes the page and JavaScript embedded
 through Lean's standard `include_str`; Lake's web-source dependency tracks edits.
 [main.js](web/main.js) initializes once, calls `QuickstartApp.Program.greet`,
-displays the result or original failure, and disposes the finite program.
+displays the result or failure, and disposes the finite program. The page
+includes the loader's diagnostic when the error has a cause. The browser
+console keeps the original error object.
 There is no retry, recreation or alternate backend.
 
 Edit the Lean greeting or the page/JavaScript, rerun `lake exe publish _site`,

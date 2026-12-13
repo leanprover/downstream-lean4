@@ -237,7 +237,6 @@ Interface indices are package-local u32 positions in `interfaces`. Admission
 resolves them to complete pairs in the runtime manifest; see
 [interface descriptors](#interface-descriptors) for that distinction.
 
-The current manifest version is 15 and every generated package must use it.
 Every export carries an explicit Boolean `startup` field. Volatile generation
 time is omitted from embedded metadata; only the adjacent Markdown report
 records wall-clock generation time.
@@ -275,6 +274,7 @@ Manifest 17 is the only supported schema. The current SDK contract is runtime
 ABI 4 with package format 13, so regenerate `.irpkg` members and descriptors
 with the manifest-17 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
+See the [version definitions](../../Vir/Package/Format.lean) in Lean.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
 `explicit`/`packageOnly` require nonempty `roots`; other modes require `[]`.

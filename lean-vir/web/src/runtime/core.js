@@ -31,8 +31,6 @@ import { asBytes } from "./vir-codec.js";
 const runtimeBoundaries = new WeakMap();
 // These are Lean string values, not BOM-prefixed text files.
 const textDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
-const MAX_UINT32 = 0xffffffffn;
-const MAX_UINT64 = 0xffffffffffffffffn;
 
 // Runtime for one Wasm instance; applications construct it through the public
 // factory, which always supplies hostState and owns instance setup/retirement.
@@ -113,8 +111,9 @@ export class VirRuntime {
     return this.installIrPackageSetBytes(packageBytes, packageSet);
   }
 
-  // Internal installer for validated bytes from the factory or public loader.
-  installIrPackageSetBytes(packageBytes, packageSet = null) {
+  // Only private package snapshots can carry a preflight result. Deferred
+  // public loads use caller-owned bytes and read the installed manifest afresh.
+  installIrPackageSetBytes(packageBytes, packageSet = null, root = null) {
     this.requireLiveRuntime();
     if (this.hasPackageState()) {
       throw new Error(
@@ -160,7 +159,7 @@ export class VirRuntime {
           `IR package-set validation failed${detail ? `: ${detail}` : ""}`,
         );
       }
-      const interfaceManifest = this.readPackageManifest();
+      const interfaceManifest = this.readPackageManifest(root, packageBytes.at(-1));
       const hostState = this.hostState;
       hostState?.setManifest(interfaceManifest);
 
@@ -207,7 +206,6 @@ export class VirRuntime {
     packageSet,
   }) {
     this.interfaceManifest = interfaceManifest;
-    this.hostState?.setManifest(this.interfaceManifest);
     this.packageMetadata = this.interfaceManifest.metadata;
     this.rebuildManifestExports();
     this.packageInfo = {
@@ -241,7 +239,7 @@ export class VirRuntime {
     );
   }
 
-  readPackageManifest() {
+  readPackageManifest(root = null, rootBytes) {
     this.requireFunction("vir_package_interface_manifest");
     this.requireFunction("vir_package_interface_manifest_size");
 
@@ -251,15 +249,23 @@ export class VirRuntime {
         "IR package does not contain an embedded interface manifest",
       );
     }
-    const text = this.readWasmString(
-      this.exports.vir_package_interface_manifest(),
-      len,
-    );
-    const manifest = JSON.parse(text);
+    const manifestPtr = this.exports.vir_package_interface_manifest();
     this.requireFunction("vir_package_format_version");
-    const validated = validateInterfaceManifest(manifest, {
-      packageFormatVersion: this.exports.vir_package_format_version(),
-    });
+    const packageFormatVersion = this.exports.vir_package_format_version();
+    let validated;
+    if (root === null) {
+      validated = validateInterfaceManifest(JSON.parse(this.readWasmString(manifestPtr, len)), {
+        packageFormatVersion,
+      });
+    } else {
+      // Check the installed bytes, not just a checksum. The independent
+      // binary call-table comparison below still runs before initializers.
+      const installed = new Uint8Array(this.exports.memory.buffer, manifestPtr >>> 0, len);
+      if (root.manifest.metadata.packageFormatVersion !== packageFormatVersion ||
+          !matchesRootManifest(installed, rootBytes, root))
+        throw new Error("installed IR package manifest does not match preflight");
+      validated = root.manifest;
+    }
     this.requireFunction("vir_validate_package_contract");
     const contract = encodePackageContract(validated);
     const ptr = this.allocBytes(contract);
@@ -645,10 +651,6 @@ export class VirRuntime {
     return this.nativeValueCodec(type, options).lift(obj, label);
   }
 
-  usizeMaxValue() {
-    return this.targetPointerBytes() === 4 ? MAX_UINT32 : MAX_UINT64;
-  }
-
   callCacheFor(entry) {
     let cache = this.entryCallCache.get(entry);
     if (cache === undefined) {
@@ -887,9 +889,18 @@ function guardWasmExports(exports, hostState) {
   return boundary;
 }
 
-// Only called on the runtime's own parsed JSON, never caller-owned host values
-// or standalone validator inputs. Cached call/layout plans require stable data.
+function matchesRootManifest(installed, bytes, { offset, length }) {
+  if (length !== installed.length) return false;
+  for (let i = 0; i < length; i++) {
+    if (installed[i] !== bytes[offset + i]) return false;
+  }
+  return true;
+}
+
+// Only private JSON and worker clones reach here. Prepared assets can reuse a
+// previously frozen tree, while call slots and codec caches stay per instance.
 function freezeManifestTree(manifest) {
+  if (Object.isFrozen(manifest)) return manifest;
   const pending = [manifest], seen = new Set();
   while (pending.length !== 0) {
     const value = pending.pop();

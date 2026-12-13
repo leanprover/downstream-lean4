@@ -5,12 +5,12 @@ in the browser through Lean's real IR interpreter compiled to `wasm32-wasip1`.
 It packages compiled module IR; it is not a general Lean-to-Wasm compiler.
 
 VIR officially supports the runtime, package workflow, low-level object API and
-minimal two-way JS/Lean interop. DOM, React/JSX and editor/widget integrations are
-experimental conveniences, including when available through default imports.
-See [support scope](docs/SUPPORT.md) for the boundary, including the experimental
-[JSON-safe codecs](docs/design/JSON_SAFE_VALUE_CODEC.md), and the
-[data boundaries guide](docs/guides/DATA_BOUNDARIES.md) to choose between
-in-memory handles, native calls, and wire/RPC codecs.
+minimal two-way JS/Lean interop. The `import Vir` umbrella also includes
+experimental browser, React/JSX and ProofWidgets helpers. The
+[JSON-safe codecs](docs/design/JSON_SAFE_VALUE_CODEC.md) are experimental too. See the
+[support scope](docs/SUPPORT.md) and [Lean module guide](docs/guides/LEAN_VIR_LIBRARY.md#modules-and-effects).
+To choose between in-memory handles, native calls and wire/RPC codecs, see the
+[data boundaries guide](docs/guides/DATA_BOUNDARIES.md).
 
 See [CHANGES.md](CHANGES.md) for release notes.
 

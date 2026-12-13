@@ -297,7 +297,7 @@ export class VirRuntimeFactory {
         // The factory owns this snapshot and already validated every member.
         // Install directly on the fresh runtime; raw/deferred public loads
         // still enter through loadIrPackageSetBytes and validate their input.
-        runtime.installIrPackageSetBytes(packageSet.bytes, packageSet.info);
+        runtime.installIrPackageSetBytes(packageSet.bytes, packageSet.info, packageSet.root);
       }
       return runtime;
     } catch (error) {

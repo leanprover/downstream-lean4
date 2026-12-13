@@ -26,10 +26,11 @@ IDs, including collisions after name sanitization; give colliding anchors
 distinct explicit IDs.
 
 The Lean fixture is the registered `TypeAnchorFixture` module. Its manifest
-producer builds compiled artifacts through Lake and selects the six explicit
-roots in `fixtures/type-anchors/vir-v1.roots.txt`; it never reloads a source
-file. Module provenance is preserved, and reviewed aliases from
-`vir-v1.aliases.json` are added without rewriting types or timestamps.
+producer builds compiled artifacts through Lake and selects the explicit
+roots in [vir-v1.roots.txt](../fixtures/type-anchors/vir-v1.roots.txt).
+The producer never reloads source files. It preserves module provenance
+and adds reviewed aliases from
+`vir-v1.aliases.json` without rewriting types or timestamps.
 
 Run the complete fixture check with:
 
