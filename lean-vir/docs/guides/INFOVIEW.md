@@ -148,11 +148,14 @@ library with `Vir.Infoview.Assets` and `Vir.Infoview.Package`.
 without building the widget shell.
 
 Build the optional widget module with `lake build VirInfoview`. Importing
-`Vir.Infoview` or `Vir.Infoview.Widget` also builds its JavaScript shell.
-See [setup](../HARNESS.md#setup) for prerequisites. Restart the Lean server or reopen
-an already-open example after rebuilding that module. The shell bundle leaves
-`react`, `react-dom` and `@leanprover/infoview` external to reuse the infoview's
-dependencies.
+`Vir.Infoview` or `Vir.Infoview.Widget` acquires the runtime pack for the
+selected VIR revision and embeds its `infoviewWidget` JavaScript member.
+This Lake build needs no Node installation. For an unpublished revision, set
+`VIR_RUNTIME_PACK` to a matching local pack. A local `npm run build:demo`
+prepares one at `build/upstream-probe/runtime.virres`.
+Restart the Lean server or reopen an already-open example after rebuilding
+the module. The shell bundle leaves `react`, `react-dom` and
+`@leanprover/infoview` external to reuse the infoview's dependencies.
 
 ## Sessions and calls
 

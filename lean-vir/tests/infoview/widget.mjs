@@ -9,6 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -35,10 +36,12 @@ await writeFile(
   "export { createRoot } from 'react-dom/client';\n" +
     "export function createPortal() { throw new Error('unexpected smoke portal render'); }\n",
 );
-const widgetSource = await readFile(
-  new URL("build/generated/infoview/vir-infoview-widget.js", repoRoot),
-  "utf8",
-);
+const pack = await decodeResourcePack(await readFile(
+  new URL(".vir-generated/VirResourceRuntime.virres", repoRoot),
+));
+const widgetEntry = pack.descriptor.fileEntries.find(({ role }) => role === "infoviewWidget");
+assert.ok(widgetEntry, "runtime pack is missing role infoviewWidget");
+const widgetSource = new TextDecoder("utf-8", { fatal: true }).decode(pack.files.get(widgetEntry.path));
 const smokeWidgetSource =
   widgetSource
     .replace('from "@leanprover/infoview"', 'from "./infoview-api-stub.mjs"')

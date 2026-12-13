@@ -18,6 +18,7 @@ import { build } from "esbuild";
 import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { packFixture } from "./pack-fixture.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
+import { buildInfoviewWidget } from "../../scripts/build-infoview-widget.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
   descriptorContentId,
@@ -124,6 +125,7 @@ const runtime = await bundle(
   [
     ["runtime.js", compiled.outputFiles[0].contents, "text/javascript"],
     ["runtime.wasm", wasm, "application/wasm"],
+    ["vir-infoview-widget.js", (await buildInfoviewWidget()).contents, "text/javascript"],
     ["LICENSE", await readFile(join(root, "LICENSE")), "text/plain"],
     ["NOTICE", await readFile(join(root, "NOTICE")), "text/plain"],
     [
@@ -140,6 +142,7 @@ const runtime = await bundle(
   [
     { role: "runtimeModule", path: "runtime.js" },
     { role: "wasm", path: "runtime.wasm" },
+    { role: "infoviewWidget", path: "vir-infoview-widget.js" },
   ],
 );
 async function bundleProgram(directory, name, profile) {
@@ -1111,6 +1114,9 @@ try {
   })()`);
   assert.deepEqual(strict, {phase: "program-validation", abort: {name: "AbortError", cause: "preabort"}, instances: 0});
   outcomes.push("strict actual-ABI mismatch and preabort: zero Wasm creations PASS");
+  assert.ok(requests.every(path => !path.endsWith("/vir-infoview-widget.js")),
+    "ordinary program acquisition must not fetch the widget role");
+  outcomes.push("widget role in runtime inventory: no browser payload requests PASS");
   await writeFile(
     join(output, "acceptance.json"),
     JSON.stringify({ outcomes, requests, ownedWorker }, null, 2),

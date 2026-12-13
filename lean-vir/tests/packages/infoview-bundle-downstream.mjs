@@ -5,8 +5,8 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
-  appendFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -14,38 +14,64 @@ import {
   readFileSync,
   rmSync,
   statSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { encodeDescriptor } from "../../web/src/resources/descriptor.js";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const temporary = mkdtempSync(path.join(tmpdir(), "vir-downstream-bundle-"));
 const producer = path.join(temporary, "producer");
 const consumer = path.join(temporary, "consumer");
-const output = "build/generated/infoview/vir-infoview-widget.js";
+const staged = path.join(producer, ".vir-generated/VirResourceRuntime.virres");
+const shellPath = "vir-infoview-widget.js";
+const roles = [
+  { role: "runtimeModule", path: "runtime.js" },
+  { role: "wasm", path: "runtime.wasm" },
+];
+const compatibility = JSON.parse(readFileSync(path.join(repo, "vir-resources/compatibility.json")));
 
-// Cold source dependency to exercise Lake ownership and bundle traces.
+// The runtime bytes are a size control. This smoke exercises elaboration, not Wasm execution.
+function makePack(name, widget, { mediaType = "text/javascript", corrupt = false } = {}) {
+  const members = [
+    ["runtime.js", Buffer.from("export {};"), "text/javascript"],
+    ["runtime.wasm", Buffer.alloc(1024 * 1024), "application/wasm"],
+  ];
+  if (widget !== undefined) members.push([shellPath, widget, mediaType]);
+  const descriptor = encodeDescriptor({
+    schemaVersion: 2,
+    logicalId: "test/infoview-runtime",
+    kind: "runtime",
+    compatibility,
+    fileEntries: widget === undefined ? roles : [...roles, { role: "infoviewWidget", path: shellPath }],
+    files: members.map(([path, bytes, mediaType]) => ({
+      path, mediaType, byteLength: bytes.length,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    })),
+  });
+  const header = Buffer.from([86, 73, 82, 82, 69, 83, 0, 1, 0, 0, 0, 0]);
+  header.writeUInt32LE(descriptor.length, 8);
+  const pack = Buffer.concat([header, descriptor, ...members.map(([, bytes]) => bytes)]);
+  if (corrupt) pack[pack.length - 1] ^= 1;
+  const file = path.join(temporary, `${name}.virres`);
+  writeFileSync(file, pack);
+  return file;
+}
+
 try {
   mkdirSync(producer);
   mkdirSync(consumer);
   for (const file of [
     "lakefile.lean",
     "lean-toolchain",
-    "package.json",
-    "package-lock.json",
     "Vir",
     "Vir.lean",
     "tools",
     "vir-resources",
     "wasm/upstream_shim/abi/resource_null_host.c",
-    "scripts/build-infoview-widget.mjs",
-    "web/app/vir-infoview-widget.js",
-    "web/app/vir-widget-errors.js",
-    "web/src",
   ]) {
     const destination = path.join(producer, file);
     mkdirSync(path.dirname(destination), { recursive: true });
@@ -70,12 +96,6 @@ try {
       "",
     ].join("\n"),
   );
-  // A wrong npm cwd must fail instead of accidentally finding a parent script.
-  const consumerPackage = JSON.stringify({
-    private: true,
-    scripts: { "build:infoview": 'node -e "process.exit(91)"' },
-  });
-  writeFileSync(path.join(consumer, "package.json"), consumerPackage);
   for (const [module, lines] of [
     ["NativeImports", [
       "import Vir.Infoview.Client.Types",
@@ -92,27 +112,35 @@ try {
       "#check Lean.Vir.Infoview.RpcSession.call",
       "#check Lean.Vir.Infoview.InteractiveGoals.goals",
     ]],
-    ["WidgetImports", ["import Vir.Infoview.Widget", "#check Lean.Vir.Infoview.widget"]],
+    ["WidgetImports", [
+      "import Vir.Infoview.Widget",
+      '#eval IO.FS.writeBinFile "embedded-widget.js" Lean.Vir.Infoview.widget.javascript.toUTF8',
+    ]],
     ["InfoviewImports", ["import Vir.Infoview", "#check Lean.Vir.Infoview.widget"]],
   ]) {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
   }
 
-  function lakeBuild(targets, env = process.env) {
+  function lakeBuild(targets, pack, failure) {
     const result = spawnSync(
       "lake",
       ["--offline", "-v", "build", ...targets],
       {
         cwd: consumer,
         encoding: "utf8",
-        env,
+        env: { ...withoutNpm, VIR_RUNTIME_PACK: pack },
         timeout: 300_000,
         maxBuffer: 8 * 1024 * 1024,
       },
     );
     const log = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
     assert.ifError(result.error);
-    assert.equal(result.status, 0, log);
+    if (failure) {
+      assert.notEqual(result.status, 0, log);
+      assert.match(log, failure);
+    } else {
+      assert.equal(result.status, 0, log);
+    }
     return log;
   }
 
@@ -123,13 +151,12 @@ try {
   writeFileSync(path.join(noNpmBin, "npm.cmd"), `@echo ${unexpectedNpm} 1>&2\r\n@exit /b 92\r\n`);
   const withoutNpm = { ...process.env, PATH: [noNpmBin, process.env.PATH].join(path.delimiter) };
   const leanArtifacts = path.join(producer, ".lake/build/lib/lean/Vir/Infoview");
-  function buildWithoutBundle(targets) {
-    assert.doesNotMatch(lakeBuild(targets, withoutNpm), /infoviewBundle|unexpected npm invocation/);
-    assert.ok(!existsSync(path.join(producer, output)));
-    assert.ok(!existsSync(path.join(producer, "node_modules")));
+  function buildWithoutPack(targets) {
+    assert.doesNotMatch(lakeBuild(targets, path.join(temporary, "not-present.virres")), /virRuntimePack/);
+    assert.ok(!existsSync(staged));
     assert.ok(!existsSync(path.join(leanArtifacts, "Widget.olean")));
   }
-  buildWithoutBundle([]);
+  buildWithoutPack([]);
   for (const module of ["Client", "Panel"]) {
     assert.ok(existsSync(path.join(leanArtifacts, module, "Types.olean")));
     assert.ok(!existsSync(path.join(leanArtifacts, module, "Generated.olean")));
@@ -145,90 +172,34 @@ try {
   assert.equal(native.stdout.trim(), "native Infoview imports ok");
   console.log("VIR downstream native Infoview imports built and ran without npm or generated bindings");
 
-  buildWithoutBundle(["BrowserImports"]);
+  buildWithoutPack(["BrowserImports"]);
   for (const module of ["Client", "Panel"])
     assert.ok(existsSync(path.join(leanArtifacts, module, "Generated.olean")));
   console.log("VIR downstream Infoview Client and Panel built without npm");
 
-  symlinkSync(path.join(repo, "node_modules"), path.join(producer, "node_modules"), "dir");
-  function build(targets = ["@lean_vir/infoviewBundle"]) {
-    const log = lakeBuild(targets);
-    assert.ok(existsSync(path.join(producer, output)), log);
-    assert.ok(
-      !existsSync(path.join(consumer, "build")),
-      "bundle leaked into consumer build/",
-    );
-    assert.ok(
-      !existsSync(path.join(consumer, "node_modules")),
-      "npm modified consumer",
-    );
-    assert.ok(
-      !existsSync(path.join(consumer, "package-lock.json")),
-      "npm modified consumer",
-    );
-    assert.equal(
-      readFileSync(path.join(consumer, "package.json"), "utf8"),
-      consumerPackage,
-    );
-    return log;
-  }
+  const widget = Buffer.from('export default "widget π 🍃";\n');
+  const selected = makePack("runtime", widget);
+  const compiledWidget = path.join(leanArtifacts, "Widget.olean");
+  const embedded = path.join(consumer, "embedded-widget.js");
+  lakeBuild(["WidgetImports", "InfoviewImports", "@lean_vir/VirInfoview"], selected);
+  assert.deepEqual(readFileSync(staged), readFileSync(selected));
+  assert.deepEqual(readFileSync(embedded), widget);
+  const compiledSize = statSync(compiledWidget).size;
+  assert.ok(compiledSize < 512 * 1024, `Widget.olean is ${compiledSize} bytes`);
 
-  for (const target of ["WidgetImports", "InfoviewImports", "@lean_vir/VirInfoview"]) {
-    rmSync(path.join(producer, output), { force: true });
-    assert.match(build([target]), /Built .*infoviewBundle/, `${target} did not build its bundle`);
-  }
-  console.log("VIR downstream widget imports and library target build the bundle");
-  const before = statSync(path.join(producer, output), {
-    bigint: true,
-  }).mtimeNs;
-  assert.doesNotMatch(
-    build(),
-    /Built .*infoviewBundle/,
-    "unchanged bundle was rebuilt",
-  );
-  assert.equal(
-    statSync(path.join(producer, output), { bigint: true }).mtimeNs,
-    before,
-  );
-
-  for (const [file, suffix, marker] of [
-    [
-      "web/app/vir-infoview-widget.js",
-      '\nglobalThis.__virEntryTrace = "entry-trace";\n',
-      "entry-trace",
-    ],
-    [
-      "web/app/vir-widget-errors.js",
-      '\nglobalThis.__virErrorsTrace = "errors-trace";\n',
-      "errors-trace",
-    ],
-    [
-      "web/src/runtime/interface-effects.js",
-      '\nglobalThis.__virSourceTrace = "source-trace";\n',
-      "source-trace",
-    ],
-    [
-      "scripts/build-infoview-widget.mjs",
-      '\nconsole.log("script-trace");\n',
-      null,
-    ],
-    ["package.json", "\n", null],
-    ["package-lock.json", "\n", null],
-  ]) {
-    appendFileSync(path.join(producer, file), suffix);
-    assert.match(
-      build(),
-      /Built .*infoviewBundle/,
-      `${file} did not invalidate the bundle`,
-    );
-    if (marker !== null) {
-      assert.ok(
-        readFileSync(path.join(producer, output), "utf8").includes(marker),
-        file,
-      );
-    }
-  }
-  console.log("VIR downstream infoview bundle smoke ok");
+  lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
+  lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),
+    /infoviewWidget .*requires text\/javascript/);
+  lakeBuild(["WidgetImports"], makePack("bad-utf8", Buffer.from([255])),
+    /infoviewWidget .*requires valid UTF-8/);
+  lakeBuild(["WidgetImports"], makePack("corrupt", widget, { corrupt: true }),
+    /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
+  const replacement = Buffer.from('export default "replacement";\n');
+  lakeBuild(["WidgetImports"], makePack("replacement", replacement));
+  assert.deepEqual(readFileSync(embedded), replacement);
+  for (const checkout of [producer, consumer])
+    assert.ok(!existsSync(path.join(checkout, "node_modules")));
+  console.log(`VIR downstream widget pack smoke ok (Widget.olean: ${compiledSize} bytes)`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

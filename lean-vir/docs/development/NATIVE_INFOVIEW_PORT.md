@@ -85,7 +85,8 @@ VIR_INFOVIEW_COMPOSITION_MODE=development CHROMIUM=/path/to/chromium npm run tes
 
 ## Run the checks
 
-After the [normal repository setup](../HARNESS.md):
+After the [normal repository setup](../HARNESS.md), [select a local runtime pack](../HARNESS.md#testing-an-unpublished-infoview-widget)
+for an unpublished revision. Run the following in the same shell.
 
 ```sh
 CHROMIUM=/path/to/chromium npm run test:infoview:native

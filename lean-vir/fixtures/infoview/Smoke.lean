@@ -1,4 +1,5 @@
 import Vir.Infoview
+import Vir.Resources.Pack
 import Vir.React
 import ReactTamagotchiWidget
 
@@ -248,10 +249,12 @@ unsafe def rejectNonModuleSnapshot : IO Unit := do
           message == "VIR live packages require a `module` header; add `module` to the document (no save is required)"
 
 #eval do
-  let generatedWidget ←
-    IO.FS.readFile "build/generated/infoview/vir-infoview-widget.js"
-  expect "embedded widget bundle matches generated output" <|
-    Lean.Vir.Infoview.widget.javascript == generatedWidget
+  let bytes ← IO.FS.readBinFile ".vir-generated/VirResourceRuntime.virres"
+  let pack ← IO.ofExcept ((Vir.Resources.Pack.decode bytes).mapError reprStr)
+  let some member := (pack.entryPath? "infoviewWidget").bind pack.file?
+    | throw (IO.userError "runtime pack is missing role infoviewWidget")
+  expect "embedded widget bundle matches runtime pack member" <|
+    Lean.Vir.Infoview.widget.javascript.toUTF8 == member.bytes
   expect "base64 vir" (Lean.Vir.Infoview.base64Encode "vir".toUTF8 == "dmly")
   expect "base64 Lean" (Lean.Vir.Infoview.base64Encode "Lean".toUTF8 == "TGVhbg==")
   expect "embedded widget bundle does not normalize panel props" <|

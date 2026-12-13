@@ -67,9 +67,9 @@ hook ordering, and requires no separate monad implementation.
 `RuntimeM`; replacing the contents follows Lean reference counting.
 
 Repository package commands build the library automatically.
-The optional infoview integration requires `lake build VirInfoview` and the
-repository npm dependencies because it generates a JavaScript bundle. For a
-downstream project, follow [Lake integration](PACKAGES.md).
+The optional [Infoview integration](INFOVIEW.md) embeds the widget from the
+selected runtime pack. Downstream projects can run `lake build VirInfoview`
+without installing npm. See [Lake integration](PACKAGES.md) for setup.
 
 ## JavaScript Values And Collections
 

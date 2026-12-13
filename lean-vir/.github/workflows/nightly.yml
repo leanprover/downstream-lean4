@@ -126,7 +126,6 @@ jobs:
           test ! -e .lake/build/lib/lean/Vir/Infoview.olean
           test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
           test ! -e .vir-generated
-          test ! -e build/generated/infoview
           test ! -e .lake/build/vir/sdk
           LAKE
       - name: Retain Lake qualification evidence

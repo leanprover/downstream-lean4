@@ -81,7 +81,7 @@ const profileEnvelopeInput = {
   summary: {
     label: "lean:4",
     total: 24,
-    bonus: 17,
+    bonus: { kind: "some", value: 17 },
   },
 };
 const recursiveJsonInput = {
