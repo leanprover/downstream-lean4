@@ -324,43 +324,6 @@ def Bad : Type := Fix fun t => t → t
 :::::
 
 
-## Prop vs Type
-%%%
-tag := "prop-vs-type"
-%%%
-
-Lean rejects universe-polymorphic types that could not, in practice, be used polymorphically.
-This could arise if certain instantiations of the universe parameters would cause the type itself to be a {lean}`Prop`.
-If this type is not a {tech}[subsingleton], then its recursor can only target propositions (that is, the {tech}[motive] must return a {lean}`Prop`).
-These types only really make sense as {lean}`Prop`s themselves, so the universe polymorphism is probably a mistake.
-Because they are largely useless, Lean's inductive type elaborator has not been designed to support these types.
-
-When such universe-polymorphic inductive types are indeed subsingletons, it can make sense to define them.
-Lean's standard library defines {name}`PUnit` and {name}`PEmpty`.
-To define a subsingleton that can inhabit {lean}`Prop` or a {lean}`Type`, set the option {option}`bootstrap.inductiveCheckResultingUniverse` to {lean}`false`.
-
-{optionDocs bootstrap.inductiveCheckResultingUniverse}
-
-::::keepEnv
-:::example "Overly-universe-polymorphic {lean}`Bool`"
-Defining a version of {lean}`Bool` that can be in any universe is not allowed:
-```lean +error (name := PBool)
-inductive PBool : Sort u where
-  | true
-  | false
-```
-
-
-```leanOutput PBool
-Invalid universe polymorphic resulting type: The resulting universe is not `Prop`, but it may be `Prop` for some parameter values:
-  Sort u
-
-Hint: A possible solution is to use levels of the form `max 1 _` or `_ + 1` to ensure the universe is of the form `Type _`
-```
-:::
-::::
-
-
 
 # Constructions for Termination Checking
 %%%
