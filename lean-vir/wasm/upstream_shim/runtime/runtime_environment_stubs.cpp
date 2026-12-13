@@ -8,6 +8,7 @@ Author: Emilio J. Gallego Arias
 
 #include <string>
 
+#include "interpreter/lookup_args.h"
 #include "kernel/trace.h"
 #include "library/elab_environment.h"
 #include "library/init_attribute.h"
@@ -89,21 +90,21 @@ extern "C" uint8_t lean_is_meta_restricted() {
 }
 
 extern "C" lean_obj_res lean_decl_get_sorry_dep(lean_obj_arg env, lean_obj_arg n) {
-    lean_dec(env);
-    lean_dec(n);
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(n);
     return lean_box(0);
 }
 
 extern "C" lean_obj_res lean_get_export_name_for(lean_obj_arg env, lean_obj_arg n) {
-    lean_dec(env);
-    lean_dec(n);
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(n);
     return lean_box(0);
 }
 
 extern "C" lean::obj_res lean_get_imported_decl_module(lean::obj_arg env, lean::obj_arg decl) {
     // Package sessions have no Lean environment or imported-module provenance.
-    lean::elab_environment environment(env);
-    lean::name declaration(decl);
+    lean::elab_environment environment(lean::vir::own_lookup_arg(env));
+    lean::name declaration(lean::vir::own_lookup_arg(decl));
     if (environment.raw() != lean_box(0)) {
         throw lean::exception("package runtime requires an empty Lean environment");
     }

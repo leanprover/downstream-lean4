@@ -18,6 +18,7 @@ Author: Emilio J. Gallego Arias
 #include "util/name.h"
 #include "util/option_declarations.h"
 #include "util/options.h"
+#include "vir_interpreter_abi.h"
 
 extern "C" {
 lean_object * l_ByteArray_empty = nullptr;
@@ -27,7 +28,10 @@ double vir_float_of_scientific(
 }
 
 extern "C" lean_object * lean_float_of_nat___boxed(lean_obj_arg value) {
-    return lean_box_float(lean_float_of_nat(value));
+    // The boxed entry always owns its argument, even when the raw hook borrows.
+    double result = lean_float_of_nat(value);
+    if constexpr (VIR_IR_BORROWS_FLOAT_NAT) lean_dec(value);
+    return lean_box_float(result);
 }
 
 extern "C" lean_object * vir_float_of_scientific___boxed(

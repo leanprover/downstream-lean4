@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 #include "interpreter_bridge.h"
+#include "lookup_args.h"
 
 #include "package/decl_provider.h"
 
@@ -88,8 +89,8 @@ extern "C" lean_obj_res lean_ir_find_env_decl(lean_obj_arg env, lean_obj_arg n) 
     if (b_lean_obj_res decl = lean::vir::find_package_decl(n)) {
         result = lean::mk_some_borrowed(decl);
     }
-    lean_dec(env);
-    lean_dec(n);
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(n);
     return result;
 }
 
@@ -98,8 +99,8 @@ extern "C" lean_obj_res lean_ir_find_env_decl_boxed(lean_obj_arg env, lean_obj_a
     if (b_lean_obj_res decl = lean::vir::find_package_boxed_decl(n)) {
         result = lean::mk_some_borrowed(decl);
     }
-    lean_dec(env);
-    lean_dec(n);
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(n);
     return result;
 }
 

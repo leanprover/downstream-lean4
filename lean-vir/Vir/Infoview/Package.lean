@@ -97,10 +97,15 @@ meta def ctorInfoHash (info : CtorInfo) : UInt64 :=
       (hash info.size))
     (mixHash (hash info.usize) (hash info.ssize))
 
-meta def litValHash : LitVal → UInt64
-  | .num value => mixHash (hash "LitVal.num") (hash value)
-  | .str value => mixHash (hash "LitVal.str") (hash value)
-  | .byteArray value => mixHash (hash "LitVal.byteArray") (hash value)
+meta def litValHash (lit : LitVal) : UInt64 :=
+  if let .num value := lit then
+    mixHash (hash "LitVal.num") (hash value)
+  else if let .str value := lit then
+    mixHash (hash "LitVal.str") (hash value)
+  else
+    -- Fingerprinting precedes emission. Keep newer literals distinct even
+    -- when the current package format cannot encode them.
+    mixHash (hash "LitVal.other") (hash (format lit).pretty)
 
 meta def exprHash : IR.Expr → UInt64
   | .ctor info args =>

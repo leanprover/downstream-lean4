@@ -184,12 +184,17 @@ static void once_providers() {
 }
 
 #if defined(__wasm32__)
+#include "vir_interpreter_abi.h"
 extern "C" {
 O * lean_ir_find_env_decl(O *, O *);
 O * lean_ir_find_env_decl_boxed(O *, O *);
 O * lean_get_regular_init_fn_name_for(O *, O *);
 O * lean_decl_get_sorry_dep(O *, O *);
 O * lean_get_export_name_for(O *, O *);
+O * lean_get_imported_decl_module(O *, O *);
+double lean_float_of_nat(O *);
+float lean_float32_of_nat(O *);
+O * lean_float_of_nat___boxed(O *);
 O * lean_st_mk_ref(O *);
 O * lean_st_ref_get(O *);
 O * lean_st_ref_take(O *);
@@ -225,22 +230,38 @@ static void wasm_shim_safety_checks() {
     lean_mark_persistent(resource);
     check(lean_is_persistent(resource), "resource marked persistent");
 
-    // Upstream interpreter lookup hooks receive owned (env, name) references.
+    // Keep an extra reference during each call so an accidental decrement
+    // of a borrowed argument fails the count check while the value is live.
     O * env = lean_mk_string("env");
     O * sym = name("Example.decl");
     auto check_lookup_rc = [&](char const * label, O * (*hook)(O *, O *)) {
         O * res = hook(copy(env), copy(sym));
         lean_dec(res);
-        check(lean_internal_get_rc(env) == 1, label);
-        check(lean_internal_get_rc(sym) == 1, label);
+        check(lean_internal_get_rc(env) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(sym) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        if (VIR_IR_BORROWS_LOOKUPS) { lean_dec(env); lean_dec(sym); }
     };
     check_lookup_rc("lean_ir_find_env_decl rc", lean_ir_find_env_decl);
     check_lookup_rc("lean_ir_find_env_decl_boxed rc", lean_ir_find_env_decl_boxed);
     check_lookup_rc("lean_get_regular_init_fn_name_for rc", lean_get_regular_init_fn_name_for);
     check_lookup_rc("lean_decl_get_sorry_dep rc", lean_decl_get_sorry_dep);
     check_lookup_rc("lean_get_export_name_for rc", lean_get_export_name_for);
+    lean_dec(lean_get_imported_decl_module(lean_box(0), copy(sym)));
+    rc(sym, 1 + VIR_IR_BORROWS_LOOKUPS);
+    if (VIR_IR_BORROWS_LOOKUPS) lean_dec(sym);
     lean_dec(sym);
     lean_dec(env);
+
+    O * large = lean_uint64_to_nat(1ULL << 48);
+    check(lean_float_of_nat(copy(large)) == 0x1p48, "Float.ofNat value");
+    rc(large, 1 + VIR_IR_BORROWS_FLOAT_NAT);
+    if (VIR_IR_BORROWS_FLOAT_NAT) lean_dec(large);
+    check(lean_float32_of_nat(copy(large)) == 0x1p48f, "Float32.ofNat value");
+    rc(large, 1 + VIR_IR_BORROWS_FLOAT_NAT);
+    if (VIR_IR_BORROWS_FLOAT_NAT) lean_dec(large);
+    lean_dec(lean_float_of_nat___boxed(copy(large)));
+    rc(large, 1);
+    lean_dec(large);
 }
 
 static void taken_ref_read(bool use_take) {

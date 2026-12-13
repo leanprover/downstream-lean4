@@ -69,12 +69,13 @@ private def boxedExternSpecs (baseName : Name) (members : Array String) : Array 
     generateBoxedWrapper := true
   }
 
--- Lean 4.38's Nat.reprFast calls a private extern for large values. Check
--- the imported declaration so 4.37 continues to use its original closure.
+-- Lean 4.38 moves decimal formatting and parsing into BigRuntime. Register
+-- each provider only when the compiler declares the corresponding C extern.
 private def bignumExternNames : Array Name := by
   run_tac
-    let name := mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal
-    let names := if (getExternNameFor (← getEnv) `c name).isSome then #[name] else #[]
+    let env ← getEnv
+    let candidates := #[mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?]
+    let names := candidates.filter fun name => (getExternNameFor env `c name).isSome
     Lean.Elab.Tactic.closeMainGoal `bignumExternNames (toExpr names)
 
 private def stringCompletionExternSpecs : Array NativeExternSpec :=

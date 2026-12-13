@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+#include "interpreter/lookup_args.h"
 #include "package/decl_provider.h"
 
 #include <stddef.h>
@@ -89,8 +90,8 @@ extern "C" void * dlsym(void *, char const * sym) {
 }
 
 extern "C" lean::obj_res lean_get_symbol_stem(lean::obj_arg env, lean::obj_arg fn) {
-    lean_dec(env);
-    lean::name n(fn);
+    lean::vir::release_lookup_arg(env);
+    lean::name n(lean::vir::own_lookup_arg(fn));
     if (char const * stem = lean::vir::host_dispatch_stem_for_name(n)) {
         return lean_mk_string(stem);
     }

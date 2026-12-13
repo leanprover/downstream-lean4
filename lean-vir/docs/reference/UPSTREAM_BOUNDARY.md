@@ -28,14 +28,21 @@ Lean. Upstream `expr.cpp` and `level.cpp` supply the cached-data primitives.
 Linker garbage collection retains the dependency closure. The shim delegates
 hashes, flags and ownership to those providers. `npm run test:constructor-providers`
 compares native Lean and Wasm metadata and ownership, including large Nat values.
+When Lean provides `Init.Data.Nat.BigRuntime`, the build also compiles that
+module from source so its exported symbols match the selected runtime.
 
 Pinned stage0 `Lean/ConstMap.c` and `Lean/ConstTrie.c` and upstream
 `const_cache.cpp` supply imported constant-entry lookup. The global lookup table
 accounts for 1 MiB of zero-filled storage in the default 4 MiB initial Wasm
 memory per instance. The native registry exposes the constant-entry lookup
-alone. The shim's `lean_get_imported_decl_module` consumes both arguments,
-returns `Name.anonymous` for the empty interpreter environment used by package
+alone. The shim's `lean_get_imported_decl_module` returns
+`Name.anonymous` for the empty interpreter environment used by package
 sessions, and rejects any other environment.
+
+The build reads the selected interpreter's declarations to determine whether
+lookup hooks and raw Nat-to-Float conversions borrow their arguments.
+The shim consumes owned references and retains borrowed values when passing
+them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
 
 Typed expressions use packed binder/let metadata. The raw bound-variable
 constructor rejects indices above `1048574` before the kernel's fatal range

@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 #include "decl_provider.h"
+#include "interpreter/lookup_args.h"
 
 #include "library/elab_environment.h"
 #include "runtime/object.h"
@@ -51,8 +52,8 @@ extern "C" lean_obj_res lean_get_regular_init_fn_name_for(lean_obj_arg env, lean
     if (b_lean_obj_res init_name = lean::vir::find_package_init_name(n)) {
         result = lean::mk_option_some_borrowed(init_name);
     }
-    lean_dec(env);
-    lean_dec(n);
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(n);
     return result;
 }
 
