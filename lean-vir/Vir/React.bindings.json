@@ -43,6 +43,18 @@
         "semantics": "preserving",
         "reason": "Lean.Vir.React.Node is the view of the exact JavaScript ReactNode value."
       },
+      "ReactNode": {
+        "lean": "Lean.Vir.React.Node",
+        "representation": "view",
+        "semantics": "preserving",
+        "reason": "The unqualified ReactNode import from react-dom is the same exact JavaScript view."
+      },
+      "ReactPortal": {
+        "lean": "Lean.Vir.React.Node",
+        "representation": "view",
+        "semantics": "preserving",
+        "reason": "ReactPortal is a ReactNode. VIR preserves the exact portal value."
+      },
       "Root": {
         "lean": "Lean.Vir.React.Root",
         "representation": "view",
@@ -62,7 +74,8 @@
         "semantics": "preserving",
         "reason": "Passes the exact setup and dependency array or undefined to React.useEffect. Explicit undefined follows its omitted-argument behavior; an empty array remains distinct."
       },
-      "createRoot": { "omittedOptionalParameters": ["options"] }
+      "createRoot": { "omittedOptionalParameters": ["options"] },
+      "createPortal": { "omittedOptionalParameters": ["key"] }
     },
     "exceptions": {
       "react.root.create": {
@@ -94,9 +107,29 @@
         "activeEffect": "release",
         "receiver": { "passing": "consumed" },
         "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" }
+      },
+      "react.portal.create": {
+        "reason": "Selects the Element arm of the portal container and the default key. React owns the returned portal.",
+        "semantics": "preserving",
+        "arguments": {
+          "container": { "type": { "lean": "Lean.Vir.Browser.Element", "representation": "js-resource" } }
+        }
       }
     },
     "protocolOperations": [
+      {
+        "id": "react.root.createWithPrefix", "group": "react-dom-root", "target": "react.root.createWithPrefix",
+        "lean": "Lean.Vir.React.Root.createWithPrefix", "marker": "vir_js",
+        "reason": "Root.createWithPrefix calls createRoot on an Element with only RootOptions.identifierPrefix set. React supplies the Root and useId values.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "RootOptions.identifierPrefix", "semantics": "preserving" },
+        "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" },
+        "activeEffect": "register",
+        "arguments": [
+          { "name": "container", "type": { "lean": "Lean.Vir.Browser.Element", "representation": "js-resource" } },
+          { "name": "identifierPrefix", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Lean.Vir.React.Root", "representation": "js-resource" } }
+      },
       {
         "id": "react.synthetic-event.native-event", "group": "events", "target": "react.syntheticEvent.nativeEvent",
         "lean": "Lean.Vir.React.SyntheticEvent.nativeEvent", "marker": "vir_js",
@@ -183,6 +216,18 @@
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.React.Props.WithData α", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Lean.Vir.JSL α", "representation": "js-resource" } }
+      },
+      {
+        "id": "react.hooks.use-browser-layout-effect", "group": "hooks", "target": "react.useBrowserLayoutEffect",
+        "lean": "Lean.Vir.React.Hooks.useBrowserLayoutEffect", "marker": "vir_js",
+        "reason": "VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [
+          { "name": "setup", "type": { "lean": "Lean.Vir.React.EffectCallback", "representation": "js-resource" } },
+          { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
         "id": "react.hooks.use-reducer", "group": "hooks", "target": "react.useReducer",
@@ -340,7 +385,7 @@
     {
       "id": "react-dom-root",
       "title": "React DOM root",
-      "description": "Root creation, rendering, unmounting, and the currently missing hydration/options surface.",
+      "description": "Root creation with an optional explicit identifier prefix, rendering, and unmounting.",
       "targets": ["react.root.*"],
       "lean": { "public": ["Lean.Vir.React.Root"] },
       "upstream": {
@@ -387,9 +432,28 @@
         }
       ],
       "unsupported": [
-        { "typescript": "RootOptions", "scope": "surface", "note": "Root creation options are not exposed by the current VIR React surface." },
+        { "typescript": "RootOptions.onUncaughtError", "scope": "symbol", "note": "VIR does not expose a custom root error callback." },
+        { "typescript": "RootOptions.onRecoverableError", "scope": "symbol", "note": "VIR does not expose a custom root error callback." },
+        { "typescript": "RootOptions.onCaughtError", "scope": "symbol", "note": "VIR does not expose a custom root error callback." },
         { "typescript": "hydrateRoot", "scope": "symbol", "note": "Hydration is not exposed by the current VIR React surface." },
         { "typescript": "HydrationOptions", "scope": "surface", "note": "Hydration options are paired with the unsupported hydration entry point." }
+      ]
+    },
+    {
+      "id": "react-dom-portal",
+      "title": "React DOM portals",
+      "targets": ["react.portal.create"],
+      "lean": { "public": ["Lean.Vir.React.createPortal"] },
+      "upstream": {
+        "kind": "typescript",
+        "package": "@types/react-dom",
+        "version": "19.2.4",
+        "declarations": ["node_modules/@types/react-dom/index.d.ts"],
+        "sourceUrl": "https://unpkg.com/@types/react-dom@19.2.4/index.d.ts",
+        "roots": ["createPortal"]
+      },
+      "mappings": [
+        { "typescript": "createPortal", "targets": ["react.portal.create"], "lean": ["Lean.Vir.React.createPortal"] }
       ]
     },
     {

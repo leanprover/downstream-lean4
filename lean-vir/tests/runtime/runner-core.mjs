@@ -186,6 +186,7 @@ export const runtimeTests = Object.freeze(
     { id: "managed-core", file: "managed-core-smoke.mjs", group: "lean", nodeArgs: ["--expose-gc"] },
     { id: "shared-lean-ownership", file: "shared-lean-ownership-smoke.mjs", group: "lean" },
     { id: "browser-navigation", file: "browser-navigation.mjs", group: "browser" },
+    { id: "react-portal-prefix", file: "react-portal-prefix-smoke.mjs", group: "browser" },
   ].map(freezeRuntimeTest),
 );
 

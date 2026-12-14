@@ -296,10 +296,13 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [JavaScript runtime composition](JS_API.md#host-bindings) for provider setup.
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
-For parsed structured replies, `Js.decode?` uses the generated
-`Js.FromJsonSafe` decoder for a closed type. Pair it with a
-`Vir.Interface.JsonSafeWriter.generateJson` server writer. The selected
-`json-safe-v1` representation preserves tagged options and exact integers.
+For parsed structured replies, `Js.decode?` uses the selected
+`Js.FromJsonSafe` instance. Derive a decoder for a closed type, then decode
+`Array` or `List` of that type from a JavaScript array with the built-in
+instances. They decode in order and report the zero-based index of the
+first failing element. Pair the decoder with a
+`Vir.Interface.JsonSafeWriter.generateJson` server writer to preserve tagged
+options and exact integers.
 [Structured typed replies](INFOVIEW.md#structured-typed-replies)
 
 ### Native promises
@@ -349,7 +352,7 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 18.
+encoding. The current SDK uses resource compatibility 20.
 
 ### Browser navigation
 

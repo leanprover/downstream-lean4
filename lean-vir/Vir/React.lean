@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.React.Core
+public import Vir.React.Interactions
 
 /-!
 Convenience import for native React bindings and hook/state compositions.

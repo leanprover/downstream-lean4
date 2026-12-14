@@ -14,6 +14,27 @@ public section
 
 namespace Lean.Vir
 
+namespace React
+
+/--
+Generated reviewed function specialization of TypeScript `createPortal`.
+
+Specialization policy: Selects the Element arm of the portal container and the default key. React owns the returned portal.
+
+Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/index.d.ts#L14
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; children js-resource/borrowed/call; container js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "react.portal.create"]
+opaque createPortal
+    (children : @& Lean.Vir.React.Node)
+    (container : @& Lean.Vir.Browser.Element) :
+    Lean.Vir.React.ReactM (Lean.Vir.React.Node)
+
+end React
+
 namespace React.Hooks
 
 /--
@@ -46,6 +67,23 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "react.useId"]
 opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js.String)
+
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
+
+VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useBrowserLayoutEffect"]
+opaque useBrowserLayoutEffect
+    (setup : @& Lean.Vir.React.EffectCallback)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
 
 @[vir_js "react.useReducer"]
 private opaque useReducerRaw
@@ -460,6 +498,23 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "react.root.create"]
 opaque create
     (container : @& Lean.Vir.Browser.Element) :
+    Lean.Vir.Browser.DomM (Lean.Vir.React.Root)
+
+/--
+Generated binding for reviewed VIR protocol `react.root.createWithPrefix`.
+
+Root.createWithPrefix calls createRoot on an Element with only RootOptions.identifierPrefix set. React supplies the Root and useId values.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; container js-resource/borrowed/call; identifierPrefix js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.root.createWithPrefix"]
+opaque createWithPrefix
+    (container : @& Lean.Vir.Browser.Element)
+    (identifierPrefix : @& Lean.Vir.Js.String) :
     Lean.Vir.Browser.DomM (Lean.Vir.React.Root)
 
 end React.Root

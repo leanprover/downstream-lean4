@@ -230,6 +230,26 @@ def toLeanArray [JsHandleView α]
     values := values.push (← get array index.toFloat)
   pure values
 
+private def decodeJsonSafe [FromJsonSafe α] (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Except _root_.String (_root_.Array α)) := do
+  unless ← isArray value do return .error "expected an array"
+  let array : Lean.Vir.Js.Array Lean.Vir.Js.Any := JsHandleView.unsafeCast value
+  let size := (← length array).toUInt64.toNat
+  let mut result := #[]
+  for index in [:size] do
+    match ← decode? (← get array index.toFloat) with
+    | .ok item => result := result.push item
+    | .error message => return .error s!"[{index}]: {message}"
+  return .ok result
+
+/-- Decodes a JSON array with the element decoder, stopping at the first mismatch. -/
+@[no_expose] instance (priority := low) [FromJsonSafe α] : FromJsonSafe (_root_.Array α) :=
+  ⟨decodeJsonSafe⟩
+
+/-- Decodes the same JSON array representation as `Array` and preserves order. -/
+@[no_expose] instance (priority := low) [FromJsonSafe α] : FromJsonSafe (List α) :=
+  ⟨fun value => Except.map _root_.Array.toList <$> decodeJsonSafe value⟩
+
 end Array
 
 namespace NodeList

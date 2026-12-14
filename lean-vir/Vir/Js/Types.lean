@@ -258,7 +258,7 @@ instance {first second third result : Type} : JsHandleView (Function3 first seco
 @[inline] def erase [JsHandleView α] (value : α) : Any :=
   JsHandleView.unsafeCast value
 
-/-- A compiler-generated decoder for a closed `json-safe-v1` value type. -/
+/-- Decodes a parsed `json-safe-v1` value. Instances can be derived or built from element decoders. -/
 class FromJsonSafe (α : Type) where
   decode : (value : @& Any) → RuntimeM (Except _root_.String α)
 

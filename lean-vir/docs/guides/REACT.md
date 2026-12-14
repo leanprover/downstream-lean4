@@ -321,6 +321,61 @@ Purity, hook order, dependency completeness, effect discipline and replay-safe
 reducers remain programmer responsibilities, just as in TypeScript React.
 VIR keeps no speculative hook slots, action queues or dependency leases.
 
+### Keyboard and popup interactions
+
+Import `Vir.React` and call the hooks in the same order on every render.
+The component owns the refs and open state. Pass a DOM action that closes
+the popup. Keep item roles, Enter/Space activation and routing in the
+application.
+
+```lean
+open Lean.Vir Lean.Vir.React
+open scoped Lean.Vir.Js
+
+def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
+    (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
+  Hooks.useRovingFocus group (← js#":scope > [data-item]")
+  Hooks.useDismiss anchor popup active close
+  Hooks.useFloating anchor popup active close
+```
+
+Create each ref with `Hooks.useRef (← Js.Nullable.null (α := Browser.Element))`.
+Attach `group` to the item container, `anchor` to the focusable trigger, and
+`popup` to the popup element. Render the popup with `React.createPortal` into
+a container outside clipping and transformed ancestors, such as the document
+body. Use the hooks independently when you only need one behavior.
+
+- `useRovingFocus` manages a single Tab stop among matching direct children.
+  Left and Right move within the group. Home and End reach the first and last
+  items. Pass a selector for eligible items only. Modified shortcuts and keys
+  in nested controls stay with their owners. Re-render the hook owner when
+  the set of items changes. The hook checks the container and ordered
+  elements on each commit. When these stay the same it keeps its listeners
+  and leaves `tabindex` alone. Let the hook own that attribute while mounted.
+  Handled keys still bubble with `defaultPrevented`.
+- `useDismiss` listens for unhandled Escape, outside presses and focus moving
+  outside both regions. It installs its listeners and refreshes the callback
+  during the browser layout phase, so the next key can dismiss a popup opened
+  by Tab. Attach the anchor to the opening control so that the opening press
+  or focus event counts as inside. Escape restores focus to the trigger when focus was
+  in the popup. A pointer preview leaves an unrelated editor's focus alone.
+  The close action should set `active` to false. The hook requests dismissal
+  once per opening, even if an outside click also changes focus.
+- `useFloating` positions the popup relative to the trigger, flips it above
+  when needed and keeps it within the viewport on scroll and resize. Pointer
+  travel across the gap has a short grace period. Pass the same close action
+  or a separate pointer-leave action for keyboard-open popups. A drag ending
+  outside the popup preserves selected text for copying. If the drag ends
+  inside, moving away later follows the usual leave behavior. The hook manages
+  inline positioning, size limits and overflow while active. Set any desired
+  size limits before opening.
+
+These hooks manage a single trigger and popup. The application chooses which
+popup is active and when to open it. Server rendering performs no DOM work.
+Unmounting releases listeners, observers and timers.
+See the [Lean fixture](../../fixtures/runtime/ReactPortalPrefix.lean) and
+[browser component](../../tests/browser/react-interactions-entry.js).
+
 ## Implemented calls and gaps
 
 This table describes selected call shapes, not full React coverage. The
@@ -333,7 +388,8 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `createElement(type, props, ...children)` | `Node.createElement` takes exact type/props and a JS child array. Tag/text/JSX helpers perform explicit construction above it. |
 | Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `ElementType`. |
 | `Fragment` | `Node.fragment props children` takes exact props and a JS child array. |
-| `createRoot(container, options?)` | `Root.create` selects an `Element` container and default options; other container types and root options are not exposed. |
+| `createRoot(container, options?)` | `Root.create` uses React's default options for an `Element` container. `Root.createWithPrefix container prefix` sets `identifierPrefix` explicitly. |
+| `createPortal(children, container, key?)` | `createPortal children container` returns the exact portal as a `Node`, with an `Element` destination and React's default key. |
 | `root.render(node)` / `root.unmount()` | `Root.render` / `Root.unmount` call the native methods. |
 | `useState(initial)` | Closed membership with initializer-first default inference; explicit/contextual state types are preserved. The no-argument overload is not exposed. |
 | `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
@@ -341,18 +397,23 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
 | `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
+| `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
 | `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
 | `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
 
 Dependencies are native arrays of arbitrary `Js` values, constructed with
 `js#[...]`. React compares their entries as usual.
-Root options, reducer initialization and broader context/external-library
-bindings are not exposed. External components use the host's React instance.
+External components use the host's React instance.
 
-Use `useId` inside components for accessibility relationships, not list keys or
-persistent application identities. The binding does not add hydration or root
-options such as `identifierPrefix`.
+Use `useId` inside components for accessibility relationships. Use stable IDs
+from your data for list keys and persistent identifiers. Pass distinct prefixes
+to `Root.createWithPrefix` when roots on the same page need separate ID
+namespaces. VIR does not expose hydration or root error callbacks.
+
+Use `createPortal` to place a subtree in another DOM element
+while keeping its React parent and lifetime. Render the returned portal as a
+child of that parent.
 
 ## Host implementation and validation
 
