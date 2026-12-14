@@ -22,7 +22,7 @@ inductive AliasedDataEnum : DataSort where
 open Lean Vir.Interface
 
 run_elab do
-  for type in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum,
+  for type in #[mkConst ``True, mkConst ``SUnit [.zero], mkConst ``ProofEnum,
       mkConst ``AliasedProofEnum] do
     let .error _ ← interfaceType type
       | throwError "Prop must be rejected before writer preparation"

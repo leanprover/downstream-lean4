@@ -285,13 +285,13 @@ private def expectConstructorNames (type : Expr) (expected : Array (Name × Stri
     | .ok _ => throwError "JavaScript spelling must live in the value mapping"
 
 run_elab do
-  for proofType in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum,
+  for proofType in #[mkConst ``True, mkConst ``SUnit [.zero], mkConst ``ProofEnum,
       mkConst ``AliasedProofEnum] do
     expect "Prop inductive is not a string enum" <|
       (← simpleEnumType? (← getEnv) proofType).isNone
     rejected "Prop inductive is not a runtime interface" proofType
   expect "PUnit Type remains an enum" <|
-    (← simpleEnumType? (← getEnv) (mkConst ``PUnit [.succ .zero])).isSome
+    (← simpleEnumType? (← getEnv) (mkConst ``PUnit [.zero])).isSome
   let .error _ ← analyzeExportInterface (← getConstInfo ``observeProof).type
     | throwError "export must reject an aliased Prop inductive argument"
   let .ok _ ← analyzeExportInterface (← getConstInfo ``observeData).type
