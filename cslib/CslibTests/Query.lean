@@ -55,5 +55,5 @@ example (n : ℕ) : Nat.clog 2 (Nat.factorial n) ≤ n * Nat.clog 2 n :=
   (mergeSort_lowerBound (α := ℕ)).le_upperBound mergeSort_upperBound n
 
 -- `UpperBound` is universe polymorphic in the query family.
-example (Q : Type 1 → Type 2) (prog : Bool → FreeM Q PUnit.{2}) : Prop :=
+example (Q : Type 1 → Type 2) (prog : Bool → FreeM Q PUnit.{1}) : Prop :=
   UpperBound prog (fun _ => 0) id
