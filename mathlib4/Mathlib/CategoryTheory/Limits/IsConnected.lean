@@ -52,7 +52,7 @@ namespace Limits.Types
 variable (C : Type u) [Category.{v} C]
 
 /-- The functor mapping every object to `PUnit`. -/
-def constPUnitFunctor : C ⥤ Type w := (Functor.const C).obj PUnit.{w + 1}
+def constPUnitFunctor : C ⥤ Type w := (Functor.const C).obj PUnit.{w}
 
 /-- The cocone on `constPUnitFunctor` with cone point `PUnit`. -/
 @[simps]
@@ -89,7 +89,7 @@ instance instSubsingletonColimitPUnit
 
 /-- Given a connected index category, the colimit of the constant unit-valued functor is `PUnit`. -/
 noncomputable def colimitConstPUnitIsoPUnit [IsConnected C] :
-    colimit (constPUnitFunctor.{w} C) ≅ PUnit.{w + 1} :=
+    colimit (constPUnitFunctor.{w} C) ≅ PUnit.{w} :=
   IsColimit.coconePointUniqueUpToIso (colimit.isColimit _) (isColimitPUnitCocone.{w} C)
 
 /-- Let `F` be a `Type`-valued functor. If two elements `a : F c` and `b : F d` represent the

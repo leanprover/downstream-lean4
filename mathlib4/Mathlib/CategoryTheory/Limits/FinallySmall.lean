@@ -87,8 +87,8 @@ theorem finallySmall_of_final_of_essentiallySmall [EssentiallySmall.{w} K] (F : 
   finallySmall_of_final_of_finallySmall F
 
 instance [Limits.HasTerminal J] : FinallySmall.{w} J :=
-  have := Functor.final_const_terminal (C := PUnit.{w + 1}) (D := J)
-  .mk' ((Functor.const PUnit.{w + 1}).obj (⊤_ J))
+  have := Functor.final_const_terminal (C := PUnit.{w}) (D := J)
+  .mk' ((Functor.const PUnit.{w}).obj (⊤_ J))
 
 instance {J' : Type*} [Category* J'] [FinallySmall.{w} J] [FinallySmall.{w'} J'] :
     FinallySmall.{max w w'} (J × J') :=
@@ -157,8 +157,8 @@ theorem initiallySmall_of_initial_of_essentiallySmall [EssentiallySmall.{w} K]
   initiallySmall_of_initial_of_initiallySmall F
 
 instance [Limits.HasInitial J] : InitiallySmall.{w} J :=
-  have := Functor.initial_const_initial (C := PUnit.{w + 1}) (D := J)
-  .mk' ((Functor.const PUnit.{w + 1}).obj (⊥_ J))
+  have := Functor.initial_const_initial (C := PUnit.{w}) (D := J)
+  .mk' ((Functor.const PUnit.{w}).obj (⊥_ J))
 
 instance [LocallySmall.{w} J] [InitiallySmall.{w} J] (X : J) :
     InitiallySmall.{w} (Over X) := by

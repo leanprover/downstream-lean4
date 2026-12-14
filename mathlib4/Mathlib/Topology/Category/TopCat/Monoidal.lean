@@ -49,7 +49,7 @@ theorem whiskerRight_apply {Y Z : TopCat.{u}} (f : Y ⟶ Z) (X : TopCat.{u}) (p 
   rfl
 
 @[simp]
-theorem leftUnitor_hom_apply {X : TopCat.{u}} {x : X} {p : PUnit.{u + 1}} :
+theorem leftUnitor_hom_apply {X : TopCat.{u}} {x : X} {p : PUnit.{u}} :
     (λ_ X).hom (p, x) = x :=
   rfl
 
@@ -59,7 +59,7 @@ theorem leftUnitor_inv_apply {X : TopCat.{u}} {x : X} :
   rfl
 
 @[simp]
-theorem rightUnitor_hom_apply {X : TopCat.{u}} {x : X} {p : PUnit.{u + 1}} :
+theorem rightUnitor_hom_apply {X : TopCat.{u}} {x : X} {p : PUnit.{u}} :
     (ρ_ X).hom (x, p) = x :=
   rfl
 

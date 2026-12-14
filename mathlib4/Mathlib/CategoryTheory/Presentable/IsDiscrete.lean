@@ -67,11 +67,11 @@ instance (priority := low) (κ : Cardinal.{w}) [Fact κ.IsRegular]
       { desc _ := eqToHom (by subsingleton) }⟩⟩
   exists_generator := by
     let X : C := Classical.arbitrary _
-    refine ⟨.ofObj (fun (_ : PUnit.{w + 1}) ↦ X), inferInstance,
+    refine ⟨.ofObj (fun (_ : PUnit.{w}) ↦ X), inferInstance,
       fun _ _ ↦ IsDiscrete.isCardinalPresentable _ _,
       fun Y ↦ ?_⟩
     obtain rfl := Subsingleton.elim X Y
-    exact ⟨PUnit.{w + 1}, inferInstance, inferInstance,
+    exact ⟨PUnit.{w}, inferInstance, inferInstance,
       { diag := (Functor.const _).obj X
         ι := 𝟙 _
         isColimit.desc _ := eqToHom (by subsingleton) }, fun _ ↦ ⟨⟨⟩⟩⟩

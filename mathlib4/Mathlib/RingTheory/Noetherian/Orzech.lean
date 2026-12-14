@@ -72,7 +72,7 @@ theorem IsNoetherian.subsingleton_of_prod_injective (f : M × N →ₗ[R] M)
 /-- If `M ⊕ N` embeds into `M`, for `M` Noetherian over `R`, then `N` is trivial. -/
 @[simps!]
 def IsNoetherian.equivPUnitOfProdInjective (f : M × N →ₗ[R] M)
-    (i : Injective f) : N ≃ₗ[R] PUnit.{w + 1} :=
+    (i : Injective f) : N ≃ₗ[R] PUnit.{w} :=
   haveI := IsNoetherian.subsingleton_of_prod_injective f i
   .ofSubsingleton _ _
 

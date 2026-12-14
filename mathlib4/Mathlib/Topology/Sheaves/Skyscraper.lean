@@ -76,7 +76,7 @@ def skyscraperPresheaf : Presheaf C X where
     · dsimp; rw [dite_eq_right hW]; apply ((ite_eq_right hW).symm.ndrec terminalIsTerminal).hom_ext
 
 theorem skyscraperPresheaf_eq_pushforward
-    [hd : ∀ U : Opens (TopCat.of PUnit.{u + 1}), Decidable (PUnit.unit ∈ U)] :
+    [hd : ∀ U : Opens (TopCat.of PUnit.{u}), Decidable (PUnit.unit ∈ U)] :
     skyscraperPresheaf p₀ A =
       (ofHom (ContinuousMap.const (TopCat.of PUnit) p₀)) _*
         skyscraperPresheaf (X := ↧PUnit) PUnit.unit A := by

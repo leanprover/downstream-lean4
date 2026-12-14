@@ -589,7 +589,7 @@ noncomputable instance {c d} : Field (P c d) := test_sorry
 noncomputable instance {c d} : LinearOrder (P c d) := test_sorry
 noncomputable instance {c d} : IsStrictOrderedRing (P c d) := test_sorry
 
-example (p : P PUnit.{u + 1} PUnit.{v + 1}) (h : 0 < p) : 0 < 2 * p := by
+example (p : P PUnit.{u} PUnit.{v}) (h : 0 < p) : 0 < 2 * p := by
   linarith
 
 example (n : Nat) : n + 1 ≥ (1 / 2 : ℚ) := by linarith

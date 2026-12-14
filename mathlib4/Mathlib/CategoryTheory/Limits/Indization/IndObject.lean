@@ -121,7 +121,7 @@ instance : P.toCostructuredArrow.Final :=
 /-- Representable presheaves are (trivially) ind-objects. -/
 @[simps]
 def yoneda (X : C) : IndObjectPresentation (yoneda.obj X) where
-  I := Discrete PUnit.{v + 1}
+  I := Discrete PUnit.{v}
   F := Functor.fromPUnit X
   ι := { app := fun _ => 𝟙 _ }
   isColimit :=

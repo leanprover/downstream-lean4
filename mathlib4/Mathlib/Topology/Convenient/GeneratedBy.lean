@@ -221,7 +221,7 @@ instance : IsGeneratedBy X (WithGeneratedByTopology X Y) where
     rw [Function.comp_assoc, equiv_symm_comp_continuous_iff]
     fun_prop
 
-instance : IsGeneratedBy X (PUnit.{v + 1}) := by
+instance : IsGeneratedBy X (PUnit.{v}) := by
   rw [iff_le_generatedBy]
   exact Eq.le (by subsingleton)
 

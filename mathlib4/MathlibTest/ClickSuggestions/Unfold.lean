@@ -57,9 +57,8 @@ info: Unfolds for 5 / 3:
 /--
 info: Unfolds for 1 + 1:
 · Ordinal.type (Sum.Lex emptyRelation emptyRelation)
-· ⟦{ α := PUnit.{u_1 + 1} ⊕ PUnit.{u_1 + 1}, r := Sum.Lex emptyRelation emptyRelation, wo := ⋯ }⟧
-· Quot.mk ⇑Ordinal.isEquivalent
-  { α := PUnit.{u_1 + 1} ⊕ PUnit.{u_1 + 1}, r := Sum.Lex emptyRelation emptyRelation, wo := ⋯ }
+· ⟦{ α := PUnit.{u_1} ⊕ PUnit.{u_1}, r := Sum.Lex emptyRelation emptyRelation, wo := ⋯ }⟧
+· Quot.mk ⇑Ordinal.isEquivalent { α := PUnit.{u_1} ⊕ PUnit.{u_1}, r := Sum.Lex emptyRelation emptyRelation, wo := ⋯ }
 -/
 #guard_msgs in
 #unfold? (1 : Ordinal) + 1

@@ -324,8 +324,8 @@ instance forget_preservesColimits : PreservesColimits (forget : TopCat.{u} ⥤ T
 end Colimits
 
 /-- The terminal object of `Top` is `PUnit`. -/
-def isTerminalPUnit : IsTerminal (TopCat.of PUnit.{u + 1}) :=
-  haveI : ∀ X, Unique (X ⟶ TopCat.of PUnit.{u + 1}) := fun X =>
+def isTerminalPUnit : IsTerminal (TopCat.of PUnit.{u}) :=
+  haveI : ∀ X, Unique (X ⟶ TopCat.of PUnit.{u}) := fun X =>
     ⟨⟨ofHom ⟨fun _ => PUnit.unit, continuous_const⟩⟩, fun f => by ext⟩
   Limits.IsTerminal.ofUnique _
 

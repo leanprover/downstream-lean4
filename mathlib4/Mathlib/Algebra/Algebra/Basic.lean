@@ -42,7 +42,7 @@ variable [Semiring A] [Algebra R A]
 
 section PUnit
 
-instance _root_.PUnit.algebra : Algebra R PUnit.{v + 1} where
+instance _root_.PUnit.algebra : Algebra R PUnit.{v} where
   algebraMap :=
   { toFun _ := PUnit.unit
     map_one' := rfl

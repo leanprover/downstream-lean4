@@ -940,9 +940,9 @@ end lift
 
 namespace PUnit
 
-variable (a b : PUnit.{u + 1})
+variable (a b : PUnit.{u})
 
-instance instBiheytingAlgebra : BiheytingAlgebra PUnit.{u + 1} :=
+instance instBiheytingAlgebra : BiheytingAlgebra PUnit.{u} :=
   { PUnit.instLinearOrder.{u} with
     top := unit,
     bot := unit,

@@ -148,7 +148,7 @@ instance (X : Type u) : IsPresentable.{u} X := by
   exact isPresentable_of_isCardinalPresentable X κ
 
 lemma isStrongGenerator_punit :
-    (ObjectProperty.singleton (PUnit.{u + 1})).IsStrongGenerator  := by
+    (ObjectProperty.singleton (PUnit.{u})).IsStrongGenerator  := by
   rw [ObjectProperty.isStrongGenerator_iff]
   refine ⟨isSeparator_punit, fun _ _ i hi₁ hi₂ ↦ ?_⟩
   rw [mono_iff_injective] at hi₁

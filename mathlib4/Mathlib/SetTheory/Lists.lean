@@ -253,7 +253,7 @@ def inductionMut (C : Lists α → Sort*) (D : Lists' α true → Sort*)
       PProd (C ⟨_, l⟩)
         (match b, l with
         | true, l => D l
-        | false, _ => PUnit)
+        | false, _ => SUnit)
     by exact ⟨fun ⟨b, l⟩ => (this _).1, fun l => (this l).2⟩
   intro b l
   induction l with

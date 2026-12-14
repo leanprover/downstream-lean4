@@ -34,7 +34,7 @@ set_option backward.privateInPublic true in
 /-- Auxiliary definition to define the topology on `X(*)` for a condensed set `X`. -/
 private def CondensedSet.coinducingCoprod :
     (Σ (i : (S : CompHaus.{u}) × X.obj.obj ⟨S⟩), i.fst) → X.obj.obj ⟨of PUnit⟩ :=
-  fun ⟨⟨_, i⟩, s⟩ ↦ X.obj.map ((of PUnit.{u + 1}).const s).op i
+  fun ⟨⟨_, i⟩, s⟩ ↦ X.obj.map ((of PUnit.{u}).const s).op i
 
 open CondensedSet
 
@@ -73,8 +73,8 @@ def toTopCatMap : X.toTopCat ⟶ Y.toTopCat :=
       intro ⟨S, x⟩
       simp only [Function.comp_apply, coinducingCoprod]
       rw [show (fun (a : S) ↦
-          f.hom.app ⟨of PUnit⟩ (X.obj.map ((of PUnit.{u + 1}).const a).op x)) = _
-        from funext fun a ↦ NatTrans.naturality_apply f.hom ((of PUnit.{u + 1}).const a).op x]
+          f.hom.app ⟨of PUnit⟩ (X.obj.map ((of PUnit.{u}).const a).op x)) = _
+        from funext fun a ↦ NatTrans.naturality_apply f.hom ((of PUnit.{u}).const a).op x]
       exact continuous_coinducingCoprod Y _ }
 
 end CondensedSet
@@ -115,7 +115,7 @@ set_option backward.isDefEq.respectTransparency.types false in
 noncomputable def topCatAdjunctionUnit (X : CondensedSet.{u}) : X ⟶ X.toTopCat.toCondensedSet where
   hom := {
     app S := ↾fun x ↦ {
-      toFun := fun s ↦ X.obj.map ((of PUnit.{u + 1}).const s).op x
+      toFun := fun s ↦ X.obj.map ((of PUnit.{u}).const s).op x
       continuous_toFun := by
         suffices ∀ (i : (T : CompHaus.{u}) × X.obj.obj ⟨T⟩),
           Continuous (fun (a : i.fst) ↦ X.coinducingCoprod ⟨i, a⟩) from this ⟨_, _⟩

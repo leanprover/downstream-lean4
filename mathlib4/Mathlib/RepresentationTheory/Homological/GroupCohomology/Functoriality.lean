@@ -175,10 +175,10 @@ theorem map_id_comp {A B C : Rep k G} (φ : A ⟶ B) (ψ : B ⟶ C) (n : ℕ) :
 the induced morphism is zero in group cohomology in nonzero degrees. -/
 lemma map_eq_zero (n : ℕ) [NeZero n] (hf : f = 1) : map f φ n = 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  obtain rfl : f = (1 : PUnit.{u + 1} →* H).comp (1 : G →* PUnit.{u + 1}) := by simpa using hf
-  have : map (1 : G →* PUnit.{u + 1}) (A := res 1 A) φ (n + 1) = 0 :=
+  obtain rfl : f = (1 : PUnit.{u} →* H).comp (1 : G →* PUnit.{u}) := by simpa using hf
+  have : map (1 : G →* PUnit.{u}) (A := res 1 A) φ (n + 1) = 0 :=
     (isZero_groupCohomology_succ_of_subsingleton _ _).eq_of_src ..
-  rw [show φ = (resFunctor (1 : G →* PUnit.{u + 1})).map (𝟙 (res 1 A)) ≫ φ from rfl,
+  rw [show φ = (resFunctor (1 : G →* PUnit.{u})).map (𝟙 (res 1 A)) ≫ φ from rfl,
     map_comp, this, Limits.comp_zero]
 
 /-- The isomorphism between cohomology groups induced by a group isomorphism `e : G ≃* H` and a

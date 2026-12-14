@@ -211,7 +211,7 @@ instance : MetricSpace Empty where
   toUniformSpace := inferInstance
   uniformity_dist := Subsingleton.elim _ _
 
-instance : MetricSpace PUnit.{u + 1} where
+instance : MetricSpace PUnit.{u} where
   dist _ _ := 0
   dist_self _ := rfl
   dist_comm _ _ := rfl

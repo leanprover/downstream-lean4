@@ -282,11 +282,11 @@ protected def singleton {α} (a : α) : ({a} : Set α) ≃ PUnit.{u} :=
 
 /-- If `a ∉ s`, then `insert a s` is equivalent to `s ⊕ PUnit`. -/
 protected def insert {α} {s : Set.{u} α} [DecidablePred (· ∈ s)] {a : α} (H : a ∉ s) :
-    (insert a s : Set α) ≃ s ⊕ PUnit.{u + 1} :=
+    (insert a s : Set α) ≃ s ⊕ PUnit.{u} :=
   calc
     (insert a s : Set α) ≃ ↥(s ∪ {a}) := Set.equivOfEq (by simp)
     _ ≃ s ⊕ ({a} : Set α) := Equiv.Set.union <| by simpa
-    _ ≃ s ⊕ PUnit.{u + 1} := sumCongr (Equiv.refl _) (Equiv.Set.singleton _)
+    _ ≃ s ⊕ PUnit.{u} := sumCongr (Equiv.refl _) (Equiv.Set.singleton _)
 
 @[simp]
 theorem insert_symm_apply_inl {α} {s : Set.{u} α} [DecidablePred (· ∈ s)] {a : α} (H : a ∉ s)
@@ -295,7 +295,7 @@ theorem insert_symm_apply_inl {α} {s : Set.{u} α} [DecidablePred (· ∈ s)] {
 
 @[simp]
 theorem insert_symm_apply_inr {α} {s : Set.{u} α} [DecidablePred (· ∈ s)] {a : α} (H : a ∉ s)
-    (b : PUnit.{u + 1}) : (Equiv.Set.insert H).symm (Sum.inr b) = ⟨a, Or.inl rfl⟩ :=
+    (b : PUnit.{u}) : (Equiv.Set.insert H).symm (Sum.inr b) = ⟨a, Or.inl rfl⟩ :=
   rfl
 
 @[simp]

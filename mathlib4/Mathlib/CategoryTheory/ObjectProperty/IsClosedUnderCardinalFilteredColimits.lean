@@ -76,7 +76,7 @@ include κ in
 lemma isClosedUnderIsomorphisms : P.IsClosedUnderIsomorphisms where
   of_iso {X Y} e hX :=
     have := isCardinalClosedUnderColimitsOfShape P κ PUnit
-    have p : P.ColimitOfShape PUnit.{w + 1} Y :=
+    have p : P.ColimitOfShape PUnit.{w} Y :=
       { diag := (Functor.const _).obj X
         ι.app _ := e.hom
         isColimit.desc s := e.inv ≫ s.ι.app .unit

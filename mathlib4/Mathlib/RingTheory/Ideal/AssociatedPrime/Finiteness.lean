@@ -130,7 +130,7 @@ theorem IsNoetherianRing.induction_on_isQuotientEquivQuotientPrime
   have equiv (N₁ : Type v) [AddCommGroup N₁] [Module A N₁] [Module.Finite A N₁]
       (N₂ : Type v) [AddCommGroup N₂] [Module A N₂] [Module.Finite A N₂]
       (f : N₁ ≃ₗ[A] N₂) (h : motive N₁) : motive N₂ :=
-    exact N₁ N₂ PUnit.{v + 1} f 0 f.injective (Function.surjective_to_subsingleton _)
+    exact N₁ N₂ PUnit.{v} f 0 f.injective (Function.surjective_to_subsingleton _)
       ((f.exact_zero_iff_surjective _).2 f.surjective) h (subsingleton _)
   obtain ⟨s, hs1, hs2⟩ := IsNoetherianRing.exists_relSeries_isQuotientEquivQuotientPrime A M
   suffices H : ∀ n, (h : n < s.length + 1) → motive (s ⟨n, h⟩) by

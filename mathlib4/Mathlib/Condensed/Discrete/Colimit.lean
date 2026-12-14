@@ -190,14 +190,14 @@ The functor which takes a finite set to the set of maps into `F(*)` for a preshe
 -/
 @[simps obj map]
 def finYoneda : FintypeCat.{u}ᵒᵖ ⥤ Type (u + 1) where
-  obj X := X.unop → F.obj (toProfinite.op.obj ⟨of PUnit.{u + 1}⟩)
+  obj X := X.unop → F.obj (toProfinite.op.obj ⟨of PUnit.{u}⟩)
   map f := ↾fun g ↦ g ∘ f.unop
 
 /-- `locallyConstantPresheaf` restricted to finite sets is isomorphic to `finYoneda F`. -/
 @[simps! hom_app]
 def locallyConstantIsoFinYoneda :
     toProfinite.op ⋙ (locallyConstantPresheaf (F.obj (toProfinite.op.obj
-      ⟨of PUnit.{u + 1}⟩))) ≅
+      ⟨of PUnit.{u}⟩))) ≅
     finYoneda F :=
   NatIso.ofComponents fun Y ↦ {
     hom := ↾fun f ↦ f.toFun
@@ -205,7 +205,7 @@ def locallyConstantIsoFinYoneda :
 
 /-- A finite set as a coproduct cocone in `Profinite` over itself. -/
 def fintypeCatAsCofan (X : Profinite) :
-    Cofan (fun (_ : X) ↦ (Profinite.of (PUnit.{u + 1}))) :=
+    Cofan (fun (_ : X) ↦ (Profinite.of (PUnit.{u}))) :=
   Cofan.mk X (fun x ↦ ConcreteCategory.ofHom (ContinuousMap.const _ x))
 
 /-- A finite set is the coproduct of its points in `Profinite`. -/
@@ -226,20 +226,20 @@ noncomputable instance (X : Profinite) [Finite X] :
 
 /-- Auxiliary definition for `isoFinYoneda`. -/
 def isoFinYonedaComponents (X : Profinite.{u}) [Finite X] :
-    F.obj ⟨X⟩ ≅ (X → F.obj ⟨↧PUnit.{u + 1}⟩) :=
+    F.obj ⟨X⟩ ≅ (X → F.obj ⟨↧PUnit.{u}⟩) :=
   (isLimitFanMkObjOfIsLimit F _ _
     (Cofan.IsColimit.op (fintypeCatAsCofanIsColimit X))).conePointUniqueUpToIso
-      (Types.productLimitCone.{u, u + 1} fun _ ↦ F.obj ⟨↧PUnit.{u + 1}⟩).isLimit
+      (Types.productLimitCone.{u, u + 1} fun _ ↦ F.obj ⟨↧PUnit.{u}⟩).isLimit
 
 @[simp]
 lemma isoFinYonedaComponents_hom (X : Profinite.{u}) [Finite X] :
     (isoFinYonedaComponents F X).hom =
-    ↾fun y x ↦ F.map ((Profinite.of PUnit.{u + 1}).const x).op y :=
+    ↾fun y x ↦ F.map ((Profinite.of PUnit.{u}).const x).op y :=
   rfl
 
 lemma isoFinYonedaComponents_hom_apply (X : Profinite.{u}) [Finite X] (y : F.obj ⟨X⟩) (x : X) :
     (isoFinYonedaComponents F X).hom y x =
-      F.map ((Profinite.of PUnit.{u + 1}).const x).op y :=
+      F.map ((Profinite.of PUnit.{u}).const x).op y :=
   rfl
 
 lemma isoFinYonedaComponents_inv_comp {X Y : Profinite.{u}} [Finite X] [Finite Y]
@@ -276,7 +276,7 @@ colimit, is isomorphic to the presheaf `LocallyConstant - F(*)`.
 -/
 def isoLocallyConstantOfIsColimit
     (hF : ∀ S : Profinite, IsColimit <| F.mapCocone S.asLimitCone.op) :
-    F ≅ locallyConstantPresheaf (F.obj (toProfinite.op.obj ⟨of PUnit.{u + 1}⟩)) :=
+    F ≅ locallyConstantPresheaf (F.obj (toProfinite.op.obj ⟨of PUnit.{u}⟩)) :=
   (lanPresheafNatIso hF).symm ≪≫
     lanPresheafExt (isoFinYoneda F ≪≫ (locallyConstantIsoFinYoneda F).symm) ≪≫
       lanPresheafNatIso fun _ ↦ isColimitLocallyConstantPresheafDiagram _ _
@@ -312,7 +312,7 @@ lemma isoLocallyConstantOfIsColimit_inv (X : Profinite.{u}ᵒᵖ ⥤ Type (u + 1
   ext y
   simp only [isoFinYonedaComponents_hom, ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk,
     ← Functor.map_comp_apply, ← op_comp]
-  rw [show (Profinite.of PUnit.{u + 1}).const y ≫
+  rw [show (Profinite.of PUnit.{u}).const y ≫
     IsTerminal.from _ (fiber.{u, u + 1} f x) = 𝟙 _ from rfl]
   simp only [op_comp, Functor.map_comp_apply, op_id, Functor.map_id_apply]
   simpa [← dsimp% isoFinYonedaComponents_inv_comp X _ (sigmaIncl.{u, u + 1} f x),
@@ -483,19 +483,19 @@ The functor which takes a finite set to the set of maps into `F(*)` for a preshe
 -/
 @[simps]
 def finYoneda : FintypeCat.{u}ᵒᵖ ⥤ Type u where
-  obj X := X.unop → F.obj (toLightProfinite.op.obj ⟨of PUnit.{u + 1}⟩)
+  obj X := X.unop → F.obj (toLightProfinite.op.obj ⟨of PUnit.{u}⟩)
   map f := ↾fun g ↦ g ∘ f.unop
 
 /-- `locallyConstantPresheaf` restricted to finite sets is isomorphic to `finYoneda F`. -/
 def locallyConstantIsoFinYoneda : toLightProfinite.op ⋙
-    (locallyConstantPresheaf (F.obj (toLightProfinite.op.obj ⟨of PUnit.{u + 1}⟩))) ≅ finYoneda F :=
+    (locallyConstantPresheaf (F.obj (toLightProfinite.op.obj ⟨of PUnit.{u}⟩))) ≅ finYoneda F :=
   NatIso.ofComponents fun Y ↦ {
     hom := ↾fun f ↦ f.toFun
     inv := ↾fun f ↦ ⟨f, @IsLocallyConstant.of_discrete _ _ _ ⟨rfl⟩ _⟩ }
 
 /-- A finite set as a coproduct cocone in `LightProfinite` over itself. -/
 def fintypeCatAsCofan (X : LightProfinite) :
-    Cofan (fun (_ : X) ↦ (LightProfinite.of (PUnit.{u + 1}))) :=
+    Cofan (fun (_ : X) ↦ (LightProfinite.of (PUnit.{u}))) :=
   Cofan.mk X (fun x ↦ ConcreteCategory.ofHom (ContinuousMap.const _ x))
 
 /-- A finite set is the coproduct of its points in `LightProfinite`. -/
@@ -515,20 +515,20 @@ noncomputable instance (X : FintypeCat.{u}) : PreservesLimitsOfShape (Discrete X
 
 /-- Auxiliary definition for `isoFinYoneda`. -/
 def isoFinYonedaComponents (X : LightProfinite.{u}) [Finite X] :
-    F.obj ⟨X⟩ ≅ (X → F.obj ⟨↧PUnit.{u + 1}⟩) :=
+    F.obj ⟨X⟩ ≅ (X → F.obj ⟨↧PUnit.{u}⟩) :=
   (isLimitFanMkObjOfIsLimit F _ _
     (Cofan.IsColimit.op (fintypeCatAsCofanIsColimit X))).conePointUniqueUpToIso
-      (Types.productLimitCone.{u, u} fun _ ↦ F.obj ⟨↧PUnit.{u + 1}⟩).isLimit
+      (Types.productLimitCone.{u, u} fun _ ↦ F.obj ⟨↧PUnit.{u}⟩).isLimit
 
 @[simp]
 lemma isoFinYonedaComponents_hom (X : LightProfinite.{u}) [Finite X] :
     (isoFinYonedaComponents F X).hom =
-    ↾fun y x ↦ F.map ((LightProfinite.of PUnit.{u + 1}).const x).op y :=
+    ↾fun y x ↦ F.map ((LightProfinite.of PUnit.{u}).const x).op y :=
   rfl
 
 lemma isoFinYonedaComponents_hom_apply (X : LightProfinite.{u}) [Finite X] (y : F.obj ⟨X⟩)
     (x : X) : (isoFinYonedaComponents F X).hom y x =
-      F.map ((LightProfinite.of PUnit.{u + 1}).const x).op y := rfl
+      F.map ((LightProfinite.of PUnit.{u}).const x).op y := rfl
 
 lemma isoFinYonedaComponents_inv_comp {X Y : LightProfinite.{u}} [Finite X] [Finite Y]
     (f : Y → F.obj ⟨↧PUnit⟩) (g : X ⟶ Y) :
@@ -565,7 +565,7 @@ colimit, is isomorphic to the presheaf `LocallyConstant - F(*)`.
 def isoLocallyConstantOfIsColimit (hF : ∀ S : LightProfinite, IsColimit <|
     F.mapCocone (coconeRightOpOfCone S.asLimitCone)) :
       F ≅ (locallyConstantPresheaf
-        (F.obj (toLightProfinite.op.obj ⟨of PUnit.{u + 1}⟩))) :=
+        (F.obj (toLightProfinite.op.obj ⟨of PUnit.{u}⟩))) :=
   (lanPresheafNatIso hF).symm ≪≫
     lanPresheafExt (isoFinYoneda F ≪≫ (locallyConstantIsoFinYoneda F).symm) ≪≫
       lanPresheafNatIso fun _ ↦ isColimitLocallyConstantPresheafDiagram _ _
@@ -601,7 +601,7 @@ lemma isoLocallyConstantOfIsColimit_inv (X : LightProfinite.{u}ᵒᵖ ⥤ Type u
   ext y
   simp only [toLightProfinite_obj, isoFinYonedaComponents_hom, TypeCat.hom_ofHom,
     TypeCat.Fun.coe_mk, ← map_comp_apply, ← op_comp]
-  rw [show (LightProfinite.of PUnit.{u + 1}).const y ≫
+  rw [show (LightProfinite.of PUnit.{u}).const y ≫
     IsTerminal.from _ (fiber.{u, u} f x) = 𝟙 _ from rfl]
   simpa [← dsimp% isoFinYonedaComponents_inv_comp X _ (sigmaIncl.{u, u} f x),
     ← isoFinYonedaComponents_hom_apply, -isoFinYonedaComponents_hom] using! x.map_eq_image f y

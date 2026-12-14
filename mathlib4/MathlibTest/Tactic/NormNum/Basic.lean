@@ -739,7 +739,7 @@ noncomputable instance : Field (R a b) := test_sorry
 noncomputable instance : LinearOrder (R a b) := test_sorry
 noncomputable instance : IsStrictOrderedRing (R a b) := test_sorry
 
-example : (1 : R PUnit.{u+1} PUnit.{v+1}) <= 2 := by
+example : (1 : R PUnit.{u} PUnit.{v}) <= 2 := by
   norm_num
 
 -- Check that we avoid deep recursion in evaluating large powers.

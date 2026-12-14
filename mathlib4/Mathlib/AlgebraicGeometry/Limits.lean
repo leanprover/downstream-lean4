@@ -97,7 +97,7 @@ theorem emptyIsInitial_to : emptyIsInitial.to = Scheme.emptyTo :=
 instance : IsEmpty (∅ : Scheme.{u}) :=
   show IsEmpty PEmpty by infer_instance
 
-instance spec_punit_isEmpty : IsEmpty (Spec <| .of PUnit.{u + 1}) :=
+instance spec_punit_isEmpty : IsEmpty (Spec <| .of PUnit.{u}) :=
   inferInstanceAs <| IsEmpty (PrimeSpectrum PUnit)
 
 instance (priority := 100) isOpenImmersion_of_isEmpty {X Y : Scheme} (f : X ⟶ Y)
@@ -119,7 +119,7 @@ noncomputable def isInitialOfIsEmpty {X : Scheme} [IsEmpty X] : IsInitial X :=
   emptyIsInitial.ofIso (asIso <| emptyIsInitial.to _)
 
 /-- `Spec 0` is the initial object in the category of schemes. -/
-noncomputable def specPUnitIsInitial : IsInitial (Spec <| .of PUnit.{u + 1}) :=
+noncomputable def specPUnitIsInitial : IsInitial (Spec <| .of PUnit.{u}) :=
   emptyIsInitial.ofIso (asIso <| emptyIsInitial.to _)
 
 lemma isInitial_iff_isEmpty {X : Scheme.{u}} : Nonempty (IsInitial X) ↔ IsEmpty X :=
@@ -385,7 +385,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- The open cover of the coproduct of two schemes. -/
 noncomputable
 def coprodOpenCover.{w} : (X ⨿ Y).OpenCover where
-  I₀ := PUnit.{w + 1} ⊕ PUnit.{w + 1}
+  I₀ := PUnit.{w} ⊕ PUnit.{w}
   X x := x.elim (fun _ ↦ X) (fun _ ↦ Y)
   f x := x.rec (fun _ ↦ coprod.inl) (fun _ ↦ coprod.inr)
   mem₀ := by

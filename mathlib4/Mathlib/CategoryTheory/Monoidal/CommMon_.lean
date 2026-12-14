@@ -296,14 +296,14 @@ namespace EquivLaxBraidedFunctorPUnit
 variable (C) in
 /-- Implementation of `CommMon.equivLaxBraidedFunctorPUnit`. -/
 @[simps]
-def laxBraidedToCommMon : LaxBraidedFunctor (Discrete PUnit.{u + 1}) C ⥤ CommMon C where
-  obj F := (F.mapCommMon : CommMon _ ⥤ CommMon C).obj (trivial (Discrete PUnit.{u + 1}))
+def laxBraidedToCommMon : LaxBraidedFunctor (Discrete PUnit.{u}) C ⥤ CommMon C where
+  obj F := (F.mapCommMon : CommMon _ ⥤ CommMon C).obj (trivial (Discrete PUnit.{u}))
   map α := ((Functor.mapCommMonFunctor (Discrete PUnit) C).map α).app _
 
 /-- Implementation of `CommMon.equivLaxBraidedFunctorPUnit`. -/
 @[simps! obj]
 def commMonToLaxBraidedObj (A : CommMon C) :
-    Discrete PUnit.{u + 1} ⥤ C := (Functor.const _).obj A.X
+    Discrete PUnit.{u} ⥤ C := (Functor.const _).obj A.X
 
 set_option backward.defeqAttrib.useBackward true in
 instance (A : CommMon C) : (commMonToLaxBraidedObj A).LaxMonoidal where
@@ -329,7 +329,7 @@ set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 /-- Implementation of `CommMon.equivLaxBraidedFunctorPUnit`. -/
 @[simps]
-def commMonToLaxBraided : CommMon C ⥤ LaxBraidedFunctor (Discrete PUnit.{u + 1}) C where
+def commMonToLaxBraided : CommMon C ⥤ LaxBraidedFunctor (Discrete PUnit.{u}) C where
   obj A := LaxBraidedFunctor.of (commMonToLaxBraidedObj A)
   map f :=
     { hom :=
@@ -341,7 +341,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- Implementation of `CommMon.equivLaxBraidedFunctorPUnit`. -/
 @[simps!]
 def unitIso :
-    𝟭 (LaxBraidedFunctor (Discrete PUnit.{u + 1}) C) ≅
+    𝟭 (LaxBraidedFunctor (Discrete PUnit.{u}) C) ≅
         laxBraidedToCommMon C ⋙ commMonToLaxBraided C :=
   NatIso.ofComponents
     (fun F ↦ LaxBraidedFunctor.isoOfComponents (fun _ ↦ F.mapIso (eqToIso (by ext))))
@@ -374,7 +374,7 @@ set_option backward.defeqAttrib.useBackward true in
 braided monoidal category to `C`.
 -/
 @[simps]
-def equivLaxBraidedFunctorPUnit : LaxBraidedFunctor (Discrete PUnit.{u + 1}) C ≌ CommMon C where
+def equivLaxBraidedFunctorPUnit : LaxBraidedFunctor (Discrete PUnit.{u}) C ≌ CommMon C where
   functor := laxBraidedToCommMon C
   inverse := commMonToLaxBraided C
   unitIso := unitIso C

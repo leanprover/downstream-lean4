@@ -272,7 +272,7 @@ theorem toCompleteDistribLattice [CompleteLattice α] (minAx : MinimalAxioms α)
     CompleteDistribLattice.MinimalAxioms α where
   inf_sSup_le_iSup_inf a s := by
     calc
-      _ = ⨅ i : ULift.{u} Bool, ⨆ j : match i with | .up true => PUnit.{u + 1} | .up false => s,
+      _ = ⨅ i : ULift.{u} Bool, ⨆ j : match i with | .up true => PUnit.{u} | .up false => s,
           match i with
           | .up true => a
           | .up false => j := by simp [sSup_eq_iSup', iSup_unique, iInf_bool_eq]
@@ -281,7 +281,7 @@ theorem toCompleteDistribLattice [CompleteLattice α] (minAx : MinimalAxioms α)
         exact fun x ↦ le_biSup _ (x (.up false)).property
   iInf_sup_le_sup_sInf a s := by
     calc
-      _ ≤ ⨆ i : ULift.{u} Bool, ⨅ j : match i with | .up true => PUnit.{u + 1} | .up false => s,
+      _ ≤ ⨆ i : ULift.{u} Bool, ⨅ j : match i with | .up true => PUnit.{u} | .up false => s,
           match i with
           | .up true => a
           | .up false => j := by
@@ -882,7 +882,7 @@ end lift
 
 namespace PUnit
 
-variable (s : Set PUnit.{u + 1})
+variable (s : Set PUnit.{u})
 
 instance instCompleteBooleanAlgebra : CompleteBooleanAlgebra PUnit where
 

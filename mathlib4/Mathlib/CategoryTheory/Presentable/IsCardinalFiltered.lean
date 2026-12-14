@@ -274,8 +274,8 @@ lemma isCardinalFiltered_iff_aux₂ {ι : Type w} {j : ι → J} {k : J}
     (f₁ f₂ : ∀ i, j i ⟶ k) (hι : HasCardinalLT ι κ) :
     ∃ (l : J) (a : k ⟶ l), ∀ i, f₁ i ≫ a = f₂ i ≫ a := by
   have (i : ι) : ∃ (l : J) (p : k ⟶ l), f₁ i ≫ p = f₂ i ≫ p := by
-    obtain ⟨l, a, b, hl⟩ := h₂ (Sum.elim (fun (_ : PUnit.{w + 1}) ↦ f₁ i)
-      (fun (_ : PUnit.{w + 1}) ↦ f₂ i))
+    obtain ⟨l, a, b, hl⟩ := h₂ (Sum.elim (fun (_ : PUnit.{w}) ↦ f₁ i)
+      (fun (_ : PUnit.{w}) ↦ f₂ i))
         (hasCardinalLT_of_finite _ _ (Cardinal.IsRegular.aleph0_le Fact.out))
     exact ⟨l, a, (hl (Sum.inl .unit)).trans (hl (Sum.inr .unit)).symm⟩
   choose l p hp using this

@@ -24,7 +24,7 @@ deriving instance ToExpr for ULift
 
 universe u in
 /-- Hand-written instance since `PUnit` is a `Sort` rather than a `Type`. -/
-instance [ToLevel.{u}] : ToExpr PUnit.{u+1} where
+instance [ToLevel.{u}] : ToExpr PUnit.{u} where
   toExpr _ := mkConst ``PUnit.unit [toLevel.{u+1}]
   toTypeExpr := mkConst ``PUnit [toLevel.{u+1}]
 

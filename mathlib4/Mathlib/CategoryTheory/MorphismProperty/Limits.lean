@@ -743,9 +743,9 @@ lemma coproducts_of_small {X Y : C} (f : X ⟶ Y) {J : Type w'}
   refine ⟨Shrink J, ?_⟩
   rwa [← W.colimitsOfShape_eq_of_equivalence (Discrete.equivalence (equivShrink.{w} J))]
 
-lemma le_colimitsOfShape_punit : W ≤ W.colimitsOfShape (Discrete PUnit.{w + 1}) := by
+lemma le_colimitsOfShape_punit : W ≤ W.colimitsOfShape (Discrete PUnit.{w}) := by
   intro X₁ X₂ f hf
-  have h := initialIsInitial (C := Discrete (PUnit.{w + 1}))
+  have h := initialIsInitial (C := Discrete (PUnit.{w}))
   let c₁ := coconeOfDiagramInitial (F := Discrete.functor (fun _ ↦ X₁)) h
   let c₂ := coconeOfDiagramInitial (F := Discrete.functor (fun _ ↦ X₂)) h
   have hc₁ : IsColimit c₁ := colimitOfDiagramInitial h _
@@ -760,7 +760,7 @@ lemma le_colimitsOfShape_punit : W ≤ W.colimitsOfShape (Discrete PUnit.{w + 1}
 
 lemma le_coproducts : W ≤ coproducts.{w} W :=
   (le_colimitsOfShape_punit.{w} W).trans
-    (colimitsOfShape_le_coproducts W PUnit.{w + 1})
+    (colimitsOfShape_le_coproducts W PUnit.{w})
 
 lemma coproducts_monotone : Monotone (coproducts.{w} (C := C)) := by
   rintro W₁ W₂ h X Y f hf

@@ -31,7 +31,7 @@ variable {P : MorphismProperty Scheme.{u}} {S : Scheme.{u}} [IsZariskiLocalAtSou
 object is the disjoint union. -/
 @[simps]
 noncomputable def sigma (𝒰 : Cover.{v} (precoverage P) S) : S.Cover (precoverage P) where
-  I₀ := PUnit.{v + 1}
+  I₀ := PUnit.{v}
   X _ := ∐ 𝒰.X
   f _ := Sigma.desc 𝒰.f
   mem₀ := by
@@ -51,7 +51,7 @@ lemma presieve₀_sigma {S : Scheme.{u}} (𝒰 : Cover.{v} (precoverage P) S) :
 variable [P.IsMultiplicative] {𝒰 𝒱 : Scheme.Cover.{v} (precoverage P) S}
 
 variable (𝒰) in
-instance : Unique 𝒰.sigma.I₀ := inferInstanceAs <| Unique PUnit.{v + 1}
+instance : Unique 𝒰.sigma.I₀ := inferInstanceAs <| Unique PUnit.{v}
 
 set_option backward.isDefEq.respectTransparency false in
 /-- `𝒰` refines the single object cover defined by `𝒰`. -/

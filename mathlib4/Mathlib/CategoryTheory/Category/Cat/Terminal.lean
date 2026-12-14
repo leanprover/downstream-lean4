@@ -39,7 +39,7 @@ def isTerminalOfUniqueOfIsDiscrete {T : Type u} [Category.{v} T] [Unique T] [IsD
     (fun _ _ ↦ Cat.Hom.ext <| Functor.ext (by simp [eq_iff_true_of_subsingleton]))
 
 instance : HasTerminal Cat.{v, u} := by
-  have : IsDiscrete (ShrinkHoms.{u} PUnit.{u + 1}) := {
+  have : IsDiscrete (ShrinkHoms.{u} PUnit.{u}) := {
     subsingleton _ _ := { allEq _ _ := eq_of_comp_right_eq (congrFun rfl) }
     eq_of_hom _ := rfl
   }

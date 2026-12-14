@@ -34,7 +34,7 @@ variable {C : Type*} [Category* C]
 @[simps, pp_with_univ]
 noncomputable
 def overEquivOfIsInitial [HasStrictInitialObjects C] (X : C) (h : IsInitial X) :
-    Over X ≌ Discrete PUnit.{w + 1} where
+    Over X ≌ Discrete PUnit.{w} where
   functor := Functor.star _
   inverse := Functor.fromPUnit (.mk (𝟙 X))
   unitIso := NatIso.ofComponents fun A ↦
@@ -47,7 +47,7 @@ def overEquivOfIsInitial [HasStrictInitialObjects C] (X : C) (h : IsInitial X) :
 @[simps, pp_with_univ]
 noncomputable
 def underEquivOfIsTerminal [HasStrictTerminalObjects C] (X : C) (h : IsTerminal X) :
-    Under X ≌ Discrete PUnit.{w + 1} where
+    Under X ≌ Discrete PUnit.{w} where
   functor := Functor.star _
   inverse := Functor.fromPUnit (.mk (𝟙 X))
   counitIso := Iso.refl _
@@ -62,7 +62,7 @@ variable (P Q : MorphismProperty C) [P.ContainsIdentities] [Q.IsMultiplicative] 
 @[simps, pp_with_univ]
 noncomputable
 def MorphismProperty.overEquivOfIsInitial [HasStrictInitialObjects C] (X : C) (h : IsInitial X) :
-    P.Over Q X ≌ Discrete PUnit.{w + 1} where
+    P.Over Q X ≌ Discrete PUnit.{w} where
   functor := Functor.star _
   inverse := Functor.fromPUnit (.mk _ (𝟙 X) (P.id_mem _))
   unitIso := NatIso.ofComponents fun A ↦
@@ -76,7 +76,7 @@ def MorphismProperty.overEquivOfIsInitial [HasStrictInitialObjects C] (X : C) (h
 noncomputable
 def MorphismProperty.underEquivOfIsTerminal [HasStrictTerminalObjects C] (X : C)
     (h : IsTerminal X) :
-    P.Under Q X ≌ Discrete PUnit.{w + 1} where
+    P.Under Q X ≌ Discrete PUnit.{w} where
   functor := Functor.star _
   inverse := Functor.fromPUnit (.mk _ (𝟙 X) (P.id_mem _))
   counitIso := Iso.refl _

@@ -282,7 +282,7 @@ lemma ofArrows_of_unique {X : C} {ι : Type*} [Unique ι] {Y : ι → C} (f : �
   obtain rfl : i = default := Subsingleton.elim _ _
   simp
 
-theorem ofArrows_pUnit : (ofArrows _ fun _ : PUnit.{w + 1} => f) = singleton f := by
+theorem ofArrows_pUnit : (ofArrows _ fun _ : PUnit.{w} => f) = singleton f := by
   rw [ofArrows_of_unique]
 
 @[grind =]

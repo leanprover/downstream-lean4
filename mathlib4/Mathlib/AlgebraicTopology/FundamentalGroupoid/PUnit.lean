@@ -40,7 +40,7 @@ instance {x y : FundamentalGroupoid PUnit} : Subsingleton (x ⟶ y) := by
 
 /-- Equivalence of groupoids between fundamental groupoid of punit and punit -/
 @[simps]
-def punitEquivDiscretePUnit : FundamentalGroupoid PUnit.{u + 1} ≌ Discrete PUnit.{v + 1} where
+def punitEquivDiscretePUnit : FundamentalGroupoid PUnit.{u} ≌ Discrete PUnit.{v} where
   functor := Functor.star _
   inverse := (CategoryTheory.Functor.const _).obj ⟨PUnit.unit⟩
   unitIso := NatIso.ofComponents (fun _ => Iso.refl _)

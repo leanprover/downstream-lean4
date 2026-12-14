@@ -64,7 +64,7 @@ needed.
 -/
 @[instance_reducible]
 def cartesianMonoidalCategory [∀ (X Y : CompHausLike.{u} P), HasProp P (X × Y)]
-    [HasProp P PUnit.{u + 1}] : CartesianMonoidalCategory (CompHausLike.{u} P) :=
+    [HasProp P PUnit.{u}] : CartesianMonoidalCategory (CompHausLike.{u} P) :=
   .ofChosenFiniteProducts
     ⟨_, CompHausLike.isTerminalPUnit⟩
     (fun X Y ↦ ⟨productCone X Y, productIsLimit X Y⟩)

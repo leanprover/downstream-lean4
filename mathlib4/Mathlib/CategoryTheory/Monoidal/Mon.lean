@@ -1090,7 +1090,7 @@ variable (C) in
 /-- Implementation of `Mon.equivLaxMonoidalFunctorPUnit`. -/
 @[to_additive (attr := simps) laxMonoidalToAddMon
 /-- Implementation of `AddMon.equivLaxMonoidalFunctorPUnit`. -/]
-def laxMonoidalToMon : LaxMonoidalFunctor (Discrete PUnit.{w + 1}) C ⥤ Mon C where
+def laxMonoidalToMon : LaxMonoidalFunctor (Discrete PUnit.{w}) C ⥤ Mon C where
   obj F := (F.mapMon : Mon _ ⥤ Mon C).obj (trivial (Discrete PUnit))
   map α := ((Functor.mapMonFunctor (Discrete PUnit) C).map α).app _
 
@@ -1098,7 +1098,7 @@ def laxMonoidalToMon : LaxMonoidalFunctor (Discrete PUnit.{w + 1}) C ⥤ Mon C w
 @[to_additive (attr := simps! obj) addMonToLaxMonoidalObj
 /-- Implementation of `AddMon.equivLaxMonoidalFunctorPUnit`. -/]
 def monToLaxMonoidalObj (A : Mon C) :
-    Discrete PUnit.{w + 1} ⥤ C := (Functor.const _).obj A.X
+    Discrete PUnit.{w} ⥤ C := (Functor.const _).obj A.X
 
 set_option backward.defeqAttrib.useBackward true in
 @[to_additive]
@@ -1121,7 +1121,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- Implementation of `Mon.equivLaxMonoidalFunctorPUnit`. -/
 @[to_additive (attr := simps) addMonToLaxMonoidal
 /-- Implementation of `AddMon.equivLaxMonoidalFunctorPUnit`. -/]
-def monToLaxMonoidal : Mon C ⥤ LaxMonoidalFunctor (Discrete PUnit.{w + 1}) C where
+def monToLaxMonoidal : Mon C ⥤ LaxMonoidalFunctor (Discrete PUnit.{w}) C where
   obj A := LaxMonoidalFunctor.of (monToLaxMonoidalObj A)
   map f :=
     { hom := { app _ := f.hom }
@@ -1136,7 +1136,7 @@ set_option backward.isDefEq.respectTransparency false in
 @[to_additive (attr := simps!)
 /-- Implementation of `AddMon.equivLaxMonoidalFunctorPUnit`. -/]
 def unitIso :
-    𝟭 (LaxMonoidalFunctor (Discrete PUnit.{w + 1}) C) ≅ laxMonoidalToMon C ⋙ monToLaxMonoidal C :=
+    𝟭 (LaxMonoidalFunctor (Discrete PUnit.{w}) C) ≅ laxMonoidalToMon C ⋙ monToLaxMonoidal C :=
   NatIso.ofComponents
     (fun F ↦ LaxMonoidalFunctor.isoOfComponents (fun _ ↦ F.mapIso (eqToIso (by ext))))
 
@@ -1192,7 +1192,7 @@ Monoid objects in `C` are "just" lax monoidal functors from the trivial monoidal
   Additive monoid objects in `C` are "just" lax monoidal functors from
   the trivial monoidal category to `C`.
   -/]
-def equivLaxMonoidalFunctorPUnit : LaxMonoidalFunctor (Discrete PUnit.{w + 1}) C ≌ Mon C where
+def equivLaxMonoidalFunctorPUnit : LaxMonoidalFunctor (Discrete PUnit.{w}) C ≌ Mon C where
   functor := laxMonoidalToMon C
   inverse := monToLaxMonoidal C
   unitIso := unitIso C

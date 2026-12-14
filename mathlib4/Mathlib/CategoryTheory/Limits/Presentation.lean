@@ -71,7 +71,7 @@ lemma hasColimit (pres : ColimitPresentation J X) : HasColimit pres.diag :=
 /-- The canonical colimit presentation of any object over a point. -/
 @[simps]
 noncomputable
-def self (X : C) : ColimitPresentation PUnit.{s + 1} X where
+def self (X : C) : ColimitPresentation PUnit.{s} X where
   diag := (Functor.const _).obj X
   ι := 𝟙 _
   isColimit := isColimitConstCocone _ _
@@ -152,7 +152,7 @@ lemma hasLimit (pres : LimitPresentation J X) : HasLimit pres.diag :=
 /-- The canonical limit presentation of any object over a point. -/
 @[simps]
 noncomputable
-def self (X : C) : LimitPresentation PUnit.{s + 1} X where
+def self (X : C) : LimitPresentation PUnit.{s} X where
   diag := (Functor.const _).obj X
   π := 𝟙 _
   isLimit := isLimitConstCone _ _
