@@ -201,7 +201,7 @@ elab_rules : tactic | `(tactic| plausible $[$cfg]?) => withMainContext do
   --   when_tracing `plausible.instance   <| do
   --   { inst ← summarize_instance inst >>= pp,
   --     trace!"\n[testable instance]{format.indent inst 2}" },
-  let code ← unsafe evalExpr (CoreM PUnit) (mkApp (mkConst ``CoreM) (mkConst ``PUnit [1])) e
+  let code ← unsafe evalExpr (CoreM PUnit) (mkApp (mkConst ``CoreM) (mkConst ``PUnit [0])) e
   _ ← code
   admitGoal g
 

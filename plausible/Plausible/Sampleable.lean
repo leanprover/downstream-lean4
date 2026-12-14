@@ -289,7 +289,7 @@ elab "#sample " e:term : command =>
     let e ← Elab.Term.elabTermAndSynthesize e none
     let ⟨_, α, repr, gen⟩ ← mkGenerator e
     let printSamples := mkApp3 (mkConst ``Gen.printSamples []) α repr gen
-    let code ← unsafe evalExpr (IO PUnit) (mkApp (mkConst ``IO) (mkConst ``PUnit [1])) printSamples
+    let code ← unsafe evalExpr (IO PUnit) (mkApp (mkConst ``IO) (mkConst ``PUnit [0])) printSamples
     _ ← code
 
 end Plausible
