@@ -261,8 +261,8 @@ unsafe def rejectNonModuleSnapshot : IO Unit := do
     (Lean.Vir.Infoview.widget.javascript.splitOn "surfaceFromInfoviewProps").length == 1
   expect "embedded widget bundle uses infoview react-dom external" <|
     1 < (Lean.Vir.Infoview.widget.javascript.splitOn "from \"react-dom\"").length
-  expect "embedded widget bundle avoids react-dom/client" <|
-    (Lean.Vir.Infoview.widget.javascript.splitOn "react-dom/client").length == 1
+  expect "embedded widget bundle loads react-dom/client dynamically" <|
+    1 < (Lean.Vir.Infoview.widget.javascript.splitOn "import(\"react-dom/client\")").length
   expectPathOk "web/public/demo-host.irpkg" "web/public/demo-host.irpkg"
   expectPathError ""
   expectPathError "/tmp/demo-host.irpkg"

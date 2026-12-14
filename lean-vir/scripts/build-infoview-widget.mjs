@@ -22,7 +22,12 @@ const infoviewReactDomClientPlugin = {
       };
     });
     build.onLoad({ filter: /.*/, namespace: "infoview-react-dom-client" }, () => ({
-      contents: 'export { createRoot } from "react-dom";\n',
+      // Older import maps have no client entry. Resolve the host's root
+      // factory once, before installing the synchronous Lean bindings.
+      contents: `
+        import * as ReactDOM from "react-dom";
+        export const createRoot = ReactDOM.createRoot ?? (await import("react-dom/client")).createRoot;
+      `,
       loader: "js",
     }));
   },
@@ -45,7 +50,7 @@ export async function buildInfoviewWidget() {
     bundle: true,
     charset: "utf8",
     entryPoints: [fileURLToPath(entryPoint)],
-    external: ["@leanprover/infoview", "react", "react-dom"],
+    external: ["@leanprover/infoview", "react", "react-dom", "react-dom/client"],
     format: "esm",
     legalComments: "none",
     logLevel: "silent",
@@ -59,6 +64,6 @@ export async function buildInfoviewWidget() {
   assert.equal(result.outputFiles.length, 1);
   const [widget] = result.outputFiles;
   assert.doesNotMatch(widget.text, /from\s*["']react-dom\/client["']/,
-    "infoview widget bundle must import react-dom, not react-dom/client");
+    "a static client import breaks Infoview hosts that only map react-dom");
   return widget;
 }

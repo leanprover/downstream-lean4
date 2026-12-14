@@ -156,6 +156,9 @@ prepares one at `build/upstream-probe/runtime.virres`.
 Restart the Lean server or reopen an already-open example after rebuilding
 the module. The shell bundle leaves `react`, `react-dom` and
 `@leanprover/infoview` external to reuse the infoview's dependencies.
+At module load, the widget uses `createRoot` from `react-dom` when available.
+On React 19 hosts it imports `react-dom/client` to get `createRoot`. Older
+hosts can load the same widget without a client entry in their import map.
 
 ## Sessions and calls
 
