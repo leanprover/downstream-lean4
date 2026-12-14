@@ -82,7 +82,7 @@ def permOfDisjoint {m n : ℕ}
 all these terms of `s` to the front. This is the sign of that permutation. -/
 protected def sign [Fintype I] (s : powersetCard I n) : ℤˣ :=
   have : ∃ m, n + m = Fintype.card I :=
-    Nat.le.dest <| by simpa using powersetCard.nonempty_iff.mp ⟨s⟩
+    Nat.exists_add_eq_of_le <| by simpa using powersetCard.nonempty_iff.mp ⟨s⟩
   letI t := (powersetCard.compl this.choose_spec).symm s
   have H : Disjoint s.val t.val := by
     rw [powersetCard.disjoint_iff_eq_compl, Equiv.apply_symm_apply]
@@ -93,7 +93,7 @@ lemma sign_eq_permOfDisjoint_sign [Fintype I] {m : ℕ} (hkl : n + m = Fintype.c
     (s : powersetCard I n) (t : powersetCard I m) (hst : Disjoint s.val t.val) :
     powersetCard.sign s = (powersetCard.permOfDisjoint hst).sign := by
   have h : ∃ m, n + m = Fintype.card I :=
-    Nat.le.dest <| by simpa using powersetCard.nonempty_iff.mp ⟨s⟩
+    Nat.exists_add_eq_of_le <| by simpa using powersetCard.nonempty_iff.mp ⟨s⟩
   obtain rfl : m = h.choose := by have := h.choose_spec; lia
   obtain rfl : t = (powersetCard.compl h.choose_spec).symm s :=
     (Equiv.eq_symm_apply _).mpr ((powersetCard.disjoint_iff_eq_compl h.choose_spec).mp hst).symm

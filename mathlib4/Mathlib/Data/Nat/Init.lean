@@ -131,8 +131,8 @@ lemma rec_add_one {motive : ℕ → Sort*} (zero : motive 0) (succ : ∀ n, moti
 given a map `motive k → motive (k + 1)` for each `k ≥ n`,
 there is a map from `motive n` to each `motive m`, `n ≤ m`.
 
-This is a version of `Nat.le.rec` that works for `Sort u`.
-Similarly to `Nat.le.rec`, it can be used as
+This is a version of `Nat.LE.rec` that works for `Sort u`.
+Similarly to `Nat.LE.rec`, it can be used as
 ```
 induction hle using Nat.leRec with
 | refl => sorry
@@ -152,7 +152,7 @@ def leRec {n} {motive : (m : ℕ) → n ≤ m → Sort*}
 
 -- This verifies the signatures of the recursor matches the builtin one, as promised in the
 -- above.
-theorem leRec_eq_leRec : @Nat.leRec.{0} = @Nat.le.rec := rfl
+theorem leRec_eq_leRec : @Nat.leRec.{0} = @Nat.LE.rec := rfl
 
 @[simp]
 lemma leRec_self {n} {motive : (m : ℕ) → n ≤ m → Sort*}

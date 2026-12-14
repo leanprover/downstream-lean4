@@ -73,8 +73,8 @@ lemma revAt_eq_self_of_lt {N i : ℕ} (h : N < i) : revAt N i = i := by simp [re
 
 theorem revAt_add {N O n o : ℕ} (hn : n ≤ N) (ho : o ≤ O) :
     revAt (N + O) (n + o) = revAt N n + revAt O o := by
-  rcases Nat.le.dest hn with ⟨n', rfl⟩
-  rcases Nat.le.dest ho with ⟨o', rfl⟩
+  rcases Nat.exists_add_eq_of_le hn with ⟨n', rfl⟩
+  rcases Nat.exists_add_eq_of_le ho with ⟨o', rfl⟩
   repeat' rw [revAt_le (le_add_right rfl.le)]
   rw [add_assoc, add_left_comm n' o, ← add_assoc, revAt_le (le_add_right rfl.le)]
   repeat' rw [add_tsub_cancel_left]

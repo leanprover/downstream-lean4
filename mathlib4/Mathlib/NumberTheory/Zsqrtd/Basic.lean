@@ -573,15 +573,15 @@ theorem Nonneg.add {a b : ℤ√d} (ha : Nonneg a) (hb : Nonneg b) : Nonneg (a +
   · trivial
   · refine nonnegg_cases_right fun i h => sqLe_of_le ?_ ?_ (nonnegg_pos_neg.1 hb)
     · dsimp only [add_def] at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro y (by simp [add_comm, *])))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq y (by simp [add_comm, *])))
     · apply Nat.le_add_left
   · refine nonnegg_cases_left fun i h => sqLe_of_le ?_ ?_ (nonnegg_neg_pos.1 hb)
     · dsimp only [add_def] at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro x (by simp [add_comm, *])))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq x (by simp [add_comm, *])))
     · apply Nat.le_add_left
   · refine nonnegg_cases_right fun i h => sqLe_of_le ?_ ?_ (nonnegg_pos_neg.1 ha)
     · dsimp only [add_def] at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro w (by simp [*])))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq w (by simp [*])))
     · apply Nat.le_add_right
   · have : Nonneg ⟨_, _⟩ :=
       nonnegg_pos_neg.2 (sqLe_add (nonnegg_pos_neg.1 ha) (nonnegg_pos_neg.1 hb))
@@ -590,7 +590,7 @@ theorem Nonneg.add {a b : ℤ√d} (ha : Nonneg a) (hb : Nonneg b) : Nonneg (a +
   · exact nonneg_add_lem ha hb
   · refine nonnegg_cases_left fun i h => sqLe_of_le ?_ ?_ (nonnegg_neg_pos.1 ha)
     · dsimp only [add_def]  at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro _ h))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq _ h))
     · apply Nat.le_add_right
   · dsimp
     rw [add_comm, add_comm (y : ℤ)]
@@ -605,7 +605,7 @@ theorem nonneg_iff_zero_le {a : ℤ√d} : Nonneg a ↔ 0 ≤ a :=
 
 theorem le_of_le_le {x y z w : ℤ} (xz : x ≤ z) (yw : y ≤ w) : (⟨x, y⟩ : ℤ√d) ≤ ⟨z, w⟩ :=
   show Nonneg ⟨z - x, w - y⟩ from
-    match z - x, w - y, Int.le.dest_sub xz, Int.le.dest_sub yw with
+    match z - x, w - y, Int.exists_sub_eq_of_le xz, Int.exists_sub_eq_of_le yw with
     | _, _, ⟨_, rfl⟩, ⟨_, rfl⟩ => trivial
 
 open Int in

@@ -34,7 +34,7 @@ example (h : 0 + n = n) : n = n + 0 := by
   click_test =>
     "rw [Nat.left_eq_add]"
     "apply Nat.dvd_antisymm"
-  click_test h "" => "apply Nat.le.intro at h" "rw [← Nat.beq_eq] at h"
+  click_test h "" => "apply Nat.le_of_add_eq at h" "rw [← Nat.beq_eq] at h"
   click_test h "/0/1" => "rw [Nat.add_comm] at h"
   rfl
 
@@ -46,7 +46,7 @@ example (h : 0 + n = n) : n = n + myZero := by
   click_test =>
     "rw [Nat.left_eq_add]"
     "apply Nat.dvd_antisymm"
-  click_test h "" => "apply Nat.le.intro at h" "rw [← Nat.beq_eq] at h"
+  click_test h "" => "apply Nat.le_of_add_eq at h" "rw [← Nat.beq_eq] at h"
   click_test h "/0/1" => "rw [Nat.add_comm] at h"
   rfl
 

@@ -564,7 +564,8 @@ scoped infixl:90 " D* " => Dioph.mul_dioph
 /-- The set of places where one Diophantine function is at most another is Diophantine. -/
 theorem le_dioph : Dioph {v | f v ≤ g v} :=
   dioph_comp2 df dg <|
-    ext ((D∃) 2 <| D&1 D+ D&0 D= D&2) fun _ => ⟨fun ⟨_, hx⟩ => le.intro hx, le.dest⟩
+    ext ((D∃) 2 <| D&1 D+ D&0 D= D&2) fun _ =>
+      ⟨fun ⟨_, hx⟩ => Nat.le_of_add_eq hx, Nat.exists_add_eq_of_le⟩
 
 @[inherit_doc]
 scoped infixl:50 " D≤ " => Dioph.le_dioph

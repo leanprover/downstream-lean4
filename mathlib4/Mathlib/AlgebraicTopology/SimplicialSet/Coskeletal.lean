@@ -102,7 +102,7 @@ lemma fac_aux₂ {n : ℕ}
     (x : s.pt) (i j : ℕ) (hij : i ≤ j) (hj : j ≤ n) :
     X.map (mkOfLe ⟨i, by lia⟩ ⟨j, by lia⟩ hij).op (lift sx s x) =
       s.π.app (strArrowMk₂ (mkOfLe ⟨i, by lia⟩ ⟨j, by lia⟩ hij)) x := by
-  obtain ⟨k, hk⟩ := Nat.le.dest hij
+  obtain ⟨k, hk⟩ := Nat.exists_add_eq_of_le hij
   revert i j
   induction k with
   | zero =>

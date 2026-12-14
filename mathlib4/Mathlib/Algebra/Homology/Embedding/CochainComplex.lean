@@ -59,12 +59,12 @@ noncomputable def πTruncGE (n : ℤ) : K ⟶ K.truncGE n :=
 
 lemma quasiIsoAt_ιTruncLE (n q : ℤ) (hq : q ≤ n) :
     QuasiIsoAt (K.ιTruncLE n) q := by
-  obtain ⟨k, rfl⟩ := Int.le.dest hq
+  obtain ⟨k, rfl⟩ := Int.exists_add_eq_of_le hq
   exact HomologicalComplex.quasiIsoAt_ιTruncLE (j := k) _ _ (by simp)
 
 lemma quasiIsoAt_πTruncGE (n q : ℤ) (hq : n ≤ q) :
     QuasiIsoAt (K.πTruncGE n) q := by
-  obtain ⟨k, rfl⟩ := Int.le.dest hq
+  obtain ⟨k, rfl⟩ := Int.exists_add_eq_of_le hq
   exact HomologicalComplex.quasiIsoAt_πTruncGE (j := k) _ _ (by simp)
 
 instance (n : ℤ) : QuasiIsoAt (K.πTruncGE n) n :=
@@ -313,7 +313,7 @@ lemma quasiIso_truncGEMap_iff :
   rw [HomologicalComplex.quasiIso_truncGEMap_iff]
   constructor
   · intro h i hi
-    obtain ⟨k, rfl⟩ := Int.le.dest hi
+    obtain ⟨k, rfl⟩ := Int.exists_add_eq_of_le hi
     exact h k _ rfl
   · rintro h i i' rfl
     exact h _ (by dsimp; lia)
@@ -323,7 +323,7 @@ lemma quasiIso_truncLEMap_iff :
   rw [HomologicalComplex.quasiIso_truncLEMap_iff]
   constructor
   · intro h i hi
-    obtain ⟨k, rfl⟩ := Int.le.dest hi
+    obtain ⟨k, rfl⟩ := Int.exists_add_eq_of_le hi
     exact h k _ (by dsimp; lia)
   · rintro h i i' rfl
     exact h _ (by dsimp; lia)

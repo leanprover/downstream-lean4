@@ -103,7 +103,7 @@ theorem σ_comp_P_eq_zero (X : SimplicialObject C) {n q : ℕ} (i : Fin (n + 1))
           add_neg_eq_zero]
         intro j hj
         simp only [Finset.mem_univ, Finset.mem_filter] at hj
-        obtain ⟨k, hk⟩ := Nat.le.dest (Nat.lt_succ_iff.mp (Fin.is_lt j))
+        obtain ⟨k, hk⟩ := Nat.exists_add_eq_of_le (Nat.lt_succ_iff.mp (Fin.is_lt j))
         rw [add_comm] at hk
         have hi' : i = Fin.castSucc ⟨i, by lia⟩ := by
           ext

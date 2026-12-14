@@ -505,7 +505,7 @@ lemma isIso_functor_map_hom_h_f {q₁ q₂ : ℕ} (hq : q₁ ≤ q₂) (i : ℤ)
     IsIso (((functor f n₀).map (homOfLE hq).op).hom.h.f i) := by
   wlog hq' : q₁ + 1 = q₂ generalizing q₁ q₂
   · clear hq'
-    obtain ⟨k, hk⟩ := Nat.le.dest hq
+    obtain ⟨k, hk⟩ := Nat.exists_add_eq_of_le hq
     induction k generalizing q₁ q₂ with
     | zero =>
       obtain rfl : q₁ = q₂ := by simpa using hk

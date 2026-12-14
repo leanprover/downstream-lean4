@@ -165,7 +165,7 @@ theorem induction {Y : C} {n q : ℕ} {φ : Y ⟶ X _⦋n + 1⦌} (v : HigherFac
   by_cases! hqn : n < q
   · rw [v.comp_Hσ_eq_zero hqn, zero_comp, add_zero, v j (by lia)]
   -- we now assume that n≥q, and write n=a+q
-  obtain ⟨a, ha⟩ := Nat.le.dest hqn
+  obtain ⟨a, ha⟩ := Nat.exists_add_eq_of_le hqn
   rw [v.comp_Hσ_eq (show n = a + q by lia), neg_comp, add_neg_eq_zero, assoc, assoc]
   rcases n with - | m
   -- the boundary case n=0

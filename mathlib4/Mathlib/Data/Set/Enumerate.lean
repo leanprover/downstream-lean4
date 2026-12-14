@@ -76,7 +76,7 @@ theorem enumerate_inj {n₁ n₂ : ℕ} {a : α} {s : Set α} (h_sel : ∀ s a, 
     (h₁ : enumerate sel s n₁ = some a) (h₂ : enumerate sel s n₂ = some a) : n₁ = n₂ := by
   wlog! hn : n₁ ≤ n₂ generalizing n₁ n₂
   · exact (this h₂ h₁ hn.le).symm
-  rcases Nat.le.dest hn with ⟨m, rfl⟩
+  rcases Nat.exists_add_eq_of_le hn with ⟨m, rfl⟩
   clear hn
   induction n₁ generalizing s with
   | zero =>
