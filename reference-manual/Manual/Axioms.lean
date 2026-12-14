@@ -127,7 +127,7 @@ axiom Nat.otherZero : Nat
 #reduce 4 + (Nat.otherZero + 2)
 ```
 ```leanOutput otherZero
-((Nat.rec ⟨fun x => x, PUnit.unit⟩ (fun n n_ih => ⟨fun x => (n_ih.1 x).succ, n_ih⟩) Nat.otherZero).1 4).succ.succ
+((Nat.rec ⟨fun x => x, SUnit.unit⟩ (fun n n_ih => ⟨fun x => (n_ih.1 x).succ, n_ih⟩) Nat.otherZero).1 4).succ.succ
 ```
 :::
 

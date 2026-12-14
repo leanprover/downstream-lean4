@@ -22,7 +22,7 @@ This definition is equivalent to {name}`List.below`:
 ```lean
 def List.below' {α : Type u} {motive : List α → Sort u} :
     List α → Sort (max (u + 1) u)
-  | [] => PUnit
+  | [] => SUnit
   | _ :: xs => motive xs ×' xs.below' (motive := motive)
 ```
 
@@ -47,7 +47,7 @@ Its corresponding course-of-values table contains the realizations of the motive
 ```lean
 def Tree.below' {α : Type u} {motive : Tree α → Sort u} :
     Tree α → Sort (max (u + 1) u)
-  | .leaf => PUnit
+  | .leaf => SUnit
   | .branch left _val right =>
     (motive left ×' left.below' (motive := motive)) ×'
     (motive right ×' right.below' (motive := motive))
@@ -80,7 +80,7 @@ def List.brecOnTable {α : Type u}
       motive ys) :
     motive xs ×' xs.below' (motive := motive) :=
   match xs with
-  | [] => ⟨step [] PUnit.unit, PUnit.unit⟩
+  | [] => ⟨step [] SUnit.unit, SUnit.unit⟩
   | x :: xs =>
     let res := xs.brecOnTable (motive := motive) step
     let val := step (x :: xs) res
@@ -97,7 +97,7 @@ def Tree.brecOnTable {α : Type u}
       motive ys) :
     motive t ×' t.below' (motive := motive) :=
   match t with
-  | .leaf => ⟨step .leaf PUnit.unit, PUnit.unit⟩
+  | .leaf => ⟨step .leaf SUnit.unit, SUnit.unit⟩
   | .branch left val right =>
     let resLeft := left.brecOnTable (motive := motive) step
     let resRight := right.brecOnTable (motive := motive) step
@@ -136,8 +136,8 @@ def Tree.brecOn' {α : Type u}
 /--
 info: fun motive x y z step =>
   step [x, y, z]
-    ⟨step [y, z] ⟨step [z] ⟨step [] PUnit.unit, PUnit.unit⟩, step [] PUnit.unit, PUnit.unit⟩,
-      step [z] ⟨step [] PUnit.unit, PUnit.unit⟩, step [] PUnit.unit, PUnit.unit⟩
+    ⟨step [y, z] ⟨step [z] ⟨step [] SUnit.unit, SUnit.unit⟩, step [] SUnit.unit, SUnit.unit⟩,
+      step [z] ⟨step [] SUnit.unit, SUnit.unit⟩, step [] SUnit.unit, SUnit.unit⟩
 -/
 #check_msgs in
 #reduce fun motive x y z step => List.brecOn' (motive := motive) [x, y, z] step
@@ -145,8 +145,8 @@ info: fun motive x y z step =>
 /--
 info: fun motive x y z step =>
   step [x, y, z]
-    ⟨step [y, z] ⟨step [z] ⟨step [] PUnit.unit, PUnit.unit⟩, step [] PUnit.unit, PUnit.unit⟩,
-      step [z] ⟨step [] PUnit.unit, PUnit.unit⟩, step [] PUnit.unit, PUnit.unit⟩
+    ⟨step [y, z] ⟨step [z] ⟨step [] SUnit.unit, SUnit.unit⟩, step [] SUnit.unit, SUnit.unit⟩,
+      step [z] ⟨step [] SUnit.unit, SUnit.unit⟩, step [] SUnit.unit, SUnit.unit⟩
 -/
 #check_msgs in
 #reduce fun motive x y z step => List.brecOn (motive := motive) [x, y, z] step
@@ -155,9 +155,9 @@ info: fun motive x y z step =>
 info: fun motive x z step =>
   step ((Tree.leaf.branch x Tree.leaf).branch z Tree.leaf)
     ⟨⟨step (Tree.leaf.branch x Tree.leaf)
-          ⟨⟨step Tree.leaf PUnit.unit, PUnit.unit⟩, step Tree.leaf PUnit.unit, PUnit.unit⟩,
-        ⟨step Tree.leaf PUnit.unit, PUnit.unit⟩, step Tree.leaf PUnit.unit, PUnit.unit⟩,
-      step Tree.leaf PUnit.unit, PUnit.unit⟩
+          ⟨⟨step Tree.leaf SUnit.unit, SUnit.unit⟩, step Tree.leaf SUnit.unit, SUnit.unit⟩,
+        ⟨step Tree.leaf SUnit.unit, SUnit.unit⟩, step Tree.leaf SUnit.unit, SUnit.unit⟩,
+      step Tree.leaf SUnit.unit, SUnit.unit⟩
 -/
 #check_msgs in
 #reduce fun motive x z step => Tree.brecOn' (motive := motive) (.branch (.branch .leaf x .leaf) z .leaf) step
@@ -166,9 +166,9 @@ info: fun motive x z step =>
 info: fun motive x z step =>
   step ((Tree.leaf.branch x Tree.leaf).branch z Tree.leaf)
     ⟨⟨step (Tree.leaf.branch x Tree.leaf)
-          ⟨⟨step Tree.leaf PUnit.unit, PUnit.unit⟩, step Tree.leaf PUnit.unit, PUnit.unit⟩,
-        ⟨step Tree.leaf PUnit.unit, PUnit.unit⟩, step Tree.leaf PUnit.unit, PUnit.unit⟩,
-      step Tree.leaf PUnit.unit, PUnit.unit⟩
+          ⟨⟨step Tree.leaf SUnit.unit, SUnit.unit⟩, step Tree.leaf SUnit.unit, SUnit.unit⟩,
+        ⟨step Tree.leaf SUnit.unit, SUnit.unit⟩, step Tree.leaf SUnit.unit, SUnit.unit⟩,
+      step Tree.leaf SUnit.unit, SUnit.unit⟩
 -/
 #check_msgs in
 #reduce fun motive x z step => Tree.brecOn (motive := motive) (.branch (.branch .leaf x .leaf) z .leaf) step

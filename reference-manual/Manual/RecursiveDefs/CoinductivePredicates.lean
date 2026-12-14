@@ -190,11 +190,12 @@ theorem F_nonmonotone :
       ¬((∀ (x : α), Q x → P x) →
         (∀ (x : α), F R x Q → F R x P)) by
     simpa
-  -- α = PUnit, R always true
-  refine ⟨PUnit, fun _ _ => True, ?_⟩
+  -- α = SUnit, R always true
+  refine ⟨SUnit, fun _ _ => True, ?_⟩
   -- P is trivially true, Q is always false
   refine ⟨fun _ => True, fun _ => False, ?_⟩
   simp [F]
+  exact ⟨.unit, .unit, trivial⟩
 ```
 :::
 

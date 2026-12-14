@@ -235,7 +235,7 @@ In other cases, the details of {ref "elab-as-course-of-values"}[the elaboration 
 #reduce (fun x => 1 + x)
 ```
 ```leanOutput onePlus
-fun x => (Nat.rec ⟨fun x => x, PUnit.unit⟩ (fun n n_ih => ⟨fun x => (n_ih.1 x).succ, n_ih⟩) x).1 1
+fun x => (Nat.rec ⟨fun x => x, SUnit.unit⟩ (fun n n_ih => ⟨fun x => (n_ih.1 x).succ, n_ih⟩) x).1 1
 ```
 
 :::
