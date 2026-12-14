@@ -375,8 +375,8 @@ The built-in groups closely follow their browser APIs:
 
 Faithful bindings own the short operation names. For example,
 `Document.querySelector` accepts exact `Document` and `Js.String` values.
-Callers convert Lean text with `JsValue.ofString` and nullable results with
-`Js.Nullable.toOption` explicitly; there is no parallel call-and-convert API.
+Callers convert Lean text explicitly with `← text.toJs` (the inline spelling of
+`JsValue.ofString text`) and nullable results with `Js.Nullable.toOption`.
 
 Canvas fill and stroke properties use the exact `CanvasStyle` union value.
 `CanvasStyle.ofString` is the explicit conversion from Lean-owned text into

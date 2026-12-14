@@ -13,6 +13,11 @@ public section
 
 namespace Lean.Vir
 
+/-- Convert Lean text to a native JavaScript string with `JsValue.ofString`.
+Bind the result once to reuse it across several properties or children. -/
+@[expose, inline] def _root_.String.toJs (text : @& String) : RuntimeM Js.String :=
+  JsValue.ofString text
+
 /--
 Converts a `Nat` to an exact JavaScript number in `0..9007199254740991`
 (`Number.MAX_SAFE_INTEGER`), or returns `none` above that range.

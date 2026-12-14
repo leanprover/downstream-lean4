@@ -20,24 +20,24 @@ what to copy or retain. There is no VIR node graph or props protocol.
 import Vir.React.Core
 
 open Lean.Vir.React
+open scoped Lean.Vir.Js
 
 def greeting (name : String) : ReactM Node :=
   do
     let props ← Lean.Vir.Js.Object.empty
-    Lean.Vir.Js.Object.set props
-      (← Lean.Vir.JsValue.ofString "className")
-      (← Lean.Vir.JsValue.ofString "greeting")
-    let text ← Lean.Vir.JsValue.ofString s!"Hello, {name}"
+    Lean.Vir.Js.Object.set props (← js#"className") (← js#"greeting")
+    let text ← (s!"Hello, {name}").toJs
     let children ← Lean.Vir.Js.Array.empty
     let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
-    let tag ← ElementType.tag (← Lean.Vir.JsValue.ofString "section")
+    let tag ← ElementType.tag (← js#"section")
     Node.createElement tag props children
 ```
 
 `Node.createElement` accepts the exact element type, props object and JS child
 array; the host spreads that array into React's variadic child arguments.
-`ElementType.tag` and `Node.text` take exact JavaScript strings; convert Lean
-strings explicitly with `JsValue.ofString`. `Node.fragment props children`
+`ElementType.tag` and `Node.text` take exact JavaScript strings. Use
+`js#"text"` for literals, `← text.toJs` for computed Lean strings and an
+existing `Js.String` directly. `Node.fragment props children`
 constructs a `React.Fragment` element with exact props and a JavaScript child
 array, including an optional key in the props object.
 
@@ -54,6 +54,10 @@ open scoped Lean.Vir.Js
 def greeting (name : Js.String) : ReactM Node := do
   let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
+
+def item (key text : String) : ReactM Node := do
+  let label ← text.toJs
+  jsx%{<span key={← key.toJs} title={label}>{label}</span>}
 ```
 
 Attributes accept exact JS values; literal strings are converted once. Use
@@ -71,8 +75,9 @@ In native object fields, native arrays and JSX attributes, `js#"text"` inserts
 its conversion at that position: `js%{ "title" := js#"Hello" }`,
 `js#[js#"Hello"]` and `jsx%{<span title={js#"Hello"}/>}` need no extra arrow.
 Parentheses do not change this rule. Elsewhere it remains a `RuntimeM Js.String`
-action. Named property/array actions still require explicit `←`; only literal
-syntax receives this treatment.
+action. A call such as `key.toJs` needs an explicit `←` in these positions,
+as in `js%{ "key" := (← key.toJs) }`. JSX children also accept actions
+returning native values. A bare Lean string variable is never converted implicitly.
 
 `js%{ "field" := value }` creates a fresh ordinary object and defines own data
 properties in source order (last duplicate wins). Array literals and JSX use the

@@ -364,7 +364,6 @@ export class VirRuntime {
     argumentRepresentation = "native", resultRepresentation = "native",
   } = {}) {
     this.requireLiveRuntime();
-    this.requireFunction("vir_resolve_call_export");
     if (args.length !== entry.args.length) {
       throw new Error(
         `${entry.entry} expects ${entry.args.length} arguments, got ${args.length}`,
@@ -373,17 +372,22 @@ export class VirRuntime {
 
     const cache = this.callCacheFor(entry);
     if (cache.objectCallSupported === undefined) {
+      // Both the installed signature and this instance's Wasm export set are fixed.
+      this.requireFunction("vir_resolve_call_export");
       cache.objectCallSupported = this.objectResultSupported(entry.result) &&
-        entry.args.every((arg) => this.objectArgumentSupported(arg.type));
+        entry.args.every((arg) => this.objectArgumentSupported(arg.type)) &&
+        this.hasObjectValueExports();
     }
-    if (!cache.objectCallSupported || !this.hasObjectValueExports()) {
+    if (!cache.objectCallSupported) {
       throw new Error(
         `object ABI does not support interface entry ${entry.entry}`,
       );
     }
-    for (const representation of [argumentRepresentation, resultRepresentation]) {
-      if (representation !== "native" && representation !== "json-safe-v1")
-        throw new Error(`unsupported value representation ${representation}`);
+    if (argumentRepresentation !== "native" && argumentRepresentation !== "json-safe-v1") {
+      throw new Error(`unsupported value representation ${argumentRepresentation}`);
+    }
+    if (resultRepresentation !== "native" && resultRepresentation !== "json-safe-v1") {
+      throw new Error(`unsupported value representation ${resultRepresentation}`);
     }
     const argumentOptions = { representation: argumentRepresentation };
     const resultOptions = { representation: resultRepresentation };
@@ -900,12 +904,11 @@ function matchesRootManifest(installed, bytes, { offset, length }) {
 // Only private JSON and worker clones reach here. Prepared assets can reuse a
 // previously frozen tree, while call slots and codec caches stay per instance.
 function freezeManifestTree(manifest) {
-  if (Object.isFrozen(manifest)) return manifest;
-  const pending = [manifest], seen = new Set();
+  // Parsed objects start unfrozen, so freezing also marks shared nodes as visited.
+  const pending = [manifest];
   while (pending.length !== 0) {
     const value = pending.pop();
-    if (value === null || typeof value !== "object" || seen.has(value)) continue;
-    seen.add(value);
+    if (value === null || typeof value !== "object" || Object.isFrozen(value)) continue;
     Object.freeze(value);
     for (const child of Object.values(value)) pending.push(child);
   }

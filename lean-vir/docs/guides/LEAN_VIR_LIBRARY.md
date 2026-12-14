@@ -23,7 +23,7 @@ in-memory handles, native calls, and JSON-safe wire codecs.
 
 Keep the three value kinds distinct: `String` (Lean value), `Js.String` (exact
 JavaScript string handle), and `JSL String` (opaque runtime-local carrier
-holding a Lean string). Use `JsValue.ofString` / `toString` to convert between
+holding a Lean string). Use `String.toJs` and `JsValue.toString` to convert between
 `String` and `Js.String`, and `LeanRef.toJSL` / `fromJSL` to keep Lean state
 opaque in JavaScript. For explicit JSON transport or Lean-side RPC decoding
 (`Js.decode?`), use the experimental
@@ -75,9 +75,24 @@ without installing npm. See [Lake integration](PACKAGES.md) for setup.
 
 `Js α` carries an exact JavaScript value with a phantom parameter for its
 expected shape. Nominal views such as `Js.String`, `Element`, and
-`Js.Uint8Array` also preserve the underlying JavaScript value. Use
-`js#"text"` or `JsValue.ofString` to construct a `Js.String` from Lean.
-Operations such as `text.trim` and `text.length` use the native string.
+`Js.Uint8Array` also preserve the underlying JavaScript value.
+
+Use `js#"text"` for literals and `← name.toJs` for a computed Lean `String`.
+Both perform the same explicit conversion as `JsValue.ofString` in `RuntimeM`.
+If you already have a `Js.String`, pass it directly. Bind the converted value
+once when you need it in several places.
+
+```lean
+import Vir.Js
+open Lean.Vir
+open scoped Lean.Vir.Js
+
+def labelProps (name : String) : RuntimeM Js.Object := do
+  let label ← name.toJs
+  js%{ "role" := js#"note", "title" := label, "aria-label" := label }
+```
+
+Operations such as `label.trim` and `label.length` use the native string.
 Use `JsValue.toString` to decode it to Lean's `String`.
 
 The primary inheritance chain supports dot notation and argument coercion.

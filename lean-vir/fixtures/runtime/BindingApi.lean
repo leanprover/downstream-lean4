@@ -230,6 +230,24 @@ example {α β : Type} (value : Js α) : Js β := by
 example (value : Js.String) : RuntimeM Js.Object :=
   js%{ "value" := value }
 
+-- A computed Lean string crosses the boundary explicitly. Native text can be reused.
+example : js#"hello" = "hello".toJs := rfl
+example (text : String) : text.toJs = JsValue.ofString text := rfl
+example (key text : String) : React.ReactM React.Node := do
+  let label ← text.toJs
+  let props ← js%{ "key" := (← key.toJs), "title" := label }
+  jsx%{<span @props={props}>{label}</span>}
+example (key text : String) : React.ReactM React.Node := do
+  jsx%{<span key={← key.toJs}>{← text.toJs}</span>}
+example (_text : String) : True := by
+  fail_if_success have _ : Js.String := _text
+  fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := _text }
+  fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := _text.toJs }
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span title={_text}/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span title={_text.toJs}/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span>{_text}</span>}
+  trivial
+
 -- Only explicit string literals are lifted in construction positions.
 example : RuntimeM Js.Object := js%{ "value" := js#"native" }
 example : React.ReactM React.Node := jsx%{<span title={js#"native"}/>}
