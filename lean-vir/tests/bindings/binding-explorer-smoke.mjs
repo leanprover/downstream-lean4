@@ -611,6 +611,9 @@ assert.deepEqual(reactDomRoot?.analysis, {
 });
 assert.equal(reactDomRoot?.findingStatus, "none");
 assert.equal(reactDomRoot?.summary.roadmap, 5);
+const dismissLayer = generatedOperations.find(op => op.host.target === "browser.event.addDismissLayer");
+assert.equal(dismissLayer?.activeEffect, "register");
+assert.equal(dismissLayer?.semantics.relation, "vir-owned");
 const reactRootPrefix = reactDomRoot?.generatedOperations.find((operation) =>
   operation.host.target === "react.root.createWithPrefix");
 assert.equal(reactRootPrefix?.protocol.upstreamRelation.member, "RootOptions.identifierPrefix");

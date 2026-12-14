@@ -165,35 +165,39 @@ private def containsTarget (ref : Ref (Js.Nullable Element)) (target : Element) 
 
 /-- While open, dismiss on an unhandled Escape or when focus or a pointer press
 moves outside both the anchor and its popup. Escape returns focus to the anchor
-only if the popup owned focus. The caller owns the open state and the refs.
-Pass a focusable anchor. The popup may be rendered in a separate portal. -/
+only if the popup owned focus. The last layer opened in the document gets
+the first Escape. Set `consumeEscape` for a tooltip that should also claim
+Escape when focus is elsewhere. Pass a focusable anchor. -/
 def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
-    (dismiss : DomM Unit) : ReactM Unit := do
+    (dismiss : DomM Unit) (consumeEscape : Bool := false) : ReactM Unit := do
   let latest ← useRef (← Js.Nullable.null (α := Js.Function0 Unit))
+  let consume ← useRef (← JsValue.ofBool consumeEscape)
   -- A second key can arrive before passive effects run, especially on Preact.
   -- Publish the callback and subscribe during the same commit.
   useDomEffect (hook := useBrowserLayoutEffect) do
     Ref.set latest (Js.Nullable.ofJs (← DomM.domAction dismiss))
+    Ref.set consume (← JsValue.ofBool consumeEscape)
     return none
   let deps ← js#[Js.erase anchor, Js.erase popup, Js.erase (← JsValue.ofBool active)]
   useDomEffect (deps := some deps) (hook := useBrowserLayoutEffect) do
     unless active do return none
     -- A single outside click can produce both pointerdown and focusin.
-    let closed ← RuntimeRef.new false
+    let registration ← RuntimeRef.new (none : Option (Js.Function0 Unit))
     let close : DomM Unit := do
-      if ← closed.get then return
-      closed.set true
+      let some unregister ← registration.get | return
+      registration.set none
+      -- Retire before calling user code. The document can now check the
+      -- parent for the same outside press even if React defers the update.
+      Js.Function.call0Void unregister
       if let some action := Js.Nullable.toOption (← Ref.get latest) then
         Js.Function.call0Void action
     let doc ← Document.current
     let escape ← EventListener.ofLean fun event => do
-      let some key ← KeyboardEvent.fromEvent event | return
-      unless (← JsValue.toString (← key.getKey)) == "Escape" do return
-      if ← eventFlag event (← js#"defaultPrevented") then return
-      if ← eventFlag event (← js#"isComposing") then return
+      let claim ← JsValue.toBool (← Ref.get consume)
+      if claim then event.preventDefault
       if let some focused := Js.Nullable.toOption (← doc.getActiveElement) then
         let inside ← containsTarget popup focused
-        if inside || (← containsTarget anchor focused) then event.preventDefault
+        if !claim && (inside || (← containsTarget anchor focused)) then event.preventDefault
         if inside then
           if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
             if let some html ← HTMLElement.fromElement origin then html.focus
@@ -214,13 +218,15 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
           if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
             if ← DOMNode.contains target origin then return
       close
-    return some (← listen #[
-      (doc.toEventTarget, ← js#"keydown", escape, false),
-      (doc.toEventTarget, ← js#"focusin", outside, false),
+    let unregister ← Browser.Internal.addDismissLayer doc escape outside
+    registration.set (some unregister)
+    let dispose ← listen #[
       (doc.toEventTarget, ← js#"pointerdown", press, true),
       (doc.toEventTarget, ← js#"pointerup", release, true),
-      (doc.toEventTarget, ← js#"pointercancel", release, true),
-      (doc.toEventTarget, ← js#"pointerdown", outside, false)])
+      (doc.toEventTarget, ← js#"pointercancel", release, true)]
+    return some <| do
+      Js.Function.call0Void unregister
+      dispose
 
 private def setPixels (style : CSSStyleDeclaration) (name : Js.String) (n : Float) : DomM Unit := do
   style.setProperty name (Js.Nullable.ofJs (← JsValue.ofString s!"{n}px"))
@@ -254,7 +260,7 @@ private def place (anchor popup : Element) (style : CSSStyleDeclaration)
 private structure Floating where
   origin : Element
   surface : Element
-  leaveAction : RuntimeRef (DomM Unit)
+  update : Bool → DomM Unit → DomM Unit
   position : DomM Unit
   cleanup : DomM Unit
 
@@ -270,7 +276,7 @@ private def hasSelection (surface : Element) : DomM Bool := do
   let some hit ← Js.cast? (target := Js Bool) result | return false
   JsValue.toBool hit
 
-private def attachFloating (origin surface : Element) (onLeave : DomM Unit) :
+private def attachFloating (origin surface : Element) (pointerOpened : Bool) (onLeave : DomM Unit) :
     DomM (Option Floating) := do
   let some inlineStyle ← ElementCSSInlineStyle.fromElement surface | return none
   let style ← inlineStyle.getStyle
@@ -290,19 +296,23 @@ private def attachFloating (origin surface : Element) (onLeave : DomM Unit) :
   let observer ← DomM.observeResize origin fun _ _ => position
   observer.observe surface
   let leaveAction ← RuntimeRef.new onLeave
+  let pointer ← RuntimeRef.new pointerOpened
   let pending ← RuntimeRef.new (none : Option Timeout)
   let pressed ← RuntimeRef.new false
   let cancel : DomM Unit := do
     if let some timer ← pending.get then
       Timer.clearTimeout timer
       pending.set none
+  let occupied : DomM Bool := do
+    let keep ← js#":hover, :focus-within"
+    let trigger ← if ← pointer.get then js#":hover" else pure keep
+    return (← origin.matchesSelector trigger) || (← surface.matchesSelector keep)
   let schedule : DomM Unit := do
     cancel
     let timer ← Timer.setTimeout (do
       pending.set none
       if ← pressed.get then return
-      let keep ← js#":hover, :focus-within"
-      unless (← origin.matchesSelector keep) || (← surface.matchesSelector keep) do (← leaveAction.get)) 140
+      unless ← occupied do (← leaveAction.get)) 140
     pending.set (some timer)
   let enter ← EventListener.ofLean fun _ => cancel
   let leave ← EventListener.ofLean fun _ => schedule
@@ -332,14 +342,25 @@ private def attachFloating (origin surface : Element) (onLeave : DomM Unit) :
     dispose
     for (key, value) in saved do
       style.setProperty key (Js.Nullable.ofJs value)
-  return some { origin, surface, leaveAction, position, cleanup }
+  -- The pointer may have left before this effect ran. Apply the same grace
+  -- period as a normal exit, once per opening, never on an unrelated render.
+  let checkEntry : DomM Unit := do
+    unless ← occupied do schedule
+  if pointerOpened then checkEntry
+  let refresh := fun (next : Bool) (action : DomM Unit) => do
+    leaveAction.set action
+    if next != (← pointer.get) then
+      pointer.set next
+      if next then checkEntry
+  return some { origin, surface, update := refresh, position, cleanup }
 
 /-- Position a portal popup outside clipping ancestors. Follow scroll, viewport
 and element size changes. Allow a short pointer crossing between the two regions.
 Keep the popup open for keyboard focus and while dragging to select its text.
-The caller owns the open state and supplies the leave action. -/
+Set `pointerOpened` for pointer previews so a previously focused trigger
+does not keep them open. The caller owns the open state. -/
 def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
-    (onLeave : DomM Unit) : ReactM Unit := do
+    (onLeave : DomM Unit) (pointerOpened : Bool := false) : ReactM Unit := do
   -- Keep pending pointer travel and selection alive across unrelated renders.
   let slot ← useRef (← Js.Nullable.null (α := JSL Floating))
   let detach : DomM Unit := do
@@ -357,14 +378,14 @@ def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
         let live ← LeanRef.fromJSL value
         if (← Js.strictEqual origin (Js.Nullable.ofJs live.origin)) &&
             (← Js.strictEqual surface (Js.Nullable.ofJs live.surface)) then
-          live.leaveAction.set onLeave
+          live.update pointerOpened onLeave
           live.position
           return none
     detach
     unless active do return none
     let some a := Js.Nullable.toOption origin | return none
     let some b := Js.Nullable.toOption surface | return none
-    if let some live ← attachFloating a b onLeave then
+    if let some live ← attachFloating a b pointerOpened onLeave then
       Ref.set slot (Js.Nullable.ofJs (← LeanRef.toJSL live))
     return none
 

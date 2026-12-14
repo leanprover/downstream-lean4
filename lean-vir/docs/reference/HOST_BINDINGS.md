@@ -277,6 +277,7 @@ termination operation:
 
 - timeouts and intervals;
 - animation frames;
+- document dismissal layers registered by `Hooks.useDismiss`;
 - React roots;
 - Infoview hover observers and their viewport listeners.
 
@@ -288,6 +289,12 @@ frame deactivates and detaches it before calling the platform cancellation
 function. Explicit React-root unmount removes
 its registration only after the platform unmount succeeds, so a failed unmount
 remains visible to lifecycle teardown.
+
+The browser provider shares keydown, focusin and pointerdown listeners
+across dismissal layers in the same document. Each registration belongs to
+the lifecycle that created it. Removing the last layer detaches the listeners.
+See [popup interactions](../guides/REACT.md#keyboard-and-popup-interactions)
+for event ordering and focus rules.
 
 Each browser binding-factory invocation owns a fresh lifecycle unless the
 caller explicitly supplies one. A function-valued `defaultHostBindings` must

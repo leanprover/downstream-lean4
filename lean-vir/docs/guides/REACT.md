@@ -357,21 +357,46 @@ body. Use the hooks independently when you only need one behavior.
   outside both regions. It installs its listeners and refreshes the callback
   during the browser layout phase, so the next key can dismiss a popup opened
   by Tab. Attach the anchor to the opening control so that the opening press
-  or focus event counts as inside. Escape restores focus to the trigger when focus was
-  in the popup. A pointer preview leaves an unrelated editor's focus alone.
-  The close action should set `active` to false. The hook requests dismissal
-  once per opening, even if an outside click also changes focus.
+  or focus event counts as inside. Escape restores focus to the trigger only
+  when the popup owned focus. With focus elsewhere, the hook normally leaves
+  Escape available to the focused control. Pass `(consumeEscape := true)`
+  to prevent the default action even then, without moving focus. Use this
+  option for a pointer preview that should claim Escape over another panel.
+  Only the most recently activated layer in the current document handles
+  Escape. A press or focus change outside every layer dismisses them from
+  the top down, stopping at the first layer that contains the target.
+  Open a child after its parent commits. Registration order determines
+  priority, including when effects remount. Keep both elements in the
+  current document.
+  A callback update leaves the order unchanged. The hook ignores repeated,
+  composing and already prevented keys. Later listeners should check
+  `defaultPrevented`. Earlier listeners must defer when their panel owns an
+  open tooltip, including one rendered in a separate portal.
+  The hook unregisters before calling the close action, so an outside click
+  that also changes focus dismisses the layer once. Set `active` to false
+  when closing and back to true when reopening to register the layer again.
 - `useFloating` positions the popup relative to the trigger, flips it above
   when needed and keeps it within the viewport on scroll and resize. Pointer
-  travel across the gap has a short grace period. Pass the same close action
-  or a separate pointer-leave action for keyboard-open popups. A drag ending
+  travel across the gap has a short grace period. Pass
+  `(pointerOpened := true)` for a pointer preview. This checks for an exit
+  before listeners attached and ignores focus left on the trigger. Keyboard
+  openings keep the default behavior, where trigger focus holds the popup
+  open. Focus inside the popup keeps it open in both modes. A drag ending
   outside the popup preserves selected text for copying. If the drag ends
   inside, moving away later follows the usual leave behavior. The hook manages
   inline positioning, size limits and overflow while active. Set any desired
   size limits before opening.
 
-These hooks manage a single trigger and popup. The application chooses which
-popup is active and when to open it. Server rendering performs no DOM work.
+For a token tooltip that should dismiss before an enclosing panel, pass the
+opening mode even if the same token already has keyboard focus.
+
+```lean
+Hooks.useDismiss anchor popup active dismiss (consumeEscape := true)
+Hooks.useFloating anchor popup active dismiss (pointerOpened := !keyboard)
+```
+
+Each hook manages one trigger and popup. The application chooses which
+popups are active and when to open them. Server rendering performs no DOM work.
 Unmounting releases listeners, observers and timers.
 See the [Lean fixture](../../fixtures/runtime/ReactPortalPrefix.lean) and
 [browser component](../../tests/browser/react-interactions-entry.js).

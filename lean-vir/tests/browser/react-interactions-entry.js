@@ -196,8 +196,118 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     check(closes.join() === "4,6,8,12,15", "listener or timer survived unmount");
     check(!a.hasAttribute("tabindex"), "item attributes survived unmount");
 
+    await checkPortalOptions();
+
     function popupEvent(type) {
       target.firstElementChild.dispatchEvent(new PointerEvent(type));
+    }
+
+    async function checkPortalOptions() {
+      let testRoot, revision = 0, committed = 0;
+      const nestedTarget = document.createElement("div");
+      const dismissed = [];
+      document.body.append(nestedTarget);
+      function Layer({ id, active, pointer, destination, children }) {
+        const anchor = React.useRef(null), popup = React.useRef(null);
+        runtime.call("Vir.Fixtures.ReactPortalPrefix.usePortalInteractions",
+          anchor, popup, active, pointer, true, () => dismissed.push(id));
+        return h(React.Fragment, null, h("button", { id: id + "-anchor", ref: anchor }, id),
+          active && createPortal(h("div", { id: id + "-popup", ref: popup },
+            children || h("button", { id: id + "-focus" }, "inside")), destination));
+      }
+      function Commit({ children, revision }) {
+        React.useLayoutEffect(() => { committed = revision; });
+        return children;
+      }
+      async function show(tree) {
+        const next = ++revision;
+        testRoot.render(h(Commit, { revision: next }, tree));
+        await until(() => committed === next, "portal commit");
+      }
+      const layer = (id, active, pointer = false, destination = target, children) =>
+        h(Layer, { key: id, id, active, pointer, destination }, children);
+      try {
+        testRoot = createRoot(host);
+        await show(layer("pointer", false, true));
+        const anchor = host.querySelector("#pointer-anchor");
+        anchor.focus();
+        await show(layer("pointer", true, true));
+        await until(() => target.querySelector("#pointer-popup"), "pointer popup opened");
+        await until(() => getComputedStyle(target.firstElementChild).position === "fixed",
+          "floating listeners did not attach");
+        anchor.dispatchEvent(new PointerEvent("pointerenter"));
+        await new Promise(resolve => setTimeout(resolve, 200));
+        check(!dismissed.length, "pointer entry did not cancel the opening timeout");
+        anchor.dispatchEvent(new PointerEvent("pointerleave"));
+        await until(() => dismissed.includes("pointer"), "focused pointer exit stayed open");
+        check(document.activeElement === anchor, "pointer exit stole focus");
+
+        await show(layer("initial", false, true));
+        host.querySelector("#initial-anchor").focus();
+        await show(layer("initial", true, true));
+        await until(() => dismissed.includes("initial"), "already-left focused pointer popup stayed open");
+        check(document.activeElement === host.querySelector("#initial-anchor"), "initial exit stole focus");
+
+        await show(layer("keyboard", false));
+        const trigger = host.querySelector("#keyboard-anchor");
+        trigger.focus();
+        await show(layer("keyboard", true));
+        await until(() => target.firstElementChild.style.position === "fixed", "missing keyboard popup");
+        trigger.dispatchEvent(new PointerEvent("pointerleave"));
+        await new Promise(resolve => setTimeout(resolve, 200));
+        check(!dismissed.includes("keyboard"), "pointer exit dismissed a keyboard preview");
+        const focus = target.querySelector("#keyboard-focus");
+        focus.focus();
+        check(key(focus, "Escape", { isComposing: true }), "composing Escape was consumed");
+        check(key(focus, "Escape", { repeat: true }), "repeated Escape was consumed");
+        check(!key(focus, "Escape"), "popup Escape was not consumed");
+        check(document.activeElement === host.querySelector("#keyboard-anchor"), "Escape did not restore focus");
+
+        await show(layer("editor", false));
+        outside.focus();
+        await show(layer("editor", true));
+        let hostWouldClose;
+        const observe = event => { if (event.key === "Escape") hostWouldClose = !event.defaultPrevented; };
+        document.addEventListener("keydown", observe);
+        check(!key(outside, "Escape"), "editor Escape was not consumed");
+        document.removeEventListener("keydown", observe);
+        check(hostWouldClose === false && document.activeElement === outside, "editor Escape reached host or stole focus");
+        check(key(outside, "Escape"), "closing tooltip kept the next Escape");
+
+        const nested = (outer, inner) => layer("outer", outer, false, target,
+          layer("inner", inner, false, nestedTarget));
+        await show(nested(true, false));
+        await show(nested(true, true));
+        const inner = nestedTarget.querySelector("#inner-focus");
+        inner.focus();
+        check(!dismissed.includes("outer"), "focus inside a child portal dismissed the parent");
+        check(!key(inner, "Escape"), "topmost inner Escape was not consumed");
+        check(dismissed.at(-1) === "inner", "Escape dismissed the outer layer too");
+        check(document.activeElement === target.querySelector("#inner-anchor"), "inner Escape did not restore focus");
+        await show(nested(true, false));
+        check(!key(target.querySelector("#inner-anchor"), "Escape"), "outer Escape was not consumed");
+        check(dismissed.at(-1) === "outer", "second Escape did not dismiss the outer layer");
+        check(document.activeElement === host.querySelector("#outer-anchor"), "outer Escape did not restore focus");
+        await show(nested(false, false));
+        await show(nested(true, false));
+        await show(nested(true, true));
+        target.querySelector("#outer-popup").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        check(dismissed.join() === "pointer,initial,keyboard,editor,inner,outer,inner",
+          "press inside the parent should dismiss only the child: " + dismissed.join(","));
+        await show(nested(true, false));
+        await show(nested(true, true));
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        check(dismissed.join() === "pointer,initial,keyboard,editor,inner,outer,inner,inner,outer",
+          "outside press should dismiss both layers, inner first: " + dismissed.join(","));
+        await show(nested(false, false));
+        await show(nested(true, false));
+        testRoot.unmount();
+        testRoot = null;
+        check(key(outside, "Escape"), "unmounted layers kept their Escape listener");
+      } finally {
+        testRoot?.unmount();
+        nestedTarget.remove();
+      }
     }
   } finally {
     root?.unmount();

@@ -76,6 +76,61 @@ export function createHostLifecycle() {
   return new HostLifecycle();
 }
 
+// Portals can live in unrelated DOM subtrees or React roots. Dispatch once
+// per document so a synchronous close cannot pass the same key to its parent.
+const dismissLayers = new WeakMap();
+
+export function createDismissHostBindings(lifecycle) {
+  return {
+    "browser.event.addDismissLayer": (doc, escape, outside) =>
+      addDismissLayer(lifecycle, doc, { escape, outside }),
+  };
+}
+
+function createDismissStack(doc) {
+  const layers = [];
+  const keydown = event => {
+    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat)
+      layers.at(-1)?.escape(event);
+  };
+  // A child portal can be outside its parent's DOM subtree. Each outside
+  // handler unregisters synchronously on dismissal. Stop at the first layer
+  // that stays open, and never deliver the event to a newly opened layer.
+  const outside = event => {
+    for (const layer of layers.slice().reverse()) {
+      if (layers.at(-1) !== layer) break;
+      layer.outside(event);
+    }
+  };
+  doc.addEventListener("keydown", keydown);
+  doc.addEventListener("focusin", outside);
+  doc.addEventListener("pointerdown", outside);
+  const stack = { layers, keydown, outside };
+  dismissLayers.set(doc, stack);
+  return stack;
+}
+
+function addDismissLayer(lifecycle, doc, layer) {
+  lifecycle.requireActive();
+  const stack = dismissLayers.get(doc) ?? createDismissStack(doc);
+  stack.layers.push(layer);
+  const remove = () => {
+    const index = stack.layers.indexOf(layer);
+    if (index < 0) return;
+    lifecycle.removeDisposable(layer);
+    stack.layers.splice(index, 1);
+    if (stack.layers.length === 0) {
+      doc.removeEventListener("keydown", stack.keydown);
+      doc.removeEventListener("focusin", stack.outside);
+      doc.removeEventListener("pointerdown", stack.outside);
+      dismissLayers.delete(doc);
+    }
+  };
+  lifecycle.addDisposable(layer, remove);
+  registerHostCallRollback(remove);
+  return remove;
+}
+
 export function createTimerHostBindings(lifecycle) {
   const timeouts = new Map();
   const intervals = new Map();

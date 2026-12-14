@@ -22,6 +22,14 @@ open scoped Lean.Vir.Js
   Hooks.useDismiss anchor popup active dismiss
   Hooks.useFloating anchor popup active dismiss
 
+@[vir_export] def usePortalInteractions
+    (anchor popup : Ref (Js.Nullable Browser.Element))
+    (active pointerOpened consumeEscape : Bool)
+    (close : Js.Function0 Unit) : ReactM Unit := do
+  let dismiss : Browser.DomM Unit := Js.Function.call0Void close
+  Hooks.useDismiss anchor popup active dismiss (consumeEscape := consumeEscape)
+  Hooks.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
+
 @[vir_export] def mount (container portalTarget : Element) (identifierPrefix : Js.String) :
     DomM Root := do
   let root ← Root.createWithPrefix container identifierPrefix
