@@ -98,7 +98,7 @@ private def fallbackAdapter?
         else
           body
       let body := pairs.foldr
-          (init := .vdecl resultVar originalResult (.fap clone args) afterCall) fun pair body =>
+          (init := .vdecl resultVar originalResult (.fap clone args (fallback.module?.getD .anonymous)) afterCall) fun pair body =>
         let (originalParam, cloneParam) := pair
         if originalParam.borrow && !cloneParam.borrow && originalParam.ty.isPossibleRef then
           .inc originalParam.x 1 (!originalParam.ty.isDefiniteRef) false body
