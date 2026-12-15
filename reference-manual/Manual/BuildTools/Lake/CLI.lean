@@ -988,7 +988,8 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`. `con-leche` also
+                             compares the statements.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -1005,7 +1006,10 @@ CONFIGURATION:
     "theorem_names": ["imo2024_p1"],
     "definition_names": [],
     "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-    "external_kernels": {"nanoda": ["nanoda_bin"]}
+    "external_kernels": {
+      "nanoda": ["nanoda_bin"],
+      "my-con-leche": {"command": ["con-leche", "--compare"], "comparer": true}
+    }
   }
 
   `challenge_module`, `solution_module`, `theorem_names` and
@@ -1022,6 +1026,10 @@ CONFIGURATION:
   equivalent to a "nanoda" entry of ["nanoda_bin"]; name the command in
   `external_kernels` instead to run it from elsewhere.
 
+  A kernel capable of comparing the statement can be marked as such and gets
+  be handed both the challenge and the solution export as parameters. The
+  kernel is expected to both check and compare the statements in one go.
+
 EXIT CODES:
   0                     accepted
   1                     rejected: statement mismatch, forbidden axiom, kernel
@@ -1034,7 +1042,7 @@ JSON REPORT:
   With `--json` comparator only prints one final JSON report to stdout
   instead of continous progress. An example output looks as follows:
 
-  {"version": "0.1.0",
+  {"version": "0.2.0",
    "sandboxed": true,
    "report":
    {"resolve_dependencies":
@@ -1053,7 +1061,8 @@ JSON REPORT:
      "definition_names": null,
      "challenge_module": "Challenge"},
     "compare_statements":
-    {"output": {"str": {"string": ""}}, "judgement": "success"},
+    {"comparator":
+     {"output": {"str": {"string": ""}}, "judgement": "success"}},
     "check_axioms": {"output": {"str": {"string": ""}}, "judgement": "success"},
     "build_solution":
     {"output":
@@ -1170,7 +1179,7 @@ OPTIONS:
                              exporting the project (see below)
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
@@ -1203,7 +1212,7 @@ JSON REPORT:
   instead of continous progress. An example output looks as follows:
 
 
-  {"version": "0.1.0",
+  {"version": "0.2.0",
    "sandboxed": true,
    "report":
    {"resolve_dependencies":
