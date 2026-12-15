@@ -368,7 +368,7 @@ The {inst}`LT String` instance is defined by the lexicographic ordering on strin
 Logically, this is modeled by the lexicographic ordering on the lists that model strings, so `List.Lex` defines the order.
 It is decidable, and the decision procedure is overridden at runtime with efficient code that takes advantage of the run-time representation of strings.
 
-{docstring String.le}
+{docstring String.LE}
 
 {docstring String.firstDiffPos}
 
