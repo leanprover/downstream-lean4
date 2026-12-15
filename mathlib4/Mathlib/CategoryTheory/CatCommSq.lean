@@ -113,7 +113,7 @@ def hInv (_ : CatCommSq T.functor L R B.functor) : CatCommSq T.inverse R L B.inv
       isoWhiskerRight T.counitIso _ ≪≫ leftUnitor _
 
 set_option linter.checkRespectTransparency.instances false in
-set_option backward.isDefEq.respectTransparency.instances.allMVars false in
+set_option backward.isDefEq.respectTransparency.instances false in
 lemma hInv_hInv (h : CatCommSq T.functor L R B.functor) :
     hInv T.symm R L B.symm (hInv T L R B h) = h := by
   ext X
@@ -156,7 +156,7 @@ def vInv (_ : CatCommSq T L.functor R.functor B) : CatCommSq B L.inverse R.inver
       rightUnitor _
 
 set_option linter.checkRespectTransparency.instances false in
-set_option backward.isDefEq.respectTransparency.instances.allMVars false in
+set_option backward.isDefEq.respectTransparency.instances false in
 lemma vInv_vInv (h : CatCommSq T L.functor R.functor B) :
     vInv B L.symm R.symm T (vInv T L R B h) = h := by
   ext X

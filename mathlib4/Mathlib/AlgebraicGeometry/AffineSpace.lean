@@ -496,7 +496,7 @@ lemma spec_le_iff (R : CommRingCat) (p q : Spec R) : p ≤ q ↔ q.asIdeal ≤ p
   aesop (add simp PrimeSpectrum.le_iff_specializes)
 
 set_option linter.checkRespectTransparency.instances false in
-set_option backward.isDefEq.respectTransparency.instances.allMVars false in
+set_option backward.isDefEq.respectTransparency.instances false in
 /--
 One should bear this equality in mind when breaking the `Spec R/ PrimeSpectrum R` abstraction
 boundary, since these instances are not definitionally equal.

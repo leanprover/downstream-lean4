@@ -76,7 +76,7 @@ def skyscraperPresheaf : Presheaf C X where
     · dsimp; rw [dite_eq_right hW]; apply ((ite_eq_right hW).symm.ndrec terminalIsTerminal).hom_ext
 
 set_option linter.checkRespectTransparency.instances false in
-set_option backward.isDefEq.respectTransparency.instances.allMVars false in
+set_option backward.isDefEq.respectTransparency.instances false in
 theorem skyscraperPresheaf_eq_pushforward
     [hd : ∀ U : Opens (TopCat.of PUnit.{u + 1}), Decidable (PUnit.unit ∈ U)] :
     skyscraperPresheaf p₀ A =
@@ -153,7 +153,7 @@ def skyscraperPresheafCoconeOfSpecializes {y : X} (h : p₀ ⤳ y) :
         · exact h.mem_open V.unop.val.is_open' V.unop.property
         · simp }
 
-set_option backward.isDefEq.respectTransparency.instances.allMVars false in
+set_option backward.isDefEq.respectTransparency.instances false in
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 /--
