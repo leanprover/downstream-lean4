@@ -211,7 +211,7 @@ theorem Equicontinuous.tendsto_uniformFun_iff_pi [CompactSpace X]
     rwa [ind.tendsto_nhds_iff, comp_id, ← tendsto_map'_iff, h𝒢ℱ] at H'
 
 set_option linter.checkRespectTransparency.instances false in
-set_option dsimp.resynthInstances.explicit false in
+set_option dsimp.resynthInstances false in
 set_option backward.isDefEq.respectTransparency.instances false in
 set_option backward.isDefEq.respectTransparency false in
 /--
