@@ -687,6 +687,7 @@ end
 instance ULift.uniformSpace [UniformSpace α] : UniformSpace (ULift α) :=
   UniformSpace.comap ULift.down ‹_›
 
+set_option linter.checkRespectTransparency.instances false in
 /-- Uniform space structure on `αᵒᵈ`. -/
 instance OrderDual.instUniformSpace [UniformSpace α] : UniformSpace (αᵒᵈ) :=
   ‹UniformSpace α›
@@ -749,7 +750,9 @@ variable [UniformSpace α]
 
 open Additive Multiplicative
 
+set_option linter.checkRespectTransparency.instances false in
 instance : UniformSpace (Additive α) := ‹UniformSpace α›
+set_option linter.checkRespectTransparency.instances false in
 instance : UniformSpace (Multiplicative α) := ‹UniformSpace α›
 
 @[fun_prop]
@@ -1102,6 +1105,7 @@ variable [UniformSpace α] [UniformSpace β]
 
 open Sum
 
+set_option warn.repeatedInstanceRejections 0 in
 /-- Uniformity on a disjoint union. Entourages of the diagonal in the union are obtained
 by taking independently an entourage of the diagonal in the first part, and an entourage of
 the diagonal in the second part. -/

@@ -205,6 +205,7 @@ lemma objEquiv_apply_symm_apply (X : W.Localization) :
 instance : W.Q.EssSurj where
   mem_essImage Y := ⟨(objEquiv W).symm Y, ⟨Iso.refl _⟩⟩
 
+set_option backward.isDefEq.respectTransparency.instances false in
 lemma hom_induction_fixed_source
     {X : C} (P : ∀ ⦃Y : C⦄, (W.Q.obj X ⟶ W.Q.obj Y) → Prop)
     (id : P (𝟙 _))

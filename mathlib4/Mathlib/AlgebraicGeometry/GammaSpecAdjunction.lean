@@ -177,6 +177,7 @@ def toΓSpecCBasicOpens :
     symm
     apply X.presheaf.map_comp
 
+set_option dsimp.resynthInstances false in
 /-- The canonical morphism of sheafed spaces from `X` to the spectrum of its global sections. -/
 @[simps! -isSimp]
 def toΓSpecSheafedSpace : X.toSheafedSpace ⟶ Spec.toSheafedSpace.obj (op (Γ.obj (op X))) :=

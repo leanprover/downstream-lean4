@@ -131,6 +131,7 @@ def FiniteEtale.finiteSpec (k : Type u) [Field k] : (FiniteEtale.{v} k)ᵒᵖ �
   map f := FintypeCat.homMk (PrimeSpectrum.comap f.unop.hom.hom)
 
 set_option backward.defeqAttrib.useBackward true in
+set_option dsimp.resynthInstances false in
 /-- If the geometric point `Ω` factors through `S`, the fiber can be computed after base change
 to `S`. -/
 @[expose]

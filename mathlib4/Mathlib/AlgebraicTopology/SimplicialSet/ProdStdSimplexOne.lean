@@ -80,11 +80,17 @@ noncomputable def nonDegenerateEquiv :
           Fin.coe_ofNat_eq_mod, Nat.zero_mod, add_zero] at this
         lia)
 
+-- Without this opt-out, this declaration elaborates differently, and these declarations no longer
+-- compile: `toSimplicialObjectHomotopy` (`Mathlib.AlgebraicTopology.SimplicialSet.Homotopy`).
+set_option dsimp.resynthInstances false in
 @[simp]
 lemma nonDegenerateEquiv_fst (i : Fin (p + 1)) :
     dsimp% (nonDegenerateEquiv i).val.1 =
       (stdSimplex.objEquiv (m := op ⦋p + 1⦌)).symm (SimplexCategory.σ i) := rfl
 
+-- Without this opt-out, this declaration elaborates differently, and these declarations no longer
+-- compile: `δ_castSucc_nonDegenerateEquiv`, `δ_succ_nonDegenerateEquiv` (this file).
+set_option dsimp.resynthInstances false in
 @[simp]
 lemma nonDegenerateEquiv_snd (i : Fin (p + 1)) :
     dsimp% (nonDegenerateEquiv i).val.2 =
@@ -135,6 +141,7 @@ lemma ofSimplex_le_filtration {i j : Fin (p + 1)} (hij : i ≤ j) :
     Subcomplex.ofSimplex (nonDegenerateEquiv i.val).val) ⟨i, hij⟩
 
 variable (p) in
+set_option dsimp.resynthInstances false in
 lemma filtration_zero :
     filtration.{u} (0 : Fin (p + 1)) = .ofSimplex (nonDegenerateEquiv 0).val :=
   le_antisymm (by simp [filtration, -Subfunctor.ofSection_le_iff])
@@ -175,6 +182,7 @@ def codimOneSimplex (j : Fin (p + 2)) : (Δ[p] ⊗ Δ[1] : SSet.{u}).nonDegenera
     nonDegenerate_of_app_apply (fst _ _)
       (stdSimplex.objEquiv_symm_id_mem_nonDegenerate p)⟩
 
+set_option dsimp.resynthInstances false in
 lemma δ_castSucc_nonDegenerateEquiv (j : Fin (p + 1)) :
     (Δ[p] ⊗ Δ[1]).δ j.castSucc (nonDegenerateEquiv.{u} j).val =
       (codimOneSimplex j.castSucc).val := by
@@ -183,6 +191,7 @@ lemma δ_castSucc_nonDegenerateEquiv (j : Fin (p + 1)) :
   · dsimp
     rw [stdSimplex.δ_objMk₁_of_lt _ _ (by simp), Fin.pred_succ]
 
+set_option dsimp.resynthInstances false in
 lemma δ_succ_nonDegenerateEquiv (j : Fin (p + 1)) :
     (Δ[p] ⊗ Δ[1]).δ j.succ (nonDegenerateEquiv.{u} j).val =
       (codimOneSimplex j.succ).val := by

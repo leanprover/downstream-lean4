@@ -46,6 +46,7 @@ namespace Extension
 variable {R S} (P : Extension.{u} R S)
 variable (T : Type*) [CommRing T] [Algebra R T]
 
+set_option backward.isDefEq.respectTransparency.instances.allMVars false in
 /-- The cotangent space of an extension commutes with base change. -/
 noncomputable
 def tensorCotangentSpace (P : Extension.{u} R S) (T : Type*) [CommRing T] [Algebra R T] :
@@ -141,6 +142,7 @@ lemma tensorToH1Cotangent_tmul (t : T) (x : P.H1Cotangent) :
   rfl
 
 set_option backward.isDefEq.respectTransparency.types false in
+set_option warn.repeatedInstanceRejections 0 in
 /-- If `T` is `R`-flat, the canonical map `T ⊗[R] P.H1Cotangent →ₗ[T] (P.baseChange T).H1Cotangent`
 is bijective. -/
 lemma tensorToH1Cotangent_bijective_of_flat [Module.Flat R T] :

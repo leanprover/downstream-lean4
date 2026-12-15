@@ -165,6 +165,7 @@ instance partialOrder [Preorder ι] [∀ i, PartialOrder (α i)] :
   { Lex.preorder with
     le_antisymm := fun _ _ => antisymm_of ((Lex (· < ·)) fun _ => (· ≤ ·)) }
 
+set_option linter.checkRespectTransparency.instances false in
 /-- The lexicographical linear order on a sigma type. -/
 instance linearOrder [LinearOrder ι] [∀ i, LinearOrder (α i)] :
     LinearOrder (Σₗ i, α i) :=

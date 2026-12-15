@@ -238,17 +238,21 @@ theorem eq_of_mem {a b : Part α} (ha : a.Dom) (hb : a.get ha ∈ b) : a = b := 
   have hb' : b.Dom := Part.dom_iff_mem.mpr ⟨a.get ha, hb⟩
   rwa [← eq_get_iff_mem hb', eq_iff_of_dom ha hb'] at hb
 
+set_option backward.isDefEq.respectTransparency.instances.allMVars false in
 @[simp]
 theorem none_toOption [Decidable (@none α).Dom] : (none : Part α).toOption = Option.none :=
   dite_eq_right id
 
+set_option backward.isDefEq.respectTransparency.instances.allMVars false in
 @[simp]
 theorem some_toOption (a : α) [Decidable (some a).Dom] : (some a).toOption = Option.some a :=
   dite_eq_left trivial
 
+set_option linter.checkRespectTransparency.instances false in
 instance noneDecidable : Decidable (@none α).Dom :=
   instDecidableFalse
 
+set_option linter.checkRespectTransparency.instances false in
 instance someDecidable (a : α) : Decidable (some a).Dom :=
   instDecidableTrue
 
@@ -343,6 +347,7 @@ protected theorem induction_on {P : Part α → Prop} (a : Part α) (hnone : P n
   (Classical.em a.Dom).elim (fun h => Part.some_get h ▸ hsome _) fun h =>
     (eq_none_iff'.2 h).symm ▸ hnone
 
+set_option linter.checkRespectTransparency.instances false in
 instance ofOptionDecidable : ∀ o : Option α, Decidable (ofOption o).Dom
   | Option.none => Part.noneDecidable
   | Option.some a => Part.someDecidable a

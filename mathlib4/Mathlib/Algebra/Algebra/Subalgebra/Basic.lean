@@ -601,6 +601,7 @@ theorem rangeRestrict_surjective (f : A →ₐ[R] B) : Function.Surjective (f.ra
     let ⟨x, hx⟩ := hy
     ⟨x, SetCoe.ext hx⟩
 
+set_option linter.checkRespectTransparency.instances false in
 /--
 The range of a morphism of algebras is a fintype, if the domain is a fintype.
 
@@ -726,6 +727,7 @@ theorem coe_inclusion (s : S) : (inclusion h s : A) = s :=
 
 namespace inclusion
 
+set_option warn.repeatedInstanceRejections 0 in
 scoped instance isScalarTower_left (X) [SMul X R] [SMul X A] [IsScalarTower X R A] :
     letI := (inclusion h).toModule; IsScalarTower X S T :=
   letI := (inclusion h).toModule

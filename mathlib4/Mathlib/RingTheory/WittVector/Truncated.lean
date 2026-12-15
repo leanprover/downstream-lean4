@@ -361,6 +361,7 @@ end
 
 section Fintype
 
+set_option linter.checkRespectTransparency.instances false in
 instance {R : Type*} [Fintype R] [CommRing R] : Fintype (TruncatedWittVector p n R) :=
   Pi.instFintype
 

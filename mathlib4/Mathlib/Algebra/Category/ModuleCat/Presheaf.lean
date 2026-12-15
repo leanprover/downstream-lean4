@@ -63,12 +63,14 @@ attribute [reassoc] map_comp
 
 #adaptation_note /-- https://github.com/leanprover/lean4/pull/12564
 This is required for `Algebra.Category.ModuleCat.Differentials.Presheaf` -/
+set_option linter.checkRespectTransparency.instances false in
 instance {R : Cᵒᵖ ⥤ CommRingCat.{u}} (X : Cᵒᵖ) (M : PresheafOfModules.{v} (R ⋙ forget₂ _ _)) :
     Module (R.obj X) (M.obj X) := (M.obj X).isModule
 
 variable (M M₁ M₂ : PresheafOfModules.{v} R)
 
 set_option backward.isDefEq.respectTransparency false in
+set_option warn.repeatedInstanceRejections 0 in
 protected lemma map_smul {X Y : Cᵒᵖ} (f : X ⟶ Y) (r : R.obj X) (m : M.obj X) :
     M.map f (r • m) = R.map f r • M.map f m := by simp
 
@@ -218,6 +220,7 @@ lemma ofPresheaf_presheaf : (ofPresheaf M map_smul).presheaf = M := rfl
 end
 
 set_option backward.isDefEq.respectTransparency.types false in
+set_option dsimp.resynthInstances false in
 /-- The morphism of presheaves of modules `M₁ ⟶ M₂` given by a morphism
 of abelian presheaves `M₁.presheaf ⟶ M₂.presheaf`
 which satisfy a suitable linearity condition. -/
@@ -304,6 +307,7 @@ noncomputable def restriction {X Y : Cᵒᵖ} (f : X ⟶ Y) :
   app M := M.map f
 
 set_option backward.isDefEq.respectTransparency false in
+set_option warn.repeatedInstanceRejections 0 in
 /-- The obvious free presheaf of modules of rank `1`. -/
 noncomputable def unit : PresheafOfModules R where
   obj X := ↧(R.obj X)
@@ -358,6 +362,7 @@ lemma sectionsMap_comp {M N P : PresheafOfModules.{v} R} (f : M ⟶ N) (g : N �
 lemma sectionsMap_id {M : PresheafOfModules.{v} R} (s : M.sections) :
     sectionsMap (𝟙 M) s = s := rfl
 
+set_option backward.isDefEq.respectTransparency.instances false in
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 /-- The bijection `(unit R ⟶ M) ≃ M.sections` for `M : PresheafOfModules R`. -/

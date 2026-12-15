@@ -902,6 +902,7 @@ protected instance Faithful.mapMon [F.Faithful] : F.mapMon.Faithful where
   map_injective {_X _Y} _f _g hfg := Mon.Hom.ext <| map_injective congr(($hfg).hom)
 
 set_option backward.defeqAttrib.useBackward true in
+set_option dsimp.resynthInstances false in
 /-- Natural transformations between functors lift to monoid objects. -/
 @[to_additive (attr := simps!)
 /-- Natural transformations between functors lift to additive monoid objects. -/]
@@ -910,6 +911,7 @@ def mapMonNatTrans (f : F ⟶ F') [NatTrans.IsMonoidal f] : F.mapMon ⟶ F'.mapM
 
 set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.defeqAttrib.useBackward true in
+set_option dsimp.resynthInstances false in
 /-- Natural isomorphisms between functors lift to monoid objects. -/
 @[to_additive (attr := simps!)
 /-- Natural isomorphisms between functors lift to additive monoid objects. -/]
@@ -944,6 +946,7 @@ variable [F.Monoidal]
 open scoped Obj
 
 set_option backward.defeqAttrib.useBackward true in
+set_option dsimp.resynthInstances false in
 @[to_additive]
 protected instance Full.mapMon [F.Full] [F.Faithful] : F.mapMon.Full where
   map_surjective {X Y} f :=
@@ -1041,6 +1044,7 @@ instance [F.Braided] : F.mapMon.Braided where
 
 set_option backward.defeqAttrib.useBackward true in
 variable (C D) in
+set_option dsimp.resynthInstances false in
 /-- `mapMon` is functorial in the lax monoidal functor. -/
 @[to_additive (attr := simps)
 /-- `mapAddMon` is functorial in the lax monoidal functor. -/]

@@ -228,6 +228,7 @@ def mkIso {M N : Comon C} (f : M.X ≅ N.X) (f_counit : f.hom ≫ ε[N.X] = ε[M
   have : IsComonHom f.hom := ⟨f_counit, f_comul⟩
   ⟨⟨f.hom⟩, ⟨f.inv⟩, by cat_disch, by cat_disch⟩
 
+set_option backward.isDefEq.respectTransparency.instances.allMVars false in
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 @[simps]
@@ -271,6 +272,7 @@ Turn a comonoid object into a monoid object in the opposite category.
 
 set_option backward.defeqAttrib.useBackward true in
 variable (C) in
+set_option dsimp.resynthInstances false in
 /--
 The contravariant functor turning comonoid objects into monoid objects in the opposite category.
 -/
@@ -302,6 +304,7 @@ Turn a monoid object in the opposite category into a comonoid object.
 variable (C)
 
 set_option backward.defeqAttrib.useBackward true in
+set_option dsimp.resynthInstances false in
 /--
 The contravariant functor turning monoid objects in the opposite category into comonoid objects.
 -/
