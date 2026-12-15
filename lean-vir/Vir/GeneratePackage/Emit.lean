@@ -187,8 +187,8 @@ partial def emitExpr : IR.Expr -> EmitM Unit
   | .proj i x => emitU8 PackageIRTags.exprProj *> emitIndex i *> emitIndex x.idx
   | .uproj i x => emitU8 PackageIRTags.exprUProj *> emitIndex i *> emitIndex x.idx
   | .sproj i offset x => emitU8 PackageIRTags.exprSProj *> emitIndex i *> emitIndex offset *> emitIndex x.idx
-  | .fap f args => emitU8 PackageIRTags.exprFap *> emitName f *> emitArray args emitArg
-  | .pap f args => emitU8 PackageIRTags.exprPap *> emitName f *> emitArray args emitArg
+  | .fap f args .. => emitU8 PackageIRTags.exprFap *> emitName f *> emitArray args emitArg
+  | .pap f args .. => emitU8 PackageIRTags.exprPap *> emitName f *> emitArray args emitArg
   | .ap x args => emitU8 PackageIRTags.exprAp *> emitIndex x.idx *> emitArray args emitArg
   | .box ty x => emitU8 PackageIRTags.exprBox *> emitType ty *> emitIndex x.idx
   | .unbox x => emitU8 PackageIRTags.exprUnbox *> emitIndex x.idx

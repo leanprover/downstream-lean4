@@ -187,11 +187,20 @@ static void once_providers() {
 #include "vir_interpreter_abi.h"
 extern "C" {
 O * lean_ir_find_env_decl(O *, O *);
+O * lean_decl_get_sorry_dep(O *, O *);
+#if VIR_IR_APP_MOD_LOOKUPS
+O * lean_ir_find_env_decl_in(O *, O *, O *);
+O * lean_ir_find_env_decl_boxed_at(O *, O *, O *);
+O * lean_ir_get_regular_init_fn_name_at(O *, O *, O *);
+O * lean_ir_get_init_fn_name_at(O *, O *, O *);
+O * lean_ir_get_export_name_at(O *, O *, O *);
+O * lean_ir_get_module_name_at(O *, O *);
+#else
 O * lean_ir_find_env_decl_boxed(O *, O *);
 O * lean_get_regular_init_fn_name_for(O *, O *);
-O * lean_decl_get_sorry_dep(O *, O *);
 O * lean_get_export_name_for(O *, O *);
 O * lean_get_imported_decl_module(O *, O *);
+#endif
 double lean_float_of_nat(O *);
 float lean_float32_of_nat(O *);
 O * lean_float_of_nat___boxed(O *);
@@ -242,13 +251,34 @@ static void wasm_shim_safety_checks() {
         if (VIR_IR_BORROWS_LOOKUPS) { lean_dec(env); lean_dec(sym); }
     };
     check_lookup_rc("lean_ir_find_env_decl rc", lean_ir_find_env_decl);
+    check_lookup_rc("lean_decl_get_sorry_dep rc", lean_decl_get_sorry_dep);
+#if VIR_IR_APP_MOD_LOOKUPS
+    O * mod = name("Example.Mod");
+    auto check_lookup_rc3 = [&](char const * label, O * (*hook)(O *, O *, O *)) {
+        O * res = hook(copy(env), copy(mod), copy(sym));
+        lean_dec(res);
+        check(lean_internal_get_rc(env) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(mod) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(sym) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        if (VIR_IR_BORROWS_LOOKUPS) { lean_dec(env); lean_dec(mod); lean_dec(sym); }
+    };
+    check_lookup_rc3("lean_ir_find_env_decl_in rc", lean_ir_find_env_decl_in);
+    check_lookup_rc3("lean_ir_find_env_decl_boxed_at rc", lean_ir_find_env_decl_boxed_at);
+    check_lookup_rc3("lean_ir_get_regular_init_fn_name_at rc", lean_ir_get_regular_init_fn_name_at);
+    check_lookup_rc3("lean_ir_get_init_fn_name_at rc", lean_ir_get_init_fn_name_at);
+    check_lookup_rc3("lean_ir_get_export_name_at rc", lean_ir_get_export_name_at);
+    lean_dec(lean_ir_get_module_name_at(lean_box(0), copy(mod)));
+    rc(mod, 1 + VIR_IR_BORROWS_LOOKUPS);
+    if (VIR_IR_BORROWS_LOOKUPS) lean_dec(mod);
+    lean_dec(mod);
+#else
     check_lookup_rc("lean_ir_find_env_decl_boxed rc", lean_ir_find_env_decl_boxed);
     check_lookup_rc("lean_get_regular_init_fn_name_for rc", lean_get_regular_init_fn_name_for);
-    check_lookup_rc("lean_decl_get_sorry_dep rc", lean_decl_get_sorry_dep);
     check_lookup_rc("lean_get_export_name_for rc", lean_get_export_name_for);
     lean_dec(lean_get_imported_decl_module(lean_box(0), copy(sym)));
     rc(sym, 1 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(sym);
+#endif
     lean_dec(sym);
     lean_dec(env);
 

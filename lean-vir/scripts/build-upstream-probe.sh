@@ -245,6 +245,11 @@ abi_h="$overlay_include/vir_interpreter_abi.h"
   else
     echo '#define VIR_IR_BORROWS_FLOAT_NAT 0'
   fi
+  if grep -Eq 'lean_ir_find_env_decl_in\(' "$upstream"; then
+    echo '#define VIR_IR_APP_MOD_LOOKUPS 1'
+  else
+    echo '#define VIR_IR_APP_MOD_LOOKUPS 0'
+  fi
 } > "$abi_h.tmp"
 if ! cmp -s "$abi_h.tmp" "$abi_h"; then
   mv "$abi_h.tmp" "$abi_h"

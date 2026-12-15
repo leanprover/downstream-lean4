@@ -95,6 +95,24 @@ extern "C" lean_obj_res lean_decl_get_sorry_dep(lean_obj_arg env, lean_obj_arg n
     return lean_box(0);
 }
 
+#if VIR_IR_APP_MOD_LOOKUPS
+extern "C" lean_obj_res lean_ir_get_export_name_at(lean_obj_arg env, lean_obj_arg mod, lean_obj_arg n) {
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(mod);
+    lean::vir::release_lookup_arg(n);
+    return lean_box(0);
+}
+
+extern "C" lean::obj_res lean_ir_get_module_name_at(lean::obj_arg env, lean::obj_arg mod) {
+    // Package sessions have no Lean environment or imported-module provenance.
+    lean::elab_environment environment(lean::vir::own_lookup_arg(env));
+    lean::object_ref module_idx(lean::vir::own_lookup_arg(mod));
+    if (environment.raw() != lean_box(0)) {
+        throw lean::exception("package runtime requires an empty Lean environment");
+    }
+    return lean_box(0);
+}
+#else
 extern "C" lean_obj_res lean_get_export_name_for(lean_obj_arg env, lean_obj_arg n) {
     lean::vir::release_lookup_arg(env);
     lean::vir::release_lookup_arg(n);
@@ -110,4 +128,5 @@ extern "C" lean::obj_res lean_get_imported_decl_module(lean::obj_arg env, lean::
     }
     return lean_box(0);
 }
+#endif
 

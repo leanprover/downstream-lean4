@@ -35,12 +35,14 @@ Pinned stage0 `Lean/ConstMap.c` and `Lean/ConstTrie.c` and upstream
 `const_cache.cpp` supply imported constant-entry lookup. The global lookup table
 accounts for 1 MiB of zero-filled storage in the default 4 MiB initial Wasm
 memory per instance. The native registry exposes the constant-entry lookup
-alone. The shim's `lean_get_imported_decl_module` returns
+alone. The shim's imported-module lookup (`lean_get_imported_decl_module` on
+4.37, or `lean_ir_get_module_name_at` on 4.38+) returns
 `Name.anonymous` for the empty interpreter environment used by package
 sessions, and rejects any other environment.
 
 The build reads the selected interpreter's declarations to determine whether
-lookup hooks and raw Nat-to-Float conversions borrow their arguments.
+lookup hooks and raw Nat-to-Float conversions borrow their arguments, and
+whether call sites and lookup hooks carry per-call module metadata.
 The shim consumes owned references and retains borrowed values when passing
 them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
 
@@ -153,9 +155,13 @@ explicit local/generated symbol set. The final Wasm link remains strict.
 
 ## Real IR and declaration lookup
 
-`lean_ir_find_env_decl` and `lean_ir_find_env_decl_boxed` delegate to
-[`package/decl_provider.h`](../../wasm/upstream_shim/package/decl_provider.h).
-The provider returns `Option Decl` in Lean's actual constructor layout:
+`lean_ir_find_env_decl` (plus `lean_ir_find_env_decl_in` on 4.38+) and
+`lean_ir_find_env_decl_boxed` (`lean_ir_find_env_decl_boxed_at` on 4.38+)
+delegate to [`package/decl_provider.h`](../../wasm/upstream_shim/package/decl_provider.h).
+Boxed lookups always return `Option Decl`; `lean_ir_find_env_decl` returns
+`Option Decl` on 4.37, while `lean_ir_find_env_decl` and
+`lean_ir_find_env_decl_in` return `Option (Decl × Nat)` with module `0` on
+4.38+ in Lean's actual constructor layout:
 
 - `Fun`/`Extern` declarations carry the real names, parameters, result type and
   body. Unused function metadata is reconstructed as `none`, and extern
@@ -478,7 +484,7 @@ are fixed. They do not emulate a compiler session.
 | `time_task`, `scope_trace_env` | Interpreter entry instrumentation | No timing/trace capture from these hooks; SDK call timing measures its own boundaries. |
 | `options::get_bool`, `register_option` | Interpreter's default policy and option setup | Returns the supplied Boolean default; no general option store or declaration discovery. |
 | `elab_environment::to_kernel_env` | Fixed environment reference plumbing | Retains the existing object; does not construct missing compiler metadata. |
-| `lean_decl_get_sorry_dep`, `lean_get_export_name_for` | Upstream interpreter declaration admission/native-name fallback | Return `none`; neither sorry checking nor compiler `@[export]` metadata is supplied. Native lookup remains allowlisted. |
+| `lean_decl_get_sorry_dep`, `lean_get_export_name_for` / `lean_ir_get_export_name_at` | Upstream interpreter declaration admission/native-name fallback | Return `none`; neither sorry checking nor compiler `@[export]` metadata is supplied. Native lookup remains allowlisted. |
 | `lean_eval_check_meta` | Packaged parser/evaluation policy | Accepts the meta check. Packages requiring full compiler phase enforcement are outside this environment. |
 | `lean_is_reserved_name` | Parser reserved-name query | Delegates to packaged Lean IR; its declaration closure must be included. |
 | Initializer-name lookup, `IO.initializing`, ST refs | Package initialization and runtime state | Real package-backed lookup and single-threaded reference ownership; no general concurrent runtime. |

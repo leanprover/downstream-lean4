@@ -123,9 +123,9 @@ meta def exprHash : IR.Expr → UInt64
       mixHash (mixHash (hash "Expr.uproj") (hash i)) (varHash x)
   | .sproj n offset x =>
       mixHash (mixHash (mixHash (hash "Expr.sproj") (hash n)) (hash offset)) (varHash x)
-  | .fap f args =>
+  | .fap f args .. =>
       hashArray (mixHash (hash "Expr.fap") (hash f)) args argHash
-  | .pap f args =>
+  | .pap f args .. =>
       hashArray (mixHash (hash "Expr.pap") (hash f)) args argHash
   | .ap x args =>
       hashArray (mixHash (hash "Expr.ap") (varHash x)) args argHash
