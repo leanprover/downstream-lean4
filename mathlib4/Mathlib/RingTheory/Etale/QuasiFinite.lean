@@ -144,6 +144,7 @@ lemma Localization.exists_finite_awayMapₐ_of_surjective_awayMapₐ
     exact .of_restrictScalars_finiteType R _ _
 
 set_option backward.isDefEq.respectTransparency false in
+set_option warn.repeatedInstanceRejections 0 in
 attribute [local instance high] Algebra.TensorProduct.leftAlgebra IsScalarTower.right
   DivisionRing.instIsArtinianRing in
 /-- A variant of `Ideal.exists_notMem_forall_mem_of_ne_of_liesOver` that also gives you

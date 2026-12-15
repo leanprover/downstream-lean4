@@ -109,6 +109,7 @@ lemma charmatrix_toSquareBlock {α : Type*} [DecidableEq α] {b : n → α} {a :
     (M.toSquareBlock b a).charmatrix = M.charmatrix.toSquareBlock b a :=
   charmatrix_submatrix _ Subtype.val_injective
 
+set_option warn.repeatedInstanceRejections 0 in
 theorem charmatrix_reindex (e : n ≃ m) : charmatrix (reindex e e M) = reindex e e (charmatrix M) :=
   charmatrix_submatrix _ e.symm.injective
 

@@ -54,6 +54,7 @@ end FiniteType
 
 namespace FinitePresentation
 
+set_option warn.repeatedInstanceRejections 0 in
 instance baseChange [FinitePresentation R A] : FinitePresentation B (B ⊗[R] A) := by
   obtain ⟨n, f, hsurj, hfg⟩ := ‹FinitePresentation R A›
   let g : B ⊗[R] MvPolynomial (Fin n) R →ₐ[B] B ⊗[R] A :=
