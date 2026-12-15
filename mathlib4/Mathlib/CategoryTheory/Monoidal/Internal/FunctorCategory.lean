@@ -59,6 +59,7 @@ def functorObjObj (A : C ⥤ D) [MonObj A] (X : C) : Mon D where
     mul_one := congr_app (mul_one A) X
     mul_assoc := congr_app (mul_assoc A) X }
 
+set_option dsimp.resynthInstances false in
 set_option backward.defeqAttrib.useBackward true in
 /-- A monoid object in a functor category induces a functor to the category of monoid objects. -/
 @[simps]
@@ -159,6 +160,7 @@ def functorObjObj (A : C ⥤ D) [ComonObj A] (X : C) : Comon D where
     comul_counit := congr_app (comul_counit A) X
     comul_assoc := congr_app (comul_assoc A) X }
 
+set_option dsimp.resynthInstances false in
 set_option backward.defeqAttrib.useBackward true in
 /--
 A comonoid object in a functor category induces a functor to the category of comonoid objects.

@@ -228,6 +228,7 @@ lemma ofSimplex_codimOneSimplex (j : Fin p) :
     · grind [stdSimplex.objMk₁_apply_eq_zero_iff, Fin.predAbove_of_le_castSucc, Fin.castPred]
     · grind [stdSimplex.objMk₁_apply_eq_one_iff, Fin.pred, Fin.predAbove_of_castSucc_lt]
 
+set_option dsimp.resynthInstances false in
 lemma intersectionNondeg_le_intersectionNondeg (i j k : Fin (p + 1))
     (hij : i ≤ j) (hij : j ≤ k) :
     intersectionNondeg.{u} i k ≤ intersectionNondeg j k := by
@@ -242,6 +243,7 @@ lemma intersectionNondeg_le_intersectionNondeg (i j k : Fin (p + 1))
   · grind [prod_zero_mem_range_objEquiv_nonDegenerateEquiv_iff,
       prod_one_mem_range_objEquiv_nonDegenerateEquiv_iff]
 
+set_option dsimp.resynthInstances false in
 lemma intersectionNondeg_le_intersectionNondeg' (i j k : Fin (p + 1))
     (hij : i ≤ j) (hij : j ≤ k) :
     intersectionNondeg.{u} i k ≤ intersectionNondeg i j := by
