@@ -150,7 +150,7 @@ lemma dvd_pow_sub {a b : ℕ} {x : ℤ} (hb : 2 ∣ b) (ha : a ≥ 4) (hx : 2 �
       refine pow_dvd_pow 2 ?_
       calc
       _ < 2 ^ (multiplicity 2 a + 1) := Nat.lt_two_pow_self
-      _ ≤ _ := by simp [Nat.pow_le_pow_iff_right le.refl]
+      _ ≤ _ := by simp [Nat.pow_le_pow_iff_right (Nat.le_refl _)]
     _ ∣ _ := pow_dvd_pow_of_dvd hx (2 ^ (multiplicity 2 a + 2))
 
 /-- To verify the example is a bonza function -/
