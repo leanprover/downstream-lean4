@@ -100,6 +100,32 @@ elab tk:"compile_def% " i:ident : command => Command.liftTermElabM do
   let dv ← withRef i <| getConstInfoDefn n
   withRef tk <| compileDefn dv
 
+/--
+Register `rv = impl` as a `@[csimp]` lemma, where `impl` is a fresh copy of `rv` whose compiled
+code is the definition `aux` (via `@[implemented_by]`). The lemma is proved by `rfl`.
+-/
+def addCSimpViaImplementedBy (rv : RecursorVal) (aux : Name) : MetaM Unit := do
+  let levels := rv.levelParams.map .param
+  let old := Expr.const rv.name levels
+  let implName ← mkFreshUserName (rv.name.str "impl")
+  addDecl <| .defnDecl {
+    name := implName
+    levelParams := rv.levelParams
+    type := rv.type
+    value := old
+    hints := .abbrev
+    safety := .safe
+  }
+  setImplementedBy implName aux
+  let thmName ← mkFreshUserName <| rv.name.str "eq"
+  addDecl <| .thmDecl {
+    name := thmName
+    levelParams := rv.levelParams
+    type := ← mkEq old (.const implName levels)
+    value := ← mkEqRefl old
+  }
+  Compiler.CSimp.add thmName .global
+
 private def compileStructOnly (iv : InductiveVal) (rv : RecursorVal) : MetaM Unit := do
   let value ← forallTelescope rv.type fun xs _ =>
     let val := xs[rv.getFirstMinorIdx]!
@@ -115,19 +141,7 @@ where
       hints := .abbrev
       safety := .safe
     }
-    let levels := rv.levelParams.map .param
-    let old := .const rv.name levels
-    let new := .const name levels
-    let name ← mkFreshUserName <| rv.name.str "eq"
-    addDecl <| .mutualDefnDecl [{
-      name
-      levelParams := rv.levelParams
-      type := ← mkEq old new
-      value := .const name levels
-      hints := .opaque
-      safety := .partial
-    }]
-    Compiler.CSimp.add name .global
+    addCSimpViaImplementedBy rv name
     compileDefn <| ← getConstInfoDefn <| mkRecOnName iv.name
 
 /--
@@ -140,7 +154,6 @@ def compileInductiveOnly (iv : InductiveVal) (rv : RecursorVal) (warn := true) :
   if !iv.isRec && rv.numMotives == 1 && iv.numCtors == 1 && iv.numIndices == 0 then
     compileStructOnly iv rv
     return
-  let levels := rv.levelParams.map .param
   let rvs ←
     if rv.numMotives == 1 then pure [rv]
     else mkRecNames iv.all rv.numMotives |>.mapM getConstInfoRec
@@ -172,18 +185,7 @@ def compileInductiveOnly (iv : InductiveVal) (rv : RecursorVal) (warn := true) :
       safety := .partial
     }
   for (rv, name) in rvs do
-    let old := .const rv.name levels
-    let new := .const name levels
-    let name ← mkFreshUserName <| rv.name.str "eq"
-    addDecl <| .mutualDefnDecl [{
-      name
-      levelParams := rv.levelParams
-      type := ← mkEq old new
-      value := .const name levels
-      hints := .opaque
-      safety := .partial
-    }]
-    Compiler.CSimp.add name .global
+    addCSimpViaImplementedBy rv name
   for name in iv.all do
     for aux in [mkRecOnName name, (mkBRecOnName name).str "go", mkBRecOnName name] do
       if let some (.defnInfo dv) := (← getEnv).find? aux then
