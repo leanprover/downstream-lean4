@@ -9,6 +9,7 @@ public import VersoSlides.Attributes
 public import VersoSlides.SlideCode.Render
 public import VersoSlides.SlideCode.Export
 public import Verso.Doc.Html
+import Verso.DataDir
 import Verso.Code.Highlighted.WebAssets
 import Illuminate.Animation.Render
 
@@ -558,15 +559,20 @@ def writeVendoredAssets (outputDir : System.FilePath) (theme : Theme) : IO Unit 
   -- Plugins
   writeFileWithDirs (revealDir / "plugin" / "notes" / "notes.js") Vendor.notesJs
   writeFileWithDirs (revealDir / "plugin" / "highlight" / "highlight.js") Vendor.highlightJs
-  -- KaTeX
+  -- KaTeX, copied out of Verso's data directory. Verso stopped embedding KaTeX in its compiled
+  -- code (verso#1173), so the files are read at run time. `Verso.dataDir` finds them through
+  -- `LEAN_PATH`, which Lake sets for `lake exe`, `lake env` and `lake run`, or through
+  -- `VERSO_DATA_DIR`.
+  let katexData := (← Verso.dataDir) / "katex"
   let katexDist := libDir / "katex" / "dist"
-  writeFileWithDirs (katexDist / "katex.min.css") Vendor.katexCss
-  writeFileWithDirs (katexDist / "katex.min.js") Vendor.katexJs
+  writeBinFileWithDirs (katexDist / "katex.min.css") (← IO.FS.readBinFile (katexData / "katex.css"))
+  writeBinFileWithDirs (katexDist / "katex.min.js") (← IO.FS.readBinFile (katexData / "katex.js"))
   let fontsDir := katexDist / "fonts"
   if !(← fontsDir.pathExists) then IO.FS.createDirAll fontsDir
-  for (name, data) in Vendor.katexFonts do
-    let fileName := System.FilePath.fileName name |>.getD name
-    IO.FS.writeBinFile (fontsDir / fileName) data
+  for font in ← (katexData / "fonts").walkDir do
+    unless ← font.isDir do
+      let fileName := font.fileName.getD font.toString
+      IO.FS.writeBinFile (fontsDir / fileName) (← IO.FS.readBinFile font)
   -- Verso highlighting CSS/JS
   writeFileWithDirs (libDir / "highlighting.css") highlightingStyle
   writeFileWithDirs (libDir / "tippy-border.css") Verso.Code.Highlighted.WebAssets.tippy.border.css

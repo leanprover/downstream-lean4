@@ -1,11 +1,12 @@
 # VersoSlides
 
 VersoSlides is a Verso genre that generates `reveal.js` slide
-presentations from Lean 4 documents. All third-party dependencies
-(`reveal.js`, KaTeX) are vendored and embedded at compile time, so the
-generated output works fully offline. The output includes full support
-for Verso's elaborated Lean code blocks, including syntax highlighting
-and hover-based documentation tooltips.
+presentations from Lean 4 documents. All third-party dependencies are
+vendored, so the generated output works fully offline: `reveal.js` is
+embedded at compile time, and KaTeX is copied from Verso's data
+directory when the slides are generated. The output includes full
+support for Verso's elaborated Lean code blocks, including syntax
+highlighting and hover-based documentation tooltips.
 
 The [demo slides](./Demo.lean) can be seen at
 [this repository's GitHub pages](https://leanprover.github.io/verso-slides/).
@@ -24,6 +25,11 @@ slides:
 lake build
 lake exe demo-slides
 ```
+
+Run the executable through `lake exe`, `lake env` or `lake run`. Those
+set `LEAN_PATH`, which is how Verso finds the data directory that holds
+KaTeX. To run the compiled binary on its own, set `VERSO_DATA_DIR` to
+the `verso-data` directory next to Verso's `.olean` files.
 
 The output is written to `_slides/` by default, containing
 `index.html` and a `lib/` directory with the vendored `reveal.js` and
