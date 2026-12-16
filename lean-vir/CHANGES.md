@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+# VIR v4.37.0
+------------------------------
+
+ - [lean] Support Lean 4.37.0 with a matching browser runtime and SDK.
  - [packages] Rebuild programs with the matching SDK and deploy JavaScript
    and Wasm from the same VIR revision. This update uses package format 14,
    runtime ABI 5 and resource compatibility 22. The interface manifest stays
@@ -47,9 +51,18 @@
  - [build] Adapt package generation and the Wasm interpreter to changes in
    Lean 4.38 nightly IR literals and call-site module metadata (#324, #342).
 
- - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds.
+# VIR v4.37.0-rc2
+------------------------------
 
- - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK.
+ - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds (#304).
+
+# VIR v4.37.0-rc1
+------------------------------
+
+ - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK (#280).
+
+# VIR v4.36.0
+------------------------------
 
  - [runtime] Prepare a verified runtime before opening owned programs from in-memory
    package bytes, sharing callable-contract validation, cancellation and disposal
