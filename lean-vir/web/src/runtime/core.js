@@ -529,6 +529,7 @@ export class VirRuntime {
       // Stable pairs let the existing runtime-local codec cache bind each
       // signature position once, independent of the number of invocations.
       plan = {
+        effect: interfaceEffectRuntimeTag(signature.effect),
         args: signature.args.map((native, index) =>
           Object.freeze({ native, value: type.value.args[index] })),
         result: Object.freeze({ native: signature.result, value: type.value.result }),
@@ -553,7 +554,6 @@ export class VirRuntime {
         });
         if (hostState?.callError) throw hostState.callError;
         this.requireLiveLeanObjectCell(cell, "callback");
-        const effect = interfaceEffectRuntimeTag(signature.effect);
         if (argObjs.length !== 0) {
           argvPtr = this.allocByteLength(
             argObjs.length * 4, "callback argv pointer array",
@@ -565,7 +565,7 @@ export class VirRuntime {
           // The consuming ABI owns arguments from entry, including traps.
           argObjs.length = 0;
           resultObj = this.exports.vir_closure_apply_objects(
-            cell.object, effect, argvPtr, argc,
+            cell.object, plan.effect, argvPtr, argc,
           );
         } catch (error) {
           throw hostState?.takeCallError() ?? error;

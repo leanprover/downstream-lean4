@@ -162,7 +162,8 @@ end HostSet
     try {
       assert.equal(runtime.exports.vir_begin_ir_package_set(), 1);
       assert.equal(runtime.exports.vir_append_ir_package(ptr, oldPackage.length), 0);
-      assert.match(runtime.lastPackageError(), /unsupported IR package version 12 \(expected 13\)/);
+      assert.equal(runtime.lastPackageError(),
+        `unsupported IR package version ${PACKAGE_FORMAT_VERSION - 1} (expected ${PACKAGE_FORMAT_VERSION})`);
       assert.equal(runtime.packageDeclCount(), 0);
     } finally {
       runtime.freeBytes(ptr);

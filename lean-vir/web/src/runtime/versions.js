@@ -10,10 +10,10 @@ import { INTERFACE_MANIFEST_VERSION } from "./interface-manifest.js";
 
 export { INTERFACE_MANIFEST_VERSION };
 export const PACKAGE_FORMAT_VERSION = IR_PACKAGE_VERSION;
-export const RUNTIME_ABI_VERSION = 4;
+export const RUNTIME_ABI_VERSION = 5;
 // Combined resource contract; advance for breaking client API, runtime ABI or
 // accepted program-format changes. This is not the runtime ABI number.
-export const VIR_COMPATIBILITY_VERSION = 21;
+export const VIR_COMPATIBILITY_VERSION = 22;
 
 export const PACKAGE_VERSIONS = Object.freeze({
   packageFormatVersion: PACKAGE_FORMAT_VERSION,

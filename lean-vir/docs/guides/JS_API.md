@@ -131,7 +131,7 @@ both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
 
-The resource loader expects compatibility 21 for both runtime and program
+The resource loader expects compatibility 22 for both runtime and program
 bundles.
 
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has
@@ -800,8 +800,8 @@ awaited. Object-style `imports` factory options are treated as
 overrides on top of the generated import table. If you provide a custom
 `imports` function to `createVirRuntimeFactory`, call
 `createVirImports(module, overrides, hostState)` or otherwise install
-`env.vir_js_call_objects` when the module requires it. Resource root/get/release
-operations are local to Wasm and no longer require JavaScript imports.
+both `env.vir_js_call_objects` and `env.vir_js_uncaught` when required by
+the module. Resource root/get/release operations are local to Wasm.
 
 The default import table recognizes the VIR hooks and the Preview 1 imports
 linked by the shipped reactor. In a managed runtime, `clock_time_get` serves
@@ -899,17 +899,25 @@ the resulting bytes or descriptor URL through `irPackageSet`, as described in
 
 ## Errors and recovery
 
-Ordinary Lean IO errors in an installed package report their message and leave
-the runtime reusable. Unexpected JavaScript host exceptions abort the owning
-JavaScript invocation: the original `Error` is preserved, and other thrown
-values are wrapped with their raw value as `cause`, without coercing objects.
-Cleanup aggregation preserves raw thrown values without inspecting them; the
-owning error boundary normalizes only after committing quarantine or retirement.
-Effectful host imports transport the exception as an IO error, but this is not
-Lean-side recovery: even if Lean catches it, further host work in that invocation
-is blocked. A later pure import has no error carrier and traps, retiring the
-instance. A later JavaScript call may proceed if no exceptional Wasm unwind
-occurred. Expected host-domain failures should use explicit result values.
+Ordinary Lean IO errors report their message and leave the runtime reusable.
+Only the built-in JSON parser (`js.json.parse`) and URI component decoder
+(`js.decodeURIComponent`) allow [typed Lean handlers](../design/JS_EXCEPTIONS.md)
+to catch synchronous throws after successful rollback. Replacing or wrapping
+either function loses this behavior. The opt-in mechanism is internal.
+For [custom bindings](../design/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings),
+return expected failures as explicit values and rethrow unexpected errors.
+
+Uncaught JavaScript throws reach the owning JavaScript invocation. VIR
+preserves same-realm Error identity and wraps other values with the raw
+value as `cause`, without coercing objects. Cleanup aggregation preserves
+raw values until the owning boundary has committed quarantine or retirement.
+
+If another effectful binding throws, catch the failure around `runtime.call`
+or the callback invocation in JavaScript. Even if Lean catches the internal
+`IO.Error`, further host calls stay blocked for that invocation and the JS
+caller still receives the failure. A later pure import in that invocation
+traps and retires the instance. An independent call can proceed if the
+runtime remains live and healthy.
 
 A failed **pure** host import or an exception escaping Wasm execution makes the
 runtime unusable. Synchronous calls, callbacks, startup and package installation
@@ -964,7 +972,7 @@ runtime-owned `exports` facade intact; replacing it bypasses these guards.
 
 ## Current Limits
 
-The browser loads descriptor-ordered sets of format-13 `.irpkg` members. A
+The browser loads descriptor-ordered sets of format-14 `.irpkg` members. A
 focused package is represented as a one-member set. It does not load `.olean` or
 Lean's raw `.ir` format in the browser. Unsupported requested
 exports fail during package generation instead of being omitted silently.

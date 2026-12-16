@@ -31,7 +31,7 @@ test("the call contract preserves UTF-8 byte lengths and little-endian fields ac
     Buffer.from([0, 0, 0, 0, 0, 0]),
     Buffer.from([1, 0, 0, 0, 4, 0, 0, 0]), Buffer.from(nameKey),
     Buffer.from([0xbc, 0x06, 0, 0]), Buffer.from(target), // 1724 UTF-8 bytes
-    Buffer.from([0x78, 0x56, 0x34, 0x12, 0, 1, 0, 0, 1]),
+    Buffer.from([0x78, 0x56, 0x34, 0x12, 0, 1, 0, 0, 2]),
   ]);
   assert.deepEqual(Buffer.from(bytes), expected);
 });

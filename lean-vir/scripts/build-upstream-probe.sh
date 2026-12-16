@@ -129,6 +129,7 @@ npm run --silent generate:boundary-registry
 
 cat > "$allowed_undefined" <<'EOF'
 vir_js_call_objects
+vir_js_uncaught
 EOF
 
 skip_packages="${VIR_SKIP_PACKAGES:-0}"

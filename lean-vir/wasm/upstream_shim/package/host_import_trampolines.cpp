@@ -14,15 +14,28 @@ Author: Emilio J. Gallego Arias
 #include "runtime/io.h"
 #include "runtime/object.h"
 
-extern "C" lean_obj_res vir_js_call_objects(uint32_t slot, lean_object ** argv, uint32_t argc);
+extern "C" lean_obj_res vir_js_call_objects(uint32_t slot, lean_object ** argv, uint32_t argc, lean_object ** exception);
 
 namespace {
 
-lean_obj_res failed_dispatch(bool is_io) {
+using lean::vir::call_effect;
+using lean::vir::runtime_failure;
+
+// Js.Exception and Js.Any are unboxed views of the rooted handle.
+lean_obj_res runtime_error(runtime_failure tag, lean_obj_arg payload) {
+    auto error = lean_alloc_ctor(static_cast<unsigned>(tag), 1, 0);
+    lean_ctor_set(error, 0, payload);
+    return lean_io_result_mk_error(error);
+}
+
+lean_obj_res failed_dispatch(call_effect effect) {
     // A pure call cannot continue with a placeholder. The JS boundary retires
     // the instance. IO must report an error so Lean bind stops the continuation.
-    if (!is_io) __builtin_trap();
-    return lean_io_result_mk_error(lean_mk_io_user_error(lean_mk_string("JavaScript host import failed")));
+    if (effect == call_effect::pure) __builtin_trap();
+    auto error = lean_mk_io_user_error(lean_mk_string("JavaScript host import failed"));
+    return effect == call_effect::runtime
+        ? runtime_error(runtime_failure::io, error)
+        : lean_io_result_mk_error(error);
 }
 
 template <typename... Args>
@@ -30,14 +43,16 @@ lean_obj_res dispatch(lean_obj_arg boxed_slot, Args... args) {
     uint32_t slot = lean_unbox_uint32(boxed_slot);
     lean_dec(boxed_slot);
     std::array<lean_object *, sizeof...(Args)> argv{{args...}};
-    bool is_io = lean::vir::host_import_is_io(slot);
-    lean_obj_res result = nullptr;
-    if (lean::vir::host_import_value_arity(slot) == argv.size()) {
-        result = vir_js_call_objects(slot, argv.data(), argv.size());
-    }
+    auto effect = lean::vir::host_import_effect(slot, argv.size());
+    // Each invocation owns its own exception slot, including reentrant calls.
+    // JS writes it only after successful rollback and resource acquisition.
+    lean_object * exception = nullptr;
+    auto result = vir_js_call_objects(slot, argv.data(), argv.size(),
+        effect == call_effect::runtime ? &exception : nullptr);
     for (lean_obj_arg arg : argv) lean_dec(arg);
-    if (result == nullptr) return failed_dispatch(is_io);
-    return is_io ? lean_io_result_mk_ok(result) : result;
+    if (result != nullptr) return effect == call_effect::pure ? result : lean_io_result_mk_ok(result);
+    if (exception != nullptr) return runtime_error(runtime_failure::js, exception);
+    return failed_dispatch(effect);
 }
 
 // Expand one boxed argument per JS value, in addition to the boxed slot.

@@ -56,3 +56,11 @@ link_flags=(
   -o "$test_dir/package-ir-decoder-test"
 
 "$test_dir/package-ir-decoder-test"
+
+"${CXX:-c++}" "${compile_flags[@]}" \
+  "$repo_root/wasm/upstream_shim/runtime/io_error.cpp" \
+  "$repo_root/wasm/upstream_shim/runtime/io_error_test.cpp" \
+  "${link_flags[@]}" \
+  -o "$test_dir/io-error-test"
+
+"$test_dir/io-error-test"

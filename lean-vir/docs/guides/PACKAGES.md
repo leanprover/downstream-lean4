@@ -145,7 +145,7 @@ effects does not include it. The native importer can run ordinary Lean
 state there and acquire JavaScript-only resources in a reached `@[vir_startup]`
 hook. For example, initialize an empty reference in Lean and fill it in the hook.
 
-Every member is an ordinary format-13 `.irpkg`. The descriptor binds its module,
+Every member is an ordinary format-14 `.irpkg`. The descriptor binds its module,
 role and bytes. The runtime validates tables and declaration bounds before
 running initializers, then decodes function bodies as the interpreter reaches
 them.
@@ -154,11 +154,12 @@ See the [descriptor schema](../reference/IRPKG_FORMAT.md#package-set-descriptor)
 ordering, integrity and duplicate-identity rules. Browsers load neither
 `.olean` nor Lean's raw `.ir` files.
 
-The supported compatibility tuple is manifest 17, package format 13 and runtime
-ABI 4, with resource compatibility 21. Regenerate format-12 packages and
-their descriptors before loading with this runtime. Generate the package set and install the JavaScript/Wasm SDK from the
-same `lean_vir` revision. After changing that revision or the generator,
-regenerate the `.irpkg` members and descriptor and reinstall the matching SDK.
+The SDK uses manifest 17, package format 14, runtime ABI 5 and resource
+compatibility 22. Format 14 distinguishes ordinary IO errors from runtime
+errors in the binary call signatures. Regenerate format-13 packages and
+their descriptors, even though the manifest version is unchanged. Install
+the matching JavaScript and Wasm SDK from the same `lean_vir` revision.
+Repeat these steps whenever the generator or runtime revision changes.
 
 An executable or renderer consuming this output should declare the facet as a
 build dependency:

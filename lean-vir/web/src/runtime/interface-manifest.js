@@ -5,7 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import {
-  interfaceEffectRuntimeTag,
+  isEffectfulInterfaceEffect,
   requireInterfaceEffect,
 } from "./interface-effects.js";
 import { validateBoundaryInterface, boundaryInterfaceShape, formatBoundaryInterface } from "./value-interfaces.js";
@@ -326,7 +326,7 @@ function validateManifestHostImports(hostImports, interfaces) {
     const expectedArity =
       entry.erasedPrefixArgs +
       entry.args.length +
-      interfaceEffectRuntimeTag(entry.effect);
+      Number(isEffectfulInterfaceEffect(entry.effect));
     if (entry.arity !== expectedArity) {
       throw new Error(
         `${label}.arity does not match erased arguments, value arguments, and effect (${expectedArity})`,

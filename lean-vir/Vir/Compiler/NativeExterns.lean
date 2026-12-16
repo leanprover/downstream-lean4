@@ -8,6 +8,7 @@ module
 
 public import Lean.Compiler.IR.CompilerM
 public import Vir.Package.Name
+import Vir.Compiler.InterfaceValidation
 meta import Lean.Elab.Tactic.ElabTerm
 meta import all Init.Data.Repr
 
@@ -49,6 +50,13 @@ def nativeIRTypeLabel : IRType → String
 def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Except String NativeExtern := do
   let some decl := findEnvDecl env spec.name |
     throw s!"{spec.name}: no Lean IR declaration found"
+  -- Raw C providers cannot use the private RuntimeFailure representation.
+  -- Apply the same check to package selection and native wrapper generation.
+  if let some info := env.find? spec.name then
+    if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
+      unless effect == .io do
+        throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
+          error layout. Use an ordinary IO or value result and handle it in Lean."
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
   return {
@@ -242,6 +250,10 @@ private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
   }]
 
 def nativeExternSpecs : Array NativeExternSpec := #[
+  {
+    name := `Lean.Vir.RuntimeM.rethrowNative,
+    generateBoxedWrapper := true
+  },
   {
     name := `Lean.Vir.Js.Nullable.isNullNative,
     generateBoxedWrapper := true

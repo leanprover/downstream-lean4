@@ -79,6 +79,11 @@ try {
         assert.match(runtime.lastClosureCallError(), /argv pointer is null/);
         assert.equal(refs(), 2, "a null argv was not accepted or consumed");
         assert.equal(independent(5), 195n, "rejection does not release the borrowed function");
+        runtime.exports.vir_obj_inc(argument);
+        assert.equal(runtime.exports.vir_closure_apply_objects(callable.object, 256, argv, 1), 0);
+        assert.match(runtime.lastClosureCallError(), /invalid closure call effect/);
+        assert.equal(refs(), 2, "an invalid effect consumes the accepted argv exactly once");
+        assert.equal(independent(5), 195n, "invalid effects leave the closure live");
         assert.equal(runtime.exports.vir_closure_apply_objects(0, 0, argv, 1), 0);
         assert.match(runtime.lastClosureCallError(), /closure object is null/);
         assert.equal(refs(), 1, "accepted rejected argv releases its owned reference");

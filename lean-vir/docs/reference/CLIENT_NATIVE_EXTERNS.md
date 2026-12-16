@@ -41,6 +41,20 @@ uint32_t my_project_increment(uint32_t value) {
 C++ providers must declare selected functions with `extern "C"`; the manifest
 records unmangled C symbols, and the provider audit rejects a mangled export.
 
+### Runtime errors and native providers
+
+Use an ordinary `IO` result for a native provider that reports `IO.Error`.
+For a fallible operation used in a runtime action, a native function can
+instead return an explicit value such as `Except String α`. The Lean wrapper
+decides how to handle that result.
+
+The compiler rejects direct `RuntimeM`, `DomM` and `ReactM` results and
+their abbreviations when selecting native externs. These actions have a
+VIR-specific error layout. A boxed C signature alone cannot distinguish
+that layout from ordinary IO. Keep runtime actions on the Lean side and
+use `@[vir_js]` for JavaScript calls. The provider remains responsible for
+implementing the declared Lean ABI.
+
 ## Manifest
 
 Put `lean-vir-native-externs.json` at the root of the client's Lake project:

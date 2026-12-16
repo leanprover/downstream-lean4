@@ -229,11 +229,11 @@ generation and explicitly dispose the old one when its callbacks and resources
 should become invalid. See [runtime generations](../guides/JS_API.md#runtime-generations)
 and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
-For resource-backed loading, the loader checks resource compatibility 21 before
+For resource-backed loading, the loader checks resource compatibility 22 before
 creating the instance. The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
-2. `vir_append_ir_package` validates each format-13 member and retains its
+2. `vir_append_ir_package` validates each format-14 member and retains its
    declaration payloads. It decodes the intern tables, extern signatures and
    call metadata eagerly. Duplicate declarations, initializer globals, host
    imports and export summaries are rejected before append.
@@ -261,7 +261,7 @@ declaration, instead of trapping when the interpreter first calls it.
 The JS loader aborts staged state on decode, preparation or manifest failure
 before initialization. Failure after initialization begins retires the instance.
 Manifest checksums detect corruption but do not prove agreement with binary call
-tables; the contract comparison is separately required. Runtime ABI 4 rejects
+tables; the contract comparison is separately required. Runtime ABI 5 rejects
 Wasm without `vir_validate_package_contract`, rather than skipping validation.
 Use JavaScript and Wasm from the same VIR revision/build. Users must refresh their
 build setup and deployed assets after updating VIR; mixed revisions are unsupported
@@ -278,7 +278,7 @@ and export indices. Raw callers must establish those same preconditions for
 their inputs; they must not reset a package while calls or retained roots are
 live, or invoke lifecycle operations from an initializer.
 
-Under runtime ABI 4, begin/append/prepare/finish return `1` on success and `0` on
+Under runtime ABI 5, begin/append/prepare/finish return `1` on success and `0` on
 failure. `vir_package_decl_count` reports the count separately. A package set
 must contain at least one member, but a well-formed member or entire set may
 contain zero declarations. Query the root manifest after preparation and the
@@ -325,7 +325,7 @@ Repeated calls use `vir_call_resolved_objects(slot, argv, argc)`, without repars
 a display name.
 
 Manifest 9 uses canonical structural `nameKey` values for binary agreement and
-native registry lookup. Human-readable names remain aliases. Runtime ABI 4
+native registry lookup. Human-readable names remain aliases. Runtime ABI 5
 requires matching JavaScript and Wasm artifacts, and its package contract uses
 the manifest-9 structural identity directly. The loader has no legacy
 display-name comparison path.
@@ -353,9 +353,9 @@ summaries are metadata, not a value codec.
 [OBJECT_ABI.md](OBJECT_ABI.md#export-surface) specifies each helper's consuming,
 owned-result or borrowed-view behavior. In particular, string/byte-array views
 must be read before their object is released, and decimal scratch data before
-the next decimal inspection. These exports, package slots, closure roots and
-`env.vir_js_call_objects` are internal hooks for matching runtime/Wasm revisions,
-not the JavaScript application API.
+the next decimal inspection. Matching JavaScript and Wasm builds use these
+exports, package slots, closure roots, `env.vir_js_call_objects` and
+`env.vir_js_uncaught` internally. They are outside the public JavaScript API.
 
 ## Host imports and reentrant callbacks
 
@@ -378,8 +378,7 @@ them when the call returns. Ordinary host imports can use immediate Lean
 `Bool` and `Float` in addition to `Js` values such as `Js.String`. JavaScript
 uses the existing object codecs for those scalars and returns an owned Lean
 object. The float codec preserves signed zero, infinities and NaN. Invalid
-returns and binding failures trap for pure calls and propagate an IO error
-for effectful calls.
+results trap for pure calls and propagate an IO error for effectful calls.
 
 The native `vir_resource_is_null` checks a live JS resource root with
 `table.get` and `ref.is_null`. It returns true for JS `null` and false for JS
@@ -418,7 +417,18 @@ Reentry can release the wrapper without invalidating that active invocation.
 The native closure-root vector/free list and its root/release exports are retired;
 this requires matching JavaScript and Wasm assets from the same build.
 
-Synchronous host exceptions use an out-of-band error slot, preserving the
+For a runtime import the fourth argument of `env.vir_js_call_objects` points
+to an initially empty exception slot on the current stack frame. Plain IO
+and pure imports receive a null pointer. An eligible provider that throws
+synchronously can transfer one owned resource into the slot after successful
+rollback and return zero. The trampoline wraps the handle in
+`RuntimeFailure.js`. An uncaught JS exception reaches `env.vir_js_uncaught`
+as a borrowed handle while the enclosing result is live. An explicit
+`RuntimeM.run` uses the native extern `vir_runtime_rethrow` to call the
+same hook while its borrowed handle is live. It returns an ordinary IO
+failure and requires no host binding lookup.
+
+Other host exceptions use an out-of-band error slot, preserving the
 original JavaScript Error at the owning named/closure/initializer boundary.
 Effectful imports return `IO.Result.error`, but the retained JavaScript error
 quarantines the owning invocation even if Lean catches that IO error. Further

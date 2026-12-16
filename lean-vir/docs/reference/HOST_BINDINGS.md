@@ -107,11 +107,19 @@ string and array values cross as `Js` resources. Named
 as in `js.string.value`. Exported Lean functions called from JavaScript use
 the structural interface codec.
 
-A failed effectful host import propagates an IO error inside Lean, stopping
-ordinary bind continuation. The owning JavaScript call reports the original
-host exception; catching the internal IO error does not clear that exception.
-Previously completed host effects remain committed. Failures from pure imports
-trap and retire the Wasm instance. Return a Promise only at a `Js` resource
+Only the built-in functions for `js.json.parse` and `js.decodeURIComponent`
+support [typed recovery in Lean](../design/JS_EXCEPTIONS.md). Wrappers and
+replacements do not inherit it. The marker is internal. For an expected
+failure in a custom binding, [return a supported value](../design/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)
+and let unexpected exceptions propagate.
+
+If a custom effectful binding throws, Lean can catch an internal `IO.Error`
+and run Lean-only cleanup. Further host calls stay blocked for the rest
+of the invocation. The owning JavaScript call still fails. Previously
+completed effects remain committed. Failures from pure imports trap and
+retire the Wasm instance.
+
+Return a Promise only at a `Js` resource
 boundary. A native Promise returned for a synchronous scalar result raises
 the synchronous host error, and the runtime observes the discarded Promise's
 rejection.
@@ -343,7 +351,7 @@ fallback. This does not waive responsibility for accidental retention by VIR.
 Temporary Lean references are still released on success and failure; active
 host effects still use the transaction rollback described above.
 
-A synchronous host exception is rethrown by the owning export or callback call
+An uncaught synchronous host exception is rethrown by the owning export or callback call
 before any placeholder interpreter result is treated as success.
 
 Custom binding maps may expose `[VIR_HOST_DISPOSE]()` for their own active

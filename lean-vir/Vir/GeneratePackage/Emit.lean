@@ -268,18 +268,25 @@ def emitExternEntry (ext : NativeExtern) : EmitM Unit := do
       emitArray ext.params emitParam
       emitType ext.resultType
 
+/-- Application ABI. Both effectful layouts take one world argument. -/
+private def emitCallEffect (effect : Vir.Interface.InterfaceEffect) : EmitM Unit :=
+  match effect with
+  | .pure => emitU8 0
+  | .io => emitU8 1
+  | .runtime | .dom | .react => emitU8 2
+
 def emitHostImport (entry : HostImport) : EmitM Unit := do
   withEmitContext s!"while encoding JavaScript import `{entry.name}` mapped to `{entry.target}`" do
     emitName entry.name
     emitString entry.target
     emitIndex entry.arity
     emitIndex entry.erasedPrefixArgs
-    emitBool entry.effect.isEffectful
+    emitCallEffect entry.effect
 
 def emitInterfaceExportSummary (entry : InterfaceExport) : EmitM Unit := do
   withEmitContext s!"while encoding interface export call summary `{entry.entry}`" do
     emitName entry.entry
-    emitBool entry.effect.isEffectful
+    emitCallEffect entry.effect
     emitIndex entry.args.size
     emitBool (interfaceNeedsBoxedCallBoundary entry.args entry.result)
 

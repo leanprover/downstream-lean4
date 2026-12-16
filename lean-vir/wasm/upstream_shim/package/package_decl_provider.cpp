@@ -177,7 +177,7 @@ static bool install_host_import_wrappers(host_dispatch_decls & dispatchers) {
     wrappers.reserve(g_package.records.host_imports.size());
     for (size_t slot = 0; slot < g_package.records.host_imports.size(); ++slot) {
         host_import_entry const & host = g_package.records.host_imports[slot];
-        uint32_t world_args = host.is_io ? 1 : 0;
+        uint32_t world_args = host.effect != call_effect::pure ? 1 : 0;
         if (host.erased_prefix_args > host.arity || host.arity - host.erased_prefix_args < world_args) {
             g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has invalid erased-prefix/world argument counts";
@@ -212,7 +212,7 @@ static bool install_host_import_wrappers(host_dispatch_decls & dispatchers) {
             return false;
         }
         object_ref wrapper = mk_host_import_wrapper(decl.decl, dispatcher, static_cast<uint32_t>(slot),
-            host.erased_prefix_args, arity, host.is_io);
+            host.erased_prefix_args, arity, host.effect != call_effect::pure);
         if (lean_is_scalar(wrapper.raw())) {
             g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has unsupported external IR types";
@@ -322,7 +322,7 @@ static bool run_init_global(init_global_entry const & entry) {
 
     name global_name(entry.name.raw(), true);
     name init_name(entry.init_name.raw(), true);
-    std::string detail = io_result_error_message(result);
+    std::string detail = io_result_error_message(result, call_effect::io);
     g_package.last_error =
         "initializer failed for `" + lean::name_to_string(global_name) +
         "` via `" + lean::name_to_string(init_name) + "`";
@@ -474,11 +474,11 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
         std::string field = "export " + std::to_string(i) + " ";
         std::string entry = r.string();
         uint32_t arg_count = r.u32();
-        bool is_io = r.boolean();
+        auto effect = r.effect();
         bool boxed = r.boolean();
         if (!matches(entry == name_key(lean::name(actual.name.raw(), true)), field + "entry") ||
             !matches(arg_count == actual.arg_count, field + "argument count") ||
-            !matches(is_io == actual.is_io, field + "effect") ||
+            !matches(effect == actual.effect, field + "effect") ||
             !matches(boxed == actual.needs_boxed_wasm32_boundary, field + "boxed boundary")) {
             return false;
         }
@@ -495,12 +495,12 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
         std::string target = r.string();
         uint32_t arity = r.u32();
         uint32_t erased_prefix_args = r.u32();
-        bool is_io = r.boolean();
+        auto effect = r.effect();
         if (!matches(name == name_key(lean::name(actual.name.raw(), true)), field + "name") ||
             !matches(target == actual.target, field + "target") ||
             !matches(arity == actual.arity, field + "arity") ||
             !matches(erased_prefix_args == actual.erased_prefix_args, field + "erased prefix arguments") ||
-            !matches(is_io == actual.is_io, field + "effect")) {
+            !matches(effect == actual.effect, field + "effect")) {
             return false;
         }
     }
@@ -562,21 +562,18 @@ bool package_call_summary(uint32_t slot, package_call_runtime_summary & out) {
         return false;
     }
     out.arg_count = summary->arg_count;
-    out.is_io = summary->is_io;
+    out.effect = summary->effect;
     return true;
 }
 
-uint32_t host_import_value_arity(uint32_t slot) {
-    if (slot >= g_package.records.host_imports.size()) return UINT32_MAX;
+call_effect host_import_effect(uint32_t slot, size_t value_arity) {
+    // The wrapper was constructed from this record. A different arity has no
+    // valid return layout and indicates a broken interpreter invariant.
+    if (slot >= g_package.records.host_imports.size()) __builtin_trap();
     auto const & host = g_package.records.host_imports[slot];
-    return host.arity - host.erased_prefix_args - (host.is_io ? 1 : 0);
-}
-
-bool host_import_is_io(uint32_t slot) {
-    if (slot >= g_package.records.host_imports.size()) {
-        return false;
-    }
-    return g_package.records.host_imports[slot].is_io;
+    auto world = host.effect == call_effect::pure ? 0u : 1u;
+    if (host.arity - host.erased_prefix_args - world != value_arity) __builtin_trap();
+    return host.effect;
 }
 
 uint32_t package_decl_count() {

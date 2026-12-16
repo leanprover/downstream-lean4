@@ -14,9 +14,6 @@ public section
 
 namespace Lean.Vir
 
-/-- Raw rooted JavaScript handle; its runtime representation is an external object. -/
-opaque JsHandle : Type
-
 /-- Transport a typed view through the raw JS handle representation. Only
 reconstruct a view when the binding has established its JavaScript type. -/
 class JsHandleView (α : Type) where
@@ -63,15 +60,6 @@ instance : JsHandleView Object where
 
 @[inline] instance : CoeOut Object ObjectRef where
   coe := Object.toObjectRef
-
-/-- JavaScript value with an explicitly erased static shape. -/
-@[vir_js_interface]
-structure Any where
-  private mk ::
-  handle : JsHandle
-
-@[inline] def Any.unsafeFromHandle (handle : JsHandle) : Any :=
-  ⟨handle⟩
 
 instance : JsHandleView Any where
   toHandle value := value.handle
