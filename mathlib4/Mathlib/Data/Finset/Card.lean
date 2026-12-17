@@ -960,7 +960,7 @@ theorem strongDownwardInductionOn_eq {p : Finset α → Sort*} (s : Finset α)
 theorem lt_wf {α} : WellFounded (@LT.lt (Finset α) _) :=
   have H : Subrelation (@LT.lt (Finset α) _) (InvImage (· < ·) card) := fun {_ _} hxy =>
     card_lt_card hxy
-  Subrelation.wf H <| InvImage.wf _ (Nat.lt_wfRel).wf
+  WellFounded.subrelation H <| WellFounded.invImage _ wellFounded_lt
 
 /--
 To prove a proposition for an arbitrary `Finset α`,

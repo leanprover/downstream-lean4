@@ -65,7 +65,7 @@ noncomputable def wellOrderExtension : LinearOrder α :=
     fun _ _ h => embeddingToCardinal.injective congr($(h).snd)
 
 instance wellOrderExtension.wellFounded_lt : WellFounded (wellOrderExtension r).lt :=
-  InvImage.wf (fun a : α => (rank r a, embeddingToCardinal a)) <|
+  WellFounded.invImage (fun a : α => (rank r a, embeddingToCardinal a)) <|
     Ordinal.lt_wf.prod_lex Cardinal.lt_wf
 
 instance wellOrderExtension.isWellOrder_lt : IsWellOrder α (wellOrderExtension r).lt where

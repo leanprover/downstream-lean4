@@ -29,7 +29,7 @@ def countdownLTS : LTS ℕ Unit where
 
 instance countdownLTS_terminating : countdownLTS.Terminating where
   terminating := by
-    apply Subrelation.wf _ Nat.lt_wfRel.wf
+    apply WellFounded.subrelation _ Nat.wellFoundedRelation.wellFounded
     rintro s2 s1 ⟨_, rfl⟩
     exact Nat.lt_succ_self s2
 

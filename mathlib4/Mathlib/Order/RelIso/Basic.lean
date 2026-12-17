@@ -449,7 +449,7 @@ theorem wellFounded_lift₂_iff {_ : Setoid α} {r : α → α → Prop}
   · exact RelHomClass.wellFounded (Quotient.mkRelHom H)
   · refine fun wf => ⟨fun q => ?_⟩
     obtain ⟨a, rfl⟩ := q.exists_rep
-    exact acc_lift₂_iff.2 (wf.apply a)
+    exact acc_lift₂_iff.2 (wf.acc a)
 
 alias ⟨WellFounded.of_quotient_lift₂, WellFounded.quotient_lift₂⟩ := wellFounded_lift₂_iff
 

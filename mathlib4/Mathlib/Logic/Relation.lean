@@ -369,7 +369,7 @@ lemma onFun_map_onFun_iff_onFun {r : β → β → Prop} {f : α → β} {a b : 
 
 theorem _root_.Acc.of_map {r : α → α → Prop} {f : α → β} {a : α}
     (h : Acc (Relation.Map r f f) (f a)) : Acc r a :=
-  Subrelation.accessible @(Relation.le_onFun_map f) (InvImage.accessible f h)
+  Acc.subrelation @(Relation.le_onFun_map f) (Acc.invImage f h)
 
 theorem _root_.Function.Injective.acc_map_iff {r : α → α → Prop} {f : α → β} {a : α}
     (hf : f.Injective) : Acc (Relation.Map r f f) (f a) ↔ Acc r a :=

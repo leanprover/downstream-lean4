@@ -122,7 +122,7 @@ theorem le_def {x y : ONote} : x ≤ y ↔ repr x ≤ repr y :=
 @[gcongr] alias ⟨repr_lt_repr, _⟩ := lt_def
 
 instance : WellFoundedRelation ONote :=
-  ⟨(· < ·), InvImage.wf repr Ordinal.lt_wf⟩
+  ⟨(· < ·), WellFounded.invImage repr Ordinal.lt_wf⟩
 
 /-- Convert a `Nat` into an ordinal -/
 @[coe] def ofNat : ℕ → ONote
@@ -1187,7 +1187,7 @@ instance : Inhabited NONote :=
   ⟨0⟩
 
 instance lt_wf : WellFoundedLT NONote :=
-  InvImage.wf repr Ordinal.lt_wf
+  WellFounded.invImage repr Ordinal.lt_wf
 
 instance : WellFoundedRelation NONote :=
   ⟨(· < ·), lt_wf⟩
