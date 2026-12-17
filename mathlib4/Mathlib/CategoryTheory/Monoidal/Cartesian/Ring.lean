@@ -40,7 +40,7 @@ def yonedaRingObj (R : C) [RingObj R] : Cᵒᵖ ⥤ RingCat.{v} where
 
 -- Without this opt-out, this declaration elaborates differently, and these declarations no longer
 -- compile: `yonedaRing` (this file).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 @[simp]
 lemma yonedaRingObj_map_apply {R : C} [RingObj R] {X Y : Cᵒᵖ} (f : X ⟶ Y) (x : X.unop ⟶ R) :
@@ -67,7 +67,7 @@ def yonedaCommRingObj (R : C) [CommRingObj R] : Cᵒᵖ ⥤ CommRingCat.{v} wher
 
 -- Without this opt-out, this declaration elaborates differently, and these declarations no longer
 -- compile: `yonedaCommRing`, `yonedaCommRing_map_app_apply` (this file).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 @[simp]
 lemma yonedaCommRingObj_map_apply {R : C} [CommRingObj R] {X Y : Cᵒᵖ} (f : X ⟶ Y) (x : X.unop ⟶ R) :

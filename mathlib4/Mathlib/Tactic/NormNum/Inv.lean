@@ -25,7 +25,7 @@ open Lean.Meta Qq
 
 -- Qq: the two sides of `<|>` spell `Q(…)` differently (raw `Expr` vs. `Quoted.unsafeMk`), and
 -- `HOrElse` needs them to agree at `instances`. We keep `Quoted.unsafeMk` a plain `def`.
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 /-- Helper function to synthesize a typed `CharZero α` expression given `Ring α`. -/
 def inferCharZeroOfRing {α : Q(Type u)} (_i : Q(Ring $α) := by with_reducible assumption) :
     MetaM Q(CharZero $α) :=
@@ -39,7 +39,7 @@ def inferCharZeroOfRing? {α : Q(Type u)} (_i : Q(Ring $α) := by with_reducible
 
 -- Qq: the two sides of `<|>` spell `Q(…)` differently (raw `Expr` vs. `Quoted.unsafeMk`), and
 -- `HOrElse` needs them to agree at `instances`. We keep `Quoted.unsafeMk` a plain `def`.
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 /-- Helper function to synthesize a typed `CharZero α` expression given `AddMonoidWithOne α`. -/
 def inferCharZeroOfAddMonoidWithOne {α : Q(Type u)}
     (_i : Q(AddMonoidWithOne $α) := by with_reducible assumption) : MetaM Q(CharZero $α) :=
@@ -55,7 +55,7 @@ def inferCharZeroOfAddMonoidWithOne? {α : Q(Type u)}
 
 -- Qq: the two sides of `<|>` spell `Q(…)` differently (raw `Expr` vs. `Quoted.unsafeMk`), and
 -- `HOrElse` needs them to agree at `instances`. We keep `Quoted.unsafeMk` a plain `def`.
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 /-- Helper function to synthesize a typed `CharZero α` expression given `DivisionRing α`. -/
 def inferCharZeroOfDivisionRing {α : Q(Type u)}
     (_i : Q(DivisionRing $α) := by with_reducible assumption) : MetaM Q(CharZero $α) :=

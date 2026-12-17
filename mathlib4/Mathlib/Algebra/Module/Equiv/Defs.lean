@@ -600,7 +600,7 @@ def _root_.RingEquiv.toSemilinearEquiv (f : R ≃+* S) :
 
 -- Without this opt-out, this declaration elaborates differently, and these declarations no longer
 -- compile: `Module.Injective.of_ringEquiv` (`Mathlib.Algebra.Module.Injective`).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 @[simp]
 lemma _root_.RingEquiv.symm_toSemilinearEquiv_symm_apply (f : R ≃+* S) (x : R) :
   dsimp% f.symm.toSemilinearEquiv.symm x = f x := rfl

@@ -240,7 +240,7 @@ def rightUnitor (P : Profunctor.{u} C D) : P.comp .id ≅ P :=
 
 -- Without this opt-out, this declaration elaborates differently, and these declarations no longer
 -- compile: `whiskerRight_id` (this file).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 attribute [local simp] Types.chosenCoend_def in
 @[simp]

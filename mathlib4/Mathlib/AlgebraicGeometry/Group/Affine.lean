@@ -210,7 +210,7 @@ instance locallyOfFiniteType_specOverSpec [Algebra R A] [Algebra.FiniteType R A]
   rw [specOverSpec_over, HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
   simpa [RingHom.finiteType_algebraMap]
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 attribute [local simp] AlgHom.toUnder in
 set_option linter.checkRespectTransparency.instances false in
 @[simps! one]

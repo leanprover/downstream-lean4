@@ -85,11 +85,11 @@ lemma Cotangent.surjective_map_ofComp :
     exact ⟨.mk ⟨x, hx'⟩, Extension.Cotangent.map_mk _ _⟩
   · exact toAlgHom_ofComp_surjective Q P
 
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 open Extension.Cotangent in
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 /--
 Given representations `0 → I → R[X] → S → 0` and `0 → K → S[Y] → T → 0`,
 we may consider the induced representation `0 → J → R[X, Y] → T → 0`, and the sequence

@@ -271,11 +271,11 @@ def baseChange (T) [CommRing T] [Algebra R T] (P : Generators R S ι) :
     use (a + b)
     rw [map_add, ha, hb]
 
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 variable (T) in
 set_option backward.isDefEq.respectTransparency false in
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 /-- The forwards direction of the canonical isomorphism `T ⊗[R] R[Xᵢ] ≃ₐ[T] T[Xᵢ]` as
 a map of extensions. -/
 noncomputable def baseChangeFromBaseChange :
@@ -291,11 +291,11 @@ lemma baseChangeFromBaseChange_apply (x : P.toExtension.baseChange.Ring) :
     dsimp% (P.baseChangeFromBaseChange T).toRingHom x = MvPolynomial.algebraTensorAlgEquiv R T x :=
   rfl
 
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 variable (T) in
 set_option backward.isDefEq.respectTransparency false in
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 /-- The backwards direction of the canonical isomorphism `T ⊗[R] R[Xᵢ] ≃ₐ[T] T[Xᵢ]` as
 a map of extensions. -/
 noncomputable def baseChangeToBaseChange :

@@ -471,7 +471,7 @@ theorem prodChartedSpace_chartAt :
   rfl
 
 set_option linter.checkRespectTransparency.instances false in
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 theorem chartedSpaceSelf_prod : prodChartedSpace H H H' H' = chartedSpaceSelf (H × H') := by
   ext1
   · simp [atlas, ChartedSpace.atlas]

@@ -59,7 +59,7 @@ def functorObjObj (A : C ⥤ D) [MonObj A] (X : C) : Mon D where
     mul_one := congr_app (mul_one A) X
     mul_assoc := congr_app (mul_assoc A) X }
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 /-- A monoid object in a functor category induces a functor to the category of monoid objects. -/
 @[simps]
@@ -98,7 +98,7 @@ def inverseObj (F : C ⥤ Mon D) : Mon (C ⥤ D) where
   { one := { app X := η[(F.obj X).X] }
     mul := { app X := μ[(F.obj X).X] } }
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 /-- Functor translating a functor into the category of monoid objects
 to a monoid object in the functor category
@@ -160,7 +160,7 @@ def functorObjObj (A : C ⥤ D) [ComonObj A] (X : C) : Comon D where
     comul_counit := congr_app (comul_counit A) X
     comul_assoc := congr_app (comul_assoc A) X }
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 /--
 A comonoid object in a functor category induces a functor to the category of comonoid objects.
@@ -200,7 +200,7 @@ def inverseObj (F : C ⥤ Comon D) : Comon (C ⥤ D) where
   { counit := { app X := ε[(F.obj X).X] }
     comul := { app X := Δ[(F.obj X).X] } }
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.privateInPublic true in
 /-- Functor translating a functor into the category of comonoid objects

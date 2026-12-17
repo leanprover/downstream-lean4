@@ -565,14 +565,14 @@ theorem isRat_div {α : Type u} [DivisionRing α] : {a b : α} → {cn : ℤ} �
 
 -- Qq: the two sides of `<|>` spell `Q(…)` differently (raw `Expr` vs. `Quoted.unsafeMk`), and
 -- `HOrElse` needs them to agree at `instances`. We keep `Quoted.unsafeMk` a plain `def`.
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 /-- Helper function to synthesize a typed `DivisionSemiring α` expression. -/
 def inferDivisionSemiring {u : Level} (α : Q(Type u)) : MetaM Q(DivisionSemiring $α) :=
   return ← synthInstanceQ q(DivisionSemiring $α) <|> throwError "not a division semiring"
 
 -- Qq: the two sides of `<|>` spell `Q(…)` differently (raw `Expr` vs. `Quoted.unsafeMk`), and
 -- `HOrElse` needs them to agree at `instances`. We keep `Quoted.unsafeMk` a plain `def`.
-set_option backward.isDefEq.respectTransparency.instances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 /-- Helper function to synthesize a typed `DivisionRing α` expression. -/
 def inferDivisionRing {u : Level} (α : Q(Type u)) : MetaM Q(DivisionRing $α) :=
   return ← synthInstanceQ q(DivisionRing $α) <|> throwError "not a division ring"

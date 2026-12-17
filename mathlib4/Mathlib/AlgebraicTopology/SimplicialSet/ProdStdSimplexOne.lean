@@ -82,7 +82,7 @@ noncomputable def nonDegenerateEquiv :
 
 -- Without this opt-out, this declaration elaborates differently, and these declarations no longer
 -- compile: `toSimplicialObjectHomotopy` (`Mathlib.AlgebraicTopology.SimplicialSet.Homotopy`).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 @[simp]
 lemma nonDegenerateEquiv_fst (i : Fin (p + 1)) :
     dsimp% (nonDegenerateEquiv i).val.1 =
@@ -90,7 +90,7 @@ lemma nonDegenerateEquiv_fst (i : Fin (p + 1)) :
 
 -- Without this opt-out, this declaration elaborates differently, and these declarations no longer
 -- compile: `δ_castSucc_nonDegenerateEquiv`, `δ_succ_nonDegenerateEquiv` (this file).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 @[simp]
 lemma nonDegenerateEquiv_snd (i : Fin (p + 1)) :
     dsimp% (nonDegenerateEquiv i).val.2 =
@@ -141,7 +141,7 @@ lemma ofSimplex_le_filtration {i j : Fin (p + 1)} (hij : i ≤ j) :
     Subcomplex.ofSimplex (nonDegenerateEquiv i.val).val) ⟨i, hij⟩
 
 variable (p) in
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 lemma filtration_zero :
     filtration.{u} (0 : Fin (p + 1)) = .ofSimplex (nonDegenerateEquiv 0).val :=
   le_antisymm (by simp [filtration, -Subfunctor.ofSection_le_iff])
@@ -182,7 +182,7 @@ def codimOneSimplex (j : Fin (p + 2)) : (Δ[p] ⊗ Δ[1] : SSet.{u}).nonDegenera
     nonDegenerate_of_app_apply (fst _ _)
       (stdSimplex.objEquiv_symm_id_mem_nonDegenerate p)⟩
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 lemma δ_castSucc_nonDegenerateEquiv (j : Fin (p + 1)) :
     (Δ[p] ⊗ Δ[1]).δ j.castSucc (nonDegenerateEquiv.{u} j).val =
       (codimOneSimplex j.castSucc).val := by
@@ -191,7 +191,7 @@ lemma δ_castSucc_nonDegenerateEquiv (j : Fin (p + 1)) :
   · dsimp
     rw [stdSimplex.δ_objMk₁_of_lt _ _ (by simp), Fin.pred_succ]
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 lemma δ_succ_nonDegenerateEquiv (j : Fin (p + 1)) :
     (Δ[p] ⊗ Δ[1]).δ j.succ (nonDegenerateEquiv.{u} j).val =
       (codimOneSimplex j.succ).val := by
@@ -228,7 +228,7 @@ lemma ofSimplex_codimOneSimplex (j : Fin p) :
     · grind [stdSimplex.objMk₁_apply_eq_zero_iff, Fin.predAbove_of_le_castSucc, Fin.castPred]
     · grind [stdSimplex.objMk₁_apply_eq_one_iff, Fin.pred, Fin.predAbove_of_castSucc_lt]
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 lemma intersectionNondeg_le_intersectionNondeg (i j k : Fin (p + 1))
     (hij : i ≤ j) (hij : j ≤ k) :
     intersectionNondeg.{u} i k ≤ intersectionNondeg j k := by
@@ -243,7 +243,7 @@ lemma intersectionNondeg_le_intersectionNondeg (i j k : Fin (p + 1))
   · grind [prod_zero_mem_range_objEquiv_nonDegenerateEquiv_iff,
       prod_one_mem_range_objEquiv_nonDegenerateEquiv_iff]
 
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 lemma intersectionNondeg_le_intersectionNondeg' (i j k : Fin (p + 1))
     (hij : i ≤ j) (hij : j ≤ k) :
     intersectionNondeg.{u} i k ≤ intersectionNondeg i j := by

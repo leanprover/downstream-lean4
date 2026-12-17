@@ -105,7 +105,7 @@ lemma chosenCoend.desc_apply {X : Type max w u} (f : ∀ j, (F.obj (op j)).obj j
 -- `associatorInvFun_rel`, `comp_whiskerRight`, `id_whiskerLeft`, `id_whiskerRight`, `leftUnitor`,
 -- `rightUnitor`, `whiskerLeft`, `whiskerRight`, `whiskerRight_comp`, `whiskerRight_id`,
 -- `whisker_assoc`, `whisker_exchange` (`Mathlib.CategoryTheory.Profunctor.Comp`).
-set_option dsimp.resynthInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 lemma chosenCoend.map_apply {G : Jᵒᵖ ⥤ J ⥤ Type max w u} (f : F ⟶ G) (x : chosenCoend F) :
     dsimp% chosenCoend.map f x =
       Quot.lift (fun ⟨j, y⟩ ↦ Quot.mk _ ⟨j, (f.app _).app _ y⟩) (fun _ _ ↦ by
