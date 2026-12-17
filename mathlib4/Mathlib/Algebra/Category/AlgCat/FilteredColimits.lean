@@ -35,7 +35,6 @@ section
 
 variable {c : Cocone (F ⋙ forget₂ _ RingCat)} [IsFilteredOrEmpty J]
 
-set_option linter.checkRespectTransparency.instances false in
 set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 set_option backward.dsimp.preventMistypedInstances false in

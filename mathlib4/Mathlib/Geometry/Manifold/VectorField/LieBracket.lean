@@ -207,7 +207,6 @@ theorem mlieBracketWithin_eventually_congr_set (h : s =ᶠ[𝓝 x] t) :
     mlieBracketWithin I V W s =ᶠ[𝓝 x] mlieBracketWithin I V W t :=
   mlieBracketWithin_eventually_congr_set' x <| h.filter_mono inf_le_left
 
-set_option linter.checkRespectTransparency.instances false in
 set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem _root_.Filter.EventuallyEq.mlieBracketWithin_vectorField_eq
@@ -397,7 +396,6 @@ lemma mpullback_mfderivWithin_apply_smul {f : M → 𝕜}
 variable [CompleteSpace E]
 
 set_option backward.isDefEq.respectTransparency false in
-set_option warn.repeatedInstanceRejections 0 in
 /--
 Product rule for Lie brackets: given two vector fields `V` and `W` on `M` and a function
 `f : M → 𝕜`, we have `[V, f • W] = (df V) • W + f • [V, W]`. Version within a set.
