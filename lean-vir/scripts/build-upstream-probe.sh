@@ -14,6 +14,15 @@ if ! command -v make >/dev/null; then
   exit 1
 fi
 script_start=$SECONDS
+# Bound the default on shared hosts and memory-constrained containers.
+compile_jobs="${VIR_WASM_JOBS:-$(node -p '
+  Math.min(8, require("node:os").availableParallelism(),
+    Math.max(1, Math.floor((process.availableMemory?.() ?? 0) / (256 * 1024 ** 2))))
+')}"
+if [[ ! "$compile_jobs" =~ ^[1-9][0-9]{0,2}$ ]]; then
+  echo "error: VIR_WASM_JOBS must be a positive integer from 1 to 999" >&2
+  exit 1
+fi
 
 out="build/upstream-probe"
 mkdir -p "$out"
@@ -120,30 +129,17 @@ npm run --silent generate:boundary-registry
 
 cat > "$allowed_undefined" <<'EOF'
 vir_js_call_objects
+vir_js_uncaught
 EOF
 
-package_start=$SECONDS
 skip_packages="${VIR_SKIP_PACKAGES:-0}"
 case "$skip_packages" in
-  0)
-    npm run --silent generate:package
-    for package in "${browser_packages[@]}"; do
-      generated_package="build/generated/$package"
-      demo_package="web/public/$package"
-      if ! cmp -s "$generated_package" "$demo_package"; then
-        cp "$generated_package" "$demo_package"
-      fi
-    done
-    ;;
-  1)
-    echo "skip browser package generation (VIR_SKIP_PACKAGES=1)"
-    ;;
+  0 | 1) ;;
   *)
     echo "error: VIR_SKIP_PACKAGES must be 0 or 1, got '$skip_packages'" >&2
     exit 1
     ;;
 esac
-package_seconds=$((SECONDS - package_start))
 
 wrapper_generation_start=$SECONDS
 lake build vir_native_wrappers
@@ -235,15 +231,44 @@ else
   rm "$githash_tmp"
 fi
 
+# Interpreter callbacks changed ownership during the 4.38 nightly series.
+# Read the actual call boundary, since version numbers do not distinguish it.
+abi_h="$overlay_include/vir_interpreter_abi.h"
+{
+  echo '#pragma once'
+  if grep -Eq 'lean_ir_find_env_decl\([[:space:]]*b_obj_arg' "$upstream"; then
+    echo '#define VIR_IR_BORROWS_LOOKUPS 1'
+  else
+    echo '#define VIR_IR_BORROWS_LOOKUPS 0'
+  fi
+  if grep -Eq 'lean_float_of_nat\([[:space:]]*b_lean_obj_arg' "$upstream"; then
+    echo '#define VIR_IR_BORROWS_FLOAT_NAT 1'
+  else
+    echo '#define VIR_IR_BORROWS_FLOAT_NAT 0'
+  fi
+  if grep -Eq 'lean_ir_find_env_decl_in\(' "$upstream"; then
+    echo '#define VIR_IR_APP_MOD_LOOKUPS 1'
+  else
+    echo '#define VIR_IR_APP_MOD_LOOKUPS 0'
+  fi
+} > "$abi_h.tmp"
+if ! cmp -s "$abi_h.tmp" "$abi_h"; then
+  mv "$abi_h.tmp" "$abi_h"
+else
+  rm "$abi_h.tmp"
+fi
+
 lean_stage0_support_root="$src/stage0/stdlib/Init"
+generated_modules=(Lean/Level Lean/Expr)
 runtime_bignum_sources=("$src/src/runtime/mpn.cpp" "$src/src/runtime/mpz.cpp")
 lean_stage0_bignum_sources=()
 bignum_basic_flags=()
-if [ -f "$lean_stage0_support_root/Data/Nat/BigRuntime.c" ]; then
-  # Lean replaced the old mpn/mpz runtime with generated Lean bignum providers.
+if [ -f "$src/src/Init/Data/Nat/BigRuntime.lean" ]; then
+  # BigRuntime exports the primitives expected by this revision's object.cpp.
+  # The bootstrap C can still use the previous names and ownership conventions.
   runtime_bignum_sources=()
+  generated_modules+=(Init/Data/Nat/BigRuntime)
   lean_stage0_bignum_sources=(
-    "$lean_stage0_support_root/Data/Nat/BigRuntime.c"
     "$lean_stage0_support_root/Data/Nat/Big/Basic.c"
     "$lean_stage0_support_root/Data/Nat/Big/Mul.c"
     "$lean_stage0_support_root/Data/Nat/Big/Div.c"
@@ -295,12 +320,12 @@ local_native_support_sources=(
   "wasm/upstream_shim/runtime/native_symbols.cpp"
 )
 
-# Constructor metadata depends on the active compiler's deriving handlers.
-# Bootstrap C can encode different hashes even in the matching source checkout.
+# Generate ABI-sensitive providers with the active compiler. In particular,
+# constructor hashes in Level and Expr depend on its deriving handlers.
 lean_module_providers=()
-for module in Level Expr; do
-  source="$src/src/Lean/$module.lean"
-  generated="$generated_dir/Lean-$module.c"
+for module in "${generated_modules[@]}"; do
+  source="$src/src/$module.lean"
+  generated="$generated_dir/${module//\//-}.c"
   if [ ! -f "$generated" ] || [ "$source" -nt "$generated" ] ||
       [ "$wasm_build_identity" -nt "$generated" ]; then
     echo "generate $generated"
@@ -403,40 +428,48 @@ object_for_source() {
   printf '%s/%s.o\n' "$obj_dir" "$stem"
 }
 
-compile_one() {
-  local source="$1"
-  local object="$2"
-  local is_client_provider="${3:-0}"
-  if ! wasm_object_is_current "$object" "$compile_stamp"; then
-    local language_flags=(-std=c++20)
-    if [[ "$source" == *.c ]]; then
-      if [ "$is_client_provider" = "1" ]; then
-        language_flags=(-x c -std=c11)
-      else
-        language_flags=(-x c++ -std=c++20)
-      fi
-    fi
-    if [ "$source" = "$src/src/runtime/object.cpp" ]; then
-      language_flags+=("${once_provider_flags[@]}")
-    elif [ "$source" = "$lean_stage0_support_root/Data/Nat/Big/Basic.c" ]; then
-      language_flags+=("${bignum_basic_flags[@]}")
-    fi
-    mkdir -p "$(dirname "$object")"
-    echo "compile $source"
-    compiled_count=$((compiled_count + 1))
-    wasm_compile_object "$object" "$cxx" "${common_flags[@]}" "${language_flags[@]}" -c "$source"
+# Decide which objects are stale in source order. The link lists below keep
+# that order regardless of when the compiler processes finish.
+compile_sources=()
+compile_objects=()
+compile_clients=()
+queue_compile() {
+  if ! wasm_object_is_current "$2" "$compile_stamp"; then
+    compile_sources+=("$1")
+    compile_objects+=("$2")
+    compile_clients+=("${3:-0}")
   fi
 }
 
-compiled_count=0
+compile_one() {
+  local source="${compile_sources[$1]}"
+  local object="${compile_objects[$1]}"
+  local is_client_provider="${compile_clients[$1]}"
+  local language_flags=(-std=c++20)
+  if [[ "$source" == *.c ]]; then
+    if [ "$is_client_provider" = "1" ]; then
+      language_flags=(-x c -std=c11)
+    else
+      language_flags=(-x c++ -std=c++20)
+    fi
+  fi
+  if [ "$source" = "$src/src/runtime/object.cpp" ]; then
+    language_flags+=("${once_provider_flags[@]}")
+  elif [ "$source" = "$lean_stage0_support_root/Data/Nat/Big/Basic.c" ]; then
+    language_flags+=("${bignum_basic_flags[@]}")
+  fi
+  echo "compile $source"
+  wasm_compile_object "$object" "$cxx" "${common_flags[@]}" "${language_flags[@]}" -c "$source"
+}
+
 compile_start=$SECONDS
 upstream_obj="$obj_dir/ir_interpreter.o"
 object_files=("$upstream_obj")
-compile_one "$upstream_session" "$upstream_obj"
+queue_compile "$upstream_session" "$upstream_obj"
 
 for source in "${runtime_sources[@]}" "${support_sources[@]}" "${shim_sources[@]}"; do
   object="$(object_for_source "$source")"
-  compile_one "$source" "$object"
+  queue_compile "$source" "$object"
   object_files+=("$object")
 done
 
@@ -457,9 +490,12 @@ for source in "${local_native_support_sources[@]}" "$generated_native_wrappers" 
       break
     fi
   done
-  compile_one "$source" "$object" "$is_client_provider"
+  queue_compile "$source" "$object" "$is_client_provider"
   native_support_objects+=("$object")
 done
+
+compiled_count="${#compile_sources[@]}"
+wasm_compile_batch "$compiled_count" "$compile_jobs" compile_one
 
 client_native_missing_provider_symbols="$obj_dir/client-native-missing-provider-symbols.txt"
 : > "$client_native_missing_provider_symbols"
@@ -720,6 +756,24 @@ if [ "$strict_status" = "0" ]; then
   fi
   node tests/packages/wasm-profile-names.mjs "${profile_checks[@]}"
 fi
+
+package_start=$SECONDS
+if [ "$skip_packages" = "0" ] && [ "$strict_status" = "0" ]; then
+  # Infoview examples import Widget, which embeds the shell from this pack.
+  lake build vir_resource_pack
+  node scripts/resources/pack-runtime.mjs "$demo_wasm" "$wasm_build_identity" build/upstream-probe/runtime.virres --local
+  VIR_RUNTIME_PACK=build/upstream-probe/runtime.virres npm run --silent generate:package
+  for package in "${browser_packages[@]}"; do
+    generated_package="build/generated/$package"
+    demo_package="web/public/$package"
+    if ! cmp -s "$generated_package" "$demo_package"; then
+      cp "$generated_package" "$demo_package"
+    fi
+  done
+elif [ "$skip_packages" = "1" ]; then
+  echo "skip browser package generation (VIR_SKIP_PACKAGES=1)"
+fi
+package_seconds=$((SECONDS - package_start))
 
 if command -v wasm-objdump >/dev/null 2>&1; then
   wasm_objdump=wasm-objdump

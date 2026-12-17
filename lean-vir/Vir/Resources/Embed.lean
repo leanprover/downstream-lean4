@@ -36,21 +36,42 @@ deriving instance ToExpr for Descriptor
 deriving instance ToExpr for File
 deriving instance ToExpr for Bundle
 
-/-- Internal shared prepared-pack reader for the two inclusion elaborators. -/
-public def embedPrepared (resolved : System.FilePath) : TermElabM Expr := do
+private def readPreparedPack (resolved : System.FilePath) : TermElabM Bundle := do
   let bytes ← Vir.NativePayload.readInput resolved
     (maxPayloadBytes + maxDescriptorBytes + 12) "PACK_LIMIT"
   match Pack.decode bytes with
   | .error error => throwError "invalid resource pack {resolved}: {repr error}"
-  | .ok bundle => return toExpr bundle
+  | .ok bundle => return bundle
+
+/-- Internal shared prepared-pack reader for the two bundle elaborators. -/
+public def embedPrepared (resolved : System.FilePath) : TermElabM Expr :=
+  toExpr <$> readPreparedPack resolved
+
+private def preparedPath (path : String) : TermElabM System.FilePath := do
+  let source := System.FilePath.mk (← readThe Lean.Core.Context).fileName
+  let relative := System.FilePath.mk path
+  if relative.isAbsolute then throwError "expected a source-relative resource pack path"
+  return source.parent.getD "." / relative
 
 /-- Embed an explicitly prepared source-relative pack. Low-level tools can use
 this form without library preparation; ordinary clients use include_vir_assets. -/
 elab "include_vir_bundle " path:str : term => do
-  let source := System.FilePath.mk (← readThe Lean.Core.Context).fileName
-  let relative := System.FilePath.mk path.getString
-  if relative.isAbsolute then throwError "include_vir_bundle expects a source-relative path"
-  embedPrepared (source.parent.getD "." / relative)
+  embedPrepared (← preparedPath path.getString)
+
+/-- Embed just the UTF-8 JavaScript at a role of a prepared runtime pack. -/
+elab "include_vir_runtime_js " path:str role:str : term => do
+  let bundle ← readPreparedPack (← preparedPath path.getString)
+  unless bundle.descriptor.kind == .runtime do
+    throwError "expected a runtime resource pack"
+  let role := role.getString
+  let some member := bundle.entryPath? role
+    | throwError "runtime resource pack is missing role {role}"
+  unless bundle.descriptor.files.any (fun file =>
+      file.path == member && file.mediaType == "text/javascript") do
+    throwError "runtime resource role {role} ({member}) requires text/javascript"
+  let some text := (bundle.file? member).bind (String.fromUTF8? ·.bytes)
+    | throwError "runtime resource role {role} ({member}) requires valid UTF-8"
+  return mkStrLit text
 
 end
 end Vir.Resources

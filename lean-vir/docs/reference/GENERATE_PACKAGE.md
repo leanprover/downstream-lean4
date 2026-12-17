@@ -70,7 +70,7 @@ visibility flags nor extension state are shared between these contexts.
 `importModulesCore` at exported level with
 interpretation IR. It uses `import all Lean.Environment` for its internal
 acquisition types/readers and ordinary `finalizeImport`; see [the upstream
-implementation at the source revision used for this adapter](https://github.com/leanprover/lean4/blob/97c12b4b3a30da846df0acb6ea9bedffa21428ea/src/Lean/Environment.lean#L2508).
+implementation at the source revision used for this adapter](https://github.com/leanprover/lean4/blob/8ace68f13a4e75a6379035dc8cb6366221ca8c1d/src/Lean/Environment.lean#L2508).
 On toolchain changes, compare it with the new upstream implementation, update
 the source link, and run the import-cache equivalence tests.
 `CompiledImportCache.empty` fixes the resolved artifact map for one index;
@@ -243,11 +243,11 @@ Lean/Lake/C++/JS, plus host-boundary tables.
 
 Runtime ABI is SDK metadata, not embedded package metadata. The same artifact
 metadata records exact build-time React/ReactDOM versions from
-`package-lock.json` for the optional React host. ABI 4 is the current SDK
-contract: loader success status and declaration counts remain separate,
-including for successful empty packages. It requires manifest 17, package
-format 13, and matching JavaScript/Wasm artifacts. Resource-backed loading uses
-compatibility 18. Installed manifest metadata remains deeply frozen; installers
+`package-lock.json` for the optional React host. The SDK uses ABI 5.
+Loader success status and declaration counts remain separate, including
+for successful empty packages. The SDK requires manifest 17, package
+format 14, and matching JavaScript/Wasm artifacts. Resource-backed loading uses
+compatibility 22. Installed manifest metadata remains deeply frozen; installers
 reject older ABIs before replacing an SDK.
 When the generator or runtime revision changes, regenerate the package set and
 install the SDK produced from that same revision.

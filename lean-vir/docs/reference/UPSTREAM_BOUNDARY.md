@@ -28,14 +28,23 @@ Lean. Upstream `expr.cpp` and `level.cpp` supply the cached-data primitives.
 Linker garbage collection retains the dependency closure. The shim delegates
 hashes, flags and ownership to those providers. `npm run test:constructor-providers`
 compares native Lean and Wasm metadata and ownership, including large Nat values.
+When Lean provides `Init.Data.Nat.BigRuntime`, the build also compiles that
+module from source so its exported symbols match the selected runtime.
 
 Pinned stage0 `Lean/ConstMap.c` and `Lean/ConstTrie.c` and upstream
 `const_cache.cpp` supply imported constant-entry lookup. The global lookup table
 accounts for 1 MiB of zero-filled storage in the default 4 MiB initial Wasm
 memory per instance. The native registry exposes the constant-entry lookup
-alone. The shim's `lean_get_imported_decl_module` consumes both arguments,
-returns `Name.anonymous` for the empty interpreter environment used by package
+alone. The shim's imported-module lookup (`lean_get_imported_decl_module` on
+4.37, or `lean_ir_get_module_name_at` on 4.38+) returns
+`Name.anonymous` for the empty interpreter environment used by package
 sessions, and rejects any other environment.
+
+The build reads the selected interpreter's declarations to determine whether
+lookup hooks and raw Nat-to-Float conversions borrow their arguments, and
+whether call sites and lookup hooks carry per-call module metadata.
+The shim consumes owned references and retains borrowed values when passing
+them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
 
 Typed expressions use packed binder/let metadata. The raw bound-variable
 constructor rejects indices above `1048574` before the kernel's fatal range
@@ -146,9 +155,13 @@ explicit local/generated symbol set. The final Wasm link remains strict.
 
 ## Real IR and declaration lookup
 
-`lean_ir_find_env_decl` and `lean_ir_find_env_decl_boxed` delegate to
-[`package/decl_provider.h`](../../wasm/upstream_shim/package/decl_provider.h).
-The provider returns `Option Decl` in Lean's actual constructor layout:
+`lean_ir_find_env_decl` (plus `lean_ir_find_env_decl_in` on 4.38+) and
+`lean_ir_find_env_decl_boxed` (`lean_ir_find_env_decl_boxed_at` on 4.38+)
+delegate to [`package/decl_provider.h`](../../wasm/upstream_shim/package/decl_provider.h).
+Boxed lookups always return `Option Decl`; `lean_ir_find_env_decl` returns
+`Option Decl` on 4.37, while `lean_ir_find_env_decl` and
+`lean_ir_find_env_decl_in` return `Option (Decl × Nat)` with module `0` on
+4.38+ in Lean's actual constructor layout:
 
 - `Fun`/`Extern` declarations carry the real names, parameters, result type and
   body. Unused function metadata is reconstructed as `none`, and extern
@@ -216,11 +229,11 @@ generation and explicitly dispose the old one when its callbacks and resources
 should become invalid. See [runtime generations](../guides/JS_API.md#runtime-generations)
 and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
-For resource-backed loading, the loader checks resource compatibility 18 before
+For resource-backed loading, the loader checks resource compatibility 22 before
 creating the instance. The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
-2. `vir_append_ir_package` validates each format-13 member and retains its
+2. `vir_append_ir_package` validates each format-14 member and retains its
    declaration payloads. It decodes the intern tables, extern signatures and
    call metadata eagerly. Duplicate declarations, initializer globals, host
    imports and export summaries are rejected before append.
@@ -248,7 +261,7 @@ declaration, instead of trapping when the interpreter first calls it.
 The JS loader aborts staged state on decode, preparation or manifest failure
 before initialization. Failure after initialization begins retires the instance.
 Manifest checksums detect corruption but do not prove agreement with binary call
-tables; the contract comparison is separately required. Runtime ABI 4 rejects
+tables; the contract comparison is separately required. Runtime ABI 5 rejects
 Wasm without `vir_validate_package_contract`, rather than skipping validation.
 Use JavaScript and Wasm from the same VIR revision/build. Users must refresh their
 build setup and deployed assets after updating VIR; mixed revisions are unsupported
@@ -265,7 +278,7 @@ and export indices. Raw callers must establish those same preconditions for
 their inputs; they must not reset a package while calls or retained roots are
 live, or invoke lifecycle operations from an initializer.
 
-Under runtime ABI 4, begin/append/prepare/finish return `1` on success and `0` on
+Under runtime ABI 5, begin/append/prepare/finish return `1` on success and `0` on
 failure. `vir_package_decl_count` reports the count separately. A package set
 must contain at least one member, but a well-formed member or entire set may
 contain zero declarations. Query the root manifest after preparation and the
@@ -312,7 +325,7 @@ Repeated calls use `vir_call_resolved_objects(slot, argv, argc)`, without repars
 a display name.
 
 Manifest 9 uses canonical structural `nameKey` values for binary agreement and
-native registry lookup. Human-readable names remain aliases. Runtime ABI 4
+native registry lookup. Human-readable names remain aliases. Runtime ABI 5
 requires matching JavaScript and Wasm artifacts, and its package contract uses
 the manifest-9 structural identity directly. The loader has no legacy
 display-name comparison path.
@@ -340,9 +353,9 @@ summaries are metadata, not a value codec.
 [OBJECT_ABI.md](OBJECT_ABI.md#export-surface) specifies each helper's consuming,
 owned-result or borrowed-view behavior. In particular, string/byte-array views
 must be read before their object is released, and decimal scratch data before
-the next decimal inspection. These exports, package slots, closure roots and
-`env.vir_js_call_objects` are internal hooks for matching runtime/Wasm revisions,
-not the JavaScript application API.
+the next decimal inspection. Matching JavaScript and Wasm builds use these
+exports, package slots, closure roots, `env.vir_js_call_objects` and
+`env.vir_js_uncaught` internally. They are outside the public JavaScript API.
 
 ## Host imports and reentrant callbacks
 
@@ -365,8 +378,7 @@ them when the call returns. Ordinary host imports can use immediate Lean
 `Bool` and `Float` in addition to `Js` values such as `Js.String`. JavaScript
 uses the existing object codecs for those scalars and returns an owned Lean
 object. The float codec preserves signed zero, infinities and NaN. Invalid
-returns and binding failures trap for pure calls and propagate an IO error
-for effectful calls.
+results trap for pure calls and propagate an IO error for effectful calls.
 
 The native `vir_resource_is_null` checks a live JS resource root with
 `table.get` and `ref.is_null`. It returns true for JS `null` and false for JS
@@ -405,7 +417,18 @@ Reentry can release the wrapper without invalidating that active invocation.
 The native closure-root vector/free list and its root/release exports are retired;
 this requires matching JavaScript and Wasm assets from the same build.
 
-Synchronous host exceptions use an out-of-band error slot, preserving the
+For a runtime import the fourth argument of `env.vir_js_call_objects` points
+to an initially empty exception slot on the current stack frame. Plain IO
+and pure imports receive a null pointer. An eligible provider that throws
+synchronously can transfer one owned resource into the slot after successful
+rollback and return zero. The trampoline wraps the handle in
+`RuntimeFailure.js`. An uncaught JS exception reaches `env.vir_js_uncaught`
+as a borrowed handle while the enclosing result is live. An explicit
+`RuntimeM.run` uses the native extern `vir_runtime_rethrow` to call the
+same hook while its borrowed handle is live. It returns an ordinary IO
+failure and requires no host binding lookup.
+
+Other host exceptions use an out-of-band error slot, preserving the
 original JavaScript Error at the owning named/closure/initializer boundary.
 Effectful imports return `IO.Result.error`, but the retained JavaScript error
 quarantines the owning invocation even if Lean catches that IO error. Further
@@ -471,7 +494,7 @@ are fixed. They do not emulate a compiler session.
 | `time_task`, `scope_trace_env` | Interpreter entry instrumentation | No timing/trace capture from these hooks; SDK call timing measures its own boundaries. |
 | `options::get_bool`, `register_option` | Interpreter's default policy and option setup | Returns the supplied Boolean default; no general option store or declaration discovery. |
 | `elab_environment::to_kernel_env` | Fixed environment reference plumbing | Retains the existing object; does not construct missing compiler metadata. |
-| `lean_decl_get_sorry_dep`, `lean_get_export_name_for` | Upstream interpreter declaration admission/native-name fallback | Return `none`; neither sorry checking nor compiler `@[export]` metadata is supplied. Native lookup remains allowlisted. |
+| `lean_decl_get_sorry_dep`, `lean_get_export_name_for` / `lean_ir_get_export_name_at` | Upstream interpreter declaration admission/native-name fallback | Return `none`; neither sorry checking nor compiler `@[export]` metadata is supplied. Native lookup remains allowlisted. |
 | `lean_eval_check_meta` | Packaged parser/evaluation policy | Accepts the meta check. Packages requiring full compiler phase enforcement are outside this environment. |
 | `lean_is_reserved_name` | Parser reserved-name query | Delegates to packaged Lean IR; its declaration closure must be included. |
 | Initializer-name lookup, `IO.initializing`, ST refs | Package initialization and runtime state | Real package-backed lookup and single-threaded reference ownership; no general concurrent runtime. |

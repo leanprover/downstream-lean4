@@ -3,6 +3,7 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
+import { VirRuntime } from "../../web/src/runtime/core.js";
 import { countLiveCallbacks } from "../support/lean-ownership.js";
 
 import { createVirRuntime as createExportedBrowserVirRuntime } from "lean-vir";
@@ -521,6 +522,18 @@ assert.throws(
 );
 const fibEntry = runtime.findManifestEntry("fib");
 assert.notEqual(fibEntry, null);
+let objectAbiChecks = 0;
+let resolverChecks = 0;
+const requireFunction = runtime.requireFunction.bind(runtime);
+runtime.requireFunction = (name) => {
+  if (name === "vir_resolve_call_export") resolverChecks++;
+  return requireFunction(name);
+};
+const checkExports = runtime.hasObjectValueExports.bind(runtime);
+runtime.hasObjectValueExports = () => {
+  objectAbiChecks++;
+  return checkExports();
+};
 assert.equal(runtime.call("fib", 12), 144n);
 // Installed metadata is an owned, deeply frozen JSON tree. In particular,
 // mutating a descriptor after the first call cannot stale a cached call plan.
@@ -556,7 +569,29 @@ assert.ok(
   "expected fib call slot to be cached",
 );
 assert.equal("exportsByName" in runtime, false);
-assert.equal(runtime.call("fib", 12), 144n);
+assert.equal(runtime.callTimed("fib", 12).value, 144n);
+assert.equal(runtime.callWith({}, "fib", 12), 144n);
+for (const option of ["argumentRepresentation", "resultRepresentation"]) {
+  assert.throws(() => runtime.callWith({ [option]: "invalid" }, "fib", 12),
+    /unsupported value representation invalid/);
+}
+assert.equal(objectAbiChecks, 1, "the prepared entry should reuse its object ABI check");
+assert.equal(resolverChecks, 1, "the prepared entry should reuse its resolver check");
+
+// Even identical entry objects cannot share capabilities between instances.
+const noResolver = new VirRuntime({ memory: new WebAssembly.Memory({ initial: 1 }) });
+noResolver.interfaceManifest = runtime.interfaceManifest;
+noResolver.rebuildManifestExports();
+assert.throws(() => noResolver.call("fib", 12), /vir_resolve_call_export export is missing/);
+noResolver.dispose();
+const partial = new VirRuntime({
+  memory: new WebAssembly.Memory({ initial: 1 }),
+  vir_resolve_call_export: () => assert.fail("unsupported ABI should fail before resolution"),
+});
+partial.interfaceManifest = runtime.interfaceManifest;
+partial.rebuildManifestExports();
+assert.throws(() => partial.call("fib", 12), /object ABI does not support interface entry fib/);
+partial.dispose();
 assert.equal(
   hostRuntime.call("HostInterop.titleHandshake", "runtime smoke"),
   "Lean VIR host: runtime smoke",

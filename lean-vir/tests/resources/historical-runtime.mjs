@@ -11,6 +11,8 @@ import {
   rmSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import assert from "node:assert/strict";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 const [output, ...extra] = process.argv.slice(2);
 if (!output || extra.length)
   throw new Error("usage: node tests/resources/historical-runtime.mjs OUTPUT");
@@ -46,3 +48,6 @@ if (!matches(path)) {
     rmSync(temporary, { recursive: true, force: true });
   }
 }
+const { descriptor } = await decodeResourcePack(readFileSync(path));
+assert.equal(descriptor.kind, "runtime");
+assert.deepEqual(descriptor.fileEntries.map(entry => entry.role), ["runtimeModule", "wasm"]);

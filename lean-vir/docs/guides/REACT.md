@@ -20,24 +20,24 @@ what to copy or retain. There is no VIR node graph or props protocol.
 import Vir.React.Core
 
 open Lean.Vir.React
+open scoped Lean.Vir.Js
 
 def greeting (name : String) : ReactM Node :=
   do
     let props ← Lean.Vir.Js.Object.empty
-    Lean.Vir.Js.Object.set props
-      (← Lean.Vir.JsValue.ofString "className")
-      (← Lean.Vir.JsValue.ofString "greeting")
-    let text ← Lean.Vir.JsValue.ofString s!"Hello, {name}"
+    Lean.Vir.Js.Object.set props (← js#"className") (← js#"greeting")
+    let text ← (s!"Hello, {name}").toJs
     let children ← Lean.Vir.Js.Array.empty
     let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
-    let tag ← ElementType.tag (← Lean.Vir.JsValue.ofString "section")
+    let tag ← ElementType.tag (← js#"section")
     Node.createElement tag props children
 ```
 
 `Node.createElement` accepts the exact element type, props object and JS child
 array; the host spreads that array into React's variadic child arguments.
-`ElementType.tag` and `Node.text` take exact JavaScript strings; convert Lean
-strings explicitly with `JsValue.ofString`. `Node.fragment props children`
+`ElementType.tag` and `Node.text` take exact JavaScript strings. Use
+`js#"text"` for literals, `← text.toJs` for computed Lean strings and an
+existing `Js.String` directly. `Node.fragment props children`
 constructs a `React.Fragment` element with exact props and a JavaScript child
 array, including an optional key in the props object.
 
@@ -54,6 +54,10 @@ open scoped Lean.Vir.Js
 def greeting (name : Js.String) : ReactM Node := do
   let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
+
+def item (key text : String) : ReactM Node := do
+  let label ← text.toJs
+  jsx%{<span key={← key.toJs} title={label}>{label}</span>}
 ```
 
 Attributes accept exact JS values; literal strings are converted once. Use
@@ -71,8 +75,9 @@ In native object fields, native arrays and JSX attributes, `js#"text"` inserts
 its conversion at that position: `js%{ "title" := js#"Hello" }`,
 `js#[js#"Hello"]` and `jsx%{<span title={js#"Hello"}/>}` need no extra arrow.
 Parentheses do not change this rule. Elsewhere it remains a `RuntimeM Js.String`
-action. Named property/array actions still require explicit `←`; only literal
-syntax receives this treatment.
+action. A call such as `key.toJs` needs an explicit `←` in these positions,
+as in `js%{ "key" := (← key.toJs) }`. JSX children also accept actions
+returning native values. A bare Lean string variable is never converted implicitly.
 
 `js%{ "field" := value }` creates a fresh ordinary object and defines own data
 properties in source order (last duplicate wins). Array literals and JSX use the
@@ -321,6 +326,86 @@ Purity, hook order, dependency completeness, effect discipline and replay-safe
 reducers remain programmer responsibilities, just as in TypeScript React.
 VIR keeps no speculative hook slots, action queues or dependency leases.
 
+### Keyboard and popup interactions
+
+Import `Vir.React` and call the hooks in the same order on every render.
+The component owns the refs and open state. Pass a DOM action that closes
+the popup. Keep item roles, Enter/Space activation and routing in the
+application.
+
+```lean
+open Lean.Vir Lean.Vir.React
+open scoped Lean.Vir.Js
+
+def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
+    (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
+  Hooks.useRovingFocus group (← js#":scope > [data-item]")
+  Hooks.useDismiss anchor popup active close
+  Hooks.useFloating anchor popup active close
+```
+
+Create each ref with `Hooks.useRef (← Js.Nullable.null (α := Browser.Element))`.
+Attach `group` to the item container, `anchor` to the focusable trigger, and
+`popup` to the popup element. Render the popup with `React.createPortal` into
+a container outside clipping and transformed ancestors, such as the document
+body. Use the hooks independently when you only need one behavior.
+
+- `useRovingFocus` manages a single Tab stop among matching direct children.
+  Left and Right move within the group. Home and End reach the first and last
+  items. Pass a selector for eligible items only. Modified shortcuts and keys
+  in nested controls stay with their owners. Re-render the hook owner when
+  the set of items changes. The hook checks the container and ordered
+  elements on each commit. When these stay the same it keeps its listeners
+  and leaves `tabindex` alone. Let the hook own that attribute while mounted.
+  Handled keys still bubble with `defaultPrevented`.
+- `useDismiss` listens for unhandled Escape, outside presses and focus moving
+  outside both regions. It installs its listeners and refreshes the callback
+  during the browser layout phase, so the next key can dismiss a popup opened
+  by Tab. Attach the anchor to the opening control so that the opening press
+  or focus event counts as inside. Escape restores focus to the trigger only
+  when the popup owned focus. With focus elsewhere, the hook normally leaves
+  Escape available to the focused control. Pass `(consumeEscape := true)`
+  to prevent the default action even then, without moving focus. Use this
+  option for a pointer preview that should claim Escape over another panel.
+  Only the most recently activated layer in the current document handles
+  Escape. A press or focus change outside every layer dismisses them from
+  the top down, stopping at the first layer that contains the target.
+  Open a child after its parent commits. Registration order determines
+  priority, including when effects remount. Keep both elements in the
+  current document.
+  A callback update leaves the order unchanged. The hook ignores repeated,
+  composing and already prevented keys. Later listeners should check
+  `defaultPrevented`. Earlier listeners must defer when their panel owns an
+  open tooltip, including one rendered in a separate portal.
+  The hook unregisters before calling the close action, so an outside click
+  that also changes focus dismisses the layer once. Set `active` to false
+  when closing and back to true when reopening to register the layer again.
+- `useFloating` positions the popup relative to the trigger, flips it above
+  when needed and keeps it within the viewport on scroll and resize. Pointer
+  travel across the gap has a short grace period. Pass
+  `(pointerOpened := true)` for a pointer preview. This checks for an exit
+  before listeners attached and ignores focus left on the trigger. Keyboard
+  openings keep the default behavior, where trigger focus holds the popup
+  open. Focus inside the popup keeps it open in both modes. A drag ending
+  outside the popup preserves selected text for copying. If the drag ends
+  inside, moving away later follows the usual leave behavior. The hook manages
+  inline positioning, size limits and overflow while active. Set any desired
+  size limits before opening.
+
+For a token tooltip that should dismiss before an enclosing panel, pass the
+opening mode even if the same token already has keyboard focus.
+
+```lean
+Hooks.useDismiss anchor popup active dismiss (consumeEscape := true)
+Hooks.useFloating anchor popup active dismiss (pointerOpened := !keyboard)
+```
+
+Each hook manages one trigger and popup. The application chooses which
+popups are active and when to open them. Server rendering performs no DOM work.
+Unmounting releases listeners, observers and timers.
+See the [Lean fixture](../../fixtures/runtime/ReactPortalPrefix.lean) and
+[browser component](../../tests/browser/react-interactions-entry.js).
+
 ## Implemented calls and gaps
 
 This table describes selected call shapes, not full React coverage. The
@@ -333,7 +418,8 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `createElement(type, props, ...children)` | `Node.createElement` takes exact type/props and a JS child array. Tag/text/JSX helpers perform explicit construction above it. |
 | Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `ElementType`. |
 | `Fragment` | `Node.fragment props children` takes exact props and a JS child array. |
-| `createRoot(container, options?)` | `Root.create` selects an `Element` container and default options; other container types and root options are not exposed. |
+| `createRoot(container, options?)` | `Root.create` uses React's default options for an `Element` container. `Root.createWithPrefix container prefix` sets `identifierPrefix` explicitly. |
+| `createPortal(children, container, key?)` | `createPortal children container` returns the exact portal as a `Node`, with an `Element` destination and React's default key. |
 | `root.render(node)` / `root.unmount()` | `Root.render` / `Root.unmount` call the native methods. |
 | `useState(initial)` | Closed membership with initializer-first default inference; explicit/contextual state types are preserved. The no-argument overload is not exposed. |
 | `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
@@ -341,18 +427,23 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
 | `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
+| `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
 | `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
 | `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
 
 Dependencies are native arrays of arbitrary `Js` values, constructed with
 `js#[...]`. React compares their entries as usual.
-Root options, reducer initialization and broader context/external-library
-bindings are not exposed. External components use the host's React instance.
+External components use the host's React instance.
 
-Use `useId` inside components for accessibility relationships, not list keys or
-persistent application identities. The binding does not add hydration or root
-options such as `identifierPrefix`.
+Use `useId` inside components for accessibility relationships. Use stable IDs
+from your data for list keys and persistent identifiers. Pass distinct prefixes
+to `Root.createWithPrefix` when roots on the same page need separate ID
+namespaces. VIR does not expose hydration or root error callbacks.
+
+Use `createPortal` to place a subtree in another DOM element
+while keeping its React parent and lifetime. Render the returned portal as a
+child of that parent.
 
 ## Host implementation and validation
 

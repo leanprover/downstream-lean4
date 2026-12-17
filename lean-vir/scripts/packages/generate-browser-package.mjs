@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { availableParallelism } from "node:os";
 import { copyFile, mkdir, readFile } from "node:fs/promises";
 
 import { validateFixtureManifest } from "../../fixtures/fixture-manifest.mjs";
@@ -13,11 +14,13 @@ import {
   validateFixturePackageCoverage,
 } from "./browser-package-config.mjs";
 import { prepareVirIrpkgSync } from "./irpkg-generator.mjs";
-import { runSync } from "../process-utils.mjs";
+import { runAsync } from "../process-utils.mjs";
 import { elapsedSeconds, formatSeconds, timerStart } from "../timing-utils.mjs";
 import {
+  browserPackageJobs,
   planBrowserPackage,
-  selectBrowserPackages,
+  planSelectedBrowserPackageOutputs,
+  runBrowserPackagePlans,
 } from "./browser-package-plan.mjs";
 
 const root = repositoryRootUrl;
@@ -30,6 +33,7 @@ function usage() {
     "usage: node scripts/packages/generate-browser-package.mjs [--package <id-or-file>]... [--copy-public]",
     "",
     "When --package is omitted, all browser packages are generated.",
+    "VIR_PACKAGE_JOBS limits the number of concurrent generators.",
   ].join("\n");
 }
 
@@ -59,24 +63,22 @@ function parseArgs(argv) {
   return { packages, copyPublic };
 }
 
-function packagePathFor(spec) {
-  return `build/generated/${spec.file}`;
-}
-
-function publicPackagePathFor(spec) {
-  return `web/public/${spec.file}`;
-}
-
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 const manifestFixtures = validateFixturePackageCoverage(
   validateFixtureManifest(manifest),
 );
-const plans = selectBrowserPackages(packageSpecs, args.packages).map(
-  (spec) => ({
-    spec,
-    ...planBrowserPackage(spec, manifestFixtures),
-  }),
-);
+const plans = planSelectedBrowserPackageOutputs(
+  packageSpecs,
+  args.packages,
+).map((output) => ({
+  ...output,
+  ...planBrowserPackage(output.spec, manifestFixtures),
+}));
+
+const availableBytes = process.availableMemory?.() ?? 0;
+const jobs = Math.min(plans.length, browserPackageJobs(
+  process.env.VIR_PACKAGE_JOBS, availableParallelism(), availableBytes,
+));
 
 const lakeTargets = [
   ...new Set(plans.flatMap(({ spec }) => spec.lakeTargets ?? [])),
@@ -96,45 +98,40 @@ if (args.copyPublic) {
   await mkdir(new URL("web/public/", repositoryRootUrl), { recursive: true });
 }
 
-const packageTimings = [];
-for (const { spec, targetArgs } of plans) {
-  const packagePath = packagePathFor(spec);
-  const reportPath =
-    spec.report ?? packagePath.replace(/\.irpkg$/, ".report.md");
-  const packageStart = timerStart();
-  try {
-    runSync(
-      generator.path,
-      [packagePath, reportPath, ...generator.setupArgs, ...targetArgs],
-      {
-        cwd: root,
-        env: generator.env,
-      },
-    );
-  } catch (error) {
-    process.exit(error.status ?? 1);
-  }
-  packageTimings.push({
-    id: spec.id ?? spec.file,
-    seconds: elapsedSeconds(packageStart),
-  });
-  if (args.copyPublic) {
-    await copyFile(
-      new URL(packagePath, repositoryRootUrl),
-      new URL(publicPackagePathFor(spec), repositoryRootUrl),
-    );
-  }
-}
+const packagesStart = timerStart();
+const results = await runBrowserPackagePlans(plans, jobs, async (plan) => {
+  const { spec, packagePath, reportPath, targetArgs } = plan;
+  const started = timerStart();
+  const result = await runAsync(
+    generator.path,
+    [packagePath, reportPath, ...generator.setupArgs, ...targetArgs],
+    { cwd: root, env: generator.env, capture: true },
+  );
+  return { ...result, spec, seconds: elapsedSeconds(started) };
+});
+const packagesSeconds = elapsedSeconds(packagesStart);
 
-const packagesSeconds = packageTimings.reduce(
-  (sum, timing) => sum + timing.seconds,
-  0,
-);
-const packageSummary = packageTimings
-  .map((timing) => `${timing.id}=${formatSeconds(timing.seconds)}s`)
-  .join(", ");
-console.log(
-  `browser package timing: acquisition=${formatSeconds(generator.generatorSeconds)}s packages=${formatSeconds(packagesSeconds)}s ` +
-    `total=${formatSeconds(elapsedSeconds(scriptStart))}s`,
-);
-console.log(`browser package files: ${packageSummary}`);
+// Report each generator as a unit. Only copy a successful batch to the site.
+for (const result of results) {
+  if (!result) continue;
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
+}
+const failure = results.find((result) => result && !result.ok);
+if (failure) {
+  process.exitCode = failure.status ?? 1;
+} else {
+  if (args.copyPublic) {
+    for (const { packagePath, publicPath } of plans) {
+      await copyFile(new URL(packagePath, root), new URL(publicPath, root));
+    }
+  }
+  const packageSummary = results
+    .map(({ spec, seconds }) => `${spec.id}=${formatSeconds(seconds)}s`)
+    .join(", ");
+  console.log(
+    `browser package timing: acquisition=${formatSeconds(generator.generatorSeconds)}s packages=${formatSeconds(packagesSeconds)}s ` +
+      `total=${formatSeconds(elapsedSeconds(scriptStart))}s jobs=${jobs}`,
+  );
+  console.log(`browser package files: ${packageSummary}`);
+}

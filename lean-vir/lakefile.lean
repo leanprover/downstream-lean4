@@ -4,34 +4,6 @@ open Lake DSL
 package lean_vir where
   releaseRepo := "https://github.com/leanprover/lean-vir"
 
-private def npmCmd : String :=
-  if System.Platform.isWindows then "npm.cmd" else "npm"
-
-private def runNpmScript (cwd : System.FilePath) (scriptName : String) : LogIO Unit :=
-  proc {
-    cmd := npmCmd
-    args := #["run", "--silent", scriptName]
-    cwd := some cwd
-  }
-
-input_dir infoviewBundleSources where
-  path := "web/src"
-  filter := .extension <| .mem #["js"]
-  text := true
-
-target infoviewBundle (pkg) : System.FilePath := do
-  let sources ← infoviewBundleSources.fetch
-  let root := pkg.dir
-  let output := root / "build/generated/infoview/vir-infoview-widget.js"
-  buildFileAfterDep (text := true) output sources (extraDepTrace := do
-    let entryTrace ← computeTrace (root / "web/app/vir-infoview-widget.js")
-    let errorsTrace ← computeTrace (root / "web/app/vir-widget-errors.js")
-    let scriptTrace ← computeTrace (root / "scripts/build-infoview-widget.mjs")
-    let packageTrace ← computeTrace (root / "package.json")
-    let lockTrace ← computeTrace (root / "package-lock.json")
-    return mixTrace entryTrace (mixTrace errorsTrace (mixTrace scriptTrace (mixTrace packageTrace lockTrace)))) fun _ =>
-    runNpmScript root "build:infoview"
-
 -- Library ownership
 
 -- Default targets exercise the Lean code without preparing browser assets.
@@ -93,10 +65,19 @@ lean_lib VirResourceEmbed where
 lean_lib VirResourceBrowserFixture where
   roots := #[`tests.resources.BrowserProgram, `tests.resources.BrowserCompat10Program]
 
-/-- Optional Lean infoview integration and its generated JavaScript shell. -/
-lean_lib VirInfoview where
-  roots := #[`Vir.Infoview]
-  needs := #[infoviewBundle]
+/-- Infoview server helpers and handle types without browser bindings. -/
+@[default_target]
+lean_lib VirInfoviewCore where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Assets, .one `Vir.Infoview.Package,
+    .one `Vir.Infoview.Client.Types, .one `Vir.Infoview.Panel.Types]
+
+/-- Infoview client and panel bindings without the widget shell. -/
+@[default_target]
+lean_lib VirInfoviewBindings where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Client, .one `Vir.Infoview.Client.Generated,
+    .one `Vir.Infoview.Panel, .one `Vir.Infoview.Panel.Generated]
 
 /-- Non-default, buildable sources used by the public VIR examples. -/
 lean_lib VirExamples where
@@ -567,6 +548,12 @@ target virRuntimePack (pkg) : System.FilePath := do
       cache.toString, stage.toString] }
     addTrace (← computeTrace stage)
     return stage
+
+/-- The optional widget shell and the umbrella that re-exports it. -/
+lean_lib VirInfoview where
+  roots := #[]
+  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Widget]
+  needs := #[virRuntimePack]
 
 /-- Optional carrier: no other VIR library or native tool imports it. -/
 lean_lib VirResourceRuntime where

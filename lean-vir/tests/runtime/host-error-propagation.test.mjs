@@ -9,6 +9,7 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 import { registerHostCallRollback } from "../../web/src/host-boundary.js";
+import { canRecover, recoverable } from "../../web/src/runtime/recoverable.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { RuntimeCallTiming } from "../../web/src/runtime/call-timing.js";
@@ -138,4 +139,43 @@ test("promise and any views keep the exact cross-realm Promise", () => {
       assert.equal(hostState.callObjects(0, 0, 0), 42);
     }
   } finally { runtime.dispose(); }
+});
+
+test("only the original marked provider is eligible for recovery", () => {
+  const binding = recoverable(() => {});
+  assert.equal(canRecover(binding), true);
+  assert.equal(canRecover(binding.bind(null)), false);
+  assert.equal(canRecover(new Proxy(binding, {})), false);
+  const wrapped = Object.defineProperties(() => {}, Object.getOwnPropertyDescriptors(binding));
+  assert.equal(canRecover(wrapped), false);
+});
+
+test("failed exception rooting or marker lookup preserves the provider throw after rollback", () => {
+  for (const proxy of [false, true]) {
+    const events = [];
+    const failure = new Error("original");
+    const provider = recoverable(() => {
+      registerHostCallRollback(() => events.push("rollback"));
+      throw failure;
+    });
+    const binding = proxy ? new Proxy(provider, {
+      getOwnPropertyDescriptor() {
+        events.push("check");
+        throw new Error("marker unavailable");
+      },
+    }) : provider;
+    const hostState = new VirHostState({ hostBindings: { "test.failure": binding } });
+    const runtime = new VirRuntime({
+      memory: new WebAssembly.Memory({ initial: 1 }),
+      vir_obj_resource() { events.push("root"); return 0; },
+    }, { hostState });
+    try {
+      hostState.setManifest({ hostImports: [{
+        target: "test.failure", args: [], result: booleanBoundary(),
+        boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+      }] });
+      assert.throws(() => hostState.callObjects(0, 0, 0, 4), error => error === failure);
+      assert.deepEqual(events, ["rollback", proxy ? "check" : "root"]);
+    } finally { runtime.dispose(); }
+  }
 });

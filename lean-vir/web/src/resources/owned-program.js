@@ -94,8 +94,8 @@ export async function runProgramOperation({
   }
 }
 
-export function readOwnedProgramExports(compatibility, packages, packageInfo) {
-  const { manifests } = validateIrPackageSetMembers(packages, {
+export function readOwnedProgramRoot(compatibility, packages, packageInfo) {
+  const { manifests, root } = validateIrPackageSetMembers(packages, {
     members: packageInfo?.members ?? null,
   });
   for (const manifest of manifests) {
@@ -105,7 +105,7 @@ export function readOwnedProgramExports(compatibility, packages, packageInfo) {
       );
     }
   }
-  return manifests.at(-1).exports;
+  return root;
 }
 
 // prepare supplies private, verified bytes and an instantiator.
@@ -114,19 +114,10 @@ export function openOwnedProgram({ expected, prepare, ...options }) {
     const { perform, checkStopped, fail, detach, setPhase } = operation;
     let runtime = null;
     try {
-      const {
-        compatibility,
-        packages,
-        packageInfo = null,
-        rootExports,
-        instantiate,
-      } = await prepare(operation);
+      const { packages, packageInfo = null, root, instantiate } = await prepare(operation);
       checkStopped();
       setPhase("program-validation");
-      const rootDeclarations = resolveProgramExports(
-        rootExports ?? readOwnedProgramExports(compatibility, packages, packageInfo),
-        expected,
-      );
+      const declarations = resolveProgramExports(root.manifest.exports, expected);
       // Assign before the post-await abort check so a late owned instance cannot
       // escape cleanup. Creation itself may be non-preemptible.
       await perform("runtime-creation", async () => {
@@ -134,22 +125,13 @@ export function openOwnedProgram({ expected, prepare, ...options }) {
         // Own the instance before installation: partial initialization or an abort
         // must still dispose it, preserving the primary creation error.
         checkStopped();
-        runtime.installIrPackageSetBytes(packages, packageInfo);
+        runtime.installIrPackageSetBytes(packages, packageInfo, root);
       });
-      // Use the installed entries (including their runtime call-index cache), not
-      // structurally equivalent entries parsed during the preflight above.
       setPhase("program-validation");
-      const installedDeclarations = resolveProgramExports(
-        runtime.interfaceManifest.exports,
-        expected,
-      );
-      const declarations = new Map();
-      for (const declaration of rootDeclarations.keys()) {
-        const entry = installedDeclarations.get(declaration);
-        if (entry === undefined)
-          throw new Error(`missing installed program export ${declaration}`);
-        declarations.set(declaration, entry);
-      }
+      // Installation binds the exact admitted entries to this instance's
+      // call cache. A different export list cannot satisfy that invariant.
+      if (runtime.interfaceManifest.exports !== root.manifest.exports)
+        throw new Error("installed program exports differ from the validated root");
       checkStopped();
       detach(); // Final check and ownership handoff have no intervening await.
       return Object.freeze({

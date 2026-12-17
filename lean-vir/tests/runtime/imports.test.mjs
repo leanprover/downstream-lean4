@@ -132,7 +132,7 @@ test("WASI overrides take precedence over unavailable defaults", () => {
 });
 
 test("hostless linking remains available but VIR hooks require host state", () => {
-  for (const name of ["vir_js_call_objects"]) {
+  for (const name of ["vir_js_call_objects", "vir_js_uncaught"]) {
     const module = importModule("env", name);
     const instance = new WebAssembly.Instance(module, createVirImports(module));
     assert.throws(() => instance.exports.call(), /without an attached host state/);

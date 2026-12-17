@@ -17,27 +17,45 @@ export function asBytes(bytes, label) {
   throw new Error(`${label} must be an ArrayBuffer or Uint8Array`);
 }
 
+const encoder = new TextEncoder();
+
 export class BinaryWriter {
-  constructor() {
-    this.bytes = [];
+  bytes = new Uint8Array(256);
+  view = new DataView(this.bytes.buffer);
+  length = 0;
+
+  reserve(count) {
+    const required = this.length + count;
+    if (required <= this.bytes.length) return;
+    const grown = new Uint8Array(Math.max(required, this.bytes.length * 2));
+    grown.set(this.bytes.subarray(0, this.length));
+    this.bytes = grown;
+    this.view = new DataView(grown.buffer);
   }
 
   u8(value) {
-    this.bytes.push(value & 0xff);
+    this.reserve(1);
+    this.bytes[this.length++] = value;
   }
 
   u32(value) {
-    const normalized = normalizeUint32(value, "u32");
-    this.bytes.push(
-      normalized & 0xff,
-      (normalized >>> 8) & 0xff,
-      (normalized >>> 16) & 0xff,
-      (normalized >>> 24) & 0xff,
-    );
+    this.reserve(4);
+    this.view.setUint32(this.length, normalizeUint32(value, "u32"), true);
+    this.length += 4;
+  }
+
+  string(value) {
+    if (typeof value !== "string") throw new TypeError("BinaryWriter.string expects a string");
+    // At most three UTF-8 bytes per UTF-16 code unit. Leave space for
+    // the actual encoded length and write the text directly after it.
+    this.reserve(4 + 3 * value.length);
+    const { written } = encoder.encodeInto(value, this.bytes.subarray(this.length + 4));
+    this.u32(written);
+    this.length += written;
   }
 
   take() {
-    return Uint8Array.from(this.bytes);
+    return this.bytes.slice(0, this.length);
   }
 }
 

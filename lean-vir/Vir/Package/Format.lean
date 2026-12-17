@@ -12,16 +12,16 @@ namespace Vir.GeneratePackage
 
 def packageMagic : String := "lean-vir-ir-package"
 
-def currentPackageFormatVersion : Nat := 13
+def currentPackageFormatVersion : Nat := 14
 
 def currentInterfaceManifestVersion : Nat := 17
 
 /-- Native SDK and resource producers share these runtime contract versions. -/
-def currentRuntimeAbiVersion : Nat := 4
+def currentRuntimeAbiVersion : Nat := 5
 
 /-- Resource contract covering the client API, runtime ABI and accepted program formats.
 Advance on a breaking change to any constituent contract; not an alias for runtime ABI. -/
-def currentVirCompatibilityVersion : Nat := 18
+def currentVirCompatibilityVersion : Nat := 22
 
 def packageSetFormat : String := "lean-vir-ir-package-set"
 

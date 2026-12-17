@@ -53,6 +53,10 @@ instance : MonadExceptOf IO.Error DomM := by
   unfold DomM
   infer_instance
 
+instance (priority := low) : MonadExceptOf Js.Exception DomM := by
+  unfold DomM
+  infer_instance
+
 instance : MonadFinally DomM := by
   unfold DomM
   infer_instance

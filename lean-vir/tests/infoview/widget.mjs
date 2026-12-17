@@ -9,6 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -30,23 +31,30 @@ await writeFile(
     "",
   ].join("\n"),
 );
-await writeFile(
-  new URL("infoview-react-dom-stub.mjs", buildDir),
-  "export { createRoot } from 'react-dom/client';\n" +
-    "export function createPortal() { throw new Error('unexpected smoke portal render'); }\n",
-);
-const widgetSource = await readFile(
-  new URL("build/generated/infoview/vir-infoview-widget.js", repoRoot),
-  "utf8",
-);
-const smokeWidgetSource =
-  widgetSource
+const pack = await decodeResourcePack(await readFile(
+  new URL(".vir-generated/VirResourceRuntime.virres", repoRoot),
+));
+const widgetEntry = pack.descriptor.fileEntries.find(({ role }) => role === "infoviewWidget");
+assert.ok(widgetEntry, "runtime pack is missing role infoviewWidget");
+const widgetSource = new TextDecoder("utf-8", { fatal: true }).decode(pack.files.get(widgetEntry.path));
+// Model the two extension import maps. The older host cannot resolve the
+// client entry at all, and the newer host exports createRoot only there.
+async function importWidget(profile) {
+  const dom = "./" + profile + "-dom.mjs";
+  const client = "./" + profile + "-client.mjs";
+  const root = "export function createRoot(container, options) { return { container, options, unmount() {} }; }";
+  await writeFile(new URL(dom, buildDir),
+    "export { createPortal } from 'react-dom';\n" + (profile === "react18" ? root : ""));
+  if (profile === "react19") await writeFile(new URL(client, buildDir), root);
+  const file = new URL(profile + "-widget.mjs", buildDir);
+  await writeFile(file, widgetSource
     .replace('from "@leanprover/infoview"', 'from "./infoview-api-stub.mjs"')
-    .replaceAll('from "react-dom"', 'from "./infoview-react-dom-stub.mjs"');
-await writeFile(
-  new URL("vir-infoview-widget-smoke.mjs", buildDir),
-  smokeWidgetSource,
-);
+    .replaceAll('"react-dom"', JSON.stringify(dom))
+    .replaceAll('"react-dom/client"', JSON.stringify(client)));
+  return import(file);
+}
+const react18 = await importWidget("react18");
+const react19 = await importWidget("react19");
 const {
   default: infoviewWidgetComponent,
   decodeBase64Bytes,
@@ -55,7 +63,7 @@ const {
   loadRuntimeService,
   loadWasmModule,
   validateWidgetComponentEntry,
-} = await import(new URL("vir-infoview-widget-smoke.mjs", buildDir));
+} = react18;
 
 const wasmBytes = await readFile(
   new URL("web/public/vir-upstream.wasm", repoRoot),
@@ -180,12 +188,19 @@ assert.equal(
   irPackageFirstService,
   "identical artifacts reuse a live Infoview runtime",
 );
-assert.equal(
-  typeof irPackageFirstService.runtime.hostState.defaultBindings[
-    "react.root.create"
-  ],
-  "function",
-);
+function checkRoots(service) {
+  const bindings = service.runtime.hostState.defaultBindings;
+  const container = {};
+  const plain = bindings["react.root.create"](container);
+  const prefixed = bindings["react.root.createWithPrefix"](container, "widget-");
+  assert.equal(plain.container, container);
+  assert.equal(plain.options, undefined);
+  assert.equal(prefixed.container, container);
+  assert.deepEqual(prefixed.options, { identifierPrefix: "widget-" });
+  bindings["react.root.unmount"](plain);
+  bindings["react.root.unmount"](prefixed);
+}
+checkRoots(irPackageFirstService);
 assert.equal(
   Object.hasOwn(
     irPackageFirstService.runtime.hostState.defaultBindings,
@@ -358,4 +373,10 @@ assert.equal(
 );
 
 runtime.dispose();
+const clientService = await react19.loadRuntimeService({ rpcSession, config: irPackageServiceConfig });
+try {
+  checkRoots(clientService);
+} finally {
+  clientService.runtime.dispose();
+}
 console.log("vir infoview widget smoke ok");

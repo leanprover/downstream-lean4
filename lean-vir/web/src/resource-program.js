@@ -8,7 +8,7 @@ import { createVirRuntimeFactory } from "./vir-runtime.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
-  creationError, openOwnedProgram, readOwnedProgramExports, runProgramOperation,
+  creationError, openOwnedProgram, readOwnedProgramRoot, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
   decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile,
@@ -221,8 +221,8 @@ async function acquireProgram(runtimeUrl, programUrl, operation, report) {
       throw new Error("wasm role requires application/wasm");
 
     const { packages, packageInfo } = programMembers(program, programUrl);
-    const rootExports = readOwnedProgramExports(compatibility, packages, packageInfo);
-    return { compatibility, packages, packageInfo, rootExports, wasmBytes };
+    const root = readOwnedProgramRoot(compatibility, packages, packageInfo);
+    return { compatibility, packages, packageInfo, root, wasmBytes };
   });
 }
 
@@ -313,7 +313,7 @@ async function receiveAssets(port, signal) {
       port.onmessageerror = () => reject(new Error("cannot deserialize prepared program assets"));
     });
     if (assets?.moduleUrl !== import.meta.url || !(assets.module instanceof WebAssembly.Module) ||
-        !Array.isArray(assets.packages) || assets.packages.length === 0 || !Array.isArray(assets.rootExports) ||
+        !Array.isArray(assets.packages) || assets.packages.length === 0 || !Array.isArray(assets.root?.manifest?.exports) ||
         assets.packageInfo?.members?.length !== assets.packages.length ||
         assets.packages.some((bytes) => !(bytes instanceof Uint8Array)))
       throw new TypeError("prepared assets must come from the matching VIR runtime module");
@@ -393,10 +393,9 @@ export async function createProgram(options) {
           assets = await acquireProgram(...urls, state, report);
         }
         return {
-          compatibility: assets.compatibility,
           packages: assets.packages,
           packageInfo: assets.packageInfo,
-          rootExports: assets.rootExports,
+          root: assets.root,
           async instantiate() {
             const wasmModule = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
             report?.("instantiate");

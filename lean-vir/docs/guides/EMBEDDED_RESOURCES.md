@@ -145,16 +145,20 @@ imports the selected runtime and calls:
 program.call("QuickstartApp.Program.greet", "world");
 ```
 
-It reports module-import, creation or call failure with the original diagnostic,
-and disposes the finite program. There is no retry, recreation, call replay or
-alternate JavaScript implementation. The whole published directory can move or
-be hosted under a nested URL with JavaScript, JSON and Wasm content types.
+It displays module-import, creation or call failures, including the diagnostic
+in `error.cause` when present. The browser console receives the original error
+object. The page disposes the finite program without retrying initialization
+or replaying a failed call. The whole published directory
+can move or be hosted under a nested URL with JavaScript, JSON and Wasm content
+types.
 
 VIR generates the interface from the root's `@[vir_export]` and `@[vir_startup]`
 declarations. Startup hooks are callable, not automatically executed. Separate
-creations have independent Lean state. Applications with `@[vir_js]` imports
-can supply `hostBindings` to `createProgram`. The `defaultHostBindings` and
-`imports` options follow the [runtime host configuration](JS_API.md#host-bindings).
+creations have independent Lean state. For two-way interop, `Vir.Js` provides
+exact JavaScript values, Lean-backed handles and callbacks. Applications with
+`@[vir_js]` imports can supply `hostBindings` to `createProgram`. The
+`defaultHostBindings` and `imports` options follow the
+[runtime host configuration](JS_API.md#host-bindings).
 [Optional contracts/lifecycle](RESOURCE_LIFETIME.md)
 and [opaque Lean state](OPAQUE_LEAN_STATE.md) document capabilities beyond this
 first call; they are not additional application setup steps.

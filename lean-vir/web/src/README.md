@@ -18,10 +18,9 @@ unrelated responsibilities.
 - `vir-react-host-bindings.js`: public package/SDK browser React root, component, and hook
   bindings. This entry imports `react` and `react-dom/client`; keep React
   dependencies out of the generic runtime and host-binding entry points.
-- `vir-react-dom-client.js`: seven-line import seam that exposes the official
-  `react-dom/client` entry to SDK consumers. The infoview bundler substitutes
-  Lean's provided `react-dom` external at this seam; it contains no ReactDOM
-  implementation.
+- `vir-react-dom-client.js` exposes the official `react-dom/client` entry to
+  SDK consumers. The Infoview bundler uses the host's `react-dom` export for
+  `createRoot` and loads `react-dom/client` only if that export is absent.
 
 ## Runtime Internals
 

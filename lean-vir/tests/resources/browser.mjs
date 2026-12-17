@@ -18,6 +18,7 @@ import { build } from "esbuild";
 import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { packFixture } from "./pack-fixture.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
+import { buildInfoviewWidget } from "../../scripts/build-infoview-widget.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
   descriptorContentId,
@@ -124,6 +125,7 @@ const runtime = await bundle(
   [
     ["runtime.js", compiled.outputFiles[0].contents, "text/javascript"],
     ["runtime.wasm", wasm, "application/wasm"],
+    ["vir-infoview-widget.js", (await buildInfoviewWidget()).contents, "text/javascript"],
     ["LICENSE", await readFile(join(root, "LICENSE")), "text/plain"],
     ["NOTICE", await readFile(join(root, "NOTICE")), "text/plain"],
     [
@@ -140,6 +142,7 @@ const runtime = await bundle(
   [
     { role: "runtimeModule", path: "runtime.js" },
     { role: "wasm", path: "runtime.wasm" },
+    { role: "infoviewWidget", path: "vir-infoview-widget.js" },
   ],
 );
 async function bundleProgram(directory, name, profile) {
@@ -804,6 +807,44 @@ try {
   for (const suffix of ["/runtime/bundle.json", "/program.virres", "/runtime/runtime.wasm"])
     assert.equal(sharedRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
   outcomes.push("shared prepared assets: one download, two real worker calls and disposal without fetching, hashing or compiling PASS");
+  const localPreparedStart = requests.length;
+  const localPreparedPrograms = await evaluate(cdp, `(async () => {
+    const { prepareProgramAssets, createProgram } = await import('./runtime/runtime.js');
+    const prepared = await prepareProgramAssets({
+      runtimeManifestUrl: new URL('runtime/bundle.json', location.href),
+      programPackUrl: new URL('program.virres', location.href),
+    });
+    const first = await createProgram({prepared});
+    const second = await createProgram({prepared});
+    const score = 'Vir.Resources.Test.prettyScore';
+    const firstValue = first.call(score);
+    const secondValue = second.call(score);
+    first.dispose();
+    let firstDisposed = false;
+    try { first.call(score); } catch (error) { firstDisposed = /disposed/.test(error.message); }
+    const secondAfterFirstDispose = second.call(score);
+    second.dispose();
+    let secondDisposed = false;
+    try { second.call(score); } catch (error) { secondDisposed = /disposed/.test(error.message); }
+    return {
+      firstCorrect: firstValue === 6093n,
+      secondCorrect: secondValue === 6093n,
+      peerRemainsActive: secondAfterFirstDispose === 6093n,
+      firstDisposed,
+      secondDisposed,
+    };
+  })()`);
+  assert.deepEqual(localPreparedPrograms, {
+    firstCorrect: true,
+    secondCorrect: true,
+    peerRemainsActive: true,
+    firstDisposed: true,
+    secondDisposed: true,
+  });
+  const localPreparedRequests = requests.slice(localPreparedStart);
+  for (const suffix of ["/runtime/bundle.json", "/program.virres", "/runtime/runtime.wasm"])
+    assert.equal(localPreparedRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
+  outcomes.push("local prepared assets: two real runtimes share the frozen root with independent calls and disposal PASS");
   const browserVersion = await cdp.send("Browser.getVersion");
   await measureResourceRetention(cdp, async (observations) => {
     await writeFile(join(output, "retention.json"), JSON.stringify({
@@ -1111,6 +1152,9 @@ try {
   })()`);
   assert.deepEqual(strict, {phase: "program-validation", abort: {name: "AbortError", cause: "preabort"}, instances: 0});
   outcomes.push("strict actual-ABI mismatch and preabort: zero Wasm creations PASS");
+  assert.ok(requests.every(path => !path.endsWith("/vir-infoview-widget.js")),
+    "ordinary program acquisition must not fetch the widget role");
+  outcomes.push("widget role in runtime inventory: no browser payload requests PASS");
   await writeFile(
     join(output, "acceptance.json"),
     JSON.stringify({ outcomes, requests, ownedWorker }, null, 2),

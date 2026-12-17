@@ -12,13 +12,16 @@ export function createReactRootHostBindings(lifecycle, createRoot) {
     lifecycle.removeDisposable(root);
   }
 
+  function registerRoot(root) {
+    lifecycle.addDisposable(root, () => root.unmount());
+    registerHostCallRollback(() => releaseRoot(root));
+    return root;
+  }
+
   return {
-    "react.root.create": (container) => {
-      const root = createRoot(container);
-      lifecycle.addDisposable(root, () => root.unmount());
-      registerHostCallRollback(() => releaseRoot(root));
-      return root;
-    },
+    "react.root.create": (container) => registerRoot(createRoot(container)),
+    "react.root.createWithPrefix": (container, identifierPrefix) =>
+      registerRoot(createRoot(container, { identifierPrefix })),
     "react.root.renderNode": (root, node) => root.render(node),
     "react.root.unmount": (root) => releaseRoot(root),
   };

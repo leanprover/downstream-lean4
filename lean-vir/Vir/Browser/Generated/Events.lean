@@ -76,6 +76,14 @@ end FocusEvent
 
 namespace Internal
 
+/-- Native protocol operation `browser.event.addDismissLayer`. -/
+@[vir_js "browser.event.addDismissLayer"]
+opaque addDismissLayer
+    (doc : @& Document)
+    (escape : @& EventListener)
+    (outside : @& EventListener) :
+    DomM (Lean.Vir.Js.Function0 Unit)
+
 /-- Native protocol operation `browser.eventTarget.addEventListener`. -/
 @[vir_js "browser.eventTarget.addEventListener"]
 opaque addEventListener

@@ -277,10 +277,13 @@ Object pointers are scoped to one wasm runtime instance. They must not survive:
 - runtime generation disposal
 - wasm instance teardown
 
-`vir_closure_apply_objects(fn, is_io, argv, argc)` borrows a live function and
-consumes accepted argument references. The caller supplies the trusted calling
-description; `argc` is the single argument-count input, not an independent
-function-type check. An invocation-owned function reference protects active calls
+`vir_closure_apply_objects(fn, effect, argv, argc)` borrows a live function and
+consumes accepted argument references, including on an invalid effect tag.
+The [call effect](IRPKG_FORMAT.md#call-effects) selects world arity and the
+error payload. Named calls read this information from the package summary.
+The caller supplies the trusted calling description. The `argc` argument
+specifies the number of arguments without checking the function type.
+An invocation-owned function reference protects active calls
 from reentrant retirement of their JavaScript carrier.
 
 Longer-lived Lean values need an explicit Lean root. Closures and JSL values

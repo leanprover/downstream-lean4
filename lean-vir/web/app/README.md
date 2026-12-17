@@ -22,6 +22,6 @@ runtime through `web/src` entry points.
 
 Keep imperative browser shells at this level. Keep reusable parsing and state
 transformations under `pages/`, preferably pure so Node tests can exercise them
-without a DOM. The generated infoview bundle lives at
-`build/generated/infoview/vir-infoview-widget.js` and is refreshed by Lake or
-`npm run build:infoview`; it is not committed.
+without a DOM. Runtime packaging builds the infoview widget shell into the
+`infoviewWidget` member of the runtime pack. Lake embeds that member when
+building `Vir.Infoview.Widget`.

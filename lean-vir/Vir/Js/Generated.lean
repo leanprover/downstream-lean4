@@ -35,7 +35,7 @@ opaque encodeURIComponent
 /--
 Generated binding for reviewed VIR protocol `js.decodeURIComponent`.
 
-Calls the native URI component function with a JavaScript string. Native URIError propagates as a host exception.
+Decodes a URI component. Malformed input raises a URIError catchable as Js.Exception.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1182,7 +1182,7 @@ namespace Js.JSON
 /--
 Generated binding for reviewed VIR protocol `js.json.parse`.
 
-Calls native JSON.parse without a reviver. Returns the exact parsed value or raises the native SyntaxError as a host exception.
+Calls native JSON.parse without a reviver. Returns the exact parsed value or raises a native SyntaxError catchable as Js.Exception.
 
 Binding contract: `generation.protocolOperations`.
 
