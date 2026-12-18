@@ -237,7 +237,6 @@ theorem cycleRange_mk_zero (h : 0 < n) : cycleRange ⟨0, h⟩ = 1 :=
   have : NeZero n := .of_pos h
   cycleRange_zero n
 
-set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem sign_cycleRange (i : Fin n) : Perm.sign (cycleRange i) = (-1) ^ (i : ℕ) := by
@@ -315,7 +314,6 @@ theorem isCycle_cycleRange [NeZero n] (h0 : i ≠ 0) : IsCycle (cycleRange i) :=
   · exact (h0 rfl).elim
   exact isCycle_finRotate.extendDomain _
 
-set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem cycleType_cycleRange [NeZero n] (h0 : i ≠ 0) :
@@ -622,7 +620,6 @@ noncomputable def decomposeFin' : Perm (Fin (n + 2)) ≃ Fin (n + 2) × Perm (Fi
 lemma decomposeFin'_symm (i : Fin (n + 2)) (σ : Perm (Fin (n + 1))) :
     decomposeFin'.symm ⟨i, σ⟩ = decomposeFin'Symm i σ := rfl
 
-set_option backward.dsimp.preventMistypedInstances false in
 @[simp]
 lemma sign_decomposeFin'Symm (i : Fin (n + 2)) (σ : Perm (Fin (n + 1))) :
     (decomposeFin'Symm i σ).sign = (-1) ^ i.val * σ.sign := by
