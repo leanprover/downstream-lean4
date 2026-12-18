@@ -120,12 +120,12 @@ jobs:
           lake check-test
           lake check-lint
           lake build
+          lake env lean tests/packages/ByteArrayLiteral.lean
           lake test
           lake lint
           test ! -e .lake/build/lib/lean/Vir/Infoview.olean
           test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
           test ! -e .vir-generated
-          test ! -e build/generated/infoview
           test ! -e .lake/build/vir/sdk
           LAKE
       - name: Retain Lake qualification evidence
@@ -198,6 +198,7 @@ jobs:
       - run: npm run quiet -- --log build/logs/nightly-quickstart.log -- npm run test:quickstart:browser
       - run: npm run quiet -- --log build/logs/nightly-browser.log -- npm run test:resources:browser
       - run: npm run quiet -- --log build/logs/nightly-constructors.log -- npm run test:constructor-providers
+      - run: npm run quiet -- --log build/logs/nightly-float-conversions.log -- node tests/runtime/float-conversions-smoke.mjs
       - run: npm run quiet -- --log build/logs/nightly-decoder.log -- npm run test:package-ir-builders
       - name: Generate all browser packages
         run: npm run quiet -- --log build/logs/nightly-packages.log -- npm run generate:package -- --copy-public

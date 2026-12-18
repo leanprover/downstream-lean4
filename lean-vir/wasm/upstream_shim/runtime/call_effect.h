@@ -1,0 +1,23 @@
+/*
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+*/
+
+#pragma once
+
+#include <stdint.h>
+
+namespace lean::vir {
+
+// Shared by package summaries, the manifest contract and the closure ABI.
+// Both effectful calls consume a world argument but their errors differ.
+enum class call_effect : uint8_t { pure = 0, io = 1, runtime = 2 };
+
+constexpr bool valid_call_effect(uint32_t tag) {
+    return tag <= static_cast<uint32_t>(call_effect::runtime);
+}
+
+// Constructor indices in Lean.Vir.RuntimeFailure, each with one owned field.
+enum class runtime_failure : unsigned { io = 0, js = 1 };
+
+}

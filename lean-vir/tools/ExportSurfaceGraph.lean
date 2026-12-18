@@ -58,7 +58,7 @@ private def addUnique (names : Array Name) (name : Name) : Array Name :=
 
 private def refsOfExpr (expr : IR.Expr) (refs : Array Name) : Array Name :=
   match expr with
-  | .fap name _ | .pap name _ => addUnique refs name
+  | .fap name .. | .pap name .. => addUnique refs name
   | _ => refs
 
 private partial def refsOfBody : FnBody → Array Name → Array Name

@@ -162,10 +162,15 @@ def emitArg : Arg -> EmitM Unit
   | .var id => emitU8 PackageIRTags.argVar *> emitIndex id.idx
   | .erased => emitU8 PackageIRTags.argErased
 
-def emitLit : LitVal -> EmitM Unit
-  | .num value => emitU8 PackageIRTags.litNum *> emitNatValue value
-  | .str value => emitU8 PackageIRTags.litString *> emitString value
-  | .byteArray _ => throw "unsupported literal: byte array literals are not encoded by the demo package yet"
+def emitLit (lit : LitVal) : EmitM Unit := do
+  -- Keep the package format explicit about supported literals without making
+  -- this match exhaustive as Lean adds new LitVal constructors.
+  if let .num value := lit then
+    emitU8 PackageIRTags.litNum *> emitNatValue value
+  else if let .str value := lit then
+    emitU8 PackageIRTags.litString *> emitString value
+  else
+    throw "unsupported IR literal in the VIR package format"
 
 def emitCtorInfo (info : CtorInfo) : EmitM Unit := do
   emitName info.name
@@ -182,8 +187,8 @@ partial def emitExpr : IR.Expr -> EmitM Unit
   | .proj i x => emitU8 PackageIRTags.exprProj *> emitIndex i *> emitIndex x.idx
   | .uproj i x => emitU8 PackageIRTags.exprUProj *> emitIndex i *> emitIndex x.idx
   | .sproj i offset x => emitU8 PackageIRTags.exprSProj *> emitIndex i *> emitIndex offset *> emitIndex x.idx
-  | .fap f args => emitU8 PackageIRTags.exprFap *> emitName f *> emitArray args emitArg
-  | .pap f args => emitU8 PackageIRTags.exprPap *> emitName f *> emitArray args emitArg
+  | .fap f args .. => emitU8 PackageIRTags.exprFap *> emitName f *> emitArray args emitArg
+  | .pap f args .. => emitU8 PackageIRTags.exprPap *> emitName f *> emitArray args emitArg
   | .ap x args => emitU8 PackageIRTags.exprAp *> emitIndex x.idx *> emitArray args emitArg
   | .box ty x => emitU8 PackageIRTags.exprBox *> emitType ty *> emitIndex x.idx
   | .unbox x => emitU8 PackageIRTags.exprUnbox *> emitIndex x.idx
@@ -263,18 +268,25 @@ def emitExternEntry (ext : NativeExtern) : EmitM Unit := do
       emitArray ext.params emitParam
       emitType ext.resultType
 
+/-- Application ABI. Both effectful layouts take one world argument. -/
+private def emitCallEffect (effect : Vir.Interface.InterfaceEffect) : EmitM Unit :=
+  match effect with
+  | .pure => emitU8 0
+  | .io => emitU8 1
+  | .runtime | .dom | .react => emitU8 2
+
 def emitHostImport (entry : HostImport) : EmitM Unit := do
   withEmitContext s!"while encoding JavaScript import `{entry.name}` mapped to `{entry.target}`" do
     emitName entry.name
     emitString entry.target
     emitIndex entry.arity
     emitIndex entry.erasedPrefixArgs
-    emitBool entry.effect.isEffectful
+    emitCallEffect entry.effect
 
 def emitInterfaceExportSummary (entry : InterfaceExport) : EmitM Unit := do
   withEmitContext s!"while encoding interface export call summary `{entry.entry}`" do
     emitName entry.entry
-    emitBool entry.effect.isEffectful
+    emitCallEffect entry.effect
     emitIndex entry.args.size
     emitBool (interfaceNeedsBoxedCallBoundary entry.args entry.result)
 

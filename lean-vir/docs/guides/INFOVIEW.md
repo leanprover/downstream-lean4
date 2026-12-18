@@ -141,11 +141,24 @@ edit that causes the command to re-elaborate runs analysis again, but an unchang
 fingerprint still suppresses browser code requests. Binary emission and transfer
 remain deferred until the widget is requested.
 
-Build the optional widget module with `lake build VirInfoview`; see
-[setup](../HARNESS.md#setup) for prerequisites. Restart the Lean server or reopen
-an already-open example after rebuilding that module. The shell bundle leaves
-`react`, `react-dom` and `@leanprover/infoview` external to reuse the infoview's
-dependencies.
+Import `Vir.Infoview.Client.Types` or `Vir.Infoview.Panel.Types` for handle
+types in native code. These modules share the bundle-free `VirInfoviewCore`
+library with `Vir.Infoview.Assets` and `Vir.Infoview.Package`.
+`Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
+without building the widget shell.
+
+Build the optional widget module with `lake build VirInfoview`. Importing
+`Vir.Infoview` or `Vir.Infoview.Widget` acquires the runtime pack for the
+selected VIR revision and embeds its `infoviewWidget` JavaScript member.
+This Lake build needs no Node installation. For an unpublished revision, set
+`VIR_RUNTIME_PACK` to a matching local pack. A local `npm run build:demo`
+prepares one at `build/upstream-probe/runtime.virres`.
+Restart the Lean server or reopen an already-open example after rebuilding
+the module. The shell bundle leaves `react`, `react-dom` and
+`@leanprover/infoview` external to reuse the infoview's dependencies.
+At module load, the widget uses `createRoot` from `react-dom` when available.
+On React 19 hosts it imports `react-dom/client` to get `createRoot`. Older
+hosts can load the same widget without a client entry in their import map.
 
 ## Sessions and calls
 

@@ -31,9 +31,8 @@ private def popupField [JsHandleView α] (value : Js.UndefinedOr α) : RuntimeM 
   | none => pure none
   | some value => pure (Js.Nullable.toOption (Js.Nullable.ofJs value))
 
-private def malformed : RuntimeM Node := by
-  unfold RuntimeM
-  exact throw (IO.userError "Malformed tagged code")
+private def malformed : RuntimeM Node :=
+  throw (IO.userError "Malformed tagged code")
 
 private def diffClass : String → String
   | "wasChanged" | "wasInserted" | "willInsert" => "inserted-text"

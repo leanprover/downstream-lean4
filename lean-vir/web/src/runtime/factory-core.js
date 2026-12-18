@@ -50,32 +50,24 @@ export async function fetchIrPackageSet(factory, descriptorUrl) {
 }
 
 export async function resolvePackageSetInput(factory, input) {
+  let bytes, info = null;
   if (Array.isArray(input)) {
     if (input.length === 0) {
       throw new TypeError(
         "irPackageSet byte input must be a non-empty array ordered dependencies first, root last",
       );
     }
-    return {
-      bytes: validateIrPackageSetMembers(
-        input.map((bytes, index) =>
-          Uint8Array.from(asBytes(bytes, `IR package-set member ${index + 1}`)),
-        ),
-      ).bytes,
-      info: null,
-    };
+    bytes = input.map((value, index) =>
+      Uint8Array.from(asBytes(value, `IR package-set member ${index + 1}`)),
+    );
+  } else {
+    const fromUrl = typeof input === "string" || input instanceof URL;
+    const set = fromUrl ? await factory.fetchIrPackageSet(input) : input;
+    bytes = await packageSetMemberBytes(set, { verify: !fromUrl });
+    info = runtimePackageSetInfo(set);
   }
-  if (typeof input === "string" || input instanceof URL) {
-    const fetched = await factory.fetchIrPackageSet(input);
-    const bytes = await packageSetMemberBytes(fetched, { verify: false });
-    const info = runtimePackageSetInfo(fetched);
-    validateIrPackageSetMembers(bytes, { members: info.members });
-    return { bytes, info };
-  }
-  const bytes = await packageSetMemberBytes(input);
-  const info = runtimePackageSetInfo(input);
-  validateIrPackageSetMembers(bytes, { members: info.members });
-  return { bytes, info };
+  const { root } = validateIrPackageSetMembers(bytes, { members: info?.members });
+  return { bytes, info, root };
 }
 
 const packageSetTextDecoder = new TextDecoder();

@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import {
   createAnimationHostBindings,
+  createDismissHostBindings,
   createHostLifecycle,
   createTimerHostBindings,
 } from "./host/vir-active-host-bindings.js";
@@ -168,6 +169,7 @@ export function createBrowserHostBindings({
   return {
     ...PASSIVE_BROWSER_HOST_BINDINGS,
     ...createTimerHostBindings(lifecycle),
+    ...createDismissHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
       useClientNotificationEffect: infoviewUseClientNotificationEffect,

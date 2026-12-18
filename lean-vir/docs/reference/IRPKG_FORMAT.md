@@ -74,7 +74,7 @@ See [Packages](../guides/PACKAGES.md#build-a-module-package-set) for producing/p
 a module set and [the JavaScript API](../guides/JS_API.md#module-package-sets) for loading
 one.
 
-Package format 13 keeps a fixed little-endian envelope for section lookup and
+Package format 14 keeps a fixed little-endian envelope for section lookup and
 version checks. The binary tables and declaration payloads use shortest-form
 unsigned LEB128 for counts, lengths, indices and IR integer operands. Each
 u32 varint is bounded to five bytes and each u64 varint to ten bytes. Tags
@@ -86,7 +86,7 @@ so the wire schema has no signed field requiring SLEB128.
 | Field             | Encoding | Meaning                                                    |
 | ----------------- | -------- | ---------------------------------------------------------- |
 | magic             | string   | Must be `lean-vir-ir-package`.                             |
-| package format    | u32      | Currently `13`.                                            |
+| package format    | u32      | Currently `14`.                                            |
 | declaration count | u32      | Number of declaration entries in the declarations section. |
 | section count     | u32      | Number of section directory entries.                       |
 
@@ -150,6 +150,25 @@ The payload starts with its IR parameter array and result type. A function
 continues with its body; an extern ends after the result type. The declaration
 section contains exactly the number of records in the envelope.
 
+## Call effects
+
+The host record stores name and target indices, arity, erased prefix count
+and a one-byte effect. An export summary stores its name index, effect,
+argument count and boxed-boundary flag.
+
+| Tag | Manifest effect | World arguments | Error payload |
+| --- | --- | --- | --- |
+| 0 | `pure` | 0 | None |
+| 1 | `io` | 1 | `IO.Error` |
+| 2 | `runtime`, `dom`, `react` | 1 | `RuntimeFailure` |
+
+The loader checks each top-level tag against the manifest before
+initialization. Unknown tags fail decoding. For a closure, the signature
+in the manifest supplies its effect just as it supplies argument and result
+types. The runtime validates the label and caches the tag in the call plan.
+The closure ABI rejects unknown tags. Correctness of a valid signature
+with respect to the IR relies on the supported compiler.
+
 ## Load and first lookup
 
 Wasm validates the directory, table encodings and references, declaration
@@ -202,7 +221,7 @@ Package `Name` tags and IR declaration payload tag values live in
 declaration, initializer-global, host-import, and export-summary sections; the
 other generated tag groups are specific to IR declarations.
 
-These assignments are part of the format-13 wire contract; incompatible changes
+These assignments are part of the format-14 wire contract; incompatible changes
 require a new `packageFormatVersion`. IR type tags `10` and `11` remain reserved
 for unsupported `Lean.IR.IRType.struct` and `Lean.IR.IRType.union` cases.
 After editing the Lean constants or enum mapping, run `npm run generate:ir-codec-tags`, then
@@ -237,7 +256,6 @@ Interface indices are package-local u32 positions in `interfaces`. Admission
 resolves them to complete pairs in the runtime manifest; see
 [interface descriptors](#interface-descriptors) for that distinction.
 
-The current manifest version is 15 and every generated package must use it.
 Every export carries an explicit Boolean `startup` field. Volatile generation
 time is omitted from embedded metadata; only the adjacent Markdown report
 records wall-clock generation time.
@@ -272,9 +290,10 @@ Wasm. The pinned Wasm decoder derives the canonical key from its decoded Lean
 These checks use structural keys rather than parsing display names.
 
 Manifest 17 is the only supported schema. The current SDK contract is runtime
-ABI 4 with package format 13, so regenerate `.irpkg` members and descriptors
+ABI 5 with package format 14, so regenerate `.irpkg` members and descriptors
 with the manifest-17 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
+See the [version definitions](../../Vir/Package/Format.lean) in Lean.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
 `explicit`/`packageOnly` require nonempty `roots`; other modes require `[]`.
@@ -284,8 +303,8 @@ uses `marked` with `source`. These are the only accepted target spellings.
 
 `effect` is one of `pure`, `runtime`, `io`, `dom` or `react`, preserving
 source-level classification for tooling. Binary export/host summaries carry
-only pure versus effectful. These are synchronous effects (`RuntimeM`, `IO`,
-`DomM`, `ReactM`), not an asynchronous interpreter protocol.
+the corresponding [call effects](#call-effects). Nested closures use
+their own signature effects. These effects are synchronous.
 
 ### Host import boundaries
 
@@ -406,8 +425,8 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 17 and resource compatibility 18. Format 12 and
-earlier packages fail the version check. Rebuild applications with the matching
+This SDK uses manifest 17 and resource compatibility 22. Packages with a different
+format version fail the version check. Rebuild applications with the matching
 SDK and deploy its runtime alongside the regenerated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
 representation, generator and current limits. Value validation and helper ABI

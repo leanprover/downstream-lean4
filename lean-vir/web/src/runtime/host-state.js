@@ -16,6 +16,7 @@ import {
   throwCollectedErrors,
   throwWithCleanup,
 } from "./cleanup.js";
+import { canRecover } from "./recoverable.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
 import { isValueConversionError } from "./primitive-value-normalizers.js";
 import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
@@ -152,12 +153,12 @@ export class VirHostState {
     this.exports?.vir_resource_roots_clear?.();
   }
 
-  callObjects(slot, argvPtr, argc) {
+  callObjects(slot, argvPtr, argc, exceptionPtr) {
     const timing = this.callTimings[this.callTimings.length - 1] ?? null;
-    if (timing === null) return this.callObjectsImpl(slot, argvPtr, argc);
+    if (timing === null) return this.callObjectsImpl(slot, argvPtr, argc, exceptionPtr);
     const started = timing.beginHost();
     try {
-      return this.callObjectsImpl(slot, argvPtr, argc);
+      return this.callObjectsImpl(slot, argvPtr, argc, exceptionPtr);
     } finally {
       timing.endHost(started);
     }
@@ -169,7 +170,7 @@ export class VirHostState {
     if (failure != null) throw failure;
   }
 
-  callObjectsImpl(slot, argvPtr, argc) {
+  callObjectsImpl(slot, argvPtr, argc, exceptionPtr) {
     this.requireActiveCall();
     // A recorded exception belongs to the active JS call. Even if Lean catches
     // the IO error used for propagation, it must not dispatch further host work.
@@ -222,8 +223,10 @@ export class VirHostState {
     }
     this.requireActiveCall();
     const transaction = beginHostCallTransaction();
+    let invoking = true;
     try {
       const value = binding(...args);
+      invoking = false;
       this.requireActiveCall();
       const unexpectedPromise = !allowsPromise && isPromiseLike(value);
       // Looking up a thenable's `then` can itself enter application code.
@@ -247,11 +250,20 @@ export class VirHostState {
       commitHostCallTransaction(transaction);
       return resultObject;
     } catch (error) {
-      throwWithCleanup(
-        error,
-        () => abortHostCallTransaction(transaction),
-        `Vir host import ${entry.target} failed during transactional rollback`,
-      );
+      const errors = [error];
+      collectCleanupError(errors, () => abortHostCallTransaction(transaction));
+      if (errors.length > 1) {
+        throw new AggregateError(errors, `Vir host import ${entry.target} failed during transactional rollback`);
+      }
+      // Checking a provider marker can itself enter a Proxy. Always roll back
+      // first, then recheck liveness before touching the resource table.
+      if (!invoking || !exceptionPtr || !canRecover(binding) || this.disposed) throw error;
+      this.requireActiveCall();
+      if (this.callError !== null) throw this.callError;
+      const handle = this.exports.vir_obj_resource(error);
+      if (handle === 0) throw error;
+      new DataView(this.exports.memory.buffer).setUint32(exceptionPtr >>> 0, handle, true);
+      return 0;
     }
   }
 

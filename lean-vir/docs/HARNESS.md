@@ -18,107 +18,80 @@ npm run doctor
 `third_party/lean4-src/`. `doctor` fails for missing required commands/artifacts
 and warns when Chromium is unavailable for browser checks.
 
-**After updating VIR, users must refresh their build setup and deployed assets.**
-Rerun setup for the current checkout, then `npm run build:site` when serving the
-site or producing its SDK archives. JavaScript runtime modules and both Wasm
-profiles must come from the same revision/build; replace them together and
-refresh stale browser/deployment caches. Client applications should reacquire
-the matching runtime/SDK and rerun their own normal build, rather than run VIR's
-contributor setup commands.
-
-Mixed-revision JavaScript/Wasm assets are unsupported and have undefined
-behavior, even if instantiation succeeds. For now, refreshing them is the
-user's responsibility; mixed-revision failures are outside the supported
-contract. See [matching runtime assets](guides/JS_API.md#matching-runtime-assets).
+After updating VIR, refresh the build and deployed assets together.
+Rerun setup, then `npm run build:site` for the site and SDK archives.
+Client applications should reacquire the matching runtime and SDK through
+their normal build. Mixed-revision JS and Wasm are unsupported even when
+instantiation succeeds. Check [asset identity](guides/JS_API.md#matching-runtime-assets)
+and stale browser caches before reporting a failure.
 
 The Wasm build defaults to 4 MiB initial memory and a 1 MiB stack. Set
 `VIR_WASM_INITIAL_MEMORY` and `VIR_WASM_STACK_SIZE` in bytes to change them.
+The probe compiles stale Wasm objects using up to eight workers, bounded
+by the CPUs available to Node and a budget of 256 MiB of available memory
+per worker. It uses one worker if Node cannot report available memory or
+the budget is below 256 MiB. Set `VIR_WASM_JOBS=1` for serial compilation
+or choose a worker limit from 1 to 999. Changing this limit alone leaves
+cached objects valid. The build always links in the original source order.
+
 The size explorer additionally requires GNU `objdump`, `readelf` and `c++filt`
 from binutils.
 
 ## Toolchain Upgrades
 
-Before upgrading `lean-toolchain`:
-
-- Compare affected Lean adapters with the new upstream source, then update their
-  immutable source links.
-- Refresh `vir-resources/compatibility.json` and qualify a runtime bundle for
-  that compiler and exact VIR source revision; preserve the
-  bundle's content identity rather than relabeling an older bundle.
-- Record catalog compatibility and the remaining migration work using the
-  roadmap below. Older producer pins preserve historical reproducibility;
-  they do not qualify a workload under the new toolchain.
-- Refresh compiler-specific artifacts and run the affected acquisition,
-  importer, fixture and downstream acceptance checks below.
+Compare the affected adapters with the new Lean source and refresh their
+immutable links. Update `vir-resources/compatibility.json`, rebuild the
+compiler-specific artifacts and qualify a runtime for the exact compiler
+and VIR source revision. Preserve content identities. Run the affected
+acquisition, importer, fixture and downstream checks below.
 
 ### Catalog Migration Roadmap
 
-The goal is for every active VIR catalog workload to work with the current
-`lean-toolchain`. Migrate in stages; completing the entire catalog is not a
-prerequisite for the initial toolchain/runtime support PR.
+The initial toolchain PR can precede individual workload ports.
 
-| Stage | Work | Acceptance goal |
-| --- | --- | --- |
-| Toolchain foundation | Update the interpreter boundary, adapters, fixtures and matching runtime resources. | Core/native/Wasm checks pass with matching compiler identities; default runtime resources are publicly obtainable before merge. |
-| Catalog ports | Migrate prettyM's module export path, then Illuminate's client project, then lean-zip's module/native API boundary. | Each actual exporter and its package/browser checks pass under the current VIR toolchain. |
-| Catalog enforcement | Pin the qualified producer/client commits and enable the current-toolchain check in candidate CI. | Every active VIR workload is covered; historical comparison backends disclose their own compiler/source identities. |
-
-Give each remaining port an owner, next action and acceptance checks in its PR
-or tracking issue, or on the private `WORKBOARD.md` when present. Keep client
-source changes in their owning repositories and preserve source/compiler
-provenance. A source pin, an older green workflow or a unit-only check is not
-current-toolchain qualification. Keep unqualified migration candidates local;
-publish catalog pins only when their exact source commits are available.
+1. Qualify the interpreter, native and Wasm boundaries. Check that the
+   default runtime resources are publicly obtainable before merge.
+2. List active [browser workloads](../benchmarks/browser/README.md) with
+   `npm --prefix benchmarks/browser run examples:check`. Give each
+   remaining port an owner, next action and acceptance checks on the
+   private board, source PR or tracking issue.
+   Run each exporter with the new pin and check its package in a browser.
+3. Keep unqualified candidates local and client changes in their owning
+   repositories. Publish catalog pins only for available, qualified commits.
+   Check active workloads in [candidate CI](../.github/workflows/example-candidate.yml).
+   Keep compiler and source identities for historical comparison backends.
 
 ## Backports
 
-Development happens on `main`, with the toolchain pinned in `lean-toolchain`.
-VIR maintains zero or one older Lean line. This table owns the maintenance
-target; activation and retirement are explicit maintainer decisions.
+**No maintenance branch is active.** VIR supports at most one older Lean
+line. The maintainer selects the branch, Lean version and starting commit
+or retires the line. Update this section when that decision changes.
 
-| Branch | Lean line | State |
-| --- | --- | --- |
-| `lean-v4.34` | 4.34 | Reserved; activate from the last accepted 4.34 checkpoint before upgrading `main`. |
+Start features, fixes and toolchain upgrades on `main`. Work directly on a
+maintenance branch only for a requested line-specific repair. When a line
+is active, record the backport PR, reason to skip or pending decision in the
+source PR. Give deferred items an owner and revisit trigger on the private
+board or, for ordinary clones, in the source PR or tracking issue.
 
-Until activation there is no active maintenance branch. Historical feature
-branches and local checkpoints do not imply supported release lines. On the
-next upgrade, retain at most one maintenance line and update this table.
-
-New features and fixes start on `main`. Select backports that the maintained
-line needs; include supporting tests or harness changes when necessary to keep
-the fix coherent. Toolchain upgrades themselves stay on `main`. Work directly
-on a maintenance line only for an explicitly requested line-specific repair.
-When a maintenance line is active, record the decision in the source PR:
-`Backport lean-v4.34: #<PR>`, `pending`, or `not needed: <reason>`. Deferred
-backports go on the canonical `WORKBOARD.md` with an owner and revisit trigger
-when that private board is present. In ordinary clones without the board, keep
-the decision and revisit trigger in the source PR or a tracking issue.
-
-Prefer backporting the landed commit so normal squash merges remain usable:
+For a selected fix, set the four variables below in your shell first.
+Include necessary tests, harness changes and prerequisites in dependency order.
 
 ```bash
+# line = active maintenance branch, slug = short name for the fix
+# commit = landed main SHA, pr = source PR number
 git fetch origin
-git worktree add .worktrees/backport-4.34-fix -b fix/backport-4.34-fix origin/lean-v4.34
-cd .worktrees/backport-4.34-fix
-git cherry-pick -x <landed-main-commit>
-scripts/pr-message.sh --base lean-v4.34 --backport-of <source-PR-number> \
-  --title 'fix: <behavior preserved on Lean 4.34>'
+git worktree add -b "fix/backport-$slug" ".worktrees/backport-$slug" "origin/$line"
+cd ".worktrees/backport-$slug"
+git status --short --branch
+cat lean-toolchain
+git cherry-pick -x "$commit"
+scripts/pr-message.sh --base "$line" --backport-of "$pr"
 ```
 
-The helper only prints a PR scaffold. It does not fetch, create branches, push,
-or publish. For a dependent series, cherry-pick the required landed commits in
-order. Explain conflict adaptations and any omitted prerequisite in the
-backport PR; link the source PR and backport PR in both directions.
-
-Check `git status --short --branch` and `lean-toolchain` before implementation.
-Run the affected checks from this guide with the maintenance toolchain. Refresh
-the line's Lean source, Wasm and packages before runtime checks; artifacts from
-`main` do not qualify a backport. Use the existing PR CI for validation.
-
-This borrows the development/maintenance distinction, linked PRs and
-`cherry-pick -x` provenance from the
-[Verso Blueprint harness](https://github.com/leanprover/verso-blueprint/blob/v4.34.0/doc/MAINTAINER_GUIDE.md#working-from-linked-worktrees).
-Ordinary Git, this table and the existing PR helper cover VIR's single-line use.
+Refresh the line's Lean source, Wasm and packages before running affected
+checks. Link both PRs and explain conflict adaptations or omitted prerequisites.
+The helper only prints a scaffold. Follow the [landing rules](../CONTRIBUTING.md#landing-and-completion)
+for publication, CI and approval.
 
 ## Generated Artifacts
 
@@ -131,8 +104,16 @@ maintainer requests a tracked fixture or report change.
 | Release Wasm and its debug companion | `npm run build:demo:release` strips the release file; the debug companion remains optimized and unstripped. SDK/local archives and SDK import smokes need both. |
 | Content-named runtime pack and provenance under `build/artifacts/runtime/` | Maintainers run `lake build vir_resource_pack` then `npm run package:runtime` with an already-qualified release Wasm and build identity. The destination must not exist; parent directories are created. This never builds Wasm or runs during application acquisition. |
 | `web/dist/`, including SDK/local archives and analysis pages | `npm run build:site`; required before `test:pages:browser`. |
-| Infoview JavaScript bundle under `build/generated/` | `lake build VirInfoview` requires npm dependencies. The default `Vir` library needs no npm bundle. |
+| Infoview widget in the runtime pack | `lake build VirInfoview` and imports of `Vir.Infoview` or `Vir.Infoview.Widget` embed the pack’s `infoviewWidget` member without invoking npm. `VirInfoviewCore` and `VirInfoviewBindings` build without a pack. |
 | Local `.irpkg` and reports | Follow [config-based local package preparation](guides/PACKAGES.md#generate-a-local-package). |
+
+`npm run generate:package` prepares compiled inputs once, then runs up to
+three independent generators. The default allows one worker per available CPU
+and per 2 GiB of available memory, with a minimum of one. Set
+`VIR_PACKAGE_JOBS=1` for serial generation or supply another positive integer
+to override the limit. The `packages` timing measures elapsed time across the
+batch. Individual package times can overlap. Logs stay in catalog order and
+`--copy-public` copies files only after all selected packages succeed.
 
 Other ignored outputs include object caches and reports under `build/`, package
 `.input.json` / `.report.md` files and `downloads/` under `web/public/`, the
@@ -150,11 +131,39 @@ If runtime, infoview or no-build checks report missing `web/public/` artifacts,
 run `npm run build:demo`. Rebuild when the source of the reused Wasm or packages
 changes; a no-build command does not refresh them.
 
+### Testing an unpublished Infoview widget
+
+From the repository root, build a matching local pack and select it for Lake
+and the checks that import the widget. The demo build links Wasm, creates the
+pack, then generates the browser packages that use it.
+
+```bash
+npm run build:demo
+export VIR_RUNTIME_PACK="$PWD/build/upstream-probe/runtime.virres"
+lake build VirInfoview
+npm run test:infoview
+```
+
+Keep the override in the same shell for tutorial and browser checks.
+`npm run check:package` and `npm run build:demo-package` also import the widget
+through the native Infoview example. Rebuild after editing the widget and
+unset `VIR_RUNTIME_PACK` before switching revisions.
+See the [Infoview guide](guides/INFOVIEW.md) for downstream projects.
+
 ## Smallest Useful Check
 
-Choose the affected boundary first. `npm test` is the broad pre-merge code
-check; [package.json](../package.json) owns its exact command order. Browser
-semantics require the separate Chromium checks below.
+Choose checks for each changed boundary. [package.json](../package.json)
+owns the exact command order. The broad `npm test` suite includes the
+Chromium navigation smoke. Run the separate resource and page checks for
+changes that affect those paths.
+
+- For workflow docs, check linked sections, script names and examples against
+  the checkout. For mailbox or log capture changes, run `npm run test:mailbox`
+  or `npm run test:quiet` respectively.
+- For a handoff, record the tested commit, checks and remaining risks.
+  The [coordination rules](../AGENTS.md#agent-coordination) cover parallel work.
+  After combining changes, rerun the checks for shared boundaries on the
+  combined tree.
 
 ### Quiet command capture
 
@@ -195,7 +204,8 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   checks the classifier and export attributes locally and through a compiled
   module import, without Wasm or npm dependencies.
 - Configuration, browser package catalog or output planning:
-  `npm run test:packages:unit`. Add `npm run check:package` and runtime/browser
+  `npm run test:packages:unit`. [Select a matching pack](#testing-an-unpublished-infoview-widget)
+  before adding `npm run check:package` and runtime/browser
   checks against refreshed packages for catalog/root-selection changes. Fixture
   module changes also need the host/Wasm oracle suite.
 - Compiled-module input and source re-elaboration regressions:
@@ -205,7 +215,10 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   contexts to Lean's independent imports, including private visibility and
   import-level upgrades. It repeats these checks with relocated resolved
   artifacts and conventional project lookup disabled, including region reuse
-  and a fresh-context missing-root control. On Linux with GNU `/usr/bin/time`,
+  and a fresh-context missing-root control. For the memory check,
+  [select a matching runtime pack](#testing-an-unpublished-infoview-widget)
+  because demo-host includes the ReactProofWidgetHello tutorial.
+  On Linux with GNU `/usr/bin/time`,
   `npm run test:generator:memory` measures the full demo-host generator and
   enforces an 8 GiB peak-RSS budget, retaining logs/package/results under
   `build/generator-memory-*`. Its `-- --no-build` option reuses prepared inputs.
@@ -267,19 +280,28 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
 
 ### Runtime, browser and analysis work
 
+- For program loading and worker sharing, run `npm run test:resources:descriptor`
+  and then `npm run test:resources:browser`. The latter requires matching
+  release Wasm and Chromium.
+- Run `npm run test:quickstart:browser` to exercise the authored tutorial.
+  For an unpublished candidate, set `VIR_RUNTIME_PACK` to the absolute path
+  of the matching [runtime pack](#generated-artifacts) before the test.
 - Runtime runner catalog, filtering or scheduling: `npm run test:runtime:unit`
   requires no generated artifacts. Runtime/host/manifest/callback behavior uses
   `npm run test:runtime:pure` with existing demo artifacts; package generation
   and SDK imports use `npm run test:runtime:lean`. Use
   `npm run test:runtime -- --group browser` for the navigation smoke with
   Lean and Chromium installed and both demo Wasm profiles built.
-- Infoview bundle freshness, shell loading, widget-entry signatures, asset RPC
-  or live module snapshots: `npm run test:infoview`. For actual-server RPC and
+- For shell loading, widget-entry signatures, asset RPC or live module snapshots,
+  [select a matching pack](#testing-an-unpublished-infoview-widget) and run
+  `npm run test:infoview`. For actual-server RPC and
   lifetime behavior, use the [browser recipes below](#infoview-rpc-and-lifetime-checks).
 - Site bundle or SDK/local archive shape: `npm run test:site` builds and checks
   the site. DOM, React, timers, animation and page interactions additionally
   need [Browser Smoke](#browser-smoke).
-- React hooks, refs and component identity: `npm run build:demo-package`, then
+- For React hooks, refs and component identity,
+  [select a matching pack](#testing-an-unpublished-infoview-widget),
+  run `npm run build:demo-package`, then
   `CHROMIUM=/path/to/chromium node tests/browser/react-lifetimes.mjs`.
   Requires matching `web/public/vir-upstream.wasm` and npm dependencies, not a
   site build. Includes actual Lean/Wasm `useId` calls, committed rerender
@@ -374,6 +396,9 @@ the checks. Transport is mocked; the actual-server checks remain separate.
 
 ### Infoview RPC and lifetime checks
 
+For an unpublished revision, [select the local pack](#testing-an-unpublished-infoview-widget)
+before running the browser checks.
+
 ```bash
 CHROMIUM=/path/to/chromium npm run test:infoview:browser
 ```
@@ -460,8 +485,8 @@ deployed surface/size explorers.
 
 ### Lean nightly checks
 
-The [Lean Nightly workflow](../.github/workflows/nightly.yml) follows lean-beam's
-schedule at 12:37 UTC daily. It also runs on relevant PRs and accepts an exact
+The [Lean Nightly workflow](../.github/workflows/nightly.yml) runs daily at
+12:37 UTC. It also runs on relevant PRs and accepts an exact
 `leanprover/lean4-nightly:nightly-YYYY-MM-DD` override when dispatched manually.
 Each run selects one published nightly for two independent jobs. The Lake job
 runs cold and offline with the same build, test, and lint checks as
@@ -495,11 +520,11 @@ own explicit maintainer selection.
 
 ## Runtime Releases
 
-Release tags match Lean and Verso exactly: `v4.36.0-rc1` for
-`leanprover/lean4:v4.36.0-rc1`, `v4.36.0` for `v4.36.0`, and `v4.36.1` for
-`v4.36.1`. Milestone numbers and the internal SDK manifest version are independent
-of these tags. `node scripts/release-tag.mjs` prints the current release tag.
-Existing releases retain their published tag names.
+Release tags match the pinned Lean version, including any RC suffix.
+Run `node scripts/release-tag.mjs` to print the tag. Milestones and the
+internal SDK manifest version are independent. Existing tags stay unchanged.
+Obtain [maintainer approval](../CONTRIBUTING.md#landing-and-completion)
+for the exact release or additional asset before publishing.
 
 Version tags beginning with `v` trigger
 [release-sdk.yml](../.github/workflows/release-sdk.yml),

@@ -8,6 +8,7 @@ module
 
 public import Lean.Compiler.IR.CompilerM
 public import Vir.Package.Name
+import Vir.Compiler.InterfaceValidation
 meta import Lean.Elab.Tactic.ElabTerm
 meta import all Init.Data.Repr
 
@@ -49,6 +50,13 @@ def nativeIRTypeLabel : IRType → String
 def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Except String NativeExtern := do
   let some decl := findEnvDecl env spec.name |
     throw s!"{spec.name}: no Lean IR declaration found"
+  -- Raw C providers cannot use the private RuntimeFailure representation.
+  -- Apply the same check to package selection and native wrapper generation.
+  if let some info := env.find? spec.name then
+    if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
+      unless effect == .io do
+        throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
+          error layout. Use an ordinary IO or value result and handle it in Lean."
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
   return {
@@ -69,12 +77,13 @@ private def boxedExternSpecs (baseName : Name) (members : Array String) : Array 
     generateBoxedWrapper := true
   }
 
--- Lean 4.38's Nat.reprFast calls a private extern for large values. Check
--- the imported declaration so 4.37 continues to use its original closure.
+-- Lean 4.38 moves decimal formatting and parsing into BigRuntime. Register
+-- each provider only when the compiler declares the corresponding C extern.
 private def bignumExternNames : Array Name := by
   run_tac
-    let name := mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal
-    let names := if (getExternNameFor (← getEnv) `c name).isSome then #[name] else #[]
+    let env ← getEnv
+    let candidates := #[mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?]
+    let names := candidates.filter fun name => (getExternNameFor env `c name).isSome
     Lean.Elab.Tactic.closeMainGoal `bignumExternNames (toExpr names)
 
 private def stringCompletionExternSpecs : Array NativeExternSpec :=
@@ -241,6 +250,10 @@ private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
   }]
 
 def nativeExternSpecs : Array NativeExternSpec := #[
+  {
+    name := `Lean.Vir.RuntimeM.rethrowNative,
+    generateBoxedWrapper := true
+  },
   {
     name := `Lean.Vir.Js.Nullable.isNullNative,
     generateBoxedWrapper := true

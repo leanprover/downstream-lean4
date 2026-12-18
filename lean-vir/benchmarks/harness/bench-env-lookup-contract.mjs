@@ -62,6 +62,7 @@ const environmentLookupSharedHarnessPaths = [
   "web/src/runtime/package-targets.js",
   "web/src/runtime/primitive-value-normalizers.js",
   "web/src/runtime/primitive-values.js",
+  "web/src/runtime/recoverable.js",
   "web/src/runtime/vir-codec.js",
   "web/src/runtime/versions.js",
   "web/src/vir-host-bindings.js",

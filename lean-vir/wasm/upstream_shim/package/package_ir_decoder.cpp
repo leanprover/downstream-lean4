@@ -378,16 +378,16 @@ public:
         }
         uint32_t arity = uleb32();
         uint32_t erased_prefix_args = uleb32();
-        bool is_io = boolean();
-        return { std::move(n), std::move(target), arity, erased_prefix_args, is_io };
+        auto layout = effect();
+        return { std::move(n), std::move(target), arity, erased_prefix_args, layout };
     }
 
     export_call_summary_entry export_summary() {
         object_ref n(name());
-        bool is_io = boolean();
+        auto layout = effect();
         uint32_t arg_count = uleb32();
         bool needs_boxed_wasm32_boundary = boolean();
-        return { std::move(n), is_io, arg_count, needs_boxed_wasm32_boundary };
+        return { std::move(n), layout, arg_count, needs_boxed_wasm32_boundary };
     }
 
 private:

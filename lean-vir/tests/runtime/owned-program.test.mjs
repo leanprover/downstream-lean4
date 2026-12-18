@@ -14,7 +14,6 @@ import {
   IR_PACKAGE_SECTION,
   IR_PACKAGE_VERSION,
   irPackageManifestChecksum,
-  validateIrPackageSetMembers,
 } from "../../web/src/runtime/ir-package.js";
 import {
   INTERFACE_MANIFEST_ARTIFACT,
@@ -184,12 +183,10 @@ async function fixture(options = {}) {
     const runtime = {
       failure: null,
       interfaceManifest: null,
-      installIrPackageSetBytes(bytes) {
+      installIrPackageSetBytes(_bytes, _info, root) {
         state.installs++;
         if (state.installError) throw state.installError;
-        this.interfaceManifest = {
-          exports: validateIrPackageSetMembers(bytes).manifests.at(-1).exports,
-        };
+        this.interfaceManifest = root.manifest;
       },
       callEntry() {
         if (this.failure) throw this.failure;

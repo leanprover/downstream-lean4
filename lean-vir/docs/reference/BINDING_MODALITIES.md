@@ -380,7 +380,7 @@ contract preserves or intentionally changes that member's observable behavior.
 Operations that need repository-private teardown may additionally declare an
 `activeEffect` role:
 
-- `register` creates a pending timer/frame or React-root teardown record;
+- `register` creates a teardown record for a timer, frame, dismissal layer or React root;
 - `use` operates through an existing private record without replacing the
   public JavaScript value;
 - `release` removes the record and performs the corresponding upstream

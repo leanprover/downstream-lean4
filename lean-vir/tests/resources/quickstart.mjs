@@ -84,18 +84,31 @@ if (browser) {
       return { ready: text !== "" && text !== "Loading Lean…", value: text };
     })()`, { timeoutMessage: "authored tutorial did not finish", timeoutMs: 15000 });
     assert.equal(observed, "Hello again, world");
-    const broken = join(site, "broken");
-    mkdirSync(broken);
-    // Ordinary hosting failure: serve the page/config but not its runtime files.
-    for (const name of ["index.html", "main.js", "app.json"]) cpSync(join(site, name), join(broken, name));
-    await navigate(cdp, server.origin + prefix + "broken/index.html");
-    const failure = await waitForBrowserState(cdp, `(() => {
-      const text = document.getElementById("result")?.textContent ?? "";
-      return { ready: text.startsWith("Lean failed:"), value: text };
-    })()`, { timeoutMessage: "tutorial initialization failure was not reported", timeoutMs: 15000 });
-    assert.match(failure, /Lean failed:/);
-    assert.equal(await evaluate(cdp, "document.querySelectorAll('button').length"), 0);
-    writeFileSync(join(evidence, "browser.log"), `${observed}\n${failure}\n`);
+    async function checkFailure(folder, appConfig) {
+      const broken = join(site, folder);
+      mkdirSync(broken);
+      for (const name of ["index.html", "main.js"]) cpSync(join(site, name), join(broken, name));
+      writeFileSync(join(broken, "app.json"), JSON.stringify(appConfig));
+      await navigate(cdp, server.origin + prefix + folder + "/index.html");
+      const failure = await waitForBrowserState(cdp, `(() => {
+        const text = document.getElementById("result")?.textContent ?? "";
+        return { ready: text.startsWith("Lean failed:"), value: text };
+      })()`, { timeoutMessage: "tutorial initialization failure was not reported", timeoutMs: 15000 });
+      assert.equal(await evaluate(cdp, "document.querySelectorAll('button').length"), 0);
+      return failure;
+    }
+    // First omit all assets, then let the runtime report a missing program.
+    const missingRuntime = await checkFailure("missing-runtime", config);
+    assert.ok(missingRuntime.includes(config.runtimeModule), missingRuntime);
+    const missingPack = "missing-program.virres";
+    const failure = await checkFailure("missing-pack", {
+      runtimeModule: `../${config.runtimeModule}`,
+      runtimeManifest: `../${config.runtimeManifest}`,
+      programPack: missingPack,
+    });
+    assert.match(failure, /^Lean failed: .*program-pack/);
+    assert.ok(failure.includes(`${missingPack}: HTTP 404`), failure);
+    writeFileSync(join(evidence, "browser.log"), `${observed}\n${missingRuntime}\n${failure}\n`);
     cdp.close();
   } finally {
     try { await chromium?.close(); }

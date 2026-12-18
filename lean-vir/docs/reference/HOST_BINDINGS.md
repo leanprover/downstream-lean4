@@ -107,11 +107,19 @@ string and array values cross as `Js` resources. Named
 as in `js.string.value`. Exported Lean functions called from JavaScript use
 the structural interface codec.
 
-A failed effectful host import propagates an IO error inside Lean, stopping
-ordinary bind continuation. The owning JavaScript call reports the original
-host exception; catching the internal IO error does not clear that exception.
-Previously completed host effects remain committed. Failures from pure imports
-trap and retire the Wasm instance. Return a Promise only at a `Js` resource
+Only the built-in functions for `js.json.parse` and `js.decodeURIComponent`
+support [typed recovery in Lean](../design/JS_EXCEPTIONS.md). Wrappers and
+replacements do not inherit it. The marker is internal. For an expected
+failure in a custom binding, [return a supported value](../design/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)
+and let unexpected exceptions propagate.
+
+If a custom effectful binding throws, Lean can catch an internal `IO.Error`
+and run Lean-only cleanup. Further host calls stay blocked for the rest
+of the invocation. The owning JavaScript call still fails. Previously
+completed effects remain committed. Failures from pure imports trap and
+retire the Wasm instance.
+
+Return a Promise only at a `Js` resource
 boundary. A native Promise returned for a synchronous scalar result raises
 the synchronous host error, and the runtime observes the discarded Promise's
 rejection.
@@ -277,6 +285,7 @@ termination operation:
 
 - timeouts and intervals;
 - animation frames;
+- document dismissal layers registered by `Hooks.useDismiss`;
 - React roots;
 - Infoview hover observers and their viewport listeners.
 
@@ -288,6 +297,12 @@ frame deactivates and detaches it before calling the platform cancellation
 function. Explicit React-root unmount removes
 its registration only after the platform unmount succeeds, so a failed unmount
 remains visible to lifecycle teardown.
+
+The browser provider shares keydown, focusin and pointerdown listeners
+across dismissal layers in the same document. Each registration belongs to
+the lifecycle that created it. Removing the last layer detaches the listeners.
+See [popup interactions](../guides/REACT.md#keyboard-and-popup-interactions)
+for event ordering and focus rules.
 
 Each browser binding-factory invocation owns a fresh lifecycle unless the
 caller explicitly supplies one. A function-valued `defaultHostBindings` must
@@ -336,7 +351,7 @@ fallback. This does not waive responsibility for accidental retention by VIR.
 Temporary Lean references are still released on success and failure; active
 host effects still use the transaction rollback described above.
 
-A synchronous host exception is rethrown by the owning export or callback call
+An uncaught synchronous host exception is rethrown by the owning export or callback call
 before any placeholder interpreter result is treated as success.
 
 Custom binding maps may expose `[VIR_HOST_DISPOSE]()` for their own active
@@ -368,8 +383,8 @@ The built-in groups closely follow their browser APIs:
 
 Faithful bindings own the short operation names. For example,
 `Document.querySelector` accepts exact `Document` and `Js.String` values.
-Callers convert Lean text with `JsValue.ofString` and nullable results with
-`Js.Nullable.toOption` explicitly; there is no parallel call-and-convert API.
+Callers convert Lean text explicitly with `← text.toJs` (the inline spelling of
+`JsValue.ofString text`) and nullable results with `Js.Nullable.toOption`.
 
 Canvas fill and stroke properties use the exact `CanvasStyle` union value.
 `CanvasStyle.ofString` is the explicit conversion from Lean-owned text into

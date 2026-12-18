@@ -23,7 +23,7 @@ in-memory handles, native calls, and JSON-safe wire codecs.
 
 Keep the three value kinds distinct: `String` (Lean value), `Js.String` (exact
 JavaScript string handle), and `JSL String` (opaque runtime-local carrier
-holding a Lean string). Use `JsValue.ofString` / `toString` to convert between
+holding a Lean string). Use `String.toJs` and `JsValue.toString` to convert between
 `String` and `Js.String`, and `LeanRef.toJSL` / `fromJSL` to keep Lean state
 opaque in JavaScript. For explicit JSON transport or Lean-side RPC decoding
 (`Js.decode?`), use the experimental
@@ -56,9 +56,25 @@ Choose the effect according to the operation:
 | `Browser.DomM` | Read or mutate the DOM, handle events, and manage React roots. |
 | `React.ReactM` | Transparent `RuntimeM` alias naming React construction and hooks. |
 
-`RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Use `RuntimeM.run` or
-`DomM.run` at an explicit exported `IO` boundary. Both effects support Lean
-`try`, `catch` and `finally` with `IO.Error`. The source-level `react`
+`RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Both effects support
+Lean `try`, `catch` and `finally`. An untyped handler selects `IO.Error`.
+
+When migrating code that used `unfold RuntimeM` to run `IO`, keep ordinary
+`IO` actions in the enclosing `IO` block. Use `RuntimeM.run` or `DomM.run` to
+run the runtime action there. `RuntimeM` now uses `EIO RuntimeFailure`
+internally and has no implicit lift from `IO`.
+Catch JS exceptions inside the runtime action. Once a JS exception escapes
+through `RuntimeM.run`, catching the resulting `IO.Error` in the surrounding
+`IO` code cannot clear the failure reported to JavaScript.
+
+Use `catch e : Js.Exception` for synchronous throws from the built-in
+`Js.JSON.parse` and `Js.decodeURIComponent` providers. The original value
+is available as `e.value : Js.Any`. Other providers, including wrappers
+around these functions, can still throw. Catching the resulting `IO.Error`
+in Lean cannot make the JS call succeed. See the [recovery contract and
+custom binding example](../design/JS_EXCEPTIONS.md).
+
+The source-level `react`
 classification remains available to tooling; it does not enforce purity or
 hook ordering, and requires no separate monad implementation.
 
@@ -67,17 +83,32 @@ hook ordering, and requires no separate monad implementation.
 `RuntimeM`; replacing the contents follows Lean reference counting.
 
 Repository package commands build the library automatically.
-The optional infoview integration requires `lake build VirInfoview` and the
-repository npm dependencies because it generates a JavaScript bundle. For a
-downstream project, follow [Lake integration](PACKAGES.md).
+The optional [Infoview integration](INFOVIEW.md) embeds the widget from the
+selected runtime pack. Downstream projects can run `lake build VirInfoview`
+without installing npm. See [Lake integration](PACKAGES.md) for setup.
 
 ## JavaScript Values And Collections
 
 `Js α` carries an exact JavaScript value with a phantom parameter for its
 expected shape. Nominal views such as `Js.String`, `Element`, and
-`Js.Uint8Array` also preserve the underlying JavaScript value. Use
-`js#"text"` or `JsValue.ofString` to construct a `Js.String` from Lean.
-Operations such as `text.trim` and `text.length` use the native string.
+`Js.Uint8Array` also preserve the underlying JavaScript value.
+
+Use `js#"text"` for literals and `← name.toJs` for a computed Lean `String`.
+Both perform the same explicit conversion as `JsValue.ofString` in `RuntimeM`.
+If you already have a `Js.String`, pass it directly. Bind the converted value
+once when you need it in several places.
+
+```lean
+import Vir.Js
+open Lean.Vir
+open scoped Lean.Vir.Js
+
+def labelProps (name : String) : RuntimeM Js.Object := do
+  let label ← name.toJs
+  js%{ "role" := js#"note", "title" := label, "aria-label" := label }
+```
+
+Operations such as `label.trim` and `label.length` use the native string.
 Use `JsValue.toString` to decode it to Lean's `String`.
 
 The primary inheritance chain supports dot notation and argument coercion.
@@ -94,8 +125,8 @@ For a capture listener, pass `true` to both calls and reuse the exact listener.
 element type. `Js.Object.keys` returns the native array of own enumerable string
 keys. `Js.Object.hasOwn` checks a string key, including non-enumerable own
 properties. `Js.JSON.parse` takes `Js.String` and returns the native value as
-`Js.Any`. Invalid JSON raises the original `SyntaxError` through the JavaScript
-caller. The runtime can still accept another call after that error.
+`Js.Any`. An uncaught `SyntaxError` propagates to the JavaScript caller.
+The runtime can still accept another call after that error.
 
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
@@ -296,10 +327,13 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [JavaScript runtime composition](JS_API.md#host-bindings) for provider setup.
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
-For parsed structured replies, `Js.decode?` uses the generated
-`Js.FromJsonSafe` decoder for a closed type. Pair it with a
-`Vir.Interface.JsonSafeWriter.generateJson` server writer. The selected
-`json-safe-v1` representation preserves tagged options and exact integers.
+For parsed structured replies, `Js.decode?` uses the selected
+`Js.FromJsonSafe` instance. Derive a decoder for a closed type, then decode
+`Array` or `List` of that type from a JavaScript array with the built-in
+instances. They decode in order and report the zero-based index of the
+first failing element. Pair the decoder with a
+`Vir.Interface.JsonSafeWriter.generateJson` server writer to preserve tagged
+options and exact integers.
 [Structured typed replies](INFOVIEW.md#structured-typed-replies)
 
 ### Native promises
@@ -349,7 +383,7 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 18.
+encoding. The current SDK uses resource compatibility 22.
 
 ### Browser navigation
 
