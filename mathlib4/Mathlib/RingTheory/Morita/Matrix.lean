@@ -176,6 +176,7 @@ def toModuleCatFromModuleCatLinearEquiv (M : ModuleCat (Matrix ι ι R)) (j : ι
     obtain ⟨y, hy⟩ := by simpa [-SetLike.coe_mem] using (v i).property
     simp [← mul_smul, ← hy]
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 /-- The natural isomorphism showing that `toMatrixModCat` is the right inverse of `toModuleCat`. -/
 def MatrixModCat.counitIso (i : ι) :
@@ -206,6 +207,7 @@ def ModuleCat.matrixEquivalence (i : ι) : ModuleCat R ≌ ModuleCat (Matrix ι 
     simp [unitIso, toModuleCatFromModuleCatLinearEquiv, fromModuleCatToModuleCatLinearEquiv,
       fromModuleCatToModuleCatLinearEquivtoModuleCatObj, Finset.univ_sum_single]
 
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 open ModuleCat.Algebra in
 /-- Moreover `ModuleCat.matrixEquivalence` is a `MoritaEquivalence`. -/

@@ -381,6 +381,7 @@ theorem finprod_def (f : α → M) [Decidable (HasFiniteMulSupport f)] :
     rw [HasFiniteMulSupport, mulSupport_comp_eq_preimage]
     exact mt (fun hf => hf.of_preimage Equiv.plift.surjective) h
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 @[to_additive]
 theorem finprod_of_infinite_mulSupport {f : α → M} (hf : (mulSupport f).Infinite) :
