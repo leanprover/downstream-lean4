@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { registerHostCallRollback } from "../host-boundary.js";
+import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
 import {
   collectCleanupError,
   throwCollectedErrors,
+  throwWithCleanup,
 } from "../runtime/cleanup.js";
 
 export class HostLifecycle {
@@ -74,6 +75,35 @@ export class HostLifecycle {
 
 export function createHostLifecycle() {
   return new HostLifecycle();
+}
+
+// The caller owns the returned setup and chooses when to invoke it. There
+// is no relationship to a host call which happens to be on the stack then.
+export function createAbortableSetup(lifecycle) {
+  return setup => () => {
+    // A host can retire a Lean setup between render and the passive phase.
+    if (callbackRetired(setup)) return undefined;
+    lifecycle.requireActive();
+    let controller = new AbortController();
+    const signal = controller.signal;
+    const cleanup = () => {
+      const owned = controller;
+      if (owned === null) return;
+      controller = null;
+      const errors = [];
+      collectCleanupError(errors, () => lifecycle.removeDisposable(cleanup));
+      // Abort sets signal.aborted before invoking any reentrant listeners.
+      collectCleanupError(errors, () => owned.abort());
+      throwCollectedErrors(errors, "abortable cleanup failed");
+    };
+    try {
+      lifecycle.addDisposable(cleanup, cleanup);
+      setup(signal);
+      return cleanup;
+    } catch (error) {
+      throwWithCleanup(error, cleanup, "abortable setup failed during cleanup");
+    }
+  };
 }
 
 // Portals can live in unrelated DOM subtrees or React roots. Dispatch once

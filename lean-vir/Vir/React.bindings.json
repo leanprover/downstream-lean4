@@ -140,6 +140,15 @@
         "result": { "type": { "lean": "Lean.Vir.Browser.Event", "representation": "js-resource" } }
       },
       {
+        "id": "react.synthetic-event.key", "group": "events", "target": "react.syntheticEvent.key",
+        "lean": "Lean.Vir.React.SyntheticEvent.getKey", "marker": "vir_js",
+        "reason": "Returns React's normalized KeyboardEvent.key when it is a string, or undefined for non-keyboard and malformed synthetic events.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "React.KeyboardEvent.key", "semantics": "preserving" },
+        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource" } }
+      },
+      {
         "id": "react.synthetic-event.target", "group": "events", "target": "react.syntheticEvent.target",
         "lean": "Lean.Vir.React.SyntheticEvent.target", "marker": "vir_js",
         "reason": "Reads the exact originating EventTarget; it can differ from the current listener target and is not assumed to be an Element.",
@@ -183,6 +192,15 @@
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [{ "name": "event", "role": "receiver", "type": { "lean": "Lean.Vir.React.SyntheticEvent", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
+      },
+      {
+        "id": "react.element-type.from-component", "group": "nodes", "target": "react.elementType.fromComponent",
+        "lean": "Lean.Vir.React.ElementType.fromComponentNullable", "marker": "vir_js",
+        "reason": "Checks a React component type and returns the exact function, memo, forwardRef or lazy value; rejects strings, elements and unsupported values.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "React.ElementType", "semantics": "preserving" },
+        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [{ "name": "value", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (Lean.Vir.React.ElementType)", "representation": "js-resource" } }
       },
       {
         "id": "react.props.with-data.children", "group": "nodes", "target": "react.props.withData.children",
@@ -366,12 +384,12 @@
       "description": "Base native React synthetic events with dispatch-scoped EventTarget views, distinct from their underlying browser events.",
       "targets": ["react.syntheticEvent.*"],
       "lean": { "public": ["Lean.Vir.React.SyntheticEvent"] },
-      "upstream": { "kind": "typescript", "package": "@types/react", "version": "19.2.18", "declarations": ["node_modules/@types/react/index.d.ts"], "roots": ["React.BaseSyntheticEvent", "React.SyntheticEvent"] }
+      "upstream": { "kind": "typescript", "package": "@types/react", "version": "19.2.18", "declarations": ["node_modules/@types/react/index.d.ts"], "roots": ["React.BaseSyntheticEvent", "React.SyntheticEvent", "React.KeyboardEvent"] }
     },
     {
       "id": "nodes",
       "title": "React nodes",
-      "targets": ["react.node.*", "react.props.withData.*"],
+      "targets": ["react.node.*", "react.elementType.*", "react.props.withData.*"],
       "lean": { "public": ["Lean.Vir.React.Node", "Lean.Vir.React.ElementType"] },
       "upstream": { "kind": "typescript", "package": "@types/react", "version": "19.2.18", "declarations": ["node_modules/@types/react/index.d.ts"], "roots": ["React.ReactNode", "React.ElementType", "React.createElement"] }
     },

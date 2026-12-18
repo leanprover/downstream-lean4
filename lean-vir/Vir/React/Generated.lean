@@ -35,6 +35,26 @@ opaque createPortal
 
 end React
 
+namespace React.ElementType
+
+/--
+Generated binding for reviewed VIR protocol `react.element-type.from-component`.
+
+Checks a React component type and returns the exact function, memo, forwardRef or lazy value; rejects strings, elements and unsupported values.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.elementType.fromComponent"]
+opaque fromComponentNullable
+    (value : @& Lean.Vir.Js.Any) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js.Nullable (Lean.Vir.React.ElementType))
+
+end React.ElementType
+
 namespace React.Hooks
 
 /--
@@ -536,6 +556,22 @@ This declaration is generated; edit the binding configuration.
 opaque nativeEvent
     (event : @& Lean.Vir.React.SyntheticEvent) :
     Lean.Vir.React.ReactM (Lean.Vir.Browser.Event)
+
+/--
+Generated binding for reviewed VIR protocol `react.synthetic-event.key`.
+
+Returns React's normalized KeyboardEvent.key when it is a string, or undefined for non-keyboard and malformed synthetic events.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.syntheticEvent.key"]
+opaque getKey
+    (event : @& Lean.Vir.React.SyntheticEvent) :
+    Lean.Vir.React.ReactM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `react.synthetic-event.target`.

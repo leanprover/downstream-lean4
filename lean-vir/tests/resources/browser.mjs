@@ -272,7 +272,7 @@ const noticePaths = ["LICENSE", "NOTICE", "lean-LICENSE", "lean-LICENSES"]
 let chromium, cdp;
 const outcomes = [];
 try {
-  chromium = await launchChromium();
+  chromium = await launchChromium({ webgl: true });
   cdp = await openChromiumPage(chromium);
   // Distribution notices remain present, but unavailable notice responses must
   // not participate in program startup. Exercise the actual minimized module.

@@ -162,6 +162,7 @@ export const runtimeTests = Object.freeze(
     { id: "fatal-generation", file: "fatal-generation-smoke.mjs", group: "lean" },
     { id: "trap-diagnostics", file: "trap-diagnostics-smoke.mjs", group: "lean" },
     { id: "js-nat-number", file: "js-nat-number-smoke.mjs", group: "lean" },
+    { id: "reusable-props", file: "reusable-props-smoke.mjs", group: "lean" },
     { id: "js-interface-views", file: "js-interface-views-smoke.mjs", group: "lean" },
     {
       id: "package-generation",
@@ -187,6 +188,7 @@ export const runtimeTests = Object.freeze(
     { id: "managed-core", file: "managed-core-smoke.mjs", group: "lean", nodeArgs: ["--expose-gc"] },
     { id: "shared-lean-ownership", file: "shared-lean-ownership-smoke.mjs", group: "lean" },
     { id: "browser-navigation", file: "browser-navigation.mjs", group: "browser" },
+    { id: "abortable-effects", file: "abortable-effects-smoke.mjs", group: "browser" },
     { id: "react-portal-prefix", file: "react-portal-prefix-smoke.mjs", group: "browser" },
   ].map(freezeRuntimeTest),
 );

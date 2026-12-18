@@ -13,21 +13,32 @@ open Lean.Vir Lean.Vir.Browser Lean.Vir.React
 
 open scoped Lean.Vir.Js
 
+/-- Read the React key and native repeat policy during the same dispatch. -/
+@[vir_export] def normalizedKey (event : SyntheticEvent) : DomM (Js.UndefinedOr Js.String) := do
+  let native ← event.nativeEventInDom
+  let some keyboard ← KeyboardEvent.fromEvent native | Js.UndefinedOr.undefined
+  if ← keyboard.getRepeat then return ← Js.UndefinedOr.undefined
+  SyntheticEvent.getKey event
+
+@[vir_export] def component (value : Js.Any) : ReactM (Js.Nullable ElementType) := do
+  Js.Nullable.ofOption (← ElementType.fromComponent? value)
+
 /-- Called from a native component. The component owns the refs and open state. -/
 @[vir_export] def useInteractions
     (group anchor popup : Ref (Js.Nullable Browser.Element))
-    (active : Bool) (close : Js.Function0 Unit) : ReactM Unit := do
+    (pressState : Ref (Js Bool)) (active : Bool) (close : Js.Function0 Unit) : ReactM Unit := do
   let dismiss : Browser.DomM Unit := Js.Function.call0Void close
   Hooks.useRovingFocus group (← js#":scope > [data-item]")
-  Hooks.useDismiss anchor popup active dismiss
+  Hooks.useDismiss anchor popup active dismiss (pressState := some pressState)
   Hooks.useFloating anchor popup active dismiss
 
 @[vir_export] def usePortalInteractions
     (anchor popup : Ref (Js.Nullable Browser.Element))
-    (active pointerOpened consumeEscape : Bool)
+    (pressState : Ref (Js Bool)) (active pointerOpened consumeEscape : Bool)
     (close : Js.Function0 Unit) : ReactM Unit := do
   let dismiss : Browser.DomM Unit := Js.Function.call0Void close
   Hooks.useDismiss anchor popup active dismiss (consumeEscape := consumeEscape)
+    (pressState := some pressState)
   Hooks.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
 
 @[vir_export] def mount (container portalTarget : Element) (identifierPrefix : Js.String) :
@@ -39,7 +50,8 @@ open scoped Lean.Vir.Js
       let group ← Hooks.useRef (← Js.Nullable.null (α := Element))
       let anchor ← Hooks.useRef (← Js.Nullable.null (α := Element))
       let popup ← Hooks.useRef (← Js.Nullable.null (α := Element))
-      useInteractions group anchor popup true (← Js.Function.ofLean0Void (pure ()))
+      let pressState ← Hooks.useRef (← JsValue.ofBool false)
+      useInteractions group anchor popup pressState true (← Js.Function.ofLean0Void (pure ()))
       let child ← jsx%{<span ref={popup} className="portal-child">{pure id}</span>}
       let portal ← React.createPortal child portalTarget
       jsx%{<section ref={group} id={id}>

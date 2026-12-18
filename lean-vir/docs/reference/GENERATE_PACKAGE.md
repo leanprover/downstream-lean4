@@ -247,7 +247,7 @@ metadata records exact build-time React/ReactDOM versions from
 Loader success status and declaration counts remain separate, including
 for successful empty packages. The SDK requires manifest 17, package
 format 14, and matching JavaScript/Wasm artifacts. Resource-backed loading uses
-compatibility 22. Installed manifest metadata remains deeply frozen; installers
+compatibility 24. Installed manifest metadata remains deeply frozen; installers
 reject older ABIs before replacing an SDK.
 When the generator or runtime revision changes, regenerate the package set and
 install the SDK produced from that same revision.

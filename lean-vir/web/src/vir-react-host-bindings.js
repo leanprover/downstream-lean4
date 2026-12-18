@@ -29,6 +29,20 @@ const REACT_BINDINGS = Object.freeze({
     defaultPrevented: "defaultPrevented",
   }),
   ...methodBindings("react.syntheticEvent", { preventDefault: 0, stopPropagation: 0 }),
+  "react.syntheticEvent.key": (event) => {
+    const key = event.key;
+    return typeof key === "string" ? key : undefined;
+  },
+  "react.elementType.fromComponent": (value) => {
+    if (typeof value === "function") return value;
+    if (value === null || typeof value !== "object") return null;
+    const tag = value.$$typeof;
+    return tag === Symbol.for("react.memo") ||
+      tag === Symbol.for("react.forward_ref") ||
+      tag === Symbol.for("react.lazy")
+      ? value
+      : null;
+  },
   "react.useState": (initial) => React.useState(initial),
   "react.useReducer": (reducer, initial) =>
     React.useReducer(reducer, initial),

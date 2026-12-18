@@ -8,7 +8,7 @@ import { countLiveCallbacks } from "../support/lean-ownership.js";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { RpcSessions } from "@leanprover/infoview-api";
-import { EditorContext, EditorConnection, useClientNotificationEffect } from "@leanprover/infoview";
+import { EditorContext, EditorConnection, useClientNotificationEffect, useEvent, useServerNotificationEffect } from "@leanprover/infoview";
 import { createVirRuntime } from "../../web/src/vir-runtime.js";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
@@ -157,6 +157,8 @@ async function run() {
           const bindings = createBrowserHostBindings({
             reactHostBindings: createBrowserReactHostBindings,
             infoviewUseClientNotificationEffect: useClientNotificationEffect,
+            infoviewUseServerNotificationEffect: useServerNotificationEffect,
+            infoviewUseEvent: useEvent,
           });
           const get = bindings["js.object.get"];
           bindings["js.object.get"] = (object, key) => {
@@ -453,7 +455,7 @@ async function run() {
     check(
       text().includes("replacement / local 0") &&
         !text().includes("old package"),
-      "unmounted generation's Lean stale guard prevents a late success",
+      "unmounted generation's native retirement prevents a late success",
     );
     old.dispose();
     check(countLiveCallbacks(old.hostState) === 0, "explicit disposal releases old Lean roots");

@@ -595,9 +595,19 @@ assert.deepEqual(editor?.analysis, {
 assert.ok(editor?.bindings.some((binding) =>
   binding.target === "infoview.editorApi.insertText"));
 assert.equal(editor?.coverage.summary["contract-linked"], 0);
-assert.equal(editor?.coverage.summary["protocol-linked"], 6);
-// The position fields are provided separately by the native panel-position group.
-assert.equal(editor?.coverage.summary.missing, 3);
+assert.equal(editor?.coverage.summary["protocol-linked"], 7);
+assert.ok(editor?.bindings.some(binding => binding.target === "infoview.editorConnection.revealLocation"));
+// Positions have a dedicated group. The event hooks subscribe through useEvent
+// without exposing the raw events object as a standalone getter.
+assert.deepEqual(editor?.coverage.members.filter(m => m.status === "missing").map(m => m.id).sort(), [
+  "DocumentPosition.character", "DocumentPosition.line", "DocumentPosition.uri", "EditorConnection.events",
+]);
+const lifecycle = roots.find(root => root.library === "infoview-panel" && root.id === "document-lifecycle");
+assert.equal(lifecycle?.coverage.summary.unmatchedTargets, 0);
+for (const target of [
+  "infoview.useFileProgressEffect", "infoview.fileProgressProcessingInfo.isFatal",
+  "infoview.editorConnection.useServerStoppedEffect", "infoview.editorConnection.useServerRestartedEffect",
+]) assert.ok(lifecycle.bindings.some(binding => binding.target === target), target);
 assert.equal(editor?.workItems.length, 0);
 assert.ok(editor?.generatedOperations.every((operation) =>
   operation.id === "infoview.editorContext"

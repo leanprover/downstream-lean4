@@ -814,6 +814,37 @@
         "result": {"type": {"lean": "Lean.Vir.Js.Promise (Response)", "representation": "js-resource"}}
       },
       {
+        "id": "browser.abort-signal.any", "group": "abort-controller", "target": "browser.abortSignal.any",
+        "lean": "Lean.Vir.Browser.AbortSignal.any", "marker": "vir_js",
+        "reason": "The extractor covers the interface but omits static methods on the merged global. Pass the exact array to native AbortSignal.any to preserve ordering and reason identity.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "AbortSignal", "semantics": "preserving" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [{ "name": "signals", "type": { "lean": "Lean.Vir.Js.Array AbortSignal", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "AbortSignal", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.abort-signal.setup", "group": "abort-controller", "target": "browser.abortSignal.setup",
+        "lean": "Lean.Vir.Browser.AbortSignal.setup", "marker": "vir_js",
+        "reason": "Create a setup function. Each invocation supplies a fresh native signal and returns native cleanup. Aborts on setup failure or host disposal.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "arguments": [{ "name": "start", "type": { "lean": "Lean.Vir.Js.Function1 AbortSignal Unit", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit))", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.abort-signal.unless-aborted", "group": "abort-controller", "target": "browser.abortSignal.unlessAborted",
+        "lean": "Lean.Vir.Browser.AbortSignal.unlessAborted", "marker": "vir_js",
+        "reason": "Guard a native unary void callback before Lean entry and release the captured callback on abort. Already-entered work runs to completion.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "arguments": [
+          { "name": "signal", "type": { "lean": "AbortSignal", "representation": "js-resource" } },
+          { "name": "callback", "type": { "lean": "Lean.Vir.Js.Function1 α Unit", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Lean.Vir.Js.Function1 α Unit", "representation": "js-resource" } }
+      },
+      {
         "id": "browser.abortController.create", "group": "abort-controller", "target": "browser.abortController.create",
         "lean": "Lean.Vir.Browser.AbortController.create", "marker": "vir_js",
         "reason": "Calls new AbortController() and returns the exact controller. The generator derives methods and properties but does not lower TypeScript construct signatures, so only construction is declared explicitly.",
@@ -1264,10 +1295,13 @@
     {
       "id": "abort-controller",
       "title": "Abort controller",
-      "targets": ["browser.abortController.*"],
+      "targets": ["browser.abortController.*", "browser.abortSignal.*"],
       "lean": { "public": ["Lean.Vir.Browser.AbortController", "Lean.Vir.Browser.AbortSignal"] },
       "upstream": { "kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["AbortController", "AbortSignal"] },
       "mappings": [
+        { "typescript": "AbortSignal.aborted", "accessors": {
+          "get": { "target": "browser.abortSignal.aborted", "lean": "Lean.Vir.Browser.AbortSignal.aborted" }
+        } },
         { "typescript": "AbortController.abort", "targets": ["browser.abortController.abort"], "lean": ["Lean.Vir.Browser.AbortController.abort"], "receiverName": "controller" },
         { "typescript": "AbortController.signal", "accessors": {
           "get": { "target": "browser.abortController.getSignal", "lean": "Lean.Vir.Browser.AbortController.getSignal" }
@@ -1508,6 +1542,15 @@
           }
         },
         {
+          "typescript": "Event.defaultPrevented",
+          "accessors": {
+            "get": {
+              "target": "browser.event.defaultPrevented",
+              "lean": "Lean.Vir.Browser.Event.getDefaultPrevented"
+            }
+          }
+        },
+        {
           "typescript": "Event.preventDefault",
           "targets": ["browser.event.preventDefault"],
           "lean": ["Lean.Vir.Browser.Event.preventDefault"]
@@ -1532,6 +1575,60 @@
             "get": {
               "target": "browser.keyboardEvent.getKey",
               "lean": "Lean.Vir.Browser.KeyboardEvent.getKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.isComposing",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getIsComposing",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getIsComposing"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.altKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getAltKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getAltKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.ctrlKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getCtrlKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getCtrlKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.metaKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getMetaKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getMetaKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.shiftKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getShiftKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getShiftKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.repeat",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getRepeat",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getRepeat"
             }
           }
         }

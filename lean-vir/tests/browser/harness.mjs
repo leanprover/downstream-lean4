@@ -316,13 +316,15 @@ async function waitForDevToolsPort(profileDir, child, launchError, stderr) {
   );
 }
 
-export async function launchChromium({ exposeGc = false } = {}) {
+export async function launchChromium({ exposeGc = false, webgl = false } = {}) {
   const executable = await requireChromiumExecutable();
   const profileDir = await mkdtemp(`${tmpdir()}/lean-vir-chromium-`);
   const child = spawn(executable, [
     "--headless=new",
     "--disable-dev-shm-usage",
-    "--disable-gpu",
+    // Headless Chromium no longer reliably falls back to software WebGL
+    // with GPU access disabled. Only the local drawing fixtures need it.
+    webgl ? "--use-angle=swiftshader" : "--disable-gpu",
     "--no-first-run",
     ...(exposeGc ? ["--js-flags=--expose-gc"] : []),
     "--no-sandbox",

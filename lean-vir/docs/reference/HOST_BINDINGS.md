@@ -203,6 +203,13 @@ ownership cell, plus its call description. One private WeakMap associates both
 target kinds with their cells. There is no public retain/release protocol, and
 native JavaScript functions acquire no Lean lifetime.
 
+Converted callbacks expose a non-enumerable, non-configurable getter keyed
+by `Symbol.for("lean-vir.callbackRetired")`. Matching browser providers can
+check this bit synchronously across bundles without receiving the cell or
+runtime. A missing getter leaves only the signal check. An older runtime
+or a wrapper that hides the getter can therefore still throw on entry after
+shutdown. Use matching assets and guard the converted callback directly.
+
 A live value strongly retains its original runtime generation: the Wasm instance
 and host state containing its Lean payload. Collection releases the foreign root
 through a best-effort finalizer; explicit disposal of a healthy generation releases
@@ -258,8 +265,11 @@ After that, distinguish releasing UI ownership from shutting down the interprete
 | Explicit runtime disposal | Invalidates Lean callbacks/JSL and attempts all runtime-owned cleanup. |
 | Runtime generation selection | A factory creates a fresh instance and may reuse the compiled module. Reachable callbacks/JSL retain their original generation; explicit `dispose` invalidates them. They never move into a new generation. |
 
-Normal shell cleanup detaches its loaded reference; React owns descendant
-unmount and cleanup errors. Package fingerprints and configuration props drive
+The shell transfers a fresh runtime to React during the
+[publication layout effect](../guides/INFOVIEW.md#publication-and-recovery).
+The loader still owns cleanup after the factory returns and queues a state
+update. React owns descendant unmount and cleanup errors when the shell is
+removed. Package fingerprints and configuration props drive
 code acquisition without polling. Healthy proof/context updates preserve the
 loaded component, and obsolete load results cannot install UI. Each new generation
 uses a fresh runtime and browser/React bindings, reusing compiled Wasm.
@@ -285,6 +295,7 @@ termination operation:
 
 - timeouts and intervals;
 - animation frames;
+- controllers acquired by invoking a `Browser.AbortSignal.setup` function;
 - document dismissal layers registered by `Hooks.useDismiss`;
 - React roots;
 - Infoview hover observers and their viewport listeners.
@@ -332,7 +343,16 @@ remain application-owned. When a preconstructed binding map is intentionally
 shared, its lifecycle remains active until the application disposes it. Runtime
 shutdown does not close admission for another runtime using that supplied map.
 
-New lifecycle-managed resources are published transactionally. Before invoking a
+Preparing an [abortable setup](../guides/REACT.md#cancellation) creates only a
+function. Its caller owns each later invocation. Setup failure aborts that
+invocation. The function registers cleanup with the owning lifecycle before
+calling user code and returns it on success. A disposed lifecycle rejects
+new work. Shut down shared services after their users unmount. An unrelated
+binding on the stack cannot roll back a committed setup or its guarded
+callbacks. The signal holds guards weakly, so dropping an unpublished guard
+also releases its reference to the callback.
+
+Resources acquired directly by a binding are published transactionally. Before invoking a
 binding, the runtime opens a private transaction. An active resource created by
 that call registers an undo operation. The transaction commits only after the returned
 JavaScript value has been completely lowered to Lean. If the binding throws,

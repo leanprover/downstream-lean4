@@ -35,19 +35,42 @@ export async function checkInteractions(wasmBytes, packageBytes) {
   const h = React.createElement;
   const host = document.createElement("div"), outside = document.createElement("button");
   const target = document.createElement("div");
-  let committed, root, observedKey;
+  let committed, root, observedKey, sharedPressState, blurSawPress;
   const closes = [];
-  function Sample({ revision, open = false, items }) {
+  const pointerListenerTypes = new Set(["pointerdown", "pointerup", "pointercancel"]);
+  const pointerListeners = new Map([...pointerListenerTypes].map(type => [type, new Set()]));
+  const addDescriptor = Object.getOwnPropertyDescriptor(document, "addEventListener");
+  const removeDescriptor = Object.getOwnPropertyDescriptor(document, "removeEventListener");
+  const nativeAdd = document.addEventListener, nativeRemove = document.removeEventListener;
+  Object.defineProperty(document, "addEventListener", { configurable: true, value(type, listener, options) {
+    const capture = typeof options === "boolean" ? options : Boolean(options?.capture);
+    if (pointerListenerTypes.has(type) && capture) pointerListeners.get(type).add(listener);
+    return nativeAdd.call(this, type, listener, options);
+  } });
+  Object.defineProperty(document, "removeEventListener", { configurable: true, value(type, listener, options) {
+    const capture = typeof options === "boolean" ? options : Boolean(options?.capture);
+    if (pointerListenerTypes.has(type) && capture) pointerListeners.get(type).delete(listener);
+    return nativeRemove.call(this, type, listener, options);
+  } });
+  const pointerListenerCount = type => pointerListeners.get(type).size;
+  function Sample({ revision, open = false, items, portal = true }) {
     const group = React.useRef(null), anchor = React.useRef(null), popup = React.useRef(null);
+    const pressState = React.useRef(false);
     runtime.call("Vir.Fixtures.ReactPortalPrefix.useInteractions",
-      group, anchor, popup, open, () => closes.push(revision));
-    React.useEffect(() => { committed = revision; });
-    return h(React.Fragment, null, h("div", { ref: group, onKeyDown: e => { observedKey = e.key; } },
+      group, anchor, popup, pressState, open, () => closes.push(revision));
+    React.useEffect(() => { sharedPressState = pressState; committed = revision; });
+    const popupNode = open && h(revision === "replace-popup" ? "aside" : "div", {
+      ref: popup, "data-test-popup": "", style: { width: 140, height: 54, maxHeight: 180 },
+    }, h("span", null, "selectable"), h("button", null, "nested"));
+    const popupTree = portal && popupNode ? createPortal(popupNode, target) : popupNode;
+    return h(React.Fragment, null, h("div", { ref: group, onKeyDown: e => {
+        observedKey = runtime.call("Vir.Fixtures.ReactPortalPrefix.normalizedKey", e);
+      },
+      onBlurCapture: () => { blurSawPress = pressState.current; } },
       ...items.map(name => h("span", { key: name, "data-item": name,
         ref: name === "a" ? anchor : null }, name)),
       h("input")),
-      open && createPortal(h("div", { ref: popup, style: { width: 140, height: 54, maxHeight: 180 } },
-        h("span", null, "selectable"), h("button", null, "nested")), target));
+      popupTree);
   }
   // Dispatch from the parent layout effect, after Sample commits and before
   // passive effects. Waiting for the next frame would hide missed input.
@@ -55,11 +78,19 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     React.useLayoutEffect(() => { onCommit?.(); });
     return children;
   }
-  async function render(revision, open = false, items = ["a", "b", "c"], onCommit) {
-    root.render(h(React.StrictMode, null, h(Parent, { onCommit }, h(Sample, { revision, open, items }))));
+  async function render(revision, open = false, items = ["a", "b", "c"], onCommit, portal = true) {
+    root.render(h(React.StrictMode, null, h(Parent, { onCommit }, h(Sample, { revision, open, items, portal }))));
     await until(() => committed === revision, "missing commit " + revision);
   }
   try {
+    const component = value => runtime.call("Vir.Fixtures.ReactPortalPrefix.component", value);
+    for (const candidate of [Sample, React.memo(Sample), React.forwardRef(() => null),
+      React.lazy(() => Promise.resolve({ default: Sample }))]) {
+      check(component(candidate) === candidate, "component identity changed across Lean");
+    }
+    for (const value of ["div", h(Sample), { $$typeof: Symbol("react.memo") }]) {
+      check(component(value) === null, "accepted an invalid component");
+    }
     const html = renderToString(h(Sample, { revision: 0, items: ["a"] }));
     check(html.includes("data-item") && !/tabindex/i.test(html), "server rendering ran a DOM effect");
     host.style.cssText = "position:fixed;right:4px;bottom:4px;width:95px;height:36px;overflow:auto";
@@ -70,7 +101,17 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     const stops = () => host.querySelectorAll('[tabindex="0"]');
     check(stops().length === 1 && stops()[0] === a, "one initial tab stop");
     a.focus();
-    check(key(a, "ArrowRight", { altKey: true }) && document.activeElement === a, "shortcut stolen");
+    for (const flag of ["altKey", "ctrlKey", "metaKey", "shiftKey", "isComposing"]) {
+      check(key(a, "ArrowRight", { [flag]: true }) && document.activeElement === a,
+        "roving focus stole " + flag);
+    }
+    const prevented = new KeyboardEvent("keydown", {
+      key: "ArrowRight", bubbles: true, cancelable: true,
+    });
+    prevented.preventDefault();
+    a.dispatchEvent(prevented);
+    check(document.activeElement === a, "roving focus moved after preventDefault");
+    check(key(a, "Esc") && observedKey === "Escape", "Lean missed React key normalization");
     check(key(a, "ArrowLeft"), "consumed an arrow at the boundary");
     check(!key(a, "ArrowRight") && document.activeElement === b, "arrow navigation");
     check(observedKey === "ArrowRight", "React parent did not see the arrow");
@@ -83,8 +124,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     observer.disconnect();
     check(writes === 0, "unchanged items rewrote tabindex");
     check(stops().length === 1 && stops()[0] === b && document.activeElement === b, "lost focus or Tab stop on edit");
-    key(b, "End");
-    check(document.activeElement === c, "End");
+    check(!key(b, "End", { repeat: true }) && document.activeElement === c,
+      "repeated End still navigates");
+    check(observedKey === undefined, "native repeat flag was lost");
     b.focus();
     check(stops().length === 1 && stops()[0] === b, "direct focus did not move the stop");
     key(b, "Home");
@@ -92,7 +134,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     check(key(host.querySelector("input"), "ArrowLeft"), "nested input lost its arrow key");
 
     await render(3, true);
-    const popup = target.firstElementChild, button = popup.querySelector("button");
+    let popup = target.firstElementChild, button = popup.querySelector("button");
+    check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 1),
+      "useDismiss must reuse one document capture listener per pointer event");
     const box = () => popup.getBoundingClientRect();
     await until(() => box().bottom <= a.getBoundingClientRect().top && box().right <= innerWidth,
       "popup must flip above the anchor and stay in the viewport");
@@ -111,6 +155,21 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     popup.style.height = "54px";
     await until(() => box().bottom <= a.getBoundingClientRect().top &&
       box().bottom >= a.getBoundingClientRect().top - 9, "popup did not shrink");
+
+    // The parent blur runs after VIR's capture listener and can retain the
+    // popup while focus transfers during text selection.
+    a.focus();
+    const selectable = popup.firstElementChild;
+    selectable.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    check(sharedPressState.current, "popup press state was not published on pointerdown");
+    button.focus();
+    check(blurSawPress === true, "parent blur missed popup press during selection");
+    selectable.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    check(!sharedPressState.current, "popup press state survived pointerup");
+    selectable.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    selectable.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true }));
+    check(!sharedPressState.current, "popup press state survived pointercancel");
+
     target.tabIndex = -1;
     let released = false;
     window.addEventListener("pointerup", () => { released = true; }, { once: true });
@@ -125,6 +184,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
 
     await render(4, true, ["a", "c"]);
     check(host.querySelector("[data-item]") === a && target.firstElementChild === popup, "remounted on edit");
+    check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 1),
+      "rerender added duplicate document pointer listeners");
     button.focus();
     popupEvent("pointerleave");
     await new Promise(resolve => setTimeout(resolve, 220));
@@ -135,8 +196,32 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     check(!closes.length && document.activeElement === button, "ignored nested control");
     check(!key(button, "Escape"), "popup Escape must be handled");
     check(closes.join() === "4" && document.activeElement === a, "Escape must use latest callback and restore focus");
+    popup.firstElementChild.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    check(sharedPressState.current, "popup press state did not set before replacement");
+    await render("replace-popup", true, ["a", "c"]);
+    check(target.firstElementChild !== popup && target.firstElementChild.tagName === "ASIDE",
+      "popup replacement fixture did not replace the node");
+    check(!sharedPressState.current, "replaced popup retained its press state");
+    popup = target.firstElementChild;
+    button = popup.querySelector("button");
     await render(5);
+    check(!sharedPressState.current, "closing the popup retained its press state");
+    check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 0),
+      "closing left document pointer listeners registered");
     check(!popup.style.position && popup.style.maxHeight === "180px", "popup styles survived close");
+
+    await render("inline-open", true, undefined, undefined, false);
+    const inlinePopup = host.querySelector("[data-test-popup]");
+    check(inlinePopup && !target.firstElementChild, "inline popup fixture did not render inline");
+    check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 1),
+      "inline popup installed duplicate document pointer listeners");
+    inlinePopup.firstElementChild.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    check(sharedPressState.current, "inline popup did not publish its press state");
+    inlinePopup.firstElementChild.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true }));
+    check(!sharedPressState.current, "inline popup press state survived pointercancel");
+    await render("inline-close", false, undefined, undefined, false);
+    check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 0),
+      "closing inline popup left document pointer listeners registered");
     outside.focus();
     let editorEscape;
     await render(6, true, undefined, () => { editorEscape = key(outside, "Escape"); });
@@ -188,9 +273,14 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     await render(16);
     await render(17, true);
     popupEvent("pointerleave");
+    target.firstElementChild.firstElementChild.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    check(sharedPressState.current, "press state did not set before teardown");
     root.unmount();
     root = null;
     await until(() => !target.childElementCount, "portal survived unmount");
+    check(!sharedPressState.current, "teardown retained popup press state");
+    check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 0),
+      "teardown left document pointer listeners registered");
     key(outside, "Escape");
     await new Promise(resolve => setTimeout(resolve, 220));
     check(closes.join() === "4,6,8,12,15", "listener or timer survived unmount");
@@ -209,8 +299,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
       document.body.append(nestedTarget);
       function Layer({ id, active, pointer, destination, children }) {
         const anchor = React.useRef(null), popup = React.useRef(null);
+        const pressState = React.useRef(false);
         runtime.call("Vir.Fixtures.ReactPortalPrefix.usePortalInteractions",
-          anchor, popup, active, pointer, true, () => dismissed.push(id));
+          anchor, popup, pressState, active, pointer, true, () => dismissed.push(id));
         return h(React.Fragment, null, h("button", { id: id + "-anchor", ref: anchor }, id),
           active && createPortal(h("div", { id: id + "-popup", ref: popup },
             children || h("button", { id: id + "-focus" }, "inside")), destination));
@@ -266,6 +357,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
         await show(layer("editor", false));
         outside.focus();
         await show(layer("editor", true));
+        check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 1),
+          "portal popup installed duplicate document pointer listeners");
         let hostWouldClose;
         const observe = event => { if (event.key === "Escape") hostWouldClose = !event.defaultPrevented; };
         document.addEventListener("keydown", observe);
@@ -278,6 +371,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
           layer("inner", inner, false, nestedTarget));
         await show(nested(true, false));
         await show(nested(true, true));
+        check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 2),
+          "nested portals must each reuse one capture listener per popup");
         const inner = nestedTarget.querySelector("#inner-focus");
         inner.focus();
         check(!dismissed.includes("outer"), "focus inside a child portal dismissed the parent");
@@ -289,6 +384,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
         check(dismissed.at(-1) === "outer", "second Escape did not dismiss the outer layer");
         check(document.activeElement === host.querySelector("#outer-anchor"), "outer Escape did not restore focus");
         await show(nested(false, false));
+        check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 0),
+          "closing nested portals left document pointer listeners registered");
         await show(nested(true, false));
         await show(nested(true, true));
         target.querySelector("#outer-popup").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -303,6 +400,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
         await show(nested(true, false));
         testRoot.unmount();
         testRoot = null;
+        check(["pointerdown", "pointerup", "pointercancel"].every(type => pointerListenerCount(type) === 0),
+          "unmounted portal layers left pointer listeners registered");
         check(key(outside, "Escape"), "unmounted layers kept their Escape listener");
       } finally {
         testRoot?.unmount();
@@ -315,5 +414,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     host.remove();
     target.remove();
     outside.remove();
+    if (addDescriptor) Object.defineProperty(document, "addEventListener", addDescriptor);
+    else delete document.addEventListener;
+    if (removeDescriptor) Object.defineProperty(document, "removeEventListener", removeDescriptor);
+    else delete document.removeEventListener;
   }
 }

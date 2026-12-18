@@ -18,6 +18,23 @@ namespace Lean.Vir
 namespace Infoview
 
 /--
+Generated binding for reviewed VIR protocol `infoview.file-progress-effect`.
+
+Subscribes through the upstream useServerNotificationEffect to $/lean/fileProgress. The exact payload object and hook cleanup are preserved.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.useFileProgressEffect"]
+opaque useFileProgressEffect
+    (callback : @& Lean.Vir.Js.Function1 Infoview.FileProgressParams Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
+/--
 Generated binding for reviewed VIR protocol `infoview.interactiveCode`.
 
 Returns the exact public upstream InteractiveCode function for React composition, not a Lean-callable render action. Supply native props with the required fmt field; the enclosing infoview owns its contexts.
@@ -172,6 +189,42 @@ end Infoview.EditorApi
 namespace Infoview.EditorConnection
 
 /--
+Generated binding for reviewed VIR protocol `infoview.server-stopped-effect`.
+
+Subscribes to the native serverStopped event with upstream useEvent. A cleared stop reason is delivered as undefined.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; connection js-resource/borrowed/call; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorConnection.useServerStoppedEffect"]
+opaque useServerStoppedEffect
+    (connection : @& Infoview.EditorConnection)
+    (callback : @& Lean.Vir.Js.Function1 (Lean.Vir.Js.UndefinedOr Infoview.ServerStoppedReason) Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
+/--
+Generated binding for reviewed VIR protocol `infoview.server-restarted-effect`.
+
+Subscribes to the native serverRestarted event with upstream useEvent and preserves the initialization result object.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; connection js-resource/borrowed/call; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorConnection.useServerRestartedEffect"]
+opaque useServerRestartedEffect
+    (connection : @& Infoview.EditorConnection)
+    (callback : @& Lean.Vir.Js.Function1 Infoview.ServerInitializeResult Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
+/--
 Generated binding for reviewed VIR protocol `infoview.editorConnection.api`.
 
 Returns the exact native editor API receiver.
@@ -204,7 +257,221 @@ opaque revealPosition
     (position : @& Infoview.PanelPosition) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined)
 
+/--
+Generated binding for reviewed VIR protocol `infoview.editorConnection.revealLocation`.
+
+Calls the upstream revealLocation with a native {uri, range} location object and returns its Promise unchanged.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; connection js-resource/borrowed/call; uri js-resource/borrowed/call; range js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorConnection.revealLocation"]
+opaque revealLocation
+    (connection : @& Infoview.EditorConnection)
+    (uri : @& Lean.Vir.Js.String)
+    (range : @& Infoview.EditorRange) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined)
+
 end Infoview.EditorConnection
+
+namespace Infoview.EditorRange
+
+/--
+Generated binding for reviewed VIR protocol `infoview.editor-range.start`.
+
+Returns the exact LSP start position.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; range js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorRange.start"]
+opaque getStart
+    (range : @& Infoview.EditorRange) :
+    Lean.Vir.RuntimeM (Infoview.EditorRangePosition)
+
+/--
+Generated binding for reviewed VIR protocol `infoview.editor-range.end`.
+
+Returns the exact LSP end position.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; range js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorRange.end"]
+opaque getEnd
+    (range : @& Infoview.EditorRange) :
+    Lean.Vir.RuntimeM (Infoview.EditorRangePosition)
+
+end Infoview.EditorRange
+
+namespace Infoview.EditorRangePosition
+
+/--
+Generated binding for reviewed VIR protocol `infoview.editor-range-position.line`.
+
+Returns the native LSP line number without narrowing it.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; position js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorRangePosition.line"]
+opaque line
+    (position : @& Infoview.EditorRangePosition) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `infoview.editor-range-position.character`.
+
+Returns the native LSP character offset without narrowing it.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; position js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.editorRangePosition.character"]
+opaque character
+    (position : @& Infoview.EditorRangePosition) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js Float)
+
+end Infoview.EditorRangePosition
+
+namespace Infoview.FileProgressParams
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.text-document`.
+
+Returns the exact textDocument object from the progress notification.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; params js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressParams.textDocument"]
+opaque textDocument
+    (params : @& Infoview.FileProgressParams) :
+    Lean.Vir.RuntimeM (Infoview.FileProgressTextDocument)
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.processing`.
+
+Returns the exact processing ranges array, including entries marked FatalError.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; params js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressParams.processing"]
+opaque processing
+    (params : @& Infoview.FileProgressParams) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Array Infoview.FileProgressProcessingInfo)
+
+end Infoview.FileProgressParams
+
+namespace Infoview.FileProgressProcessingInfo
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.range`.
+
+Returns the exact LSP range attached to a processing item.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressProcessingInfo.range"]
+opaque range
+    (info : @& Infoview.FileProgressProcessingInfo) :
+    Lean.Vir.RuntimeM (Infoview.EditorRange)
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.kind`.
+
+Returns the optional native LeanFileProgressKind number, including FatalError (2).
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressProcessingInfo.kind"]
+opaque kind
+    (info : @& Infoview.FileProgressProcessingInfo) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float))
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.is-fatal`.
+
+Checks whether kind is exactly LeanFileProgressKind.FatalError; missing and other kinds return false.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressProcessingInfo.isFatal"]
+opaque isFatal
+    (info : @& Infoview.FileProgressProcessingInfo) :
+    Lean.Vir.RuntimeM (Bool)
+
+end Infoview.FileProgressProcessingInfo
+
+namespace Infoview.FileProgressTextDocument
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.uri`.
+
+Returns the exact document URI string.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; document js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressTextDocument.uri"]
+opaque uri
+    (document : @& Infoview.FileProgressTextDocument) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.String)
+
+/--
+Generated binding for reviewed VIR protocol `infoview.file-progress.version`.
+
+Returns the optional document version without inventing a default.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; document js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.fileProgressTextDocument.version"]
+opaque version
+    (document : @& Infoview.FileProgressTextDocument) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float))
+
+end Infoview.FileProgressTextDocument
 
 namespace Infoview.HoverDom
 
@@ -548,6 +815,22 @@ end Infoview.InteractiveHypothesisBundle
 namespace Infoview.InteractiveTermGoal
 
 /--
+Generated binding for reviewed VIR protocol `infoview.interactive-term-goal.range`.
+
+Returns the exact optional LSP range attached to an interactive term goal, so native source ranges can be passed to revealLocation.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.interactiveTermGoal.range"]
+opaque range
+    (goal : @& Infoview.InteractiveTermGoal) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr Infoview.EditorRange)
+
+/--
 Generated binding for reviewed VIR protocol `infoview.interactive-term-goal.hyps`.
 
 Returns InteractiveTermGoal.hyps as its exact native array.
@@ -700,6 +983,42 @@ opaque termGoal
     Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr Infoview.InteractiveTermGoal)
 
 end Infoview.PanelWidgetProps
+
+namespace Infoview.ServerStoppedReason
+
+/--
+Generated binding for reviewed VIR protocol `infoview.server-stopped.message`.
+
+Returns the native server-stopped message string.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; reason js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.serverStoppedReason.message"]
+opaque message
+    (reason : @& Infoview.ServerStoppedReason) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.String)
+
+/--
+Generated binding for reviewed VIR protocol `infoview.server-stopped.reason`.
+
+Returns the native server-stopped reason string.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; reason js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "infoview.serverStoppedReason.reason"]
+opaque reason
+    (reason : @& Infoview.ServerStoppedReason) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.String)
+
+end Infoview.ServerStoppedReason
 
 namespace Infoview.TextInsertKind
 

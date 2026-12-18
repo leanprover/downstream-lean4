@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import {
+  createAbortableSetup,
   createAnimationHostBindings,
   createDismissHostBindings,
   createHostLifecycle,
@@ -157,6 +158,8 @@ export function createBrowserHostBindings({
   infoviewInteractiveCode = null,
   infoviewStripTags = null,
   infoviewUseClientNotificationEffect = null,
+  infoviewUseServerNotificationEffect = null,
+  infoviewUseEvent = null,
   lifecycle = createHostLifecycle(),
   infoviewEditorContext = null,
   infoviewPositionToTdpp = null,
@@ -168,6 +171,7 @@ export function createBrowserHostBindings({
       : createReactHostBindings(reactHostBindings, lifecycle);
   return {
     ...PASSIVE_BROWSER_HOST_BINDINGS,
+    "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
     ...createDismissHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
@@ -182,6 +186,8 @@ export function createBrowserHostBindings({
       editorContext: infoviewEditorContext,
       positionToTdpp: infoviewPositionToTdpp,
       lifecycle,
+      useServerNotificationEffect: infoviewUseServerNotificationEffect,
+      useEvent: infoviewUseEvent,
     }),
     [VIR_HOST_DISPOSE]: () => lifecycle.dispose(),
   };

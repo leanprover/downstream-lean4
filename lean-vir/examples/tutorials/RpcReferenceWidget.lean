@@ -15,8 +15,8 @@ public section
 /-!
 A Lean-authored React component calling the official position-specific RPC
 session. Replies remain exact JavaScript values, including their server
-references. An ordinary effect aborts obsolete requests and guards publication
-independently of cancellation. See `RpcReferenceWidget.md`.
+references. Each passive setup owns a fresh signal. Its callbacks check for
+retirement before entry and again before publication. See `RpcReferenceWidget.md`.
 -/
 
 namespace RpcReferenceWidget
@@ -71,14 +71,13 @@ structure Input where
   uri : Js.String
 
 private structure ResponseState where
+  key : Js.Object
   reply : Option (Js Reply) := none
   status : String := "loading"
   error : String := ""
 
 private def renderView (child : FunctionComponent ((Props.WithData (Js Reply)))) (input : Input) :
     ReactM Node := do
-  let initializer ← Js.Function.ofLean0 (LeanRef.toJSL ({} : ResponseState))
-  js#let (responseValue, responseSetter) ← Hooks.useState initializer
   js#let (revisionValue, revisionSetter) ← Hooks.useState (α := Js Nat) (← JsValue.ofNat 0)
   let one ← JsValue.ofNat 1
   let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
@@ -90,42 +89,47 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
   -- Undefined dependencies also follow replacement of the upstream editor context.
   Infoview.useClientNotificationEffect (← js#"textDocument/didChange") changed
     (← Js.UndefinedOr.undefined)
-  let effect ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do
-    let active ← RuntimeRef.new true
-    let abort ← AbortController.create
+  -- A new request identity also distinguishes transitions A → B → A.
+  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty) (← js#[
+    Js.erase input.session, Js.erase input.query, Js.erase input.uri, Js.erase revisionValue])
+  let initializer ← Js.Function.ofLean0 (LeanRef.toJSL ({ key } : ResponseState))
+  js#let (responseValue, responseSetter) ← Hooks.useState initializer
+  let saved : ResponseState ← LeanRef.fromJSL responseValue
+  let state ← if ← Js.strictEqual saved.key key then pure saved else do
+    let next : ResponseState := { key, reply := saved.reply }
+    Js.Function.callVoid responseSetter (React.SetStateAction.ofValue (← LeanRef.toJSL next))
+    pure next
+  let effect ← Js.Function.ofLeanVoid fun (signal : AbortSignal) =>
+      Browser.DomM.toRuntime do
+    let isCurrent : RuntimeM Bool := do
+      return !(← Browser.DomM.toRuntime (AbortSignal.aborted signal))
     let options ← Infoview.ClientRequestOptions.empty
-    Infoview.ClientRequestOptions.setAbortSignal options (← AbortController.getSignal abort)
-    let loading ← Js.Function.ofLean fun previous => do
-      let previous : ResponseState ← LeanRef.fromJSL previous
-      LeanRef.toJSL { previous with status := "loading", error := "" }
-    Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater loading)
+    Infoview.ClientRequestOptions.setAbortSignal options signal
+    -- Compare immutable identities rather than reading a mutable signal in
+    -- an updater. React can eagerly evaluate or replay a queued update.
+    let publish (change : ResponseState → ResponseState) : RuntimeM Unit := do
+      unless ← isCurrent do return
+      let update ← Js.Function.ofLean fun previous => do
+        let value : ResponseState ← LeanRef.fromJSL previous
+        unless ← Js.strictEqual value.key key do return previous
+        LeanRef.toJSL (change value)
+      Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater update)
     let pending ← request input.session (← js#"RpcBrowserServer.create")
       input.query options
     let succeed ← Js.Function.ofLeanVoid fun (reply : Js Reply) => do
-      if ← active.get then
-        -- Validate before publication; a bad message rejects this Promise chain.
-        let _ ← message reply
-        Js.Function.callVoid responseSetter (React.SetStateAction.ofValue (← LeanRef.toJSL {
-          reply := some reply, status := "ready" : ResponseState }))
+      -- Validation can call foreign code and reenter React. Recheck afterwards.
+      let _ ← message reply
+      publish fun _ => { key, reply := some reply, status := "ready" }
     let fail ← Js.Function.ofLeanVoid fun (_error : Js.Any) => do
-      if ← active.get then
-        let failed ← Js.Function.ofLean fun previous => do
-          let previous : ResponseState ← LeanRef.fromJSL previous
-          LeanRef.toJSL { previous with
-            status := "error"
-            error := "The request or response handler failed" }
-        Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater failed)
-    let handled ← Js.Promise.thenVoid pending succeed
+      publish fun previous => { previous with
+        status := "error", error := "The request or response handler failed" }
+    let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal succeed)
     let ignore ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => pure ()
-    -- Handles both request rejection and exceptions in the fulfillment handler.
-    let _ ← Js.Promise.thenVoidWithRejection handled ignore fail
-    let cleanup ← Js.Function.ofLean0Void <| Browser.DomM.toRuntime do
-      active.set false
-      AbortController.abort abort
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[
-    Js.erase input.session, Js.erase input.query, Js.erase revisionValue]))
-  let state : ResponseState ← LeanRef.fromJSL responseValue
+    -- Guard both request rejection and exceptions in the fulfillment handler.
+    let _ ← Js.Promise.thenVoidWithRejection handled
+      (← Js.Function.unlessAborted signal ignore) (← Js.Function.unlessAborted signal fail)
+    pure ()
+  Hooks.useEffect (← AbortSignal.setup effect) (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
   let previous := if state.reply.isSome then " Showing the previous response." else ""
   let status := if state.status == "loading" then s!"Loading…{previous}"
     else if state.status == "error" then s!"Request failed: {state.error}.{previous}"

@@ -277,3 +277,9 @@ def inputElement? (event : @& Event) : DomM (Option (HTMLInputElement)) := do
 end Event
 
 end Lean.Vir.Browser
+
+namespace Lean.Vir.Js.Function
+
+export Lean.Vir.Browser.AbortSignal (unlessAborted)
+
+end Lean.Vir.Js.Function

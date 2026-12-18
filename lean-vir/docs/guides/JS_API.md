@@ -131,7 +131,7 @@ both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
 
-The resource loader expects compatibility 22 for both runtime and program
+The resource loader expects compatibility 24 for both runtime and program
 bundles.
 
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has
@@ -151,7 +151,7 @@ The browser app, Node wrapper and SDK share the same managed runtime.
 | `vir-runtime.js` | Browser runtime factories with default host providers. |
 | `vir-runtime-node.js` | Node runtime factories with environment-neutral value and console providers. |
 | `vir-host-bindings.js` | Common and browser host binding factories. |
-| `vir-react-host-bindings.js` | React bindings; imports `react` and `react-dom/client`. |
+| `vir-react-host-bindings.js` | React 19 bindings. Imports `react`, `react-dom` and `react-dom/client`. |
 
 See the [managed runtime composition](../development/MANAGED_RUNTIME_COMPOSITION.md)
 for the canonical internal module map and ownership boundaries.
@@ -752,6 +752,37 @@ def titleRoundtrip (title : String) : Lean.Vir.Browser.DomM String := do
   Lean.Vir.Browser.Document.setTitle document (← Lean.Vir.JsValue.ofString title)
   Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Document.getTitle document)
 ```
+
+### Reuse property names and small indices
+
+`js%{...}` is convenient for one-off objects, but its literal property names
+are converted each time the object is built. For repeated prop construction,
+convert each name once and retain the key in the owning scope.
+
+```lean
+let key ← Lean.Vir.Js.Object.Key.fromString "key"
+let classNameKey ← Lean.Vir.Js.Object.Key.fromString "className"
+let className ← "token".toJs
+let indices ← Lean.Vir.Js.Number.IndexTable.create 16
+for i in [:count] do
+  let props ← Lean.Vir.Js.Object.empty
+  let index : Fin 16 := ⟨i % 16, Nat.mod_lt _ (by decide)⟩
+  key.set props (indices.get index)
+  classNameKey.set props className
+```
+
+`Key.fromString` makes the Lean-to-JavaScript string conversion explicit and
+stores the resulting native property key. `Key.ofJs` wraps an existing
+`Js.String` without converting it. `Key.set` defines an own writable,
+enumerable, configurable data property using the same semantics as
+`Js.Construction.field`. This bypasses inherited setters.
+`Js.Object.set` remains ordinary JavaScript assignment.
+
+`IndexTable.create n` converts the native numbers zero through `n - 1`
+once and returns a table owned by that caller. Its `UInt32` size keeps every
+index in JavaScript's exact integer range. Reuse entries only within that
+runtime's scope. `get` requires a `Fin n`, while
+`get?` accepts a `Nat` and reports out-of-range indices as `none`.
 
 `Document.title` is exposed as the faithful `getTitle`/`setTitle` property
 pair with an explicit `Document` receiver. `Document.current` separately

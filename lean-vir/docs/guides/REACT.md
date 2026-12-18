@@ -4,6 +4,8 @@ React, DOM mounting, hooks and ProofWidgets HTML/JSX are experimental convenienc
 outside VIR's official [support scope](../SUPPORT.md). This guide describes their
 current implementation and limits.
 
+VIR targets React 19. Use matching versions of `react` and `react-dom`.
+The repository tests against React 19.2, including `Activity` and `Suspense`.
 VIR binds native React values and operations for Lean-authored components.
 Start here for component authoring; use [Infoview](INFOVIEW.md) to mount a
 widget in the editor or call its Lean server. The [host contract](../reference/HOST_BINDINGS.md)
@@ -40,6 +42,11 @@ array; the host spreads that array into React's variadic child arguments.
 existing `Js.String` directly. `Node.fragment props children`
 constructs a `React.Fragment` element with exact props and a JavaScript child
 array, including an optional key in the props object.
+
+`ElementType.fromComponent? value` checks an arbitrary native value and
+preserves function components and React's memo, forwardRef and lazy wrappers.
+It returns `none` for tags, element values, local symbols and other unsupported
+values. Use `ElementType.tag` for native tags.
 
 ### Lean HTML and JSX
 
@@ -317,6 +324,13 @@ the React event unchanged, typed as `React.SyntheticEvent`, not
 `Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
+`SyntheticEvent.getKey` returns React's normalized key as
+`Js.UndefinedOr Js.String`, so a base synthetic event without a string key
+cannot be mistaken for a valid key. The `Browser.KeyboardEvent` view exposes
+native `isComposing`, modifier and `repeat` flags. Use the inherited
+`Browser.Event.getDefaultPrevented` for the native cancellation state. Repeats can be handled
+separately from key activation. `SyntheticEvent.nativeEventInDom` reads the
+underlying event in a `DomM` action without an explicit effect conversion.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;
 narrow an event target explicitly before accessing element-specific members.
 As in TypeScript, read `currentTarget` during dispatch: React can clear it after
@@ -340,7 +354,8 @@ open scoped Lean.Vir.Js
 def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
     (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
   Hooks.useRovingFocus group (← js#":scope > [data-item]")
-  Hooks.useDismiss anchor popup active close
+  let popupPressed ← Hooks.useRef (← JsValue.ofBool false)
+  Hooks.useDismiss anchor popup active close (pressState := some popupPressed)
   Hooks.useFloating anchor popup active close
 ```
 
@@ -377,6 +392,11 @@ body. Use the hooks independently when you only need one behavior.
   composing and already prevented keys. Later listeners should check
   `defaultPrevented`. Earlier listeners must defer when their panel owns an
   open tooltip, including one rendered in a separate portal.
+  An optional `pressState` ref is set before blur when a pointer press starts
+  inside the popup. Read its current boolean in a parent blur handler to keep
+  text selection from closing that parent. VIR reuses the hook's document
+  capture listeners. The ref clears on pointer release or cancellation, close,
+  popup replacement and teardown. Give each popup its own ref.
   The hook unregisters before calling the close action, so an outside click
   that also changes focus dismisses the layer once. Set `active` to false
   when closing and back to true when reopening to register the layer again.
@@ -425,7 +445,7 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
 | `dispatch(action)` | `Js.Function.callVoid` passes the exact action to the native dispatch function. |
 | `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
-| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
+| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. See [cancellation](#cancellation) for native setup and cleanup. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
 | `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
@@ -444,6 +464,60 @@ namespaces. VIR does not expose hydration or root error callbacks.
 Use `createPortal` to place a subtree in another DOM element
 while keeping its React parent and lifetime. Render the returned portal as a
 child of that parent.
+
+## Cancellation
+
+Use React's ordinary passive effect to start a request. Given a
+`start : Js.Function1 Browser.AbortSignal Unit` and the usual dependencies,
+pass a setup function to React.
+
+```lean
+Hooks.useEffect (← Browser.AbortSignal.setup start) deps
+```
+
+Preparing the function acquires nothing. Each invocation, including a Strict
+Mode replay, gives `start` a fresh native signal and returns native cleanup.
+React calls cleanup on replacement or unmount. Throwing during setup also
+aborts that invocation. A surrounding host call cannot roll back a committed
+effect. Server rendering never runs the setup.
+
+The [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) guards the
+fulfillment callback, then attaches a second step for both transport errors
+and errors in the fulfillment callback. Inside the setup, given the request
+Promise and three unary void callbacks, use
+
+```lean
+let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal onReply)
+let _ ← Js.Promise.thenVoidWithRejection handled
+  (← Js.Function.unlessAborted signal ignore)
+  (← Js.Function.unlessAborted signal onError)
+```
+
+A guard can run repeatedly while active. Abort drops its callback reference.
+Later calls return JavaScript `undefined`, so a skipped rejection handler
+fulfills its resulting Promise. Active errors propagate normally. Pass the
+signal to the transport separately to request cancellation.
+
+**React timing.** A new view can commit before passive cleanup. Tag results
+with their request identity, and use pure state updaters to reject mismatches.
+Recheck freshness after calls that can reenter React. If a stale request must
+skip expensive work before passive cleanup, track the committed identity with
+`Hooks.useBrowserLayoutEffect`. Suspense can clean up layout effects while
+leaving the request alive. Clearing the identity in layout cleanup can lose
+a reply delivered while hidden. Starting the request itself in a layout effect
+blocks paint and can restart it when Suspense reveals the view.
+An owner that explicitly invalidates a document can combine its signal with
+the request signal via `Browser.AbortSignal.any` on supporting hosts. Share
+one combination per request and end the request's scope on cleanup.
+
+**Runtime lifetime.** A retained Lean function keeps its healthy runtime
+reachable. Explicit disposal and fatal Wasm failures can still prevent entry.
+Guard the Lean callback directly so even reactions queued before a trap can
+check for failure synchronously, before the cleanup microtask. Arbitrary JS
+wrappers hide that check. Native cleanup can still run after a trap. Disposal
+of the owning host bindings aborts outstanding setups. Hosts supplying shared
+bindings own their disposal separately. Ordinary unguarded callbacks retain
+their existing error behavior.
 
 ## Host implementation and validation
 

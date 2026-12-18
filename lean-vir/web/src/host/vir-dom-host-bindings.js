@@ -10,6 +10,53 @@ import {
   propertyGetters,
   propertySetters,
 } from "./vir-js-value-bindings.js";
+import { callbackRetired } from "../host-boundary.js";
+import { throwWithCleanup } from "../runtime/cleanup.js";
+
+// A long-lived signal must not keep settled Promise handlers alive. The
+// wrapper owns its callback through a weak key. Abort drops the whole table,
+// including callbacks whose wrappers are still held by pending Promises.
+const signalCallbacks = new WeakMap();
+
+function clearAbortedCallbacks() {
+  // A manually dispatched event does not change the native signal state.
+  if (!this.aborted) return;
+  signalCallbacks.delete(this);
+  this.removeEventListener("abort", clearAbortedCallbacks);
+}
+
+function makeGuard(signal) {
+  return function guarded(argument) {
+    // An earlier abort listener can reenter before our listener runs.
+    if (signal.aborted) return;
+    const callbacks = signalCallbacks.get(signal);
+    const callback = callbacks?.get(guarded);
+    if (callback === undefined) return;
+    if (callbackRetired(callback)) callbacks.delete(guarded);
+    // Inspecting a callable proxy above may itself trigger abort.
+    else if (!signal.aborted) callback(argument);
+  };
+}
+
+function unlessAborted(signal, callback) {
+  const guarded = makeGuard(signal);
+  if (signal.aborted) return guarded;
+  let callbacks = signalCallbacks.get(signal);
+  if (callbacks === undefined) {
+    callbacks = new WeakMap();
+    try {
+      signal.addEventListener("abort", clearAbortedCallbacks);
+    } catch (error) {
+      throwWithCleanup(error, () => signal.removeEventListener("abort", clearAbortedCallbacks),
+        "callback guard failed during cleanup");
+    }
+    signalCallbacks.set(signal, callbacks);
+  }
+  // The wrapper is a weak key. A failed conversion cannot retain it, and
+  // an unrelated host transaction must not revoke a published guard.
+  callbacks.set(guarded, callback);
+  return guarded;
+}
 
 export const DOM_TOKEN_LIST_BINDINGS = Object.freeze(
   methodBindings("browser.domTokenList", { add: 1, remove: 1, toggle: 1, contains: 1 }),
@@ -41,12 +88,21 @@ export const EVENT_BINDINGS = Object.freeze({
   ...propertyGetters("browser.wheelEvent", {
     getDeltaX: "deltaX", getDeltaY: "deltaY", getCtrlKey: "ctrlKey",
   }),
+  ...propertyGetters("browser.abortSignal", { aborted: "aborted" }),
+  "browser.abortSignal.any": signals => AbortSignal.any(signals),
+  "browser.abortSignal.unlessAborted": unlessAborted,
   "browser.abortController.create": () => new AbortController(),
   ...propertyGetters("browser.abortController", { getSignal: "signal" }),
   ...methodBindings("browser.abortController", { abort: 0 }),
   ...identityBindings("js.value.browser", ["eventListener"]),
-  ...propertyGetters("browser.keyboardEvent", { getKey: "key" }),
-  ...propertyGetters("browser.event", { target: "target", currentTarget: "currentTarget" }),
+  ...propertyGetters("browser.keyboardEvent", {
+    getKey: "key", getIsComposing: "isComposing", getAltKey: "altKey",
+    getCtrlKey: "ctrlKey", getMetaKey: "metaKey", getShiftKey: "shiftKey",
+    getRepeat: "repeat",
+  }),
+  ...propertyGetters("browser.event", {
+    target: "target", currentTarget: "currentTarget", defaultPrevented: "defaultPrevented",
+  }),
   "browser.eventTarget.asElement": (target) =>
     isElement(target) ? target : null,
   ...methodBindings("browser.event", { preventDefault: 0, stopPropagation: 0 }),

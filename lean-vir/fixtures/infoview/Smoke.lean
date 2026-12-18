@@ -259,10 +259,9 @@ unsafe def rejectNonModuleSnapshot : IO Unit := do
   expect "base64 Lean" (Lean.Vir.Infoview.base64Encode "Lean".toUTF8 == "TGVhbg==")
   expect "embedded widget bundle does not normalize panel props" <|
     (Lean.Vir.Infoview.widget.javascript.splitOn "surfaceFromInfoviewProps").length == 1
-  expect "embedded widget bundle uses infoview react-dom external" <|
-    1 < (Lean.Vir.Infoview.widget.javascript.splitOn "from \"react-dom\"").length
-  expect "embedded widget bundle loads react-dom/client dynamically" <|
-    1 < (Lean.Vir.Infoview.widget.javascript.splitOn "import(\"react-dom/client\")").length
+  for specifier in ["react", "react-dom", "react-dom/client", "@leanprover/infoview"] do
+    expect s!"embedded widget imports {specifier} from the host" <|
+      Lean.Vir.Infoview.widget.javascript.contains s!"from \"{specifier}\""
   expectPathOk "web/public/demo-host.irpkg" "web/public/demo-host.irpkg"
   expectPathError ""
   expectPathError "/tmp/demo-host.irpkg"

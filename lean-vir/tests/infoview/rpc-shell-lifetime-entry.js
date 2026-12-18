@@ -34,7 +34,10 @@ async function post(path, body) {
 globalThis.__rpcShell = {
   session: null,
   observe(options) {
-    const state = { label: `G${states.length + 1}`, events: [], contexts: [] };
+    const state = {
+      label: `G${states.length + 1}`, events: [], contexts: [],
+      packageBytes: options.irPackageSet[0],
+    };
     states.push(state);
     return {
       state,
@@ -111,6 +114,7 @@ async function run() {
     sessions,
     root;
   let packageReplyDelayMs = 0;
+  let holdNextPackage = null;
   let failNextPackageTransport = null;
   let invalidEntryCall;
   const expectedLivePackageFailures = new Set();
@@ -145,9 +149,10 @@ async function run() {
         const id = ++nextId,
           call = { id, params, startedAt: performance.now() };
         calls.push(call);
-        const replyDelay = params.method === "Lean.Vir.Infoview.buildIRPackage"
-          ? packageReplyDelayMs
-          : 0;
+        const isPackage = params.method === "Lean.Vir.Infoview.buildIRPackage";
+        const replyDelay = isPackage ? packageReplyDelayMs : 0;
+        const hold = isPackage ? holdNextPackage : null;
+        if (hold) holdNextPackage = null;
         const signal = options?.abortSignal;
         const cancel = () => {
           call.cancelled = true;
@@ -166,9 +171,14 @@ async function run() {
           call.value = await post("/call", { id, params });
           // Delay delivery of a genuine server reply, not package generation or
           // its contents. The official RpcSessions client still receives it.
-          if (replyDelay > 0) {
+          if (hold || replyDelay > 0) {
             const started = performance.now();
-            await new Promise((resolve) => setTimeout(resolve, replyDelay));
+            if (hold) {
+              hold.call = call;
+              await hold.promise;
+            } else {
+              await new Promise((resolve) => setTimeout(resolve, replyDelay));
+            }
             call.replyDelayMs = performance.now() - started;
           }
           return call.value;
@@ -613,23 +623,31 @@ async function run() {
     await waitForLiveText("first unsaved implementation edit", "implementation-v2");
     check(states.at(-1) !== liveInitial, "an implementation edit installs a fresh generation");
 
-    // Hold the older build response, publish a newer generation, then release it.
-    packageReplyDelayMs = 2250;
-    const heldBuildStart = calls.length;
-    await editGenerated('"implementation-v2"', '"implementation-v3"');
-    await waitFor("held implementation package reply", () =>
-      calls.slice(heldBuildStart).some((call) =>
-        call.params.method === "Lean.Vir.Infoview.buildIRPackage" &&
-        call.value && !call.settled));
-    packageReplyDelayMs = 0;
-    await editGenerated('"implementation-v3"', '"implementation-v4"');
-    await waitForLiveText("latest rapid implementation edit", "implementation-v4");
-    const heldBuild = calls.slice(heldBuildStart).find((call) =>
-      call.params.method === "Lean.Vir.Infoview.buildIRPackage");
-    await waitFor("older implementation reply settles", () => heldBuild?.settled);
-    check(heldBuild?.replyDelayMs >= 2200, "the older implementation reply was held");
-    check(liveText() === "implementation-v4", "rapid edits converge to the latest valid implementation");
-    check(states.at(-1).runtime.disposed, "late obsolete candidate is disposed");
+    // Hold v3 until v4 is visible. Server elaboration time cannot determine
+    // the order, and RPC settlement alone does not finish runtime creation.
+    const heldBuild = Promise.withResolvers();
+    holdNextPackage = heldBuild;
+    let published, beforeRelease;
+    try {
+      await editGenerated('"implementation-v2"', '"implementation-v3"');
+      await waitFor("held implementation package reply", () => heldBuild.call?.value);
+      await editGenerated('"implementation-v3"', '"implementation-v4"');
+      await waitForLiveText("latest rapid implementation edit", "implementation-v4");
+      check(!heldBuild.call.settled, "the older implementation reply is still held");
+      published = states.at(-1);
+      beforeRelease = states.length;
+    } finally {
+      heldBuild.resolve();
+    }
+    await waitFor("late obsolete candidate is disposed", () =>
+      states[beforeRelease]?.runtime?.disposed);
+    const stale = states[beforeRelease];
+    const olderBytes = atob(heldBuild.call.value.dataBase64);
+    check(stale.packageBytes.length === olderBytes.length &&
+      stale.packageBytes.every((byte, i) => byte === olderBytes.charCodeAt(i)),
+      "the discarded runtime belongs to the held package");
+    check(!published.runtime.disposed && liveText() === "implementation-v4",
+      "the newer widget stays live after the obsolete runtime is disposed");
     await editGenerated('"implementation-v4"', '"implementation-v5"');
     await waitForLiveText("next implementation edit", "implementation-v5");
 
@@ -843,7 +861,7 @@ async function run() {
         final: "implementation-v7",
         proofEditPackageRequests,
         whitespacePackageRequests,
-        heldReplyDelayMs: heldBuild?.replyDelayMs ?? null,
+        heldReplyDelayMs: heldBuild.call.replyDelayMs,
       },
       generatedInvalidRepair: true,
       generatedInitialRecovery: true,

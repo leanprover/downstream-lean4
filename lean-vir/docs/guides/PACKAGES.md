@@ -155,7 +155,7 @@ ordering, integrity and duplicate-identity rules. Browsers load neither
 `.olean` nor Lean's raw `.ir` files.
 
 The SDK uses manifest 17, package format 14, runtime ABI 5 and resource
-compatibility 22. Format 14 distinguishes ordinary IO errors from runtime
+compatibility 24. Format 14 distinguishes ordinary IO errors from runtime
 errors in the binary call signatures. Regenerate format-13 packages and
 their descriptors, even though the manifest version is unchanged. Install
 the matching JavaScript and Wasm SDK from the same `lean_vir` revision.

@@ -31,18 +31,29 @@ snapshot methods are acceptance fixtures, not public VIR APIs.
 The effect constructs an ordinary JavaScript options object with
 `Infoview.ClientRequestOptions.empty`, then
 `ClientRequestOptions.setAbortSignal` assigns the exact native
-`AbortController` signal to `options.abortSignal`. Neither operation wraps the
+effect-owned `AbortSignal` to `options.abortSignal`. Neither operation wraps the
 options or signal, and the empty object omits `abortSignal` rather than using
 `null`.
 
-The effect attaches Lean callbacks to the exact Promise returned by
-`RpcSession.callWithOptions`. Cleanup first marks its `RuntimeRef Bool` inactive
-and then aborts the controller. Aborting is only a transport request: a late
-success may still arrive, and attached handlers remain attached. The independent
-`active` check prevents either a stale success or error from publishing state.
-The last successful response remains visible while a replacement request loads
-or fails; no placeholder response is fabricated. Failure displays a generic
-message rather than assuming that an arbitrary rejection has a `.message` field.
+`Hooks.useEffect` receives the ordinary setup function returned by
+`Browser.AbortSignal.setup`. Each passive setup gets a fresh controller.
+Its native cleanup aborts once, even if Lean can no longer run. Setup failure
+also attempts cleanup. Rendering acquires no request resources.
+
+The effect guards each Promise callback with `Js.Function.unlessAborted`.
+The second step handles both request rejection and exceptions thrown by the
+first step. A transport may still deliver a late success. The native guard
+checks for abort or terminal runtime failure before entering Lean.
+
+React may commit new inputs before it cleans up the previous passive effect.
+The widget memoizes a request key for the session, query, URI and revision.
+A different key starts a loading state while preserving the previous reply.
+Discarding the memo can cause an extra request, which is safe. A callback
+rechecks the signal after foreign code can reenter React. Its state updater
+compares immutable keys, so React can defer or replay it without consulting
+a mutable signal. An abandoned render leaves the committed request active.
+The last successful response remains visible while a replacement request
+loads or fails. A generic message covers rejections of any type.
 
 The response stays an exact JavaScript graph. `reference` projects the original
 nested server reference and `readReference` sends that value back to its owning
@@ -81,13 +92,13 @@ notification subscription, but it does not hard-dispose the VIR runtime.
 Surviving callbacks therefore remain callable in their original generation and
 must obey the application's stale guard.
 
-This example leaves Promise continuations attached. Explicit runtime disposal
-invalidates them before Lean body entry, so a later response can produce an
-unhandled Promise rejection. Another Lean rejection handler or stale guard
-cannot run after disposal. An embedding requiring quiet immediate teardown
-needs terminal handling outside the disposed runtime; waiting for every request
-is not sufficient for work that may never settle. See the
-[runtime disposal contract](../../docs/reference/HOST_BINDINGS.md#lean-backed-javascript-values).
+Promise continuations remain attached, but after native retirement the guarded
+ones return undefined without entering Lean, even after disposal or a fatal
+runtime failure. Active callback errors still propagate through the existing
+Promise chain. The guard checks for synchronous runtime failure too, so it skips
+callbacks queued ahead of the failure notification microtask. Ordinary native cleanup and owned-host disposal can abort without
+interpreter entry.
+See the [runtime disposal contract](../../docs/reference/HOST_BINDINGS.md#lean-backed-javascript-values).
 
 For the real-server browser check and prerequisites, see
 [Infoview RPC and lifetime checks](../../docs/HARNESS.md#infoview-rpc-and-lifetime-checks).
