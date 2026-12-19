@@ -112,8 +112,8 @@ variable {R : Type u} [EuclideanDomain R]
 local infixl:50 " ≺ " => EuclideanDomain.r
 
 local instance wellFoundedRelation : WellFoundedRelation R where
-  rel := EuclideanDomain.r
-  wf := r_wellFounded
+  Rel := EuclideanDomain.r
+  wellFounded := r_wellFounded
 
 -- see Note [lower instance priority]
 instance (priority := 70) : Div R :=

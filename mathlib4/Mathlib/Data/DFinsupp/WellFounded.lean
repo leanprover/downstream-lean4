@@ -106,7 +106,7 @@ theorem Lex.acc_of_single_erase [DecidableEq ι] {x : Π₀ i, α i} (i : ι)
   classical
     convert ←
       @Acc.of_fibration _ _ _ _ _ (lex_fibration r s) ⟨{ i }, _⟩
-        (InvImage.accessible snd <| hs.prod_gameAdd hu)
+        (Acc.invImage snd <| hs.prod_gameAdd hu)
     convert piecewise_single_erase x i
 
 theorem Lex.acc_zero (hbot : ∀ ⦃i a⦄, ¬s i a 0) : Acc (DFinsupp.Lex r s) 0 :=
@@ -157,11 +157,11 @@ theorem Lex.acc (hbot : ∀ ⦃i a⦄, ¬s i a 0) [∀ i, WellFounded (s i)]
 
 theorem Lex.wellFounded (hbot : ∀ ⦃i a⦄, ¬s i a 0) [∀ i, WellFounded (s i)]
     (hr : WellFounded <| rᶜ ⊓ (· ≠ ·)) : WellFounded (DFinsupp.Lex r s) :=
-  ⟨fun x => by classical exact Lex.acc hbot x fun i _ => hr.apply i⟩
+  ⟨fun x => by classical exact Lex.acc hbot x fun i _ => hr.acc i⟩
 
 theorem Lex.wellFounded' (hbot : ∀ ⦃i a⦄, ¬s i a 0) [∀ i, WellFounded (s i)]
     [Std.Trichotomous r] (hr : WellFounded (Function.swap r)) : WellFounded (DFinsupp.Lex r s) :=
-  Lex.wellFounded hbot <| Subrelation.wf
+  Lex.wellFounded hbot <| WellFounded.subrelation
     (fun {i j} h ↦ Not.imp_symm (@Std.Trichotomous.trichotomous ι r _ i j h.left) h.right) hr
 
 end Zero
@@ -188,10 +188,10 @@ variable (r : ι → ι → Prop) {s : ∀ i, α i → α i → Prop}
 theorem Pi.Lex.wellFounded [IsStrictTotalOrder ι r] [Finite ι] [hs : ∀ i, WellFounded (s i)] :
     WellFounded (Pi.Lex r (fun {i} ↦ s i)) := by
   obtain h | ⟨⟨x⟩⟩ := isEmpty_or_nonempty (∀ i, α i)
-  · convert emptyWf.wf
+  · convert WellFoundedRelation.empty.wellFounded
   let : ∀ i, Zero (α i) := fun i => ⟨(hs i).min ⊤ ⟨x i, trivial⟩⟩
   have := Fintype.ofFinite ι
-  refine InvImage.wf equivFunOnFintype.symm (Lex.wellFounded' (fun i a => ?_) ?_)
+  refine WellFounded.invImage equivFunOnFintype.symm (Lex.wellFounded' (fun i a => ?_) ?_)
   exacts [(hs i).not_lt_min ⊤ trivial, Finite.wellFounded_of_trans_of_irrefl (Function.swap r)]
 
 instance Pi.Lex.wellFoundedLT [LinearOrder ι] [Finite ι] [∀ i, LT (α i)]
@@ -210,7 +210,7 @@ instance Function.Lex.wellFoundedLT {α} [LinearOrder ι] [Finite ι] [LT α] [W
 theorem DFinsupp.Lex.wellFounded_of_finite [IsStrictTotalOrder ι r] [Finite ι] [∀ i, Zero (α i)]
     [∀ i, WellFounded (s i)] : WellFounded (DFinsupp.Lex r s) :=
   have := Fintype.ofFinite ι
-  InvImage.wf equivFunOnFintype (Pi.Lex.wellFounded r)
+  WellFounded.invImage equivFunOnFintype (Pi.Lex.wellFounded r)
 
 instance DFinsupp.Lex.wellFoundedLT_of_finite [LinearOrder ι] [Finite ι] [∀ i, Zero (α i)]
     [∀ i, LT (α i)] [hwf : ∀ i, WellFoundedLT (α i)] : WellFoundedLT (Lex (Π₀ i, α i)) :=
@@ -233,7 +233,7 @@ protected theorem DFinsupp.wellFoundedLT [∀ i, Zero (α i)] [∀ i, Preorder (
       apply hbot
     · simp +unfoldPartialApp only [Function.swap]
       infer_instance
-  refine Subrelation.wf (fun h => ?_) <| InvImage.wf (mapRange e fun _ ↦ rfl) this
+  refine WellFounded.subrelation (fun h => ?_) <| WellFounded.invImage (mapRange e fun _ ↦ rfl) this
   obtain ⟨i, he, hl⟩ := lex_lt_of_lt_of_preorder (Function.swap WellOrderingRel) h
   exact ⟨i, fun j hj ↦ Quot.sound (he j hj), hl⟩
 
@@ -245,10 +245,10 @@ instance DFinsupp.wellFoundedLT'
 instance Pi.wellFoundedLT [Finite ι] [∀ i, Preorder (α i)] [hw : ∀ i, WellFoundedLT (α i)] :
     WellFoundedLT (∀ i, α i) := by
   obtain h | ⟨⟨x⟩⟩ := isEmpty_or_nonempty (∀ i, α i)
-  · convert emptyWf.wf
+  · convert WellFoundedRelation.empty.wellFounded
   let : ∀ i, Zero (α i) := fun i => ⟨(hw i).min ⊤ ⟨x i, trivial⟩⟩
   have := Fintype.ofFinite ι
-  refine InvImage.wf equivFunOnFintype.symm (DFinsupp.wellFoundedLT fun i a => ?_)
+  refine WellFounded.invImage equivFunOnFintype.symm (DFinsupp.wellFoundedLT fun i a => ?_)
   exact (hw i).not_lt_min ⊤ trivial
 
 instance Function.wellFoundedLT {α} [Finite ι] [Preorder α] [WellFoundedLT α] :
@@ -258,4 +258,4 @@ instance Function.wellFoundedLT {α} [Finite ι] [Preorder α] [WellFoundedLT α
 instance DFinsupp.wellFoundedLT_of_finite [Finite ι] [∀ i, Zero (α i)] [∀ i, Preorder (α i)]
     [∀ i, WellFoundedLT (α i)] : WellFoundedLT (Π₀ i, α i) :=
   have := Fintype.ofFinite ι
-  InvImage.wf equivFunOnFintype Pi.wellFoundedLT
+  WellFounded.invImage equivFunOnFintype Pi.wellFoundedLT
