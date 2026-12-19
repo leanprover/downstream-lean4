@@ -1,0 +1,121 @@
+/*
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+*/
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import { interpreterAbiHeader } from "../../scripts/native/interpreter-abi.mjs";
+
+const legacyOwned = `
+extern "C" object * lean_ir_find_env_decl(object * env, object * n);
+extern "C" object * lean_ir_find_env_decl_boxed(object * env, object * n);
+extern "C" object * lean_get_regular_init_fn_name_for(object * env, object * fn);
+extern "C" object * lean_decl_get_sorry_dep(object * env, object * n);
+extern "C" object * lean_get_export_name_for(object * env, object * fn);
+extern "C" obj_res lean_get_imported_decl_module(obj_arg env, obj_arg fn);
+extern "C" obj_res lean_get_symbol_stem(obj_arg env, obj_arg fn);
+extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);
+extern "C" object * lean_ir_format_fn_body_head(object * b);
+extern "C" double lean_float_of_nat(lean_obj_arg a);
+extern "C" float lean_float32_of_nat(lean_obj_arg a);
+`;
+
+const moduleBorrowed = `
+extern "C" object * lean_ir_find_env_decl(b_obj_arg env, b_obj_arg n);
+extern "C" object * lean_ir_find_env_decl_in(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
+extern "C" object * lean_ir_find_env_decl_boxed_at(b_obj_arg env, b_obj_arg mod, b_obj_arg n);
+extern "C" obj_res lean_ir_get_symbol_stem_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+extern "C" object * lean_ir_get_regular_init_fn_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+extern "C" object * lean_ir_get_init_fn_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+extern "C" object * lean_ir_get_export_name_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+extern "C" obj_res lean_ir_get_module_name_at(b_obj_arg env, b_obj_arg mod);
+extern "C" object * lean_decl_get_sorry_dep(b_obj_arg env, b_obj_arg n);
+extern "C" obj_res lean_mk_mangled_boxed_name(obj_arg str);
+extern "C" object * lean_ir_format_fn_body_head(object * b);
+extern "C" double lean_float_of_nat(b_lean_obj_arg a);
+extern "C" float lean_float32_of_nat(b_lean_obj_arg a);
+`;
+
+const header = (lookups, floats, modules, exit) => [
+  "#pragma once",
+  `#define VIR_IR_BORROWS_LOOKUPS ${lookups}`,
+  `#define VIR_IR_BORROWS_FLOAT_NAT ${floats}`,
+  `#define VIR_IR_APP_MOD_LOOKUPS ${modules}`,
+  `#define VIR_RUNTIME_EXIT_HOOKS ${exit}`,
+  "",
+].join("\n");
+
+test("recognizes the pinned legacy hooks and owning arguments", () => {
+  assert.equal(interpreterAbiHeader(legacyOwned), header(0, 0, 0, 0));
+});
+
+test("recognizes module-index hooks and borrowed arguments", () => {
+  assert.equal(interpreterAbiHeader(moduleBorrowed), header(1, 1, 1, 0));
+});
+
+test("derives Float and lookup ownership independently", () => {
+  const ownedFloats = moduleBorrowed
+    .replaceAll("b_lean_obj_arg", "lean_obj_arg");
+  assert.equal(interpreterAbiHeader(ownedFloats), header(1, 0, 1, 0));
+  const borrowedFloats = legacyOwned
+    .replaceAll("lean_obj_arg", "b_lean_obj_arg");
+  assert.equal(interpreterAbiHeader(borrowedFloats), header(0, 1, 0, 0));
+});
+
+test("comments, whitespace and the runtime exit signatures are handled", () => {
+  const source = moduleBorrowed.replace("b_obj_arg mod,", "\n  b_obj_arg /* borrowed */ mod,");
+  const runtime = `
+    [[noreturn]] void exit_without_finalization(int code);
+    extern "C" lean_obj_res lean_io_exit(uint8_t code, uint32_t grace_period_ms);
+  `;
+  assert.equal(interpreterAbiHeader(`/* ${legacyOwned} */\n${source}`, runtime), header(1, 1, 1, 1));
+  assert.equal(interpreterAbiHeader(moduleBorrowed, "// void exit_without_finalization(int);"), header(1, 1, 1, 0));
+  assert.throws(() => interpreterAbiHeader(moduleBorrowed,
+    "void exit_without_finalization(int code); lean_obj_res lean_io_exit(uint8_t code);"),
+  /unsupported runtime exit hook declarations/);
+  assert.throws(() => interpreterAbiHeader(moduleBorrowed,
+    "void exit_without_finalization(long code);"),
+  /unsupported runtime exit hook declarations/);
+});
+
+test("requires every hook exactly once", () => {
+  for (const source of [legacyOwned, moduleBorrowed]) {
+    for (const line of source.trim().split("\n")) {
+      const name = line.match(/(lean_\w+)\(/)[1];
+      assert.throws(() => interpreterAbiHeader(source.replace(line, `// ${line}`)),
+        new RegExp(`for ${name}, found 0`));
+      assert.throws(() => interpreterAbiHeader(source + line),
+        new RegExp(`for ${name}, found 2`));
+    }
+  }
+});
+
+test("rejects mixed ownership within hook groups", () => {
+  assert.throws(() => interpreterAbiHeader(
+    moduleBorrowed.replace("b_obj_arg n);\nextern", "obj_arg n);\nextern")), /mixed argument ownership.*lookup/);
+  assert.throws(() => interpreterAbiHeader(
+    moduleBorrowed.replace("b_lean_obj_arg a", "lean_obj_arg a")), /mixed argument ownership.*Float/);
+});
+
+test("rejects unknown argument types, arity drift and mixed API variants", () => {
+  assert.throws(() => interpreterAbiHeader(legacyOwned.replace("lean_obj_arg a", "new_arg a")), /unknown interpreter argument/);
+  assert.throws(() => interpreterAbiHeader(
+    legacyOwned.replace("object * env, object * n", "object * n")), /expected 2 arguments/);
+  assert.throws(() => interpreterAbiHeader(
+    moduleBorrowed + "\nextern \"C\" object * lean_ir_find_env_decl_boxed(object * env, object * n);\n"),
+  /mixes legacy and module-index lookup APIs/);
+});
+
+test("requires fixed-owned interpreter hooks", () => {
+  for (const source of [legacyOwned, moduleBorrowed]) {
+    assert.throws(() => interpreterAbiHeader(source.replace(
+      "lean_mk_mangled_boxed_name(obj_arg str)",
+      "lean_mk_mangled_boxed_name(b_obj_arg str)",
+    )), /expected owned interpreter argument for lean_mk_mangled_boxed_name/);
+    assert.throws(() => interpreterAbiHeader(source.replace(
+      "lean_ir_format_fn_body_head(object * b)",
+      "lean_ir_format_fn_body_head(b_obj_arg b)",
+    )), /expected owned interpreter argument for lean_ir_format_fn_body_head/);
+  }
+});

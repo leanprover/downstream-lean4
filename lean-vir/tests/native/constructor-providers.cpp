@@ -194,12 +194,14 @@ O * lean_ir_find_env_decl_boxed_at(O *, O *, O *);
 O * lean_ir_get_regular_init_fn_name_at(O *, O *, O *);
 O * lean_ir_get_init_fn_name_at(O *, O *, O *);
 O * lean_ir_get_export_name_at(O *, O *, O *);
+O * lean_ir_get_symbol_stem_at(O *, O *, O *);
 O * lean_ir_get_module_name_at(O *, O *);
 #else
 O * lean_ir_find_env_decl_boxed(O *, O *);
 O * lean_get_regular_init_fn_name_for(O *, O *);
 O * lean_get_export_name_for(O *, O *);
 O * lean_get_imported_decl_module(O *, O *);
+O * lean_get_symbol_stem(O *, O *);
 #endif
 double lean_float_of_nat(O *);
 float lean_float32_of_nat(O *);
@@ -209,6 +211,13 @@ O * lean_st_ref_get(O *);
 O * lean_st_ref_take(O *);
 O * vir_obj_resource(__externref_t);
 uint8_t vir_obj_resource_is_valid(O *);
+}
+
+// The complete Wasm object set contains host-call adapters. Interpreter
+// ownership probes must never invoke JavaScript in this standalone check.
+extern "C" void vir_js_uncaught(O *) { std::abort(); }
+extern "C" O * vir_js_call_objects(uint32_t, O **, uint32_t, O **) {
+    std::abort();
 }
 
 static unsigned foreign_finalizations = 0;
@@ -239,27 +248,31 @@ static void wasm_shim_safety_checks() {
     lean_mark_persistent(resource);
     check(lean_is_persistent(resource), "resource marked persistent");
 
-    // Keep an extra reference during each call so an accidental decrement
-    // of a borrowed argument fails the count check while the value is live.
+    // Keep a guard reference beside the caller and argument references. The
+    // object stays live while checking that each hook consumed exactly its
+    // owned argument, including when a regression decrements it twice.
     O * env = lean_mk_string("env");
     O * sym = name("Example.decl");
+    O * env_guard = copy(env);
+    O * sym_guard = copy(sym);
     auto check_lookup_rc = [&](char const * label, O * (*hook)(O *, O *)) {
         O * res = hook(copy(env), copy(sym));
         lean_dec(res);
-        check(lean_internal_get_rc(env) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
-        check(lean_internal_get_rc(sym) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(env) == 2 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(sym) == 2 + VIR_IR_BORROWS_LOOKUPS, label);
         if (VIR_IR_BORROWS_LOOKUPS) { lean_dec(env); lean_dec(sym); }
     };
     check_lookup_rc("lean_ir_find_env_decl rc", lean_ir_find_env_decl);
     check_lookup_rc("lean_decl_get_sorry_dep rc", lean_decl_get_sorry_dep);
 #if VIR_IR_APP_MOD_LOOKUPS
     O * mod = name("Example.Mod");
+    O * mod_guard = copy(mod);
     auto check_lookup_rc3 = [&](char const * label, O * (*hook)(O *, O *, O *)) {
         O * res = hook(copy(env), copy(mod), copy(sym));
         lean_dec(res);
-        check(lean_internal_get_rc(env) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
-        check(lean_internal_get_rc(mod) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
-        check(lean_internal_get_rc(sym) == 1 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(env) == 2 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(mod) == 2 + VIR_IR_BORROWS_LOOKUPS, label);
+        check(lean_internal_get_rc(sym) == 2 + VIR_IR_BORROWS_LOOKUPS, label);
         if (VIR_IR_BORROWS_LOOKUPS) { lean_dec(env); lean_dec(mod); lean_dec(sym); }
     };
     check_lookup_rc3("lean_ir_find_env_decl_in rc", lean_ir_find_env_decl_in);
@@ -267,30 +280,37 @@ static void wasm_shim_safety_checks() {
     check_lookup_rc3("lean_ir_get_regular_init_fn_name_at rc", lean_ir_get_regular_init_fn_name_at);
     check_lookup_rc3("lean_ir_get_init_fn_name_at rc", lean_ir_get_init_fn_name_at);
     check_lookup_rc3("lean_ir_get_export_name_at rc", lean_ir_get_export_name_at);
+    check_lookup_rc3("lean_ir_get_symbol_stem_at rc", lean_ir_get_symbol_stem_at);
     lean_dec(lean_ir_get_module_name_at(lean_box(0), copy(mod)));
-    rc(mod, 1 + VIR_IR_BORROWS_LOOKUPS);
+    rc(mod, 2 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(mod);
+    lean_dec(mod_guard);
     lean_dec(mod);
 #else
     check_lookup_rc("lean_ir_find_env_decl_boxed rc", lean_ir_find_env_decl_boxed);
     check_lookup_rc("lean_get_regular_init_fn_name_for rc", lean_get_regular_init_fn_name_for);
     check_lookup_rc("lean_get_export_name_for rc", lean_get_export_name_for);
+    check_lookup_rc("lean_get_symbol_stem rc", lean_get_symbol_stem);
     lean_dec(lean_get_imported_decl_module(lean_box(0), copy(sym)));
-    rc(sym, 1 + VIR_IR_BORROWS_LOOKUPS);
+    rc(sym, 2 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(sym);
 #endif
+    lean_dec(env_guard);
+    lean_dec(sym_guard);
     lean_dec(sym);
     lean_dec(env);
 
     O * large = lean_uint64_to_nat(1ULL << 48);
+    O * float_guard = copy(large);
     check(lean_float_of_nat(copy(large)) == 0x1p48, "Float.ofNat value");
-    rc(large, 1 + VIR_IR_BORROWS_FLOAT_NAT);
+    rc(large, 2 + VIR_IR_BORROWS_FLOAT_NAT);
     if (VIR_IR_BORROWS_FLOAT_NAT) lean_dec(large);
     check(lean_float32_of_nat(copy(large)) == 0x1p48f, "Float32.ofNat value");
-    rc(large, 1 + VIR_IR_BORROWS_FLOAT_NAT);
+    rc(large, 2 + VIR_IR_BORROWS_FLOAT_NAT);
     if (VIR_IR_BORROWS_FLOAT_NAT) lean_dec(large);
     lean_dec(lean_float_of_nat___boxed(copy(large)));
-    rc(large, 1);
+    rc(large, 2);
+    lean_dec(float_guard);
     lean_dec(large);
 }
 

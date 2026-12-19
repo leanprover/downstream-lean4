@@ -17,7 +17,9 @@ dependency. Generate a named typed writer from a closed source type:
 ```lean
 module
 public import Vir.Package.JsonSafeWriter
+public import Vir.Package.JsonSafeReader
 meta import Vir.Compiler.Interface.JsonSafeWriter
+meta import Vir.Compiler.Interface.JsonSafeReader
 public meta import Vir.Attributes
 public section
 
@@ -28,10 +30,16 @@ structure Document where
   bytes : ByteArray
 
 run_elab Vir.Interface.JsonSafeWriter.generate `Preview.encode (Lean.mkConst ``Document)
+run_elab Vir.Interface.JsonSafeReader.generate `Preview.decode (Lean.mkConst ``Document)
 
 @[vir_export] def accept (document : Document) : Nat := document.count
 end Preview
 ```
+
+Pass the full target name to each generator, even inside a namespace.
+In this example, passing `encode` alone would create a writer at the root.
+Codecs in different namespaces can share a short name. Each calls its own
+traversal helpers.
 
 `Preview.encode : Document → String` can run on the native server. It traverses
 the typed value directly and builds JSON text without a `Lean.Json` graph or a
@@ -68,6 +76,34 @@ invocation, even when the actual collection is empty. Conversion then uses the
 existing consuming call ABI, rollback on lowering failure and handle lifetimes.
 Each runtime caches plans by admitted immutable pair identity and conversion
 policy. Conversion follows the normal constructor plan directly.
+
+## Read published JSON in native Lean
+
+The example above generates `Preview.decode : Lean.Json → Except String Document`.
+After importing `Lean.Data.Json.Parser`, read a file with
+`Lean.Json.parse text >>= Preview.decode`. A server that already has a
+`Lean.Json` value can pass it directly. This path requires no JS runtime,
+Wasm assets or `Lean.FromJson` instance. For a live `Js.Any` in a widget,
+use `Js.decode?` instead.
+
+The native reader and both writers share one plan for closed types, field
+names, recursive constructors and registered library adapters. The reader
+constructs Lean values using their constructors, including private constructors
+and computed fields such as the cached hash of a `Lean.Name`. It checks
+`Char` scalar validity and `Fin` bounds before constructing their proofs.
+A private constructor alone does not enforce invariants during decoding.
+If a type relies on hidden invariants, register a library adapter that checks
+them before constructing a value. The reader decodes the adapter’s wire type
+first and propagates any error returned by its decoder.
+
+Like the JavaScript decoder, the native reader requires exactly the declared
+keys for each record and constructor. For example, `{"kind":"none","value":null}`
+is invalid because `none` has no payload. An unknown
+constructor, a malformed field or a failed adapter returns the first error
+with a path such as `$.records[1].snd.kind`. A missing key points to that
+key. An input of the wrong shape points to the containing value itself.
+A `Lean.Json` field passes through unchanged. Check application invariants
+such as uniqueness of record keys after decoding.
 
 ## Wire values
 

@@ -57,7 +57,8 @@ not determine its support status.
 ## Experimental JSON-safe codecs
 
 Generated Lean JSON writers (`JsonSafeWriter.generate` and
-`JsonSafeWriter.generateJson`), Lean-side `Js.decode?` decoders
+`JsonSafeWriter.generateJson`), native Lean readers
+(`JsonSafeReader.generate`), Lean-side `Js.decode?` decoders
 (`JsonSafeDecoder.generate` / `Js.FromJsonSafe`), and explicit `callWith`
 selection of the `json-safe-v1` representation are implemented and experimental.
 The [JSON-safe contract](design/JSON_SAFE_VALUE_CODEC.md) defines the supported

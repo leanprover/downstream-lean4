@@ -40,9 +40,17 @@ alone. The shim's imported-module lookup (`lean_get_imported_decl_module` on
 `Name.anonymous` for the empty interpreter environment used by package
 sessions, and rejects any other environment.
 
-The build reads the selected interpreter's declarations to determine whether
-lookup hooks and raw Nat-to-Float conversions borrow their arguments, and
-whether call sites and lookup hooks carry per-call module metadata.
+The [interpreter ABI check](../../scripts/native/interpreter-abi.mjs) reads
+the selected interpreter's declarations. It recognizes the legacy lookup
+hooks and the module-index lookup hooks, checks every declared object argument
+in each group for consistent ownership, and derives the module-index and
+Float-conversion flags. Missing, duplicate, mixed or unrecognized declarations
+stop the build. Ownership is inferred from the declaration spelling: `object *`,
+`obj_arg` and `lean_obj_arg` are treated as owned, while `b_obj_arg` and
+`b_lean_obj_arg` are treated as borrowed. The constructor-provider test checks
+that the shim follows those inferred flags at runtime. It does not independently
+verify that upstream call sites honor the declaration annotations, so a mismatch
+in upstream could still cause a leak or over-release.
 The shim consumes owned references and retains borrowed values when passing
 them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
 When upstream `object.cpp` includes `runtime/uv/event_loop.h` without a WASI
@@ -155,9 +163,16 @@ For example, `ByteArray.empty` is registered as `l_ByteArray_empty`, initialized
 once and marked persistent by the interpreter bridge.
 
 The build prelinks local exceptions, generated adapters and pinned stage0
-support in that precedence order. Duplicate-definition tolerance is confined
-to this relocatable bundle; an `llvm-nm` audit rejects collisions outside the
-explicit local/generated symbol set. The final Wasm link remains strict.
+support in that precedence order. Only this relocatable bundle allows duplicate
+definitions. An `llvm-nm` audit rejects collisions outside the explicit
+local/generated symbol set.
+
+The relocatable bundle and both Wasm outputs (diagnostic and strict) treat
+linker warnings as errors. Otherwise `wasm-ld` can replace a call with a trap
+when the caller and provider disagree on a function signature. A later link
+cannot recover that mismatch.
+Ownership annotations disappear during compilation, so they still need the
+separate interpreter declaration check.
 
 ## Real IR and declaration lookup
 

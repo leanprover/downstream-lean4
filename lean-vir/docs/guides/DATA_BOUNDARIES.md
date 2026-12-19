@@ -67,7 +67,7 @@ mapping, while typed `Nat` and `Int` fields keep their canonical decimal strings
 | Side | Encode (`T → wire`) | Decode (`wire → Except String T`) |
 | --- | --- | --- |
 | **JS shell** | `callWith({ resultRepresentation: "json-safe-v1" })` | `callWith({ argumentRepresentation: "json-safe-v1" })` |
-| **Native Lean server** | `Vir.toJsonSafe` or `JsonSafeWriter.generate` for JSON text | *Deferred* (pure Lean JSON-safe reader) |
+| **Native Lean server** | `Vir.toJsonSafe` or `JsonSafeWriter.generate` for JSON text | [`JsonSafeReader.generate`](../design/JSON_SAFE_VALUE_CODEC.md#read-published-json-in-native-lean) for parsed `Lean.Json` |
 | **Browser VIR client** | *Planned* (`Js.ToJsonSafe` / `Js.encode`) | `Js.FromJsonSafe` / `Js.decode?` |
 
 Small client-to-server requests currently pass ordinary `Js.Object` values to

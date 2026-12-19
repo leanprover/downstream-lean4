@@ -15,7 +15,9 @@ boundary. The stable entry points are the npm commands documented in
 - `demo-host-import-targets.mjs` records the complete demo host-import surface.
 - `object-abi-linker-flags.mjs` derives linker exports from the browser
   runtime's object ABI manifest.
+- `interpreter-abi.mjs` validates the selected upstream interpreter's lookup
+  and Float conversion argument ownership and emits the build ABI header.
 
-Generated headers stay below `build/generated/`. Shim implementation sources
+Generated headers stay below `build/`. Shim implementation sources
 remain under `wasm/upstream_shim/`. Lean's native-extern policy is in
 `Vir/Compiler/NativeExterns.lean`; shared wire tags are in `Vir/Package/IRTags.lean`.

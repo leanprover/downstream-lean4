@@ -377,7 +377,9 @@ private def checkQuickstartEmbedding (compiled wrapper : System.FilePath) : Scri
 script test do
   let (compiled, wrapper) ← runBuild do
     let interfaces ← VirInterfaceReductionTests.fetch
-    let fixtures ← #[`ModuleSetFixture.InputSelection, `fixtures.HostInterop,
+    -- JsonSafeDeriving.lean is evaluated directly below, so build its reader import first.
+    let fixtures ← #[`Vir.Compiler.Interface.JsonSafeReader,
+      `ModuleSetFixture.InputSelection, `fixtures.HostInterop,
       `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi].mapM fun name => do
       let some mod ← findModule? name | error s!"VIR test module `{name}` not found"
       mod.irArts.fetch

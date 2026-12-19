@@ -257,8 +257,10 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
 - Constructor providers: after `npm run build:demo`, run
   `npm run test:constructor-providers`. This links the same Wasm objects used
   by the probe and compares constructor metadata and reference counts with
-  the pinned native Lean library. The Wasm runner additionally checks rejection
-  of a foreign external class. Set `WASI_SDK_PATH` for a non-default SDK.
+  the pinned native Lean library. The Wasm runner checks lookup and Float
+  argument ownership and rejects a foreign external class. Run
+  `npm run test:native:unit` for the interpreter declaration checks. Set
+  `WASI_SDK_PATH` for a non-default SDK.
 - Resource root allocator: `npm run test:resource-roots` compiles the actual
   allocator with test-only allocation/growth failure injection and checks
   identity, rollback/retry, release, slot reuse and terminal clearing after a

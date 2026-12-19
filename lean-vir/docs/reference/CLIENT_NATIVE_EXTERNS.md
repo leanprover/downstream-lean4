@@ -127,15 +127,17 @@ selection but leaves provider compilation and strict linking to the build.
 
 ## Validation and boundary
 
-The tooling rejects:
+The tooling rejects the following problems.
 
-- malformed or unknown fields and empty or duplicate array entries;
-- unknown Lean declarations and collisions with VIR's built-in catalog;
+- malformed or unknown fields and empty or duplicate array entries
+- unknown Lean declarations and collisions with VIR's built-in catalog
 - client/built-in declarations that share a raw lookup stem with incompatible
-  boxed ABIs;
+  boxed ABIs
 - missing provider files and provider objects that do not define every selected
-  raw symbol; and
-- duplicate symbols or unresolved symbols at the existing strict Wasm link.
+  raw symbol
+- Wasm signature mismatches reported when linking a provider with its generated
+  wrapper or the runtime
+- duplicate or unresolved symbols at the strict Wasm link
 
 This does not add general dynamic lookup. Only names selected by the built-in
 catalog or this manifest enter the generated static registry. A provider may
@@ -153,3 +155,8 @@ builds that module, validates wrapper/registry and manifest diagnostics, and
 checks compiled package selection both with the client native manifest and
 without it (the Lean reference-body fallback). It does not compile or execute
 a client-specific Wasm runtime.
+
+Run `node tests/native/client-native-provider-cache.mjs` to build and execute
+the example, check both link stages reject mismatched signatures, and verify
+recovery with a valid provider. This leaves a client-specific build in place.
+Run `npm run build:demo` without the manifest to restore the generic runtime.
