@@ -333,62 +333,62 @@ namespace URL
 /-- Native getter `URL.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37320). -/
 @[vir_js "browser.url.getHash"]
 opaque getHash
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native setter `URL.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37320). -/
 @[vir_js "browser.url.setHash"]
 opaque setHash
-    (uRL : @& URL)
+    (url : @& URL)
     (hash : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native getter `URL.host`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37326). -/
 @[vir_js "browser.url.getHost"]
 opaque getHost
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.hostname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37332). -/
 @[vir_js "browser.url.getHostname"]
 opaque getHostname
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37338). -/
 @[vir_js "browser.url.getHref"]
 opaque getHref
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.origin`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37345). -/
 @[vir_js "browser.url.getOrigin"]
 opaque getOrigin
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.pathname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37357). -/
 @[vir_js "browser.url.getPathname"]
 opaque getPathname
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.port`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37363). -/
 @[vir_js "browser.url.getPort"]
 opaque getPort
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.protocol`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37369). -/
 @[vir_js "browser.url.getProtocol"]
 opaque getProtocol
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.search`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37375). -/
 @[vir_js "browser.url.getSearch"]
 opaque getSearch
-    (uRL : @& URL) :
+    (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native protocol operation `browser.url.createAbsolute`. -/

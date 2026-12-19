@@ -195,8 +195,10 @@ Every binding repair or addition should satisfy these landing gates:
    and host target. Writable properties generate getter and setter operations
    independently.
 4. **Runtime dispatch presence.** Every generated target has its intended
-   shipped provider key, and provider-only keys are rejected. Provider behavior
-   remains separately trusted and tested.
+   shipped provider key, and provider-only keys are rejected. TypeScript-derived
+   members whose provider is the exact member access use the generated
+   provider module; other provider behavior remains separately trusted and
+   tested.
 5. **Explicit exceptions.** TypeScript deviations and protocols are generated
    from structured, justified operation records. Every protocol declares its
    upstream relation; handwritten host declarations are rejected.

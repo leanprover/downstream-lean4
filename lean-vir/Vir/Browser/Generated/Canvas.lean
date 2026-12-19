@@ -547,32 +547,32 @@ opaque getContext2D
 /-- Native getter `HTMLCanvasElement.height`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17422). -/
 @[vir_js "browser.htmlCanvasElement.getHeight"]
 opaque getHeight
-    (hTMLCanvasElement : @& HTMLCanvasElement) :
+    (htmlCanvasElement : @& HTMLCanvasElement) :
     DomM (Float)
 
 /-- Native setter `HTMLCanvasElement.height`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17422). -/
 @[vir_js "browser.htmlCanvasElement.setHeight"]
 opaque setHeight
-    (hTMLCanvasElement : @& HTMLCanvasElement)
+    (htmlCanvasElement : @& HTMLCanvasElement)
     (height : Float) :
     DomM Unit
 
 /-- Call policy: Uses the native default PNG encoding. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
 opaque toDataURL
-    (hTMLCanvasElement : @& HTMLCanvasElement) :
+    (htmlCanvasElement : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native getter `HTMLCanvasElement.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17428). -/
 @[vir_js "browser.htmlCanvasElement.getWidth"]
 opaque getWidth
-    (hTMLCanvasElement : @& HTMLCanvasElement) :
+    (htmlCanvasElement : @& HTMLCanvasElement) :
     DomM (Float)
 
 /-- Native setter `HTMLCanvasElement.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17428). -/
 @[vir_js "browser.htmlCanvasElement.setWidth"]
 opaque setWidth
-    (hTMLCanvasElement : @& HTMLCanvasElement)
+    (htmlCanvasElement : @& HTMLCanvasElement)
     (width : Float) :
     DomM Unit
 

@@ -25,6 +25,7 @@ const environmentLookupSharedHarnessPaths = [
   "web/src/host-boundary.js",
   "web/src/host/vir-common-host-bindings.js",
   "web/src/host/vir-dom-host-bindings.js",
+  "web/src/host/generated/browser-forwards.js",
   "web/src/host/vir-active-host-bindings.js",
   "web/src/host/vir-infoview-host-bindings.js",
   "web/src/host/vir-infoview-panel-bindings.js",

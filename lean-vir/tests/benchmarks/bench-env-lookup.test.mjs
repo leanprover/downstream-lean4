@@ -123,6 +123,7 @@ test("environment lookup harness identity covers every named source", () => {
 test("environment lookup harness identity covers the loaded runtime source closure", async () => {
   const runtimeDirectories = [
     "web/src/host",
+    "web/src/host/generated",
     "web/src/react",
     "web/src/runtime",
   ];

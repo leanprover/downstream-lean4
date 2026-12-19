@@ -279,7 +279,7 @@ namespace UIEvent
 /-- Native getter `UIEvent.detail`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37281). -/
 @[vir_js "browser.uiEvent.getDetail"]
 opaque getDetail
-    (uIEvent : @& UIEvent) :
+    (uiEvent : @& UIEvent) :
     DomM (Float)
 
 end UIEvent

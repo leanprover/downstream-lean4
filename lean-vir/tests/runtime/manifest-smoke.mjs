@@ -518,7 +518,7 @@ const browserRuntime = await createBrowserVirRuntime({
 });
 assert.throws(
   () => browserRuntime.call("HostInterop.titleHandshake", "node"),
-  /browser\.document host binding requires globalThis\.document|js\.string\.value argument value did not lift to a live host resource/,
+  /browser\.document\.current requires globalThis\.document|js\.string\.value argument value did not lift to a live host resource/,
 );
 const fibEntry = runtime.findManifestEntry("fib");
 assert.notEqual(fibEntry, null);

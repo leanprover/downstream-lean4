@@ -481,17 +481,28 @@ React calls cleanup on replacement or unmount. Throwing during setup also
 aborts that invocation. A surrounding host call cannot roll back a committed
 effect. Server rendering never runs the setup.
 
-The [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) guards the
-fulfillment callback, then attaches a second step for both transport errors
-and errors in the fulfillment callback. Inside the setup, given the request
-Promise and three unary void callbacks, use
+**Guard each direct Lean callback before adding any JavaScript wrapper.**
+A decorator applied first hides the runtime retirement check. Apply logging
+or other decoration around the guarded function only if it can also run
+after cancellation. Never copy private callback metadata.
+
+The [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) and native
+popup share an [example helper](../../examples/InfoviewRequest.lean) that
+returns the native Promise chain. Given three direct unary void callbacks,
+the two reactions work as follows
 
 ```lean
 let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal onReply)
-let _ ← Js.Promise.thenVoidWithRejection handled
+Js.Promise.thenVoidWithRejection handled
   (← Js.Function.unlessAborted signal ignore)
   (← Js.Function.unlessAborted signal onError)
 ```
+
+The second step receives errors thrown by `onReply`. A rejection handler
+passed alongside `onReply` in the same `then` call would only receive
+rejections of the input Promise. The clipboard example uses that form because
+only a rejected write should produce a copy failure label. An exception
+thrown by the error handler rejects the returned chain in either form.
 
 A guard can run repeatedly while active. Abort drops its callback reference.
 Later calls return JavaScript `undefined`, so a skipped rejection handler

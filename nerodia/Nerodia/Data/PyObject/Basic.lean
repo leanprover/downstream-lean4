@@ -9,6 +9,10 @@ public import Nerodia.Data.PyStr.Type
 public import Nerodia.Data.PyBytes.Type
 public import Nerodia.Data.PyInt.Type
 public import Nerodia.Data.PyFloat.Type
+public import Nerodia.Data.PyTuple.Type
+public import Nerodia.Data.PyDict.Type
+public import Nerodia.Data.PyIterator.Type
+public import Nerodia.Data.PyAsyncIterator.Type
 public import Nerodia.Control.CPyIO
 meta import Nerodia.Internal.ViewMethod
 
@@ -196,7 +200,59 @@ This is equivalent to the Python statement {lit}`del self[key]`.
 public opaque delItem
   (self : @& PyObject) (key : @& PyObject) : CPyUnitIO
 
+/-! ## Iterators -/
+
+/--
+Returns an iterator over {lean}`self`.
+
+This is equivalent to the Python expression {lit}`iter(self)`.
+-/
+@[extern "nerodia_py_object_iter", view_method]
+public opaque iter (self : @& PyObject) : CPyIO PyIterator
+
+/--
+Returns an asynchronous iterator over {lean}`self`.
+
+This is equivalent to the Python expression {lit}`aiter(self)`.
+-/
+@[extern "nerodia_py_object_aiter", view_method]
+public opaque aiter (self : @& PyObject) : CPyIO PyAsyncIterator
+
+/-! ## Buffers -/
+
+/--
+Returns the bytes {lean}`self` exposes through the buffer interface
+as a Lean {lean}`ByteArray`, or {lean}`none` if an exception was raised.
+
+**Safety:** Users must ensure a Python context exists and handle a raised exception.
+-/
+@[extern "nerodia_py_object_get_buffer_as_byte_array"]
+opaque getBufferAsByteArrayUnsafe (self : @& PyObject) : BaseIO (Option ByteArray)
+
+open Internal in
+/--
+Returns the bytes {lean}`self` exposes through the buffer interface
+as a Lean {lean}`ByteArray`.
+
+Raises a {lean}`PyTypeError` if {lean}`self` does not support the buffer interface.
+-/
+@[view_method]
+public opaque getBufferAsByteArray (self : @& PyObject) : PyIO ByteArray := .ofPyBaseIOUnsafe do
+  let a? ← self.getBufferAsByteArrayUnsafe
+  Runtime.hold (← Internal.getPyThreadCtxUnsafe)
+  return a?
+
 /-! ## Function Calls -/
+
+/--
+Calls {lean}`self` with the positional arguments {lean}`args`
+and the keyword arguments {lean}`kwargs`.
+
+This is equivalent to the Python expression {lit}`self(*args, **kwargs)`.
+-/
+@[extern "nerodia_py_object_call", view_method]
+public opaque call
+  (self : @& PyObject) (args : @& PyTuple) (kwargs : @& PyDict) : CPyIO PyObject
 
 /--
 Calls {lean}`self` with no arguments.
