@@ -37,7 +37,7 @@ Related files are:
 ## TODO
 
 Some lemmas could be automatically generated with `to_dual`.
-See [https://github.com/leanprover-community/mathlib4/pull/37939#discussion_r3367855484]
+See {url}`https://github.com/leanprover-community/mathlib4/pull/37939#discussion_r3367855484`
 -/
 
 public section
@@ -205,11 +205,10 @@ instance boundedOrder [PartialOrder α] [Preorder β] [BoundedOrder α] [Bounded
 instance [Preorder α] [Preorder β] [DenselyOrdered α] [DenselyOrdered β] :
     DenselyOrdered (α ×ₗ β) where
   dense := by
-    rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ (h | ⟨he, h⟩)
+    rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ (h | ⟨rfl, h⟩)
     · obtain ⟨c, h₁, h₂⟩ := exists_between h
       exact ⟨(c, b₁), left _ _ h₁, left _ _ h₂⟩
-    · subst he
-      obtain ⟨c, h₁, h₂⟩ := exists_between h
+    · obtain ⟨c, h₁, h₂⟩ := exists_between h
       exact ⟨(_, c), right _ h₁, right _ h₂⟩
 
 instance [Preorder α] [Preorder β] [NoMinOrder β] [DenselyOrdered β] :

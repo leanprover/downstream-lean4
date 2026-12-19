@@ -6,7 +6,7 @@ It changes the leaves that ordinary JSON cannot preserve. It is an explicit
 application boundary: ordinary calls retain their native JavaScript values.
 
 This implementation is experimental. It uses manifest 17 and resource
-compatibility 22. Applications need a matching published runtime and SDK
+compatibility 24. Applications need a matching published runtime and SDK
 for the standard resource workflow.
 
 ## Encode in Lean, construct typed values in VIR

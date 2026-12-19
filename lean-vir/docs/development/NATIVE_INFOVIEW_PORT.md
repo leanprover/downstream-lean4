@@ -65,8 +65,28 @@ The embedding host's error boundary handles rendering failures.
 
 Hover policy is Lean-owned. DOM rectangle/modifier access, a React portal and
 resize/scroll subscriptions supply browser primitives with explicit cleanup.
-Nested popups keep their ancestor chain open. UI cleanup and runtime disposal
-remain distinct; see [host ownership](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
+A browser layout effect places the popup before paint, including when a
+reply replaces the smaller loading label. Otherwise the expanding popup can
+briefly take the pointer from its own anchor. Nested popups keep their
+ancestor chain open. For cleanup and disposal see [host ownership](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
+
+Only the current popup can display a reply. Each passive effect setup
+starts an RPC with a fresh signal. The signal goes to the transport and
+guards the direct Lean callbacks in [the example request helper](../../examples/InfoviewRequest.lean).
+The updater checks the immutable request key, so even a queued reply cannot
+replace a more recent result. The view renders a loading label, the reply or
+a failure label.
+
+While closed, a tag ignores changes to server references. Opening it creates a
+fresh key, as does changing the session or info reference while open. Suspense
+can preserve a pending request across a hide and reveal. React can also
+restart the effect, so callers must tolerate repeated requests.
+
+The copy button writes to the clipboard in the click handler. A later click,
+a change of editor or goals, or unmount cancels pending feedback. Cleanup
+owns a cancellation slot for that editor and goal list. The label carries
+only the matching key, so new goals cannot show the old label even before
+cleanup runs. Cancellation cannot undo a clipboard write.
 
 ## Limitations
 

@@ -633,6 +633,26 @@ example (_event : React.SyntheticEvent) : True := by
 example (event : React.SyntheticEvent) : RuntimeM (Browser.Event) :=
   React.SyntheticEvent.nativeEvent event
 
+example (event : React.SyntheticEvent) : DomM Browser.Event :=
+  React.SyntheticEvent.nativeEventInDom event
+
+example (event : React.SyntheticEvent) : RuntimeM (Js.UndefinedOr Js.String) :=
+  React.SyntheticEvent.getKey event
+
+example (value : Js.Any) : React.ReactM (Option React.ElementType) :=
+  React.ElementType.fromComponent? value
+
+example (event : Browser.KeyboardEvent) : DomM Bool := do
+  let _ ← Browser.KeyboardEvent.getKey event
+  let prevented ← event.getDefaultPrevented
+  let composing ← Browser.KeyboardEvent.getIsComposing event
+  let alt ← Browser.KeyboardEvent.getAltKey event
+  let ctrl ← Browser.KeyboardEvent.getCtrlKey event
+  let metaKeyVal ← Browser.KeyboardEvent.getMetaKey event
+  let shift ← Browser.KeyboardEvent.getShiftKey event
+  let repeatVal ← Browser.KeyboardEvent.getRepeat event
+  return prevented || composing || alt || ctrl || metaKeyVal || shift || repeatVal
+
 example (_s : String) : True := by
   fail_if_success have _ : RuntimeM Js.String := js#!"{_s}"
   trivial
@@ -730,3 +750,13 @@ example (context : WebGL2RenderingContext) : (context : Js.ObjectRef).handle = c
 example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains child
 example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child
 example (parent : DOMNode) (child : HTMLElement) : DomM Bool := parent.contains child
+
+-- Both branches share the native lifetime, including before callback entry.
+example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.String)
+    (onReply : Js.Function1 Js.String Unit) (onError : Js.Function1 Js.Any Unit) :
+    DomM Bool := do
+  let signal ← AbortSignal.any (← js#[documentSignal, layoutSignal])
+  let _ ← Js.Promise.thenVoidWithRejection pending
+    (← Js.Function.unlessAborted signal onReply)
+    (← Js.Function.unlessAborted signal onError)
+  AbortSignal.aborted signal

@@ -4,10 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+#include <cstdlib>
+#include <stdio.h>
 #include <wasi/api.h>
 
 #include "runtime/io.h"
 #include "runtime/object.h"
+#include "vir_interpreter_abi.h"
 
 static uint8_t g_vir_io_initializing = 0;
 
@@ -84,3 +87,22 @@ extern "C" lean::obj_res lean_io_eprintln(lean::obj_arg s) {
     lean_dec(s);
     return lean_io_result_mk_ok(lean_box(0));
 }
+
+#if VIR_RUNTIME_EXIT_HOOKS
+namespace lean {
+
+// Upstream Lean 4.38 (lean4#16701) routes runtime panics through these io.cpp
+// exit hooks. WASI has no libuv loop to stop; preserve stream flushing and
+// delegate termination to WASI proc_exit via _Exit / exit.
+[[noreturn]] void exit_without_finalization(int code) {
+    fflush(stdout);
+    fflush(stderr);
+    std::_Exit(code);
+}
+
+extern "C" [[noreturn]] lean_obj_res lean_io_exit(uint8_t code, uint32_t) {
+    std::exit(code);
+}
+
+} // namespace lean
+#endif

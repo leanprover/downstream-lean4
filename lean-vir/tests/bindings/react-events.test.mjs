@@ -23,6 +23,7 @@ test("base synthetic event relationships match pinned React without DOM event or
     type Target = Assert<Same<Selected["target"], EventTarget>>;
     type Current = Assert<Same<Selected["currentTarget"], EventTarget>>;
     type Prevented = Assert<Same<Selected["defaultPrevented"], boolean>>;
+    type NormalizedKey = Assert<Same<React.KeyboardEvent["key"], string>>;
     type Prevent = Assert<Same<Selected["preventDefault"], () => void>>;
     type Stop = Assert<Same<Selected["stopPropagation"], () => void>>;
     declare const click: ReactMouseEvent<HTMLButtonElement>;
@@ -46,6 +47,7 @@ test("base synthetic event relationships match pinned React without DOM event or
 test("synthetic event declarations keep native resource types and dispatch-scoped currentTarget", () => {
   for (const [member, result] of [
     ["nativeEvent", "Lean.Vir.Browser.Event"],
+    ["key", "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String"],
     ["target", "Lean.Vir.Browser.EventTarget"],
     ["currentTarget", "Lean.Vir.Browser.EventTarget"],
     ["defaultPrevented", "Bool"],
@@ -53,12 +55,14 @@ test("synthetic event declarations keep native resource types and dispatch-scope
     ["stopPropagation", "Unit"],
   ]) {
     const operation = config.generation.protocolOperations.find(op => op.target === prefix + member);
-    assert.equal(operation.lean, "Lean.Vir.React.SyntheticEvent." + member);
+    assert.equal(operation.lean, "Lean.Vir.React.SyntheticEvent." +
+      (member === "key" ? "getKey" : member));
     assert.equal(operation.arguments.length, 1);
     assert.equal(operation.arguments[0].role, "receiver");
     assert.equal(operation.arguments[0].type.lean, "Lean.Vir.React.SyntheticEvent");
     assert.equal(operation.result.type.lean, result);
-    assert.equal(operation.upstreamRelation.member, "React.BaseSyntheticEvent." + member);
+    assert.equal(operation.upstreamRelation.member,
+      member === "key" ? "React.KeyboardEvent.key" : "React.BaseSyntheticEvent." + member);
   }
 });
 
@@ -68,25 +72,32 @@ test("synthetic field providers read each exact field once without snapshots", (
   const listenerTarget = new EventTarget();
   let currentTarget = listenerTarget;
   let defaultPrevented = false;
+  let key = " ";
   const reads = [];
   const event = {
     get nativeEvent() { reads.push("nativeEvent"); return nativeEvent; },
     get target() { reads.push("target"); return target; },
     get currentTarget() { reads.push("currentTarget"); return currentTarget; },
     get defaultPrevented() { reads.push("defaultPrevented"); return defaultPrevented; },
+    get key() { reads.push("key"); return key; },
   };
   assert.equal(bindings[prefix + "nativeEvent"](event), nativeEvent);
   assert.equal(bindings[prefix + "target"](event), target);
   assert.equal(bindings[prefix + "currentTarget"](event), listenerTarget);
   assert.equal(bindings[prefix + "defaultPrevented"](event), false);
-  assert.deepEqual(reads, ["nativeEvent", "target", "currentTarget", "defaultPrevented"]);
+  assert.equal(bindings[prefix + "key"](event), " ");
+  assert.deepEqual(reads, ["nativeEvent", "target", "currentTarget", "defaultPrevented", "key"]);
+  assert.equal(bindings[prefix + "key"]({}), undefined,
+    "a base synthetic event without key yields undefined");
+  assert.equal(bindings[prefix + "key"]({ key: 1 }), undefined,
+    "a malformed non-string key never crosses as Js.String");
   currentTarget = null;
   defaultPrevented = true;
   // Raw runtime observation after dispatch, not use of the callback-scoped Lean type.
   assert.equal(bindings[prefix + "currentTarget"](event), null);
   assert.equal(bindings[prefix + "defaultPrevented"](event), true);
   const failure = new Error("synthetic getter failure");
-  for (const member of ["nativeEvent", "target", "currentTarget", "defaultPrevented"])
+  for (const member of ["nativeEvent", "target", "currentTarget", "defaultPrevented", "key"])
     assert.throws(() => bindings[prefix + member]({ get [member]() { throw failure; } }),
       caught => caught === failure);
 });

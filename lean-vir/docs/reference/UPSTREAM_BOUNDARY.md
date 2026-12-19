@@ -45,6 +45,12 @@ lookup hooks and raw Nat-to-Float conversions borrow their arguments, and
 whether call sites and lookup hooks carry per-call module metadata.
 The shim consumes owned references and retains borrowed values when passing
 them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
+When upstream `object.cpp` includes `runtime/uv/event_loop.h` without a WASI
+guard and routes panics through `exit_without_finalization`/`lean_io_exit`
+(Lean 4.38+, `lean4#16701`), the build generates a declaration-only
+`event_loop.h` overlay so unreferenced libuv hooks remain dead-stripped (and any
+unexpected retention fails strict linking) while `io_stubs.cpp` supplies the
+two WASI exit hooks.
 
 Typed expressions use packed binder/let metadata. The raw bound-variable
 constructor rejects indices above `1048574` before the kernel's fatal range
@@ -229,7 +235,7 @@ generation and explicitly dispose the old one when its callbacks and resources
 should become invalid. See [runtime generations](../guides/JS_API.md#runtime-generations)
 and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
-For resource-backed loading, the loader checks resource compatibility 22 before
+For resource-backed loading, the loader checks resource compatibility 24 before
 creating the instance. The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.

@@ -46,6 +46,57 @@ namespace String
 
 end String
 
+namespace Object
+
+/-- A reusable native property name for constructing own data properties. -/
+structure Key where
+  private mk ::
+  private value : Lean.Vir.Js.String
+
+/-- Convert a Lean property name once and retain the native key for repeated writes. -/
+@[inline] def Key.fromString (name : _root_.String) : RuntimeM Key := do
+  return ⟨← name.toJs⟩
+
+/-- Reuse an existing native JavaScript string as a property key. -/
+@[inline] def Key.ofJs (name : Lean.Vir.Js.String) : Key := ⟨name⟩
+
+/-- Define or replace an own writable, enumerable, configurable data property.
+Unlike `Js.Object.set`, this does not invoke an inherited setter. -/
+@[inline] def Key.set
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (key : Key)
+    (object : Lean.Vir.Js.Object)
+    (value : @& α) : RuntimeM Unit :=
+  Lean.Vir.Js.Construction.field object key.value value
+
+end Object
+
+namespace Number
+
+/-- Per-runtime handles for a caller-selected table of consecutive safe indices. -/
+structure IndexTable (size : Nat) where
+  private mk ::
+  private values : Vector (Lean.Vir.Js Float) size
+
+/-- Convert indices `0` through `size - 1` once. The `UInt32` size keeps every
+index in JavaScript's exact integer range. Keep each table local to the runtime
+that created it; there is no global cache. -/
+def IndexTable.create (size : UInt32) : RuntimeM (IndexTable size.toNat) := do
+  let values ← Vector.ofFnM fun index : Fin size.toNat =>
+    Lean.Vir.JsValue.ofFloat index.val.toFloat
+  return ⟨values⟩
+
+/-- Retrieve a cached value with a statically bounded index. -/
+@[inline] def IndexTable.get (table : IndexTable size) (index : Fin size) : Lean.Vir.Js Float :=
+  table.values.get index
+
+/-- Retrieve a cached value by `Nat`, returning `none` when it is out of range. -/
+@[inline] def IndexTable.get? (table : IndexTable size) (index : Nat) : Option (Lean.Vir.Js Float) :=
+  if h : index < size then some (table.get ⟨index, h⟩) else none
+
+end Number
+
 /-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
 scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
 

@@ -1,6 +1,34 @@
 # unreleased
 ------------------------------
 
+ - [browser] Use `Browser.AbortSignal.setup` with standard React effects to
+   give each setup its own signal. Use `Js.Function.unlessAborted` on both
+   Promise branches to skip retired callbacks before Lean entry. Combine
+   lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry.
+ - [react] Read normalized synthetic keys and typed native keyboard flags,
+   check component types with `ElementType.fromComponent?`, and share the
+   `useDismiss` popup press state with a blur handler.
+ - [js] Reuse native property keys and small numeric indices across renders
+   with `Js.Object.Key` and `Js.Number.IndexTable`.
+ - [infoview] Widgets now target React 19 and import `createRoot` from
+   `react-dom/client`. Update React 18 editor hosts before upgrading VIR.
+   Lean extension 0.0.246 provides the required modules (#348).
+ - [infoview] Resume pending widget loads when React Suspense reveals the
+   shell. Preserve fatal errors across refreshes and release unpublished
+   replacements when a load is interrupted (#348).
+ - [infoview] Subscribe to file progress, server stops and restarts. Preserve
+   the selection range when revealing a location in the editor.
+ - [infoview] Keep late type popups and clipboard feedback from appearing
+   on replacement goals. Position popups before paint and skip callbacks
+   after runtime disposal (#349).
+ - [packages] Rebuild programs with the matching SDK and deploy its matching
+   runtime for resource compatibility 24.
+ - [browser] Browser host providers for TypeScript members and reviewed
+   protocol accesses are now generated from the binding records. Provider maps
+   keep their keys and behavior. Generated receiver parameters lower whole
+   acronyms, such as `url` and `htmlElement`; update callers that pass them by
+   name (#350).
+
 # VIR v4.37.0
 ------------------------------
 

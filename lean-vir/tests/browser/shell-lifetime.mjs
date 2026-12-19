@@ -71,6 +71,8 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
         export const DocumentPosition = { toTdpp() { throw new Error('unexpected position conversion'); } };
         export function InteractiveCode() { throw new Error('unexpected interactive code render'); }
         export function useClientNotificationEffect() {}
+        export function useServerNotificationEffect() { throw new Error('unexpected server notification hook'); }
+        export function useEvent() { throw new Error('unexpected event hook'); }
         export function useRpcSession() { return globalThis.__shellTest.rpc; }`,
           loader: "js",
           resolveDir: root,
@@ -116,43 +118,19 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
 }
 
 function instrumentShellSource(source, withoutRemovalInvalidation) {
-  let observed = source.replace(
-    "const loadedRef = React.useRef(null);",
-    "const loadedRef = React.useRef(null); globalThis.__shellTest.loadedRef = loadedRef;",
-  );
-  const layoutInvalidation = `    return () => {
-      // Invalidate pending candidates at removal, before passive cleanup runs.
-      committedRequestRef.current.configurationKey = null;
-    };
-`;
+  let observed = source;
   if (withoutRemovalInvalidation) {
-    assert.ok(
-      observed.includes(layoutInvalidation),
-      "red control requires the committed-removal invalidation",
-    );
+    const layoutInvalidation = /\breturn\s+pauseHandoff\s*;/;
+    assert.match(observed, layoutInvalidation, "missing layout invalidation");
     observed = observed.replace(layoutInvalidation, "");
   }
-  assert.ok(
-    observed.includes("      candidate = await loadRuntimeService({"),
-    "missing shell service await observation point",
-  );
-  assert.ok(
-    observed.includes("      });\n      if (obsolete()) {"),
-    "missing shell service await completion point",
-  );
-  observed = observed
-    .replace(
-      "      candidate = await loadRuntimeService({",
-      "      candidate = await globalThis.__shellTest.afterLoadRuntimeService(\n        loadRuntimeService({",
-    )
-    .replace(
-      "      });\n      if (obsolete()) {",
-      "        }),\n      );\n      if (obsolete()) {",
-    );
-  const passiveCleanup = "      // React owns the descendant UI.";
-  assert.ok(observed.includes(passiveCleanup), "missing passive cleanup observation point");
-  return observed.replace(passiveCleanup,
-    "      globalThis.__shellTest.widgetPassiveCleanup();\n" + passiveCleanup);
+  const service = "export async function loadRuntimeService(";
+  assert.ok(observed.includes(service), "missing shell service");
+  observed = observed.replace(service, `export function loadRuntimeService(options) {
+    return globalThis.__shellTest.afterLoadRuntimeService(unobservedLoadRuntimeService(options));
+  }
+  async function unobservedLoadRuntimeService(`);
+  return observed;
 }
 
 async function runPendingRemovalControl(cdp, bundle, wasmBase64, packageBase64) {
@@ -172,7 +150,6 @@ function assertPendingRemovalControl(result, expected) {
     shellRemovedAtHandoff: true,
   });
   assert.deepEqual(result.candidate, expected);
-  assert.equal(result.loaded, false);
 }
 
 async function main() {
@@ -206,7 +183,7 @@ async function main() {
       packageBase64,
     );
     assertPendingRemovalControl(red, {
-      disposed: 0,
+      disposed: 1,
       factoryCalls: 1,
       cleanups: 0,
     });
@@ -222,7 +199,7 @@ async function main() {
       cleanups: 0,
     });
     console.log(
-      "actual React pending-removal control: red leak, green unpublished disposal",
+      "actual React pending-removal control: red late factory, green disposal before factory",
     );
     await evaluate(cdp, `${greenBundle.outputFiles[0].text}\nvoid 0;`);
     const result = await evaluate(

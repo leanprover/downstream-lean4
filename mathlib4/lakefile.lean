@@ -1,9 +1,12 @@
 import Lake
 
+set_option doc.verso true
+set_option doc.verso.suggestions false
+
 open Lake DSL
 
 /-!
-## Mathlib dependencies on upstream projects
+# Mathlib dependencies on upstream projects
 -/
 
 require "leanprover-community" / "batteries" @ git "main"
@@ -20,7 +23,7 @@ require "leanprover-community" / "plausible" @ git "main"
 
 
 /-!
-## Options for building mathlib
+# Options for building mathlib
 -/
 
 /-- These options are used as `leanOptions`, prefixed by `` `weak``, so that
@@ -50,6 +53,8 @@ abbrev mathlibLeanOptions := #[
     ⟨`warning.simp.mistypedInstance, false⟩,
     ⟨`weak.linter.unreachableTactic, false⟩, -- superseded by the unused tactic linter
     ⟨`weak.linter.unnecessarySeqFocus, false⟩, -- superseded by the unused tactic linter
+    ⟨`doc.verso, true⟩, -- docs are written in Verso by default
+    ⟨`doc.verso.suggestions, false⟩,
   ] ++ -- options that are used in `lake build`
     mathlibOnlyLinters.map fun s ↦ { s with name := `weak ++ s.name }
 
@@ -79,7 +84,7 @@ package mathlib where
   -- weakLeanArgs := #[]
 
 /-!
-## Mathlib libraries
+# Mathlib libraries
 -/
 
 @[default_target]
@@ -124,7 +129,7 @@ lean_lib docs where
   roots := #[`docs]
 
 /-!
-## Executables provided by Mathlib
+# Executables provided by Mathlib
 -/
 
 /--
@@ -182,7 +187,7 @@ lean_exe mathlib_test_executable where
   root := `MathlibTest.MathlibTestExecutable
 
 /-!
-## Other configuration
+# Other configuration
 -/
 
 /-- Lake's cache that mathlib CI publishes. `lake exe cache get --lake-cache` resolves this

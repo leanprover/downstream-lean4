@@ -83,7 +83,7 @@ lean_lib VirInfoviewBindings where
 lean_lib VirExamples where
   srcDir := "examples"
   roots := #[`SlidesCanvas, `Fib, `MergeSort, `HostInterop,
-    `Tamagotchi, `VirNativeInfoview, `ReactTamagotchiWidget, `tutorials.ReactProofWidgetHello,
+    `Tamagotchi, `InfoviewRequest, `VirNativeInfoview, `ReactTamagotchiWidget, `tutorials.ReactProofWidgetHello,
     `tutorials.RpcReferenceWidget]
 
 /-- Shared tutorial source, also used by the loose-package developer example. -/
@@ -119,7 +119,7 @@ lean_lib VirInfoviewFixtures where
 /-- Non-default runtime fixtures acquired through complete compiled modules. -/
 lean_lib VirRuntimeFixtures where
   srcDir := "fixtures/runtime"
-  roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber,
+  roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber, `ReusableProps,
     `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi, `OptionalProps,
     `HostErrorPropagation]
 

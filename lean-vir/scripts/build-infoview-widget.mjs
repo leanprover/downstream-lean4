@@ -12,27 +12,6 @@ import * as esbuild from "esbuild";
 const entryPoint = new URL("../web/app/vir-infoview-widget.js", import.meta.url);
 const repoRoot = new URL("..", import.meta.url);
 
-const infoviewReactDomClientPlugin = {
-  name: "infoview-react-dom-client",
-  setup(build) {
-    build.onResolve({ filter: /vir-react-dom-client\.js$/ }, () => {
-      return {
-        namespace: "infoview-react-dom-client",
-        path: "vir-react-dom-client",
-      };
-    });
-    build.onLoad({ filter: /.*/, namespace: "infoview-react-dom-client" }, () => ({
-      // Older import maps have no client entry. Resolve the host's root
-      // factory once, before installing the synchronous Lean bindings.
-      contents: `
-        import * as ReactDOM from "react-dom";
-        export const createRoot = ReactDOM.createRoot ?? (await import("react-dom/client")).createRoot;
-      `,
-      loader: "js",
-    }));
-  },
-};
-
 export async function buildInfoviewWidget() {
   const result = await esbuild.build({
     absWorkingDir: fileURLToPath(repoRoot),
@@ -56,14 +35,10 @@ export async function buildInfoviewWidget() {
     logLevel: "silent",
     outfile: "vir-infoview-widget.js",
     platform: "browser",
-    plugins: [infoviewReactDomClientPlugin],
     sourcemap: false,
     target: "es2022",
     write: false,
   });
   assert.equal(result.outputFiles.length, 1);
-  const [widget] = result.outputFiles;
-  assert.doesNotMatch(widget.text, /from\s*["']react-dom\/client["']/,
-    "a static client import breaks Infoview hosts that only map react-dom");
-  return widget;
+  return result.outputFiles[0];
 }

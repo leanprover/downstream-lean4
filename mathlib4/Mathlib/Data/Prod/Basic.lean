@@ -10,9 +10,6 @@ public import Mathlib.Logic.Function.Iterate
 
 import Mathlib.Tactic.Inhabit
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Extra facts about `Prod`
 
@@ -159,11 +156,11 @@ instance [Std.Irrefl r] [Std.Irrefl s] : Std.Irrefl (Prod.Lex r s) :=
 @[trans]
 theorem Lex.trans {r : α → α → Prop} {s : β → β → Prop} [IsTrans α r] [IsTrans β s] :
     ∀ {x y z : α × β}, Prod.Lex r s x y → Prod.Lex r s y z → Prod.Lex r s x z := by
-  rintro ⟨_, _⟩ ⟨_, _⟩ ⟨_, _⟩ (hxy₁ | ⟨hxy₁, hxy₂⟩) (hyz₁ | ⟨hyz₁, hyz₂⟩)
+  rintro ⟨_, _⟩ ⟨_, _⟩ ⟨_, _⟩ (hxy₁ | ⟨rfl, hxy₂⟩) (hyz₁ | ⟨rfl, hyz₂⟩)
   · exact Or.inl (_root_.trans hxy₁ hyz₁)
-  · exact Or.inl (hyz₁ ▸ hxy₁)
-  · exact Or.inl (hxy₁ ▸ hyz₁)
-  · exact Or.inr ⟨hxy₁.trans hyz₁, _root_.trans hxy₂ hyz₂⟩
+  · exact Or.inl hxy₁
+  · exact Or.inl hyz₁
+  · exact Or.inr ⟨rfl, _root_.trans hxy₂ hyz₂⟩
 
 instance {r : α → α → Prop} {s : β → β → Prop} [IsTrans α r] [IsTrans β s] :
     IsTrans (α × β) (Prod.Lex r s) :=

@@ -30,6 +30,170 @@
     "resources": {},
     "protocolOperations": [
       {
+        "id": "infoview.file-progress-effect", "group": "document-lifecycle", "target": "infoview.useFileProgressEffect",
+        "lean": "Lean.Vir.Infoview.useFileProgressEffect", "marker": "vir_js",
+        "reason": "Subscribes through the upstream useServerNotificationEffect to $/lean/fileProgress. The exact payload object and hook cleanup are preserved.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"useServerNotificationEffect", "semantics":"preserving"},
+        "effect": {"id":"react", "lean":"Lean.Vir.React.ReactM"},
+        "arguments": [
+          {"name":"callback", "type":{"lean":"Lean.Vir.Js.Function1 Infoview.FileProgressParams Unit", "representation":"js-resource"}},
+          {"name":"deps", "type":{"lean":"Lean.Vir.Js.UndefinedOr React.DependencyList", "representation":"js-resource"}}
+        ],
+        "result": {"type":{"lean":"Unit", "representation":"immediate"}}
+      },
+      {
+        "id": "infoview.server-stopped-effect", "group": "document-lifecycle", "target": "infoview.editorConnection.useServerStoppedEffect",
+        "lean": "Lean.Vir.Infoview.EditorConnection.useServerStoppedEffect", "marker": "vir_js",
+        "reason": "Subscribes to the native serverStopped event with upstream useEvent. A cleared stop reason is delivered as undefined.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"useEvent", "semantics":"preserving"},
+        "effect": {"id":"react", "lean":"Lean.Vir.React.ReactM"},
+        "arguments": [
+          {"name":"connection", "type":{"lean":"Infoview.EditorConnection", "representation":"js-resource"}},
+          {"name":"callback", "type":{"lean":"Lean.Vir.Js.Function1 (Lean.Vir.Js.UndefinedOr Infoview.ServerStoppedReason) Unit", "representation":"js-resource"}},
+          {"name":"deps", "type":{"lean":"Lean.Vir.Js.UndefinedOr React.DependencyList", "representation":"js-resource"}}
+        ],
+        "result": {"type":{"lean":"Unit", "representation":"immediate"}}
+      },
+      {
+        "id": "infoview.server-restarted-effect", "group": "document-lifecycle", "target": "infoview.editorConnection.useServerRestartedEffect",
+        "lean": "Lean.Vir.Infoview.EditorConnection.useServerRestartedEffect", "marker": "vir_js",
+        "reason": "Subscribes to the native serverRestarted event with upstream useEvent and preserves the initialization result object.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"useEvent", "semantics":"preserving"},
+        "effect": {"id":"react", "lean":"Lean.Vir.React.ReactM"},
+        "arguments": [
+          {"name":"connection", "type":{"lean":"Infoview.EditorConnection", "representation":"js-resource"}},
+          {"name":"callback", "type":{"lean":"Lean.Vir.Js.Function1 Infoview.ServerInitializeResult Unit", "representation":"js-resource"}},
+          {"name":"deps", "type":{"lean":"Lean.Vir.Js.UndefinedOr React.DependencyList", "representation":"js-resource"}}
+        ],
+        "result": {"type":{"lean":"Unit", "representation":"immediate"}}
+      },
+      {
+        "id": "infoview.file-progress.text-document", "group": "document-lifecycle", "target": "infoview.fileProgressParams.textDocument",
+        "lean": "Lean.Vir.Infoview.FileProgressParams.textDocument", "marker": "vir_js",
+        "reason": "Returns the exact textDocument object from the progress notification.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressParams.textDocument", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"params", "type":{"lean":"Infoview.FileProgressParams", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Infoview.FileProgressTextDocument", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.file-progress.processing", "group": "document-lifecycle", "target": "infoview.fileProgressParams.processing",
+        "lean": "Lean.Vir.Infoview.FileProgressParams.processing", "marker": "vir_js",
+        "reason": "Returns the exact processing ranges array, including entries marked FatalError.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressParams.processing", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"params", "type":{"lean":"Infoview.FileProgressParams", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.Array Infoview.FileProgressProcessingInfo", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.file-progress.uri", "group": "document-lifecycle", "target": "infoview.fileProgressTextDocument.uri",
+        "lean": "Lean.Vir.Infoview.FileProgressTextDocument.uri", "marker": "vir_js",
+        "reason": "Returns the exact document URI string.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressTextDocument.uri", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"document", "type":{"lean":"Infoview.FileProgressTextDocument", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.String", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.file-progress.version", "group": "document-lifecycle", "target": "infoview.fileProgressTextDocument.version",
+        "lean": "Lean.Vir.Infoview.FileProgressTextDocument.version", "marker": "vir_js",
+        "reason": "Returns the optional document version without inventing a default.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressTextDocument.version", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"document", "type":{"lean":"Infoview.FileProgressTextDocument", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.file-progress.range", "group": "document-lifecycle", "target": "infoview.fileProgressProcessingInfo.range",
+        "lean": "Lean.Vir.Infoview.FileProgressProcessingInfo.range", "marker": "vir_js",
+        "reason": "Returns the exact LSP range attached to a processing item.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressProcessingInfo.range", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"info", "type":{"lean":"Infoview.FileProgressProcessingInfo", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Infoview.EditorRange", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.file-progress.kind", "group": "document-lifecycle", "target": "infoview.fileProgressProcessingInfo.kind",
+        "lean": "Lean.Vir.Infoview.FileProgressProcessingInfo.kind", "marker": "vir_js",
+        "reason": "Returns the optional native LeanFileProgressKind number, including FatalError (2).",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressProcessingInfo.kind", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"info", "type":{"lean":"Infoview.FileProgressProcessingInfo", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.file-progress.is-fatal", "group": "document-lifecycle", "target": "infoview.fileProgressProcessingInfo.isFatal",
+        "lean": "Lean.Vir.Infoview.FileProgressProcessingInfo.isFatal", "marker": "vir_js",
+        "reason": "Checks whether kind is exactly LeanFileProgressKind.FatalError; missing and other kinds return false.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressProcessingInfo.kind", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"info", "type":{"lean":"Infoview.FileProgressProcessingInfo", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Bool", "representation":"immediate"}}
+      },
+      {
+        "id": "infoview.interactive-term-goal.range", "group": "interactive-goals", "target": "infoview.interactiveTermGoal.range",
+        "lean": "Lean.Vir.Infoview.InteractiveTermGoal.range", "marker": "vir_js",
+        "reason": "Returns the exact optional LSP range attached to an interactive term goal, so native source ranges can be passed to revealLocation.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"InteractiveTermGoal.range", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"goal", "type":{"lean":"Infoview.InteractiveTermGoal", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Infoview.EditorRange", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.editor-range.start", "group": "document-lifecycle", "target": "infoview.editorRange.start",
+        "lean": "Lean.Vir.Infoview.EditorRange.getStart", "marker": "vir_js",
+        "reason": "Returns the exact LSP start position.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"EditorRange.start", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"range", "type":{"lean":"Infoview.EditorRange", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Infoview.EditorRangePosition", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.editor-range.end", "group": "document-lifecycle", "target": "infoview.editorRange.end",
+        "lean": "Lean.Vir.Infoview.EditorRange.getEnd", "marker": "vir_js",
+        "reason": "Returns the exact LSP end position.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"EditorRange.end", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"range", "type":{"lean":"Infoview.EditorRange", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Infoview.EditorRangePosition", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.editor-range-position.line", "group": "document-lifecycle", "target": "infoview.editorRangePosition.line",
+        "lean": "Lean.Vir.Infoview.EditorRangePosition.line", "marker": "vir_js",
+        "reason": "Returns the native LSP line number without narrowing it.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"EditorRangePosition.line", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"position", "type":{"lean":"Infoview.EditorRangePosition", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js Float", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.editor-range-position.character", "group": "document-lifecycle", "target": "infoview.editorRangePosition.character",
+        "lean": "Lean.Vir.Infoview.EditorRangePosition.character", "marker": "vir_js",
+        "reason": "Returns the native LSP character offset without narrowing it.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"EditorRangePosition.character", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"position", "type":{"lean":"Infoview.EditorRangePosition", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js Float", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.server-stopped.message", "group": "document-lifecycle", "target": "infoview.serverStoppedReason.message",
+        "lean": "Lean.Vir.Infoview.ServerStoppedReason.message", "marker": "vir_js",
+        "reason": "Returns the native server-stopped message string.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"ServerStoppedReason.message", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"reason", "type":{"lean":"Infoview.ServerStoppedReason", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.String", "representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.server-stopped.reason", "group": "document-lifecycle", "target": "infoview.serverStoppedReason.reason",
+        "lean": "Lean.Vir.Infoview.ServerStoppedReason.reason", "marker": "vir_js",
+        "reason": "Returns the native server-stopped reason string.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"ServerStoppedReason.reason", "accessor":"get", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [{"name":"reason", "type":{"lean":"Infoview.ServerStoppedReason", "representation":"js-resource"}}],
+        "result": {"type":{"lean":"Lean.Vir.Js.String", "representation":"js-resource"}}
+      },
+      {
         "id": "infoview.hover.modifier", "group": "hover-dom", "target": "infoview.hover.modifier",
         "lean": "Lean.Vir.Infoview.HoverDom.modifier", "marker": "vir_js",
         "reason": "Forwards a PointerEvent or KeyboardEvent receiver and key to getModifierState.",
@@ -113,6 +277,19 @@
         "arguments": [
           {"name":"connection","type":{"lean":"Infoview.EditorConnection","representation":"js-resource"}},
           {"name":"position","type":{"lean":"Infoview.PanelPosition","representation":"js-resource"}}
+        ],
+        "result": {"type":{"lean":"Lean.Vir.Js.Promise Lean.Vir.Js.Undefined","representation":"js-resource"}}
+      },
+      {
+        "id": "infoview.editorConnection.revealLocation", "group": "editor", "target": "infoview.editorConnection.revealLocation",
+        "lean": "Lean.Vir.Infoview.EditorConnection.revealLocation", "marker": "vir_js",
+        "reason": "Calls the upstream revealLocation with a native {uri, range} location object and returns its Promise unchanged.",
+        "upstreamRelation": {"kind":"upstream-adapter", "member":"EditorConnection.revealLocation", "semantics":"preserving"},
+        "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
+        "arguments": [
+          {"name":"connection", "type":{"lean":"Infoview.EditorConnection", "representation":"js-resource"}},
+          {"name":"uri", "type":{"lean":"Lean.Vir.Js.String", "representation":"js-resource"}},
+          {"name":"range", "type":{"lean":"Infoview.EditorRange", "representation":"js-resource"}}
         ],
         "result": {"type":{"lean":"Lean.Vir.Js.Promise Lean.Vir.Js.Undefined","representation":"js-resource"}}
       },
@@ -461,6 +638,7 @@
         "infoview.editorContext",
         "infoview.editorConnection.api",
         "infoview.editorConnection.revealPosition",
+        "infoview.editorConnection.revealLocation",
         "infoview.editorApi.copyToClipboard",
         "infoview.editorApi.insertText",
         "infoview.panelPosition.toTdpp",
@@ -489,6 +667,35 @@
           "DocumentPosition",
           "DocumentPositionOperations"
         ]
+      }
+    },
+    {
+      "id": "document-lifecycle", "title": "Native file progress and server lifecycle events",
+      "targets": [
+        "infoview.useFileProgressEffect",
+        "infoview.editorConnection.useServerStoppedEffect",
+        "infoview.editorConnection.useServerRestartedEffect",
+        "infoview.fileProgressParams.*",
+        "infoview.fileProgressTextDocument.*",
+        "infoview.fileProgressProcessingInfo.*",
+        "infoview.editorRange.*",
+        "infoview.editorRangePosition.*",
+        "infoview.serverStoppedReason.*"
+      ],
+      "lean": {"public": [
+        "Lean.Vir.Infoview.FileProgressParams",
+        "Lean.Vir.Infoview.FileProgressTextDocument",
+        "Lean.Vir.Infoview.FileProgressProcessingInfo",
+        "Lean.Vir.Infoview.EditorRange",
+        "Lean.Vir.Infoview.EditorRangePosition",
+        "Lean.Vir.Infoview.ServerStoppedReason",
+        "Lean.Vir.Infoview.ServerInitializeResult"
+      ]},
+      "upstream": {
+        "kind": "typescript",
+        "package": "@leanprover/infoview",
+        "declarations": ["Vir/Infoview/Editor.contract.d.ts"],
+        "roots": ["FileProgressParams", "FileProgressTextDocument", "FileProgressProcessingInfo", "EditorRange", "EditorRangePosition", "ServerStoppedReason", "ServerInitializeResult", "EditorConnection", "useServerNotificationEffect", "useEvent"]
       }
     },
     {

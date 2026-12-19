@@ -159,6 +159,32 @@ const tokenBindings = createDOMTokenListHostBindings();
 const listener = () => undefined;
 
 {
+  const reads = [];
+  const keyboard = {
+    get key() { reads.push("key"); return " "; },
+    get isComposing() { reads.push("isComposing"); return false; },
+    get altKey() { reads.push("altKey"); return true; },
+    get ctrlKey() { reads.push("ctrlKey"); return false; },
+    get metaKey() { reads.push("metaKey"); return true; },
+    get shiftKey() { reads.push("shiftKey"); return false; },
+    get repeat() { reads.push("repeat"); return true; },
+  };
+  for (const [member, expected] of [
+    ["getKey", " "], ["getIsComposing", false], ["getAltKey", true],
+    ["getCtrlKey", false], ["getMetaKey", true], ["getShiftKey", false],
+    ["getRepeat", true],
+  ]) {
+    assert.equal(eventBindings[`browser.keyboardEvent.${member}`](keyboard), expected);
+  }
+  assert.deepEqual(reads,
+    ["key", "isComposing", "altKey", "ctrlKey", "metaKey", "shiftKey", "repeat"]);
+}
+
+{
+  const event = new Event("keydown", { cancelable: true });
+  assert.equal(eventBindings["browser.event.defaultPrevented"](event), false);
+  event.preventDefault();
+  assert.equal(eventBindings["browser.event.defaultPrevented"](event), true);
   const elementTarget = {};
   const nonElementTarget = {};
   assert.equal(

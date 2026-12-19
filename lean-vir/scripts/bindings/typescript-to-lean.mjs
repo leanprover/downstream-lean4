@@ -14,6 +14,7 @@ import {
 } from "./binding-modalities.mjs";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 import { checkAncestorMethods, planNominalViews, renderNominalViews } from "./nominal-views.mjs";
+import { renderProviderForwards } from "./provider-forwards.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -363,9 +364,20 @@ function generatedPath(path, extension, label) {
   return output;
 }
 
-export async function generateLeanBindings(configPath) {
+// Loads a configuration and builds its generated operation records.
+export async function loadGeneratedOperations(configPath) {
   const config = await loadBindingConfig(configPath);
   const generation = validateGenerationConfig(config, configPath);
+  const descriptorsByRoot = await loadDescriptors(config, generation);
+  return {
+    config,
+    generation,
+    descriptorsByRoot,
+    operations: buildGeneratedOperations(config, generation, descriptorsByRoot),
+  };
+}
+
+async function loadDescriptors(config, generation) {
   const requested = new Set(generation.members);
   const descriptorsByRoot = new Map();
   for (const root of config.roots) {
@@ -394,7 +406,12 @@ export async function generateLeanBindings(configPath) {
       dependencyPolicyData: upstream.dependencyPolicy ?? null,
     }));
   }
-  const operations = buildGeneratedOperations(config, generation, descriptorsByRoot);
+  return descriptorsByRoot;
+}
+
+export async function generateLeanBindings(configPath) {
+  const { config, generation, descriptorsByRoot, operations } =
+    await loadGeneratedOperations(configPath);
   const constants = renderNumericConstants(config, generation, descriptorsByRoot);
   const { text, parts } = generation.families
     ? renderFamilies(generation, operations, constants)
@@ -406,6 +423,12 @@ export async function generateLeanBindings(configPath) {
       output: generatedPath(generation.views.output, ".lean", "nominal views"),
       text: renderLeanModule(generation.views.imports, generation.views.namespace ?? generation.namespace,
         renderNominalViews(views)),
+    });
+  }
+  if (generation.providers) {
+    parts.push({
+      output: generatedPath(generation.providers.output, ".js", "generated providers"),
+      text: renderProviderForwards(generation.providers, operations),
     });
   }
   return {

@@ -33,12 +33,35 @@ def encodeUTF8 (s : String) : ByteArray :=
   s.toByteArray
 
 @[py_module_fn]
-def reverseList (xs : PyList) : PyIO PyList := do
+def revDict (xs : PyDict) : PyIO PyDict := do
+  let ys ← PyDict.new
+  for k in (← (← xs.getKeys).getArray).reverse do
+    if let some v ← xs.getDictItem? k then
+      ys.setDictItem k v
+  return ys
+
+@[py_module_fn]
+def revList (xs : PyList) : PyIO PyList := do
   mkPyList (← xs.getArray).reverse
 
 @[py_module_fn]
-def reverseTuple (xs : PyTuple) : PyIO PyTuple :=
+def revTuple (xs : PyTuple) : PyIO PyTuple :=
   mkPyTuple xs.toArray.reverse
+
+@[py_module_fn]
+def revInts (xs : List Int) : List Int :=
+  xs.reverse
+
+@[py_module_fn]
+def rowSums (xss : Array (Array Nat)) : Array Nat :=
+  xss.map (·.foldl (· + ·) 0)
+
+@[py_module_fn]
+def revVec (n : Nat) (xs : Vector String n) : Vector String n :=
+  xs.reverse
+
+@[py_module_attr]
+def primes : List Nat := [2, 3, 5]
 
 @[py_module_fn]
 def tripleAdd (u8 : UInt8) (i32 : Int32) (usize : USize) : Int64 :=

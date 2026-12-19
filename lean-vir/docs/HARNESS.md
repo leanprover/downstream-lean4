@@ -96,7 +96,12 @@ for publication, CI and approval.
 ## Generated Artifacts
 
 Generated artifacts are ignored and should remain outside commits unless the
-maintainer requests a tracked fixture or report change.
+maintainer requests a tracked fixture or report change. Generated binding
+sources are the exception: `npm run generate:lean-bindings` writes the
+checked-in `Vir/**/Generated.lean` declarations and the
+`web/src/host/generated/` provider modules, because Lake builds and the
+unbundled `web/src` runtime both use them without a generation step.
+`npm run check:lean-bindings` rejects a stale copy.
 
 | Artifacts | Preparation / use |
 | --- | --- |
@@ -282,7 +287,8 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
 
 - For program loading and worker sharing, run `npm run test:resources:descriptor`
   and then `npm run test:resources:browser`. The latter requires matching
-  release Wasm and Chromium.
+  release Wasm and Chromium with SwiftShader. The resource suite selects
+  this software renderer explicitly to run WebGL2 pixel checks on CI hosts.
 - Run `npm run test:quickstart:browser` to exercise the authored tutorial.
   For an unpublished candidate, set `VIR_RUNTIME_PACK` to the absolute path
   of the matching [runtime pack](#generated-artifacts) before the test.
@@ -290,8 +296,11 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   requires no generated artifacts. Runtime/host/manifest/callback behavior uses
   `npm run test:runtime:pure` with existing demo artifacts; package generation
   and SDK imports use `npm run test:runtime:lean`. Use
-  `npm run test:runtime -- --group browser` for the navigation smoke with
-  Lean and Chromium installed and both demo Wasm profiles built.
+  `npm run test:runtime -- --group browser` for navigation, portals and abortable
+  effects. Install Lean and Chromium, build both demo Wasm profiles and
+  [select a matching runtime pack](#testing-an-unpublished-infoview-widget).
+  To isolate Strict Mode, late settlement, rollback and fatal retirement, run
+  `npm run test:runtime -- abortable-effects`.
 - For shell loading, widget-entry signatures, asset RPC or live module snapshots,
   [select a matching pack](#testing-an-unpublished-infoview-widget) and run
   `npm run test:infoview`. For actual-server RPC and
@@ -390,6 +399,9 @@ CHROMIUM=/path/to/chromium npm run test:infoview:lifetime
 The runner builds its fixture package and checks generation isolation, retained
 application activity, stale guards, prop-driven acquisition without polling,
 failure cleanup and controlled GC.
+The React 19.2 suite exercises both Suspense and Activity. It checks that
+a failed widget stays retired across reveal, even when a refresh has
+already selected a reusable runtime or a new one.
 A red/green control resolves a pending load after committed removal but before
 passive cleanup. Unexpected console diagnostics and unhandled rejections fail
 the checks. Transport is mocked; the actual-server checks remain separate.
@@ -426,9 +438,11 @@ site build; use `npm run build:demo` for missing or changed Wasm.
   reported after awaited teardown. It also checks readable build errors, slow
   initial acquisition, abandoned-candidate teardown, actual source edits,
   out-of-order replies, invalid-definition removal and repair, and recovery from
-  failed initial acquisition with a new RPC context. These are real-server
-  lifecycle checks; controlled GC is covered separately, and server restart is
-  not covered here.
+  failed initial acquisition with a new RPC context. The rapid-edit test
+  holds the older package reply until the newer widget appears. It checks
+  that the runtime disposed afterward received the held bytes and that
+  the displayed runtime remains live. Controlled GC is covered separately.
+  Server restart is outside these checks.
 
 The shared LSP/cancellation/response-gate/Chromium harness has focused units:
 `node --test tests/infoview/rpc-browser-harness.test.mjs`. The separate

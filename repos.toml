@@ -1,14 +1,14 @@
 [aesop]
 source_url = "https://github.com/leanprover-community/aesop"
-source_rev = "nightly-testing"
-target_rev = "nightly/v4.38.0"
+source_rev = "master"
+target_rev = "nightly/v4.39.0"
 critical = true
 build_options = ["--wfail"]
 
 [batteries]
 source_url = "https://github.com/leanprover-community/batteries"
 source_rev = "main"
-target_rev = "bump/v4.38.0"
+target_rev = "bump/v4.39.0"
 critical = true
 build_options = ["--wfail"]
 
@@ -20,7 +20,7 @@ critical = false
 [cslib]
 source_url = "https://github.com/leanprover/cslib"
 source_rev = "main"
-target_rev = "bump/v4.38.0"
+target_rev = "bump/v4.39.0"
 critical = false
 build_options = ["--wfail", "--iofail"]
 test_options = ["--wfail", "--iofail"]
@@ -41,7 +41,7 @@ test_options = ["--wfail"]
 [import-graph]
 source_url = "https://github.com/leanprover-community/import-graph"
 source_rev = "main"
-target_rev = "nightly/v4.38.0"
+target_rev = "nightly/v4.39.0"
 critical = true
 
 [lean-vir]
@@ -52,7 +52,7 @@ critical = false
 [lean4-cli]
 source_url = "https://github.com/leanprover/lean4-cli"
 source_rev = "main"
-target_rev = "nightly-for/v4.38.0"
+target_rev = "nightly-for/v4.39.0"
 critical = true
 
 [lean4-unicode-basic]
@@ -64,7 +64,7 @@ build_options = ["--wfail"]
 [LeanSearchClient]
 source_url = "https://github.com/leanprover-community/LeanSearchClient"
 source_rev = "main"
-target_rev = "nightly/v4.38.0"
+target_rev = "nightly/v4.39.0"
 critical = false
 
 [leansqlite]
@@ -77,7 +77,7 @@ test_options = ["--wfail"]
 [mathlib4]
 source_url = "https://github.com/leanprover-community/mathlib4"
 source_rev = "master"
-target_rev = "bump/v4.38.0"
+target_rev = "bump/v4.39.0"
 critical = true
 build_targets = ["Mathlib", "Archive", "Counterexamples", "Wanted", "cache"]
 build_options = ["--wfail"]
@@ -90,14 +90,14 @@ critical = false
 
 [plausible]
 source_url = "https://github.com/leanprover-community/plausible"
-source_rev = "nightly-testing"
-target_rev = "nightly/v4.38.0"
+source_rev = "main"
+target_rev = "nightly/v4.39.0"
 critical = true
 
 [ProofWidgets4]
 source_url = "https://github.com/leanprover-community/ProofWidgets4"
-source_rev = "nightly-testing"
-target_rev = "nightly/v4.38.0"
+source_rev = "main"
+target_rev = "nightly/v4.39.0"
 critical = true
 build_targets = ["ProofWidgets", "ProofWidgets.Demos"]
 build_options = ["--wfail"]
@@ -105,8 +105,8 @@ test_options = ["--wfail"]
 
 [quote4]
 source_url = "https://github.com/leanprover-community/quote4"
-source_rev = "nightly-testing"
-target_rev = "nightly/v4.38.0"
+source_rev = "master"
+target_rev = "nightly/v4.39.0"
 critical = true
 build_options = ["--wfail"]
 
@@ -123,7 +123,7 @@ critical = false
 [verso]
 source_url = "https://github.com/leanprover/verso"
 source_rev = "main"
-target_rev = "bump/v4.38.0"
+target_rev = "bump/v4.39.0"
 critical = false
 
 [verso-slides]

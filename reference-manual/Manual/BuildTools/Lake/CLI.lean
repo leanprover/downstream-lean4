@@ -300,7 +300,7 @@ Lake itself can be configured with the following environment variables:
 
 *
   * {envVar +def}`LAKE_CACHE_SESSION_TOKEN`
-  * Defines the session token that goes with the temporary credentials in {envVar}`LAKE_CACHE_KEY`.
+  * When {envVar}`LAKE_CACHE_KEY` contains a temporary key, this variable contains the associated session token.
     An empty or blank value counts as unset.
 
 *
@@ -527,8 +527,9 @@ This sandbox restricts untrusted code's access to files and the network.
 If {lakeOpt}`--inadvisably-no-sandbox` is specified, all sandboxing is summarily disabled.
 Setting {envVar}`LAKE_INADVISABLY_NO_SANDBOX` to `1` disables the sandbox for other commands, but not the default sandbox used for {lake}`comparator` and {lake}`check`.
 
-Sandboxing of commands other than {lake}`comparator` and {lake}`check` cannot be combined with {lakeOpt}`--dir` or {lakeOpt}`--file`, so Lake must be run from the appropriate {tech}[workspace].
-{lake}`comparator` and {lake}`check` support {lakeOpt}`--dir` but ignore {lakeOpt}`--file`.
+Sandboxing cannot be combined with {lakeOpt}`--dir` or {lakeOpt}`--file`.
+As a result, Lake must be run from the appropriate {tech}[workspace] to use sandboxing.
+
 
 :::paragraph
 On Linux, `bubblewrap` is used, while `sandbox-exec` is used on macOS.
@@ -1011,7 +1012,7 @@ The {lakeMeta}`options` may be:
 tag := "lake-comparator"
 %%%
 
-Lake supports invoking {ref "validating-comparator"}[`comparator`] and {ref "validating-lean4checker"}[`lean4checker`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
+Lake supports invoking {ref "validating-comparator"}[{executable}`comparator`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
 This should only be necessary in high-risk scenarios, such as proof marketplaces, high-reward competitions, or when dealing with potentially unaligned AI systems.
 
 ```lakeHelp comparator
@@ -2050,9 +2051,8 @@ Uploads the input-to-outputs mappings contained in the specified file along with
 By default, the outputs are uploaded for the {tech}[root package].
 The option {lakeOpt}`--package` specifies a different package in the workspace.
 Together with the {lakeOpt}`--package` option of {lake}`build`, this makes it possible to upload the build outputs of a dependency.
-Artifacts that already exist in the cache are not overwritten unless the {lakeOpt}`--force-overwrite` flag is specified.
 By default, Lake uploads up to 100 artifacts in parallel.
-Use the {lakeOpt}`--max-transfers` option specifies a different limit.
+Use the {lakeOpt}`--max-transfers` option to specify a different limit.
 
 The cache service used can be specified via the {lakeOpt}`--service` option.
 If not specified, Lake will use the system default, or error if none is configured.
@@ -2063,7 +2063,7 @@ Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the {envVar}`LAKE_CACHE_KEY` environment variable.
 With temporary credentials, {envVar}`LAKE_CACHE_KEY` holds the temporary key, and the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
 
-Temporary credentials, to be sent in the `x-amz-security-token` header, may be set in the {envVar +def}`LAKE_CACHE_SESSION_TOKEN` environment variable.
+Temporary credentials, to be sent in the `x-amz-security-token` header, may be set in the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable.
 This header is not sent if {envVar}`LAKE_CACHE_SESSION_TOKEN` is unset or empty.
 
 Since Lake does not currently use cryptographically secure hashes for artifacts and outputs, uploads to the cache are prefixed with a scope to avoid clashes.
@@ -2089,7 +2089,8 @@ With {lakeOpt}`--scope`, Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived from their Lake content hash (and prefixed by the repository or scope).
 Artifacts that already exist in the bucket are not overwritten unless {lakeOpt}`--force-overwrite` is specified.
-The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision (and prefixed by the full scope), and it overwrites any existing file.
+The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision, prefixed by the full scope.
+If a mappings file with this name already exists, it is overwritten.
 As such, the command will warn if the work tree currently has changes.
 ::::
 
