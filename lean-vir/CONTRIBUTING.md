@@ -41,33 +41,38 @@ and workflow.
 
 ## Worktrees
 
-For multi-step implementation work, prefer one linked worktree per task:
+For multi-step implementation work, prefer one linked worktree per task.
+For example, start a browser events feature from `main` with
 
 ```bash
-git worktree add -b feat/<slug> .worktrees/<slug> main
+git worktree add -b feat/browser-events .worktrees/browser-events main
 ```
 
 Use the root checkout as a stable base for syncing branches, seeding
 worktrees, and inspecting shared generated artifacts. Keep local worktree state
 under `.worktrees/`; it is ignored by Git.
 
-By default, clean up only worktrees and branches created for the current task.
-Do not delete unrelated local worktrees unless the maintainer explicitly asks.
+Worktree removal and branch deletion require explicit maintainer approval.
+“Merge and clean up #N” covers that PR's worktree and branch once merged.
+“Merge #N” leaves both in place. Before cleanup, check for dirty work,
+commit reachability and outstanding remote or PR work.
 
 ## Agent Coordination
 
-Agents in the root checkout and linked worktrees share the primary checkout's
-local `.agents/mailbox/`. Read that mailbox and `git worktree list` before
-claiming a lane. Cross-project requests live with the project that owns the
-requested code change. See [docs/development/MAILBOX_PROTOCOL.md](docs/development/MAILBOX_PROTOCOL.md)
-for the minimal message envelope and optional ownership, handoff, and archival
-conventions.
+Use the [coordination rules](AGENTS.md#agent-coordination) and the primary
+checkout's private workboard when present. Follow the
+[mailbox protocol](docs/development/MAILBOX_PROTOCOL.md) for cross-project
+requests, ownership transfers and decisions. A reviewer can inspect any
+lane without taking over its files.
 
 ## Commits
 
-Record user-visible changes in [CHANGES.md](CHANGES.md), under `unreleased`,
-using a short bullet with a component tag and PR reference. At release time,
-move those entries under the matching Lean version heading.
+Describe user-visible changes in the PR and update the owning guide.
+Record user-visible changes under `unreleased` in [CHANGES.md](CHANGES.md)
+with a component and PR reference. At release time, reconcile entries with
+the changes shipping under the matching Lean version heading.
+The [release script](scripts/publish-sdk-release.sh)
+requests generated notes when creating a release.
 
 Prefer concise imperative subjects in the form:
 
@@ -92,15 +97,23 @@ target, provenance, PR links and validation workflow.
 
 ### Landing and completion
 
-Land repository changes through a PR, including documentation-only changes and
-maintenance fixes. For an authorized landing, requests to "wrap up", "land" or
-"merge" use this workflow. Direct pushes to `main` or a maintenance branch require
-an explicit maintainer request to bypass the PR workflow for that change.
+Use a PR for every repository change, including documentation and
+maintenance fixes. A direct push to `main` or a maintenance branch requires
+an explicit maintainer exception for that change.
 
-A request to prepare a PR authorizes branch publication and PR creation for
-review; merging requires landing authorization. Within an authorized landing,
-publish the task branch and open its PR if needed, complete the selected review,
-and verify that the applicable PR checks pass on the actual head being merged.
+1. Keep implementation and review local until the maintainer requests a PR,
+   publication or landing. A PR request covers the branch push and PR creation.
+   A request to prepare changes or continue toward landing alone grants no
+   publication or merge authority.
+2. Assign one executor per operation. Complete the selected review, verify
+   the current base and head, and verify the applicable CI checks pass on
+   that head. Recheck after a rebase or a change to the integration order.
+3. Present the PR and head or exact release and asset scope, validation
+   and remaining risks. Wait for the maintainer's explicit final approval
+   in conversation or on the PR before merging or publishing a release or
+   asset. Record its source and ask again after material changes. Green CI,
+   agent review, mailbox completion and access to a maintainer account
+   confer no approval.
 
 Before reporting source changes as landed, verify GitHub's merged PR state and
 record the PR URL, validated head and merge commit in the task's completion
@@ -163,23 +176,7 @@ diary. Developer-facing guides are documentation too.
 
 ## Local Validation
 
-Use the smallest relevant suite first. See [docs/HARNESS.md](docs/HARNESS.md)
-for the full command map.
-
-Common checks:
-
-```bash
-npm run build:demo
-npm run doctor
-npm run test:upstream
-npm run test:runtime
-VIR_FIXTURE_FILTER=fib12 npm run test:fixtures
-VIR_FIXTURE_FILTER=fib12 npm run test:fixtures:no-build
-npm run test:site
-CHROMIUM=/path/to/chromium npm run test:pages:browser
-npm test
-```
-
-Generated outputs under `build/`, `web/dist/`, and `web/public/*.wasm` /
-`web/public/*.irpkg` are local artifacts and should stay out of commits unless
-the maintainer explicitly asks for an artifact-policy change.
+Start with the [smallest useful check](docs/HARNESS.md#smallest-useful-check).
+Use [browser checks](docs/HARNESS.md#browser-smoke) for UI changes.
+Keep [generated outputs](docs/HARNESS.md#generated-artifacts) out of commits
+unless the maintainer explicitly requests a tracked artifact.

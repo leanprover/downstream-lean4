@@ -83,3 +83,25 @@ test("host imports use structural identities even when display names coincide", 
   assert.throws(() => validateInterfaceManifest(encodeInterfaceManifest(value)),
     /nameKey duplicates another host import/);
 });
+
+test("name key validation checks each string component as independent UTF-8", () => {
+  const value = manifest();
+  value.hostImports = [hostImport(0)];
+  const wire = encodeInterfaceManifest(value);
+  for (const entry of [wire.exports[0], wire.hostImports[0]]) {
+    const original = entry.nameKey;
+    for (const nameKey of ["s80/", "sff/", "s61/n8/s80/", "s61c3/sa9/", "seda080/", "sf4908080/", "s61c0af/"]) {
+      entry.nameKey = nameKey;
+      assert.throws(() => validateInterfaceManifest(wire), /nameKey contains invalid UTF-8/, nameKey);
+    }
+    for (const nameKey of ["s7/", "s7F/", "sgg/", "n01/", "s00", "s6f/n/"]) {
+      entry.nameKey = nameKey;
+      assert.throws(() => validateInterfaceManifest(wire), /canonical structural Lean name key/, nameKey);
+    }
+    for (const nameKey of ["", "s/", "s007f/n0/", "s6162/scebb/n42/sf09f8ca0/", "s61c3a9/"]) {
+      entry.nameKey = nameKey;
+      assert.doesNotThrow(() => validateInterfaceManifest(wire), nameKey);
+    }
+    entry.nameKey = original;
+  }
+});

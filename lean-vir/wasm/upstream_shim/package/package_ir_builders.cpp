@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 #include "package_ir_builders.h"
+#include "vir_interpreter_abi.h"
 
 #include <initializer_list>
 
@@ -123,11 +124,19 @@ object * mk_sproj(size_t idx, size_t offset, size_t var) {
 }
 
 object * mk_fap(object * fn, object * args) {
+#if VIR_IR_APP_MOD_LOOKUPS
+    return mk_ctor(6, { fn, args, lean_box(0) });
+#else
     return mk_ctor(6, { fn, args });
+#endif
 }
 
 object * mk_pap(object * fn, object * args) {
+#if VIR_IR_APP_MOD_LOOKUPS
+    return mk_ctor(7, { fn, args, lean_box(0) });
+#else
     return mk_ctor(7, { fn, args });
+#endif
 }
 
 object * mk_ap(size_t var, object * args) {

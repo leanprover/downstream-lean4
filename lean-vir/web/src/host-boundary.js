@@ -42,6 +42,20 @@ export function requireExternrefTableSupport() {
   }
 }
 
+// An SDK provider can run in a different bundle from the Wasm runtime.
+// Expose only a liveness bit, never the callback cell or its runtime.
+export const VIR_CALLBACK_RETIRED = Symbol.for("lean-vir.callbackRetired");
+
+export function callbackRetired(callback) {
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(callback, VIR_CALLBACK_RETIRED);
+    return descriptor?.get?.call(callback) === true;
+  } catch {
+    // A native callable proxy may reject property access. Invoke it normally.
+    return false;
+  }
+}
+
 const hostCallTransactions = [];
 
 export function beginHostCallTransaction() {

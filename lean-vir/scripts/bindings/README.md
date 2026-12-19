@@ -56,6 +56,12 @@ Related ownership:
   code-generation policy, and their schema.
 - `Vir/*/Generated.lean`: checked-in generated declarations consumed by the
   shipped Lean library.
+- `provider-forwards.mjs` and `web/src/host/generated/`: checked-in JavaScript
+  providers for operations that are the exact TypeScript member access on
+  their receiver, or the declared `access` of a reviewed protocol. A
+  configuration opts in with `generation.providers`. Only operations with
+  call-scoped retention, no active effect or protocol marker, and a
+  preserving relation are generated; the rest keep hand-written providers.
 - `fixtures/type-anchors/`: authored structural-comparison and package-generator
   inputs.
 - `tests/bindings/`: unit and end-to-end tool coverage.

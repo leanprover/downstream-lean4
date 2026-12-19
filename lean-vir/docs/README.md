@@ -42,6 +42,7 @@ experimental conveniences; shipped coverage is not a support commitment.
   These are not extra application setup steps.
 - [Host bindings](reference/HOST_BINDINGS.md) owns JS identity, foreign-value lifetime,
   rollback, UI cleanup and runtime disposal.
+  [Typed JavaScript exceptions](design/JS_EXCEPTIONS.md) explains which host failures Lean can catch.
 - [Binding translation](reference/BINDING_MODALITIES.md) and the
   [binding reference workflow](SHIPPED_BINDINGS.md) cover generation and review.
   [Type anchors](TYPE_ANCHORS.md) are separate structural-debugging fixtures.

@@ -82,12 +82,13 @@ extern "C" lean::object * vir_call_resolved_objects(
         return nullptr;
     }
 
+    bool const is_io = summary.effect != lean::vir::call_effect::pure;
     std::vector<lean::object *> args;
-    args.reserve(argc + (summary.is_io ? 1 : 0));
+    args.reserve(argc + (is_io ? 1 : 0));
     for (uint32_t i = 0; i < argc; i++) {
         args.push_back(argv[i]);
     }
-    if (summary.is_io) {
+    if (is_io) {
         args.push_back(lean_io_mk_world());
     }
     lean::object * result = lean::vir::run_interpreter_function(fn_obj, args.size(), args.data());
@@ -95,9 +96,9 @@ extern "C" lean::object * vir_call_resolved_objects(
         lean::vir::g_call_error = lean::vir::package_interpreter_entry_error();
         return nullptr;
     }
-    if (summary.is_io) {
+    if (is_io) {
         if (!lean_io_result_is_ok(result)) {
-            std::string detail = lean::vir::io_result_error_message(result);
+            std::string detail = lean::vir::io_result_error_message(result, summary.effect);
             lean_dec(result);
             lean::vir::g_call_error = "IO action failed";
             if (!detail.empty()) {

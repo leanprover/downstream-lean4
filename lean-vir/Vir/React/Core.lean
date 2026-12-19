@@ -33,7 +33,22 @@ namespace ElementType
 @[inline] def tag (tag : @& Lean.Vir.Js.String) : ReactM ElementType :=
   pure (Lean.Vir.JsHandleView.unsafeCast tag)
 
+/-- Checks a native React component type and preserves its exact JavaScript
+value. Functions and React's memo, forwardRef and lazy component wrappers are
+accepted; strings, elements, local symbols and other values return `none`. -/
+def fromComponent? (value : @& Lean.Vir.Js.Any) : ReactM (Option ElementType) := do
+  return Lean.Vir.Js.Nullable.toOption (← fromComponentNullable value)
+
 end ElementType
+
+namespace SyntheticEvent
+
+/-- Reads the underlying browser event directly in a `DomM` action. The
+synthetic event remains dispatch-scoped, just like `currentTarget`. -/
+def nativeEventInDom (event : @& SyntheticEvent) : Lean.Vir.Browser.DomM Lean.Vir.Browser.Event :=
+  ReactM.run (Lean.Vir.React.SyntheticEvent.nativeEvent event)
+
+end SyntheticEvent
 
 /-- Creates a native function component from a Lean render callback. -/
 def FunctionComponent.ofLean [Lean.Vir.JsHandleView props]

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+#include "package_binary_reader.h"
 #include "package_decl_provider_types.h"
 #include "package_ir_tags.h"
 #include "package_section_directory.h"
@@ -15,7 +16,7 @@ namespace {
 
 namespace tags = lean::vir::package_ir_tags;
 
-// Encode a small format-13 fixture independently of the native IR builders.
+// Encode a small package fixture independently of the native IR builders.
 struct encoder {
     std::vector<uint8_t> data;
 
@@ -126,7 +127,7 @@ std::vector<uint8_t> frame_fixture() {
     };
     encoder package;
     package.string("lean-vir-ir-package");
-    package.u32(13);
+    package.u32(supported_package_format_version);
     package.u32(4);
     package.u32(sections.size());
     uint32_t offset = package.data.size() + sections.size() * 12;

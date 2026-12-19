@@ -13,6 +13,11 @@ public section
 
 namespace Lean.Vir
 
+/-- Convert Lean text to a native JavaScript string with `JsValue.ofString`.
+Bind the result once to reuse it across several properties or children. -/
+@[expose, inline] def _root_.String.toJs (text : @& String) : RuntimeM Js.String :=
+  JsValue.ofString text
+
 /--
 Converts a `Nat` to an exact JavaScript number in `0..9007199254740991`
 (`Number.MAX_SAFE_INTEGER`), or returns `none` above that range.
@@ -40,6 +45,57 @@ namespace String
   return if index < 0 then none else some index.toUInt64.toNat
 
 end String
+
+namespace Object
+
+/-- A reusable native property name for constructing own data properties. -/
+structure Key where
+  private mk ::
+  private value : Lean.Vir.Js.String
+
+/-- Convert a Lean property name once and retain the native key for repeated writes. -/
+@[inline] def Key.fromString (name : _root_.String) : RuntimeM Key := do
+  return ⟨← name.toJs⟩
+
+/-- Reuse an existing native JavaScript string as a property key. -/
+@[inline] def Key.ofJs (name : Lean.Vir.Js.String) : Key := ⟨name⟩
+
+/-- Define or replace an own writable, enumerable, configurable data property.
+Unlike `Js.Object.set`, this does not invoke an inherited setter. -/
+@[inline] def Key.set
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (key : Key)
+    (object : Lean.Vir.Js.Object)
+    (value : @& α) : RuntimeM Unit :=
+  Lean.Vir.Js.Construction.field object key.value value
+
+end Object
+
+namespace Number
+
+/-- Per-runtime handles for a caller-selected table of consecutive safe indices. -/
+structure IndexTable (size : Nat) where
+  private mk ::
+  private values : Vector (Lean.Vir.Js Float) size
+
+/-- Convert indices `0` through `size - 1` once. The `UInt32` size keeps every
+index in JavaScript's exact integer range. Keep each table local to the runtime
+that created it; there is no global cache. -/
+def IndexTable.create (size : UInt32) : RuntimeM (IndexTable size.toNat) := do
+  let values ← Vector.ofFnM fun index : Fin size.toNat =>
+    Lean.Vir.JsValue.ofFloat index.val.toFloat
+  return ⟨values⟩
+
+/-- Retrieve a cached value with a statically bounded index. -/
+@[inline] def IndexTable.get (table : IndexTable size) (index : Fin size) : Lean.Vir.Js Float :=
+  table.values.get index
+
+/-- Retrieve a cached value by `Nat`, returning `none` when it is out of range. -/
+@[inline] def IndexTable.get? (table : IndexTable size) (index : Nat) : Option (Lean.Vir.Js Float) :=
+  if h : index < size then some (table.get ⟨index, h⟩) else none
+
+end Number
 
 /-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
 scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
@@ -229,6 +285,26 @@ def toLeanArray [JsHandleView α]
   for index in [:size] do
     values := values.push (← get array index.toFloat)
   pure values
+
+private def decodeJsonSafe [FromJsonSafe α] (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Except _root_.String (_root_.Array α)) := do
+  unless ← isArray value do return .error "expected an array"
+  let array : Lean.Vir.Js.Array Lean.Vir.Js.Any := JsHandleView.unsafeCast value
+  let size := (← length array).toUInt64.toNat
+  let mut result := #[]
+  for index in [:size] do
+    match ← decode? (← get array index.toFloat) with
+    | .ok item => result := result.push item
+    | .error message => return .error s!"[{index}]: {message}"
+  return .ok result
+
+/-- Decodes a JSON array with the element decoder, stopping at the first mismatch. -/
+@[no_expose] instance (priority := low) [FromJsonSafe α] : FromJsonSafe (_root_.Array α) :=
+  ⟨decodeJsonSafe⟩
+
+/-- Decodes the same JSON array representation as `Array` and preserves order. -/
+@[no_expose] instance (priority := low) [FromJsonSafe α] : FromJsonSafe (List α) :=
+  ⟨fun value => Except.map _root_.Array.toList <$> decodeJsonSafe value⟩
 
 end Array
 

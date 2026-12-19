@@ -131,26 +131,64 @@ private def setting (currentValue : JSL GoalSettings)
     {Html.text (" " ++ label)}
   </label>}
 
+private structure CopyScope where
+  key : Js.Object
+  pending : RuntimeRef (Option Browser.AbortController)
+
+private structure CopyFeedback where
+  key : Js.Object
+  label : Js.String
+
+/-- A click starts the clipboard write immediately. Only the feedback is
+cancellable, and only its original panel inputs can display it. -/
+private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoal) :
+    React.ReactM (Js.Function1 Browser.Event Unit × Js.String) := do
+  -- Cleanup owns only its own slot. Feedback retains just the immutable key.
+  let makeScope ← Js.Function.ofLean0 do
+    LeanRef.toJSL ({ key := ← Js.Object.empty, pending := ← RuntimeRef.new none } : CopyScope)
+  let owner ← Hooks.useMemo makeScope (← js#[Js.erase editor, Js.erase goals])
+  let scope : CopyScope ← LeanRef.fromJSL owner
+  let empty ← js#""
+  let feedback (label : Js.String) := LeanRef.toJSL ({ key := scope.key, label } : CopyFeedback)
+  js#let (value, setter) ← Hooks.useState (← Js.Function.ofLean0 (feedback empty))
+  let saved : CopyFeedback ← LeanRef.fromJSL value
+  let label := if ← Js.strictEqual saved.key scope.key then saved.label else empty
+  let stopFeedback : Browser.DomM Unit := do
+    if let some controller ← scope.pending.get then
+      scope.pending.set none
+      Browser.AbortController.abort controller
+  let lifetime ← Js.Function.ofLean0 do
+    let cleanup ← Js.Function.ofLean0Void (Browser.DomM.toRuntime stopFeedback)
+    pure (Js.UndefinedOr.ofJs cleanup)
+  Hooks.useEffect lifetime (Js.UndefinedOr.ofJs (← js#[Js.erase scope.key]))
+  let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
+    stopFeedback
+    let controller ← Browser.AbortController.create
+    scope.pending.set (some controller)
+    let signal ← Browser.AbortController.getSignal controller
+    let publish (text : Js.String) : RuntimeM Unit := do
+      Js.Function.callVoid setter (SetStateAction.ofValue (← feedback text))
+    publish empty
+    let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
+      (← JsValue.ofString (← goalsToString goals))
+    let copied ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => do publish (← js#"Copied")
+    let failed ← Js.Function.ofLeanVoid fun (_ : Js.Any) => do publish (← js#"Copy failed")
+    let _ ← Js.Promise.thenVoidWithRejection pending
+      (← Js.Function.unlessAborted signal copied) (← Js.Function.unlessAborted signal failed)
+    pure ()
+  return (copy, label)
+
 /-- Shared Lean goal presentation with an explicit code-rendering boundary. -/
 def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent PanelWidgetProps) := do
   let GoalCard ← Goal code
   FunctionComponent.ofLean fun panel => do
     let editor ← Hooks.useContext (← editorContext)
     js#let (settingsValue, settingsSetter) ← Hooks.useState (← LeanRef.toJSL ({} : GoalSettings))
-    js#let (copyValue, copySetter) ← Hooks.useState (← js#"")
     let settings : GoalSettings ← LeanRef.fromJSL settingsValue
     let goals ← PanelWidgetProps.goals panel
     let goalCount := (← Js.Array.length goals).toUInt64.toNat
     let term? ← Js.UndefinedOr.toOption (← PanelWidgetProps.termGoal panel)
-    let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => do
-      let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
-        (← JsValue.ofString (← goalsToString goals))
-      let copied ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => do
-        Js.Function.callVoid copySetter (SetStateAction.ofValue (← js#"Copied"))
-      let failed ← Js.Function.ofLeanVoid fun (_ : Js.Any) => do
-        Js.Function.callVoid copySetter (SetStateAction.ofValue (← js#"Copy failed"))
-      let _ ← Js.Promise.thenVoidWithRejection pending copied failed
-      pure ()
+    let (copy, copyValue) ← useCopy editor goals
     let cards ← Js.Array.empty (α := Node)
     for index in [:goalCount] do
       let goal ← Js.Array.get goals index.toFloat

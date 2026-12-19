@@ -10,7 +10,7 @@ import {
   RESOURCE_PACK_LIMIT,
 } from "../../web/src/resources/descriptor.js";
 import { packFixture } from "./pack-fixture.mjs";
-import { VIR_COMPATIBILITY_VERSION } from "../../web/src/runtime/versions.js";
+import { PACKAGE_FORMAT_VERSION, VIR_COMPATIBILITY_VERSION } from "../../web/src/runtime/versions.js";
 import { primitiveBoundary } from "../support/interface-fixtures.mjs";
 
 // Exercise the real loader, envelope integrity and export resolver. Substitute
@@ -36,7 +36,11 @@ const compiled = await build({
         }));
         builder.onLoad({ filter: /\/runtime\/ir-package\.js$/ }, () => ({
           contents:
-            "export const IR_PACKAGE_VERSION = 11; export const validateIrPackageSetMembers = () => ({manifests: [globalThis.resourceCreationTest.manifest]});",
+            `export const IR_PACKAGE_VERSION = ${PACKAGE_FORMAT_VERSION};
+             export function validateIrPackageSetMembers() {
+               const { manifest } = globalThis.resourceCreationTest;
+               return { manifests: [manifest], root: { manifest } };
+             }`,
         }));
       },
     },
@@ -78,7 +82,6 @@ test("the documented independent contract creates a program through the public l
       entry: "Client.Program.greet", args: [{ name: "name", type: string }],
       result: string, effect: "pure",
     }];
-    s.runtime.interfaceManifest = s.manifest;
     s.creation.resolve(s.runtime);
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
     const runExample = new AsyncFunction("createProgram", "runtimeManifestUrl", "programPackUrl", `${source}\nreturn program;`);
@@ -412,7 +415,11 @@ test("sharing compacts verified package bytes once and keeps direct URL slices z
     const backingSize = (packages) =>
       [...new Set(packages.map(bytes => bytes.buffer))].reduce((size, buffer) => size + buffer.byteLength, 0);
     let direct;
-    s.runtime.installIrPackageSetBytes = packages => { direct = packages; };
+    const install = s.runtime.installIrPackageSetBytes;
+    s.runtime.installIrPackageSetBytes = function (packages, info, root) {
+      direct = packages;
+      install.call(this, packages, info, root);
+    };
     s.creation.resolve(s.runtime);
     const program = await createProgram(s.options);
     program.dispose();
@@ -704,16 +711,8 @@ async function fixture(body) {
     },
     runtime: {
       failure: null,
-      installIrPackageSetBytes() {},
-      interfaceManifest: {
-        exports: [
-          structuredClone(entry),
-          { ...entry, entry: "Root.extra" },
-          {
-            ...entry,
-            entry: "Dependency.hidden",
-          },
-        ],
+      installIrPackageSetBytes(_packages, _info, root) {
+        this.interfaceManifest = root.manifest;
       },
       callEntry() {
         state.calls++;
@@ -944,9 +943,6 @@ test("expected full name and signature snapshot survive caller mutation", async 
     const exports = expected(),
       saved = structuredClone(exports);
     s.manifest.exports[0].args = [{ name: "display parameter", type: nat }];
-    s.runtime.interfaceManifest.exports[0].args = [
-      { name: "other display name", type: nat },
-    ];
     exports["Root.run"].args = [structuredClone(nat)];
     const pending = createProgram({ ...s.options, expectedExports: exports });
     exports["Root.run"].args[0].native.type.tag = "string";
@@ -1206,6 +1202,7 @@ test("non-cancellation error preserves raw primary cause and secondary cleanup, 
           },
         },
       );
+    s.runtime.installIrPackageSetBytes = () => {};
     s.runtime.interfaceManifest = {
       get exports() {
         throw raw;
@@ -1308,22 +1305,17 @@ test("same arity with wrong argument type rejects at admission", async () =>
     assert.equal(s.instances, 0);
   }));
 
-test("installed interface is checked again and rejected instances are disposed", async () =>
+test("a replacement export list cannot supply the validated root's call slots", async () =>
   fixture(async (s) => {
     s.creation.resolve({
       ...s.runtime,
-      interfaceManifest: {
-        exports: [
-          {
-            ...entry,
-            result: primitiveBoundary("string", "string"),
-          },
-        ],
-      },
+      installIrPackageSetBytes() {},
+      interfaceManifest: structuredClone(s.manifest),
     });
     await assert.rejects(
       createProgram({ ...s.options, expectedExports: expected() }),
-      (error) => error.phase === "program-validation",
+      (error) => error.phase === "program-validation" &&
+        /installed program exports differ/.test(error.cause.message),
     );
     assert.equal(s.instances, 1);
     assert.equal(s.disposed, 1);
@@ -1332,7 +1324,8 @@ test("installed interface is checked again and rejected instances are disposed",
 test("abort at the final installed-interface boundary cannot race a successful handoff", async () =>
   fixture(async (s) => {
     const controller = new AbortController();
-    const entries = s.runtime.interfaceManifest.exports;
+    const entries = s.manifest.exports;
+    s.runtime.installIrPackageSetBytes = () => {};
     s.runtime.interfaceManifest = {
       get exports() {
         controller.abort("at handoff");

@@ -16,7 +16,8 @@ describes supported mappings and gaps.
 | Area                  | Main files                                                                   | Responsibility                                                                              |
 | --------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Lean library          | `Vir/`                                                                       | Runtime monads, JavaScript phantom types, browser/React APIs, and interface classification. |
-| Package tools         | `tools/`                                                                     | IR package construction, manifests, closure discovery, and reports.                         |
+| Package tools         | `Vir/GeneratePackage/`, `tools/`                                             | IR package construction, manifests, closure discovery, and reports.                         |
+| Resource packs        | `Vir/Resources/`, `web/src/resource-program.js`, `web/src/resources/`        | Pack construction, verified acquisition, prepared assets, and program lifetime.             |
 | Interpreter shim      | `wasm/upstream_shim/`                                                        | Upstream interpreter integration, package provider, object ABI, and resource table/boxing/finalization. |
 | Managed runtime       | `web/src/runtime/factory.js`, `web/src/runtime/core.js`                      | Instantiation, one-generation package loading, calls, and disposal.                         |
 | Object transport      | `web/src/runtime/object-core.js`, `web/src/runtime/primitive-values.js`      | Shared ownership, opaque Js/JSL transport and primitive conversion.                         |
@@ -29,7 +30,8 @@ describes supported mappings and gaps.
 
 The [managed runtime composition](development/MANAGED_RUNTIME_COMPOSITION.md)
 describes how `VirRuntime` and `VirRuntimeFactory` organize lifecycle,
-ownership, and value conversion.
+ownership, and value conversion. To trace the cost from package generation
+through a first Lean call, see the [startup benchmark](development/PERFORMANCE.md#runtime-startup-in-node).
 
 ## Top-Level Call Flow
 

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 import { countLiveCallbacks } from "../support/lean-ownership.js";
+import { createBrowserEventHostBindings } from "../../web/src/host/vir-dom-host-bindings.js";
 
 export function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -106,6 +107,7 @@ async function retiredTargets(createRuntime) {
 
 export async function runGenerationGcCases(createRuntime) {
   await retiredTargets(createRuntime);
+  await guardedCallbacks(createRuntime);
   await failedHostCallbacks(createRuntime);
   await returnedCallbacks(createRuntime);
   // Real Wasm roots are released while the original generation stays owned.
@@ -283,6 +285,38 @@ async function returnedCallbacks(createRuntime) {
     }
   } finally {
     runtime.liftObjectFunction = liftObjectFunction;
+    runtime.dispose();
+  }
+}
+
+async function guardedCallbacks(createRuntime) {
+  const guard = createBrowserEventHostBindings()["browser.abortSignal.unlessAborted"];
+  const controller = new AbortController();
+  let handler;
+  const runtime = await createRuntime({
+    "test.callNatCallback": (input, callback) => {
+      handler = guard(controller.signal, callback);
+      return callback(input);
+    },
+    "test.recordNat": () => undefined,
+  });
+  try {
+    runtime.call("HostInterop.callbackRoundTrip", 3);
+    const pending = handler;
+    for (let i = 0; i < 8; i++) {
+      runtime.call("HostInterop.callbackRoundTrip", 3);
+      await Promise.resolve(4n).then(handler);
+    }
+    handler = null;
+    await collectUntil(() => countLiveCallbacks(runtime.hostState) === 1,
+      "only the retained guard keeps a Lean callback on a live signal");
+    pending(4n);
+    controller.abort();
+    await collectUntil(() => countLiveCallbacks(runtime.hostState) === 0,
+      "abort releases the remaining callback even while its guard is reachable");
+    check(pending(4n) === undefined, "retired guard remains callable");
+  } finally {
+    controller.abort();
     runtime.dispose();
   }
 }

@@ -48,7 +48,7 @@ abbrev HolderConjugate (p q : ℝ≥0∞) := HolderTriple p q 1
 lemma holderConjugate_iff {p q : ℝ≥0∞} : HolderConjugate p q ↔ p⁻¹ + q⁻¹ = 1 := by
   simp [holderTriple_iff]
 
-/-! ### Hölder triples -/
+/-! ## Hölder triples -/
 
 namespace HolderTriple
 
@@ -124,7 +124,7 @@ lemma holderConjugate_div_div (hr₀ : r ≠ 0) (hr : r ≠ ∞) : HolderConjuga
 
 end HolderTriple
 
-/-! ### Hölder conjugates -/
+/-! ## Hölder conjugates -/
 
 namespace HolderConjugate
 

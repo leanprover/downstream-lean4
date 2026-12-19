@@ -10,6 +10,7 @@ import Lean.Compiler.InitAttr
 import Lean.LabelAttribute
 import Vir.Compiler.ExportValidation
 public import Vir.GeneratePackage.Basic
+meta import Lean.Elab.Tactic.ElabTerm
 
 public section
 
@@ -76,6 +77,22 @@ where
       | .extern .. => return decl
       | _ => none
 
+/-- Construct `IR.Expr.fap`, passing the callee's module on Lean 4.38+. -/
+private def mkFapExpr (fn : FunId) (args : Array Arg) (_mod : Name) : IR.Expr := by
+  run_tac
+    let lctx ← getLCtx
+    let fnExpr := (lctx.findFromUserName? `fn).get!.toExpr
+    let argsExpr := (lctx.findFromUserName? `args).get!.toExpr
+    let modExpr := (lctx.findFromUserName? `_mod).get!.toExpr
+    let expr ← match (← getEnv).find? ``IR.Expr.fap with
+      | some (.ctorInfo info) =>
+          match info.numFields with
+          | 2 => pure <| mkApp2 (mkConst ``IR.Expr.fap) fnExpr argsExpr
+          | 3 => pure <| mkApp3 (mkConst ``IR.Expr.fap) fnExpr argsExpr modExpr
+          | n => throwError "unsupported Lean.IR.Expr.fap arity: {n}"
+      | _ => throwError "missing Lean.IR.Expr.fap constructor"
+    Lean.Elab.Tactic.closeMainGoal `mkFapExpr expr
+
 private def fallbackAdapter?
     (index : DeclIndex) (original : Name) (fallback : LoadedDecl) : Option LoadedDecl := do
   let .extern _ originalParams originalResult _ ← originalExternDecl? index original | none
@@ -98,7 +115,8 @@ private def fallbackAdapter?
         else
           body
       let body := pairs.foldr
-          (init := .vdecl resultVar originalResult (.fap clone args) afterCall) fun pair body =>
+          (init := .vdecl resultVar originalResult
+            (mkFapExpr clone args (fallback.module?.getD .anonymous)) afterCall) fun pair body =>
         let (originalParam, cloneParam) := pair
         if originalParam.borrow && !cloneParam.borrow && originalParam.ty.isPossibleRef then
           .inc originalParam.x 1 (!originalParam.ty.isDefiniteRef) false body

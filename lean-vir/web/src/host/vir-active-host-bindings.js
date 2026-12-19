@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { registerHostCallRollback } from "../host-boundary.js";
+import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
 import {
   collectCleanupError,
   throwCollectedErrors,
+  throwWithCleanup,
 } from "../runtime/cleanup.js";
 
 export class HostLifecycle {
@@ -74,6 +75,90 @@ export class HostLifecycle {
 
 export function createHostLifecycle() {
   return new HostLifecycle();
+}
+
+// The caller owns the returned setup and chooses when to invoke it. There
+// is no relationship to a host call which happens to be on the stack then.
+export function createAbortableSetup(lifecycle) {
+  return setup => () => {
+    // A host can retire a Lean setup between render and the passive phase.
+    if (callbackRetired(setup)) return undefined;
+    lifecycle.requireActive();
+    let controller = new AbortController();
+    const signal = controller.signal;
+    const cleanup = () => {
+      const owned = controller;
+      if (owned === null) return;
+      controller = null;
+      const errors = [];
+      collectCleanupError(errors, () => lifecycle.removeDisposable(cleanup));
+      // Abort sets signal.aborted before invoking any reentrant listeners.
+      collectCleanupError(errors, () => owned.abort());
+      throwCollectedErrors(errors, "abortable cleanup failed");
+    };
+    try {
+      lifecycle.addDisposable(cleanup, cleanup);
+      setup(signal);
+      return cleanup;
+    } catch (error) {
+      throwWithCleanup(error, cleanup, "abortable setup failed during cleanup");
+    }
+  };
+}
+
+// Portals can live in unrelated DOM subtrees or React roots. Dispatch once
+// per document so a synchronous close cannot pass the same key to its parent.
+const dismissLayers = new WeakMap();
+
+export function createDismissHostBindings(lifecycle) {
+  return {
+    "browser.event.addDismissLayer": (doc, escape, outside) =>
+      addDismissLayer(lifecycle, doc, { escape, outside }),
+  };
+}
+
+function createDismissStack(doc) {
+  const layers = [];
+  const keydown = event => {
+    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat)
+      layers.at(-1)?.escape(event);
+  };
+  // A child portal can be outside its parent's DOM subtree. Each outside
+  // handler unregisters synchronously on dismissal. Stop at the first layer
+  // that stays open, and never deliver the event to a newly opened layer.
+  const outside = event => {
+    for (const layer of layers.slice().reverse()) {
+      if (layers.at(-1) !== layer) break;
+      layer.outside(event);
+    }
+  };
+  doc.addEventListener("keydown", keydown);
+  doc.addEventListener("focusin", outside);
+  doc.addEventListener("pointerdown", outside);
+  const stack = { layers, keydown, outside };
+  dismissLayers.set(doc, stack);
+  return stack;
+}
+
+function addDismissLayer(lifecycle, doc, layer) {
+  lifecycle.requireActive();
+  const stack = dismissLayers.get(doc) ?? createDismissStack(doc);
+  stack.layers.push(layer);
+  const remove = () => {
+    const index = stack.layers.indexOf(layer);
+    if (index < 0) return;
+    lifecycle.removeDisposable(layer);
+    stack.layers.splice(index, 1);
+    if (stack.layers.length === 0) {
+      doc.removeEventListener("keydown", stack.keydown);
+      doc.removeEventListener("focusin", stack.outside);
+      doc.removeEventListener("pointerdown", stack.outside);
+      dismissLayers.delete(doc);
+    }
+  };
+  lifecycle.addDisposable(layer, remove);
+  registerHostCallRollback(remove);
+  return remove;
 }
 
 export function createTimerHostBindings(lifecycle) {

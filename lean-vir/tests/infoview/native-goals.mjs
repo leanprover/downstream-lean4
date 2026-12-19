@@ -79,6 +79,16 @@ try {
   const move = (x, y) => hoverCdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   const moveTo = rect => move(rect.left + rect.width / 2, rect.top + rect.height / 2);
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // The timer, RPC and portal commit need not share a browser task.
+  const waitForReply = async (started, count) => {
+    let view;
+    do {
+      await wait(20);
+      view = await snapshot();
+    } while ((view.requests < count || !view.popupStyle?.docFont) && performance.now() - started < 850);
+    assert.ok(performance.now() - started < 850, "hover reply appears within 850ms");
+    return view;
+  };
   assert.deepEqual(initial.copyStyle, { border: "0px", background: "rgba(0, 0, 0, 0)",
     color: "rgb(0, 106, 177)", display: "inline-flex", label: "Copy goals" },
     "copy is a theme-aware accessible toolbar control");
@@ -100,8 +110,7 @@ try {
   const beforeOpen = await snapshot();
   assert.equal(beforeOpen.popup, false, "real pointer does not open hover early");
   assert.equal(beforeOpen.requests, 0, "real pointer does not request type early");
-  await wait(130);
-  let opened = await snapshot();
+  let opened = await waitForReply(started, 1);
   const elapsed = performance.now() - started;
   assert.deepEqual(opened.highlighted, [parent.id], "literal parent area highlights only parent");
   assert.equal(opened.requests, 1, "real pointer issues one parent type RPC after hover delay");
@@ -124,26 +133,27 @@ try {
   assert.equal(dark.popupStyle.color, "rgb(221, 221, 221)", "dark popup foreground follows theme");
   assert.equal(dark.popupStyle.background, "rgb(37, 37, 38)", "dark popup background follows theme");
   assert.equal(dark.copyStyle.color, "rgb(77, 170, 252)", "copy foreground follows dark theme");
+  assert.equal(dark.popupEntries, 0, "a growing portal never takes the stationary pointer from its anchor");
   assert.equal(dark.requests, opened.requests, "theme change does not restart type RPC");
   const darkScreenshot = await hoverCdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
   await writeFile(new URL("build/native-infoview-port/hover-preview-dark.png", root), Buffer.from(darkScreenshot.data, "base64"));
   await evaluate(hoverCdp, "nativeHoverController.theme(false)");
   await moveTo(child.rect);
+  const childStarted = performance.now();
   await wait(460);
   let transitioned = await snapshot();
   assert.deepEqual(transitioned.highlighted, [child.id], "real pointer parent-to-child has one deepest highlight");
   assert.equal(transitioned.requests, 1, "child transition waits before issuing its RPC");
-  await wait(130);
-  transitioned = await snapshot();
+  transitioned = await waitForReply(childStarted, 2);
   assert.deepEqual(transitioned.highlighted, [child.id], "child remains the sole active highlight");
   assert.deepEqual(transitioned.refs, ["parent", "child"], "child transition uses its exact RPC reference");
   await moveTo(sibling.rect);
+  const siblingStarted = performance.now();
   await wait(460);
   transitioned = await snapshot();
   assert.deepEqual(transitioned.highlighted, [sibling.id], "real pointer child-to-sibling has one deepest highlight");
   assert.equal(transitioned.requests, 2, "sibling transition waits before issuing its RPC");
-  await wait(130);
-  opened = await snapshot();
+  opened = await waitForReply(siblingStarted, 3);
   assert.deepEqual(opened.highlighted, [sibling.id], "sibling remains the sole active highlight");
   assert.deepEqual(opened.refs, ["parent", "child", "sibling"],
     "sibling transition uses its exact RPC reference after delay");

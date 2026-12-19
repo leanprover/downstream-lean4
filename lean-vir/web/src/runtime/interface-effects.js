@@ -22,7 +22,12 @@ export function isEffectfulInterfaceEffect(effect) {
 }
 
 export function interfaceEffectRuntimeTag(effect) {
-  return isEffectfulInterfaceEffect(effect) ? 1 : 0;
+  // Wire tags shared by package summaries and the closure ABI.
+  switch (requireInterfaceEffect(effect, "effect")) {
+    case "pure": return 0;
+    case "io": return 1;
+    default: return 2; // RuntimeM, DomM, ReactM
+  }
 }
 
 export function formatInterfaceEffect(effect) {

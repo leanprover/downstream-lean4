@@ -693,7 +693,7 @@ function receiverFor(member, identity, generation, profile, exception, defaultNa
   }
   const ownerName = owner.slice(owner.lastIndexOf(".") + 1);
   const name = leanBinderIdentifier(
-    exception?.receiver?.name ?? defaultName ?? ownerName[0].toLowerCase() + ownerName.slice(1),
+    exception?.receiver?.name ?? defaultName ?? receiverBinderName(ownerName),
     `${identity.id} receiver name`,
   );
   const mapping = resourceMapping(generation, owner, `${identity.id} receiver resource ${owner}`);
@@ -1362,6 +1362,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         "generation.protocolOperations",
       );
     });
+    if (protocol.access !== undefined) validateProtocolAccess(protocol, args);
     const resultType = overriddenType(
       protocol.result.type,
       `${protocol.id} result`,
@@ -1415,9 +1416,63 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
       result,
       semantics: protocolSemantics(protocol),
       ...(protocol.activeEffect === undefined ? {} : { activeEffect: protocol.activeEffect }),
+      ...(protocol.access === undefined ? {} : { access: structuredClone(protocol.access) }),
     });
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
   return operations;
+}
+
+// A declared access becomes a generated provider that passes its arguments
+// through unchanged, so it can neither retain nor own them, and it must name
+// the same upstream member the protocol claims to adapt.
+function validateProtocolAccess(protocol, args) {
+  const access = protocol.access;
+  const label = `generated protocol ${protocol.id} access`;
+  if (protocol.marker !== "vir_js") throw new Error(`${label} requires the vir_js marker`);
+  if (protocol.activeEffect !== undefined) throw new Error(`${label} cannot have an active effect`);
+  const relation = protocol.upstreamRelation;
+  if (relation.kind === "local-contract" ||
+      (relation.kind === "upstream-adapter" && relation.semantics !== undefined &&
+        relation.semantics !== "preserving")) {
+    throw new Error(`${label} requires a preserving upstream adapter or a VIR-owned protocol`);
+  }
+  for (const argument of args) {
+    if (argument.modalities.retention !== "call") {
+      throw new Error(`${label} cannot forward ${argument.name} with retention ${argument.modalities.retention}`);
+    }
+  }
+  const needsReceiver = access.kind === "method" || access.kind === "get";
+  if (needsReceiver && args.length === 0) throw new Error(`${label} needs a receiver argument`);
+  if (access.kind === "get" && args.length !== 1) throw new Error(`${label} getter takes only a receiver`);
+  if (access.kind === "global" && args.length !== 0) throw new Error(`${label} global read takes no arguments`);
+  if (access.spreadLast && args.length < 2) throw new Error(`${label} has no argument to spread`);
+  if (relation.kind !== "upstream-adapter") return;
+  const upstream = relation.member;
+  const named = {
+    method: access.member,
+    get: access.member,
+    new: access.constructor,
+    static: `${access.owner}.${access.member}`,
+    global: access.name,
+    "call-global": access.name,
+  }[access.kind];
+  const dot = upstream.lastIndexOf(".");
+  const matches = access.kind === "static"
+    ? upstream === named || upstream === access.owner
+    : (access.kind === "method" || access.kind === "get") && dot < 0
+      ? true
+      : upstream.slice(dot + 1) === named;
+  if (!matches) throw new Error(`${label} names ${named}, not upstream member ${upstream}`);
+}
+
+// Lower-cases a type name's leading acronym as a whole, so `URL`, `HTMLElement`
+// and `UIEvent` name their receivers `url`, `htmlElement` and `uiEvent`. The
+// last capital of an acronym stays when it starts the next word.
+export function receiverBinderName(typeName) {
+  const capitals = /^[A-Z]*/u.exec(typeName)[0].length;
+  const nextWord = capitals > 1 && /[a-z]/u.test(typeName[capitals] ?? "");
+  const cut = nextWord ? capitals - 1 : capitals;
+  return typeName.slice(0, cut).toLowerCase() + typeName.slice(cut);
 }

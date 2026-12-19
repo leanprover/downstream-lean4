@@ -34,7 +34,9 @@ import {
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { buildInfoviewWidget } from "../../scripts/build-infoview-widget.mjs";
 import { resolveLeanSource } from "../../scripts/wasm-build-identity.mjs";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const { leanSourcePath } = resolveLeanSource(root);
@@ -77,6 +79,11 @@ test("runtime packaging creates parents but never reuses an existing destination
   const provenance = JSON.parse(readFileSync(join(output, "provenance.json")));
   const pack = join(output, `${provenance.contentId}.virres`);
   const before = readFileSync(pack);
+  const { descriptor, files } = await decodeResourcePack(before);
+  const widget = descriptor.fileEntries.find(({ role }) => role === "infoviewWidget");
+  assert.deepEqual(widget, { role: "infoviewWidget", path: "vir-infoview-widget.js" });
+  assert.equal(descriptor.files.find(({ path }) => path === widget.path).mediaType, "text/javascript");
+  assert.deepEqual(files.get(widget.path), Buffer.from((await buildInfoviewWidget()).contents));
   const moduleBytes = readFileSync(join(output, "payloads/runtime.js"));
   const unminified = await build({
     absWorkingDir: root,
@@ -121,6 +128,27 @@ test("runtime packaging creates parents but never reuses an existing destination
   assert.notEqual(repeat.status, 0);
   assert.match(repeat.stderr, /EEXIST/);
   assert.deepEqual(readFileSync(pack), before);
+});
+
+test("development builds can stage a local pack without changing release admission", async () => {
+  const wasm = join(evidence, "dev.wasm");
+  const identity = join(evidence, "dev-identity.json");
+  const { leanRevision } = JSON.parse(readFileSync(join(root, "vir-resources/compatibility.json")));
+  writeFileSync(wasm, Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]));
+  writeFileSync(identity, JSON.stringify({
+    profile: "dev", leanSource: { commit: leanRevision, dirty: false },
+  }));
+  const output = join(evidence, "development.virres");
+  const args = ["scripts/resources/pack-runtime.mjs", wasm, identity, output];
+  const release = run(process.execPath, args, "reject-dev-release");
+  assert.notEqual(release.status, 0);
+  assert.match(release.stderr, /requires the qualified release profile/);
+  for (const label of ["pack-dev", "repack-dev"]) {
+    const local = run(process.execPath, [...args, "--local"], label);
+    assert.equal(local.status, 0, local.stderr);
+    const { descriptor } = await decodeResourcePack(readFileSync(output));
+    assert.ok(descriptor.fileEntries.some(({ role }) => role === "infoviewWidget"));
+  }
 });
 
 test("runtime packaging verifies recorded Lean notices and accepts a matching relocation", () => {

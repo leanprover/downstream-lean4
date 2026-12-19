@@ -8,7 +8,7 @@ import { asBytes, requireSha256, sha256Hex } from "../runtime/vir-codec.js";
 import { validateEnvelope } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
-import { creationError, openOwnedProgram } from "./owned-program.js";
+import { creationError, openOwnedProgram, readOwnedProgramRoot } from "./owned-program.js";
 
 function preparationError(phase, cause, name = "Error") {
   return creationError(phase, cause, {}, name, "runtime preparation");
@@ -57,7 +57,7 @@ function programCreator(factory, module, compatibility) {
         signal,
         expected,
         prepare: () => ({
-          compatibility,
+          root: readOwnedProgramRoot(compatibility, packages),
           packages,
           instantiate: () => factory.instantiateModule(module),
         }),

@@ -75,10 +75,13 @@ for (const bytes of [
 }
 assert.equal(validateContract(Uint8Array.from([...contract, 0])), 0);
 assert.match(first.lastPackageError(), /trailing bytes/);
+const effectOffset = 12 + new TextEncoder().encode(first.interfaceManifest.exports[0].nameKey).length;
+const invalidEffectContract = Uint8Array.from(contract);
+invalidEffectContract[effectOffset] = 3;
+assert.equal(validateContract(invalidEffectContract), 0);
+assert.match(first.lastPackageError(), /invalid call effect tag 3/);
 const invalidBooleanContract = Uint8Array.from(contract);
-invalidBooleanContract[
-  12 + new TextEncoder().encode(first.interfaceManifest.exports[0].nameKey).length
-] = 2;
+invalidBooleanContract[effectOffset + 1] = 2;
 assert.equal(validateContract(invalidBooleanContract), 0);
 assert.match(first.lastPackageError(), /invalid boolean tag 2/);
 assert.equal(validateContract(contract), 1);

@@ -11,13 +11,14 @@ import {
 import { asBytes } from "./vir-codec.js";
 
 const textDecoder = new TextDecoder();
+const MANIFEST_PREFIX_BYTES = 12; // u64 checksum, u32 JSON length
 // Keep this FNV-1a-64 definition aligned with the Lean emitter and C++ decoder.
-const FNV64_OFFSET_BASIS = 14695981039346656037n;
-const FNV64_PRIME = 1099511628211n;
-const U64_MASK = 0xffffffffffffffffn;
+const FNV64_OFFSET_HIGH = 0xcbf29ce4;
+const FNV64_OFFSET_LOW = 0x84222325;
+const FNV64_PRIME_LOW = 435;
 
 export const IR_PACKAGE_MAGIC = "lean-vir-ir-package";
-export const IR_PACKAGE_VERSION = 13;
+export const IR_PACKAGE_VERSION = 14;
 export const IR_PACKAGE_SECTION = Object.freeze({
   DECLARATIONS: 1,
   INIT_GLOBALS: 2,
@@ -68,9 +69,21 @@ export function validateIrPackageSetMembers(packages, { members = null } = {}) {
   const bytes = packages.map((value, index) =>
     asBytes(value, `IR package-set member ${index + 1}`),
   );
+  let root;
   const manifests = bytes.map((value, index) => {
     try {
-      return readIrPackageInfo(value).manifest;
+      const info = readIrPackageInfo(value);
+      if (index === bytes.length - 1) {
+        // Keep relative positions, not a view that would retain the whole pack
+        // after a prepared program compacts its members for a worker.
+        const section = info.package.sections.find(s => s.kind === IR_PACKAGE_SECTION.INTERFACE_MANIFEST);
+        root = {
+          manifest: info.manifest,
+          offset: section.offset + MANIFEST_PREFIX_BYTES,
+          length: section.byteLength - MANIFEST_PREFIX_BYTES,
+        };
+      }
+      return info.manifest;
     } catch (error) {
       throw new Error(
         `IR package-set member ${index + 1} is invalid: ${errorMessage(error)}`,
@@ -132,7 +145,7 @@ export function validateIrPackageSetMembers(packages, { members = null } = {}) {
     validatePackageSetIdentity(manifests);
   }
 
-  return { bytes, manifests };
+  return { bytes, manifests, root };
 }
 
 export function readIrPackageInfo(input, { path = null } = {}) {
@@ -161,7 +174,7 @@ export function readIrPackageInfo(input, { path = null } = {}) {
   if (manifestString.nextOffset !== manifestPayload.byteLength) {
     throw new Error("interface manifest section has trailing bytes");
   }
-  const manifestBytes = manifestPayload.subarray(12);
+  const manifestBytes = manifestPayload.subarray(MANIFEST_PREFIX_BYTES);
   if (irPackageManifestChecksum(manifestBytes) !== expectedManifestChecksum) {
     throw new Error(
       "IR package interface manifest checksum mismatch",
@@ -344,11 +357,18 @@ function readU64(bytes, offset) {
 }
 
 export function irPackageManifestChecksum(bytes) {
-  let hash = FNV64_OFFSET_BASIS;
-  for (const byte of bytes) {
-    hash = ((hash ^ BigInt(byte)) * FNV64_PRIME) & U64_MASK;
+  let high = FNV64_OFFSET_HIGH;
+  let low = FNV64_OFFSET_LOW;
+  for (let i = 0; i < bytes.length; i++) {
+    low ^= bytes[i];
+    // The FNV prime is 2^40 + 435. Compute the carry from low * 435
+    // in two 16-bit steps, so every intermediate fits in a 32-bit word.
+    const bottom = (low & 0xffff) * FNV64_PRIME_LOW;
+    const top = (low >>> 16) * FNV64_PRIME_LOW + (bottom >>> 16);
+    high = (Math.imul(high, FNV64_PRIME_LOW) + (low << 8) + (top >>> 16)) | 0;
+    low = Math.imul(low, FNV64_PRIME_LOW);
   }
-  return hash;
+  return (BigInt(high >>> 0) << 32n) | BigInt(low >>> 0);
 }
 
 function errorMessage(error) {
