@@ -1,4 +1,4 @@
-{"cmd": "import Mathlib.Tactic.Cases"}
+{"cmd": "import Mathlib.Tactic.Cases\nset_option linter.deprecated.syntax false"}
 
 {"cmd": "example {x : Nat} : x + 1 > x := by\n  induction' x with x hx", "env": 0}
 

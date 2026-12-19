@@ -1,4 +1,4 @@
-{"cmd": "import Mathlib"}
+{"cmd": "import Mathlib\nset_option linter.deprecated.syntax false"}
 
 {"cmd": "example : 1 = 0 := by\n  cases' exists_ne 2 with n h\n  simpa [] using h _", "env": 0}
 
