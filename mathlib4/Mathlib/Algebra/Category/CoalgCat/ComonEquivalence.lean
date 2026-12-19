@@ -124,16 +124,15 @@ attribute [local instance] instMonoidalCategoryAux
 
 open MonoidalCategory ModuleCat.MonoidalCategory
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem tensorObj_comul (K L : CoalgCat R) :
     Coalgebra.comul (R := R) (A := (K ⊗ L : CoalgCat R))
       = (TensorProduct.tensorTensorTensorComm R K K L L).toLinearMap
       ∘ₗ TensorProduct.map Coalgebra.comul Coalgebra.comul := by
   rw [ofComonObjCoalgebraStruct_comul]
-  simp only [Comon.monoidal_tensorObj_comon_comul,
-    MonObj.tensorObj.mul_def, unop_comp, unop_tensorObj, unop_tensorHom,
-    BraidedCategory.unop_tensorμ, tensorμ_eq_tensorTensorTensorComm, ModuleCat.hom_comp,
-    ModuleCat.hom_ofHom]
+  simp only [Comon.monoidal_tensorObj_comon_comul, tensorμ_eq_tensorTensorTensorComm,
+    ModuleCat.hom_comp, ModuleCat.hom_ofHom]
   rfl
 
 theorem tensorHom_toLinearMap (f : M →ₗc[R] N) (g : P →ₗc[R] Q) :
@@ -155,6 +154,7 @@ theorem rightUnitor_hom_toLinearMap :
 
 open TensorProduct
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 attribute [local simp] MonObj.tensorObj.one_def MonObj.tensorObj.mul_def in
 theorem comul_tensorObj :
@@ -165,6 +165,7 @@ theorem comul_tensorObj :
     AlgebraTensorModule.tensorTensorTensorComm_eq]
   rfl
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 attribute [local simp] MonObj.tensorObj.one_def MonObj.tensorObj.mul_def in
 theorem comul_tensorObj_tensorObj_right :
@@ -177,6 +178,7 @@ theorem comul_tensorObj_tensorObj_right :
     AlgebraTensorModule.tensorTensorTensorComm_eq]
   rfl
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 attribute [local simp] MonObj.tensorObj.one_def MonObj.tensorObj.mul_def in
 theorem comul_tensorObj_tensorObj_left :
@@ -188,6 +190,7 @@ theorem comul_tensorObj_tensorObj_left :
     AlgebraTensorModule.tensorTensorTensorComm_eq]
   rfl
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem counit_tensorObj :
     Coalgebra.counit (R := R) (A := (↧M ⊗ ↧N : CoalgCat R))
@@ -196,6 +199,7 @@ theorem counit_tensorObj :
   simp [TensorProduct.counit_def, TensorProduct.AlgebraTensorModule.rid_eq_rid, ← lid_eq_rid]
   rfl
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem counit_tensorObj_tensorObj_right :
     Coalgebra.counit (R := R)
@@ -205,6 +209,7 @@ theorem counit_tensorObj_tensorObj_right :
   simp [TensorProduct.counit_def, TensorProduct.AlgebraTensorModule.rid_eq_rid, ← lid_eq_rid]
   rfl
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem counit_tensorObj_tensorObj_left :
     Coalgebra.counit (R := R)

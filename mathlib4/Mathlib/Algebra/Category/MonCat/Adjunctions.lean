@@ -93,6 +93,7 @@ def free : Type u ⥤ AddCommMonCat.{u} where
   obj α := ↧(α →₀ ℕ)
   map f := ofHom (Finsupp.mapDomain.addMonoidHom f)
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 /-- The free-forgetful adjunction for commutative monoids. -/

@@ -74,6 +74,7 @@ private lemma of_isAffine_target {X Y S : Scheme.{u}} [IsAffine X] [IsAffine Y] 
   use u.hom, InducedCategory.Hom.ext_iff.mp hu
 
 set_option backward.defeqAttrib.useBackward true in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 open pullback in
 /-- If `π : X ⟶ Y` is surjective and flat between affine schemes, then any morphism `f : X ⟶ S` of

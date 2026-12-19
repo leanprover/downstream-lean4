@@ -132,6 +132,7 @@ lemma Scheme.IsGermInjective.of_openCover
   rw [← (𝒰.covers x).choose_spec]
   infer_instance
 
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 protected
 lemma Scheme.IsGermInjective.Spec

@@ -140,10 +140,8 @@ def lSubsemiring : Subsemiring (ℕ × ZMod 2) where
   one_mem' := by decide
   add_mem' := add_L
   mul_mem' := mul_L
-
 instance : CommSemiring L :=
   lSubsemiring.toCommSemiring
-
 instance : PartialOrder L :=
   Subtype.partialOrder _
 

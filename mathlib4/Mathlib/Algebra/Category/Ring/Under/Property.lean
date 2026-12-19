@@ -140,6 +140,7 @@ open RingHom
 
 variable {P}
 
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.defeqAttrib.useBackward true in
 lemma CommRingCat.preservesLimit_parallelPair_tensorProd_iff_tensorEqualizer_bijective

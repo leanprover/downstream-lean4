@@ -114,6 +114,7 @@ variable {K L} [IsGalois K L]
 
 open Additive Rep
 
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 /-- Given `L/K` finite and Galois, and `x : Lˣ`, this essentially says
 `(∏ σ) • x = N_{L/K}(x)`, where the product is over `σ ∈ Gal(L/K)`. -/
@@ -124,6 +125,8 @@ theorem norm_ofAlgebraAutOnUnits_eq (x : Lˣ) :
 
 variable [IsCyclic (L ≃ₐ[K] L)] {g : Gal(L/K)}
 
+set_option backward.dsimp.preventMistypedInstances false in
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 attribute [local instance] IsCyclic.commGroup in
 /-- Hilbert's Theorem 90: given a finite cyclic Galois extension `L/K`, an element `x : L` such

@@ -251,6 +251,7 @@ noncomputable def isoTop (M : ModuleCat R) :
 
 end tilde
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 /-- This is the counit of the tilde-Gamma adjunction. -/
 noncomputable def Scheme.Modules.fromTildeΓ (M : (Spec R).Modules) :

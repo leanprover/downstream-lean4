@@ -478,6 +478,8 @@ the integral ideal `J`. -/
 def idealSet : Set (mixedSpace K) :=
   fundamentalCone K ∩ (mixedEmbedding.idealLattice K (FractionalIdeal.mk0 K J))
 
+set_option backward.isDefEq.preventMistypedInstances false in
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency.types false in
 variable {K J} in
 theorem mem_idealSet :

@@ -809,6 +809,7 @@ Combinatorial viewpoints on compositions, seen as finite subsets of `Fin (n+1)` 
 `n`, where the points of the set (other than `n`) correspond to the leftmost points of each block.
 -/
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 /-- Bijection between compositions of `n` and subsets of `{0, ..., n-2}`, defined by
 considering the restriction of the subset to `{1, ..., n-1}` and shifting to the left by one. -/

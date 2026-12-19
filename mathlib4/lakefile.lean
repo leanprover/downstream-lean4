@@ -46,6 +46,11 @@ abbrev mathlibLeanOptions := #[
     ⟨`pp.unicode.fun, true⟩, -- pretty-prints `fun a ↦ b`
     ⟨`autoImplicit, false⟩,
     ⟨`maxSynthPendingDepth, .ofNat 3⟩,
+    -- the stricter instance checks, off by default in this toolchain
+    ⟨`backward.isDefEq.preventMistypedInstances, true⟩,
+    ⟨`backward.dsimp.preventMistypedInstances, true⟩,
+    -- `simp` and `dsimp` still refuse rewrites that leave an instance mistyped; only their warning is off
+    ⟨`warning.simp.mistypedInstance, false⟩,
     ⟨`weak.linter.unreachableTactic, false⟩, -- superseded by the unused tactic linter
     ⟨`weak.linter.unnecessarySeqFocus, false⟩, -- superseded by the unused tactic linter
     ⟨`doc.verso, true⟩, -- docs are written in Verso by default

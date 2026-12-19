@@ -28,6 +28,7 @@ The proof follows {cite "conrad2013"}[Conrad 2013].
 
 variable (K L : Type*) [Field K] [Field L] [Algebra K L]
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 open Polynomial FiniteField Module Submodule LinearMap in
 -- [conrad2013] Theorem 3.7.
