@@ -200,6 +200,7 @@ noncomputable def ε : ∀ {n : ℕ}, Q n → V n →ₗ[ℝ] ℝ
 
 variable {n : ℕ}
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem duality (p q : Q n) : ε p (e q) = if p = q then 1 else 0 := by
   induction n with
@@ -290,6 +291,7 @@ theorem f_squared (v : V n) : (f n) (f n v) = (n : ℝ) • v := by
 /-! We now compute the matrix of `f` in the `e` basis (`p` is the line index,
 `q` the column index). -/
 
+set_option backward.isDefEq.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 open scoped Classical in
 theorem f_matrix (p q : Q n) : |ε q (f n (e p))| = if p ∈ q.adjacent then 1 else 0 := by
@@ -317,10 +319,12 @@ variable {m : ℕ}
 
 /-! Again we unpack what are the values of `g`. -/
 
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem g_apply : ∀ v, g m v = (f m v + √(m + 1) • v, v) := by
   delta g; intro v; simp
 
+set_option backward.dsimp.preventMistypedInstances false in
 set_option backward.isDefEq.respectTransparency false in
 theorem g_injective : Injective (g m) := by
   rw [g]
