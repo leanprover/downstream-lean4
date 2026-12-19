@@ -170,6 +170,8 @@ def usePosition (visible : Bool) (anchorId popupId : Js.String) : ReactM Unit :=
       if let some cleanup := cleanup then
         Js.Function.callVoid cleanup (Js.erase (← Js.UndefinedOr.undefined (α := Unit)))
     pure (Js.UndefinedOr.ofJs dispose)
-  Hooks.useEffect effect (← Js.UndefinedOr.undefined)
+  -- A reply can grow the portal over its own anchor. Reposition before
+  -- paint so a stationary pointer never leaves the term during that commit.
+  Hooks.useBrowserLayoutEffect effect (← Js.UndefinedOr.undefined)
 
 end VirNativeInfoview.Hover

@@ -419,6 +419,16 @@ async function run() {
       text().includes("recovered / local 1"),
       "genuine stale rejection cannot replace the current response or status");
 
+    // Rejection of the input Promise and an exception in the fulfillment
+    // handler need separate reactions. A single two-branch then misses this.
+    let reads = 0;
+    render({ call: () => Promise.resolve({
+      get message() { reads++; throw new Error("reply projection failed"); },
+    }) }, query("invalid reply"));
+    await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    check(reads === 1 && status() === "error" && text().includes("recovered / local 1"),
+      "a throwing reply projection reports failure and preserves the last good reply");
+
     // Native Promise controls, not server-wire claims: rejection values need
     // not be Error objects or have a readable message property.
     for (const reason of [undefined, null, { get message() { throw new Error("unreadable"); } }]) {

@@ -58,6 +58,10 @@ const SDK_PAYLOADS = [
     "web/src/host/vir-active-host-bindings.js",
   ],
   ["js/host/vir-dom-host-bindings.js", "web/src/host/vir-dom-host-bindings.js"],
+  [
+    "js/host/generated/browser-forwards.js",
+    "web/src/host/generated/browser-forwards.js",
+  ],
   ["js/host/vir-common-host-bindings.js", "web/src/host/vir-common-host-bindings.js"],
   [
     "js/host/vir-infoview-host-bindings.js",

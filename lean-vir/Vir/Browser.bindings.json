@@ -29,6 +29,7 @@
       "Canvas": ["canvas-2d", "canvas-element", "canvas-gradient", "canvas-image-data", "canvas-path"],
       "WebGL": ["webgl2"]
     },
+    "providers": { "output": "web/src/host/generated/browser-forwards.js", "export": "BROWSER_FORWARDS" },
     "numericConstantInterfaces": ["WebGL2RenderingContext"],
     "abiProfile": {
       "id": "browser-dom-faithful-v1",
@@ -444,6 +445,7 @@
         "lean": "Lean.Vir.Browser.DOMParser.create", "marker": "vir_js",
         "reason": "Constructs and returns the native DOMParser. Construction selects the zero-argument TypeScript constructor.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "DOMParser", "semantics": "preserving"},
+        "access": {"kind": "new", "constructor": "DOMParser"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [],
         "result": {"type": {"lean": "DOMParser", "representation": "js-resource"}}
@@ -453,6 +455,7 @@
         "lean": "Lean.Vir.Browser.URL.createAbsolute", "marker": "vir_js",
         "reason": "Calls the native URL constructor with one exact string and no base.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "URL", "semantics": "preserving"},
+        "access": {"kind": "new", "constructor": "URL"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "url", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
@@ -462,9 +465,9 @@
       {"id": "browser.mouseEvent.fromEvent", "group": "event", "target": "browser.mouseEvent.fromEvent", "lean": "Lean.Vir.Browser.MouseEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native MouseEvent brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable MouseEvent", "representation": "js-resource"}}},
       {"id": "browser.focusEvent.fromEvent", "group": "event", "target": "browser.focusEvent.fromEvent", "lean": "Lean.Vir.Browser.FocusEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native FocusEvent brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable FocusEvent", "representation": "js-resource"}}},
       {"id": "browser.htmlDetailsElement.fromElement", "group": "html-element", "target": "browser.htmlDetailsElement.fromElement", "lean": "Lean.Vir.Browser.HTMLDetailsElement.fromElementNullable", "marker": "vir_js", "reason": "Checks the native HTMLDetailsElement brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable HTMLDetailsElement", "representation": "js-resource"}}},
-      {"id": "browser.element.appendChild", "group": "element", "target": "browser.element.appendChild", "lean": "Lean.Vir.Browser.Internal.appendChild", "marker": "vir_js", "reason": "Appends the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.appendChild", "semantics": "preserving"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
-      {"id": "browser.node.removeChild", "group": "element", "target": "browser.node.removeChild", "lean": "Lean.Vir.Browser.Internal.removeChild", "marker": "vir_js", "reason": "Removes the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.removeChild", "semantics": "preserving"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
-      {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
+      {"id": "browser.element.appendChild", "group": "element", "target": "browser.element.appendChild", "lean": "Lean.Vir.Browser.Internal.appendChild", "marker": "vir_js", "reason": "Appends the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.appendChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "appendChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
+      {"id": "browser.node.removeChild", "group": "element", "target": "browser.node.removeChild", "lean": "Lean.Vir.Browser.Internal.removeChild", "marker": "vir_js", "reason": "Removes the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.removeChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
+      {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {
         "id": "browser.event.addDismissLayer", "group": "event", "target": "browser.event.addDismissLayer",
         "lean": "Lean.Vir.Browser.Internal.addDismissLayer", "marker": "vir_js",
@@ -479,13 +482,14 @@
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Function0 Unit", "representation": "js-resource"}}
       },
-      {"id": "browser.eventTarget.addEventListener", "group": "event", "target": "browser.eventTarget.addEventListener", "lean": "Lean.Vir.Browser.Internal.addEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.addEventListener", "semantics": "preserving"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
-      {"id": "browser.eventTarget.removeEventListener", "group": "event", "target": "browser.eventTarget.removeEventListener", "lean": "Lean.Vir.Browser.Internal.removeEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.removeEventListener", "semantics": "preserving"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
+      {"id": "browser.eventTarget.addEventListener", "group": "event", "target": "browser.eventTarget.addEventListener", "lean": "Lean.Vir.Browser.Internal.addEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.addEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "addEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
+      {"id": "browser.eventTarget.removeEventListener", "group": "event", "target": "browser.eventTarget.removeEventListener", "lean": "Lean.Vir.Browser.Internal.removeEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.removeEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
       {
         "id": "browser.svgRect.getX", "group": "svg", "target": "browser.svgRect.getX",
         "lean": "Lean.Vir.Browser.SVGRect.getX", "marker": "vir_js",
         "reason": "Reads the native SVG rectangle x. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "access": {"kind": "get", "member": "x"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "rectangle", "type": {"lean": "SVGRect", "representation": "js-resource"}}
@@ -497,6 +501,7 @@
         "lean": "Lean.Vir.Browser.SVGRect.getY", "marker": "vir_js",
         "reason": "Reads the native SVG rectangle y. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "access": {"kind": "get", "member": "y"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "rectangle", "type": {"lean": "SVGRect", "representation": "js-resource"}}
@@ -508,6 +513,7 @@
         "lean": "Lean.Vir.Browser.SVGRect.getWidth", "marker": "vir_js",
         "reason": "Reads the native SVG rectangle width. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "access": {"kind": "get", "member": "width"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "rectangle", "type": {"lean": "SVGRect", "representation": "js-resource"}}
@@ -519,6 +525,7 @@
         "lean": "Lean.Vir.Browser.SVGRect.getHeight", "marker": "vir_js",
         "reason": "Reads the native SVG rectangle height. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "access": {"kind": "get", "member": "height"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "rectangle", "type": {"lean": "SVGRect", "representation": "js-resource"}}
@@ -530,6 +537,7 @@
         "lean": "Lean.Vir.Browser.HTMLCanvasElement.getContextWebGL2", "marker": "vir_js",
         "reason": "Selects the webgl2 context with native default attributes and preserves null when unavailable.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "HTMLCanvasElement.getContext", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "getContext", "leadingArguments": ["webgl2"]},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "canvas", "type": {"lean": "HTMLCanvasElement", "representation": "js-resource"}}
@@ -541,6 +549,7 @@
         "lean": "Lean.Vir.Browser.WebGL2RenderingContext.uniformMatrix4fv", "marker": "vir_js",
         "reason": "Uploads the complete native Float32Array with the explicit transpose flag.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.uniformMatrix4fv", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "uniformMatrix4fv"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "WebGL2RenderingContext", "representation": "js-resource"}},
@@ -555,6 +564,7 @@
         "lean": "Lean.Vir.Browser.WebGL2RenderingContext.bufferData", "marker": "vir_js",
         "reason": "Uploads exactly the visible byte range of the typed-array view.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.bufferData", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "bufferData"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "WebGL2RenderingContext", "representation": "js-resource"}},
@@ -569,6 +579,7 @@
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.fillPath", "marker": "vir_js",
         "reason": "Fills a native Path2D with an explicit fill rule.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.fill", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "fill"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "CanvasRenderingContext2D", "representation": "js-resource"}},
@@ -582,6 +593,7 @@
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setLineDash", "marker": "vir_js",
         "reason": "Passes the native number array directly to setLineDash.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.setLineDash", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "setLineDash"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "CanvasRenderingContext2D", "representation": "js-resource"}},
@@ -638,6 +650,7 @@
         "lean": "Lean.Vir.Browser.ImageData.create", "marker": "vir_js",
         "reason": "Creates native RGBA8 ImageData using the supplied Uint8ClampedArray as storage.",
         "upstreamRelation": {"kind": "vir-owned"},
+        "access": {"kind": "new", "constructor": "ImageData"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "data", "type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}},
@@ -651,6 +664,7 @@
         "lean": "Lean.Vir.Browser.Path2D.fromString", "marker": "vir_js",
         "reason": "Constructs a native path from SVG path data.",
         "upstreamRelation": {"kind": "vir-owned"},
+        "access": {"kind": "new", "constructor": "Path2D"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "path", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
@@ -662,6 +676,7 @@
         "lean": "Lean.Vir.Browser.Path2D.create", "marker": "vir_js",
         "reason": "Constructs an empty native path.",
         "upstreamRelation": {"kind": "vir-owned"},
+        "access": {"kind": "new", "constructor": "Path2D"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [],
         "result": {"type": {"lean": "Path2D", "representation": "js-resource"}}
@@ -671,6 +686,7 @@
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.strokePath", "marker": "vir_js",
         "reason": "Strokes a native Path2D.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.stroke", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "stroke"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "CanvasRenderingContext2D", "representation": "js-resource"}},
@@ -683,6 +699,7 @@
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.clipPath", "marker": "vir_js",
         "reason": "Clips to a native Path2D with an explicit fill rule.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.clip", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "clip"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "CanvasRenderingContext2D", "representation": "js-resource"}},
@@ -735,6 +752,7 @@
         "marker": "vir_js",
         "reason": "Returns the exact host-global Window.",
         "upstreamRelation": {"kind": "vir-owned"},
+        "access": {"kind": "global", "name": "window"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [],
         "result": {"type": {"lean": "Window", "representation": "js-resource"}}
@@ -747,6 +765,7 @@
         "marker": "vir_js",
         "reason": "Calls native Node.cloneNode on an Element and forwards the explicit depth flag. Cloning an Element returns an Element.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.cloneNode", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "cloneNode"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
@@ -762,6 +781,7 @@
         "marker": "vir_js",
         "reason": "Spreads the exact native array of Node or string arguments into Element.replaceChildren.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "ParentNode.replaceChildren", "semantics": "preserving"},
+        "access": {"kind": "method", "member": "replaceChildren", "spreadLast": true},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
@@ -777,6 +797,7 @@
         "marker": "vir_js",
         "reason": "Constructs a native ResizeObserver with the exact two-argument callback. The caller disconnects the observer when finished.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "ResizeObserver", "semantics": "preserving"},
+        "access": {"kind": "new", "constructor": "ResizeObserver"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "callback", "type": {"lean": "ResizeObserverCallback", "representation": "js-resource"}}
@@ -791,6 +812,7 @@
         "marker": "vir_js",
         "reason": "Constructs a native URL from two exact string arguments and preserves native failures.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "URL", "semantics": "preserving"},
+        "access": {"kind": "new", "constructor": "URL"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "relative", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
@@ -806,6 +828,7 @@
         "marker": "vir_js",
         "reason": "Calls native fetch with a string URL and the exact options object or undefined, and returns its native promise.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "fetch", "semantics": "preserving"},
+        "access": {"kind": "call-global", "name": "fetch"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "url", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
@@ -818,6 +841,7 @@
         "lean": "Lean.Vir.Browser.AbortSignal.any", "marker": "vir_js",
         "reason": "The extractor covers the interface but omits static methods on the merged global. Pass the exact array to native AbortSignal.any to preserve ordering and reason identity.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "AbortSignal", "semantics": "preserving" },
+        "access": {"kind": "static", "owner": "AbortSignal", "member": "any"},
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [{ "name": "signals", "type": { "lean": "Lean.Vir.Js.Array AbortSignal", "representation": "js-resource" } }],
         "result": { "type": { "lean": "AbortSignal", "representation": "js-resource" } }
@@ -849,6 +873,7 @@
         "lean": "Lean.Vir.Browser.AbortController.create", "marker": "vir_js",
         "reason": "Calls new AbortController() and returns the exact controller. The generator derives methods and properties but does not lower TypeScript construct signatures, so only construction is declared explicitly.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "AbortController", "semantics": "preserving" },
+        "access": {"kind": "new", "constructor": "AbortController"},
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [],
         "result": { "type": { "lean": "AbortController", "representation": "js-resource" } }
@@ -858,6 +883,7 @@
         "lean": "Lean.Vir.Browser.Console.current", "marker": "vir_js",
         "reason": "Returns the host-global Console as an exact JavaScript value; this is explicit environment access rather than an implicit receiver adapter.",
         "upstreamRelation": { "kind": "vir-owned" },
+        "access": {"kind": "global", "name": "console"},
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [],
         "result": { "type": { "lean": "Console", "representation": "js-resource" } }
@@ -867,6 +893,7 @@
         "lean": "Lean.Vir.Browser.Document.current", "marker": "vir_js",
         "reason": "Returns the host-global Document as an exact JavaScript value; this is explicit environment access rather than an implicit receiver adapter.",
         "upstreamRelation": { "kind": "vir-owned" },
+        "access": {"kind": "global", "name": "document"},
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [],
         "result": { "type": { "lean": "Document", "representation": "js-resource" } }

@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
+import InfoviewRequest
 public import Vir.Infoview
 public import Vir.React
 public import Vir.ProofWidgets.Jsx
@@ -116,18 +117,13 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
       Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater update)
     let pending ← request input.session (← js#"RpcBrowserServer.create")
       input.query options
-    let succeed ← Js.Function.ofLeanVoid fun (reply : Js Reply) => do
+    let onReply (reply : Js Reply) : RuntimeM Unit := do
       -- Validation can call foreign code and reenter React. Recheck afterwards.
       let _ ← message reply
       publish fun _ => { key, reply := some reply, status := "ready" }
-    let fail ← Js.Function.ofLeanVoid fun (_error : Js.Any) => do
+    let _ ← InfoviewRequest.handleReply signal pending onReply fun _ =>
       publish fun previous => { previous with
         status := "error", error := "The request or response handler failed" }
-    let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal succeed)
-    let ignore ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => pure ()
-    -- Guard both request rejection and exceptions in the fulfillment handler.
-    let _ ← Js.Promise.thenVoidWithRejection handled
-      (← Js.Function.unlessAborted signal ignore) (← Js.Function.unlessAborted signal fail)
     pure ()
   Hooks.useEffect (← AbortSignal.setup effect) (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
   let previous := if state.reply.isSome then " Showing the previous response." else ""

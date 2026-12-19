@@ -71,6 +71,16 @@
             }
           }
         },
+        "providers": {
+          "description": "Generated JavaScript module of host providers for operations whose behavior is the exact TypeScript member access.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["output", "export"],
+          "properties": {
+            "output": { "type": "string", "minLength": 1 },
+            "export": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$" }
+          }
+        },
         "numericConstantInterfaces": {
           "type": "array",
           "uniqueItems": true,
@@ -115,6 +125,7 @@
         "reason": { "type": "string", "minLength": 1 },
         "upstreamRelation": { "$ref": "#/$defs/protocolUpstreamRelation" },
         "activeEffect": { "enum": ["register", "use", "release"] },
+        "access": { "$ref": "#/$defs/protocolAccess" },
         "documentation": { "type": "string", "minLength": 1 },
         "typeParameters": {
           "type": "array",
@@ -143,6 +154,64 @@
         "result": { "$ref": "#/$defs/protocolResult" }
       }
     },
+    "protocolAccess": {
+      "description": "The exact JavaScript access a generated provider performs. A method or getter uses the first argument as its receiver.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "member"],
+          "properties": {
+            "kind": { "const": "method" },
+            "member": { "$ref": "#/$defs/jsIdentifier" },
+            "leadingArguments": {
+              "description": "String literals passed before the forwarded arguments.",
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "spreadLast": { "const": true }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "member"],
+          "properties": {
+            "kind": { "const": "get" },
+            "member": { "$ref": "#/$defs/jsIdentifier" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "constructor"],
+          "properties": {
+            "kind": { "const": "new" },
+            "constructor": { "$ref": "#/$defs/jsIdentifier" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "owner", "member"],
+          "properties": {
+            "kind": { "const": "static" },
+            "owner": { "$ref": "#/$defs/jsIdentifier" },
+            "member": { "$ref": "#/$defs/jsIdentifier" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name"],
+          "properties": {
+            "kind": { "enum": ["global", "call-global"] },
+            "name": { "$ref": "#/$defs/jsIdentifier" }
+          }
+        }
+      ]
+    },
+    "jsIdentifier": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$" },
     "protocolUpstreamRelation": {
       "oneOf": [
         {

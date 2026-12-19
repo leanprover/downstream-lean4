@@ -96,7 +96,12 @@ for publication, CI and approval.
 ## Generated Artifacts
 
 Generated artifacts are ignored and should remain outside commits unless the
-maintainer requests a tracked fixture or report change.
+maintainer requests a tracked fixture or report change. Generated binding
+sources are the exception: `npm run generate:lean-bindings` writes the
+checked-in `Vir/**/Generated.lean` declarations and the
+`web/src/host/generated/` provider modules, because Lake builds and the
+unbundled `web/src` runtime both use them without a generation step.
+`npm run check:lean-bindings` rejects a stale copy.
 
 | Artifacts | Preparation / use |
 | --- | --- |

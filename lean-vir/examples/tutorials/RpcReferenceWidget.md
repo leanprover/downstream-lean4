@@ -40,7 +40,8 @@ options or signal, and the empty object omits `abortSignal` rather than using
 Its native cleanup aborts once, even if Lean can no longer run. Setup failure
 also attempts cleanup. Rendering acquires no request resources.
 
-The effect guards each Promise callback with `Js.Function.unlessAborted`.
+The [shared example helper](../InfoviewRequest.lean) guards each direct Lean
+callback with `Js.Function.unlessAborted` and returns the native Promise chain.
 The second step handles both request rejection and exceptions thrown by the
 first step. A transport may still deliver a late success. The native guard
 checks for abort or terminal runtime failure before entering Lean.
