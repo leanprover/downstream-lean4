@@ -43,6 +43,7 @@ const SDK_PAYLOADS = [
   ["js/runtime/constructor-scratch.js", "web/src/runtime/constructor-scratch.js"],
   ["js/runtime/vir-codec.js", "web/src/runtime/vir-codec.js"],
   ["js/runtime/host-state.js", "web/src/runtime/host-state.js"],
+  ["js/runtime/recoverable.js", "web/src/runtime/recoverable.js"],
   ["js/runtime/object-abi.js", "web/src/runtime/object-abi.js"],
   ["js/runtime/object-abi-exports.js", "web/src/runtime/object-abi-exports.js"],
   ["js/runtime/interface-effects.js", "web/src/runtime/interface-effects.js"],
@@ -57,6 +58,10 @@ const SDK_PAYLOADS = [
     "web/src/host/vir-active-host-bindings.js",
   ],
   ["js/host/vir-dom-host-bindings.js", "web/src/host/vir-dom-host-bindings.js"],
+  [
+    "js/host/generated/browser-forwards.js",
+    "web/src/host/generated/browser-forwards.js",
+  ],
   ["js/host/vir-common-host-bindings.js", "web/src/host/vir-common-host-bindings.js"],
   [
     "js/host/vir-infoview-host-bindings.js",

@@ -50,10 +50,10 @@ value of `j`.
 
 ## References
 
-* [Th. Motzkin, _The Euclidean algorithm_][MR32592]
-* [J.-J. Hiblot, _Des anneaux euclidiens dont le plus petit algorithme n'est pas à valeurs
-  finies_][MR399081]
-* [M. Nagata, _On Euclid algorithm_][MR541021]
+* {cite "motzkin1949"}[Th. Motzkin, _The Euclidean algorithm_]
+* {cite "hiblot1975"}[J.-J. Hiblot, _Des anneaux euclidiens dont le plus petit algorithme
+  n'est pas à valeurs finies_]
+* {cite "nagata1978"}[M. Nagata, _On Euclid algorithm_]
 
 ## Tags
 
@@ -112,8 +112,8 @@ variable {R : Type u} [EuclideanDomain R]
 local infixl:50 " ≺ " => EuclideanDomain.r
 
 local instance wellFoundedRelation : WellFoundedRelation R where
-  rel := EuclideanDomain.r
-  wf := r_wellFounded
+  Rel := EuclideanDomain.r
+  wellFounded := r_wellFounded
 
 -- see Note [lower instance priority]
 instance (priority := 70) : Div R :=

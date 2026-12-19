@@ -84,14 +84,21 @@ export function createVirImports(module, overrides = {}, hostState = null) {
 
   if (hostState !== null) {
     imports.env ??= {};
-    imports.env.vir_js_call_objects = (slot, argvPtr, argc) => {
+    imports.env.vir_js_uncaught = (handle) => {
+      if (!hostState.disposed && hostState.callError === null) {
+        hostState.recordCallError(hostState.exports.vir_obj_resource_externref(handle));
+      }
+    };
+    imports.env.vir_js_call_objects = (slot, argvPtr, argc, exceptionPtr) => {
+      const runtime = hostState.runtime;
       try {
-        const value = hostState.callObjects(slot, argvPtr, argc);
-        if (hostState.runtime?.failure != null) throw hostState.runtime.failure;
+        const value = hostState.callObjects(slot, argvPtr, argc, exceptionPtr);
+        if (runtime?.failure != null) throw runtime.failure;
         return value;
       } catch (error) {
         // A caught nested trap must not resume an abandoned interpreter frame.
-        if (hostState.runtime?.failure != null) throw hostState.runtime.failure;
+        if (runtime?.failure != null) throw runtime.failure;
+        // The trampoline knows the failure layout, even after disposal.
         hostState.recordCallError(error);
         return 0;
       }
@@ -126,6 +133,7 @@ const wasiBadDescriptor = () => 8; // __WASI_ERRNO_BADF
 const VIR_DEFAULT_IMPORTS = Object.freeze({
   env: Object.freeze({
     vir_js_call_objects: requireHostState,
+    vir_js_uncaught: requireHostState,
   }),
   wasi_snapshot_preview1: Object.freeze({
     args_get: wasiUnavailable,
@@ -297,7 +305,7 @@ export class VirRuntimeFactory {
         // The factory owns this snapshot and already validated every member.
         // Install directly on the fresh runtime; raw/deferred public loads
         // still enter through loadIrPackageSetBytes and validate their input.
-        runtime.installIrPackageSetBytes(packageSet.bytes, packageSet.info);
+        runtime.installIrPackageSetBytes(packageSet.bytes, packageSet.info, packageSet.root);
       }
       return runtime;
     } catch (error) {

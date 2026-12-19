@@ -14,9 +14,6 @@ public import Mathlib.Tactic.Lift
 
 import Mathlib.Data.Option.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # `WithBot`, `WithTop`
 
@@ -760,14 +757,14 @@ instance _root_.WithTop.linearOrder [LinearOrder α] : LinearOrder (WithTop α) 
 instance instWellFoundedLT [LT α] [WellFoundedLT α] : WellFoundedLT (WithBot α) :=
   .intro fun
   | ⊥ => ⟨_, by simp⟩
-  | (a : α) => (wellFounded_lt.1 a).rec fun _ _ ih ↦ .intro _ fun
+  | (a : α) => (wellFounded_lt.acc a).rec fun _ _ ih ↦ .intro _ fun
     | ⊥, _ => ⟨_, by simp⟩
     | (b : α), hlt => ih _ (coe_lt_coe.1 hlt)
 
 @[to_dual]
 instance instWellFoundedGT [LT α] [WellFoundedGT α] : WellFoundedGT (WithBot α) :=
   have acc_some (a : α) : @Acc (WithBot α) (· > ·) a :=
-    (wellFounded_gt.1 a).rec fun _ _ ih ↦ ⟨_, by simpa [WithBot.forall]⟩
+    (wellFounded_gt.acc a).rec fun _ _ ih ↦ ⟨_, by simpa [WithBot.forall]⟩
   .intro fun
     | (a : α) => acc_some a
     | ⊥ => ⟨_, by simpa [WithBot.forall]⟩
@@ -958,7 +955,7 @@ lemma le_ofDual_iff {x : WithTop α} {y : WithBot αᵒᵈ} :
 
 @[to_dual (attr := simp)]
 lemma ofDual_le_ofDual_iff {x y : WithBot αᵒᵈ} :
-    WithBot.ofDual x ≤ WithBot.ofDual y ↔ y ≤ x := by cases x <;> cases y <;> simp_all
+    WithBot.ofDual x ≤ WithBot.ofDual y ↔ y ≤ x := by cases x <;> cases y <;> simp
 
 end LE
 

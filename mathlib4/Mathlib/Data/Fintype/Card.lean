@@ -8,9 +8,6 @@ module
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Cardinalities of finite types
 
@@ -446,7 +443,7 @@ theorem wellFounded_of_trans_of_irrefl (r : α → α → Prop) [IsTrans α r] [
       exact
         ⟨fun z hzx => _root_.trans hzx hxy,
           not_forall_of_exists_not ⟨x, Classical.not_imp.2 ⟨hxy, irrefl x⟩⟩⟩
-  exact Subrelation.wf (this _ _) (measure _).wf
+  exact WellFounded.subrelation (this _ _) (WellFoundedRelation.measure _).wellFounded
 
 -- See note [lower instance priority]
 @[to_dual]
@@ -487,7 +484,7 @@ theorem Fintype.induction_subsingleton_or_nontrivial {P : ∀ (α) [Fintype α],
       (∀ (β) [Fintype β], Fintype.card β < Fintype.card α → P β) → P α) :
     P α := by
   obtain ⟨n, hn⟩ : ∃ n, Fintype.card α = n := ⟨Fintype.card α, rfl⟩
-  induction n using Nat.strong_induction_on generalizing α with | _ n ih
+  induction n using Nat.strong_induction_on generalizing α with | ind n ih
   rcases subsingleton_or_nontrivial α with hsing | hnontriv
   · apply hbase
   · apply hstep

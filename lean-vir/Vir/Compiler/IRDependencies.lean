@@ -47,8 +47,8 @@ def isOpaqueExternDecl : Decl → Bool
 
 private def refsOfExpr (expr : IR.Expr) (refs : Array Name) : Array Name :=
   match expr with
-  | .fap f _ => refs.push f
-  | .pap f _ => refs.push f
+  | .fap f .. => refs.push f
+  | .pap f .. => refs.push f
   | _ => refs
 
 private partial def refsOfBody : FnBody → Array Name → Array Name

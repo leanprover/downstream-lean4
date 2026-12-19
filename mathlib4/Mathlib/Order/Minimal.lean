@@ -9,9 +9,6 @@ public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.WellFounded
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Minimality and Maximality
 
@@ -220,7 +217,7 @@ variable [WellFoundedLT α]
 @[to_dual]
 lemma exists_minimalFor_of_wellFoundedLT (P : ι → Prop) (f : ι → α) (hP : ∃ i, P i) :
     ∃ i, MinimalFor P f i := by
-  simpa [not_lt_iff_le_imp_ge, InvImage] using! (InvImage.wf f wellFounded_lt).has_min _ hP
+  simpa [not_lt_iff_le_imp_ge, InvImage] using! (WellFounded.invImage f wellFounded_lt).has_min _ hP
 
 @[to_dual]
 lemma exists_minimal_of_wellFoundedLT (P : α → Prop) (hP : ∃ a, P a) : ∃ a, Minimal P a :=

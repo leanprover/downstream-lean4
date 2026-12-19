@@ -6,6 +6,8 @@ Author: Emilio J. Gallego Arias
 
 #pragma once
 
+#include "runtime/call_effect.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -45,12 +47,12 @@ struct host_import_entry {
     std::string target;
     uint32_t arity;
     uint32_t erased_prefix_args;
-    bool is_io;
+    call_effect effect;
 };
 
 struct export_call_summary_entry {
     object_ref name;
-    bool is_io;
+    call_effect effect;
     uint32_t arg_count;
     bool needs_boxed_wasm32_boundary;
 };

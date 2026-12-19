@@ -6,6 +6,8 @@ Author: Emilio J. Gallego Arias
 
 #pragma once
 
+#include "runtime/call_effect.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -15,7 +17,7 @@ Author: Emilio J. Gallego Arias
 
 namespace lean::vir {
 
-inline constexpr uint32_t supported_package_format_version = 13;
+inline constexpr uint32_t supported_package_format_version = 14;
 
 class package_binary_reader {
     uint8_t const * m_data;
@@ -88,6 +90,15 @@ public:
             return 0;
         }
         return m_data[m_pos++];
+    }
+
+    call_effect effect() {
+        auto tag = u8();
+        if (!valid_call_effect(tag)) {
+            fail("invalid call effect tag " + std::to_string(tag));
+            return call_effect::pure;
+        }
+        return static_cast<call_effect>(tag);
     }
 
     bool boolean() {

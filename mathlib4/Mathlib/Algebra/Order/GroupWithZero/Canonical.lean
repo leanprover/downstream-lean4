@@ -72,7 +72,7 @@ instance (priority := 100) : IsCancelMulZero α where
   mul_right_cancel_of_ne_zero ha := (strictMono_mul_right_of_pos ha.pos).injective
 
 /-- Pullback a `LinearOrderedCommMonoidWithZero` under an injective map.
-See note [reducible non-instances]. -/
+See {library_note}`reducible non-instances`. -/
 abbrev Function.Injective.linearOrderedCommMonoidWithZero {β : Type*} [Zero β] [Bot β] [One β]
     [Mul β] [Pow β ℕ] [LE β] [LT β] [Max β] [Min β] [Ord β]
     [DecidableEq β] [DecidableLE β] [DecidableLT β]

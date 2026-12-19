@@ -16,7 +16,7 @@ public import Mathlib.Data.Rat.Defs
 
 This file contains the commutative ring instance on the rational numbers.
 
-See note [foundational algebra order theory].
+See {library_note}`foundational algebra order theory`.
 -/
 
 public section

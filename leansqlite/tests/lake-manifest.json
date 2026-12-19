@@ -5,7 +5,7 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "10a034bc597af9a00d9a375e525ec4a2cc927a07",
+   "rev": "b6d76426a778d5a133956ce483e1f182583dd974",
    "name": "plausible",
    "manifestFile": "lake-manifest.json",
    "inputRev": "main",

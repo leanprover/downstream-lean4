@@ -21,6 +21,8 @@ export function createInfoviewPanelBindings({
   positionToTdpp = null,
   interactiveCode = null,
   lifecycle = null,
+  useServerNotificationEffect = null,
+  useEvent = null,
 } = {}) {
   return {
     "infoview.hover.modifier": (event, key) => event.getModifierState(key),
@@ -81,6 +83,18 @@ export function createInfoviewPanelBindings({
     "infoview.editorConnection.api": (connection) => connection.api,
     "infoview.editorConnection.revealPosition": (connection, position) =>
       connection.revealPosition(position),
+    "infoview.editorConnection.revealLocation": (connection, uri, range) =>
+      connection.revealLocation({ uri, range }),
+    "infoview.useFileProgressEffect": (callback, deps) =>
+      requireUpstream(useServerNotificationEffect, "useServerNotificationEffect")(
+        "$/lean/fileProgress",
+        callback,
+        deps,
+      ),
+    "infoview.editorConnection.useServerStoppedEffect": (connection, callback, deps) =>
+      requireUpstream(useEvent, "useEvent")(connection.events.serverStopped, callback, deps),
+    "infoview.editorConnection.useServerRestartedEffect": (connection, callback, deps) =>
+      requireUpstream(useEvent, "useEvent")(connection.events.serverRestarted, callback, deps),
     "infoview.editorApi.copyToClipboard": (api, text) => api.copyToClipboard(text),
     "infoview.editorApi.insertText": (api, text, kind, position) =>
       api.insertText(text, kind, position),
@@ -98,6 +112,19 @@ export function createInfoviewPanelBindings({
     "infoview.panelPosition.uri": (position) => position.uri,
     "infoview.panelPosition.line": (position) => position.line,
     "infoview.panelPosition.character": (position) => position.character,
+    "infoview.fileProgressParams.textDocument": (params) => params.textDocument,
+    "infoview.fileProgressParams.processing": (params) => params.processing,
+    "infoview.fileProgressTextDocument.uri": (document) => document.uri,
+    "infoview.fileProgressTextDocument.version": (document) => document.version,
+    "infoview.fileProgressProcessingInfo.range": (info) => info.range,
+    "infoview.fileProgressProcessingInfo.kind": (info) => info.kind,
+    "infoview.fileProgressProcessingInfo.isFatal": (info) => info.kind === 2,
+    "infoview.editorRange.start": (range) => range.start,
+    "infoview.editorRange.end": (range) => range.end,
+    "infoview.editorRangePosition.line": (position) => position.line,
+    "infoview.editorRangePosition.character": (position) => position.character,
+    "infoview.serverStoppedReason.message": (reason) => reason.message,
+    "infoview.serverStoppedReason.reason": (reason) => reason.reason,
     "infoview.interactiveGoal.hyps": (goal) => goal.hyps,
     "infoview.interactiveGoal.type": (goal) => goal.type,
     "infoview.interactiveGoal.userName": (goal) => goal.userName,
@@ -107,6 +134,7 @@ export function createInfoviewPanelBindings({
     "infoview.interactiveGoal.goalPrefix": (goal) => goal.goalPrefix,
     "infoview.interactiveTermGoal.hyps": (goal) => goal.hyps,
     "infoview.interactiveTermGoal.type": (goal) => goal.type,
+    "infoview.interactiveTermGoal.range": (goal) => goal.range,
     "infoview.interactiveHypothesisBundle.names": (hypothesis) => hypothesis.names,
     "infoview.interactiveHypothesisBundle.type": (hypothesis) => hypothesis.type,
     "infoview.interactiveHypothesisBundle.val": (hypothesis) => hypothesis.val,

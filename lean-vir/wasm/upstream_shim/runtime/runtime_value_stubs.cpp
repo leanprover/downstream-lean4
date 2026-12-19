@@ -10,6 +10,7 @@ Author: Emilio J. Gallego Arias
 #include <utility>
 
 #include "util/nat.h"
+#include "vir_interpreter_abi.h"
 
 namespace {
 
@@ -111,7 +112,7 @@ extern "C" lean_obj_res vir_bignum_nat_repr(b_lean_obj_arg value) {
 
 extern "C" double lean_float_of_nat(lean_obj_arg a) {
     double result = nat_to_double(a);
-    lean_dec(a);
+    if constexpr (!VIR_IR_BORROWS_FLOAT_NAT) lean_dec(a);
     return result;
 }
 
@@ -124,7 +125,7 @@ extern "C" float lean_float32_of_nat(lean_obj_arg a) {
     float result = lean_is_scalar(a) ?
         static_cast<float>(lean_unbox(a)) :
         std::strtof(lean::nat(a, true).to_std_string().c_str(), nullptr);
-    lean_dec(a);
+    if constexpr (!VIR_IR_BORROWS_FLOAT_NAT) lean_dec(a);
     return result;
 }
 

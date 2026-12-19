@@ -6,6 +6,7 @@ Authors: Jeremy Avigad
 module
 
 public import Mathlib.Data.Int.Notation
+public import Mathlib.Data.Nat.FoundationalLibraryNote
 public import Mathlib.Data.Nat.Notation
 public import Mathlib.Tactic.DepRewrite
 
@@ -16,7 +17,7 @@ import Batteries.Logic
 
 This file contains some basic lemmas about integers.
 
-See note [foundational algebra order theory].
+See {library_note}`foundational algebra order theory`.
 
 This file should not depend on anything defined in Mathlib (except for notation), so that it can be
 upstreamed to Batteries easily.
@@ -329,7 +330,7 @@ lemma sign_add_eq_of_sign_eq : ∀ {m n : ℤ}, m.sign = n.sign → (m + n).sign
 
 /-
 The following lemma is non-confluent with
-```
+```code lean
 simp only [*, @Int.lt_toNat, CharP.cast_eq_zero, @Nat.cast_pred, Int.ofNat_toNat]
 ```
 from the default simp set, which simplifies the LHS to `max i 0 - 1`.

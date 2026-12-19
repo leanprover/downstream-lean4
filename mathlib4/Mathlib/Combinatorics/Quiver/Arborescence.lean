@@ -9,9 +9,6 @@ public import Mathlib.Combinatorics.Quiver.Path
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.Order.WellFounded
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Arborescences
 
@@ -106,11 +103,11 @@ variable {V : Type u} [Quiver.{v} V] (r : V) [RootedConnected r]
 
 /-- A path from `r` of minimal length. -/
 noncomputable def shortestPath (b : V) : Path r b :=
-  WellFounded.min (measure Path.length).wf Set.univ Set.univ_nonempty
+  WellFounded.min (WellFoundedRelation.measure Path.length).wellFounded Set.univ Set.univ_nonempty
 
 /-- The length of a path is at least the length of the shortest path -/
 theorem shortest_path_spec {a : V} (p : Path r a) : (shortestPath r a).length ≤ p.length :=
-  not_lt.mp (WellFounded.not_lt_min (measure _).wf Set.univ trivial)
+  not_lt.mp (WellFounded.not_lt_min (WellFoundedRelation.measure _).wellFounded Set.univ trivial)
 
 /-- A subquiver which by construction is an arborescence. -/
 def geodesicSubtree : WideSubquiver V := fun a b =>

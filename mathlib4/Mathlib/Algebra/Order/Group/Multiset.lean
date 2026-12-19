@@ -16,7 +16,7 @@ public import Mathlib.Data.Multiset.Dedup
 
 This file contains the ordered monoid instance on multisets, and lemmas related to it.
 
-See note [foundational algebra order theory].
+See {library_note}`foundational algebra order theory`.
 -/
 
 @[expose] public section

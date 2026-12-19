@@ -380,7 +380,7 @@ contract preserves or intentionally changes that member's observable behavior.
 Operations that need repository-private teardown may additionally declare an
 `activeEffect` role:
 
-- `register` creates a pending timer/frame or React-root teardown record;
+- `register` creates a teardown record for a timer, frame, dismissal layer or React root;
 - `use` operates through an existing private record without replacing the
   public JavaScript value;
 - `release` removes the record and performs the corresponding upstream
@@ -389,6 +389,24 @@ Operations that need repository-private teardown may additionally declare an
 These roles are declared policy, not mechanically verified provider behavior.
 Passive JavaScript values and React hook/node values have no active-effect role;
 JavaScript reachability and official React own their normal lifetime.
+
+A protocol whose provider is one exact JavaScript access may declare it as
+`access`, and the generator then emits that provider instead of a handwritten
+one:
+
+- `method` calls `member` on the first argument with the remaining arguments,
+  optionally after string `leadingArguments` such as a context name, and with
+  `spreadLast` spreading the final array argument;
+- `get` reads `member` from the only argument;
+- `new` constructs the named host constructor with every argument;
+- `static` calls `owner.member` with every argument;
+- `global` returns the named host global and throws when the host lacks it;
+- `call-global` calls the named host global function with every argument.
+
+An access requires the `vir_js` marker, call retention for every argument, no
+active effect, and a preserving or VIR-owned relation. For an upstream
+adapter the accessed name must be the adapted member's name, so an access
+cannot silently call a different member than the one its record names.
 
 ## Documentation Flow
 

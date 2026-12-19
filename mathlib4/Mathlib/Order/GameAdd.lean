@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Data.Sym.Sym2
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Game addition relation
 
@@ -80,8 +77,8 @@ theorem gameAdd_swap_swap_mk (a₁ a₂ : α) (b₁ b₂ : β) :
 theorem gameAdd_le_lex : GameAdd rα rβ ≤ Prod.Lex rα rβ := fun _ _ h =>
   h.rec (Prod.Lex.left _ _) (Prod.Lex.right _)
 
-/-- `Prod.RProd` is a subrelation of the transitive closure of `Prod.GameAdd`. -/
-theorem rprod_le_transGen_gameAdd : RProd rα rβ ≤ Relation.TransGen (GameAdd rα rβ)
+/-- `Prod.Rel` is a subrelation of the transitive closure of `Prod.GameAdd`. -/
+theorem rprod_le_transGen_gameAdd : Rel rα rβ ≤ Relation.TransGen (GameAdd rα rβ)
   | _, _, h => h.rec (by
       intro _ _ _ _ hα hβ
       exact Relation.TransGen.tail (Relation.TransGen.single <| GameAdd.fst hα) (GameAdd.snd hβ))
@@ -89,7 +86,7 @@ theorem rprod_le_transGen_gameAdd : RProd rα rβ ≤ Relation.TransGen (GameAdd
 end Prod
 
 /-- If `a` is accessible under `rα` and `b` is accessible under `rβ`, then `(a, b)` is
-  accessible under `Prod.GameAdd rα rβ`. Notice that `Prod.lexAccessible` requires the
+  accessible under `Prod.GameAdd rα rβ`. Notice that `Prod.acc_lex` requires the
   stronger condition `∀ b, Acc rβ b`. -/
 theorem Acc.prod_gameAdd (ha : Acc rα a) (hb : Acc rβ b) :
     Acc (Prod.GameAdd rα rβ) (a, b) := by
@@ -104,7 +101,7 @@ theorem Acc.prod_gameAdd (ha : Acc rα a) (hb : Acc rβ b) :
   In particular, the sum of two well-founded games is well-founded. -/
 theorem WellFounded.prod_gameAdd (hα : WellFounded rα) (hβ : WellFounded rβ) :
     WellFounded (Prod.GameAdd rα rβ) :=
-  ⟨fun ⟨a, b⟩ => (hα.apply a).prod_gameAdd (hβ.apply b)⟩
+  ⟨fun ⟨a, b⟩ => (hα.acc a).prod_gameAdd (hβ.acc b)⟩
 
 namespace Prod
 
@@ -189,7 +186,7 @@ theorem Acc.sym2_gameAdd {a b} (ha : Acc rα a) (hb : Acc rα b) :
 
 /-- The `Sym2.GameAdd` relation on well-founded inputs is well-founded. -/
 theorem WellFounded.sym2_gameAdd (h : WellFounded rα) : WellFounded (Sym2.GameAdd rα) :=
-  ⟨fun i => Sym2.inductionOn i fun x y => (h.apply x).sym2_gameAdd (h.apply y)⟩
+  ⟨fun i => Sym2.inductionOn i fun x y => (h.acc x).sym2_gameAdd (h.acc y)⟩
 
 namespace Sym2
 

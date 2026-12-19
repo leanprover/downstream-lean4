@@ -5,7 +5,7 @@
    "type": "git",
    "subDir": null,
    "scope": "fgdorais",
-   "rev": "06ef2c76f17898757ea3f68b8561173ef3078133",
+   "rev": "c5b019bc1fcdc07941345182efeb017fc3ed6fd2",
    "name": "UnicodeBasic",
    "manifestFile": "lake-manifest.json",
    "inputRev": "main",

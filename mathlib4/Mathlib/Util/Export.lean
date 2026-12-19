@@ -13,7 +13,7 @@ public import Mathlib.Init
 # A rudimentary export format
 
 Adapted from
-<https://github.com/leanprover-community/lean/blob/master/doc/export_format.md>
+{url}`https://github.com/leanprover-community/lean/blob/master/doc/export_format.md`
 with support for Lean 4 kernel primitives.
 -/
 

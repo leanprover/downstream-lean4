@@ -24,6 +24,15 @@ the shared owner manages lifetime. Public browser and Node entries select
 their respective default binding providers declaratively, with no mutable
 codec registry or runtime feature flag.
 
+Factories and owned programs validate a private snapshot of each package.
+They keep the root manifest and its byte range for installation. Before any
+initializer runs, `core.js` checks the installed format version and manifest
+bytes against that snapshot and calls `vir_validate_package_contract` to
+compare the manifest with the native call tables. Deferred loads from
+caller-owned bytes parse the installed manifest separately. Prepared programs
+can share frozen metadata across instances. Each instance owns its call cache
+and host state.
+
 Conversion consumes the installed, validated and deeply frozen manifest directly.
 `interface-manifest.js` owns descriptor-shape validation; the converters do not
 repeat it for each field, element or callback. Argument and result support share

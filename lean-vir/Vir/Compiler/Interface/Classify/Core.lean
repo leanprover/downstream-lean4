@@ -318,10 +318,16 @@ private partial def structureType (context : ClassifyContext) (e : Lean.Expr) :
           | throwThe InterfaceClassifierError (.nonLiteralFinBound bound)
         pure (some (FieldCheck.natLt bound))
       else pure none
-      -- Only the pinned Char/Fin declarations have a selected validating rule.
+      -- Lean 4.38 renamed Char's proof field; retain the same scalar check.
+      let validationFieldMatches := match structInfo.fieldNames[1]? with
+        | some fieldName =>
+            if name == ``Char then fieldName == `valid || fieldName == `isValidChar_val
+            else fieldName == `isLt
+        | none => false
+      -- Only Char/Fin declarations have a selected validating rule.
       -- Never skip proof fields merely because the compiler erased their storage.
       if check?.isSome && (structInfo.fieldNames.size != 2 || structInfo.fieldNames[0]! != `val ||
-          structInfo.fieldNames[1]! != (if name == ``Char then `valid else `isLt)) then
+          !validationFieldMatches) then
         throwThe InterfaceClassifierError (.constructorInvalidType ctorName e)
       let mut fields : Array StructureField := #[]
       for h : idx in *...structInfo.fieldNames.size do

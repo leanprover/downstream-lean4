@@ -9,9 +9,6 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Rank
 
 import Mathlib.Basic.Finite.Sigma
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Existence of a rank function to natural numbers
 
@@ -75,7 +72,7 @@ variable [P.IsRegular]
 /-- The rank function with values in `ℕ` relative to the well founded
 ancestrality relation of a regular pairing. -/
 noncomputable def rank (x : P.II) : ℕ :=
-  P.rank' (P.wf.apply x)
+  P.rank' (P.wf.acc x)
 
 variable {P} in
 lemma rank_lt {x y : P.II} (h : P.AncestralRel x y) :

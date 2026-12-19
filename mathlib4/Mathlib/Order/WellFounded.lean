@@ -8,9 +8,6 @@ module
 public import Mathlib.Data.Set.Function
 public import Mathlib.Order.Bounds.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Well-founded relations
 
@@ -24,6 +21,8 @@ and provide a few new definitions: `WellFounded.min`, `Function.argmin`, and an 
 -/
 
 @[expose] public section
+
+attribute [mk_iff] WellFounded
 
 theorem acc_def {α} {r : α → α → Prop} {a : α} : Acc r a ↔ ∀ b, r b a → Acc r b where
   mp h := h.rec fun _ h _ ↦ h
@@ -48,15 +47,31 @@ theorem acc_iff_isEmpty_descending_chain {α} {r : α → α → Prop} {x : α} 
   rw [nonempty_subtype]
   exact not_acc_iff_exists_descending_chain
 
+theorem Subtype.acc_iff {α} {p : α → Prop} {r : Subtype p → Subtype p → Prop} {a : Subtype p} :
+    Acc r a ↔ Acc (fun a b ↦ ∃ ha : p a, ∃ hb : p b, r ⟨a, ha⟩ ⟨b, hb⟩) a.val where
+  mp h := by induction h with | intro => exact Acc.intro _ <| by grind
+  mpr h := by
+    obtain ⟨a', ha'⟩ := a
+    simp only at h
+    induction h with | intro => exact Acc.intro _ <| by grind
+
+theorem acc_iff_onFun_subtype {α} {p : α → Prop} {r : α → α → Prop} {a : α} :
+    Acc (fun a b ↦ r a b ∧ p a ∧ p b) a ↔ ∀ h : p a, Acc (Function.onFun r Subtype.val) ⟨a, h⟩ where
+  mp h ha := by induction h with | intro => exact Acc.intro _ <| by grind
+  mpr h := by
+    by_cases! ha : ¬ p a
+    · exact acc_def.mpr <| by grind
+    convert Subtype.acc_iff (p := p) (r := r.onFun Subtype.val) (a := ⟨a, ha⟩) |>.mp (h ha)
+    grind
+
 /--
 A relation is well-founded iff it doesn't have any infinite descending chain.
 
 See `RelEmbedding.wellFounded_iff_isEmpty` for a version in terms of relation embeddings.
 -/
 theorem wellFounded_iff_isEmpty_descending_chain {α} {r : α → α → Prop} :
-    WellFounded r ↔ IsEmpty { f : ℕ → α // ∀ n, r (f (n + 1)) (f n) } where
-  mp := fun ⟨h⟩ ↦ ⟨fun ⟨f, hf⟩ ↦ (acc_iff_isEmpty_descending_chain.mp (h (f 0))).false ⟨f, rfl, hf⟩⟩
-  mpr h := ⟨fun _ ↦ acc_iff_isEmpty_descending_chain.mpr ⟨fun ⟨f, hf⟩ ↦ h.false ⟨f, hf.2⟩⟩⟩
+    WellFounded r ↔ IsEmpty { f : ℕ → α // ∀ n, r (f (n + 1)) (f n) } := by
+  simp [wellFounded_iff, acc_iff_isEmpty_descending_chain, isEmpty_iff]
 
 variable {α β γ : Type*}
 
@@ -68,19 +83,28 @@ protected theorem asymm (h : WellFounded r) : Std.Asymm r := ⟨h.asymmetric⟩
 
 protected theorem irrefl (h : WellFounded r) : Std.Irrefl r := @Std.Asymm.irrefl α r h.asymm
 
-instance [WellFoundedRelation α] : Std.Asymm (α := α) WellFoundedRelation.rel :=
-  WellFoundedRelation.wf.asymm
+instance [WellFoundedRelation α] : Std.Asymm (α := α) WellFoundedRelation.Rel :=
+  WellFoundedRelation.wellFounded.asymm
 
 theorem mono (hr : WellFounded r) (h : ∀ a b, r' a b → r a b) : WellFounded r' :=
-  Subrelation.wf (h _ _) hr
+  WellFounded.subrelation (h _ _) hr
 
 open scoped Function in -- required for scoped `on` notation
 theorem onFun {α β : Sort*} {r : β → β → Prop} {f : α → β} :
     WellFounded r → WellFounded (r on f) :=
-  InvImage.wf _
+  WellFounded.invImage _
 
 instance (r : β → β → Prop) (f : α → β) [H : WellFounded r] : WellFounded (r.onFun f) :=
   WellFounded.onFun H
+
+theorem subtype_iff {p : α → Prop} :
+    WellFounded (α := Subtype p) (Function.onFun r Subtype.val) ↔
+      WellFounded (fun a b ↦ r a b ∧ p a ∧ p b) := by
+  simp [wellFounded_iff, acc_iff_onFun_subtype]
+
+theorem subtype_iff' {p : α → Prop} {r : Subtype p → Subtype p → Prop} :
+    WellFounded r ↔ WellFounded (fun a b ↦ ∃ ha : p a, ∃ hb : p b, r ⟨a, ha⟩ ⟨b, hb⟩) := by
+  convert subtype_iff (p := p) (r := Relation.Map r Subtype.val Subtype.val) <;> grind
 
 theorem _root_.Function.Injective.isWellOrder (r : β → β → Prop) {f : α → β} (hf : f.Injective)
     [IsWellOrder β r] : IsWellOrder α (r.onFun f) where
@@ -93,14 +117,14 @@ theorem _root_.Function.Injective.wellFounded_map_iff {f : α → β} (hf : f.In
     WellFounded (Relation.Map r f f) ↔ WellFounded r := by
   refine ⟨of_map, fun h ↦ ⟨fun c ↦ ⟨c, ?_⟩⟩⟩
   rintro _ ⟨a, b, hab, rfl, rfl⟩
-  exact hf.acc_map_iff.mpr (h.apply a)
+  exact hf.acc_map_iff.mpr (h.acc a)
 
 /-- If `r` is a well-founded relation, then any nonempty set has a minimal element
 with respect to `r`. -/
 theorem has_min {α} {r : α → α → Prop} (H : WellFounded r) (s : Set α) :
     s.Nonempty → ∃ a ∈ s, ∀ x ∈ s, ¬r x a
   | ⟨a, ha⟩ => show ∃ b ∈ s, ∀ x ∈ s, ¬r x b from
-    Acc.recOn (H.apply a) (fun x _ IH =>
+    Acc.recOn (H.acc a) (fun x _ IH =>
         not_imp_not.1 fun hne hx => hne ⟨x, hx, fun y hy hyx => hne <| IH y hyx hy⟩)
       ha
 
@@ -322,11 +346,11 @@ whose image under `f` is maximal in the sense of `Function.not_argmax_lt`.
 
 See also `Set.Finite.exists_maximalFor` and related lemmas for the case when `α` is finite. -/]
 noncomputable def argmin [Nonempty α] : α :=
-  WellFounded.min (InvImage.wf f wellFounded_lt) Set.univ Set.univ_nonempty
+  WellFounded.min (WellFounded.invImage f wellFounded_lt) Set.univ Set.univ_nonempty
 
 @[to_dual not_argmax_lt]
 theorem not_lt_argmin [Nonempty α] (a : α) : ¬f a < f (argmin f) :=
-  WellFounded.not_lt_min (InvImage.wf f wellFounded_lt) _ (Set.mem_univ a)
+  WellFounded.not_lt_min (WellFounded.invImage f wellFounded_lt) _ (Set.mem_univ a)
 
 /--
 Given a function `f : α → β` where `β` carries a well-founded `<`, and a non-empty subset `s`
@@ -346,7 +370,7 @@ of `α`, this is an element of `s` whose image under `f` is maximal in the sense
 See also `Set.Finite.exists_maximalFor` and related lemmas for the case when `α` or `s` is finite.
 -/]
 noncomputable def argminOn (s : Set α) (hs : s.Nonempty) : α :=
-  WellFounded.min (InvImage.wf f wellFounded_lt) s hs
+  WellFounded.min (WellFounded.invImage f wellFounded_lt) s hs
 
 @[to_dual (attr := simp)]
 theorem argminOn_mem (s : Set α) (hs : s.Nonempty) : argminOn f s hs ∈ s :=
@@ -354,7 +378,7 @@ theorem argminOn_mem (s : Set α) (hs : s.Nonempty) : argminOn f s hs ∈ s :=
 
 @[to_dual not_argmaxOn_lt]
 theorem not_lt_argminOn (s : Set α) {a : α} (ha : a ∈ s) : ¬f a < f (argminOn f s ⟨a, ha⟩) :=
-  WellFounded.not_lt_min (InvImage.wf f wellFounded_lt) s ha
+  WellFounded.not_lt_min (WellFounded.invImage f wellFounded_lt) s ha
 
 end LT
 
@@ -421,7 +445,7 @@ This induction principle shows that `C (f bot)` holds, given that
 theorem WellFounded.induction_bot' {α β} {r : α → α → Prop} (hwf : WellFounded r) {a bot : α}
     {C : β → Prop} {f : α → β} (ih : ∀ b, f b ≠ f bot → C (f b) → ∃ c, r c b ∧ C (f c)) :
     C (f a) → C (f bot) :=
-  (hwf.apply a).induction_bot' ih
+  (hwf.acc a).induction_bot' ih
 
 /-- Let `r` be a well-founded relation on `α`, let `C : α → Prop`, and let `bot : α`.
 This induction principle shows that `C bot` holds, given that
@@ -447,4 +471,4 @@ noncomputable def WellFoundedLT.toOrderBot (α) [LinearOrder α] [Nonempty α] [
 
 @[to_dual]
 instance [LT α] [h : WellFoundedLT α] : WellFoundedLT (ULift α) :=
-  InvImage.wf ULift.down h
+  WellFounded.invImage ULift.down h

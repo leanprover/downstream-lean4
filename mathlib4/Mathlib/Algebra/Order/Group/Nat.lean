@@ -14,7 +14,7 @@ public import Mathlib.Algebra.Order.Sub.Defs
 
 This file contains the linear ordered monoid instance on the natural numbers.
 
-See note [foundational algebra order theory].
+See {library_note}`foundational algebra order theory`.
 -/
 
 public section

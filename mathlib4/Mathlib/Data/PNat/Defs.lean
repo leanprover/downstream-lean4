@@ -14,9 +14,6 @@ public import Mathlib.Tactic.Lift
 
 import Mathlib.Tactic.Basify.Attr
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The positive natural numbers
 
@@ -153,7 +150,7 @@ theorem coe_eq_one_iff {m : ℕ+} : (m : ℕ) = 1 ↔ m = 1 :=
   Subtype.coe_injective.eq_iff' one_coe
 
 instance : WellFoundedRelation ℕ+ :=
-  measure (fun (a : ℕ+) => (a : ℕ))
+  WellFoundedRelation.measure (fun (a : ℕ+) => (a : ℕ))
 
 /-- Strong induction on `ℕ+`. -/
 def strongInductionOn {p : ℕ+ → Sort*} (n : ℕ+) : (∀ k, (∀ m, m < k → p m) → p k) → p n

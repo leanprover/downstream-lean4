@@ -7,9 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Interactions between (dependent) functions and multilinear maps
 
@@ -53,7 +50,7 @@ theorem pi_ext [Finite ι] [∀ i, Finite (κ i)] [∀ i, DecidableEq (κ i)]
   ext x
   change f (fun i ↦ x i) = g (fun i ↦ x i)
   obtain ⟨i⟩ := nonempty_fintype ι
-  have (i : _) := (nonempty_fintype (κ i)).some
+  have (k : _) := (nonempty_fintype (κ k)).some
   have := Classical.decEq ι
   rw [funext (fun i ↦ Eq.symm (Finset.univ_sum_single (x i)))]
   simp_rw [MultilinearMap.map_sum_finset]

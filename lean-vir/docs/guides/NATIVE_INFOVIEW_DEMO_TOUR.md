@@ -1,5 +1,10 @@
 # Five-minute native infoview tour
 
+For an unpublished revision, [build and select the local runtime pack](../HARNESS.md#testing-an-unpublished-infoview-widget)
+before starting VS Code. The Lean server must inherit `VIR_RUNTIME_PACK`.
+Launch the editor from the shell where you exported it, closing any existing
+VS Code process first.
+
 Open the VIR checkout in VS Code with the Lean 4 extension enabled.
 No browser development server is needed for these experimental widgets.
 If VS Code asks about workspace trust, review and approve it yourself to enable
@@ -79,9 +84,9 @@ To refresh the built workspace and browser demo packages from its terminal:
 ```sh
 lake build Vir VirInfoview VirExamples +VirNativeInfoview.Comparison
 npm run build:demo-package
-npm run check:infoview-bundle
 ```
 
-The existing compatible `web/public/vir-upstream.wasm` is reused; these commands
-do not rebuild the Wasm runtime. After editing an imported Lean module, rebuild
-it and restart the Lean server so dependent files see the new version.
+These commands reuse the existing compatible `web/public/vir-upstream.wasm`.
+On an unpublished VIR revision, set `VIR_RUNTIME_PACK` to the matching pack
+before running them. After editing an imported Lean module, rebuild it and
+restart the Lean server so dependent files see the new version.

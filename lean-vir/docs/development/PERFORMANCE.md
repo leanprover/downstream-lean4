@@ -50,6 +50,49 @@ Named phase values and summaries are not necessarily additive. In particular,
 entry in `phaseMedians` is computed independently; the phase medians therefore
 need not sum to the median `totalMs`.
 
+## Runtime startup in Node
+
+Build matching release artifacts and measure a fresh runtime through its first
+call using `fixtures-basic.irpkg` and `fib(12)`.
+
+```bash
+npm run build:demo:release
+npm run bench:startup -- --json build/perf/startup-fib.json
+npm run bench:startup -- --package demo-host --json build/perf/startup-host.json
+```
+
+The host run uses `HostInterop.titleHandshake` with the Node benchmark host
+bindings. Both runs assert the exact result on every iteration. The benchmark
+reads the existing artifacts once and records one Wasm compile duration per
+process. Each lifecycle sample uses the compiled module to create a fresh
+runtime through `factory.createRuntime`, calls the entry once, then disposes it.
+`readyMs` measures from runtime creation through the first result.
+
+The manifest checksum and package preflight have their own sampling loops.
+Preflight includes copying, checksum verification, manifest parsing and
+validation. Runtime creation includes preflight, Wasm instantiation, and
+package installation and initialization. Use these overlapping times to locate
+cost within startup. The clocks cover in-memory work. Browser fetch, resource
+pack verification and first paint have separate costs.
+
+The JSON report includes raw measurements, medians, runtime and Git identity,
+and artifact hashes. Use the same Node version, sample counts and Wasm build
+profile across revisions. Use a new report path for each run. Repeat each
+command in several processes and inspect the raw samples if the timings vary.
+`--warmup` and `--samples` default to five and fifteen.
+
+Use the package generator's existing timing output for the upstream part of
+the pipeline. The release build prints timings for the full catalog. Run a
+focused generation pass with the same toolchain and comparable Lake cache
+state when comparing these two workloads across revisions.
+
+```bash
+npm run generate:package -- --package fixtures-basic --package demo-host --copy-public
+```
+
+Record `browser package timing` for generator acquisition and overall wall
+time, and `browser package files` for each package's emission time.
+
 ## Environment Lookup Workload
 
 Use the focused environment lookup benchmark when changing package declaration

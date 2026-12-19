@@ -15,7 +15,7 @@ public import Mathlib.Data.Nat.Cast.Defs
 
 This file contains the additive and multiplicative monoid instances on `Fin n`.
 
-See note [foundational algebra order theory].
+See {library_note}`foundational algebra order theory`.
 -/
 
 @[expose] public section

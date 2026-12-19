@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { VIR_CALLBACK_RETIRED } from "../host-boundary.js";
 import { ValueConversionError } from "./primitive-value-normalizers.js";
 
 import {
@@ -77,11 +78,25 @@ function releaseLeanObjectHandleCell(cell, fromFinalizer = false) {
   return true;
 }
 
+// A single shared getter avoids a second closure or owner per callback.
+// Failure is synchronous even when host cleanup is queued for a later microtask.
+const callbackRetirement = {
+  get() {
+    const cell = leanObjectHandleStates.get(this);
+    if (!cell) return false;
+    return !cell.live || cell.runtime.disposing || cell.runtime.disposed ||
+      cell.runtime.failure != null;
+  },
+};
+
 function attachLeanObjectHandle(cell, target) {
   if (cell?.live !== true) {
     throw new Error("cannot create a released Lean object handle");
   }
   leanObjectHandleStates.set(target, cell);
+  if (typeof target === "function") {
+    Object.defineProperty(target, VIR_CALLBACK_RETIRED, callbackRetirement);
+  }
   // Weakening the entire cleanup record also avoids rooting the generation
   // through cell.onRelease. The live target and host tracking set still own it.
   leanObjectHandleFinalizer?.register(target, new WeakRef(cell), cell);

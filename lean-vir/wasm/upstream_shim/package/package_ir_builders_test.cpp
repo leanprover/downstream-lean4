@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 #include "package_ir_builders.h"
+#include "vir_interpreter_abi.h"
 
 #include <stdio.h>
 
@@ -18,6 +19,17 @@ bool has_erased_none_field(lean::object * decl, size_t field, char const * label
     }
     return true;
 }
+
+#if VIR_IR_APP_MOD_LOOKUPS
+bool has_anonymous_name_field(lean::object * expr, size_t field, char const * label) {
+    lean::object * value = lean_ctor_get(expr, field);
+    if (!lean_is_scalar(value) || lean_unbox(value) != 0) {
+        fprintf(stderr, "%s must be represented as Name.anonymous\n", label);
+        return false;
+    }
+    return true;
+}
+#endif
 
 } // namespace
 
@@ -65,6 +77,24 @@ int main() {
         type::Object);
     ok = has_erased_none_field(extern_decl, 3, "ExternAttrData.entries") && ok;
     lean_dec(extern_decl);
+
+    size_t const expected_app_fields = VIR_IR_APP_MOD_LOOKUPS ? 3 : 2;
+    lean::object * fap = mk_fap(lean_box(0), lean_alloc_array(0, 0));
+    bool app_ok = lean_obj_tag(fap) == 6 && lean_ctor_num_objs(fap) == expected_app_fields;
+#if VIR_IR_APP_MOD_LOOKUPS
+    app_ok = app_ok && has_anonymous_name_field(fap, 2, "Expr.fap.mod");
+#endif
+    lean_dec(fap);
+    lean::object * pap = mk_pap(lean_box(0), lean_alloc_array(0, 0));
+    app_ok = app_ok && lean_obj_tag(pap) == 7 && lean_ctor_num_objs(pap) == expected_app_fields;
+#if VIR_IR_APP_MOD_LOOKUPS
+    app_ok = app_ok && has_anonymous_name_field(pap, 2, "Expr.pap.mod");
+#endif
+    lean_dec(pap);
+    if (!app_ok) {
+        fputs("Expr.fap/Expr.pap must match the active Lean IR constructor layout\n", stderr);
+        ok = false;
+    }
 
     if (!ok) {
         return 1;

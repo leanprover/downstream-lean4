@@ -131,21 +131,16 @@ assert.equal(fragment.type, React.Fragment);
 
 {
   const directLifecycle = createHostLifecycle();
-  let createCalls = 0;
-  const bindings = createReactRootHostBindings(directLifecycle, () => ({
-    id: ++createCalls,
-    render() {},
-    unmount() {},
-  }));
+  const createArguments = [];
+  const bindings = createReactRootHostBindings(directLifecycle, (...args) => {
+    createArguments.push(args);
+    return { render() {}, unmount() {} };
+  });
   const container = {};
   const firstRoot = bindings["react.root.create"](container);
-  const secondRoot = bindings["react.root.create"](container);
+  const secondRoot = bindings["react.root.createWithPrefix"](container, "widget-");
   assert.notEqual(firstRoot, secondRoot);
-  assert.equal(
-    createCalls,
-    2,
-    "direct root creation must call the upstream factory every time",
-  );
+  assert.deepEqual(createArguments, [[container], [container, { identifierPrefix: "widget-" }]]);
   bindings["react.root.unmount"](firstRoot);
   bindings["react.root.unmount"](secondRoot);
   assert.equal(directLifecycle.debugResourceCounts().active, 0);

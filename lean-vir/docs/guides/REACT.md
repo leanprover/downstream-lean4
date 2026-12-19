@@ -4,6 +4,8 @@ React, DOM mounting, hooks and ProofWidgets HTML/JSX are experimental convenienc
 outside VIR's official [support scope](../SUPPORT.md). This guide describes their
 current implementation and limits.
 
+VIR targets React 19. Use matching versions of `react` and `react-dom`.
+The repository tests against React 19.2, including `Activity` and `Suspense`.
 VIR binds native React values and operations for Lean-authored components.
 Start here for component authoring; use [Infoview](INFOVIEW.md) to mount a
 widget in the editor or call its Lean server. The [host contract](../reference/HOST_BINDINGS.md)
@@ -20,26 +22,31 @@ what to copy or retain. There is no VIR node graph or props protocol.
 import Vir.React.Core
 
 open Lean.Vir.React
+open scoped Lean.Vir.Js
 
 def greeting (name : String) : ReactM Node :=
   do
     let props ← Lean.Vir.Js.Object.empty
-    Lean.Vir.Js.Object.set props
-      (← Lean.Vir.JsValue.ofString "className")
-      (← Lean.Vir.JsValue.ofString "greeting")
-    let text ← Lean.Vir.JsValue.ofString s!"Hello, {name}"
+    Lean.Vir.Js.Object.set props (← js#"className") (← js#"greeting")
+    let text ← (s!"Hello, {name}").toJs
     let children ← Lean.Vir.Js.Array.empty
     let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
-    let tag ← ElementType.tag (← Lean.Vir.JsValue.ofString "section")
+    let tag ← ElementType.tag (← js#"section")
     Node.createElement tag props children
 ```
 
 `Node.createElement` accepts the exact element type, props object and JS child
 array; the host spreads that array into React's variadic child arguments.
-`ElementType.tag` and `Node.text` take exact JavaScript strings; convert Lean
-strings explicitly with `JsValue.ofString`. `Node.fragment props children`
+`ElementType.tag` and `Node.text` take exact JavaScript strings. Use
+`js#"text"` for literals, `← text.toJs` for computed Lean strings and an
+existing `Js.String` directly. `Node.fragment props children`
 constructs a `React.Fragment` element with exact props and a JavaScript child
 array, including an optional key in the props object.
+
+`ElementType.fromComponent? value` checks an arbitrary native value and
+preserves function components and React's memo, forwardRef and lazy wrappers.
+It returns `none` for tags, element values, local symbols and other unsupported
+values. Use `ElementType.tag` for native tags.
 
 ### Lean HTML and JSX
 
@@ -54,6 +61,10 @@ open scoped Lean.Vir.Js
 def greeting (name : Js.String) : ReactM Node := do
   let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
+
+def item (key text : String) : ReactM Node := do
+  let label ← text.toJs
+  jsx%{<span key={← key.toJs} title={label}>{label}</span>}
 ```
 
 Attributes accept exact JS values; literal strings are converted once. Use
@@ -71,8 +82,9 @@ In native object fields, native arrays and JSX attributes, `js#"text"` inserts
 its conversion at that position: `js%{ "title" := js#"Hello" }`,
 `js#[js#"Hello"]` and `jsx%{<span title={js#"Hello"}/>}` need no extra arrow.
 Parentheses do not change this rule. Elsewhere it remains a `RuntimeM Js.String`
-action. Named property/array actions still require explicit `←`; only literal
-syntax receives this treatment.
+action. A call such as `key.toJs` needs an explicit `←` in these positions,
+as in `js%{ "key" := (← key.toJs) }`. JSX children also accept actions
+returning native values. A bare Lean string variable is never converted implicitly.
 
 `js%{ "field" := value }` creates a fresh ordinary object and defines own data
 properties in source order (last duplicate wins). Array literals and JSX use the
@@ -312,6 +324,13 @@ the React event unchanged, typed as `React.SyntheticEvent`, not
 `Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
+`SyntheticEvent.getKey` returns React's normalized key as
+`Js.UndefinedOr Js.String`, so a base synthetic event without a string key
+cannot be mistaken for a valid key. The `Browser.KeyboardEvent` view exposes
+native `isComposing`, modifier and `repeat` flags. Use the inherited
+`Browser.Event.getDefaultPrevented` for the native cancellation state. Repeats can be handled
+separately from key activation. `SyntheticEvent.nativeEventInDom` reads the
+underlying event in a `DomM` action without an explicit effect conversion.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;
 narrow an event target explicitly before accessing element-specific members.
 As in TypeScript, read `currentTarget` during dispatch: React can clear it after
@@ -320,6 +339,92 @@ the handler returns. VIR does not extend event validity or retain a copy.
 Purity, hook order, dependency completeness, effect discipline and replay-safe
 reducers remain programmer responsibilities, just as in TypeScript React.
 VIR keeps no speculative hook slots, action queues or dependency leases.
+
+### Keyboard and popup interactions
+
+Import `Vir.React` and call the hooks in the same order on every render.
+The component owns the refs and open state. Pass a DOM action that closes
+the popup. Keep item roles, Enter/Space activation and routing in the
+application.
+
+```lean
+open Lean.Vir Lean.Vir.React
+open scoped Lean.Vir.Js
+
+def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
+    (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
+  Hooks.useRovingFocus group (← js#":scope > [data-item]")
+  let popupPressed ← Hooks.useRef (← JsValue.ofBool false)
+  Hooks.useDismiss anchor popup active close (pressState := some popupPressed)
+  Hooks.useFloating anchor popup active close
+```
+
+Create each ref with `Hooks.useRef (← Js.Nullable.null (α := Browser.Element))`.
+Attach `group` to the item container, `anchor` to the focusable trigger, and
+`popup` to the popup element. Render the popup with `React.createPortal` into
+a container outside clipping and transformed ancestors, such as the document
+body. Use the hooks independently when you only need one behavior.
+
+- `useRovingFocus` manages a single Tab stop among matching direct children.
+  Left and Right move within the group. Home and End reach the first and last
+  items. Pass a selector for eligible items only. Modified shortcuts and keys
+  in nested controls stay with their owners. Re-render the hook owner when
+  the set of items changes. The hook checks the container and ordered
+  elements on each commit. When these stay the same it keeps its listeners
+  and leaves `tabindex` alone. Let the hook own that attribute while mounted.
+  Handled keys still bubble with `defaultPrevented`.
+- `useDismiss` listens for unhandled Escape, outside presses and focus moving
+  outside both regions. It installs its listeners and refreshes the callback
+  during the browser layout phase, so the next key can dismiss a popup opened
+  by Tab. Attach the anchor to the opening control so that the opening press
+  or focus event counts as inside. Escape restores focus to the trigger only
+  when the popup owned focus. With focus elsewhere, the hook normally leaves
+  Escape available to the focused control. Pass `(consumeEscape := true)`
+  to prevent the default action even then, without moving focus. Use this
+  option for a pointer preview that should claim Escape over another panel.
+  Only the most recently activated layer in the current document handles
+  Escape. A press or focus change outside every layer dismisses them from
+  the top down, stopping at the first layer that contains the target.
+  Open a child after its parent commits. Registration order determines
+  priority, including when effects remount. Keep both elements in the
+  current document.
+  A callback update leaves the order unchanged. The hook ignores repeated,
+  composing and already prevented keys. Later listeners should check
+  `defaultPrevented`. Earlier listeners must defer when their panel owns an
+  open tooltip, including one rendered in a separate portal.
+  An optional `pressState` ref is set before blur when a pointer press starts
+  inside the popup. Read its current boolean in a parent blur handler to keep
+  text selection from closing that parent. VIR reuses the hook's document
+  capture listeners. The ref clears on pointer release or cancellation, close,
+  popup replacement and teardown. Give each popup its own ref.
+  The hook unregisters before calling the close action, so an outside click
+  that also changes focus dismisses the layer once. Set `active` to false
+  when closing and back to true when reopening to register the layer again.
+- `useFloating` positions the popup relative to the trigger, flips it above
+  when needed and keeps it within the viewport on scroll and resize. Pointer
+  travel across the gap has a short grace period. Pass
+  `(pointerOpened := true)` for a pointer preview. This checks for an exit
+  before listeners attached and ignores focus left on the trigger. Keyboard
+  openings keep the default behavior, where trigger focus holds the popup
+  open. Focus inside the popup keeps it open in both modes. A drag ending
+  outside the popup preserves selected text for copying. If the drag ends
+  inside, moving away later follows the usual leave behavior. The hook manages
+  inline positioning, size limits and overflow while active. Set any desired
+  size limits before opening.
+
+For a token tooltip that should dismiss before an enclosing panel, pass the
+opening mode even if the same token already has keyboard focus.
+
+```lean
+Hooks.useDismiss anchor popup active dismiss (consumeEscape := true)
+Hooks.useFloating anchor popup active dismiss (pointerOpened := !keyboard)
+```
+
+Each hook manages one trigger and popup. The application chooses which
+popups are active and when to open them. Server rendering performs no DOM work.
+Unmounting releases listeners, observers and timers.
+See the [Lean fixture](../../fixtures/runtime/ReactPortalPrefix.lean) and
+[browser component](../../tests/browser/react-interactions-entry.js).
 
 ## Implemented calls and gaps
 
@@ -333,26 +438,97 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `createElement(type, props, ...children)` | `Node.createElement` takes exact type/props and a JS child array. Tag/text/JSX helpers perform explicit construction above it. |
 | Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `ElementType`. |
 | `Fragment` | `Node.fragment props children` takes exact props and a JS child array. |
-| `createRoot(container, options?)` | `Root.create` selects an `Element` container and default options; other container types and root options are not exposed. |
+| `createRoot(container, options?)` | `Root.create` uses React's default options for an `Element` container. `Root.createWithPrefix container prefix` sets `identifierPrefix` explicitly. |
+| `createPortal(children, container, key?)` | `createPortal children container` returns the exact portal as a `Node`, with an `Element` destination and React's default key. |
 | `root.render(node)` / `root.unmount()` | `Root.render` / `Root.unmount` call the native methods. |
 | `useState(initial)` | Closed membership with initializer-first default inference; explicit/contextual state types are preserved. The no-argument overload is not exposed. |
 | `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
 | `dispatch(action)` | `Js.Function.callVoid` passes the exact action to the native dispatch function. |
 | `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
-| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
+| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. See [cancellation](#cancellation) for native setup and cleanup. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
+| `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
 | `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
 | `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
 
 Dependencies are native arrays of arbitrary `Js` values, constructed with
 `js#[...]`. React compares their entries as usual.
-Root options, reducer initialization and broader context/external-library
-bindings are not exposed. External components use the host's React instance.
+External components use the host's React instance.
 
-Use `useId` inside components for accessibility relationships, not list keys or
-persistent application identities. The binding does not add hydration or root
-options such as `identifierPrefix`.
+Use `useId` inside components for accessibility relationships. Use stable IDs
+from your data for list keys and persistent identifiers. Pass distinct prefixes
+to `Root.createWithPrefix` when roots on the same page need separate ID
+namespaces. VIR does not expose hydration or root error callbacks.
+
+Use `createPortal` to place a subtree in another DOM element
+while keeping its React parent and lifetime. Render the returned portal as a
+child of that parent.
+
+## Cancellation
+
+Use React's ordinary passive effect to start a request. Given a
+`start : Js.Function1 Browser.AbortSignal Unit` and the usual dependencies,
+pass a setup function to React.
+
+```lean
+Hooks.useEffect (← Browser.AbortSignal.setup start) deps
+```
+
+Preparing the function acquires nothing. Each invocation, including a Strict
+Mode replay, gives `start` a fresh native signal and returns native cleanup.
+React calls cleanup on replacement or unmount. Throwing during setup also
+aborts that invocation. A surrounding host call cannot roll back a committed
+effect. Server rendering never runs the setup.
+
+**Guard each direct Lean callback before adding any JavaScript wrapper.**
+A decorator applied first hides the runtime retirement check. Apply logging
+or other decoration around the guarded function only if it can also run
+after cancellation. Never copy private callback metadata.
+
+The [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) and native
+popup share an [example helper](../../examples/InfoviewRequest.lean) that
+returns the native Promise chain. Given three direct unary void callbacks,
+the two reactions work as follows
+
+```lean
+let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal onReply)
+Js.Promise.thenVoidWithRejection handled
+  (← Js.Function.unlessAborted signal ignore)
+  (← Js.Function.unlessAborted signal onError)
+```
+
+The second step receives errors thrown by `onReply`. A rejection handler
+passed alongside `onReply` in the same `then` call would only receive
+rejections of the input Promise. The clipboard example uses that form because
+only a rejected write should produce a copy failure label. An exception
+thrown by the error handler rejects the returned chain in either form.
+
+A guard can run repeatedly while active. Abort drops its callback reference.
+Later calls return JavaScript `undefined`, so a skipped rejection handler
+fulfills its resulting Promise. Active errors propagate normally. Pass the
+signal to the transport separately to request cancellation.
+
+**React timing.** A new view can commit before passive cleanup. Tag results
+with their request identity, and use pure state updaters to reject mismatches.
+Recheck freshness after calls that can reenter React. If a stale request must
+skip expensive work before passive cleanup, track the committed identity with
+`Hooks.useBrowserLayoutEffect`. Suspense can clean up layout effects while
+leaving the request alive. Clearing the identity in layout cleanup can lose
+a reply delivered while hidden. Starting the request itself in a layout effect
+blocks paint and can restart it when Suspense reveals the view.
+An owner that explicitly invalidates a document can combine its signal with
+the request signal via `Browser.AbortSignal.any` on supporting hosts. Share
+one combination per request and end the request's scope on cleanup.
+
+**Runtime lifetime.** A retained Lean function keeps its healthy runtime
+reachable. Explicit disposal and fatal Wasm failures can still prevent entry.
+Guard the Lean callback directly so even reactions queued before a trap can
+check for failure synchronously, before the cleanup microtask. Arbitrary JS
+wrappers hide that check. Native cleanup can still run after a trap. Disposal
+of the owning host bindings aborts outstanding setups. Hosts supplying shared
+bindings own their disposal separately. Ordinary unguarded callbacks retain
+their existing error behavior.
 
 ## Host implementation and validation
 

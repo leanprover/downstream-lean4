@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 
 import assert from "node:assert/strict";
+import { interfaceEffectRuntimeTag } from "../../web/src/runtime/interface-effects.js";
 import { IR_PACKAGE_SECTION as SECTION, readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 
 const encoder = new TextEncoder();
@@ -148,7 +149,7 @@ export function replaceHostRecords(bytes, entries) {
   const table = editPackageTables(bytes);
   const contents = Uint8Array.from([...uleb(entries.length), ...entries.flatMap(entry => [
     ...table.name(entry.name), ...table.string(entry.target),
-    ...uleb(entry.arity), ...uleb(entry.erasedPrefixArgs), entry.effect === "pure" ? 0 : 1,
+    ...uleb(entry.arity), ...uleb(entry.erasedPrefixArgs), interfaceEffectRuntimeTag(entry.effect),
   ])]);
   return table.finish(replaceSection(bytes, SECTION.HOST_IMPORTS, contents));
 }

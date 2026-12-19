@@ -8,7 +8,7 @@ import { countLiveCallbacks } from "../support/lean-ownership.js";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { RpcSessions } from "@leanprover/infoview-api";
-import { EditorContext, EditorConnection, useClientNotificationEffect } from "@leanprover/infoview";
+import { EditorContext, EditorConnection, useClientNotificationEffect, useEvent, useServerNotificationEffect } from "@leanprover/infoview";
 import { createVirRuntime } from "../../web/src/vir-runtime.js";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
@@ -157,6 +157,8 @@ async function run() {
           const bindings = createBrowserHostBindings({
             reactHostBindings: createBrowserReactHostBindings,
             infoviewUseClientNotificationEffect: useClientNotificationEffect,
+            infoviewUseServerNotificationEffect: useServerNotificationEffect,
+            infoviewUseEvent: useEvent,
           });
           const get = bindings["js.object.get"];
           bindings["js.object.get"] = (object, key) => {
@@ -417,6 +419,16 @@ async function run() {
       text().includes("recovered / local 1"),
       "genuine stale rejection cannot replace the current response or status");
 
+    // Rejection of the input Promise and an exception in the fulfillment
+    // handler need separate reactions. A single two-branch then misses this.
+    let reads = 0;
+    render({ call: () => Promise.resolve({
+      get message() { reads++; throw new Error("reply projection failed"); },
+    }) }, query("invalid reply"));
+    await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    check(reads === 1 && status() === "error" && text().includes("recovered / local 1"),
+      "a throwing reply projection reports failure and preserves the last good reply");
+
     // Native Promise controls, not server-wire claims: rejection values need
     // not be Error objects or have a readable message property.
     for (const reason of [undefined, null, { get message() { throw new Error("unreadable"); } }]) {
@@ -453,7 +465,7 @@ async function run() {
     check(
       text().includes("replacement / local 0") &&
         !text().includes("old package"),
-      "unmounted generation's Lean stale guard prevents a late success",
+      "unmounted generation's native retirement prevents a late success",
     );
     old.dispose();
     check(countLiveCallbacks(old.hostState) === 0, "explicit disposal releases old Lean roots");

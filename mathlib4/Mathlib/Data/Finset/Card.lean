@@ -149,7 +149,7 @@ distinct. -/
 theorem card_triple_eq_three_iff : #{a, b, c} = 3 ↔ a ≠ b ∧ a ≠ c ∧ b ≠ c := by
   aesop (add simp card_insert_eq_ite)
 
-/-- $\#(s \setminus \{a\}) = \#s - 1$ if $a \in s$. -/
+/-- $`\#(s \setminus \{a\}) = \#s - 1` if $`a \in s`. -/
 @[simp, grind =]
 theorem card_erase_of_mem : a ∈ s → #(s.erase a) = #s - 1 :=
   Multiset.card_erase_of_mem
@@ -164,7 +164,10 @@ theorem card_erase_lt_of_mem : a ∈ s → #(s.erase a) < #s :=
 theorem card_erase_le : #(s.erase a) ≤ #s :=
   Multiset.card_erase_le
 
-theorem pred_card_le_card_erase : #s - 1 ≤ #(s.erase a) := by grind
+theorem card_sub_one_le_card_erase : #s - 1 ≤ #(s.erase a) := by grind
+
+@[deprecated (since := "2026-12-08")]
+alias pred_card_le_card_erase := card_sub_one_le_card_erase
 
 /-- If `a ∈ s` is known, see also `Finset.card_erase_of_mem` and `Finset.erase_eq_of_notMem`. -/
 theorem card_erase_eq_ite : #(s.erase a) = if a ∈ s then #s - 1 else #s :=
@@ -957,7 +960,7 @@ theorem strongDownwardInductionOn_eq {p : Finset α → Sort*} (s : Finset α)
 theorem lt_wf {α} : WellFounded (@LT.lt (Finset α) _) :=
   have H : Subrelation (@LT.lt (Finset α) _) (InvImage (· < ·) card) := fun {_ _} hxy =>
     card_lt_card hxy
-  Subrelation.wf H <| InvImage.wf _ (Nat.lt_wfRel).wf
+  WellFounded.subrelation H <| WellFounded.invImage _ wellFounded_lt
 
 /--
 To prove a proposition for an arbitrary `Finset α`,

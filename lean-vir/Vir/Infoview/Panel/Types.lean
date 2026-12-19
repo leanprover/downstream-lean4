@@ -176,6 +176,106 @@ structure TextDocumentPositionParams extends Js.ObjectRef where
   coe := TextDocumentPositionParams.toObjectRef
 
 /-- Native 'here' | 'above' string union. -/
+/- Exact native progress, server lifecycle, and selection values. -/
+@[vir_js_interface]
+structure EditorRange extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def EditorRange.unsafeFromHandle (handle : JsHandle) : EditorRange :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView EditorRange where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := EditorRange.unsafeFromHandle
+
+@[inline] instance : CoeOut EditorRange Js.ObjectRef where
+  coe := EditorRange.toObjectRef
+
+@[vir_js_interface]
+structure EditorRangePosition extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def EditorRangePosition.unsafeFromHandle (handle : JsHandle) : EditorRangePosition :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView EditorRangePosition where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := EditorRangePosition.unsafeFromHandle
+
+@[inline] instance : CoeOut EditorRangePosition Js.ObjectRef where
+  coe := EditorRangePosition.toObjectRef
+
+@[vir_js_interface]
+structure FileProgressParams extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def FileProgressParams.unsafeFromHandle (handle : JsHandle) : FileProgressParams :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView FileProgressParams where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := FileProgressParams.unsafeFromHandle
+
+@[inline] instance : CoeOut FileProgressParams Js.ObjectRef where
+  coe := FileProgressParams.toObjectRef
+
+@[vir_js_interface]
+structure FileProgressTextDocument extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def FileProgressTextDocument.unsafeFromHandle (handle : JsHandle) : FileProgressTextDocument :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView FileProgressTextDocument where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := FileProgressTextDocument.unsafeFromHandle
+
+@[inline] instance : CoeOut FileProgressTextDocument Js.ObjectRef where
+  coe := FileProgressTextDocument.toObjectRef
+
+@[vir_js_interface]
+structure FileProgressProcessingInfo extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def FileProgressProcessingInfo.unsafeFromHandle (handle : JsHandle) : FileProgressProcessingInfo :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView FileProgressProcessingInfo where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := FileProgressProcessingInfo.unsafeFromHandle
+
+@[inline] instance : CoeOut FileProgressProcessingInfo Js.ObjectRef where
+  coe := FileProgressProcessingInfo.toObjectRef
+
+@[vir_js_interface]
+structure ServerStoppedReason extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def ServerStoppedReason.unsafeFromHandle (handle : JsHandle) : ServerStoppedReason :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView ServerStoppedReason where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := ServerStoppedReason.unsafeFromHandle
+
+@[inline] instance : CoeOut ServerStoppedReason Js.ObjectRef where
+  coe := ServerStoppedReason.toObjectRef
+
+@[vir_js_interface]
+structure ServerInitializeResult extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def ServerInitializeResult.unsafeFromHandle (handle : JsHandle) : ServerInitializeResult :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView ServerInitializeResult where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := ServerInitializeResult.unsafeFromHandle
+
+@[inline] instance : CoeOut ServerInitializeResult Js.ObjectRef where
+  coe := ServerInitializeResult.toObjectRef
+
+/-- Native 'here' | 'above' string union. -/
 @[vir_js_interface]
 structure TextInsertKind where
   private mk ::

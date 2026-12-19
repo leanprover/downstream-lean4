@@ -11,9 +11,6 @@ public import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Algebra.Order.Group.Unbundled.Int
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Instances for Euclidean domains
 
@@ -27,7 +24,7 @@ instance Int.euclideanDomain : EuclideanDomain ℤ :=
     quotient := (· / ·), quotient_zero := Int.ediv_zero, remainder := (· % ·),
     quotient_mul_add_remainder_eq := Int.mul_ediv_add_emod,
     r := fun a b => a.natAbs < b.natAbs,
-    r_wellFounded := (measure natAbs).wf
+    r_wellFounded := (WellFoundedRelation.measure natAbs).wellFounded
     remainder_lt := fun a b b0 => Int.ofNat_lt.1 <| by
       rw [Int.natAbs_of_nonneg (Int.emod_nonneg _ b0), ← Int.abs_eq_natAbs]
       exact Int.emod_lt_abs _ b0

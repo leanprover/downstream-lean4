@@ -12,6 +12,7 @@ public import Vir.Infoview.Package
 public meta import Vir.Infoview.Package
 public import Vir.Infoview.Panel
 public import Vir.React
+import Vir.Resources.Embed
 
 public section
 
@@ -39,7 +40,7 @@ def defaultWasmPath : String :=
 
 /-- Default setup hint shown by the JavaScript shell when loading fails. -/
 def defaultSetupHint : String :=
-  "Run `npm run build:demo` to refresh the embedded infoview shell and web/public/vir-upstream.wasm. If this file was already open in VS Code, restart the Lean server or reopen the file."
+  "Run `npm run build:demo` to refresh the local runtime pack and web/public/vir-upstream.wasm. For an unpublished checkout, set VIR_RUNTIME_PACK to build/upstream-probe/runtime.virres before restarting the Lean server."
 
 end WidgetProps
 
@@ -77,6 +78,7 @@ elab "vir_proof_widget " component:term : command => do
 
 @[widget_module]
 def widget : Widget.Module where
-  javascript := include_str ".." / ".." / "build" / "generated" / "infoview" / "vir-infoview-widget.js"
+  javascript :=
+    include_vir_runtime_js "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
 
 end Lean.Vir.Infoview

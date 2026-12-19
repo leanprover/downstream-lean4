@@ -16,7 +16,7 @@ public import Mathlib.Data.Int.Cast.Basic
 
 This file contains the commutative ring instance on `ℤ`.
 
-See note [foundational algebra order theory].
+See {library_note}`foundational algebra order theory`.
 -/
 
 public section

@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { buildGeneratedOperations } from "../../scripts/bindings/binding-modalities.mjs";
+import { buildGeneratedOperations, receiverBinderName } from "../../scripts/bindings/binding-modalities.mjs";
+import { forwardIneligibility, renderForward } from "../../scripts/bindings/provider-forwards.mjs";
 import { generateDescriptorFile } from "../../scripts/bindings/typescript-descriptors.mjs";
 import {
   leanType,
@@ -180,6 +181,49 @@ test("protocol visibility defaults public, preserves its boundary, and rejects i
   changed.protocolOperations[0].visibility = false;
   assert.throws(() => renderLeanBindings(config, changed, descriptors),
     /visibility must be public or private/u);
+});
+
+test("protocol access declarations generate exact providers and fail closed", () => {
+  const changed = structuredClone(generation);
+  const protocol = {
+    id: "demo.widget.attribute", group: "widget", target: "demo.widget.attribute",
+    lean: "Lean.Vir.Demo.Widget.attribute", marker: "vir_js",
+    reason: "Reads one attribute through the native method.",
+    upstreamRelation: { kind: "upstream-adapter", member: "Widget.getAttribute", semantics: "preserving" },
+    access: { kind: "method", member: "getAttribute", leadingArguments: ["data-x"] },
+    effect: { id: "dom", lean: "DomM" },
+    arguments: [{ name: "widget", type: { lean: "Lean.Vir.Js Widget", representation: "js-resource" } }],
+    result: { type: { lean: "Lean.Vir.Js.Nullable Lean.Vir.Js.String", representation: "js-resource" } },
+  };
+  changed.protocolOperations = [protocol];
+  const build = () => buildGeneratedOperations(config, changed, descriptors).at(-1);
+  const operation = build();
+  assert.deepEqual(operation.access, protocol.access);
+  assert.equal(forwardIneligibility(operation), null);
+  assert.equal(renderForward(operation), '(widget) => widget.getAttribute("data-x")');
+
+  protocol.access = { kind: "method", member: "setAttribute" };
+  assert.throws(build, /names setAttribute, not upstream member Widget.getAttribute/u);
+  protocol.access = { kind: "method", member: "getAttribute" };
+  protocol.activeEffect = "register";
+  assert.throws(build, /access cannot have an active effect/u);
+  delete protocol.activeEffect;
+  Object.assign(protocol.arguments[0], { passing: "owned", retention: "until-release" });
+  assert.throws(build, /cannot forward widget with retention until-release/u);
+  delete protocol.arguments[0].passing;
+  delete protocol.arguments[0].retention;
+  protocol.upstreamRelation = { kind: "upstream-adapter", member: "Widget.getAttribute", semantics: "changing" };
+  assert.throws(build, /requires a preserving upstream adapter/u);
+
+  protocol.upstreamRelation = { kind: "vir-owned" };
+  protocol.access = { kind: "get", member: "label" };
+  assert.equal(renderForward(build()), "widget => widget.label");
+  protocol.access = { kind: "global", name: "widget" };
+  assert.throws(build, /global read takes no arguments/u);
+  protocol.arguments = [];
+  assert.equal(renderForward(build()), '() => requireGlobal("demo.widget.attribute", "widget")');
+  delete protocol.access;
+  assert.equal(forwardIneligibility(build()), "protocol without a declared access");
 });
 
 test("generation requires complete descriptors and rejects stale exceptions", () => {
@@ -646,6 +690,14 @@ test("method semantics have exactly one policy authority", () => {
   assert.throws(
     () => buildGeneratedOperations(config, conflicting, descriptors),
     /cannot classify semantics in both its method policy and operation exception/u,
+  );
+});
+
+test("receiver binders lower-case a leading acronym as one word", () => {
+  assert.deepEqual(
+    ["URL", "HTMLElement", "UIEvent", "DOMRectReadOnly", "Element", "WebGL2RenderingContext", "Path2D"]
+      .map(receiverBinderName),
+    ["url", "htmlElement", "uiEvent", "domRectReadOnly", "element", "webGL2RenderingContext", "path2D"],
   );
 });
 

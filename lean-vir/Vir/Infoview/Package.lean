@@ -97,10 +97,15 @@ meta def ctorInfoHash (info : CtorInfo) : UInt64 :=
       (hash info.size))
     (mixHash (hash info.usize) (hash info.ssize))
 
-meta def litValHash : LitVal → UInt64
-  | .num value => mixHash (hash "LitVal.num") (hash value)
-  | .str value => mixHash (hash "LitVal.str") (hash value)
-  | .byteArray value => mixHash (hash "LitVal.byteArray") (hash value)
+meta def litValHash (lit : LitVal) : UInt64 :=
+  if let .num value := lit then
+    mixHash (hash "LitVal.num") (hash value)
+  else if let .str value := lit then
+    mixHash (hash "LitVal.str") (hash value)
+  else
+    -- Fingerprinting precedes emission. Keep newer literals distinct even
+    -- when the current package format cannot encode them.
+    mixHash (hash "LitVal.other") (hash (format lit).pretty)
 
 meta def exprHash : IR.Expr → UInt64
   | .ctor info args =>
@@ -118,9 +123,9 @@ meta def exprHash : IR.Expr → UInt64
       mixHash (mixHash (hash "Expr.uproj") (hash i)) (varHash x)
   | .sproj n offset x =>
       mixHash (mixHash (mixHash (hash "Expr.sproj") (hash n)) (hash offset)) (varHash x)
-  | .fap f args =>
+  | .fap f args .. =>
       hashArray (mixHash (hash "Expr.fap") (hash f)) args argHash
-  | .pap f args =>
+  | .pap f args .. =>
       hashArray (mixHash (hash "Expr.pap") (hash f)) args argHash
   | .ap x args =>
       hashArray (mixHash (hash "Expr.ap") (varHash x)) args argHash

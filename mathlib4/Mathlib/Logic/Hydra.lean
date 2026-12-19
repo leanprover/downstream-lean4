@@ -9,9 +9,6 @@ public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Order.GameAdd
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Termination of a hydra game
 
@@ -179,6 +176,6 @@ theorem _root_.Acc.cutExpand [Std.Irrefl r] {a : α} (hacc : Acc r a) : Acc (Cut
 
 /-- `CutExpand r` is well-founded when `r` is. -/
 instance _root_.WellFounded.cutExpand [hr : WellFounded r] : WellFounded (CutExpand r) :=
-  ⟨have := hr.irrefl; fun _ ↦ acc_of_singleton fun a _ ↦ (hr.apply a).cutExpand⟩
+  ⟨have := hr.irrefl; fun _ ↦ acc_of_singleton fun a _ ↦ (hr.acc a).cutExpand⟩
 
 end Relation

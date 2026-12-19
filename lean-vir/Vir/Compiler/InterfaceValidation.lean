@@ -107,8 +107,8 @@ public def StartupSignatureError.toMessageData : StartupSignatureError → Lean.
   | .malformedEffect effect argumentCount =>
       m!"VIR startup effect `{effect.label}` expects one result type, got {argumentCount}"
 
-private def unfoldAbbrevHead?
-    (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Lean.CoreM (Option Lean.Expr) := do
+private def unfoldAbbrevHead? (env : Lean.Environment)
+    (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Option Lean.Expr := Id.run do
   let e := e.consumeMData
   let (_, args) := e.getAppFnArgs
   match e.getAppFn with
@@ -116,7 +116,6 @@ private def unfoldAbbrevHead?
       if preserveHead name then
         return none
       else
-        let env ← Lean.getEnv
         match env.find? name with
         | some (.defnInfo info) =>
             if info.hints.isAbbrev then
@@ -135,9 +134,21 @@ a non-abbreviation. Preserving interface constructors prevents effects such as
 -/
 public partial def reduceTypeAliases
     (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Lean.CoreM Lean.Expr := do
-  match ← unfoldAbbrevHead? preserveHead e with
+  match unfoldAbbrevHead? (← Lean.getEnv) preserveHead e with
   | some unfolded => reduceTypeAliases preserveHead unfolded
   | none => return e.consumeMData
+
+/-- Recover a native declaration's source effect before IR erases its error
+type. Native signatures may include implicit, erased or borrowed arguments. -/
+public partial def nativeResultEffect? (env : Lean.Environment) (type : Lean.Expr) :
+    Option EffectKind :=
+  let type := type.consumeMData
+  match type with
+  | .forallE _ _ body _ => nativeResultEffect? env body
+  | _ =>
+    match unfoldAbbrevHead? env isEffectHead type with
+    | some unfolded => nativeResultEffect? env unfolded
+    | none => effectKind? type.getAppFn.constName
 
 private def preserveMarkerTypeHead (name : Lean.Name) : Bool :=
   name == `Unit || isEffectHead name

@@ -9,6 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -23,6 +24,8 @@ await writeFile(
     "export function InteractiveCode() { throw new Error('unexpected smoke component render'); }",
     "export function TaggedText_stripTags() { throw new Error('unexpected smoke tagged text call'); }",
     "export function useClientNotificationEffect() { throw new Error('unexpected smoke notification hook'); }",
+    "export function useServerNotificationEffect() { throw new Error('unexpected smoke server notification hook'); }",
+    "export function useEvent() { throw new Error('unexpected smoke event hook'); }",
     "",
     "export function useRpcSession() {",
     "  return { call() { throw new Error('unexpected smoke RPC call through React hook'); } };",
@@ -30,23 +33,19 @@ await writeFile(
     "",
   ].join("\n"),
 );
-await writeFile(
-  new URL("infoview-react-dom-stub.mjs", buildDir),
-  "export { createRoot } from 'react-dom/client';\n" +
-    "export function createPortal() { throw new Error('unexpected smoke portal render'); }\n",
-);
-const widgetSource = await readFile(
-  new URL("build/generated/infoview/vir-infoview-widget.js", repoRoot),
-  "utf8",
-);
-const smokeWidgetSource =
-  widgetSource
-    .replace('from "@leanprover/infoview"', 'from "./infoview-api-stub.mjs"')
-    .replaceAll('from "react-dom"', 'from "./infoview-react-dom-stub.mjs"');
-await writeFile(
-  new URL("vir-infoview-widget-smoke.mjs", buildDir),
-  smokeWidgetSource,
-);
+const pack = await decodeResourcePack(await readFile(
+  new URL(".vir-generated/VirResourceRuntime.virres", repoRoot),
+));
+const widgetEntry = pack.descriptor.fileEntries.find(({ role }) => role === "infoviewWidget");
+assert.ok(widgetEntry, "runtime pack is missing role infoviewWidget");
+const widgetSource = new TextDecoder("utf-8", { fatal: true }).decode(pack.files.get(widgetEntry.path));
+// Keep React and ReactDOM real. A client stub observes root options without a DOM.
+await writeFile(new URL("client.mjs", buildDir),
+  "export function createRoot(container, options) { return { container, options, unmount() {} }; }");
+const widget = new URL("widget.mjs", buildDir);
+await writeFile(widget, widgetSource
+  .replace('from "@leanprover/infoview"', 'from "./infoview-api-stub.mjs"')
+  .replaceAll('"react-dom/client"', '"./client.mjs"'));
 const {
   default: infoviewWidgetComponent,
   decodeBase64Bytes,
@@ -55,7 +54,7 @@ const {
   loadRuntimeService,
   loadWasmModule,
   validateWidgetComponentEntry,
-} = await import(new URL("vir-infoview-widget-smoke.mjs", buildDir));
+} = await import(widget);
 
 const wasmBytes = await readFile(
   new URL("web/public/vir-upstream.wasm", repoRoot),
@@ -180,12 +179,19 @@ assert.equal(
   irPackageFirstService,
   "identical artifacts reuse a live Infoview runtime",
 );
-assert.equal(
-  typeof irPackageFirstService.runtime.hostState.defaultBindings[
-    "react.root.create"
-  ],
-  "function",
-);
+function checkRoots(service) {
+  const bindings = service.runtime.hostState.defaultBindings;
+  const container = {};
+  const plain = bindings["react.root.create"](container);
+  const prefixed = bindings["react.root.createWithPrefix"](container, "widget-");
+  assert.equal(plain.container, container);
+  assert.equal(plain.options, undefined);
+  assert.equal(prefixed.container, container);
+  assert.deepEqual(prefixed.options, { identifierPrefix: "widget-" });
+  bindings["react.root.unmount"](plain);
+  bindings["react.root.unmount"](prefixed);
+}
+checkRoots(irPackageFirstService);
 assert.equal(
   Object.hasOwn(
     irPackageFirstService.runtime.hostState.defaultBindings,

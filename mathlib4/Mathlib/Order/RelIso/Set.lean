@@ -11,9 +11,6 @@ public import Mathlib.Order.RelIso.Basic
 
 import Mathlib.Logic.Equiv.Set
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Interactions between relation homomorphisms and sets
 
@@ -153,5 +150,5 @@ theorem Acc.of_subrel {r : α → α → Prop} [IsTrans α r] {b : α} (a : { a 
 well-founded. -/
 theorem wellFounded_iff_wellFounded_subrel {r : α → α → Prop} [IsTrans α r] :
     WellFounded r ↔ ∀ b, WellFounded (Subrel r (r · b)) where
-  mp h _ := InvImage.wf Subtype.val h
-  mpr h := ⟨fun a ↦ ⟨_, fun b hr ↦ ((h a).apply _).of_subrel ⟨b, hr⟩⟩⟩
+  mp h _ := WellFounded.invImage Subtype.val h
+  mpr h := ⟨fun a ↦ ⟨_, fun b hr ↦ ((h a).acc _).of_subrel ⟨b, hr⟩⟩⟩
