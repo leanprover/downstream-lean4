@@ -82,7 +82,7 @@ lemma summable_indicator_mod_iff_summable_indicator_mod {m : ℕ} [NeZero m] {f 
       simp only [ZMod.natCast_val, ZMod.cast_id', id_eq, CharP.cast_eq_zero, add_zero]
     rw [← hl, ← Nat.cast_add, summable_indicator_mod_iff_summable]
     exact hs.of_nonneg_of_le (fun _ ↦ hf₀ _)
-      fun _ ↦ hf <| Nat.add_le_add Nat.le.refl (k.val_lt.trans_le <| m.le_add_left l.val).le
+      fun _ ↦ hf <| Nat.add_le_add Nat.LE.refl (k.val_lt.trans_le <| m.le_add_left l.val).le
   · obtain ⟨n, hn⟩ := hf₀
     exact (not_summable_indicator_mod_of_antitone_of_neg hf hn k hs).elim
 
