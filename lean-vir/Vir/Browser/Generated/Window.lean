@@ -16,7 +16,7 @@ namespace Lean.Vir.Browser
 
 namespace AbortController
 
-/-- Call policy: Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3364). -/
+/-- Call policy: Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap. Leaves out the optional `reason?: any`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3364). -/
 @[vir_js "browser.abortController.abort"]
 opaque abort
     (controller : @& AbortController) :
@@ -414,7 +414,7 @@ opaque getDevicePixelRatio
     (window : @& Window) :
     DomM (Float)
 
-/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
+/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. Leaves out the optional `pseudoElt?: string | null`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
 @[vir_js "browser.window.getComputedStyle"]
 opaque getComputedStyle
     (window : @& Window)

@@ -92,58 +92,6 @@ namespace DOMNode
 
 end DOMNode
 
-namespace KeyboardEvent
-
-/-- Checks whether an event is a keyboard event without changing its JavaScript identity. -/
-def fromEvent
-    (event : @& Event) :
-    DomM (Option (KeyboardEvent)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromEventNullable event)
-
-end KeyboardEvent
-
-/-- Narrows an event to `MouseEvent`, preserving its native identity. -/
-@[inline] def MouseEvent.fromEvent (event : @& Event) : DomM (Option MouseEvent) := do
-  return Js.Nullable.toOption (← MouseEvent.fromEventNullable event)
-
-/-- Narrows an event to `FocusEvent`, preserving its native identity. -/
-@[inline] def FocusEvent.fromEvent (event : @& Event) : DomM (Option FocusEvent) := do
-  return Js.Nullable.toOption (← FocusEvent.fromEventNullable event)
-
-/-- Narrows an event to `PointerEvent`, preserving its native identity. -/
-@[inline] def PointerEvent.fromEvent (event : @& Event) : DomM (Option PointerEvent) := do
-  return Js.Nullable.toOption (← PointerEvent.fromEventNullable event)
-
-/-- Narrows an event to `WheelEvent`, preserving its native identity. -/
-@[inline] def WheelEvent.fromEvent (event : @& Event) : DomM (Option WheelEvent) := do
-  return Js.Nullable.toOption (← WheelEvent.fromEventNullable event)
-
-/-- Narrows a window event to its exact native session history event. -/
-@[inline] def PopStateEvent.fromEvent (event : @& Event) : DomM (Option PopStateEvent) := do
-  return Js.Nullable.toOption (← PopStateEvent.fromEventNullable event)
-
-/-- Narrows an element to `HTMLElement`, preserving its native identity. -/
-@[inline] def HTMLElement.fromElement (element : @& Element) : DomM (Option HTMLElement) := do
-  return Js.Nullable.toOption (← HTMLElement.fromElementNullable element)
-
-/-- Narrows an element to `HTMLDetailsElement`, preserving its native identity. -/
-@[inline] def HTMLDetailsElement.fromElement (element : @& Element) : DomM (Option HTMLDetailsElement) := do
-  return Js.Nullable.toOption (← HTMLDetailsElement.fromElementNullable element)
-
-/-- Narrows an element to `SVGElement`, preserving its native identity. -/
-@[inline] def SVGElement.fromElement (element : @& Element) : DomM (Option SVGElement) := do
-  return Js.Nullable.toOption (← SVGElement.fromElementNullable element)
-
-/-- Narrows an SVG element to its native geometry interface. -/
-@[inline] def SVGGraphicsElement.fromSVGElement (element : @& SVGElement) :
-    DomM (Option SVGGraphicsElement) := do
-  return Js.Nullable.toOption (← SVGGraphicsElement.fromSVGElementNullable element)
-
-/-- Narrows an SVG element to the native root SVG interface. -/
-@[inline] def SVGSVGElement.fromSVGElement (element : @& SVGElement) :
-    DomM (Option SVGSVGElement) := do
-  return Js.Nullable.toOption (← SVGSVGElement.fromSVGElementNullable element)
-
 namespace EventTarget
 
 /-- Registers the exact listener with the chosen capture flag. -/
@@ -155,12 +103,6 @@ namespace EventTarget
 @[inline] def removeEventListener (target : @& EventTarget) (event : @& Js.String)
     (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
   Internal.removeEventListener target event listener capture
-
-/-- Narrows an exact `EventTarget` to `Element` without changing its JavaScript identity. -/
-def asElement
-    (target : @& EventTarget) :
-    DomM (Option (Element)) := do
-  return Lean.Vir.Js.Nullable.toOption (← asElementNullable target)
 
 end EventTarget
 
@@ -175,10 +117,9 @@ follows browser semantics.
 
 Reference: [MDN `Event.target`](https://developer.mozilla.org/en-US/docs/Web/API/Event/target).
 -/
-def targetOption (event : @& Event) : DomM (Option (Element)) := do
-  match Lean.Vir.Js.Nullable.toOption (← getTarget event) with
-  | none => pure none
-  | some target => EventTarget.asElement target
+def targetOption (event : @& Event) : DomM (Option Element) := do
+  let some target := Js.Nullable.toOption (← getTarget event) | return none
+  target.as? Element
 
 /--
 Returns the current event target as a DOM element when the current target is an
@@ -190,89 +131,22 @@ stronger event lifetime.
 
 Reference: [MDN `Event.currentTarget`](https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget).
 -/
-def currentTargetOption (event : @& Event) : DomM (Option (Element)) := do
-  match Lean.Vir.Js.Nullable.toOption (← getCurrentTarget event) with
-  | none => pure none
-  | some target => EventTarget.asElement target
-
-end Event
-
-namespace ElementCSSInlineStyle
-
-/--
-Checks whether an element implements `ElementCSSInlineStyle` without changing
-its JavaScript identity.
--/
-def fromElement
-    (element : @& Element) :
-    DomM (Option (ElementCSSInlineStyle)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
-
-end ElementCSSInlineStyle
-
-namespace Element
-
-/-- Checks whether an erased JavaScript value is a browser `Element`. -/
-def fromAny (value : @& Lean.Vir.Js.Any) : DomM (Option (Element)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromAnyNullable value)
-
-instance : Lean.Vir.Js.Cast DomM (Element) where
-  expected := "Element"
-  check := fromAny
-
-end Element
-
-/-- Narrows an element to an anchor, preserving its native identity. -/
-@[inline] def HTMLAnchorElement.fromElement (element : @& Element) :
-    DomM (Option HTMLAnchorElement) := do
-  return Js.Nullable.toOption (← HTMLAnchorElement.fromElementNullable element)
-
-instance : Lean.Vir.Js.Cast DomM HTMLAnchorElement where
-  expected := "HTMLAnchorElement"
-  check value := do
-    let some element ← Element.fromAny value | return none
-    HTMLAnchorElement.fromElement element
-
-namespace HTMLInputElement
-
-/--
-Narrows a generic DOM element to an `HTMLInputElement` when possible.
-
-In a browser this returns `some` exactly when the element is an
-`HTMLInputElement`. Non-browser runtimes must supply an explicit DOM host.
-
-Reference: [MDN `HTMLInputElement`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement).
--/
-def fromElement (element : @& Element) : DomM (Option (HTMLInputElement)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
-
-end HTMLInputElement
-
-namespace HTMLCanvasElement
-
-/-- Narrows a generic DOM element to an `HTMLCanvasElement`. -/
-def fromElement
-    (element : @& Element) :
-    DomM (Option (HTMLCanvasElement)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
-
-end HTMLCanvasElement
-
-namespace Event
+def currentTargetOption (event : @& Event) : DomM (Option Element) := do
+  let some target := Js.Nullable.toOption (← getCurrentTarget event) | return none
+  target.as? Element
 
 /--
 Returns the current input element for an input-like event.
 
-This checks `currentTarget` first, then falls back to `target`, and narrows the
-element with `HTMLInputElement.fromElement`.
+This checks `currentTarget` first and falls back to `target` only when the
+current target is not an element.
 -/
-def inputElement? (event : @& Event) : DomM (Option (HTMLInputElement)) := do
+def inputElement? (event : @& Event) : DomM (Option HTMLInputElement) := do
   match ← currentTargetOption event with
-  | some element => HTMLInputElement.fromElement element
+  | some element => element.as? HTMLInputElement
   | none =>
-      match ← targetOption event with
-      | none => pure none
-      | some element => HTMLInputElement.fromElement element
+      let some element ← targetOption event | return none
+      element.as? HTMLInputElement
 
 end Event
 

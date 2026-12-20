@@ -48,7 +48,7 @@ private def rovingMembers (root : Element) (items : Js.String) : DomM (Array Ele
   for item in ← Js.NodeList.toLeanArray (← root.querySelectorAll items) do
     let some parent := Js.Nullable.toOption (← item.getParentElement) | continue
     unless ← Js.strictEqual parent root do continue
-    unless (← HTMLElement.fromElement item).isSome do continue
+    unless (← item.as? HTMLElement).isSome do continue
     members := members.push item
   return members
 
@@ -118,7 +118,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       target.setAttribute tab zero
       Ref.set stop (Js.Nullable.ofJs target)
     let move ← EventListener.ofLean fun event => do
-      let some raw ← KeyboardEvent.fromEvent event | return
+      let some raw ← event.as? KeyboardEvent | return
       let key ← JsValue.toString (← raw.getKey)
       unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
       -- Holding an arrow should keep moving focus. Activation owns repeat policy.
@@ -134,7 +134,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         | _ => members.size - 1
       if next == index then return
       let some item := members[next]? | return
-      let some html ← HTMLElement.fromElement item | return
+      let some html ← item.as? HTMLElement | return
       event.preventDefault
       html.focus
     let dispose ← listen #[
@@ -221,7 +221,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
         if !claim && (inside || (← containsTarget anchor focused)) then event.preventDefault
         if inside then
           if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
-            if let some html ← HTMLElement.fromElement origin then html.focus
+            if let some html ← origin.as? HTMLElement then html.focus
       close
     -- Focus can move to a containing dialog before :hover is updated.
     let press ← EventListener.ofLean fun event => do
@@ -305,7 +305,7 @@ private def hasSelection (surface : Element) : DomM Bool := do
 
 private def attachFloating (origin surface : Element) (pointerOpened : Bool) (onLeave : DomM Unit) :
     DomM (Option Floating) := do
-  let some inlineStyle ← ElementCSSInlineStyle.fromElement surface | return none
+  let some inlineStyle ← surface.as? ElementCSSInlineStyle | return none
   let style ← inlineStyle.getStyle
   let computed ← (← Window.current).getComputedStyle surface
   let maxWidth ← JsValue.toString (← computed.getPropertyValue (← js#"max-width"))

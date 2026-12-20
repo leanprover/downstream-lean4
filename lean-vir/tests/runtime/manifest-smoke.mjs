@@ -383,10 +383,8 @@ const querySelectorImport = hostRuntime.interfaceManifest.hostImports.find(
 assert.equal(querySelectorImport?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(querySelectorImport?.args[0]?.name, "document");
 assert.equal(querySelectorImport?.args[1]?.type?.value?.tag, "jsReference");
-const keyboardEventNarrowingImport = hostImportTarget(
-  "browser.keyboardEvent.fromEvent",
-);
-assert.equal(keyboardEventNarrowingImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Event");
+const keyboardEventNarrowingImport = hostImportTarget("browser.keyboardEvent.cast");
+assert.equal(keyboardEventNarrowingImport?.args[0]?.name, "value");
 assert.equal(keyboardEventNarrowingImport?.result?.value?.tag, "jsReference");
 const keyboardEventKeyImport = hostImportTarget("browser.keyboardEvent.getKey");
 assert.equal(keyboardEventKeyImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.KeyboardEvent");
@@ -406,16 +404,12 @@ for (const member of ["preventDefault", "stopPropagation"]) {
 for (const member of ["target", "currentTarget", "preventDefault", "stopPropagation"])
   assert.equal(hostImportTarget(`browser.event.${member}`), undefined,
     "React fixtures no longer import DOM event operations for synthetic events");
-const eventTargetNarrowingImport = hostImportTarget(
-  "browser.eventTarget.asElement",
-);
-assert.equal(eventTargetNarrowingImport?.args[0]?.name, "target");
-assert.equal(eventTargetNarrowingImport?.args[0]?.type?.value?.tag, "jsReference");
-assert.equal(eventTargetNarrowingImport?.result?.value?.tag, "jsReference");
-const inlineStyleNarrowingImport = hostImportTarget(
-  "browser.elementCSSInlineStyle.fromElement",
-);
-assert.equal(inlineStyleNarrowingImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Element");
+// A synthetic event's current target narrows straight to an input element.
+const inputNarrowingImport = hostImportTarget("browser.htmlInputElement.cast");
+assert.equal(inputNarrowingImport?.args[0]?.name, "value");
+assert.equal(inputNarrowingImport?.result?.value?.tag, "jsReference");
+const inlineStyleNarrowingImport = hostImportTarget("browser.elementCSSInlineStyle.cast");
+assert.equal(inlineStyleNarrowingImport?.args[0]?.name, "value");
 assert.equal(inlineStyleNarrowingImport?.result?.value?.tag, "jsReference");
 const inlineStyleGetterImport = hostImportTarget(
   "browser.elementCSSInlineStyle.getStyle",

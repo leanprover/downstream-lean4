@@ -18,9 +18,27 @@
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["toObject"],
         "Event": ["targetOption", "currentTargetOption", "inputElement?"],
-        "EventTarget": ["asElement", "addEventListener", "removeEventListener"]
+        "EventTarget": ["addEventListener", "removeEventListener"]
       },
-      "parents": { "SVGRect": [] }
+      "parents": { "SVGRect": [] },
+      "brands": {
+        "Element": { "getter": "tagName" },
+        "ElementCSSInlineStyle": { "getter": "style", "anyOf": ["HTMLElement", "SVGElement", "MathMLElement"] },
+        "HTMLElement": { "getter": "hidden" },
+        "HTMLAnchorElement": { "getter": "target" },
+        "HTMLCanvasElement": { "getter": "width" },
+        "HTMLDetailsElement": { "getter": "open" },
+        "HTMLInputElement": { "getter": "value" },
+        "SVGElement": { "getter": "ownerSVGElement" },
+        "SVGGraphicsElement": { "getter": "transform" },
+        "SVGSVGElement": { "getter": "viewBox" },
+        "FocusEvent": { "getter": "relatedTarget" },
+        "KeyboardEvent": { "getter": "key" },
+        "MouseEvent": { "getter": "clientX" },
+        "PointerEvent": { "getter": "pointerId" },
+        "PopStateEvent": { "getter": "state" },
+        "WheelEvent": { "getter": "deltaY" }
+      }
     },
     "families": {
       "Dom": ["document", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
@@ -430,8 +448,6 @@
       }
     },
     "protocolOperations": [
-      {"id": "browser.anchor.from-element", "group": "html-anchor", "target": "browser.htmlAnchorElement.fromElement", "lean": "Lean.Vir.Browser.HTMLAnchorElement.fromElementNullable", "marker": "vir_js", "reason": "Checks the native HTMLAnchorElement brand and preserves the exact value on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable (HTMLAnchorElement)", "representation": "js-resource"}}},
-      {"id": "browser.popstate.from-event", "group": "popstate", "target": "browser.popStateEvent.fromEvent", "lean": "Lean.Vir.Browser.PopStateEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native PopStateEvent brand and preserves the exact value on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable (PopStateEvent)", "representation": "js-resource"}}},
       {
         "id": "browser.domParser.create", "group": "dom-parser", "target": "browser.domParser.create",
         "lean": "Lean.Vir.Browser.DOMParser.create", "marker": "vir_js",
@@ -454,9 +470,6 @@
         ],
         "result": {"type": {"lean": "URL", "representation": "js-resource"}}
       },
-      {"id": "browser.mouseEvent.fromEvent", "group": "event", "target": "browser.mouseEvent.fromEvent", "lean": "Lean.Vir.Browser.MouseEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native MouseEvent brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable MouseEvent", "representation": "js-resource"}}},
-      {"id": "browser.focusEvent.fromEvent", "group": "event", "target": "browser.focusEvent.fromEvent", "lean": "Lean.Vir.Browser.FocusEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native FocusEvent brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable FocusEvent", "representation": "js-resource"}}},
-      {"id": "browser.htmlDetailsElement.fromElement", "group": "html-element", "target": "browser.htmlDetailsElement.fromElement", "lean": "Lean.Vir.Browser.HTMLDetailsElement.fromElementNullable", "marker": "vir_js", "reason": "Checks the native HTMLDetailsElement brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable HTMLDetailsElement", "representation": "js-resource"}}},
       {"id": "browser.element.appendChild", "group": "element", "target": "browser.element.appendChild", "lean": "Lean.Vir.Browser.Internal.appendChild", "marker": "vir_js", "reason": "Appends the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.appendChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "appendChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.removeChild", "group": "element", "target": "browser.node.removeChild", "lean": "Lean.Vir.Browser.Internal.removeChild", "marker": "vir_js", "reason": "Removes the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.removeChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
@@ -594,39 +607,6 @@
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
-        "id": "browser.svgGraphicsElement.fromSVGElementNullable", "group": "svg", "target": "browser.svgGraphicsElement.fromSVGElementNullable",
-        "lean": "Lean.Vir.Browser.SVGGraphicsElement.fromSVGElementNullable", "marker": "vir_js",
-        "reason": "Checks the native SVGGraphicsElement brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "element", "type": {"lean": "SVGElement", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (SVGGraphicsElement)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.svgSvgElement.fromSVGElementNullable", "group": "svg", "target": "browser.svgSvgElement.fromSVGElementNullable",
-        "lean": "Lean.Vir.Browser.SVGSVGElement.fromSVGElementNullable", "marker": "vir_js",
-        "reason": "Checks the native SVGSVGElement brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "element", "type": {"lean": "SVGElement", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (SVGSVGElement)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.svgElement.fromElementNullable", "group": "svg", "target": "browser.svgElement.fromElementNullable",
-        "lean": "Lean.Vir.Browser.SVGElement.fromElementNullable", "marker": "vir_js",
-        "reason": "Checks the native SVGElement brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (SVGElement)", "representation": "js-resource"}}
-      },
-      {
         "id": "browser.imageData.getRGBA8Data", "group": "canvas-image-data", "target": "browser.imageData.getRGBA8Data",
         "lean": "Lean.Vir.Browser.ImageData.getRGBA8Data", "marker": "vir_js",
         "reason": "Returns the exact RGBA8 pixel view, or null for a different native pixel format.",
@@ -699,42 +679,6 @@
           {"name": "rule", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
-        "id": "browser.wheelEvent.fromEvent", "group": "wheel-event", "target": "browser.wheelEvent.fromEvent",
-        "lean": "Lean.Vir.Browser.WheelEvent.fromEventNullable", "marker": "vir_js",
-        "reason": "Checks the native WheelEvent brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (WheelEvent)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.pointerEvent.fromEvent", "group": "pointer-event", "target": "browser.pointerEvent.fromEvent",
-        "lean": "Lean.Vir.Browser.PointerEvent.fromEventNullable", "marker": "vir_js",
-        "reason": "Checks the native PointerEvent brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (PointerEvent)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.htmlElement.fromElement",
-        "group": "html-element",
-        "target": "browser.htmlElement.fromElement",
-        "lean": "Lean.Vir.Browser.HTMLElement.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "Checks the native HTMLElement brand and preserves identity on success.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLElement)", "representation": "js-resource" } }
       },
       {
         "id": "browser.window.current",
@@ -891,28 +835,6 @@
         "result": { "type": { "lean": "Document", "representation": "js-resource" } }
       },
       {
-        "id": "browser.element.from-any", "group": "element", "target": "browser.element.fromAny",
-        "lean": "Lean.Vir.Browser.Element.fromAnyNullable", "marker": "vir_js",
-        "reason": "Checks an erased JavaScript value with the browser Element brand and preserves the exact JavaScript identity on success.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "value", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.event-target.as-element", "group": "event", "target": "browser.eventTarget.asElement",
-        "lean": "Lean.Vir.Browser.EventTarget.asElementNullable", "marker": "vir_js",
-        "reason": "Checks whether an EventTarget is an Element and preserves the exact JavaScript identity on success; this is explicit narrowing, not an Event property adapter.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "target", "type": { "lean": "EventTarget", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource" } }
-      },
-      {
         "id": "browser.event-listener.of-lean", "group": "element", "target": "js.value.browser.eventListener",
         "lean": "Lean.Vir.Browser.EventListener.ofLean", "marker": "vir_js_explicit_conversion",
         "reason": "Explicitly converts a transferred Lean event callback into an ordinary JavaScript function that can be passed unchanged to addEventListener and removeEventListener.",
@@ -947,62 +869,6 @@
           { "name": "style", "type": { "lean": "String", "representation": "lean-owned" } }
         ],
         "result": { "type": { "lean": "CanvasStyle", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.element-css-inline-style.from-element",
-        "group": "element",
-        "target": "browser.elementCSSInlineStyle.fromElement",
-        "lean": "Lean.Vir.Browser.ElementCSSInlineStyle.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "This checked structural narrowing preserves the exact JavaScript element value when it implements ElementCSSInlineStyle.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (ElementCSSInlineStyle)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.input.fromElement",
-        "group": "input-element",
-        "target": "browser.htmlInputElement.fromElement",
-        "lean": "Lean.Vir.Browser.HTMLInputElement.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "This checked narrowing preserves the exact JavaScript value and has no corresponding JavaScript method.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLInputElement)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.canvas.fromElement",
-        "group": "canvas-element",
-        "target": "browser.htmlCanvasElement.fromElement",
-        "lean": "Lean.Vir.Browser.HTMLCanvasElement.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "This checked narrowing preserves the exact JavaScript value and has no corresponding JavaScript method.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLCanvasElement)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.keyboard-event.from-event",
-        "group": "event",
-        "target": "browser.keyboardEvent.fromEvent",
-        "lean": "Lean.Vir.Browser.KeyboardEvent.fromEventNullable",
-        "marker": "vir_js",
-        "reason": "This checked narrowing preserves the exact JavaScript event value and has no corresponding JavaScript method.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "event", "type": { "lean": "Event", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (KeyboardEvent)", "representation": "js-resource" } }
       },
       {
         "id": "browser.event.formValue",

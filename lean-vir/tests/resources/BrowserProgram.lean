@@ -87,12 +87,12 @@ public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
     Js.erase (← CSSStyleDeclaration.getPropertyValue style color), Js.erase removed,
     Js.erase (← JsValue.ofBool hadAttribute), Js.erase (← JsValue.ofBool (← Element.hasAttribute element marker)),
     Js.erase hidden, Js.erase (← HTMLElement.getDataset parent), Js.erase hostHash,
-    Js.erase (← HTMLElement.fromElementNullable element), Js.erase attributeNames
+    Js.erase (← Js.Nullable.ofOption (← element.as? HTMLElement)), Js.erase attributeNames
   ]
 
 @[vir_export]
 public def narrowInputElement (element : Element) : DomM (Js.Nullable HTMLInputElement) := do
-  match ← HTMLInputElement.fromElement element with
+  match ← element.as? HTMLInputElement with
   | none => Js.Nullable.null
   | some input => pure (Js.Nullable.ofJs input)
 
@@ -159,9 +159,9 @@ public def sameNode (left : HTMLElement) (right : DOMNode) : RuntimeM Bool :=
 
 @[vir_export]
 public def inspectNominalEvents (mouse focus : Event) : DomM (Js.Array Js.Any) := do
-  let some mouse ← MouseEvent.fromEvent mouse
+  let some mouse ← mouse.as? MouseEvent
     | Js.Array.empty
-  let some focus ← FocusEvent.fromEvent focus
+  let some focus ← focus.as? FocusEvent
     | Js.Array.empty
   Js.Array.ofArray #[
     Js.erase (← mouse.getRelatedTarget), Js.erase (← focus.getRelatedTarget),
@@ -172,7 +172,7 @@ public def inspectNominalEvents (mouse focus : Event) : DomM (Js.Array Js.Any) :
 @[vir_export]
 public def inspectNominalGeometry (element : HTMLElement) (details : Element) :
     DomM (Js.Array Js.Any) := do
-  let some details ← HTMLDetailsElement.fromElement details
+  let some details ← details.as? HTMLDetailsElement
     | Js.Array.empty
   let openBefore ← details.getOpen
   details.setOpen true
@@ -265,9 +265,9 @@ public def bufferViewBytes (value : @& Js.Uint16Array) : RuntimeM ByteArray :=
 
 @[vir_export]
 public def inspectDrawingEvents (pointer wheel : @& Event) : DomM (Js.Array Js.Any) := do
-  let some pointer := Js.Nullable.toOption (← PointerEvent.fromEventNullable pointer)
+  let some pointer ← pointer.as? PointerEvent
     | return ← Js.Array.empty
-  let some wheel := Js.Nullable.toOption (← WheelEvent.fromEventNullable wheel)
+  let some wheel ← wheel.as? WheelEvent
     | return ← Js.Array.empty
   Js.Array.ofArray #[
     Js.erase (← JsValue.ofFloat (← pointer.getClientX)), Js.erase (← JsValue.ofFloat (← pointer.getClientY)),
@@ -353,13 +353,13 @@ public def svgDrawing (mount : @& Element) : DomM (Js.Array Js.Any) := do
   let ns := Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
   let svgElement ← Document.createElementNS doc ns (← JsValue.ofString "svg")
   let rectElement ← Document.createElementNS doc ns (← JsValue.ofString "rect")
-  let some svg ← SVGElement.fromElement svgElement
+  let some svg ← svgElement.as? SVGElement
     | return ← Js.Array.empty
-  let some rect ← SVGElement.fromElement rectElement
+  let some rect ← rectElement.as? SVGElement
     | return ← Js.Array.empty
-  let some root ← SVGSVGElement.fromSVGElement svg
+  let some root ← svg.as? SVGSVGElement
     | return ← Js.Array.empty
-  let some shape ← SVGGraphicsElement.fromSVGElement rect
+  let some shape ← rect.as? SVGGraphicsElement
     | return ← Js.Array.empty
   let viewBoxAttr ← JsValue.ofString "viewBox"
   Element.setAttribute svgElement viewBoxAttr (← JsValue.ofString "1 4 20 30")

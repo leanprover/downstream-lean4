@@ -1,23 +1,15 @@
 # Native-boundary tooling
 
-This directory owns repository-local tooling for the Lean-to-Wasm native
-boundary. The stable entry points are the npm commands documented in
-`docs/HARNESS.md`; direct script paths are implementation details.
+Repository-local tooling for the Lean-to-Wasm native boundary behind the npm
+commands in [HARNESS.md](../../docs/HARNESS.md#native-and-host-boundaries):
 
-- `check-boundary-registry.mjs` generates and validates the shim registry from
-  Lean's native-extern catalog.
-- `inventory-native-wrappers.mjs` classifies shim-owned boxed adapters and
-  enforces the explicit handwritten exception set.
-- `native-symbol-registry.mjs` is the pure registry transformation shared by
-  those commands; its focused contracts live under `tests/native/`.
-- `check-ir-codec-tags.mjs` and `ir-codec-tags.mjs` validate the declaration-IR
-  tag map and generate its C++ header.
-- `demo-host-import-targets.mjs` records the complete demo host-import surface.
-- `object-abi-linker-flags.mjs` derives linker exports from the browser
-  runtime's object ABI manifest.
-- `interpreter-abi.mjs` validates the selected upstream interpreter's lookup
-  and Float conversion argument ownership and emits the build ABI header.
+- `check-boundary-registry.mjs`, `native-symbol-registry.mjs`, `native-externs.mjs` — generate and validate the shim registry and extern catalog.
+- `inventory-native-wrappers.mjs` — classifies shim boxed adapters and enforces the handwritten allowlist.
+- `check-ir-codec-tags.mjs`, `ir-codec-tags.mjs` — validate the IR tag map and generate its C++ header.
+- `demo-host-import-targets.mjs` — records the demo host-import surface.
+- `object-abi-linker-flags.mjs` — derives linker exports from `web/src/runtime/object-abi-exports.js`.
+- `interpreter-abi.mjs` — validates upstream interpreter lookup and Float argument ownership and emits the build ABI header.
 
-Generated headers stay below `build/`. Shim implementation sources
-remain under `wasm/upstream_shim/`. Lean's native-extern policy is in
-`Vir/Compiler/NativeExterns.lean`; shared wire tags are in `Vir/Package/IRTags.lean`.
+Generated headers stay under `build/`. Shim sources live in
+`wasm/upstream_shim/`, policy in `Vir/Compiler/NativeExterns.lean`, and wire
+tags in `Vir/Package/IRTags.lean`.

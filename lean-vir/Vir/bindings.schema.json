@@ -68,6 +68,24 @@
             "parents": {
               "type": "object",
               "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            },
+            "brands": {
+              "description": "Checked downcasts, keyed by view. The brand is a native getter that throws for any object without the view's internal slots, so it also accepts values from other realms. A mixin view names the classes whose getter it accepts. Each entry generates one `Js.Cast` instance.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["getter"],
+                "properties": {
+                  "getter": { "$ref": "#/$defs/jsIdentifier" },
+                  "anyOf": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/jsIdentifier" }
+                  }
+                }
+              }
             }
           }
         },

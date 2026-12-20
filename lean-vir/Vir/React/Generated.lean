@@ -21,6 +21,8 @@ Generated reviewed function specialization of TypeScript `createPortal`.
 
 Specialization policy: Selects the Element arm of the portal container and the default key. React owns the returned portal.
 
+Leaves out the optional `key?: Key | null`, so JavaScript applies its default.
+
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/index.d.ts#L14
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; children js-resource/borrowed/call; container js-resource/borrowed/call; result js-resource/owned.
@@ -508,6 +510,8 @@ Generated reviewed function specialization of TypeScript `createRoot`.
 createRoot lets you create a root to display React components inside a browser DOM node.
 
 Specialization policy: VIR restricts the TypeScript Container union to Element and uses default RootOptions; within that supported lane it passes the exact container to createRoot and returns the exact Root.
+
+Leaves out the optional `options?: RootOptions`, so JavaScript applies its default.
 
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/client.d.ts#L86
 

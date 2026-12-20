@@ -24,7 +24,7 @@ end VirNativeInfoview
 This native Lean/React port follows the goal panel and interactive-code portion
 of infoview 0.13.0. Hover a tagged expression for its type, click to pin the
 popup, or use Enter/Escape. Goal settings are local to each mounted panel.
-The current parity and API assessment is in docs/development/NATIVE_INFOVIEW_PORT.md.
+The current parity and API assessment is in examples/VirNativeInfoview/README.md.
 -/
 
 show_panel_widgets [local Lean.Vir.Infoview.widget with VirNativeInfoview.widgetProps]

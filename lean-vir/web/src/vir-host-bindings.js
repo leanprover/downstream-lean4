@@ -61,8 +61,6 @@ const CANVAS_BINDINGS = Object.freeze({
     return image.pixelFormat === "rgba-float16" ? null : pixels;
   },
   ...identityBindings("js.value.browser.canvasStyle", ["string"]),
-  "browser.htmlCanvasElement.fromElement": (element) =>
-    isCanvasElement(element) ? element : null,
 });
 
 export function createBrowserCanvasHostBindings() {
@@ -161,9 +159,4 @@ function browserAnimationFunction(name) {
     );
   }
   return operation.bind(globalThis);
-}
-
-function isCanvasElement(value) {
-  const Canvas = globalThis.HTMLCanvasElement;
-  return typeof Canvas === "function" && value instanceof Canvas;
 }

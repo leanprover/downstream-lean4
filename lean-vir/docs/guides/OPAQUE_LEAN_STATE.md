@@ -1,22 +1,38 @@
-# Keep application state in Lean
+# Opaque Lean state (`JSL α`)
 
-`JSL α` already lets JavaScript retain a Lean value without decoding it. Use it
-when Lean owns the model and its transformations, and JavaScript needs only
-small display results. This example uses existing APIs.
+Use `JSL α` when Lean owns an application model or closure and JavaScript only
+needs to hold onto it and pass it back—without converting the value across the
+boundary.
 
-The [tested Lean example](../../fixtures/runtime/ManagedCore.lean) provides these
-operations, called by their fully qualified Lean declaration names:
+## Lean side
 
-| Lean declaration | Result |
-| --- | --- |
-| `ManagedCore.buildHeld` | Opaque array carrier |
-| `ManagedCore.advanceHeld` | New array carrier |
-| `ManagedCore.summarizeHeld` | Size/sum string |
-| `ManagedCore.makeSummaryHeld` | Opaque captured-function carrier |
-| `ManagedCore.invokeSummaryHeld` | Captured model's summary |
+Wrap and unwrap Lean values with `LeanRef.toJSL` and `LeanRef.fromJSL` from
+`Vir.Js` (excerpt from [ManagedCore.lean](../../fixtures/runtime/ManagedCore.lean)):
 
-Use the [normal application setup](EMBEDDED_RESOURCES.md) and its public
-`createProgram` facade. Lean keeps the array and applies the captured function:
+```lean
+open Lean.Vir
+
+@[vir_export] def buildHeld (count : Nat) : RuntimeM (JSL (Array Nat)) :=
+  LeanRef.toJSL (List.range count).toArray
+
+@[vir_export] def advanceHeld (held : JSL (Array Nat)) (delta : Nat)
+    : RuntimeM (JSL (Array Nat)) := do
+  let values ← LeanRef.fromJSL held
+  LeanRef.toJSL (values.map (· + delta))
+
+@[vir_export] def summarizeHeld (held : JSL (Array Nat)) : RuntimeM String := do
+  let values ← LeanRef.fromJSL held
+  pure s!"{values.size}:{values.foldl (· + ·) 0}"
+```
+
+`JSL` can also wrap Lean closures (such as `JSL (Unit → String)` in
+`ManagedCore.makeSummaryHeld` / `invokeSummaryHeld`), which remain valid even
+after JavaScript drops the original model carrier.
+
+## JavaScript side
+
+With the standard [application setup](APPLICATION_SETUP.md) and
+`createProgram`, pass the opaque handles back to the same program:
 
 ```js
 try {
@@ -34,33 +50,24 @@ try {
 }
 ```
 
-The carriers are ordinary objects with private ownership associations, not arrays
-or callable JavaScript functions. Pass them back to the same program; JSON,
-property copying or structured cloning does not reproduce their retained values.
-To persist Lean state across disposal or send it over a network, use
-[JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) instead; see
-[Data boundaries](DATA_BOUNDARIES.md) for the full locality map.
-The captured function can outlive the model's JavaScript carrier.
+You can also schedule deferred calls against a held carrier (for example with
+`setTimeout`) while the program stays active; cancel timers and drop references
+on UI unmount.
 
-When calling `LeanRef.toJSL` from Lean, each call allocates a fresh JavaScript
-carrier object. In React components, retain and forward an existing JS carrier
-(or store state in a `RuntimeRef` cell) when you need stable JavaScript object
-identity for `useMemo` or effect dependency arrays.
+## Ownership and limits
 
-While the program is active, JavaScript can schedule a named Lean invocation:
-
-```js
-const heldFunction = program.call(
-  "ManagedCore.makeSummaryHeld", program.call("ManagedCore.buildHeld", 10),
-);
-const timer = setTimeout(() => {
-  console.log(program.call("ManagedCore.invokeSummaryHeld", heldFunction));
-}, 0);
-```
-
-On unmount, cancel owned timers and drop the view's model/function references.
-Cancellation does not interrupt a synchronous Lean call or release another
-reachable carrier. When finished with the whole program, dispose it; there is no
-public per-value release or collection deadline. Use converted Lean callbacks
-when a host needs an actual JavaScript function. See the existing
-[lifetime rules](../reference/HOST_BINDINGS.md#lean-backed-javascript-values).
+- **Runtime-local only:** Carriers are ordinary JS objects with private runtime
+  associations—not arrays or callable JS functions. `JSON.stringify`, property
+  copying, or structured cloning does not preserve their Lean payload. For
+  persistence or wire transport, use
+  [JSON-safe codecs](JSON_SAFE_CODECS.md) (see
+  [Data boundaries](DATA_BOUNDARIES.md)).
+- **Fresh carrier per `toJSL`:** Each `LeanRef.toJSL` call allocates a new JS
+  object. In React, retain and forward an existing JS carrier—or use
+  `RuntimeRef`—when you need stable object identity for `useMemo` or effect
+  dependency arrays.
+- **Disposal:** Carriers die when `program.dispose()` runs. There is no public
+  per-value release or GC collection deadline; cancellation does not interrupt
+  an in-flight synchronous Lean call. When a host needs a real JS function, use
+  converted Lean callbacks (`Js.Function.ofLean*`). See
+  [lean-backed JavaScript values](../reference/HOST_BINDINGS.md#lean-backed-javascript-values).

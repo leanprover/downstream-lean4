@@ -61,6 +61,14 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
       infoviewEditorContext: editorContext,
       infoviewUseRpcSession: () => session,
   });
+  // Hold one publication after the Promise guard admitted it. Cancelling
+  // the original click can no longer retract this state action.
+  const callVoid = hostBindings["js.function.callVoid"];
+  let heldActions;
+  hostBindings["js.function.callVoid"] = (fn, value) => {
+    if (heldActions) heldActions.push(() => callVoid(fn, value));
+    else callVoid(fn, value);
+  };
   // Check the intermediate popup chain too. A guarded rejection handler
   // could otherwise hide an attempted entry by an unguarded success callback.
   for (const name of ["js.promise.thenVoid", "js.promise.thenVoidWithRejection"]) {
@@ -253,6 +261,22 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
     await React.act(async () => delayedCopy.reject(new Error("old goals")));
     delayedCopy = undefined;
     verify(first.querySelector('[role="status"]').textContent, "", "old goals cannot publish feedback");
+    for (const replacement of [fixture, copyEdges]) {
+      delayedCopy = Promise.withResolvers();
+      await copy();
+      heldActions = [];
+      await React.act(async () => delayedCopy.reject(new Error("late failure")));
+      const queued = heldActions;
+      heldActions = undefined;
+      delayedCopy = undefined;
+      verify(queued.length, 1, "clipboard failure reached the state setter");
+      await render(replacement);
+      await copy();
+      await React.act(async () => queued[0]());
+      verify(first.querySelector('[role="status"]').textContent, "Copied",
+        "an admitted failure cannot erase a later click's feedback");
+    }
+    await render(fixture);
     idCalls = 0;
     await render(fixture);
     const unchanged = idCalls;
@@ -533,15 +557,24 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
       "both superseded popup requests aborted");
     verify(latest.info === original.info && latest !== original, true, "returning to A starts a fresh request");
     const count = requests.length;
+    delayedCopy = Promise.withResolvers();
+    await copy();
     await showPanel(fixture, true);
     verify(first.textContent.includes("waiting"), true, "Suspense hid the panel");
     verify(latest.options.abortSignal.aborted, false, "hiding preserves the visible request");
     await React.act(async () => {
+      delayedCopy.resolve();
       resolveDelayed({ type: { text: "current" } });
       finishIntermediate({ type: { text: "obsolete B" } });
       finishOriginal({ type: { text: "obsolete A" } });
     });
     await showPanel(fixture);
+    delayedCopy = undefined;
+    verify(first.querySelector('[role="status"]').textContent, "",
+      "hiding cancels pending clipboard feedback");
+    await copy();
+    verify(first.querySelector('[role="status"]').textContent, "Copied",
+      "copy works on the revealed panel");
     verify(requests.length, count, "revealing the panel does not refetch");
     verify(popup().textContent.includes("current"), true, "only the latest hidden reply appears");
     await React.act(async () => tag().click());
@@ -555,15 +588,21 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
       first.querySelector(".vir-native-infoview-copy").click();
     });
     verify(observedChains.length, 3, "both popup steps and the clipboard handler attached");
-    await React.act(async () => roots.forEach(root => root.unmount()));
+    // Keep another copy pending without mounting any interactive code tags.
+    await React.act(async () => roots[1].render(React.createElement(component, { ...fixture, goals: [] })));
+    await React.act(async () => containers[1].querySelector(".vir-native-infoview-copy").click());
+    verify(observedChains.length, 4, "second panel is awaiting its own write");
+    await React.act(async () => roots[0].unmount());
     verify(requests.at(-1).options.abortSignal.aborted, true, "unmount cancels the popup");
     runtime.dispose();
     disposed = true;
     const results = Promise.allSettled(observedChains);
     resolveDelayed({ type: { text: "stale" } });
     delayedCopy.reject(new Error("late clipboard rejection"));
-    verify((await results).map(result => result.status), ["fulfilled", "fulfilled", "fulfilled"],
+    verify((await results).map(result => result.status), Array(4).fill("fulfilled"),
       "late popup and clipboard settlement skip entry into a disposed runtime");
+    // A host can retire the runtime before React disconnects its other panel.
+    await React.act(async () => roots[1].unmount());
     return { checks, warnings, html, initialConversions };
   } finally {
     if (!disposed) {

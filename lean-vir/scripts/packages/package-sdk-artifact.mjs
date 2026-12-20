@@ -116,12 +116,12 @@ prepareRuntime verifies selected runtime bytes once and returns a reusable
 creator for owned programs from package bytes. It also needs the matching resource
 runtime bundle's generated envelope and independently selected content ID; this
 SDK archive does not include an envelope. See the resource lifecycle guide:
-https://github.com/leanprover/lean-vir/blob/main/docs/guides/RESOURCE_LIFETIME.md
+https://github.com/leanprover/lean-vir/blob/main/docs/reference/RESOURCE_LIFETIME.md
 
 The application resource workflow uses a separately prepared runtime.js loader
 with createProgram; that facade exposes status, call, callWith and dispose.
 Start ordinary applications with the complete resource example:
-https://github.com/leanprover/lean-vir/blob/main/docs/guides/EMBEDDED_RESOURCES.md
+https://github.com/leanprover/lean-vir/blob/main/docs/guides/APPLICATION_SETUP.md
 
 Official support covers the runtime, packages, object API and minimal JS/Lean
 interop. DOM, React/JSX, widgets, broad generated bindings and automatic conversion
@@ -132,7 +132,7 @@ https://github.com/leanprover/lean-vir/blob/main/docs/SUPPORT.md
 
 Generated Lean JSON writers and explicit json-safe-v1 selection through callWith
 are experimental. Their supported domains and limitations are documented here:
-https://github.com/leanprover/lean-vir/blob/main/docs/design/JSON_SAFE_VALUE_CODEC.md
+https://github.com/leanprover/lean-vir/blob/main/docs/guides/JSON_SAFE_CODECS.md
 
 The JavaScript files are ES modules. The generic runtime and host-binding
 modules do not import React; js/vir-react-host-bindings.js imports react and

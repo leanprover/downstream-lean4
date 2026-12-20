@@ -793,6 +793,13 @@ test("trailing optional method parameters are omitted by default", () => {
     detail: "The generated operation is derived from the TypeScript declaration and ABI profile without an operation exception.",
   });
   assert.equal(renderForward(operation), "(receiver, name) => receiver.getAttribute(name)");
+  // The documentation names what the call leaves out.
+  assert.match(renderLeanBindings(config, optionalGeneration, optionalDescriptors),
+    /Leaves out the optional `mode\?: string`, so JavaScript applies its default\./u);
+  method.shape.args.push({ name: "flags", optional: true, type: { kind: "array", element: stringShape } });
+  assert.match(renderLeanBindings(config, optionalGeneration, optionalDescriptors),
+    /Leaves out the optional `mode\?: string` and `flags\?: string\[\]`, so JavaScript applies their defaults\./u);
+  method.shape.args.pop();
 
   optionalGeneration.methodPolicies["Widget.getAttribute"] = {
     omittedOptionalParameters: ["mode"],

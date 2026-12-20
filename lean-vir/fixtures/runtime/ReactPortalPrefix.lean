@@ -16,7 +16,7 @@ open scoped Lean.Vir.Js
 /-- Read the React key and native repeat policy during the same dispatch. -/
 @[vir_export] def normalizedKey (event : SyntheticEvent) : DomM (Js.UndefinedOr Js.String) := do
   let native ← event.nativeEventInDom
-  let some keyboard ← KeyboardEvent.fromEvent native | Js.UndefinedOr.undefined
+  let some keyboard ← native.as? KeyboardEvent | Js.UndefinedOr.undefined
   if ← keyboard.getRepeat then return ← Js.UndefinedOr.undefined
   SyntheticEvent.getKey event
 

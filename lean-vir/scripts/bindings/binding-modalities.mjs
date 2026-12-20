@@ -8,6 +8,7 @@ import {
   leanBinderIdentifier,
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
+import { castProtocols } from "./casts.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
 const immediateTypeScriptScalars = new Map([
@@ -1279,7 +1280,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
   const groups = new Set(config.roots.map((root) => root.id));
   const rootsById = new Map(config.roots.map((root) => [root.id, root]));
   const targets = new Set(operations.map((operation) => operation.host.target));
-  for (const protocol of generation.protocolOperations ?? []) {
+  for (const protocol of [...(generation.protocolOperations ?? []), ...castProtocols(config, generation)]) {
     validateVisibility(protocol.visibility, `generated protocol ${protocol.id}`);
     if (!groups.has(protocol.group)) {
       throw new Error(`generated protocol ${protocol.id} references unknown API group ${protocol.group}`);
@@ -1415,6 +1416,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
       semantics: protocolSemantics(protocol),
       ...(protocol.activeEffect === undefined ? {} : { activeEffect: protocol.activeEffect }),
       ...(protocol.access === undefined ? {} : { access: structuredClone(protocol.access) }),
+      ...(protocol.cast === undefined ? {} : { cast: structuredClone(protocol.cast) }),
     });
     operationIds.add(protocol.id);
     targets.add(protocol.target);
@@ -1440,6 +1442,9 @@ function validateProtocolAccess(protocol, args) {
     if (argument.modalities.retention !== "call") {
       throw new Error(`${label} cannot forward ${argument.name} with retention ${argument.modalities.retention}`);
     }
+  }
+  if (access.kind === "brand" && (args.length !== 1 || relation.kind !== "vir-owned")) {
+    throw new Error(`${label} brand check takes one value and must be VIR-owned`);
   }
   const needsReceiver = access.kind === "method" || access.kind === "get";
   if (needsReceiver && args.length === 0) throw new Error(`${label} needs a receiver argument`);

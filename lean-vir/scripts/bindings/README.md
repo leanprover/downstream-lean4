@@ -62,6 +62,8 @@ Related ownership:
   configuration opts in with `generation.providers`. Only operations with
   call-scoped retention, no active effect or protocol marker, and a
   preserving relation are generated; the rest keep hand-written providers.
+- `casts.mjs`: one VIR-owned cast operation per `generation.views.brands`
+  entry. `nominal-views.mjs` checks each brand against the declarations.
 - `fixtures/type-anchors/`: authored structural-comparison and package-generator
   inputs.
 - `tests/bindings/`: unit and end-to-end tool coverage.

@@ -316,7 +316,8 @@ exception classifies the change.
 Optional parameters that are neither forwarded nor fixed are omitted by
 default: the generated call stops before the first of them, exactly like a
 shorter JavaScript call, so the host applies its own default. Omission needs no
-policy and counts as a faithful translation. Arguments are positional, so
+policy and counts as a faithful translation. The generated documentation names
+each omitted parameter and its TypeScript type. Arguments are positional, so
 nothing can be passed after an omitted parameter: a later forwarded parameter,
 fixed argument or fixed-arity rest parameter is rejected. To pass an optional
 parameter, list it in `forwardedOptionalParameters`, along with every optional
@@ -409,7 +410,10 @@ one:
 - `new` constructs the named host constructor with every argument;
 - `static` calls `owner.member` with every argument;
 - `global` returns the named host global and throws when the host lacks it;
-- `call-global` calls the named host global function with every argument.
+- `call-global` calls the named host global function with every argument;
+- `brand` returns its only argument when a native getter accepts it and null
+  otherwise. Only the generated casts described under
+  [Checked Casts](#checked-casts) use it; configurations cannot declare it.
 
 An access requires the `vir_js` marker, call retention for every argument, no
 active effect, and a preserving or VIR-owned relation. For an upstream
@@ -431,6 +435,27 @@ handwritten method documentation database is involved.
 The nominal view generator reads TypeScript inheritance from the pinned
 declarations. It orders the unique constructor parent first, retains
 the other parents as mixins, and reports overlapping inherited method names.
+
+### Checked Casts
+
+`generation.views.brands` lists the views that callers can narrow to with
+`x.as? View`. Each entry names a getter, such as
+`"HTMLCanvasElement": { "getter": "width" }`. A native getter throws for any
+object without the class's internal slots, so it rejects objects that only
+inherit the prototype and accepts values from other realms. `instanceof` does
+neither.
+
+The getter must be an attribute that the view or one of its included mixins
+declares. Constants, `on*` handlers and methods are rejected. A mixin view has
+no constructor, so its entry lists the including classes in `anyOf`, and the
+list must match the declarations exactly. Choose a cheap attribute that browsers
+have long shipped; a brand is a browser fact that TypeScript cannot confirm, so
+the browser cast test checks every brand.
+
+Each brand generates a VIR-owned protocol operation `browser.<view>.cast`, a
+private `castRaw` import, and a `Js.Cast` instance. The operation's group is
+the one whose upstream roots declare the view, and its target is named after
+the group's target pattern for the view.
 
 The explorer documents the generated operation's derived policy and provenance.
 Provider behavior remains a separately tested runtime claim; it is never
