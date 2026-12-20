@@ -142,38 +142,34 @@
       "WebGL2RenderingContext.vertexAttribPointer": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.createShader": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.drawElements": {"parameterRenames": {"type": "kind"}},
-      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0, "omittedOptionalParameters": ["fillRule"]},
-      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width.", "omittedOptionalParameters": ["maxWidth"]},
-      "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0, "omittedOptionalParameters": ["settings"]},
-      "CanvasRenderingContext2D.getImageData": {"semantics": "preserving", "reason": "Reads RGBA8 pixels with the native default settings.", "omittedOptionalParameters": ["settings"]},
+      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0},
+      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width."},
+      "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0},
+      "CanvasRenderingContext2D.getImageData": {"semantics": "preserving", "reason": "Reads RGBA8 pixels with the native default settings."},
       "CanvasRenderingContext2D.putImageData": {"semantics": "preserving", "reason": "Writes the full ImageData without a dirty rectangle.", "signature": 0},
-      "HTMLCanvasElement.toDataURL": {"omittedOptionalParameters": ["type", "quality"], "semantics": "preserving", "reason": "Uses the native default PNG encoding."},
-      "Document.createElementNS": {"signature": 5, "omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
-      "SVGGraphicsElement.getBBox": {"omittedOptionalParameters": ["options"]},
+      "HTMLCanvasElement.toDataURL": {"semantics": "preserving", "reason": "Uses the native default PNG encoding."},
+      "Document.createElementNS": {"signature": 5, "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
       "Element.closest": { "signature": 3 },
       "Element.matches": {
         "signature": 3,
         "semantics": "preserving",
         "reason": "The general string selector overload preserves the native boolean result."
       },
-      "Window.getComputedStyle": {"omittedOptionalParameters": ["pseudoElt"], "semantics": "preserving", "reason": "Omitting the optional pseudo-element selects style for the element itself."},
-      "ResizeObserver.observe": {"omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Omitting options selects the native default content-box observation."},
-      "HTMLElement.focus": {"omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "The zero-option call preserves native focus behavior."},
+      "Window.getComputedStyle": {"semantics": "preserving", "reason": "Omitting the optional pseudo-element selects style for the element itself."},
+      "ResizeObserver.observe": {"semantics": "preserving", "reason": "Omitting options selects the native default content-box observation."},
+      "HTMLElement.focus": {"semantics": "preserving", "reason": "The zero-option call preserves native focus behavior."},
       "clearInterval": { "parameterRenames": { "id": "interval" } },
       "clearTimeout": { "parameterRenames": { "id": "timeout" } },
       "AbortController.abort": {
-        "omittedOptionalParameters": ["reason"],
         "semantics": "preserving",
         "reason": "Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap."
       },
       "CanvasRenderingContext2D.arc": {
-        "omittedOptionalParameters": ["counterclockwise"],
         "semantics": "preserving",
         "reason": "Omitting counterclockwise preserves the TypeScript default value false."
       },
       "CanvasRenderingContext2D.fill": {
         "signature": 0,
-        "omittedOptionalParameters": ["fillRule"],
         "semantics": "preserving",
         "reason": "The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default."
       },
@@ -186,13 +182,11 @@
         "fixedRestParameters": { "data": ["message"] }
       },
       "CSSStyleDeclaration.setProperty": {
-        "omittedOptionalParameters": ["priority"],
         "semantics": "preserving",
         "reason": "Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged."
       },
       "Document.createElement": {
-        "signature": 2,
-        "omittedOptionalParameters": ["options"]
+        "signature": 2
       },
       "Document.querySelector": { "signature": 4 },
       "Document.querySelectorAll": { "signature": 4 },
@@ -207,7 +201,6 @@
         "reason": "The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap."
       },
       "DOMTokenList.toggle": {
-        "omittedOptionalParameters": ["force"],
         "semantics": "preserving",
         "reason": "Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result."
       },
@@ -215,8 +208,7 @@
       "Element.querySelectorAll": { "signature": 4 },
       "HTMLCanvasElement.getContext": {
         "signature": 0,
-        "fixedArguments": { "contextId": "2d" },
-        "omittedOptionalParameters": ["options"]
+        "fixedArguments": { "contextId": "2d" }
       }
     },
     "exceptions": {

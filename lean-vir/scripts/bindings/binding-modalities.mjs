@@ -275,7 +275,6 @@ export function validateGenerationProfile(generation, context = "generation") {
       policy,
       [
         "signature",
-        "omittedOptionalParameters",
         "forwardedOptionalParameters",
         "omittedRequiredParameters",
         "omittedRestParameters",
@@ -306,15 +305,10 @@ export function validateGenerationProfile(generation, context = "generation") {
         (!Number.isInteger(policy.signature) || policy.signature < 0)) {
       throw new Error(`${context} method policy ${member} requires an overload index`);
     }
-    const omitted = policy.omittedOptionalParameters ?? [];
-    if (!Array.isArray(omitted) || !omitted.every(nonemptyString) ||
-        new Set(omitted).size !== omitted.length) {
-      throw new Error(`${context} method policy ${member} has invalid omitted optional parameters`);
-    }
     const omittedRequired = policy.omittedRequiredParameters ?? [];
     const forwarded = policy.forwardedOptionalParameters ?? [];
     if (!Array.isArray(forwarded) || !forwarded.every(nonemptyString) ||
-        new Set(forwarded).size !== forwarded.length || forwarded.some((name) => omitted.includes(name))) {
+        new Set(forwarded).size !== forwarded.length) {
       throw new Error(`${context} method policy ${member} has invalid forwarded optional parameters`);
     }
     if (!Array.isArray(omittedRequired) || !omittedRequired.every(nonemptyString) ||
@@ -490,7 +484,6 @@ function exceptionFor(generation, operationId) {
 
 function methodPolicyChangesCall(policy) {
   return policy.signature !== undefined ||
-    (policy.omittedOptionalParameters?.length ?? 0) !== 0 ||
     (policy.forwardedOptionalParameters?.length ?? 0) !== 0 ||
     (policy.omittedRequiredParameters?.length ?? 0) !== 0 ||
     (policy.omittedRestParameters?.length ?? 0) !== 0 ||
@@ -927,7 +920,6 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
   const selectedSignature = signature ?? policy.signature;
   const signatureSource = signature === undefined ? "generation.methodPolicies.signature" : "roots.mappings.signatures";
   const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, selectedSignature, signatureSource);
-  const omitted = new Set(policy.omittedOptionalParameters ?? []);
   const forwarded = new Set(policy.forwardedOptionalParameters ?? []);
   const omittedRequired = new Set(policy.omittedRequiredParameters ?? []);
   const omittedRest = new Set(policy.omittedRestParameters ?? []);
@@ -950,16 +942,18 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       `${member} cannot classify semantics in both its method policy and operation exception`,
     );
   }
-  for (const name of omitted) {
-    const argument = shape.args.find((candidate) => candidate.name === name);
-    if (argument === undefined) throw new Error(`${member} policy omits missing parameter ${name}`);
-    if (argument.optional !== true) throw new Error(`${member} policy cannot omit required parameter ${name}`);
-  }
+  // Optional parameters that are neither forwarded nor fixed are omitted from
+  // the call, so the host applies its own default exactly as a shorter call
+  // in JavaScript would.
+  const omitted = new Set(shape.args
+    .filter((argument) => argument.optional === true && argument.rest !== true &&
+      !forwarded.has(argument.name) && !Object.hasOwn(fixedArguments, argument.name))
+    .map((argument) => argument.name));
   for (const name of forwarded) {
     const argument = shape.args.find((candidate) => candidate.name === name);
     if (argument === undefined) throw new Error(`${member} policy forwards missing parameter ${name}`);
-    if (argument.optional !== true || argument.rest === true || omitted.has(name)) {
-      throw new Error(`${member} policy must forward an optional non-rest, non-omitted parameter ${name}`);
+    if (argument.optional !== true || argument.rest === true) {
+      throw new Error(`${member} policy must forward an optional non-rest parameter ${name}`);
     }
   }
   for (const name of omittedRest) {
@@ -987,7 +981,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
         !Object.is(argument.type.value, value)) {
       throw new Error(`${member} fixed argument ${name} does not match its TypeScript literal`);
     }
-    if (omitted.has(name) || omittedRequired.has(name) || forwarded.has(name)) {
+    if (omittedRequired.has(name) || forwarded.has(name)) {
       throw new Error(`${member} policy cannot both omit/forward and fix parameter ${name}`);
     }
   }
@@ -1037,7 +1031,14 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       exception?.arguments?.[name] ?? null,
     ));
   }
+  // JavaScript arguments are positional: nothing may be passed after an
+  // omitted optional parameter, whether forwarded, fixed or a fixed-arity rest.
   let omittedTrailingParameter = false;
+  const requireNoOmissionBefore = (name) => {
+    if (omittedTrailingParameter) {
+      throw new Error(`${member} cannot omit an optional parameter before ${name}; forward the earlier optional parameters too`);
+    }
+  };
   for (const argument of shape.args) {
     if (argument.rest === true) {
       if (omittedRest.has(argument.name)) continue;
@@ -1045,23 +1046,20 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       if (fixedNames === undefined) {
         throw new Error(`${member} rest parameter ${argument.name} requires an explicit omission or fixed-arity policy`);
       }
+      if (fixedNames.length !== 0) requireNoOmissionBefore(argument.name);
       for (const name of fixedNames) addArgument(name, argument.type.element);
       continue;
     }
     if (omittedRequired.has(argument.name)) continue;
-    if (Object.hasOwn(fixedArguments, argument.name)) continue;
-    if (argument.optional === true) {
-      if (omitted.has(argument.name)) {
-        omittedTrailingParameter = true;
-        continue;
-      }
-      if (!forwarded.has(argument.name)) {
-        throw new Error(`${member} optional parameter ${argument.name} requires an explicit omission or forwarding policy`);
-      }
+    if (Object.hasOwn(fixedArguments, argument.name)) {
+      requireNoOmissionBefore(argument.name);
+      continue;
     }
-    if (omittedTrailingParameter) {
-      throw new Error(`${member} cannot omit an optional parameter before ${argument.name}`);
+    if (omitted.has(argument.name)) {
+      omittedTrailingParameter = true;
+      continue;
     }
+    requireNoOmissionBefore(argument.name);
     let argumentType = argument.type;
     if (forwarded.has(argument.name)) {
       argumentType = argumentType.kind === "option"

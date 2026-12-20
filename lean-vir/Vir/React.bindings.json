@@ -73,9 +73,7 @@
         "parameterRenames": { "effect": "setup" },
         "semantics": "preserving",
         "reason": "Passes the exact setup and dependency array or undefined to React.useEffect. Explicit undefined follows its omitted-argument behavior; an empty array remains distinct."
-      },
-      "createRoot": { "omittedOptionalParameters": ["options"] },
-      "createPortal": { "omittedOptionalParameters": ["key"] }
+      }
     },
     "exceptions": {
       "react.root.create": {

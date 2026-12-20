@@ -765,25 +765,19 @@ test("optional parameters can explicitly forward the native undefined union", ()
   assert.throws(operation, /cannot both omit\/forward and fix/u);
   delete native.methodPolicies["Widget.getAttribute"].fixedArguments;
   shape.args[1].type = stringShape;
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = ["mode"];
-  assert.throws(operation, /invalid forwarded optional/u);
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = [];
   shape.args[1].optional = false;
   assert.throws(operation, /must forward an optional/u);
   shape.args[1].optional = true;
-  shape.args.unshift({ name: "earlier", optional: true, type: stringShape });
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = ["earlier"];
-  assert.throws(operation, /cannot omit an optional parameter before/u);
-  shape.args.shift();
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = [];
+  // An unforwarded optional is omitted, so a later forwarded one cannot follow it.
+  shape.args.splice(1, 0, { name: "earlier", optional: true, type: stringShape });
+  assert.throws(operation, /cannot omit an optional parameter before mode; forward the earlier/u);
+  shape.args.splice(1, 1);
   delete native.abiProfile.resource.undefinedOrConstructor;
   assert.throws(operation, /undefined absence without/u);
 });
 
-test("optional method parameters require an explicit trailing omission", () => {
+test("trailing optional method parameters are omitted by default", () => {
   const optionalGeneration = structuredClone(generation);
-  optionalGeneration.methodPolicies["Widget.getAttribute"] = {};
-  optionalGeneration.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = ["mode"];
   const optionalDescriptors = structuredClone(descriptors);
   const method = optionalDescriptors.get("widget").symbols.find((symbol) =>
     symbol.id === "Widget.getAttribute");
@@ -794,11 +788,20 @@ test("optional method parameters require an explicit trailing omission", () => {
   assert.deepEqual(operation.typescript.signaturePolicy.omittedOptionalParameters, ["mode"]);
   assert.deepEqual(operation.arguments.map((argument) => argument.name), ["name"]);
   assert.deepEqual(operation.semantics, {
-    relation: "unreviewed",
-    evidence: "method-policy",
-    detail: "The method policy changes overload selection or the exposed call surface without a semantic classification.",
+    relation: "preserving",
+    evidence: "typescript-derived",
+    detail: "The generated operation is derived from the TypeScript declaration and ABI profile without an operation exception.",
   });
+  assert.equal(renderForward(operation), "(receiver, name) => receiver.getAttribute(name)");
 
+  optionalGeneration.methodPolicies["Widget.getAttribute"] = {
+    omittedOptionalParameters: ["mode"],
+  };
+  assert.throws(
+    () => buildGeneratedOperations(config, optionalGeneration, optionalDescriptors),
+    /omittedOptionalParameters/u,
+  );
+  optionalGeneration.methodPolicies["Widget.getAttribute"] = {};
   optionalGeneration.methodPolicies["Widget.getAttribute"].semantics = "preserving";
   optionalGeneration.methodPolicies["Widget.getAttribute"].reason =
     "Omitting mode preserves the declaration's default behavior.";
@@ -818,6 +821,72 @@ test("optional method parameters require an explicit trailing omission", () => {
     () => buildGeneratedOperations(config, optionalGeneration, optionalDescriptors),
     /cannot omit an optional parameter before requiredAfter/u,
   );
+});
+
+test("nothing is passed after a default-omitted optional parameter", () => {
+  const inputs = structuredClone(descriptors);
+  const method = inputs.get("widget").symbols.find((symbol) => symbol.id === "Widget.getAttribute");
+  const build = (policy, exception) => {
+    const positional = structuredClone(generation);
+    positional.abiProfile.resource.undefinedOrConstructor = "Lean.Vir.Js.UndefinedOr";
+    positional.methodPolicies["Widget.getAttribute"] = policy;
+    if (exception !== undefined) positional.exceptions["demo.widget.getAttribute"] = exception;
+    return buildGeneratedOperations(config, positional, inputs)
+      .find((candidate) => candidate.id === "demo.widget.getAttribute");
+  };
+  const fixedException = {
+    reason: "The demo host always supplies the v1 tag.",
+    receiver: { name: "self" },
+  };
+  const omittedNames = (operation) => operation.typescript.signaturePolicy.omittedOptionalParameters;
+  const argumentNames = (operation) => operation.arguments.map((argument) => argument.name);
+
+  // Console.timeLog(label?, ...data) shape: a fixed-arity rest cannot follow
+  // the omitted label, but omitting the rest too is a shorter call.
+  method.shape.args.push(
+    { name: "label", optional: true, type: stringShape },
+    { name: "data", rest: true, type: { kind: "array", element: stringShape } },
+  );
+  assert.throws(
+    () => build({ fixedRestParameters: { data: ["message"] } }),
+    /cannot omit an optional parameter before data; forward the earlier/u,
+  );
+  const omittedRest = build({ omittedRestParameters: ["data"] });
+  assert.deepEqual(argumentNames(omittedRest), ["name"]);
+  assert.deepEqual(omittedNames(omittedRest), ["label"]);
+  const forwardedRest = build({
+    forwardedOptionalParameters: ["label"],
+    fixedRestParameters: { data: ["message"] },
+  });
+  assert.deepEqual(argumentNames(forwardedRest), ["name", "label", "message"]);
+
+  // A fixed literal cannot follow an omitted optional parameter either.
+  method.shape.args.splice(1, 2,
+    { name: "label", optional: true, type: stringShape },
+    { name: "tag", optional: true, type: { kind: "literal", value: "v1" } },
+  );
+  assert.throws(
+    () => build({ fixedArguments: { tag: "v1" } }, fixedException),
+    /cannot omit an optional parameter before tag; forward the earlier/u,
+  );
+  // Fixed before omitted is valid, and a fixed optional is not reported as omitted.
+  method.shape.args.splice(1, 2,
+    { name: "tag", optional: true, type: { kind: "literal", value: "v1" } },
+    { name: "label", optional: true, type: stringShape },
+  );
+  const fixedFirst = build({ fixedArguments: { tag: "v1" } }, fixedException);
+  assert.deepEqual(argumentNames(fixedFirst), ["name"]);
+  assert.deepEqual(omittedNames(fixedFirst), ["label"]);
+  assert.deepEqual(fixedFirst.typescript.signaturePolicy.fixedArguments, { tag: "v1" });
+
+  // Forwarding a prefix of the optional parameters omits the rest.
+  method.shape.args.splice(1, 2,
+    { name: "first", optional: true, type: stringShape },
+    { name: "second", optional: true, type: stringShape },
+  );
+  const prefix = build({ forwardedOptionalParameters: ["first"] });
+  assert.deepEqual(argumentNames(prefix), ["name", "first"]);
+  assert.deepEqual(omittedNames(prefix), ["second"]);
 });
 
 test("rest parameters require an explicit fixed-arity specialization", () => {
@@ -860,7 +929,6 @@ test("rest parameters require an explicit fixed-arity specialization", () => {
 test("reviewed method specializations can project a disposer signature", () => {
   const disposerGeneration = structuredClone(generation);
   disposerGeneration.methodPolicies["Widget.getAttribute"] = {
-    omittedOptionalParameters: ["options"],
     omittedRequiredParameters: ["type"],
     parameterRenames: { listener: "subscription" },
   };

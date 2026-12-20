@@ -280,11 +280,6 @@
       "properties": {
         "visibility": { "enum": ["public", "private"] },
         "signature": { "type": "integer", "minimum": 0 },
-        "omittedOptionalParameters": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
-        },
         "forwardedOptionalParameters": {
           "type": "array",
           "uniqueItems": true,

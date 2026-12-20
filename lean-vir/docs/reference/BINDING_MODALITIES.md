@@ -293,10 +293,10 @@ cannot be inferred from that declaration:
 
 ```json
 "methodPolicies": {
-  "CanvasRenderingContext2D.arc": {
-    "omittedOptionalParameters": ["counterclockwise"],
+  "CanvasRenderingContext2D.fill": {
+    "signature": 0,
     "semantics": "preserving",
-    "reason": "Omitting counterclockwise preserves the TypeScript default value false."
+    "reason": "The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default."
   },
   "Element.querySelector": {
     "signature": 4
@@ -309,15 +309,23 @@ selects a zero-based overload explicitly. A required
 parameter can be omitted only by naming it in `omittedRequiredParameters` and
 providing a justified operation exception; this deliberately marks a reviewed
 signature projection rather than a faithful translation. Overload selection,
-optional or rest-parameter omission, fixed arguments, and parameter projection
-must carry `semantics` plus `reason` when no operation exception classifies the
-change. Every optional parameter must be listed in either
-`omittedOptionalParameters` or `forwardedOptionalParameters`. The latter emits
-the native value-or-undefined type, including undefined from the parameter's
-`?` syntax. Forwarding is appropriate when the API treats explicit `undefined`
-like omission, as React's dependency argument does; it does not preserve
-`arguments.length`. A rest parameter must be omitted explicitly or projected to one or more
-named fixed-arity Lean binders through `fixedRestParameters`. A method policy or reviewed protocol can mark an implementation declaration
+rest-parameter omission, optional-parameter forwarding, fixed arguments, and
+parameter projection must carry `semantics` plus `reason` when no operation
+exception classifies the change.
+
+Optional parameters that are neither forwarded nor fixed are omitted by
+default: the generated call stops before the first of them, exactly like a
+shorter JavaScript call, so the host applies its own default. Omission needs no
+policy and counts as a faithful translation. Arguments are positional, so
+nothing can be passed after an omitted parameter: a later forwarded parameter,
+fixed argument or fixed-arity rest parameter is rejected. To pass an optional
+parameter, list it in `forwardedOptionalParameters`, along with every optional
+parameter before it. Forwarding emits the native value-or-undefined type,
+including undefined from the parameter's `?` syntax. It is appropriate when the
+API treats explicit `undefined` like omission, as React's dependency argument
+does; it does not preserve `arguments.length`. A rest parameter must be omitted
+explicitly or projected to one or more named fixed-arity Lean binders through
+`fixedRestParameters`. A method policy or reviewed protocol can mark an implementation declaration
 `visibility: "private"`; public is the default. Private implementations remain
 in the compiler inventory and must be reachable from a public API.
 The existing `vir_js` attribute preserves its
