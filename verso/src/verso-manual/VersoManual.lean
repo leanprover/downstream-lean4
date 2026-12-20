@@ -14,6 +14,7 @@ public import Verso.Output.Html
 public import Verso.Output.Html.CssVars
 public import Verso.Output.Html.KaTeX
 public import Verso.Output.Html.ElasticLunr
+import Verso.Output.Html.Page
 public import Verso.Doc.Lsp
 public import Verso.Doc.Elab
 public import Verso.FS
@@ -28,7 +29,7 @@ public import VersoManual.Basic
 public import VersoManual.TeX
 public import VersoManual.TeX.Config
 public import VersoManual.Html
-public import VersoManual.Html.Hoist
+public import Verso.Output.Html.Hoist
 public import VersoManual.Html.Config
 public import VersoManual.Html.Features
 public import VersoManual.Html.Style
@@ -377,11 +378,12 @@ def traverse (text : Part Manual) (config : Config) : EmitM (Part Manual × Trav
     let endTime ← IO.monoMsNow
     if config.verbose then
       IO.println s!"  ... pass {i} completed in {endTime - startTime} ms"
-    if text' == text && state' == state then
-      return (text', state')
-    else
-      state := state'
-      text := text'
+    let done := text' == text && state' == state
+    state := state'
+    text := text'
+    if done then break
+  for message in state.toHtmlAssets.conflicts do
+    reportError message
   return (text, state)
 
 
@@ -500,6 +502,12 @@ partial def toc [Monad m] [Html.ToHtml Manual m (Doc.Inline Manual)] [MonadLiftT
       children := children.toList
     }
 
+/--
+Orders scripts so that each one comes after the files listed in its {name (full := StaticJsFile.after)}`after`
+field.
+
+Other scripts keep their relative order. Scripts with dependencies that can't be satisfied come last.
+-/
 partial def sortJs (extraJs : Array (Bool × StaticJsFile)) : Array (Bool × StaticJsFile) :=
   helper #[] extraJs
 where
@@ -549,20 +557,16 @@ def page (toc : List Html.Toc)
     (extraHead := config.extraHead |>.push extraHead)
     (extraContents := config.extraContents)
 
-def relativizeLinks (html : Html) : Html :=
-    -- Make all absolute URLS be relative to the site root, because that'll make them `<base>`-relative
-    Html.relativize #[] html
-
 open Verso.Output.Html in
 def renderPage (config : Config) (html : Html) : IO String := do
   -- The policy pass comes last so that it sees every script that ends up on the page.
-  let html ← IO.ofExcept <| ContentSecurityPolicy.apply config.contentSecurityPolicy
-    (Hoist.postprocess (relativizeLinks html))
+  let html ← IO.ofExcept <| finalizePage (some config.contentSecurityPolicy) html
+    (relativizeLinks := some Path.root)
   pure html.render
 
 
 open Output.Html in
-def xref (toc : List Html.Toc) (xrefJson : String) (findJs : String) (state : TraverseState) (config : Config) : Html :=
+def xref (toc : List Html.Toc) (findJs : String) (state : TraverseState) (config : Config) : Html :=
   page toc #["find"] "Cross-Reference Redirection" "Cross-Reference Redirection" html%{
     <section>
       <h1 id="title"></h1>
@@ -572,7 +576,7 @@ def xref (toc : List Html.Toc) (xrefJson : String) (findJs : String) (state : Tr
   state
   config
   (localItems := #[])
-  (extraJs := [s!"window.xref = {xrefJson};\n" ++ findJs])
+  (extraJs := [findJs])
 
 def emitXrefsJson (dir : System.FilePath) (state : TraverseState) : IO Unit := do
   let out := xrefJson state.domains state.externalTags
@@ -580,11 +584,11 @@ def emitXrefsJson (dir : System.FilePath) (state : TraverseState) : IO Unit := d
   let xrefJson := toString out
   IO.FS.writeFile (dir / "xref.json") xrefJson
 
-def emitFindHtml (toc : List Html.Toc) (dir : System.FilePath) (state : TraverseState) (xrefJson : String) (config : Config) : IO Unit := do
+def emitFindHtml (toc : List Html.Toc) (dir : System.FilePath) (state : TraverseState) (config : Config) : IO Unit := do
   emitXrefsJson dir state
   ensureDir (dir / "find")
   IO.FS.writeFile (dir / "find" / "index.html")
-    (Html.doctype ++ (← renderPage config (xref toc xrefJson find.js state config)))
+    (Html.doctype ++ (← renderPage config (xref toc find.js state config)))
 
 open Output.Html in
 /--
@@ -611,7 +615,7 @@ def searchResultsPage (toc : List Html.Toc) (bookTitle : Html) (state : Traverse
   Start the xref.json download in parallel with script loading. The search page JS can't fetch it
   until it runs, so without the preload the data fetch sits at the tail of the critical path.
   -/
-  (extraHead := html%{<link rel="preload" href="xref.json" as="fetch"/>})
+  (extraHead := html%{<link rel="preload" href="xref.json" as="fetch" crossorigin="anonymous"/>})
 
 def emitSearchResultsHtml
     (toc : List Html.Toc) (dir : System.FilePath) (bookTitle : Html)
@@ -804,8 +808,7 @@ where
       if let some alt := text.metadata.bind (·.shortTitle) then
         alt
       else titleHtml
-    let xrefJson ← IO.FS.readFile (dir / "xref.json")
-    emitFindHtml toc dir state xrefJson config.toConfig
+    emitFindHtml toc dir state config.toConfig
     if .search ∈ config.features then
       emitSearchResultsHtml toc dir titleToShow state config.toConfig
     IO.FS.withFile (dir.join "verso-vars.css") .write fun h => do
@@ -817,12 +820,6 @@ where
       copyRecursively src (dir.join dest)
     for (src, dest) in config.extraFilesHtml do
       copyRecursively src (dir.join dest)
-    for f in state.extraJsFiles do
-      ensureDir (dir.join "-verso-data")
-      (dir / "-verso-data" / f.filename).parent |>.forM fun d => ensureDir d
-      IO.FS.writeFile (dir / "-verso-data" / f.filename) f.contents.js
-      if let some m := f.sourceMap? then
-        IO.FS.writeFile (dir / "-verso-data" / m.filename) m.contents
     state.writeFiles (dir / "-verso-data")
 
     let rendered ← renderPage config.toConfig <|
@@ -890,8 +887,7 @@ where
     state.writeFiles (root / "-verso-data")
 
     emitPart titleToShow authors authorshipNote toc opts ctxt state definitionIds linkTargets {} true config.htmlDepth root text
-    let xrefJson ← IO.FS.readFile (root / "xref.json")
-    emitFindHtml toc root state xrefJson config.toConfig
+    emitFindHtml toc root state config.toConfig
     if .search ∈ config.features then
       emitSearchResultsHtml toc root titleToShow state config.toConfig
 

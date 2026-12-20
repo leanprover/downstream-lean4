@@ -18,6 +18,7 @@ public import VersoBlog.Template
 public import VersoBlog.Generate
 public import VersoTutorial.Basic
 import Verso.Output.Html.KaTeX
+import Verso.Output.Html.Page
 
 public section
 
@@ -210,7 +211,7 @@ def EmitM.writeHtmlFile (path : System.FilePath) (content : Html) : EmitM Unit :
   if (← readThe EmitContext).config.verbose then
     IO.println s!"Writing {path}"
   let policy := (← readThe EmitContext).config.contentSecurityPolicy
-  let content ← IO.ofExcept <| Output.Html.ContentSecurityPolicy.apply policy (Hoist.postprocess content)
+  let content ← IO.ofExcept <| Output.Html.finalizePage (some policy) content
   IO.FS.writeFile path <| doctype ++ "\n" ++ content.render
 
 def LocalToC.ofPage (path : Path) (text : Part Blog.Page) : EmitM LocalToC := do
@@ -499,7 +500,8 @@ def liftGenerate (act : Blog.GenerateM α) (site : Blog.Site) (state : Blog.Trav
       scripts := state.scripts.insertMany (mSt.extraJs |>.toArray |>.map (·.js)),
       stylesheets := state.stylesheets.insertMany (mSt.extraCss |>.toArray |>.map (·.css)),
       cssFiles := state.cssFiles ++ (mSt.extraCssFiles |>.toArray |>.map fun css => (css.filename, css.contents.css)),
-      jsFiles := state.jsFiles ++ (mSt.extraJsFiles |>.toArray |>.map fun js => (js.filename, js.contents.js, js.sourceMap?.map (fun m => (m.filename, m.contents)))),
+      jsFiles := state.jsFiles ++ (sortJs (mSt.extraJsFiles.toArray.map (false, ·.toStaticJsFile)) |>.filterMap fun (_, f) =>
+        mSt.extraJsFiles.get? f.filename |>.map fun js => (js.filename, js.contents.js, js.sourceMap?.map (fun m => (m.filename, m.contents)))),
       remoteContent := remoteContent
     },
     linkTargets,

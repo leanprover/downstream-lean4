@@ -20,9 +20,11 @@ public import Verso.Doc.ArgParse
 public import Verso.Doc.Elab.InlineString
 meta import Verso.Doc.Elab.InlineString
 public import Verso.Doc.Elab.Basic
+import Verso.Doc.Elab.Chunks
 import Verso.Doc.Elab.ExpanderAttribute
 public import Verso.Doc.Name
 import Verso.Doc.DocName
+import Verso.Doc.SemanticTokens.EmbeddedSyntax
 
 set_option doc.verso true
 
@@ -231,7 +233,7 @@ Top-level document elaboration monad. Can modify both DocElabM.State and PartEla
 public def PartElabM (α : Type) : Type := ReaderT DocElabContext (StateT DocElabM.State (StateT PartElabM.State TermElabM)) α
 
 public def PartElabM.run (ctx : DocElabContext) (st : DocElabM.State) (st' : PartElabM.State) (act : PartElabM α) : TermElabM (α × DocElabM.State × PartElabM.State) := do
-  let ((res, st), st') ← act ctx st st'
+  let ((res, st), st') ← EmbeddedLeanSyntax.collect <| act ctx st st'
   pure (res, st, st')
 
 public instance : Alternative PartElabM := inferInstanceAs <| Alternative (ReaderT DocElabContext (StateT DocElabM.State (StateT PartElabM.State TermElabM)))
@@ -286,7 +288,7 @@ This means it can modify the {lean}`DocElabM.State`, but it can only read from t
 public def DocElabM (α : Type) : Type := ReaderT DocElabContext (ReaderT PartElabM.State (StateT DocElabM.State TermElabM)) α
 
 public def DocElabM.run (ctx : DocElabContext) (st : DocElabM.State) (st' : PartElabM.State) (act : DocElabM α) : TermElabM (α × DocElabM.State) := do
-  StateT.run (act ctx st') st
+  EmbeddedLeanSyntax.collect <| StateT.run (act ctx st') st
 
 public instance : Inhabited (DocElabM α) := ⟨fun _ _ _ => default⟩
 
@@ -404,6 +406,7 @@ public def PartElabM.nextBlockDefinitionName : PartElabM Name := do
       Give its `DocElabContext` a `docConstName`."
   return blockDefinitionName docConstName (← incrementBlockIndex)
 
+open Chunks in
 /--
 Elaborates {name}`value` against the type {name}`typeSyntax`, and adds it to the environment as the
 compiled definition {name}`name`. Returns whether the definition was added.
@@ -438,6 +441,7 @@ def compileDefinition (typeSyntax : Term) (name : Name) (value : Term) (skipIfEr
       unless fvars.isEmpty do
         let refs := MessageData.joinSep (fvars.map (m!"`{mkFVar ·}`")).toList ", "
         throwError m!"Can't refer to a local variable here (reference to {refs})."
+      valueExpr ← chunkLargeArrays isContentType chunkThreshold name valueExpr
       let decl := Declaration.defnDecl {
         name,
         levelParams,

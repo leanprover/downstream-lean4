@@ -10,7 +10,8 @@ public import Verso.Output.Html
 public import MultiVerso.Path
 
 public import VersoManual.Basic
-public import VersoManual.Html.Hoist
+public import Verso.Output.Html.Hoist
+public import Verso.Output.Html.Relativize
 public import VersoSearch.DomainSearch
 import VersoManual.Html.Style
 
@@ -454,8 +455,8 @@ public def page
         <script src="toc-resize.js" defer="defer"></script>
         {extraJsFiles.map fun f => (html%{<script src={s!"{f.1}"} {...if f.2 then defer else #[]}></script>})}
         {extraStylesheets.map (fun url => html%{<link rel="stylesheet" href={url}/>})}
-        {extraCss.toArray.map (html%{<style>{Html.raw ·.css}</style>})}
-        {extraJs.toArray.map (html%{<script>{Html.raw ·.js}</script>})}
+        {extraCss.toArray.qsort (·.css < ·.css) |>.map (html%{<style>{Html.raw ·.css}</style>})}
+        {extraJs.toArray.qsort (·.js < ·.js) |>.map (html%{<script>{Html.raw ·.js}</script>})}
         {extraHead}
       </head>
       <body>
@@ -512,25 +513,3 @@ public def page
       </body>
     </html>
   }
-
-
-
-public def relativize (path : Path) (html : Html) : Html :=
-  html.rewritePostM (m := ReaderT Path Id)
-    (fun | .element t a c => rwTag t a c | h => return h) |>.run path
-where
-  urlAttr (name : String) : Bool := name ∈ ["href", "src", "data", "poster"]
-  rwAttr (attr : String × String) : ReaderT Path Id (String × String) := do
-    if urlAttr attr.fst && "/".isPrefixOf attr.snd then
-      let path := (← read)
-      pure { attr with
-        snd := path.relativize attr.snd
-      }
-    else
-      pure attr
-  rwTag (tag : String) (attrs : Array (String × String)) (content : Html) : ReaderT Path Id Html := do
-    if tag == "base" then return .element tag attrs content
-    -- Don't rewrite URLs that come from remote content. This attribute is inserted by the `ref`
-    -- role when referring to remote content.
-    if attrs.any (·.1 == "data-verso-remote") then return .element tag attrs content
-    return .element tag (← attrs.mapM rwAttr) content

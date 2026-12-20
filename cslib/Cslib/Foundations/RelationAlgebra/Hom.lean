@@ -9,7 +9,6 @@ module
 public import Cslib.Foundations.Data.SetRel
 public import Cslib.Foundations.RelationAlgebra.Basic
 public import Mathlib.Algebra.Star.MonoidHom
-public import Mathlib.Order.Hom.BoundedLattice
 
 /-!
 # Morphisms and isomorphisms of relation algebras
@@ -144,7 +143,7 @@ def trans (f : RelationAlgebraEquiv α β) (g : RelationAlgebraEquiv β γ) :
 /-- The `RelationAlgebraHom` underlying an `RelationAlgebraEquiv` -/
 @[simps]
 def toHom (f : RelationAlgebraEquiv α β) : RelationAlgebraHom α β :=
-  { (f.toOrderIso : BoundedLatticeHom α β), f.toStarMulEquiv.toStarMonoidHom with
+  { OrderIso.toBoundedLatticeHom f.toOrderIso, f.toStarMulEquiv.toStarMonoidHom with
     toFun := f}
 
 @[simp]

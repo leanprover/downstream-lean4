@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "anchors": [
+    {
+      "id": "browser.event",
+      "lean": "Lean.Vir.Browser.Event",
+      "ts": "LeanVir.Browser.Event",
+      "note": "Resource markers compare by identity suffix in v1."
+    },
+    {
+      "id": "react.root",
+      "lean": "Lean.Vir.React.Root",
+      "ts": "LeanVir.React.Root",
+      "note": "Resource markers compare by identity suffix in v1."
+    }
+  ]
+}

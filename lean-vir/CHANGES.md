@@ -1,0 +1,115 @@
+# unreleased
+------------------------------
+
+ - [browser] Use `Browser.AbortSignal.setup` with standard React effects to
+   give each setup its own signal. Use `Js.Function.unlessAborted` on both
+   Promise branches to skip retired callbacks before Lean entry. Combine
+   lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry.
+ - [react] Read normalized synthetic keys and typed native keyboard flags,
+   check component types with `ElementType.fromComponent?`, and share the
+   `useDismiss` popup press state with a blur handler.
+ - [js] Reuse native property keys and small numeric indices across renders
+   with `Js.Object.Key` and `Js.Number.IndexTable`.
+ - [infoview] Widgets now target React 19 and import `createRoot` from
+   `react-dom/client`. Update React 18 editor hosts before upgrading VIR.
+   Lean extension 0.0.246 provides the required modules (#348).
+ - [infoview] Resume pending widget loads when React Suspense reveals the
+   shell. Preserve fatal errors across refreshes and release unpublished
+   replacements when a load is interrupted (#348).
+ - [infoview] Subscribe to file progress, server stops and restarts. Preserve
+   the selection range when revealing a location in the editor.
+ - [infoview] Keep late type popups and clipboard feedback from appearing
+   on replacement goals. Position popups before paint and skip callbacks
+   after runtime disposal (#349).
+ - [packages] Rebuild programs with the matching SDK and deploy its matching
+   runtime for resource compatibility 24.
+ - [browser] Browser host providers for TypeScript members and reviewed
+   protocol accesses are now generated from the binding records. Provider maps
+   keep their keys and behavior. Generated receiver parameters lower whole
+   acronyms, such as `url` and `htmlElement`; update callers that pass them by
+   name (#350).
+
+# VIR v4.37.0
+------------------------------
+
+ - [lean] Support Lean 4.37.0 with a matching browser runtime and SDK.
+ - [packages] Rebuild programs with the matching SDK and deploy JavaScript
+   and Wasm from the same VIR revision. This update uses package format 14,
+   runtime ABI 5 and resource compatibility 22. The interface manifest stays
+   at version 17 (#343).
+ - [runtime] Catch synchronous throws from the built-in `Js.JSON.parse` and
+   `Js.decodeURIComponent` providers with `catch e : Js.Exception`. Untyped
+   `catch` and `<|>` still compile but now skip these recoverable throws.
+   Move unconditional cleanup to `finally` (#343).
+ - [lean] `RuntimeM` now uses `EIO RuntimeFailure`. Code that used
+   `unfold RuntimeM` to run `IO` no longer compiles. Keep ordinary `IO` in
+   the outer block and call `RuntimeM.run` there. See the
+   [migration guide](docs/design/JS_EXCEPTIONS.md#migrating-existing-handlers) (#343).
+ - [infoview] Import `Vir.Infoview.Widget` without installing Node or npm.
+   Lake embeds the widget from the runtime pack. For unpublished revisions,
+   set `VIR_RUNTIME_PACK` to the matching local pack. Core and binding
+   imports work without a pack (#323, #334).
+ - [infoview] Load `createRoot` from the entry point provided by the host.
+   Widgets now work with both React 18 and React 19 in Infoview (#338).
+ - [react] Render portals with `React.createPortal` and give each root a
+   distinct ID prefix with `Root.createWithPrefix`. Use `Hooks.useRovingFocus`,
+   `Hooks.useDismiss` and `Hooks.useFloating` for keyboard navigation,
+   dismissal and popup placement (#333).
+ - [react] Handle Escape and focus changes immediately after opening a
+   popup. The last popup opened gets Escape first. Set `consumeEscape` on
+   `useDismiss` to claim it when focus is elsewhere. Set `pointerOpened` on
+   `useFloating` to dismiss previews when the pointer leaves a previously
+   focused trigger. Unchanged groups keep their tab stops (#336, #337).
+ - [browser] Read and update browser history, inspect URL components and use
+   native JavaScript strings (#322). Use `js#"hello"` for literals and
+   `let label ← text.toJs` for computed Lean strings (#340).
+ - [lean] Derive JSON-safe writers and browser decoders for shared types.
+   Array and list decoding errors identify the failing element by index
+   (#318, #333).
+ - [runtime] Pass `Float64Array` to Lean functions that take `FloatArray`.
+   Each returned array owns a transferable buffer (#321).
+ - [runtime] Track downloads and startup with `onProgress`. Reuse verified
+   assets across program instances with `prepareProgramAssets` (#320).
+ - [runtime] Reduce allocations during package validation, reuse validated
+   manifests at startup and check object ABI support once per runtime entry.
+   Quickstart now displays initialization errors (#330, #331, #332).
+ - [build] Compile independent Wasm objects and generate browser packages
+   in parallel. Set `VIR_WASM_JOBS=1` or `VIR_PACKAGE_JOBS=1` to run the
+   corresponding phase serially (#328, #329).
+ - [build] Adapt package generation and the Wasm interpreter to changes in
+   Lean 4.38 nightly IR literals and call-site module metadata (#324, #342).
+
+# VIR v4.37.0-rc2
+------------------------------
+
+ - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds (#304).
+
+# VIR v4.37.0-rc1
+------------------------------
+
+ - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK (#280).
+
+# VIR v4.36.0
+------------------------------
+
+ - [runtime] Prepare a verified runtime before opening owned programs from in-memory
+   package bytes, sharing callable-contract validation, cancellation and disposal
+   with URL loading. Preparation and byte creation use explicit cancellation;
+   URL acquisition keeps its deadline (#278).
+ - [lean] Support Lean 4.36.0 with a matching browser runtime and SDK.
+
+# VIR v4.36.0-rc2
+------------------------------
+
+ - [lean] Support Lean 4.36.0-rc2, with matching browser runtime and SDK.
+ - [runtime] Support byte-array size, mutation and equality, Float conversion
+   and minimum/maximum, and proof-bearing character construction (#270).
+
+# VIR v4.36.0-rc1
+------------------------------
+
+ - [lean] Support Lean 4.36.0-rc1 (#266).
+ - [packages] Adapt package extraction to Lean's updated compiler metadata and
+   reject unsupported spill-based interpreter instructions (#266).
+ - [tests] Retain complete resource-test output and check expected diagnostics
+   and timeout behavior (#266).

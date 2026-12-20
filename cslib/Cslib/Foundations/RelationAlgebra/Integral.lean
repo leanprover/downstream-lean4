@@ -14,6 +14,8 @@ public import Cslib.Foundations.RelationAlgebra.SpecialElements
 
 namespace Cslib.RelationAlgebra
 
+open HasMulResidual
+
 variable {α : Type*} [RelationAlgebra α] {a b : α}
 
 lemma IsIntegral.relDom_eq_one (h : IsIntegral α) (ha : a ≠ ⊥) : relDom a = 1 := by
@@ -42,7 +44,6 @@ theorem isIntegral_iff_forall_relCod :
     IsIntegral α ↔ Nontrivial α ∧ ∀ a : α, a ≠ ⊥ → relCod a = 1 := by
   refine ⟨fun h ↦ ⟨h.nontrivial, fun a ha ↦ h.relCod_eq_one ha⟩, ?_⟩
   simp_rw [isIntegral_iff_forall_relDom, and_imp, ← relCod_star]
-  refine fun hnt h ↦ ⟨hnt, fun a hbot ↦ ?_⟩
   grind [star_inj, star_bot]
 
 lemma IsIntegral.mul_eq_bot_iff (h : IsIntegral α) : a * b = ⊥ ↔ a = ⊥ ∨ b = ⊥ := by

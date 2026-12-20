@@ -19,7 +19,6 @@ Nerodia.CPyIO.ofBind
 Nerodia.CPyIO.promote
 Nerodia.CPyIO.pure
 Nerodia.CPyIO.raise
-Nerodia.CPyIO.raw (deprecated)
 Nerodia.CPyIO.toAlternative
 Nerodia.CPyIO.toEIO
 Nerodia.CPyIO.toExceptT
@@ -59,13 +58,9 @@ Nerodia.CodecErrors.surrogateEscape
 Nerodia.CodecErrors.surrogatePass
 Nerodia.CodecErrors.toString (proj)
 Nerodia.CodecErrors.xmlCharRefReplace
-Nerodia.Constant
 Nerodia.DecidablePy (type abbrev)
 Nerodia.IO.toPyIO
 Nerodia.IsPy
-Nerodia.IsSubtypeOf (deprecated)
-Nerodia.IsSubtypeOf.infer_subtype (deprecated)
-Nerodia.IsSubtypeOf.mk
 Nerodia.MonadPy
 Nerodia.MonadPy.getPyThreadCtxUnsafe (proj)
 Nerodia.MonadPy.mk
@@ -107,7 +102,7 @@ Nerodia.PromotableRtl.intro
 Nerodia.PromotableT
 Nerodia.PromotableT.infer
 Nerodia.PromotableT.intro
-Nerodia.Py (irreducible)
+Nerodia.Py (type abbrev)
 Nerodia.Py.attachType
 Nerodia.Py.attachType_spec
 Nerodia.Py.ext
@@ -116,11 +111,12 @@ Nerodia.Py.ofPyObject
 Nerodia.Py.promote
 Nerodia.Py.toPyObject
 Nerodia.Py.toPyObject_eq_self
-Nerodia.Py.toPyObject_hasType
+Nerodia.Py.toPyObject_hasTyping
 Nerodia.Py.toPyObject_ofPyObject
 Nerodia.Py.toPyObject_promote
 Nerodia.Py.toPy_eq_toPyObject
 Nerodia.PyAny (type abbrev)
+Nerodia.PyAsyncIterator (type abbrev)
 Nerodia.PyAttrInit (irreducible)
 Nerodia.PyAttrInit.ofCPyIO
 Nerodia.PyBaseException (type abbrev)
@@ -151,26 +147,57 @@ Nerodia.PyBuffer.decodeUTF8
 Nerodia.PyBuffer.decodeUTF8_eq_decode
 Nerodia.PyBuffer.getByteArray
 Nerodia.PyBufferView (type abbrev)
-Nerodia.PyBufferView.decode
-Nerodia.PyBufferView.decodeUTF8
-Nerodia.PyBufferView.decodeUTF8_spec
-Nerodia.PyBufferView.decode_spec
-Nerodia.PyBufferView.getByteArray
-Nerodia.PyBufferView.getByteArray_spec
+Nerodia.PyBufferView.decode (deprecated)
+Nerodia.PyBufferView.decodeUTF8 (deprecated)
+Nerodia.PyBufferView.decodeUTF8_spec (deprecated)
+Nerodia.PyBufferView.decode_spec (deprecated)
+Nerodia.PyBufferView.getByteArray (deprecated)
+Nerodia.PyBufferView.getByteArray_spec (deprecated)
 Nerodia.PyBufferView.toPyBuffer
 Nerodia.PyBufferView.toPyBuffer_eq_toPy
+Nerodia.PyByteArray (type abbrev)
+Nerodia.PyByteArray.concat
+Nerodia.PyByteArray.decode
+Nerodia.PyByteArray.decodeUTF8
+Nerodia.PyByteArray.decodeUTF8_eq_decode
+Nerodia.PyByteArray.getByteArray
+Nerodia.PyByteArray.getSize
+Nerodia.PyByteArray.getUSize
 Nerodia.PyBytes (type abbrev)
+Nerodia.PyBytes.decode
+Nerodia.PyBytes.decodeUTF8
+Nerodia.PyBytes.decodeUTF8_eq_decode
+Nerodia.PyBytes.get
+Nerodia.PyBytes.getElem_eq
+Nerodia.PyBytes.get_eq
 Nerodia.PyBytes.size
 Nerodia.PyBytes.sizeImpl
 Nerodia.PyBytes.size_eq
 Nerodia.PyBytes.toByteArray
+Nerodia.PyBytes.uget
+Nerodia.PyBytes.ugetElem_eq
+Nerodia.PyBytes.uget_eq
 Nerodia.PyBytes.usize
 Nerodia.PyBytes.usize_eq
+Nerodia.PyDict (type abbrev)
+Nerodia.PyDict.clear
+Nerodia.PyDict.delDictItem
+Nerodia.PyDict.getDictItem?
+Nerodia.PyDict.getItems
+Nerodia.PyDict.getKeys
+Nerodia.PyDict.getSize
+Nerodia.PyDict.getUSize
+Nerodia.PyDict.getValues
+Nerodia.PyDict.new
+Nerodia.PyDict.setDictItem
 Nerodia.PyEOFError (type abbrev)
+Nerodia.PyEllipsis (type abbrev)
 Nerodia.PyEnvironment
+Nerodia.PyEnvironment.ellipsis
 Nerodia.PyEnvironment.false
 Nerodia.PyEnvironment.getOrInit
 Nerodia.PyEnvironment.none
+Nerodia.PyEnvironment.notImplemented
 Nerodia.PyEnvironment.true
 Nerodia.PyException (type abbrev)
 Nerodia.PyFalse (type abbrev)
@@ -207,6 +234,19 @@ Nerodia.PyInt.toUInt32?
 Nerodia.PyInt.toUInt64?
 Nerodia.PyInt.toUInt8?
 Nerodia.PyInt.toUSize?
+Nerodia.PyIterator (type abbrev)
+Nerodia.PyIterator.next?
+Nerodia.PyList (type abbrev)
+Nerodia.PyList.append
+Nerodia.PyList.getArray
+Nerodia.PyList.getListItem
+Nerodia.PyList.getSize
+Nerodia.PyList.getUSize
+Nerodia.PyList.insert
+Nerodia.PyList.new
+Nerodia.PyList.reverse
+Nerodia.PyList.setListItem
+Nerodia.PyList.sort
 Nerodia.PyMethFastCall (irreducible)
 Nerodia.PyMethFastCall.ofPyIO
 Nerodia.PyMethNoArgs (irreducible)
@@ -220,70 +260,105 @@ Nerodia.PyModuleInit.ofPyIO
 Nerodia.PyNever (type abbrev)
 Nerodia.PyNever.elim (irreducible)
 Nerodia.PyNone (type abbrev)
-Nerodia.PyNone.isNone_eq_true (deprecated)
+Nerodia.PyNotImplemented (type abbrev)
 Nerodia.PyOSError (type abbrev)
 Nerodia.PyObject (type abbrev)
-Nerodia.PyObject.HasType
-Nerodia.PyObject.HasType.left
-Nerodia.PyObject.HasType.not_never
-Nerodia.PyObject.HasType.object
-Nerodia.PyObject.HasType.promote
-Nerodia.PyObject.HasType.right
-Nerodia.PyObject.HasType.union_left
-Nerodia.PyObject.HasType.union_right
+Nerodia.PyObject.HasTyping
+Nerodia.PyObject.HasTyping.left
+Nerodia.PyObject.HasTyping.not_never
+Nerodia.PyObject.HasTyping.object
+Nerodia.PyObject.HasTyping.promote
+Nerodia.PyObject.HasTyping.right
+Nerodia.PyObject.HasTyping.union_left
+Nerodia.PyObject.HasTyping.union_right
+Nerodia.PyObject.aiter
 Nerodia.PyObject.attachType
 Nerodia.PyObject.bytes
+Nerodia.PyObject.call
 Nerodia.PyObject.call0
 Nerodia.PyObject.call1
+Nerodia.PyObject.contains
+Nerodia.PyObject.delItem
 Nerodia.PyObject.float
 Nerodia.PyObject.getAttr
 Nerodia.PyObject.getAttrByString
+Nerodia.PyObject.getBufferAsByteArray
+Nerodia.PyObject.getItem
+Nerodia.PyObject.getPyAsyncIterator?
 Nerodia.PyObject.getPyBuffer?
+Nerodia.PyObject.getPyIterator?
 Nerodia.PyObject.getType
 Nerodia.PyObject.index
 Nerodia.PyObject.int
-Nerodia.PyObject.isNone (deprecated)
-Nerodia.PyObject.isNone_iff_hasType (deprecated)
+Nerodia.PyObject.iter
+Nerodia.PyObject.len
 Nerodia.PyObject.repr
 Nerodia.PyObject.setAttr
 Nerodia.PyObject.setAttrByString
+Nerodia.PyObject.setItem
 Nerodia.PyObject.str
 Nerodia.PyObject.toPyObject_attachType
+Nerodia.PyObject.ulen
 Nerodia.PyObjectView (type abbrev)
+Nerodia.PyObjectView.aiter
+Nerodia.PyObjectView.aiter_spec
 Nerodia.PyObjectView.bytes
 Nerodia.PyObjectView.bytes_spec
+Nerodia.PyObjectView.call
 Nerodia.PyObjectView.call0
 Nerodia.PyObjectView.call0_spec
 Nerodia.PyObjectView.call1
 Nerodia.PyObjectView.call1_spec
+Nerodia.PyObjectView.call_spec
+Nerodia.PyObjectView.contains
+Nerodia.PyObjectView.contains_spec
+Nerodia.PyObjectView.delItem
+Nerodia.PyObjectView.delItem_spec
 Nerodia.PyObjectView.float
 Nerodia.PyObjectView.float_spec
 Nerodia.PyObjectView.getAttr
 Nerodia.PyObjectView.getAttrByString
 Nerodia.PyObjectView.getAttrByString_spec
 Nerodia.PyObjectView.getAttr_spec
+Nerodia.PyObjectView.getBufferAsByteArray
+Nerodia.PyObjectView.getBufferAsByteArray_spec
+Nerodia.PyObjectView.getItem
+Nerodia.PyObjectView.getItem_spec
+Nerodia.PyObjectView.getPyAsyncIterator?
+Nerodia.PyObjectView.getPyAsyncIterator?_spec
 Nerodia.PyObjectView.getPyBuffer?
 Nerodia.PyObjectView.getPyBuffer?_spec
+Nerodia.PyObjectView.getPyIterator?
+Nerodia.PyObjectView.getPyIterator?_spec
 Nerodia.PyObjectView.getType
 Nerodia.PyObjectView.getType_spec
 Nerodia.PyObjectView.index
 Nerodia.PyObjectView.index_spec
 Nerodia.PyObjectView.int
 Nerodia.PyObjectView.int_spec
-Nerodia.PyObjectView.isNone (deprecated)
-Nerodia.PyObjectView.isNone_spec (deprecated)
+Nerodia.PyObjectView.iter
+Nerodia.PyObjectView.iter_spec
+Nerodia.PyObjectView.len
+Nerodia.PyObjectView.len_spec
 Nerodia.PyObjectView.repr
 Nerodia.PyObjectView.repr_spec
 Nerodia.PyObjectView.setAttr
 Nerodia.PyObjectView.setAttrByString
 Nerodia.PyObjectView.setAttrByString_spec
 Nerodia.PyObjectView.setAttr_spec
+Nerodia.PyObjectView.setItem
+Nerodia.PyObjectView.setItem_spec
 Nerodia.PyObjectView.str
 Nerodia.PyObjectView.str_spec
 Nerodia.PyObjectView.toPyObject
 Nerodia.PyObjectView.toPyObject_eq_toPy
+Nerodia.PyObjectView.ulen
+Nerodia.PyObjectView.ulen_spec
 Nerodia.PyRuntimeError (type abbrev)
 Nerodia.PyStr (type abbrev)
+Nerodia.PyStr.decode
+Nerodia.PyStr.decodeUTF8
+Nerodia.PyStr.decodeUTF8_eq_decode
 Nerodia.PyStr.encode
 Nerodia.PyStr.encodeUTF8
 Nerodia.PyStr.toString
@@ -293,6 +368,19 @@ Nerodia.PyThreadCtxT.run
 Nerodia.PyThreadCtxT.run'
 Nerodia.PyThreadCtxT.toM
 Nerodia.PyTrue (type abbrev)
+Nerodia.PyTuple (type abbrev)
+Nerodia.PyTuple.get
+Nerodia.PyTuple.getElem_eq
+Nerodia.PyTuple.get_eq
+Nerodia.PyTuple.size
+Nerodia.PyTuple.sizeImpl
+Nerodia.PyTuple.size_eq
+Nerodia.PyTuple.toArray
+Nerodia.PyTuple.uget
+Nerodia.PyTuple.ugetElem_eq
+Nerodia.PyTuple.uget_eq
+Nerodia.PyTuple.usize
+Nerodia.PyTuple.usize_eq
 Nerodia.PyType (type abbrev)
 Nerodia.PyType.getQualName
 Nerodia.PyTypeError (type abbrev)
@@ -308,18 +396,25 @@ Nerodia.ToTypeExpr
 Nerodia.ToTypeExpr.mk
 Nerodia.ToTypeExpr.toTypeExpr (proj)
 Nerodia.TypeExpr
+Nerodia.TypeExpr.asyncIterator (irreducible)
 Nerodia.TypeExpr.baseException (irreducible)
 Nerodia.TypeExpr.bool (irreducible)
 Nerodia.TypeExpr.buffer (irreducible)
+Nerodia.TypeExpr.bytearray (irreducible)
 Nerodia.TypeExpr.bytes (irreducible)
+Nerodia.TypeExpr.dict (irreducible)
+Nerodia.TypeExpr.ellipsisType (irreducible)
 Nerodia.TypeExpr.eofError (irreducible)
 Nerodia.TypeExpr.exception (irreducible)
 Nerodia.TypeExpr.false (irreducible)
 Nerodia.TypeExpr.float (irreducible)
 Nerodia.TypeExpr.int (irreducible)
+Nerodia.TypeExpr.iterator (irreducible)
+Nerodia.TypeExpr.list (irreducible)
 Nerodia.TypeExpr.moduleType (irreducible)
 Nerodia.TypeExpr.never (irreducible)
 Nerodia.TypeExpr.none (irreducible)
+Nerodia.TypeExpr.notImplementedType (irreducible)
 Nerodia.TypeExpr.object (irreducible)
 Nerodia.TypeExpr.ofString
 Nerodia.TypeExpr.optional
@@ -329,19 +424,14 @@ Nerodia.TypeExpr.str (irreducible)
 Nerodia.TypeExpr.systemError (irreducible)
 Nerodia.TypeExpr.toString (proj)
 Nerodia.TypeExpr.true (irreducible)
+Nerodia.TypeExpr.tuple (irreducible)
 Nerodia.TypeExpr.type (irreducible)
 Nerodia.TypeExpr.typeError (irreducible)
 Nerodia.TypeExpr.union
 Nerodia.TypeExpr.valueError (irreducible)
 Nerodia.Typing (irreducible)
-Nerodia.Typing.HasType (deprecated)
-Nerodia.Typing.HasType.left (deprecated)
-Nerodia.Typing.HasType.object (deprecated)
-Nerodia.Typing.HasType.right (deprecated)
-Nerodia.Typing.HasType.union_left (deprecated)
-Nerodia.Typing.HasType.union_right (deprecated)
 Nerodia.Typing.Subset
-Nerodia.Typing.Subset.hasType_of_hasType
+Nerodia.Typing.Subset.hasTyping_of_hasTyping
 Nerodia.Typing.Subset.inter_left
 Nerodia.Typing.Subset.inter_right
 Nerodia.Typing.Subset.never
@@ -354,32 +444,34 @@ Nerodia.Typing.Subset.union_left
 Nerodia.Typing.Subset.union_right
 Nerodia.Typing.any
 Nerodia.Typing.any_eq_object
+Nerodia.Typing.asyncIterator
 Nerodia.Typing.baseException
 Nerodia.Typing.bool
 Nerodia.Typing.bool_eq_false_union_true
 Nerodia.Typing.buffer
+Nerodia.Typing.bytearray
 Nerodia.Typing.bytes
+Nerodia.Typing.dict
+Nerodia.Typing.ellipsisType
 Nerodia.Typing.eofError
 Nerodia.Typing.exception
 Nerodia.Typing.ext
 Nerodia.Typing.ext_iff
 Nerodia.Typing.false
 Nerodia.Typing.float
-Nerodia.Typing.hasType_inter_iff_and (deprecated)
-Nerodia.Typing.hasType_ofFn_iff (deprecated)
-Nerodia.Typing.hasType_union_iff_or (deprecated)
 Nerodia.Typing.int
 Nerodia.Typing.inter
 Nerodia.Typing.inter_iff_and
 Nerodia.Typing.inter_never
 Nerodia.Typing.inter_object
+Nerodia.Typing.iterator
+Nerodia.Typing.list
 Nerodia.Typing.moduleType
 Nerodia.Typing.never
 Nerodia.Typing.never_inter
-Nerodia.Typing.never_subset (deprecated)
 Nerodia.Typing.never_union
 Nerodia.Typing.none
-Nerodia.Typing.not_hasType_never (deprecated)
+Nerodia.Typing.notImplementedType
 Nerodia.Typing.object
 Nerodia.Typing.object_inter
 Nerodia.Typing.object_union
@@ -392,7 +484,9 @@ Nerodia.Typing.runtimeError
 Nerodia.Typing.str
 Nerodia.Typing.subset_iff_forall
 Nerodia.Typing.systemError
+Nerodia.Typing.toTypeExpr (alias)
 Nerodia.Typing.true
+Nerodia.Typing.tuple
 Nerodia.Typing.type
 Nerodia.Typing.typeError
 Nerodia.Typing.union
@@ -402,23 +496,32 @@ Nerodia.Typing.union_object
 Nerodia.Typing.valueError
 Nerodia.ViewPy
 Nerodia.ViewPy.eq_py
-Nerodia.ViewPy.isPyT (deprecated)
 Nerodia.ViewPy.mk
-Nerodia.any
-Nerodia.baseException
-Nerodia.bool
-Nerodia.buffer
-Nerodia.bytes
+Nerodia.any (alias)
+Nerodia.asyncIterator (alias)
+Nerodia.baseException (alias)
+Nerodia.bool (alias)
+Nerodia.buffer (alias)
+Nerodia.bytearray (alias)
+Nerodia.bytes (alias)
 Nerodia.decode
-Nerodia.eofError
-Nerodia.exception
-Nerodia.float
+Nerodia.dict (alias)
+Nerodia.ellipsisType (alias)
+Nerodia.eofError (alias)
+Nerodia.exception (alias)
+Nerodia.float (alias)
+Nerodia.getPyEllipsis
+Nerodia.getPyEnvironment (alias)
 Nerodia.getPyFalse
 Nerodia.getPyNone
+Nerodia.getPyNotImplemented
 Nerodia.getPyTrue
 Nerodia.import
-Nerodia.int
+Nerodia.int (alias)
+Nerodia.iterator (alias)
+Nerodia.list (alias)
 Nerodia.mkPyBool
+Nerodia.mkPyByteArray
 Nerodia.mkPyBytes
 Nerodia.mkPyFin
 Nerodia.mkPyFloat
@@ -429,17 +532,21 @@ Nerodia.mkPyInt16
 Nerodia.mkPyInt32
 Nerodia.mkPyInt64
 Nerodia.mkPyInt8
+Nerodia.mkPyList
 Nerodia.mkPyNat
 Nerodia.mkPyStr
+Nerodia.mkPyTuple
 Nerodia.mkPyUInt16
 Nerodia.mkPyUInt32
 Nerodia.mkPyUInt64
 Nerodia.mkPyUInt8
 Nerodia.mkPyUSize
-Nerodia.moduleType
-Nerodia.never
-Nerodia.object
-Nerodia.osError
+Nerodia.moduleType (alias)
+Nerodia.never (alias)
+Nerodia.notImplementedType (alias)
+Nerodia.null (alias)
+Nerodia.object (alias)
+Nerodia.osError (alias)
 Nerodia.raise
 Nerodia.raiseIOError
 Nerodia.raisePyEOFError
@@ -447,12 +554,14 @@ Nerodia.raisePyOSError
 Nerodia.raisePyRuntimeError
 Nerodia.raisePyTypeError
 Nerodia.raisePyValueError
-Nerodia.runtimeError
-Nerodia.str
-Nerodia.systemError
+Nerodia.runtimeError (alias)
+Nerodia.str (alias)
+Nerodia.systemError (alias)
+Nerodia.toPy (alias)
 Nerodia.toPy_eq_promote
 Nerodia.toPy_eq_self
-Nerodia.type
-Nerodia.typeError
-Nerodia.valueError
+Nerodia.tuple (alias)
+Nerodia.type (alias)
+Nerodia.typeError (alias)
+Nerodia.valueError (alias)
 Nerodia.«term_⦂_»
