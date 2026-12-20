@@ -378,7 +378,18 @@ LEAN_EXPORT lean_obj_res nerodia_py_thread_ctx_mk_nth_arg(b_lean_obj_arg ctx, si
   return nerodia_of_object(Py_NewRef(((PyObject**)args)[i]), ctx);
 }
 
+/* releaseUnsafe : CPyBaseResult -> BaseIO Unit */
+LEAN_EXPORT lean_obj_res nerodia_cpy_base_result_release(size_t result) {
+  Py_DECREF((PyObject*)result);
+  return lean_box(0);
+}
+
 /* ### Exceptions */
+
+/* hasTypeErrorUnsafe : @& PyThreadCtx -> BaseIO Bool */
+LEAN_EXPORT uint8_t nerodia_py_thread_ctx_has_type_error(b_lean_obj_arg ctx) {
+  return (uint8_t)PyErr_ExceptionMatches(PyExc_TypeError);
+}
 
 /* clearError : @& PyThreadCtx -> BaseIO Unit */
 LEAN_EXPORT lean_obj_res nerodia_py_thread_ctx_clear_error(b_lean_obj_arg ctx) {
@@ -531,6 +542,40 @@ LEAN_EXPORT uint8_t nerodia_py_object_is_none(b_lean_obj_arg self) {
   return nerodia_to_object(self) == Py_None;
 }
 
+/* ### Ellipsis */
+
+/* ellipsis : @& PyEnvironment -> PyEllipsis */
+LEAN_EXPORT lean_obj_res nerodia_py_environment_ellipsis(b_lean_obj_arg env) {
+  return nerodia_of_immortal_object(Py_Ellipsis, env);
+}
+
+/* getPyEllipsis : CPyBaseIO PyEllipsis */
+LEAN_EXPORT size_t nerodia_get_py_ellipsis() {
+  return (size_t)Py_Ellipsis;
+}
+
+/* isEllipsis : @& PyObject -> Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_is_ellipsis(b_lean_obj_arg self) {
+  return nerodia_to_object(self) == Py_Ellipsis;
+}
+
+/* ### NotImplemented */
+
+/* notImplemented : @& PyEnvironment -> PyNotImplemented */
+LEAN_EXPORT lean_obj_res nerodia_py_environment_not_implemented(b_lean_obj_arg env) {
+  return nerodia_of_immortal_object(Py_NotImplemented, env);
+}
+
+/* getPyNotImplemented : CPyBaseIO PyNotImplemented */
+LEAN_EXPORT size_t nerodia_get_py_not_implemented() {
+  return (size_t)Py_NotImplemented;
+}
+
+/* isNotImplemented : @& PyObject -> Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_is_not_implemented(b_lean_obj_arg self) {
+  return nerodia_to_object(self) == Py_NotImplemented;
+}
+
 /* ### bool */
 
 /* false : @& PyEnvironment -> PyFalse */
@@ -609,6 +654,68 @@ LEAN_EXPORT uint32_t nerodia_py_object_set_attr_by_string
     lean_string_cstr(name), nerodia_to_object(val));
 }
 
+/* lenUnsafe : @& PyObject -> BaseIO ISize */
+LEAN_EXPORT size_t nerodia_py_object_len(b_lean_obj_arg self) {
+  return (size_t)PyObject_Size(nerodia_to_object(self));
+}
+
+/* containsUnsafe : @& PyObject -> @& PyObject -> BaseIO Int32 */
+LEAN_EXPORT uint32_t nerodia_py_object_contains(b_lean_obj_arg self, b_lean_obj_arg item) {
+  return (uint32_t)PySequence_Contains(nerodia_to_object(self), nerodia_to_object(item));
+}
+
+/* getItem : @& PyObject -> @& PyObject -> CPyIO PyObject */
+LEAN_EXPORT size_t nerodia_py_object_get_item(b_lean_obj_arg self, b_lean_obj_arg key) {
+  return (size_t)PyObject_GetItem(nerodia_to_object(self), nerodia_to_object(key));
+}
+
+/* setItem : @& PyObject -> @& PyObject -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_object_set_item
+  (b_lean_obj_arg self, b_lean_obj_arg key, b_lean_obj_arg val)
+{
+  return (uint32_t)PyObject_SetItem(nerodia_to_object(self),
+    nerodia_to_object(key), nerodia_to_object(val));
+}
+
+/* delItem : @& PyObject -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_object_del_item(b_lean_obj_arg self, b_lean_obj_arg key) {
+  return (uint32_t)PyObject_DelItem(nerodia_to_object(self), nerodia_to_object(key));
+}
+
+/* iter : @& PyObject -> CPyIO PyIterator */
+LEAN_EXPORT size_t nerodia_py_object_iter(b_lean_obj_arg self) {
+  return (size_t)PyObject_GetIter(nerodia_to_object(self));
+}
+
+/* aiter : @& PyObject -> CPyIO PyAsyncIterator */
+LEAN_EXPORT size_t nerodia_py_object_aiter(b_lean_obj_arg self) {
+  return (size_t)PyObject_GetAIter(nerodia_to_object(self));
+}
+
+/* getBufferAsByteArrayUnsafe : @& PyObject -> BaseIO (Option ByteArray) */
+LEAN_EXPORT lean_obj_res nerodia_py_object_get_buffer_as_byte_array(b_lean_obj_arg buf) {
+  // When Nerodia supports free-threading, ensure thread-safe buffer use.
+  Py_buffer view;
+  PyObject *buf_obj = nerodia_to_object(buf);
+  if (PyObject_GetBuffer(buf_obj, &view, PyBUF_SIMPLE) < 0) {
+    return lean_box(0); // Option.none
+  }
+  lean_object* ba = lean_alloc_sarray(1, view.len, view.len);
+  memcpy(lean_sarray_cptr(ba), view.buf, view.len);
+  PyBuffer_Release(&view);
+  lean_object* opt = lean_alloc_ctor(1, 1, 0);
+  lean_ctor_set(opt, 0, ba); // Option.some
+  return opt;
+}
+
+/* call : @& PyObject -> @& PyTuple -> @& PyDict -> CPyIO PyObject */
+LEAN_EXPORT size_t nerodia_py_object_call
+  (b_lean_obj_arg self, b_lean_obj_arg args, b_lean_obj_arg kwargs)
+{
+  return (size_t)PyObject_Call(nerodia_to_object(self),
+    nerodia_to_object(args), nerodia_to_object(kwargs));
+}
+
 /* call0 : @& PyObject -> CPyIO PyObject */
 LEAN_EXPORT size_t nerodia_py_object_call0(b_lean_obj_arg self) {
   return (size_t)PyObject_CallNoArgs(nerodia_to_object(self));
@@ -645,6 +752,34 @@ LEAN_EXPORT uint8_t nerodia_py_object_is_str_instance(b_lean_obj_arg self) {
 /* isBytesInstance : @& PyObject -> Bool */
 LEAN_EXPORT uint8_t nerodia_py_object_is_bytes_instance(b_lean_obj_arg self) {
   return PyBytes_Check(nerodia_to_object(self));
+}
+
+/* isByteArrayInstance : @& PyObject -> Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_is_byte_array_instance(b_lean_obj_arg self) {
+  PyObject* o = nerodia_to_object(self);
+  if (PyByteArray_CheckExact(o)) {
+    return true;
+  }
+  // `PyByteArray_Check` walks the type's MRO, which requires the GIL.
+  py_gil_ensure();
+  uint8_t r = PyByteArray_Check(o);
+  py_gil_release();
+  return r;
+}
+
+/* isTupleInstance : @& PyObject -> Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_is_tuple_instance(b_lean_obj_arg self) {
+  return PyTuple_Check(nerodia_to_object(self));
+}
+
+/* isListInstance : @& PyObject -> Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_is_list_instance(b_lean_obj_arg self) {
+  return PyList_Check(nerodia_to_object(self));
+}
+
+/* isDictInstance : @& PyObject -> Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_is_dict_instance(b_lean_obj_arg self) {
+  return PyDict_Check(nerodia_to_object(self));
 }
 
 /* isIntInstance : @& PyObject -> Bool */
@@ -747,8 +882,8 @@ LEAN_EXPORT size_t nerodia_decode(
     lean_string_cstr(encoding), lean_string_cstr(errors));
 }
 
-/* decode : @& PyBuffer -> @& String -> @& String -> CPyIO PyStr */
-LEAN_EXPORT size_t nerodia_py_buffer_decode(
+/* decode : @& PyObject -> @& String -> @& String -> CPyIO PyStr */
+LEAN_EXPORT size_t nerodia_py_str_decode(
   b_lean_obj_arg self, b_lean_obj_arg encoding, b_lean_obj_arg errors
 ) {
   return (size_t)PyUnicode_FromEncodedObject(nerodia_to_object(self),
@@ -777,6 +912,16 @@ LEAN_EXPORT size_t nerodia_py_bytes_usize(b_lean_obj_arg self) {
   return PyBytes_Size(o);
 }
 
+/* uget : (self : @& PyBytes) -> (i : USize) -> i.toNat < self.size -> UInt8 */
+LEAN_EXPORT uint8_t nerodia_py_bytes_uget(b_lean_obj_arg self, size_t i) {
+  // Note: Context not needed as operations are immutable pointer accesses.
+  PyObject* o = nerodia_to_object(self);
+  // `self` must be a proper Python bytes object to avoid raising an error.
+  assert(PyBytes_Check(o));
+  assert(i < (size_t)PyBytes_Size(o));
+  return (uint8_t)PyBytes_AsString(o)[i];
+}
+
 /* toByteArray : @& PyBytes -> ByteArray */
 LEAN_EXPORT lean_obj_res nerodia_py_bytes_to_byte_array(b_lean_obj_arg self) {
   // Note: Context not needed as operations are immutable pointer accesses.
@@ -789,25 +934,314 @@ LEAN_EXPORT lean_obj_res nerodia_py_bytes_to_byte_array(b_lean_obj_arg self) {
   return r;
 }
 
+/* decode : @& PyBytes -> @& String -> @& String -> CPyIO PyStr */
+LEAN_EXPORT size_t nerodia_py_bytes_decode(
+  b_lean_obj_arg self, b_lean_obj_arg encoding, b_lean_obj_arg errors
+) {
+  PyObject* o = nerodia_to_object(self);
+  // `self` must be a proper Python bytes object to avoid raising an error.
+  assert(PyBytes_Check(o));
+  return (size_t)PyUnicode_Decode(PyBytes_AsString(o), PyBytes_Size(o),
+    lean_string_cstr(encoding), lean_string_cstr(errors));
+}
+
+/** ### Byte Arrays */
+
+/* mkPyByteArray : @& ByteArray -> CPyIO PyByteArray */
+LEAN_EXPORT size_t nerodia_mk_py_byte_array(b_lean_obj_arg self) {
+  return (size_t)PyByteArray_FromStringAndSize(
+    (const char *)lean_sarray_cptr(self), lean_sarray_size(self));
+}
+
+/* getByteArrayUnsafe : @& PyByteArray -> BaseIO ByteArray */
+LEAN_EXPORT lean_obj_res nerodia_py_byte_array_get_byte_array(b_lean_obj_arg self) {
+  // When Nerodia supports free-threading, ensure thread-safe bytearray use.
+  PyObject* o = nerodia_to_object(self);
+  // `self` must be a proper Python bytearray object to avoid raising an error.
+  assert(PyByteArray_Check(o));
+  // The bytearray must not be mutated between here and the end of the copy.
+  Py_ssize_t sz = PyByteArray_Size(o);
+  lean_object* r = lean_alloc_sarray(1, sz, sz);
+  memcpy(lean_sarray_cptr(r), PyByteArray_AsString(o), sz);
+  return r;
+}
+
+/* getUSizeUnsafe : @& PyByteArray -> BaseIO USize */
+LEAN_EXPORT size_t nerodia_py_byte_array_get_usize(b_lean_obj_arg self) {
+  PyObject* o = nerodia_to_object(self);
+  // `self` must be a proper Python bytearray object to avoid raising an error.
+  assert(PyByteArray_Check(o));
+  return (size_t)PyByteArray_Size(o);
+}
+
+/* concat : @& PyByteArray -> @& PyByteArray -> CPyIO PyByteArray */
+LEAN_EXPORT size_t nerodia_py_byte_array_concat(b_lean_obj_arg self, b_lean_obj_arg other) {
+  return (size_t)PyByteArray_Concat(nerodia_to_object(self), nerodia_to_object(other));
+}
+
+/* decode : @& PyByteArray -> @& String -> @& String -> CPyIO PyStr */
+LEAN_EXPORT size_t nerodia_py_byte_array_decode(
+  b_lean_obj_arg self, b_lean_obj_arg encoding, b_lean_obj_arg errors
+) {
+  PyObject* o = nerodia_to_object(self);
+  // `self` must be a proper Python bytearray object to avoid raising an error.
+  assert(PyByteArray_Check(o));
+  // The bytearray must not be resized while it is decoded, so its buffer is
+  // exported for the duration. The slots of `bytearray` itself are used so
+  // that a subclass cannot redirect the export.
+  getbufferproc get_buffer =
+    (getbufferproc)PyType_GetSlot(&PyByteArray_Type, Py_bf_getbuffer);
+  releasebufferproc release_buffer =
+    (releasebufferproc)PyType_GetSlot(&PyByteArray_Type, Py_bf_releasebuffer);
+  Py_buffer view;
+  if (get_buffer(o, &view, PyBUF_SIMPLE) < 0) { return (size_t)NULL; }
+  PyObject* r = PyUnicode_Decode((const char *)view.buf, view.len,
+    lean_string_cstr(encoding), lean_string_cstr(errors));
+  // `PyBuffer_Release` is not used as it dispatches on the type of `self`.
+  release_buffer(o, &view);
+  Py_CLEAR(view.obj);
+  return (size_t)r;
+}
+
 /* checkBufferUnsafe : @& PyObject -> BaseIO Bool */
 LEAN_EXPORT uint8_t nerodia_py_object_check_buffer(b_lean_obj_arg o) {
   return PyObject_CheckBuffer(nerodia_to_object(o));
 }
 
-/* getByteArrayUnsafe : @& PyBuffer -> BaseIO (Option ByteArray) */
-LEAN_EXPORT lean_obj_res nerodia_py_buffer_get_byte_array(b_lean_obj_arg buf) {
-  // When Nerodia supports free-threading, ensure thread-safe buffer use.
-  Py_buffer view;
-  PyObject *buf_obj = nerodia_to_object(buf);
-  if (PyObject_GetBuffer(buf_obj, &view, PyBUF_SIMPLE) < 0) {
+/** ### Iterators */
+
+/* checkIteratorUnsafe : @& PyObject -> BaseIO Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_check_iterator(b_lean_obj_arg o) {
+  return PyIter_Check(nerodia_to_object(o));
+}
+
+/* checkAsyncIteratorUnsafe : @& PyObject -> BaseIO Bool */
+LEAN_EXPORT uint8_t nerodia_py_object_check_async_iterator(b_lean_obj_arg o) {
+  return PyAIter_Check(nerodia_to_object(o));
+}
+
+/* nextUnsafe? : @& PyIterator -> BaseIO (Option (Option PyObject)) */
+LEAN_EXPORT lean_obj_res nerodia_py_iterator_next(b_lean_obj_arg self) {
+  PyObject* item;
+  int r = PyIter_NextItem(nerodia_to_object(self), &item);
+  if (r < 0) {
     return lean_box(0); // Option.none
   }
-  lean_object* ba = lean_alloc_sarray(1, view.len, view.len);
-  memcpy(lean_sarray_cptr(ba), view.buf, view.len);
-  PyBuffer_Release(&view);
+  lean_object* item_opt = lean_box(0); // Option.none
+  if (r > 0) {
+    item_opt = lean_alloc_ctor(1, 1, 0);
+    lean_ctor_set(item_opt, 0, nerodia_of_object(item, self)); // Option.some
+  }
   lean_object* opt = lean_alloc_ctor(1, 1, 0);
-  lean_ctor_set(opt, 0, ba); // Option.some
+  lean_ctor_set(opt, 0, item_opt); // Option.some
   return opt;
+}
+
+/** ### Tuples */
+
+/* mkPyTuple : @& Array PyObject -> CPyIO PyTuple */
+LEAN_EXPORT size_t nerodia_mk_py_tuple(b_lean_obj_arg xs) {
+  size_t size = lean_array_size(xs);
+  PyObject* tup = PyTuple_New((Py_ssize_t)size);
+  if (!tup) { return (size_t)NULL; }
+  lean_object** cptr = lean_array_cptr(xs);
+  for (size_t i = 0; i < size; ++i) {
+    // `PyTuple_SetItem` steals the new reference and cannot fail on a fresh tuple.
+    PyTuple_SetItem(tup, (Py_ssize_t)i, Py_NewRef(nerodia_to_object(cptr[i])));
+  }
+  return (size_t)tup;
+}
+
+/* toArray : @& PyTuple -> Array PyObject */
+LEAN_EXPORT lean_obj_res nerodia_py_tuple_to_array(b_lean_obj_arg self) {
+  PyObject* tup = nerodia_to_object(self);
+  // `self` must be a proper Python tuple object to avoid raising an error.
+  assert(PyTuple_Check(tup));
+  size_t size = (size_t)PyTuple_Size(tup);
+  lean_object* arr = lean_alloc_array(size, size);
+  lean_object** cptr = lean_array_cptr(arr);
+  // RC increments require the GIL (on non-free-threaded builds)
+  py_gil_ensure();
+  for (size_t i = 0; i < size; ++i) {
+    cptr[i] = nerodia_of_object(Py_NewRef(PyTuple_GetItem(tup, (Py_ssize_t)i)), self);
+  }
+  py_gil_release();
+  return arr;
+}
+
+/* usize : @& PyTuple -> USize */
+LEAN_EXPORT size_t nerodia_py_tuple_usize(b_lean_obj_arg self) {
+  // Note: Context not needed as operations are immutable pointer accesses.
+  PyObject* tup = nerodia_to_object(self);
+  // `self` must be a proper Python tuple object to avoid raising an error.
+  assert(PyTuple_Check(tup));
+  return (size_t)PyTuple_Size(tup);
+}
+
+/* uget : (self : @& PyTuple) -> (i : USize) -> i.toNat < self.size -> PyObject */
+LEAN_EXPORT lean_obj_res nerodia_py_tuple_uget(b_lean_obj_arg self, size_t i) {
+  PyObject* tup = nerodia_to_object(self);
+  // `self` must be a proper Python tuple object to avoid raising an error.
+  assert(PyTuple_Check(tup));
+  // `i` must be in bounds to avoid raising an error.
+  assert(i < (size_t)PyTuple_Size(tup));
+  // RC increments require the GIL (on non-free-threaded builds)
+  py_gil_ensure();
+  PyObject* item = Py_NewRef(PyTuple_GetItem(tup, (Py_ssize_t)i));
+  py_gil_release();
+  return nerodia_of_object(item, self);
+}
+
+/** ### Lists */
+
+/* newUnsafe : USize -> CPyIO PyList */
+LEAN_EXPORT size_t nerodia_py_list_new(size_t size) {
+  return (size_t)PyList_New((Py_ssize_t)size);
+}
+
+/* mkPyList : @& Array PyObject -> CPyIO PyList */
+LEAN_EXPORT size_t nerodia_mk_py_list(b_lean_obj_arg xs) {
+  size_t size = lean_array_size(xs);
+  PyObject* list = PyList_New((Py_ssize_t)size);
+  if (!list) { return (size_t)NULL; }
+  lean_object** cptr = lean_array_cptr(xs);
+  for (size_t i = 0; i < size; ++i) {
+    // `PyList_SetItem` steals the new reference and cannot fail on a fresh list.
+    PyList_SetItem(list, (Py_ssize_t)i, Py_NewRef(nerodia_to_object(cptr[i])));
+  }
+  return (size_t)list;
+}
+
+/* getArrayUnsafe : @& PyList -> BaseIO (Array PyObject) */
+LEAN_EXPORT lean_obj_res nerodia_py_list_get_array(b_lean_obj_arg self) {
+  // When Nerodia supports free-threading, ensure thread-safe list use.
+  PyObject* list = nerodia_to_object(self);
+  // `self` must be a proper Python list object to avoid raising an error.
+  assert(PyList_Check(list));
+  // The list must not be mutated between here and the end of the loop.
+  size_t size = (size_t)PyList_Size(list);
+  lean_object* arr = lean_alloc_array(size, size);
+  lean_object** cptr = lean_array_cptr(arr);
+  for (size_t i = 0; i < size; ++i) {
+    cptr[i] = nerodia_of_object(Py_NewRef(PyList_GetItem(list, (Py_ssize_t)i)), self);
+  }
+  return arr;
+}
+
+/* getUSizeUnsafe : @& PyList -> BaseIO USize */
+LEAN_EXPORT size_t nerodia_py_list_get_usize(b_lean_obj_arg self) {
+  PyObject* list = nerodia_to_object(self);
+  // `self` must be a proper Python list object to avoid raising an error.
+  assert(PyList_Check(list));
+  return (size_t)PyList_Size(list);
+}
+
+/* getListItem : @& PyList -> USize -> CPyIO PyObject */
+LEAN_EXPORT size_t nerodia_py_list_get_item(b_lean_obj_arg self, size_t i) {
+  return (size_t)PyList_GetItemRef(nerodia_to_object(self), (Py_ssize_t)i);
+}
+
+/* setListItemUnsafe : CPyArg list -> USize -> CPyBaseResult PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_list_set_item_unsafe(size_t self, size_t i, size_t item) {
+  return (uint32_t)PyList_SetItem((PyObject*)self, (Py_ssize_t)i, (PyObject*)item);
+}
+
+/* setListItem : @& PyList -> USize -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_list_set_item
+  (b_lean_obj_arg self, size_t i, b_lean_obj_arg item)
+{
+  // `PyList_SetItem` steals the new reference, even on failure.
+  return (uint32_t)PyList_SetItem(nerodia_to_object(self),
+    (Py_ssize_t)i, Py_NewRef(nerodia_to_object(item)));
+}
+
+/* append : @& PyList -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_list_append(b_lean_obj_arg self, b_lean_obj_arg item) {
+  return (uint32_t)PyList_Append(nerodia_to_object(self), nerodia_to_object(item));
+}
+
+/* insert : @& PyList -> ISize -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_list_insert
+  (b_lean_obj_arg self, size_t i, b_lean_obj_arg item)
+{
+  return (uint32_t)PyList_Insert(nerodia_to_object(self),
+    (Py_ssize_t)i, nerodia_to_object(item));
+}
+
+/* sort : @& PyList -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_list_sort(b_lean_obj_arg self) {
+  return (uint32_t)PyList_Sort(nerodia_to_object(self));
+}
+
+/* reverse : @& PyList -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_list_reverse(b_lean_obj_arg self) {
+  return (uint32_t)PyList_Reverse(nerodia_to_object(self));
+}
+
+/** ### Dictionaries */
+
+/* new : CPyIO PyDict */
+LEAN_EXPORT size_t nerodia_py_dict_new(void) {
+  return (size_t)PyDict_New();
+}
+
+/* getKeys : @& PyDict -> CPyIO PyList */
+LEAN_EXPORT size_t nerodia_py_dict_get_keys(b_lean_obj_arg self) {
+  return (size_t)PyDict_Keys(nerodia_to_object(self));
+}
+
+/* getValues : @& PyDict -> CPyIO PyList */
+LEAN_EXPORT size_t nerodia_py_dict_get_values(b_lean_obj_arg self) {
+  return (size_t)PyDict_Values(nerodia_to_object(self));
+}
+
+/* getItems : @& PyDict -> CPyIO PyList */
+LEAN_EXPORT size_t nerodia_py_dict_get_items(b_lean_obj_arg self) {
+  return (size_t)PyDict_Items(nerodia_to_object(self));
+}
+
+/* getUSizeUnsafe : @& PyDict -> BaseIO USize */
+LEAN_EXPORT size_t nerodia_py_dict_get_usize(b_lean_obj_arg self) {
+  PyObject* dict = nerodia_to_object(self);
+  // `self` must be a proper Python dictionary object to avoid raising an error.
+  assert(PyDict_Check(dict));
+  return (size_t)PyDict_Size(dict);
+}
+
+/* getDictItemUnsafe? : @& PyDict -> @& PyObject -> BaseIO (Option (Option PyObject)) */
+LEAN_EXPORT lean_obj_res nerodia_py_dict_get_item(b_lean_obj_arg self, b_lean_obj_arg key) {
+  PyObject* val;
+  int r = PyDict_GetItemRef(nerodia_to_object(self), nerodia_to_object(key), &val);
+  if (r < 0) {
+    return lean_box(0); // Option.none
+  }
+  lean_object* val_opt = lean_box(0); // Option.none
+  if (r > 0) {
+    val_opt = lean_alloc_ctor(1, 1, 0);
+    lean_ctor_set(val_opt, 0, nerodia_of_object(val, self)); // Option.some
+  }
+  lean_object* opt = lean_alloc_ctor(1, 1, 0);
+  lean_ctor_set(opt, 0, val_opt); // Option.some
+  return opt;
+}
+
+/* setDictItem : @& PyDict -> @& PyObject -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_dict_set_item
+  (b_lean_obj_arg self, b_lean_obj_arg key, b_lean_obj_arg val)
+{
+  return (uint32_t)PyDict_SetItem(nerodia_to_object(self),
+    nerodia_to_object(key), nerodia_to_object(val));
+}
+
+/* delDictItem : @& PyDict -> @& PyObject -> CPyUnitIO */
+LEAN_EXPORT uint32_t nerodia_py_dict_del_item(b_lean_obj_arg self, b_lean_obj_arg key) {
+  return (uint32_t)PyDict_DelItem(nerodia_to_object(self), nerodia_to_object(key));
+}
+
+/* clearUnsafe : @& PyDict -> BaseIO Unit */
+LEAN_EXPORT lean_obj_res nerodia_py_dict_clear(b_lean_obj_arg self) {
+  PyDict_Clear(nerodia_to_object(self));
+  return lean_box(0);
 }
 
 /** ### Integers */
