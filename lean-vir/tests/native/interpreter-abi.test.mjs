@@ -37,11 +37,13 @@ extern "C" double lean_float_of_nat(b_lean_obj_arg a);
 extern "C" float lean_float32_of_nat(b_lean_obj_arg a);
 `;
 
-const header = (lookups, floats, modules, exit) => [
+const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0) => [
   "#pragma once",
   `#define VIR_IR_BORROWS_LOOKUPS ${lookups}`,
   `#define VIR_IR_BORROWS_FLOAT_NAT ${floats}`,
   `#define VIR_IR_APP_MOD_LOOKUPS ${modules}`,
+  `#define VIR_IR_INIT_MOD_ARG ${initMod}`,
+  `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
   `#define VIR_RUNTIME_EXIT_HOOKS ${exit}`,
   "",
 ].join("\n");
@@ -118,4 +120,72 @@ test("requires fixed-owned interpreter hooks", () => {
       "lean_ir_format_fn_body_head(b_obj_arg b)",
     )), /expected owned interpreter argument for lean_ir_format_fn_body_head/);
   }
+});
+
+test("detects module-scoped run_init and reusable interpreter caches", () => {
+  const twoArgInit = `${moduleBorrowed}
+object * run_init(name const & decl, name const & init_decl) { return nullptr; }
+`;
+  assert.equal(interpreterAbiHeader(twoArgInit), header(1, 1, 1, 0, 0, 0));
+
+  const nightlySource = `${moduleBorrowed}
+extern "C" uint8 lean_environment_imports_permanent(
+  /* borrowed */ b_obj_arg env);
+extern "C" object* lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+object * run_init(name const & decl, /* init */ name const & init_decl, b_obj_arg mod) { return nullptr; }
+`;
+  assert.equal(interpreterAbiHeader(nightlySource), header(1, 1, 1, 0, 1, 1));
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" object* lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+object * run_init(name const & decl, name const & init_decl, b_obj_arg mod = box(0)) { return nullptr; }
+`), /unsupported interpreter::run_init declaration/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+obj_res run_init(name const & decl, name const & init_decl, b_obj_arg mod) { return nullptr; }
+`), /unsupported interpreter::run_init declaration/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" bool lean_environment_imports_permanent(b_obj_arg env) { return false; }
+`), /unsupported lean_environment_imports_permanent declaration/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+static object* lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+`), /unsupported lean_ir_get_sorry_dep_at declaration/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" object* lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+object * run_init(name const & decl, name const & init_decl, obj_arg mod) { return nullptr; }
+`), /expected borrowed module argument for run_init/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" object* lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+object * run_init(name const & decl, name const & init_decl) { return nullptr; }
+`), /mixes 2-arg run_init with lean_ir_get_sorry_dep_at/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+object * run_init(name const & decl, name const & init_decl, b_obj_arg mod) { return nullptr; }
+`), /for lean_ir_get_sorry_dep_at, found 0/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" object* lean_ir_get_sorry_dep_at(obj_arg env, obj_arg mod, obj_arg fn);
+object * run_init(name const & decl, name const & init_decl, b_obj_arg mod) { return nullptr; }
+`), /mixed argument ownership in lookup group at lean_ir_get_sorry_dep_at/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" uint8 lean_environment_imports_permanent(obj_arg env);
+`), /expected borrowed interpreter argument for lean_environment_imports_permanent/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" int lean_environment_imports_permanent(b_obj_arg env);
+`), /unexpected return type for lean_environment_imports_permanent: int/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+extern "C" uint8 lean_ir_get_sorry_dep_at(b_obj_arg env, b_obj_arg mod, b_obj_arg fn);
+object * run_init(name const & decl, name const & init_decl, b_obj_arg mod) { return nullptr; }
+`), /unexpected return type for lean_ir_get_sorry_dep_at: uint8/);
+
+  assert.throws(() => interpreterAbiHeader(`${legacyOwned}
+extern "C" object* lean_ir_get_sorry_dep_at(obj_arg env, obj_arg mod, obj_arg fn);
+`), /mixes module-scoped init hooks with legacy lookups/);
 });

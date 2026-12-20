@@ -19,7 +19,9 @@ not run these scripts.
 - `bindings/`: TypeScript-to-Lean binding generator (`Vir/**/*.bindings.json` →
   `Vir/**/Generated*.lean` + `web/src/host/generated/`), shipped-bindings
   explorer, and type-anchor checks (`npm run generate:bindings`,
-  `npm run check:bindings`).
+  `npm run check:bindings`; see
+  [BINDING_TOOLING.md](../docs/development/BINDING_TOOLING.md) and
+  [BINDING_MODALITIES.md](../docs/development/BINDING_MODALITIES.md)).
 - `native/`: native extern registry, wrapper inventory, IR codec tags, and
   object-ABI linker flags ([native/README.md](native/README.md)).
 - `packages/`: loose `.irpkg` generation, demo catalogs, SDK/local archives,

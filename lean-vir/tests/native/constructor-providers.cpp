@@ -196,6 +196,9 @@ O * lean_ir_get_init_fn_name_at(O *, O *, O *);
 O * lean_ir_get_export_name_at(O *, O *, O *);
 O * lean_ir_get_symbol_stem_at(O *, O *, O *);
 O * lean_ir_get_module_name_at(O *, O *);
+#if VIR_IR_INIT_MOD_ARG
+O * lean_ir_get_sorry_dep_at(O *, O *, O *);
+#endif
 #else
 O * lean_ir_find_env_decl_boxed(O *, O *);
 O * lean_get_regular_init_fn_name_for(O *, O *);
@@ -209,6 +212,9 @@ O * lean_float_of_nat___boxed(O *);
 O * lean_st_mk_ref(O *);
 O * lean_st_ref_get(O *);
 O * lean_st_ref_take(O *);
+#if VIR_IR_REUSABLE_CACHES
+uint8_t lean_environment_imports_permanent(O *);
+#endif
 O * vir_obj_resource(__externref_t);
 uint8_t vir_obj_resource_is_valid(O *);
 }
@@ -281,6 +287,9 @@ static void wasm_shim_safety_checks() {
     check_lookup_rc3("lean_ir_get_init_fn_name_at rc", lean_ir_get_init_fn_name_at);
     check_lookup_rc3("lean_ir_get_export_name_at rc", lean_ir_get_export_name_at);
     check_lookup_rc3("lean_ir_get_symbol_stem_at rc", lean_ir_get_symbol_stem_at);
+#if VIR_IR_INIT_MOD_ARG
+    check_lookup_rc3("lean_ir_get_sorry_dep_at rc", lean_ir_get_sorry_dep_at);
+#endif
     lean_dec(lean_ir_get_module_name_at(lean_box(0), copy(mod)));
     rc(mod, 2 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(mod);
@@ -294,6 +303,12 @@ static void wasm_shim_safety_checks() {
     lean_dec(lean_get_imported_decl_module(lean_box(0), copy(sym)));
     rc(sym, 2 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(sym);
+#endif
+#if VIR_IR_REUSABLE_CACHES
+    check(lean_environment_imports_permanent(copy(env)) == 0,
+        "lean_environment_imports_permanent disables cross-session cache retention");
+    rc(env, 3);
+    lean_dec(env);
 #endif
     lean_dec(env_guard);
     lean_dec(sym_guard);

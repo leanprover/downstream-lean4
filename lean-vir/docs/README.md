@@ -80,10 +80,10 @@ experimental.
   assumptions and validation boundaries.
 - [Examples and fixtures](development/EXAMPLES_AND_FIXTURES.md): example layout
   and oracle rules.
-- [Binding translation](reference/BINDING_MODALITIES.md),
-  [shipped bindings workflow](SHIPPED_BINDINGS.md), and
-  [type anchors](TYPE_ANCHORS.md): TypeScript-to-Lean binding generation,
-  review, and structural-debugging fixtures.
+- [Binding modalities](development/BINDING_MODALITIES.md) and
+  [binding tooling](development/BINDING_TOOLING.md): TypeScript-to-Lean
+  binding translation rules, shipped-bindings explorer, and type-anchor
+  fixtures.
 - [Performance](development/PERFORMANCE.md) and
   [browser benchmarks](../benchmarks/browser/README.md): measurement workflows.
 - [Surface analysis](development/SURFACE_ANALYSIS.md): static dependency

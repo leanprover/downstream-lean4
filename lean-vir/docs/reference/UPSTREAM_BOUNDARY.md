@@ -21,11 +21,21 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
   initial Wasm memory).
 - **Interpreter ABI guard:** [`scripts/native/interpreter-abi.mjs`](../../scripts/native/interpreter-abi.mjs)
   inspects the selected Lean tree's lookup hooks (`lean_get_imported_decl_module`
-  on 4.37; `lean_ir_get_module_name_at` / module-index hooks on 4.38+) and Float
-  conversion ownership flags, stopping the build on mismatches. On 4.38+
-  (`lean4#16701`), a declaration-only `event_loop.h` overlay lets unreferenced
-  libuv hooks dead-strip while `io_stubs.cpp` provides `exit_without_finalization`
-  / `lean_io_exit`.
+  on 4.37; `lean_ir_get_module_name_at` / module-index hooks on 4.38+), Float
+  conversion ownership flags, module-scoped `run_init` / `lean_ir_get_sorry_dep_at`
+  (`VIR_IR_INIT_MOD_ARG`, `lean4#17181`), and reusable cache hooks
+  (`VIR_IR_REUSABLE_CACHES`, `lean4#17253`), stopping the build on mismatches.
+  On 4.38+ (`lean4#16701`), a declaration-only `event_loop.h` overlay lets
+  unreferenced libuv hooks dead-strip while `io_stubs.cpp` provides
+  `exit_without_finalization` / `lean_io_exit`. When `VIR_IR_INIT_MOD_ARG` is
+  active, `persistent_ir_interpreter.cpp` passes borrowed `lean_box(0)`
+  (`Name.anonymous`) to `run_init` and `runtime_environment_stubs.cpp` stubs
+  `lean_ir_get_sorry_dep_at`. When `VIR_IR_REUSABLE_CACHES` is active,
+  `lean_environment_imports_permanent` returns `0` so
+  `reset_package_interpreter()` destroys session caches instead of carrying
+  stale `m_env = lean_box(0)` entries across package reloads,
+  `scope_restore_num_heartbeats` delegates to `alloc.cpp`, and single-threaded
+  thread-finalizer hooks stay inert.
 - **Closed native lookup:** `dlsym` admits only the generated native registry
   and fixed host dispatchers; project C/C++ extensions use
   [CLIENT_NATIVE_EXTERNS.md](CLIENT_NATIVE_EXTERNS.md). `Expr.bvar` rejects
@@ -131,10 +141,10 @@ rollback of external effects; recover with a fresh factory instance; see
 | Area | Current behavior and limit |
 | --- | --- |
 | Tasks & blocking IO | `Task.pure`/`get`/`map` only (synchronous already-resolved); no scheduler or blocking IO. |
-| Native thunks | `Thunk.mk`/`get` cannot force an interpreter closure as a compiled function pointer. |
+| Native thunks | `Thunk.pure` allocates an already-evaluated thunk (`m_closure = null`); `Thunk.mk`/`get` cannot force an interpreter closure as a compiled function pointer. |
 | Proof-bearing natives | `Int.divExact`, `Nat.divExact`, `String.Internal.ugetUTF8Byte`, `String.get'`, `String.getUtf8Byte`, `String.next'`, `UInt16.ofNatLT`, `USize.ofNat32` remain unsupported pending calling-convention verification. |
-| Stack, budget & tracing | `check_system` raises a Lean exception when < 64 KiB (or ¼ of a smaller stack) remains on the shadow stack; heartbeat, stack-info, `time_task`, and `scope_trace_env` are inert (use a worker/process for interruption). |
-| Options & environment metadata | `options::get_bool` returns its default (no option store); `lean_decl_get_sorry_dep` and `lean_get_export_name_for` / `_at` return `none`; `lean_eval_check_meta` always accepts; `lean_is_reserved_name` delegates to packaged IR; `elab_environment::to_kernel_env` retains the fixed env. |
+| Stack, budget & tracing | `check_system` raises a Lean exception when < 64 KiB (or ¼ of a smaller stack) remains on the shadow stack; `scope_restore_num_heartbeats` restores `alloc.cpp`'s counter; heartbeat enforcement, stack-info, thread finalizers, `time_task`, and `scope_trace_env` are inert (use a worker/process for interruption). |
+| Options & environment metadata | `options::get_bool` returns its default (no option store); `lean_decl_get_sorry_dep` / `lean_ir_get_sorry_dep_at` and `lean_get_export_name_for` / `_at` return `none`; `lean_environment_imports_permanent` returns `0`; `lean_eval_check_meta` always accepts; `lean_is_reserved_name` delegates to packaged IR; `elab_environment::to_kernel_env` retains the fixed env. |
 | Lazy constants (`once.cpp`) | Eight single-threaded `*_once_cold` providers implement Lean's [`lean_once_cell_t` ABI](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/include/lean/lean.h#L3815) ([upstream `lean_obj_once_cold`](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/runtime/object.cpp#L3001)) without atomic waits or WASI clocks; same-cell recursion traps and retires the instance. |
 | `ST.Ref` & local IO | Single-threaded `mkRef`/`get`/`swap`/`put`/`take` (reading an empty slot panics); `IO.initializing` is `true` only during `run_init`; `lean_io_eprintln` silently discards stderr (use console host bindings or IO error diagnostics). |
 | C++ exceptions & `ppExpr` | C++ exceptions/assertions trap and retire the instance (capturing `what()` text); `Std.Format.pretty` is supported, not `Lean.PrettyPrinter.ppExpr` ([EXAMPLES_AND_FIXTURES.md](../development/EXAMPLES_AND_FIXTURES.md#known-pretty-printer-boundary)). |

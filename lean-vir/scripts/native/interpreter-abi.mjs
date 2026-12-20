@@ -47,8 +47,9 @@ function stripComments(source) {
 function parseDeclarations(source) {
   const code = stripComments(source);
   return [...code.matchAll(
-    /^\s*extern\s+"C"\s+(?:object\s*\*\s*|\w+\s+)(?<name>lean_\w+)\s*\((?<params>[^()]*)\)\s*;/gm,
+    /^\s*extern\s+"C"\s+(?<returnType>object\s*\*|\w+)\s*(?<name>lean_\w+)\s*\((?<params>[^()]*)\)\s*;/gm,
   )].map(({ groups }) => ({
+    returnType: groups.returnType.replace(/\s+/g, " ").trim(),
     name: groups.name,
     params: groups.params.split(",").map(param => param.trim()),
   }));
@@ -113,6 +114,72 @@ function runtimeExitFlag(runtimeHeader) {
   throw new Error("unsupported runtime exit hook declarations");
 }
 
+function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) {
+  const code = stripComments(source);
+  const sorryAt = declarations.filter(({ name }) => name === "lean_ir_get_sorry_dep_at");
+  if (sorryAt.length === 0 && /\blean_ir_get_sorry_dep_at\s*\(/.test(code)) {
+    throw new Error("unsupported lean_ir_get_sorry_dep_at declaration");
+  }
+  const runInit = [...code.matchAll(/\bobject\s*\*\s*run_init\s*\((?<params>[^()]*)\)\s*\{/g)];
+  if (runInit.length > 1) {
+    throw new Error(`expected at most one interpreter::run_init definition, found ${runInit.length}`);
+  }
+  const checkSorryAt = () => {
+    if (!hasModuleLookup) {
+      throw new Error("interpreter source mixes module-scoped init hooks with legacy lookups");
+    }
+    const hook = exactHook(declarations, ["lean_ir_get_sorry_dep_at", 3]);
+    if (!/^(?:object\s*\*|(?:lean_)?obj_res)$/.test(hook.returnType)) {
+      throw new Error(`unexpected return type for ${hook.name}: ${hook.returnType}`);
+    }
+    if (ownershipFlag(declarations, [["lean_ir_get_sorry_dep_at", 3]], "lookup") !== lookupOwnership) {
+      throw new Error("mixed argument ownership in lookup group at lean_ir_get_sorry_dep_at");
+    }
+  };
+  if (runInit.length === 0) {
+    if (/\brun_init\s*\(/.test(code)) {
+      throw new Error("unsupported interpreter::run_init declaration");
+    }
+    if (sorryAt.length === 0) return 0;
+    checkSorryAt();
+    return 1;
+  }
+  const params = runInit[0].groups.params.split(",").map(param => param.trim()).filter(Boolean);
+  if (params.length === 2) {
+    if (sorryAt.length !== 0) {
+      throw new Error("interpreter source mixes 2-arg run_init with lean_ir_get_sorry_dep_at");
+    }
+    return 0;
+  }
+  if (params.length === 3) {
+    if (ownedArgument(params[2], "run_init")) {
+      throw new Error(`expected borrowed module argument for run_init: ${params[2]}`);
+    }
+    checkSorryAt();
+    return 1;
+  }
+  throw new Error(`unsupported interpreter::run_init arity: ${params.length}`);
+}
+
+function reusableCachesFlag(source, declarations) {
+  const code = stripComments(source);
+  const matches = declarations.filter(({ name }) => name === "lean_environment_imports_permanent");
+  if (matches.length === 0) {
+    if (/\blean_environment_imports_permanent\s*\(/.test(code)) {
+      throw new Error("unsupported lean_environment_imports_permanent declaration");
+    }
+    return 0;
+  }
+  const hook = exactHook(declarations, ["lean_environment_imports_permanent", 1]);
+  if (!/^uint8(?:_t)?$/.test(hook.returnType)) {
+    throw new Error(`unexpected return type for ${hook.name}: ${hook.returnType}`);
+  }
+  if (ownedArgument(hook.params[0], hook.name)) {
+    throw new Error(`expected borrowed interpreter argument for ${hook.name}: ${hook.params[0]}`);
+  }
+  return 1;
+}
+
 export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const declarations = parseDeclarations(interpreterSource);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
@@ -127,6 +194,8 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
     floatConversions.map(name => [name, 1]), "Float conversion");
   requireOwnedArguments(declarations, fixedOwnedHooks);
   const appModuleLookups = Number(hasModuleLookup);
+  const initModArg = initModArgFlag(interpreterSource, declarations, hasModuleLookup, lookupOwnership);
+  const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
 
   return [
@@ -134,6 +203,8 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
     `#define VIR_IR_BORROWS_LOOKUPS ${lookupOwnership}`,
     `#define VIR_IR_BORROWS_FLOAT_NAT ${floatOwnership}`,
     `#define VIR_IR_APP_MOD_LOOKUPS ${appModuleLookups}`,
+    `#define VIR_IR_INIT_MOD_ARG ${initModArg}`,
+    `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
     `#define VIR_RUNTIME_EXIT_HOOKS ${runtimeExitHooks}`,
     "",
   ].join("\n");

@@ -576,6 +576,10 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     generateBoxedWrapper := true
   },
   {
+    name := `Thunk.pure,
+    generateBoxedWrapper := true
+  },
+  {
     name := `Thunk.get,
     generateBoxedWrapper := true
   },

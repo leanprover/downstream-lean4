@@ -83,7 +83,8 @@ Chromium; Node provides no DOM/React).
    and run `npm run generate:lean-bindings` (which emits `Vir/**/Generated*.lean`
    and `web/src/host/generated/browser-forwards.js`; verify with
    `npm run check:bindings`). See
-   [BINDING_MODALITIES.md](reference/BINDING_MODALITIES.md).
+   [BINDING_MODALITIES.md](development/BINDING_MODALITIES.md) and
+   [BINDING_TOOLING.md](development/BINDING_TOOLING.md).
 2. For handwritten adapters or custom bindings: choose the narrowest effect and
    explicit direct views / `Js.Nullable` / `Js.UndefinedOr` boundary (use
    `@[vir_js_explicit_conversion]` only for named conversions), wire active
