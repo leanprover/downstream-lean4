@@ -11,7 +11,7 @@ public import Verso.Doc.TeX
 public import Verso.Code.Highlighted
 
 open SubVerso.Highlighting
-open Verso.Doc.TeX (escapeForVerbatim verbatimInline GenreTeX TeXT)
+open Verso.Doc.TeX (escapeForVerbatim verbatimInline TeXT)
 open Verso.Output
 open Lean (Json ToJson FromJson Quote)
 open Std (HashMap)
@@ -52,7 +52,53 @@ public def highlightToken : String → Token.Kind → TeX
 defmethod Highlighting.Token.toVerbatimTeX (t : Highlighting.Token) (lineBreaks : Bool := false) : Verso.Output.TeX :=
   highlightToken (escapeForVerbatim t.content lineBreaks) t.kind
 
+/--
+Renders each line of `str` with `line`, ending the open message decorations before each line break
+and resuming them after the next line's indentation.
+
+`decorations` contains the commands that open the enclosing decorations, outermost first. Blank
+lines and indentation are outside the decorations.
+-/
+private def linesToVerbatimTeX (decorations : Array String) (str : String)
+    (line : String → Verso.Output.TeX) : Verso.Output.TeX := Id.run do
+  let lines := (str.splitOn "\n").toArray
+  let render (l : String) : Verso.Output.TeX := if l.isEmpty then .seq #[] else line l
+  let mut out : Array Verso.Output.TeX := #[render lines[0]!]
+  -- Whether the decorations are open at the end of the output so far
+  let mut isOpen := true
+  for h : i in 1...lines.size do
+    let l := lines[i]
+    if isOpen then out := out.push (.raw ("".pushn '}' decorations.size))
+    let indent := l.takeWhile (· == ' ') |>.copy
+    let rest := l.drop indent.length |>.copy
+    out := out.push (.raw ("\n" ++ indent))
+    if rest.isEmpty && i + 1 < lines.size then
+      isOpen := false
+    else
+      out := out ++ decorations.map .raw
+      out := out.push (render rest)
+      isOpen := true
+  return .seq out
+
 open Verso.Output.TeX in
+/--
+Renders highlighted code inside the message decorations whose opening commands are `decorations`.
+-/
+private def toVerbatimTeXIn (lineBreaks : Bool) (decorations : Array String) :
+    Highlighted → Verso.Output.TeX
+  | .token t =>
+    linesToVerbatimTeX decorations t.content fun l => highlightToken (escapeForVerbatim l lineBreaks) t.kind
+  | .text str => linesToVerbatimTeX decorations str (.raw <| escapeForVerbatim · lineBreaks)
+  | .seq hts => .seq <| hts.map (toVerbatimTeXIn lineBreaks decorations)
+  | .span info content =>
+     if h : info.size > 0 then
+       let decoration := s!"\\{info[0].1.toString}Decorate\{"
+       .seq #[.raw decoration, toVerbatimTeXIn lineBreaks (decorations.push decoration) content, .raw "}"]
+     else toVerbatimTeXIn lineBreaks decorations content
+  | .tactics _info _start _end content => toVerbatimTeXIn lineBreaks decorations content
+  | .point _kind _info => \TeX{"[Point]"}
+  | .unparsed str => linesToVerbatimTeX decorations str (.raw <| escapeForVerbatim · lineBreaks)
+
 /--
 Returns TeX that is appropriate for the content of a `\Verb` environment (from package `fancyvrb`)
 with command characters `\`, `{`, and `}`.
@@ -60,26 +106,16 @@ with command characters `\`, `{`, and `}`.
 When `lineBreaks` is true, inserts line break opportunities in identifiers.
 -/
 public defmethod Highlighted.toVerbatimTeX (h : Highlighted) (lineBreaks : Bool := false) : Verso.Output.TeX :=
-  match h with
-  | .token t => highlightToken (escapeForVerbatim t.content lineBreaks) t.kind
-  | .text str => .raw (escapeForVerbatim str lineBreaks)
-  | .seq hts => .seq <| hts.map (·.toVerbatimTeX lineBreaks)
-  | .span info content =>
-     if h : info.size > 0
-     then .seq #[.raw s!"\\{info[0].1.toString}Decorate\{", content.toVerbatimTeX lineBreaks, .raw "}"]
-     else content.toVerbatimTeX lineBreaks
-  | .tactics _info _start _end content => content.toVerbatimTeX lineBreaks
-  | .point _kind _info => \TeX{"[Point]"}
-  | .unparsed str => .raw (escapeForVerbatim str lineBreaks)
+  toVerbatimTeXIn lineBreaks #[] h
 
 def verbatimBlock (t : Verso.Output.TeX) : Verso.Output.TeX :=
   .seq #[.raw "\\begin{LeanVerbatim}\n", t, .raw "\n\\end{LeanVerbatim}\n"]
 
-public defmethod Highlighting.Token.toTeX [Monad m] [GenreTeX g m] (t : Highlighting.Token) :
+public defmethod Highlighting.Token.toTeX [Monad m] (t : Highlighting.Token) :
     TeXT g m Verso.Output.TeX :=
   verbatimInline (t.toVerbatimTeX (lineBreaks := true))
 
-public defmethod Highlighted.toTeX [Monad m] [GenreTeX g m] (t : Highlighted) :
+public defmethod Highlighted.toTeX [Monad m] (t : Highlighted) :
     TeXT g m Verso.Output.TeX :=
   let strip := t.trimOneTrailingNl.trimOneLeadingNl
   if strip.isEmpty then
@@ -91,7 +127,7 @@ public defmethod Highlighted.toTeX [Monad m] [GenreTeX g m] (t : Highlighted) :
 
 
 open Verso.Output.TeX in
-public defmethod Highlighted.Goal.toTeX [Monad m] [GenreTeX g m] (h : Highlighted.Goal Highlighted) : TeXT g m Verso.Output.TeX := do
+public defmethod Highlighted.Goal.toTeX [Monad m] (h : Highlighted.Goal Highlighted) : TeXT g m Verso.Output.TeX := do
   let {name, goalPrefix, hypotheses, conclusion, ..} := h
   let mut rows : Array TeX := #[]
   let verbatim (t : Verso.Output.TeX) : Verso.Output.TeX :=
@@ -107,7 +143,7 @@ public defmethod Highlighted.Goal.toTeX [Monad m] [GenreTeX g m] (h : Highlighte
   pure \TeX{\begin{tabular}{"l"} \Lean{rows.map (· ++ .raw r#"\\"#)} \end{tabular}}
 
 open Verso.Output.TeX in
-partial def messageContentsToVerbatimTeX [Monad m] [GenreTeX g m] (h : Highlighted.MessageContents Highlighted) (expandTraces : List Lean.Name := []): TeXT g m Verso.Output.TeX :=
+partial def messageContentsToVerbatimTeX [Monad m] (h : Highlighted.MessageContents Highlighted) (expandTraces : List Lean.Name := []): TeXT g m Verso.Output.TeX :=
   match h with
   | .text str => pure str
   | .goal g => pure g.toString
@@ -134,7 +170,7 @@ partial def messageContentsToVerbatimTeX [Monad m] [GenreTeX g m] (h : Highlight
       let contents ← contentsM.mapM id
       pure (.seq contents)
 
-public defmethod Highlighted.Message.toTeX [Monad m] [GenreTeX g m] (h : Highlighted.Message) (expandTraces : List Lean.Name := []) : TeXT g m Verso.Output.TeX := do
+public defmethod Highlighted.Message.toTeX [Monad m] (h : Highlighted.Message) (expandTraces : List Lean.Name := []) : TeXT g m Verso.Output.TeX := do
   let {severity, contents} := h
   -- These colors are defined in our standard LaTeX preamble as `errorColor`, `warningColor`, and `infoColor`
   let rulecolor := s!"{severity}Color"
@@ -145,7 +181,7 @@ public defmethod Highlighted.Message.toTeX [Monad m] [GenreTeX g m] (h : Highlig
     .raw "\n\\end{LeanVerbatim}\n"
   ]
 
-public defmethod Highlighted.Message.toTeXInlinePlain [Monad m] [GenreTeX g m] (h : Highlighted.Message) (expandTraces : List Lean.Name := []) : TeXT g m Verso.Output.TeX := do
+public defmethod Highlighted.Message.toTeXInlinePlain [Monad m] (h : Highlighted.Message) (expandTraces : List Lean.Name := []) : TeXT g m Verso.Output.TeX := do
   pure <| .seq #[
     .raw r#"\LeanVerb|"#,
     escapeForVerbatim <| h.contents.toString expandTraces,

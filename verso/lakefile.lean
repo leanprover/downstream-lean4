@@ -22,11 +22,52 @@ input_dir staticWeb where
 input_dir vendorJs where
   path := "vendored-js"
 
+/--
+Where a file goes in Verso's data files, given its path components below Verso's directory. Verso's
+data files are the files that it ships for its output and doesn't embed in compiled code.
+-/
+def versoDataPlace : List String → Option System.FilePath
+  | ["vendored-js", "katex", "katex.min.css"] => some (System.mkFilePath ["katex", "katex.css"])
+  | ["vendored-js", "katex", "katex.min.js"] => some (System.mkFilePath ["katex", "katex.js"])
+  | "vendored-js" :: "katex" :: "fonts" :: rest@(_ :: _) =>
+    some (System.mkFilePath (["katex", "fonts"] ++ rest))
+  | ["static-web", "math.js"] => some (System.mkFilePath ["katex", "math.js"])
+  | _ => none
+
+/--
+Copies Verso's data files to `verso-data` in Verso's own Lean library directory, next to its
+`.olean` files, and yields that directory. `Verso.dataDir` finds it through the Lean search path.
+-/
+target versoData pkg : System.FilePath := do
+  let dest := pkg.leanLibDir / "verso-data"
+  let place (file : System.FilePath) : Option System.FilePath :=
+    versoDataPlace (file.components.drop pkg.dir.components.length)
+  let dirJob (dir : String) := do
+    let job ← inputDir (pkg.dir / dir) (text := false) (place · |>.isSome)
+    return job.map (sync := true) id
+  let fileJob (file : System.FilePath) := do
+    let job ← inputFile (pkg.dir / file) (text := true)
+    return job.map (sync := true) (#[·])
+  let jobs := #[← dirJob "vendored-js", ← fileJob ("static-web" / "math.js")]
+  (Job.collectArray jobs).mapM fun files => do
+    -- The trace covers the layout too, so that a renamed input or a changed destination rebuilds.
+    let layout := files.flatten.filterMap fun file =>
+      (place file).map fun rel => s!"{file.components.drop pkg.dir.components.length} -> {rel}"
+    addPureTrace ("\n".intercalate (layout.qsort (· < ·)).toList) "layout"
+    buildUnlessUpToDate dest (← getTrace) (System.FilePath.mk (dest.toString ++ ".trace")) do
+      if ← dest.pathExists then IO.FS.removeDirAll dest
+      for file in files.flatten do
+        if let some rel := place file then
+          let out := dest / rel
+          if let some dir := out.parent then IO.FS.createDirAll dir
+          IO.FS.writeBinFile out (← IO.FS.readBinFile file)
+    return dest
+
 @[default_target]
 lean_lib Verso where
   srcDir := "src/verso"
   roots := #[`Verso]
-  needs := #[staticWeb, vendorJs]
+  needs := #[staticWeb, vendorJs, versoData]
   precompileLibrary := true
 
 @[default_target]
@@ -315,11 +356,19 @@ private def byPackage (packageOf : Lean.NameMap String) (mods : Array Lean.Name)
     | none => groups := groups.push (pkg, #[m])
   return groups
 
-/-- The term that gathers the tests of the given modules, each labeled with its package. -/
-private def gatherTests (groups : PackageModules) : String :=
-  if groups.isEmpty then "(#[] : Array Errata.TestEntry)"
-  else " ++ ".intercalate <| groups.toList.map fun (pkg, mods) =>
-    s!"getAllTests% {pkg.quote} {" ".intercalate (mods.toList.map (·.toString))}"
+/--
+The definitions that gather the tests of the given modules, each labeled with its package, and
+the term that joins them. Each module's tests have their own definition, named {lit}`pre` and a
+number, so that no definition's elaboration grows deeper with the number of tests.
+-/
+private def gatherTests (groups : PackageModules) (pre : String) : String × String :=
+  let mods := groups.toList.flatMap fun (pkg, mods) => mods.toList.map (pkg, ·)
+  let defs := mods.zipIdx.map fun ((pkg, m), i) =>
+    s!"def {pre}{i} : Array Errata.TestEntry := getAllTests% {pkg.quote} {m}\n"
+  let term :=
+    if mods.isEmpty then "(#[] : Array Errata.TestEntry)"
+    else " ++ ".intercalate <| (List.range mods.length).map (s!"{pre}{·}")
+  ("".intercalate defs, term)
 
 /--
 Generate the bridge module: `import all` the module-system test modules so their private tests
@@ -328,8 +377,8 @@ are reachable, gathering them into `allTests` through `getAllTests%`.
 private def discoveredSource (groups : PackageModules) : String :=
   let imports :=
     "\n".intercalate ("public import Errata" :: groups.all.toList.map (s!"import all {·}"))
-  s!"module\n\n{imports}\n\n\
-    public def allTests : Array Errata.TestEntry := {gatherTests groups}\n"
+  let (defs, term) := gatherTests groups "moduleTests"
+  s!"module\n\n{imports}\n\n{defs}\npublic def allTests : Array Errata.TestEntry := {term}\n"
 
 /--
 The flag that marks the generated runner as started by the Errata driver (that is, the `Errata.run`
@@ -354,11 +403,12 @@ private def mainSource (groups moduleGroups : PackageModules)
   let imports := "\n".intercalate <|
     "import Errata" :: s!"import {discovered} -- source hash {bridgeHash}"
       :: (groups.all ++ moduleGroups.all).toList.map (s!"import {·}")
-  s!"{imports}\n\n\
+  let (defs, term) := gatherTests groups "nonModuleTests"
+  s!"{imports}\n\n{defs}\n\
     def main (args : List String) : IO UInt32 :=\n  \
     Errata.driverMain {errataDriverFlag.quote}\n    \
     \{ run := {run.quote}, runner := {runner.quote} }\n    \
-    (allTests ++ {gatherTests groups}) args\n"
+    (allTests ++ {term}) args\n"
 
 /--
 How the Errata driver (the `Errata.run` script in this file) should be invoked: the command that
@@ -546,7 +596,7 @@ script run (args) do
   let warningArgs := driverWarnings.flatMap (#["--driver-warning", ·])
   let child ← IO.Process.spawn {
     cmd := exePath.toString, args := #[errataDriverFlag] ++ warningArgs ++ runnerArgs.toArray
-    env := #[("LEAN_ABORT_ON_PANIC", if exitOnPanic then some "1" else none)]
+    env := ws.augmentedEnvVars.push ("LEAN_ABORT_ON_PANIC", if exitOnPanic then some "1" else none)
   }
   child.wait
 
@@ -617,8 +667,13 @@ module_facet literate mod : System.FilePath := do
   let ws ← getWorkspace
 
   let exeJob ← «verso-literate».fetch
-  let modJob ← mod.olean.fetch
-  let setupJob ← mod.setup.fetch
+  -- If a `needs` target fails to generate the source, stop before `transImports` tries to read it.
+  discard (← mod.lib.extraDep.fetch).await
+  let modJob ← mod.elabArts.fetch
+  -- Batch elaboration can omit server docstrings and the IR of private transitive imports.
+  -- Conservatively trace all import artifacts, including those two.
+  let transImports ← (← mod.transImports.fetch).await
+  let importsJob := Job.mixArray (← transImports.mapM (·.importAllArts.fetch))
 
   let buildDir := ws.root.buildDir
   let litFile := mod.filePath (buildDir / "literate") "json"
@@ -628,20 +683,24 @@ module_facet literate mod : System.FilePath := do
   let optArgs := leanOptionArgs mod
 
   exeJob.bindM fun exeFile =>
-    modJob.bindM fun _oleanPath =>
-      setupJob.mapM fun setup => do
-        addLeanTrace
-        addTrace (← computeTrace exeFile)
-        addPureTrace (toString optArgs) "leanOptions"
-        buildFileUnlessUpToDate' (text := true) litFile do
-          IO.FS.createDirAll (setupFile.parent.getD buildDir)
-          IO.FS.writeFile setupFile (Lean.toJson setup).compress
-          proc {
-            cmd := exeFile.toString
-            args := #[mod.name.toString, litFile.toString, "--setup", setupFile.toString] ++ optArgs
-            env := ← getAugmentedEnv
-          }
-        pure litFile
+    (modJob.mix importsJob).mapM fun _ => do
+      addLeanTrace
+      addTrace (← computeTrace exeFile)
+      addPureTrace (toString optArgs) "leanOptions"
+      buildFileUnlessUpToDate' (text := true) litFile do
+        -- Match verso-literate's `.server` import level for module-system files.
+        -- Lake's setup-file job has no reliable trace, so run it only on a cache miss.
+        let header ← (← mod.header.fetch).await
+        let setup ← (← setupServerModule mod.relLeanFile.toString
+          (← resolvePath mod.leanFile) (some header)).await
+        IO.FS.createDirAll (setupFile.parent.getD buildDir)
+        IO.FS.writeFile setupFile (Lean.toJson setup).compress
+        proc {
+          cmd := exeFile.toString
+          args := #[mod.name.toString, litFile.toString, "--setup", setupFile.toString] ++ optArgs
+          env := ← getAugmentedEnv
+        }
+      pure litFile
 
 library_facet literate lib : Array System.FilePath := do
   let mods ← (← lib.modules.fetch).await

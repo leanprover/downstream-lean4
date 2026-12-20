@@ -1,0 +1,52 @@
+name: Prepare export
+description: >
+  Common setup for export jobs triggered by a `workflow_run` event: Configure
+  git, download the build report of the triggering run, determine its toolchain
+  and install elan. Expects the repository to be checked out already.
+
+inputs:
+  git-name:
+    description: Name to use for git commits.
+    required: true
+
+outputs:
+  build-report-path:
+    description: Path to the downloaded JSON build report.
+    value: ${{ steps.toolchain.outputs.build-report-path }}
+  toolchain:
+    description: >
+      The toolchain of the build report, without the `leanprover/lean4:` prefix.
+    value: ${{ steps.toolchain.outputs.toolchain }}
+
+runs:
+  using: composite
+  steps:
+    - name: Configure git
+      uses: ./.downstream/actions/configure-git
+      with:
+        name: ${{ inputs.git-name }}
+
+    - name: Download build report
+      uses: actions/download-artifact@v8
+      with:
+        name: build-report
+        path: ${{ runner.temp }}/report
+        github-token: ${{ github.token }}
+        run-id: ${{ github.event.workflow_run.id }}
+
+    - name: Determine toolchain
+      id: toolchain
+      shell: bash
+      env:
+        REPORT: ${{ runner.temp }}/report/build-report.json
+      run: |
+        TOOLCHAIN=$(jq .toolchain "$REPORT" -r)
+        TOOLCHAIN=${TOOLCHAIN#leanprover/lean4:}
+        echo "build-report-path=$REPORT" >> "$GITHUB_OUTPUT"
+        echo "toolchain=$TOOLCHAIN" >> "$GITHUB_OUTPUT"
+
+    - name: Install elan
+      shell: bash
+      run: |
+        curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+        echo "$HOME/.elan/bin" >> "$GITHUB_PATH"

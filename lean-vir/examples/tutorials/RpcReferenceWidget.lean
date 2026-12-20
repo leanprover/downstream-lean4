@@ -1,0 +1,172 @@
+/-
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
+-/
+
+module
+
+import InfoviewRequest
+public import Vir.Infoview
+public import Vir.React
+public import Vir.ProofWidgets.Jsx
+
+public section
+
+/-!
+A Lean-authored React component calling the official position-specific RPC
+session. Replies remain exact JavaScript values, including their server
+references. Each passive setup owns a fresh signal. Its callbacks check for
+retirement before entry and again before publication. See `RpcReferenceWidget.md`.
+-/
+
+namespace RpcReferenceWidget
+
+open Lean.Vir
+
+open Lean.Vir.React Lean.Vir.Browser
+open scoped Lean.Vir.Js
+
+/-- Response shape: a message and a nested server-owned RPC reference. -/
+opaque Reply : Type
+
+def request (session : Infoview.RpcSession) (method : Js.String)
+    (params : Js.Object) (options : Infoview.ClientRequestOptions) :
+    RuntimeM (Js.Promise (Js Reply)) :=
+  Infoview.RpcSession.callWithOptions session method params options
+
+/-- Both projections preserve the exact nested values registered by the RPC client. -/
+def reference (reply : Js Reply) : RuntimeM Js.Any := do
+  Js.Object.get reply (← js#"ref")
+
+/-- Checks the projected primitive string; malformed fields fail without coercion. -/
+def message (reply : Js Reply) : RuntimeM Js.String := do
+  Js.String.fromAny (← Js.Object.get reply (← js#"message"))
+
+/-- Send the exact registered reference back to its owning RPC session. -/
+def readReference (session : Infoview.RpcSession) (reply : Js Reply) :
+    RuntimeM (Js.Promise Js.String) := do
+  let params ← Js.Object.empty
+  Js.Object.set params (← js#"ref") (← reference reply)
+  Infoview.RpcSession.call session (← js#"RpcBrowserServer.read") params
+
+/-- A native React function component; constructing it once preserves hook identity. -/
+private def ResponseView : RuntimeM (FunctionComponent ((Props.WithData (Js Reply)))) := do
+  let initial ← JsValue.ofNat 0
+  let one ← JsValue.ofNat 1
+  let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
+  FunctionComponent.ofLean fun props => do
+    let reply ← LeanRef.fromJSL (← Props.WithData.data props)
+    js#let (count, setCount) ← Hooks.useState (α := Js Nat) initial
+    let label ← message reply
+    let increment ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
+      Js.Function.callVoid setCount (SetStateAction.ofUpdater update)
+    jsx%{<button id="rpc-reference-view" onClick={increment}>
+      {label} / local {count}
+    </button>}
+
+/-- Keep the session and query identities stable until the request should change. -/
+structure Input where
+  session : Infoview.RpcSession
+  query : Js.Object
+  uri : Js.String
+
+private structure ResponseState where
+  key : Js.Object
+  reply : Option (Js Reply) := none
+  status : String := "loading"
+  error : String := ""
+
+private def renderView (child : FunctionComponent ((Props.WithData (Js Reply)))) (input : Input) :
+    ReactM Node := do
+  js#let (revisionValue, revisionSetter) ← Hooks.useState (α := Js Nat) (← JsValue.ofNat 0)
+  let one ← JsValue.ofNat 1
+  let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
+    let document ← Js.Object.get params (← js#"textDocument")
+    let uri ← Js.String.fromAny (← Js.Object.get document (← js#"uri"))
+    if ← Js.String.equal uri input.uri then
+      let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
+      Js.Function.callVoid revisionSetter (React.SetStateAction.ofUpdater update)
+  -- Undefined dependencies also follow replacement of the upstream editor context.
+  Infoview.useClientNotificationEffect (← js#"textDocument/didChange") changed
+    (← Js.UndefinedOr.undefined)
+  -- A new request identity also distinguishes transitions A → B → A.
+  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty) (← js#[
+    Js.erase input.session, Js.erase input.query, Js.erase input.uri, Js.erase revisionValue])
+  let initializer ← Js.Function.ofLean0 (LeanRef.toJSL ({ key } : ResponseState))
+  js#let (responseValue, responseSetter) ← Hooks.useState initializer
+  let saved : ResponseState ← LeanRef.fromJSL responseValue
+  let state ← if ← Js.strictEqual saved.key key then pure saved else do
+    let next : ResponseState := { key, reply := saved.reply }
+    Js.Function.callVoid responseSetter (React.SetStateAction.ofValue (← LeanRef.toJSL next))
+    pure next
+  let effect ← Js.Function.ofLeanVoid fun (signal : AbortSignal) =>
+      Browser.DomM.toRuntime do
+    let isCurrent : RuntimeM Bool := do
+      return !(← Browser.DomM.toRuntime (AbortSignal.aborted signal))
+    let options ← Infoview.ClientRequestOptions.empty
+    Infoview.ClientRequestOptions.setAbortSignal options signal
+    -- Compare immutable identities rather than reading a mutable signal in
+    -- an updater. React can eagerly evaluate or replay a queued update.
+    let publish (change : ResponseState → ResponseState) : RuntimeM Unit := do
+      unless ← isCurrent do return
+      let update ← Js.Function.ofLean fun previous => do
+        let value : ResponseState ← LeanRef.fromJSL previous
+        unless ← Js.strictEqual value.key key do return previous
+        LeanRef.toJSL (change value)
+      Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater update)
+    let pending ← request input.session (← js#"RpcBrowserServer.create")
+      input.query options
+    let onReply (reply : Js Reply) : RuntimeM Unit := do
+      -- Validation can call foreign code and reenter React. Recheck afterwards.
+      let _ ← message reply
+      publish fun _ => { key, reply := some reply, status := "ready" }
+    let _ ← InfoviewRequest.handleReply signal pending onReply fun _ =>
+      publish fun previous => { previous with
+        status := "error", error := "The request or response handler failed" }
+    pure ()
+  Hooks.useEffect (← AbortSignal.setup effect) (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
+  let previous := if state.reply.isSome then " Showing the previous response." else ""
+  let status := if state.status == "loading" then s!"Loading…{previous}"
+    else if state.status == "error" then s!"Request failed: {state.error}.{previous}"
+    else "Ready"
+  let responseChild : ReactM (Js.Nullable Node) := match state.reply with
+    | none => Js.Nullable.null
+    | some reply => do
+        let props ← Props.WithData.make (← LeanRef.toJSL reply)
+        pure (Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty)))
+  jsx%{<section aria-busy={← JsValue.ofBool (state.status == "loading")}>
+    <p role={← JsValue.ofString (if state.status == "error" then "alert" else "status")}
+        data-rpc-status={← JsValue.ofString state.status}>
+      {ProofWidgets.Html.text status}
+    </p>
+    {responseChild}
+  </section>}
+
+/-- Construct once: native React function identity preserves parent and child state. -/
+def View : RuntimeM (FunctionComponent ((Props.WithData Input))) := do
+  let child ← ResponseView
+  FunctionComponent.ofLean fun props => do
+    renderView child (← LeanRef.fromJSL (← Props.WithData.data props))
+
+/-- Submit new inputs without replacing the native component type. -/
+def render (component : FunctionComponent ((Props.WithData Input))) (input : Input) : ReactM Node := do
+  Node.functionComponent component (← Props.WithData.make (← LeanRef.toJSL input))
+    (← Js.Array.empty)
+
+/-- The standard infoview entry needs no application-authored JavaScript. -/
+def WidgetView : RuntimeM (FunctionComponent Infoview.PanelWidgetProps) := do
+  let child ← ResponseView
+  let query ← Js.Object.empty
+  Js.Object.set query (← js#"message") (← js#"Hello from Lean")
+  Js.Object.set query (← js#"fail") (← JsValue.ofBool false)
+  Js.Object.set query (← js#"waitForCancellation") (← JsValue.ofBool false)
+  FunctionComponent.ofLean fun props => do
+    let session ← Infoview.useRpcSession
+    let pos ← Infoview.PanelWidgetProps.pos props
+    let uri ← Infoview.PanelPosition.uri pos
+    renderView child { session, query, uri }
+
+vir_proof_widget WidgetView
+
+end RpcReferenceWidget

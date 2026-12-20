@@ -154,6 +154,18 @@ open Lean Elab Command in
 /-- info: (o: None, /) -> None -/
 #guard_msgs in #check_fn (o : PyNone) : PyIO PyNone
 
+/-- info: EllipsisType -/
+#guard_msgs in #check_attr PyIO PyEllipsis
+
+/-- info: (o: EllipsisType, /) -> EllipsisType -/
+#guard_msgs in #check_fn (o : PyEllipsis) : PyIO PyEllipsis
+
+/-- info: NotImplementedType -/
+#guard_msgs in #check_attr PyIO PyNotImplemented
+
+/-- info: (o: NotImplementedType, /) -> NotImplementedType -/
+#guard_msgs in #check_fn (o : PyNotImplemented) : PyIO PyNotImplemented
+
 /-- info: Literal[False] -/
 #guard_msgs in #check_attr PyIO PyFalse
 
@@ -172,6 +184,18 @@ open Lean Elab Command in
 /-- info: (buf: Buffer, /) -> Buffer -/
 #guard_msgs in #check_fn (buf : PyBuffer) : PyIO PyBuffer
 
+/-- info: Iterator -/
+#guard_msgs in #check_attr PyIO PyIterator
+
+/-- info: (it: Iterator, /) -> Iterator -/
+#guard_msgs in #check_fn (it : PyIterator) : PyIO PyIterator
+
+/-- info: AsyncIterator -/
+#guard_msgs in #check_attr PyIO PyAsyncIterator
+
+/-- info: (it: AsyncIterator, /) -> AsyncIterator -/
+#guard_msgs in #check_fn (it : PyAsyncIterator) : PyIO PyAsyncIterator
+
 /-- info: type -/
 #guard_msgs in #check_attr PyIO PyType
 
@@ -184,11 +208,35 @@ open Lean Elab Command in
 /-- info: (bs: bytes, /) -> bytes -/
 #guard_msgs in #check_fn (bs : PyBytes) : PyIO PyBytes
 
+/-- info: bytearray -/
+#guard_msgs in #check_attr PyIO PyByteArray
+
+/-- info: (bs: bytearray, /) -> bytearray -/
+#guard_msgs in #check_fn (bs : PyByteArray) : PyIO PyByteArray
+
 /-- info: ModuleType -/
 #guard_msgs in #check_attr PyIO PyModule
 
 /-- info: (bs: ModuleType, /) -> ModuleType -/
 #guard_msgs in #check_fn (bs : PyModule) : PyIO PyModule
+
+/-- info: tuple -/
+#guard_msgs in #check_attr PyIO PyTuple
+
+/-- info: (xs: tuple, /) -> tuple -/
+#guard_msgs in #check_fn (xs : PyTuple) : PyIO PyTuple
+
+/-- info: list -/
+#guard_msgs in #check_attr PyIO PyList
+
+/-- info: (xs: list, /) -> list -/
+#guard_msgs in #check_fn (xs : PyList) : PyIO PyList
+
+/-- info: dict -/
+#guard_msgs in #check_attr PyIO PyDict
+
+/-- info: (xs: dict, /) -> dict -/
+#guard_msgs in #check_fn (xs : PyDict) : PyIO PyDict
 
 /-! ### Lean Types -/
 
@@ -197,6 +245,24 @@ open Lean Elab Command in
 
 /-- info: (s: str | None, /) -> int | None -/
 #guard_msgs in #check_fn (s : Option String) : Option Nat
+
+/-- info: list[str] -/
+#guard_msgs in #check_attr List String
+
+/-- info: (b: Iterable[int], /) -> list[bool] -/
+#guard_msgs in #check_fn (b : List Int) : List Bool
+
+/-- info: list[str] -/
+#guard_msgs in #check_attr Array String
+
+/-- info: (b: Iterable[int], /) -> list[bool] -/
+#guard_msgs in #check_fn (b : Array Int) : Array Bool
+
+/-- info: list[str] -/
+#guard_msgs in #check_attr Vector String 0
+
+/-- info: (b: Iterable[int], /) -> list[bool] -/
+#guard_msgs in #check_fn (b : Vector Int 1) : Vector Bool 1
 
 /-- info: bool -/
 #guard_msgs in #check_attr Bool

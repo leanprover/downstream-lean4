@@ -365,7 +365,7 @@ instance {l : ℕ} (E : SpectralObject C (Fin (l + 1))) :
         simp only [ComplexShape.spectralSequenceFin_rel_iff, not_and, Prod.forall] at hpq
         obtain ⟨t, rfl⟩ := Nat.le.dest (Nat.add_one_le_of_lt this)
         exact hpq _ ⟨t, by lia⟩ rfl (by simp; lia)
-      simp_all
+      simp
       lia
     have := isIso_homOfLE this
     apply E.isZero_H_map_mk₁_of_isIso
@@ -431,7 +431,7 @@ variable (Y : SpectralObject C EInt)
 
 /-- The conditions on a spectral object indexed by `EInt` which allow
 to obtain a (convergent) third quadrant `E₂` cohomological spectral sequence,
-or a (convergent) first quadrant `E₂` *homological* spectral sequence -/
+or a (convergent) first quadrant `E₂` _homological_ spectral sequence -/
 class IsThirdQuadrant where
   isZero₁ (i j : EInt) (hij : i ≤ j) (hi : (0 : ℤ) < i) (n : ℤ) :
     IsZero ((Y.H n).obj (mk₁ (homOfLE hij)))

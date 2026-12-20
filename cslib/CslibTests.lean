@@ -23,6 +23,7 @@ import CslibTests.HasSubstitution
 import CslibTests.HasWellFormed
 import CslibTests.ImportWithMathlib
 import CslibTests.InferenceSystem
+import CslibTests.IntegralCycles
 import CslibTests.LTS
 import CslibTests.LambdaCalculus
 import CslibTests.MLL
@@ -39,6 +40,9 @@ import CslibTests.PRG
 import CslibTests.Query
 import CslibTests.QueryComplexity
 import CslibTests.Reduction
+import CslibTests.Shamir
 import CslibTests.StatefulProcesses
 import CslibTests.SyncTrace
 import CslibTests.Synthesis
+import CslibTests.TwoWayDA
+import CslibTests.WordRAM
