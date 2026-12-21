@@ -60,12 +60,12 @@ Keep generated artifacts out of Git **except** generated bindings written by
 
 | Artifacts | Producer / notes |
 | --- | --- |
-| `web/public/vir-upstream.wasm`, `vir-upstream.dev.wasm`, demo `.irpkg` | `npm run build:demo` (reused by runtime/no-build checks). |
+| `web/public/vir-upstream.wasm`, `vir-upstream.dev.wasm`, demo `.irpkg` | `npm run build:demo` (`dev` Wasm profile by default; reused by runtime/no-build checks; `VIR_PACKAGE_JOBS=1` forces serial package generation in `generate:package` / `build:demo-package`). |
 | Stripped release + unstripped debug Wasm | `npm run build:demo:release` (required by SDK/local archives and SDK smokes). |
 | Content-named runtime pack (`build/artifacts/runtime/`) | `lake build vir_resource_pack && npm run package:runtime` (maintainer only; destination must not exist). |
 | `web/dist/` (site, SDK/local archives, analysis pages) | `npm run build:site` (required before `test:pages:browser`). |
 | Embedded Infoview widget (`VirInfoview`) | `lake build VirInfoview` embeds `infoviewWidget` from the runtime pack (no npm); `VirInfoviewCore`/`VirInfoviewBindings` need no pack. |
-| Local `.irpkg` packages | [PACKAGE_TOOLING.md](reference/PACKAGE_TOOLING.md#generate-a-local-package-prepareirpkg); `VIR_PACKAGE_JOBS=1` forces serial generation. |
+| Local `.irpkg` packages | [PACKAGE_TOOLING.md](reference/PACKAGE_TOOLING.md#generate-a-local-package-prepareirpkg). |
 
 Ignored diagnostic outputs live under `build/` (`upstream-probe/boundary.md`,
 `upstream-probe/link.map`, `generated/*.report.md`, `fixtures/summary.json`,
@@ -123,7 +123,7 @@ Tests: `npm run test:quiet`.
 | Module input & CLI regressions | `npm run test:runtime -- module-input` / `module-cli` | Demo artifacts + `test:packages:unit`. |
 | Compiled import sharing & generator RSS | `npm run test:generator:imports`, `npm run test:generator:memory` | Memory check needs GNU `/usr/bin/time` + `VIR_RUNTIME_PACK` (8 GiB budget; supports `-- --no-build`). |
 | Lake facets & cache-only restoration | `npm run test:lake`, `npm run test:lake:cache:wasm` | `:wasm` executes real package sets with `web/public/vir-upstream.wasm` (`--keep` retains temp dir). |
-| Fixture oracle suite | `VIR_FIXTURE_FILTER=<sub\> npm run test:fixtures` | Unit-only: `npm run test:fixtures:unit` (no Lean/Wasm). |
+| Fixture oracle suite | `VIR_FIXTURE_FILTER=<sub> npm run test:fixtures` | Unit-only: `npm run test:fixtures:unit` (no Lean/Wasm). |
 | IR builders, package ABI & codec tags | `npm run test:package-ir-builders`, `npm run check:package-abi`, `npm run check:ir-codec-tags`, `npm run test:runtime -- package-decoder` | Regenerate tags with `npm run generate:ir-codec-tags`. |
 
 ### Native and host boundaries

@@ -30,14 +30,14 @@ JavaScript again. Nested finalizers run inside-out before the enclosing handler;
 if multiple finalizers throw recoverable exceptions, the last one wins. Keep
 protected regions small.
 
-## Migrating existing handlers
+## Error-handling rules in `RuntimeM`
 
 - **Untyped `catch` / `<|>` catches `IO.Error` only:** It does **not** catch
   `Js.Exception`. Use `catch e : Js.Exception` for JS recovery (you can handle
   both in one `try`) and `finally` for unconditional cleanup.
-- **`RuntimeM` is `EIO RuntimeFailure`:** Run host-level `IO` actions in the
-  enclosing `IO` block around `RuntimeM.run` (rather than `unfold RuntimeM`),
-  and catch `Js.Exception` inside `RuntimeM` before calling `RuntimeM.run`.
+- **`RuntimeM` is `EIO RuntimeFailure`:** Run host-level `IO` actions around
+  `RuntimeM.run`, and catch `Js.Exception` inside `RuntimeM` before calling
+  `RuntimeM.run`.
 
 ## Which failures are recoverable?
 
@@ -91,30 +91,23 @@ const hostBindings = {
 ```
 
 ```lean
-open Lean.Vir Lean.Vir.Browser
+open Lean.Vir
 
 @[vir_js "app.validAbsolute"]
-opaque validAbsolute (text : Js.String) : DomM Bool
+opaque validAbsolute (text : Js.String) : RuntimeM Bool
 ```
 
 Let unexpected exceptions propagate to the JS caller.
 
-## Boundary mechanics
+## Boundary guarantees
 
-Host rollback completes before control returns to Lean so inner `finally` blocks
-can perform JS cleanup:
-
-1. Each runtime import receives an empty stack-frame exception slot; on a
-   recoverable throw, the host roots the JS value into that slot and returns
-   zero (no JS value doubles as a sentinel).
-2. The trampoline constructs `RuntimeFailure.js` (distinct from
-   `RuntimeFailure.io`), which `EIO RuntimeFailure` propagates.
-3. Uncaught `Js.Exception` values cross named calls, callbacks, and
-   `RuntimeM.run` (via a native extern that works even with default host
-   bindings disabled). The JS boundary preserves same-realm `Error` identity and
-   wraps other values (including cross-realm `Error`s) with the original value
-   as `cause`.
-
-The loader verifies binary call-effect tags against the manifest before
-initialization; see [call effects](../reference/IRPKG_FORMAT.md#call-effects)
-and [matching runtime assets](../reference/JS_RUNTIME_API.md#matching-runtime-assets).
+- Host-call rollback finishes before control returns to Lean, so inner
+  `finally` blocks can perform JS cleanup safely.
+- Uncaught `Js.Exception` values cross named calls, callbacks, and
+  `RuntimeM.run` (even when default host bindings are disabled). At the JS
+  boundary, same-realm `Error` instances preserve identity and other thrown
+  values (including cross-realm `Error`s) are wrapped with the original value
+  as `cause`.
+- The loader verifies binary call-effect tags against the manifest before
+  initialization; see [call effects](../reference/IRPKG_FORMAT.md#call-effects)
+  and [matching runtime assets](../reference/JS_RUNTIME_API.md#matching-runtime-assets).

@@ -16,15 +16,23 @@ function listMarkdownFiles() {
     { cwd: repoRoot, encoding: "utf8" }
   );
   return [...new Set(out.trim().split("\n").filter(Boolean))]
+    .filter((rel) => !rel.startsWith(".") || rel.startsWith(".github/"))
     .filter((rel) => fs.existsSync(path.join(repoRoot, rel)))
     .sort();
 }
 
+const scriptCache = new Map();
 function loadScripts(relPkgPath) {
+  if (scriptCache.has(relPkgPath)) return scriptCache.get(relPkgPath);
   const full = path.join(repoRoot, relPkgPath);
-  if (!fs.existsSync(full)) return new Set();
+  if (!fs.existsSync(full)) {
+    scriptCache.set(relPkgPath, null);
+    return null;
+  }
   const pkg = JSON.parse(fs.readFileSync(full, "utf8"));
-  return new Set(Object.keys(pkg.scripts ?? {}));
+  const scripts = new Set(Object.keys(pkg.scripts ?? {}));
+  scriptCache.set(relPkgPath, scripts);
+  return scripts;
 }
 
 function slugifyHeading(text) {
@@ -66,8 +74,8 @@ function stripFencedCode(lines) {
 }
 
 const mdFiles = listMarkdownFiles();
-const rootScripts = loadScripts("package.json");
-const browserBenchScripts = loadScripts("benchmarks/browser/package.json");
+const rootScripts = loadScripts("package.json") ?? new Set();
+const browserBenchScripts = loadScripts("benchmarks/browser/package.json") ?? new Set();
 
 const fileIndex = new Map();
 for (const rel of mdFiles) {
@@ -99,29 +107,33 @@ for (const [rel, info] of fileIndex.entries()) {
   const dir = path.dirname(rel);
   const isBrowserBenchDoc = rel.startsWith("benchmarks/browser/");
 
-  for (let i = 0; i < info.proseLines.length; i++) {
-    const lineNo = i + 1;
-    const noInlineCode = info.proseLines[i].replace(/`[^`]*`/g, "");
-    for (const m of noInlineCode.matchAll(/!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
-      const targetRaw = m[2];
-      if (/^(?:https?:|mailto:|file:|data:)/.test(targetRaw)) continue;
-      const [filePart, anchorPart] = targetRaw.split("#");
-      const targetRel = filePart
-        ? path.posix.normalize(path.posix.join(dir === "." ? "" : dir, filePart))
-        : rel;
-      info.outgoing.push(targetRel);
+  const proseJoined = info.proseLines
+    .map((line) => line.replace(/`[^`]*`/g, (m) => " ".repeat(m.length)))
+    .join("\n");
+  for (const m of proseJoined.matchAll(/!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+    const lineNo = proseJoined.slice(0, m.index).split("\n").length;
+    const targetRaw = m[2];
+    if (/^(?:https?:|mailto:|file:|data:)/.test(targetRaw)) continue;
+    const [filePart, anchorPart] = targetRaw.split("#");
+    const targetRel = filePart
+      ? path.posix.normalize(path.posix.join(dir === "." ? "" : dir, filePart))
+      : rel;
+    if (targetRel.startsWith("..") || path.isAbsolute(targetRel)) {
+      errors.push(`[broken-link] ${rel}:${lineNo} -> ${targetRaw} (escapes repo root: ${targetRel})`);
+      continue;
+    }
+    info.outgoing.push(targetRel);
 
-      const targetFull = path.join(repoRoot, targetRel);
-      if (!fs.existsSync(targetFull)) {
-        errors.push(`[broken-link] ${rel}:${lineNo} -> ${targetRaw} (resolved: ${targetRel})`);
-        continue;
-      }
+    const targetFull = path.join(repoRoot, targetRel);
+    if (!fs.existsSync(targetFull)) {
+      errors.push(`[broken-link] ${rel}:${lineNo} -> ${targetRaw} (resolved: ${targetRel})`);
+      continue;
+    }
 
-      if (anchorPart && fileIndex.has(targetRel)) {
-        const isLineRange = /^L\d+(?:-L\d+)?$/.test(anchorPart);
-        if (!isLineRange && !fileIndex.get(targetRel).anchors.has(anchorPart)) {
-          errors.push(`[broken-anchor] ${rel}:${lineNo} -> ${targetRaw} (missing #${anchorPart} in ${targetRel})`);
-        }
+    if (anchorPart && fileIndex.has(targetRel)) {
+      const isLineRange = /^L\d+(?:-L\d+)?$/.test(anchorPart);
+      if (!isLineRange && !fileIndex.get(targetRel).anchors.has(anchorPart)) {
+        errors.push(`[broken-anchor] ${rel}:${lineNo} -> ${targetRaw} (missing #${anchorPart} in ${targetRel})`);
       }
     }
   }
@@ -136,11 +148,12 @@ for (const [rel, info] of fileIndex.entries()) {
       // Skip wildcard prefix shorthands such as `npm run test:*` or `npm run test:`
       if (trailing === "*" || trailing === "<" || script.endsWith(":")) continue;
 
-      if (prefix === "benchmarks/browser") {
-        if (!browserBenchScripts.has(script)) {
-          errors.push(`[missing-script] ${rel}:${lineNo} -> npm --prefix benchmarks/browser run ${script}`);
+      if (prefix) {
+        const pkgScripts = loadScripts(path.posix.join(prefix, "package.json"));
+        if (!pkgScripts || !pkgScripts.has(script)) {
+          errors.push(`[missing-script] ${rel}:${lineNo} -> npm --prefix ${prefix} run ${script}`);
         }
-      } else if (!prefix) {
+      } else {
         const valid = rootScripts.has(script) || (isBrowserBenchDoc && browserBenchScripts.has(script));
         if (!valid) {
           errors.push(`[missing-script] ${rel}:${lineNo} -> npm run ${script}`);

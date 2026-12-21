@@ -167,10 +167,11 @@ Use root `npm run` scripts during routine work rather than invoking files under
 - `binding-modalities.mjs`: shared TypeScript-to-Lean policy boundary feeding
   Lean emission, generated docs, and explorer cards.
 - `provider-forwards.mjs`: emits checked-in providers under
-  `web/src/host/generated/` for libraries opting in via `generation.providers`
-  (exact TS member accesses and protocol `access` declarations with call-scoped
-  retention, no active effect or protocol marker, and preserving/VIR-owned
-  semantics).
+  `web/src/host/generated/` for libraries opting in via `generation.providers`:
+  exact TS member accesses without a special host marker and reviewed protocol
+  `access` declarations using the ordinary `vir_js` marker (both require
+  call-scoped retention, no active effect, and preserving or VIR-owned
+  semantics; see [BINDING_MODALITIES.md](BINDING_MODALITIES.md#reviewed-protocol-operations)).
 - `casts.mjs` and `nominal-views.mjs`: emit one VIR-owned cast operation per
   `generation.views.brands` entry and validate each brand getter against pinned
   declarations.

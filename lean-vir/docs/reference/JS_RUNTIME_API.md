@@ -14,7 +14,7 @@ record/inductive conversion remain **experimental** ([SUPPORT.md](../SUPPORT.md)
 
 | Distribution | Entry module | Interface |
 | --- | --- | --- |
-| Library-prepared app resources | Bundle's `site.runtimeModule` (`runtime.js`) | `createProgram`, `prepareProgramAssets` → `{ status, call, callWith, dispose }` ([RESOURCE_BUNDLES.md](RESOURCE_BUNDLES.md#browser-facade-resource-programjs)) |
+| Library-prepared app resources | Bundle's `site.runtimeModule` (`runtime.js`) | `createProgram` → `{ status, call, callWith, dispose }`; `prepareProgramAssets` → `{ share }` prepared handle passed into `createProgram` ([RESOURCE_BUNDLES.md](RESOURCE_BUNDLES.md#browser-facade-resource-programjs)) |
 | SDK archive (`lake build :virSdk`) | `js/vir-runtime.js` / `js/vir-runtime-node.js` | `prepareRuntime` (owned programs from bytes; [RESOURCE_LIFETIME.md](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)), `createVirRuntime`, `createVirRuntimeFactory`, `VirRuntimeFactory` |
 | Host-binding factories | `js/vir-host-bindings.js`, `js/vir-react-host-bindings.js` | Built-in browser & React 19 provider factories (`vir-react-host-bindings.js` imports `react`, `react-dom`, `react-dom/client`) |
 
@@ -93,7 +93,7 @@ const factory = createVirRuntimeFactory({ wasmUrl: "vir-upstream.wasm" });
 const packageSet = await factory.fetchIrPackageSet(
   "ModuleSetFixture/Root.irpkg-set.json",
 );
-const vir = await factory.createRuntime({ irPackageSet: packageSet });
+let vir = await factory.createRuntime({ irPackageSet: packageSet });
 console.log(vir.call("ModuleSetFixture.Root.answer"));
 ```
 
@@ -115,6 +115,7 @@ Reuse one compiled `WebAssembly.Module` across fresh instances via
 `createVirRuntimeFactory({ wasmUrl })` or `{ wasmModule }`:
 
 ```js
+// nextMembers: dependency-first/root-last Uint8Array[] or a fetchIrPackageSet() result
 const next = await factory.createRuntime({ irPackageSet: nextMembers });
 const previous = vir;
 vir = next;
@@ -153,7 +154,7 @@ See [JS_VALUES.md](JS_VALUES.md) for all JS ↔ Lean value conversion rules.
   inspection).
 - `vir.packageMetadata` — `vir.interfaceManifest.metadata` (no wall-clock
   generation timestamp).
-- `vir.packageInfo` — `{ count, byteLength, interfaceExports, hostImports, packageCount, packageSet }`.
+- `vir.packageInfo` — `{ count, byteLength, packageCount, interfaceExports, hostImports, metadata, packageSet }`.
 
 ## WASI and low-level imports
 

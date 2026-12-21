@@ -45,8 +45,9 @@ experimental.
 ## Reference: JS runtime, packaging, and binary contracts
 
 - [JavaScript runtime API](reference/JS_RUNTIME_API.md) and
-  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level SDK loader,
-  value shapes, generations, WASI imports, and error lifecycle.
+  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level browser and
+  Node.js SDK loaders, value shapes, generations, WASI imports, and error
+  lifecycle.
 - [Resource bundles](reference/RESOURCE_BUNDLES.md) and
   [resource lifecycle](reference/RESOURCE_LIFETIME.md): pack values,
   compatibility, embedding, acquisition, cancellation, and overlapping loads.

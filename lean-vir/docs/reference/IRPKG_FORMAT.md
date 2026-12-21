@@ -195,7 +195,7 @@ Array position is the runtime ordinal:
 | --- | --- |
 | `value` | `Js α` and ordinary nominal views (synchronous only; Promises rejected) |
 | `promise` | `Js.Promise α` (exact Promise crosses unawaited without `.then` inspection) |
-| `any` | `Js.Any` (any value including Promises/thenables crosses verbatim) |
+| `any` | `Js.Any` and `Js.Lazy α` (any value including Promises/thenables crosses verbatim) |
 | `leanRef` | `JSL α` (required by `LeanRef.toJSL`/`fromJSL`) |
 
 `Js.Nullable` and `Js.UndefinedOr` inherit `promise` or `any` from their inner view.

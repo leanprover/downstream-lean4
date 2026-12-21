@@ -12,6 +12,8 @@ Wrap and unwrap Lean values with `LeanRef.toJSL` and `LeanRef.fromJSL` from
 ```lean
 open Lean.Vir
 
+namespace ManagedCore
+
 @[vir_export] def buildHeld (count : Nat) : RuntimeM (JSL (Array Nat)) :=
   LeanRef.toJSL (List.range count).toArray
 
@@ -23,6 +25,8 @@ open Lean.Vir
 @[vir_export] def summarizeHeld (held : JSL (Array Nat)) : RuntimeM String := do
   let values ← LeanRef.fromJSL held
   pure s!"{values.size}:{values.foldl (· + ·) 0}"
+
+end ManagedCore
 ```
 
 `JSL` can also wrap Lean closures (such as `JSL (Unit → String)` in

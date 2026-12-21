@@ -38,7 +38,7 @@ arguments):
 | `Lean.Vir.Js α` / nominal `@[vir_js_interface]` views | Exact JS value (unwrapped) |
 | `Lean.Vir.Js.Nullable α` / `Js.UndefinedOr α` | Exact value or `null` / `undefined` |
 | `Lean.Vir.JSL α` | Ordinary JS object backed by one Lean root |
-| `Lean.Vir.Js.Function0`–`Function3` | Exact JS function (extra JS args ignored; missing args arrive as `undefined`) |
+| `Lean.Vir.Js.Function0`–`Function3` (`*Void`) | Exact JS function (extra JS args ignored; missing args arrive as `undefined`) |
 | Lean function argument | Ordinary JS function backed by one retained Lean closure |
 | `Unit`, `Bool`, `Float` | `undefined`, boolean, number (preserves `-0`, `±Infinity`, `NaN`) |
 
@@ -78,8 +78,10 @@ ownership cell per target (native JS functions acquire no Lean lifetime):
 
 - **Callback retirement bit:** Converted callbacks expose a non-enumerable,
   non-configurable getter keyed by `Symbol.for("lean-vir.callbackRetired")` so
-  matching providers can check retirement synchronously across bundles. Guard
-  direct Lean callbacks with `Js.Function.unlessAborted` before adding wrappers.
+  matching providers can check retirement synchronously across bundles (if
+  absent on a foreign wrapper, guards fall back to signal-only checks and
+  calling a retired callback still throws before entering Lean). Guard direct
+  Lean callbacks with `Js.Function.unlessAborted` before adding wrappers.
 - **Retention & disposal:** A live `JSL` or callback retains its original
   runtime generation. GC finalization is best-effort via a weak global
   `FinalizationRegistry` record kept alive by the generation's tracking set
@@ -87,8 +89,10 @@ ownership cell per target (native JS functions acquire no Lean lifetime):
   still-owned runtime are not collected). Explicit healthy `dispose()` runs
   runtime-owned provider cleanup first (closing `JSL` acquisition immediately
   and callback acquisition before the final sweep), then deterministically
-  releases all remaining roots and detaches cells. Calling a disposed callback
-  throws before entering Lean (rejecting Promise chains).
+  releases all remaining roots and detaches cells—so holding a dead `JSL` or
+  callback carrier alone no longer retains the old Wasm instance or generation.
+  Calling a disposed callback throws before entering Lean (rejecting Promise
+  chains).
 - **After fatal trap:** Native Lean heap cleanup is quarantined; disposal
   invalidates carriers and runs the post-trap-safe table clear while abandoned
   Lean heap objects are reclaimed with the Wasm instance
@@ -141,15 +145,21 @@ removes), React roots, and Infoview hover observers/viewport listeners.
   revocation—while temporary Lean refs still release.)
 - **Error aggregation on disposal:** Disposal attempts all cleanup steps even
   if one throws; a single error rethrows directly, multiple errors throw
-  `AggregateError` in cleanup order. Disposal is terminal and idempotent.
+  `AggregateError` in cleanup order. Disposal is terminal and idempotent, and a
+  disposed `HostLifecycle` rejects new registrations.
 
 ## Browser, React, and custom targets
 
-- **Browser groups (`lean-vir/host-bindings`):** `browser.document.*`,
-  `browser.element.*`, `browser.event.*`, generated `browser.<view>.cast`
-  (cross-frame native brand checks returning exact value or `null`),
-  `browser.htmlInputElement.*`, `browser.htmlCanvasElement.*`,
-  `browser.canvas2d.*`, `browser.timer.*`, `browser.animation.*`, and
+- **Browser groups (`lean-vir/host-bindings`):** DOM/event/style/navigation
+  bindings (`browser.document.*`, `browser.element.*`, `browser.event.*`,
+  `browser.domTokenList.*`, `browser.cssStyleDeclaration.*`,
+  `browser.htmlInputElement.*`, `browser.history.*`, `browser.location.*`,
+  `browser.url.*`, `browser.window.*`), generated `browser.<view>.cast`
+  (cross-frame native brand checks returning exact value or `null`), graphics
+  (`browser.htmlCanvasElement.*`, `browser.canvas2d.*`,
+  `browser.canvasGradient.*`, `browser.imageData.*`, `browser.path2D.*`,
+  `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,
+  `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
   (`CanvasStyle.ofString`, `EventListener.ofLean`) stay separate.
 - **React (`lean-vir/react-host-bindings`):** Passed to

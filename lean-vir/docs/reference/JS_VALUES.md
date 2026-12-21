@@ -3,8 +3,9 @@
 This reference specifies the native JavaScript value shapes used by
 `program.call`, `vir.call`, `vir.callTimed`, and `vir.callWith` (with default
 `"native"` representation). For wire-safe JSON encoding, use
-`callWith(..., { argumentRepresentation / resultRepresentation: "json-safe-v1" })`
-([JSON_SAFE_CODECS.md](../guides/JSON_SAFE_CODECS.md)).
+`callWith({ argumentRepresentation: "json-safe-v1", resultRepresentation: "json-safe-v1" }, name, ...args)`
+(either key may be omitted to keep `"native"`; see
+[JSON_SAFE_CODECS.md](../guides/JSON_SAFE_CODECS.md)).
 
 Automatic conversion of primitives, `ByteArray`, `FloatArray`, `Array` of
 supported elements, exact JS views, `JSL` handles, and Lean callbacks is

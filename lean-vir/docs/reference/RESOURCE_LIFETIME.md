@@ -32,6 +32,7 @@ const program = await createProgram({
   },
 });
 ```
+<!-- /resource-contract-example -->
 
 Every other root export remains callable. Derive compound expectations from
 separately reviewed compiler output (e.g. `toExpectedSignatureJson`), never
@@ -122,19 +123,20 @@ let generation = 0;
 let current = null;
 
 function unmount() {
-  ++generation;
+  const mine = ++generation;
   const previous = current;
   current = null;
   try {
     previous?.dispose();
   } finally {
-    setStatus("Disposed");
+    if (mine === generation) setStatus("Disposed");
   }
+  return mine;
 }
 
 async function mount() {
-  unmount();
-  const mine = generation;
+  const mine = unmount();
+  if (mine !== generation) return;
   setStatus("Loading");
   let candidate;
   try {
@@ -153,6 +155,10 @@ async function mount() {
 ```
 <!-- /resource-mount-example -->
 
-Observe every `mount()` promise (e.g. `mount().catch(reportError)`). Unmount
+Observe every `mount()` promise with a report-only rejection handler (e.g.
+`mount().catch(reportError)`) so logging a stale failure cannot overwrite the
+current status. Capturing the generation token before `previous?.dispose()`
+keeps synchronous reentrant `mount()` or `unmount()` calls inside `dispose()`
+from publishing a stale program or clobbering `"Loading"`. Unmount still
 invalidates pending work even if `dispose()` throws; separate components keep
 independent generations.

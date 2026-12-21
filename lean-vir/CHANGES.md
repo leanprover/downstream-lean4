@@ -74,7 +74,7 @@
  - [lean] `RuntimeM` now uses `EIO RuntimeFailure`. Code that used
    `unfold RuntimeM` to run `IO` no longer compiles. Keep ordinary `IO` in
    the outer block and call `RuntimeM.run` there. See the
-   [migration guide](docs/guides/JS_EXCEPTIONS.md#migrating-existing-handlers) (#343).
+   [error-handling rules](docs/guides/JS_EXCEPTIONS.md#error-handling-rules-in-runtimem) (#343).
  - [infoview] Import `Vir.Infoview.Widget` without installing Node or npm.
    Lake embeds the widget from the runtime pack. For unpublished revisions,
    set `VIR_RUNTIME_PACK` to the matching local pack. Core and binding

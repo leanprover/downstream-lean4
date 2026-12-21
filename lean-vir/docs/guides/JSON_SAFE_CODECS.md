@@ -132,8 +132,12 @@ and derive `Js.FromJsonSafe` in the browser (`public import Vir.Js`) to decode
 [Infoview structured replies](INFOVIEW.md#structured-typed-replies) and
 [Data boundaries](DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary).
 
-- `Vir.Package.JsonSafe` provides built-in instances for all supported wire
-  primitives plus `Array`, `List`, `Option`, `Prod`, and `Except`.
+- `Vir.Package.JsonSafe` provides built-in `Vir.ToJsonSafe` instances for all
+  supported wire primitives plus `Array`, `List`, `Option`, `Prod`, and
+  `Except`. By contrast, `Js.FromJsonSafe` only ships built-in `Array` and
+  `List` combinators, so concrete browser target types (including `Item` inside
+  `Js.Lazy Item`) must derive `Js.FromJsonSafe` or use
+  `Vir.Interface.JsonSafeDecoder.generate`.
 - Supports non-mutual single-inductive recursion and requires distinct wire
   keys within each record/constructor payload. Named codecs:
   `Vir.Interface.JsonSafeWriter.generateJson` (server) and
@@ -157,5 +161,6 @@ to the current runtime.
 ## Qualification
 
 Maintained checks: `npm run test:interface`, `npm run test:writer:native`,
-`tests/runtime/library-adapter-imports-smoke.mjs`, and
-`tests/runtime/cast-typed-rpc-smoke.mjs` ([HARNESS.md](../HARNESS.md#smallest-useful-check)).
+`node tests/runtime/library-adapter-imports-smoke.mjs`, and
+`node tests/runtime/cast-typed-rpc-smoke.mjs` (requires built Wasm in
+`web/public/`; see [HARNESS.md](../HARNESS.md#smallest-useful-check)).

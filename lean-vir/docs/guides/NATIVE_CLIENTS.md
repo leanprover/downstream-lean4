@@ -21,15 +21,18 @@ public meta import Vir.Compiler.Interface.Encode
 ```
 
 Your resource library's Lake `needs` prerequisite prepares assets before
-embedding (`include_vir_assets` only reads prepared bytes). Compiler tools can
-also meta-import `Vir.GeneratePackage`.
+embedding (`include_vir_bundle` and `include_vir_runtime_js` from
+`Vir.Resources.Embed` only read prepared bytes; `include_vir_assets` lives in
+`Vir.Resources.Assets` under `VirResourceRuntime`). Compiler tools can also
+meta-import `Vir.GeneratePackage`.
 
 ## Independent `expectedExports` generation
 
-`Vir.Interface.analyzeExportInterface` returns a plain
-`Vir.Interface.ClassifiedSignature`, whose `.toExpectedSignatureJson` encodes
-the type-only `args`, `result`, and `effect` expected by JavaScript's
-`createProgram({ expectedExports })` independently of any produced manifest:
+`Vir.Interface.analyzeExportInterface` returns
+`CoreM (Except ExportInterfaceValidationError ClassifiedSignature)`. On `.ok`,
+`signature.toExpectedSignatureJson` encodes the type-only `args`, `result`, and
+`effect` expected by JavaScript's `createProgram({ expectedExports })`
+independently of any produced manifest:
 
 ```lean
 elab "expected_signature% " entry:ident : term => do
@@ -62,13 +65,17 @@ VirPackage       -> VirCompiler, VirPackageFormat
 VirCompiler      -> VirPackageFormat
 VirResourceCore  -> VirPackageFormat
 VirResourceEmbed -> VirResourceCore
-VirInfoviewCore  -> (bundle-free Infoview handle types, Assets, Package)
 ```
 
 - `VirCompiler`: markers, classifier, host metadata, interface encoding, import cache.
 - `VirPackageFormat`: pure format, JSON, `Name`, and hashing utilities.
 - `VirPackage`: package generation without resource preparation or Wasm builds.
-- `VirInfoviewCore`: `Vir.Infoview.{Client,Panel}.Types`, `Assets`, and `Package` without embedding the widget shell.
+- `VirResourceCore` / `VirResourceEmbed`: pure resource-bundle values and embedding macros without runtime acquisition.
+
+`VirInfoviewCore` (`Vir.Infoview.{Client,Panel}.Types`, `Assets`, `Package`)
+avoids `virRuntimePack` acquisition and widget JS bundling, but its handle-type
+modules still import `Vir.Js.Types` (owned by `Vir`) and `Package` imports
+`VirPackage`—so it is **bundle-free**, not `Vir`-free.
 
 ## Classifier and descriptor API
 

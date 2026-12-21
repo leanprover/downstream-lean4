@@ -49,8 +49,9 @@ determine its support status.
 (`Vir.Interface.JsonSafeWriter.generate` and `generateJson`), native Lean
 readers (`Vir.Interface.JsonSafeReader.generate`), Lean-side `Js.decode?`
 decoders (`Vir.Interface.JsonSafeDecoder.generate` / `Js.FromJsonSafe`), and
-`callWith(..., { representation: "json-safe-v1" })` are implemented and
-experimental. See [the JSON-safe contract](guides/JSON_SAFE_CODECS.md) for
+`callWith({ argumentRepresentation: "json-safe-v1" }, name, ...args)` (or
+`resultRepresentation`) are implemented and experimental. See
+[the JSON-safe contract](guides/JSON_SAFE_CODECS.md) for
 supported domains, adapter rules, and limitations, and
 [data boundaries](guides/DATA_BOUNDARIES.md) for when to choose `json-safe-v1`
 over handles or native calls. Use matching runtime/SDK assets that include this

@@ -83,14 +83,14 @@ raw Wasm memory allocation live in [UPSTREAM_BOUNDARY.md](UPSTREAM_BOUNDARY.md).
 | `vir_obj_expr_fvar` / `_mvar` | Build `Lean.Expr.fvar` / `.mvar`. | Returns owned expr. |
 | `vir_obj_expr_sort` / `_const` / `_app` / `_lambda` / `_forall` / `_let` / `_lit` / `_proj` | Build `Lean.Expr` constructors preserving cached metadata. | Consumes child object(s) on success; returns owned expr. |
 | `vir_obj_expr_scalar_u8` | Inspect packed `Lean.Expr` scalar metadata (e.g. binder info). | No ownership change. |
-| `vir_obj_name_string` / `_size` / `vir_obj_name_key` | Inspect Lean `Name` as dotted text or canonical structural key (`s<hex>/`, `n<dec>/`). | Shares shim scratch buffer; `name_string` returns `0` for non-dotted names. |
-| `vir_obj_resource` / `_externref` / `_is_valid` | Box/unbox `externref` resource and check external class + nonzero ID. | `resource` returns owned external object whose finalizer releases its root. |
+| `vir_obj_name_string` / `vir_obj_name_string_size` / `vir_obj_name_key` | Inspect Lean `Name` as dotted text or canonical structural key (`s<hex>/`, `n<dec>/`). | Shares shim scratch buffer; `name_string` returns `0` for non-dotted names. |
+| `vir_obj_resource` / `vir_obj_resource_externref` / `vir_obj_resource_is_valid` | Box/unbox `externref` resource and check external class + nonzero ID. | `resource` returns owned external object whose finalizer releases its root. |
 | `vir_resource_is_null` | Test whether a live resource root holds JS `null`. | Borrows handle; `false` for `undefined` or unavailable roots. |
 | `vir_resource_roots_clear` | Terminally drop all JS roots for this instance. | Idempotent; forbids future rooting; allowed after fatal trap. |
 | `vir_resource_roots_active` / `_capacity` / `_reusable` | Diagnostic root-table counts (excluding reserved slot `0`). | Diagnostic only; allowed after fatal trap. |
-| `vir_last_trap_message` / `_size` | Borrowed pointer + byte length to C++ exception text that trapped this instance. | Fixed shim storage; no allocation; allowed after fatal trap. |
-| `vir_closure_apply_objects` | Apply borrowed Lean function with effect tag and owned `argv`. | Acquires invocation ref; consumes `argv` once accepted (even on invalid effect); returns owned result or `0`. |
-| `vir_closure_call_error` / `_size` | Borrowed pointer + byte length for last closure-call diagnostic. | Borrowed until next closure call or teardown. |
+| `vir_last_trap_message` / `vir_last_trap_message_size` | Borrowed pointer + byte length to C++ exception text that trapped this instance. | Fixed shim storage; no allocation; allowed after fatal trap. |
+| `vir_closure_apply_objects` | Apply borrowed Lean function with effect tag and owned `argv` (does not type-check `argc`; caller supplies the trusted manifest signature). | Acquires invocation ref; consumes `argv` once accepted (even on invalid effect); returns owned result or `0`. |
+| `vir_closure_call_error` / `vir_closure_call_error_size` | Borrowed pointer + byte length for last closure-call diagnostic. | Borrowed until next closure call or teardown. |
 | `vir_obj_inc` / `vir_obj_dec` | Retain / release one Lean object reference. | Heap refcount update; immediate scalars are no-ops. |
 
 Borrowed string, byte-array, float-array, and constructor scalar pointers become
@@ -120,8 +120,11 @@ constructors (nil = scalar tag `0`, cons = tag `1` with head/tail); there are no
   never survive `VirRuntime.dispose()`, generation disposal, or teardown.
   `vir_obj_array`, `vir_obj_ctor`, and `vir_obj_ctor_layout` consume elements on
   success (on early failure before consumption, JS still owns them and must call
-  `vir_obj_dec`). `vir_call_resolved_objects` and `vir_closure_apply_objects`
-  consume all accepted `argv` objects even on failure or trap.
+  `vir_obj_dec`). `vir_call_resolved_objects` dispatches to a generated `_boxed`
+  declaration when present (falling back to the base declaration only when the
+  summary does not require a boxed wasm32 boundary); both
+  `vir_call_resolved_objects` and `vir_closure_apply_objects` consume all
+  accepted `argv` objects even on failure or trap.
 - **Resource roots:** Boxed JS `null` and non-resource objects both unbox to
   `null`; distinguish them with `vir_obj_resource_is_valid`. Metadata grows in
   64-slot chunks ahead of table growth (failed growth publishes no root; release

@@ -71,7 +71,10 @@ python3 -m http.server --directory _site 8000
 
 Open <http://localhost:8000/> to see Lean's greeting. Continue with the
 [application setup guide](docs/guides/APPLICATION_SETUP.md) for Lake pinning,
-export markers, publishing, and browser initialization.
+export markers, publishing, and browser initialization. For Node.js or custom
+JavaScript hosts using the lower-level SDK loader, see
+[JS_RUNTIME_API.md](docs/reference/JS_RUNTIME_API.md) and
+[PACKAGE_TOOLING.md](docs/reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).
 
 ## Experimental
 
@@ -96,8 +99,6 @@ npm run doctor
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md),
 and [HARNESS.md](docs/HARNESS.md) before running broader builds or tests.
-For custom JS hosts and lower-level loaders, see [JS_RUNTIME_API.md](docs/reference/JS_RUNTIME_API.md)
-and [PACKAGE_TOOLING.md](docs/reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).
 
 See [docs/README.md](docs/README.md) for the full documentation map.
 

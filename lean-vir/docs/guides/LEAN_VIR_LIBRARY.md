@@ -70,13 +70,14 @@ def labelProps (name : String) : RuntimeM Js.Object := do
   conversion left-to-right (no Lean `ToString`; `{← action}` for effectful
   holes; auto-lifted in `js%{}`/`js#[]`/`jsx%{}`).
 - **Identity, keys & tables:** `Js.strictEqual` is `===`. `Js.typeof`,
-  `Js.Array.isArray`, `Js.Object.keys`, `Js.Object.hasOwn`, and `Js.JSON.parse`
-  delegate directly to native JS. Use `Js.Object.Key.fromString` for reusable
-  native object keys and `Js.Number.IndexTable.create` for caller-owned native
-  index tables (avoiding repeated key/index conversion in hot loops).
+  `Js.encodeURIComponent`, `Js.decodeURIComponent`, `Js.Array.isArray`,
+  `Js.Object.keys`, `Js.Object.hasOwn`, and `Js.JSON.parse` delegate directly
+  to native JS. Use `Js.Object.Key.fromString` for reusable native object keys
+  and `Js.Number.IndexTable.create` for caller-owned native index tables
+  (avoiding repeated key/index conversion in hot loops).
 - **One-off method calls:** `Js.Object.callMethod receiver key args` reads the
-  property once, binds `this` to `receiver`, and passes `Js.Array Js.Any`
-  (prefer typed bindings for known signatures).
+  property `key : Js.String` once, binds `this` to `receiver`, and passes
+  `Js.Array Js.Any` (prefer typed bindings for known signatures).
 - **Collections:** Indexed by full element view (`Js.Array Element`,
   `Js.NodeList Element`, or Lean `Array Element`). `Js.NodeList.toArray` copies
   to `Js.Array α`; `toLeanArray` materializes a Lean `Array α`. `Js.Array.get`
@@ -105,8 +106,9 @@ All `JsValue` pairs run in `RuntimeM`:
   `JsValue.ofNatNumber? : Nat → RuntimeM (Option (Js Float))` (returns `none`
   above `MAX_SAFE_INTEGER`).
 - **Erasing & narrowing:** `Js.erase` widens any handle to `Js.Any`. Narrow
-  views with `x.as? View` or `Js.cast?` / `Js.cast` (returning `Option` /
-  `Except Js.TypeConvError` using a `Js.Cast` instance, preserving identity).
+  `Js.ObjectRef` views with `x.as? View`, or narrow `Js.Any` with `Js.cast?` /
+  `Js.cast` (returning `Option` / `Except Js.TypeConvError` using a `Js.Cast`
+  instance, preserving identity).
   `Js.String.fromAny`, `Js.Number.fromAny`, and `Js.Boolean.fromAny` check
   primitive kinds without coercing boxed primitives (throwing `TypeError` on
   mismatch; `isString`/`isNumber`/`isBoolean` return `Bool`).
@@ -115,17 +117,18 @@ All `JsValue` pairs run in `RuntimeM`:
   `undefined` distinctly.
 - **Functions & callbacks:** `Js.Function0`–`Js.Function3` represent native JS
   functions (`f.call` / `f.callVoid` with no `this`). Convert Lean closures
-  explicitly with `ofLean0`/`ofLean`/`ofLean2`/`ofLean3` and their `*Void`
-  variants (void `Unit` returns JS `undefined`). Guard callbacks against abort
-  or runtime retirement with `Js.Function.unlessAborted`
-  ([REACT.md](REACT.md#cancellation)).
+  explicitly with `Js.Function.ofLean0`/`ofLean`/`ofLean2`/`ofLean3` and their
+  `*Void` variants (void `Unit` returns JS `undefined`). For browser/React
+  abort guards, experimental `Vir.Browser` exports `Js.Function.unlessAborted`
+  taking a `Browser.AbortSignal` and a **unary void** callback
+  (`Js.Function1 α Unit`; see [REACT.md](REACT.md#cancellation)).
 - **Native primitive operations:** `Js.String` (`equal`, `concat`, `slice`,
   `includes`, `startsWith`, `endsWith`, `trim`, `toLowerCase`, `toUpperCase`,
-  `indexOf`/`lastIndexOf`, `split`, `replace`/`replaceAll`,
-  `encodeURIComponent`/`decodeURIComponent` — UTF-16 code units throughout),
-  `Js.Number` (on `Float`: `add`/`sub`/`mul`/`div`/`rem`/`neg`/`equal`/`lt`/`le`/
-  `isNaN`/`isFinite`/`isInteger`/`toString`), `Js.Nat` (nonnegative `Js Nat`
-  bigint: `add`/`mul`/`equal`/`lt`/`le`/`toString`), `Js.Boolean` (`not`/`equal`).
+  `indexOf`/`lastIndexOf`, `split`, `replace`/`replaceAll` — UTF-16 code units
+  throughout), `Js.Number` (on `Float`: `add`/`sub`/`mul`/`div`/`rem`/`neg`/
+  `equal`/`lt`/`le`/`isNaN`/`isFinite`/`isInteger`/`toString`), `Js.Nat`
+  (nonnegative `Js Nat` bigint: `add`/`mul`/`equal`/`lt`/`le`/`toString`),
+  `Js.Boolean` (on `Bool`: `not`/`equal`).
   `Js.Number.toString` and `Js.Nat.toString` return native `Js.String` (accepting
   optional radix) without decoding into Lean.
 
@@ -138,7 +141,9 @@ Host imports are synchronous; native Promises cross unawaited as `Js.Promise α`
 - `thenValue`, `thenPromise`, `thenVoid`, `catchValue`, `catchPromise`,
   `thenValueWithRejection`, and `thenVoidWithRejection` attach exact
   `Js.Function1` callbacks. Fulfillment views are static contracts (VIR does
-  not compute `Awaited` or validate settled payloads).
+  not compute `Awaited` or validate settled payloads). For delayed handlers in
+  browser/React apps, guard unary void callbacks (`Js.Function1 α Unit`) with
+  `Vir.Browser`'s `Js.Function.unlessAborted` ([REACT.md](REACT.md#cancellation)).
 
 ## Packages and host imports
 
@@ -152,10 +157,15 @@ arguments (erased type parameters and IO world tokens are separate) over `Unit`,
 callbacks. Host imports execute synchronously and match a key in `hostBindings`:
 
 ```lean
+public import Vir.Js
 open Lean.Vir
 
 @[vir_js "app.greetHost"]
 opaque greetHost (name : Js.String) : RuntimeM Js.String
+
+@[vir_export]
+public def greet (name : String) : RuntimeM String := do
+  JsValue.toString (← greetHost (← name.toJs))
 ```
 
 ```js
@@ -179,10 +189,15 @@ and `Js.decode?` ([JSON_SAFE_CODECS.md](JSON_SAFE_CODECS.md)).
 
 ## Troubleshooting
 
+Inspect a module's generated package report by running `lake build +<Module>:vir`
+and opening `.lake/build/vir/module-sets/<Module>.report.md` (or
+`.lake/build/vir/programs/<Module>.virprogram.report.md` when resource
+packaging fails):
+
 | Report section or symptom | What to check |
 | --- | --- |
 | `JavaScript Host Imports` | Declaration and target string were collected. |
 | `Package Diagnostics` | Argument/result types and callback shapes fit the boundary. |
-| `Missing Native Extern Registrations` | Lean IR closure reached an unsupported native extern (a JS provider cannot supply a native extern). |
+| `Missing Native Extern Registrations` | Lean IR closure reached an unsupported native extern (add `vir_extern_fallback` if the `@[extern]` has a Lean body; a JS provider cannot supply a native extern). |
 | Missing host import at runtime | Target string matches `hostBindings` and the right browser/React provider is installed. |
 | Returned Promise rejected during lowering | Declare an exact `Js` result; synchronous host calls cannot await Promises. |

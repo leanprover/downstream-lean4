@@ -42,8 +42,9 @@ updates reuse the component; configuration or package-byte changes remount it.
 ### Building `VirInfoview`
 
 - Import `Vir.Infoview.Client.Types` or `Vir.Infoview.Panel.Types` for
-  native-safe handle types (owned by the bundle-free `VirInfoviewCore` library
-  alongside `Vir.Infoview.Assets` and `Vir.Infoview.Package`).
+  bundle-free handle types (owned by `VirInfoviewCore` alongside
+  `Vir.Infoview.Assets` and `Vir.Infoview.Package`, with no widget shell or
+  `virRuntimePack` acquisition).
 - `Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
   without building the widget shell.
 - Importing `Vir.Infoview` or `Vir.Infoview.Widget` acquires the matching
@@ -169,13 +170,20 @@ distinction between `undefined` (re-subscribes on render, tracking editor
 connection replacement) and an explicit array such as `[]` (**must explicitly
 include the editor connection** when it can change).
 
+**Keyed replacement and notification lifetime:** Replacing a mounted widget by
+changing its React key or runtime generation resets page hooks and tears down
+notification subscriptions. If edit notifications during replacement matter,
+observe edits above the shell, pass current document facts via native props,
+reacquire state on host remount, and keep sessions, callbacks, and `JSL`
+handles local to one generation.
+
 | Lean API | Upstream value |
 | --- | --- |
 | `Infoview.useFileProgressEffect callback deps` | `$/lean/fileProgress` payload (`textDocument.uri`, optional `version`, native `processing` ranges). |
 | `Infoview.FileProgressProcessingInfo.isFatal info` | `true` iff optional kind is `LeanFileProgressKind.FatalError` (`2`). |
 | `Infoview.EditorConnection.useServerStoppedEffect conn callback deps` | `ServerStoppedReason` or `undefined` when cleared (e.g. Restart File). |
 | `Infoview.EditorConnection.useServerRestartedEffect conn callback deps` | Exact `serverRestarted` initialization result. |
-| `Infoview.EditorConnection.revealLocation conn uri range` | Calls `revealLocation({ uri, range })` with native LSP ranges from `processing` or `InteractiveTermGoal.range`. |
+| `Infoview.EditorConnection.revealLocation conn uri range` | Calls `revealLocation({ uri, range })` with native LSP ranges (`processing` returns `EditorRange`; `InteractiveTermGoal.range` returns `Js.UndefinedOr Infoview.EditorRange`). |
 
 ## Server references and response types
 

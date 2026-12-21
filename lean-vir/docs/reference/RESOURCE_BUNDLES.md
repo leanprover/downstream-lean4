@@ -166,7 +166,8 @@ try {
     in the same realm) or a fresh one-shot `MessagePort` from `prepared.share()`
     (consumed and closed even on cancellation; accept only from a trusted owner).
 - **Optional on `createProgram`:**
-  - `expectedExports?: Readonly<Record<string, { args: readonly InterfaceType[]; result: InterfaceType; effect: InterfaceEffect }>>`
+  - `expectedExports?: Readonly<Record<string, { args: readonly BoundaryInterface[]; result: BoundaryInterface; effect: Effect }>>`
+    (types in [native-value-interfaces.ts](native-value-interfaces.ts))
   - `signal?: AbortSignal`
   - `onProgress?: (event: { phase: string; loaded: number | null; total: number | null }) => void`
     (also accepted by `prepareProgramAssets`; see
@@ -179,10 +180,11 @@ try {
 - Requires WebCrypto SHA-256 in a secure context (HTTPS or loopback/localhost;
   remote plain HTTP is rejected before fetching).
 - `runtimeModule` accepts `text/javascript` or `application/javascript` (with
-  optional parameters); Wasm requires `application/wasm`; packs may use
-  `application/octet-stream`. Redirects are rejected (`redirect: "error"`,
-  `credentials: "omit"`, browser default cache policy). Lengths and SHA-256
-  cover decoded payload bytes after HTTP content-encoding.
+  optional parameters) and the manifest's `runtimeModule` role must resolve to
+  the executing module URL (`import.meta.url`); Wasm requires `application/wasm`;
+  packs may use `application/octet-stream`. Redirects are rejected
+  (`redirect: "error"`, `credentials: "omit"`, browser default cache policy).
+  Lengths and SHA-256 cover decoded payload bytes after HTTP content-encoding.
 - Verifies pack framing, exact length, duplicate keys, compatibility, runtime
   JS/Wasm bytes, and every program member's SHA-256; gives the interpreter an
   in-memory reader over verified bytes only. Runtime notices stay in the
@@ -220,7 +222,11 @@ try {
   120 s URL acquisition deadline is named `TimeoutError`. Primary
   classification is fixed before cleanup.
 - **SDK `prepareRuntime`:** uses the same phase names (`runtime preparation
-  failed during PHASE`; invalid call shapes/selectors throw `TypeError`).
+  failed during PHASE`; invalid call shapes/selectors throw `TypeError`):
+  wrong envelope kind → `runtime-manifest`; envelope, content-ID, or Wasm
+  inventory mismatch → `integrity`; unsupported compatibility/profile →
+  `compatibility`; missing WebCrypto SHA-256 or Wasm compilation failure →
+  `runtime-creation`.
 - **`cleanupError`:** if owned-instance cleanup also fails during aborted or
   failed creation, an own read-only `cleanupError` property preserves the raw
   thrown value (even `undefined`/`null`). Check `Object.hasOwn(err, "cleanupError")`

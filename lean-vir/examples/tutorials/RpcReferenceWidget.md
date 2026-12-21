@@ -1,5 +1,8 @@
 # A native RPC response in a Lean React component
 
+*Experimental* ([support scope](../../docs/SUPPORT.md),
+[Infoview guide](../../docs/guides/INFOVIEW.md)).
+
 [RpcReferenceWidget.lean](RpcReferenceWidget.lean) is an all-Lean Infoview
 widget with no companion JavaScript file. It owns the request effect, native
 Promise continuations, cancellation, stale-result guard, loading/error state,

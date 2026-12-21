@@ -88,13 +88,13 @@ initializers during RPC tasks.
 own all contract versions (verified across Lean/Lake/C++/JS by
 `npm run check:package-abi`):
 
-| Constant | Current | Bump when |
-| --- | ---: | --- |
-| `packageFormatVersion` | `14` | Binary `.irpkg` encoding or decoder contract breaks |
-| `manifestVersion` | `17` | Embedded manifest fields, descriptors, or semantics break |
-| `currentPackageSetVersion` | `2` | `.irpkg-set.json` descriptor shape/semantics break |
-| `runtimeAbiVersion` | `5` | SDK/Wasm host ABI or JS runtime contract breaks |
-| `virVersion` (`compatibility.json`) | `25` | Combined resource contract breaks |
+| Lean (`Format.lean`) | JS / JSON | Current | Bump when |
+| --- | --- | ---: | --- |
+| `currentPackageFormatVersion` | `packageFormatVersion` | `14` | Binary `.irpkg` encoding or decoder contract breaks |
+| `currentInterfaceManifestVersion` | `manifestVersion` | `17` | Embedded manifest fields, descriptors, or semantics break |
+| `currentPackageSetVersion` | `IR_PACKAGE_SET_VERSION` | `2` | `.irpkg-set.json` descriptor shape/semantics break |
+| `currentRuntimeAbiVersion` | `runtimeAbiVersion` | `5` | SDK/Wasm host ABI or JS runtime contract breaks |
+| `currentVirCompatibilityVersion` | `virVersion` (`compatibility.json`) | `25` | Combined resource contract breaks |
 
 Name and IR wire tags live in `Vir/Package/IRTags.lean`
 (`npm run generate:ir-codec-tags` / `check:ir-codec-tags`;
