@@ -1900,7 +1900,7 @@ Tests that only an error response with one of the two codes for an exited worker
 def workerExitOfMessage : Test := do
   let progress (kind : LeanFileProgressKind) : JsonRpc.Message :=
     (⟨"$/lean/fileProgress", {
-      textDocument := { uri := "file:///forest.lean", version? := some 1 }
+      textDocument := { uri := "file:///forest.lean", version := some 1 }
       processing := #[{ range := ⟨⟨0, 0⟩, ⟨0, 0⟩⟩, kind }] }⟩
       : JsonRpc.Notification LeanFileProgressParams)
   let error (code : JsonRpc.ErrorCode) : JsonRpc.Message :=
@@ -1958,7 +1958,7 @@ def headerProcessedByMessages : Test := do
   let id : JsonRpc.RequestID := .num 3
   let progress (version : Nat) (processing : Array LeanFileProgressProcessingInfo) :
       JsonRpc.Message :=
-    (⟨"$/lean/fileProgress", { textDocument := { uri, version? := some version }, processing }⟩
+    (⟨"$/lean/fileProgress", { textDocument := { uri, version := some version }, processing }⟩
       : JsonRpc.Notification LeanFileProgressParams)
   let afterHeader (version : Nat) : JsonRpc.Message :=
     progress version #[{ range := ⟨firstCommand, docEnd⟩, kind := .processing }]

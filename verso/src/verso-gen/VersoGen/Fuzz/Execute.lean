@@ -216,8 +216,8 @@ def Seen.record (seen : Seen) : JsonRpc.Message → IO Unit
       let ranges := p.processing.map (·.range)
       seen.progress.set ranges
       let time ← IO.monoNanosNow
-      seen.timeline.modify (·.push { time, version := p.textDocument.version?, ranges })
-      if p.textDocument.version? == some (← seen.version.get) &&
+      seen.timeline.modify (·.push { time, version := p.textDocument.version, ranges })
+      if p.textDocument.version == some (← seen.version.get) &&
           headerProcessedBy (← seen.headerEnd.get) p then
         seen.headerProcessed.set true
   | .notification "textDocument/publishDiagnostics" (some param) => do

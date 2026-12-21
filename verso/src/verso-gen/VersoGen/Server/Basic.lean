@@ -662,7 +662,7 @@ public def OpenDoc.reopen (doc : OpenDoc) (text : String) : ClientM Unit := do
 public def OpenDoc.change (doc : OpenDoc) (e : Lsp.TextEdit) : ClientM Unit := do
   let version ← doc.version.modifyGet fun v => (v + 1, v + 1)
   writeNotification ⟨"textDocument/didChange", {
-    textDocument := { uri := doc.uri, version? := some version }
+    textDocument := { uri := doc.uri, version := some version }
     contentChanges := #[.rangeChange e.range e.newText]
     : DidChangeTextDocumentParams }⟩
 
@@ -877,7 +877,7 @@ partial def waitForProcessingDone (uri : DocumentUri) (version : Nat) : ClientM 
     match fromJson? (α := LeanFileProgressParams) (toJson param) with
     | .ok p =>
       if p.textDocument.uri == uri then
-        if p.processing.isEmpty && p.textDocument.version?.getD version ≥ version then
+        if p.processing.isEmpty && p.textDocument.version.getD version ≥ version then
           return
       waitForProcessingDone uri version
     | .error inner =>
