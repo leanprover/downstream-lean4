@@ -6,6 +6,7 @@ Author: David Thrane Christiansen
 module
 public import VersoGen.Random.Lorem
 public import VersoGen.Doc.Basic
+public import Verso.Doc.Concrete.BlockOutline
 
 set_option doc.verso true
 
@@ -233,10 +234,28 @@ public structure DirectiveSpec where
   name : String
   /-- A generator of valid arguments. -/
   args : LoremGen String := pure ""
+  /-- Whether the directive's argument parser accepts the arguments. -/
+  acceptsArgs : Array Verso.Doc.Concrete.ArgOutline → Bool := (·.isEmpty)
   /-- The kinds of surface document blocks that the directive may contain. -/
   contains : List BlockKind
   /-- Whether the directive may occur inside another directive. -/
   mayNest : Bool := true
+  /-- The directive's relative weight among the directives that a generated block may be. -/
+  weight : Nat := 1
+  /--
+  A generator of the directive's children, given their number and a generator of one child of a
+  kind from {name}`DirectiveSpec.contains`. It generates exactly that many children.
+
+  The number is chosen from the sizes of the generator's parameters. Without this generator, each
+  child is a block of a kind from {name}`DirectiveSpec.contains`.
+  -/
+  children? : Option (Nat → LoremGen Unidentified.Block → LoremGen (Array Unidentified.Block)) :=
+    none
+  /--
+  The priority that the directive's priority function gives a child, from the child's syntax, or
+  {name}`none` when the function throws on it. The children are elaborated by descending priority.
+  -/
+  priority : Syntax → Option Nat := fun _ => some 0
 deriving Inhabited
 
 /-- A code block that generated documents may use. -/

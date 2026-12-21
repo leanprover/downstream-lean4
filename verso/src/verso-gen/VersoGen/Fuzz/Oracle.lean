@@ -7,6 +7,7 @@ module
 public import VersoGen.Server.Reuse
 public import VersoGen.Fuzz.Report
 import Verso.SyntaxUtils
+import Verso.Doc.PartialDirectiveView
 
 set_option doc.verso true
 
@@ -26,7 +27,11 @@ open Lean Lean.Lsp
 
 open VersoGen.Server Verso.Doc.Concrete.ReuseMeasure
 
-open Verso.Doc.Concrete (BlockOutline BlockElabOutline)
+open Verso.Doc.Concrete (BlockOutline BlockElabOutline OpeningLineOutline)
+open VersoGen.Genre (GenreProfile)
+
+open Verso.Doc (PartialDirectiveView)
+
 
 /-- The responses to go to definition and highlighting at the use of a link or footnote. -/
 public structure AtUse where
@@ -201,15 +206,26 @@ public def requiredReusedBlocks (before : Array BlockOutline) (editPos : String.
     (oneEdit || b.startPos < commandStart before editPos)
 
 /--
-Whether a block outline's kind is that of a list, a description list, a block quote, or an item of a
-list or a description list. These are the nodes whose children the language server reuses.
+Whether a directive with the opening line {name}`line` elaborates its children, according to the
+genre profile {name}`profile`.
+-/
+def directiveRunsChildren (profile : GenreProfile) (line : OpeningLineOutline) : Bool :=
+  match line.name? with
+  | none => true
+  | some name => profile.directives.any fun d =>
+    d.name.toName == name && d.acceptsArgs line.completeArgs
+
+/--
+Whether the language server reuses the children of the block outline {name}`b` in a document of the
+genre profile {name}`profile`.
 
 The result assumes that lists, description lists and block quotes are elaborated by Verso's
 built-in expanders.
 -/
-def runsChildren (b : BlockOutline) : Bool :=
+def runsChildren (profile : GenreProfile) (b : BlockOutline) : Bool :=
   b.kind == ``Lean.Doc.Parser.Block.ul || b.kind == ``Lean.Doc.Parser.Block.ol ||
     b.kind == ``Lean.Doc.Parser.Block.dl || b.kind == ``Lean.Doc.Parser.Block.blockquote ||
+    b.openingLine?.any (directiveRunsChildren profile) ||
     b.kind == ``Lean.Doc.Parser.ListItem.item || b.kind == ``Lean.Doc.Parser.DescItem.item
 
 /-- Whether a block outline has a range that contains {name}`pos`, after the outline's start. -/
@@ -217,31 +233,56 @@ def containsPos (pos : String.Pos.Raw) (b : BlockOutline) : Bool :=
   b.range?.isSome && b.startPos < pos && pos ≤ b.stopPos
 
 /--
+The end of the part of {name}`old` that differs from {name}`new`: the position in {name}`old` after
+which both texts agree, and that isn't before their first difference.
+-/
+public def changeEnd (old new : String) : String.Pos.Raw := Id.run do
+  let start := (old.firstDiffPos new).byteIdx
+  let (o, n) := (old.toUTF8, new.toUTF8)
+  let room := min o.size n.size - min start (min o.size n.size)
+  let mut common := 0
+  while common < room && o[o.size - 1 - common]! == n[n.size - 1 - common]! do
+    common := common + 1
+  return ⟨o.size - common⟩
+
+/--
 The children among the outlines {name}`before` that the server must reuse after an edit whose first
-change is at {name}`editPos`, given the outlines {name}`after` of the top-level blocks that were
-elaborated after the edit.
+change is at {name}`editPos` in a document of the genre profile {name}`profile`, given the outlines
+{name}`after` of the top-level blocks that were elaborated after the edit.
 
 The result is the prefix of each node on a path inward from the top-level block that contains
-{name}`editPos`: the longest prefix of the node's children that end before {name}`editPos`, have
-equal outlines in {name}`before` and {name}`after` and aren't {name}`excluded`. The path follows the
-nodes that contain {name}`editPos` as long as each satisfies {name}`runsChildren` and {name}`onPath`
-and comes right after its parent's prefix. The path starts at the top-level block of {name}`after`
-that contains {name}`editPos`, since a block with a child appended at its end contains
-{name}`editPos` only after the edit, and it continues through the nodes that contained
-{name}`editPos` before the edit too. When no block of {name}`after` contains {name}`editPos`, the
-path's nodes are those of {name}`before`.
+{name}`editPos`. The prefix is the longest prefix of the node's children in {name}`order` that have
+equal outlines in {name}`before` and {name}`after`, aren't {name}`excluded`, and end before
+{name}`editPos` or start after {name}`changeEnd?`, the end of the change in the old text. The path
+follows the nodes that contain {name}`editPos` as long as each satisfies {name}`runsChildren` and
+{name}`onPath` and comes right after its parent's prefix in {name}`order`. It ends before a
+directive in which {name}`editPos` comes before the first child, since a directive with an edited
+opening line elaborates its children again. The path starts at the
+top-level block of {name}`after` that contains {name}`editPos`, since a block with a child appended
+at its end contains {name}`editPos` only after the edit, and it continues through the nodes that
+contained {name}`editPos` before the edit too. When no block of {name}`after` contains
+{name}`editPos`, the path's nodes are those of {name}`before`.
+
+{name}`order` gives a node's children in the order of elaboration, as far as the server can reuse
+them along it. By default it is source order.
 -/
-public def requiredReusedChildren (before after : Array BlockOutline) (editPos : String.Pos.Raw)
-    (excluded : BlockOutline → Bool := fun _ => false) (onPath : BlockOutline → Bool := fun _ => true) :
-    Array BlockOutline := Id.run do
+public def requiredReusedChildren (profile : GenreProfile) (before after : Array BlockOutline)
+    (editPos : String.Pos.Raw)
+    (excluded : BlockOutline → Bool := fun _ => false) (onPath : BlockOutline → Bool := fun _ => true)
+    (order : BlockOutline → Array BlockOutline := (·.children))
+    (changeEnd? : Option String.Pos.Raw := none) : Array BlockOutline := Id.run do
   let beforeNodes := before.flatMap (·.flatten)
   let afterNodes := after.flatMap (·.flatten)
+  let outsideChange (k : BlockOutline) :=
+    k.stopPos < editPos || changeEnd?.any (· < k.startPos)
   let required (k : BlockOutline) :=
-    k.range?.isSome && k.stopPos < editPos && beforeNodes.contains k && afterNodes.contains k &&
+    k.range?.isSome && outsideChange k && beforeNodes.contains k && afterNodes.contains k &&
       !excluded k
+  let openingLineEdited (b : BlockOutline) :=
+    b.openingLine?.isSome && b.children[0]?.all (editPos < ·.startPos)
   -- The nodes that contain the edit position, outermost first, as long as they run children.
   let pathIn (nodes : Array BlockOutline) := nodes.filter (containsPos editPos)
-    |>.takeWhile fun b => runsChildren b && onPath b
+    |>.takeWhile fun b => runsChildren profile b && onPath b && !openingLineEdited b
   let containedBefore (b : BlockOutline) := beforeNodes.any fun o =>
     o.startPos == b.startPos && o.kind == b.kind && containsPos editPos o
   let inAfter := pathIn afterNodes
@@ -249,12 +290,12 @@ public def requiredReusedChildren (before after : Array BlockOutline) (editPos :
     else inAfter.extract 0 1 ++ (inAfter.extract 1).takeWhile containedBefore
   let mut result := #[]
   for p in path, next? in path.map some |>.extract 1 |>.push none do
-    let reused := p.children.takeWhile required
+    let reused := (order p).takeWhile required
     result := result ++ reused
     -- The next node of the path is a child of this one, and it follows the reused children only
     -- when every child before it is reused.
     let some next := next? | break
-    unless p.children[reused.size]?.any (·.startPos == next.startPos) do break
+    unless (order p)[reused.size]?.any (·.startPos == next.startPos) do break
   return result
 
 /--
@@ -307,13 +348,6 @@ def childrenAtParseError (prev diags : Array TextDiagnostic) (editPos : String.P
   ((blockRecordAt? prev editPos).map nodesAtParseError).getD #[] ++
     ((newBlockRecord? prev diags editPos).map nodesAtParseError).getD #[]
 
-/--
-Whether two block outlines have the same range and kind. A list with one item has the item's
-range, so children are matched by kind as well.
--/
-def sameChild (r b : BlockOutline) : Bool :=
-  r.startPos == b.startPos && r.stopPos == b.stopPos && r.kind == b.kind
-
 /-! # Edit Sequences That the Fuzzer Doesn't Wait Between -/
 
 /--
@@ -353,12 +387,23 @@ def withoutChildren : Syntax → Syntax
   | stx => stx
 
 /--
+The syntax of a block syntax node that the language server compares before it reuses the node's
+children: the syntax without its children and, for a directive, without the position of the closing
+delimiter, which follows the children.
+-/
+def outsideChildren (stx : Syntax) : Syntax :=
+  if stx.isOfKind ``Lean.Doc.Parser.Block.directive then
+    -- The closing delimiter is the fifth argument of a directive's node.
+    (withoutChildren stx).modifyArg 4 (·.rewriteBottomUp (·.setInfo .none))
+  else withoutChildren stx
+
+/--
 The node among {name}`candidates` that starts where {name}`b` starts, has its kind and has the same
-syntax outside its children, if there is one.
+syntax outside its children, as {name}`outsideChildren` gives it, if there is one.
 -/
 def keptIn (b : Syntax) (candidates : Array Syntax) : Option Syntax :=
   candidates.find? fun n => n.getKind == b.getKind && syntaxStart? n == syntaxStart? b &&
-    (withoutChildren n).eqWithInfo (withoutChildren b)
+    (outsideChildren n).eqWithInfo (outsideChildren b)
 
 /-- The block syntax nodes inside {name}`stx`, outermost first, without {name}`stx` itself. -/
 def nodesInside (stx : Syntax) : Array Syntax :=
@@ -399,37 +444,110 @@ def keptPath (states : Array (Array Syntax)) (editPos : String.Pos.Raw) : Array 
     nodes.map (·.extract 0 size)
 
 /--
+The entries {name}`entries` by the kind of the syntax node that {name}`node` gives for each and by
+the position where {name}`syntaxStart?` says that the node starts. For each kind and position, the
+first entry counts.
+-/
+def byKindAndStart (entries : Array α) (node : α → Syntax) :
+    Std.HashMap (SyntaxNodeKind × String.Pos.Raw) α :=
+  entries.foldl (init := {}) fun m e =>
+    match syntaxStart? (node e) with
+    | some start => m.insertIfNew ((node e).getKind, start) e
+    | none => m
+
+/--
+The children of the directive syntax node {name}`d`, each with its place in the order of
+elaboration by the priorities that {name}`priority` gives them, or {name}`none` when
+{name}`priority` throws on one of them.
+-/
+def placesIn (priority : Syntax → Option Nat) (d : Syntax) : Option (Array (Syntax × Nat)) := do
+  let view ← PartialDirectiveView.of ⟨d⟩
+  let prioritized ← view.content.zipIdx.mapM fun (c, i) => return (← priority c, i, c.raw)
+  -- By descending priority, and in source order among equal priorities.
+  let sorted := prioritized.qsort fun (p, i, _) (p', i', _) => p > p' || (p == p' && i < i')
+  return sorted.zipIdx.map fun ((_, _, c), place) => (c, place)
+
+/--
+The priority function of the directive syntax node {name}`d`: that of the directive of its name in
+the genre profile {name}`profile`, or priority 0 for every child when the profile doesn't have the
+directive.
+-/
+def directivePriority (profile : GenreProfile) (d : Syntax) : Syntax → Option Nat :=
+  let spec? : Option Genre.DirectiveSpec := do
+    let .named name _ := (← PartialDirectiveView.of ⟨d⟩).openingLine | none
+    profile.directives.find? (·.name.toName == name.getId)
+  (spec?.map (·.priority)).getD fun _ => some 0
+
+/--
+The children of {name}`p` in the order of elaboration of the first of the states {name}`states`, up
+to the first child whose place differs in a later state. Each state is given by its top-level
+blocks.
+
+The children of a directive are elaborated by the priorities of the function that
+{name}`priorityOf` gives for the directive's syntax, and the children of other blocks in source
+order. No child is in the result when the priority function throws on a child in one of the states.
+-/
+def orderAcross (priorityOf : Syntax → Syntax → Option Nat) (states : Array (Array Syntax))
+    (p : BlockOutline) : Array BlockOutline :=
+  if p.kind != ``Lean.Doc.Parser.Block.directive then p.children else
+  let isAt (k : BlockOutline) (n : Syntax) :=
+    n.getKind == k.kind && syntaxStart? n == some k.startPos
+  let nodes := states.map fun blocks => (blocks.flatMap blockNodes).find? (isAt p)
+  let placesInState (n? : Option Syntax) := n?.bind fun n => placesIn (priorityOf n) n
+  let placeOf? (places : Std.HashMap (SyntaxNodeKind × String.Pos.Raw) (Syntax × Nat))
+      (k : BlockOutline) :=
+    places[(k.kind, k.startPos)]?.map (·.2)
+  match nodes.mapM placesInState with
+  | some inStates =>
+    let all := inStates.map (byKindAndStart · (·.1))
+    let ordered := match all[0]? with
+      | some first => p.children.filterMap (fun k => (placeOf? first k).map (·, k))
+          |>.qsort (·.1 < ·.1)
+      | none => #[]
+    ordered.zipIdx.takeWhile (fun ((place, k), i) =>
+      place == i && all.all fun places => placeOf? places k == some i) |>.map (·.1.2)
+  | none => #[]
+
+/--
 The children that the reuse oracle requires to be reused after an edit sequence of several LSP edits
 when the fuzzer didn't wait for the diagnostics between them. {name}`states` are the top-level
 blocks of each state of the sequence, from the state before it to the state after it.
 
-They are the children of {name}`requiredReusedChildren` on the path of {name}`keptPath` that have a
-trace record among {name}`prev`, the diagnostics before the sequence. Each of them also has the same
-syntax in every state, inside the node of its parent. A block whose syntax outside its children
-differs in some state may lose its children's snapshots in that state, so it ends the path. A state
-in which error recovery gives the top-level block as a null node ends the path too. So does a state
-that changes where the top-level block starts. A child whose syntax differs in some state is
-elaborated again in that state, as when it takes in the text after it.
+They are the children of {name}`requiredReusedChildren` on the path of {name}`keptPath`, along the
+order of elaboration of {name}`orderAcross`, that have a trace record among {name}`prev`, the
+diagnostics before the sequence. They include the children after {name}`changeEnd?`, the end of the
+change in the old text. Each of them also has the same syntax in every state, inside the
+node of its parent. A block whose syntax outside its children differs in some state may lose its
+children's snapshots in that state, so it ends the path. A state in which error recovery gives the
+top-level block as a null node ends the path too. So does a state that changes where the top-level
+block starts. A child whose syntax differs in some state is elaborated again in that state, as when
+it takes in the text after it.
 -/
-def requiredAcrossStates (before : Array BlockOutline) (prev diags : Array TextDiagnostic)
-    (editPos : String.Pos.Raw) (states : Array (Array Syntax)) : Array BlockOutline :=
+def requiredAcrossStates (profile : GenreProfile) (before : Array BlockOutline)
+    (prev diags : Array TextDiagnostic)
+    (editPos : String.Pos.Raw) (states : Array (Array Syntax))
+    (changeEnd? : Option String.Pos.Raw := none) : Array BlockOutline :=
   let kept := keptPath states editPos
   let path := kept[0]?.getD #[]
   let recorded := prev.filter isBlocksTrace |>.flatMap (parseBlockChildTrace ·.text)
   -- A child is matched in each state inside the node of its parent, the innermost block of the path
   -- whose text contains the child's start.
+  let pathRanges := path.map BlockOutline.blockTextRange?
+  let inside := kept.map (·.map fun p => byKindAndStart (nodesInside p) id)
   let unchanged (r : BlockOutline) :=
-    let parent? := path.zipIdx.filter (fun (n, _) => (BlockOutline.blockTextRange? n).any fun t =>
+    let parent? := pathRanges.zipIdx.filter (fun (t?, _) => t?.any fun t =>
       t.start ≤ r.startPos && r.startPos < t.stop) |>.back? |>.map (·.2)
-    let child? (nodes : Array Syntax) := parent?.bind (nodes[·]?) |>.bind fun p =>
-      (nodesInside p).find? fun n => n.getKind == r.kind && syntaxStart? n == some r.startPos
-    match kept[0]?.bind child? with
-    | some first => kept.all fun nodes =>
+    let child? (nodes : Array (Std.HashMap (SyntaxNodeKind × String.Pos.Raw) Syntax)) :=
+      parent?.bind (nodes[·]?) |>.bind (·[(r.kind, r.startPos)]?)
+    match inside[0]?.bind child? with
+    | some first => inside.all fun nodes =>
       (child? nodes).any (·.unsetTrailing.eqWithInfo first.unsetTrailing)
     | none => false
   let onPath (b : BlockOutline) :=
     path.any fun n => n.getKind == b.kind && syntaxStart? n == some b.startPos
-  requiredReusedChildren before (blocksElaboratedAgain prev diags) editPos (onPath := onPath)
+  requiredReusedChildren profile before (blocksElaboratedAgain prev diags) editPos
+    (onPath := onPath) (order := orderAcross (directivePriority profile) states)
+    (changeEnd? := changeEnd?)
     |>.filter fun r => recorded.any (sameChild r) && unchanged r
 
 /--
@@ -445,27 +563,50 @@ def blockViolations (before : Array BlockOutline) (editPos : String.Pos.Raw) (on
     required.any fun r => r.startPos == b.startPos && r.stopPos == b.stopPos
 
 /--
+The outlines of all block syntax nodes in the trace records of each of the diagnostics
+{name}`intermediate`.
+-/
+def intermediateNodes (intermediate : Array (Array TextDiagnostic)) : Array (Array BlockOutline) :=
+  intermediate.map fun state => (blockOutlines state).flatMap (·.flatten)
+
+/--
+Whether the block outline {name}`r` is missing from one of the arrays {name}`nodes`, as
+{name}`intermediateNodes` gives them.
+-/
+def changedInIntermediate (nodes : Array (Array BlockOutline)) (r : BlockOutline) : Bool :=
+  nodes.any fun state => !state.contains r
+
+/--
 The children of {name}`requiredReusedChildren` that no trace record unchanged from {name}`prev`
 reports with their range and kind.
 
 Children are required after a sequence of one LSP edit ({name}`oneEdit`), after a longer sequence
 when the fuzzer waited for the diagnostics after each of its LSP edits ({name}`waited`), and after
 an LSP edit of a longer sequence ({name}`lspEdit`) when trace records show the edited block before
-and after it. Children of {name}`childrenAtParseError` aren't required. After a longer sequence
-that the fuzzer didn't wait between, the children of {name}`requiredAcrossStates` are required,
-given the top-level blocks {name}`states` of the sequence's states.
+and after it. Children of {name}`childrenAtParseError` aren't required, and neither are children
+that differ in one of the intermediate diagnostics {name}`intermediate`. Children are required along
+the order of elaboration in {name}`prev`, up to the first child whose place differs in {name}`diags`
+or in an intermediate state, and they include the children after {name}`changeEnd?`, the end of
+the change in the old text. After a longer sequence that the fuzzer didn't wait between, the
+children of {name}`requiredAcrossStates` are required, given the top-level blocks {name}`states` of
+the sequence's states.
 -/
-def childViolations (before : Array BlockOutline) (editPos : String.Pos.Raw)
+def childViolations (profile : GenreProfile) (before : Array BlockOutline)
+    (editPos : String.Pos.Raw)
     (oneEdit waited lspEdit : Bool) (prev diags : Array TextDiagnostic)
-    (states : Array (Array Syntax)) : Array BlockOutline :=
+    (intermediate : Array (Array TextDiagnostic)) (states : Array (Array Syntax))
+    (changeEnd? : Option String.Pos.Raw := none) : Array BlockOutline :=
   let childrenRequired := oneEdit || waited || lspEdit && (blockRecordAt? prev editPos).isSome &&
     (newBlockRecord? prev diags editPos).isSome
   let atParseError := childrenAtParseError prev diags editPos
+  let changed := intermediateNodes intermediate
   let requiredChildren :=
     if childrenRequired then
-      requiredReusedChildren before (blocksElaboratedAgain prev diags) editPos
-        (excluded := fun r => atParseError.any (sameChild r))
-    else requiredAcrossStates before prev diags editPos states
+      requiredReusedChildren profile before (blocksElaboratedAgain prev diags) editPos
+        (excluded := fun r => atParseError.any (sameChild r) || changedInIntermediate changed r)
+        (order := childrenInOrder (childRecords prev) ((intermediate.push diags).map childRecords))
+        (changeEnd? := changeEnd?)
+    else requiredAcrossStates profile before prev diags editPos states changeEnd?
   let reusedChildren := childrenReused prev diags
   requiredChildren.filter fun r => !reusedChildren.any (sameChild r)
 
@@ -473,19 +614,26 @@ def childViolations (before : Array BlockOutline) (editPos : String.Pos.Raw)
 Applies the reuse oracle after an edit sequence or one of its LSP edits, and describes the
 violations of {name}`blockViolations` and {name}`childViolations` if there are any.
 
-{name}`before` are the top-level block outlines before the edit, {name}`prev` and {name}`diags` are
-its diagnostics before and after, and {name}`text` is the text after it. {name}`oneEdit` is true
+{name}`profile` is the document's genre profile, {name}`before` are the top-level block outlines
+before the edit, {name}`prev` and {name}`diags` are its diagnostics before and after, and
+{name}`text` is the text after it. {name}`changeEnd?` is the end of the edit's change in the old
+text, when it is known. {name}`oneEdit` is true
 for an edit sequence of one LSP edit and {name}`lspEdit` for one LSP edit of a longer sequence, and
 {name}`waited` is true for a longer sequence when the fuzzer waited for the diagnostics after each
-of its LSP edits. For a longer sequence that the fuzzer didn't wait between, {name}`states` are the
-top-level blocks of each of its states, as {name}`parseTopLevelBlocks` gives them. They go from the
-state before the sequence to the state after it.
+of its LSP edits, and {name}`intermediate` are then the diagnostics after each LSP edit but the
+last. For a longer sequence that the fuzzer didn't wait between, {name}`states` are the top-level
+blocks of each of its states, as {name}`parseTopLevelBlocks` gives them. They go from the state
+before the sequence to the state after it.
 -/
-public def reuseViolation? (text : String) (before : Array BlockOutline) (editPos : String.Pos.Raw)
+public def reuseViolation? (profile : GenreProfile) (text : String) (before : Array BlockOutline)
+    (editPos : String.Pos.Raw)
     (oneEdit : Bool) (prev diags : Array TextDiagnostic) (lspEdit : Bool := false)
-    (waited : Bool := false) (states : Array (Array Syntax) := #[]) : Option String :=
+    (waited : Bool := false) (intermediate : Array (Array TextDiagnostic) := #[])
+    (states : Array (Array Syntax) := #[]) (changeEnd? : Option String.Pos.Raw := none) :
+    Option String :=
   let early := blockViolations before editPos oneEdit prev diags
-  let notReused := childViolations before editPos oneEdit waited lspEdit prev diags states
+  let notReused := childViolations profile before editPos oneEdit waited lspEdit prev diags
+    intermediate states changeEnd?
   if early.isEmpty && notReused.isEmpty then none
   else
     let fileMap := FileMap.ofString text
@@ -495,11 +643,11 @@ public def reuseViolation? (text : String) (before : Array BlockOutline) (editPo
       (if early.isEmpty then []
        else [s!"top-level blocks at {(starts early).toList} were elaborated again"]) ++
       (if notReused.isEmpty then []
-       else [s!"children of lists, description lists, block quotes, or items of lists or \
-         description lists at {(starts notReused).toList} weren't reused"])
+       else [s!"children of lists, description lists, block quotes, directives, or items of \
+         lists or description lists at {(starts notReused).toList} weren't reused"])
     some s!"{" and ".intercalate what}, although the reuse oracle requires them to be reused: \
       they end before {lineCol (fileMap.toPosition editPos)}, the first position that the edit \
-      changed."
+      changed, or start after the change."
 
 /--
 The step that an execution is at, for the verbose output and the liveness report. Edit sequences and

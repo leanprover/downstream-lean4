@@ -45,20 +45,91 @@ public meta instance : FromArgs AsideArgs m := ⟨AsideArgs.mk <$> .positional `
 
 end
 
-/-- Groups its blocks. -/
+/-- Groups its blocks, and discards their changes to the environment. -/
 @[directive]
-public meta def note : DirectiveExpanderOf Unit
+public meta def note : IncrementalDirectiveExpanderOf Unit
   | (), blocks => do
-    let blocks ← blocks.mapM elabBlock
-    ``(Verso.Doc.Block.concat #[$blocks,*])
+    return Incremental.elabChildrenThen blocks (fun xs => ``(Verso.Doc.Block.concat $xs))
+      (withoutModifyingEnv := true)
 
 /-- Groups its blocks under a title. -/
 @[directive]
-public meta def aside : DirectiveExpanderOf AsideArgs
+public meta def aside : IncrementalDirectiveExpanderOf AsideArgs
   | {title}, blocks => do
-    let blocks ← blocks.mapM elabBlock
-    ``(Verso.Doc.Block.concat
-        #[Verso.Doc.Block.para #[Verso.Doc.Inline.text $(quote title)], $blocks,*])
+    return Incremental.elabChildrenThen blocks fun xs =>
+      ``(Verso.Doc.Block.concat
+          (#[Verso.Doc.Block.para #[Verso.Doc.Inline.text $(quote title)]] ++ $xs))
+
+/--
+The titles of the {lit}`topic` directives that contain the block being elaborated, innermost first.
+-/
+meta initialize topicTitlesExt : EnvExtension (List String) ← registerEnvExtension (pure [])
+
+/--
+Groups its blocks under a title, which the role {lit}`inTopic` in its blocks reports.
+-/
+@[directive]
+public meta def topic : IncrementalDirectiveExpanderOf AsideArgs
+  | {title}, blocks => do
+    modifyEnv (topicTitlesExt.modifyState · (title :: ·))
+    let popTitle : DocElabM Unit := modifyEnv (topicTitlesExt.modifyState · (·.drop 1))
+    return Incremental.elabChildrenThen blocks (fun xs => ``(Verso.Doc.Block.concat $xs))
+      (cleanup := popTitle)
+
+/--
+Logs the title of the innermost {lit}`topic` directive that contains it, and inserts its contents
+unchanged.
+-/
+@[role]
+public meta def inTopic : RoleExpanderOf Unit
+  | (), contents => do
+    match topicTitlesExt.getState (← getEnv) with
+    | title :: _ => logInfo m!"in the topic {title}"
+    | [] => logInfo "outside of any topic"
+    let contents ← contents.mapM elabInline
+    ``(Verso.Doc.Inline.concat #[$contents,*])
+
+/-- The words defined by the {lit}`defines` code blocks elaborated so far. -/
+meta initialize definedWordsExt : EnvExtension (List String) ← registerEnvExtension (pure [])
+
+/--
+Defines each line of its contents as a word, logs the words at its contents, and shows its contents
+as a code block.
+-/
+@[code_block]
+public meta def defines : CodeBlockExpanderOf Unit
+  | (), str => do
+    let words := str.getVersoCodeBlock.splitOn "\n" |>.filter (!·.isEmpty)
+    modifyEnv (definedWordsExt.modifyState · (words ++ ·))
+    logInfoAt str m!"defines {", ".intercalate words}"
+    ``(Verso.Doc.Block.code $(quote str.getVersoCodeBlock))
+
+/-- Priority 1 for a code block {name}`defines`, and 0 for every other block. -/
+meta def definesFirst (b : Lean.Doc.VersoBlock) : CallbackM Nat :=
+  return if (Lean.Doc.CodeBlockView.of b).any (·.name?.any (·.getId == `defines)) then 1 else 0
+
+/--
+Groups its blocks, elaborates its {name}`defines` code blocks first, and discards its blocks'
+changes to the environment.
+-/
+@[directive]
+public meta def exhibit : IncrementalDirectiveExpanderOf Unit
+  | (), blocks => do
+    return Incremental.elabChildrenThen blocks (fun xs => ``(Verso.Doc.Block.concat $xs))
+      (withoutModifyingEnv := true) (priority := definesFirst)
+
+/--
+Logs whether its text is a word defined by a {name}`defines` code block, and inserts its contents
+unchanged.
+-/
+@[role]
+public meta def mention : RoleExpanderOf Unit
+  | (), contents => do
+    let word := inlinesToString (← getEnv) (contents.map (·.raw))
+    if (definedWordsExt.getState (← getEnv)).contains word then logInfo m!"{word} is defined"
+    else logInfo m!"{word} isn't defined"
+    let contents ← contents.mapM elabInline
+    ``(Verso.Doc.Inline.concat #[$contents,*])
 
 /-- Emphasizes its contents. -/
 @[role]
@@ -67,10 +138,21 @@ public meta def highlight : RoleExpanderOf Unit
     let contents ← contents.mapM elabInline
     ``(Verso.Doc.Inline.emph #[$contents,*])
 
-/-- Inserts its contents unchanged. -/
+/-- The text of the last use of the role {lit}`term` that the environment records. -/
+meta initialize lastTermExt : EnvExtension (Option String) ← registerEnvExtension (pure none)
+
+/--
+Logs the text of the last use of {lit}`term` that the environment records, records its own text in
+the environment, and inserts its contents unchanged.
+-/
 @[role]
 public meta def term : RoleExpanderOf Unit
   | (), contents => do
+    match lastTermExt.getState (← getEnv) with
+    | some text => logInfo m!"the last term was {text}"
+    | none => logInfo "the first term"
+    let text := inlinesToString (← getEnv) (contents.map (·.raw))
+    modifyEnv (lastTermExt.setState · (some text))
     let contents ← contents.mapM elabInline
     ``(Verso.Doc.Inline.concat #[$contents,*])
 
