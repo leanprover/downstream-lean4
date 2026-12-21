@@ -19,6 +19,7 @@ namespace Verso.Genre.Manual.Html
 open Std (HashSet)
 open Verso.Output Html Multi
 open Lean (Html)
+open Verso.Stem
 
 public structure Toc.Meta where
   title : Html
@@ -460,7 +461,7 @@ public def page
         {extraHead}
       </head>
       <body>
-        <header>
+        <header data-verso-search-mount="">
           <div class="header-logo-wrapper">
             {if let some url := logo then
                 let logoHtml := html%{<img src={url}/>}

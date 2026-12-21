@@ -5,12 +5,14 @@ Author: David Thrane Christiansen
 -/
 module
 
+public import UsersGuide.Releases.Entries.ArticleGenre
 public import UsersGuide.Releases.Entries.AssetFilesByName
 public import UsersGuide.Releases.Entries.BlogExampleSubprojects
 public import UsersGuide.Releases.Entries.BlogLeanRole
 public import UsersGuide.Releases.Entries.BlogSubtitleFeatureImage
 public import UsersGuide.Releases.Entries.BuildLog
 public import UsersGuide.Releases.Entries.BuildTimeDocstringMarkdown
+public import UsersGuide.Releases.Entries.CodeBlockActions
 public import UsersGuide.Releases.Entries.CodeColorVariables
 public import UsersGuide.Releases.Entries.ContentSecurityPolicy
 public import UsersGuide.Releases.Entries.DevelopmentServer
@@ -35,17 +37,21 @@ public import UsersGuide.Releases.Entries.LinkFootnoteResolution
 public import UsersGuide.Releases.Entries.LiterateHtmlKatex
 public import UsersGuide.Releases.Entries.LiterateProgramming
 public import UsersGuide.Releases.Entries.ManualMarginalia
+public import UsersGuide.Releases.Entries.MathJax
 public import UsersGuide.Releases.Entries.MethodInMultiVerso
 public import UsersGuide.Releases.Entries.MissingDocstringMetric
 public import UsersGuide.Releases.Entries.ReleaseNotesChapter
 public import UsersGuide.Releases.Entries.RoleDiagnostics
 public import UsersGuide.Releases.Entries.ScopedVariableHighlighting
+public import UsersGuide.Releases.Entries.SearchMount
 public import UsersGuide.Releases.Entries.SearchPriority
+public import UsersGuide.Releases.Entries.SearchShortcut
 public import UsersGuide.Releases.Entries.SharedRenderingContexts
+public import UsersGuide.Releases.Entries.StemLibrary
 public import UsersGuide.Releases.Entries.SubprojectRefactor
+public import UsersGuide.Releases.Entries.TeXBlockParagraphs
 public import UsersGuide.Releases.Entries.TestFramework
 public import UsersGuide.Releases.Entries.TestWidget
-public import UsersGuide.Releases.Entries.TeXBlockParagraphs
 public import UsersGuide.Releases.Entries.UpstreamParser
 public import UsersGuide.Releases.Entries.VersionedReleaseNotes
 public import UsersGuide.Releases.Entries.VersoDataFiles

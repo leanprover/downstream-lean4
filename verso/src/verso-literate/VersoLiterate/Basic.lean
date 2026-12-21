@@ -12,6 +12,7 @@ public import MultiVerso
 public import SubVerso.Highlighting
 public import Verso.Code.Highlighted
 public import Verso.Doc.Html
+public import Verso.Instances
 import Std.Data.HashSet
 import Std.Data.TreeSet
 import Verso.BEq
@@ -25,8 +26,7 @@ open Std
 
 namespace VersoLiterate
 
-local instance : Repr Json where
-  reprPrec v _ := "json%" ++ v.render
+open scoped Verso.Instances
 
 inductive Ext where
   | highlighted : Highlighted → Ext
@@ -426,7 +426,7 @@ instance [Monad m] : GenreHtml Literate m where
   part _ := nofun
   block _goI goB ext contents :=
     match ext with
-    | .highlighted hl => hl.blockHtml (g := Literate) "lean"
+    | .highlighted hl => Verso.Output.Html.codeBlock .lean <$> hl.blockHtml (g := Literate) "lean"
     | .data _ => contents.mapM goB
   inline goI ext contents :=
     match ext with

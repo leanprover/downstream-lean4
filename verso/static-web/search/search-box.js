@@ -833,6 +833,8 @@ class SearchBox {
         this.searchPagePath = searchPagePath;
         this.preparedData = Object.keys(this.mappedData).map((name) => fuzzysort.prepare(name));
         this.requestCounter = 0;
+        /** The number of options that have been given IDs. */
+        this.optionCount = 0;
 
         // Add IME
         this.imeRewriter = new InputAbbreviationRewriter(
@@ -910,10 +912,12 @@ class SearchBox {
      */
     setActiveDescendant(option) {
         if (option && this.listboxHasVisualFocus) {
+            // Results are rendered without IDs, so an option gets one when it first becomes active.
+            if (!option.id) option.id = `${this.listboxNode.id}-option-${++this.optionCount}`;
             this.comboboxNode.setAttribute("aria-activedescendant", option.id);
             option.scrollIntoView({ behavior: "instant", block: "nearest" });
         } else {
-            this.comboboxNode.setAttribute("aria-activedescendant", "");
+            this.comboboxNode.removeAttribute("aria-activedescendant");
         }
     }
 
@@ -1130,7 +1134,7 @@ class SearchBox {
     /* MENU DISPLAY METHODS */
 
     doesOptionHaveFocus() {
-        return this.comboboxNode.getAttribute("aria-activedescendant") !== "";
+        return this.comboboxNode.hasAttribute("aria-activedescendant");
     }
 
     isOpen() {
@@ -1473,7 +1477,31 @@ export const registerSearch = ({
             docPriorities ?? {},
             searchPagePath ?? null,
         );
+        focusOnSlash(comboboxNode);
     }
+};
+
+/**
+ * Focuses the search box when the reader types a slash outside of a text field.
+ *
+ * Slashes typed with Ctrl, Alt or Meta held are left to the browser.
+ * @param {HTMLElement} comboboxNode
+ */
+const focusOnSlash = (comboboxNode) => {
+    comboboxNode.setAttribute("aria-keyshortcuts", "/");
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.defaultPrevented || event.isComposing) return;
+        if (event.ctrlKey || event.altKey || event.metaKey) return;
+        const target = event.target;
+        if (
+            target instanceof HTMLElement &&
+            (target.isContentEditable || target.closest("input, textarea, select"))
+        ) {
+            return;
+        }
+        event.preventDefault();
+        comboboxNode.focus();
+    });
 };
 
 /**
