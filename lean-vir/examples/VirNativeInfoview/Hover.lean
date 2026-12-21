@@ -141,7 +141,7 @@ def position (anchorId popupId : Js.String) : Browser.DomM Unit := do
       let bottom ← bounds.getBottom
       let width ← size.getWidth
       let height ← size.getHeight
-      if let some inlineStyle ← Browser.ElementCSSInlineStyle.fromElement popup then
+      if let some inlineStyle ← popup.as? Browser.ElementCSSInlineStyle then
         let style ← Browser.ElementCSSInlineStyle.getStyle inlineStyle
         -- A collapsed goal keeps its React subtree mounted, including portals.
         -- Hide the popup until its anchor has a rendered rectangle again.

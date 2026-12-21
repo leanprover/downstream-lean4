@@ -15,6 +15,24 @@ function requireGlobal(target, name) {
   return value;
 }
 
+// A native getter throws for any object without the class's internal slots,
+// including an object that only inherits the prototype, and accepts instances
+// from other realms. The constructor is looked up per call, so the module loads
+// in hosts without a DOM, where every check fails.
+export function hasNativeGetterBrand(value, constructorName, getterName) {
+  const constructor = globalThis[constructorName];
+  const prototype = typeof constructor === "function" ? constructor.prototype : undefined;
+  if (prototype === null || typeof prototype !== "object") return false;
+  const getter = Object.getOwnPropertyDescriptor(prototype, getterName)?.get;
+  if (typeof getter !== "function") return false;
+  try {
+    Reflect.apply(getter, value, []);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const BROWSER_FORWARDS = Object.freeze({
   "browser.abortController.abort": (receiver) => receiver.abort(),
   "browser.abortController.create": () => new AbortController(),
@@ -120,6 +138,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.domTokenList.remove": (receiver, className) => receiver.remove(className),
   "browser.domTokenList.toggle": (receiver, token) => receiver.toggle(token),
   "browser.element.appendChild": (parent, child) => parent.appendChild(child),
+  "browser.element.cast": value => (hasNativeGetterBrand(value, "Element", "tagName") ? value : null),
   "browser.element.cloneNode": (element, deep) => element.cloneNode(deep),
   "browser.element.closest": (receiver, selectors) => receiver.closest(selectors),
   "browser.element.getAttribute": (receiver, qualifiedName) => receiver.getAttribute(qualifiedName),
@@ -149,6 +168,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.element.setInnerHTML": (receiver, innerHTML) => { receiver.innerHTML = innerHTML; },
   "browser.element.setPointerCapture": (receiver, pointerId) => receiver.setPointerCapture(pointerId),
   "browser.element.setTextContent": (receiver, textContent) => { receiver.textContent = textContent; },
+  "browser.elementCSSInlineStyle.cast": value => (hasNativeGetterBrand(value, "HTMLElement", "style") || hasNativeGetterBrand(value, "SVGElement", "style") || hasNativeGetterBrand(value, "MathMLElement", "style") ? value : null),
   "browser.elementCSSInlineStyle.getStyle": receiver => receiver.style,
   "browser.elementCSSInlineStyle.setStyle": (receiver, style) => { receiver.style = style; },
   "browser.event.currentTarget": receiver => receiver.currentTarget,
@@ -159,6 +179,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.eventTarget.addEventListener": (target, event, listener, capture) => target.addEventListener(event, listener, capture),
   "browser.eventTarget.removeEventListener": (target, event, listener, capture) => target.removeEventListener(event, listener, capture),
   "browser.fetch": (url, init) => globalThis.fetch(url, init),
+  "browser.focusEvent.cast": value => (hasNativeGetterBrand(value, "FocusEvent", "relatedTarget") ? value : null),
   "browser.focusEvent.getRelatedTarget": receiver => receiver.relatedTarget,
   "browser.history.back": (receiver) => receiver.back(),
   "browser.history.forward": (receiver) => receiver.forward(),
@@ -167,6 +188,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.history.go": (receiver, delta) => receiver.go(delta),
   "browser.history.pushState": (receiver, data, unused, url) => receiver.pushState(data, unused, url),
   "browser.history.replaceState": (receiver, data, unused, url) => receiver.replaceState(data, unused, url),
+  "browser.htmlAnchorElement.cast": value => (hasNativeGetterBrand(value, "HTMLAnchorElement", "target") ? value : null),
   "browser.htmlAnchorElement.getHash": receiver => receiver.hash,
   "browser.htmlAnchorElement.getHost": receiver => receiver.host,
   "browser.htmlAnchorElement.getHostname": receiver => receiver.hostname,
@@ -178,6 +200,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.htmlAnchorElement.getSearch": receiver => receiver.search,
   "browser.htmlAnchorElement.setHash": (receiver, hash) => { receiver.hash = hash; },
   "browser.htmlAnchorElement.setHref": (receiver, href) => { receiver.href = href; },
+  "browser.htmlCanvasElement.cast": value => (hasNativeGetterBrand(value, "HTMLCanvasElement", "width") ? value : null),
   "browser.htmlCanvasElement.getContext2D": (receiver) => receiver.getContext("2d"),
   "browser.htmlCanvasElement.getContextWebGL2": (canvas) => canvas.getContext("webgl2"),
   "browser.htmlCanvasElement.getHeight": receiver => receiver.height,
@@ -185,14 +208,17 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.htmlCanvasElement.setHeight": (receiver, height) => { receiver.height = height; },
   "browser.htmlCanvasElement.setWidth": (receiver, width) => { receiver.width = width; },
   "browser.htmlCanvasElement.toDataURL": (receiver) => receiver.toDataURL(),
+  "browser.htmlDetailsElement.cast": value => (hasNativeGetterBrand(value, "HTMLDetailsElement", "open") ? value : null),
   "browser.htmlDetailsElement.getOpen": receiver => receiver.open,
   "browser.htmlDetailsElement.setOpen": (receiver, open) => { receiver.open = open; },
   "browser.htmlElement.blur": (receiver) => receiver.blur(),
+  "browser.htmlElement.cast": value => (hasNativeGetterBrand(value, "HTMLElement", "hidden") ? value : null),
   "browser.htmlElement.focus": (receiver) => receiver.focus(),
   "browser.htmlElement.getDataset": receiver => receiver.dataset,
   "browser.htmlElement.getHidden": receiver => receiver.hidden,
   "browser.htmlElement.getOffsetParent": receiver => receiver.offsetParent,
   "browser.htmlElement.setHidden": (receiver, hidden) => { receiver.hidden = hidden; },
+  "browser.htmlInputElement.cast": value => (hasNativeGetterBrand(value, "HTMLInputElement", "value") ? value : null),
   "browser.htmlInputElement.getChecked": receiver => receiver.checked,
   "browser.htmlInputElement.getValue": receiver => receiver.value,
   "browser.htmlInputElement.setChecked": (receiver, checked) => { receiver.checked = checked; },
@@ -202,6 +228,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.imageData.create": (data, width, height) => new ImageData(data, width, height),
   "browser.imageData.getHeight": receiver => receiver.height,
   "browser.imageData.getWidth": receiver => receiver.width,
+  "browser.keyboardEvent.cast": value => (hasNativeGetterBrand(value, "KeyboardEvent", "key") ? value : null),
   "browser.keyboardEvent.getAltKey": receiver => receiver.altKey,
   "browser.keyboardEvent.getCtrlKey": receiver => receiver.ctrlKey,
   "browser.keyboardEvent.getIsComposing": receiver => receiver.isComposing,
@@ -222,6 +249,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.location.replace": (receiver, url) => receiver.replace(url),
   "browser.location.setHash": (receiver, hash) => { receiver.hash = hash; },
   "browser.location.setHref": (receiver, href) => { receiver.href = href; },
+  "browser.mouseEvent.cast": value => (hasNativeGetterBrand(value, "MouseEvent", "clientX") ? value : null),
   "browser.mouseEvent.getClientX": receiver => receiver.clientX,
   "browser.mouseEvent.getClientY": receiver => receiver.clientY,
   "browser.mouseEvent.getRelatedTarget": receiver => receiver.relatedTarget,
@@ -236,8 +264,10 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.path2D.lineTo": (receiver, x, y) => receiver.lineTo(x, y),
   "browser.path2D.moveTo": (receiver, x, y) => receiver.moveTo(x, y),
   "browser.path2D.rect": (receiver, x, y, w, h) => receiver.rect(x, y, w, h),
+  "browser.pointerEvent.cast": value => (hasNativeGetterBrand(value, "PointerEvent", "pointerId") ? value : null),
   "browser.pointerEvent.getButtons": receiver => receiver.buttons,
   "browser.pointerEvent.getPointerId": receiver => receiver.pointerId,
+  "browser.popStateEvent.cast": value => (hasNativeGetterBrand(value, "PopStateEvent", "state") ? value : null),
   "browser.popStateEvent.getState": receiver => receiver.state,
   "browser.resizeObserver.create": (callback) => new ResizeObserver(callback),
   "browser.resizeObserver.disconnect": (receiver) => receiver.disconnect(),
@@ -250,11 +280,14 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.response.json": (receiver) => receiver.json(),
   "browser.response.text": (receiver) => receiver.text(),
   "browser.svgAnimatedRect.getBaseVal": receiver => receiver.baseVal,
+  "browser.svgElement.cast": value => (hasNativeGetterBrand(value, "SVGElement", "ownerSVGElement") ? value : null),
+  "browser.svgGraphicsElement.cast": value => (hasNativeGetterBrand(value, "SVGGraphicsElement", "transform") ? value : null),
   "browser.svgGraphicsElement.getBBox": (receiver) => receiver.getBBox(),
   "browser.svgRect.getHeight": rectangle => rectangle.height,
   "browser.svgRect.getWidth": rectangle => rectangle.width,
   "browser.svgRect.getX": rectangle => rectangle.x,
   "browser.svgRect.getY": rectangle => rectangle.y,
+  "browser.svgSvgElement.cast": value => (hasNativeGetterBrand(value, "SVGSVGElement", "viewBox") ? value : null),
   "browser.svgSvgElement.getViewBox": receiver => receiver.viewBox,
   "browser.uiEvent.getDetail": receiver => receiver.detail,
   "browser.url.create": (relative, base) => new URL(relative, base),
@@ -310,6 +343,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.webgl2.useProgram": (receiver, program) => receiver.useProgram(program),
   "browser.webgl2.vertexAttribPointer": (receiver, index, size, kind, normalized, stride, offset) => receiver.vertexAttribPointer(index, size, kind, normalized, stride, offset),
   "browser.webgl2.viewport": (receiver, x, y, width, height) => receiver.viewport(x, y, width, height),
+  "browser.wheelEvent.cast": value => (hasNativeGetterBrand(value, "WheelEvent", "deltaY") ? value : null),
   "browser.wheelEvent.getCtrlKey": receiver => receiver.ctrlKey,
   "browser.wheelEvent.getDeltaX": receiver => receiver.deltaX,
   "browser.wheelEvent.getDeltaY": receiver => receiver.deltaY,

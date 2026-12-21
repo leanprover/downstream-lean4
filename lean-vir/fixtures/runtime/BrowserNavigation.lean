@@ -33,7 +33,7 @@ open scoped Lean.Vir.Js
 
 @[vir_export] def listenPopState (notify : Js.Function1 Js.Any Unit) : DomM EventListener := do
   let listener ← EventListener.ofLean fun event => do
-    let some event ← PopStateEvent.fromEvent event | return
+    let some event ← event.as? PopStateEvent | return
     notify.callVoid (← event.getState)
   EventTarget.addEventListener (← Window.current) (← js#"popstate") listener
   return listener
@@ -60,7 +60,7 @@ inductive LocationWrite where
 
 @[vir_export] def anchorParts (doc : Document) (element : Element) (href hash : Js.String) :
     DomM (Option (Js.Array Js.String)) := do
-  let some anchor ← HTMLAnchorElement.fromElement element | return none
+  let some anchor ← element.as? HTMLAnchorElement | return none
   anchor.setHref href
   anchor.setHash hash
   let base ← element.getBaseURI

@@ -223,7 +223,7 @@ def getChecked (selector : String) : DomM Bool := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure false
       | some input => Lean.Vir.Browser.HTMLInputElement.getChecked input
 
@@ -232,7 +232,7 @@ def setChecked (selector : String) (checked : Bool) : DomM Unit := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ()
       | some input => do
           Lean.Vir.Browser.HTMLInputElement.setChecked input checked
@@ -242,7 +242,7 @@ def getValue (selector : String) : DomM String := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ""
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ""
       | some input => Lean.Vir.JsValue.toString (← Lean.Vir.Browser.HTMLInputElement.getValue input)
 
@@ -251,7 +251,7 @@ def setValue (selector value : String) : DomM Unit := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ()
       | some input => do
           Lean.Vir.Browser.HTMLInputElement.setValue input
@@ -870,9 +870,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
   let artInput ← show ReactM Node from do
     let onChange ← Js.Function.ofLeanVoid fun (event : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
       let target ← ReactM.run (Lean.Vir.React.SyntheticEvent.currentTarget event)
-      let input ← match ← Lean.Vir.Browser.EventTarget.asElement target with
-        | none => pure none
-        | some element => Lean.Vir.Browser.HTMLInputElement.fromElement element
+      let input ← target.as? Lean.Vir.Browser.HTMLInputElement
       match input with
       | none => pure ()
       | some input => do

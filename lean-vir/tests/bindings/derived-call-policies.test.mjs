@@ -20,6 +20,7 @@ for (const [library, group, members] of [
   const targets = mappings.flatMap((mapping) => mapping.targets);
   const generation = {
     ...config.generation, members, protocolOperations: [],
+    views: { ...config.generation.views, brands: {} },
     exceptions: Object.fromEntries(Object.entries(config.generation.exceptions)
       .filter(([target]) => targets.includes(target))),
   };
@@ -95,6 +96,7 @@ test("drawImage overloads derive three statically typed calls from Canvas2D decl
   });
   const generation = {
     ...config.generation, members: [member], exceptions: {}, protocolOperations: [],
+    views: { ...config.generation.views, brands: {} },
     numericConstantInterfaces: [],
   };
   const descriptors = new Map([[group, descriptor]]);

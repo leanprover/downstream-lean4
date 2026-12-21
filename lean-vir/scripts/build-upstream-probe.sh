@@ -231,39 +231,8 @@ else
   rm "$githash_tmp"
 fi
 
-# Interpreter callbacks changed ownership during the 4.38 nightly series.
-# Read the actual call boundary, since version numbers do not distinguish it.
 abi_h="$overlay_include/vir_interpreter_abi.h"
-{
-  echo '#pragma once'
-  if grep -Eq 'lean_ir_find_env_decl\([[:space:]]*b_obj_arg' "$upstream"; then
-    echo '#define VIR_IR_BORROWS_LOOKUPS 1'
-  else
-    echo '#define VIR_IR_BORROWS_LOOKUPS 0'
-  fi
-  if grep -Eq 'lean_float_of_nat\([[:space:]]*b_lean_obj_arg' "$upstream"; then
-    echo '#define VIR_IR_BORROWS_FLOAT_NAT 1'
-  else
-    echo '#define VIR_IR_BORROWS_FLOAT_NAT 0'
-  fi
-  if grep -Eq 'lean_ir_find_env_decl_in\(' "$upstream"; then
-    echo '#define VIR_IR_APP_MOD_LOOKUPS 1'
-  else
-    echo '#define VIR_IR_APP_MOD_LOOKUPS 0'
-  fi
-  if [ -f "$src/src/runtime/io.h" ] &&
-      grep -Eq 'exit_without_finalization\(' "$src/src/runtime/io.h" &&
-      grep -Eq 'lean_io_exit\([[:space:]]*uint8_t[^,]*,[[:space:]]*uint32_t' "$src/src/runtime/io.h"; then
-    echo '#define VIR_RUNTIME_EXIT_HOOKS 1'
-  else
-    echo '#define VIR_RUNTIME_EXIT_HOOKS 0'
-  fi
-} > "$abi_h.tmp"
-if ! cmp -s "$abi_h.tmp" "$abi_h"; then
-  mv "$abi_h.tmp" "$abi_h"
-else
-  rm "$abi_h.tmp"
-fi
+node scripts/native/interpreter-abi.mjs "$upstream" "$src/src/runtime/io.h" "$abi_h"
 
 # Upstream Lean 4.38 (lean4#16701) includes runtime/uv/event_loop.h from
 # object.cpp, which pulls <uv.h> unless LEAN_EMSCRIPTEN is defined. WASI has no
@@ -587,13 +556,16 @@ if [ -s "$native_support_unexpected_duplicates" ]; then
 fi
 
 native_support_bundle="$obj_dir/native_support.o"
+# wasm-ld can replace a mismatched call with a trap. Reject the warning here,
+# before the relocatable link hides the mismatch from the final link.
+native_support_link_flags=(--relocatable --allow-undefined --allow-multiple-definition --fatal-warnings)
 native_support_link_stamp="$obj_dir/native-support-link.stamp"
 native_support_link_stamp_tmp="$native_support_link_stamp.tmp"
 {
   printf 'wasm_ld=%s\n' "$wasm_ld"
   printf 'build_identity='
   cat "$wasm_build_identity"
-  printf 'link_flag=%s\n' --relocatable --allow-undefined --allow-multiple-definition
+  printf 'link_flag=%s\n' "${native_support_link_flags[@]}"
   printf 'input=%s\n' "${native_support_objects[@]}"
 } > "$native_support_link_stamp_tmp"
 if ! cmp -s "$native_support_link_stamp_tmp" "$native_support_link_stamp"; then
@@ -617,10 +589,7 @@ if [ "$needs_native_support_link" = "1" ]; then
   echo "link $native_support_bundle"
   # Keep duplicate tolerance inside this bundle. Local exceptions come first,
   # then generated wrappers, then pinned stage0 modules that provide raw bodies.
-  "$wasm_ld" \
-    --relocatable \
-    --allow-undefined \
-    --allow-multiple-definition \
+  "$wasm_ld" "${native_support_link_flags[@]}" \
     -o "$native_support_bundle" \
     "${native_support_objects[@]}"
 fi
@@ -637,6 +606,7 @@ link_objects=(
 # from _start.
 link_flags=(
   -mexec-model=reactor
+  -Wl,--fatal-warnings
   -Wl,--no-entry
   -Wl,--gc-sections
   -Wl,--export-memory

@@ -14,6 +14,7 @@ function readHierarchy(config) {
   const program = ts.createProgram(files, { noLib: true, noResolve: true });
   const checker = program.getTypeChecker();
   const interfaces = new Map();
+  const attributes = new Map();
   const constructors = new Set();
   for (const file of files) {
     const source = program.getSourceFile(file);
@@ -26,6 +27,14 @@ function readHierarchy(config) {
           for (const base of clause.types) bases.add(base.expression.getText(source));
         }
         interfaces.set(name, bases);
+        const own = attributes.get(name) ?? new Set();
+        for (const member of statement.members) {
+          const attribute = (ts.isPropertySignature(member) && !isConstant(member)) ||
+            ts.isGetAccessorDeclaration(member);
+          const memberName = member.name && ts.isIdentifier(member.name) ? member.name.text : undefined;
+          if (attribute && memberName !== undefined && !memberName.startsWith("on")) own.add(memberName);
+        }
+        attributes.set(name, own);
       }
       if (ts.isVariableStatement(statement)) {
         for (const declaration of statement.declarationList.declarations) {
@@ -39,13 +48,68 @@ function readHierarchy(config) {
       }
     }
   }
-  return { interfaces, constructors };
+  return { interfaces, attributes, constructors };
+}
+
+// `readonly NAME: 1` declares a constant, which is a data property, not a getter.
+function isConstant(member) {
+  return member.type !== undefined && ts.isLiteralTypeNode(member.type);
+}
+
+// Attributes on the view's own prototype: its own, and those of the mixins it
+// includes, which WebIDL places on the including class. A base class keeps
+// its attributes on its own prototype.
+function prototypeAttributes(view, hierarchy, seen = new Set()) {
+  const { interfaces, attributes, constructors } = hierarchy;
+  const result = new Set(attributes.get(view) ?? []);
+  for (const base of interfaces.get(view) ?? []) {
+    if (constructors.has(base) || seen.has(base)) continue;
+    seen.add(base);
+    for (const name of prototypeAttributes(base, hierarchy, seen)) result.add(name);
+  }
+  return result;
+}
+
+// Whether a class places a mixin's members on its own prototype: it includes
+// the mixin directly or through other mixins. A subclass inherits the
+// members from its base class instead.
+function includesMixin(name, mixin, hierarchy, seen = new Set()) {
+  const { interfaces, constructors } = hierarchy;
+  for (const base of interfaces.get(name) ?? []) {
+    if (base === mixin) return true;
+    if (constructors.has(base) || seen.has(base)) continue;
+    seen.add(base);
+    if (includesMixin(base, mixin, hierarchy, seen)) return true;
+  }
+  return false;
+}
+
+// A brand names an attribute on the view's prototype. A mixin has no
+// constructor, so it names exactly the classes that include it.
+function checkBrands(brands, hierarchy) {
+  const { interfaces, constructors } = hierarchy;
+  for (const [view, { getter, anyOf }] of Object.entries(brands)) {
+    if (!interfaces.has(view)) throw new Error(`brand ${view} has no TypeScript interface`);
+    if (!prototypeAttributes(view, hierarchy).has(getter)) {
+      throw new Error(`brand ${view}.${getter} is not an attribute of ${view} or a mixin it includes`);
+    }
+    if (constructors.has(view)) {
+      if (anyOf !== undefined) throw new Error(`brand ${view} is a class and cannot list anyOf`);
+      continue;
+    }
+    const includers = [...interfaces.keys()]
+      .filter((name) => constructors.has(name) && includesMixin(name, view, hierarchy)).sort();
+    if (JSON.stringify([...(anyOf ?? [])].sort()) !== JSON.stringify(includers)) {
+      throw new Error(`brand ${view} is a mixin; anyOf must list its including classes: ${includers.join(", ")}`);
+    }
+  }
 }
 
 export async function planNominalViews(config) {
   const generation = config.generation;
-  const { interfaces, constructors } = readHierarchy(config);
-  const { objects, standalone = [], parents = {}, handwrittenMethods = {} } = generation.views;
+  const hierarchy = readHierarchy(config);
+  const { interfaces, constructors } = hierarchy;
+  const { objects, standalone = [], parents = {}, handwrittenMethods = {}, brands = {} } = generation.views;
   const views = new Map();
   const active = new Set();
   const names = new Set();
@@ -84,6 +148,10 @@ export async function planNominalViews(config) {
   for (const owner of Object.keys(handwrittenMethods)) {
     if (!names.has(owner)) throw new Error(`unknown owner of handwritten methods: ${owner}`);
   }
+  for (const view of Object.keys(brands)) {
+    if (!views.has(view) || views.get(view).standalone) throw new Error(`brand ${view} is not a nominal object view`);
+  }
+  checkBrands(brands, hierarchy);
   return [...views.values()];
 }
 

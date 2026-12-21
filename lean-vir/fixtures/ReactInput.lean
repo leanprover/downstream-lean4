@@ -40,9 +40,7 @@ def inputComponent : RuntimeM (FunctionComponent Props) :=
     let nameSetter ← Js.Tuple2.second name
     let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
-      let input ← match ← Browser.EventTarget.asElement target with
-        | none => pure none
-        | some element => Browser.HTMLInputElement.fromElement element
+      let input ← target.as? Browser.HTMLInputElement
       match input with
       | none => pure ()
       | some input => do
@@ -63,9 +61,7 @@ def changeInputComponent : RuntimeM (FunctionComponent Props) :=
       ReactM.run (SyntheticEvent.preventDefault event)
       ReactM.run (SyntheticEvent.stopPropagation event)
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
-      let input ← match ← Browser.EventTarget.asElement target with
-        | none => pure none
-        | some element => Browser.HTMLInputElement.fromElement element
+      let input ← target.as? Browser.HTMLInputElement
       match input with
       | none => pure ()
       | some input => do
@@ -89,9 +85,7 @@ def checkboxComponent : RuntimeM (FunctionComponent Props) :=
     let checkedLabelValue ← JsValue.toBool checkedValue
     let change ← Js.Function.ofLeanVoid fun (event : SyntheticEvent) => Browser.DomM.toRuntime do
       let target ← ReactM.run (SyntheticEvent.currentTarget event)
-      let input ← match ← Browser.EventTarget.asElement target with
-        | none => pure none
-        | some element => Browser.HTMLInputElement.fromElement element
+      let input ← target.as? Browser.HTMLInputElement
       match input with
       | none => pure ()
       | some input => do

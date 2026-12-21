@@ -28,7 +28,7 @@ end CanvasGradient
 
 namespace CanvasRenderingContext2D
 
-/-- Call policy: Omitting counterclockwise preserves the TypeScript default value false. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10365). -/
+/-- Call policy: Omitting counterclockwise preserves the TypeScript default value false. Leaves out the optional `counterclockwise?: boolean`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10365). -/
 @[vir_js "browser.canvas2d.arc"]
 opaque arc
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -67,7 +67,7 @@ opaque clearRect
     (h : Float) :
     DomM Unit
 
-/-- Call policy: Uses the current path with the default nonzero fill rule. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10290). -/
+/-- Call policy: Uses the current path with the default nonzero fill rule. Leaves out the optional `fillRule?: CanvasFillRule`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10290). -/
 @[vir_js "browser.canvas2d.clip"]
 opaque clip
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
@@ -79,7 +79,7 @@ opaque closePath
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
+/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
 @[vir_js "browser.canvas2d.createImageData"]
 opaque createImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -158,7 +158,7 @@ opaque ellipse
     (counterclockwise : Bool) :
     DomM Unit
 
-/-- Call policy: The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10293). -/
+/-- Call policy: The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default. Leaves out the optional `fillRule?: CanvasFillRule`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10293). -/
 @[vir_js "browser.canvas2d.fill"]
 opaque fill
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
@@ -187,7 +187,7 @@ opaque setFillStyle
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Reads RGBA8 pixels with the native default settings. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
+/-- Call policy: Reads RGBA8 pixels with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
 @[vir_js "browser.canvas2d.getImageData"]
 opaque getImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -451,7 +451,7 @@ opaque setStrokeStyle
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Uses the native implicit text width. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10483). -/
+/-- Call policy: Uses the native implicit text width. Leaves out the optional `maxWidth?: number`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10483). -/
 @[vir_js "browser.canvas2d.strokeText"]
 opaque strokeText
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -538,7 +538,7 @@ end CanvasStyle
 
 namespace HTMLCanvasElement
 
-/-- Specialization policy: VIR specializes HTMLCanvasElement.getContext to the fixed 2d context id and default options. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17440). -/
+/-- Specialization policy: VIR specializes HTMLCanvasElement.getContext to the fixed 2d context id and default options. Leaves out the optional `options?: CanvasRenderingContext2DSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17440). -/
 @[vir_js "browser.htmlCanvasElement.getContext2D"]
 opaque getContext2D
     (canvas : @& HTMLCanvasElement) :
@@ -557,7 +557,7 @@ opaque setHeight
     (height : Float) :
     DomM Unit
 
-/-- Call policy: Uses the native default PNG encoding. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
+/-- Call policy: Uses the native default PNG encoding. Leaves out the optional `type?: string` and `quality?: number`, so JavaScript applies their defaults. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
 opaque toDataURL
     (htmlCanvasElement : @& HTMLCanvasElement) :
@@ -582,11 +582,16 @@ opaque getContextWebGL2
     (canvas : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.Nullable (WebGL2RenderingContext))
 
-/-- Native protocol operation `browser.canvas.fromElement`. -/
-@[vir_js "browser.htmlCanvasElement.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (HTMLCanvasElement))
+/-- Native protocol operation `browser.htmlCanvasElement.cast`. -/
+@[vir_js "browser.htmlCanvasElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable HTMLCanvasElement)
+
+/-- Checks the native `HTMLCanvasElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLCanvasElement where
+  expected := "HTMLCanvasElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end HTMLCanvasElement
 

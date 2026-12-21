@@ -210,6 +210,16 @@ def cast [Monad m] [JsHandleView target] [Cast m target]
   | some result => pure (.ok result)
   | none => pure (.error { expected := Cast.expected (m := m) (target := target) })
 
+/--
+Checks whether a view is also a `target` view, as in `element.as? HTMLCanvasElement`.
+
+Any view reaches this through its parents. The target's `Cast` instance owns
+the native check, and a success keeps the exact JavaScript value.
+-/
+@[inline] def ObjectRef.as? (self : ObjectRef) (target : Type)
+    [JsHandleView target] [Cast m target] : m (Option target) :=
+  cast? (erase self)
+
 /-- Checked native primitive narrowing. Identity casts occur only after typeof. -/
 instance : Cast RuntimeM Lean.Vir.Js.String where
   expected := "string"

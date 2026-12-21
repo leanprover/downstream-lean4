@@ -13,10 +13,9 @@ registries and additional coordination machinery out unless requested.
 - Start from `main`, preferably in a linked `.worktrees/<slug>` per task.
   Keep the primary checkout stable. See [branches and worktrees](CONTRIBUTING.md#branches)
   and [selected backports](docs/HARNESS.md#backports).
-- Use the pinned Lean toolchain and local WASI SDK. Follow the
-  [setup and validation guide](docs/HARNESS.md#setup) and
-  [catalog migration roadmap](docs/HARNESS.md#catalog-migration-roadmap).
-  Choose the [smallest useful check](docs/HARNESS.md#smallest-useful-check).
+- Use the pinned Lean toolchain and local WASI SDK. Follow
+  [setup and validation](docs/HARNESS.md#setup) and choose the
+  [smallest useful check](docs/HARNESS.md#smallest-useful-check).
 - Use simple, direct commands with predictable prefixes. Prefer separate
   commands to nested shells, substitutions and compound pipelines. Capture
   [noisy checks](docs/HARNESS.md#quiet-command-capture) in ignored logs.
@@ -63,7 +62,7 @@ Worktree removal and branch deletion also require explicit approval.
 - Follow the [API change policy](CONTRIBUTING.md#api-changes). Remove retired
   interfaces and update callers, docs and tests together. Reproduce inferred
   defects under the [review assumptions](docs/development/REVIEW_ASSUMPTIONS.md).
-- Pair JS modules with Wasm from the [same build](docs/guides/JS_API.md#matching-runtime-assets).
+- Pair JS modules with Wasm from the [same build](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
   Keep [generated artifacts](docs/HARNESS.md#generated-artifacts) out of Git.
 - Keep `third_party/lean4-src/src/library/ir_interpreter.cpp` unmodified.
   Put demo WASI stubs and fixture providers in `wasm/upstream_shim/`. Keep

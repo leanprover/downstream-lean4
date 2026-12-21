@@ -139,7 +139,7 @@ def setInlineStyleProperty
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
-      match ← Lean.Vir.Browser.ElementCSSInlineStyle.fromElement element with
+      match ← element.as? Lean.Vir.Browser.ElementCSSInlineStyle with
       | none => pure false
       | some styledElement =>
           let declaration ← Lean.Vir.Browser.ElementCSSInlineStyle.getStyle styledElement
@@ -239,7 +239,7 @@ def mountKeyTitle (selector : String) : DomM Nat := do
   | some element =>
       let eventName ← Lean.Vir.JsValue.ofString "keydown"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun event => do
-        let title ← match ← Lean.Vir.Browser.KeyboardEvent.fromEvent event with
+        let title ← match ← event.as? Lean.Vir.Browser.KeyboardEvent with
           | none => do Lean.Vir.JsValue.ofString ""
           | some keyboard => Lean.Vir.Browser.KeyboardEvent.getKey keyboard
         Lean.Vir.Browser.Document.setTitle (← Lean.Vir.Browser.Document.current) title

@@ -106,6 +106,27 @@ function checkGlobalForward(target, forward, operation) {
       assert.equal(withGlobal(access.name, fn, () => forward(...args)), result, target);
       break;
     }
+    case "brand": {
+      // A private field makes the getter a brand: it throws for any other
+      // object, including one that only inherits the prototype.
+      const owners = access.brands.map(({ owner, getter }) =>
+        [owner, class { #slot = true; get [getter]() { return this.#slot; } }]);
+      const installed = (body) => owners.reduceRight(
+        (inner, [owner, Branded]) => () => withGlobal(owner, Branded, inner), body)();
+      installed(() => {
+        for (const [, Branded] of owners) {
+          const value = new Branded();
+          assert.equal(forward(value), value, target);
+          assert.equal(forward(Object.create(Branded.prototype)), null, target);
+        }
+        assert.equal(forward({}), null, target);
+      });
+      assert.equal(forward(new owners[0][1]()), null, `${target} without its global`);
+      // A global function without a prototype object, as a mock might install.
+      assert.equal(withGlobal(owners[0][0], () => {}, () => forward(new owners[0][1]())), null,
+        `${target} with a prototype-less global`);
+      return;
+    }
     case "global":
       assert.equal(withGlobal(access.name, result, () => forward()), result, target);
       assert.throws(() => withGlobal(access.name, undefined, () => forward()),

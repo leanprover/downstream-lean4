@@ -1,0 +1,164 @@
+# Optional resource contracts and lifecycle
+
+Start with [application setup](../guides/APPLICATION_SETUP.md). This reference covers
+independent `expectedExports` checks, in-memory byte preparation via the SDK,
+pending-creation cancellation, and overlapping component loads. For the full
+error-phase and status contract, see
+[RESOURCE_BUNDLES.md](../reference/RESOURCE_BUNDLES.md#browser-lifecycle).
+
+## Independent callable contracts
+
+Require an independently reviewed callable contract at creation (keyed by full
+Lean declaration name, e.g. from
+[Client/Program.lean](../../fixtures/resources/client/program/Client/Program.lean)):
+
+<!-- resource-contract-example -->
+```js
+const pending = new AbortController();
+const stringInterface = {
+  native: { type: { tag: "string" } },
+  value: { tag: "string" },
+};
+const program = await createProgram({
+  runtimeManifestUrl,
+  programPackUrl,
+  signal: pending.signal,
+  expectedExports: {
+    "Client.Program.greet": {
+      args: [stringInterface],
+      result: stringInterface,
+      effect: "pure",
+    },
+  },
+});
+```
+<!-- /resource-contract-example -->
+
+Every other root export remains callable. Derive compound expectations from
+separately reviewed compiler output (e.g. `toExpectedSignatureJson`), never
+from the program being loaded. ABI agreement does not prove semantics.
+
+## Owned programs from in-memory bytes
+
+Hosts that already hold verified Wasm and `.irpkg` bytes can prepare a reusable
+runtime via `prepareRuntime` from the matching SDK entry point. Pass the
+resource runtime bundle's generated `bundle.json` as `runtimeManifest`, its
+matching Wasm bytes as `wasmBytes`, and the independently selected
+`expectedRuntimeContentId` (e.g. `resources.runtime.contentId` from your build,
+never computed from the received envelope):
+
+```js
+import { prepareRuntime } from "./js/vir-runtime.js";
+
+const pending = new AbortController();
+const runtime = await prepareRuntime({
+  wasmBytes,
+  runtimeManifest,          // resource runtime bundle's generated bundle.json
+  expectedRuntimeContentId, // independently selected contentId for that build
+  signal: pending.signal,
+});
+const program = await runtime.createProgram({
+  irPackageSet: [dependencyBytes, rootBytes], // root last; one member is also valid
+  expectedExports,          // independently reviewed callable contracts
+  signal: pending.signal,
+});
+try {
+  const result = program.call("Client.Program.greet", "Ada");
+} finally {
+  program.dispose();
+}
+```
+
+- **Option placement:** Pass `imports`, `hostBindings`, and
+  `defaultHostBindings` to **`prepareRuntime(...)`** (browser and Node entry
+  points keep their usual host defaults when omitted). `runtime.createProgram(...)`
+  accepts **only** `irPackageSet` and optional `expectedExports` / `signal` and
+  rejects host-configuration options with `TypeError`.
+- **Admission & isolation:** `prepareRuntime` copies bytes/envelope at entry,
+  verifies canonical content ID, VIR compatibility, and Wasm SHA-256/length,
+  and compiles the `WebAssembly.Module` without creating a live instance or
+  fetching `runtimeModule`. It returns a frozen `{ createProgram }` creator
+  reusable across independent programs. Raw `WebAssembly.Module`, URLs, or
+  unverified identity strings cannot substitute for `wasmBytes` +
+  `runtimeManifest` + `expectedRuntimeContentId`. The development Wasm is not
+  interchangeable with a bundle's release Wasm.
+- **Matching assets:** Keep compiler, SDK JS, Wasm, and packages from the same
+  build; the envelope cannot attest to arbitrary executing JS.
+- **Scope & cancellation:** Each `program` exposes only `call`, `callWith`,
+  `status`, and idempotent `dispose` (disposing a program leaves `runtime`
+  reusable). Neither `prepareRuntime` nor `runtime.createProgram` imposes an
+  implicit deadline (URL loading keeps its 120 s deadline). Cancellation scopes
+  are per-call: aborting after `prepareRuntime` does not invalidate `runtime`,
+  and aborting after `createProgram` does not dispose `program`. Cancellation
+  cannot preempt in-flight compilation or synchronous Lean execution (terminate
+  the worker if needed).
+
+## Pending-creation cancellation
+
+`signal` cancels pending creation only. Cancellation rejects with `AbortError`;
+always check `Object.hasOwn(error, "cleanupError")` even when suppressing
+expected `AbortError`s (cleanup can throw `undefined` or `null`):
+
+```js
+try {
+  const candidate = await createProgram(options);
+  // Hand off to the host's existing generation/disposal guard.
+  acceptCandidate(candidate);
+} catch (error) {
+  if (Object.hasOwn(error, "cleanupError")) reportCleanup(error.cleanupError);
+  if (error.name !== "AbortError") throw error;
+}
+```
+
+## Overlapping loads
+
+Each mount **and** unmount must invalidate older pending work so stale
+successes are disposed and stale rejections never overwrite the current view.
+Keep this policy in the host component (`setStatus` must be synchronous and
+non-throwing; event handlers read only `current`):
+
+<!-- resource-mount-example -->
+```js
+let generation = 0;
+let current = null;
+
+function unmount() {
+  const mine = ++generation;
+  const previous = current;
+  current = null;
+  try {
+    previous?.dispose();
+  } finally {
+    if (mine === generation) setStatus("Disposed");
+  }
+  return mine;
+}
+
+async function mount() {
+  const mine = unmount();
+  if (mine !== generation) return;
+  setStatus("Loading");
+  let candidate;
+  try {
+    candidate = await createProgram({ runtimeManifestUrl, programPackUrl });
+  } catch (error) {
+    if (mine === generation) setStatus("Failed");
+    throw error;
+  }
+  if (mine !== generation) {
+    candidate.dispose();
+    return;
+  }
+  current = candidate;
+  setStatus("Ready");
+}
+```
+<!-- /resource-mount-example -->
+
+Observe every `mount()` promise with a report-only rejection handler (e.g.
+`mount().catch(reportError)`) so logging a stale failure cannot overwrite the
+current status. Capturing the generation token before `previous?.dispose()`
+keeps synchronous reentrant `mount()` or `unmount()` calls inside `dispose()`
+from publishing a stale program or clobbering `"Loading"`. Unmount still
+invalidates pending work even if `dispose()` throws; separate components keep
+independent generations.

@@ -97,3 +97,55 @@ test("compact DOM bindings link to the pinned upstream declarations", async () =
   const dom = await readFile(new URL("../../Vir/Browser/Generated/Dom.lean", import.meta.url), "utf8");
   assert.match(dom, /DOMRectList\.item`\. \[TypeScript\]\(https:\/\/unpkg\.com\/typescript@6\.0\.3\/lib\/lib\.dom\.d\.ts#L\d+\)/);
 });
+
+test("brands name a getter on the view's prototype and mixins list their includers", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "vir-nominal-brands-"));
+  try {
+    const declarations = join(directory, "brands.d.ts");
+    await writeFile(declarations, `
+interface Fit { readonly viewBox: string }
+interface Styled { readonly style: string }
+interface Base { readonly id: string }
+interface Box extends Base, Fit, Styled {
+  readonly width: number;
+  readonly KIND: 1;
+  onresize: () => void;
+  resize(): void;
+}
+interface Other extends Styled { readonly height: number }
+interface Hinted { readonly hint: string }
+interface Wrapped extends Hinted {}
+interface Third extends Wrapped { readonly depth: number }
+declare var Third: { readonly prototype: Third; new(): Third };
+declare var Base: { readonly prototype: Base; new(): Base };
+declare var Box: { readonly prototype: Box; new(): Box };
+declare var Other: { readonly prototype: Other; new(): Other };
+`);
+    const plan = (brands) => planNominalViews({
+      roots: [{ upstream: { declarations: [declarations] } }],
+      generation: { resources: {}, views: { objects: ["Box", "Other", "Third"], brands } },
+    });
+    // Own attributes and attributes of included mixins live on the class prototype.
+    await plan({ Box: { getter: "width" }, Other: { getter: "height" } });
+    await plan({ Box: { getter: "viewBox" } });
+    await plan({ Styled: { getter: "style", anyOf: ["Box", "Other"] } });
+    // A class includes a mixin through another mixin.
+    await plan({ Hinted: { getter: "hint", anyOf: ["Third"] } });
+    for (const [brands, message] of [
+      [{ Box: { getter: "resize" } }, /Box\.resize is not an attribute/u],
+      [{ Box: { getter: "KIND" } }, /Box\.KIND is not an attribute/u],
+      [{ Box: { getter: "onresize" } }, /Box\.onresize is not an attribute/u],
+      // A base class keeps its attributes on its own prototype.
+      [{ Box: { getter: "id" } }, /Box\.id is not an attribute/u],
+      [{ Box: { getter: "width", anyOf: ["Box"] } }, /Box is a class and cannot list anyOf/u],
+      [{ Styled: { getter: "style", anyOf: ["Box"] } }, /anyOf must list its including classes: Box, Other/u],
+      [{ Styled: { getter: "style" } }, /anyOf must list its including classes/u],
+      [{ Hinted: { getter: "hint" } }, /anyOf must list its including classes: Third/u],
+      [{ Missing: { getter: "width" } }, /brand Missing is not a nominal object view/u],
+    ]) {
+      await assert.rejects(plan(brands), message);
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

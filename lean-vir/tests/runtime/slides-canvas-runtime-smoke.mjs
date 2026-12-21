@@ -111,11 +111,22 @@ const context2d = {
   },
 };
 
+// The private field makes `width` a brand, as the native canvas getter is:
+// the generated cast accepts only real instances.
 class FakeCanvas extends FakeElement {
+  #width = 300;
+
   constructor() {
     super("canvas");
-    this.width = 300;
     this.height = 150;
+  }
+
+  get width() {
+    return this.#width;
+  }
+
+  set width(value) {
+    this.#width = value;
   }
 
   getContext(kind) {

@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import { identityBindings } from "./vir-js-value-bindings.js";
 import { browserForwards } from "./vir-common-host-bindings.js";
+import { hasNativeGetterBrand } from "./generated/browser-forwards.js";
 import { callbackRetired } from "../host-boundary.js";
 import { throwWithCleanup } from "../runtime/cleanup.js";
 
@@ -66,18 +67,8 @@ export const EVENT_BINDINGS = Object.freeze({
     "browser.focusEvent", "browser.keyboardEvent", "browser.mouseEvent", "browser.pointerEvent",
     "browser.popStateEvent", "browser.uiEvent", "browser.wheelEvent",
   ),
-  ...nativeGetterBrands({
-    "browser.pointerEvent.fromEvent": ["PointerEvent", "pointerId"],
-    "browser.mouseEvent.fromEvent": ["MouseEvent", "clientX"],
-    "browser.focusEvent.fromEvent": ["FocusEvent", "relatedTarget"],
-    "browser.keyboardEvent.fromEvent": ["KeyboardEvent", "key"],
-    "browser.wheelEvent.fromEvent": ["WheelEvent", "deltaY"],
-    "browser.popStateEvent.fromEvent": ["PopStateEvent", "state"],
-  }),
   "browser.abortSignal.unlessAborted": unlessAborted,
   ...identityBindings("js.value.browser", ["eventListener"]),
-  "browser.eventTarget.asElement": (target) =>
-    isElement(target) ? target : null,
   "browser.event.formValue": (event) => formControlEventValue(event),
 });
 
@@ -90,20 +81,9 @@ export const ELEMENT_BINDINGS = Object.freeze({
     "browser.cssStyleDeclaration", "browser.domParser", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
-    "browser.svgAnimatedRect", "browser.svgGraphicsElement", "browser.svgRect",
-    "browser.svgSvgElement",
+    "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",
+    "browser.svgRect", "browser.svgSvgElement",
   ),
-  ...nativeGetterBrands({
-    "browser.svgElement.fromElementNullable": ["SVGElement", "ownerSVGElement"],
-    "browser.svgSvgElement.fromSVGElementNullable": ["SVGSVGElement", "viewBox"],
-    "browser.svgGraphicsElement.fromSVGElementNullable": ["SVGGraphicsElement", "transform"],
-    "browser.htmlElement.fromElement": ["HTMLElement", "hidden"],
-    "browser.htmlDetailsElement.fromElement": ["HTMLDetailsElement", "open"],
-    "browser.htmlAnchorElement.fromElement": ["HTMLAnchorElement", "target"],
-  }),
-  "browser.element.fromAny": (value) => (isElement(value) ? value : null),
-  "browser.elementCSSInlineStyle.fromElement": (element) =>
-    isElementCSSInlineStyle(element) ? element : null,
 });
 
 export function createBrowserElementHostBindings() {
@@ -130,44 +110,16 @@ export function createBrowserFetchHostBindings() {
   return { ...FETCH_BINDINGS };
 }
 
-export const HTML_INPUT_ELEMENT_BINDINGS = Object.freeze({
-  ...browserForwards("browser.htmlInputElement"),
-  "browser.htmlInputElement.fromElement": (element) =>
-    isInputElement(element) ? element : null,
-});
+export const HTML_INPUT_ELEMENT_BINDINGS = Object.freeze(
+  browserForwards("browser.htmlInputElement"),
+);
 
 export function createBrowserHtmlInputElementHostBindings() {
   return { ...HTML_INPUT_ELEMENT_BINDINGS };
 }
 
-function isElementCSSInlineStyle(value) {
-  return typeof value?.style?.setProperty === "function";
-}
-
-function isElement(value) {
-  return hasNativeGetterBrand(value, globalThis.Element, "tagName");
-}
-
-function nativeGetterBrands(entries) {
-  // Look up constructors when called so Node and browser realms can load the same providers.
-  return Object.fromEntries(Object.entries(entries).map(([target, [constructor, property]]) =>
-    [target, value => hasNativeGetterBrand(value, globalThis[constructor], property) ? value : null]));
-}
-
-function hasNativeGetterBrand(value, constructor, property) {
-  if (typeof constructor !== "function") return false;
-  const getter = Object.getOwnPropertyDescriptor(constructor.prototype, property)?.get;
-  if (typeof getter !== "function") return false;
-  try {
-    Reflect.apply(getter, value, []);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function isInputElement(value) {
-  return hasNativeGetterBrand(value, globalThis.HTMLInputElement, "value");
+  return hasNativeGetterBrand(value, "HTMLInputElement", "value");
 }
 
 function isTextAreaElement(value) {

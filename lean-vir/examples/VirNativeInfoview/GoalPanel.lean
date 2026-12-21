@@ -131,9 +131,13 @@ private def setting (currentValue : JSL GoalSettings)
     {Html.text (" " ++ label)}
   </label>}
 
+private structure CopySession where
+  lifetime : Browser.AbortSignal
+  pending : Option Browser.AbortController := none
+
 private structure CopyScope where
   key : Js.Object
-  pending : RuntimeRef (Option Browser.AbortController)
+  active : RuntimeRef (Option CopySession)
 
 private structure CopyFeedback where
   key : Js.Object
@@ -143,9 +147,8 @@ private structure CopyFeedback where
 cancellable, and only its original panel inputs can display it. -/
 private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoal) :
     React.ReactM (Js.Function1 Browser.Event Unit × Js.String) := do
-  -- Cleanup owns only its own slot. Feedback retains just the immutable key.
   let makeScope ← Js.Function.ofLean0 do
-    LeanRef.toJSL ({ key := ← Js.Object.empty, pending := ← RuntimeRef.new none } : CopyScope)
+    LeanRef.toJSL ({ key := ← Js.Object.empty, active := ← RuntimeRef.new none } : CopyScope)
   let owner ← Hooks.useMemo makeScope (← js#[Js.erase editor, Js.erase goals])
   let scope : CopyScope ← LeanRef.fromJSL owner
   let empty ← js#""
@@ -153,22 +156,27 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
   js#let (value, setter) ← Hooks.useState (← Js.Function.ofLean0 (feedback empty))
   let saved : CopyFeedback ← LeanRef.fromJSL value
   let label := if ← Js.strictEqual saved.key scope.key then saved.label else empty
-  let stopFeedback : Browser.DomM Unit := do
-    if let some controller ← scope.pending.get then
-      scope.pending.set none
-      Browser.AbortController.abort controller
-  let lifetime ← Js.Function.ofLean0 do
-    let cleanup ← Js.Function.ofLean0Void (Browser.DomM.toRuntime stopFeedback)
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect lifetime (Js.UndefinedOr.ofJs (← js#[Js.erase scope.key]))
+  -- Install before a click. Hiding the panel ends pending feedback, and
+  -- the native cleanup can run even if Lean has already retired.
+  let start ← Js.Function.ofLeanVoid fun (signal : Browser.AbortSignal) =>
+    scope.active.set (some { lifetime := signal })
+  Hooks.useBrowserLayoutEffect (← Browser.AbortSignal.setup start)
+    (Js.UndefinedOr.ofJs (← js#[Js.erase scope.key]))
   let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
-    stopFeedback
+    let some session ← scope.active.get | return
+    if ← session.lifetime.aborted then return
+    if let some previous := session.pending then previous.abort
     let controller ← Browser.AbortController.create
-    scope.pending.set (some controller)
-    let signal ← Browser.AbortController.getSignal controller
+    scope.active.set (some { session with pending := some controller })
+    let signal ← Browser.AbortSignal.any (← js#[session.lifetime, ← controller.getSignal])
+    -- This reset is also the identity of the click, even on unchanged goals.
+    let request ← feedback empty
+    Js.Function.callVoid setter (SetStateAction.ofValue request)
     let publish (text : Js.String) : RuntimeM Unit := do
-      Js.Function.callVoid setter (SetStateAction.ofValue (← feedback text))
-    publish empty
+      let result ← feedback text
+      let update ← Js.Function.ofLean fun previous => do
+        return if ← Js.strictEqual previous request then result else previous
+      Js.Function.callVoid setter (SetStateAction.ofUpdater update)
     let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
       (← JsValue.ofString (← goalsToString goals))
     let copied ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => do publish (← js#"Copied")
