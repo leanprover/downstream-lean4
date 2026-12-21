@@ -5,8 +5,9 @@ Author: Joseph Rotella, Rob Simmons
 -/
 
 module
-public meta import VersoManual.InlineLean
-public import VersoManual.InlineLean
+public meta import VersoStem.InlineLean
+public import VersoStem.InlineLean
+public import VersoManual.Basic
 import Manual.Meta.Example -- shake: keep
 public meta import Manual.Meta.Basic
 

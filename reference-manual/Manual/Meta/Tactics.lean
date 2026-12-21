@@ -13,9 +13,9 @@ public meta import SubVerso.Examples.Messages.NormalizeMetavars
 public meta import Verso.Doc.Elab.Block
 public meta import Verso.Doc.Suggestion.Basic
 public import VersoManual.Basic
-public meta import VersoManual.InlineLean.Scopes
+public meta import VersoStem.InlineLean.Scopes
 import VersoManual.HighlightedCode
-public meta import VersoManual.InlineLean
+public meta import VersoStem.InlineLean
 
 public section
 
