@@ -7,7 +7,7 @@ Author: David Thrane Christiansen
 module
 public import Manual.Meta.Tactics
 public meta import Manual.Meta.Tactics
-public meta import VersoManual.InlineLean
+public meta import VersoStem.InlineLean
 
 public section
 

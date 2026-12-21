@@ -11,8 +11,8 @@ public meta import Manual.Meta.ExpectString
 public meta import SubVerso.Examples.Messages
 public meta import SubVerso.Examples.Messages.NormalizeMetavars
 public meta import Verso.Doc.Elab.Block
-public meta import VersoManual.InlineLean
-public meta import VersoManual.InlineLean.Outputs
+public meta import VersoStem.InlineLean
+public meta import VersoStem.InlineLean.Outputs
 public import VersoManual.Basic
 
 public section

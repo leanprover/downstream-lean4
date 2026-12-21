@@ -9,8 +9,8 @@ public import Verso.Doc.Elab
 
 public meta import Manual.Meta.Basic
 public import Verso.Log
-public meta import VersoManual.InlineLean.Outputs
-import VersoManual.InlineLean
+public meta import VersoStem.InlineLean.Outputs
+import VersoStem.InlineLean
 
 public section
 
@@ -221,7 +221,7 @@ def leanModule : CodeBlockExpanderOf ModuleConfig
     let hl := dropBlanks hl
 
     if let some name := name then
-      Verso.Genre.Manual.InlineLean.saveOutputs name.getId (msgs.toList.map (·.2))
+      Verso.Stem.InlineLean.saveOutputs name.getId (msgs.toList.map (·.2))
 
     let hasError := msgs.any fun m => m.2.severity == .error
 
@@ -239,7 +239,7 @@ def leanModule : CodeBlockExpanderOf ModuleConfig
       logError "No error expected in code block, but one occurred."
 
     if «show» then
-      ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.lean $(quote hl)) #[])
+      ``(Verso.Doc.Block.other (Verso.Stem.InlineLean.Block.lean $(quote hl)) #[])
     else
       ``(Verso.Doc.Block.empty)
 
@@ -304,7 +304,7 @@ partial def getQuotes (stx : Syntax) : StateT (NameMap VersoCode) DocElabM Synta
   if let some { name := x, args, content := inls, .. } := RoleView.of ⟨stx⟩ then
     try
       let x' ← Elab.realizeGlobalConstNoOverloadWithInfo x
-      if x' == ``Verso.Genre.Manual.InlineLean.name then
+      if x' == ``Verso.Stem.InlineLean.name then
         unless args.isEmpty do
           logErrorAt (mkNullNode (args.map (·.raw))) m!"No arguments expected here"
         let some code ← oneCodeStr? inls
@@ -339,7 +339,7 @@ def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highl
       if let some tok := code.matchingName? q.getVersoCode then
         let hl : Term := quote (SubVerso.Highlighting.Highlighted.token tok)
         `(Verso.Doc.Inline.other
-            {Verso.Genre.Manual.InlineLean.Inline.name with data := ToJson.toJson $hl}
+            {Verso.Stem.InlineLean.Inline.name with data := ToJson.toJson $hl}
             #[Verso.Doc.Inline.code $(quote q.getVersoCode)])
       else
         logErrorAt q m!"Not found in the example's code: {q.getVersoCode.quote}"
@@ -463,7 +463,7 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
         allHl := allHl ++ hl
 
         if let some name := modConfig.name then
-          Verso.Genre.Manual.InlineLean.saveOutputs name.getId <| msgs.toList.map (·.2)
+          Verso.Stem.InlineLean.saveOutputs name.getId <| msgs.toList.map (·.2)
 
         hasError := hasError || msgs.any fun m => m.2.severity == .error
 
@@ -476,8 +476,8 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
             else logErrorAt (← lineStx l) msg.toString
 
         let filename : System.FilePath := (modName.toStringWithSep "/" false : System.FilePath).addExtension "lean"
-        let hlBlk ← ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.lean $(quote hl) $(quote filename)) #[])
-        let hlBlk ← ``(Verso.Doc.Block.other (Verso.Genre.Manual.InlineLean.Block.exampleLeanFile $(quote filename.toString)) #[$hlBlk])
+        let hlBlk ← ``(Verso.Doc.Block.other (Verso.Stem.InlineLean.Block.lean $(quote hl) $(quote filename)) #[])
+        let hlBlk ← ``(Verso.Doc.Block.other (Verso.Stem.InlineLean.Block.exampleLeanFile $(quote filename.toString)) #[$hlBlk])
         addLets := addLets >=> fun stx => do
           `(let $(mkIdent x) := $hlBlk; $stx)
 
