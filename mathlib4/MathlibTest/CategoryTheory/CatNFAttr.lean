@@ -48,17 +48,9 @@ variable (R : D ⥤ C) (η : 𝟭 C ⟶ F ⋙ R) in
 #check type_of% (cat_nf% η.naturality)
 
 -- If `cat_nf%` normalizes to a tautology it will normalize to `True`, let’s say it’s a feature.
-/--
-error: Invalid field notation: Field projection operates on types of the form `C ...` where C is a constant. The expression
-  𝟙 (𝟭 C)
-has type
-  CategoryStruct.toQuiver.1 (𝟭 C) (𝟭 C)
-which does not have the necessary form.
----
-info: ?_ : Sort _
--/
+/-- info: True : Prop -/
 #guard_msgs in
-#check type_of% (cat_nf% ((𝟙 (𝟭 C) : _ ⟶ _) |>.naturality f1))
+#check type_of% (cat_nf% (NatTrans.naturality (𝟙 (𝟭 C)) f1))
 
 example : ((F ⋙ G).map (𝟙 _ ≫ f5 ≫ 𝟙 _ ≫ 𝟙 _ ≫
     (𝟙 (𝟭 _ |>.obj c6) ≫ 𝟙 (((Functor.const C).obj _).obj c6)) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫ h7) ≫ h8 =
