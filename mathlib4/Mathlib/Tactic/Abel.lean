@@ -145,7 +145,9 @@ elab (name := abel1) "abel1" tk:"!"? : tactic => withMainContext do
   let cfg : AbelNF.Config :=
     if tk.isSome then { red := .default, zetaDelta := true } else { zetaDelta := true }
   let s ← IO.mkRef {}
-  let some proof ← runSimp cfg s (Sym.Arith.proveAddEq? target (simpAtom cfg s))
+  -- `proveAddEq?` requires a canonicalised, maximally shared input.
+  let some proof ← runSimp cfg s do
+      Sym.Arith.proveAddEq? (← Sym.shareCommon (← Sym.canon target)) (simpAtom cfg s)
     | throwError "`abel1` found that the two sides were not equal"
   let proof ← Lean.Meta.mkAuxTheorem type proof (zetaDelta := true) (kind? := `_abel)
   closeMainGoal `abel1 proof

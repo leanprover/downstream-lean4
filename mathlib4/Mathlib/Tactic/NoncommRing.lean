@@ -10,7 +10,8 @@ public import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.Tactic.Hint
 public import Lean.Elab.Tactic.Try
 public meta import Lean.Meta.Sym.Arith.Module
-public meta import Lean.Meta.Tactic.Simp.Main
+public meta import Lean.Meta.Sym.Simp.Main
+public meta import Lean.Meta.Sym.Canon
 
 /-! # The `noncomm_ring` tactic
 
@@ -41,19 +42,35 @@ end nat_lit_mul
 
 open Lean Meta Elab Tactic Sym
 
-elab "noncomm_ring_nf" : tactic => liftMetaTactic1 fun g => SymM.run do
-  let target ← instantiateMVars (← g.getType)
-  if let some proof ← Arith.proveAddEq? target then
-    g.assign proof
+/-- Simplify the children of the atom `e`, so that additive terms inside atoms are collected. -/
+private def simpAtom (e : Expr) : Sym.Simp.SimpM Sym.Simp.Result := do
+  let methods ← Sym.Simp.getMethods
+  -- Revisit only the children: an unsupported operation is also an atom.
+  let methods := { methods with pre := fun x => do
+      if Sym.isSameExpr x e then pure .rfl else methods.pre x }
+  withReader (fun (_ : Sym.Simp.MethodsRef) => methods.toMethodsRef) <| Sym.Simp.simp e
+
+private def methods : Sym.Simp.Methods :=
+  { pre := fun e => Arith.normalizeAdd? e simpAtom }
+
+/-- Close an additive equality, or otherwise collect the additive terms in the goal. -/
+elab "noncomm_ring_nf" : tactic => liftMetaTactic1 fun g => do
+  let type ← instantiateMVars (← g.getType)
+  let r ← withNewMCtxDepth <| SymM.run do
+    withReader (fun (ctx : Sym.Context) =>
+        { ctx with config := { ctx.config with enforceUnfoldReducible := false } }) do
+      -- The `Sym.Arith` normalizers require a canonicalised, maximally shared input.
+      let target ← shareCommon (← canon type)
+      Sym.Simp.SimpM.run' (methods := methods) do
+        if let some proof ← Arith.proveAddEq? target simpAtom then
+          return Sum.inl proof
+        return Sum.inr (← Sym.Simp.simp target)
+  match r with
+  | .inl proof =>
+    g.assign (mkExpectedPropHint proof type)
     return none
-  let ctx ← Meta.Simp.mkContext { zetaDelta := false, singlePass := true }
-    (congrTheorems := ← getSimpCongrTheorems)
-  let (r, _) ← controlAt MetaM fun runInMeta =>
-    Meta.Simp.main target ctx (methods := { post := fun e => do
-      let .step e h .. ← runInMeta (Arith.normalizeAdd? e) | return .continue
-      return .done { expr := e, proof? := some h } })
-  let some proof := r.proof? | throwError "no additive expression changed"
-  return ← g.replaceTargetEq r.expr proof
+  | .inr (.step e proof ..) => return ← g.replaceTargetEq e proof
+  | .inr (.rfl ..) => throwError "no additive expression changed"
 
 open Lean.Parser.Tactic
 -- TODO: the example in the following docstring fails with only this file imported: it needs
