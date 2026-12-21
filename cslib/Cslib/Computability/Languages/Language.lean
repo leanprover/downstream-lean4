@@ -25,7 +25,7 @@ variable {α : Type*}
 /-- `[]` is the only list over an empty type. -/
 theorem eq_nil_ofIsEmpty [IsEmpty α] (xl : List α) : xl = [] := by
   have hu := List.uniqueOfIsEmpty (α := α)
-  simp [Unique.eq_default]
+  simp [Unique.eq_default (α := List α)]
 
 end List
 
