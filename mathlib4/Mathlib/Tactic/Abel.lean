@@ -278,8 +278,17 @@ elab (name := abel1) "abel1" tk:"!"? : tactic => withMainContext do
     if tk.isSome then { red := .default, zetaDelta := true } else { zetaDelta := true }
   let s ← IO.mkRef {}
   -- `proveAddEq?` requires a canonicalised, maximally shared input.
-  let some proof ← runSimp cfg s do Sym.Arith.proveAddEq? (← prepare target) (simpAtom cfg s)
-    | throwError "`abel1` found that the two sides were not equal"
+  let proof? ← runSimp cfg s do Sym.Arith.proveAddEq? (← prepare target) (simpAtom cfg s)
+  -- `proveAddEq?` compares the normal forms syntactically. Failing that, compare them up to
+  -- definitional equality, as `abel1` always has: normalize both sides as `abel_nf` does, whose
+  -- `post` closes an equation between definitionally equal sides.
+  let proof ← match proof? with
+    | some proof => pure proof
+    | none => do
+      let r ← normalize cfg s target
+      let some proof := r.proof? | throwError "`abel1` found that the two sides were not equal"
+      unless r.expr.isTrue do throwError "`abel1` found that the two sides were not equal"
+      mkOfEqTrue proof
   let proof ← Lean.Meta.mkAuxTheorem type proof (zetaDelta := true) (kind? := `_abel)
   closeMainGoal `abel1 proof
 
