@@ -396,7 +396,7 @@ theorem headI_add_tail_sum (L : List ℕ) : L.headI + L.tail.sum = L.sum := by
 
 /-- This relies on `default ℕ = 0`. -/
 theorem headI_le_sum (L : List ℕ) : L.headI ≤ L.sum :=
-  Nat.le.intro (headI_add_tail_sum L)
+  Nat.le_of_add_eq (headI_add_tail_sum L)
 
 /-- This relies on `default ℕ = 0`. -/
 theorem tail_sum (L : List ℕ) : L.tail.sum = L.sum - L.headI := by

@@ -50,7 +50,7 @@ example : 2 < 5 := by
 Here's the error:
 ```leanOutput fst
 unsolved goals
-⊢ (Nat.succ 2).le 3
+⊢ (Nat.succ 2).LE 3
 ```
 
 ```lean demo

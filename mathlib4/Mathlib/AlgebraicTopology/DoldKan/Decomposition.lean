@@ -64,7 +64,7 @@ theorem decomposition_Q (n q : ℕ) :
       ext ⟨x, hx⟩
       simp_rw [Finset.mem_filter_univ]
       lia
-    · obtain ⟨a, ha⟩ := Nat.le.dest hqn
+    · obtain ⟨a, ha⟩ := Nat.exists_add_eq_of_le hqn
       rw [Q_succ, HomologicalComplex.sub_f_apply, HomologicalComplex.comp_f, hq]
       symm
       conv_rhs => rw [sub_eq_add_neg, add_comm]

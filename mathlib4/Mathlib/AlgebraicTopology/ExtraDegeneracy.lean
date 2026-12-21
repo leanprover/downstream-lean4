@@ -187,7 +187,7 @@ def homotopy : SimplicialObject.Homotopy (X.hom ≫ ed.section_) (𝟙 X.left) w
     generalize hk : j.rev = k
     obtain ⟨l, hl⟩ : ∃ l, i.val = j + 1 + l := by
       rw [Fin.castSucc_lt_iff_succ_le, Fin.le_def] at hij
-      obtain ⟨l, hl⟩ := Nat.le.dest hij
+      obtain ⟨l, hl⟩ := Nat.exists_add_eq_of_le hij
       exact ⟨l, by grind⟩
     have := ed.s_comp_δ k ⟨l + 1, by grind⟩
     dsimp at this ⊢
@@ -212,7 +212,7 @@ def homotopy : SimplicialObject.Homotopy (X.hom ≫ ed.section_) (𝟙 X.left) w
     rw [X.left.σ_δ₀Iter_assoc _ _ (by grind), X.left.σ₀Iter_σ _ _ (by grind)]
   h_comp_σ_succ_of_lt {n} i j hij := by
     generalize hk : j.rev = k
-    obtain ⟨l, hl⟩ := Nat.le.dest (Fin.le_def.1 hij)
+    obtain ⟨l, hl⟩ := Nat.exists_add_eq_of_le (Fin.le_def.1 hij)
     dsimp
     rw [h_eq_assoc _ _ k, h_eq _ _ (k + 1),
       X.left.σ_δ₀Iter'_assoc _ _ ⟨l, by grind⟩
