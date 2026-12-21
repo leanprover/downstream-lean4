@@ -35,10 +35,10 @@ such that two words are related iff all their two-sided extensions are either bo
 or both not in `l`. -/
 @[implicit_reducible]
 def MyhillCongruence (l : Language α) : Congruence α where
-  r x y := ∀ w z, w ++ x ++ z ∈ l ↔ w ++ y ++ z ∈ l
-  iseqv.refl := by grind
-  iseqv.symm := by grind
-  iseqv.trans := by grind
+  Rel x y := ∀ w z, w ++ x ++ z ∈ l ↔ w ++ y ++ z ∈ l
+  equiv.refl := by grind
+  equiv.symm := by grind
+  equiv.trans := by grind
   right_cov.elim := by grind [Covariant]
   left_cov.elim := by grind [Covariant]
 
@@ -62,7 +62,7 @@ theorem nerodeMap_accept (l : Language α) (x : List α) :
 
 /-- The Myhill congruence is in fact the congruence induced by the Nerode map. -/
 theorem myhillCongruence_iff (l : Language α) (x y : List α) :
-    l.MyhillCongruence.r x y ↔ l.nerodeMap x = l.nerodeMap y := by
+    l.MyhillCongruence.Rel x y ↔ l.nerodeMap x = l.nerodeMap y := by
   constructor <;> intro h
   · ext q
     obtain ⟨w, rfl⟩ := Quotient.mk_surjective q
