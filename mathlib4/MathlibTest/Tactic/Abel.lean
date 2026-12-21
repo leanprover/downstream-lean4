@@ -239,8 +239,9 @@ example {β : Type*} [AddCommMonoid α] [AddCommGroup β]
 example [AddCommGroup α] (a b : α) : a + b - b = a := by
   conv_lhs => abel_nf
 
--- Operation aliases are checked against the module instance by definitional equality.
-private def subAlias [AddCommGroup α] (a b : α) : α := a - b
+-- Operation aliases are checked against the module instance by reducible definitional
+-- equality, as in the other `Lean.Meta.Sym.Arith` normalizers, so the alias must be reducible.
+private abbrev subAlias [AddCommGroup α] (a b : α) : α := a - b
 section
 variable [AddCommGroup α]
 local instance : Sub α := ⟨subAlias⟩
