@@ -19,6 +19,7 @@ public import UsersGuide.Releases.Entries.DevelopmentServer
 public import UsersGuide.Releases.Entries.Diagrams
 public import UsersGuide.Releases.Entries.DocSourceRanges
 public import UsersGuide.Releases.Entries.DocstringLabeledGroups
+public import UsersGuide.Releases.Entries.DocumentGenerator
 public import UsersGuide.Releases.Entries.EmbeddedLeanSyntaxTokens
 public import UsersGuide.Releases.Entries.ExtensionDescriptorVisibility
 public import UsersGuide.Releases.Entries.ExtraStep
@@ -47,6 +48,7 @@ public import UsersGuide.Releases.Entries.SearchMount
 public import UsersGuide.Releases.Entries.SearchPriority
 public import UsersGuide.Releases.Entries.SearchShortcut
 public import UsersGuide.Releases.Entries.SharedRenderingContexts
+public import UsersGuide.Releases.Entries.SizedRows
 public import UsersGuide.Releases.Entries.StemLibrary
 public import UsersGuide.Releases.Entries.SubprojectRefactor
 public import UsersGuide.Releases.Entries.TeXBlockParagraphs

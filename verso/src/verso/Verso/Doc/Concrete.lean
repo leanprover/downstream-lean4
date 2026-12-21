@@ -14,6 +14,7 @@ public meta import Verso.Doc.Elab.Monad
 public meta import Verso.Doc.Elab.Chunks
 import Verso.Doc.Concrete.InlineString
 public import Verso.Doc.Concrete.Environment
+public meta import Verso.Doc.Concrete.BlockOutline
 import Verso.Doc.Lsp
 
 namespace Verso.Doc.Concrete
@@ -52,6 +53,16 @@ def docArrow.parenthesizer :=
 def docArrow.formatter :=
   PrettyPrinter.Formatter.tokenWithAntiquot.formatter
     (PrettyPrinter.Formatter.symbolNoAntiquot.formatter " =>")
+
+/--
+Traces the block outline of each top-level block of a `#doc` command, as a JSON value. The value
+gives the local time at which the block is elaborated, in UTC when the local time zone is unknown,
+and whether the block's syntax contains `Syntax.missing`. It also gives each block syntax node's
+kind, source range, block size, a digest of its source text, and whether the node's syntax contains
+`Syntax.missing`. The block size of a block syntax node is the number of block syntax nodes in its
+syntax, including itself. List items and description list items count as blocks.
+-/
+initialize registerTraceClass `Elab.Verso.blocks
 
 /-- The text of the delimiter that opened a document. -/
 private meta def openerText : Syntax → String
@@ -109,6 +120,28 @@ private meta partial def closingLine (colons : Nat) (c : ParserContext) (pos : S
     | none => none
     | some lineStart => closingLine colons c lineStart
 
+/-- Extends the trailing whitespace of the last token in `stx` to `stopPos`. -/
+private meta partial def extendLastTrailing (stopPos : String.Pos.Raw) (stx : Syntax) : Syntax :=
+  (go stx).run' false
+where
+  /-- The traversal sets the state to `true` when it extends a token, and stops there. -/
+  go : Syntax → StateM Bool Syntax
+    | .node info k args => do
+      let mut args := args
+      let mut i := args.size
+      while i > 0 do
+        i := i - 1
+        args ← args.modifyM i go
+        if ← get then break
+      return .node info k args
+    | .atom (.original lead pos trail stop) val => do
+      set true
+      return .atom (.original lead pos { trail with stopPos } stop) val
+    | .ident (.original lead pos trail stop) raw x pre => do
+      set true
+      return .ident (.original lead pos { trail with stopPos } stop) raw x pre
+    | stx => return stx
+
 /--
 Parses a document that a run of colons closes.
 
@@ -116,29 +149,37 @@ The contents reach to the closing delimiter, which is found before they are read
 ends where its input does and a stray character in it is reported where it occurs.
 -/
 public meta def document : Parser where
-  fn := atomicFn <| andthenFn versoWhitespaceFn fun c s =>
-    let openerStx := s.stxStack.back
-    let opener := openerText openerStx
-    if opener.isEmpty || opener.any (· ≠ ':') then
-      s.mkError s!"document opened by colons (got {opener.quote})"
-    else
-      let colons := opener.length
-      match closingLine colons c s.pos with
-      | none =>
-        s.mkErrorAt s!"a line of {colons} colons to close the document"
-          (openerStx.getHeadInfo.getPos!)
-      | some (closePos, found) =>
-        if found != colons then
-          s.mkErrorAt s!"{colons} colons to close the document, not {found}" closePos
-        else
-          let contentsEnd := contentEnd c s.pos closePos
-          let endPos :=
-            if contentsEnd ≤ c.inputString.rawEndPos then contentsEnd else c.inputString.rawEndPos
-          let s :=
-            Verso.Parser.document (blockContext := {maxDirective := some (colons - 1)})
-              (c.setEndPos endPos (by unfold endPos; split <;> simp [*])) s
-          -- The contents stop at their last character, so the delimiter is where the parser resumes.
-          if s.hasError then s else s.setPos (afterSpaces c closePos)
+  fn :=
+    atomicFn <| andthenFn versoWhitespaceFn fun c s =>
+      let openerStx := s.stxStack.back
+      let opener := openerText openerStx
+      if opener.isEmpty || opener.any (· ≠ ':') then
+        s.mkError s!"document opened by colons (got {opener.quote})"
+      else
+        let colons := opener.length
+        match closingLine colons c s.pos with
+        | none =>
+          s.mkErrorAt s!"a line of {colons} colons to close the document"
+            (openerStx.getHeadInfo.getPos!)
+        | some (closePos, found) =>
+          if found != colons then
+            s.mkErrorAt s!"{colons} colons to close the document, not {found}" closePos
+          else
+            let contentsEnd := contentEnd c s.pos closePos
+            let endPos :=
+              if contentsEnd ≤ c.inputString.rawEndPos then contentsEnd else c.inputString.rawEndPos
+            let s :=
+              Verso.Parser.document (blockContext := { maxDirective := some (colons - 1) })
+                (c.setEndPos endPos (by unfold endPos; split <;> simp [*])) s
+            if s.hasError then
+              s
+            else
+              -- The contents stop at their last character, so the delimiter is where the parser
+              -- resumes. The whitespace before the delimiter belongs to the contents' last token. An
+              -- empty document's whitespace already belongs to the opener.
+              let resume := afterSpaces c closePos
+              let contents := extendLastTrailing resume s.stxStack.back
+              (s.popSyntax.pushSyntax contents).setPos resume
 
 @[combinator_parenthesizer document] def document.parenthesizer := PrettyPrinter.Parenthesizer.visitToken
 @[combinator_formatter document] def document.formatter := PrettyPrinter.Formatter.visitAtom Name.anonymous
@@ -445,6 +486,15 @@ private meta def startDoc (genreSyntax : Term) (title: StrLit) : Command.Command
     PartElabM.setTitle titleString (← titleParts.mapM (elabInline ⟨·⟩))
 
 private meta def runVersoBlock (block : VersoBlock) : Command.CommandElabM Unit := do
+  if ← isTracingEnabledFor `Elab.Verso.blocks then
+    -- The time in the message distinguishes a newly elaborated block's message from the unchanged
+    -- copy that the language server reports again for a reused command. The message is reported at
+    -- the range of the block's text, and at the block's syntax when that text has no range.
+    let msg ← BlockOutline.describeElaborated (← getFileMap) block
+    let ref := match BlockOutline.blockTextRange? block with
+      | some r => Syntax.atom (.synthetic r.start r.stop) ""
+      | none => block.raw
+    withRef ref do trace[Elab.Verso.blocks] msg
   let name ← runPartElabInEnv PartElabM.nextBlockDefinitionName
   runPartElabInEnv <| elabTopLevelBlock name block
 
