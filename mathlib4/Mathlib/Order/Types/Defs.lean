@@ -49,8 +49,11 @@ variable {α β : Type u} [LinearOrder α] [LinearOrder β] {δ : Sort v}
 isomorphism. -/
 @[instance_reducible]
 def OrderType.instSetoid : Setoid LinOrd where
-  r := fun lin_ord₁ lin_ord₂ ↦ Nonempty (lin_ord₁ ≃o lin_ord₂)
-  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
+  Rel := fun lin_ord₁ lin_ord₂ ↦ Nonempty (lin_ord₁ ≃o lin_ord₂)
+  equiv := 
+    { refl := fun _ ↦ ⟨.refl _⟩
+      symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
+      trans := fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩ }
 
 /-- `OrderType.{u}` is the type of linear orders in `Type u`, up to order isomorphism. -/
 @[pp_with_univ]

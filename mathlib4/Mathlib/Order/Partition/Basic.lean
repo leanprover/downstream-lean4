@@ -351,7 +351,7 @@ lemma rel_rfl_iff : P.Rel x x ↔ x ∈ u := by
   exact ⟨t, ht, hxt, hxt⟩
 
 instance (P : Partition u) : Std.Symm P.Rel where
-  symm _ _ := fun ⟨t, ht, ha, hb⟩ ↦ ⟨t, ht, hb, ha⟩
+  symm := fun ⟨t, ht, ha, hb⟩ ↦ ⟨t, ht, hb, ha⟩
 
 instance (P : Partition u) : IsTrans α P.Rel where
   trans _ _ _ := fun ⟨t, ht, ha, hb⟩ ⟨t', ht', hb', hc⟩ ↦

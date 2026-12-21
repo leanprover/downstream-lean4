@@ -196,7 +196,7 @@ def TransitiveRelation.ofIsTrans {X : Type w} {φ : X → X → Prop} (hφ : IsT
 
 /-- Standard equivalence relations on types are internal equivalence relations in the category of
 types. -/
-def EquivalenceRelation.ofEquivalence {X : Type w} {φ : X → X → Prop} (hφ : Equivalence φ) :
+def EquivalenceRelation.ofEquivalence {X : Type w} {φ : X → X → Prop} (hφ : Std.Equiv φ) :
     EquivalenceRelation (p₁OfRel φ) (p₂OfRel φ) where
   __ := ReflexiveRelation.ofRefl hφ.stdRefl
   __ := let := hφ.stdSymm; SymmetricRelation.ofSymmetric
@@ -218,7 +218,7 @@ lemma refl_of_reflexiveRelation (e : ReflexiveRelation p₁ p₂) :
 /-- An internal symmetric relation in the category of types gives rise to a standard symmetric
 relation. -/
 lemma symm_of_symmetricRelation (e : SymmetricRelation p₁ p₂) : Std.Symm (Rel.ofPair p₁ p₂) where
-  symm x₁ x₂ := fun ⟨r, hr₁, hr₂⟩ ↦ ⟨e.s r, by simpa, by simpa⟩
+  symm := fun ⟨r, hr₁, hr₂⟩ ↦ ⟨e.s r, by simpa, by simpa⟩
 
 @[deprecated (since := "2026-06-10")]
 alias symmetric_of_symmetricRelation := symm_of_symmetricRelation
@@ -236,9 +236,9 @@ lemma isTrans_of_transitiveRelation (e : TransitiveRelation p₁ p₂) :
 /-- An internal equivalence relation in the category of types gives rise to a standard equivalence
 relation. -/
 lemma equivalence_of_equivalenceRelation (e : EquivalenceRelation p₁ p₂) :
-    Equivalence (Rel.ofPair p₁ p₂) where
+    Std.Equiv (Rel.ofPair p₁ p₂) where
   refl := (refl_of_reflexiveRelation e.toReflexiveRelation).refl
-  symm := symm_of_symmetricRelation e.toSymmetricRelation |>.symm _ _
+  symm := symm_of_symmetricRelation e.toSymmetricRelation |>.symm
   trans := (isTrans_of_transitiveRelation e.toTransitiveRelation).trans _ _ _
 
 end TypeCat

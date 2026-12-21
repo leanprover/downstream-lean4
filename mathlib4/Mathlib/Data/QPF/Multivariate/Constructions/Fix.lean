@@ -153,7 +153,7 @@ theorem wEquiv_map {α β : TypeVec n} (g : α ⟹ β) (x y : q.P.W α) :
 -/
 @[instance_reducible]
 def wSetoid (α : TypeVec n) : Setoid (q.P.W α) :=
-  ⟨WEquiv, wEquiv.refl, wEquiv.symm _ _, WEquiv.trans _ _ _⟩
+  ⟨WEquiv, { refl := wEquiv.refl, symm := wEquiv.symm _ _, trans := WEquiv.trans _ _ _ }⟩
 
 attribute [local instance] wSetoid
 

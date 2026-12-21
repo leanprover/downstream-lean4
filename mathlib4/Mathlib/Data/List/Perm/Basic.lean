@@ -40,7 +40,7 @@ attribute [trans] Perm.trans
 
 instance : IsEquiv (List α) Perm where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 instance : IsPreorder (List α) Subperm where

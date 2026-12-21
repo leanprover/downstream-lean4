@@ -72,8 +72,11 @@ private def IsometryRel (x : NonemptyCompacts ℓ_infty_ℝ) (y : NonemptyCompac
 
 set_option backward.privateInPublic true in
 /-- This is indeed an equivalence relation -/
-private theorem equivalence_isometryRel : Equivalence IsometryRel :=
-  ⟨fun _ => Nonempty.intro (IsometryEquiv.refl _), fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩⟩
+private theorem equivalence_isometryRel : Std.Equiv IsometryRel :=
+  
+    { refl := fun _ => Nonempty.intro (IsometryEquiv.refl _)
+      symm := fun ⟨e⟩ => ⟨e.symm⟩
+      trans := fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩ }
 
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in

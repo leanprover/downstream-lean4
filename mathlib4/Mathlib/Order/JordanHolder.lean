@@ -116,7 +116,7 @@ theorem Iso.rel
     (h_trans : ∀ {x y z}, e x y → e y z → e x z)
     (h_rel : ∀ {x y}, IsMaximal x (x ⊔ y) → e (x, x ⊔ y) (x ⊓ y, y))
     {x y : X × X} (h_iso : Iso x y) : e x y := by
-  have : IsEquiv (X × X) e := { refl _ := h_refl, symm _ _ := h_symm, trans _ _ _ := h_trans }
+  have : IsEquiv (X × X) e := { refl _ := h_refl, symm := h_symm, trans _ _ _ := h_trans }
   refine Relation.eqvGen_le ?_ _ _ h_iso
   rintro ⟨a, b⟩ ⟨c, d⟩ ⟨h, rfl : b = a ⊔ d, rfl : c = a ⊓ d⟩
   exact h_rel h

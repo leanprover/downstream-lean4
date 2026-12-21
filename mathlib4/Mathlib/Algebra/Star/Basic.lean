@@ -702,7 +702,7 @@ lemma isStarOrtho_comm : p ⋆⟂ q ↔ q ⋆⟂ p := by
 protected alias ⟨IsStarOrtho.symm, _⟩ := isStarOrtho_comm
 
 instance : Std.Symm (· ⋆⟂ · : R → R → Prop) where
-  symm _ _ := .symm
+  symm := .symm
 
 /-- A variant of `isStarOrtho_iff` which retains the ordering of the factors in the product, but
 instead moves the `star`. -/

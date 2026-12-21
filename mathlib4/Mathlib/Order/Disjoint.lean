@@ -61,7 +61,7 @@ theorem Disjoint.symm ⦃a b : α⦄ : Disjoint a b → Disjoint b a :=
 
 @[to_dual]
 instance symm_disjoint : Std.Symm (Disjoint : α → α → Prop) where
-  symm := Disjoint.symm
+  symm h := h.symm
 
 @[to_dual (attr := deprecated (since := "2026-06-10"))] alias symmetric_disjoint := symm_disjoint
 

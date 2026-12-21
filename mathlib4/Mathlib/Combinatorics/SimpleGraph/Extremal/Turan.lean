@@ -157,7 +157,7 @@ variable (h : G.IsTuranMaximal r)
 include h
 
 /-- In a Turán-maximal graph, non-adjacency is an equivalence relation. -/
-theorem equivalence_not_adj : Equivalence (¬G.Adj · ·) where
+theorem equivalence_not_adj : Std.Equiv (¬G.Adj · ·) where
   refl := by simp
   symm := by simp [adj_comm]
   trans := h.not_adj_trans
@@ -167,7 +167,7 @@ induced by `equivalence_not_adj`. -/
 @[instance_reducible]
 def setoid : Setoid V := ⟨_, h.equivalence_not_adj⟩
 
-instance : DecidableRel h.setoid.r :=
+instance : DecidableRel h.setoid.Rel :=
   inferInstanceAs <| DecidableRel (¬G.Adj · ·)
 
 /-- The finpartition derived from `h.setoid`. -/
@@ -175,7 +175,7 @@ def finpartition [DecidableEq V] : Finpartition (univ : Finset V) := Finpartitio
 
 lemma not_adj_iff_part_eq [DecidableEq V] :
     ¬G.Adj s t ↔ h.finpartition.part s = h.finpartition.part t := by
-  change h.setoid.r s t ↔ _
+  change h.setoid.Rel s t ↔ _
   rw [← Finpartition.mem_part_ofSetoid_iff_rel]
   let fp := h.finpartition
   change t ∈ fp.part s ↔ fp.part s = fp.part t

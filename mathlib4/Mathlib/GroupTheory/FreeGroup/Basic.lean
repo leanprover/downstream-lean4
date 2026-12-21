@@ -342,7 +342,7 @@ theorem antisymm (h₁₂ : Red L₁ L₂) (h₂₁ : Red L₂ L₁) : L₁ = L�
 end Red
 
 @[to_additive]
-theorem equivalence_join_red : Equivalence (Join (@Red α)) :=
+theorem equivalence_join_red : Std.Equiv (Join (@Red α)) :=
   equivalence_join_reflTransGen fun _ b c hab hac =>
     match b, c, Red.Step.diamond hab hac rfl with
     | b, _, Or.inl rfl => ⟨b, by rfl, by rfl⟩

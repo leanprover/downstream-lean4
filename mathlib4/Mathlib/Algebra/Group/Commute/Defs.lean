@@ -62,7 +62,7 @@ instance : @Std.Refl S Commute :=
 
 @[to_additive]
 instance : @Std.Symm S Commute where
-  symm _ _ := .symm
+  symm := .symm
 
 -- This instance is useful for `Finset.noncommProd`
 @[to_additive]

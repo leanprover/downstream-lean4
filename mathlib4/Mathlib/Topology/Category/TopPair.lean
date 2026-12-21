@@ -212,8 +212,11 @@ def Homotopic (f g : X ⟶ Y) := Nonempty (Homotopy f g)
 namespace Homotopic
 
 /-- Two maps of topological pairs being homotopic defines an equivalence relation. -/
-theorem equivalence : Equivalence (Homotopic (X := X) (Y := Y)) :=
-  ⟨fun f ↦ ⟨Homotopy.refl f⟩, fun h ↦ h.map Homotopy.symm, fun h₀ h₁ ↦ h₀.map2 Homotopy.trans h₁⟩
+theorem equivalence : Std.Equiv (Homotopic (X := X) (Y := Y)) :=
+  
+    { refl := fun f ↦ ⟨Homotopy.refl f⟩
+      symm := fun h ↦ h.map Homotopy.symm
+      trans := fun h₀ h₁ ↦ h₀.map2 Homotopy.trans h₁ }
 
 end Homotopic
 

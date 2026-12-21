@@ -26,7 +26,7 @@ variable {α : Type*} [Group α] {s : Subgroup α}
 namespace QuotientGroup
 
 @[to_additive]
-instance fintype [Fintype α] (s : Subgroup α) [DecidableRel (leftRel s).r] : Fintype (α ⧸ s) :=
+instance fintype [Fintype α] (s : Subgroup α) [DecidableRel (leftRel s).Rel] : Fintype (α ⧸ s) :=
   Quotient.fintype (leftRel s)
 
 @[to_additive]

@@ -42,7 +42,7 @@ theorem iSup_iInf_eq_top_iff_pairwise {t : Finset ι} (h : t.Nonempty) (I : ι �
     · simp [h]
     · simp only [dite_eq_left, Submodule.coe_mk]
   intro a t hat h ih
-  have : Std.Symm (I · ⊔ I · = ⊤) := { symm i j := sup_comm .. |>.trans }
+  have : Std.Symm (I · ⊔ I · = ⊤) := { symm {i j} := sup_comm .. |>.trans }
   rw [Finset.coe_cons, Set.pairwise_insert_of_symm]
   constructor
   · rintro ⟨μ, hμ⟩

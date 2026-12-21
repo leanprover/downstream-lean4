@@ -43,7 +43,7 @@ variable {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subgroup G}
 to 0. -/
 noncomputable def indToCoindAux (g : G) : A →ₗ[k] (G → A) :=
   LinearMap.pi fun g₁ =>
-    if h : (QuotientGroup.rightRel S).r g₁ g then
+    if h : (QuotientGroup.rightRel S).Rel g₁ g then
       A.ρ ⟨g₁ * g⁻¹, by rcases h with ⟨s, rfl⟩; exact mul_inv_cancel_right s.val g ▸ s.property⟩
     else 0
 
@@ -56,14 +56,14 @@ lemma indToCoindAux_self (g : G) (a : A) :
   · simp [← S.toSubmonoid.one_def]
   · rfl
 
-lemma indToCoindAux_of_not_rel (g g₁ : G) (a : A) (h : ¬(QuotientGroup.rightRel S).r g₁ g) :
+lemma indToCoindAux_of_not_rel (g g₁ : G) (a : A) (h : ¬(QuotientGroup.rightRel S).Rel g₁ g) :
     indToCoindAux A g a g₁ = 0 := by
   simp [indToCoindAux, dite_eq_right h]
 
 @[simp]
 lemma indToCoindAux_mul_snd (g g₁ : G) (a : A) (s : S) :
     indToCoindAux A g a (s * g₁) = A.ρ s (indToCoindAux A g a g₁) := by
-  rcases em ((QuotientGroup.rightRel S).r g₁ g) with ⟨s₁, rfl⟩ | h
+  rcases em ((QuotientGroup.rightRel S).Rel g₁ g) with ⟨s₁, rfl⟩ | h
   · simp only [indToCoindAux, LinearMap.pi_apply]
     rw [dite_eq_left ⟨s * s₁, mul_assoc ..⟩, dite_eq_left ⟨s₁, rfl⟩]
     simp [S.toSubmonoid.smul_def, mul_assoc, ← S.toSubmonoid.mul_def]
@@ -73,7 +73,7 @@ lemma indToCoindAux_mul_snd (g g₁ : G) (a : A) (s : S) :
 @[simp]
 lemma indToCoindAux_mul_fst (g₁ g₂ : G) (a : A) (s : S) :
      indToCoindAux A (s * g₁) (A.ρ s a) g₂ = indToCoindAux A g₁ a g₂ := by
-  rcases em ((QuotientGroup.rightRel S).r g₂ g₁) with ⟨s₁, rfl⟩ | h
+  rcases em ((QuotientGroup.rightRel S).Rel g₂ g₁) with ⟨s₁, rfl⟩ | h
   · simp only [indToCoindAux, LinearMap.pi_apply]
     rw [dite_eq_left ⟨s₁ * s⁻¹, by simp [S.toSubmonoid.smul_def, smul_eq_mul, mul_assoc]⟩,
       dite_eq_left ⟨s₁, rfl⟩, ← mul_apply_eq_comp, ← map_mul]
@@ -85,7 +85,7 @@ lemma indToCoindAux_mul_fst (g₁ g₂ : G) (a : A) (s : S) :
 @[simp]
 lemma indToCoindAux_snd_mul_inv (g₁ g₂ g₃ : G) (a : A) :
     indToCoindAux A g₁ a (g₂ * g₃⁻¹) = indToCoindAux A (g₁ * g₃) a g₂ := by
-  rcases em ((QuotientGroup.rightRel S).r (g₂ * g₃⁻¹) g₁) with ⟨s, hs⟩ | h
+  rcases em ((QuotientGroup.rightRel S).Rel (g₂ * g₃⁻¹) g₁) with ⟨s, hs⟩ | h
   · simp [S.toSubmonoid.smul_def, mul_assoc, ← eq_mul_inv_iff_mul_eq.1 hs]
   · rw [indToCoindAux_of_not_rel (h := h), indToCoindAux_of_not_rel]
     exact mt (fun ⟨s, hs⟩ =>
@@ -98,7 +98,7 @@ lemma indToCoindAux_fst_mul_inv (g₁ g₂ g₃ : G) (a : A) :
 
 lemma indToCoindAux_comm {A B : Rep k S} (f : A ⟶ B) (g₁ g₂ : G) (a : A) :
     indToCoindAux B g₁ (f.hom a) g₂ = f.hom (indToCoindAux A g₁ a g₂) := by
-  rcases em ((QuotientGroup.rightRel S).r g₂ g₁) with ⟨s, rfl⟩ | h
+  rcases em ((QuotientGroup.rightRel S).Rel g₂ g₁) with ⟨s, rfl⟩ | h
   · simp [S.toSubmonoid.smul_def, hom_comm_apply]
   · simp [indToCoindAux_of_not_rel (h := h)]
 

@@ -71,7 +71,7 @@ instance [Std.Irrefl r] : Std.Irrefl (r on f) where
   irrefl _ := irrefl_of r _
 
 instance [Std.Symm r] : Std.Symm (r on f) where
-  symm _ _ := symm_of r
+  symm := symm_of r
 
 variable {f} in
 theorem Injective.antisymm_onFun (hinj : f.Injective) [Std.Antisymm r] : Std.Antisymm (r on f) where
@@ -150,7 +150,7 @@ instance [Std.Irrefl r] : Std.Irrefl (swap r) where
   irrefl := irrefl_of r
 
 instance [Std.Symm r] : Std.Symm (swap r) where
-  symm _ _ := symm_of r
+  symm := symm_of r
 
 instance [Std.Antisymm r] : Std.Antisymm (swap r) where
   antisymm _ _ hab hba := antisymm_of r hab hba |>.symm
@@ -1250,8 +1250,8 @@ theorem Set.separatesPoints_mono {α β : Type*} {A B : Set (α → β)} (hAB : 
   exact ⟨f, hAB hfA, hne'⟩
 
 theorem InvImage.equivalence {α : Sort u} {β : Sort v} (r : β → β → Prop) (f : α → β)
-    (h : Equivalence r) : Equivalence (InvImage r f) :=
-  ⟨fun _ ↦ h.refl _, h.symm, h.trans⟩
+    (h : Std.Equiv r) : Std.Equiv (InvImage r f) :=
+  { refl := fun _ ↦ h.refl _, symm := h.symm, trans := h.trans }
 
 instance {α β : Type*} {r : α → β → Prop} {x : α × β} [Decidable (r x.1 x.2)] :
     Decidable (uncurry r x) :=

@@ -86,7 +86,7 @@ theorem quot_mk_to_coe' (l : List α) : @Eq (Multiset α) (Quot.mk (· ≈ ·) l
   rfl
 
 @[deprecated quot_mk_to_coe' (since := "2026-11-26")]
-theorem quot_mk_to_coe'' (l : List α) : @Eq (Multiset α) (Quot.mk Setoid.r l) l :=
+theorem quot_mk_to_coe'' (l : List α) : @Eq (Multiset α) (Quot.mk Setoid.Rel l) l :=
   rfl
 
 @[simp]
