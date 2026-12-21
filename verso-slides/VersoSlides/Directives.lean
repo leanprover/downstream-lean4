@@ -449,7 +449,7 @@ the `verso.slides.warnOnImage` option. After warning, delegates to the default h
 -/
 @[inline_expander Lean.Doc.Parser.Inline.image]
 public meta def warnOnMarkdownImage : InlineExpander
-  | .image { alt, target := .url (url := url) .., .. } => do
+  | view@(.image { alt, target := .url (url := url) .., .. }) => do
     if (← getOptions).getBool `verso.slides.warnOnImage true then
       let suggestion := "{image " ++ url.getVersoLinkUrl.quote ++ "}[" ++ alt.getVersoImageAlt ++ "]"
       let msg := m!"This image syntax is missing features that are useful for slides, such as width and height."
@@ -458,7 +458,9 @@ public meta def warnOnMarkdownImage : InlineExpander
          m!"It supports width, height, and CSS class, and it copies images to the output directory.").hint
         #[{ suggestion := .string suggestion }]
       logWarningAt alt (msg ++ h)
-    throwUnsupportedSyntax
+    -- Rejecting the syntax here would discard the warning, because `tryCandidates` restores the
+    -- elaboration state of a candidate that rejects. Call the default expander instead.
+    Lean.Doc.Parser.Inline.image.expand view
   | _ => throwUnsupportedSyntax
 
 /-- Arguments for the `:::table` directive. All features are off by default. -/
