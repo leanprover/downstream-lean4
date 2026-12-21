@@ -17,6 +17,8 @@ public import VersoBlog.Component
 public import VersoBlog.Template
 public import VersoBlog.Generate
 public import VersoTutorial.Basic
+import Verso.Output.Html.KaTeX
+import Verso.Output.Html.Page
 
 public section
 
@@ -26,6 +28,7 @@ open Verso.Doc
 open SubVerso.Highlighting
 open Verso.Multi
 open Verso.Genre.Manual
+open Verso.Genre.Manual.Html
 
 namespace Verso.Genre.Tutorial
 
@@ -207,7 +210,9 @@ def EmitM.writeFile (path : System.FilePath) (content : String) : EmitM Unit := 
 def EmitM.writeHtmlFile (path : System.FilePath) (content : Html) : EmitM Unit := do
   if (← readThe EmitContext).config.verbose then
     IO.println s!"Writing {path}"
-  IO.FS.writeFile path <| doctype ++ "\n" ++ content.asString
+  let policy := (← readThe EmitContext).config.contentSecurityPolicy
+  let content ← IO.ofExcept <| Output.Html.finalizePage (some policy) content
+  IO.FS.writeFile path <| doctype ++ "\n" ++ content.render
 
 def LocalToC.ofPage (path : Path) (text : Part Blog.Page) : EmitM LocalToC := do
   let title := text.titleString
@@ -313,13 +318,13 @@ partial def partToPage (tut : Part Tutorial) : EmitM (Part Blog.Page) := do
   return { tut with title, metadata := htmlMeta, content, subParts }
 
 
-def defaultLocalToC (toc : LocalToC) : Html := {{
+def defaultLocalToC (toc : LocalToC) : Html := html%{
     <li>
-      <a href={{toc.link.relativeLink}}>{{toc.title}}</a>
-      {{ if toc.children.isEmpty then .empty
-          else {{<ol>{{toc.children.map defaultLocalToC}}</ol>}} }}
+      <a href={toc.link.relativeLink}>{toc.title}</a>
+      { if toc.children.isEmpty then .empty
+          else html%{<ol>{toc.children.map defaultLocalToC}</ol>} }
     </li>
-  }}
+  }
 termination_by toc
 decreasing_by
   rename_i toc' h
@@ -432,25 +437,25 @@ nav.local-toc .code-link.download::before {
 
 def tutorialNavHtml (code? : Option (String × String)) (live? : Option LiveConfig) (toc : LocalToC) : Html :=
   if toc.children.isEmpty && live?.isNone && code?.isNone then .empty
-    else {{
+    else html%{
       <nav class="local-toc">
-        <div> <!-- This is for scroll prevention -->
-          <h1>{{toc.title}}</h1>
-          {{ if live?.isSome || code?.isSome then {{
+        <div><!-- This is for scroll prevention -->
+          <h1>{toc.title}</h1>
+          { if live?.isSome || code?.isSome then html%{
               <div class="code-links">
-                {{if let some live := live? then
-                  {{ <a href={{live.url}} class="live code-link">"Live"</a> }}
-                  else .empty}}
-                {{if let some (url, _file) := code? then {{ <a href={{url}} class="download code-link"><code>".zip"</code></a> }} else .empty}}
+                {if let some live := live? then
+                  html%{<a href={live.url} class="live code-link">Live</a>}
+                  else .empty}
+                {if let some (url, _file) := code? then html%{<a href={url} class="download code-link"><code>.zip</code></a>} else .empty}
               </div>
-            }}
+            }
             else .empty
-          }}
+          }
         </div>
-        {{if toc.children.isEmpty then .empty
-          else {{<ol>{{toc.children.map defaultLocalToC}}</ol>}} }}
+        {if toc.children.isEmpty then .empty
+          else html%{<ol>{toc.children.map defaultLocalToC}</ol>} }
       </nav>
-    }}
+    }
 
 def toSite (tuts : Tutorials) : EmitM Blog.Site := do
   let contentPages : Array Blog.Dir ← tuts.topics.flatMap (·.tutorials) |>.filterMapM fun t => do
@@ -495,13 +500,16 @@ def liftGenerate (act : Blog.GenerateM α) (site : Blog.Site) (state : Blog.Trav
       scripts := state.scripts.insertMany (mSt.extraJs |>.toArray |>.map (·.js)),
       stylesheets := state.stylesheets.insertMany (mSt.extraCss |>.toArray |>.map (·.css)),
       cssFiles := state.cssFiles ++ (mSt.extraCssFiles |>.toArray |>.map fun css => (css.filename, css.contents.css)),
-      jsFiles := state.jsFiles ++ (mSt.extraJsFiles |>.toArray |>.map fun js => (js.filename, js.contents.js, js.sourceMap?.map (fun m => (m.filename, m.contents)))),
+      jsFiles := state.jsFiles ++ (sortJs (mSt.extraJsFiles.toArray.map (false, ·.toStaticJsFile)) |>.filterMap fun (_, f) =>
+        mSt.extraJsFiles.get? f.filename |>.map fun js => (js.filename, js.contents.js, js.sourceMap?.map (fun m => (m.filename, m.contents)))),
       remoteContent := remoteContent
     },
     linkTargets,
     dir := (← read).config.destination,
     config := (← EmitM.blogConfig),
     header := Html.doctype,
+    rewriteHtml := some fun _ html => pure (Hoist.postprocess html),
+    contentSecurityPolicy := (← read).config.contentSecurityPolicy,
     components := (← read).components,
     extraParams
   }
@@ -516,6 +524,8 @@ def emit (tutorials : Tutorials) (navSite : Option Blog.Site) : EmitM Unit := do
   let dir := (← read).config.destination
   ensureDir dir
   (← readThe Manual.TraverseState).writeFiles (dir / "-verso-data")
+  -- The blog theme's pages load KaTeX from here.
+  Verso.Output.Html.writeKaTeX (dir / "-verso-data" / "katex")
 
   let site ← toSite tutorials
   let (site, blogState) ← site.traverse (← blogConfig) (← read).components
@@ -625,13 +635,13 @@ open Verso.Output.Html in
 open Verso.Genre.Blog.Template in
 def defaultTheme := { Blog.Theme.default with
   pageTemplate :=  do
-    pure {{
-      {{(← param? "tutorialNav").getD .empty}}
+    pure html%{
+      {(← param? "tutorialNav").getD .empty}
       <article>
-        <h1>{{← param "title"}}</h1>
-        {{← param "content"}}
+        <h1>{← param "title"}</h1>
+        {← param "content"}
       </article>
-    }}
+    }
   cssFiles := Blog.Theme.default.cssFiles ++ #[("local-toc.css", localToCStyle)]
 }
 

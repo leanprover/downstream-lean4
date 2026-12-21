@@ -26,6 +26,8 @@ tag := "lake-cli"
 
 
 ```lakeHelp
+Lake version 5.0.0-src (Lean version 4.38.0-nightly-2026-12-13)
+
 USAGE:
   lake [OPTIONS] <COMMAND>
 
@@ -75,8 +77,14 @@ BASIC OPTIONS:
   --fail-fast           stop scheduling new build jobs after the first required failure
   --no-cache            build packages locally; do not download build caches
   --try-cache           attempt to download build caches for supported packages
-  --json, -J            output JSON-formatted results (in `lake query`)
+  --json, -J            output JSON-formatted results (in `lake query`,
+                        `lake check` and `lake comparator`)
   --text                output results as plain text (in `lake query`)
+  --sandbox             run the code of the package and its dependencies
+                        in a sandbox (see SANDBOX)
+  --inadvisably-no-sandbox
+                        run that code without a sandbox even where one was
+                        asked for
 
 OUTPUT OPTIONS:
   --quiet, -q           hide informational logs and the progress indicator
@@ -90,6 +98,51 @@ OUTPUT OPTIONS:
   --wfail               fail build if warnings are logged
                         (same as --fail-level=warning)
 
+SANDBOX:
+  The built-in Lake sandbox can be enabled by either passing `--sandbox`
+  or by setting the environment variable `LAKE_SANDBOX=1`. When enabled the
+  sandbox will isolate Lake commands from most of the system and use a separate
+  local cache if one is configured. Crucially, two Lake commands running in the
+  sandbox in different projects may still influence each other if a local Lake
+  cache is being used. The Lake cache used by the sandbox is however isolated
+  from the one used by the non-sandboxed commands. Furthermore, executing an
+  unsandboxed Lake command in a package that previously executed a sandboxed
+  one is not secure. Using the sandbox requires having `bwrap` (bubblewrap)
+  installed on Linux and nothing additional on MacOS. The is sandbox
+  not supported on Windows.
+
+  The precise guarantees of the sandbox depend on the commands being run
+  as some commands require more access to the system to be sensible.
+
+  The commands for building a package (`lake build`), executing its binaries
+  (`lake exe`), running its tests (`lake test`), running the linter
+  (`lake lint`) running a command in its lake environment (`lake env`),
+  and running its scripts (`lake script`, `lake run`):
+  - generally have read-only access to the entire file system
+  - do not see the home directories, `/run`, `/var`, and `/tmp`
+  - may write to `.lake` and the cache of the sandbox if configured
+  - may run a dependency resolution step that is additionally able to edit
+    `lean-toolchain`, `lake-manifest.json` and has network access. Note that
+    this step can evaluate arbitrary code inside of `lakefile.lean` and
+    potential dependencies with network access. The remaining part of the
+    command does not have network access.
+  Additionally, only Lean's, Lake's and a few common environment variables are
+  kept.
+
+  Updating dependencies (`lake update`) or running `lake build --update` has the
+  same access as the dependency resolution step in a sandboxed build.
+
+  Commands that are expected to interact with the package source, such as
+  `lake lint --record-exceptions`, `lake shake --fix`, and
+  `lake translate-config` additionally get write access to the entire package
+  directory except `.git`.
+
+  `lake new`, `lake init`, `lake cache`, `lake upload` and `lake samply` are
+  not sandboxed. `lake check` and `lake comparator` have a sandbox of their
+  own, which the environment cannot turn off.
+
+  `--inadvisably-no-sandbox` and `LAKE_INADVISABLY_NO_SANDBOX=1` disable the
+  sandbox and take precedence over `--sandbox` and `LAKE_SANDBOX=1`.
 
 See `lake help <command>` for more information on a specific command.
 ```
@@ -196,7 +249,7 @@ The following variables are augmented with additional information:
 Lake itself can be configured with the following environment variables:
 :::table (align := left) -header
 *
-  * {envVar +def}`ELAN_HOME`
+  * {envVar}`ELAN_HOME`
   * The location of the {ref "elan"}[Elan] installation, which is used for {ref "automatic-toolchain-updates"}[automatic toolchain updates].
 
 *
@@ -227,6 +280,15 @@ Lake itself can be configured with the following environment variables:
     This environment variable can be overridden using the {lakeOpt}`--try-cache` command-line option.
 
 *
+  * {envVar +def}`LAKE_SANDBOX`
+  * If set to `1`, Lake builds and runs the workspace's code in a {ref "lake-comparator-sandbox"}[sandbox], just as with {lakeOpt}`--sandbox`.
+
+*
+  * {envVar +def}`LAKE_INADVISABLY_NO_SANDBOX`
+  * If set to `1`, it overrides {lakeOpt}`--sandbox` or {envVar}`LAKE_SANDBOX`.
+    The code is built and run unsandboxed.
+
+*
   * {envVar +def}`LAKE_ARTIFACT_CACHE`
   * If true, Lake uses the artifact cache.
     This is an experimental feature.
@@ -234,18 +296,44 @@ Lake itself can be configured with the following environment variables:
 *
   * {envVar +def}`LAKE_CACHE_KEY`
   * Defines an authentication key for the {ref "lake-cache-remote"}[remote artifact cache].
+    This key is always used for {lake}`cache put`, regardless of the selected {tech}[cache service].
+
+*
+  * {envVar +def}`LAKE_CACHE_SESSION_TOKEN`
+  * When {envVar}`LAKE_CACHE_KEY` contains a temporary key, this variable contains the associated session token.
+    An empty or blank value counts as unset.
 
 *
   * {envVar +def}`LAKE_CACHE_ARTIFACT_ENDPOINT`
   * The base URL for the {ref "lake-cache-remote"}[remote artifact cache] used for artifact uploads.
     If set, then {envVar}`LAKE_CACHE_REVISION_ENDPOINT` must also be set.
-    If neither of these are set, Lake will use Reservoir instead.
-
+    This environment variable is deprecated; instead, use {lakeOpt}`--service` to select a cache service.
 *
   * {envVar +def}`LAKE_CACHE_REVISION_ENDPOINT`
   * The base URL for the {ref "lake-cache-remote"}[remote artifact cache] used to upload the {tech (key := "mappings file")}[input/output mappings] for each artifact.
     If set, then {envVar}`LAKE_CACHE_ARTIFACT_ENDPOINT` must also be set.
-    If neither of these are set, Lake will use Reservoir instead.
+    This environment variable is deprecated; instead, use {lakeOpt}`--service` to select a cache service.
+
+*
+  * {envVar +def}`LAKE_CONFIG`
+  * The path to the {ref "lake-system-config"}[system Lake configuration file].
+    Defaults to `.lake/config.toml` in the user's home directory.
+
+*
+  * {envVar +def}`LAKE_CACHE_DIR`
+  * The directory of the {tech (key := "local cache")}[local artifact cache].
+    If it is set to the empty string, the system cache is disabled.
+    If it is not set, a shared per-toolchain directory in the Elan directory is used.
+
+*
+  * {envVar +def}`LAKE_RESTORE_ARTIFACTS`
+  * If true, artifacts are copied from the Lake artifact cache to the build directory instead of being used in place.
+    If possible, the files are hard linked instead.
+
+*
+  * {envVar +def}`LAKE_PKG_URL_MAP`
+  * If set, its value should be a JSON object that maps package names to Git URLs.
+    These URLs override the URL of any dependency with that name, including transitive dependencies.
 
 :::
 ::::
@@ -344,7 +432,18 @@ Single-character flags cannot be combined; `-HR` is not equivalent to `-H -R`.
 
 : {lakeOptDef flag}`--try-cache`
 
-  attempt to download build caches for supported packages
+  Attempt to download build caches for supported packages.
+
+: {lakeOptDef flag}`--sandbox`
+
+  Configures, builds, and runs the workspace's code in Lake's {ref "lake-comparator-sandbox"}[sandbox].
+  Setting the environment variable {envVar}`LAKE_SANDBOX` to `1` has the same effect.
+
+: {lakeOptDef flag}`--inadvisably-no-sandbox`
+
+  Overrides {lakeOpt}`--sandbox` both {envVar}`LAKE_SANDBOX`, disabling the sandbox.
+  This flag also disables the sandbox that {lake}`check` and {lake}`comparator` use by default.
+  Setting the environment variable {envVar}`LAKE_INADVISABLY_NO_SANDBOX` to `1` disables the sandbox that {lakeOpt}`--sandbox` requests, but does not affect {lake}`check` or {lake}`comparator`.
 
 # Controlling Output
 
@@ -413,6 +512,61 @@ If Lake does find a new toolchain, then it updates the {tech}[workspace]'s `lean
 If {ref "elan"}[Elan] is detected, it will spawn the new Lake process via `elan run` with the same arguments Lake was initially run with.
 If Elan is missing, it will prompt the user to restart Lake manually and exit with a special error code (namely, `4`).
 The Elan executable used by Lake can be configured using the {envVar}`ELAN` environment variable.
+
+
+# Sandboxes
+%%%
+tag := "lake-comparator-sandbox"
+%%%
+
+Lake supports running the majority of its commands in a sandbox on Linux and macOS.
+This sandbox restricts untrusted code's access to files and the network.
+{lake}`comparator` and {lake}`check` run in the sandbox by default.
+*Sandboxing support for other subcommands is currently experimental* and thus requires an explicit opt-in via the {lakeOpt}`--sandbox` flag or by setting {envVar}`LAKE_SANDBOX` to `1`.
+
+If {lakeOpt}`--inadvisably-no-sandbox` is specified, all sandboxing is summarily disabled.
+Setting {envVar}`LAKE_INADVISABLY_NO_SANDBOX` to `1` disables the sandbox for other commands, but not the default sandbox used for {lake}`comparator` and {lake}`check`.
+
+Sandboxing cannot be combined with {lakeOpt}`--dir` or {lakeOpt}`--file`.
+As a result, Lake must be run from the appropriate {tech}[workspace] to use sandboxing.
+
+
+:::paragraph
+On Linux, `bubblewrap` is used, while `sandbox-exec` is used on macOS.
+The sandbox is not available on other operating systems.
+The restrictions are:
+
+* The root filesystem is read-only, so the code may use tools and libraries as usual but not modify the system.
+* Home directories are hidden, so none of the invoking user's files, credentials, or caches are readable.
+  On macOS, `/Volumes` is also hidden.
+* For {lake}`comparator` and {lake}`check`, persistent writes are confined to the project's `.lake` directory.
+  Other commands permit writes only to locations needed to carry out the command; for example, {lake}`update` may update the {tech}[manifest].
+* A temporary directory that does not persist past the run is available on Linux (via `tmpfs`) and macOS (created and discarded by `lake`).
+  The system's default temporary directories in `/tmp` or `/private/var/folders` are hidden from the sandbox.
+* Only dependency resolution has network access, which it needs to fetch `git` dependencies.
+  The build, the export, and any external checkers run without network access.
+:::
+
+Because home directories are hidden, dependencies that can be fetched only with the user's own credentials are unavailable inside the sandbox.
+On Linux, all processes created by the build are terminated when it completes.
+Due to limitations in sandboxing support, child processes may survive the build on macOS.
+
+Sandboxed builds may leave artifacts in Lake's {tech}[build directory].
+Later unsandboxed commands, including {lake}`exe` and {lake}`serve`, may execute code found in these artifacts.
+Thus, before performing unsandboxed actions, the `.lake` directory should be deleted.
+Because separate {tech (key := "local cache")}[local artifact caches] are used for sandboxed and unsandboxed builds, it's not necessary to delete the cache.
+
+Lake updates dependencies prior to builds and in response to explicit {lake}`update` commands.
+Before every sandboxed command, dependency resolution runs in a separate dedicated sandbox that has access to the network.
+Dependency resolution can run arbitrary code in {ref "lake-config-lean"}[Lean-format Lake configuration files] in any package in the workspace.
+If dependency resolution changes the {tech}[toolchain file] to anything other than a newer release or nightly of Lean, then the change is reverted and the command fails.
+If dependency resolution fails, the sandboxed command is generally not executed; {lake}`serve` is an exception to this rule.
+
+The commands {lake}`new`, {lake}`init`, {lake}`upload`, and {lake}`samply`, as well as the cache commands such as {lake}`cache get`, don't run in the sandbox.
+The {lakeOpt}`--sandbox` flag and {envVar}`LAKE_SANDBOX` are *silently ignored* in these subcommands.
+If a {tech (key := "local cache")}[local cache] is configured, sandboxed commands use a separate local cache.
+Non-sandboxed commands can't be affected by sandboxed commands through this cache.
+However, two sandboxed commands in different projects share caches, so they may still influence each other.
 
 
 # Creating Packages
@@ -498,13 +652,15 @@ The `@` and `+` markers can be used to disambiguate packages and modules
 from file paths or other kinds of targets (e.g., executables or libraries).
 
 LIBRARY FACETS:         build the library's ...
-  leanArts (default)    Lean artifacts (*.olean, *.ilean, *.c files)
+  elabArts              elaboration artifacts (*.olean, *.ilean files)
+  irArts (default)      compilation artifacts (*.ir, *.ir.sig, *.c files)
   static                static artifact (*.a file)
   shared                shared artifact (*.so, *.dll, or *.dylib file)
 
 MODULE FACETS:          build the module's ...
   deps                  dependencies (e.g., imports, shared libraries, etc.)
-  leanArts (default)    Lean artifacts (*.olean, *.ilean, *.c files)
+  elabArts              elaboration artifacts (*.olean, *.ilean files)
+  irArts (default)      compilation artifacts (*.ir, *.ir.sig, *.c files)
   olean                 OLean (binary blob of Lean data for importers)
   ilean                 ILean (binary blob of metadata for the Lean LSP server)
   c                     compiled C file
@@ -551,7 +707,7 @@ Module targets may also be specified by their filename, with an optional facet a
 The available {tech}[facets] depend on whether a package, library, executable, or module is to be built.
 They are listed in {ref "lake-facets"}[the section on facets].
 
-When using the {ref "lake-cache"}[local artifact cache], the {lakeOptDef option}`-o` option saves a {tech}[mappings file] that tracks the inputs and outputs of each step in the build.
+When using the {ref "lake-cache-local"}[local artifact cache], the {lakeOptDef option}`-o` option saves a {tech}[mappings file] that tracks the inputs and outputs of each step in the build.
 The mappings file describes the targets from one package that are included in the build, restricted to the {tech}[root package] by default.
 Targets that were already up to date are included in the mappings file.
 The {lakeOptDef option}`--package` option causes the named package's targets to be written to the mappings file instead of the root package's targets, which makes it possible to upload build outputs for a dependency.
@@ -571,7 +727,7 @@ The mappings file is in JSON Lines format, with one valid JSON object per line, 
   - The {tech}[default targets] of {tech}[package] `a`
 *
   - `+A`
-  -  The Lean artifacts of module `A` (because the default facet of modules is `leanArts`)
+  -  The compilation artifacts of module `A` (because the default facet of modules is `irArts`)
 *
   - `@a/b`
   - The default facet of target `b` of package `a`
@@ -754,6 +910,16 @@ OPTIONS:
   --keep-public         Preserve all `public` imports for API stability
   --add-public          Add new imports as `public` if they were in the
                         original public closure
+  --add-downstream <MODULE>
+                        Add the module as an `import` to every checked
+                        module that does not reach it yet, except where
+                        that would create an import cycle
+  --add-public-downstream <MODULE>
+                        Like `--add-downstream`, but add the module as a
+                        `public import` wherever it is not reached through
+                        public imports yet. As these are passed on to
+                        importing modules, this adds far fewer imports.
+                        Only one of these two options can be used, once
   --explain             Show which constants require each import
   --fix                 Apply suggested fixes directly to source files
   --gh-style            Output in GitHub problem matcher format
@@ -816,6 +982,16 @@ The {lakeMeta}`options` may be:
 
   Add new imports as `public` if they were in the original public closure
 
+: `--add-downstream <MODULE>`
+
+  Add the module as an `import` to every checked module that does not reach it yet, except where that would create an import cycle
+
+: `--add-public-downstream <MODULE>`
+
+  Like `--add-downstream`, but add the module as a `public import` wherever it is not reached through public imports yet.
+  As these are passed on to importing modules, this adds far fewer imports.
+  Only one of these two options can be used, once
+
 : `--explain`
 
   Show which constants require each import
@@ -836,7 +1012,7 @@ The {lakeMeta}`options` may be:
 tag := "lake-comparator"
 %%%
 
-Lake supports invoking {ref "validating-comparator"}[`comparator`] and {ref "validating-lean4checker"}[`lean4checker`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
+Lake supports invoking {ref "validating-comparator"}[{executable}`comparator`] as part of {ref "validating-proofs"}[performing extra validation on proofs].
 This should only be necessary in high-risk scenarios, such as proof marketplaces, high-reward competitions, or when dealing with potentially unaligned AI systems.
 
 ```lakeHelp comparator
@@ -845,20 +1021,37 @@ Judge a solution against a challenge
 USAGE:
   lake comparator [--config <FILE>] [--challenge-from-export <FILE>]
                   [--solution-from-export <FILE>] [--paranoid]
-                  [--inadvisably-no-sandbox]
+                  [--inadvisably-no-sandbox] [--json]
 
-Establishes that every named theorem in the solution proves the same statement
-as the challenge, uses no axiom outside the permitted list, and is accepted by
-the kernel.
+Establishes that every named theorem in a solution Lean file proves the same
+statement as in a challenge Lean file, uses no axiom outside the permitted
+list, and is accepted by the kernel.
 
-The project is untrusted input: its configuration is evaluated, and its code
-built and exported, inside a `bwrap` sandbox, and none of its `.olean` files
-is ever loaded into Lake's own address space. `bubblewrap` is required, and
-needs either unprivileged user namespaces or to be installed setuid root.
+Note, that comparator has no way to figure out whether the statements in
+the challenge file properly correspond to the meaning intended by their author.
+It can only establish that the statements as written down are correct with
+a very high degree of certainty.
 
-The project has to carry a `lake-manifest.json`, because dependencies are
-resolved inside the sandbox and it cannot write to the project directory.
-Building the project once, before distributing it, is enough to write one.
+REQUIREMENTS:
+  Comparator is only able to provide these guarantees under the following
+  assumptions:
+  1. Everything (transitively) imported by the challenge file is trusted.
+  2. `lakefile.toml`/`lakefile.lean` and `lake-manifest.json` as well as
+     all the dependencies they require are trusted.
+  3. The project operates from a clean build, that is, there is no
+     pre-existing `.lake` directory.
+  4. The, potentially dangerous, build of the solution can be sandboxed:
+     - on Linux you must have `bubblewrap` installed
+     - on macOS the system provides `sandbox-exec`
+     There is no sandbox for other systems, so comparator can only be safely
+     used on Linux and macOS.
+  5. You are not running `lake comparator` as a privileged user.
+  6. The lean default kernel, or with `--paranoid` at least one of
+     the used kernels, does not have a soundness issue that causes
+     it to accept an incorrect proof.
+  7. The solution file does not make use of unknown exploits against
+     other software or hardware on the machine you are running this on.
+
 
 OPTIONS:
   --config=<file>            JSON file describing the challenge (see below)
@@ -872,10 +1065,13 @@ OPTIONS:
                              building and exporting `solution_module`
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `lean4lean`, `nanoda`, `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`. `con-leche` also
+                             compares the statements.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
+  --json                     print a JSON report of every step instead of
+                             progress
 
 CONFIGURATION:
   The challenge author writes the file and distributes it with the project, so
@@ -887,12 +1083,16 @@ CONFIGURATION:
     "theorem_names": ["imo2024_p1"],
     "definition_names": [],
     "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
-    "external_kernels": {"nanoda": ["nanoda_bin"]}
+    "external_kernels": {
+      "nanoda": ["nanoda_bin"],
+      "my-con-leche": {"command": ["con-leche", "--compare"], "comparer": true}
+    }
   }
 
   `challenge_module`, `solution_module`, `theorem_names` and
   `permitted_axioms` are required; the rest may be omitted.
-  `definition_names` lists the challenge's definition holes.
+  `definition_names` lists the challenge's definition holes, each of which the
+  challenge has to define as `sorry`.
   `permitted_axioms` is deliberately not defaulted: it is what the verdict
   means, so the challenge author states it. The three above are the ones
   `#print axioms` treats as a clean proof.
@@ -903,13 +1103,55 @@ CONFIGURATION:
   equivalent to a "nanoda" entry of ["nanoda_bin"]; name the command in
   `external_kernels` instead to run it from elsewhere.
 
+  A kernel capable of comparing the statement can be marked as such and gets
+  be handed both the challenge and the solution export as parameters. The
+  kernel is expected to both check and compare the statements in one go.
+
 EXIT CODES:
   0                     accepted
   1                     rejected: statement mismatch, forbidden axiom, kernel
                         rejection, or a build that did not succeed
-  2                     could not start: `bwrap` or the manifest is missing,
-                        or the configuration is missing, unreadable or
-                        malformed
+  2                     could not start: the sandbox or the manifest is
+                        missing, or the configuration is missing, unreadable
+                        or malformed
+
+JSON REPORT:
+  With `--json` comparator only prints one final JSON report to stdout
+  instead of continous progress. An example output looks as follows:
+
+  {"version": "0.2.0",
+   "sandboxed": true,
+   "report":
+   {"resolve_dependencies":
+    {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+    "kernel_reports":
+    {"Lean default":
+     {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"}},
+    "export_solution":
+    {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+    "export_challenge":
+    {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+    "config":
+    {"theorem_names": ["comm"],
+     "solution_module": "Solution",
+     "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+     "definition_names": null,
+     "challenge_module": "Challenge"},
+    "compare_statements":
+    {"comparator":
+     {"output": {"str": {"string": ""}}, "judgement": "success"}},
+    "check_axioms": {"output": {"str": {"string": ""}}, "judgement": "success"},
+    "build_solution":
+    {"output":
+     {"proc":
+      {"stdout": "Build completed successfully (4 jobs).\n", "stderr": ""}},
+     "judgement": "success"},
+    "build_challenge":
+    {"output":
+     {"proc":
+      {"stdout": "Build completed successfully (4 jobs).\n", "stderr": ""}},
+     "judgement": "success"}},
+   "judgement": "accepted"}
 
 EXPORTS:
   The `--*-from-export` options take an NDJSON export as generated by
@@ -924,30 +1166,37 @@ EXPORTS:
     `lake build`.
 
 ENVIRONMENT:
-  COMPARATOR_BWRAP      sandbox executable (default: `bwrap` on PATH)
+  COMPARATOR_BWRAP      sandbox executable on Linux (default: `bwrap` on PATH)
 
   The exporter is always the `leanexport` of this toolchain, and deliberately
   not configurable: the export format has to match the compiler that produced
   the `.olean` files being exported.
 
 HARDENING:
-  `comparator` uses `bwrap` for sandboxing. `/` is bound read-only and the home directories are then
-  covered, so the code being judged builds against the system it expects and reads none of the
-  invoking user's files. Only `.lake` is writable. Only dependency resolution has a network, because
-  it has to fetch git dependencies; the build, the export and any external kernels run in an empty
-  network namespace.
+  On Linux, `comparator` uses `bwrap` for sandboxing. `/` is bound read-only and the home directories
+  are then covered, so the code being judged builds against the system it expects and reads none of
+  the invoking user's files. Only `.lake` is writable. Only dependency resolution has a network,
+  because it has to fetch git dependencies; the build, the export and any external kernels run in an
+  empty network namespace.
+
+  On macOS, `comparator` uses `sandbox-exec` to apply a Seatbelt profile to the same effect: the
+  home directories, other volumes and the temporary directories are unreadable, only `.lake` and a
+  temporary directory of the run are writable, and only dependency resolution has a network. A
+  profile restricts processes but does not isolate them in namespaces, so unlike on Linux, processes
+  started by the code being judged are not terminated at the end of the run.
 ```
 
-::::lake comparator "[\"--config=\" file] [\"--challenge-from-export=\" file] [\"--solution-from-export=\" file] [\"--paranoid\"] [\"--inadvisably-no-sandbox\"]"
+::::lake comparator "[\"--config=\" file] [\"--challenge-from-export=\" file] [\"--solution-from-export=\" file] [\"--paranoid\"] [\"--inadvisably-no-sandbox\"] [\"--json\"]"
 
 Judges a solution against a {deftech}_challenge_: a trusted configuration that states which theorems must be proved and which axioms are permitted.
 {lake}`comparator` establishes that every named theorem in the solution proves the same statement as the challenge, that the solution uses only permitted axioms, and that it is accepted by Lean's kernel as well as by every configured external kernel.
 
 The current Lake workspace is considered to be the {deftech}_solution_ project: it should satisfy the specification provided by the challenge.
 The solution is considered untrusted input.
-Its configuration is evaluated, and its code built and exported, inside a [`bubblewrap`](https://github.com/containers/bubblewrap) sandbox, and its {tech}[`.olean` files] are kept out of Lake's own address space.
-Because it uses Linux-specific features, the sandbox is available only on Linux.
-The sandbox executable name is determined by the {envVar +def}`COMPARATOR_BWRAP` environment variable, defaulting to `bwrap` if this is not set.
+Its configuration is evaluated, and its code built and exported, inside a sandbox, and its {tech}[`.olean` files] are kept out of Lake's own address space.
+On Linux, the sandbox uses [`bubblewrap`](https://github.com/containers/bubblewrap), and on macOS, it uses the system's `sandbox-exec`.
+The sandbox is not available on other platforms.
+On Linux, the sandbox executable name is determined by the {envVar +def}`COMPARATOR_BWRAP` environment variable, defaulting to `bwrap` if this is not set.
 The executable is resolved via the {envVar}`PATH`.
 The export is produced by the toolchain's own `leanexport` executable, so the export format matches the compiler that produced the {tech}[`.olean` files].
 
@@ -955,7 +1204,8 @@ The challenge author writes the {ref "lake-comparator-config"}[configuration fil
 By default, the configuration is read from `comparator.json` in the current directory.
 The {lakeOptDef option}`--config=FILE` option specifies a different file.
 
-The {lakeOptDef flag}`--paranoid` flag adds every external checker that is distributed with Lean: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, and `con-ron`.
+The {lakeOptDef flag}`--paranoid` flag adds every external checker that is distributed with Lean: `leanchecker-paranoid`, `con-leche`, and `con-ron`.{TODO}[Lean temporarily stopped bundling `lean4lean` and `nanoda` in lean4#16903, until they catch up with the kernel renovation (lean4#14977). When they are bundled again, restore them to this list: `leanchecker-paranoid`, `lean4lean`, `nanoda`, `con-leche`, and `con-ron`.]
+With this flag, `con-leche` is used as a comparer: in addition to checking the solution, it additionally checks that the challenge and solution match.
 The solution must be accepted by each of these external checkers, in addition to the configured external kernels and Lean's kernel.
 
 :::paragraph
@@ -970,9 +1220,12 @@ Some reasons to use exports include:
 * Exports may be generated by some means other than {lake}`build`.
 :::
 
-The {lakeOptDef flag}`--inadvisably-no-sandbox` flag runs the build, the export, and the checkers directly, without `bubblewrap`.
-While this makes it possible to run {lake}`comparator` on platforms other than Linux, the untrusted project's code then runs with all of the invoking user's permissions, so the result is not trustworthy.
+The {lakeOpt}`--inadvisably-no-sandbox` flag runs the build, the export, and the checkers directly, without a sandbox.
+While this makes it possible to run {lake}`comparator` on platforms other than Linux or macOS, the untrusted project's code then runs with all of the invoking user's permissions, so the result is not trustworthy.
 It is intended only for experts who provide isolation by other means.
+
+The {lakeOptDef flag}`--json` flag replaces the human-readable output after each step with a single JSON report that is printed to standard output once the judgment is complete.
+The report records the outcome of each step (dependency resolution, builds, exports, statement comparisons, axiom checks, and the replay of the solution by each kernel) along with the challenge configuration that was used and the overall judgment.
 
 The exit code distinguishes an accepted solution (`0`) and a rejected one (`1`) from an environment in which the judgment could not run at all (`2`).
 
@@ -984,14 +1237,16 @@ Check this project against external checker(s)
 
 USAGE:
   lake check [--from-export <FILE>] [--paranoid] [--inadvisably-no-sandbox]
+             [--json]
 
 Builds the default build targets, exports them, and replays the result through
 the kernel, erroring on any use of non-standard axioms.
 
 The project is untrusted input: its configuration is evaluated, and its code
-built and exported, inside a `bwrap` sandbox, and none of its `.olean` files
-is ever loaded into Lake's own address space. `bubblewrap` is required, and
-needs either unprivileged user namespaces or to be installed setuid root.
+built and exported, inside a sandbox, and none of its `.olean` files is ever
+loaded into Lake's own address space. On Linux, `bubblewrap` is required, and
+needs either unprivileged user namespaces or to be installed setuid root. On
+macOS, the system's `sandbox-exec` is used. Other systems have no sandbox.
 
 The project has to carry a `lake-manifest.json`, because dependencies are
 resolved inside the sandbox and it cannot write to the project directory.
@@ -1002,10 +1257,12 @@ OPTIONS:
                              exporting the project (see below)
   --paranoid                 also run all external checkers bundled with Lean
                              besides Lean's own kernel: `leanchecker-paranoid`,
-                             `lean4lean`, `nanoda`, `con-leche` and `con-ron`
+                             `con-leche` and `con-ron`.
   --inadvisably-no-sandbox   disable the built-in sandbox. This can compromise
                              the result fully and is only advised for expert
                              users.
+  --json                     print a JSON report of every step instead of
+                             progress
 
 EXPORTS:
   The `--from-export` option takes an NDJSON export as generated by
@@ -1024,11 +1281,33 @@ EXIT CODES:
                         only the permitted axioms
   1                     a checker rejects it, an axiom is not permitted, or a
                         build did not succeed
-  2                     could not start: `bwrap` is missing, the project has
-                        no `lake-manifest.json`, or it has no default targets
+  2                     could not start: the sandbox is missing, the project
+                        has no `lake-manifest.json`, or it has no default
+                        targets
+
+JSON REPORT:
+  With `--json` check only prints one final JSON report to stdout
+  instead of continous progress. An example output looks as follows:
+
+
+  {"version": "0.2.0",
+   "sandboxed": true,
+   "report":
+   {"resolve_dependencies":
+    {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"},
+    "kernel_reports":
+    {"Lean default":
+     {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"}},
+    "check_axioms":
+    {"output":
+     {"str": {"string": "Uses axioms: propext, Classical.choice, Quot.sound"}},
+     "judgement": "success"},
+    "build_report":
+    {"output": {"proc": {"stdout": "", "stderr": ""}}, "judgement": "success"}},
+   "judgement": "accepted"}
 
 ENVIRONMENT:
-  COMPARATOR_BWRAP      sandbox executable (default: `bwrap` on PATH)
+  COMPARATOR_BWRAP      sandbox executable on Linux (default: `bwrap` on PATH)
 
   The exporter is always the `leanexport` of this toolchain, and deliberately
   not configurable: the export format has to match the compiler that produced
@@ -1042,13 +1321,13 @@ HARDENING:
 See `lake help comparator` to judge a solution against a challenge instead.
 ```
 
-::::lake check "[\"--from-export=\" file] [\"--paranoid\"] [\"--inadvisably-no-sandbox\"]"
+::::lake check "[\"--from-export=\" file] [\"--paranoid\"] [\"--inadvisably-no-sandbox\"] [\"--json\"]"
 
 {lake}`check` builds the {tech}[root package]'s {tech}[default targets], exports them, and replays the result through Lean's kernel.
 It then reports the axioms that the checked code uses, and fails if any of them is not one of the {ref "standard-axioms"}[standard axioms].
 
 Like {lake}`comparator`, it treats the workspace as untrusted input: it runs in the same {ref "lake-comparator-sandbox"}[sandbox] and it requires the project to have a manifest.
-The sandbox requires Linux.
+The sandbox requires Linux or macOS.
 Unlike {lake}`comparator`, it does not use a special {ref "lake-comparator-config"}[configuration file].
 Just as with {lake}`comparator`, the {lakeOpt}`--paranoid` flag requires that all the external checkers distributed with Lean accept the project, and {lakeOpt}`--inadvisably-no-sandbox` disables the sandbox.
 Only expert users who are providing isolation by some other means should disable the sandbox.
@@ -1056,8 +1335,43 @@ Only expert users who are providing isolation by some other means should disable
 The {lakeOptDef option}`--from-export=FILE` option checks an existing `leanexport` export instead of building and exporting the project, and then no manifest is needed.
 This establishes only that the checkers accept the export, and says nothing about the project in the workspace.
 
+The {lakeOptDef flag}`--json` flag replaces the human-readable output after each step with a single JSON report that is printed to standard output once the check is complete.
+The report records the outcome of each step (dependency resolution, the build, the axiom check, and the replay of the export by each kernel) along with the overall judgment.
+
 The exit code is `0` when every checker accepts the project and only standard axioms are used, `1` when a checker rejects it, a non-standard axiom is used, or a build fails, and `2` when the check could not run at all.
 ::::
+
+## Requirements
+%%%
+tag := "lake-comparator-requirements"
+%%%
+
+:::paragraph
+`comparator` establishes that each theorem in the {ref "lake-comparator-config"}[configuration] has the same statement in the challenge and the solution, that its proof in the solution uses only the permitted axioms, and that the proof is accepted by Lean's kernel.
+When the {lakeOpt}`--paranoid` option is provided or when the `external_kernels` field is set in the configuration, it also ensures that external kernels accept the proof.
+Some external kernels can additionally check that the challenge and the solution files match.
+`comparator` is only able to provide these guarantees under the following assumptions:
+
+1. Everything (transitively) imported by the challenge file is trusted.
+   If the challenge relies on an incorrect definition or an incorrect problem statement, then an accepted proof is not very useful.
+
+2. The Lake configuration file `lakefile.toml` or `lakefile.lean`, along with the manifest file `lake-manifest.json` and all the {tech}[dependencies] they require, is trusted.
+
+3. The build starts from a clean state.
+   There is no pre-existing `.lake` directory.
+
+4. On Linux, `bubblewrap` is available for {ref "lake-comparator-sandbox"}[sandboxing] the build of the solution.
+   On macOS, `sandbox-exec` is available.
+   Building code that was written by a {tech}[malicious] actor is potentially dangerous.
+   `bubblewrap` and `sandbox-exec` are only available on Linux and macOS systems; as a result, `comparator` can only be safely used on Linux and macOS.
+
+5. {lake}`comparator` is not running as a privileged user.
+
+6. The kernels used to check the proof do not have a soundness issue that causes them all to accept an incorrect proof.
+   Some of the {ref "external-kernels"}[kernels] that are included with Lean were independently implemented, and `con-leche` has a machine-checked proof that everything it accepts has a model in set theory; using them guards against both programming errors and unknown logical issues.
+
+7. The solution file does not make use of unknown exploits against other software or hardware on the machine on which verification is performed.
+:::
 
 ## Configuration
 %%%
@@ -1087,40 +1401,33 @@ The challenge configuration is a JSON file that contains an object with the foll
 : `definition_names`
 
   An array of names of definitions that should be filled out in the solution.
+  In the challenge, these definitions may bind parameters, but they must have {lean}`sorry` as their entire body.
+  In the solution, a use of {lean}`sorry` would result in a use of {name}`sorryAx`, which should not be a permitted axiom.
 
 : `external_kernels`
 
-  An object in which each key names an external checker.
-  The value associated with the key is the command to be run, and must be a non-empty array of strings.
-  The first element in the array is the executable (found via {envVar}`PATH`), and the remaining elements are its arguments.
+  An object that describes external checkers.
+  Each key assigns a name to the checker.
+  The associated value is the command to be run, and may either be a non-empty array of strings or an object in which `command` is a non-empty array of strings and `comparer` is a Boolean.
+  The first element in the command array is the executable (found via {envVar}`PATH`), and the remaining elements are its arguments.
+  If the value is an object and the `comparer` field is `true`, then the checker is also used to compare the challenge and the solution.
 
-  Each checker runs in the sandbox with one further argument appended to its command.
+  Each checker runs in the sandbox.
+  Checkers that don't compare challenges with solutions (that is, those specified only as arrays or those where the `comparer` field is missing or `false`) are invoked with one further argument appended to the command.
   A checker whose name contains `noda` receives the path to a generated `nanoda`-style configuration file that specifies the export file and the permitted axioms, while every other checker receives the path to a file that contains the {tech}[solution]'s export.
+  If the checker is a comparer, then it receives two additional arguments: the exported challenge and the exported solution.
   A checker signals acceptance by exiting successfully, and the solution must be accepted by every configured checker in addition to Lean's kernel.
 
 : `enable_nanoda`
 
   A Boolean for which `true` is equivalent to an `external_kernels` entry that maps `"nanoda"` to `["nanoda_bin"]`.
   It may be `true` only when `external_kernels` is empty or omitted.
+  Nanoda is not distributed with Lean, so {executable}`nanoda_bin` must be installed separately and available via {envVar}`PATH`.{TODO}[Lean temporarily stopped bundling Nanoda in lean4#16903. Remove the preceding sentence when it is bundled again.]
 
 :::
 
-## Sandbox
-%%%
-tag := "lake-comparator-sandbox"
-%%%
 
-:::paragraph
-Unless {lakeOpt}`--inadvisably-no-sandbox` is specified, both {lake}`comparator` and {lake}`check` use `bubblewrap` to restrict the untrusted code's access to files and the network:
-
-* The root filesystem is read-only, so the code may use tools and libraries as usual but not modify the system.
-* Home directories are hidden, so none of the invoking user's files, credentials, or caches are readable.
-* Writes are confined to the project's `.lake` directory.
-* Only dependency resolution has network access, which it needs to fetch `git` dependencies.
-  The build, the export, and any external checkers run without a network.
-:::
-
-Because home directories are hidden, dependencies that can be fetched only with the user's own credentials are unavailable inside the sandbox.
+On macOS, the profile restricts processes but does not isolate them in namespaces, so unlike on Linux, processes that the untrusted code starts are not terminated at the end of the run.
 
 # Development Tools
 
@@ -1233,7 +1540,7 @@ Builtin linting builds the targeted modules with the requested linter options en
 It is triggered by {lakeOpt}`--builtin-lint`, {lakeOpt}`--builtin-only`, {lakeOpt}`--linters`, or {lakeOpt}`--lint-only`, as well as by setting `builtinLint` to {name}`true` in the package configuration.
 By contrast, running the lint driver does not automatically trigger a build of anything but the lint driver itself.
 
-The set of environment linters to be run on a declaration is determined by the linter options that were in effect when that declaration was built, whether they were set by `set_option` in the source or on the command line.
+The set of {tech}[environment linters] to be run on a declaration is determined by the linter options that were in effect when that declaration was built, whether they were set by `set_option` in the source or on the command line.
 Both {lakeOpt}`--linters` and {lakeOpt}`--lint-only` override those options for the lint build.
 
 The {lakeMeta}`options` may be:
@@ -1362,7 +1669,7 @@ Open the output file in Firefox Profiler at https://profiler.firefox.com/from-fi
 
 Builds the executable target {lakeMeta}`exe-target` and runs it under the `samply` profiler.
 The resulting profile is post-processed to resolve addresses and the internal C symbol names generated by the Lean compiler (referred to as {deftech}_mangled_ names), replacing them with their original names in the source code.
-This profile is saved as a FireFox Profiler JSON file, and `samply` serves it using [the Firefox Profiler](https://profiler.firefox.com/from-file/).
+This profile is saved as a Firefox Profiler JSON file, and `samply` serves it using [the Firefox Profiler](https://profiler.firefox.com/from-file/).
 
 See {lake}`build` for the syntax of target specifications.
 
@@ -1374,7 +1681,7 @@ The {lakeMeta}`options` may be:
 
 : {lakeOptDef option}`-o` {lakeMeta}`file`
 
-  Writse the profile to {lakeMeta}`file` instead of `./profile-demangled.json.gz`.
+  Writes the profile to {lakeMeta}`file` instead of `./profile-demangled.json.gz`.
 
 : {lakeOptDef flag}`--raw`
 
@@ -1559,9 +1866,12 @@ If {lakeMeta}`archive.tgz` is not specified, the package's `buildArchive` settin
 
 
 # Local Caches
+%%%
+tag := "lake-cli-cache"
+%%%
 
 {lake}`cache get`, {lake}`cache put`, and {lake}`cache add` are used to interact with remote cache servers.
-These commands are *experimental*, and are only useful if the {ref "lake-cache"}[local cache] is enabled.
+These commands are *experimental*, and are only useful if the {ref "lake-cache-local"}[local cache] is enabled.
 
 These commands can be configured to use a {deftech}[cache scope], which is a server-specific identifier for a set of build outputs for a package.
 On Reservoir, scopes are currently identical with GitHub repositories, but may include toolchain and platform information in the future.
@@ -1601,30 +1911,33 @@ OPTIONS:
   --rev=<commit-hash>             lookup artifacts only for set revision
   --package=<name>                fetch outputs for set package
   --service=<name>                fetch outputs from set cache service
-  --repo=<github-repo>            GitHub repository of the package or its fork
-  --platform=<target-triple>      with Reservoir or --repo, set the platform
-  --toolchain=<name>              with Reservoir or --repo, set the toolchain
   --scope=<remote-scope>          verbatim scope for a custom endpoint
+  --repo=<github-repo>            GitHub repository of the package or its fork
+  --platform=<target-triple>      without --scope, set the platform
+  --toolchain=<name>              without --scope, set the toolchain
   --mappings-only                 only download mappings, delay artifacts
   --force-download                redownload existing files
+  --max-transfers=<n>             parallelize up to n artifacts (default: 100)
 
 Downloads build outputs for packages in the workspace from a remote cache
 service. The cache service used can be specified via the `--service` option.
 Otherwise, Lake will use the configured default or, if none, Reservoir. See
 `lake cache services` for more information on how to configure services.
 
-By default, Lake will use Reservoir to download outputs for each
-dependency in the workspace (in order). Non-Reservoir dependencies will be
-skipped. If instead an input-to-outputs mappings file, `--scope`, or `--repo`
-is provided, Lake will default to downloading build outputs for the root
-package. In either case, if `--package` is specified, Lake will switch to
-only downloading outputs for it.
+If an input-to-outputs mappings file, `--scope`, `--repo`, or `--package`
+is provided, Lake will download outputs for a single package (by default,
+without `--package`, the workspace root). Otherwise (e.g., on a bare
+`lake cache get`), Lake will download outputs for each package in the
+workspace (in order). For a multi-package `get`, if a package has configured
+a `downloadCacheService`, that service will be used. Otherwise, by default,
+Lake uses Reservoir. Packages without a `downloadCacheService` that are not
+Reservoir dependencies will be skipped.
 
 To determine what to download, Lake searches for input-to-output mappings for
 a given build of a package via the cache service. This mapping is identified
 by a Git revision and prefixed with a scope derived from the package's name,
-GitHub repository, Lean toolchain, and current platform. The exact configuration
-can be customized using options.
+GitHub repository, Lean toolchain, and current platform. The specifics can be
+customized using options.
 
 For Reservoir, setting `--repo` will cause Lake to lookup outputs for the
 package by a repository name, rather than the package's. This can be used to
@@ -1647,11 +1960,21 @@ package fails, Lake will report this and continue on to the next. Once done,
 if any download failed, Lake will exit with a nonzero status code.
 ```
 
-:::lake cache get "[mappings] [\"--max-revs=\" cn] [\"--rev=\" «commit-hash»] [\"--package=\" «name»] [\"--service=\" «name»] [\"--repo=\" «github-repo»] [\"--platform=\" «target-triple»] [\"--toolchain=\"«name»] [\"--scope=\" «remote-scope»] [\"--mappings-only\"] [\"--force-download\"]"
+::::lake cache get "[mappings] [\"--max-revs=\" cn] [\"--rev=\" «commit-hash»] [\"--package=\" «name»] [\"--service=\" «name»] [\"--repo=\" «github-repo»] [\"--platform=\" «target-triple»] [\"--toolchain=\"«name»] [\"--scope=\" «remote-scope»] [\"--mappings-only\"] [\"--force-download\"] [\"--max-transfers=\" n]"
 Downloads build outputs for packages in the workspace from a remote cache service to the local Lake {tech (key:="local cache")}[artifact cache].
 The cache service used can be specified via the {lakeOpt}`--service` option.
 Otherwise, Lake will use the system default, or, if none is configured, Reservoir.
 See {lake}`cache services` for more information on how to configure services.
+
+:::paragraph
+The cache service used can be specified via the {lakeOpt}`--service` option.
+Otherwise, Lake will use the system default, or, if none is configured, Reservoir.
+The service may be any of the following:
+* `reservoir`
+* a service {ref "lake-config-cache-services"}[provided by a dependency]
+* a service configured through the {ref "lake-system-config"}[Lake system configuration] (see {lake}`cache services` for details).
+:::
+
 
 By default, Lake will use Reservoir to download outputs for each package in the root's dependency tree in order.
 Non-Reservoir dependencies will be skipped.
@@ -1671,10 +1994,11 @@ If set to 0, Lake will search the repository's whole history, or as far back as 
 By default, Lake will download both the input-to-output mappings and the output artifacts for packages.
 Using {lakeOptDef option}`--mappings-only` will cause Lake to only download the mappings and delay downloading artifacts until they are needed.
 Using {lakeOptDef option}`--force-download` will redownload existing files.
+Lake transfers up to 100 artifacts in parallel, and {lakeOptDef option}`--max-transfers` sets a different limit.
 
 While downloading, Lake will continue on when a download for an artifact fails or if the download process for a whole package fails.
 However, it will report this and exit with a nonzero status code in such cases.
-:::
+::::
 
 
 ```lakeCacheHelp put
@@ -1688,8 +2012,10 @@ OPTIONS:
   --service=<name>                upload to set cache service
   --scope=<remote-scope>          upload under set scope verbatim
   --repo=<github-repo>            scope w/ repository + toolchain & platform
-  --toolchain=<name>              with --repo, sets the toolchain
-  --platform=<target-triple>      with --repo, sets the platform
+  --toolchain=<name>              without --scope, sets the toolchain
+  --platform=<target-triple>      without --scope, sets the platform
+  --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: 100)
 
 Uploads the input-to-output mappings contained in the specified file along
 with the corresponding output artifacts to a remote cache. The cache service
@@ -1700,27 +2026,33 @@ use the system default, or error if none is configured. See the help page of
 Files are uploaded using the AWS Signature Version 4 authentication protocol
 via `curl`. Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the `LAKE_CACHE_KEY` environment variable.
+With temporary credentials, `LAKE_CACHE_KEY` holds the temporary key, and
+the `LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
 
 Since Lake does not currently use cryptographically secure hashes for
-artifacts and outputs, uploads to the cache are prefixed with a scope to
-avoid clashes. This is controlled by `--scope` or `--repo`. With `--repo`,
-Lake will produce a scope by augmenting the repository with toolchain and
-platform information as it deems necessary. With `--scope`, Lake will use
-the specified scope verbatim.
+artifacts and outputs, uploads to a multi-package cache are prefixed with a
+scope to avoid clashes. This is controlled by `--scope` or `--repo`.
+With `--repo`, Lake will produce a scope by augmenting the repository with
+toolchain and platform information as it deems necessary. With `--scope`,
+Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived
-from their Lake content hash (and prefixed by the repository or scope).
-The mappings file is uploaded to the revision endpoint with a file name
-derived from the package's current Git revision (and prefixed by the
-full scope). As such, the command will warn if the work tree currently
-has changes.
+from their Lake content hash and, in a multi-package cache, prefixed by
+the repository or scope. Unless `--force-overwrite` is specified, Lake does
+not overwrite any artifact that already exists in the bucket.
+The mappings file is uploaded to the revision endpoint with a file name derived
+from the package's current Git revision (and prefixed by the full scope), and
+overwrites any existing file. As such, the command will warn if the work tree
+currently has changes.
 ```
 
-::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
+::::lake cache put "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--max-transfers=\" n]"
 Uploads the input-to-outputs mappings contained in the specified file along with the corresponding output artifacts to a remote cache.
 By default, the outputs are uploaded for the {tech}[root package].
 The option {lakeOpt}`--package` specifies a different package in the workspace.
 Together with the {lakeOpt}`--package` option of {lake}`build`, this makes it possible to upload the build outputs of a dependency.
+By default, Lake uploads up to 100 artifacts in parallel.
+Use the {lakeOpt}`--max-transfers` option to specify a different limit.
 
 The cache service used can be specified via the {lakeOpt}`--service` option.
 If not specified, Lake will use the system default, or error if none is configured.
@@ -1729,6 +2061,10 @@ See {lake}`cache services` for more information on how to configure services.
 Files are uploaded using the AWS Signature Version 4 authentication protocol via `curl`.
 Thus, the service should generally be an S3-compatible bucket.
 The authentication key is set via the {envVar}`LAKE_CACHE_KEY` environment variable.
+With temporary credentials, {envVar}`LAKE_CACHE_KEY` holds the temporary key, and the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable holds their session token.
+
+Temporary credentials, to be sent in the `x-amz-security-token` header, may be set in the {envVar}`LAKE_CACHE_SESSION_TOKEN` environment variable.
+This header is not sent if {envVar}`LAKE_CACHE_SESSION_TOKEN` is unset or empty.
 
 Since Lake does not currently use cryptographically secure hashes for artifacts and outputs, uploads to the cache are prefixed with a scope to avoid clashes.
 The scope is controlled by the following options:
@@ -1752,7 +2088,9 @@ With {lakeOpt}`--repo`, Lake will produce a scope by augmenting the repository w
 With {lakeOpt}`--scope`, Lake will use the specified scope verbatim.
 
 Artifacts are uploaded to the artifact endpoint with a file name derived from their Lake content hash (and prefixed by the repository or scope).
-The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision (and prefixed by the full scope).
+Artifacts that already exist in the bucket are not overwritten unless {lakeOpt}`--force-overwrite` is specified.
+The mappings file is uploaded to the revision endpoint with a file name derived from the package's current Git revision, prefixed by the full scope.
+If a mappings file with this name already exists, it is overwritten.
 As such, the command will warn if the work tree currently has changes.
 ::::
 
@@ -1780,10 +2118,10 @@ or be configured through the Lake system configuration (see the help page of
 `lake cache services` for details).
 
 Since Lake does not currently use cryptographically secure hashes for
-artifacts and outputs, artifacts in a cache service are prefixed with a scope
-to avoid clashes. For Reservoir, this scope can either be a package (set via
-`--scope`) or a repository (set via `--repo`). For S3 services, both options
-are synonymous.
+artifacts and outputs, artifacts in a multi-package cache service are prefixed
+with a scope to avoid clashes. For Reservoir, this scope can either be a
+package (set via `--scope`) or a repository (set via `--repo`). For S3
+services, both options are synonymous.
 ```
 
 ::::lake cache add "mappings [\"--package=\" «name»] [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--no-overwrite\"]"
@@ -1791,8 +2129,14 @@ Reads a list of input-to-output mappings from the provided file and adds them to
 Mappings already in the cache are overwritten unless {lakeOptDef flag}`--no-overwrite` is specified.
 The mappings are added for the root package unless {lakeOpt}`--package` is specified.
 
+:::paragraph
 If {lakeOpt}`--service` is provided, the output artifacts can then be fetched lazily from that service during a Lake build.
-The service must either be `reservoir` or be configured through the Lake system configuration (see {lake}`cache services` for details).
+The service may be any of the following:
+* `reservoir`
+* a service {ref "lake-config-cache-services"}[provided by a dependency]
+* a service configured through the {ref "lake-system-config"}[Lake system configuration] (see {lake}`cache services` for details).
+:::
+
 
 Since Lake does not currently use cryptographically secure hashes for artifacts and outputs, artifacts in a cache service are prefixed with a scope to avoid clashes.
 For Reservoir, this scope can either be a package (set via {lakeOpt}`--scope`) or a repository (set via {lakeOpt}`--repo`).
@@ -1823,11 +2167,12 @@ USAGE:
   lake cache services
 
 Prints the name of each configured remote cache services (one per line).
-Additional services can be added by modifying the system Lake configuration.
-The exact location of the this configuration file is system dependent and can
+Additional services can be added by modifying the system Lake configuration
+or by declaring them in a package configuration file with `cache_service`.
+The exact location of the system configuration file is system dependent and can
 be set by `LAKE_CONFIG`, but it is usually located at `~/.lake/config.toml`.
 
-The configuration of the system cache could look something like the following:
+A system configuration of the cache could look something like the following:
 
   cache.defaultService = "my-s3"
   cache.defaultUploadService = "my-s3"
@@ -1837,13 +2182,18 @@ The configuration of the system cache could look something like the following:
   kind = "s3"
   artifactEndpoint = "https://my-s3.com/a0"
   revisionEndpoint = "https://my-s3.com/r0"
+  hasPackageScopes = true
 
 If no `cache.defaultService` is configured, Lake will use Reservoir by default.
+If `hasPackageScopes = true` (the default), the service is a multi-package
+cache and requires `--scope` or `--repo` for uploads and downloads. Otherwise,
+it is assumed to hold a single package and does not accept the options.
 ```
 
 ::::lake cache services
 Prints the name of each configured remote cache service (one per line).
-Additional services can be added by modifying the system Lake configuration file, which is usually located at `~/.lake/config.toml` but can be set via the {envVar}`LAKE_CONFIG` environment variable.
+Services may be {ref "lake-config-cache-services"}[added by the package configuration or by dependencies].
+They can also be added by modifying the {ref "lake-system-config"}[system Lake configuration file], which is usually located at `~/.lake/config.toml` but can be set via the {envVar}`LAKE_CONFIG` environment variable.
 
 :::paragraph
 The configuration of the system cache could look something like the following:
@@ -1920,8 +2270,10 @@ OPTIONS:
   --service=<name>                upload to set cache service
   --scope=<remote-scope>          upload under set scope verbatim
   --repo=<github-repo>            scope w/ repository + toolchain & platform
-  --toolchain=<name>              with --repo, set the toolchain
-  --platform=<target-triple>      with --repo, set the platform
+  --toolchain=<name>              without --scope, set the toolchain
+  --platform=<target-triple>      without --scope, set the platform
+  --force-overwrite               overwrite artifacts already in the bucket
+  --max-transfers=<n>             parallelize up to n artifacts (default: 100)
 
 Works like `lake cache put` but uploads outputs from the staging directory
 instead of the Lake cache.
@@ -1933,7 +2285,7 @@ via `--platform` and `--toolchain` (if needed). Similarly, the source revision
 the outputs correspond to must be manually specified via `--rev`.
 ```
 
-::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»]"
+::::lake cache «put-staged» "«staging-directory» \"--rev=\" «commit-hash» [\"--service=\" «name»] [\"--scope=\" «remote-scope»] [\"--repo=\" «github-repo»] [\"--force-overwrite\"] [\"--toolchain=\" «name»] [\"--platform=\" «target-triple»] [\"--max-transfers=\" n]"
 Uploads the mappings and artifacts stored in {lakeMeta}`staging-directory` (e.g., via {lake}`cache stage`) to a remote service.
 This works like {lake}`cache put`, except that the outputs are taken from the staging directory rather than from the Lake {tech (key:="local cache")}[artifact cache].
 
@@ -1941,6 +2293,7 @@ This command does not configure the workspace, so it does not execute arbitrary 
 As a result, the package's platform and toolchain settings are not detected automatically for {lakeOpt}`--repo`, and they must be specified with {lakeOpt}`--platform` and {lakeOpt}`--toolchain` if they are needed.
 
 The Git revision that the outputs correspond to must be specified with {lakeOptDef option}`--rev`.
+As with {lake}`cache put`, {lakeOpt}`--max-transfers` limits the number of artifacts that are uploaded in parallel.
 ::::
 
 

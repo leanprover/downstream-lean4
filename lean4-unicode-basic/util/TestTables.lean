@@ -5,37 +5,133 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 import UnicodeBasic
 import UnicodeData
+public meta import Lean.Elab.Term
 
 open Unicode
+
+/-! Kernel reduction of property lookups -/
+
+example : GeneralCategory.isLetter 'é' = true := by decide +kernel
+example : GeneralCategory.isMark '\u0301' = true := by decide +kernel
+example : GeneralCategory.isNumber '٣' = true := by decide +kernel
+example : GeneralCategory.isLetter '日' = true := by decide +kernel
+example : GeneralCategory.isLetter '\u0378' = false := by decide +kernel
+example : isAlphabetic 'ا' = true := by decide +kernel
+example : isUppercase 'Σ' = true := by decide +kernel
+example : isLowercase 'ς' = true := by decide +kernel
+example : getUpperChar 'é' = 'É' := by decide +kernel
+example : getLowerChar 'Σ' = 'σ' := by decide +kernel
+example : getTitleChar 'ǆ' = 'ǅ' := by decide +kernel
+example : (getScript 'ا').code = 0x41726162 := by decide +kernel -- Arab
+example : (getScript '日').code = 0x48616E69 := by decide +kernel -- Hani
+example : getBidiClass 'א' = .rightToLeft := by decide +kernel
+example : getBidiClass '٣' = .arabicNumber := by decide +kernel
+example : isBidiMirrored '«' = true := by decide +kernel
+example : getCanonicalCombiningClass '\u0301' = 230 := by decide +kernel
+example : isDefaultIgnorableCodePoint '\u200B' = true := by decide +kernel
+example : getCanonicalDecomposition 'ǻ' = "a\u030A\u0301" := by decide +kernel
+example : getCanonicalDecomposition '각' = "\u1100\u1161\u11A8" := by decide +kernel
+example : getCaseFoldingChar 'Σ' = 'σ' := by decide +kernel
+example : unconsCaseFolding 'ß' = (0x73, [0x73]) := by decide +kernel
+example : getDigit? '٣' = some 3 := by decide +kernel
+example : isNumeric '½' = true := by decide +kernel
+example : getDecimalRange? '٣' = some ('٠', '٩') := by decide +kernel
+
+/-! Agreement of the kernel copy of the `prop` table with the C table -/
+
+open Lean Elab Term in
+/-- The body of a definition, so that compiled code can run a `noncomputable` definition -/
+elab "body_of% " id:ident : term => do
+  let some (.defnInfo d) := (← getEnv).find? id.getId
+    | throwError "{id} is not a definition"
+  return d.value
+
+/-- Computable copy of `Internal.bidiClassTree` -/
+def bidiClassTree : Internal.BTree Nat := body_of% Unicode.Internal.bidiClassTree
+
+/-- Computable copy of `Internal.bidiMirroredTree` -/
+def bidiMirroredTree : Internal.BTree Nat := body_of% Unicode.Internal.bidiMirroredTree
+
+/-- Computable copy of `Internal.combiningClassTree` -/
+def combiningClassTree : Internal.BTree Nat := body_of% Unicode.Internal.combiningClassTree
+
+/-- Computable copy of `Internal.defaultIgnorableTree` -/
+def defaultIgnorableTree : Internal.BTree Nat := body_of% Unicode.Internal.defaultIgnorableTree
+
+/-- Computable copy of `Internal.numericTree` -/
+def numericTree : Internal.BTree Nat := body_of% Unicode.Internal.numericTree
+
+/-- Computable copy of `Internal.caseFoldingTree` -/
+def caseFoldingTree : Internal.BTree Nat := body_of% Unicode.Internal.caseFoldingTree
+
+/-- Computable copy of `Internal.decompositionTree` -/
+def decompositionTree : Internal.BTree Nat := body_of% Unicode.Internal.decompositionTree
+
+/-- Computable copy of `Internal.caseTree` -/
+def caseTree : Internal.BTree Nat := body_of% Unicode.Internal.caseTree
+
+/-- Computable copy of `Internal.propTree` -/
+def propTree : Internal.BTree Nat := body_of% Unicode.Internal.propTree
+
+/-- Computable copy of `Internal.scriptTree` -/
+def scriptTree : Internal.BTree Nat := body_of% Unicode.Internal.scriptTree
+
+/-- Code points where the B-tree copies of the C tables and the C tables disagree -/
+def treeTests : Array (String × (UInt32 → Bool)) := #[
+  ("BidiClassTree", fun c =>
+    CLib.lookupBidiClassIn bidiClassTree c.toNat == CLib.lookupBidiClass c),
+  ("BidiMirroredTree", fun c =>
+    CLib.lookupBidiMirroredIn bidiMirroredTree c.toNat == CLib.lookupBidiMirrored c),
+  ("CombiningClassTree", fun c =>
+    CLib.lookupCombiningClassIn combiningClassTree c.toNat == CLib.lookupCombiningClass c),
+  ("DefaultIgnorableTree", fun c =>
+    CLib.lookupDefaultIgnorableIn defaultIgnorableTree c.toNat == CLib.lookupDefaultIgnorable c),
+  ("NumericTree", fun c =>
+    CLib.lookupNumericIn numericTree c.toNat == CLib.lookupNumeric c),
+  ("CaseFoldingTree", fun c =>
+    CLib.lookupCaseFoldingIn caseFoldingTree c.toNat ==
+      (CLib.lookupCaseFoldingLo c).toNat ||| (CLib.lookupCaseFoldingHi c).toNat <<< 64),
+  ("DecompositionTree", fun c =>
+    CLib.lookupDecompositionIn decompositionTree c.toNat ==
+      (CLib.lookupDecompositionLo c).toNat ||| (CLib.lookupDecompositionHi c).toNat <<< 64),
+  ("CaseTree", fun c => CLib.lookupCaseIn caseTree c.toNat == CLib.lookupCase c),
+  ("PropTree", fun c => CLib.lookupPropIn propTree c.toNat == CLib.lookupProp c),
+  ("ScriptTree", fun c => CLib.lookupScriptIn scriptTree c.toNat == CLib.lookupScript c)]
+
+/-- Character for a code point; surrogates are skipped by `main` -/
+def Unicode.UnicodeData.char (d : UnicodeData) : Char := Char.ofNat d.code.toNat
 
 def testAlphabetic (d : UnicodeData) : Bool :=
   let v :=
     if d.gc ∈ [.Lu, .Ll, .Lt, .Lm, .Lo, .Nl] then true
     else PropList.isOtherAlphabetic d.code
-  v == lookupAlphabetic d.code
+  v == isAlphabetic d.char
 
 def testBidiClass (d : UnicodeData) : Bool :=
-  d.bidi == lookupBidiClass d.code
+  d.bidi == getBidiClass d.char
 
 def testBidiMirrored (d : UnicodeData) : Bool :=
-  d.bidiMirrored == lookupBidiMirrored d.code
+  d.bidiMirrored == isBidiMirrored d.char
 
 def testCanonicalCombiningClass (d : UnicodeData) : Bool :=
-  d.cc == lookupCanonicalCombiningClass d.code
+  d.cc == getCanonicalCombiningClass d.char
 
-partial def testCanonicalDecompositionMapping (d : UnicodeData) : Bool :=
-  let m := lookupCanonicalDecompositionMapping d.code
+def testCanonicalDecompositionMapping (d : UnicodeData) : Bool :=
   let l := match d.decomp with
     | some ⟨none, l⟩ => mapping (l.map Char.val)
     | _ => [d.code]
-  m == l
+  getCanonicalDecomposition d.char == String.ofList (l.map fun c => Char.ofNat c.toNat)
 where
-  mapping : List UInt32 → List UInt32
-  | [] => unreachable!
-  | c :: cs =>
+  /-- Each step replaces the first code point by its decomposition, so there are fewer steps than
+  code points unless the mappings have a cycle -/
+  mapping (l : List UInt32) : List UInt32 := loop 0x110000 l
+  loop : Nat → List UInt32 → List UInt32
+  | _, [] => unreachable!
+  | 0, _ => panic! "cyclic canonical decomposition"
+  | fuel + 1, c :: cs =>
     let d := getUnicodeData! c
     match d.decomp with
-    | some ⟨none, l⟩ => mapping <| l.map Char.val ++ cs
+    | some ⟨none, l⟩ => loop fuel <| l.map Char.val ++ cs
     | _ => c :: cs
 
 def testCased (d : UnicodeData) : Bool :=
@@ -45,24 +141,48 @@ def testCased (d : UnicodeData) : Bool :=
     | _ =>
       PropList.isOtherLowercase d.code
         || PropList.isOtherUppercase d.code
-  v == lookupCased d.code
+  v == isCased d.char
 
 def testCaseFolding (d : UnicodeData) : Bool :=
-  let (s, f) := lookupCaseFolding d.code
-  (d.uppercase.isNone || (s, f) == lookupCaseFolding d.uppercase.get!.val)
-    && (d.lowercase.isNone || (s, f) == lookupCaseFolding d.lowercase.get!.val)
-      && (d.titlecase.isNone || (s, f) == lookupCaseFolding d.titlecase.get!.val)
+  let s := (CaseFolding.getSimple? d.code).getD d.code
+  let f := match CaseFolding.getFull d.code with
+    | #[] => [d.code]
+    | f => f.toList
+  let f := String.ofList (f.map fun c => Char.ofNat c.toNat)
+  let w := String.ofList (withCaseFolding d.char List.cons) == f
+  let c := d.char.toString
+  getCaseFoldingChar d.char == Char.ofNat s.toNat
+    && getCaseFolding d.char == f
+    && w
+    && test f (c ++ "!") == some (c, "!")
+    && test c (f ++ "!") == some (f, "!")
+    && (f.length < 2 || test (f.take 1).copy (c ++ "!") == none)
+where
+  test (pat s : String) : Option (String × String) :=
+    matchPrefixCaseInsensitive? pat.toSlice s.toSlice |>.map fun (p, t) => (p.copy, t.copy)
 
 def testCaseMapping (d : UnicodeData) : Bool :=
-  let (mu, ml, mt) := lookupCaseMapping d.code
-  mu == (d.uppercase.map Char.val).getD d.code
-    && ml == (d.lowercase.map Char.val).getD d.code
-      && mt == (d.titlecase.map Char.val).getD d.code
+  let full (m? : Option (Array UInt32)) (c : Char) : List Char :=
+    match m? with
+    | some m => m.toList.map fun c => Char.ofNat c.toNat
+    | none => [c]
+  let l := full (SpecialCasing.getLower? d.code) (d.lowercase.getD d.char)
+  let t := full (SpecialCasing.getTitle? d.code) (d.titlecase.getD d.char)
+  let u := full (SpecialCasing.getUpper? d.code) (d.uppercase.getD d.char)
+  getUpperChar d.char == d.uppercase.getD d.char
+    && getLowerChar d.char == d.lowercase.getD d.char
+      && getTitleChar d.char == d.titlecase.getD d.char
+        && withLowercasing d.char List.cons == l
+          && withTitlecasing d.char List.cons == t
+            && withUppercasing d.char List.cons == u
+              && getLower d.char == String.ofList l
+                && getTitle d.char == String.ofList t
+                  && getUpper d.char == String.ofList u
 
 def testDecompositionMapping (d : UnicodeData) : Bool :=
-  d.decomp == lookupDecompositionMapping? d.code
+  d.decomp == getDecompositionMapping? d.char
 
-def testDefautlIgnorableCodePoint (d : UnicodeData) : Bool :=
+def testDefaultIgnorableCodePoint (d : UnicodeData) : Bool :=
   let v :=
     d.gc == .Cf
       || PropList.isOtherDefaultIgnorableCodePoint d.code
@@ -72,78 +192,102 @@ def testDefautlIgnorableCodePoint (d : UnicodeData) : Bool :=
       && !(0x13430 ≤ d.code && d.code ≤ 0x1343F)
         && !PropList.isWhiteSpace d.code
           && !PropList.isPrependedConcatenationMark d.code
-  v == lookupDefaultIgnorableCodePoint d.code
+  v == isDefaultIgnorableCodePoint d.char
 
 def testGeneralCategory (d : UnicodeData) : Bool :=
-  d.gc == lookupGC d.code
+  d.gc == getGC d.char
 
 def testLowercase (d : UnicodeData) : Bool :=
   let v :=
     match d.gc with
     | .Ll => true
     | _ => PropList.isOtherLowercase d.code
-  v == lookupLowercase d.code
+  v == isLowercase d.char
 
 def testMath (d : UnicodeData) : Bool :=
   let v :=
     match d.gc with
     | .Sm => true
     | _ => PropList.isOtherMath d.code
-  v == lookupMath d.code
+  v == isMath d.char
 
 def testName (d : UnicodeData) : Bool :=
-  d.name == lookupName d.code
+  d.name == getName d.char
 
 def testNoncharacterCodePoint (d : UnicodeData) : Bool :=
-  PropList.isNoncharacterCodePoint d.code == lookupNoncharacterCodePoint d.code
+  PropList.isNoncharacterCodePoint d.code == isNoncharacterCodePoint d.char
 
 def testNumericValue (d : UnicodeData) : Bool :=
-  d.numeric == lookupNumericValue d.code
-
-def testTitlecase (d : UnicodeData) : Bool :=
-  let v :=
-    match d.gc with
-    | .Lt => true
-    | _ => false
-  v == lookupTitlecase d.code
+  let c := d.char
+  -- `isNumeric` also covers Han ideographs whose numeric values are only
+  -- listed in the Unihan database, which is not available here
+  let numeric := isNumeric c == d.numeric.isSome
+    || (isNumeric c && (getScript c).toAbbrev == "Hani")
+  match d.numeric with
+  | some (.decimal v) =>
+    let first := Char.ofNat (d.code.toNat - v.val)
+    numeric && isDigit c && isDecimal c && getDigit? c == some v
+      && getDecimalRange? c == some (first, Char.ofNat (first.toNat + 9))
+  | some (.digit v) =>
+    numeric && isDigit c && !isDecimal c && getDigit? c == some v
+      && getDecimalRange? c == none
+  | _ =>
+    numeric && !isDigit c && !isDecimal c && getDigit? c == none
+      && getDecimalRange? c == none
 
 def testUppercase (d : UnicodeData) : Bool :=
   let v :=
     match d.gc with
     | .Lu => true
     | _ => PropList.isOtherUppercase d.code
-  v == lookupUppercase d.code
+  v == isUppercase d.char
 
 def testWhiteSpace (d : UnicodeData) : Bool :=
-  PropList.isWhiteSpace d.code == lookupWhiteSpace d.code
+  PropList.isWhiteSpace d.code == isWhiteSpace d.char
+
+def testScript (d : UnicodeData) : Bool :=
+  Scripts.get d.code == getScript d.char
+
+def testScriptExtensions (d : UnicodeData) : Bool :=
+  let scx := ScriptExtensions.get d.code
+  let v := getScriptSet d.char
+  v.toArray.all scx.contains && scx.all v.contains
 
 def tests : Array (String × (UnicodeData → Bool)) := #[
-  ("Bidi_Class", testBidiClass),
   ("Alphabetic", testAlphabetic),
   ("Bidi_Class", testBidiClass),
   ("Bidi_Mirrored", testBidiMirrored),
   ("Canonical_Combining_Class", testCanonicalCombiningClass),
   ("Canonical_Decomposition_Mapping", testCanonicalDecompositionMapping),
-  ("Case_Folding", testCaseMapping),
+  ("Case_Folding", testCaseFolding),
   ("Case_Mapping", testCaseMapping),
   ("Cased", testCased),
   ("Decomposition_Mapping", testDecompositionMapping),
-  ("Default_Ignorable_Code_Point", testDefautlIgnorableCodePoint),
+  ("Default_Ignorable_Code_Point", testDefaultIgnorableCodePoint),
   ("Lowercase", testLowercase),
   ("Math", testMath),
   ("Name", testName),
   ("Noncharacter_Code_Point", testNoncharacterCodePoint),
-  ("Titlecase", testTitlecase),
   ("Uppercase", testUppercase),
   ("Numeric_Value", testNumericValue),
+  ("Script", testScript),
+  ("Script_Extensions", testScriptExtensions),
   ("General_Category", testGeneralCategory),
   ("White_Space", testWhiteSpace)]
 
 public def main (args : List String) : IO UInt32 := do
-  let args := if args.isEmpty then tests.map Prod.fst else args.toArray
+  let args := if args.isEmpty then tests.map Prod.fst ++ treeTests.map Prod.fst else args.toArray
   let stream : UnicodeDataStream := {}
   let mut err : UInt32 := 0
+  for (name, test) in treeTests do
+    if name ∈ args then
+      for n in [0:0x110000] do
+        if !test n.toUInt32 then
+          err := 1
+          IO.println s!"Error: {name} {toHexStringRaw n.toUInt32}"
   for d in stream do
+    -- surrogate code points are not characters
+    if d.gc == .Cs then continue
     for t in tests do
       if t.1 ∈ args && !t.2 d then
         err := 1

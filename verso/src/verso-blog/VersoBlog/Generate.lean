@@ -9,12 +9,15 @@ public import MultiVerso.Path
 public import VersoBlog.Basic
 public import VersoBlog.Template
 public import VersoBlog.Theme
+public import Verso.Output.Html.ContentSecurityPolicy
+import Verso.Output.Html.Page
 
 public section
 
 open Verso Doc Output Html HtmlT FS
 open Verso.Code.Hover (State)
 open Verso.Code (LinkTargets)
+open Lean (Html)
 
 namespace Verso.Genre.Blog
 
@@ -35,6 +38,7 @@ structure Generate.Context where
   dir : System.FilePath
   config : Config
   header : String
+  contentSecurityPolicy : ContentSecurityPolicy.Config := {}
   rewriteHtml : Option (TraverseContext → Html → BuildLogT IO Html) := none
   components : Components := {}
   theme : Theme
@@ -47,7 +51,7 @@ def Generate.Context.templateContext (ctxt : Generate.Context) (params : Templat
     params := params ++ ctxt.extraParams path,
     path,
     builtInStyles := ctxt.xref.stylesheets,
-    builtInScripts := ctxt.xref.scripts.insert Traverse.renderMathJs,
+    builtInScripts := ctxt.xref.scripts,
     jsFiles := ctxt.theme.jsFiles.map (·.1) ++ ctxt.xref.jsFiles.map (·.1),
     cssFiles := ctxt.theme.cssFiles.map (·.1) ++ ctxt.xref.cssFiles.map (·.1),
     components := ctxt.components
@@ -163,10 +167,14 @@ def writePage (theme : Theme) (params : Template.Params) (template : Template :=
   ensureDir <| (← currentDir)
   let ⟨baseTemplate, modParams⟩ := theme.adHocTemplates (← currentPath) |>.getD ⟨template, id⟩
   let output ← rewriteOutput <| ← Template.renderMany [baseTemplate, theme.primaryTemplate] <| modParams <| params
+  let policy := (← read).contentSecurityPolicy
   let header := (← read).header
+  if policy.enabled && !ContentSecurityPolicy.isDocumentPreamble header then
+    throw <| IO.userError "Cannot install the content security policy after a custom HTML header containing markup."
+  let output ← IO.ofExcept <| finalizePage (some policy) output
   IO.FS.withFile ((← currentDir).join "index.html") .write fun h => do
     h.putStrLn header
-    h.putStrLn output.asString
+    h.putStrLn output.render
 
 def writeBlog (theme : Theme) (id : Lean.Name) (txt : Part Page) (posts : Array BlogPost) : GenerateM Unit := do
   -- path from site to here
@@ -197,21 +205,21 @@ def writeBlog (theme : Theme) (id : Lean.Name) (txt : Part Page) (posts : Array 
         let some post := posts.find? (·.id == postId)
           | pure none
         pure <| some (addr, post)
-      let postList := {{
+      let postList := html%{
         <ul class="post-list">
-          {{← catPosts.mapM fun (_addr, p) => do
-            theme.archiveEntryTemplate.render (.ofList [("path", ⟨.mk pathToBlog, #[]⟩), ("post", ⟨.mk p, #[]⟩), ("summary", ⟨.mk (← summarize p), #[]⟩)])}}
+          {← catPosts.mapM fun (_addr, p) => do
+            theme.archiveEntryTemplate.render (.ofList [("path", ⟨.mk pathToBlog, #[]⟩), ("post", ⟨.mk p, #[]⟩), ("summary", ⟨.mk (← summarize p), #[]⟩)])}
         </ul>
-      }}
+      }
       let catParams := Template.Params.ofList [("title", cat.name), ("category", ⟨.mk cat, #[]⟩), ("posts", ⟨.mk postList, #[]⟩)]
       writePage theme catParams (template := theme.categoryTemplate)
 
-  let postList := {{
+  let postList := html%{
     <ul class="post-list">
-      {{← posts.mapM fun p => do
-        theme.archiveEntryTemplate.render (.ofList [("path", ⟨.mk pathToBlog, #[]⟩), ("post", ⟨.mk p, #[]⟩), ("summary", ⟨.mk (← summarize p), #[]⟩)])}}
+      {← posts.mapM fun p => do
+        theme.archiveEntryTemplate.render (.ofList [("path", ⟨.mk pathToBlog, #[]⟩), ("post", ⟨.mk p, #[]⟩), ("summary", ⟨.mk (← summarize p), #[]⟩)])}
     </ul>
-  }}
+  }
   let path ← currentPath
   let allCats : Post.Categories := .mk <| meta.categories.toArray.map fun (c, _) =>
     (dirPathToString (trailing := true) <| (path / c.slug).toList, c)

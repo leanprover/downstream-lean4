@@ -25,8 +25,63 @@ def alwaysRaise : IO Empty :=
   throw <| IO.userError "alwaysRaise() called"
 
 @[py_module_fn]
-def countbytes (bs : ByteArray) : Nat :=
-  bs.size
+def countbytes (bs : ByteArray) : USize :=
+  bs.usize
+
+@[py_module_fn]
+def encodeUTF8 (s : String) : ByteArray :=
+  s.toByteArray
+
+@[py_module_fn]
+def revDict (xs : PyDict) : PyIO PyDict := do
+  let ys ← PyDict.new
+  for k in (← (← xs.getKeys).getArray).reverse do
+    if let some v ← xs.getDictItem? k then
+      ys.setDictItem k v
+  return ys
+
+@[py_module_fn]
+def revList (xs : PyList) : PyIO PyList := do
+  mkPyList (← xs.getArray).reverse
+
+@[py_module_fn]
+def revTuple (xs : PyTuple) : PyIO PyTuple :=
+  mkPyTuple xs.toArray.reverse
+
+@[py_module_fn]
+def revInts (xs : List Int) : List Int :=
+  xs.reverse
+
+@[py_module_fn]
+def rowSums (xss : Array (Array Nat)) : Array Nat :=
+  xss.map (·.foldl (· + ·) 0)
+
+@[py_module_fn]
+def revVec (n : Nat) (xs : Vector String n) : Vector String n :=
+  xs.reverse
+
+@[py_module_attr]
+def primes : List Nat := [2, 3, 5]
+
+@[py_module_fn]
+def tripleAdd (u8 : UInt8) (i32 : Int32) (usize : USize) : Int64 :=
+  u8.toInt8.toInt64 + i32.toInt64 + usize.toUInt64.toInt64
+
+@[py_module_fn]
+def bnot (b : Bool) : Bool :=
+  !b
+
+@[py_module_fn]
+def optToNat (s : Option String) : Option Nat :=
+  s.bind (·.toNat?)
+
+@[py_module_fn]
+def scale (x : Float) (k : Float32) : Float :=
+  x * k.toFloat
+
+@[py_module_fn]
+def narrow (x : Float) : Float32 :=
+  x.toFloat32
 
 /-- Return a standard greeting ("Olá!"). -/
 @[py_module_fn]

@@ -5,11 +5,22 @@ Authors: Mac Malone
 -/
 module
 public import Nerodia.Data.Codec
-public import Nerodia.Data.Types
+public import Nerodia.Data.PyStr.Type
+public import Nerodia.Data.PyBytes.Type
 public import Nerodia.Control.CPyIO
 meta import Nerodia.Internal.ViewMethod
 
 namespace Nerodia
+
+open Classical in
+/-- Returns whether {lean}`self` is an instance of {lit}`str`. -/
+@[extern "nerodia_py_object_is_str_instance"]
+def PyObject.isStrInstance (self : @& PyObject) : Bool :=
+  self ⦂ str
+
+open PyObject in
+public instance : DecidablePy str := private_decl%
+  (Internal.decPy isStrInstance (by simp [isStrInstance]))
 
 /-- Creates a Python string from a Lean string. -/
 @[extern "nerodia_mk_py_str"]
@@ -52,3 +63,26 @@ This is equivalent to {lean}`self.encode .utf8 .strict` but more efficient.
 @[extern "nerodia_py_str_encode_utf8"]
 public def encodeUTF8 (self : @& PyStr) : CPyIO PyBytes :=
   self.encode .utf8 .strict
+
+/--
+Decodes the bytes-like object {lean}`obj` into a string.
+
+This is equivalent to the Python {lit}`str(obj, encoding, errors)`.
+-/
+@[extern "nerodia_py_str_decode"]
+public opaque decode (obj : @& PyObject)
+  (encoding : @& CodecEncoding) (errors : @& CodecErrors := .strict) : CPyIO PyStr
+
+/--
+Decodes the bytes-like object {lean}`obj` as a UTF-8-encoded string.
+
+This is equivalent to {lean}`PyStr.decode obj .utf8 .strict`.
+-/
+@[inline]
+public def decodeUTF8 (obj : @& PyObject) : CPyIO PyStr :=
+  decode obj .utf8 .strict
+
+@[simp, grind =]
+public theorem decodeUTF8_eq_decode :
+  decodeUTF8 o = decode o .utf8 .strict
+:= by rfl

@@ -24,7 +24,12 @@ jobs:
         id: toolchain-tag
         run: |
           REPO_TAG=$(git show main:lean-toolchain | cut -d':' -f2 | tr -d '\n')
-          LEAN_TAG=$(curl -s "https://api.github.com/repos/leanprover/lean4/releases" | jq -r '.[0].tag_name' | tr -d '\n')
+          # Pick the highest version, not the most recent release: a stable patch
+          # (e.g. v4.37.1) can be released after a newer release candidate
+          # (e.g. v4.38.0-rc1). Never move to a lower version than main has.
+          # In version order, `~` sorts before anything, so v4.38.0-rc1 < v4.38.0.
+          LEAN_TAG=$( (curl -s --fail "https://api.github.com/repos/leanprover/lean4/releases?per_page=100" | jq -r '.[].tag_name'; echo "$REPO_TAG") \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$' | sed 's/-rc/~rc/' | sort -V | tail -n 1 | sed 's/~rc/-rc/')
           echo "repo_tag=$REPO_TAG" >> $GITHUB_OUTPUT
           echo "lean_tag=$LEAN_TAG" >> $GITHUB_OUTPUT
 
@@ -37,6 +42,7 @@ jobs:
           echo "leanprover/lean4:${{ steps.toolchain-tag.outputs.lean_tag }}" > lean-toolchain
 
       - name: create pull request
+        id: cpr
         if: ${{ steps.toolchain-tag.outputs.lean_tag != steps.toolchain-tag.outputs.repo_tag }}
         uses: peter-evans/create-pull-request@v8
         with:
@@ -46,3 +52,18 @@ jobs:
           base: main
           delete-branch: true
           title: "chore: update toolchain ${{ steps.toolchain-tag.outputs.lean_tag }}"
+
+      - name: merge pull request when checks pass
+        if: ${{ steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated' }}
+        timeout-minutes: 180
+        env:
+          GH_TOKEN: ${{ secrets.UNICODE_BASIC_TOKEN }}
+          PR: ${{ steps.cpr.outputs.pull-request-number }}
+        run: |
+          # wait for the pull request's checks to start, then for them to pass
+          for i in $(seq 1 30); do
+            if [ "$(gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --json name --jq length 2>/dev/null || echo 0)" != "0" ]; then break; fi
+            sleep 20
+          done
+          gh pr checks "$PR" --repo "$GITHUB_REPOSITORY" --watch --fail-fast --interval 60
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch

@@ -4,35 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: David Thrane Christiansen
 -/
 module
-import VersoUtil.BinFiles
-meta import VersoUtil.BinFiles
-
-open Verso.BinFiles
+public import Verso.DataDir
 
 set_option linter.missingDocs true
 
 namespace Verso.Output.Html
 
 /--
-The minified KaTeX CSS file's contents, to be placed parallel to the JS and fonts, in a file named `katex/katex.min.css`.
--/
-public def katex.css : String :=
-  include_str "../../../../../vendored-js/katex/katex.min.css"
+Writes KaTeX's script, stylesheet, and fonts, along with a script that renders Verso's math with
+KaTeX, to {name}`dir`.
 
-/--
-The minified KaTeX JS file's contents, to be placed parallel to the CSS and fonts, in a file named `katex/katex.min.js`.
+The files are {lit}`katex.css`, {lit}`katex.js`, and {lit}`math.js`. The fonts are in the
+{lit}`fonts` subdirectory, where the stylesheet expects them. The files come from Verso's data
+directory.
 -/
-public def katex.js : String :=
-  include_str "../../../../../vendored-js/katex/katex.min.js"
-
-/--
-The KaTeX font files. Keys are filenames of the form `katex/fonts/...`.
--/
-public def katexFonts : Array (String × ByteArray):=
-  (include_bin_dir "../../../../../vendored-js/katex/fonts").map fun (name, contents) =>
-    (name.dropPrefix "../../../../../vendored-js/" |>.copy, contents)
-
-/--
-A short script that renders all Verso math using KaTeX.
--/
-public def math.js := include_str "../../../../../static-web/math.js"
+public def writeKaTeX (dir : System.FilePath) : IO Unit :=
+  Verso.copyDataDir "katex" dir

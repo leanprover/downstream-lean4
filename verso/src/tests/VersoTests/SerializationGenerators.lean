@@ -93,6 +93,11 @@ instance : Shrinkable Search.DomainMapper where
     (shrink m.dataToSearchables |>.map ({ m with dataToSearchables := ·})) ++
     (shrink m.quickJumpCss |>.map ({ m with quickJumpCss := ·}))
 
+instance : Shrinkable LicenseInfo.Section where
+  shrink s :=
+    (shrink s.header? |>.map ({ s with header? := · })) ++
+    (shrink s.text |>.map ({ s with text := · }))
+
 instance : Shrinkable LicenseInfo where
   shrink i :=
     (shrink i.identifier |>.map ({ i with identifier := · })) ++
@@ -104,6 +109,10 @@ instance : Shrinkable LicenseInfo where
 instance : Shrinkable (HashSet LicenseInfo) where
   shrink xs :=
     shrink xs.toArray |>.map (.ofArray ·)
+
+instance [Shrinkable α] [Ord α] [AssetFile α] : Shrinkable (AssetFiles α) where
+  shrink xs :=
+    shrink xs.toArray |>.map (.ofArray · (provenance := "shrunk"))
 
 instance : Shrinkable TraverseState where
   shrink st :=
@@ -149,6 +158,15 @@ instance [Arbitrary α] [BEq α] [Hashable α] : Arbitrary (HashSet α) where
       v := v.insert (← arbitrary.resize (· / count))
     return v
 
+instance [Arbitrary α] [Ord α] [AssetFile α] : Arbitrary (AssetFiles α) where
+  arbitrary := do
+    let count ← chooseNat
+    let mut v := {}
+    for _ in 0...count do
+      let provenance := #["", "a", "b"][(← chooseNat) % 3]!
+      v := v.insert (← arbitrary.resize (· / count)) provenance
+    return v
+
 instance : Arbitrary JsSourceMap where
   arbitrary := do
     return {filename := ← arbitrary, contents := ← arbitrary}
@@ -192,6 +210,10 @@ instance : Arbitrary Search.DomainMappers where
     for _ in 0...count do
       out := out.insert (← arbitrary) (← arbitrary.resize (· / count))
     return out
+
+instance : Arbitrary LicenseInfo.Section where
+  arbitrary := do
+    return { header? := ← arbitrary, text := ← arbitrary }
 
 instance : Arbitrary LicenseInfo where
   arbitrary := do
@@ -259,30 +281,31 @@ where
   html : Nat → Gen Html
     | 0 => text
     | n + 1 =>
-      oneOf #[text, tag n, seq n] (by simp)
-  text := .text <$> arbitrary <*> arbitrary
+      oneOf #[text, raw, tag n, seq n] (by simp)
+  text := .text <$> arbitrary
+  raw := .raw <$> arbitrary
   tag n := do
     let name ← arbitrary
     let attrs ← sizedArrayOf do return (← arbitrary, ← arbitrary)
     let content ← (html n).resize (· - 1)
-    return .tag name attrs content
+    return .element name attrs content
   seq n := .seq <$> sizedArrayOf (html n)
 
 partial instance : Shrinkable Html where
   shrink := shrinkHtml
 where
   shrinkHtml
-    | .text true s =>
-      .text false s :: (shrink s |>.map (.text true))
-    | .text false s =>
-      shrink s |>.map (.text true)
+    | .text s =>
+      .raw s :: (shrink s |>.map .text)
+    | .raw s =>
+      shrink s |>.map .text
     | .seq xs =>
       have : Shrinkable Html := ⟨shrinkHtml⟩
       shrink xs |>.map (.seq)
-    | .tag name attrs content =>
-      (shrink name |>.map (.tag · attrs content)) ++
-      (shrink attrs |>.map (.tag name · content)) ++
-      (shrinkHtml content |>.map (.tag name attrs ·))
+    | .element name attrs content =>
+      (shrink name |>.map (.element · attrs content)) ++
+      (shrink attrs |>.map (.element name · content)) ++
+      (shrinkHtml content |>.map (.element name attrs ·))
 end
 
 section
@@ -402,7 +425,7 @@ def testRefObject := testProp <| ∀ (obj : RefObject), roundTripOk obj
 def testRemoteInfo := testProp <| ∀ (info : RemoteInfo), roundTripOk info
 def testAllRemotes := testProp <| ∀ (remotes : AllRemotes), roundTripOk remotes
 def testTraverseState := testProp <| ∀ (st : Verso.Genre.Manual.TraverseState), roundTripOk st
-def testHtml := testProp <| ∀ (html : Verso.Output.Html), roundTripOk html
+def testHtml := testProp <| ∀ (html : Html), roundTripOk html
 def testDataFile := testProp <| ∀ (f : Verso.Genre.Manual.DataFile), roundTripOk f
 def testNumbering := testProp <| ∀ (n : Verso.Genre.Manual.Numbering), roundTripOk n
 def testXrefSource := testProp <| ∀ (src : XrefSource), isEqOk (XrefSource.fromJson? src.toJson) src

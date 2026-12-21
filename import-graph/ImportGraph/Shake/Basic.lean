@@ -301,6 +301,9 @@ Rephrasing of `f (n.get k)` for readability. -/
 @[inline] def foldWithKind (n : Needs) (f : α → NeedsKind → Bitset → α) (init : α) : α :=
   NeedsKind.all.foldl (init := init) fun a k => n.applyAt k (f a k)
 
+/-- The union of all bitsets in a `Needs`-/
+def flatten (n : Needs) : Bitset := n.fold (· ∪ ·) (init := ∅)
+
 /-- Applies `f` to all component `Bitset`s of the given `Needs`. -/
 @[specialize f] def map (n : Needs) (f : Bitset → Bitset) : Needs where
   pub      := f n.pub
@@ -385,6 +388,13 @@ def brailleCellAt (i : Nat) (n : Needs) : Char := Id.run do
       dots := dots ||| (1 <<< (3 * col + row))
   return .ofNat (0x2800 + dots)
 
+/-- A braille cell in brackets depicting the set of `NeedsKind`s of `n` at index `i`. The left
+column holds non-meta needs, and the right column meta needs; the top row holds public needs, the
+middle row private, and the bottom row private-of-private.
+
+For the braille cell character without brackets, see `Needs.brailleCellAt`. -/
+@[inline] def toStringAt (i : Nat) (n : Needs) : String := s!"[{n.brailleCellAt i}]"
+
 /-- Represents a `Needs` as a string of the form e.g. `│⠇│⠑│⠁│⠝│`, where each braille cell
 represents the set of `NeedsKind`s expressed by a single "column" of the `Needs` (i.e. at a given
 index). The left column of each Braille cell are non-meta needs, and the right column holds meta
@@ -421,6 +431,17 @@ instance : ToString NeedsKind where
     | .metaPriv => "private meta"
     | .privOfPriv     => "all"
     | .metaPrivOfPriv => "meta all"
+
+/-- The prefix to the import command corresponding to the import. If `clarifyPriv` is `true`,
+(default `false`), we include "`private`" in front of private imports. This is useful in display
+situations, even though it is not a valid form of `import`. -/
+def toImportString (clarifyPriv := false) : NeedsKind → String
+  | .pub      => "public import"
+  | .metaPub  => "public meta import"
+  | .priv     => s!"{if clarifyPriv then "private " else ""}import"
+  | .metaPriv => s!"{if clarifyPriv then "private " else ""}meta import"
+  | .privOfPriv     => "import all"
+  | .metaPrivOfPriv => "meta import all"
 
 /-- The `NeedsKind`s which land (directly) in the private scope. -/
 @[inline, expose, grind] def toPrivate   : Array NeedsKind :=
@@ -523,4 +544,16 @@ def connecting? (src tgt : Environment.Visibility) (isMeta : Bool := false) : Op
   | .private, .private => some { isExported := false, isMeta, isAll := true }
   | .private, .public  => none
 
-end ImportGraph.Shake.NeedsKind
+end NeedsKind
+
+namespace Provides
+
+/-- Intersects each field of two `Provides`.
+
+Generally, intersection is not meaningful on a bare `Needs`, but is meaningful on a
+transitively closed and linearized `Provides`.
+
+We avoid making this an instance of `Inter` to avoid `a ∩ b` succeeding on `Needs`. -/
+@[inline] def inter (a b : Provides) := a.map₂ b (· ∩ ·)
+
+end Provides

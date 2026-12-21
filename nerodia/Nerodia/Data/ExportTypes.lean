@@ -5,7 +5,8 @@ Authors: Mac Malone
 -/
 module
 import Nerodia.Data.CPtr
-public import Nerodia.Data.Types
+public import Nerodia.Data.CPyArg
+public import Nerodia.Data.PyModule.Type
 public import Nerodia.Data.Exceptions
 public import Nerodia.Data.OfMkPy.OfPyArg
 public import Nerodia.Control.CPyIO
@@ -20,18 +21,7 @@ namespace Nerodia
 
 namespace Internal
 
-/-! ## CPyArg -/
-
-/--
-A raw Python function argument (a borrowed Python object reference).
-
-**Not memory safe.** The reference must not escape the function.
-This is not managed by Lean. Nerodia handles this within its API, and users are
-not expected to manage {name}`CPyArg` objects manually.
--/
-public structure CPyArg (T : Typing := .object) where
-  private ofCPtrUnsafe ::
-    private toCPtrUnsafe : Internal.CPtr (Py T)
+/-! ## Argument Handling -/
 
 /--
 Wraps a borrowed Python object reference into a memory-managed Lean object.
@@ -42,19 +32,7 @@ Wraps a borrowed Python object reference into a memory-managed Lean object.
 @[extern "nerodia_py_thread_ctx_mk_arg"]
 def PyThreadCtx.mkArgUnsafe
   (ctx : @& PyThreadCtx) (arg : CPyArg T)
-: (Py T) := Classical.choice arg.toCPtrUnsafe.nonempty
-
-/--
-A raw C pointer array of Python function arguments
-(borrowed Python object references).
-
-**Not memory safe.** The references must not escape the function.
-This is not managed by Lean. Nerodia handles this within its API, and users are
-not expected to manage {name}`CPyArgs` objects manually.
- -/
-public structure CPyArgs where
-  private ofAddrUnsafe ::
-    private addr : Addr
+: Py T := Classical.choice arg.nonemptyPy
 
 @[extern "nerodia_py_thread_ctx_mk_args"]
 opaque PyThreadCtx.mkArgsUnsafe
@@ -69,7 +47,7 @@ opaque PyThreadCtx.mkNthArgUnsafe
   [OfPyArg α T] (fn : String) (i : USize) (args : CPyArgs)
 : PyIO α := do
   let obj := ((← getPyThreadCtxUnsafe).mkNthArgUnsafe args i)
-  OfPyArg.ofPyArg fn (i.toNat+1) obj
+  ofPyFnArg fn (i.toNat+1) obj
 
 end Internal
 
@@ -79,20 +57,15 @@ open Internal (getPyThreadCtxUnsafe CPyArg CPyArgs)
 
 /-! ### PyMethNoArgs -/
 
-/--
-The type of a Python method with no arguments.
-
-**API Caveat:** The definition of {name}`PyMethNoArgs` is not part of Nerodia's
-public API. Nevertheless, it is exposed due to the limitations of Lean's compiler.
--/
+/-- The type of a Python method with no arguments. -/
 @[irreducible, expose] -- for codegen
 public def PyMethNoArgs :=
-  (self : CPyArg) → Null → CPyIO Py.Raw
+  (self : CPyArg) → Null → CPyIO PyObject
 
 unseal PyMethNoArgs in
 @[inline] public def PyMethNoArgs.ofPyIO
   (x : (self : PyObject) → PyIO PyObject)
-: PyMethNoArgs := fun self _ => CPyIO.raw <| PyIO.toCPyIO do
+: PyMethNoArgs := fun self _ => CPyIO.promote <| PyIO.toCPyIO do
   let ctx ← getPyThreadCtxUnsafe
   let self := ctx.mkArgUnsafe self
   x self
@@ -100,25 +73,20 @@ unseal PyMethNoArgs in
 unseal PyMethNoArgs in
 /-- Internal function for {lit}`@[py_module_fn]`. -/
 @[inline] public def Internal.mkPyMethNoArgs
-  (x : CPyIO Py.Raw)
+  (x : CPyIO PyObject)
 : PyMethNoArgs := fun _ _ => x
 
 /-! ### PyMethFastCall -/
 
-/--
-The type of a Python method using Python's fast calling convention.
-
-**API Caveat:** The definition of {name}`PyMethFastCall` is not part of Nerodia's
-public API. Nevertheless, it is exposed due to the limitations of Lean's compiler.
--/
+/-- The type of a Python method using Python's fast calling convention. -/
 @[irreducible, expose] -- for codegen
 public def PyMethFastCall :=
-  (self : CPyArg) → (args : CPyArgs) → (nargs : USize) → CPyIO Py.Raw
+  (self : CPyArg) → (args : CPyArgs) → (nargs : USize) → CPyIO PyObject
 
 unseal PyMethFastCall in
 @[inline] public def PyMethFastCall.ofPyIO
   (x : (self : PyObject) → (args : Array PyObject) → PyIO PyObject)
-: PyMethFastCall := fun self args nargs => CPyIO.raw <| PyIO.toCPyIO do
+: PyMethFastCall := fun self args nargs => CPyIO.promote <| PyIO.toCPyIO do
   let ctx ← getPyThreadCtxUnsafe
   let self := ctx.mkArgUnsafe self
   let args := ctx.mkArgsUnsafe args nargs
@@ -132,50 +100,41 @@ unseal PyMethFastCall in
 /-- Internal function for {lit}`@[py_module_fn]`. -/
 @[inline] public def Internal.mkPyMethFastCallUnsafe
   (fn : String) (arity : USize)
-  (x : (args : CPyArgs) → PyCResultIO Py.Raw)
+  (x : (args : CPyArgs) → PyCResultIO PyObject)
 : PyMethFastCall := fun _ args nargs =>
   if nargs = arity then
-    x args |>.toCPyIO.raw
+    x args |>.toCPyIO.promote
   else
     raiseArityNotEq fn arity nargs
 
 /-! ### PyMethO -/
 
-/--
-The type of a Python method with a single positional argument.
-
-**API Caveat:** The definition of {name}`PyMethO` is not part of Nerodia's
-public API. Nevertheless, it is exposed due to the limitations of Lean's compiler.
--/
+/-- The type of a Python method with a single positional argument. -/
 @[irreducible, expose] -- for codegen
 public def PyMethO :=
-  (self : CPyArg) → (arg : CPyArg) → CPyIO Py.Raw
+  (self : CPyArg) → (arg : CPyArg) → CPyIO PyObject
 
 unseal PyMethO in
 @[inline] public def PyMethO.ofPyIO
   (x : (self : PyObject) → (arg : PyObject) → PyIO PyObject)
-: PyMethO := fun self arg => CPyIO.raw <| PyIO.toCPyIO do
+: PyMethO := fun self arg => CPyIO.promote <| PyIO.toCPyIO do
   let ctx ← getPyThreadCtxUnsafe
   let self := ctx.mkArgUnsafe self
   let arg := ctx.mkArgUnsafe arg
   x self arg
 
 unseal PyMethO in
+open Internal Nerodia in
 /-- Internal function for {lit}`@[py_module_fn]`. -/
 @[inline] public def Internal.mkPyMethO
-  (x : (arg : PyObject) → PyCResultIO Py.Raw)
+  (x : (arg : PyObject) → PyCResultIO PyObject)
 : PyMethO := fun _ arg =>
-  PyCResultIO.toCPyIO <| PyBaseIO.bindPyResultIO getPyThreadCtxUnsafe fun ctx =>
+  PyCResultIO.toCPyIO <| PyBaseIO.bindPyCResultIO getPyThreadCtxUnsafe fun ctx =>
     x (ctx.mkArgUnsafe arg)
 
 /-! ## PyModuleInit -/
 
-/--
-The type of a Python module initialization function.
-
-**API Caveat:** The definition of {name}`PyModuleInit` is not part of Nerodia's
-public API. Nevertheless, it is exposed due to the limitations of Lean's compiler.
--/
+/-- The type of a Python module initialization function. -/
 @[irreducible, expose] -- for codegen
 public def PyModuleInit :=
   (mod : CPyArg moduleType) → CPyUnitIO
@@ -191,21 +150,16 @@ public instance : Inhabited PyModuleInit := ⟨.ofPyIO fun _ => return⟩
 
 /-! ## PyAttrInit -/
 
-/--
-The type of a Python module attribute initialization function.
-
-**API Caveat:** The definition of {name}`PyAttrInit` is not part of Nerodia's
-public API. Nevertheless, it is exposed due to the limitations of Lean's compiler.
--/
+/-- The type of a Python module attribute initialization function. -/
 @[irreducible, expose] -- for codegen
 public def PyAttrInit :=
-  CPyIO Py.Raw
+  CPyIO PyObject
   deriving Nonempty
 
 unseal PyAttrInit in
 @[inline] public def PyAttrInit.ofCPyIO (x : CPyIO α) : PyAttrInit :=
-  x.raw
+  x.normalize
 
 /-- Internal function for {lit}`@[py_module_attr]` -/
-@[inline] public def Internal.mkPyAttrInit (x : CPyIO Py.Raw) : PyAttrInit :=
+@[inline] public def Internal.mkPyAttrInit (x : CPyIO PyObject) : PyAttrInit :=
   PyAttrInit.ofCPyIO x

@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.CovarianceBilinDual
+
+import Mathlib.Probability.Moments.Basic
 
 /-!
 # Covariance in Hilbert spaces
@@ -136,14 +137,14 @@ lemma covarianceBilin_map_const_add [CompleteSpace E] [IsProbabilityMeasure μ] 
     rw [covarianceBilin_of_not_memLp, covarianceBilin_of_not_memLp h]
     rw [(measurableEmbedding_addLeft _).memLp_map_measure_iff.not]
     contrapose h
-    convert! (memLp_const (-c)).add h
+    convert (memLp_const (-c)).add h
     ext; simp
 
 lemma covarianceBilin_apply_basisFun {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω}
     {μ : Measure Ω} [IsFiniteMeasure μ] {X : ι → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 μ) (i j : ι) :
     covarianceBilin (μ.map (fun ω ↦ toLp 2 (X · ω)))
       (basisFun ι ℝ i) (basisFun ι ℝ j) = cov[X i, X j; μ] := by
-  have (i : ι) := (hX i).aemeasurable
+  have (k : ι) := (hX k).aemeasurable
   rw [covarianceBilin_apply_eq_cov, covariance_map]
   · simp [basisFun_inner]; rfl
   · exact Measurable.aestronglyMeasurable (by fun_prop)
@@ -156,7 +157,7 @@ lemma covarianceBilin_apply_basisFun_self {ι Ω : Type*} [Fintype ι] {mΩ : Me
     covarianceBilin (μ.map (fun ω ↦ toLp 2 (X · ω)))
       (basisFun ι ℝ i) (basisFun ι ℝ i) = Var[X i; μ] := by
   rw [covarianceBilin_apply_basisFun hX, covariance_self]
-  have (i : ι) := (hX i).aemeasurable
+  have (k : ι) := (hX k).aemeasurable
   fun_prop
 
 lemma covarianceBilin_apply_pi {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω}
@@ -181,14 +182,16 @@ section covarianceOperator
 
 variable [CompleteSpace E]
 
-/-- The covariance operator of the measure `μ`. This is the bounded operator `F : E →L[ℝ] E`
+/--
+The covariance operator of the measure `μ`. This is the bounded operator `F : E →L[ℝ] E`
 associated to the continuous bilinear form `B : E →L[ℝ] E →L[ℝ] ℝ` such that
 `B x y = ∫ z, ⟪x, z⟫ * ⟪y, z⟫ ∂μ` (see `covarianceOperator_inner`). Namely we have
 `B x y = ⟪F x, y⟫`.
 
 Note that the bilinear form `B` is the _uncentered_ covariance bilinear form associated to the
 measure `µ`, which is not to be confused with the covariance bilinear form defined earlier in this
-file as `covarianceBilin μ`. -/
+file as `covarianceBilin μ`.
+-/
 noncomputable def covarianceOperator (μ : Measure E) : E →L[ℝ] E :=
   continuousLinearMapOfBilin <| ContinuousLinearMap.bilinearComp (uncenteredCovarianceBilinDual μ)
     (toDualMap ℝ E).toContinuousLinearMap (toDualMap ℝ E).toContinuousLinearMap

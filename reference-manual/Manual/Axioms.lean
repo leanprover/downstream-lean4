@@ -72,7 +72,7 @@ theorem two_eq_five : 2 = 5 := false_is_true.elim
 
 Inconsistency may also arise from axioms that are incompatible with other properties of Lean.
 For example, parametricity is a powerful reasoning technique when used in languages that support it, but it is not compatible with Lean's standard axioms.
-If parametricity held, then the “free theorem” from the introduction to Wadler's [_Theorems for Free_](https://dl.acm.org/doi/pdf/10.1145/99370.99404) (1989), which describes a technique for using parametricity to derive theorems about polymorphic functions, would be true.
+If parametricity held, then the “free theorem” from the introduction to Wadler's [{title}[Theorems for Free]](https://dl.acm.org/doi/pdf/10.1145/99370.99404) (1989), which describes a technique for using parametricity to derive theorems about polymorphic functions, would be true.
 As an axiom, it reads:
 ```lean
 axiom List.free_theorem {α β}
@@ -204,12 +204,31 @@ Uses of this axiom are not intended to occur in finished proofs, as it can be us
 
 In addition to the standard axioms, proofs by native evaluation introduce a dedicated axiom for each computation that is asserted by the compiled code.
 These axioms track proofs that depend on the correctness of the entire compiler, and not just on the much smaller {tech}`kernel`.
+By default, Lean rejects declarations that refer directly to these axioms unless the option {option}`trustEvalAsAxioms` is set to {lean}`true` or the axiom results from a use of {tactic}`bv_decide`.
+The check is not transitive; declarations that refer to other declarations that themselves use native evaluation axioms do not require {option}`trustEvalAsAxioms` to be enabled, though the axiom still appears in their {keywordOf Lean.Parser.Command.printAxioms}`#print axioms` output.
+
+{optionDocs trustEvalAsAxioms}
 
 :::example "Axioms and the `native_decide` Tactic"
 The {tactic}`native_decide` tactic creates a bespoke axiom for each invocation.
 This allows each axiom to be audited for the precise statement that it proves.
 
+Using {tactic}`native_decide` without {option}`trustEvalAsAxioms` in results in an error:
+```lean (name := printAxExC1) +error -keep
+def bigSum : (List.range 1_001).sum = 500_500 := by native_decide
+```
+```leanOutput printAxExC1
+`native_decide` uses native computation, which requires trusting the Lean compiler
+
+It proves the goal by evaluating code like `#eval` does, following `@[implemented_by]` and `@[extern]` implementations, and asserting the result as a new axiom, instead of constructing a proof that the kernel can check. Relying on such a proof means trusting the Lean compiler and all `@[implemented_by]` and `@[extern]` implementations involved, including those introduced by `unsafe` terms, in addition to the kernel. `#print axioms` lists the axiom `bigSum._native.native_decide.ax_1` for this declaration and every declaration depending on it, and `lake comparator` and `lake check` fail on them.
+
+If this is acceptable, native computation can be allowed for a single declaration using `set_option trustEvalAsAxioms true in`, or for an entire project by setting `trustEvalAsAxioms` to `true` in the `leanOptions` of the Lake package configuration.
+```
+
+With the option enabled, the proof is accepted.
+{keywordOf Lean.Parser.Command.printAxioms}`#print axioms` lists the axiom:
 ```lean (name := printAxExC2)
+set_option trustEvalAsAxioms true in
 def bigSum : (List.range 1_001).sum = 500_500 := by native_decide
 #print axioms bigSum
 ```

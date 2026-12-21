@@ -4,10 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Mac Malone
 -/
 module
-public import Nerodia.Data.Types
+public import Nerodia.Data.PyModule.Type
 public import Nerodia.Control.CPyIO
 
 namespace Nerodia
+
+open Classical in
+/-- Returns whether {lean}`self` is an instance of {lit}`types.ModuleType`. -/
+@[extern "nerodia_py_object_is_module_instance"]
+def PyObject.isModuleInstance (self : @& PyObject) : Bool :=
+  self ⦂ moduleType
+
+open PyObject in
+public instance : DecidablePy moduleType := private_decl%
+  (Internal.decPy isModuleInstance (by simp [isModuleInstance]))
 
 /--
 Imports the module named {lean}`modName`.

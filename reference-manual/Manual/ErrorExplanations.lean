@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Joseph Rotella, Rob Simmons
 -/
 
-import Manual.Meta.ErrorExplanation
+import Manual.Meta
 import Manual.ErrorExplanations.CtorResultingTypeMismatch
 import Manual.ErrorExplanations.DependsOnNoncomputable
 import Manual.ErrorExplanations.InductionWithNoAlts
@@ -14,7 +14,6 @@ import Manual.ErrorExplanations.InferBinderTypeFailed
 import Manual.ErrorExplanations.InferDefTypeFailed
 import Manual.ErrorExplanations.InvalidDottedIdent
 import Manual.ErrorExplanations.InvalidField
-import Manual.ErrorExplanations.ProjNonPropFromProp
 import Manual.ErrorExplanations.PropRecLargeElim
 import Manual.ErrorExplanations.RedundantMatchAlt
 import Manual.ErrorExplanations.SynthInstanceFailed
@@ -33,11 +32,11 @@ inline_extension Inline.errorExplanationShortName (errorName : Name) where
   extraCss := [".error-explanation-short-name { hyphenate-character: ''; }"]
   toTeX := none
   toHtml := some fun _go _id info _content =>
-    open Verso.Output Html in do
+    open Verso.Output in do
     let .ok (some errorName) := fromJson? (α := Option String) info
       | reportError "Invalid data for explanation name element"
         pure .empty
-    let html := {{ <code class="error-explanation-short-name">{{errorName}}</code> }}
+    let html := html%{<code class="error-explanation-short-name">{errorName}</code>}
     return html
 
 
@@ -97,8 +96,6 @@ by Lean when processing a source file. All error names listed below have the
 {include 0 Manual.ErrorExplanations.InvalidDottedIdent}
 
 {include 0 Manual.ErrorExplanations.InvalidField}
-
-{include 0 Manual.ErrorExplanations.ProjNonPropFromProp}
 
 {include 0 Manual.ErrorExplanations.PropRecLargeElim}
 

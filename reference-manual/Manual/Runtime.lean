@@ -275,29 +275,29 @@ This emits the following IR:
         ret x_2
       List.cons →
         let x_3 : tobj := proj[1] x_1;
-        block_4 (x_5 : tobj) (x_6 : u8) :=
-          let x_7 : tagged := ctor_0[PUnit.unit];
-          let x_8 : tobj := discardElems._redArg x_3;
-          block_9 (x_10 : obj) :=
-            ret x_10;
-          case x_6 : u8 of
+        block_1 (x_4 : tobj) (x_5 : u8) :=
+          let x_6 : tagged := ctor_0[PUnit.unit];
+          let x_7 : tobj := discardElems._redArg x_3;
+          block_2 (x_8 : obj) :=
+            ret x_8;
+          case x_5 : u8 of
           Bool.false →
-            set x_5[1] := x_8;
-            set x_5[0] := x_7;
-            jmp block_9 x_5
+            set x_4[1] := x_7;
+            set x_4[0] := x_6;
+            jmp block_2 x_4
           Bool.true →
-            let x_11 : obj := ctor_1[List.cons] x_7 x_8;
-            jmp block_9 x_11;
-        let x_12 : u8 := isShared x_1;
-        case x_12 : u8 of
+            let x_9 : obj := ctor_1[List.cons] x_6 x_7;
+            jmp block_2 x_9;
+        let x_10 : u8 := isShared x_1;
+        case x_10 : u8 of
         Bool.false →
-          let x_13 : tobj := proj[0] x_1;
-          dec x_13;
-          jmp block_4 x_1 x_12
+          let x_11 : tobj := proj[0] x_1;
+          dec x_11;
+          jmp block_1 x_1 x_10
         Bool.true →
           inc x_3;
           dec x_1;
-          jmp block_4 ◾ x_12
+          jmp block_1 ◾ x_10
 [Compiler.IR] [result]
     def discardElems (x_1 : ◾) (x_2 : tobj) : tobj :=
       let x_3 : tobj := discardElems._redArg x_2;
@@ -305,8 +305,8 @@ This emits the following IR:
 ```
 
 In the IR, the {name}`List.cons` case explicitly checks whether the argument value is shared (i.e. whether its reference count is greater than one).
-If the reference is unique, the reference count of the discarded list element `x_5` is decremented and the constructor value is reused.
-If it is shared, a new {name}`List.cons` is allocated in `x_11` for the result.
+If the reference is unique, the reference count of the discarded list element `x_11` is decremented and the constructor value is reused.
+If it is shared, a new {name}`List.cons` is allocated in `x_9` for the result.
 :::
 
 
@@ -411,12 +411,12 @@ local macro "..." : term => ``(«...»)
 
 In the {tech (key := "application binary interface")}[ABI], Lean types are translated to C types as follows:
 
-* The integer types {lean}`UInt8`, …, {lean}`UInt64`, {lean}`USize` are represented by the C types {C}`uint8_t`, ..., {C}`uint64_t`, {C}`size_t`, respectively.
+* The integer types {lean}`UInt8`, …, {lean}`UInt64`, {lean}`USize` are represented by the C types {C}`uint8_t`, …, {C}`uint64_t`, {C}`size_t`, respectively.
   If their {ref "fixed-int-runtime"}[run-time representation] requires {tech (key := "boxed")}[boxing], then they are unboxed at the FFI boundary.
 * {lean}`Char` is represented by {C}`uint32_t`.
 * {lean}`Float` is represented by {C}`double`.
 * {name}`Nat` and {name}`Int` are represented by {C}`lean_object *`.
-  Their runtime values is either a pointer to an opaque bignum object or, if the lowest bit of the “pointer” is 1 ({C}`lean_is_scalar`), an encoded natural number or integer ({C}`lean_box`/{C}`lean_unbox`).
+  Their runtime values is either a pointer to an opaque arbitrary-precision integer object or, if the lowest bit of the “pointer” is 1 ({C}`lean_is_scalar`), an encoded natural number or integer ({C}`lean_box`/{C}`lean_unbox`).
 * A universe {lean}`Sort u`, type constructor {lean}`... → Sort u`, or proposition {lean}`p`​` :`{lean}` Prop` is {tech}[irrelevant] and is either statically erased (see above) or represented as a {C}`lean_object *` with the runtime value {C}`lean_box(0)`
 * The ABI for other inductive types that don't have special compiler support depends on the specifics of the type.
   It is the same as the {ref "run-time-inductives"}[run-time representation] of these types.

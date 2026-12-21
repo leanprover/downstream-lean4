@@ -14,6 +14,7 @@ public import Verso.Output.Html
 public import Verso.Output.Html.CssVars
 public import Verso.Output.Html.KaTeX
 public import Verso.Output.Html.ElasticLunr
+import Verso.Output.Html.Page
 public import Verso.Doc.Lsp
 public import Verso.Doc.Elab
 public import Verso.FS
@@ -28,6 +29,7 @@ public import VersoManual.Basic
 public import VersoManual.TeX
 public import VersoManual.TeX.Config
 public import VersoManual.Html
+public import Verso.Output.Html.Hoist
 public import VersoManual.Html.Config
 public import VersoManual.Html.Features
 public import VersoManual.Html.Style
@@ -61,6 +63,7 @@ open Verso.FS
 open Verso.Doc Elab
 open Verso.Multi
 open Verso.Genre.Manual.TeX
+open Verso.Genre.Manual.Html
 open Verso.Genre.Manual.WordCount
 
 open Verso.Code (LinkTargets)
@@ -166,7 +169,7 @@ inline_extension Inline.ref (canonicalName : String) (domain : Option Name) (rem
               if h : objs.size = 1 then
                 let obj := objs[0]
                 let dest := obj.link.link
-                return {{<a href={{dest}} data-verso-remote={{remote}}>{{← content.mapM go}}</a>}}
+                return html%{<a href={dest} data-verso-remote={remote}>{← content.mapM go}</a>}
               else
                 let dests := objs.map (s!" * {·.link.link}") |>.toList |> "\n".intercalate
                 reportError s!"Remote '{remote}' domain '{domain}' contains multiple destinations for '{name}':\n{dests}"
@@ -176,7 +179,7 @@ inline_extension Inline.ref (canonicalName : String) (domain : Option Name) (rem
         -- If any error was logged, just don't emit a link
         content.mapM go
       | .ok {resolvedDestination := some dest, ..} =>
-        pure {{<a href={{dest.link}}>{{← content.mapM go}}</a>}}
+        pure html%{<a href={dest.link}>{← content.mapM go}</a>}
 
 section
 open Lean
@@ -215,13 +218,13 @@ meta def ref : RoleExpanderOf RoleArgs
 block_extension Block.paragraph where
   traverse := fun _ _ _ => pure none
   toTeX :=
-    some <| fun _ go _ _ content => do
+    some <| fun _ go _ _ content => Verso.Doc.TeX.withBlocksNotAsParagraphs do
       pure <| .seq <| ← content.mapM fun b => do
         pure <| .seq #[← go b, .raw "\n"]
   toHtml :=
     open Verso.Output.Html in
     some <| fun _ go _ _ content => do
-      pure <| {{<div class="paragraph">{{← content.mapM go}}</div>}}
+      pure <| html%{<div class="paragraph">{← content.mapM go}</div>}
 
 /--
 Indicates that all the block-level elements contained within the directive are a single logical
@@ -341,12 +344,8 @@ def traverseMulti (depth : Nat) (path : Path) (part : Part Manual) : TraverseM (
         pure <| .mk (← title.mapM Manual.traverseInline) titleString «meta» content' subParts'
 
 open Verso.Output.Html in
-def TraverseState.ofConfig (config : HtmlConfig) : TraverseState := Id.run do
-  let mut st : TraverseState := .initialize config.toHtmlAssets
-  for f in config.features do
-    for li in f.licenseInfo do
-      st := st.addLicenseInfo li
-  return st
+def TraverseState.ofConfig (config : HtmlConfig) : TraverseState :=
+  .initialize config.toHtmlAssets
 
 /--
 The monad in which manuals are converted to an output format.
@@ -379,11 +378,12 @@ def traverse (text : Part Manual) (config : Config) : EmitM (Part Manual × Trav
     let endTime ← IO.monoMsNow
     if config.verbose then
       IO.println s!"  ... pass {i} completed in {endTime - startTime} ms"
-    if text' == text && state' == state then
-      return (text', state')
-    else
-      state := state'
-      text := text'
+    let done := text' == text && state' == state
+    state := state'
+    text := text'
+    if done then break
+  for message in state.toHtmlAssets.conflicts do
+    reportError message
   return (text, state)
 
 
@@ -423,6 +423,7 @@ def emitTeX (config : Config) (text : Part Manual) : EmitM Unit := do
   let frontMatter := frontMatter ++ frontParts
   let (chapters, extra) ← mainMatter.mapM (·.toTeX (m := EmitM) none (opts, {}, state, {})) extra
   let (appendices, extra) ← backMatter.mapM (·.toTeX (m := EmitM) none (opts, {}, state, {})) extra
+  let (title, extra) ← text.titleToTeX (m := EmitM) (opts, {}, state, {}) extra
   let dir := config.destination.join "tex"
   ensureDir dir
   let packages := state.texPackages
@@ -430,7 +431,8 @@ def emitTeX (config : Config) (text : Part Manual) : EmitM Unit := do
   withFile (dir.join "main.tex") .write fun h => do
     if config.verbose then
       IO.println s!"Saving {dir.join "main.tex"}"
-    h.putStrLn (preamble text.titleString authors date packages.toList preambleItems.toList config.twoside)
+    h.putStrLn <|
+      preamble title.asString authors date packages.toList preambleItems.toList config.twoside
     -- \frontmatter is inserted by our hardcoded preamble before the ToC, so it doesn't get inserted
     -- here. If there's any text at the start of the front matter, then we need to clear it to a new
     -- recto page after the ToC
@@ -453,7 +455,8 @@ def emitTeX (config : Config) (text : Part Manual) : EmitM Unit := do
   for (f, content) in extra.extraFiles do
     IO.FS.writeFile (dir / f) content
 
-open Verso.Output (Html)
+open Verso.Output
+open Lean (Html)
 
 instance [Monad m] : Inhabited (StateT (State Html) m Html.Toc) := ⟨pure default⟩
 
@@ -492,13 +495,19 @@ partial def toc [Monad m] [Html.ToHtml Manual m (Doc.Inline Manual)] [MonadLiftT
     let children ← sub.mapM (fun p => toc depth' opts (ctxt'.inPart p) state definitionIds linkTargets p)
     pure {
       title := titleHtml,
-      shortTitle := meta.bind (·.shortTitle) |>.map Html.ofString,
+      shortTitle := meta.bind (·.shortTitle) |>.map Html.text,
       path := ctxt'.path,
       id := v.toString,
       sectionNum := ctxt.sectionNumber.mapM _root_.id,
       children := children.toList
     }
 
+/--
+Orders scripts so that each one comes after the files listed in its {name (full := StaticJsFile.after)}`after`
+field.
+
+Other scripts keep their relative order. Scripts with dependencies that can't be satisfied come last.
+-/
 partial def sortJs (extraJs : Array (Bool × StaticJsFile)) : Array (Bool × StaticJsFile) :=
   helper #[] extraJs
 where
@@ -548,22 +557,26 @@ def page (toc : List Html.Toc)
     (extraHead := config.extraHead |>.push extraHead)
     (extraContents := config.extraContents)
 
-def relativizeLinks (html : Html) : Html :=
-    -- Make all absolute URLS be relative to the site root, because that'll make them `<base>`-relative
-    Html.relativize #[] html
+open Verso.Output.Html in
+def renderPage (config : Config) (html : Html) : IO String := do
+  -- The policy pass comes last so that it sees every script that ends up on the page.
+  let html ← IO.ofExcept <| finalizePage (some config.contentSecurityPolicy) html
+    (relativizeLinks := some Path.root)
+  pure html.render
+
 
 open Output.Html in
-def xref (toc : List Html.Toc) (xrefJson : String) (findJs : String) (state : TraverseState) (config : Config) : Html :=
-  page toc #["find"] "Cross-Reference Redirection" "Cross-Reference Redirection" {{
+def xref (toc : List Html.Toc) (findJs : String) (state : TraverseState) (config : Config) : Html :=
+  page toc #["find"] "Cross-Reference Redirection" "Cross-Reference Redirection" html%{
     <section>
       <h1 id="title"></h1>
       <div id="message"></div>
     </section>
-  }}
+  }
   state
   config
   (localItems := #[])
-  (extraJs := [s!"window.xref = {xrefJson};\n" ++ findJs])
+  (extraJs := [findJs])
 
 def emitXrefsJson (dir : System.FilePath) (state : TraverseState) : IO Unit := do
   let out := xrefJson state.domains state.externalTags
@@ -571,10 +584,11 @@ def emitXrefsJson (dir : System.FilePath) (state : TraverseState) : IO Unit := d
   let xrefJson := toString out
   IO.FS.writeFile (dir / "xref.json") xrefJson
 
-def emitFindHtml (toc : List Html.Toc) (dir : System.FilePath) (state : TraverseState) (xrefJson : String) (config : Config) : IO Unit := do
+def emitFindHtml (toc : List Html.Toc) (dir : System.FilePath) (state : TraverseState) (config : Config) : IO Unit := do
   emitXrefsJson dir state
   ensureDir (dir / "find")
-  IO.FS.writeFile (dir / "find" / "index.html") (Html.doctype ++ (relativizeLinks <| xref toc xrefJson find.js state config).asString)
+  IO.FS.writeFile (dir / "find" / "index.html")
+    (Html.doctype ++ (← renderPage config (xref toc find.js state config)))
 
 open Output.Html in
 /--
@@ -586,22 +600,22 @@ def searchResultsPage (toc : List Html.Toc) (bookTitle : Html) (state : Traverse
   -- `bookTitle` (fourth arg) becomes the `.header-title` content; the `<h1>"Search"</h1>`
   -- below is the page heading inside the main content. `"Search"` is only the `<title>`.
   --
-  page toc #["search"] "Search" bookTitle {{
+  page toc #["search"] "Search" bookTitle html%{
     <section class="search-page">
-      <h1>"Search"</h1>
+      <h1>Search</h1>
       <div data-search-host class="search-page-host"></div>
-      <noscript><p>"This search feature requires JavaScript."</p></noscript>
+      <noscript><p>This search feature requires JavaScript.</p></noscript>
       <div id="search-page-results"></div>
       <script type="module" src="-verso-search/search-page.js"></script>
     </section>
-  }}
+  }
   state config
   (localItems := #[])
   /-
   Start the xref.json download in parallel with script loading. The search page JS can't fetch it
   until it runs, so without the preload the data fetch sits at the tail of the critical path.
   -/
-  (extraHead := {{<link rel="preload" href="xref.json" as="fetch"/>}})
+  (extraHead := html%{<link rel="preload" href="xref.json" as="fetch" crossorigin="anonymous"/>})
 
 def emitSearchResultsHtml
     (toc : List Html.Toc) (dir : System.FilePath) (bookTitle : Html)
@@ -609,7 +623,7 @@ def emitSearchResultsHtml
   ensureDir (dir / "search")
   IO.FS.writeFile
     (dir / "search" / "index.html")
-    (Html.doctype ++ (relativizeLinks <| searchResultsPage toc bookTitle state config).asString)
+    (Html.doctype ++ (← renderPage config (searchResultsPage toc bookTitle state config)))
 
 
 section
@@ -763,25 +777,27 @@ where
     let definitionIds := state.definitionIds ctxt
     let linkTargets := config.linkTargets state (← readThe AllRemotes)
     let titleHtml ← Html.seq <$> text.title.mapM (Manual.toHtml opts ctxt state definitionIds linkTargets {})
+    let heading :=
+      partHeading state ctxt (text.metadata.bind (·.id)) 1 titleHtml (showNumber := false) (showPermalink := false)
     let introHtml ← Html.seq <$> text.content.mapM (Manual.toHtml opts ctxt state definitionIds linkTargets {})
     let bookToc ← text.subParts.mapM (fun p => toc 0 opts (ctxt.inPart p) state definitionIds linkTargets p)
     let bookTocHtml := open Verso.Output.Html in
-      if bookToc.size > 0 then {{
+      if bookToc.size > 0 then html%{
         <section>
-        <h2>"Table of Contents"</h2>
-        <ol class="section-toc">{{bookToc.map (·.html config.rootTocDepth)}}</ol>
+        <h2>Table of Contents</h2>
+        <ol class="section-toc">{bookToc.map (·.html config.rootTocDepth)}</ol>
         </section>
-      }} else .empty
+      } else .empty
     let contents ←
       Html.seq <$>
       text.subParts.mapM fun p =>
         Manual.toHtml { opts with headerLevel := 2 } (ctxt.inPart p) state definitionIds linkTargets {} p
     let pageContent := open Verso.Output.Html in
-      {{<section>
-          {{Html.titlePage titleHtml authors authorshipNote introHtml}}
-          {{bookTocHtml}}
-          {{contents}}
-        </section>}}
+      html%{<section>
+          {Html.titlePage heading authors authorshipNote introHtml}
+          {bookTocHtml}
+          {contents}
+        </section>}
     let toc := (← text.subParts.mapM (toc 0 opts ctxt state definitionIds linkTargets)).toList
     let thisPageToc : Array Html ← do
       let (errs, items) ← localContents opts ctxt state text
@@ -792,8 +808,7 @@ where
       if let some alt := text.metadata.bind (·.shortTitle) then
         alt
       else titleHtml
-    let xrefJson ← IO.FS.readFile (dir / "xref.json")
-    emitFindHtml toc dir state xrefJson config.toConfig
+    emitFindHtml toc dir state config.toConfig
     if .search ∈ config.features then
       emitSearchResultsHtml toc dir titleToShow state config.toConfig
     IO.FS.withFile (dir.join "verso-vars.css") .write fun h => do
@@ -805,20 +820,15 @@ where
       copyRecursively src (dir.join dest)
     for (src, dest) in config.extraFilesHtml do
       copyRecursively src (dir.join dest)
-    for f in state.extraJsFiles do
-      ensureDir (dir.join "-verso-data")
-      (dir / "-verso-data" / f.filename).parent |>.forM fun d => ensureDir d
-      IO.FS.writeFile (dir / "-verso-data" / f.filename) f.contents.js
-      if let some m := f.sourceMap? then
-        IO.FS.writeFile (dir / "-verso-data" / m.filename) m.contents
     state.writeFiles (dir / "-verso-data")
 
+    let rendered ← renderPage config.toConfig <|
+      page toc ctxt.path text.titleString titleToShow pageContent state config.toConfig thisPageToc (showNavButtons := false)
     IO.FS.withFile (dir.join "index.html") .write fun h => do
       if config.verbose then
         IO.println s!"Saving {dir.join "index.html"}"
       h.putStrLn Html.doctype
-      h.putStrLn <| Html.asString <| relativizeLinks <|
-        page toc ctxt.path text.titleString titleToShow pageContent state config.toConfig thisPageToc (showNavButtons := false)
+      h.putStrLn rendered
 
 
 /--
@@ -877,8 +887,7 @@ where
     state.writeFiles (root / "-verso-data")
 
     emitPart titleToShow authors authorshipNote toc opts ctxt state definitionIds linkTargets {} true config.htmlDepth root text
-    let xrefJson ← IO.FS.readFile (root / "xref.json")
-    emitFindHtml toc root state xrefJson config.toConfig
+    emitFindHtml toc root state config.toConfig
     if .search ∈ config.features then
       emitSearchResultsHtml toc root titleToShow state config.toConfig
 
@@ -890,13 +899,8 @@ where
       (root : Bool) (depth : Nat) (dir : System.FilePath) (part : Part Manual) : StateT (State Html) (ReaderT AllRemotes (ReaderT ExtensionImpls (BuildLogT IO))) Unit := do
     let thisFile := part.metadata.bind (·.file) |>.getD (part.titleString.sluggify.toString)
     let dir := if root then dir else dir.join thisFile
-    let sectionNum := sectionHtml ctxt
-    let pageTitleHtml := sectionNum ++ (← Html.seq <$> part.title.mapM (Manual.toHtml opts ctxt state definitionIds linkTargets codeOptions))
-    let titleHtml :=
-      pageTitleHtml ++
-      if let some id := part.metadata.bind (·.id) then
-        permalink id state
-      else .empty
+    let titleHtml ← Html.seq <$> part.title.mapM (Manual.toHtml opts ctxt state definitionIds linkTargets codeOptions)
+    let heading := partHeading state ctxt (part.metadata.bind (·.id)) 1 titleHtml
     let introHtml ← Html.seq <$> part.content.mapM (Manual.toHtml opts ctxt state definitionIds linkTargets codeOptions)
     let contents ←
       if depth == 0 || part.htmlSplit == .never then
@@ -918,28 +922,29 @@ where
     let subToc ← part.subParts.mapM (fun p => toc depth opts (ctxt.inPart p) state definitionIds linkTargets p)
     let pageContent :=
       if root then
-        let subTocHtml := if subToc.size > 0 then {{
+        let subTocHtml := if subToc.size > 0 then html%{
             <section>
-            <h2>"Contents"</h2>
-            <ol class="section-toc">{{subToc.map (·.html config.rootTocDepth)}}</ol>
+            <h2>Contents</h2>
+            <ol class="section-toc">{subToc.map (·.html config.rootTocDepth)}</ol>
             </section>
-          }}
+          }
         else .empty
-        {{<section>{{Html.titlePage titleHtml authors authorshipNote introHtml ++ contents}} {{subTocHtml}}</section>}}
+        html%{<section>{Html.titlePage heading authors authorshipNote introHtml ++ contents}{subTocHtml}</section>}
       else
         let subTocHtml :=
           if (depth > 0 && part.htmlSplit != .never) && subToc.size > 0 && part.htmlToc then
-            {{<ol class="section-toc">{{subToc.map (·.html config.sectionTocDepth)}}</ol>}}
+            html%{<ol class="section-toc">{subToc.map (·.html config.sectionTocDepth)}</ol>}
           else .empty
-        {{<section><h1>{{titleHtml}}</h1> {{introHtml}} {{contents}} {{subTocHtml}}</section>}}
+        html%{<section>{heading.toHtml}{introHtml}{contents}{subTocHtml}</section>}
 
     ensureDir dir
+    let rendered ← renderPage config.toConfig <|
+      page bookContents ctxt.path part.titleString bookTitle pageContent state config.toConfig thisPageToc
     IO.FS.withFile (dir.join "index.html") .write fun h => do
       if config.verbose then
         IO.println s!"Saving {dir.join "index.html"}"
       h.putStrLn Html.doctype
-      h.putStrLn <| Html.asString <| relativizeLinks <|
-        page bookContents ctxt.path part.titleString bookTitle pageContent state config.toConfig thisPageToc
+      h.putStrLn rendered
     if depth > 0 ∧ part.htmlSplit != .never then
       for p in part.subParts do
         let nextFile := p.metadata.bind (·.file) |>.getD (p.titleString.sluggify.toString)

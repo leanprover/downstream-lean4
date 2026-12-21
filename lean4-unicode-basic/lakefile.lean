@@ -14,17 +14,18 @@ package UnicodeBasic where
 
 target UnicodeCLib pkg : FilePath := do
   let mut oFiles : Array (Job FilePath) := #[]
-  for file in (← (pkg.dir / "UnicodeCLib").readDir) do
+  -- `readDir` lists files in no particular order; sort them so that the archive is reproducible.
+  let files := (← (pkg.dir / "UnicodeCLib").readDir).qsort (·.fileName < ·.fileName)
+  for file in files do
     if file.path.extension == some "c" then
       let obj := pkg.buildDir / "UnicodeCLib" / ((file.fileName.dropSuffix ".c" |>.copy) ++ ".o")
       let src ← inputTextFile file.path
       let weakArgs := #["-I", (← getLeanIncludeDir).toString, "-I", (pkg.dir / "UnicodeCLib").toString, "-O", "-fPIC"]
-      oFiles := oFiles.push <| ← buildO obj src weakArgs
+      oFiles := oFiles.push <| ← buildO obj src weakArgs (extraDepTrace := getLeanTrace)
   let name := nameToStaticLib "unicodeclib"
   buildStaticLib (pkg.sharedLibDir / name) oFiles
 
--- temporary fix for Windows
-meta if System.Platform.isWindows then
+-- Imported precompiled modules also need the Unicode C symbols.
 extern_lib libunicodeclib := UnicodeCLib.fetch
 
 @[default_target]

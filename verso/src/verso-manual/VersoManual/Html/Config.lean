@@ -5,24 +5,26 @@ Author: David Thrane Christiansen
 -/
 
 module
-public import Verso.Output.Html
+public import Lean.Data.Html
 import Verso.BEq
 public import Lean.Data.Json.FromToJson
 import VersoUtil.BinFiles.Z85
 public import VersoManual.Html.Features
 public import VersoManual.Html.JsFile
 public import VersoManual.LicenseInfo
+public import Verso.Output.Html.ContentSecurityPolicy
 
 namespace Verso.Genre.Manual
 open Lean
+open Verso.Output.Html
 
 public structure HtmlConfig extends HtmlAssets where
   htmlDepth := 2
   extraFilesHtml : List (System.FilePath × String) := []
   /-- Extra elements to add to every page's `head` tag -/
-  extraHead : Array Output.Html := #[]
+  extraHead : Array Html := #[]
   /-- Extra elements to add to every page's contents -/
-  extraContents : Array Output.Html := #[]
+  extraContents : Array Html := #[]
   /-- The URL from which to draw the logo to show, if any -/
   logo : Option String := none
   /-- The URL that the logo should link to, if any (default is site root) -/
@@ -41,13 +43,14 @@ public structure HtmlConfig extends HtmlAssets where
   `none` means "unlimited".
   -/
   rootTocDepth : Option Nat := some 1
+  contentSecurityPolicy : ContentSecurityPolicy.Config := {}
   -- This overrides the default value in HtmlAssets. That type may be used in other contexts where
   -- KaTeX isn't appropriate; here, we want to initialize it properly.
   features := .all
 
 public instance : ToJson HtmlConfig where
   toJson := private fun
-    | { toHtmlAssets, htmlDepth, extraFilesHtml, extraHead, extraContents, logo, logoLink, sourceLink, issueLink, sectionTocDepth, rootTocDepth } =>
+    | { toHtmlAssets, htmlDepth, extraFilesHtml, extraHead, extraContents, logo, logoLink, sourceLink, issueLink, sectionTocDepth, rootTocDepth, contentSecurityPolicy } =>
       json%{
         "toHtmlAssets": $toHtmlAssets,
         "htmlDepth": $htmlDepth,
@@ -59,7 +62,8 @@ public instance : ToJson HtmlConfig where
         "sourceLink": $sourceLink,
         "issueLink": $issueLink,
         "sectionTocDepth": $sectionTocDepth,
-        "rootTocDepth": $rootTocDepth
+        "rootTocDepth": $rootTocDepth,
+        "contentSecurityPolicy": $contentSecurityPolicy
       }
 
 public instance : FromJson HtmlConfig where
@@ -75,4 +79,5 @@ public instance : FromJson HtmlConfig where
     let issueLink <- v.getObjValAs? _ "issueLink"
     let sectionTocDepth <- v.getObjValAs? _ "sectionTocDepth"
     let rootTocDepth <- v.getObjValAs? _ "rootTocDepth"
-    return { toHtmlAssets, htmlDepth, extraFilesHtml, extraHead, extraContents, logo, logoLink, sourceLink, issueLink, sectionTocDepth, rootTocDepth }
+    let contentSecurityPolicy <- v.getObjValAs? _ "contentSecurityPolicy"
+    return { toHtmlAssets, htmlDepth, extraFilesHtml, extraHead, extraContents, logo, logoLink, sourceLink, issueLink, sectionTocDepth, rootTocDepth, contentSecurityPolicy }

@@ -4,26 +4,21 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Mac Malone
 -/
 
-import Lean.Elab.Command
-import Lean.Elab.InfoTree
-
-import Verso
-import Verso.Doc.ArgParse
-import Verso.Doc.Elab.Monad
-import VersoManual
-import Verso.Code
-
-import SubVerso.Highlighting
-import SubVerso.Examples
-
-import Manual.Meta.Basic
-import Manual.Meta.ExpectString
-import Manual.Meta.LexedText
-
+module
+public meta import Lake.Load.Manifest
+public import Manual.Meta.LexedText.Basic
+public meta import Manual.Meta.LexedText.Basic
+public meta import Verso.Doc.Elab.Monad
+public import VersoManual.Basic
 import Lake.Load.Manifest
+import Verso.Doc.Elab.Monad
+meta import Verso.Parser
+public meta import Verso.Parser
+
+public section
 
 open Lean Elab
-open Verso ArgParse Doc Elab Genre.Manual Html Code Highlighted.WebAssets
+open Verso ArgParse Doc Elab Genre.Manual Html Code
 open SubVerso.Highlighting Highlighted
 
 open Lean.Elab.Tactic.GuardMsgs
@@ -33,7 +28,8 @@ namespace Manual
 open Lean.Parser in
 open Verso.Parser in
 open LexedText in
-def jsonHl : Highlighter where
+/-- A highlighter for JSON. -/
+meta def jsonHl : Highlighter where
   name := "json"
   lexer :=
     token `brace (chFn '{' <|> chFn '}') <|>
@@ -47,8 +43,8 @@ def jsonHl : Highlighter where
   tokenClass := fun s => some (toString s.getKind)
 
 
-private def parseJson (str : StrLit) : DocElabM (Json × LexedText) := do
-  let s := str.getString
+private meta def parseJson [Verso.Literal k] (str : TSyntax k) : DocElabM (Json × LexedText) := do
+  let s := Verso.Literal.decode str
   let json ←
     match Json.parse s with
     | .ok json => pure json
@@ -94,31 +90,59 @@ block_extension Block.json (value : LexedText) where
   traverse _ _ _ := pure none
   toTeX := none
   extraCss := [json.css]
-  toHtml := some <| fun _ _ _ info _ => open Verso.Output.Html in do
+  toHtml := some <| fun _ _ _ info _ => do
     let .ok (v : LexedText) := fromJson? info
       | reportError s!"Failed to deserialize {info} as lexer-enhanced text"; pure .empty
-    pure {{<pre class="json">{{v.toHtml}}</pre>}}
+    pure html%{<pre class="json">{v.toHtml}</pre>}
 
 /--
 Check that contents of the block is a valid manifest file.
 -/
 @[code_block]
-def lakeManifest : CodeBlockExpanderOf Unit
+meta def lakeManifest : CodeBlockExpanderOf Unit
   | (), str => do
     let (json, toks) ← parseJson str
     match Lake.Manifest.decodeEntries json with
     | .ok _ => pure ()
     | .error e => throwError m!"Block is not a valid manifest: {e}"
-    ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $str])
+    ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $(quote str.getVersoCodeBlock)])
 
 /--
 Check that contents of the block is a valid package overrides file.
 -/
 @[code_block]
-def lakePackageOverrides : CodeBlockExpanderOf Unit
+meta def lakePackageOverrides : CodeBlockExpanderOf Unit
   | (), str => do
     let (json, toks) ← parseJson str
     match fromJson? json with
     | .ok (_ : Lake.Manifest) => pure ()
     | .error e => throwError m!"Block is not a valid package overrides file: {e}"
-    ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $str])
+    ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $(quote str.getVersoCodeBlock)])
+
+inline_extension Inline.json (value : LexedText) where
+  data := toJson value
+  traverse _ _ _ := pure none
+  toTeX := none
+  extraCss := [json.css]
+  toHtml := some <| fun _ _ data _ => do
+    let .ok (v : LexedText) := fromJson? data
+      | reportError s!"Failed to deserialize {data} as lexer-enhanced text"; pure .empty
+    pure html%{<code class="json">{v.toHtml}</code>}
+
+/--
+Displays a JSON value with syntax highlighting.
+
+It reports an error if its contents are not valid JSON.
+-/
+@[role]
+meta def json : RoleExpanderOf Unit
+  | (), inlines => do
+    let #[arg] := inlines
+      | throwError "Expected exactly one argument"
+    let some { content := code, .. } := Lean.Doc.CodeView.of arg
+      | throwErrorAt arg "Expected a code literal that contains a JSON value"
+    let codeStr := code.getVersoCode
+    if let .error e := Json.parse codeStr then
+      throwErrorAt arg m!"Invalid JSON: {e}"
+    let toks ← LexedText.highlight jsonHl codeStr
+    ``(Verso.Doc.Inline.other (Inline.json $(quote toks)) #[Verso.Doc.Inline.code $(quote codeStr)])

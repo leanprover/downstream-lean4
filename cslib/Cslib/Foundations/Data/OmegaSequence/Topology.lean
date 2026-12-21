@@ -6,7 +6,7 @@ Authors: Ching-Tsun Chou
 
 module
 
-public import Cslib.Foundations.Data.OmegaSequence.Init
+public import Cslib.Foundations.Data.OmegaSequence.Init -- shake: keep
 public import Mathlib.Topology.Homeomorph.TransferInstance
 public import Mathlib.Topology.MetricSpace.PiNat
 
@@ -76,7 +76,7 @@ theorem cylinder_eq_prepend_range (xs : ωSequence α) (n : ℕ) :
 theorem isTopologicalBasis_cylinders :
     IsTopologicalBasis { s | ∃ (xs : ωSequence α) (n : ℕ), s = xs.cylinder n } := by
   convert Topology.IsInducing.isTopologicalBasis homeomorph.isInducing <|
-    PiNat.isTopologicalBasis_cylinders _
+    PiNat.isTopologicalBasis_cylinders _ using 1
   ext
   constructor
   · grind [cylinder]
