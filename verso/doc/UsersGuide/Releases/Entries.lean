@@ -29,6 +29,7 @@ public import UsersGuide.Releases.Entries.HeadingIds
 public import UsersGuide.Releases.Entries.HtmlNesting
 public import UsersGuide.Releases.Entries.HtmlPageFinalization
 public import UsersGuide.Releases.Entries.IncludeLicense
+public import UsersGuide.Releases.Entries.IncrementalTopLevelBlocks
 public import UsersGuide.Releases.Entries.InlineLeanElaboration
 public import UsersGuide.Releases.Entries.InlineLeanInfoview
 public import UsersGuide.Releases.Entries.KatexUpgrade
@@ -41,6 +42,7 @@ public import UsersGuide.Releases.Entries.ManualMarginalia
 public import UsersGuide.Releases.Entries.MathJax
 public import UsersGuide.Releases.Entries.MethodInMultiVerso
 public import UsersGuide.Releases.Entries.MissingDocstringMetric
+public import UsersGuide.Releases.Entries.NumberedBlocks
 public import UsersGuide.Releases.Entries.ReleaseNotesChapter
 public import UsersGuide.Releases.Entries.RoleDiagnostics
 public import UsersGuide.Releases.Entries.ScopedVariableHighlighting
