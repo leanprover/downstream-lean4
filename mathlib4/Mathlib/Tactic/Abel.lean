@@ -89,7 +89,7 @@ structure AbelNF.Config where
 declare_config_elab elabAbelNFConfig AbelNF.Config
 
 /-!
-### Operators spelled differently from the canonical ones
+## Operators spelled differently from the canonical ones
 
 `Sym.Arith` recognises `+`, `-`, negation, `•` by `ℕ` or `ℤ`, and `0` only when, after
 `Sym.canon`, the operator is pointer-equal to the module's canonical one for the carrier of the
