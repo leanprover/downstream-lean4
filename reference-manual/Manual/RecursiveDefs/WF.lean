@@ -522,7 +522,7 @@ This function definition may require a manual proof that uses the more general t
 Prod.Lex.right' {β} (s : β → β → Prop)
   {a₁ a₂ : Nat} {b₁ b₂ : β}
   (h₁ : a₁ ≤ a₂) (h₂ : s b₁ b₂) :
-  Prod.Lex Nat.lt s (a₁, b₁) (a₂, b₂)
+  Prod.Lex Nat.LT s (a₁, b₁) (a₂, b₂)
 ```
 
 ```lean -keep
