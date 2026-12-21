@@ -46,25 +46,25 @@ open Lean Elab Command in
 ```
 
 
-{docstring USize.LT}
+{docstring USize.LE}
 
-{docstring ISize.LT}
+{docstring ISize.LE}
 
-{docstring UInt8.LT}
+{docstring UInt8.LE}
 
-{docstring Int8.LT}
+{docstring Int8.LE}
 
-{docstring UInt16.LT}
+{docstring UInt16.LE}
 
-{docstring Int16.LT}
+{docstring Int16.LE}
 
-{docstring UInt32.LT}
+{docstring UInt32.LE}
 
-{docstring Int32.LT}
+{docstring Int32.LE}
 
-{docstring UInt64.LT}
+{docstring UInt64.LE}
 
-{docstring Int64.LT}
+{docstring Int64.LE}
 
 {docstring USize.LT}
 
