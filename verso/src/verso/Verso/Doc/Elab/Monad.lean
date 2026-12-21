@@ -15,6 +15,7 @@ public import Lean.DocString.View
 import Lean.DocString
 
 import SubVerso.Highlighting
+import Verso.Code.Highlighted
 import Verso.Doc
 import Verso.EnvExtension
 public import Verso.Doc.ArgParse
@@ -22,7 +23,7 @@ public import Verso.Doc.Elab.InlineString
 meta import Verso.Doc.Elab.InlineString
 public import Verso.Doc.Elab.Basic
 public import Verso.Doc.Elab.CallbackM
-import Verso.Doc.Elab.Chunks
+public import Verso.Doc.Elab.Chunks
 import Verso.Doc.Elab.ExpanderAttribute
 public import Verso.Doc.Name
 import Verso.Doc.DocName
@@ -211,6 +212,18 @@ public structure DocElabContext where
   the last child of each block, as {lit}`Incremental.childErrorSettings` decides.
   -/
   inParseErrorRecovery : Bool := false
+
+  /--
+  The prefix of the names of the chunks of the children of the blocks being elaborated. When it is
+  anonymous, the children don't have chunks.
+  -/
+  childDefinitionPrefix : Name := .anonymous
+
+  /--
+  The variables bound by {lit}`let` around the blocks being elaborated that their children's terms
+  may refer to, besides the document reconstruction placeholder.
+  -/
+  childLetVariables : Array Ident := #[]
 deriving Inhabited
 
 /--
@@ -248,7 +261,33 @@ public structure DocElabM.State where
   (Used only by the {lit}`Manual` genre at present.)
   -/
   highlightDeduplicationTable : Option SubVerso.Highlighting.Exporting := .none
+  /--
+  The delayed highlights: highlighted code that the document refers to by a generated name. Each
+  one's code is added to the deduplication table when the document is finished, also when it was
+  already computed when it was added.
+  -/
+  delayedHighlights : PersistentArray (Name × Task SubVerso.Highlighting.Highlighted) := {}
+  /--
+  The generator of the names of delayed highlights. Its names are under the declaration name of the
+  top-level block that is being elaborated, and under the document's constant name outside of
+  top-level blocks.
+  -/
+  delayedHighlightNames : DeclNameGenerator := {}
+  /--
+  The number of times that the elaboration of a block's children has started in the extent of
+  {lit}`delayedHighlightNames`. The counter is used to disambiguate saved highlighted code when a
+  block's children are elaborated as more than one array, as for two block quotes in a directive.
+  -/
+  delayedHighlightChildSequences : Nat := 0
 deriving Inhabited
+
+/--
+The initial state for elaborating the document whose constant name is {name}`docConstName`, with a
+deduplication table for highlighted code.
+-/
+public def DocElabM.State.init (docConstName : Name) : DocElabM.State where
+  highlightDeduplicationTable := some {}
+  delayedHighlightNames := .ofPrefix docConstName
 
 public structure PartElabM.State where
   partContext : PartContext
@@ -282,6 +321,11 @@ public structure PartElabM.State where
   term contains it.
   -/
   blockHasMissing : Bool := false
+  /--
+  The names of the block definitions that each compiled chunk of consecutive top-level blocks
+  contains, in order, by the chunk's name.
+  -/
+  blockChunks : NameMap (Array Name) := {}
 deriving Inhabited
 
 public def PartElabM.State.init (rangeSyntax : Syntax) (selectionSyntax : Syntax) (expandedTitle : Option (String × Array (TSyntax `term)) := none) : PartElabM.State where
@@ -437,6 +481,18 @@ public def waitUnlessResolved (stop : IO.Promise Unit) (t : Task α) : BaseIO (O
   return none
 
 /--
+The value of {name}`t` once it is finished. When the context's cancellation token is set first, the
+function throws the interrupt exception.
+-/
+public def waitUnlessCancelled (t : Task α) : CoreM α := do
+  let some tk := (← read).cancelTk? | IO.wait t
+  if ← IO.hasFinished t then return t.get
+  let cancelled ← IO.Promise.new
+  tk.onSet (cancelled.resolve ())
+  let some a ← waitUnlessResolved cancelled t | throwInterruptException
+  return a
+
+/--
 The state of {name}`DocElabM` together with the state of the term elaboration in which it runs.
 -/
 public structure DocElabM.SavedState where
@@ -481,6 +537,75 @@ public def DocElabM.SavedState.restore (s : DocElabM.SavedState) : DocElabM Unit
   set s.term.«elab»
   set s.doc
   IO.addHeartbeats core.passedHeartbeats
+
+/--
+Adds the highlighted code that {name}`highlighted` computes as a delayed highlight, and returns its
+name, which differs from the names of the document's other delayed highlights. When the document is
+finished, it waits for the code, as {name}`waitUnlessCancelled` does, and adds it to the
+deduplication table.
+
+The name depends only on where the code is in the document's structure. It is the same in every
+elaboration of the same text, also after an edit that reuses earlier blocks or children.
+-/
+public def addDelayedHighlight (highlighted : Task SubVerso.Highlighting.Highlighted) :
+    DocElabM Name := do
+  let names := (← getThe DocElabM.State).delayedHighlightNames
+  -- Names of delayed highlights aren't declarations, so they aren't private names in a module.
+  let (name, names) := names.mkUniqueName ((← getEnv).setExporting true) `highlight
+  modifyThe DocElabM.State fun s => { s with
+    delayedHighlightNames := names.next
+    delayedHighlights := s.delayedHighlights.push (name, highlighted) }
+  return name
+
+/--
+Produces the syntax of an expression that denotes the highlighted code that {name}`hls` computes.
+
+The expression may refer to the document reconstruction data, so it belongs in a block or inline of
+the document that is being elaborated. In a document with a table of highlighted code, the code is
+added as a delayed highlight with {name}`addDelayedHighlight`, and this function doesn't wait for
+{name}`hls`. Otherwise, it waits for {name}`hls` as {name}`waitUnlessCancelled` does.
+-/
+public def quoteDelayedHighlight (hls : Task SubVerso.Highlighting.Highlighted) :
+    DocElabM Term := do
+  match (← readThe DocElabContext).docReconstructionPlaceholder,
+      (← getThe DocElabM.State).highlightDeduplicationTable with
+    | some placeholder, some _ =>
+      let name ← addDelayedHighlight hls
+      ``(reconstructDelayedHighlight $placeholder $(quote name))
+    | _, _ =>
+      let repr := SubVerso.Highlighting.hlToExport (← waitUnlessCancelled hls)
+      ``(SubVerso.Highlighting.hlFromExport! $(quote repr))
+
+/--
+Marks that the elaboration of an array of a block's children starts, and returns how many such
+elaborations started before it in the extent of {lit}`delayedHighlightNames`.
+-/
+public def nextChildSequence : DocElabM Nat := do
+  let sequence := (← getThe DocElabM.State).delayedHighlightChildSequences
+  modifyThe DocElabM.State fun s => { s with delayedHighlightChildSequences := sequence + 1 }
+  return sequence
+
+/--
+Runs {name}`act`, the elaboration of the child at {name}`place` in the child sequence
+{name}`sequence` (one elaboration of an array of a block's children), with names of delayed
+highlights of its own.
+
+The names depend on the child sequence, on the child's place and on the names of the block. The
+block's names are unchanged after the child.
+-/
+public def withChildDelayedHighlightNames (sequence place : Nat) (act : DocElabM α) :
+    DocElabM α := do
+  let s ← getThe DocElabM.State
+  let (names, sequences) := (s.delayedHighlightNames, s.delayedHighlightChildSequences)
+  modifyThe DocElabM.State fun s => { s with
+    delayedHighlightNames := {
+      namePrefix := names.namePrefix
+      parentIdxs := (place + 1) :: (sequence + 1) :: names.parentIdxs }
+    delayedHighlightChildSequences := 0 }
+  try act
+  finally
+    modifyThe DocElabM.State fun s => { s with
+      delayedHighlightNames := names, delayedHighlightChildSequences := sequences }
 
 public def PartElabM.State.currentLevel (state : PartElabM.State) : Nat := state.partContext.level
 
@@ -541,9 +666,12 @@ The term is elaborated with {name}`name` as its declaration name, so the names o
 definitions are assigned based on the definition's name. An error without a position of its own is
 reported at {name}`value`. It is an error for {name}`value` to refer to local variables. The
 definition has the reducibility hint that Lean gives an ordinary {lit}`def`.
+
+Large arrays in the value are moved into chunks, as {name}`chunkLargeArrays` describes, with the
+thresholds {name}`chunkThreshold` and {name}`bodyThreshold`.
 -/
-def compileDefinition (typeSyntax : Term) (name : Name) (value : Term) (skipIfErrors := false) :
-    TermElabM Bool :=
+public def compileDefinition (typeSyntax : Term) (name : Name) (value : Term)
+    (skipIfErrors := false) (bodyThreshold := chunkThreshold) : TermElabM Bool :=
   Term.withDeclName name <| withRef value <| withCurrHeartbeats do
     let mut type ← Term.elabType typeSyntax
     let mut valueExpr ← Term.elabTerm value (some type)
@@ -560,12 +688,15 @@ def compileDefinition (typeSyntax : Term) (name : Name) (value : Term) (skipIfEr
       type ← instantiateMVars type
       valueExpr ← Term.ensureHasType (some type) (← instantiateMVars valueExpr)
       valueExpr ← instantiateMVars valueExpr
+      -- A hole in the type is filled by the value's type.
+      type ← instantiateMVars type
       if skipIfErrors && valueExpr.hasSyntheticSorry then return false
       let fvars := (collectFVars {} valueExpr).fvarIds
       unless fvars.isEmpty do
         let refs := MessageData.joinSep (fvars.map (m!"`{mkFVar ·}`")).toList ", "
         throwError m!"Can't refer to a local variable here (reference to {refs})."
       valueExpr ← chunkLargeArrays isContentType chunkThreshold name valueExpr
+        (bodyThreshold := bodyThreshold)
       let decl := Declaration.defnDecl {
         name,
         levelParams,
@@ -608,9 +739,85 @@ def PartElabM.nextDefinitionName : PartElabM Name := do
   else if !(← getEnv).contains ctx.declName then pure ctx.declName
   else pure (blockDefinitionName ctx.declName (← incrementBlockIndex))
 
+/-- The number of blocks, or of chunks of one level, that a chunk of a part's blocks contains. -/
+def blockChunkSize : Nat := 64
+
+/--
+The name of the block definition that {name}`block` refers to, when {name}`block` applies a
+constant to the document reconstruction placeholder {name}`placeholder`.
+-/
+def blockDefinitionName? (placeholder : Ident) (block : Term) : Option Name :=
+  match block with
+  | `($f:ident $x:ident) =>
+    if x.getId == placeholder.getId then some f.getId.eraseMacroScopes else none
+  | _ => none
+
+/--
+The name of the chunk of level {name}`level` of the blocks that start with the block definition
+{name}`first`.
+
+A chunk of level 0 contains 64 blocks. A chunk of a higher level contains 64 chunks of the level
+below.
+-/
+def blockChunkName (first : Name) (level : Nat) : Name :=
+  (first ++ `blocks).num level
+
+/--
+Whether the chunk {name}`name` was compiled with the block definitions {name}`members`, in this
+order, as {name}`chunks` records.
+-/
+def isBlockChunkOf (env : Environment) (chunks : NameMap (Array Name)) (name : Name)
+    (members : Array Name) : Bool :=
+  env.contains name && chunks.find? name == some members
+
+/--
+Compiles the chunks of the current part's blocks that its last block completes, and records the
+block definitions that each of them contains. The document's constant refers to these chunks in
+place of their blocks when the part has those blocks there, in the same order.
+
+The last block completes a chunk of level 0 when the part's number of blocks is a multiple of
+64, one of level 1 when the number is a multiple of 64 times 64, and so on. A chunk contains only
+blocks that apply a block definition to the document reconstruction placeholder. A chunk whose name
+the environment has already isn't compiled again.
+-/
+def PartElabM.compileBlockChunks : PartElabM Unit := do
+  let ctx ← read
+  let .some placeholder := ctx.docReconstructionPlaceholder
+    | throwError "No doc reconstruction placeholder available"
+  let genre : Term := ⟨ctx.genreSyntax⟩
+  let blocks := (← getThe State).partContext.blocks
+  let mut size := blockChunkSize
+  let mut level := 0
+  while blocks.size % size == 0 do
+    let chunk := blocks.foldl (·.push ·) #[] (blocks.size - size)
+    let some members := chunk.mapM (blockDefinitionName? placeholder) | return
+    let name := blockChunkName members[0]! level
+    if (← getEnv).contains name then return
+    let value ← if level == 0 then
+        ``((#[$chunk,*] : Array (Doc.Block $genre)))
+      else
+        let below := size / blockChunkSize
+        let chunks := (← getThe State).blockChunks
+        let env ← getEnv
+        let mut refs := #[]
+        for i in [0:blockChunkSize] do
+          let lower := members.extract (i * below) ((i + 1) * below)
+          let lowerName := blockChunkName lower[0]! (level - 1)
+          unless isBlockChunkOf env chunks lowerName lower do return
+          refs := refs.push (← ``($(mkCIdent lowerName) $placeholder))
+        ``(Array.flatten (#[$refs,*] : Array (Array (Doc.Block $genre))))
+    let type ← ``(DocReconstruction $genre → Array (Doc.Block $genre))
+    if ← compileDefinition type name (← `(fun $placeholder => $value))
+        (bodyThreshold := Chunks.definitionBodyThreshold) then
+      modifyThe State fun st => { st with blockChunks := st.blockChunks.insert name members }
+    size := size * blockChunkSize
+    level := level + 1
+
 /--
 Creates and compiles the definition of {name}`block` as a function of {name}`param`, and adds the
 block to the current part. The definition's name comes from {name}`PartElabM.nextDefinitionName`.
+Then the chunks of blocks that the block completes are compiled, as
+{name}`PartElabM.compileBlockChunks` describes.
 -/
 def PartElabM.addBlockWithParameter (param : Ident) (block : Term) : PartElabM Unit := do
   let ctx ← read
@@ -622,6 +829,7 @@ def PartElabM.addBlockWithParameter (param : Ident) (block : Term) : PartElabM U
   let blockRefSyntax ← ``($(mkCIdent name) $docReconstructionPlaceholder)
   modifyThe PartElabM.State fun st =>
     { st with partContext.blocks := st.partContext.blocks.push blockRefSyntax }
+  compileBlockChunks
 
 /--
 {given -show}`g : Genre`
@@ -644,13 +852,22 @@ The block is elaborated with the document reconstruction placeholder {lit}`docRe
 becomes the parameter of the block's definition and doesn't capture an identifier in the document.
 Every block uses the same placeholder, so the reused terms of a block's children refer to the
 parameter after an edit of the block.
+
+While a top-level block is elaborated, the children of its blocks are compiled in chunks, named
+under the block's declaration name.
 -/
 public def PartElabM.elabAndAddBlock (elabBlock : PartElabM Term) : PartElabM Unit := do
   -- Lean's reserved macro scope keeps the parameter from capturing an identifier in the document.
   let placeholder :=
     mkIdent (addMacroScope (← getMainModule) `docReconstInBlock reservedMacroScope)
+  let ctx ← read
+  let childDefinitionPrefix :=
+    if ctx.declName != ctx.docConstName && ctx.docConstName.isPrefixOf ctx.declName then
+      ctx.declName
+    else .anonymous
   let block ←
-    withTheReader DocElabContext ({ · with docReconstructionPlaceholder := some placeholder })
+    withTheReader DocElabContext ({ · with
+        docReconstructionPlaceholder := some placeholder, childDefinitionPrefix })
       elabBlock
   addBlockWithParameter placeholder block
 
@@ -981,13 +1198,26 @@ public def FinishedPart.toVersoDoc
       logAt stx msg severity
 
   -- Generate and return outermost syntax
-  let finishedSyntax ← finished.toSyntax genreSyntax
   let .some docReconstructionPlaceholder := ctx.docReconstructionPlaceholder
     | throwError "No doc reconstruction placeholder available"
+  let finishedSyntax ← finished.toSyntax genreSyntax
+    (blocksTerm docReconstructionPlaceholder partElabState.blockChunks)
 
-  let reconstJson := match docElabState.highlightDeduplicationTable with
-    | .none => Json.mkObj []
-    | .some table => Json.mkObj [("highlight", table.toExport.toJson)]
+  -- The delayed highlights are added to the table in the order of their names, so that the table
+  -- doesn't depend on the order in which they were added or computed.
+  let reconstJson ← match docElabState.highlightDeduplicationTable with
+    | .none => pure (Json.mkObj [])
+    | .some table => do
+      let mut table := table
+      let mut keys : Array (String × Json) := #[]
+      let delayed := docElabState.delayedHighlights.toArray.qsort (Name.lt ·.1 ·.1)
+      for (name, highlighted) in delayed do
+        let (key, table') := (← waitUnlessCancelled highlighted).export.run table
+        table := table'
+        keys := keys.push (name.toString, toJson key)
+      if keys.isEmpty then pure (Json.mkObj [("highlight", table.toExport.toJson)])
+      else pure (Json.mkObj [("highlight", table.toExport.toJson),
+        ("delayedHighlights", Json.mkObj keys.toList)])
 
   -- Each link definition that an image uses is resolved against the file that contains it.
   let mut images := #[]
@@ -1000,6 +1230,46 @@ public def FinishedPart.toVersoDoc
   let body ← refTables docReconstructionPlaceholder partElabState images finishedSyntax
   ``(VersoDoc.mk (fun $docReconstructionPlaceholder => $body) $(quote reconstJson.compress))
 where
+  /--
+  The term of the array {name}`blocks` of a part's blocks. The term refers to a chunk of blocks that
+  {name}`PartElabM.compileBlockChunks` compiled in place of the consecutive blocks that the chunk
+  contains, as {name}`chunks` records them.
+  -/
+  blocksTerm (docReconst : Ident) (chunks : NameMap (Array Name)) (blocks : Array Term) :
+      TermElabM Term := do
+    let env ← getEnv
+    let mut arrays : Array Term := #[]
+    let mut unchunked : Array Term := #[]
+    let mut i := 0
+    while h : i < blocks.size do
+      -- The largest chunk that contains the blocks from `i` on, if there is one.
+      let mut found := none
+      let mut size := blockChunkSize
+      let mut level := 0
+      while i + size ≤ blocks.size do
+        if let some first := blockDefinitionName? docReconst blocks[i] then
+          let name := blockChunkName first level
+          if let some members := chunks.find? name then
+            if (blocks.extract i (i + size)).mapM (blockDefinitionName? docReconst) ==
+                some members &&
+                isBlockChunkOf env chunks name members then
+              found := some (name, size)
+        size := size * blockChunkSize
+        level := level + 1
+      match found with
+      | some (name, chunkSize) =>
+        unless unchunked.isEmpty do
+          arrays := arrays.push (← `((#[$unchunked,*] : Array (Block $genreSyntax))))
+          unchunked := #[]
+        arrays := arrays.push (← ``($(mkCIdent name) $docReconst))
+        i := i + chunkSize
+      | none =>
+        unchunked := unchunked.push (← `(($(blocks[i]) : Block $genreSyntax)))
+        i := i + 1
+    if arrays.isEmpty then return ← `(#[$unchunked,*])
+    unless unchunked.isEmpty do
+      arrays := arrays.push (← `((#[$unchunked,*] : Array (Block $genreSyntax))))
+    ``(Array.flatten (#[$arrays,*] : Array (Array (Block $genreSyntax))))
   /--
   Wraps {name}`body` so that the document reconstruction data {name}`docReconst` also holds the
   document's link table, footnote table and image table.
@@ -1063,7 +1333,8 @@ Runs {name}`act`, the candidate {name}`declName`, with {name}`declName` as the c
 {name}`DocElabContext.candidate?`.
 
 The candidate sees the context's snapshot bundle only when its declaration has the attribute
-{lit}`incremental`.
+{lit}`incremental`. The children elaborated by a candidate without the attribute don't have chunks
+at any depth.
 -/
 def withCandidate [Monad m] [MonadEnv m] [MonadLiftT IO m] [MonadLiftT BaseIO m] [MonadOptions m]
     [MonadReaderOf DocElabContext m] [MonadWithReaderOf DocElabContext m]
@@ -1071,7 +1342,9 @@ def withCandidate [Monad m] [MonadEnv m] [MonadLiftT IO m] [MonadLiftT BaseIO m]
   withTheReader DocElabContext ({ · with candidate? := some declName }) do
   if ← isIncrementalElab declName then act
   else
-    let result ← withTheReader DocElabContext ({ · with snap? := none }) act
+    let result ←
+      withTheReader DocElabContext
+        ({ · with snap? := none, childDefinitionPrefix := .anonymous }) act
     if let some snap := (← readThe DocElabContext).snap? then
       if let some old := snap.old? then
         if (← getOptions).getBool `trace.Elab.reuse then
@@ -1442,14 +1715,53 @@ public abbrev DirectiveExpander := Array Arg → Array VersoBlock → DocElabM (
 
 public abbrev DirectiveExpanderOf α := α → Array VersoBlock → DocElabM Term
 
-/-- The result of an incremental directive expander, made by {lit}`Incremental.elabChildrenThen`. -/
-public structure Incremental.ChildrenThen where
+/--
+How the children of an incremental directive are elaborated, as made by
+{lit}`Incremental.elabChildrenThen`.
+-/
+public structure Incremental.ChildElaboration where
   private mk ::
   children : Array VersoBlock
   toResult : Term → DocElabM Term
   cleanup : DocElabM Unit
   withoutModifyingEnv : Bool
   priority : VersoBlock → CallbackM Nat
+
+/-- A block or an inline of a directive's contents, as core's view of it. -/
+public inductive Incremental.ContentView where
+  /-- A block. -/
+  | block (view : Lean.Doc.BlockView)
+  /-- An inline. -/
+  | inline (view : Lean.Doc.InlineView)
+
+/-- The syntax of the block or inline. -/
+public def Incremental.ContentView.stx : Incremental.ContentView → Syntax
+  | .block v => v.stx
+  | .inline v => v.stx
+
+/--
+One elaboration of a directive with extraction, with a state of its own that the elaborator for
+extracted syntax and the steps change.
+-/
+public structure Incremental.ExtractionRun where
+  private mk ::
+  elabExtracted : Array Ident → Incremental.ContentView → DocElabM Term
+  steps : Array (Nat × DocElabM Term)
+  save : DocElabM Dynamic
+  restore : Dynamic → DocElabM Bool
+  body : Array VersoBlock → DocElabM Incremental.ChildElaboration
+
+/-- A directive's extraction, as made by {lit}`Incremental.extractThen`. -/
+public structure Incremental.Extraction where
+  private mk ::
+  contents : Array VersoBlock
+  select : Incremental.ContentView → CallbackM (Option Nat)
+  start : DocElabM Incremental.ExtractionRun
+
+/-- The result of an incremental directive expander. -/
+public inductive Incremental.ChildrenThen where
+  | children (c : Incremental.ChildElaboration)
+  | extraction (e : Incremental.Extraction)
 
 /--
 Makes an incremental directive's result: the blocks {name}`children` are elaborated after the
@@ -1462,20 +1774,100 @@ child that changed or moved, if the directive's opening line, with its opening d
 unchanged and they ran with the same {name}`withoutModifyingEnv`, both in this directive and in the
 directives around it. {name}`toResult` receives a term for the array of the children's blocks in
 source order. It runs after the children each time the directive is elaborated, also when every
-child is reused. {name}`cleanup` runs afterwards in any case, like a {lit}`finally` block, and is
-for undoing the expander's changes to the elaboration state. When {name}`withoutModifyingEnv` is
-true, the changes to the environment that the children and {name}`toResult` make are discarded
-before {name}`cleanup` runs.
+child is reused.
+
+The terms that result from elaborating children can't refer to local variables bound in
+{name}`toResult`.
+
+{name}`cleanup` runs afterwards in any case, like a {lit}`finally` block, and is for undoing the
+expander's changes to the elaboration state. When {name}`withoutModifyingEnv` is true, the changes
+to the environment that the children and {name}`toResult` make are discarded before {name}`cleanup`
+runs. The children at every depth then don't have chunks. A directive whose {name}`cleanup`
+discards its children's changes to the environment sets {name}`withoutModifyingEnv`.
 -/
 public def Incremental.elabChildrenThen (children : Array VersoBlock)
     (toResult : Term → DocElabM Term) (cleanup : DocElabM Unit := pure ())
     (withoutModifyingEnv := false) (priority : VersoBlock → CallbackM Nat := fun _ => pure 0) :
     ChildrenThen :=
-  { children, toResult, cleanup, withoutModifyingEnv, priority }
+  .children { children, toResult, cleanup, withoutModifyingEnv, priority }
+
+/--
+Work of a directive with extraction that isn't tied to a node of its contents. Its term is the
+result that the terms of extracted syntax refer to by name.
+-/
+public structure Incremental.Step (σ : Type) where
+  /-- The step's place in the order of elaboration, as a piece of extracted syntax has. -/
+  priority : Nat := 0
+  /-- Returns the step's term. -/
+  run : StateT σ DocElabM Term
+
+/--
+Makes an incremental directive's result that extracts blocks and inlines of {name}`contents` and
+elaborates them itself before the rest of the contents.
+
+A node selected for extraction that occurs more than once in {name}`contents` is an error at the
+directive. {name}`select` runs on every block and inline of {name}`contents` at any depth, and a
+priority that it returns makes the node a piece of extracted syntax. It reads a node's syntax and,
+through {name}`CallbackM`, the state before the pieces, and the environment is set back after it.
+The pieces are elaborated with {name}`elabExtracted` and the {name}`steps` run by descending
+priority, threading a state that starts as {name}`init`. Among equal priorities, the pieces come
+first in source order, and then the steps in their order.
+{name}`elabExtracted` receives the names of the steps' results in the order of {name}`steps`, and a
+piece's syntax without trailing whitespace, with each piece inside it replaced by a placeholder. An
+exception in a piece is reported at the piece, the piece's term is empty, and the state is set back
+to the state before the piece. An error in a piece's term is reported once, with the piece's own
+suppression of elaboration errors, and the piece's term is empty. An exception in a step makes the
+directive empty.
+
+{name}`body` receives the final state and the contents without trailing whitespace, with each
+outermost piece replaced by a placeholder, and returns the result of
+{name}`Incremental.elabChildrenThen` for them. Any other result is an error that makes the directive
+empty. A placeholder elaborates to its piece's term.
+
+A step's action is determined by the directive's opening line. After an edit that keeps the number
+of steps, the pieces and steps are reused along the order of elaboration up to the first piece that
+changed, moved or has different pieces inside it. The body's children are reused as
+{name}`Incremental.elabChildrenThen` describes when every piece and step is. A reused piece restores
+the state after it, so {name}`init` must depend only on the state before the directive and on the
+directive's opening line with its opening delimiter. Likewise, the result of {name}`elabExtracted`
+must depend only on the piece's syntax, the names that it receives and the state threaded through
+the pieces and steps. The state after each piece and step is saved and restored on reuse, so it
+must be a value that later pieces and steps don't change, which excludes mutable references. When
+the directive is cancelled during the calls of {name}`select`, it throws an interrupt before any
+piece runs.
+-/
+public def Incremental.extractThen [TypeName σ] (contents : Array VersoBlock)
+    (select : ContentView → CallbackM (Option Nat)) (init : σ)
+    (elabExtracted : Array Ident → ContentView → StateT σ DocElabM Term)
+    (body : σ → Array VersoBlock → DocElabM ChildrenThen) (steps : Array (Step σ) := #[]) :
+    ChildrenThen :=
+  .extraction {
+    contents, select
+    start := do
+      let state ← IO.mkRef init
+      let thread (act : StateT σ DocElabM Term) : DocElabM Term := do
+        let (term, s) ← act.run (← state.get)
+        state.set s
+        return term
+      return {
+        elabExtracted := fun names v => thread (elabExtracted names v)
+        steps := steps.map fun s => (s.priority, thread s.run)
+        save := return Dynamic.mk (← state.get)
+        restore := fun d => match d.get? σ with
+          | some s => do state.set s; return true
+          | none => return false
+        body := fun blocks => do
+          match ← body (← state.get) blocks with
+          | .children c => return c
+          | .extraction _ =>
+            throwError "The body of a directive with extraction is described by the result of \
+              `Incremental.elabChildrenThen`, and this one is described by the result of \
+              `Incremental.extractThen`"
+      } }
 
 /--
 The type of an incremental directive's expander, which returns the result of
-{name}`Incremental.elabChildrenThen`.
+{name}`Incremental.elabChildrenThen` or {name}`Incremental.extractThen`.
 
 The expander runs before the children each time the directive is elaborated. A reused child keeps
 what it observed, so the changes that the expander makes to the state that the children observe must

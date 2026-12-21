@@ -117,13 +117,17 @@ public def small : Sizes := {}
 
 /--
 Medium documents: 36 top-level blocks and 9 parts. Containers that are top-level blocks have three to
-eight children, and each item of such a list has one to three blocks. Other containers are as in
-small documents.
+eight children, and each item of such a list has one to three blocks. With a chance of 10 percent,
+such a container has 60 to 140 children instead, which make up to two chunks of 64 children.
+Other containers are as in small documents.
 -/
 public def medium : Sizes := {
   topLevelBlocks := 36, parts := 9
   topLevel := { listItems := 3...=8, itemBlocks := 1...=3, descriptionItems := 3...=8,
-                quoteBlocks := 3...=8, directiveBlocks := 3...=8 } }
+                quoteBlocks := 3...=8, directiveBlocks := 3...=8 }
+  largeChance := 10
+  large := { listItems := 60...=140, descriptionItems := 60...=140, quoteBlocks := 60...=140,
+             directiveBlocks := 60...=140 } }
 
 /--
 Very large documents: 480 top-level blocks and 120 parts. A container that is a top-level block has
@@ -207,7 +211,7 @@ deriving BEq, Repr, Inhabited
 
 /--
 The generator of a kind of code block's contents, as lines of text, and the edits that keep the
-contents valid.
+contents valid. Valid contents may contain the errors that {name}`CodeBlockContent.errors` gives.
 -/
 public structure CodeBlockContent where
   generate : Params → LoremGen (Array String)
@@ -227,6 +231,22 @@ public structure CodeBlockContent where
   state.
   -/
   proofStates : Array String → Array ProofStateSite := fun _ => #[]
+  /--
+  The lines of some contents, counted from 0, on which the elaboration of a document reports an
+  error, once for each error.
+  -/
+  errors : Array String → Array Nat := fun _ => #[]
+deriving Inhabited
+
+/-- The pieces of extracted syntax and the steps of a directive with extraction. -/
+public structure ExtractionSpec where
+  /--
+  The priority that the directive's selector gives a block or inline of its contents, from the
+  node's syntax without trailing whitespace, or {name}`none` when the node isn't a piece.
+  -/
+  select : Syntax → Option Nat
+  /-- The priorities of the directive's steps, in their order. -/
+  steps : Array Nat
 deriving Inhabited
 
 /-- A directive that generated documents may use. -/
@@ -256,6 +276,8 @@ public structure DirectiveSpec where
   {name}`none` when the function throws on it. The children are elaborated by descending priority.
   -/
   priority : Syntax → Option Nat := fun _ => some 0
+  /-- The directive's pieces of extracted syntax and steps, when it is a directive with extraction. -/
+  extraction? : Option ExtractionSpec := none
 deriving Inhabited
 
 /-- A code block that generated documents may use. -/
@@ -263,7 +285,20 @@ public structure CodeBlockSpec where
   name : String
   /-- A generator of valid arguments. -/
   args : LoremGen String := pure ""
+  /--
+  Whether a code block with the arguments that this function receives is of this kind. A code
+  block's kind is the first in {lit}`codeBlocks` of its genre profile with its name that accepts its
+  arguments.
+  -/
+  accepts : String → Bool := fun _ => true
   content : CodeBlockContent
+  /-- The relative weight of this kind among the kinds of code block that a generated block may be. -/
+  weight : Nat := 1
+  /--
+  The number of nodes that a code block of this kind counts as when the edit generator chooses the
+  nodes that it edits.
+  -/
+  editWeight : Nat := 1
 deriving Inhabited
 
 /-- A block command that generated documents may use. -/
@@ -341,7 +376,18 @@ variable (p : GenreProfile)
 
 def directive? (name : String) : Option DirectiveSpec := p.directives.find? (·.name == name)
 
-public def codeBlock? (name : String) : Option CodeBlockSpec := p.codeBlocks.find? (·.name == name)
+/-- The kind of a code block with the name and the arguments that this function receives. -/
+public def codeBlock? (name args : String) : Option CodeBlockSpec :=
+  p.codeBlocks.find? fun s => s.name == name && s.accepts args
+
+/--
+The number of nodes that a node counts as when the edit generator chooses the nodes that it edits:
+the edit weight of a code block's kind, and 1 for other nodes.
+-/
+public def editWeight (n : Node ι) : Nat :=
+  match n with
+  | .block (.code _ name args _) => ((p.codeBlock? name args).map (·.editWeight)).getD 1
+  | _ => 1
 
 public def command? (name : String) : Option CommandSpec := p.commands.find? (·.name == name)
 
@@ -426,7 +472,7 @@ public def validBlock (inDirective : Bool) (b : Block ι) : Bool :=
     | some spec =>
       (!inDirective || spec.mayNest) && !bs.isEmpty && bs.all (spec.contains.contains ·.kind) &&
       bs.all (validBlock true) && nonAdjacentDescriptionLists bs
-  | .code _ name _ lines => (p.codeBlock? name).isSome && !lines.isEmpty
+  | .code _ name args lines => (p.codeBlock? name args).isSome && !lines.isEmpty
   | .command _ name _ => (p.command? name).isSome
   | .linkDef .. | .footnoteDef .. => false
 termination_by b

@@ -13,6 +13,8 @@ public import Verso.Doc.Elab.Inline
 public meta import Verso.Doc.Elab.Inline
 public import Verso.Doc.Elab.Block
 public meta import Verso.Doc.Elab.Block
+public import Verso.Doc.Elab.Extraction
+public meta import Verso.Doc.Elab.Extraction
 public meta import Verso.Doc.PartialDirectiveView
 
 namespace Verso.Doc.Elab
@@ -25,6 +27,13 @@ open Lean.Doc.Parser
 open Verso.ArgParse (SigDoc)
 
 set_option backward.privateInPublic false
+
+/--
+Elaborates the children's terms {lit}`child_array% [p] using [x₁ x₂] T xs` as
+{name}`Incremental.elabChildArraySyntax` describes.
+-/
+@[term_elab Incremental.childArray]
+public meta def elabChildArrayTerm : Term.TermElab := Incremental.elabChildArraySyntax
 
 @[inline_expander Lean.Doc.Parser.Inline.text]
 public meta partial def _root_.Lean.Doc.Parser.Inline.text.expand : InlineExpander
@@ -121,15 +130,6 @@ meta def appFallback
       f (.node .none nullKind <| arrArg ++ argStx)
   return ⟨appStx⟩
 
-private meta def expanderDocHover (stx : Syntax) (what : String) (name : Name) (doc? : Option String) (sig? : Option SigDoc) : DocElabM Unit := do
-  let mut out := s!"{what} `{name}`"
-  if let some sig := sig? then
-
-    out := out ++ "\n\n" ++ (← sig.toString)
-  if let some d := doc? then
-    out := out ++ "\n\n" ++ d
-  Hover.addCustomHover stx out
-
 private inductive ExtensionResultShape where
   | inline
   | block
@@ -143,7 +143,7 @@ private meta def extensionResult {α : Type}
   let genre := (← readThe DocElabContext).genreSyntax
   tryExtensionExpanders expanders fun (e, doc?, sig?) => do
     let termStxs ← withFreshMacroScope <| run e
-    expanderDocHover nameStx what resolvedName doc? sig?
+    Incremental.expanderDocHover nameStx what resolvedName doc? sig?
     match shape with
     | .inline =>
       let termStxs ← termStxs.mapM fun t => (``(($t : Inline $(⟨genre⟩))))
@@ -295,23 +295,32 @@ public meta def partCommand (cmd : VersoBlock) : PartElabM Unit := do
   | none => elabTopLevelBlockSyntax cmd
 
 /--
-Resets the part state for the top-level block {name}`cmd`, and returns the block index counter's
-value from before the block, which {name}`endTopLevelBlock` restores after it.
+Resets the state for the top-level block {name}`cmd` whose declaration name is {name}`name`, and
+returns the block index counter, the generator of the names of delayed highlights and the number of
+sequences of children from before the block, which {name}`endTopLevelBlock` restores after it.
 
-The counter starts at 0 for the block, and {name}`PartElabM.State.blockHasMissing` records whether
-{name}`cmd` contains {name}`Syntax.missing`.
+The counters start at 0 for the block, the names of delayed highlights are under {name}`name`, and
+{name}`PartElabM.State.blockHasMissing` records whether {name}`cmd` contains {name}`Syntax.missing`.
 -/
-public meta def startTopLevelBlock (cmd : VersoBlock) : PartElabM Nat := do
+public meta def startTopLevelBlock (name : Name) (cmd : VersoBlock) :
+    PartElabM (Nat × DeclNameGenerator × Nat) := do
   let saved := (← getThe PartElabM.State).nextBlockIndex
+  let docState ← getThe DocElabM.State
+  let savedNames := (docState.delayedHighlightNames, docState.delayedHighlightChildSequences)
   modifyThe PartElabM.State ({ · with nextBlockIndex := 0, blockHasMissing := cmd.raw.hasMissing })
-  return saved
+  modifyThe DocElabM.State
+    ({ · with delayedHighlightNames := .ofPrefix name, delayedHighlightChildSequences := 0 })
+  return (saved, savedNames)
 
 /--
-Ends the elaboration of a top-level block, restoring the block index counter's value {name}`saved`
-returned by {name}`startTopLevelBlock`.
+Ends the elaboration of a top-level block, restoring the block index counter, the generator of the
+names of delayed highlights and the number of sequences of children that
+{name}`startTopLevelBlock` returned.
 -/
-public meta def endTopLevelBlock (saved : Nat) : PartElabM Unit :=
-  modifyThe PartElabM.State ({ · with nextBlockIndex := saved })
+public meta def endTopLevelBlock (saved : Nat × DeclNameGenerator × Nat) : PartElabM Unit := do
+  modifyThe PartElabM.State ({ · with nextBlockIndex := saved.1 })
+  modifyThe DocElabM.State
+    ({ · with delayedHighlightNames := saved.2.1, delayedHighlightChildSequences := saved.2.2 })
 
 /--
 Elaborates the top-level block {name}`cmd` with {name}`partCommand`, using {name}`name` as the
@@ -325,7 +334,7 @@ index stays unused. The environment and the messages are not part of that state 
 back.
 -/
 public meta def elabTopLevelBlock (name : Name) (cmd : VersoBlock) : PartElabM Unit := do
-  let saved ← startTopLevelBlock cmd
+  let saved ← startTopLevelBlock name cmd
   withTheReader DocElabContext ({ · with declName := name }) <| partCommand cmd
   endTopLevelBlock saved
 
@@ -483,8 +492,7 @@ meta def elabLi : Syntax → DocElabM (TSyntax `term)
   | stx@`(ListItem.item| $_:listMarker $contents*) =>
     withRef stx <| Incremental.withNarrowedReuse listItemMarker stx do
       let genre := (← readThe DocElabContext).genreSyntax
-      ``(ListItem.mk (α := Block $(⟨genre⟩))
-          #[$[$(← Incremental.elabChildren contents)],*])
+      ``(ListItem.mk (α := Block $(⟨genre⟩)) $(← Incremental.elabChildren contents))
   | _ => throwUnsupportedSyntax
 
 @[block_expander Lean.Doc.Parser.Block.ul, incremental]
@@ -493,10 +501,11 @@ public meta def _root_.Lean.Doc.Parser.Block.ul.expand : BlockExpander
     let genre := (← readThe DocElabContext).genreSyntax
     let bullets := v.items.map (·.marker.raw)
     let items ← Incremental.elabChildrenWithTraceRecords (v.items.map (·.stx.raw)) elabLi
+      (← ``(ListItem (Block $(⟨genre⟩))))
     let info := DocListInfo.mk bullets (v.items.map (·.stx.raw))
     for b in bullets do
       pushInfoLeaf <| .ofCustomInfo {stx := b, value := Dynamic.mk info}
-    ``(Block.ul (genre := $(⟨genre⟩)) #[$items,*])
+    ``(Block.ul (genre := $(⟨genre⟩)) $items)
   | _ =>
     throwUnsupportedSyntax
 
@@ -506,10 +515,11 @@ public meta def _root_.Lean.Doc.Parser.Block.ol.expand : BlockExpander
     let genre := (← readThe DocElabContext).genreSyntax
     let bullets := v.items.map (·.marker.raw)
     let items ← Incremental.elabChildrenWithTraceRecords (v.items.map (·.stx.raw)) elabLi
+      (← ``(ListItem (Block $(⟨genre⟩))))
     let info := DocListInfo.mk bullets (v.items.map (·.stx.raw))
     for b in bullets do
       pushInfoLeaf <| .ofCustomInfo {stx := b, value := Dynamic.mk info}
-    ``(Block.ol (genre := $(⟨genre⟩)) $(quote v.start) #[$items,*])
+    ``(Block.ol (genre := $(⟨genre⟩)) $(quote v.start) $items)
   | _ =>
     throwUnsupportedSyntax
 
@@ -538,7 +548,7 @@ meta def elabDesc : Syntax → DocElabM (TSyntax `term)
           ({ · with blockHasMissing := (mkNullNode term).hasMissing }) <|
         Incremental.withChildErrorSettings settings <| term.mapM elabInline
       ``(DescItem.mk (α := Inline $(⟨genre⟩)) (β := Block $(⟨genre⟩)) #[$term,*]
-          #[$[$(← Incremental.elabChildren desc)],*])
+          $(← Incremental.elabChildren desc))
   | _ => throwUnsupportedSyntax
 
 @[block_expander Lean.Doc.Parser.Block.dl, incremental]
@@ -547,24 +557,33 @@ public meta def _root_.Lean.Doc.Parser.Block.dl.expand : BlockExpander
     let genre := (← readThe DocElabContext).genreSyntax
     let colons := v.items.map (·.marker)
     let items ← Incremental.elabChildrenWithTraceRecords (v.items.map (·.stx.raw)) elabDesc
+      (← ``(DescItem (Inline $(⟨genre⟩)) (Block $(⟨genre⟩))))
     let info := DocListInfo.mk colons (v.items.map (·.stx.raw))
     for b in colons do
       pushInfoLeaf <| .ofCustomInfo {stx := b, value := Dynamic.mk info}
-    ``(Block.dl (genre := $(⟨genre⟩)) #[$[$items],*])
+    ``(Block.dl (genre := $(⟨genre⟩)) $items)
   | _ =>
     throwUnsupportedSyntax
 
 @[block_expander Lean.Doc.Parser.Block.blockquote, incremental]
 public meta def _root_.Lean.Doc.Parser.Block.blockquote.expand : BlockExpander
   | .blockquote v => do
-    ``(Block.blockquote #[$[$(← Incremental.elabChildren v.content)],*])
+    ``(Block.blockquote $(← Incremental.elabChildren v.content))
   | _ =>
     throwUnsupportedSyntax
 
+/--
+The opening fence, name and arguments of the code block {name}`stx`, or {name}`none` for another
+block. The old snapshot of a code block is kept only when the old block is a code block with the
+same opening fence, name and arguments.
+-/
+meta def codeBlockOpeningLine (stx : Syntax) : Option Syntax :=
+  if stx.isOfKind ``Lean.Doc.Parser.Block.codeblock then some (mkNullNode #[stx[0], stx[1]])
+  else none
 
 @[block_expander Lean.Doc.Parser.Block.codeblock, incremental]
 public meta def _root_.Lean.Doc.Parser.Block.codeblock.expand : BlockExpander
-  | .codeblock v => do
+  | .codeblock v => Incremental.withNarrowedReuse codeBlockOpeningLine v.stx do
     let some nameStx := v.name?
       | return ← ``(Block.code $(quote v.getVersoCodeBlock))
     let args ← parseArgs v.args
@@ -595,7 +614,6 @@ public meta def _root_.Lean.Doc.Parser.Block.directive.expand : BlockExpander
         extensionResult .block "Directive" name resolvedName exp fun e => e args view.content
     | .nameMissing =>
       let genre := (← readThe DocElabContext).genreSyntax
-      let children ← Incremental.elabChildren view.content
-      ``(Block.concat (genre := $(⟨genre⟩)) #[$children,*])
+      ``(Block.concat (genre := $(⟨genre⟩)) $(← Incremental.elabChildren view.content))
   | _ =>
     throwUnsupportedSyntax

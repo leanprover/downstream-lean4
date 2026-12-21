@@ -8,8 +8,12 @@ import Errata
 public import VersoManual
 meta import Lean.Elab.Frontend
 meta import VersoManual
+meta import Lean.Language.Lean.Util
 public meta import VersoTests.Incremental.DocsCommandSnapshots
 meta import all VersoTests.Incremental.DocsCommandSnapshots
+meta import VersoTests.Incremental.Progress
+meta import VersoTests.Incremental.Promises
+meta import VersoTests.Incremental.Extraction.Orchard
 
 set_option doc.verso true
 
@@ -29,6 +33,8 @@ namespace Verso.Tests.Incremental.InfoTrees
 
 open Lean Elab Command Language Language.Lean
 open Verso.Tests.Incremental.DocsCommandSnapshots (elabInput waitForAll)
+open Verso.Tests.Incremental.Progress (whilePaused)
+open Verso.Tests.Incremental.Promises (waitInTime)
 
 /--
 The info trees that the snapshots of {name}`st` report, which the language server's requests read.
@@ -66,13 +72,14 @@ meta def roleBlocks : List (String × String) := [
 /--
 The number of term info nodes of the identifier in each role of {name}`roleBlocks`, among the info
 trees that the snapshots of the elaboration of {name}`input` report and in the commands' final info
-trees.
+trees. The role on {lit}`Nat.succ (i + 1)` has the label number {lit}`i` of {name}`labels`.
 -/
-meta def roleNodeCounts (input : String) : CommandElabM String := do
+meta def roleNodeCounts (input : String) (labels := roleBlocks.map (·.1)) :
+    CommandElabM String := do
   let st ← elabInput input none
   let reported ← reportedInfoTrees st
   let final := finalInfoTrees st.initialSnap
-  let lines := roleBlocks.zipIdx.filterMap fun ((label, _), i) =>
+  let lines := labels.zipIdx.filterMap fun (label, i) =>
     (input.find? s!"Nat.succ {i + 1}`").map fun p =>
       let count (ts : Array InfoTree) := ts.foldl (· + identifierNodes p.offset ·) 0
       s!"{label}: reported {count reported}, in final states {count final}"
@@ -80,7 +87,7 @@ meta def roleNodeCounts (input : String) : CommandElabM String := do
 
 /-- A {lit}`#docs` document of the manual genre with the given blocks. -/
 meta def manualDocs (blocks : String) : String :=
-  s!"open Verso.Genre.Manual.InlineLean\n\n\
+  s!"open Verso.Stem.InlineLean\n\n\
     #docs (Verso.Genre.Manual) leanDoc \"Lean\" :=\n:::::::\n{blocks}:::::::\n"
 
 /-
@@ -101,9 +108,58 @@ quote in an item in a directive: reported 2, in final states 1
 run_cmd do
   logInfo (← roleNodeCounts (manualDocs (String.join (roleBlocks.map (·.2)))))
 
+/--
+A directive with 70 paragraphs, whose first 64 are a chunk. The first paragraph, the 64th and the
+67th each contain a {lit}`lean` role.
+-/
+meta def chunkedDirective : String :=
+  let role := [(0, 1), (63, 2), (66, 3)]
+  let paragraph (i : Nat) := match role.lookup i with
+    | some k => s!"Moss \{lean}`Nat.succ {k}` grows.\n\n"
+    | none => "Moss grows.\n\n"
+  s!":::Verso.Stem.paragraph\n{String.join ((List.range 70).map paragraph)}:::\n\n"
+
+/-
+An info node in a child of a directive whose children are in a chunk is in two of the reported info
+trees, as in a directive without chunks: in the one of the child's snapshot, and in the one of the
+document's command. The child is the chunk's first child, its last child, whose snapshot compiles
+the chunk, or a child after the chunk.
+-/
+/--
+info: first child of the chunk: reported 2, in final states 1
+last child of the chunk: reported 2, in final states 1
+after the chunk: reported 2, in final states 1
+-/
+#test_msgs in
+run_cmd do
+  logInfo (← roleNodeCounts (manualDocs chunkedDirective)
+    ["first child of the chunk", "last child of the chunk", "after the chunk"])
+
+/--
+A directive with extraction whose piece and a paragraph of its body each contain a {lit}`lean` role.
+The piece is a paragraph that begins with {lit}`Whole`.
+-/
+meta def extractingDirective : String :=
+  ":::Verso.Tests.Incremental.Extraction.Orchard.orchard (whole := 1)\n\
+    Whole {lean}`Nat.succ 1` oaks.\n\nMoss {lean}`Nat.succ 2` grows.\n:::\n\n"
+
+/-
+An info node in a piece of a directive with extraction, or in a block of its body, is in two of the
+reported info trees, as in a directive without extraction: in the one of the piece's snapshot or the
+block's, and in the one of the document's command.
+-/
+/--
+info: piece: reported 2, in final states 1
+body: reported 2, in final states 1
+-/
+#test_msgs in
+run_cmd do
+  logInfo (← roleNodeCounts (manualDocs extractingDirective) ["piece", "body"])
+
 /-- A {lit}`#doc` document of the manual genre with the given blocks. -/
 meta def manualDoc (blocks : String) : String :=
-  s!"open Verso.Stem.InlineLean\n\n#doc (Verso.Genre.Manual) \"Lean\" =>\n\n{blocks}"
+  s!"open Verso.Stem.InlineLean Verso.Tests.Incremental.Progress\n\n\
+    #doc (Verso.Genre.Manual) \"Lean\" =>\n\n{blocks}"
 
 /-
 In a `#doc` document, an info node in a top-level block that isn't the document's last block is in
@@ -305,3 +361,37 @@ run_cmd do
   let old ← elabInput (list "Two") none
   let new ← elabInput (list "Owt") (some old)
   logInfo (← listLazyEntriesAndProofInfo new)
+
+/--
+The info tree that the language server's term goal and completion requests read at {name}`pos` in
+{name}`input`, found from the first command {name}`first` as {name}`findCmdDataAtPos` finds it.
+-/
+meta def infoTreeAt (input : String) (first : CommandParsedSnapshot) (pos : String.Pos.Raw) :
+    IO (Option InfoTree) := do
+  let mut cmd := first
+  repeat
+    if (cmd.stx.getRangeWithTrailing? (canonicalOnly := true)).any (·.contains pos) then break
+    let some next := cmd.nextCmdSnap? | return none
+    cmd ← waitInTime next.task "the next command"
+  let tree := (toSnapshotTree cmd.elabSnap).findInfoTreeAtPos (FileMap.ofString input) pos false
+    |>.bind (sync := true) fun
+      | some t => .pure (some t)
+      | none => cmd.elabSnap.infoTreeSnap.task.map (sync := true) (·.infoTree?)
+  waitInTime tree "the info tree"
+
+/-
+In a `#doc` document, while a later top-level block is paused, the requests that read the info trees
+of snapshots find the info nodes of a role in an earlier top-level paragraph and in an earlier list
+item.
+-/
+/-- info: [(true, true), (true, true)] -/
+#test_msgs in
+run_cmd do
+  let input := manualDoc "A paragraph {lean}`Nat.succ 1`.\n\n* An item {lean}`Nat.succ 2`.\n\n\
+    Moss {pauseHere}[] grows.\n\nThe end.\n"
+  let found ← whilePaused input 1 fun first => do
+    let found (k : Nat) := do
+      let pos := (input.find s!"Nat.succ {k}").offset
+      return (← infoTreeAt input first pos).any (identifierNodes pos · > 0)
+    return (← found 1, ← found 2)
+  logInfo m!"{found}"

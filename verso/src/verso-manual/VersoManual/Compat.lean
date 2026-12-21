@@ -25,12 +25,16 @@ export Stem (sortJs)
 namespace InlineLean
 
 export Stem.InlineLean (Block.exampleFile Block.exampleLeanFile Block.lean Block.leanOutput Block.signature
-  Block.syntaxError constTok disableUnusedVarLinterInInfoTree elabCommands elabInlineLean elabLeanTerm
+  Block.syntaxError constTok elabCommands elabInlineLean elabLeanTerm
   ExampleFileConfig exampleFile FileType firstToken? getOrSuggest getOutputs highlightOutputs Inline.lean Inline.name
   Inline.option inputFile inst ioExample ioLean lean leanCommand leanInline LeanBlockConfig
   LeanInlineConfig leanOutput LeanOutputConfig leanOutputs leanSection leanTerm module name NameConfig
-  option outputFile reconstructHighlight reportMessages saveAndReportMessages saveOutputs signature
+  option outputFile reportMessages saveAndReportMessages saveOutputs signature
   SignatureConfig stderr stdin stdout syntaxError SyntaxErrorConfig withInlineLeanInfoTree)
+
+export Doc.Elab (disableUnusedVarLinterInInfoTree)
+
+export Doc (reconstructHighlight)
 
 namespace Scopes
 
@@ -41,5 +45,4 @@ end Scopes
 
 namespace IOExample
 
-export Stem.InlineLean.IOExample (check Config endExample exampleFileSyntax FileConfig IOExampleContext
-  ioExampleCtx saveInputFile saveLeanCode saveOutputFile saveStderr saveStdin saveStdout startExample)
+export Stem.InlineLean.IOExample (check Config exampleFileSyntax FileConfig)
