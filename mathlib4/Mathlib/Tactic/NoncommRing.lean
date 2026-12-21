@@ -5,13 +5,13 @@ Authors: Jireh Loreaux, Kim Morrison, Oliver Nash
 -/
 module
 
+public meta import Lean.Meta.Sym.Arith.Module
+public meta import Lean.Meta.Sym.Canon
+public meta import Lean.Meta.Sym.Simp.Main
+public import Lean.Elab.Tactic.Try
 public import Mathlib.Algebra.Group.Action.Defs  -- shake: keep (metaprogram output dependency)
 public import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.Tactic.Hint
-public import Lean.Elab.Tactic.Try
-public meta import Lean.Meta.Sym.Arith.Module
-public meta import Lean.Meta.Sym.Simp.Main
-public meta import Lean.Meta.Sym.Canon
 
 /-! # The `noncomm_ring` tactic
 

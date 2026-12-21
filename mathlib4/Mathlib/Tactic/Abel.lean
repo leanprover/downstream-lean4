@@ -5,18 +5,18 @@ Authors: Mario Carneiro, Kim Morrison
 -/
 module
 
-public import Mathlib.Algebra.Group.Basic
-public import Mathlib.Util.AtLocation
-public meta import Mathlib.Util.AtomM
-public import Mathlib.Tactic.TryThis
-public import Mathlib.Tactic.Hint
 public meta import Lean.Elab.Tactic.Config
 public meta import Lean.Elab.Tactic.Conv.Simp
-public meta import Mathlib.Tactic.Conv
-public meta import Lean.Meta.Sym.Simp.Main
-public meta import Lean.Meta.Sym.Canon
-public meta import Lean.Meta.Sym.Arith.Norm
 public meta import Lean.Meta.Sym.Arith.Module
+public meta import Lean.Meta.Sym.Arith.Norm
+public meta import Lean.Meta.Sym.Canon
+public meta import Lean.Meta.Sym.Simp.Main
+public meta import Mathlib.Tactic.Conv
+public meta import Mathlib.Util.AtomM
+public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Tactic.Hint
+public import Mathlib.Tactic.TryThis
+public import Mathlib.Util.AtLocation
 
 /-!
 # The `abel` tactic
