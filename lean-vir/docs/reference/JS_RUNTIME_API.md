@@ -165,8 +165,9 @@ See [JS_VALUES.md](JS_VALUES.md) for all JS ↔ Lean value conversion rules.
 
 The default WASI Preview 1 import table provides `CLOCK_MONOTONIC` via
 `performance.now()` (non-decreasing per instance; other clocks return `ENOSYS`),
-succeeds on `sched_yield`, throws on `proc_exit`, returns `NOSYS`/`BADF` for
-args/env/fd/poll, and rejects unknown imports before instantiation.
+succeeds on `sched_yield`, reports an empty environment, sends stderr lines to
+`console.error`, throws on `proc_exit`, returns `NOSYS`/`BADF` for args, poll and
+other fd operations, and rejects unknown imports before instantiation.
 
 Object-style `imports` options override the default table; a custom `imports`
 function must call `createVirImports(module, overrides, hostState)` (or install
@@ -182,6 +183,10 @@ instances must call `_initialize()` once before any other export.
   throws block further host calls for that invocation and rethrow to JS while
   keeping the runtime alive for independent calls. Same-realm `Error` identity
   is preserved; other thrown values are wrapped as `cause`.
+- **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
+  through `console.error` and continue with the type's default value, as in
+  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) retire
+  the instance with `Lean runtime error: <message>`.
 - **Fatal retirement:** A pure host-import throw, an escaping Wasm trap, or
   any failure **after** package initializers start permanently retires the
   runtime (create a fresh instance from the factory). Errors before

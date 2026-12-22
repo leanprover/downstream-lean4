@@ -74,10 +74,9 @@ test("the engine rejects explicitly supplied invalid function values", () => {
 test("WASI defaults report unavailable services rather than false success", () => {
   for (const [name, expected] of [
     ["args_get", 52], ["args_sizes_get", 52],
-    ["environ_get", 52], ["environ_sizes_get", 52],
     ["poll_oneoff", 52],
     ["fd_close", 8], ["fd_fdstat_get", 8], ["fd_prestat_get", 8],
-    ["fd_prestat_dir_name", 8], ["fd_read", 8], ["fd_seek", 8], ["fd_write", 8],
+    ["fd_prestat_dir_name", 8], ["fd_read", 8], ["fd_seek", 8],
     ["sched_yield", 0],
   ]) {
     const module = importModule("wasi_snapshot_preview1", name);
@@ -85,6 +84,54 @@ test("WASI defaults report unavailable services rather than false success", () =
   }
   const module = importModule("wasi_snapshot_preview1", "proc_exit");
   assert.throws(() => createVirImports(module).wasi_snapshot_preview1.proc_exit(7), /WASI proc_exit\(7\)/);
+});
+
+test("WASI reports an empty environment", () => {
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  const view = new DataView(memory.buffer);
+  view.setUint32(8, 7, true);
+  view.setUint32(12, 7, true);
+  const module = importModule("wasi_snapshot_preview1", "environ_sizes_get");
+  const sizes = createVirImports(module, {}, { exports: { memory } }).wasi_snapshot_preview1.environ_sizes_get;
+  assert.equal(sizes(8, 12), 0);
+  assert.deepEqual([view.getUint32(8, true), view.getUint32(12, true)], [0, 0]);
+});
+
+test("WASI stderr reaches console.error by line and internal panics reach the caller", (t) => {
+  const module = new WebAssembly.Module(new Uint8Array([
+    0, 97, 115, 109, 1, 0, 0, 0,
+    1, 4, 1, 96, 0, 0, // type 0: () -> ()
+    2, 70, 2, // two function imports
+    22, ...new TextEncoder().encode("wasi_snapshot_preview1"), 8, ...new TextEncoder().encode("fd_write"), 0, 0,
+    22, ...new TextEncoder().encode("wasi_snapshot_preview1"), 9, ...new TextEncoder().encode("proc_exit"), 0, 0,
+  ]));
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  const wasi = createVirImports(module, {}, { exports: { memory } }).wasi_snapshot_preview1;
+  const error = t.mock.method(console, "error", () => {});
+  const printed = () => error.mock.calls.map((call) => call.arguments[0]);
+  const write = (bytes, fd = 2) => {
+    const view = new DataView(memory.buffer);
+    view.setUint32(0, 64, true);
+    view.setUint32(4, bytes.length, true);
+    new Uint8Array(memory.buffer, 64).set(bytes);
+    const status = wasi.fd_write(fd, 0, 1, 16);
+    if (status === 0) assert.equal(view.getUint32(16, true), bytes.length);
+    return status;
+  };
+  const text = new TextEncoder().encode("PANIC é\nnext");
+  assert.equal(write(text, 1), 8, "only stderr is available");
+  assert.equal(write(text.subarray(0, 7)), 0, "a write can split a UTF-8 sequence");
+  assert.deepEqual(printed(), []);
+  write(text.subarray(7));
+  assert.deepEqual(printed(), ["PANIC é"]);
+  write(new TextEncoder().encode(" line\n"));
+  assert.deepEqual(printed(), ["PANIC é", "next line"]);
+  assert.throws(() => wasi.proc_exit(7), /^Error: WASI proc_exit\(7\)$/);
+
+  write(new TextEncoder().encode("INTERNAL PANIC: out of memory\n"));
+  assert.equal(printed().length, 2, "the caller receives this text instead");
+  assert.throws(() => wasi.proc_exit(1), (thrown) =>
+    thrown.message === "Lean runtime error: out of memory" && thrown.cause.message === "WASI proc_exit(1)");
 });
 
 test("WASI clock writes only valid monotonic timestamps to the current memory", (t) => {
