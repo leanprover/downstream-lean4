@@ -276,7 +276,7 @@ section
 variable (W)
 
 lemma equivalenceLeftFractionRel [W.HasLeftCalculusOfFractions] (X Y : C) :
-    @_root_.Equivalence (W.LeftFraction X Y) LeftFractionRel where
+    @Std.Equiv (W.LeftFraction X Y) LeftFractionRel where
   refl := LeftFractionRel.refl
   symm := LeftFractionRel.symm
   trans := LeftFractionRel.trans
@@ -512,7 +512,7 @@ lemma homMk_eq_of_leftFractionRel {X Y : C} (z₁ z₂ : W.LeftFraction X Y)
 
 lemma homMk_eq_iff_leftFractionRel {X Y : C} (z₁ z₂ : W.LeftFraction X Y) :
     homMk z₁ = homMk z₂ ↔ LeftFractionRel z₁ z₂ :=
-  @Equivalence.quot_mk_eq_iff _ _ (equivalenceLeftFractionRel W X Y) _ _
+  @Std.Equiv.quot_mk_eq_iff _ _ (equivalenceLeftFractionRel W X Y) _ _
 
 /-- The morphism in `Localization W` that is the formal inverse of a morphism
 which belongs to `W`. -/
@@ -929,7 +929,7 @@ lemma trans {X Y : C} {z₁ z₂ z₃ : W.RightFraction X Y}
 end RightFractionRel
 
 lemma equivalenceRightFractionRel (X Y : C) [HasRightCalculusOfFractions W] :
-    @_root_.Equivalence (W.RightFraction X Y) RightFractionRel where
+    @Std.Equiv (W.RightFraction X Y) RightFractionRel where
   refl := RightFractionRel.refl
   symm := RightFractionRel.symm
   trans := RightFractionRel.trans

@@ -828,8 +828,8 @@ theorem Equiv.symm {s t : Computation α} : s ~ t → t ~ s := fun h a => (h a).
 theorem Equiv.trans {s t u : Computation α} : s ~ t → t ~ u → s ~ u := fun h1 h2 a =>
   (h1 a).trans (h2 a)
 
-theorem Equiv.equivalence : Equivalence (@Equiv α) :=
-  ⟨@Equiv.refl _, @Equiv.symm _, @Equiv.trans _⟩
+theorem Equiv.equivalence : Std.Equiv (@Equiv α) :=
+  { refl := @Equiv.refl _, symm := @Equiv.symm _, trans := @Equiv.trans _ }
 
 theorem equiv_of_mem {s t : Computation α} {a} (h1 : a ∈ s) (h2 : a ∈ t) : s ~ t := fun a' =>
   ⟨fun ma => by rw [mem_unique ma h1]; exact h2, fun ma => by rw [mem_unique ma h2]; exact h1⟩
@@ -886,9 +886,9 @@ instance LiftRel.symm (R : α → α → Prop) [Std.Symm R] : Std.Symm (LiftRel 
 instance LiftRel.trans (R : α → α → Prop) [IsTrans α R] : IsTrans _ (LiftRel R) where
   trans := by grind [isTrans_def, LiftRel]
 
-theorem LiftRel.equiv (R : α → α → Prop) (H : Equivalence R) : Equivalence (LiftRel R) where
+theorem LiftRel.equiv (R : α → α → Prop) (H : Std.Equiv R) : Std.Equiv (LiftRel R) where
   refl := @LiftRel.refl α R H.stdRefl |>.refl
-  symm := @LiftRel.symm α R H.stdSymm |>.symm _ _
+  symm := @LiftRel.symm α R H.stdSymm |>.symm
   trans := @LiftRel.trans α R H.isTrans |>.trans _ _ _
 
 theorem LiftRel.imp {R S : α → β → Prop} (H : ∀ {a b}, R a b → S a b) (s t) :

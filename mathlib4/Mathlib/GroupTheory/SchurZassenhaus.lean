@@ -38,8 +38,9 @@ variable {G : Type*} [Group G] (H : Subgroup G) [IsMulCommutative H] [FiniteInde
 def QuotientDiff :=
   Quotient
     (Setoid.mk (fun α β => diff (MonoidHom.id H) α β = 1)
-      ⟨fun α => diff_self (MonoidHom.id H) α, fun h => by rw [← diff_inv, h, inv_one],
-        fun h h' => by rw [← diff_mul_diff, h, h', one_mul]⟩)
+      { refl := fun α => diff_self (MonoidHom.id H) α
+        symm := fun h => by rw [← diff_inv, h, inv_one]
+        trans := fun h h' => by rw [← diff_mul_diff, h, h', one_mul] })
 
 -- Note: `Set` has no computational content, but Lean still attempts to compile it.
 -- See https://github.com/leanprover/lean4/issues/14084.

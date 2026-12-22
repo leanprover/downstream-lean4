@@ -96,8 +96,8 @@ inductive Relation : Prequotient F → Prequotient F → Prop -- Make it an equi
 /-- The setoid corresponding to commutative expressions modulo monoid Relations and identifications.
 -/
 instance colimitSetoid : Setoid (Prequotient F) where
-  r := Relation F
-  iseqv := ⟨Relation.refl, Relation.symm _ _, Relation.trans _ _ _⟩
+  Rel := Relation F
+  equiv := { refl := Relation.refl, symm := Relation.symm _ _, trans := Relation.trans _ _ _ }
 
 /-- The underlying type of the colimit of a diagram in `CommRingCat`.
 -/
@@ -148,27 +148,27 @@ instance : Ring (ColimitType.{v} F) :=
       exact Quot.sound (Relation.right_distrib _ _ _) }
 
 @[simp]
-theorem quot_zero : Quot.mk Setoid.r zero = (0 : ColimitType F) :=
+theorem quot_zero : Quot.mk Setoid.Rel zero = (0 : ColimitType F) :=
   rfl
 
 @[simp]
-theorem quot_one : Quot.mk Setoid.r one = (1 : ColimitType F) :=
+theorem quot_one : Quot.mk Setoid.Rel one = (1 : ColimitType F) :=
   rfl
 
 @[simp]
 theorem quot_neg (x : Prequotient F) :
-    Quot.mk Setoid.r (neg x) = -(show ColimitType F from Quot.mk Setoid.r x) :=
+    Quot.mk Setoid.Rel (neg x) = -(show ColimitType F from Quot.mk Setoid.Rel x) :=
   rfl
 
 @[simp]
 theorem quot_add (x y) :
-    Quot.mk Setoid.r (add x y) =
+    Quot.mk Setoid.Rel (add x y) =
       (show ColimitType F from Quot.mk _ x) + (show ColimitType F from Quot.mk _ y) :=
   rfl
 
 @[simp]
 theorem quot_mul (x y) :
-    Quot.mk Setoid.r (mul x y) =
+    Quot.mk Setoid.Rel (mul x y) =
       (show ColimitType F from Quot.mk _ x) * (show ColimitType F from Quot.mk _ y) :=
   rfl
 
@@ -388,8 +388,8 @@ inductive Relation : Prequotient F → Prequotient F → Prop -- Make it an equi
 /-- The setoid corresponding to commutative expressions modulo monoid Relations and identifications.
 -/
 instance colimitSetoid : Setoid (Prequotient F) where
-  r := Relation F
-  iseqv := ⟨Relation.refl, Relation.symm _ _, Relation.trans _ _ _⟩
+  Rel := Relation F
+  equiv := { refl := Relation.refl, symm := Relation.symm _ _, trans := Relation.trans _ _ _ }
 
 /-- The underlying type of the colimit of a diagram in `CommRingCat`.
 -/
@@ -441,23 +441,23 @@ instance : CommRing (ColimitType.{v} F) :=
       exact Quot.sound (Relation.right_distrib _ _ _) }
 
 @[simp]
-theorem quot_zero : Quot.mk Setoid.r zero = (0 : ColimitType F) :=
+theorem quot_zero : Quot.mk Setoid.Rel zero = (0 : ColimitType F) :=
   rfl
 
 @[simp]
-theorem quot_one : Quot.mk Setoid.r one = (1 : ColimitType F) :=
+theorem quot_one : Quot.mk Setoid.Rel one = (1 : ColimitType F) :=
   rfl
 
 @[simp]
 theorem quot_neg (x : Prequotient F) :
-    Quot.mk Setoid.r (neg x) = -(show ColimitType F from Quot.mk Setoid.r x) :=
+    Quot.mk Setoid.Rel (neg x) = -(show ColimitType F from Quot.mk Setoid.Rel x) :=
   rfl
 
 -- Porting note: Lean can't see `Quot.mk Setoid.r x` is a `ColimitType F` even with type annotation
 -- unless we use `by exact` to change the elaboration order.
 @[simp]
 theorem quot_add (x y) :
-    Quot.mk Setoid.r (add x y) =
+    Quot.mk Setoid.Rel (add x y) =
       (show ColimitType F from Quot.mk _ x) + (show ColimitType F from Quot.mk _ y) :=
   rfl
 
@@ -465,7 +465,7 @@ theorem quot_add (x y) :
 -- unless we use `by exact` to change the elaboration order.
 @[simp]
 theorem quot_mul (x y) :
-    Quot.mk Setoid.r (mul x y) =
+    Quot.mk Setoid.Rel (mul x y) =
       (show ColimitType F from Quot.mk _ x) * (show ColimitType F from Quot.mk _ y) :=
   rfl
 

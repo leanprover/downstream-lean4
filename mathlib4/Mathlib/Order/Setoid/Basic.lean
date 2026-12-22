@@ -59,13 +59,13 @@ theorem le_def {r s : Setoid α} : r ≤ s ↔ ∀ {x y}, r x y → s x y :=
 theorem le_iff_rel_le {r₁ r₂ : Setoid α} : r₁ ≤ r₂ ↔ ⇑r₁ ≤ ⇑r₂ := Iff.rfl
 
 @[refl]
-theorem refl' (r : Setoid α) (x) : r x x := r.iseqv.refl x
+theorem refl' (r : Setoid α) (x) : r x x := r.equiv.refl x
 
 @[symm]
-theorem symm' (r : Setoid α) : ∀ {x y}, r x y → r y x := r.iseqv.symm
+theorem symm' (r : Setoid α) : ∀ {x y}, r x y → r y x := r.equiv.symm
 
 @[trans]
-theorem trans' (r : Setoid α) : ∀ {x y z}, r x y → r y z → r x z := r.iseqv.trans
+theorem trans' (r : Setoid α) : ∀ {x y z}, r x y → r y z → r x z := r.equiv.trans
 
 theorem comm' (s : Setoid α) {x y} : s x y ↔ s y x :=
   ⟨s.symm', s.symm'⟩
@@ -98,17 +98,18 @@ by `r` and `x₂` is related to `y₂` by `s`. -/
 @[instance_reducible]
 protected def prod (r : Setoid α) (s : Setoid β) :
     Setoid (α × β) where
-  r x y := r x.1 y.1 ∧ s x.2 y.2
-  iseqv :=
-    ⟨fun x => ⟨r.refl' x.1, s.refl' x.2⟩, fun h => ⟨r.symm' h.1, s.symm' h.2⟩,
-      fun h₁ h₂ => ⟨r.trans' h₁.1 h₂.1, s.trans' h₁.2 h₂.2⟩⟩
+  Rel x y := r x.1 y.1 ∧ s x.2 y.2
+  equiv := 
+    { refl := fun x => ⟨r.refl' x.1, s.refl' x.2⟩
+      symm := fun h => ⟨r.symm' h.1, s.symm' h.2⟩
+      trans := fun h₁ h₂ => ⟨r.trans' h₁.1 h₂.1, s.trans' h₁.2 h₂.2⟩ }
 
 lemma prod_apply {r : Setoid α} {s : Setoid β} {x₁ x₂ : α} {y₁ y₂ : β} :
-    @Setoid.r _ (r.prod s) (x₁, y₁) (x₂, y₂) ↔ (@Setoid.r _ r x₁ x₂ ∧ @Setoid.r _ s y₁ y₂) :=
+    @Setoid.Rel _ (r.prod s) (x₁, y₁) (x₂, y₂) ↔ (@Setoid.Rel _ r x₁ x₂ ∧ @Setoid.Rel _ s y₁ y₂) :=
   Iff.rfl
 
 lemma piSetoid_apply {ι : Sort*} {α : ι → Sort*} {r : ∀ i, Setoid (α i)} {x y : ∀ i, α i} :
-    @Setoid.r _ (@piSetoid _ _ r) x y ↔ ∀ i, @Setoid.r _ (r i) (x i) (y i) :=
+    @Setoid.Rel _ (@piSetoid _ _ r) x y ↔ ∀ i, @Setoid.Rel _ (r i) (x i) (y i) :=
   Iff.rfl
 
 /-- A bijection between the product of two quotients and the quotient by the product of the
@@ -141,7 +142,7 @@ noncomputable def piQuotientEquiv {ι : Sort*} {α : ι → Sort*} (r : ∀ i, S
     induction q using Quotient.inductionOn
     simp only [Quotient.liftOn'_mk'', Quotient.eq'']
     intro i
-    change Setoid.r _ _
+    change Setoid.Rel _ _
     rw [← Quotient.eq'']
     simp
 
@@ -149,8 +150,9 @@ noncomputable def piQuotientEquiv {ι : Sort*} {α : ι → Sort*} (r : ∀ i, S
 instance : Min (Setoid α) :=
   ⟨fun r s =>
     ⟨fun x y => r x y ∧ s x y,
-      ⟨fun x => ⟨r.refl' x, s.refl' x⟩, fun h => ⟨r.symm' h.1, s.symm' h.2⟩, fun h1 h2 =>
-        ⟨r.trans' h1.1 h2.1, s.trans' h1.2 h2.2⟩⟩⟩⟩
+      { refl := fun x => ⟨r.refl' x, s.refl' x⟩
+        symm := fun h => ⟨r.symm' h.1, s.symm' h.2⟩
+        trans := fun h1 h2 => ⟨r.trans' h1.1 h2.1, s.trans' h1.2 h2.2⟩ }⟩⟩
 
 /-- The infimum of 2 equivalence relations r and s is the same relation as the infimum
 of the underlying binary operations. -/
@@ -163,9 +165,11 @@ theorem inf_iff_and {r s : Setoid α} {x y} : (r ⊓ s) x y ↔ r x y ∧ s x y 
 /-- The infimum of a set of equivalence relations. -/
 instance : InfSet (Setoid α) :=
   ⟨fun S =>
-    { r := fun x y => ∀ r ∈ S, r x y
-      iseqv := ⟨fun x r _ => r.refl' x, fun h r hr => r.symm' <| h r hr, fun h1 h2 r hr =>
-        r.trans' (h1 r hr) <| h2 r hr⟩ }⟩
+    { Rel := fun x y => ∀ r ∈ S, r x y
+      equiv :=
+        { refl := fun x r _ => r.refl' x
+          symm := fun h r hr => r.symm' <| h r hr
+          trans := fun h1 h2 r hr => r.trans' (h1 r hr) <| h2 r hr } }⟩
 
 /-- The underlying binary operation of the infimum of a set of equivalence relations
 is the infimum of the set's image under the map to the underlying binary operation. -/
@@ -190,10 +194,12 @@ instance completeLattice : CompleteLattice (Setoid α) :=
     inf_le_left := fun _ _ _ _ h => h.1
     inf_le_right := fun _ _ _ _ h => h.2
     le_inf := fun _ _ _ h1 h2 _ _ h => ⟨h1 h, h2 h⟩
-    top := ⟨fun _ _ => True, ⟨fun _ => trivial, fun h => h, fun h1 _ => h1⟩⟩
+    top := ⟨fun _ _ => True, { refl := fun _ => trivial, symm := fun h => h,
+                               trans := fun h1 _ => h1 }⟩
     le_top := fun _ _ _ _ => trivial
-    bot := ⟨(· = ·), ⟨fun _ => rfl, fun h => h.symm, fun h1 h2 => h1.trans h2⟩⟩
-    bot_le := fun r x _ h => h ▸ r.iseqv.refl x }
+    bot := ⟨(· = ·), { refl := fun _ => rfl, symm := fun h => h.symm,
+                       trans := fun h1 h2 => h1.trans h2 }⟩
+    bot_le := fun r x _ h => h ▸ r.equiv.refl x }
 
 @[simp, grind =]
 theorem top_def : ⇑(⊤ : Setoid α) = ⊤ :=
@@ -203,10 +209,10 @@ theorem top_def : ⇑(⊤ : Setoid α) = ⊤ :=
 theorem bot_def : ⇑(⊥ : Setoid α) = (· = ·) :=
   rfl
 
-@[simp] lemma mk_eq_top {r : α → α → Prop} (iseqv) : mk r iseqv = ⊤ ↔ r = ⊤ := by
+@[simp] lemma mk_eq_top {r : α → α → Prop} (equiv) : mk r equiv = ⊤ ↔ r = ⊤ := by
   simp [eq_iff_rel_eq]
 
-@[simp] lemma mk_eq_bot {r : α → α → Prop} (iseqv) : mk r iseqv = ⊥ ↔ r = (· = ·) := by
+@[simp] lemma mk_eq_bot {r : α → α → Prop} (equiv) : mk r equiv = ⊥ ↔ r = (· = ·) := by
   simp [eq_iff_rel_eq]
 
 theorem eq_top_iff {s : Setoid α} : s = (⊤ : Setoid α) ↔ ∀ x y : α, s x y := by
@@ -309,7 +315,7 @@ theorem sSup_def {s : Set (Setoid α)} : sSup s = EqvGen.setoid (sSup ((⇑) '' 
 
 /-- The equivalence closure of an equivalence relation r is r. -/
 @[simp]
-theorem eqvGen_of_setoid (r : Setoid α) : EqvGen.setoid r.r = r :=
+theorem eqvGen_of_setoid (r : Setoid α) : EqvGen.setoid r.Rel = r :=
   le_antisymm (by rw [eqvGen_eq]; exact sInf_le fun _ _ => id) EqvGen.rel
 
 /-- Equivalence closure is idempotent. -/
@@ -329,7 +335,7 @@ theorem eqvGen_mono {r s : α → α → Prop} (h : ∀ x y, r x y → s x y) :
 /-- There is a Galois insertion of equivalence relations on α into binary relations
 on α, with equivalence closure the lower adjoint. -/
 def gi : @GaloisInsertion (α → α → Prop) (Setoid α) _ _ EqvGen.setoid (⇑) where
-  choice r hr := { r, iseqv := le_antisymm hr EqvGen.rel ▸ (EqvGen.setoid r).iseqv }
+  choice r hr := { Rel := r, equiv := le_antisymm hr EqvGen.rel ▸ (EqvGen.setoid r).equiv }
   gc _ s := ⟨fun H _ _ h => H <| EqvGen.rel _ _ h, fun H => eqvGen_of_setoid s ▸ eqvGen_mono H⟩
   le_l_u x := (eqvGen_of_setoid x).symm ▸ le_refl x
   choice_eq _ _ := (eqvGen_of_setoid _).symm
@@ -437,11 +443,11 @@ theorem coe_map_of_ker_le (r : Setoid α) (f : α → β) (hf : ker f ≤ r) :
   induction hxy with
   | rel _ _ hab => exact .inl hab
   | refl _ => exact .inr rfl
-  | symm _ _ _ ih => exact ih.imp (Std.Symm.symm _ _) (Std.Symm.symm _ _)
+  | symm _ _ _ ih => exact ih.imp Std.Symm.symm Std.Symm.symm
   | trans _ _ _ _ _ ih1 ih2 =>
     rcases ih1 with ih1 | rfl
     · rcases ih2 with ih2 | rfl
-      · exact .inl <| r.iseqv.isTrans.map hf |>.trans _ _ _ ih1 ih2
+      · exact .inl <| r.equiv.isTrans.map hf |>.trans _ _ _ ih1 ih2
       · exact .inl ih1
     · exact ih2
 
@@ -450,7 +456,7 @@ equivalence relation on f's codomain defined by x ≈ y ↔ the elements of f⁻
 the elements of f⁻¹(y) by r. -/
 @[instance_reducible]
 def mapOfSurjective (r : Setoid α) (f : α → β) (h : ker f ≤ r) (hf : Surjective f) : Setoid β :=
-  ⟨Relation.Map r f f, Relation.map_equivalence r.iseqv f hf h⟩
+  ⟨Relation.Map r f f, Relation.map_equivalence r.equiv f hf h⟩
 
 /-- A special case of the equivalence closure of an equivalence relation r equaling r. -/
 theorem mapOfSurjective_eq_map (h : ker f ≤ r) (hf : Surjective f) :
@@ -462,7 +468,7 @@ relation on `α` defined by '`x ≈ y` iff `f(x)` is related to `f(y)` by `r`'.
 
 See {library_note}`reducible non-instances`. -/
 abbrev comap (f : α → β) (r : Setoid β) : Setoid α :=
-  ⟨r on f, r.iseqv.comap _⟩
+  ⟨r on f, r.equiv.comap _⟩
 
 theorem comap_rel_eq (f : α → β) (r : Setoid β) : ⇑(comap f r) = (⇑r on f) :=
   rfl
@@ -595,12 +601,12 @@ open Quotient
 /-- Given an equivalence relation `r` on `α`, the order-preserving bijection between the set of
 equivalence relations containing `r` and the equivalence relations on the quotient of `α` by `r`. -/
 def correspondence (r : Setoid α) : { s // r ≤ s } ≃o Setoid (Quotient r) where
-  toFun s := ⟨Quotient.lift₂ s.val.r fun _ _ _ _ h₁ h₂ ↦ Eq.propIntro
+  toFun s := ⟨Quotient.lift₂ s.val.Rel fun _ _ _ _ h₁ h₂ ↦ Eq.propIntro
       (fun h ↦ s.val.trans' (s.val.trans' (s.val.symm' (s.property h₁)) h) (s.property h₂))
       (fun h ↦ s.val.trans' (s.val.trans' (s.property h₁) h) (s.val.symm' (s.property h₂))),
-    ⟨Quotient.ind s.val.iseqv.refl,
-      fun {x y} ↦ Quotient.inductionOn₂ x y fun _ _ ↦ s.val.iseqv.symm,
-      fun {x y z} ↦ Quotient.inductionOn₃ x y z fun _ _ _ ↦ s.val.iseqv.trans⟩⟩
+    { refl := Quotient.ind s.val.equiv.refl
+      symm := fun {x y} ↦ Quotient.inductionOn₂ x y fun _ _ ↦ s.val.equiv.symm
+      trans := fun {x y z} ↦ Quotient.inductionOn₃ x y z fun _ _ _ ↦ s.val.equiv.trans }⟩
   invFun s := ⟨comap Quotient.mk' s, fun x y h => by rw [comap_rel, Quotient.eq'.2 h]⟩
   right_inv _ := ext fun x y ↦ Quotient.inductionOn₂ x y fun _ _ ↦ Iff.rfl
   map_rel_iff' :=

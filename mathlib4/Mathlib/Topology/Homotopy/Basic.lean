@@ -357,8 +357,8 @@ theorem comp {g₀ g₁ : C(Y, Z)} {f₀ f₁ : C(X, Y)} (hg : Homotopic g₀ g�
     Homotopic (g₀.comp f₀) (g₁.comp f₁) :=
   hg.map2 Homotopy.comp hf
 
-theorem equivalence : Equivalence (@Homotopic X Y _ _) :=
-  ⟨refl, by apply symm, by apply trans⟩
+theorem equivalence : Std.Equiv (@Homotopic X Y _ _) :=
+  { refl := refl, symm := by apply symm, trans := by apply trans }
 
 nonrec theorem prodMk {f₀ f₁ : C(X, Y)} {g₀ g₁ : C(X, Z)} :
     Homotopic f₀ f₁ → Homotopic g₀ g₁ → Homotopic (f₀.prodMk g₀) (f₁.prodMk g₁)
@@ -662,8 +662,8 @@ theorem trans ⦃f g h : C(X, Y)⦄ (h₀ : HomotopicRel f g S) (h₁ : Homotopi
     HomotopicRel f h S :=
   h₀.map2 HomotopyRel.trans h₁
 
-theorem equivalence : Equivalence fun f g : C(X, Y) => HomotopicRel f g S :=
-  ⟨refl, by apply symm, by apply trans⟩
+theorem equivalence : Std.Equiv fun f g : C(X, Y) => HomotopicRel f g S :=
+  { refl := refl, symm := by apply symm, trans := by apply trans }
 
 theorem comp_continuousMap ⦃f₀ f₁ : C(X, Y)⦄ (h : f₀.HomotopicRel f₁ S) (g : C(Y, Z)) :
     (g.comp f₀).HomotopicRel (g.comp f₁) S := h.map (·.compContinuousMap g)

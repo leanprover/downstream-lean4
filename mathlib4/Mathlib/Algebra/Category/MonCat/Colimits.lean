@@ -109,8 +109,8 @@ inductive Relation : Prequotient F → Prequotient F → Prop -- Make it an equi
 /-- The setoid corresponding to monoid expressions modulo monoid relations and identifications.
 -/
 instance colimitSetoid : Setoid (Prequotient F) where
-  r := Relation F
-  iseqv := ⟨Relation.refl, Relation.symm _ _, Relation.trans _ _ _⟩
+  Rel := Relation F
+  equiv := { refl := Relation.refl, symm := Relation.symm _ _, trans := Relation.trans _ _ _ }
 
 /-- The underlying type of the colimit of a diagram in `MonCat`.
 -/
@@ -128,13 +128,13 @@ instance monoidColimitType : Monoid (ColimitType F) where
     Quotient.sound <| Relation.mul_assoc _ _ _
 
 @[simp]
-theorem quot_one : Quot.mk Setoid.r one = (1 : ColimitType F) :=
+theorem quot_one : Quot.mk Setoid.Rel one = (1 : ColimitType F) :=
   rfl
 
 @[simp]
-theorem quot_mul (x y : Prequotient F) : Quot.mk Setoid.r (mul x y) =
+theorem quot_mul (x y : Prequotient F) : Quot.mk Setoid.Rel (mul x y) =
     @HMul.hMul (ColimitType F) (ColimitType F) (ColimitType F) _
-      (Quot.mk Setoid.r x) (Quot.mk Setoid.r y) :=
+      (Quot.mk Setoid.Rel x) (Quot.mk Setoid.Rel y) :=
   rfl
 
 /-- The bundled monoid giving the colimit of a diagram. -/

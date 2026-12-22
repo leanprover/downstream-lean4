@@ -85,7 +85,7 @@ theorem leftRel_eq : ⇑(leftRel s) = fun x y => x⁻¹ * y ∈ s :=
     apply leftRel_apply
 
 @[to_additive]
-instance leftRelDecidable [DecidablePred (· ∈ s)] : DecidableRel (leftRel s).r := fun x y => by
+instance leftRelDecidable [DecidablePred (· ∈ s)] : DecidableRel (leftRel s).Rel := fun x y => by
   rw [leftRel_eq]
   exact ‹DecidablePred (· ∈ s)› _
 
@@ -123,7 +123,7 @@ theorem rightRel_eq : ⇑(rightRel s) = fun x y => y * x⁻¹ ∈ s :=
     apply rightRel_apply
 
 @[to_additive]
-instance rightRelDecidable [DecidablePred (· ∈ s)] : DecidableRel (rightRel s).r := fun x y => by
+instance rightRelDecidable [DecidablePred (· ∈ s)] : DecidableRel (rightRel s).Rel := fun x y => by
   rw [rightRel_eq]
   exact ‹DecidablePred (· ∈ s)› _
 

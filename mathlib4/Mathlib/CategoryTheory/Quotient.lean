@@ -103,7 +103,7 @@ from left and right. -/
 class Congruence : Prop
     extends HomRel.IsStableUnderPrecomp r, HomRel.IsStableUnderPostcomp r where
   /-- `r` is an equivalence on every hom-set. -/
-  equivalence : ∀ {X Y}, _root_.Equivalence (@r X Y)
+  equivalence : ∀ {X Y}, Std.Equiv (@r X Y)
 
 /-- For `F : C ⥤ D`, `F.homRel` is a congruence. -/
 instance Functor.congruence_homRel {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) :
@@ -216,7 +216,7 @@ protected theorem sound {a b : C} {f₁ f₂ : a ⟶ b} (h : r f₁ f₂) :
 theorem functor_map_eq_iff [h : Congruence r] {X Y : C} (f f' : X ⟶ Y) :
     (functor r).map f = (functor r).map f' ↔ r f f' := by
   dsimp [functor]
-  rw [Equivalence.quot_mk_eq_iff, HomRel.compClosure_eq_self r]
+  rw [Std.Equiv.quot_mk_eq_iff, HomRel.compClosure_eq_self r]
   simpa only [HomRel.compClosure_eq_self r] using h.equivalence
 
 theorem functor_homRel_eq_compClosure_eqvGen {X Y : C} (f g : X ⟶ Y) :

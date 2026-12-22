@@ -146,13 +146,13 @@ theorem Satisfies.t_box_diamond {m : Model World τ Atom} [Std.Refl m.rel] :
 theorem Satisfies.unimodal_b (f : Frame World τ) [Std.Symm f.rel]
     (φ : Proposition τ Atom) : Axiom f⇓(φ → □◇φ) := by
   intro _ w
-  have := Std.Symm.symm (r := f.rel) w
+  have := fun {w'} => Std.Symm.symm (r := f.rel) (a := w) (b := w')
   grind
 
 /-- Any frame that admits B is symmetric. -/
 theorem Satisfies.unimodal_b_symm (f : Frame World τ) [Nonempty Atom]
     (h : ∀ φ : Proposition τ Atom, Axiom f⇓(φ → □◇φ)) : Std.Symm f.rel where
-  symm w₁ := by
+  symm {w₁ _} := by
     have a := Classical.arbitrary Atom
     let v₁ := fun (w' : World) (a : Atom) => w' = w₁
     let h₁ := h (v := v₁) (w := w₁) (φ := a)

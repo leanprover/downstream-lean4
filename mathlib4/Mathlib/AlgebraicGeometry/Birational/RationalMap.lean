@@ -282,7 +282,7 @@ lemma equiv.trans {f g h : X.PartialMap Y} : f.equiv g → g.equiv h → f.equiv
     Category.assoc, e₁, ← X.homOfLE_homOfLE (U := W₁ ⊓ W₂) inf_le_right hW₂r, ← e₂]
   simp only [homOfLE_homOfLE_assoc]
 
-lemma equivalence_rel : Equivalence (@Scheme.PartialMap.equiv X Y) where
+lemma equivalence_rel : Std.Equiv (@Scheme.PartialMap.equiv X Y) where
   refl := equiv.refl
   symm := equiv.symm
   trans := equiv.trans

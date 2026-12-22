@@ -44,8 +44,8 @@ theorem IsEquiv.trans {u : AbsoluteValue R S} (h₁ : v.IsEquiv w)
     (h₂ : w.IsEquiv u) : v.IsEquiv u := fun _ _ ↦ (h₁ _ _).trans (h₂ _ _)
 
 instance : Setoid (AbsoluteValue R S) where
-  r := IsEquiv
-  iseqv := {
+  Rel := IsEquiv
+  equiv := {
     refl := .refl
     symm := .symm
     trans := .trans

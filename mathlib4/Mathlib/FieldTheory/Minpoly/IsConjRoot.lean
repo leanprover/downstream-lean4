@@ -81,8 +81,8 @@ The setoid structure on `A` defined by the equivalence relation of `IsConjRoot R
 -/
 @[instance_reducible]
 def setoid : Setoid A where
-  r := IsConjRoot R
-  iseqv := ⟨fun _ => refl, symm, trans⟩
+  Rel := IsConjRoot R
+  equiv := { refl := fun _ => refl, symm := symm, trans := trans }
 
 theorem comm {x y : A} : IsConjRoot R x y ↔ IsConjRoot R y x :=
   ⟨symm, symm⟩

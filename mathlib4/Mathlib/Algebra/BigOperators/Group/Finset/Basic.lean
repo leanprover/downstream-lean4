@@ -739,7 +739,7 @@ theorem prod_comp [DecidableEq κ] (f : κ → M) (g : ι → κ) :
 
 /-- A product can be partitioned into a product of products, each equivalent under a setoid. -/
 @[to_additive /-- A sum can be partitioned into a sum of sums, each equivalent under a setoid. -/]
-theorem prod_partition (R : Setoid ι) [DecidableRel R.r] :
+theorem prod_partition (R : Setoid ι) [DecidableRel R.Rel] :
     ∏ x ∈ s, f x = ∏ xbar ∈ s.image (Quotient.mk _), ∏ y ∈ s with ⟦y⟧ = xbar, f y := by
   refine (Finset.prod_image' f fun x _hx => ?_).symm
   rfl

@@ -38,7 +38,7 @@ variable {f g h : Perm α}
 theorem Disjoint.symm : Disjoint f g → Disjoint g f := by simp only [Disjoint, or_comm, imp_self]
 
 instance Disjoint.stdSymm : Std.Symm (α := Perm α) Disjoint where
-  symm _ _ := Disjoint.symm
+  symm := Disjoint.symm
 
 @[deprecated (since := "2026-06-10")] alias Disjoint.symmetric := Disjoint.stdSymm
 

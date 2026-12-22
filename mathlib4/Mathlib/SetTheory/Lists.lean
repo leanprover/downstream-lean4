@@ -315,7 +315,7 @@ theorem Equiv.trans : ∀ {l₁ l₂ l₃ : Lists α}, l₁ ~ l₂ → l₂ ~ l�
     simpa using ⟨IH₁, IH₂⟩
 
 instance instSetoidLists : Setoid (Lists α) :=
-  ⟨(· ~ ·), Equiv.refl, @Equiv.symm _, @Equiv.trans _⟩
+  ⟨(· ~ ·), { refl := Equiv.refl, symm := @Equiv.symm _, trans := @Equiv.trans _ }⟩
 
 section Decidable
 

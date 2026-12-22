@@ -59,10 +59,12 @@ namespace Language
 
 /-- The equivalence relation on bundled `L.Structure`s indicating that they are isomorphic. -/
 instance equivSetoid : Setoid (CategoryTheory.Bundled L.Structure) where
-  r M N := Nonempty (M ≃[L] N)
-  iseqv :=
-    ⟨fun M => ⟨Equiv.refl L M⟩, fun {_ _} => Nonempty.map Equiv.symm, fun {_ _} _ =>
-      Nonempty.map2 fun MN NP => NP.comp MN⟩
+  Rel M N := Nonempty (M ≃[L] N)
+  equiv :=
+    { refl := fun M => ⟨Equiv.refl L M⟩
+      symm := fun {_ _} => Nonempty.map Equiv.symm
+      trans := fun {_ _} _ =>
+      Nonempty.map2 fun MN NP => NP.comp MN }
 
 variable (T : L.Theory)
 
