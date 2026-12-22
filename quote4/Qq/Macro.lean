@@ -210,11 +210,10 @@ meta def mkAbstractedName (e : Expr) : UnquoteM Name := do
   e.betaRev revArgs.toArray
 
 private meta def addRenamedDecl (lctx : LocalContext) (decl : LocalDecl) (id : FVarId)
-    (subst : FVarSubst) : MetaM LocalContext := do
-  -- Dependency collection sees through assignments, but syntactic substitution does not.
-  match (← instantiateLocalDeclMVars decl).applyFVarSubst subst with
-  | .cdecl _ _ n t bi k => return lctx.mkLocalDecl id n t bi k
-  | .ldecl _ _ n t v nd k => return lctx.mkLetDecl id n t v nd k
+    (subst : FVarSubst) : LocalContext :=
+  match decl.applyFVarSubst subst with
+  | .cdecl _ _ n t bi k => lctx.mkLocalDecl id n t bi k
+  | .ldecl _ _ n t v nd k => lctx.mkLetDecl id n t v nd k
 
 /-- Give `a` the value `b`. The resulting let and its dependents have fresh IDs
 since reductions involving the original variables may already be cached. -/
@@ -222,17 +221,27 @@ meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option (LocalContext ×
   let decl ← a.getDecl
   if decl.isLet then
     return none
-  let bFVars := (← b.collectFVars.run {}).2
   let deps ← collectForwardDeps #[.fvar a] (preserveOrder := true) (generalizeNondepLet := false)
-  for y in deps do if bFVars.fvarSet.contains y.fvarId! then return none
-  let mut lctx := deps.foldl (init := ← getLCtx) fun ctx y => ctx.erase y.fvarId!
+  -- Include dependencies through the local contexts of unassigned metavariables.
+  if ← findExprDependsOn b (fun id => deps.contains (.fvar id)) then return none
+  -- Unassigned metavariables may still refer to the original locals. Keep them
+  -- in scope, hidden from name and instance lookup, until the quotation is complete.
+  let old ← getLCtx
+  let decls ← deps.mapM fun y => instantiateLocalDeclMVars (old.getFVar! y)
+  let retain := decls.any (·.hasExprMVar)
+  let mut lctx := old
+  for d in decls do
+    if retain then
+      lctx := (lctx.setKind d.fvarId .implDetail).setUserName d.fvarId (← mkFreshUserName d.userName)
+    else
+      lctx := lctx.erase d.fvarId
   let id ← mkFreshFVarId
   lctx := lctx.mkLetDecl id decl.userName decl.type b (kind := decl.kind)
   let mut subst := FVarSubst.empty.insert a (.fvar id)
-  for y in deps[1:] do
+  for d in decls[1:] do
     let id ← mkFreshFVarId
-    lctx ← addRenamedDecl lctx (← y.fvarId!.getDecl) id subst
-    subst := subst.insert y.fvarId! (.fvar id)
+    lctx := addRenamedDecl lctx d id subst
+    subst := subst.insert d.fvarId (.fvar id)
   return some (lctx, subst)
 
 meta def makeDefEq (a b : Expr) : MetaM (Option (LocalContext × FVarSubst)) := do
@@ -286,7 +295,7 @@ private meta partial def copyLocal (decl : LocalDecl) : UnquoteM Expr := do
   let s ← get
   if deps.fvarIds.any s.copiedSubst.contains then
     let id ← mkUnquotedId decl
-    let lctx ← addRenamedDecl s.unquoted decl id s.copiedSubst
+    let lctx := addRenamedDecl s.unquoted (← instantiateLocalDeclMVars decl) id s.copiedSubst
     set { s with unquoted := lctx, copiedSubst := s.copiedSubst.insert decl.fvarId (.fvar id) }
     return .fvar id
   set { s with unquoted := s.unquoted.addDecl decl }

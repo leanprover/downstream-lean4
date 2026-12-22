@@ -117,3 +117,21 @@ run_meta do
       guard (t == depth)
       Meta.check t
     check.run s
+
+-- A metavariable in a dependent declaration must not block the equality.
+-- Its assignment can still refer to the old x, which must remain in scope.
+run_meta do
+  let nat := mkConst ``Nat
+  withLocalDeclD `x nat fun x => do
+    let v ← mkFreshExprMVar nat
+    guard (← makeZetaReduce x.fvarId! v).isNone
+    let type ← mkFreshExprMVar (mkSort 1)
+    withLocalDeclD `y type fun _ => do
+      let some (lctx, _) ← makeZetaReduce x.fvarId! (mkRawNatLit 7) | failure
+      let some x' := lctx.findFromUserName? `x | failure
+      let some y' := lctx.findFromUserName? `y | failure
+      guard (x'.value? == some (mkRawNatLit 7))
+      guard (← MetavarContext.isWellFormed lctx y'.type)
+      type.mvarId!.assign (mkApp (mkConst ``Fin) x)
+      guard (← MetavarContext.isWellFormed lctx (← instantiateMVars y'.type))
+      guard (lctx.get! x.fvarId!).isImplementationDetail
