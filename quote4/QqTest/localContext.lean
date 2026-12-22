@@ -73,3 +73,8 @@ run_meta do
 meta example (α : Q(Type)) (a : Q($α)) : MetaM Q($α) := do
   let _ ← synthInstanceQ q(Neg $α)
   return q(-$a)
+
+-- A use of $h inside the quotation should count as a use of h for the linter.
+#guard_msgs in
+meta example (n : Q(Nat)) (h : Nat.ble 1 $n =Q true) : Q(Nat.ble 1 $n = true) :=
+  q($h)

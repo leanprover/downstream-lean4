@@ -363,6 +363,12 @@ private meta partial def addDependencies (lctx : LocalContext) (decl : LocalDecl
       lctx := lctx.addDecl <| (dep.setKind .implDetail).setUserName (← mkFreshUserName dep.userName)
   return lctx
 
+/-- Keep editor and linter references to the quoted binder. -/
+private meta def mkUnquotedId (decl : LocalDecl) : MetaM FVarId := do
+  let id ← mkFreshFVarId
+  Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId := decl.fvarId, userName := decl.userName }
+  return id
+
 meta def unquoteLCtx : UnquoteM Unit := do
   unquoteLevelLCtx
   for ldecl in (← getLCtx) do
@@ -376,8 +382,7 @@ meta def unquoteLCtx : UnquoteM Unit := do
       let newTy ← unquoteExpr qTy
       -- The quoted and unquoted variables have different types. MetaM caches use
       -- free variable IDs to distinguish them, even across changes of local context.
-      let id ← mkFreshFVarId
-      Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId := ldecl.fvarId, userName := ldecl.userName }
+      let id ← mkUnquotedId ldecl
       modify fun s => { s with
         unquoted := s.unquoted.mkLocalDecl
           id (addDollar ldecl.userName) newTy ldecl.binderInfo ldecl.kind
@@ -392,7 +397,7 @@ meta def unquoteLCtx : UnquoteM Unit := do
       if let some (lctx, subst) ← withUnquotedLCtx do makeDefEq lhs rhs then
         renameUnquoted lctx subst
       else
-        let id ← mkFreshFVarId
+        let id ← mkUnquotedId ldecl
         let eqTy := mkApp3 (.const ``Eq [tyLevel]) ty lhs rhs
         let refl := mkApp2 (.const ``Eq.refl [tyLevel]) ty lhs
         modify fun s => { s with
