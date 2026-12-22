@@ -17,6 +17,7 @@ open Lean.Doc (CodeView RoleView)
 open Verso Doc Elab
 open Lean Elab
 open Verso.Genre.Manual InlineLean Scopes
+open Verso.Stem.InlineLean
 open Verso.SyntaxUtils
 open SubVerso.Highlighting
 

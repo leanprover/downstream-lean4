@@ -23,6 +23,7 @@ open Lean
 open Verso (reportError)
 open Verso.Doc Elab
 open Verso.Genre Manual
+open Verso.Stem
 
 
 /- Renders the suffix of an error explanation, allowing line breaks before capital letters. -/

@@ -12,7 +12,9 @@ public meta import SubVerso.Examples.Messages
 public meta import SubVerso.Examples.Messages.NormalizeMetavars
 public meta import Verso.Doc.Elab.Block
 public meta import VersoStem.InlineLean
+public meta import VersoManual.Basic
 public meta import VersoStem.InlineLean.Outputs
+public meta import VersoManual.Compat
 public import VersoManual.Basic
 
 public section

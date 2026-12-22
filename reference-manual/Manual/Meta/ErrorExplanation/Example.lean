@@ -6,6 +6,7 @@ Author: Joseph Rotella, Rob Simmons
 
 module
 public meta import VersoStem.InlineLean
+public meta import VersoManual.Basic
 public import VersoStem.InlineLean
 public import VersoManual.Basic
 import Manual.Meta.Example -- shake: keep

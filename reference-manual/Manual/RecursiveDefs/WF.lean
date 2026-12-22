@@ -83,7 +83,7 @@ In Lean, types that are equipped with a canonical well-founded relation are inst
 section
 variable {α : Type u} {β : Type v} (a₁ a₂ : α) (b₁ b₂ : β) [WellFoundedRelation α] [WellFoundedRelation β]
 variable {γ : Type u} (x₁ x₂ : γ) [SizeOf γ]
-local notation x " ≺ " y => WellFoundedRelation.rel x y
+local notation x " ≺ " y => WellFoundedRelation.Rel x y
 ```
 
 The most important instances are:
@@ -142,14 +142,14 @@ Once a {tech}[measure] is specified and its {tech}[well-founded relation] is det
 section
 variable {α : Type u} {β : α → Type v} {β' : Type v} (more : β') (g : (x : α) → (y : β x) → β' → γ) [WellFoundedRelation γ] (a₁ p₁ : α) (a₂ : β a₁) (p₂ : β p₁)
 
-local notation (name := decRelStx) x " ≺ " y => WellFoundedRelation.rel x y
+local notation (name := decRelStx) x " ≺ " y => WellFoundedRelation.Rel x y
 local notation "…" => more
 
 ```
 
 The proof obligation for each recursive call is of the form {lean}`g a₁ a₂ … ≺ g p₁ p₂ …`, where:
  * {lean}`g` is the measure as a function of the parameters,
- * {name WellFoundedRelation.rel}`≺` is the inferred well-founded relation,
+ * {name WellFoundedRelation.Rel}`≺` is the inferred well-founded relation,
  * {lean}`a₁` {lean}`a₂` {lean}`…` are the arguments of the recursive call and
  * {lean}`p₁` {lean}`p₂` {lean}`…` are the parameters of the function definition.
 
@@ -849,7 +849,7 @@ The definition of {name}`WellFounded` builds on the notion of _accessible elemen
 The definition of division by iterated subtraction can be written explicitly using well-founded recursion.
 ```lean
 noncomputable def div (n k : Nat) : Nat :=
-  (inferInstance : WellFoundedRelation Nat).wf.fix
+  (inferInstance : WellFoundedRelation Nat).wellFounded.fix
     (fun n r =>
       if h : k = 0 then 0
       else if h : k > n then 0

@@ -52,7 +52,7 @@ tag := "string-runtime"
 %%%
 
 :::figure "Memory layout of strings" (tag := "stringffi")
-```diagram
+```diagram (alt := "Memory layout of strings")
 open Illuminate in
 open Manual.Diagram in
 layoutDiagram [

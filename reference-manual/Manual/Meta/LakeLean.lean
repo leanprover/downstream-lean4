@@ -7,7 +7,7 @@ Author: David Thrane Christiansen
 module
 public import Manual.Meta.ModuleExample
 import VersoStem.InlineLean -- shake: keep
-import VersoManual.Basic
+import VersoManual.Basic -- shake: keep
 public meta import Manual.Meta.ExpectString
 import SubVerso.Module
 

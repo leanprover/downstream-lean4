@@ -13,10 +13,13 @@ public meta import Verso.Doc.Elab.Inline
 public meta import Verso.Doc.PointOfInterest
 public import VersoManual.Basic
 import Verso.Doc.Elab
-import VersoManual.HighlightedCode
+import VersoStem.HighlightedCode
+import VersoManual.Compat
 meta import VersoStem.InlineLean.Scopes
+meta import VersoManual.Compat
 public import Verso.Doc.Elab
 public meta import VersoStem.InlineLean.Scopes
+public meta import VersoManual.Compat
 import VersoStem.InlineLean -- shake: keep
 
 public section

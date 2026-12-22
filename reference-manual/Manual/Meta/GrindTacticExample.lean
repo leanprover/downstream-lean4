@@ -8,6 +8,7 @@ module
 public import Manual.Meta.Tactics
 public meta import Manual.Meta.Tactics
 public meta import VersoStem.InlineLean
+public meta import VersoManual.Basic
 
 public section
 
