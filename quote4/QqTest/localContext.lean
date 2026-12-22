@@ -105,3 +105,15 @@ meta example (n : Nat) (_ : $n =Q 7) : Q(Nat.succ (Nat.succ $n) = 9) :=
 meta example (n : Nat) (_ : $n =Q 7) :
     Quoted (Expr.app (Expr.const ``Fin []) (toExpr (Nat.succ n))) :=
   q((⟨0, by decide⟩ : Fin 8))
+
+-- An explicit toExpr argument can reference a quoted variable without an intervening let.
+run_meta do
+  let quotedNat := mkApp (mkConst ``Quoted) (toExpr (mkConst ``Nat))
+  withLocalDeclD `x quotedNat fun x => do
+    let depth := mkApp (mkConst ``Expr.approxDepth) x
+    let e ← mkAppM ``toExpr #[depth]
+    let (t, s) ← (unquoteLCtx *> unquoteExpr e).run { mayPostpone := false }
+    let check : QuoteM Unit := withUnquotedLCtx do
+      guard (t == depth)
+      Meta.check t
+    check.run s

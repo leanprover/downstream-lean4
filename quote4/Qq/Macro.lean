@@ -262,6 +262,38 @@ private meta def renameUnquoted (lctx : LocalContext) (subst : FVarSubst) : Unqu
     abstractedFVars := s.abstractedFVars.map fun id => (subst.get id).fvarId!
   }
 
+/-- Keep editor and linter references to the quoted binder. -/
+private meta def mkUnquotedId (decl : LocalDecl) : MetaM FVarId := do
+  let id ← mkFreshFVarId
+  Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId := decl.fvarId, userName := decl.userName }
+  return id
+
+mutual
+
+private meta partial def copyDependencies (ids : Array FVarId) : UnquoteM Unit := do
+  for id in ids do
+    let s ← get
+    unless s.unquoted.contains (s.copiedSubst.get id).fvarId! do
+      let dep ← id.getDecl
+      discard <| copyLocal ((dep.setKind .implDetail).setUserName (← mkFreshUserName dep.userName))
+
+/-- A copied let such as `n := x.approxDepth` needs the original `x : Q(Nat)` in scope.
+Keep these dependencies hidden from name and instance lookup. When a quoted equality
+changes a dependency, give the copied declaration a fresh ID as well. -/
+private meta partial def copyLocal (decl : LocalDecl) : UnquoteM Expr := do
+  let (_, deps) ← decl.collectFVars.run {}
+  copyDependencies deps.fvarIds
+  let s ← get
+  if deps.fvarIds.any s.copiedSubst.contains then
+    let id ← mkUnquotedId decl
+    let lctx ← addRenamedDecl s.unquoted decl id s.copiedSubst
+    set { s with unquoted := lctx, copiedSubst := s.copiedSubst.insert decl.fvarId (.fvar id) }
+    return .fvar id
+  set { s with unquoted := s.unquoted.addDecl decl }
+  return decl.toExpr
+
+end
+
 mutual
 
 meta partial def unquoteExprList (e : Expr) : UnquoteM (List Expr) := do
@@ -289,7 +321,10 @@ meta partial def unquoteExprMVar (mvar : Expr) : UnquoteM Expr := do
 meta partial def unquoteExpr (e : Expr) : UnquoteM Expr := do
   if e.isAppOfArity ``Quoted.unsafeMk 2 then return ← unquoteExpr (e.getArg! 1)
   if e.isAppOfArity ``toExpr 3 then
-    return (← get).copiedSubst.apply (← instantiateMVars (e.getArg! 2))
+    let arg ← instantiateMVars (e.getArg! 2)
+    if !arg.hasFVar then return arg
+    copyDependencies (collectFVars {} arg).fvarIds
+    return (← get).copiedSubst.apply arg
   let e ← instantiateMVars (← whnf e)
   let eTy ← whnfR (← inferType e)
   if eTy.isAppOfArity ``Quoted 1 then
@@ -361,31 +396,6 @@ meta def unquoteLevelLCtx (addDefEqs := true) : UnquoteM Unit := do
       if addDefEqs then
         if let .param n := u' then if !u'.occurs v' then substLevel n v'; continue
         if let .param n := v' then if !v'.occurs u' then substLevel n u'; continue
-
-/-- Keep editor and linter references to the quoted binder. -/
-private meta def mkUnquotedId (decl : LocalDecl) : MetaM FVarId := do
-  let id ← mkFreshFVarId
-  Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId := decl.fvarId, userName := decl.userName }
-  return id
-
-/-- A copied let such as `n := x.approxDepth` needs the original `x : Q(Nat)` in scope.
-Keep these dependencies hidden from name and instance lookup. When a quoted equality
-changes a dependency, give the copied declaration a fresh ID as well. -/
-private meta partial def copyLocal (decl : LocalDecl) : UnquoteM Expr := do
-  let (_, deps) ← decl.collectFVars.run {}
-  for id in deps.fvarIds do
-    let s ← get
-    unless s.unquoted.contains (s.copiedSubst.get id).fvarId! do
-      let dep ← id.getDecl
-      discard <| copyLocal ((dep.setKind .implDetail).setUserName (← mkFreshUserName dep.userName))
-  let s ← get
-  if deps.fvarIds.any s.copiedSubst.contains then
-    let id ← mkUnquotedId decl
-    let lctx ← addRenamedDecl s.unquoted decl id s.copiedSubst
-    set { s with unquoted := lctx, copiedSubst := s.copiedSubst.insert decl.fvarId (.fvar id) }
-    return .fvar id
-  set { s with unquoted := s.unquoted.addDecl decl }
-  return decl.toExpr
 
 meta def unquoteLCtx : UnquoteM Unit := do
   unquoteLevelLCtx
