@@ -376,7 +376,7 @@ languageEquivalent.coinduct {Q A Q' : Type}
 ```
 
 It can be used to prove that these two DFAs have equivalent languages:
-:::row (align := "top")
+:::row (align := Verso.Stem.top)
 ```diagram (cssScale := "0.1") +inline
 open Illuminate in
 let cfg : StateDiagramConfig := {}
