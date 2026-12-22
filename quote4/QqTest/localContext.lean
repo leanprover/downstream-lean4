@@ -78,3 +78,19 @@ meta example (α : Q(Type)) (a : Q($α)) : MetaM Q($α) := do
 #guard_msgs in
 meta example (n : Q(Nat)) (h : Nat.ble 1 $n =Q true) : Q(Nat.ble 1 $n = true) :=
   q($h)
+
+-- A metavariable assignment can hide a dependency from syntactic substitution.
+run_meta do
+  let nat := mkConst ``Nat
+  withLocalDeclD `x nat fun x => do
+    let type ← mkFreshExprMVar (mkSort 1)
+    let value ← mkFreshExprMVar nat
+    withLocalDeclD `y type fun _ => withLetDecl `z nat value fun _ => do
+      type.mvarId!.assign (mkApp (mkConst ``Fin) x)
+      value.mvarId!.assign (mkApp (mkConst ``Nat.succ) x)
+      let some (lctx, _) ← makeZetaReduce x.fvarId! (mkRawNatLit 7) | failure
+      let some x' := lctx.findFromUserName? `x | failure
+      let some y' := lctx.findFromUserName? `y | failure
+      let some z' := lctx.findFromUserName? `z | failure
+      guard ((← instantiateMVars y'.type) == mkApp (mkConst ``Fin) x'.toExpr)
+      guard ((← instantiateMVars z'.value) == mkApp (mkConst ``Nat.succ) x'.toExpr)

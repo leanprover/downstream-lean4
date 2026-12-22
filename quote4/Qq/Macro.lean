@@ -205,6 +205,13 @@ meta def mkAbstractedName (e : Expr) : UnquoteM Name := do
 @[inline] meta opaque betaRev' (e : Expr) (revArgs : List Expr) : Expr :=
   e.betaRev revArgs.toArray
 
+private meta def addRenamedDecl (lctx : LocalContext) (decl : LocalDecl) (id : FVarId)
+    (subst : FVarSubst) : MetaM LocalContext := do
+  -- Dependency collection sees through assignments, but syntactic substitution does not.
+  match (← instantiateLocalDeclMVars decl).applyFVarSubst subst with
+  | .cdecl _ _ n t bi k => return lctx.mkLocalDecl id n t bi k
+  | .ldecl _ _ n t v nd k => return lctx.mkLetDecl id n t v nd k
+
 /-- Give `a` the value `b`. The resulting let and its dependents have fresh IDs
 since reductions involving the original variables may already be cached. -/
 meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option (LocalContext × FVarSubst)) := do
@@ -220,9 +227,7 @@ meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option (LocalContext ×
   let mut subst := FVarSubst.empty.insert a (.fvar id)
   for y in deps[1:] do
     let id ← mkFreshFVarId
-    match (← y.fvarId!.getDecl).applyFVarSubst subst with
-    | .cdecl _ _ n t bi k => lctx := lctx.mkLocalDecl id n t bi k
-    | .ldecl _ _ n t v nd k => lctx := lctx.mkLetDecl id n t v nd k
+    lctx ← addRenamedDecl lctx (← y.fvarId!.getDecl) id subst
     subst := subst.insert y.fvarId! (.fvar id)
   return some (lctx, subst)
 
