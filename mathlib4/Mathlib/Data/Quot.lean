@@ -405,7 +405,7 @@ section Pi
 
 instance piSetoid {ι : Sort*} {α : ι → Sort*} [∀ i, Setoid (α i)] : Setoid (∀ i, α i) where
   Rel a b := ∀ i, a i ≈ b i
-  equiv := 
+  equiv :=
     { refl := fun _ _ ↦ Setoid.refl _
       symm := fun h _ ↦ Setoid.symm (h _)
       trans := fun h₁ h₂ _ ↦ Setoid.trans (h₁ _) (h₂ _) }

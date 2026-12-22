@@ -492,7 +492,8 @@ section connectedComponentSetoid
 @[instance_reducible]
 def connectedComponentSetoid (X : Type*) [TopologicalSpace X] : Setoid X :=
   ⟨fun x y => connectedComponent x = connectedComponent y,
-    { refl := fun x => by trivial, symm := fun h1 => h1.symm,
+    { refl := fun x => by trivial
+      symm := fun h1 => h1.symm
       trans := fun h1 h2 => h1.trans h2 }⟩
 
 /-- The quotient of a space by its connected components -/

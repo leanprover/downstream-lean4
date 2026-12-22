@@ -203,7 +203,7 @@ end Iff
 @[instance_reducible]
 def iffSetoid (T : L.Theory) : Setoid (L.BoundedFormula α n) where
   Rel := T.Iff
-  equiv := 
+  equiv :=
     { refl := fun _ => refl _
       symm := fun {_ _} h => h.symm
       trans := fun {_ _ _} h1 h2 => h1.trans h2 }

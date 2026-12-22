@@ -99,7 +99,7 @@ by `r` and `x₂` is related to `y₂` by `s`. -/
 protected def prod (r : Setoid α) (s : Setoid β) :
     Setoid (α × β) where
   Rel x y := r x.1 y.1 ∧ s x.2 y.2
-  equiv := 
+  equiv :=
     { refl := fun x => ⟨r.refl' x.1, s.refl' x.2⟩
       symm := fun h => ⟨r.symm' h.1, s.symm' h.2⟩
       trans := fun h₁ h₂ => ⟨r.trans' h₁.1 h₂.1, s.trans' h₁.2 h₂.2⟩ }
@@ -194,11 +194,15 @@ instance completeLattice : CompleteLattice (Setoid α) :=
     inf_le_left := fun _ _ _ _ h => h.1
     inf_le_right := fun _ _ _ _ h => h.2
     le_inf := fun _ _ _ h1 h2 _ _ h => ⟨h1 h, h2 h⟩
-    top := ⟨fun _ _ => True, { refl := fun _ => trivial, symm := fun h => h,
-                               trans := fun h1 _ => h1 }⟩
+    top := ⟨fun _ _ => True,
+      { refl := fun _ => trivial
+        symm := fun h => h
+        trans := fun h1 _ => h1 }⟩
     le_top := fun _ _ _ _ => trivial
-    bot := ⟨(· = ·), { refl := fun _ => rfl, symm := fun h => h.symm,
-                       trans := fun h1 h2 => h1.trans h2 }⟩
+    bot := ⟨(· = ·),
+      { refl := fun _ => rfl
+        symm := fun h => h.symm
+        trans := fun h1 h2 => h1.trans h2 }⟩
     bot_le := fun r x _ h => h ▸ r.equiv.refl x }
 
 @[simp, grind =]

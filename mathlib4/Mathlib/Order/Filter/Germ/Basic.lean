@@ -79,7 +79,7 @@ def Germ (l : Filter α) (β : Type*) : Type _ :=
 @[instance_reducible]
 def productSetoid (l : Filter α) (ε : α → Type*) : Setoid ((a : _) → ε a) where
   Rel f g := ∀ᶠ a in l, f a = g a
-  equiv := 
+  equiv :=
     { refl := fun _ => Eventually.of_forall fun _ => rfl
       symm := fun h => h.mono fun _ => Eq.symm
       trans := fun h1 h2 => h1.congr (h2.mono fun _ hx => hx ▸ Iff.rfl) }

@@ -76,10 +76,9 @@ theorem trans (hhk : Commensurable H K) (hkl : Commensurable K L) :
 
 @[to_additive]
 theorem equivalence : Std.Equiv (@Commensurable G _) :=
-  
-    { refl := Commensurable.refl
-      symm := fun h => Commensurable.symm h
-      trans := fun h₁ h₂ => Commensurable.trans h₁ h₂ }
+  { refl := Commensurable.refl
+    symm := fun h => Commensurable.symm h
+    trans := fun h₁ h₂ => Commensurable.trans h₁ h₂ }
 
 @[to_additive (attr := simp)]
 theorem top_left_iff : Commensurable ⊤ H ↔ H.FiniteIndex := by

@@ -33,7 +33,7 @@ variable (C)
 @[instance_reducible]
 def isIsomorphicSetoid : Setoid C where
   Rel := IsIsomorphic
-  equiv := 
+  equiv :=
     { refl := fun X => ⟨Iso.refl X⟩
       symm := fun ⟨α⟩ => ⟨α.symm⟩
       trans := fun ⟨α⟩ ⟨β⟩ => ⟨α.trans β⟩ }

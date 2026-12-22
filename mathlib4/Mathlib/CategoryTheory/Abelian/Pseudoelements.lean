@@ -129,8 +129,10 @@ end
 /-- The arrows with codomain `P` equipped with the equivalence relation of being pseudo-equal. -/
 @[instance_reducible]
 def Pseudoelement.setoid (P : C) : Setoid (Over P) :=
-  ⟨_, { refl := pseudoEqual_refl.refl, symm := pseudoEqual_symm.symm,
-        trans := pseudoEqual_trans.trans _ _ _ }⟩
+  ⟨_,
+    { refl := pseudoEqual_refl.refl
+      symm := pseudoEqual_symm.symm
+      trans := pseudoEqual_trans.trans _ _ _ }⟩
 
 attribute [local instance] Pseudoelement.setoid
 

@@ -91,7 +91,8 @@ measurable functions. -/
 @[instance_reducible]
 def Measure.aeEqSetoid (μ : Measure α) : Setoid { f : α → β // AEStronglyMeasurable f μ } :=
   ⟨fun f g => (f : α → β) =ᵐ[μ] g,
-    { refl := fun f => ae_eq_refl f.val, symm := fun {_ _} => ae_eq_symm,
+    { refl := fun f => ae_eq_refl f.val
+      symm := fun {_ _} => ae_eq_symm
       trans := fun {_ _ _} => ae_eq_trans }⟩
 
 variable (α)

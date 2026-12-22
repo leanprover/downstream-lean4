@@ -50,7 +50,7 @@ isomorphism. -/
 @[instance_reducible]
 def OrderType.instSetoid : Setoid LinOrd where
   Rel := fun lin_ord₁ lin_ord₂ ↦ Nonempty (lin_ord₁ ≃o lin_ord₂)
-  equiv := 
+  equiv :=
     { refl := fun _ ↦ ⟨.refl _⟩
       symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
       trans := fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩ }

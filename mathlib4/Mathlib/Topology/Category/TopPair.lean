@@ -213,10 +213,9 @@ namespace Homotopic
 
 /-- Two maps of topological pairs being homotopic defines an equivalence relation. -/
 theorem equivalence : Std.Equiv (Homotopic (X := X) (Y := Y)) :=
-  
-    { refl := fun f ↦ ⟨Homotopy.refl f⟩
-      symm := fun h ↦ h.map Homotopy.symm
-      trans := fun h₀ h₁ ↦ h₀.map2 Homotopy.trans h₁ }
+  { refl := fun f ↦ ⟨Homotopy.refl f⟩
+    symm := fun h ↦ h.map Homotopy.symm
+    trans := fun h₀ h₁ ↦ h₀.map2 Homotopy.trans h₁ }
 
 end Homotopic
 

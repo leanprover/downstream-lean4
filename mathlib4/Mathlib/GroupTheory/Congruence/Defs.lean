@@ -101,8 +101,10 @@ relation. -/
 @[to_additive /-- The inductively defined smallest additive congruence relation containing
 a given binary relation. -/]
 def conGen [Mul M] (r : M → M → Prop) : Con M :=
-  ⟨⟨ConGen.Rel r, { refl := ConGen.Rel.refl, symm := ConGen.Rel.symm,
-                    trans := ConGen.Rel.trans }⟩, ConGen.Rel.mul⟩
+  ⟨⟨ConGen.Rel r,
+    { refl := ConGen.Rel.refl
+      symm := ConGen.Rel.symm
+      trans := ConGen.Rel.trans }⟩, ConGen.Rel.mul⟩
 
 namespace Con
 

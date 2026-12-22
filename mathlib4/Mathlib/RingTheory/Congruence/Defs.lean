@@ -60,7 +60,7 @@ inductive RingConGen.Rel [Add R] [Mul R] (r : R → R → Prop) : R → R → Pr
 relation. -/
 def ringConGen [Add R] [Mul R] (r : R → R → Prop) : RingCon R where
   Rel := RingConGen.Rel r
-  equiv := 
+  equiv :=
     { refl := RingConGen.Rel.refl
       symm := @RingConGen.Rel.symm _ _ _ _
       trans := @RingConGen.Rel.trans _ _ _ _ }

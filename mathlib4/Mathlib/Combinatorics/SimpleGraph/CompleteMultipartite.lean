@@ -78,8 +78,10 @@ protected lemma IsCompleteMultipartite.induce (hG : G.IsCompleteMultipartite) :
 /-- The setoid given by non-adjacency -/
 @[instance_reducible]
 def IsCompleteMultipartite.setoid (h : G.IsCompleteMultipartite) : Setoid α :=
-    ⟨(¬ G.Adj · ·), { refl := G.loopless.irrefl, symm := fun h' ↦ by rwa [adj_comm] at h',
-                      trans := h.trans _ _ _ }⟩
+  ⟨(¬ G.Adj · ·),
+    { refl := G.loopless.irrefl
+      symm := fun h' ↦ by rwa [adj_comm] at h'
+      trans := h.trans _ _ _ }⟩
 
 lemma completeMultipartiteGraph.isCompleteMultipartite {ι : Type*} (V : ι → Type*) :
     (completeMultipartiteGraph V).IsCompleteMultipartite :=

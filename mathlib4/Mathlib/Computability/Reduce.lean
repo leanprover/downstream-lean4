@@ -149,10 +149,9 @@ theorem ManyOneEquiv.trans {α β γ} [Primcodable α] [Primcodable β] [Primcod
   | ⟨pq, qp⟩, ⟨qr, rq⟩ => ⟨pq.trans qr, rq.trans qp⟩
 
 theorem equivalence_of_manyOneEquiv {α} [Primcodable α] : Std.Equiv (@ManyOneEquiv α α _ _) :=
-  
-    { refl := manyOneEquiv_refl
-      symm := fun {_ _} => ManyOneEquiv.symm
-      trans := fun {_ _ _} => ManyOneEquiv.trans }
+  { refl := manyOneEquiv_refl
+    symm := fun {_ _} => ManyOneEquiv.symm
+    trans := fun {_ _ _} => ManyOneEquiv.trans }
 
 @[refl]
 theorem oneOneEquiv_refl {α} [Primcodable α] (p : α → Prop) : OneOneEquiv p p :=
@@ -169,10 +168,9 @@ theorem OneOneEquiv.trans {α β γ} [Primcodable α] [Primcodable β] [Primcoda
   | ⟨pq, qp⟩, ⟨qr, rq⟩ => ⟨pq.trans qr, rq.trans qp⟩
 
 theorem equivalence_of_oneOneEquiv {α} [Primcodable α] : Std.Equiv (@OneOneEquiv α α _ _) :=
-  
-    { refl := oneOneEquiv_refl
-      symm := fun {_ _} => OneOneEquiv.symm
-      trans := fun {_ _ _} => OneOneEquiv.trans }
+  { refl := oneOneEquiv_refl
+    symm := fun {_ _} => OneOneEquiv.symm
+    trans := fun {_ _ _} => OneOneEquiv.trans }
 
 theorem OneOneEquiv.to_many_one {α β} [Primcodable α] [Primcodable β] {p : α → Prop}
     {q : β → Prop} : OneOneEquiv p q → ManyOneEquiv p q
@@ -310,7 +308,8 @@ theorem manyOneEquiv_toNat (p : Set α) (q : Set β) :
 /-- A many-one degree is an equivalence class of sets up to many-one equivalence. -/
 def ManyOneDegree : Type :=
   Quotient (⟨fun p q => ManyOneEquiv (· ∈ p) (· ∈ q),
-    { refl := fun _ => manyOneEquiv_refl _, symm := ManyOneEquiv.symm,
+    { refl := fun _ => manyOneEquiv_refl _
+      symm := ManyOneEquiv.symm
       trans := ManyOneEquiv.trans }⟩ : Setoid (Set ℕ))
 
 namespace ManyOneDegree

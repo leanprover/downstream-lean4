@@ -71,7 +71,7 @@ variable {α β : Type u}
 -/
 instance Cardinal.isEquivalent : Setoid (Type u) where
   Rel α β := Nonempty (α ≃ β)
-  equiv := 
+  equiv :=
     { refl := fun α => ⟨Equiv.refl α⟩
       symm := fun ⟨e⟩ => ⟨e.symm⟩
       trans := fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩ }
