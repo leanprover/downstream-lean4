@@ -241,7 +241,8 @@ meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option (LocalContext ×
   for d in decls[1:] do
     let id ← mkFreshFVarId
     lctx := addRenamedDecl lctx d id subst
-    subst := subst.insert d.fvarId (.fvar id)
+    -- Each dependent occurs once and all images are fresh, so no earlier entry needs rewriting.
+    subst := { map := subst.map.insertNew d.fvarId (.fvar id) }
   return some (lctx, subst)
 
 meta def makeDefEq (a b : Expr) : MetaM (Option (LocalContext × FVarSubst)) := do
@@ -254,10 +255,10 @@ still refer to the original context. -/
 private meta def renameUnquoted (lctx : LocalContext) (subst : FVarSubst) : UnquoteM Unit := do
   let outer ← getLCtx
   let mut copiedSubst : FVarSubst := { map := (← get).copiedSubst.map.mapVal subst.apply }
-  for baseId in subst.domain do
-    let id := (subst.get baseId).fvarId!
+  for (baseId, fv) in subst.map do
+    let id := fv.fvarId!
     if outer.contains baseId then
-      copiedSubst := copiedSubst.insert baseId (.fvar id)
+      copiedSubst := copiedSubst.insert baseId fv
     Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId, userName := (lctx.get! id).userName }
   modify fun s => { s with
     unquoted := lctx
