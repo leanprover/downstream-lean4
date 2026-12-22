@@ -65,13 +65,14 @@ abbrev QuoteM := ReaderT UnquoteState MetaM
 meta instance : MonadLift QuoteM UnquoteM where
   monadLift k := do k (← get)
 
-meta def determineLocalInstances (lctx : LocalContext) : MetaM LocalInstances := do
-  let mut localInsts : LocalInstances := {}
-  for ldecl in lctx do
-    match (← isClass? ldecl.type) with
-      | some c => localInsts := localInsts.push { className := c, fvar := ldecl.toExpr }
-      | none => pure ()
-  pure localInsts
+meta def determineLocalInstances (lctx : LocalContext) : MetaM LocalInstances :=
+  withLCtx lctx #[] do
+    let mut localInsts : LocalInstances := {}
+    for ldecl in lctx do
+      match (← isClass? ldecl.type) with
+        | some c => localInsts := localInsts.push { className := c, fvar := ldecl.toExpr }
+        | none => pure ()
+    pure localInsts
 
 meta def withUnquotedLCtx [MonadControlT MetaM m] [Monad m] [MonadLiftT QuoteM m] (k : m α) : m α := do
   let unquoted := (← (read : QuoteM _)).unquoted
