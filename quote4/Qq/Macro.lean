@@ -71,6 +71,7 @@ meta def determineLocalInstances (lctx : LocalContext) : MetaM LocalInstances :=
   withLCtx lctx #[] do
     let mut localInsts : LocalInstances := {}
     for ldecl in lctx do
+      if ldecl.isImplementationDetail then continue
       match (← isClass? ldecl.type) with
         | some c => localInsts := localInsts.push { className := c, fvar := ldecl.toExpr }
         | none => pure ()
@@ -342,6 +343,20 @@ meta def unquoteLevelLCtx (addDefEqs := true) : UnquoteM Unit := do
         if let .param n := u' then if !u'.occurs v' then substLevel n v'; continue
         if let .param n := v' then if !v'.occurs u' then substLevel n u'; continue
 
+/-- A local with a `ToExpr` instance keeps its original type and value. These
+can refer to quoted variables, e.g. `n := x.approxDepth` for `x : Q(Nat)`.
+Keep such dependencies in scope without exposing them to name or instance lookup. -/
+private meta partial def addDependencies (lctx : LocalContext) (decl : LocalDecl) :
+    MetaM LocalContext := do
+  let mut lctx := lctx
+  let (_, deps) ← decl.collectFVars.run {}
+  for id in deps.fvarIds do
+    unless lctx.contains id do
+      let dep ← id.getDecl
+      lctx ← addDependencies lctx dep
+      lctx := lctx.addDecl <| (dep.setKind .implDetail).setUserName (← mkFreshUserName dep.userName)
+  return lctx
+
 meta def unquoteLCtx : UnquoteM Unit := do
   unquoteLevelLCtx
   for ldecl in (← getLCtx) do
@@ -382,8 +397,9 @@ meta def unquoteLCtx : UnquoteM Unit := do
     else
       let .succ u ← getLevel ty | pure ()
       let LOption.some inst ← trySynthInstance (mkApp (.const ``ToExpr [u]) ty) | pure ()
+      let lctx ← addDependencies (← get).unquoted ldecl
       modify fun s => { s with
-        unquoted := s.unquoted.addDecl (ldecl.setUserName (addDollar ldecl.userName))
+        unquoted := lctx.addDecl (ldecl.setUserName (addDollar ldecl.userName))
         exprBackSubst := s.exprBackSubst.insert fv (.quoted (mkApp3 (.const ``toExpr [u]) ty inst fv))
         exprSubst := s.exprSubst.insert fv fv
       }

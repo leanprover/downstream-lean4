@@ -56,3 +56,15 @@ run_meta do
 meta example (x : Q(Nat)) (y : Q(Fin $x)) (z : Q(Nat)) (_ : $z =Q $x + 1)
     (_ : $x =Q 7) : Q(Fin 7 × Fin 8) :=
   q(($y, ⟨$z - 1, by decide⟩))
+
+run_meta do
+  let quotedNat := mkApp (mkConst ``Quoted) (toExpr (mkConst ``Nat))
+  withLocalDeclD `x quotedNat fun x => do
+    -- The let value needs the original expression x, even though $x has type Nat.
+    let depth := mkApp (mkConst ``Expr.approxDepth) x
+    withLetDecl `n (← inferType depth) depth fun n => do
+      let (_, s) ← unquoteLCtx.run { mayPostpone := false }
+      let check : QuoteM Unit := withUnquotedLCtx do
+        guard ((← inferType x) == quotedNat)
+        guard ((← n.fvarId!.getValue?) == some depth)
+      check.run s
