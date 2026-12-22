@@ -75,7 +75,7 @@ public def authorsHtml (dataDir : String) (authors : List Author) : Html :=
         (.text (",".intercalate (nums.map toString)))
   let name (i : Nat) (a : Author) : Html :=
     .element "span" #[("class", "author")] <|
-      .element "button" #[("type", "button"), ("class", "author-name"),
+      .element "button" #[("type", "button"), ("class", "author-name opens-details"),
         ("popovertarget", authorDetailsId i), ("style", s!"anchor-name: --{authorEntryId i}")]
         (.text a.displayName) ++
       markers a ++
@@ -104,7 +104,7 @@ public def authorsHtml (dataDir : String) (authors : List Author) : Html :=
 
 /-- The line that stands in for the authors of an anonymous edition. -/
 public def anonymousAuthorsHtml : Html :=
-  .element "p" #[("class", "authors anonymous")] (.text "Anonymous author(s)")
+  .element "p" #[("class", "authors anonymous")] (.text anonymousAuthor.name.display)
 
 /--
 Renders the line with the venue, date and DOI. Only the fields that are set are shown, and the line

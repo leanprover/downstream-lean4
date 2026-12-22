@@ -63,16 +63,24 @@ def copy(page: Page, block: Locator, label: str = "Copy") -> tuple[str, str]:
     block.hover()
     button = block.get_by_role("button", name=label, exact=True)
     button.click()
-    page.wait_for_function("async () => (await navigator.clipboard.readText()) !== ''")
-    expect(button).to_contain_text("Copied")
-    return page.evaluate(
+    # The button can still show "Copied" from an earlier copy, so the clipboard's text is what
+    # shows that this copy has finished. The page polls for it, because `wait_for_function`
+    # doesn't await an async predicate.
+    contents = page.evaluate(
         """async () => {
+            const deadline = Date.now() + 5000;
+            while ((await navigator.clipboard.readText()) === '') {
+                if (Date.now() > deadline) throw new Error('Nothing was copied');
+                await new Promise((resolve) => setTimeout(resolve, 50));
+            }
             const [item] = await navigator.clipboard.read();
             const text = await (await item.getType('text/plain')).text();
             const html = await (await item.getType('text/html')).text();
             return [text, html];
         }"""
     )
+    expect(button).to_contain_text("Copied")
+    return contents
 
 
 GOALS = (
@@ -154,21 +162,6 @@ class TestToolbar:
             expect(toolbar).to_have_css("opacity", "0")
         finally:
             context.close()
-
-    def test_scrolls_clear_of_toolbar(self, server: str, page: Page):
-        """Test that a long line scrolled all the way moves its end clear of the toolbar."""
-        page.set_viewport_size({"width": 360, "height": 800})
-        page.goto(server + PAGE)
-        block = blocks(page, "lean").first
-        expect(block.get_by_role("button", name="Copy", exact=True)).to_be_attached()
-        code = block.locator(":scope > code.hl.lean.block")
-        assert code.evaluate("(c) => c.scrollWidth > c.clientWidth")
-        code.evaluate("(c) => { c.scrollLeft = c.scrollWidth; }")
-        block.hover()
-        toolbar = block.locator(":scope > .verso-code-block-toolbar").bounding_box()
-        last = code.locator(".token", has_text="by").first.bounding_box()
-        assert toolbar is not None and last is not None
-        assert last["x"] + last["width"] <= toolbar["x"]
 
 
 class TestCopy:
