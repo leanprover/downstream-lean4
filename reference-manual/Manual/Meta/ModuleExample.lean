@@ -326,14 +326,19 @@ partial def getQuotes (stx : Syntax) : StateT (NameMap VersoCode) DocElabM Synta
 /--
 Rewrites the `{name}` roles in `blocks` to refer to names defined in `code`.
 
-Returns the rewritten blocks together with a function that wraps a term elaborated from them in the
-bindings that the rewritten roles expect. A name that `code` does not define is reported as an
-error and rendered as plain code.
+Returns the rewritten blocks, the identifiers that the bindings introduce, and a function that
+wraps a term elaborated from them in the bindings that the rewritten roles expect. A name that
+`code` does not define is reported as an error and rendered as plain code.
+
+The identifiers are the ones to add to `DocElabContext.childLetVariables` while the blocks are
+elaborated, so that the terms of children that have chunks of their own may refer to them.
 -/
 def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highlighted) :
-    DocElabM (Array Syntax × (Term → DocElabM Term)) := do
+    DocElabM (Array Syntax × Array Ident × (Term → DocElabM Term)) := do
   let (blocks, quotes) ← blocks.mapM getQuotes |>.run {}
+  let genre : Term := ⟨(← readThe DocElabContext).genreSyntax⟩
   let mut wrap : Term → DocElabM Term := pure
+  let mut vars : Array Ident := #[]
   for (x, q) in quotes do
     let inline ←
       if let some tok := code.matchingName? q.getVersoCode then
@@ -344,8 +349,10 @@ def resolveNameRoles (blocks : Array Syntax) (code : SubVerso.Highlighting.Highl
       else
         logErrorAt q m!"Not found in the example's code: {q.getVersoCode.quote}"
         `(Verso.Doc.Inline.code $(quote q.getVersoCode))
-    wrap := wrap >=> fun stx => `(let $(mkIdent x) := $inline; $stx)
-  return (blocks, wrap)
+    vars := vars.push (mkIdent x)
+    wrap := wrap >=> fun stx =>
+      `(let $(mkIdent x) : Verso.Doc.Inline $genre := $inline; $stx)
+  return (blocks, vars, wrap)
 
 def getRoot (mods : NameMap (ModuleConfig × α)) : Option Name :=
   mods.foldl (init := none) fun
@@ -428,8 +435,10 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
         logBuild "lake build" out
 
       let mut addLets : Term → DocElabM Term := fun stx => pure stx
+      let mut letVars : Array Ident := #[]
       let mut hasError := false
       let mut allHl := .empty
+      let genre : Term := ⟨(← readThe DocElabContext).genreSyntax⟩
 
       let jsonFile (modName : Name) := dirname / (modName.toString : System.FilePath).addExtension "json"
       let srcPath := dirname.toString ++ ((":" ++ ·) <$> (← IO.getEnv "LEAN_SRC_PATH")).getD ""
@@ -478,16 +487,23 @@ meta def leanModules : DirectiveExpanderOf ModulesConfig
         let filename : System.FilePath := (modName.toStringWithSep "/" false : System.FilePath).addExtension "lean"
         let hlBlk ← ``(Verso.Doc.Block.other (Verso.Stem.InlineLean.Block.lean $(quote hl) $(quote filename)) #[])
         let hlBlk ← ``(Verso.Doc.Block.other (Verso.Stem.InlineLean.Block.exampleLeanFile $(quote filename.toString)) #[$hlBlk])
+        letVars := letVars.push (mkIdent x)
         addLets := addLets >=> fun stx => do
-          `(let $(mkIdent x) := $hlBlk; $stx)
+          `(let $(mkIdent x) : Verso.Doc.Block $genre := $hlBlk; $stx)
 
       if error && !hasError then
         logError "Error expected in code block, but none detected."
       if !error && hasError then
         logError "No error expected in code block, but one occurred."
 
-      let (blocks, wrapNames) ← resolveNameRoles blocks allHl
-      let body ← blocks.mapM (elabBlock <| ⟨·⟩)
+      let (blocks, nameVars, wrapNames) ← resolveNameRoles blocks allHl
+      -- The children's terms are elaborated in a local context that holds only the document
+      -- reconstruction placeholder and `DocElabContext.childLetVariables`, so the `let`s that
+      -- `addLets` and `wrapNames` put around the body have to be declared there.
+      let childVars := letVars ++ nameVars
+      let body ← withTheReader DocElabContext
+          (fun ctx => { ctx with childLetVariables := ctx.childLetVariables ++ childVars }) <|
+        blocks.mapM (elabBlock <| ⟨·⟩)
       let body ← `(Verso.Doc.Block.concat #[$body,*])
       addLets (← wrapNames body)
 

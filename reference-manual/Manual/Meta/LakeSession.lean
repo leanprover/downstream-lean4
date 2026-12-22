@@ -383,7 +383,7 @@ def lakeSession : DirectiveExpander
         -- `{name}` roles in the surrounding prose refer to names defined in the source files.
         let allHl : Highlighted := highlights.fold (init := .empty) fun acc _ hl => acc ++ hl
         let prose := items.filterMap fun | .passthrough block => some block | _ => none
-        let (prose, wrapNames) ← resolveNameRoles prose allHl
+        let (prose, nameVars, wrapNames) ← resolveNameRoles prose allHl
         let mut next := 0
         let mut resolved : Array SessionItem := #[]
         for item in items do
@@ -393,7 +393,12 @@ def lakeSession : DirectiveExpander
           else
             resolved := resolved.push item
         let items := resolved
-        let body ← items.mapM (renderItem highlights leanConfigHl)
+        -- The children's terms are elaborated in a local context that holds only the document
+        -- reconstruction placeholder and `DocElabContext.childLetVariables`, so the `let`s that
+        -- `wrapNames` puts around the body have to be declared there.
+        let body ← withTheReader DocElabContext
+            (fun ctx => { ctx with childLetVariables := ctx.childLetVariables ++ nameVars }) <|
+          items.mapM (renderItem highlights leanConfigHl)
         pure #[← wrapNames (← `(Verso.Doc.Block.concat #[$body,*]))]
       else
         pure #[]
