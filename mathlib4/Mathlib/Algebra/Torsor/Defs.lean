@@ -34,7 +34,7 @@ such examples.
 * `v +ᵥ p` is a notation for `VAdd.vadd`, the left action of an additive monoid;
 * `p₁ -ᵥ p₂` is a notation for `VSub.vsub`, the difference between two points in an additive torsor
   as an element of the corresponding additive group;
-* `v • p` is a notation for `SMul.smul`, the left action of a multiplicative monoid;
+* `v • p` is a notation for `SMul.sMul`, the left action of a multiplicative monoid;
 * `p₁ /ₛ p₂` is a notation for `SDiv.sdiv`, the quotient of two points in a multiplicative
   torsor as an element of the corresponding multiplicative group;
 

@@ -134,7 +134,7 @@ section SMul
 variable {𝒜 : ι → σ} (x : Submonoid A) {α : Type*} [SMul α A] [SMulMemClass σ α A]
 
 instance : SMul α (NumDenSameDeg 𝒜 x) where
-  smul m c := ⟨c.deg, m • c.num, c.den, c.den_mem⟩
+  sMul m c := ⟨c.deg, m • c.num, c.den, c.den_mem⟩
 
 @[simp]
 theorem deg_smul (c : NumDenSameDeg 𝒜 x) (m : α) : (m • c).deg = c.deg :=
@@ -319,7 +319,7 @@ variable {𝒜 : ι → σ} (x : Submonoid A)
 variable {α : Type*} [SMul α A] [IsScalarTower α A A] [SMulMemClass σ α A]
 
 instance : SMul α (HomogeneousLocalization 𝒜 x) where
-  smul m := Quotient.map' (m • ·) fun c1 c2 (h : Localization.mk _ _ = Localization.mk _ _) => by
+  sMul m := Quotient.map' (m • ·) fun c1 c2 (h : Localization.mk _ _ = Localization.mk _ _) => by
     change Localization.mk _ _ = Localization.mk _ _
     simp only [num_smul, den_smul]
     convert congr_arg (fun z : at x => m • z) h <;> rw [Localization.smul_mk]
@@ -471,7 +471,7 @@ instance homogeneousLocalizationCommRing : CommRing (HomogeneousLocalization �
 
 instance homogeneousLocalizationAlgebra :
     Algebra (HomogeneousLocalization 𝒜 x) (Localization x) where
-  smul p q := p.val * q
+  sMul p q := p.val * q
   algebraMap :=
   { toFun := val
     map_one' := val_one

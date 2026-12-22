@@ -240,7 +240,7 @@ instance : IsSubApply 𝓓^{n}_{K}(E, F) where
 
 instance instSMul {R} [DistribSMul R F] [SMulCommClass ℝ R F] [ContinuousConstSMul R F] :
     SMul R 𝓓^{n}_{K}(E, F) where
-  smul c f := .mk (c • (f : E → F)) (f.contDiff.const_smul c) <| by
+  sMul c f := .mk (c • (f : E → F)) (f.contDiff.const_smul c) <| by
     rw [← smul_zero c]
     exact f.zero_on_compl.comp_left
 

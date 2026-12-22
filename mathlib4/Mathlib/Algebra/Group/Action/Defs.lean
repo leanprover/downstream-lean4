@@ -33,7 +33,7 @@ Also provided are typeclasses regarding the interaction of different group actio
 
 ## Notation
 
-* `a • b` is used as notation for `SMul.smul a b`.
+* `a • b` is used as notation for `SMul.sMul a b`.
 * `a +ᵥ b` is used as notation for `VAdd.vadd a b`.
 
 ## Implementation notes
@@ -66,7 +66,7 @@ See also `Monoid.toOppositeMulAction` and `MonoidWithZero.toOppositeMulActionWit
 
   See also `AddMonoid.toOppositeAddAction`. -/]
 instance (priority := 910) Mul.toSMulMulOpposite (α : Type*) [Mul α] : SMul αᵐᵒᵖ α where
-  smul a b := b * a.unop
+  sMul a b := b * a.unop
 
 @[to_additive (attr := simp)]
 lemma smul_eq_mul {α : Type*} [Mul α] (a b : α) : a • b = a * b := rfl
@@ -298,7 +298,7 @@ variable (α)
 -- `SMul.comp.smul` to prevent typeclass inference unfolding too far
 @[to_additive /-- An additive action of `M` on `α` and a function `N → M` induces an additive
 action of `N` on `α`. -/]
-abbrev comp (g : N → M) : SMul N α where smul := SMul.comp.smul g
+abbrev comp (g : N → M) : SMul N α where sMul := SMul.comp.smul g
 
 variable {α}
 
@@ -469,7 +469,7 @@ This is promoted to a module by `Semiring.toModule`. -/
 
 This is promoted to an `AddTorsor` by `addGroup_is_addTorsor`. -/]
 instance (priority := 1100) Monoid.toMulAction : MulAction M M where
-  smul := (· * ·)
+  sMul := (· * ·)
   one_smul := one_mul
   mul_smul := mul_assoc
 

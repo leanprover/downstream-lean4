@@ -826,7 +826,7 @@ variable {S R V W G : Type*} [Semiring R] [Semiring S]
 
 /-- Left scalar multiplication of a unit and a continuous linear equivalence,
 as a continuous linear equivalence. -/
-instance : SMul Sˣ (V ≃L[R] W) where smul α e :=
+instance : SMul Sˣ (V ≃L[R] W) where sMul α e :=
   { __ := α • e.toLinearEquiv
     continuous_toFun := α.isUnit.continuous_const_smul_iff.mpr e.continuous
     continuous_invFun := α⁻¹.isUnit.continuous_const_smul_iff.mpr e.symm.continuous }

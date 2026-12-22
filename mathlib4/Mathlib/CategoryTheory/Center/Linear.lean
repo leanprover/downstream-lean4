@@ -52,7 +52,7 @@ variable (φ : R →+* CatCenter C) (X Y : C)
 a category `C` equipped with a ring morphism `R →+* CatCenter C`. -/
 @[instance_reducible]
 def smulOfRingMorphism : SMul R (X ⟶ Y) where
-  smul a f := (φ a).app X ≫ f
+  sMul a f := (φ a).app X ≫ f
 
 variable {X Y}
 

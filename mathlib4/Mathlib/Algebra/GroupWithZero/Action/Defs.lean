@@ -26,7 +26,7 @@ The hierarchy is extended further by `Module`, defined elsewhere.
 
 ## Notation
 
-* `a • b` is used as notation for `SMul.smul a b`.
+* `a • b` is used as notation for `SMul.sMul a b`.
 
 ## Implementation notes
 
@@ -95,7 +95,7 @@ variable (A)
 See {library_note}`reducible non-instances`. -/
 abbrev SMulZeroClass.compFun (f : N → M) :
     SMulZeroClass N A where
-  smul := SMul.comp.smul f
+  sMul := SMul.comp.smul f
   smul_zero x := smul_zero (f x)
 
 /-- Each element of the scalars defines a zero-preserving map. -/
@@ -119,7 +119,7 @@ class SMulWithZero [Zero M₀] [Zero A] extends SMulZeroClass M₀ A where
 
 -- see Note [higher instance priority]
 instance (priority := 1100) MulZeroClass.toSMulWithZero [MulZeroClass M₀] : SMulWithZero M₀ M₀ where
-  smul := (· * ·)
+  sMul := (· * ·)
   smul_zero := mul_zero
   zero_smul := zero_mul
 
@@ -162,7 +162,7 @@ variable (A)
 /-- Compose a `SMulWithZero` with a `ZeroHom`, with action `f r' • m` -/
 @[instance_reducible]
 def SMulWithZero.compHom (f : ZeroHom M₀' M₀) : SMulWithZero M₀' A where
-  smul := (f · • ·)
+  sMul := (f · • ·)
   smul_zero m := smul_zero (f m)
   zero_smul m := by change (f 0) • m = 0; rw [map_zero, zero_smul]
 

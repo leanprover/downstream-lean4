@@ -893,7 +893,7 @@ def fstHom : tsze R M →ₐ[S] R where
 `Algebra (TrivSqZeroExt R' M) (TrivSqZeroExt R' M)` instance from `TrivSqZeroExt.algebra'`. -/
 abbrev algebraBase : Algebra (tsze R' M) R' where
   algebraMap := (fstHom R' R' M).toRingHom
-  smul x r := x.fst * r
+  sMul x r := x.fst * r
   commutes' _ _ := mul_comm ..
   smul_def' _ _ := rfl
 

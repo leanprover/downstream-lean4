@@ -224,7 +224,7 @@ theorem mk'_linear (f : P1 → P2) (f' : V1 →ₗ[k] V2) (p h) : (mk' f f' p h)
 section SMul
 
 instance {R : Type*} [DistribSMul R V2] [SMulCommClass k R V2] : SMul R (P1 →ᵃ[k] V2) where
-  smul c f := ⟨c • ⇑f, c • f.linear, by simp⟩
+  sMul c f := ⟨c • ⇑f, c • f.linear, by simp⟩
 
 instance {R : Type*} [DistribSMul R V2] [SMulCommClass k R V2] : IsSMulApply R (P1 →ᵃ[k] V2) where
 

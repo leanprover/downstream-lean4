@@ -79,7 +79,7 @@ variable (S : Subfield F)
 
 instance IsInvariantSubfield.toMulSemiringAction [IsInvariantSubfield M S] :
     MulSemiringAction M S where
-  smul m x := ⟨m • x.val, IsInvariantSubfield.smul_mem m x.property⟩
+  sMul m x := ⟨m • x.val, IsInvariantSubfield.smul_mem m x.property⟩
   one_smul s := Subtype.ext <| one_smul M s.val
   mul_smul m₁ m₂ s := Subtype.ext <| mul_smul m₁ m₂ s.val
   smul_add m s₁ s₂ := Subtype.ext <| smul_add m s₁.val s₂.val

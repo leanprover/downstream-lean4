@@ -176,7 +176,7 @@ variable {β α N : Type*}
 
 @[to_additive]
 instance [SMul M α] : SMul Mᵈᵐᵃ (α → β) where
-  smul c f a := f (mk.symm c • a)
+  sMul c f a := f (mk.symm c • a)
 
 @[to_additive]
 theorem smul_apply [SMul M α] (c : Mᵈᵐᵃ) (f : α → β) (a : α) : (c • f) a = f (mk.symm c • a) := rfl
@@ -226,7 +226,7 @@ section MonoidHom
 variable {M M' A B : Type*} [Monoid M] [Monoid A] [MulDistribMulAction M A] [MulOneClass B]
 
 instance : SMul Mᵈᵐᵃ (A →* B) where
-  smul c f := f.comp (MulDistribMulAction.toMonoidHom _ (mk.symm c))
+  sMul c f := f.comp (MulDistribMulAction.toMonoidHom _ (mk.symm c))
 
 instance [Monoid M'] [MulDistribMulAction M' A] [SMulCommClass M M' A] :
     SMulCommClass Mᵈᵐᵃ M'ᵈᵐᵃ (A →* B) :=
@@ -249,7 +249,7 @@ section DistribSMul
 variable {A B M M' : Type*} [AddMonoid A] [DistribSMul M A] [AddZeroClass B]
 
 instance : SMul Mᵈᵐᵃ (A →+ B) where
-  smul c f := f.comp (DistribSMul.toAddMonoidHom _ (mk.symm c))
+  sMul c f := f.comp (DistribSMul.toAddMonoidHom _ (mk.symm c))
 
 instance [DistribSMul M' A] [SMulCommClass M M' A] : SMulCommClass Mᵈᵐᵃ M'ᵈᵐᵃ (A →+ B) :=
   DFunLike.coe_injective.smulCommClass (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)

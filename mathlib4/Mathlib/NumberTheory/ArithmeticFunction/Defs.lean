@@ -178,7 +178,7 @@ section SMul
 variable {S : Type*} [Zero R] [SMulZeroClass S R]
 
 instance : SMul S (ArithmeticFunction R) where
-  smul n f := ⟨n • f, by simp⟩
+  sMul n f := ⟨n • f, by simp⟩
 
 instance : IsSMulApply S (ArithmeticFunction R) where
 
@@ -236,7 +236,7 @@ variable {M : Type*} [Zero R] [AddCommMonoid M] [SMul R M]
 /-- The Dirichlet convolution of two arithmetic functions `f` and `g` is another arithmetic function
   such that `(f * g) n` is the sum of `f x * g y` over all `(x,y)` such that `x * y = n`. -/
 instance : SMul (ArithmeticFunction R) (ArithmeticFunction M) where
-  smul f g := ⟨fun n ↦ ∑ x ∈ divisorsAntidiagonal n, f x.fst • g x.snd, by simp⟩
+  sMul f g := ⟨fun n ↦ ∑ x ∈ divisorsAntidiagonal n, f x.fst • g x.snd, by simp⟩
 
 @[simp]
 protected theorem smul_apply {f : ArithmeticFunction R} {g : ArithmeticFunction M} {n : ℕ} :

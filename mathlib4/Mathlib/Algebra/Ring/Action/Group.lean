@@ -37,7 +37,7 @@ MulSemiringAction.toRingEquiv_apply_apply
 MulSemiringAction.toRingEquiv_apply_symm_apply
 
 instance : MulSemiringAction (R ≃+* R) R where
-  smul := (· ·)
+  sMul := (· ·)
   mul_smul _ _ _ := rfl
   one_smul _ := rfl
   smul_zero := map_zero

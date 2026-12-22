@@ -187,14 +187,14 @@ theorem hom_sub {V W : SemiNormedGrp} (f g : V ⟶ W) : (f - g).hom = f.hom - g.
   rfl
 
 instance Hom.nsmul {M N : SemiNormedGrp} : SMul ℕ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp]
 theorem hom_nsum {V W : SemiNormedGrp} (n : ℕ) (f : V ⟶ W) : (n • f).hom = n • f.hom :=
   rfl
 
 instance Hom.zsmul {M N : SemiNormedGrp} : SMul ℤ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp]
 theorem hom_zsum {V W : SemiNormedGrp} (n : ℤ) (f : V ⟶ W) : (n • f).hom = n • f.hom :=

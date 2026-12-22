@@ -42,7 +42,7 @@ namespace SMulCon
 protected def Quotient [SMul S M] (c : SMulCon S M) : Type _ := Quotient c.toSetoid
 
 @[to_additive] instance [SMul S M] (c : SMulCon S M) : SMul S c.Quotient where
-  smul s := Quotient.map (s • ·) (@c.smul s)
+  sMul s := Quotient.map (s • ·) (@c.smul s)
 
 instance [SMul S M] [Zero M] (c : SMulCon S M) : Zero c.Quotient where
   zero := ⟦0⟧

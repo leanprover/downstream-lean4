@@ -280,7 +280,7 @@ theorem prod_mk {ι A : Type*} [CommSemiring A] [Algebra R A] {S : Submonoid R}
 /-- If `IsLocalization S T`, then `M[S⁻¹]` has a `T`-action.
 This should eventually be replaced with `IsLocalizedModule f N` and `SMul T N`. -/
 noncomputable abbrev smulOfIsLocalization : SMul T (LocalizedModule S M) where
-  smul x p :=
+  sMul x p :=
     let a := IsLocalization.sec S x
     liftOn p (fun p ↦ mk (a.1 • p.1) (a.2 * p.2))
       (by

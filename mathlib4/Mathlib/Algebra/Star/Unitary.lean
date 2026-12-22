@@ -310,7 +310,7 @@ lemma smul_mem (r : unitary R) {a : A} (ha : a ∈ unitary A) :
   smul_mem_of_mem (R := R) r.prop ha
 
 instance : SMul (unitary R) (unitary A) where
-  smul r a := ⟨r • a, smul_mem r a.prop⟩
+  sMul r a := ⟨r • a, smul_mem r a.prop⟩
 
 @[simp, norm_cast]
 lemma coe_smul (r : unitary R) (a : unitary A) : ↑(r • a) = r • (a : A) := rfl

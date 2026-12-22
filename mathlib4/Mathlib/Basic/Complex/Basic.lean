@@ -298,7 +298,7 @@ namespace SMul
 `Mathlib/LinearAlgebra/Complex/Module.lean` to transfer instances from `ℝ` to `ℂ`, but is not
 needed outside, so we make it scoped. -/
 scoped instance instSMulRealComplex {R : Type*} [SMul R ℝ] : SMul R ℂ where
-  smul r x := mulAux r 0 x
+  sMul r x := mulAux r 0 x
 
 end SMul
 

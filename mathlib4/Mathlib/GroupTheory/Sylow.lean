@@ -281,7 +281,7 @@ open scoped Pointwise
 /-- `Subgroup.pointwiseMulAction` preserves Sylow subgroups. -/
 instance pointwiseMulAction {α : Type*} [Group α] [MulDistribMulAction α G] :
     MulAction α (Sylow p G) where
-  smul g P :=
+  sMul g P :=
     ⟨g • P.toSubgroup, P.isPGroup.map _, fun Q hQ hS ↦ by
       refine inv_smul_eq_iff.mp (P.maximal_isPGroup.eq_of_ge (hQ.map _) fun s hs ↦ ?_) |>.le
       apply congr($(inv_smul_smul g s) ∈ g⁻¹ • Q).mp

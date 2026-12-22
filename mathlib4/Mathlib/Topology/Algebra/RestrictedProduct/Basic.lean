@@ -225,7 +225,7 @@ lemma mul_apply [Π i, Mul (R i)] [∀ i, MulMemClass (S i) (R i)]
 @[to_additive]
 instance {G : Type*} [Π i, SMul G (R i)] [∀ i, SMulMemClass (S i) G (R i)] :
     SMul G (Πʳ i, [R i, B i]_[𝓕]) where
-  smul g x := ⟨fun i ↦ g • (x i), x.property.mono fun _ ↦ SMulMemClass.smul_mem g⟩
+  sMul g x := ⟨fun i ↦ g • (x i), x.property.mono fun _ ↦ SMulMemClass.smul_mem g⟩
 
 @[to_additive (attr := simp)]
 lemma smul_apply {G : Type*} [Π i, SMul G (R i)] [∀ i, SMulMemClass (S i) G (R i)] (g : G)

@@ -172,7 +172,7 @@ instance add [Add α] : Add (Matrix m n α) :=
   inferInstanceAs <| Add (m → n → α)
 
 instance smul [SMul R α] : SMul R (Matrix m n α) where
-  smul a b := fun i ↦ a • b i
+  sMul a b := fun i ↦ a • b i
 
 instance addSemigroup [AddSemigroup α] : AddSemigroup (Matrix m n α) :=
   inferInstanceAs <| AddSemigroup (m → n → α)

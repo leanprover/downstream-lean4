@@ -513,7 +513,7 @@ theorem comp_ofId (φ : A →ₐ[R] B) : φ.comp (Algebra.ofId R A) = Algebra.of
 section MulDistribMulAction
 
 instance : MulDistribMulAction (A →ₐ[R] A) Aˣ where
-  smul f := Units.map f
+  sMul f := Units.map f
   one_smul _ := by ext; rfl
   mul_smul _ _ _ := by ext; rfl
   smul_mul _ _ _ := by ext; exact map_mul _ _ _

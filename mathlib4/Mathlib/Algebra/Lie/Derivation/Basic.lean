@@ -235,7 +235,7 @@ variable [Monoid S] [DistribMulAction S M] [SMulCommClass R S M] [SMulBracketCom
 variable [Monoid T] [DistribMulAction T M] [SMulCommClass R T M] [SMulBracketCommClass T L M]
 
 instance instSMul : SMul S (LieDerivation R L M) where
-  smul r D :=
+  sMul r D :=
     { toLinearMap := r • D
       leibniz' := fun a b => by simp only [LinearMap.smul_apply, coeFn_coe, apply_lie_eq_sub,
         smul_sub, SMulBracketCommClass.smul_bracket_comm] }

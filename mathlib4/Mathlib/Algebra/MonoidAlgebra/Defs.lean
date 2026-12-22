@@ -308,11 +308,11 @@ instance smulZeroClass : SMulZeroClass A R[M] :=
 
 section
 -- Ensure that the different smul instances do not create a diamond.
-example : (smulZeroClass (A := ℕ) (R := R) (M := M)).smul = instAddCommMonoid.nsmul := by
+example : (smulZeroClass (A := ℕ) (R := R) (M := M)).sMul = instAddCommMonoid.nsmul := by
   with_reducible_and_instances rfl
 
 -- Ensure that smul has good defeq properties
-private local instance {α} [Monoid M] [SMul M α] : SMul Mˣ α where smul m a := (m : M) • a
+private local instance {α} [Monoid M] [SMul M α] : SMul Mˣ α where sMul m a := (m : M) • a
 example [Monoid A] (a : Units A) (x : R[M]) :
     a • x = (a : A) • x := by
   with_reducible_and_instances rfl

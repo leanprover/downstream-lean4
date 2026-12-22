@@ -212,13 +212,13 @@ instance : Add I where add x y := ⟨x.val + y.val, I.add_mem x.property y.prope
 
 instance : Zero I where zero := ⟨0, I.zero_mem⟩
 
-instance : SMul ℕ I where smul n x := ⟨n • x.val, I.nsmul_mem n x.property⟩
+instance : SMul ℕ I where sMul n x := ⟨n • x.val, I.nsmul_mem n x.property⟩
 
 instance : Neg I where neg x := ⟨-x.val, I.neg_mem x.property⟩
 
 instance : Sub I where sub x y := ⟨x.val - y.val, I.sub_mem x.property y.property⟩
 
-instance : SMul ℤ I where smul n x := ⟨n • x.val, I.zsmul_mem n x.property⟩
+instance : SMul ℤ I where sMul n x := ⟨n • x.val, I.zsmul_mem n x.property⟩
 
 instance addCommGroup : AddCommGroup I :=
   Function.Injective.addCommGroup _ Subtype.coe_injective

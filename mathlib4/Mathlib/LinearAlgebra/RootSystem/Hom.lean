@@ -724,7 +724,7 @@ lemma reflection_inv (P : RootPairing ι R M N) (i : ι) :
   · exact _root_.Equiv.ext (fun j => by simp)
 
 instance : DistribMulAction P.Aut M where
-  smul w x := weightHom P w x
+  sMul w x := weightHom P w x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
   smul_zero w := show weightHom P w 0 = 0 by simp
@@ -738,7 +738,7 @@ instance : DistribMulAction P.Aut M where
 
 open MulOpposite in
 instance : DistribMulAction P.Autᵐᵒᵖ N where
-  smul w x := unop (coweightHom P (unop w)) x
+  sMul w x := unop (coweightHom P (unop w)) x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
   smul_zero w := show unop (coweightHom P (unop w)) 0 = 0 by simp
@@ -756,7 +756,7 @@ instance : SMulCommClass P.Autᵐᵒᵖ R N where
     simp
 
 instance : MulAction P.Aut ι where
-  smul w i := Equiv.indexHom P w i
+  sMul w i := Equiv.indexHom P w i
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 

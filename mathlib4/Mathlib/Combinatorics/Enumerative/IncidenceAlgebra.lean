@@ -149,7 +149,7 @@ section Smul
 variable {M : Type*} [Zero 𝕜] [LE α] [SMulZeroClass M 𝕜]
 
 instance instSmulZeroClassRight : SMulZeroClass M (IncidenceAlgebra 𝕜 α) where
-  smul c f :=
+  sMul c f :=
     ⟨c • ⇑f, fun a b hab ↦ by simp_rw [Pi.smul_apply, apply_eq_zero_of_not_le hab, smul_zero]⟩
   smul_zero c := by ext; exact smul_zero _
 

@@ -314,10 +314,10 @@ instance : Sub (X ⟶ Y) where
   sub f g := ⟨f.hom - g.hom, by simp [f.comm, g.comm]⟩
 
 instance : SMul ℕ (X ⟶ Y) where
-  smul n f := ⟨n • f.hom, by simp [f.comm]⟩
+  sMul n f := ⟨n • f.hom, by simp [f.comm]⟩
 
 instance : SMul ℤ (X ⟶ Y) where
-  smul n f := ⟨n • f.hom, by simp [f.comm]⟩
+  sMul n f := ⟨n • f.hom, by simp [f.comm]⟩
 
 @[simp] lemma add_hom (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom := rfl
 @[simp] lemma neg_hom (f : X ⟶ Y) : (-f).hom = -f.hom := rfl
@@ -354,7 +354,7 @@ variable [Preadditive V] {R : Type*} [Semiring R] [Linear R V]
 
 instance : Linear R (Action V G) where
   homModule X Y :=
-    { smul := fun r f => ⟨r • f.hom, by simp [f.comm]⟩
+    { sMul := fun r f => ⟨r • f.hom, by simp [f.comm]⟩
       one_smul := by intros; ext; exact one_smul _ _
       smul_zero := by intros; ext; exact smul_zero _
       zero_smul := by intros; ext; exact zero_smul _ _

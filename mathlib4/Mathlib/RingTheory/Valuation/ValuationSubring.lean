@@ -790,7 +790,7 @@ This is available as an instance in the `Pointwise` locale.
 -/
 @[instance_reducible]
 def pointwiseHasSMul : SMul G (ValuationSubring K) where
-  smul g S := -- TODO: if we add `ValuationSubring.map` at a later date, we should use it here
+  sMul g S := -- TODO: if we add `ValuationSubring.map` at a later date, we should use it here
     { g • S.toSubring with
       mem_or_inv_mem' := fun x =>
         (mem_or_inv_mem S (g⁻¹ • x)).imp Subring.mem_pointwise_smul_iff_inv_smul_mem.mpr fun h =>
@@ -894,7 +894,7 @@ theorem smul_mem_of_isTrivialOn [A.valuation.IsTrivialOn k] (c : k) {x : K} (hx 
 /-- If `A.valuation` is trivial on `k`, then the image of `k` under `algebraMap k K` lies in `A`,
 turning `A` into a `k`-algebra. The scalar action is the restriction of the action of `k` on `K`. -/
 instance algebraOfIsTrivialOn [A.valuation.IsTrivialOn k] : Algebra k A where
-  smul c x      := ⟨c • (x : K), A.smul_mem_of_isTrivialOn c x.property⟩
+  sMul c x      := ⟨c • (x : K), A.smul_mem_of_isTrivialOn c x.property⟩
   algebraMap    := (algebraMap k K).codRestrict A A.algebraMap_mem_of_isTrivialOn
   commutes' _ _ := Subtype.ext <| Algebra.commutes ..
   smul_def' _ _ := Subtype.ext <| Algebra.smul_def ..

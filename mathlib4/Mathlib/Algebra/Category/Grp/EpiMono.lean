@@ -104,7 +104,7 @@ local notation "∞" => XWithInfinity.infinity
 local notation "SX'" => Equiv.Perm X'
 
 instance : SMul B X' where
-  smul b x :=
+  sMul b x :=
     match x with
     | fromCoset y => fromCoset ⟨b • y, by
           rw [← y.property.choose_spec, leftCoset_assoc]

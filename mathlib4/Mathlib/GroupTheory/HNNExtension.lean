@@ -253,7 +253,7 @@ def ofGroup (g : G) : NormalWord d :=
 instance : Inhabited (NormalWord d) := ⟨empty⟩
 
 instance : MulAction G (NormalWord d) :=
-  { smul := fun g w => { w with head := g * w.head }
+  { sMul := fun g w => { w with head := g * w.head }
     one_smul := by simp +instances [instHSMul]
     mul_smul := by simp +instances [instHSMul, mul_assoc] }
 
@@ -494,18 +494,18 @@ theorem prod_group_smul (g : G) (w : NormalWord d) :
 set_option backward.isDefEq.respectTransparency false in
 theorem of_smul_eq_smul (g : G) (w : NormalWord d) :
     (of g : HNNExtension G A B φ) • w = g • w := by
-  simp +instances [instHSMul, SMul.smul, MulAction.toEndHom]
+  simp +instances [instHSMul, SMul.sMul, MulAction.toEndHom]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem t_smul_eq_unitsSMul (w : NormalWord d) :
     (t : HNNExtension G A B φ) • w = unitsSMul φ 1 w := by
-  simp +instances [instHSMul, SMul.smul, MulAction.toEndHom]
+  simp +instances [instHSMul, SMul.sMul, MulAction.toEndHom]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem t_pow_smul_eq_unitsSMul (u : ℤˣ) (w : NormalWord d) :
     (t ^ (u : ℤ) : HNNExtension G A B φ) • w = unitsSMul φ u w := by
   rcases Int.units_eq_one_or u with (rfl | rfl) <;>
-    simp +instances [instHSMul, SMul.smul, MulAction.toEndHom, Equiv.Perm.inv_def]
+    simp +instances [instHSMul, SMul.sMul, MulAction.toEndHom, Equiv.Perm.inv_def]
 
 @[simp]
 theorem prod_cons (g : G) (u : ℤˣ) (w : NormalWord d) (h1 : w.head ∈ d.set u)

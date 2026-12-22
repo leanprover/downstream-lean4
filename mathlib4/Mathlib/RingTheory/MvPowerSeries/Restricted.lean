@@ -201,7 +201,7 @@ instance (c : σ → ℝ) : Ring (Restricted R c) :=
 
 /-- `R`-module structure on `Restricted R c`. -/
 instance (c : σ → ℝ) : Module R (Restricted R c) where
-  smul r f := ⟨r • f.val, f.property.smul r⟩
+  sMul r f := ⟨r • f.val, f.property.smul r⟩
   one_smul f := Subtype.ext (one_smul R f.val)
   mul_smul r s f := Subtype.ext (mul_smul r s f.val)
   smul_zero r := Subtype.ext (smul_zero r)
