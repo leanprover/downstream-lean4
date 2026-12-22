@@ -221,7 +221,7 @@ meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option (LocalContext ×
   let decl ← a.getDecl
   if decl.isLet then
     return none
-  let deps ← collectForwardDeps #[.fvar a] (preserveOrder := true) (generalizeNondepLet := false)
+  let deps ← collectForwardDeps #[.fvar a] (preserveOrder := true)
   -- Include dependencies through the local contexts of unassigned metavariables.
   if ← findExprDependsOn b (fun id => deps.contains (.fvar id)) then return none
   -- Unassigned metavariables may still refer to the original locals. Keep them
@@ -291,10 +291,15 @@ private meta partial def copyDependencies (ids : Array FVarId) : UnquoteM Unit :
 Keep these dependencies hidden from name and instance lookup. When a quoted equality
 changes a dependency, give the copied declaration a fresh ID as well. -/
 private meta partial def copyLocal (decl : LocalDecl) : UnquoteM Expr := do
+  -- A have-bound value is opaque and may even mention out-of-scope variables.
+  let isHave := decl.isNondep
+  let decl := if isHave then
+      LocalDecl.cdecl decl.index decl.fvarId decl.userName decl.type decl.binderInfo decl.kind
+    else decl
   let (_, deps) ← decl.collectFVars.run {}
   copyDependencies deps.fvarIds
   let s ← get
-  if deps.fvarIds.any s.copiedSubst.contains then
+  if isHave || deps.fvarIds.any s.copiedSubst.contains then
     let id ← mkUnquotedId decl
     let lctx := addRenamedDecl s.unquoted (← instantiateLocalDeclMVars decl) id s.copiedSubst
     set { s with unquoted := lctx, copiedSubst := s.copiedSubst.insert decl.fvarId (.fvar id) }

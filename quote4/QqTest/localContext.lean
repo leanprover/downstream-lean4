@@ -139,3 +139,11 @@ run_meta do
 -- The type of n must use the same refined k in either binder order.
 meta example (k : Nat) (_ : $k =Q 7) (n : Fin k) : Q(Fin 7) := q($n)
 meta example (k : Nat) (n : Fin k) (_ : $k =Q 7) : Q(Fin 7) := q($n)
+
+-- The opaque value of m must not introduce a cycle when defining k in terms of m.
+meta example (k : Nat) : Unit :=
+  have m : Nat := k + 1
+  have _h : QuotedDefEq (α := q(Nat)) (Quoted.unsafeMk (toExpr k))
+      (Quoted.unsafeMk (toExpr (m - 1))) := ⟨⟩
+  have _ : Q($k = $m - 1) := q(rfl)
+  ()
