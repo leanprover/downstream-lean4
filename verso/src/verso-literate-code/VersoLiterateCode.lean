@@ -543,6 +543,10 @@ where
   /-- Returns `(keywords, done)` where `done` means we hit a non-keyword token. -/
   go : Highlighted → Array String → Array String × Bool
     | .token ⟨.keyword .., s⟩, acc => (acc.push s.trimAscii.toString, false)
+    -- A doc comment before the first keyword, such as the expected messages of `#guard_msgs`, is
+    -- skipped.
+    | .token ⟨.docComment, _⟩, acc => (acc, !acc.isEmpty)
+    | .token ⟨k, _⟩, acc => (acc, !k.isComment) -- comments are skipped
     | .text s, acc =>
       if s.trimAscii.toString.isEmpty then (acc, false) -- skip whitespace
       else (acc, true) -- non-empty text that isn't a keyword: stop
@@ -753,7 +757,7 @@ partial def page (title : String) (siteRoot : String) (headContents : Html) (cur
         <!-- Main content area -->
         <main class="main-area" id="main-content">
           <!-- Title bar with breadcrumbs -->
-          <header class="title-bar">
+          <header class="title-bar" data-verso-search-mount="">
             <ol class="breadcrumbs" aria-label="Breadcrumb">
               { breadcrumbs }
             </ol>
@@ -1055,7 +1059,7 @@ def emitIndex (traverseContext : Context) (traverseState : State) (dir : Dir) (o
         v.getD {} |>.insert ref content
 
     -- Content-hashed bucket filenames to allow long cache times on HTTP servers. See the matching
-    -- comment in `VersoManual.emitSearchIndex` for the detailed rationale.
+    -- comment in `Verso.Stem.searchIndexFiles` for the detailed rationale.
     -- `window.searchIndexVersion` is emitted below for the loader.
     let indexData := index.toJson.compress
     let version := hashHex (hash indexData)

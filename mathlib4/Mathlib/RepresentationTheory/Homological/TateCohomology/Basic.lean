@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Homology.Embedding.Connect
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
-
 /-!
 # Tate Cohomology
 
@@ -67,7 +65,7 @@ lemma Rep.tateNorm_comp_cochainsIso₀_hom :
 lemma Rep.tateNorm_eq :
     M.tateNorm = ModuleCat.ofHom (Finsupp.lsum R fun _ ↦ LinearMap.pi fun _ ↦ M.ρ.norm) := by
   ext
-  simp [tateNorm, chainsIso₀, cochainsIso₀, Unique.eq_default]
+  simp [tateNorm, chainsIso₀, cochainsIso₀, Unique.eq_default (α := Fin 0 → G)]
 
 @[reassoc (attr := simp), elementwise]
 lemma Rep.norm_comp_d_eq_zero : M.norm.asHom.toModuleCatHom ≫ d₀₁ M = 0 := by

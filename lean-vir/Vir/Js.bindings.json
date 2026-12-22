@@ -116,7 +116,7 @@
       {
         "id": "js.decodeURIComponent", "group": "uri", "target": "js.decodeURIComponent",
         "lean": "Lean.Vir.Js.decodeURIComponent", "marker": "vir_js",
-        "reason": "Decodes a URI component. Malformed input raises a URIError catchable as Js.Exception.",
+        "reason": "Decodes a URI component. Malformed input raises a URIError that Lean can catch.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "decodeURIComponent", "semantics": "preserving"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
@@ -188,9 +188,45 @@
         "result": {"type": {"lean": "Lean.Vir.Js.Promise α", "representation": "js-resource"}}
       },
       {
+        "id": "js.error.isError", "group": "error", "target": "js.error.isError",
+        "lean": "Lean.Vir.Js.Error.isError", "marker": "vir_js",
+        "reason": "Tests for a native Error object from any realm, as Error.isError does.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [{"name": "value", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}],
+        "result": {"type": {"lean": "Bool", "representation": "immediate"}}
+      },
+      {
+        "id": "js.error.create", "group": "error", "target": "js.error.create",
+        "lean": "Lean.Vir.Js.Error.create", "marker": "vir_js",
+        "reason": "Creates an Error with a message, as new Error(message) does.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "Error", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [{"name": "message", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}],
+        "result": {"type": {"lean": "Lean.Vir.Js.Error", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.error.nameOf", "group": "error", "target": "js.error.nameOf",
+        "lean": "Lean.Vir.Js.Error.nameOf", "marker": "vir_js",
+        "reason": "Reads the string name of any thrown value, or null. Never throws: a missing, non-string or throwing name gives null.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [{"name": "value", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.error.messageOf", "group": "error", "target": "js.error.messageOf",
+        "lean": "Lean.Vir.Js.Error.messageOf", "marker": "vir_js",
+        "reason": "Reads the string message of any thrown value, falling back to String(value). Never throws.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [{"name": "value", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}],
+        "result": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
         "id": "js.json.parse", "group": "json", "target": "js.json.parse",
         "lean": "Lean.Vir.Js.JSON.parse", "marker": "vir_js",
-        "reason": "Calls native JSON.parse without a reviver. Returns the exact parsed value or raises a native SyntaxError catchable as Js.Exception.",
+        "reason": "Calls native JSON.parse without a reviver. Returns the exact parsed value or raises a native SyntaxError that Lean can catch.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "JSON.parse", "semantics": "preserving"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
@@ -1488,6 +1524,12 @@
       "targets": ["js.encodeURIComponent", "js.decodeURIComponent"],
       "lean": {"public": ["Lean.Vir.Js.encodeURIComponent", "Lean.Vir.Js.decodeURIComponent"]},
       "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["encodeURIComponent", "decodeURIComponent"]}
+    },
+    {
+      "id": "error", "title": "JavaScript errors",
+      "targets": ["js.error.*"],
+      "lean": { "public": ["Lean.Vir.Js.Error"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["Error", "ErrorConstructor"] }
     },
     {
       "id": "json", "title": "JavaScript JSON parsing",

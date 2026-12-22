@@ -23,6 +23,7 @@ open Lean
 open Verso (reportError)
 open Verso.Doc Elab
 open Verso.Genre Manual
+open Verso.Stem
 
 
 /- Renders the suffix of an error explanation, allowing line breaks before capital letters. -/
@@ -51,7 +52,7 @@ def error_explanation_table : BlockCommandOf Unit
     let columns := 4
     let header := true
     let name := "error-explanation-table"
-    let alignment : Option TableConfig.Alignment := none
+    let alignment : Option Verso.Stem.TableConfig.Alignment := none
     let headers ← #["Name", "Summary", "Severity", "Since"]
       |>.mapM fun s => ``(Verso.Doc.Block.para #[Inline.text $(quote s)])
     let vals ← entries.flatMapM fun (name, explan) => do

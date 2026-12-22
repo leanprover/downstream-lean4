@@ -996,12 +996,11 @@ lemma idemFst_apply (x : WithLp p (α × β)) : idemFst x = toLp p (x.fst, 0) :=
 
 lemma idemSnd_apply (x : WithLp p (α × β)) : idemSnd x = toLp p (0, x.snd) := rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 lemma idemFst_add_idemSnd :
-    idemFst + idemSnd = (1 : AddMonoid.End (WithLp p (α × β))) := AddMonoidHom.ext
+    idemFst + idemSnd = (1 : AddMonoid.End (WithLp p (α × β))) := AddMonoid.End.ext
   fun x => by
-    rw [add_apply, idemFst_apply, idemSnd_apply, AddMonoid.End.coe_one, id_eq, ← toLp_add,
+    rw [add_apply, idemFst_apply, idemSnd_apply, one_apply_eq_self, ← toLp_add,
       Prod.mk_add_mk, zero_add, add_zero]
     rfl
 
@@ -1195,8 +1194,8 @@ def withLpProdUnique [Unique β] : WithLp p (α × β) ≃ᵢ α where
   isometry_toFun x y : edist x.fst y.fst = edist x y := by
     rcases p.trichotomy with rfl | rfl | hp
     · absurd hp.elim; simp
-    · simp_rw [WithLp.prod_edist_eq_sup, Unique.eq_default, edist_self, max_zero]
-    · simp_rw [WithLp.prod_edist_eq_add hp, Unique.eq_default, edist_self,
+    · simp_rw [WithLp.prod_edist_eq_sup, Unique.eq_default (α := β), edist_self, max_zero]
+    · simp_rw [WithLp.prod_edist_eq_add hp, Unique.eq_default (α := β), edist_self,
         ENNReal.zero_rpow_of_pos hp, add_zero, one_div, ENNReal.rpow_rpow_inv hp.ne']
 
 theorem coe_withLpProdUnique [Unique β] : ⇑(withLpProdUnique p α β) = WithLp.fst :=

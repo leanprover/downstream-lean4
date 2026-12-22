@@ -292,6 +292,8 @@ async function returnedCallbacks(createRuntime) {
 async function guardedCallbacks(createRuntime) {
   const guard = createBrowserEventHostBindings()["browser.abortSignal.unlessAborted"];
   const controller = new AbortController();
+  // The guard must release Lean even if another listener hides the abort event.
+  controller.signal.addEventListener("abort", event => event.stopImmediatePropagation());
   let handler;
   const runtime = await createRuntime({
     "test.callNatCallback": (input, callback) => {

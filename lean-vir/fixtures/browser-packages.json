@@ -115,8 +115,7 @@
             "Tamagotchi.uiRenameFromDom",
             "Tamagotchi.uiStep",
             "Tamagotchi.uiStepFromDom",
-            "ReactTamagotchi.mount",
-            "ReactTamagotchi.mountDefault"
+            "ReactTamagotchi.View"
           ]
         },
         {
@@ -136,6 +135,7 @@
             "ReactCounter.mount",
             "ReactCounter.initialProbe",
             "ReactCounter.callbackShapeProbe",
+            "ReactCounter.dependencyProbe",
             "ReactCounter.reducerInitializerProbe",
             "ReactCounter.eventProbe",
             "ReactCounter.mountDefault",

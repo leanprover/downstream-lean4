@@ -175,7 +175,7 @@ def homMk {F G : ComposableArrows C n} (app : ∀ i, F.obj i ⟶ G.obj i)
       rintro ⟨i, hi⟩ ⟨j, hj⟩ hij
       have hij' := leOfHom hij
       simp only [Fin.mk_le_mk] at hij'
-      obtain ⟨k, hk⟩ := Nat.le.dest hij'
+      obtain ⟨k, hk⟩ := Nat.exists_add_eq_of_le hij'
       exact this k i j hk (by valid)
     intro k
     induction k with intro i j hj hj'

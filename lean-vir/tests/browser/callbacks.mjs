@@ -110,45 +110,98 @@ export async function smokeBrowserAbortController(cdp) {
   assert.equal(result, true);
 }
 
+async function generatedForwardsBundle() {
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL(
+      "../../web/src/host/generated/browser-forwards.js", import.meta.url,
+    ))],
+    bundle: true,
+    format: "iife",
+    globalName: "virGeneratedForwards",
+    platform: "browser",
+    write: false,
+  });
+  return bundle.outputFiles[0].text;
+}
+
+// Every generated cast, with values it must accept and values of a parent or
+// sibling type it must reject. Each value is built in the page and in an iframe.
+const castCases = `{
+  "browser.element.cast": [[(w) => w.document.createElement("div"), (w) => svg(w, "rect")],
+    [(w) => w.document.createTextNode("text"), (w) => w.document]],
+  "browser.elementCSSInlineStyle.cast": [
+    [(w) => w.document.createElement("div"), (w) => svg(w, "rect"), (w) => w.document.createElementNS(MATHML, "math")],
+    [(w) => w.document.createTextNode("text"), (w) => w.document.createElementNS("urn:other", "x")]],
+  "browser.htmlElement.cast": [[(w) => w.document.createElement("div")], [(w) => svg(w, "rect")]],
+  "browser.htmlAnchorElement.cast": [[(w) => w.document.createElement("a")], [(w) => w.document.createElement("div")]],
+  "browser.htmlCanvasElement.cast": [[(w) => w.document.createElement("canvas")], [(w) => w.document.createElement("div")]],
+  "browser.htmlDetailsElement.cast": [[(w) => w.document.createElement("details")], [(w) => w.document.createElement("div")]],
+  "browser.htmlInputElement.cast": [[(w) => w.document.createElement("input")], [(w) => w.document.createElement("textarea")]],
+  "browser.svgElement.cast": [[(w) => svg(w, "rect")], [(w) => w.document.createElement("div")]],
+  "browser.svgGraphicsElement.cast": [[(w) => svg(w, "rect")], [(w) => svg(w, "linearGradient")]],
+  "browser.svgSvgElement.cast": [[(w) => svg(w, "svg")], [(w) => svg(w, "rect")]],
+  "browser.focusEvent.cast": [[(w) => new w.FocusEvent("focus")], [(w) => new w.UIEvent("focus")]],
+  "browser.keyboardEvent.cast": [[(w) => new w.KeyboardEvent("keydown")], [(w) => new w.UIEvent("keydown")]],
+  "browser.mouseEvent.cast": [[(w) => new w.MouseEvent("click"), (w) => new w.WheelEvent("wheel")], [(w) => new w.UIEvent("click")]],
+  "browser.pointerEvent.cast": [[(w) => new w.PointerEvent("pointerdown")], [(w) => new w.MouseEvent("click")]],
+  "browser.popStateEvent.cast": [[(w) => new w.PopStateEvent("popstate")], [(w) => new w.Event("popstate")]],
+  "browser.wheelEvent.cast": [[(w) => new w.WheelEvent("wheel")], [(w) => new w.MouseEvent("click")]],
+}`;
+
 export async function smokeBrowserElementCasts(cdp) {
-  const result = await evaluate(cdp, `${await domBindingsProbeBundle()}
+  const result = await evaluate(cdp, `${await generatedForwardsBundle()}
     (() => {
-      const casts = [
-        virElementCastProbe.createBrowserElementHostBindings()["browser.element.fromAny"],
-        virElementCastProbe.createBrowserEventHostBindings()["browser.eventTarget.asElement"],
-      ];
+      const MATHML = "http://www.w3.org/1998/Math/MathML";
+      const svg = (w, name) => w.document.createElementNS("http://www.w3.org/2000/svg", name);
+      const cases = ${castCases};
+      const casts = Object.entries(virGeneratedForwards.BROWSER_FORWARDS)
+        .filter(([target]) => target.endsWith(".cast"));
+      const untested = casts.map(([target]) => target).filter((target) => !(target in cases));
+      if (untested.length !== 0 || casts.length !== Object.keys(cases).length) {
+        throw new Error("browser cast cases do not match the generated casts: " + untested.join(", "));
+      }
       const frame = document.createElement("iframe");
       document.body.appendChild(frame);
       try {
-        const local = document.createElement("div");
-        const foreign = frame.contentDocument.createElement("div");
-        if (foreign instanceof Element) throw new Error("expected a foreign Element realm");
+        const foreignWindow = frame.contentWindow;
+        if (foreignWindow.Element === Element) throw new Error("expected a separate realm");
         let propertyReads = 0;
-        Object.defineProperty(foreign, "ownerDocument", {
-          get() { propertyReads++; throw new Error("must use the native brand, not ownerDocument"); },
-        });
-        const spoofed = { ownerDocument: { defaultView: { Element: Object } } };
         const hostile = new Proxy({}, {
           get() { propertyReads++; throw new Error("unexpected property read"); },
           getPrototypeOf() { propertyReads++; throw new Error("unexpected prototype read"); },
         });
-        const invalid = [null, undefined, "text", 42, document, document.createTextNode("text"),
-          spoofed, Object.create(Element.prototype), Object.create(frame.contentWindow.Element.prototype),
-          hostile, new Proxy(local, {})];
-        for (const cast of casts) {
-          if (cast(local) !== local || cast(foreign) !== foreign) {
-            throw new Error("Element narrowing must preserve genuine local and foreign elements");
+        const spoofed = { ownerDocument: { defaultView: { Element: Object } } };
+        let checked = 0;
+        for (const [target, cast] of casts) {
+          const [accepts, rejects] = cases[target];
+          for (const realm of [window, foreignWindow]) {
+            for (const make of accepts) {
+              const value = make(realm);
+              // A spoofing own property must not affect the brand.
+              Object.defineProperty(value, "ownerDocument", {
+                get() { propertyReads++; throw new Error("must use the native brand"); },
+              });
+              if (cast(value) !== value) throw new Error(target + " rejected a genuine value");
+              const inherited = Object.create(Object.getPrototypeOf(value));
+              if (cast(inherited) !== null) throw new Error(target + " accepted an object with only its prototype");
+              if (cast(new Proxy(value, {})) !== null) throw new Error(target + " accepted a proxy");
+              checked++;
+            }
+            for (const make of rejects) {
+              if (cast(make(realm)) !== null) throw new Error(target + " accepted a value of another type");
+              checked++;
+            }
           }
-          for (const value of invalid) {
-            if (cast(value) !== null) throw new Error("Element narrowing accepted an unbranded value");
+          for (const value of [null, undefined, "text", 42, {}, spoofed, hostile]) {
+            if (cast(value) !== null) throw new Error(target + " accepted an unbranded value");
           }
         }
-        return { casts: casts.length, propertyReads };
+        return { casts: casts.length, checked, propertyReads };
       } finally {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 2, propertyReads: 0 });
+  assert.deepEqual(result, { casts: 16, checked: 2 * (20 + 18), propertyReads: 0 });
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {

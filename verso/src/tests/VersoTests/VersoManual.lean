@@ -5,9 +5,9 @@ Author: David Thrane Christiansen
 -/
 import VersoTests.VersoManual.AssetFiles
 import VersoTests.VersoManual.Docstring
+import VersoTests.VersoManual.FileClashes
 import VersoTests.VersoManual.Html
 import VersoTests.VersoManual.Html.SoftHyphenate
-import VersoTests.VersoManual.License
 import VersoTests.VersoManual.Markdown
 import VersoTests.VersoManual.Sections
 import VersoTests.VersoManual.WordCount

@@ -9,6 +9,8 @@ import {
   beginHostCallTransaction,
   commitHostCallTransaction,
   disposeHostBindings,
+  isPromiseLike,
+  observeUnexpectedPromise,
 } from "../host-boundary.js";
 import {
   asError,
@@ -232,12 +234,7 @@ export class VirHostState {
       // Looking up a thenable's `then` can itself enter application code.
       this.requireActiveCall();
       if (unexpectedPromise) {
-        try {
-          // The intrinsic checks the Promise brand across realms.
-          void Promise.prototype.then.call(value, undefined, () => {});
-        } catch {
-          // Preserve the synchronous boundary error if observation fails.
-        }
+        observeUnexpectedPromise(value);
         throw new Error(
           `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );
@@ -474,12 +471,4 @@ function lookupHostBindingIn(target, bindings) {
     return bindings[target];
   }
   return undefined;
-}
-
-function isPromiseLike(value) {
-  return (
-    value !== null &&
-    (typeof value === "object" || typeof value === "function") &&
-    typeof value.then === "function"
-  );
 }

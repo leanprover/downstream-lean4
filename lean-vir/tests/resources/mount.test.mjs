@@ -10,7 +10,7 @@ import test from "node:test";
 
 // Execute the actual documentation example, not a second lifecycle implementation.
 // These are scheduling/ownership tests; real Wasm is covered by browser.mjs.
-const guide = readFileSync(new URL("../../docs/guides/RESOURCE_LIFETIME.md", import.meta.url), "utf8");
+const guide = readFileSync(new URL("../../docs/reference/RESOURCE_LIFETIME.md", import.meta.url), "utf8");
 const source = guide.match(/<!-- resource-mount-example -->\s*```js\n([\s\S]*?)\n```/)[1];
 function setup() {
   const pending = [], states = [];
@@ -93,4 +93,59 @@ test("throwing cleanup detaches ownership; separate hosts remain independent", a
   assert.equal(failedCleanup.disposed, 1);
   assert.equal(b.host.current.call(), "b");
   b.host.unmount();
+});
+
+test("reentrant mount inside dispose supersedes outer mount without clobbering status", async () => {
+  const { host, pending, states } = setup();
+  let reentrantMount;
+  const initial = {
+    disposed: 0,
+    call() { assert.equal(this.disposed, 0); return "initial"; },
+    dispose() {
+      this.disposed++;
+      reentrantMount = host.mount();
+    },
+  };
+  const first = host.mount();
+  pending[0].resolve(initial);
+  await first;
+  assert.equal(host.current, initial);
+
+  const outerMount = host.mount();
+  await outerMount;
+  assert.equal(initial.disposed, 1);
+  // Outer mount must not start a stale load or overwrite B's Loading status.
+  assert.equal(pending.length, 2);
+  assert.equal(states.at(-1), "Loading");
+
+  const replacement = program("replacement");
+  pending[1].resolve(replacement);
+  await reentrantMount;
+  assert.equal(host.current, replacement);
+  assert.equal(host.current.call(), "replacement");
+  assert.equal(states.at(-1), "Ready");
+  host.unmount();
+  assert.equal(replacement.disposed, 1);
+});
+
+test("nested unmount inside dispose cancels outer mount cleanly", async () => {
+  const { host, pending, states } = setup();
+  const initial = {
+    disposed: 0,
+    call() { assert.equal(this.disposed, 0); return "initial"; },
+    dispose() {
+      this.disposed++;
+      host.unmount();
+    },
+  };
+  const first = host.mount();
+  pending[0].resolve(initial);
+  await first;
+
+  const outerMount = host.mount();
+  await outerMount;
+  assert.equal(initial.disposed, 1);
+  assert.equal(pending.length, 1);
+  assert.equal(host.current, null);
+  assert.equal(states.at(-1), "Disposed");
 });

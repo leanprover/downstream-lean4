@@ -29,6 +29,7 @@ open Lean
 
 open Verso.Doc (Genre)
 open Verso.Multi
+open Verso.Stem (Tag TraverseContext TraverseState)
 
 /--
 The default toolchain to be used for example code when no other toolchain is specified.
@@ -55,7 +56,7 @@ inductive ExampleCodeStyle where
   | inlineLean (moduleName : Lean.Name) (toolchain := defaultToolchain) (liveProject := some defaultLive)
 deriving BEq, Hashable, DecidableEq, Inhabited, Repr, ToJson, FromJson
 
-open Manual (Tag InternalId) in
+open Manual (InternalId) in
 /-- Metadata on tutorials. -/
 structure Tutorial.PartMetadata where
   /--
@@ -85,7 +86,7 @@ deriving BEq, Hashable, Inhabited, Repr, ToJson, FromJson
 /--
 Information that tracks the current context of traversal for a set of tutorials.
 -/
-@[expose] def Tutorial.TraverseContext := Manual.TraverseContext
+@[expose] def Tutorial.TraverseContext := Stem.TraverseContext
 
 /--
 Tutorials may use all the extensions of the manual genre, but are rendered as ordinary single web
@@ -97,23 +98,14 @@ pages via the blog genre. They may contain example code, which can be extracted 
     PartMetadata := Tutorial.PartMetadata
   }
 
+instance : Verso.Stem.StemGenre Tutorial := ⟨rfl, rfl⟩
+
 instance : Inhabited (Genre.PartMetadata Tutorial) :=
   inferInstanceAs <| Inhabited Tutorial.PartMetadata
 instance : BEq (Genre.PartMetadata Tutorial) := inferInstanceAs (BEq Tutorial.PartMetadata)
-instance : BEq (Genre.Block Tutorial) := inferInstanceAs (BEq Manual.Block)
-instance : BEq (Genre.Inline Tutorial) := inferInstanceAs (BEq Manual.Inline)
-
 instance : Repr (Genre.PartMetadata Tutorial) := inferInstanceAs (Repr Tutorial.PartMetadata)
-instance : Repr (Genre.Block Tutorial) := inferInstanceAs (Repr Manual.Block)
-instance : Repr (Genre.Inline Tutorial) := inferInstanceAs (Repr Manual.Inline)
-
 instance : ToJson (Genre.PartMetadata Tutorial) := inferInstanceAs (ToJson Tutorial.PartMetadata)
-instance : ToJson (Genre.Block Tutorial) := inferInstanceAs (ToJson Manual.Block)
-instance : ToJson (Genre.Inline Tutorial) := inferInstanceAs (ToJson Manual.Inline)
-
 instance : FromJson (Genre.PartMetadata Tutorial) := inferInstanceAs (FromJson Tutorial.PartMetadata)
-instance : FromJson (Genre.Block Tutorial) := inferInstanceAs (FromJson Manual.Block)
-instance : FromJson (Genre.Inline Tutorial) := inferInstanceAs (FromJson Manual.Inline)
 
 instance : VersoLiterate.LoadLiterate Tutorial where
   inline := inst.inline
@@ -161,7 +153,7 @@ def savePartXref (name : String) (id : InternalId) (part : Part Tutorial) : Manu
     }))
   let title := TraversePart.inPart part (← read) |>.headers |>.back? |>.map (·.titleString)
 
-  modify fun (st : Manual.TraverseState) =>
+  modify fun (st : TraverseState) =>
     st.saveDomainObject Manual.sectionDomain name id
       |>.saveDomainObjectData Manual.sectionDomain name (json%{
         "context": $jsonMetadata,
@@ -177,9 +169,10 @@ block_extension Block.displayOnly where
 
 /-- Indicates code that is to be displayed in tutorials, but not extracted or run. -/
 @[directive]
-meta def displayOnly : Elab.DirectiveExpanderOf Unit
+meta def displayOnly : Elab.IncrementalDirectiveExpanderOf Unit
   | (), contents => do
-    ``(Block.other Block.displayOnly #[$(← contents.mapM Elab.elabBlock),*])
+    return Elab.Incremental.elabChildrenThen contents fun xs =>
+      ``(Block.other Block.displayOnly $xs)
 
 block_extension Block.codeOnly where
   traverse _ _ _ _ := pure none
@@ -188,16 +181,9 @@ block_extension Block.codeOnly where
 
 /-- Indicates code that is to be extracted and run from tutorials, but not rendered to HTML. -/
 @[directive]
-meta def codeOnly : Elab.DirectiveExpanderOf Unit
+meta def codeOnly : Elab.IncrementalDirectiveExpanderOf Unit
   | (), contents => do
-    ``(Block.other Block.codeOnly #[$(← contents.mapM Elab.elabBlock),*])
-
-section
-open Verso.Code.External
-instance : ExternalCode Tutorial :=
-  let inst : ExternalCode Manual := inferInstance
-  { inst with }
-end
+    return Elab.Incremental.elabChildrenThen contents fun xs => ``(Block.other Block.codeOnly $xs)
 
 open Manual in
 instance : Traverse Tutorial TraverseM where
@@ -267,22 +253,19 @@ open Manual in
 Performs the traversal pass for tutorials until a fixed point is reached or `config.maxTraversals`
 passes have been run.
 -/
-def traverse (logger : Verso.Logger IO) (tutorials : Tutorials) (config : Manual.Config) : ReaderT ExtensionImpls IO (Tutorials × Manual.TraverseState) := do
-  let topCtxt : Manual.TraverseContext := { draft := config.draft }
-  let mut state : Manual.TraverseState := .ofConfig ({ config with features := {} }).toHtmlConfig
+def traverse (logger : Verso.Logger IO) (tutorials : Tutorials) (config : Manual.Config) : ReaderT ExtensionImpls IO (Tutorials × TraverseState) := do
+  let topCtxt : TraverseContext := { draft := config.draft }
+  let mut state : TraverseState := .ofConfig ({ config with features := {} }).toHtmlConfig
   let mut tutorials := tutorials
   if config.verbose then
     IO.println "Initializing extensions"
   let extensionImpls ← readThe ExtensionImpls
   state := state
-    |>.setDomainTitle sectionDomain "Sections or chapters of the manual"
-    |>.addQuickJumpMapper sectionDomain Manual.sectionDomainMapper
-  for ⟨_, b⟩ in extensionImpls.blockDescrs do
-    if let some descr := b.get? BlockDescr then
-      state := descr.init state
-  for ⟨_, i⟩ in extensionImpls.inlineDescrs do
-    if let some descr := i.get? InlineDescr then
-      state := descr.init state
+    |>.addSectionSearch "Sections or chapters of the manual"
+  for ⟨_, descr⟩ in extensionImpls.blockDescrs do
+    state := descr.init state
+  for ⟨_, descr⟩ in extensionImpls.inlineDescrs do
+    state := descr.init state
   for i in [0:config.maxTraversals] do
     dbg_trace "traversal {i}"
     if config.verbose then

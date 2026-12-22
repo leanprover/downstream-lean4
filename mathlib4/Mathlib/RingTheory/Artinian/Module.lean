@@ -65,7 +65,7 @@ theorem LinearMap.isArtinian_iff_of_bijective {S P} [Semiring S] [AddCommMonoid 
 
 theorem isArtinian_of_injective (f : M →ₗ[R] P) (h : Function.Injective f) [IsArtinian R P] :
     IsArtinian R M :=
-  Subrelation.wf (fun hAB ↦ Submodule.map_strictMono_of_injective h hAB) inferInstance
+  WellFounded.subrelation (fun hAB ↦ Submodule.map_strictMono_of_injective h hAB) inferInstance
 
 instance isArtinian_submodule' [IsArtinian R M] (N : Submodule R M) : IsArtinian R N :=
   isArtinian_of_injective N.subtype Subtype.val_injective
@@ -76,7 +76,7 @@ theorem isArtinian_of_le {s t : Submodule R M} [IsArtinian R t] (h : s ≤ t) : 
 variable (M) in
 theorem isArtinian_of_surjective (f : M →ₗ[R] P) (h : Function.Surjective f) [IsArtinian R M] :
     IsArtinian R P :=
-  Subrelation.wf (fun hAB ↦ Submodule.comap_strictMono_of_surjective h hAB) inferInstance
+  WellFounded.subrelation (fun hAB ↦ Submodule.comap_strictMono_of_surjective h hAB) inferInstance
 
 /--
 If `M` is an Artinian `R` module, and `S` is an `R`-algebra with a surjective
@@ -411,7 +411,7 @@ theorem Function.Surjective.isArtinianRing {R} [Semiring R] {S} [Semiring S] {F}
     [FunLike F R S] [RingHomClass F R S]
     {f : F} (hf : Function.Surjective f) [H : IsArtinianRing R] : IsArtinianRing S := by
   rw [isArtinianRing_iff] at H ⊢
-  exact (Ideal.orderEmbeddingOfSurjective f hf).wellFounded H
+  exact (Ideal.orderEmbeddingOfSurjective (.ofClass f) hf).wellFounded H
 
 instance isArtinianRing_rangeS {R} [Semiring R] {S} [Semiring S] (f : R →+* S) [IsArtinianRing R] :
     IsArtinianRing f.rangeS :=

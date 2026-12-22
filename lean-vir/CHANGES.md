@@ -1,15 +1,75 @@
 # unreleased
 ------------------------------
 
+ - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
+   panel cancels pending feedback, and clipboard cleanup can run after
+   runtime disposal (#360).
+ - [react] Pass a Lean `do` block to `Hooks.useEffect` or
+   `Hooks.useBrowserLayoutEffect`. Return a cleanup action or `none`.
+   For cancellation, pass `fun signal => do ...` and use the signal with
+   listeners, geometry tracking or requests (#361). Use `deps#[target, handler]`
+   to build a native dependency array for effects, `useMemo` and `useCallback`.
+   Use `open Lean.Vir.React` and qualified hook names in place of selective
+   imports of the two overloaded effects. The browser demo now mounts
+   `ReactTamagotchi.View` and unmounts its root before disposing VIR.
+ - [browser] Use `signal.subscribe source fun value => ...` for native sources
+   that return a synchronous unsubscribe function. Cleanup also runs if the
+   first notification closes the owner during setup. Schedule a cancellable
+   timeout with `signal.delay? action ms`. It returns `none` if the signal
+   has already aborted (#361).
+ - [infoview] Clear hover timers on hide or unmount and disconnect popups
+   even if the host retires first (#361). Replace `HoverDom.observe` with
+   `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
+ - [browser] Narrow a view with `x.as? View`, as in
+   `element.as? HTMLCanvasElement` or `event.as? KeyboardEvent`. Each cast is
+   generated from a native getter brand, so it also accepts values from other
+   frames. The `fromElement`, `fromEvent`, `fromSVGElement`, `Element.fromAny`
+   and `EventTarget.asElement` helpers and their `Nullable` variants are
+   removed. `HTMLCanvasElement` now accepts canvases from other frames, and
+   `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
+ - [browser] Generated binding documentation names each optional JavaScript
+   parameter a call leaves out, with its TypeScript type (#357).
+ - [lean] `RuntimeM`, `DomM` and `ReactM` have one error type,
+   `Lean.Vir.Error`: a Lean error (`.lean message`) or a thrown JavaScript
+   value (`.js value`). Untyped `catch`, `<|>`, `throw e` and `observing` now
+   cover JavaScript throws, as `catch (e)` does in TypeScript. `Js.Exception`,
+   `RuntimeFailure` and typed `catch e : Js.Exception` or `catch e : IO.Error`
+   are removed. Write `throw (.new "…")` for `throw (IO.userError "…")` and
+   `throw (.js value)` for `throwThe Js.Exception ⟨value⟩` (#370).
+ - [lean] `RuntimeM` is no longer `IO`. It runs over a world only VIR creates,
+   so Lean's `IO` functions, which do not work in the browser, no longer
+   type-check in VIR code, even after unfolding `RuntimeM`. `RuntimeRef` is an
+   `ST.Ref` of that world. Native code runs an action with `RuntimeM.run`
+   (#370).
+ - [lean] Read a caught error as TypeScript does: `e.name?`, `e.message`,
+   `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
+   `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
+   one (#371).
+ - [packages] Resource compatibility advances from 24 to 26 for the browser
+   bindings and the new error layout. Wasm reads the message directly from
+   `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
+   from the same VIR revision (#356, #361, #370).
+
+# VIR v4.37.1
+------------------------------
+
+ - [lean] Use Lean 4.37.1 with the matching VIR SDK and browser runtime.
+ - [packages] Resource compatibility advances from 22 to 24. Rebuild programs
+   and deploy JavaScript and Wasm from the same VIR revision. Package format
+   14, runtime ABI 5 and interface manifest 17 are unchanged (#345, #346).
+ - [codec] Read published `json-safe-v1` data in native Lean with
+   `Vir.Interface.JsonSafeReader.generate`. Decoding errors include the
+   failing field or array index. Generated readers and writers now select
+   their own helpers even when names overlap across namespaces (#353).
  - [browser] Use `Browser.AbortSignal.setup` with standard React effects to
    give each setup its own signal. Use `Js.Function.unlessAborted` on both
    Promise branches to skip retired callbacks before Lean entry. Combine
-   lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry.
+   lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry (#345).
  - [react] Read normalized synthetic keys and typed native keyboard flags,
    check component types with `ElementType.fromComponent?`, and share the
-   `useDismiss` popup press state with a blur handler.
+   `useDismiss` popup press state with a blur handler (#346).
  - [js] Reuse native property keys and small numeric indices across renders
-   with `Js.Object.Key` and `Js.Number.IndexTable`.
+   with `Js.Object.Key` and `Js.Number.IndexTable` (#346).
  - [infoview] Widgets now target React 19 and import `createRoot` from
    `react-dom/client`. Update React 18 editor hosts before upgrading VIR.
    Lean extension 0.0.246 provides the required modules (#348).
@@ -17,17 +77,21 @@
    shell. Preserve fatal errors across refreshes and release unpublished
    replacements when a load is interrupted (#348).
  - [infoview] Subscribe to file progress, server stops and restarts. Preserve
-   the selection range when revealing a location in the editor.
+   the selection range when revealing a location in the editor (#346).
  - [infoview] Keep late type popups and clipboard feedback from appearing
    on replacement goals. Position popups before paint and skip callbacks
    after runtime disposal (#349).
- - [packages] Rebuild programs with the matching SDK and deploy its matching
-   runtime for resource compatibility 24.
  - [browser] Browser host providers for TypeScript members and reviewed
    protocol accesses are now generated from the binding records. Provider maps
    keep their keys and behavior. Generated receiver parameters lower whole
    acronyms, such as `url` and `htmlElement`; update callers that pass them by
    name (#350).
+ - [build] Support Lean 4.38 nightly changes to WASI exit handling and
+   interpreter lookups. The build checks argument ownership before
+   compiling the interpreter (#347, #354).
+ - [build] Wasm linker warnings now stop the build. If a client provider
+   triggers a signature mismatch, check its parameter and return types
+   against the generated wrapper and runtime declarations (#354).
 
 # VIR v4.37.0
 ------------------------------
@@ -44,7 +108,7 @@
  - [lean] `RuntimeM` now uses `EIO RuntimeFailure`. Code that used
    `unfold RuntimeM` to run `IO` no longer compiles. Keep ordinary `IO` in
    the outer block and call `RuntimeM.run` there. See the
-   [migration guide](docs/design/JS_EXCEPTIONS.md#migrating-existing-handlers) (#343).
+   [error-handling rules](docs/guides/JS_EXCEPTIONS.md#runtimem-is-not-io) (#343).
  - [infoview] Import `Vir.Infoview.Widget` without installing Node or npm.
    Lake embeds the widget from the runtime pack. For unpublished revisions,
    set `VIR_RUNTIME_PACK` to the matching local pack. Core and binding

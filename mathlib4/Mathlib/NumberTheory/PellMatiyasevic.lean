@@ -177,7 +177,7 @@ theorem im_pellZd (n : ℕ) : (pellZd a1 n).im = yn a1 n :=
 theorem isPell_nat (_a1 : 1 < a) {x y : ℕ} : IsPell (⟨x, y⟩ : ℤ√(d a)) ↔ x * x - d a * y * y = 1 :=
   ⟨fun h =>
     (Nat.cast_inj (R := ℤ)).1
-      (by rw [Int.ofNat_sub (Int.le_of_ofNat_le_ofNat <| Int.le.intro_sub _ h)]; exact h),
+      (by rw [Int.ofNat_sub (Int.le_of_ofNat_le_ofNat <| Int.le_of_sub_eq _ h)]; exact h),
     fun h =>
     show ((x * x : ℕ) - (d a * y * y : ℕ) : ℤ) = 1 by
       rw [← Int.ofNat_sub <| le_of_lt <| Nat.lt_of_sub_eq_succ h, h]; rfl⟩
@@ -204,7 +204,7 @@ theorem pell_eq (n : ℕ) : xn a1 n * xn a1 n - d a * yn a1 n * yn a1 n = 1 :=
   have h : (↑(xn a1 n * xn a1 n) : ℤ) - ↑(d a * yn a1 n * yn a1 n) = 1 := by
     repeat' rw [Int.natCast_mul]; exact pn
   have hl : d a * yn a1 n * yn a1 n ≤ xn a1 n * xn a1 n :=
-    Nat.cast_le.1 <| Int.le.intro _ <| add_eq_of_eq_sub' <| Eq.symm h
+    Nat.cast_le.1 <| Int.le_of_add_eq _ <| add_eq_of_eq_sub' <| Eq.symm h
   (Nat.cast_inj (R := ℤ)).1 (by rw [Int.ofNat_sub hl]; exact h)
 
 lemma dnsq (a1 : 1 < a) : Zsqrtd.Nonsquare (d a) :=

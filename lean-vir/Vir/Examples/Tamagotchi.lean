@@ -223,7 +223,7 @@ def getChecked (selector : String) : DomM Bool := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure false
       | some input => Lean.Vir.Browser.HTMLInputElement.getChecked input
 
@@ -232,7 +232,7 @@ def setChecked (selector : String) (checked : Bool) : DomM Unit := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ()
       | some input => do
           Lean.Vir.Browser.HTMLInputElement.setChecked input checked
@@ -242,7 +242,7 @@ def getValue (selector : String) : DomM String := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ""
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ""
       | some input => Lean.Vir.JsValue.toString (← Lean.Vir.Browser.HTMLInputElement.getValue input)
 
@@ -251,7 +251,7 @@ def setValue (selector value : String) : DomM Unit := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ()
       | some input => do
           Lean.Vir.Browser.HTMLInputElement.setValue input
@@ -802,13 +802,9 @@ def tick (hook : ViewReducerState) : DomM Unit :=
   dispatchViewAction hook .tick
 
 def useLiveTick (hook : ViewReducerState) : ReactM Unit := do
-  let effect ← Js.Function.ofLean0 <| DomM.toRuntime do
-    let interval ← Lean.Vir.Browser.Timer.setInterval (tick hook)
-      (UInt64.ofNat liveTickMs.toNat).toFloat
-    let cleanup ← Js.Function.ofLean0Void <| DomM.toRuntime do
-      Lean.Vir.Browser.Timer.clearInterval interval
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[]))
+  Hooks.useEffect (deps := ← deps#[]) do
+    let id ← Lean.Vir.Browser.Timer.setInterval (tick hook) (UInt64.ofNat liveTickMs.toNat).toFloat
+    return Lean.Vir.Browser.Timer.clearInterval id
 
 def widgetStyleNode : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString widgetCss)
@@ -870,9 +866,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
   let artInput ← show ReactM Node from do
     let onChange ← Js.Function.ofLeanVoid fun (event : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
       let target ← ReactM.run (Lean.Vir.React.SyntheticEvent.currentTarget event)
-      let input ← match ← Lean.Vir.Browser.EventTarget.asElement target with
-        | none => pure none
-        | some element => Lean.Vir.Browser.HTMLInputElement.fromElement element
+      let input ← target.as? Lean.Vir.Browser.HTMLInputElement
       match input with
       | none => pure ()
       | some input => do
@@ -949,22 +943,5 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
     "style" := (← widgetStyle)
   }
   jsx%{<div @props={widgetProps}>{pure css}{pure body}</div>}
-
-def mount (selector : String) : DomM Bool := do
-  let component ← View
-  let container ← Lean.Vir.Browser.Document.querySelector
-    (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match Lean.Vir.Js.Nullable.toOption container with
-  | none => pure false
-  | some container => do
-      let root ← Lean.Vir.React.Root.create container
-      let props ← Lean.Vir.Js.Object.empty
-      let node ← Lean.Vir.React.ReactM.run do
-        Lean.Vir.React.Node.functionComponent component props (← Lean.Vir.Js.Array.empty)
-      Lean.Vir.React.Root.render root node
-      pure true
-
-def mountDefault : DomM Bool :=
-  mount "#react-pet-root"
 
 end ReactTamagotchi

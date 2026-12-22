@@ -34,12 +34,12 @@ variable {a b c m n k : ℕ}
 
 -- TODO: Move the `LinearOrder ℕ` instance to `Order.Nat` (https://github.com/leanprover-community/mathlib4/pull/13092).
 instance instLinearOrder : LinearOrder ℕ where
-  le := Nat.le
+  le := Nat.LE
   le_refl := @Nat.le_refl
   le_trans := @Nat.le_trans
   le_antisymm := @Nat.le_antisymm
   le_total := @Nat.le_total
-  lt := Nat.lt
+  lt := Nat.LT
   lt_iff_le_not_ge := @Nat.lt_iff_le_and_not_ge
   toDecidableLT := inferInstance
   toDecidableLE := inferInstance

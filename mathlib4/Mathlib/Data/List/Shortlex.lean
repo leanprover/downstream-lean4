@@ -164,7 +164,7 @@ theorem wf (h : WellFounded r) : WellFounded (Shortlex r) := .intro fun a => by
   | ind n ih =>
     obtain ⟨head, tail, rfl⟩ := List.exists_of_length_succ a len_a
     rw [List.length_cons, add_left_inj] at len_a
-    apply Acc.shortlex (WellFounded.apply h head) (ih n le_rfl tail len_a)
+    apply Acc.shortlex (WellFounded.acc h head) (ih n le_rfl tail len_a)
     intro l ll
     apply ih l.length _ _ rfl
     rw [← len_a]

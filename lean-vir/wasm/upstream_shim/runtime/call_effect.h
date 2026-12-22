@@ -17,7 +17,8 @@ constexpr bool valid_call_effect(uint32_t tag) {
     return tag <= static_cast<uint32_t>(call_effect::runtime);
 }
 
-// Constructor indices in Lean.Vir.RuntimeFailure, each with one owned field.
-enum class runtime_failure : unsigned { io = 0, js = 1 };
+// Constructor indices in Lean.Vir.Error, each with one owned field:
+// `lean` holds the message String and `js` the rooted JavaScript handle.
+enum class runtime_failure : unsigned { lean = 0, js = 1 };
 
 }

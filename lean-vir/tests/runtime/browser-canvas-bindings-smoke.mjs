@@ -32,10 +32,21 @@ const ctx = {
   translate: (...args) => canvasCalls.push(["translate", ...args]),
   rotate: (...args) => canvasCalls.push(["rotate", ...args]),
 };
+// The private field makes `width` a brand: its getter throws for any other
+// object, as a native accessor does.
 class FakeHTMLCanvasElement {
+  #width = 300;
+
   constructor() {
-    this.width = 300;
     this.height = 150;
+  }
+
+  get width() {
+    return this.#width;
+  }
+
+  set width(value) {
+    this.#width = value;
   }
 
   getContext(kind) {
@@ -54,18 +65,16 @@ Object.defineProperty(globalThis, "HTMLCanvasElement", {
 });
 const canvas = new FakeHTMLCanvasElement();
 const canvasBindings = createBrowserCanvasHostBindings();
+assert.equal(canvasBindings["browser.htmlCanvasElement.cast"](canvas), canvas);
+assert.equal(canvasBindings["browser.htmlCanvasElement.cast"]({}), null);
 assert.equal(
-  canvasBindings["browser.htmlCanvasElement.fromElement"](canvas),
-  canvas,
-);
-assert.equal(canvasBindings["browser.htmlCanvasElement.fromElement"]({}), null);
-delete globalThis.HTMLCanvasElement;
-assert.equal(
-  canvasBindings["browser.htmlCanvasElement.fromElement"]({
-    getContext: () => ctx,
-  }),
+  canvasBindings["browser.htmlCanvasElement.cast"](
+    Object.create(FakeHTMLCanvasElement.prototype),
+  ),
   null,
 );
+delete globalThis.HTMLCanvasElement;
+assert.equal(canvasBindings["browser.htmlCanvasElement.cast"](canvas), null);
 globalThis.HTMLCanvasElement = FakeHTMLCanvasElement;
 assert.equal(canvasBindings["browser.htmlCanvasElement.getWidth"](canvas), 300);
 assert.equal(

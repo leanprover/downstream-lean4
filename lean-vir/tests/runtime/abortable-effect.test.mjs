@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAbortableSetup, createHostLifecycle } from "../../web/src/host/vir-active-host-bindings.js";
+import { createAbortableSetup, createHostLifecycle, resourcesFor } from "../../web/src/host/vir-active-host-bindings.js";
 import { createBrowserEventHostBindings } from "../../web/src/host/vir-dom-host-bindings.js";
 import { beginHostCallTransaction, abortHostCallTransaction } from "../../web/src/host-boundary.js";
 
@@ -90,13 +90,10 @@ test("modeled unregister failure still attempts native abort and cannot reopen c
   h.lifecycle.dispose();
 });
 
-test("active void wrapper preserves argument/error, retirement removes callback listener", () => {
+test("active void wrapper preserves argument and error until retirement", () => {
   const controller = new AbortController();
   const argument = {};
   const failure = {};
-  let removed = 0;
-  const remove = controller.signal.removeEventListener.bind(controller.signal);
-  controller.signal.removeEventListener = (...args) => { removed++; remove(...args); };
   const callback = guard(controller.signal, value => {
     assert.equal(value, argument);
     throw failure;
@@ -104,7 +101,6 @@ test("active void wrapper preserves argument/error, retirement removes callback 
   assert.throws(() => callback(argument), error => error === failure);
   controller.abort();
   assert.equal(callback(argument), undefined);
-  assert.equal(removed, 1);
   assert.equal(guard(controller.signal, () => assert.fail("retired"))(), undefined);
 });
 
@@ -129,12 +125,10 @@ test("an unrelated transaction cannot cancel a committed setup", () => {
   assert.equal(h.lifecycle.debugResourceCounts().active, 0);
 });
 
-test("guards share one abort listener independently of ambient transactions", () => {
+test("guards share one cleanup independently of ambient transactions", () => {
   const controller = new AbortController();
   const { signal } = controller;
-  const add = signal.addEventListener.bind(signal);
-  let subscriptions = 0;
-  signal.addEventListener = (...args) => { subscriptions++; add(...args); };
+  signal.addEventListener("abort", event => event.stopImmediatePropagation());
   const calls = [];
   const callback = value => calls.push(value);
   const first = guard(signal, callback);
@@ -144,9 +138,11 @@ test("guards share one abort listener independently of ambient transactions", ()
   first(1);
   second(2);
   first(3);
+  const owner = resourcesFor(signal);
+  assert.equal(owner.debugResourceCounts().active, 1);
   controller.abort();
   first(4);
-  assert.equal(subscriptions, 1);
+  assert.equal(owner.debugResourceCounts().active, 0);
   assert.deepEqual(calls, [1, 2, 3]);
 });
 
@@ -178,6 +174,24 @@ test("synthetic events cannot retire an active signal or consume the real abort 
   controller.abort();
   callback();
   assert.equal(calls, 1);
+});
+
+test("interaction ref cleanup uses the exact value and refuses an already aborted signal", async () => {
+  const { createBrowserReactHostBindings } = await import("../../web/src/vir-react-host-bindings.js");
+  const h = harness();
+  const reset = createBrowserReactHostBindings(h.lifecycle)["react.ref.resetOnDispose"];
+  const ref = { current: "active" }, initial = {};
+  let signal;
+  const cleanup = h.prepare(owner => {
+    signal = owner;
+    reset(ref, signal, initial);
+  })();
+  assert.equal(ref.current, "active");
+  cleanup();
+  assert.equal(ref.current, initial);
+  assert.throws(() => reset(ref, signal, null), error => error === signal.reason);
+  assert.equal(ref.current, initial);
+  h.lifecycle.dispose();
 });
 
 test("server rendering acquires no controller or callback", async () => {

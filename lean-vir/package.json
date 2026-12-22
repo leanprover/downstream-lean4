@@ -21,6 +21,7 @@
     "mailbox:deliver": "node scripts/mailbox.mjs deliver",
     "mailbox:archive": "node scripts/mailbox.mjs archive",
     "check:api-coverage": "node scripts/check-api-coverage.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "generate:shipped-bindings-inventory": "lake build vir_js_inventory Vir VirInfoviewBindings && lake exe vir_js_inventory build/type-descriptors/vir-js-shipped-v1.lean.json Vir Vir.Infoview.Client Vir.Infoview.Panel",
     "generate:shipped-bindings-report": "node scripts/bindings/generate-shipped-bindings-report.mjs --lean build/type-descriptors/vir-js-shipped-v1.lean.json --out build/bindings/shipped-v1.coverage.json",
     "generate:shipped-bindings": "npm run generate:shipped-bindings-inventory && npm run generate:shipped-bindings-report",

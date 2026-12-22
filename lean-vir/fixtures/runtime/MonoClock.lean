@@ -7,9 +7,9 @@ public section
 
 namespace MonoClock
 
-@[vir_export] def nanos (_ : Unit) : Lean.Vir.RuntimeM Nat := by
-  unfold Lean.Vir.RuntimeM
-  exact liftM IO.monoNanosNow
+-- Exercises the WASI monotonic clock behind Lean's own `IO` clock. `RuntimeM`
+-- cannot run `IO`, so both exports are plain `IO`.
+@[vir_export] def nanos (_ : Unit) : IO Nat := liftM IO.monoNanosNow
 
 @[vir_export] def millis (_ : Unit) : IO Nat := liftM IO.monoMsNow
 

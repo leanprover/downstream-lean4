@@ -40,7 +40,7 @@ theorem supDegree_eq_degree (p : R[X]) : p.supDegree WithBot.some = p.degree :=
   max_eq_sup_coe
 
 theorem degree_lt_wf : WellFounded fun p q : R[X] => degree p < degree q :=
-  InvImage.wf degree wellFounded_lt
+  WellFounded.invImage degree wellFounded_lt
 
 instance : WellFoundedRelation R[X] :=
   ⟨_, degree_lt_wf⟩

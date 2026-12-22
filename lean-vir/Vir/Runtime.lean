@@ -29,27 +29,49 @@ structure Any where
 
 end Js
 
-/-- A synchronous throw. The original JS value may even be null or undefined. -/
-structure Js.Exception where
-  value : Js.Any
+/--
+A failure in VIR code: a Lean error, or a value JavaScript threw.
 
-/-- Internal EIO error representation shared with the host trampoline. Keep
-constructor order and the single owned field per variant in sync with
-`wasm/upstream_shim/runtime/call_effect.h`. -/
-inductive RuntimeFailure where
-  | io (error : IO.Error)
-  | js (error : Js.Exception)
+`RuntimeM`, `DomM` and `ReactM` use `Error` as their only error type, so
+`try … catch e => …`, `<|>` and `throw e` cover both, as `catch (e)` does in
+TypeScript. Create a Lean error with `throw (.new "message")`, the counterpart
+of `throw new Error("message")`, and throw a JavaScript value with
+`throw (.js value)`.
+
+The Wasm runtime reads this layout. Keep the constructor order and the single
+owned field per constructor in sync with
+`wasm/upstream_shim/runtime/call_effect.h`.
+-/
+inductive Error where
+  /-- An error raised by Lean code, with its message. -/
+  | lean (message : String)
+  /-- A thrown JavaScript value, which may be any value, even `null` or
+  `undefined`. -/
+  | js (value : Js.Any)
+
+/-- A Lean error with `message`, as `new Error(message)` creates in JavaScript. -/
+@[inline] def Error.new (message : String) : Error :=
+  .lean message
+
+/--
+The world token of `RuntimeM`. Only VIR creates one, so an `IO` action cannot
+run inside `RuntimeM`: Lean's `IO` file, process and console functions do not
+work in the browser. Browser capabilities come from JavaScript bindings.
+-/
+structure World where
+  private mk ::
 
 /--
 Runtime/JavaScript-resource effect.
 
 `RuntimeM` is for host-runtime operations that may allocate or inspect
-JavaScript-owned values and mutate VIR runtime bookkeeping. React construction
+JavaScript-owned values and mutate VIR runtime bookkeeping. It is not `IO`:
+its only effects are VIR host calls and `RuntimeRef` state. React construction
 and hooks use the source-level alias `ReactM`; that name does not enforce render
 purity. DOM/root bindings are conventionally labelled `DomM`.
 -/
 @[expose, irreducible] def RuntimeM (α : Type) : Type :=
-  EIO RuntimeFailure α
+  EST Error World α
 
 namespace RuntimeM
 
@@ -58,88 +80,79 @@ records the original value and returns an IO failure to stop the action. -/
 @[extern "vir_runtime_rethrow"]
 opaque rethrowNative (handle : @& JsHandle) : IO Empty
 
-/-- Runs a runtime action at an exported IO boundary. Catch JS exceptions
-inside the runtime action to recover before returning to IO. -/
+/--
+Runs a runtime action from native `IO` code, such as a test under `lake test`.
+
+A Lean error becomes an `IO.userError` with the same message. In the Wasm
+runtime, an uncaught JavaScript value reaches the JavaScript caller: an `Error`
+from the same realm as itself, any other value as the `cause` of a new `Error`.
+-/
+@[noinline, nospecialize]
 def run (action : RuntimeM α) : IO α := by
   unfold RuntimeM at action
-  exact do
-    match ← action.toIO' with
-    | .ok value => return value
-    | .error (.io e) => throw e
-    | .error (.js e) => nomatch ← rethrowNative e.value.handle
+  let execute : ST.Internal.Void World → EST.Out Error World α := action
+  exact fun world =>
+    match execute (ST.Internal.Void.mk World.mk) with
+    | .ok value _ => .ok value world
+    | .error (.lean message) _ => .error (IO.userError message) world
+    | .error (.js value) _ =>
+      let rethrow : ST.Internal.Void IO.RealWorld → EST.Out IO.Error IO.RealWorld Empty :=
+        rethrowNative value.handle
+      match rethrow world with
+      | .ok impossible _ => nomatch impossible
+      | .error error world => .error error world
 
-instance : Monad RuntimeM where
-  pure value :=
-    by
-      unfold RuntimeM
-      exact pure value
-  bind action next :=
-    by
-      unfold RuntimeM at action
-      unfold RuntimeM
-      exact action >>= fun value => by
-        unfold RuntimeM at next
-        exact next value
+instance : Monad RuntimeM := by
+  unfold RuntimeM
+  infer_instance
 
-instance : MonadExceptOf IO.Error RuntimeM where
-  throw e := by unfold RuntimeM; exact throw (RuntimeFailure.io e)
-  tryCatch action handle := by
-    unfold RuntimeM at *
-    exact tryCatch action fun
-      | .io e => handle e
-      | .js e => throw (RuntimeFailure.js e)
-
-instance (priority := low) : MonadExceptOf Js.Exception RuntimeM where
-  throw e := by unfold RuntimeM; exact throw (RuntimeFailure.js e)
-  tryCatch action handle := by
-    unfold RuntimeM at *
-    exact tryCatch action fun
-      | .js e => handle e
-      | .io e => throw (RuntimeFailure.io e)
+instance : MonadExceptOf Error RuntimeM := by
+  unfold RuntimeM
+  infer_instance
 
 instance : MonadFinally RuntimeM := by
   unfold RuntimeM
   infer_instance
 
 instance : Nonempty (RuntimeM α) :=
-  ⟨throw (IO.userError "empty RuntimeM")⟩
+  ⟨throw (.new "empty RuntimeM")⟩
 
 end RuntimeM
 
 /-- Mutable Lean-owned state shared by VIR callbacks. -/
 @[expose, irreducible] def RuntimeRef (α : Type) : Type :=
-  IO.Ref α
+  ST.Ref World α
 
 namespace RuntimeRef
 
 /-- Creates a mutable Lean-owned runtime reference. -/
 def new (value : α) : RuntimeM (RuntimeRef α) := by
   unfold RuntimeM RuntimeRef
-  exact liftM (IO.mkRef value)
+  exact liftM (ST.mkRef value : ST World _)
 
 /-- Reads a runtime reference. -/
 def get (ref : RuntimeRef α) : RuntimeM α := by
   unfold RuntimeRef at ref
   unfold RuntimeM
-  exact ref.get
+  exact liftM (ref.get : ST World _)
 
 /-- Replaces the contents of a runtime reference. -/
 def set (ref : RuntimeRef α) (value : α) : RuntimeM Unit := by
   unfold RuntimeRef at ref
   unfold RuntimeM
-  exact ref.set value
+  exact liftM (ref.set value : ST World _)
 
 /-- Modifies a runtime reference. -/
 def modify (ref : RuntimeRef α) (f : α → α) : RuntimeM Unit := by
   unfold RuntimeRef at ref
   unfold RuntimeM
-  exact ref.modify f
+  exact liftM (ref.modify f : ST World _)
 
 /-- Modifies a runtime reference and returns a value computed from its previous contents. -/
 def modifyGet (ref : RuntimeRef α) (f : α → β × α) : RuntimeM β := by
   unfold RuntimeRef at ref
   unfold RuntimeM
-  exact ref.modifyGet f
+  exact liftM (ref.modifyGet f : ST World _)
 
 end RuntimeRef
 

@@ -605,7 +605,7 @@ def uniqueRingEquiv : R⟦M⟧ ≃+* R where
     have : mulAntidiagonal (default : M) = {(1, 1)} := by
       simp [eq_singleton_iff_unique_mem, eq_iff_true_of_subsingleton]
     refine (coeff_mul ..).trans ?_
-    simp [this, Unique.eq_default]
+    simp [this, Unique.eq_default (α := M)]
 
 variable (M) in
 @[to_additive (dont_translate := R) (attr := simp)]

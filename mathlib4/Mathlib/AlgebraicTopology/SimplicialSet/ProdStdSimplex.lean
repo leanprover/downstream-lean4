@@ -251,7 +251,8 @@ lemma exists_nonDegenerate_max_dim {d : ℕ}
     ∃ (y : (Δ[p] ⊗ Δ[q] : SSet.{u}).nonDegenerate n),
       x.val ∈ (Subcomplex.ofSimplex y.val).obj _ := by
   subst hn
-  obtain ⟨i, hi⟩ := Nat.le.dest (Nat.le_of_lt_succ (dim_lt_of_nonDegenerate _ x (p + q + 1)))
+  obtain ⟨i, hi⟩ :=
+    Nat.exists_add_eq_of_le (Nat.le_of_lt_succ (dim_lt_of_nonDegenerate _ x (p + q + 1)))
   induction i generalizing d with
   | zero =>
     obtain rfl : d = p + q := by lia

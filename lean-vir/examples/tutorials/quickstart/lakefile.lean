@@ -2,7 +2,7 @@ import Lake
 open Lake DSL
 
 require lean_vir from git "https://github.com/leanprover/lean-vir.git" @
-  "48ac7937c67276bb4df53a3800ab7cfb1ec170a9"
+  "18e93e5d9e06be19e9d2632783af710c03754dc7"
 
 package quickstart
 

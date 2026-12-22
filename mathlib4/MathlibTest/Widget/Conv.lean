@@ -249,8 +249,8 @@ conv =>
 trace: k : Nat
 l : List Nat
 h : ∃ h, k < l.length → l[k] = 0
-| let p := Exists.rec (fun w h => w) h;
-  Exists.rec (motive := fun e => k < l.length → l[k] = 0) (fun w h => h) h
+| let p := Exists.casesOn h fun w h => w;
+  Exists.casesOn (motive := fun e => k < l.length → l[k] = 0) h fun w h => h
 -/
 #guard_msgs in
 example (k : Nat) (l : List Nat) (h : ∃ (h : k < l.length), k < l.length → l[k] = 0) :

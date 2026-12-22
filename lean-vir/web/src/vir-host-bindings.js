@@ -61,8 +61,6 @@ const CANVAS_BINDINGS = Object.freeze({
     return image.pixelFormat === "rgba-float16" ? null : pixels;
   },
   ...identityBindings("js.value.browser.canvasStyle", ["string"]),
-  "browser.htmlCanvasElement.fromElement": (element) =>
-    isCanvasElement(element) ? element : null,
 });
 
 export function createBrowserCanvasHostBindings() {
@@ -116,7 +114,7 @@ export function createBrowserHostBindings({
     ...PASSIVE_BROWSER_HOST_BINDINGS,
     "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
-    ...createDismissHostBindings(lifecycle),
+    ...createDismissHostBindings(),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
       useClientNotificationEffect: infoviewUseClientNotificationEffect,
@@ -128,7 +126,6 @@ export function createBrowserHostBindings({
       stripTags: infoviewStripTags,
       editorContext: infoviewEditorContext,
       positionToTdpp: infoviewPositionToTdpp,
-      lifecycle,
       useServerNotificationEffect: infoviewUseServerNotificationEffect,
       useEvent: infoviewUseEvent,
     }),
@@ -161,9 +158,4 @@ function browserAnimationFunction(name) {
     );
   }
   return operation.bind(globalThis);
-}
-
-function isCanvasElement(value) {
-  const Canvas = globalThis.HTMLCanvasElement;
-  return typeof Canvas === "function" && value instanceof Canvas;
 }

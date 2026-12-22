@@ -252,6 +252,7 @@ test("JSON-safe Options preserve none, some none and some Unit with independent 
     }
     assert.deepEqual(codec.lift(obj, "result"), value); h.dec(obj);
   }
+  assert.throws(() => h.lower(codec, { kind: "none", value: null }), /value is not supported/);
   roundtrip(option(unitBoundary()), { kind: "some", value: null });
   assert.throws(() => h.lower(codec, null), /must be an object/);
   assert.equal(h.heap.size, 0);

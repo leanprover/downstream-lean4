@@ -112,10 +112,51 @@ async function checkProducedBundle(jsDir, temporary, entries) {
   console.log("packaged SDK + actual native-produced resource envelope/selection/call62/disposal ok");
 }
 
+// An application may bundle the matching SDK separately from its renderer.
+// Exercise both extracted copies, including reentrant calls in either direction.
+function checkSplitProviders(first, second, firstBoundary, secondBoundary) {
+  assert.notEqual(firstBoundary, secondBoundary, "exercise two distinct SDK module copies");
+  const released = [];
+  const cleanup = first["browser.abortSignal.setup"](signal => {
+    const acquire = (provider, name) => provider["browser.abortSignal.subscribe"](
+      signal, () => () => released.push(name), assert.fail,
+    );
+    acquire(second, 1);
+    acquire(first, 2);
+    acquire(second, 3);
+    const outer = secondBoundary.beginHostCallTransaction();
+    acquire(first, "outer");
+    const inner = firstBoundary.beginHostCallTransaction();
+    acquire(second, "inner");
+    firstBoundary.abortHostCallTransaction(inner);
+    assert.deepEqual(released, ["inner"]);
+    secondBoundary.abortHostCallTransaction(outer);
+    assert.deepEqual(released, ["inner", "outer"]);
+    assert.equal(signal.aborted, false);
+  })();
+  cleanup();
+  assert.deepEqual(released, ["inner", "outer", 3, 2, 1]);
+
+  const doc = new EventTarget();
+  const escape = () => doc.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  const closed = [];
+  const mount = (provider, name) => provider["browser.abortSignal.setup"](signal => {
+    provider["browser.event.addDismissLayer"](signal, doc, () => closed.push(name), assert.fail);
+  })();
+  const lower = mount(first, "lower");
+  const upper = mount(second, "upper");
+  escape();
+  upper();
+  escape();
+  lower();
+  escape();
+  assert.deepEqual(closed, ["upper", "lower"]);
+}
+
+const modules = {};
 const isolatedDir = await mkdtemp(join(tmpdir(), "lean-vir-sdk-import-"));
 try {
   const jsDir = await extractSdk(isolatedDir);
-  const modules = {};
   const reactDependentModules = new Set([
     "vir-react-host-bindings.js",
     "vir-react-dom-client.js",
@@ -289,6 +330,12 @@ try {
   );
   const hostBindings = await import(
     pathToFileURL(join(jsDir, "vir-host-bindings.js"))
+  );
+  checkSplitProviders(
+    modules["vir-host-bindings.js"].createBrowserHostBindings(),
+    hostBindings.createBrowserHostBindings(),
+    modules["host-boundary.js"],
+    await import(pathToFileURL(join(jsDir, "host-boundary.js"))),
   );
   const lifecycle = hostBindings.createHostLifecycle();
   const bindings = reactHostBindings.createBrowserReactHostBindings(lifecycle);

@@ -197,19 +197,10 @@ const listener = () => undefined;
     }),
     nonElementTarget,
   );
-  // Node has no native Element brand. Success and cross-realm cases run in Chromium.
-  assert.equal(
-    eventBindings["browser.eventTarget.asElement"](nonElementTarget),
-    null,
-  );
-  assert.equal(
-    elementBindings["browser.element.fromAny"](elementTarget),
-    null,
-  );
-  assert.equal(
-    elementBindings["browser.element.fromAny"]("not an element"),
-    null,
-  );
+  // Node has no native Element brand. Success and cross-realm cases run in browsers.
+  assert.equal(elementBindings["browser.element.cast"](nonElementTarget), null);
+  assert.equal(elementBindings["browser.element.cast"](elementTarget), null);
+  assert.equal(elementBindings["browser.element.cast"]("not an element"), null);
   const hostileValue = new Proxy(
     {},
     {
@@ -218,7 +209,7 @@ const listener = () => undefined;
       },
     },
   );
-  assert.equal(elementBindings["browser.element.fromAny"](hostileValue), null);
+  assert.equal(elementBindings["browser.element.cast"](hostileValue), null);
 }
 
 assert.equal(
@@ -241,14 +232,10 @@ assert.equal(
   true,
 );
 elementBindings["browser.element.setClassList"](element, "ready selected");
-assert.equal(
-  elementBindings["browser.elementCSSInlineStyle.fromElement"](element),
-  element,
-);
-assert.equal(
-  elementBindings["browser.elementCSSInlineStyle.fromElement"]({}),
-  null,
-);
+// The mixin brand is the native `style` getter of HTML, SVG and MathML
+// elements, so an object that only has a style declaration is rejected.
+assert.equal(elementBindings["browser.elementCSSInlineStyle.cast"](element), null);
+assert.equal(elementBindings["browser.elementCSSInlineStyle.cast"]({}), null);
 const declaration =
   elementBindings["browser.elementCSSInlineStyle.getStyle"](element);
 assert.equal(declaration, element.style);

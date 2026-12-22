@@ -246,6 +246,7 @@ assert.ok(devHtml.includes("dev-package-preset"), "dev.html should contain packa
 assert.ok(devHtml.includes("npm run prepare:irpkg -- my-module.virpkg.json"), "dev.html should show config-based module preparation");
 assert.ok(formatHtml.includes("format-width-range"), "format.html should contain width controls");
 assert.ok(formatHtml.includes("format-output"), "format.html should contain rendered output controls");
+assertLink(reactHtml, `dev.html?package=${hostPackageFile}&amp;entry=HostInterop.titleHandshake`);
 assert.ok(reactHtml.includes("react-pet-root"), "react.html should contain the React Tamagotchi mount");
 assert.ok(!reactHtml.includes("react-counter-root"), "react.html should keep tutorial counters out of the flagship page");
 

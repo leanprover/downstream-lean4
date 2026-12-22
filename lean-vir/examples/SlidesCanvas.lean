@@ -65,7 +65,7 @@ def mount : DomM Unit := do
         (← Lean.Vir.JsValue.ofString "role") (← Lean.Vir.JsValue.ofString "img")
       Element.setAttribute canvasElement (← Lean.Vir.JsValue.ofString "aria-label")
         (← Lean.Vir.JsValue.ofString "A blue rectangle bouncing horizontally across a canvas")
-      match ← HTMLCanvasElement.fromElement canvasElement with
+      match ← canvasElement.as? HTMLCanvasElement with
       | none =>
           let text ← Lean.Vir.JsValue.ofString "Lean could not initialize the canvas element"
           Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)

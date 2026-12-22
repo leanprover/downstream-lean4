@@ -410,7 +410,13 @@ for (const name of ["addEventListener", "removeEventListener"]) {
   assert.equal(operation?.protocol.upstreamRelation.member, `EventTarget.${name}`);
   assert.equal(operation?.arguments[2].type, "EventListener");
   assert.equal(operation?.arguments[2].modalities.passing, "borrowed");
-  assert.equal(operation?.arguments[3].type, "Bool");
+  const options = operation?.arguments[3];
+  if (name === "addEventListener") {
+    assert.equal(options.type, "Lean.Vir.Js.Any");
+    assert.equal(options.modalities.passing, "borrowed");
+  } else {
+    assert.equal(options.type, "Bool");
+  }
   assert.equal(operation?.result.lean, "Unit");
 }
 assert.match(app, /function highlightCode/u);
@@ -583,7 +589,7 @@ assert.ok(canvasElement?.generatedOperations.some((operation) =>
   operation.id === "browser.htmlCanvasElement.getContext2D" &&
   operation.typescript.kind === "method"));
 assert.ok(canvasElement?.generatedOperations.some((operation) =>
-  operation.id === "browser.canvas.fromElement" &&
+  operation.id === "browser.htmlCanvasElement.cast" &&
   operation.typescript.kind === "protocol"));
 
 const editor = roots.find((root) =>

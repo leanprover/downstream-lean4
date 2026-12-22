@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import { pathToFileURL } from "node:url";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import vm from "node:vm";
 import { IR_PACKAGE_SECTION, readIrPackageInfo, replaceIrPackageManifest } from "../../scripts/packages/irpkg-format.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
 import { recoverable } from "../../web/src/runtime/recoverable.js";
@@ -66,7 +67,7 @@ async function checkLayouts(name, { wasmBytes, irPackageSet: [bytes] }) {
     table[firstName.offset] = 3;
     assert.throws(() => runtime.loadIrPackageSetBytes([altered]), /invalid call effect tag 3/);
     runtime.loadIrPackageSetBytes([bytes]);
-    assert.equal(runtime.call("TypedCatch.plainIO"), true);
+    assert.equal(runtime.call("TypedCatch.plainLean"), true);
     console.log(name, "same-arity error layout mismatches rejected before initialization PASS");
   } finally {
     runtime.dispose();
@@ -86,7 +87,7 @@ async function checkProviders(name, input, createBrowserHostBindings) {
         e => Object.hasOwn(e, "cause") && e.cause === undefined);
     }
     assert.equal(bare.hostState.resourceRootCounts().active, 0);
-    assert.equal(bare.call("TypedCatch.plainIO"), true);
+    assert.equal(bare.call("TypedCatch.plainLean"), true);
   } finally {
     bare.dispose();
   }
@@ -146,8 +147,9 @@ async function check(name, input, createBrowserHostBindings) {
     assert.equal(call("decode", "%2F"), "/");
     assert.ok(call("decode", "%ZZ") instanceof URIError);
     assert.equal(call("both", original, true), 42);
-    assert.equal(call("plainIO"), true);
-    assert.throws(() => call("plainJS", "{"), SyntaxError);
+    assert.equal(call("plainLean"), true);
+    assert.deepEqual(call("orElse", "{"), []);
+    assert.deepEqual(call("orElse", "[2]"), [2]);
     assert.throws(() => call("escapeLean"), /ordinary Lean error/);
     for (const text of ["{", "null"]) {
       assert.equal(call("cleanup", text), true);
@@ -156,7 +158,31 @@ async function check(name, input, createBrowserHostBindings) {
         assert.deepEqual(events.splice(0), ["finally"]);
       }
     }
-    console.log(name, "JSON, URI, typed catches, mixed IO and nested finally PASS");
+    console.log(name, "JSON, URI, untyped catch, mixed Lean and JS errors, nested finally PASS");
+
+    // What a handler reads from a thrown value: e.name?, e.message, e.as? Js.Error.
+    const throwing = new Proxy({}, { get() { throw new Error("getter"); } });
+    const frameError = new (vm.runInNewContext("RangeError"))("other realm");
+    const cases = [
+      [new TypeError("bad type"), "TypeError|bad type|true"],
+      [new DOMException("bad selector", "SyntaxError"), "SyntaxError|bad selector|true"],
+      [frameError, "RangeError|other realm|true"],
+      [{ name: "Custom", message: "plain object" }, "Custom|plain object|false"],
+      ["oops", "-|oops|false"],
+      [42, "-|42|false"],
+      [null, "-|null|false"],
+      [undefined, "-|undefined|false"],
+      [throwing, "-|[object Object]|false"],
+    ];
+    for (const [value, expected] of cases) assert.equal(call("inspect", value), expected);
+    assert.equal(call("inspectLean"), "Error|lean message|false");
+    const created = call("leanErrorToJs");
+    assert.ok(created instanceof Error);
+    assert.equal(created.message, "lean message");
+    assert.equal(call("thrownToJs", original), original);
+    assert.equal(call("nullOnSyntaxError", "{"), null);
+    assert.deepEqual(call("nullOnSyntaxError", "[3]"), [3]);
+    console.log(name, "error name, message, instanceof Error and toJs PASS");
 
     const nested = call("nestedCallback");
     assert.throws(() => nested(0n), /outer IO/);
@@ -250,12 +276,12 @@ async function check(name, input, createBrowserHostBindings) {
     // untyped Lean catch can rescue the original JS invocation.
     assert.throws(() => wrapped.call("TypedCatch.checked", "{"), SyntaxError);
     assert.equal(wrappedCalls, 1);
-    assert.throws(() => wrapped.call("TypedCatch.plainJS", "{"), SyntaxError);
+    assert.throws(() => wrapped.call("TypedCatch.orElse", "{"), SyntaxError);
     assert.equal(wrappedCalls, 2);
     assert.equal(wrapped.failure, null);
     assert.equal(wrapped.hostState.callError, null);
     assert.equal(wrapped.hostState.resourceRootCounts().active, 0);
-    assert.equal(wrapped.call("TypedCatch.plainIO"), true);
+    assert.equal(wrapped.call("TypedCatch.plainLean"), true);
     assert.deepEqual(wrapped.call("TypedCatch.checked", "[1]"), [1]);
     assert.equal(wrappedCalls, 3);
     console.log(name, "wrapped built-in loses opt-in, Lean catch cannot rescue, subsequent call works PASS");
@@ -340,7 +366,7 @@ async function checkStartup(name, wasmBytes, bytes) {
         assert.throws(() => runtime.runStartupEntries(), error => {
           if (i === 0) first = error;
           assert.equal(error, first);
-          return useIO ? /startup IO failure/.test(error.message) : error === original;
+          return useIO ? /startup Lean failure/.test(error.message) : error === original;
         });
       }
       assert.equal(calls, 1);

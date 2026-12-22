@@ -12,7 +12,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 namespace lean::vir {
 
-// Report an escaping JS throw while its handle is live, or format the IO error.
+// Report an escaping JS throw while its handle is live, or return the error
+// message: the `Lean.Vir.Error.lean` message for the runtime effect, or the
+// formatted IO.Error otherwise.
 // Returns an empty string for an OK result or a missing result.
 std::string io_result_error_message(object * result, call_effect effect);
 
