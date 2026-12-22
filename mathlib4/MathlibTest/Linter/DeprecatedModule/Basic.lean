@@ -8,7 +8,7 @@ deprecated_module (since := "2025-04-10")
 /--
 info: Deprecated modules
 
-'MathlibTest.Linter.DeprecatedModule.Basic' deprecates to
+`MathlibTest.Linter.DeprecatedModule.Basic` deprecates to
 #[Mathlib.Tactic.Linter.DocPrime, Mathlib.Tactic.Linter.DocString]
 with no message
 -/
@@ -25,7 +25,7 @@ deprecated_module "We can also give more details about the deprecation" (since :
 /--
 info: Deprecated modules
 
-'MathlibTest.Linter.DeprecatedModule.Basic' deprecates to
+`MathlibTest.Linter.DeprecatedModule.Basic` deprecates to
 #[Mathlib.Tactic.Linter.DocPrime, Mathlib.Tactic.Linter.DocString]
 with message 'We can also give more details about the deprecation'
 -/

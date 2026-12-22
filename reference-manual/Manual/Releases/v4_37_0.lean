@@ -234,7 +234,7 @@ example (h : 1 = 1) : 1 = 1 := by
   old_exact h
 ```
 ```leanOutput deprecatedSyntax (severity := warning)
-syntax 'oldExact' has been deprecated: use `exact` instead
+syntax `oldExact` has been deprecated: use `exact` instead
 
 Hint: Replace the deprecated syntax:
   o̵l̵d̵_̵exact h
