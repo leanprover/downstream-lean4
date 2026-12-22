@@ -62,6 +62,8 @@ class IsStrictTotalOrder (α : Sort*) (lt : α → α → Prop) : Prop
 theorem Std.Equiv.of_isEquiv {α : Sort*} (lt : α → α → Prop) [IsEquiv α lt] : Std.Equiv lt where
   refl := Std.Refl.refl; symm := Std.Symm.symm; trans := IsTrans.trans _ _ _
 
+@[deprecated (since := "2026-12-22")] alias Equivalence.of_isEquiv := Std.Equiv.of_isEquiv
+
 theorem IsEquiv.of_equivalence {α : Sort*} {lt : α → α → Prop} (h : Std.Equiv lt) :
     IsEquiv α lt where
   refl := h.refl; symm := h.symm; trans _ _ _ := h.trans
@@ -202,19 +204,27 @@ def Symmetric := ∀ ⦃x y⦄, x ≺ y → y ≺ x
 theorem Std.Equiv.stdRefl (h : Std.Equiv r) : Std.Refl r where
   refl := h.refl
 
+@[deprecated (since := "2026-12-22")] alias Equivalence.stdRefl := Std.Equiv.stdRefl
+
 theorem Std.Equiv.stdSymm (h : Std.Equiv r) : Std.Symm r where
   symm := h.symm
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.stdSymm := Std.Equiv.stdSymm
 
 @[deprecated (since := "2026-06-10")] alias Equivalence.symmetric := Std.Equiv.stdSymm
 
 theorem Std.Equiv.isTrans (h : Std.Equiv r) : IsTrans α r :=
   ⟨fun _ _ _ ↦ h.trans⟩
 
+@[deprecated (since := "2026-12-22")] alias Equivalence.isTrans := Std.Equiv.isTrans
+
 theorem Std.Equiv.isEquiv (h : Std.Equiv r) : IsEquiv α r :=
   have := h.stdRefl
   have := h.stdSymm
   have := h.isTrans
   {}
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.isEquiv := Std.Equiv.isEquiv
 
 variable {β : Sort*} (r : β → β → Prop) (f : α → β)
 

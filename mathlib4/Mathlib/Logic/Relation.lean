@@ -128,6 +128,8 @@ instance IsEquiv.comap [IsEquiv β r] (f : α → β) : IsEquiv α (r on f) wher
 theorem Std.Equiv.comap (h : Std.Equiv r) (f : α → β) : Std.Equiv (r on f) :=
   { refl := fun a ↦ h.refl (f a), symm := h.symm, trans := h.trans }
 
+@[deprecated (since := "2026-12-22")] alias Equivalence.comap := Std.Equiv.comap
+
 end Comap
 
 namespace Relation
@@ -1039,7 +1041,11 @@ theorem Std.Equiv.eqvGen_iff (h : Std.Equiv r) : EqvGen r a b ↔ r a b := by
   | symm _ _ _ ih => exact h.symm ih
   | trans _ _ _ _ _ ih₁ ih₂ => exact h.trans ih₁ ih₂
 
+@[deprecated (since := "2026-12-22")] alias Equivalence.eqvGen_iff := Std.Equiv.eqvGen_iff
+
 theorem Std.Equiv.eqvGen_eq (h : Std.Equiv r) : EqvGen r = r :=
   funext fun _ ↦ funext fun _ ↦ propext h.eqvGen_iff
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.eqvGen_eq := Std.Equiv.eqvGen_eq
 
 end EqvGen

@@ -775,3 +775,5 @@ end Quotient
 lemma Std.Equiv.quot_mk_eq_iff {α : Type*} {r : α → α → Prop} (h : Std.Equiv r) (x y : α) :
     Quot.mk r x = Quot.mk r y ↔ r x y :=
   Quotient.eq (r := ⟨r, h⟩)
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.quot_mk_eq_iff := Std.Equiv.quot_mk_eq_iff
