@@ -135,3 +135,7 @@ run_meta do
       type.mvarId!.assign (mkApp (mkConst ``Fin) x)
       guard (← MetavarContext.isWellFormed lctx (← instantiateMVars y'.type))
       guard (lctx.get! x.fvarId!).isImplementationDetail
+
+-- The type of n must use the same refined k in either binder order.
+meta example (k : Nat) (_ : $k =Q 7) (n : Fin k) : Q(Fin 7) := q($n)
+meta example (k : Nat) (n : Fin k) (_ : $k =Q 7) : Q(Fin 7) := q($n)
