@@ -107,7 +107,7 @@ Roughly speaking, Lean's processing of a source file can be divided into the fol
 
 
 :::figure "The Lean Pipeline" (tag := "pipeline-overview")
-```diagram
+```diagram (alt := "A flow chart that starts at the file Code.lean and goes down through Parsing to a syntax tree, Elaboration to core type theory, and Compilation to an executable; a self-loop on the syntax tree is labeled Macro Expansion, Recursion Elimination leads to core type theory without recursion, and Kernel Check leads from there to a pass or fail mark")
 pipelineDiagram
 ```
 :::

@@ -377,7 +377,7 @@ languageEquivalent.coinduct {Q A Q' : Type}
 
 It can be used to prove that these two DFAs have equivalent languages:
 :::row (align := "top")
-```diagram (cssScale := "0.1") +inline
+```diagram (alt := "A state diagram of a DFA with the accepting start state ok, which loops on a and goes to the non-accepting state fail on b; fail loops on a and b") (cssScale := "0.1") +inline
 open Illuminate in
 let cfg : StateDiagramConfig := {}
 cfg.start 0 |>.atop
@@ -388,7 +388,7 @@ cfg.start 0 |>.atop
 (cfg.edge 0 1 "b")
 ```
 
-```diagram (cssScale := "0.1") +inline
+```diagram (alt := "A state diagram of a DFA with the accepting start state start and the accepting state ok, which go to each other on a; both go to the non-accepting state fail on b, and fail loops on a and b") (cssScale := "0.1") +inline
 open Illuminate in
 let cfg : StateDiagramConfig := {}
 cfg.start 0 |>.atop

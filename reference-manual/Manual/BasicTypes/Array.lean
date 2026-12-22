@@ -56,7 +56,7 @@ The amortized overhead scales linearly with the size of the array.
 The values in the array are represented as described in the {ref "inductive-types-ffi"}[section on the foreign function interface].
 
 :::figure "Memory layout of arrays" (tag := "arrayffi")
-```diagram
+```diagram (alt := "A row of boxes showing an array in memory: the Lean object header, a byte count of type size_t, allocated space of type size_t, and the array data, which is an array of lean_object *")
 open Illuminate in
 open Manual.Diagram in
 layoutDiagram [

@@ -52,7 +52,7 @@ tag := "string-runtime"
 %%%
 
 :::figure "Memory layout of strings" (tag := "stringffi")
-```diagram
+```diagram (alt := "A row of boxes showing a string in memory: the Lean object header, a byte count of type size_t, allocated space of type size_t, a character count of type size_t, the string data as a char array, and a final zero byte")
 open Illuminate in
 open Manual.Diagram in
 layoutDiagram [

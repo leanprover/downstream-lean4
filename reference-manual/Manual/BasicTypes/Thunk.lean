@@ -43,7 +43,7 @@ tag := "Thunk-runtime"
 %%%
 
 :::figure "Memory layout of thunks" (tag := "thunkffi")
-```diagram
+```diagram (alt := "A row of boxes showing a thunk in memory: the Lean object header, a saved value field of type lean_object *, and a closure field of type lean_object *")
 open Illuminate in
 open Manual.Diagram in
 layoutDiagram [

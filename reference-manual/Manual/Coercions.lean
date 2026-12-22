@@ -1279,7 +1279,7 @@ The specific rules governing the ordering of instances in the chain (namely, tha
 :::
 
 :::figure "Auxiliary Classes for Coercions" (tag := "coe-aux-classes")
-```diagram
+```diagram (alt := "Nested braces over the coercion classes: Coe* is braced as CoeTC, CoeOut* with CoeTC is braced as CoeOTC, CoeHead? with CoeOTC is braced as CoeHTC, and CoeHTC with CoeTail? is braced as CoeHTCT; lines join CoeHTCT and CoeDep through the word or down to CoeT")
 coeChainDiagram
 ```
 :::

@@ -87,7 +87,7 @@ Workspaces typically have the following layout:
 :::
 
 :::figure "Workspace Layout" (tag :="workspace-layout")
-```diagram
+```diagram (alt := "Nested boxes for a workspace: a lean-toolchain file, a root package box listing its package configuration file, libraries, executables and manifest, and a Lake directory box holding a packages box with one box per dependency and an artifacts box listing built libraries and built executables")
 open Illuminate in
   let txt (s : String) (size : Float := 10) : Diagram SVG :=
     .text s { fontSize := size, anchor := TextAnchor.start }
