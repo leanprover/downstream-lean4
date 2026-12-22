@@ -17,3 +17,19 @@ run_meta do
   -- Recognizing the class requires unfolding T in the saved context.
   let insts ← determineLocalInstances lctx
   guard (insts.any fun i => i.fvar == inst && i.className == ``Inhabited)
+
+run_meta do
+  let nat := mkConst ``Nat
+  let quotedNat := mkApp (mkConst ``Quoted) (toExpr nat)
+  withLocalDeclD `x quotedNat fun x => do
+    let fn (v : Expr) := mkLambda `_ .default nat v
+    guard ((← inferType (fn x)) == (← mkArrow nat quotedNat))
+    let (_, s) ← unquoteLCtx.run { mayPostpone := false }
+    let y ← (unquoteExpr x).run' s
+    let infer : QuoteM Expr := withUnquotedLCtx do inferType (fn y)
+    let inner ← infer.run s
+    unless inner == (← mkArrow nat nat) do
+      throwError "expected Nat → Nat after unquoting, got {inner}"
+    guard (x != y)
+    guard ((← quoteExpr y s) == x)
+    guard ((← inferType (fn x)) == (← mkArrow nat quotedNat))

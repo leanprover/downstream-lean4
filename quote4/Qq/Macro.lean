@@ -324,27 +324,32 @@ meta def unquoteLCtx : UnquoteM Unit := do
     if whnfTy.isAppOfArity ``Quoted 1 then
       let qTy := whnfTy.appArg!
       let newTy ← unquoteExpr qTy
+      -- The quoted and unquoted variables have different types. MetaM caches use
+      -- free variable IDs to distinguish them, even across changes of local context.
+      let id ← mkFreshFVarId
+      Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId := ldecl.fvarId, userName := ldecl.userName }
       modify fun s => { s with
         unquoted := s.unquoted.mkLocalDecl
-          ldecl.fvarId (addDollar ldecl.userName) newTy ldecl.binderInfo ldecl.kind
-        exprBackSubst := s.exprBackSubst.insert fv (.quoted fv)
-        exprSubst := s.exprSubst.insert fv fv
+          id (addDollar ldecl.userName) newTy ldecl.binderInfo ldecl.kind
+        exprBackSubst := s.exprBackSubst.insert (.fvar id) (.quoted fv)
+        exprSubst := s.exprSubst.insert fv (.fvar id)
       }
     else if whnfTy.isAppOfArity ``QuotedDefEq 4 then
       let tyLevel ← unquoteLevel (whnfTy.getArg! 0)
       let ty ← unquoteExpr (whnfTy.getArg! 1)
       let lhs ← unquoteExpr (whnfTy.getArg! 2)
       let rhs ← unquoteExpr (whnfTy.getArg! 3)
-      let eqTy := mkApp3 (.const ``Eq [tyLevel]) ty lhs rhs
-      let unquoted := (← get).unquoted
-      let unquoted := unquoted.mkLocalDecl
-        ldecl.fvarId (addDollar ldecl.userName) eqTy ldecl.binderInfo ldecl.kind
-      let unquoted := (← withUnquotedLCtx do makeDefEq lhs rhs).getD unquoted
-      modify fun s => { s with
-        unquoted
-        exprBackSubst := s.exprBackSubst.insert fv (.unquoted (mkApp2 (.const ``Eq.refl [tyLevel]) ty lhs))
-        -- exprSubst := s.exprSubst.insert fv fv
-      }
+      if let some unquoted ← withUnquotedLCtx do makeDefEq lhs rhs then
+        modify fun s => { s with unquoted }
+      else
+        let id ← mkFreshFVarId
+        let eqTy := mkApp3 (.const ``Eq [tyLevel]) ty lhs rhs
+        let refl := mkApp2 (.const ``Eq.refl [tyLevel]) ty lhs
+        modify fun s => { s with
+          unquoted := s.unquoted.mkLocalDecl
+            id (addDollar ldecl.userName) eqTy ldecl.binderInfo ldecl.kind
+          exprBackSubst := s.exprBackSubst.insert (.fvar id) (.unquoted refl)
+        }
     else
       let .succ u ← getLevel ty | pure ()
       let LOption.some inst ← trySynthInstance (mkApp (.const ``ToExpr [u]) ty) | pure ()
