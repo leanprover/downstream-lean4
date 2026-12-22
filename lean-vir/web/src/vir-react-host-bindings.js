@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import * as React from "react";
+import { resourcesFor } from "./host/vir-active-host-bindings.js";
 import { createPortal } from "react-dom";
 import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-value-bindings.js";
 import * as ReactDOMClient from "./vir-react-dom-client.js";
@@ -57,6 +58,9 @@ const REACT_BINDINGS = Object.freeze({
   "react.useEffect": (setup, deps) => React.useEffect(setup, deps),
   ...propertyGetters("react.ref", { get: "current" }),
   ...propertySetters("react.ref", { set: "current" }),
+  "react.ref.resetOnDispose": (ref, signal, value) => {
+    resourcesFor(signal).defer(() => { ref.current = value; });
+  },
 });
 
 export function createBrowserReactHostBindings(lifecycle) {

@@ -3,6 +3,7 @@ module
 
 public import Vir.ProofWidgets.Jsx
 public import Vir.React
+public import Vir.Examples.Tamagotchi
 public meta import Vir.Attributes
 
 public section
@@ -23,6 +24,15 @@ open scoped Lean.Vir.Js
 @[vir_export] def component (value : Js.Any) : ReactM (Js.Nullable ElementType) := do
   Js.Nullable.ofOption (← ElementType.fromComponent? value)
 
+@[vir_export] def observeGeometry (anchor : Element) (signal : AbortSignal) : DomM Unit :=
+  anchor.observeGeometry anchor (pure ()) signal
+
+@[vir_export] def delay (signal : AbortSignal) (report : Js.Function0 Unit)
+    (cancel : Bool) : DomM Bool := do
+  let some timer ← signal.delay? (Js.Function.call0Void report) 0 | return false
+  if cancel then Timer.clearTimeout timer
+  return true
+
 /-- Called from a native component. The component owns the refs and open state. -/
 @[vir_export] def useInteractions
     (group anchor popup : Ref (Js.Nullable Browser.Element))
@@ -40,6 +50,28 @@ open scoped Lean.Vir.Js
   Hooks.useDismiss anchor popup active dismiss (consumeEscape := consumeEscape)
     (pressState := some pressState)
   Hooks.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
+
+/-- The native source can send its first value before returning unsubscribe. -/
+@[vir_export] def useSubscription (source : Subscribe Js.Object)
+    (report : Js.Function1 Js.Object Unit) : ReactM Unit := do
+  Hooks.useEffect (deps := ← deps#[source, report]) fun signal =>
+    signal.subscribe source fun value => Js.Function.callVoid report value
+
+/-- Return cleanup only on enabled commits. Both phases run in Lean. -/
+@[vir_export] def useCleanup (enabled : Bool) (report : Js.Function1 Js.String Unit) : ReactM Unit := do
+  let deps ← deps#[← JsValue.ofBool enabled, report]
+  Hooks.useBrowserLayoutEffect (deps := deps) do
+    unless enabled do return none
+    report.callVoid (← js#"layout")
+    return some do report.callVoid (← js#"release layout")
+  Hooks.useEffect (deps := deps) do
+    unless enabled do return none
+    report.callVoid (← js#"passive")
+    return some do report.callVoid (← js#"release passive")
+
+/-- Exercise the application's live interval hook through this browser fixture. -/
+@[vir_export] def useLiveTick : ReactM Unit := do
+  ReactTamagotchi.useLiveTick (← ReactTamagotchi.useViewState)
 
 @[vir_export] def mount (container portalTarget : Element) (identifierPrefix : Js.String) :
     DomM Root := do

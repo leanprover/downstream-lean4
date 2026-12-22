@@ -86,7 +86,15 @@ int main() {
     ok = check_runtime_error("tag 2 one-obj", mk_test_ctor(2, 1), invalid, 0) && ok;
     ok = check_runtime_error("tag 2 two-obj", mk_test_ctor(2, 2), invalid, 0) && ok;
 
-    // Valid one-field RuntimeFailure.js reports once with the inner handle borrowed.
+    // A Lean error must carry a String message.
+    lean_object * nat_payload = lean_alloc_ctor(0, 1, 0);
+    lean_ctor_set(nat_payload, 0, lean_box(7));
+    ok = check_runtime_error("tag 0 scalar payload", nat_payload, invalid, 0) && ok;
+    lean_object * io_payload = lean_alloc_ctor(0, 1, 0);
+    lean_ctor_set(io_payload, 0, lean_mk_io_user_error(lean_mk_string("io boom")));
+    ok = check_runtime_error("tag 0 IO.Error payload", io_payload, invalid, 0) && ok;
+
+    // Valid one-field Error.js reports once with the inner handle borrowed.
     lean_object * sentinel = lean_mk_string("js-handle-sentinel");
     lean_inc(sentinel);
     lean_object * js_failure = lean_alloc_ctor(1, 1, 0);
@@ -97,10 +105,10 @@ int main() {
         ok = false;
     }
 
-    // Valid one-field RuntimeFailure.io formats the wrapped IO.Error without reporting JS.
-    lean_object * io_failure = lean_alloc_ctor(0, 1, 0);
-    lean_ctor_set(io_failure, 0, lean_mk_io_user_error(lean_mk_string("io boom")));
-    ok = check_runtime_error("valid io failure", io_failure, "io boom", 0) && ok;
+    // Valid one-field Error.lean returns its message without reporting JS.
+    lean_object * lean_failure = lean_alloc_ctor(0, 1, 0);
+    lean_ctor_set(lean_failure, 0, lean_mk_string("lean boom"));
+    ok = check_runtime_error("valid lean failure", lean_failure, "lean boom", 0) && ok;
 
     // Direct native RuntimeM.run escape reports once and returns an IO error.
     g_uncaught_calls = 0;

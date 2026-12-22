@@ -21,7 +21,7 @@ namespace {
 using lean::vir::call_effect;
 using lean::vir::runtime_failure;
 
-// Js.Exception and Js.Any are unboxed views of the rooted handle.
+// Js.Any is an unboxed view of the rooted handle.
 lean_obj_res runtime_error(runtime_failure tag, lean_obj_arg payload) {
     auto error = lean_alloc_ctor(static_cast<unsigned>(tag), 1, 0);
     lean_ctor_set(error, 0, payload);
@@ -32,10 +32,10 @@ lean_obj_res failed_dispatch(call_effect effect) {
     // A pure call cannot continue with a placeholder. The JS boundary retires
     // the instance. IO must report an error so Lean bind stops the continuation.
     if (effect == call_effect::pure) __builtin_trap();
-    auto error = lean_mk_io_user_error(lean_mk_string("JavaScript host import failed"));
+    auto message = lean_mk_string("JavaScript host import failed");
     return effect == call_effect::runtime
-        ? runtime_error(runtime_failure::io, error)
-        : lean_io_result_mk_error(error);
+        ? runtime_error(runtime_failure::lean, message)
+        : lean_io_result_mk_error(lean_mk_io_user_error(message));
 }
 
 template <typename... Args>

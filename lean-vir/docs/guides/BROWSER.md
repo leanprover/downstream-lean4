@@ -53,23 +53,33 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `Js.Nullable.toOption` first or use `Event.targetOption`,
   `Event.currentTargetOption`, or `Event.inputElement?`. Casts check the view's
   native brand (including cross-frame objects) and preserve exact JS identity.
-- **Event listeners:** Wrap a Lean handler once with
-  `EventListener.ofLean : (Event → DomM Unit) → RuntimeM EventListener`, then
-  register and remove with `target.addEventListener event listener` and
-  `target.removeEventListener event listener` (default `capture := false`; pass
-  the exact receiver, event name, capture flag, and `EventListener` identity
-  when removing).
-- **Timers, animation & observers:** `Timer.setTimeout`, `Timer.setInterval`,
-  `Timer.clearTimeout`, and `Timer.clearInterval` manage native timers;
-  `Animation.requestAnimationFrame` passes the browser timestamp as `Float` and
-  returns a handle cancelled via `Animation.cancelAnimationFrame` (cancellation
-  consumes the handle). `DomM.observeResize` registers one element with a DOM
-  callback—retain the returned observer and call `disconnect` on cleanup.
-- **AbortController & AbortSignal:** `AbortController.create`, `getSignal`, and
-  `abort` expose native abort primitives. Dropping a handle or disposing VIR
-  does **not** abort the controller. For React effects and guarded unary-void
-  Promise callbacks, use `Browser.AbortSignal.setup`, `Browser.AbortSignal.any`,
-  and `Js.Function.unlessAborted` ([REACT.md](REACT.md#cancellation)).
+- **Event listeners** can use a native signal. Wrap a Lean handler with
+  `EventListener.ofLean` and pass the result to
+  `target.addEventListener event listener (signal := signal)`. The browser
+  removes the exact listener on abort. Native duplicate registration rules
+  still apply. Without a signal, call `target.removeEventListener` with the
+  same target, event name, listener and capture flag (default `false`).
+- **Timers** take a callback and a delay in milliseconds. Keep the handle
+  from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
+  and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a
+  [React effect](REACT.md#hook-dependencies), return the release action.
+  To share a cancellation signal, VIR provides `signal.delay? action ms`.
+  It returns `none` if already aborted. Otherwise it returns `some timer`
+  and cancels the timeout on abort. Use `Timer.clearTimeout timer` to cancel
+  just that timer while keeping the signal live.
+- **Observers** can share a signal with event listeners. Use
+  `anchor.observeGeometry popup update signal` to follow two elements.
+  With `DomM.observeResize`, retain the returned observer and
+  call `disconnect` yourself. `Animation.requestAnimationFrame` passes the
+  browser timestamp as `Float`. Cancel the returned handle with
+  `Animation.cancelAnimationFrame`.
+- **Cancellation** follows the signal's owner. For a controller you create with
+  `AbortController.create`, use `getSignal` and call `abort` yourself. Dropping
+  its handle or disposing VIR leaves that controller active. For
+  [React effects](REACT.md#effect-cleanup), `Hooks.useEffect fun signal => do ...`
+  ties the signal to React cleanup and provider disposal. Standalone mounts can
+  use `Browser.AbortSignal.setup`. Combine signals with `AbortSignal.any` and
+  [guard queued callbacks](REACT.md#cancellation).
 - **DOM Promise helpers:** `DomM.thenValue`, `thenPromise`, `thenVoid`,
   `catchPromise`, and `onSettled` attach `DomM` continuations to native
   Promises (`DomM.domCallback` / `DomM.domAction` build raw native callbacks).
@@ -77,6 +87,39 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   (both `Js.String`, e.g. `text/html` or `application/xml`) returns a native
   `Document`. `URL.createAbsolute url` and `URL.create relative base` construct
   native `URL` objects (`URL.setHash` uses browser fragment encoding).
+
+### Native subscriptions
+
+If a library takes a listener and returns an unsubscribe function, pass that
+source to `signal.subscribe`. A `Subscribe α` is the native function
+`(listener: (value: α) => void) => () => void`. The listener receives the
+original JS value. For APIs with a native signal option, pass the signal directly.
+
+```lean
+import Vir.React
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def useMessages (source : Subscribe Js.String) (output : Element) : ReactM Unit := do
+  Hooks.useEffect (deps := ← deps#[source, output]) fun signal =>
+    signal.subscribe source fun message => output.setTextContent (.ofJs message)
+```
+
+For a method returning a disposable object, bind the receiver and adapt the
+result in JavaScript. Keep the adapter stable while its source stays the same.
+
+```js
+const subscribe = listener => {
+  const subscription = messages.onMessage(listener);
+  return () => subscription.dispose();
+};
+```
+
+The source can deliver immediately. An already aborted signal skips setup.
+If a delivery closes the owner during setup, VIR stops further deliveries
+and unsubscribes as soon as the source returns. The source must unwind any
+partial setup if it throws, including when the listener throws. Both setup
+and unsubscribe must be synchronous. Cleanup must work after the Lean
+runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resources).
 
 ## Navigation
 

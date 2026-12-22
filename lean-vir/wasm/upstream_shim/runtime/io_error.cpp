@@ -33,10 +33,13 @@ std::string io_result_error_message(object * result, call_effect effect) {
             vir_js_uncaught(lean_ctor_get(error, 0));
             return "uncaught JavaScript exception";
         }
-        if (tag != static_cast<unsigned>(runtime_failure::io)) {
+        object * message = lean_ctor_get(error, 0);
+        if (tag != static_cast<unsigned>(runtime_failure::lean) || lean_is_scalar(message) ||
+            !lean_is_string(message)) {
             return "invalid runtime failure representation";
         }
-        error = lean_ctor_get(error, 0);
+        size_t const size = lean_string_size(message);
+        return std::string(lean_string_cstr(message), size == 0 ? 0 : size - 1);
     }
     // lean_io_error_to_string consumes an owned error argument.  Keep the
     // result's borrowed child alive for the caller's eventual lean_dec.

@@ -16,53 +16,52 @@ open scoped Lean.Vir.Js
 @[vir_export] def checked (text : Js.String) : RuntimeM Js.Any := do
   try
     Js.JSON.parse text
-  catch _ : Js.Exception =>
+  catch _ =>
     Js.JSON.parse (← js#"[]")
 
 @[vir_export] def decode (text : Js.String) : RuntimeM Js.Any := do
   try
     return Js.erase (← Js.decodeURIComponent text)
-  catch e : Js.Exception =>
-    return e.value
+  catch
+    | .js value => return value
+    | e => throw e
 
 @[vir_export] def checkedDOM (text : Js.String) : DomM Js.Any := do
   try
     Js.JSON.parse text
-  catch _ : Js.Exception =>
+  catch _ =>
     Js.JSON.parse (← js#"[]")
 
 @[vir_export] def rethrow (x : Js.Any) : RuntimeM Unit := do
   try
     throwValue x
-  catch e : Js.Exception =>
-    throwThe Js.Exception e
+  catch e =>
+    throw e
 
 @[vir_export] def both (x : Js.Any) (useIO : Bool) : RuntimeM Js.Any := do
   try
-    if useIO then throw (IO.userError "ordinary IO")
+    if useIO then throw (.new "ordinary Lean error")
     throwValue x
     return x
-  catch e : Js.Exception =>
-    return e.value
-  catch _ : IO.Error =>
-    Js.JSON.parse (← js#"42")
+  catch
+    | .js value => return value
+    | .lean _ => Js.JSON.parse (← js#"42")
 
-@[vir_export] def plainIO : RuntimeM Bool := do
+@[vir_export] def plainLean : RuntimeM Bool := do
   try
-    throw (IO.userError "IO")
-  catch e =>
-    let _check : IO.Error := e
-    return true
+    throw (.new "Lean")
+  catch
+    | .lean message => return message == "Lean"
+    | .js _ => return false
 
-@[vir_export] def plainJS (text : Js.String) : RuntimeM Js.Any := do
-  try Js.JSON.parse text
-  catch _ => Js.JSON.parse (← js#"[]")
+@[vir_export] def orElse (text : Js.String) : RuntimeM Js.Any :=
+  Js.JSON.parse text <|> do Js.JSON.parse (← js#"[]")
 
 @[vir_export] def cleanup (text : Js.String) : RuntimeM Bool := do
   let flag ← RuntimeRef.new false
   try
     let _ ← Js.JSON.parse text
-  catch _ : Js.Exception =>
+  catch _ =>
     let _ ← Js.JSON.parse (← js#"null")
   finally
     let _ ← Js.JSON.parse (← js#"true")
@@ -78,22 +77,54 @@ open scoped Lean.Vir.Js
     finally
       recordCleanup
     return true
-  catch _ : Js.Exception =>
+  catch _ =>
     return false
 
 @[vir_export] def outerFinally (text : Js.String) : RuntimeM Bool := do
   try
     let _ ← Js.JSON.parse text
     return true
-  catch _ : Js.Exception =>
+  catch _ =>
     return false
   finally
     recordCleanup
 
+/-- What a handler sees for a thrown value: name, message and `instanceof Error`. -/
+@[vir_export] def inspect (x : Js.Any) : RuntimeM Js.String := do
+  try
+    throwValue x
+    js#"no throw"
+  catch e =>
+    let name := (← e.name?).getD "-"
+    let isError := (← e.as? Js.Error).isSome
+    JsValue.ofString s!"{name}|{← e.message}|{isError}"
+
+@[vir_export] def inspectLean : RuntimeM Js.String := do
+  try
+    throw (.new "lean message")
+  catch e =>
+    let isError := (← e.as? Js.Error).isSome
+    JsValue.ofString s!"{(← e.name?).getD "-"}|{← e.message}|{isError}"
+
+@[vir_export] def leanErrorToJs : RuntimeM Js.Any := do
+  try throw (.new "lean message") catch e => e.toJs
+
+@[vir_export] def thrownToJs (x : Js.Any) : RuntimeM Js.Any := do
+  try
+    throwValue x
+    return Js.erase (← js#"no throw")
+  catch e => e.toJs
+
+@[vir_export] def nullOnSyntaxError (text : Js.String) : RuntimeM (Js.Nullable Js.Any) := do
+  try Js.Nullable.ofOption (some (← Js.JSON.parse text))
+  catch e =>
+    if (← e.name?) == some "SyntaxError" then Js.Nullable.null
+    else throw e
+
 abbrev AppM := RuntimeM
 
 @[vir_export] def explicitThrow (x : Js.Any) : AppM Unit :=
-  throwThe Js.Exception ⟨x⟩
+  throw (.js x)
 
 @[vir_export] def explicitIO (x : Js.Any) : IO Unit :=
   RuntimeM.run (explicitThrow x)
@@ -110,7 +141,7 @@ abbrev AppM := RuntimeM
     return fun x => rethrow x
 
 @[vir_export] def escapeLean : RuntimeM Unit :=
-  throw (IO.userError "ordinary Lean error")
+  throw (.new "ordinary Lean error")
 
 @[vir_js "test.probe"] opaque probe : RuntimeM Bool
 @[vir_js "test.caught"] opaque recordCatch : RuntimeM Unit
@@ -122,9 +153,11 @@ abbrev AppM := RuntimeM
     finally
       recordCleanup
     Js.JSON.parse (← js#"true")
-  catch e : Js.Exception =>
-    recordCatch
-    return e.value
+  catch
+    | .js value =>
+      recordCatch
+      return value
+    | e => throw e
 
 @[vir_js "test.outer"] opaque recordOuter : RuntimeM Unit
 
@@ -140,9 +173,11 @@ abbrev AppM := RuntimeM
     finally
       recordOuter
     Js.JSON.parse (← js#"true")
-  catch e : Js.Exception =>
-    recordCatch
-    return e.value
+  catch
+    | .js value =>
+      recordCatch
+      return value
+    | e => throw e
 
 -- The interpreter rejects an unreachable IR body. Exercise retirement from
 -- a nested invocation while an eligible JS provider is still on the stack.

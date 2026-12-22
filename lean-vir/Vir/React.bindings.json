@@ -72,7 +72,7 @@
         "forwardedOptionalParameters": ["deps"],
         "parameterRenames": { "effect": "setup" },
         "semantics": "preserving",
-        "reason": "Passes the exact setup and dependency array or undefined to React.useEffect. Explicit undefined follows its omitted-argument behavior; an empty array remains distinct."
+        "reason": "Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`."
       }
     },
     "exceptions": {
@@ -235,8 +235,8 @@
       },
       {
         "id": "react.hooks.use-browser-layout-effect", "group": "hooks", "target": "react.useBrowserLayoutEffect",
-        "lean": "Lean.Vir.React.Hooks.useBrowserLayoutEffect", "marker": "vir_js",
-        "reason": "VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.",
+        "lean": "Lean.Vir.React.Hooks.Native.useBrowserLayoutEffect", "marker": "vir_js",
+        "reason": "Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
@@ -293,7 +293,7 @@
       {
         "id": "react.hooks.use-memo", "group": "hooks", "target": "react.useMemo",
         "lean": "Lean.Vir.React.Hooks.useMemo", "marker": "vir_js",
-        "reason": "Passes the caller's native calculation function and dependency array unchanged to React.useMemo.",
+        "reason": "With `open Lean.Vir.React`, use `Hooks.useMemo calculation (← deps#[x, y])`. React receives the native calculation function and dependency array unchanged.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useMemo", "semantics": "preserving" },
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
@@ -305,7 +305,7 @@
       {
         "id": "react.hooks.use-callback", "group": "hooks", "target": "react.useCallback",
         "lean": "Lean.Vir.React.Hooks.useCallback", "marker": "vir_js",
-        "reason": "Passes a caller-selected supported native JavaScript function and dependency array unchanged to React.useCallback and returns React's selected function without erasing its exact call shape.",
+        "reason": "With `open Lean.Vir.React`, use `Hooks.useCallback callback (← deps#[x, y])`. React receives the native function and dependency array unchanged. The selected function keeps its exact call shape.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useCallback", "semantics": "preserving" },
         "typeParameters": ["α"], "viewParameters": ["α"], "proofParameters": ["Lean.Vir.Js.Function.Shape α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
@@ -333,6 +333,19 @@
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.React.Ref α", "representation": "js-resource" } }],
         "result": { "type": { "lean": "α", "representation": "js-resource" } }
+      },
+      {
+        "id": "react.ref.resetOnDispose", "group": "references", "target": "react.ref.resetOnDispose",
+        "lean": "Lean.Vir.React.Ref.Internal.resetOnDispose", "marker": "vir_js",
+        "reason": "Reset an interaction ref when the signal aborts, including after Lean retirement. Registration on an already aborted signal throws its reason and leaves the ref unchanged.",
+        "upstreamRelation": { "kind": "vir-owned" }, "activeEffect": "register",
+        "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" },
+        "arguments": [
+          { "name": "ref", "type": { "lean": "Lean.Vir.React.Ref α", "representation": "js-resource" } },
+          { "name": "signal", "type": { "lean": "Lean.Vir.Browser.AbortSignal", "representation": "js-resource" } },
+          { "name": "value", "type": { "lean": "α", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
         "id": "react.ref.set", "group": "references", "target": "react.ref.set",
@@ -482,7 +495,7 @@
         {
           "typescript": "React.useEffect",
           "targets": ["react.useEffect"],
-          "lean": ["Lean.Vir.React.Hooks.useEffect"]
+          "lean": ["Lean.Vir.React.Hooks.Native.useEffect"]
         },
         {
           "typescript": "React.useId",

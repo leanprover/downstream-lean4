@@ -58,6 +58,23 @@ instance : JsHandleView Object where
   toHandle value := value.handle
   unsafeFromHandle := Object.unsafeFromHandle
 
+/-- A JavaScript `Error` object, from any realm, including `TypeError` and
+`DOMException`. Narrow a caught value with `e.as? Js.Error`, as
+`e instanceof Error` does. -/
+@[vir_js_interface]
+structure Error extends ObjectRef where
+  private mk ::
+
+@[inline] def Error.unsafeFromHandle (handle : JsHandle) : Error :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance : JsHandleView Error where
+  toHandle value := value.handle
+  unsafeFromHandle := Error.unsafeFromHandle
+
+@[inline] instance : CoeOut Error ObjectRef where
+  coe := Error.toObjectRef
+
 @[inline] instance : CoeOut Object ObjectRef where
   coe := Object.toObjectRef
 

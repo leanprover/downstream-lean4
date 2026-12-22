@@ -16,6 +16,25 @@ export function disposeHostBindings(bindings) {
   if (typeof disposer === "function") disposer.call(bindings);
 }
 
+export function isPromiseLike(value) {
+  return (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    typeof value.then === "function"
+  );
+}
+
+// A synchronous API must report its contract error even when a native Promise
+// rejects later. The intrinsic checks the brand across realms without calling
+// an arbitrary thenable's application code.
+export function observeUnexpectedPromise(value) {
+  try {
+    void Promise.prototype.then.call(value, undefined, () => {});
+  } catch {
+    // Preserve the synchronous boundary error if observation fails.
+  }
+}
+
 let externrefTableSupport = null;
 
 export function hasExternrefTableSupport() {
@@ -56,11 +75,30 @@ export function callbackRetired(callback) {
   }
 }
 
-const hostCallTransactions = [];
+// The runtime and a renderer may bundle separate copies of the same SDK.
+// Synchronous calls nest across those copies. Each signal and document must
+// also have one owner list in this realm. Provider lifecycles stay independent.
+const contextKey = Symbol.for("lean-vir.hostContext.v1");
+let context;
+
+export function hostContext() {
+  if (context) return context;
+  if (!Object.hasOwn(globalThis, contextKey)) {
+    Object.defineProperty(globalThis, contextKey, {
+      value: Object.freeze({
+        transactions: [],
+        signalResources: new WeakMap(),
+        dismissLayers: new WeakMap(),
+      }),
+    });
+  }
+  context = globalThis[contextKey];
+  return context;
+}
 
 export function beginHostCallTransaction() {
   const transaction = { rollbacks: [], active: true };
-  hostCallTransactions.push(transaction);
+  hostContext().transactions.push(transaction);
   return transaction;
 }
 
@@ -68,7 +106,7 @@ export function registerHostCallRollback(rollback) {
   if (typeof rollback !== "function") {
     throw new Error("host call rollback must be a function");
   }
-  const transaction = hostCallTransactions.at(-1);
+  const transaction = hostContext().transactions.at(-1);
   if (transaction === undefined || !transaction.active) return false;
   transaction.rollbacks.push(rollback);
   return true;
@@ -92,9 +130,10 @@ export function abortHostCallTransaction(transaction) {
 }
 
 function closeHostCallTransaction(transaction) {
-  if (hostCallTransactions.at(-1) !== transaction || !transaction?.active) {
+  const { transactions } = hostContext();
+  if (transactions.at(-1) !== transaction || !transaction?.active) {
     throw new Error("host call transactions must close in stack order");
   }
   transaction.active = false;
-  hostCallTransactions.pop();
+  transactions.pop();
 }

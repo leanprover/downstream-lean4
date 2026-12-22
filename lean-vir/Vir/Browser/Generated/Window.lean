@@ -176,6 +176,64 @@ end History
 
 namespace Internal
 
+/-- Native protocol operation `browser.abortSignal.attach`. -/
+@[vir_js "browser.abortSignal.attach"]
+opaque attach
+    (parent : @& AbortSignal)
+    (setup : AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit) :
+    DomM Unit
+
+/-- Native protocol operation `browser.abortSignal.delay`. -/
+@[vir_js "browser.abortSignal.delay"]
+opaque delayUntilAbort
+    (signal : @& AbortSignal)
+    (callback : DomM Unit)
+    (delayMs : Float) :
+    DomM (Lean.Vir.Js.Nullable Timeout)
+
+/-- Native protocol operation `browser.abortSignal.observeResize`. -/
+@[vir_js "browser.abortSignal.observeResize"]
+opaque observeResizeUntilAbort
+    (signal : @& AbortSignal)
+    (elements : @& Lean.Vir.Js.Array Element)
+    (callback : DomM Unit) :
+    DomM (Window)
+
+/-- Native protocol operation `browser.abortSignal.restoreAttribute`. -/
+@[vir_js "browser.abortSignal.restoreAttribute"]
+opaque restoreAttribute
+    (signal : @& AbortSignal)
+    (element : @& Element)
+    (name : @& Lean.Vir.Js.String)
+    (prior : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Function0 Unit)
+
+/-- Native protocol operation `browser.abortSignal.saveStyle`. -/
+@[vir_js "browser.abortSignal.saveStyle"]
+opaque saveStyle
+    (signal : @& AbortSignal)
+    (style : @& CSSStyleDeclaration)
+    (name : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+@[vir_js "browser.abortSignal.subscribe"]
+private opaque subscribeRaw
+    (signal : @& AbortSignal)
+    (source : @& Lean.Vir.Browser.Subscribe Lean.Vir.Js.Any)
+    (listener : Lean.Vir.Js.Any → RuntimeM Unit) :
+    DomM Unit
+
+/-- Native protocol operation `browser.abortSignal.subscribe`. -/
+@[inline]
+def subscribe
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (signal : @& AbortSignal)
+    (source : @& Lean.Vir.Browser.Subscribe α)
+    (listener : α → RuntimeM Unit) :
+    DomM Unit :=
+  subscribeRaw signal (Lean.Vir.JsHandleView.unsafeCast source) (fun input0 => listener (Lean.Vir.JsHandleView.unsafeCast input0))
+
 /-- Native protocol operation `browser.internal.ownedString`. -/
 @[vir_js_explicit_conversion "js.string.owned"]
 opaque ownedString

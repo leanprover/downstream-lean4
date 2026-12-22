@@ -4,6 +4,22 @@
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
+ - [react] Pass a Lean `do` block to `Hooks.useEffect` or
+   `Hooks.useBrowserLayoutEffect`. Return a cleanup action or `none`.
+   For cancellation, pass `fun signal => do ...` and use the signal with
+   listeners, geometry tracking or requests (#361). Use `deps#[target, handler]`
+   to build a native dependency array for effects, `useMemo` and `useCallback`.
+   Use `open Lean.Vir.React` and qualified hook names in place of selective
+   imports of the two overloaded effects. The browser demo now mounts
+   `ReactTamagotchi.View` and unmounts its root before disposing VIR.
+ - [browser] Use `signal.subscribe source fun value => ...` for native sources
+   that return a synchronous unsubscribe function. Cleanup also runs if the
+   first notification closes the owner during setup. Schedule a cancellable
+   timeout with `signal.delay? action ms`. It returns `none` if the signal
+   has already aborted (#361).
+ - [infoview] Clear hover timers on hide or unmount and disconnect popups
+   even if the host retires first (#361). Replace `HoverDom.observe` with
+   `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
  - [browser] Narrow a view with `x.as? View`, as in
    `element.as? HTMLCanvasElement` or `event.as? KeyboardEvent`. Each cast is
    generated from a native getter brand, so it also accepts values from other
@@ -11,10 +27,28 @@
    and `EventTarget.asElement` helpers and their `Nullable` variants are
    removed. `HTMLCanvasElement` now accepts canvases from other frames, and
    `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
- - [packages] Resource compatibility advances from 24 to 25. Rebuild programs
-   and deploy JavaScript and Wasm from the same VIR revision (#356).
  - [browser] Generated binding documentation names each optional JavaScript
    parameter a call leaves out, with its TypeScript type (#357).
+ - [lean] `RuntimeM`, `DomM` and `ReactM` have one error type,
+   `Lean.Vir.Error`: a Lean error (`.lean message`) or a thrown JavaScript
+   value (`.js value`). Untyped `catch`, `<|>`, `throw e` and `observing` now
+   cover JavaScript throws, as `catch (e)` does in TypeScript. `Js.Exception`,
+   `RuntimeFailure` and typed `catch e : Js.Exception` or `catch e : IO.Error`
+   are removed. Write `throw (.new "…")` for `throw (IO.userError "…")` and
+   `throw (.js value)` for `throwThe Js.Exception ⟨value⟩` (#370).
+ - [lean] `RuntimeM` is no longer `IO`. It runs over a world only VIR creates,
+   so Lean's `IO` functions, which do not work in the browser, no longer
+   type-check in VIR code, even after unfolding `RuntimeM`. `RuntimeRef` is an
+   `ST.Ref` of that world. Native code runs an action with `RuntimeM.run`
+   (#370).
+ - [lean] Read a caught error as TypeScript does: `e.name?`, `e.message`,
+   `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
+   `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
+   one (#371).
+ - [packages] Resource compatibility advances from 24 to 26 for the browser
+   bindings and the new error layout. Wasm reads the message directly from
+   `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
+   from the same VIR revision (#356, #361, #370).
 
 # VIR v4.37.1
 ------------------------------
@@ -74,7 +108,7 @@
  - [lean] `RuntimeM` now uses `EIO RuntimeFailure`. Code that used
    `unfold RuntimeM` to run `IO` no longer compiles. Keep ordinary `IO` in
    the outer block and call `RuntimeM.run` there. See the
-   [error-handling rules](docs/guides/JS_EXCEPTIONS.md#error-handling-rules-in-runtimem) (#343).
+   [error-handling rules](docs/guides/JS_EXCEPTIONS.md#runtimem-is-not-io) (#343).
  - [infoview] Import `Vir.Infoview.Widget` without installing Node or npm.
    Lake embeds the widget from the runtime pack. For unpublished revisions,
    set `VIR_RUNTIME_PACK` to the matching local pack. Core and binding

@@ -134,7 +134,7 @@ with a fresh factory instance; see
   and consumes `argv`.
 - **Exceptions & traps:** Runtime imports pass a stack-frame exception slot as
   the 4th argument of `env.vir_js_call_objects` for recoverable built-ins
-  (`RuntimeFailure.js`; uncaught values cross `env.vir_js_uncaught` /
+  (`Lean.Vir.Error.js`; uncaught values cross `env.vir_js_uncaught` /
   `vir_runtime_rethrow`). Other effectful throws quarantine that invocation;
   pure throws or C++ traps record text in `runtime/trap_diagnostics.cpp` and
   permanently retire the instance (post-trap `dispose()` runs only the six

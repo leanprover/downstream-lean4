@@ -62,7 +62,7 @@ followed by IR params, result type, and (for functions) body.
 | ---: | --- | ---: | --- |
 | 0 | `pure` | 0 | None |
 | 1 | `io` | 1 | `IO.Error` |
-| 2 | `runtime`, `dom`, `react` | 1 | `RuntimeFailure` |
+| 2 | `runtime`, `dom`, `react` | 1 | `Lean.Vir.Error` (`.lean String`, `.js` handle) |
 
 The loader checks every top-level tag against the manifest before
 initialization; closures take their effect from their validated manifest

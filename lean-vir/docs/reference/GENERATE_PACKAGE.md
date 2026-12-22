@@ -94,7 +94,7 @@ own all contract versions (verified across Lean/Lake/C++/JS by
 | `currentInterfaceManifestVersion` | `manifestVersion` | `17` | Embedded manifest fields, descriptors, or semantics break |
 | `currentPackageSetVersion` | `IR_PACKAGE_SET_VERSION` | `2` | `.irpkg-set.json` descriptor shape/semantics break |
 | `currentRuntimeAbiVersion` | `runtimeAbiVersion` | `5` | SDK/Wasm host ABI or JS runtime contract breaks |
-| `currentVirCompatibilityVersion` | `virVersion` (`compatibility.json`) | `25` | Combined resource contract breaks |
+| `currentVirCompatibilityVersion` | `virVersion` (`compatibility.json`) | `26` | Combined resource contract breaks |
 
 Name and IR wire tags live in `Vir/Package/IRTags.lean`
 (`npm run generate:ir-codec-tags` / `check:ir-codec-tags`;

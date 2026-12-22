@@ -28,12 +28,16 @@ structure Parent where
 structure Control where
   setter : StateSetter (Lean.Vir.JSL State)
   value : RuntimeRef State
-  timer : RuntimeRef (Option (Browser.Timeout))
-  live : RuntimeRef Bool
+  timer : RuntimeRef (Option Browser.Timeout)
+  lifetime : RuntimeRef (Option Browser.AbortSignal)
   parent : Parent
 
-def change (control : Control) (f : State → State) : RuntimeM Unit := do
-  if !(← control.live.get) then return
+private def active (control : Control) : Browser.DomM Bool := do
+  let some signal ← control.lifetime.get | return false
+  return !(← signal.aborted)
+
+def change (control : Control) (f : State → State) : Browser.DomM Unit := do
+  unless ← active control do return
   let previous ← control.value.get
   let next := f previous
   if previous != next then
@@ -43,14 +47,15 @@ def change (control : Control) (f : State → State) : RuntimeM Unit := do
 def cancel (control : Control) : Browser.DomM Unit := do
   if let some timer ← control.timer.get then
     control.timer.set none
-    Browser.Timer.clearTimeout timer
+    if ← active control then Browser.Timer.clearTimeout timer
 
 def later (control : Control) (delay : Float) (f : State → State) : Browser.DomM Unit := do
+  let some signal ← control.lifetime.get | return
   cancel control
-  let timer ← Browser.Timer.setTimeout (do
+  let timer ← signal.delay? (do
     control.timer.set none
     change control f) delay
-  control.timer.set (some timer)
+  control.timer.set timer
 
 def hideLater (control : Control) : Browser.DomM Unit :=
   later control 300 fun state => { state with visible := state.pinned }
@@ -98,8 +103,8 @@ def focus (control : Control) (event : Browser.Event) : Browser.DomM Unit := do
   enterPopup control
   change control fun state => { state with visible := true, highlighted := true }
 
-/-- Refs retain timer ownership and current state across renders; effect replay
-re-enables the same control, and cleanup cancels pending work before unmount. -/
+/-- Keep the state and timer across renders. Parent callbacks belong to the
+current render and the layout effect gives each replay a fresh lifetime. -/
 def useControl (parent : Parent) : ReactM (Control × State) := do
   js#let (state, setter) ← Hooks.useState (← LeanRef.toJSL ({} : State))
   let slot ← Hooks.useRef (← Js.UndefinedOr.undefined (α := JSL Control))
@@ -107,20 +112,20 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
     | some value => LeanRef.fromJSL value
     | none => do
       let control : Control := {
-        setter, parent
+        setter, parent := {}
         value := ← RuntimeRef.new {}
         timer := ← RuntimeRef.new none
-        live := ← RuntimeRef.new true }
+        lifetime := ← RuntimeRef.new none }
       Ref.set slot (Js.UndefinedOr.ofJs (← LeanRef.toJSL control))
       pure control
-  let lifetime ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do
-    control.live.set true
-    let cleanup ← Js.Function.ofLean0Void <| Browser.DomM.toRuntime do
-      control.live.set false
-      cancel control
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect lifetime (Js.UndefinedOr.ofJs (← Js.Array.empty))
-  return (control, ← LeanRef.fromJSL state)
+  Hooks.useBrowserLayoutEffect (deps := ← deps#[]) fun signal => do
+    let replay := (← control.lifetime.get).isSome
+    control.lifetime.set (some signal)
+    control.timer.set none
+    -- A hidden tag can miss pointerout. Keep pins but drop transient previews.
+    if replay then
+      change control fun state => { state with highlighted := false, visible := state.pinned }
+  return ({ control with parent }, ← LeanRef.fromJSL state)
 
 private def byId (id : Js.String) : Browser.DomM (Option (Browser.Element)) := do
   let document ← Browser.Document.current
@@ -129,49 +134,39 @@ private def byId (id : Js.String) : Browser.DomM (Option (Browser.Element)) := d
 
 /-- Fixed portal placement avoids reflow. Prefer above, flip below if needed,
 then clamp to the viewport. Observe geometry only while a popup is mounted. -/
-def position (anchorId popupId : Js.String) : Browser.DomM Unit := do
-  if let some anchor ← byId anchorId then
-    if let some popup ← byId popupId then
-      let bounds ← anchor.getBoundingClientRect
-      let size ← popup.getBoundingClientRect
-      let anchorWidth ← bounds.getWidth
-      let anchorHeight ← bounds.getHeight
-      let left ← bounds.getLeft
-      let top ← bounds.getTop
-      let bottom ← bounds.getBottom
-      let width ← size.getWidth
-      let height ← size.getHeight
-      if let some inlineStyle ← popup.as? Browser.ElementCSSInlineStyle then
-        let style ← Browser.ElementCSSInlineStyle.getStyle inlineStyle
-        -- A collapsed goal keeps its React subtree mounted, including portals.
-        -- Hide the popup until its anchor has a rendered rectangle again.
-        if anchorWidth <= 0 || anchorHeight <= 0 then
-          Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"hidden"))
-          return
-        let above := top - height - 8
-        let y := if above < (10 : Float) then bottom + 8 else above
-        Browser.CSSStyleDeclaration.setProperty style (← js#"left")
-          (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {left}px, calc(100vw - {width}px - 10px))"))
-        Browser.CSSStyleDeclaration.setProperty style (← js#"top")
-          (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {y}px, calc(100vh - {height}px - 10px))"))
-        Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"visible"))
+private def position (anchor popup : Browser.Element) : Browser.DomM Unit := do
+  let bounds ← anchor.getBoundingClientRect
+  let size ← popup.getBoundingClientRect
+  let anchorWidth ← bounds.getWidth
+  let anchorHeight ← bounds.getHeight
+  let left ← bounds.getLeft
+  let top ← bounds.getTop
+  let bottom ← bounds.getBottom
+  let width ← size.getWidth
+  let height ← size.getHeight
+  if let some inlineStyle ← popup.as? Browser.ElementCSSInlineStyle then
+    let style ← Browser.ElementCSSInlineStyle.getStyle inlineStyle
+    -- A collapsed goal keeps its React subtree mounted, including portals.
+    -- Hide the popup until its anchor has a rendered rectangle again.
+    if anchorWidth <= 0 || anchorHeight <= 0 then
+      Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"hidden"))
+      return
+    let above := top - height - 8
+    let y := if above < (10 : Float) then bottom + 8 else above
+    Browser.CSSStyleDeclaration.setProperty style (← js#"left")
+      (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {left}px, calc(100vw - {width}px - 10px))"))
+    Browser.CSSStyleDeclaration.setProperty style (← js#"top")
+      (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {y}px, calc(100vh - {height}px - 10px))"))
+    Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"visible"))
 
 def usePosition (visible : Bool) (anchorId popupId : Js.String) : ReactM Unit := do
-  let effect ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do
-    let mut cleanup : Option (Js.Function1 Js.Any Unit) := none
-    if visible then
-      if let some anchor ← byId anchorId then
-        if let some popup ← byId popupId then
-          position anchorId popupId
-          let callback ← Js.Function.ofLeanVoid fun (_ : Js.Any) => Browser.DomM.toRuntime do
-            position anchorId popupId
-          cleanup := some (← HoverDom.observe anchor popup callback)
-    let dispose ← Js.Function.ofLean0Void <| Browser.DomM.toRuntime do
-      if let some cleanup := cleanup then
-        Js.Function.callVoid cleanup (Js.erase (← Js.UndefinedOr.undefined (α := Unit)))
-    pure (Js.UndefinedOr.ofJs dispose)
   -- A reply can grow the portal over its own anchor. Reposition before
   -- paint so a stationary pointer never leaves the term during that commit.
-  Hooks.useBrowserLayoutEffect effect (← Js.UndefinedOr.undefined)
+  Hooks.useBrowserLayoutEffect fun signal => do
+    unless visible do return
+    let some anchor ← byId anchorId | return
+    let some popup ← byId popupId | return
+    position anchor popup
+    anchor.observeGeometry popup (position anchor popup) signal
 
 end VirNativeInfoview.Hover

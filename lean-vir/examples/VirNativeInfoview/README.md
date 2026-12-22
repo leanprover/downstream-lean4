@@ -73,6 +73,13 @@ instance as its contexts (failing explicitly if unavailable; deprecated
   [InfoviewRequest.lean](../InfoviewRequest.lean) and checks immutable request
   keys inside pure state updaters. Closed tags ignore reference updates;
   opening or changing session/info while open mints a fresh key.
+- **Hover lifetime.** Hover and floating popups use the same
+  [signal-based effect cleanup](../../docs/guides/REACT.md#effect-cleanup).
+  Hiding a tag under Suspense or unmounting it cancels its timer and
+  disconnects geometry observers. Revealing it keeps pinned popups and drops
+  transient highlights and previews. React can run cleanup after the browser
+  provider retires. For a [shared map](../../docs/reference/HOST_BINDINGS.md#active-resources),
+  unmount the panel before disposing its runtime.
 - **Clipboard feedback:** Each click clears the label and assigns a unique
   write identity checked by the state updater so late results never overwrite
   newer feedback. A layout cleanup cancels pending feedback on editor/goal

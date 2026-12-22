@@ -34,7 +34,7 @@ construction of `runtime/core.js` is an internal test harness operation only.
 **Always deploy JS runtime modules and Wasm binaries from the same VIR revision
 and build.** Refresh your build setup, SDK/runtime, deployed assets, and
 browser caches together after updating VIR (current resource compatibility:
-**25**). Mixing revisions is unsupported and has undefined behavior even if
+**26**). Mixing revisions is unsupported and has undefined behavior even if
 instantiation succeeds or ABI numbers match; retired interfaces are removed
 without compatibility adapters ([API change policy](../../CONTRIBUTING.md#api-changes)).
 
@@ -74,6 +74,11 @@ const factory = createVirRuntimeFactory({
     }),
 });
 ```
+
+Signal-taking Lean effects also need `browser.abortSignal.setup`, supplied by
+`createBrowserHostBindings` above. Combining only React and event bindings
+omits setup and timers. [Unmount owned roots](../guides/REACT.md#closing-a-program)
+before disposal so returned Lean cleanups run while their interpreter is live.
 
 When composing individual binding groups with active registrations, share one
 `createHostLifecycle()` from `lean-vir/host-bindings`. See
@@ -170,9 +175,9 @@ instances must call `_initialize()` once before any other export.
 
 ## Errors and recovery
 
-- **Recoverable errors:** Ordinary Lean `IO.Error`s throw in JS and leave the
-  runtime healthy. Only built-in `js.json.parse` and `js.decodeURIComponent`
-  support `catch e : Js.Exception` in Lean
+- **Recoverable errors:** Uncaught Lean errors (`Lean.Vir.Error.lean`) throw in
+  JS and leave the runtime healthy. Only built-in `js.json.parse` and
+  `js.decodeURIComponent` throws reach a Lean `catch` as `.js value`
   ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Other effectful binding
   throws block further host calls for that invocation and rethrow to JS while
   keeping the runtime alive for independent calls. Same-realm `Error` identity

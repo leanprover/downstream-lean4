@@ -168,7 +168,8 @@ the upstream hook (`EditorContext` owns subscription; VIR does not queue or
 filter). Its `deps : Js.UndefinedOr React.DependencyList` preserves the
 distinction between `undefined` (re-subscribes on render, tracking editor
 connection replacement) and an explicit array such as `[]` (**must explicitly
-include the editor connection** when it can change).
+include the editor connection** when it can change). See
+[hook dependencies](REACT.md#hook-dependencies) for the Lean arguments.
 
 **Keyed replacement and notification lifetime:** Replacing a mounted widget by
 changing its React key or runtime generation resets page hooks and tears down
@@ -198,12 +199,12 @@ explicitly (e.g. `Js.Object.get` + `Js.String.fromAny`) or use `Js.decode?`.
 
 ## Cancellation and UI cleanup
 
-Aborting a transport does not guarantee rejection or prevent a late reply, nor
-does it detach Promise handlers. Guard publication independently with
-`Browser.AbortSignal.setup`, `Js.Function.unlessAborted`, and a memoized
-immutable request `key` checked inside pure state updaters (as in
-[RpcReferenceWidget.lean](../../examples/tutorials/RpcReferenceWidget.lean); see
-[React cancellation](REACT.md#cancellation)).
+Aborting a request can still leave a Promise handler queued. In
+[RpcReferenceWidget.lean](../../examples/tutorials/RpcReferenceWidget.lean),
+`Hooks.useEffect` gives each setup a fresh signal. The widget passes it to
+the request and uses `Js.Function.unlessAborted` on both reply paths.
+A pure state updater checks the immutable request key again before publishing
+a result. See [React cancellation](REACT.md#cancellation).
 
 Normal Infoview UI unmount runs React cleanup while keeping the VIR runtime
 alive (so surviving callbacks still run stale guards); explicit runtime disposal

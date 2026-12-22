@@ -33,7 +33,7 @@ private def popupField [JsHandleView α] (value : Js.UndefinedOr α) : RuntimeM 
   | some value => pure (Js.Nullable.toOption (Js.Nullable.ofJs value))
 
 private def malformed : RuntimeM Node :=
-  throw (IO.userError "Malformed tagged code")
+  throw (.new "Malformed tagged code")
 
 private def diffClass : String → String
   | "wasChanged" | "wasInserted" | "willInsert" => "inserted-text"
@@ -70,32 +70,28 @@ private structure PopupState where
 fresh even before React runs the previous passive cleanup. -/
 private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : React.ReactM PopupResult := do
   -- Keep the dependency count fixed. A closed tag has no request to reset.
-  let deps ← if visible then js#[Js.erase session, info] else do
-    let absent := Js.erase (← Js.Nullable.null (α := Js.Object))
-    js#[absent, absent]
+  let deps ← if visible then deps#[session, info] else do
+    let absent ← Js.Nullable.null (α := Js.Object)
+    deps#[absent, absent]
   let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty) deps
   let initial ← Js.Function.ofLean0 (LeanRef.toJSL ({ key } : PopupState))
   js#let (response, setResponse) ← Hooks.useState initial
   let state : PopupState ← LeanRef.fromJSL response
-  let effect ← if visible then do
-    let start ← Js.Function.ofLeanVoid fun (signal : Browser.AbortSignal) => do
-      let options ← ClientRequestOptions.empty
-      ClientRequestOptions.setAbortSignal options signal
-      let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions session
-        (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") info options
-      let publish (result : PopupResult) : RuntimeM Unit := do
-        let update ← Js.Function.ofLean fun previous => do
-          let saved : PopupState ← LeanRef.fromJSL previous
-          unless ← Js.strictEqual saved.key key do return previous
-          LeanRef.toJSL ({ key, result } : PopupState)
-        Js.Function.callVoid setResponse (SetStateAction.ofUpdater update)
-      let _ ← InfoviewRequest.handleReply signal pending
-        (fun reply => publish (.ready reply)) (fun _ => publish .failed)
-      pure ()
-    Browser.AbortSignal.setup start
-  else
-    Js.Function.ofLean0 Js.UndefinedOr.undefined
-  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
+  Hooks.useEffect (deps := ← deps#[key]) fun signal => do
+    unless visible do return
+    let options ← ClientRequestOptions.empty
+    ClientRequestOptions.setAbortSignal options signal
+    let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions session
+      (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") info options
+    let publish (result : PopupResult) : RuntimeM Unit := do
+      let update ← Js.Function.ofLean fun previous => do
+        let saved : PopupState ← LeanRef.fromJSL previous
+        unless ← Js.strictEqual saved.key key do return previous
+        LeanRef.toJSL ({ key, result } : PopupState)
+      Js.Function.callVoid setResponse (SetStateAction.ofUpdater update)
+    let _ ← InfoviewRequest.handleReply signal pending
+      (fun reply => publish (.ready reply)) (fun _ => publish .failed)
+    pure ()
   if ← Js.strictEqual state.key key then return state.result
   let next : PopupState := { key }
   Js.Function.callVoid setResponse (SetStateAction.ofValue (← LeanRef.toJSL next))

@@ -19,14 +19,14 @@ open scoped Lean.Vir.Js
 @[vir_js "test.startup.original"] opaque original : RuntimeM Js.Any
 
 @[vir_startup] def start : RuntimeM Unit := do
-  if ← useIO then throw (IO.userError "startup IO failure")
-  throwThe Js.Exception ⟨← original⟩
+  if ← useIO then throw (.new "startup Lean failure")
+  throw (.js (← original))
 
 @[vir_export] def reactCatch (s : Js.String) : React.ReactM Bool := do
   try
     let _ ← Js.JSON.parse s
     return false
-  catch _ : Js.Exception =>
+  catch _ =>
     return true
 
 end TypedCatchStartup

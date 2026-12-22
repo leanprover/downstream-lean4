@@ -242,6 +242,14 @@ instance : Cast RuntimeM (Lean.Vir.Js Bool) where
       return some (JsHandleView.unsafeCast value)
     else return none
 
+/-- Checked narrowing to a JavaScript `Error`, from any realm (`Error.isError`). -/
+instance : Cast RuntimeM Lean.Vir.Js.Error where
+  expected := "Error"
+  check value := do
+    if ← Error.isError value then
+      return some (JsHandleView.unsafeCast value)
+    else return none
+
 namespace Nullable
 
 /-- Tests a borrowed JavaScript value for exact native null. -/
@@ -354,5 +362,49 @@ namespace Function3
 end Function3
 
 end Js
+
+namespace Error
+
+/--
+Checks whether a caught JavaScript value is a `target` view, as
+`e instanceof DOMException` or `e instanceof Error` does in TypeScript. A Lean
+error gives `none`.
+-/
+def as? [Pure m] (self : Error) (target : Type) [JsHandleView target] [Js.Cast m target] :
+    m (Option target) :=
+  match self with
+  | .lean _ => pure none
+  | .js value => Js.cast? value
+
+/--
+The error's `name`, as `e.name` reads it: `"Error"` for a Lean error, or the
+thrown value's string `name`, as in `"SyntaxError"` or `"TypeError"`. `none` if
+the thrown value has no string `name`.
+-/
+def name? : Error → RuntimeM (Option _root_.String)
+  | .lean _ => pure (some "Error")
+  | .js value => do
+    match Js.Nullable.toOption (← Js.Error.nameOf value) with
+    | some name => return some (← JsValue.toString name)
+    | none => return none
+
+/--
+The error's message, as `e.message` reads it: a Lean error's message, or the
+thrown value's string `message`, falling back to `String(value)`.
+-/
+def message : Error → RuntimeM _root_.String
+  | .lean message => pure message
+  | .js value => do JsValue.toString (← Js.Error.messageOf value)
+
+/--
+Converts this error to a JavaScript value: the thrown value itself, or for a
+Lean error, a new `Error` with the same message. An error that escapes an export
+instead follows the export's own rules for reporting it.
+-/
+def toJs : Error → RuntimeM Js.Any
+  | .lean message => do return Js.erase (← Js.Error.create (← JsValue.ofString message))
+  | .js value => pure value
+
+end Error
 
 end Lean.Vir

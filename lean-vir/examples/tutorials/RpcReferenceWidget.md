@@ -30,8 +30,9 @@ show_panel_widgets [local Lean.Vir.Infoview.widget with
 1. **Options & abort signal:** Build options with
    `Infoview.ClientRequestOptions.empty` (omits `abortSignal`) and
    `ClientRequestOptions.setAbortSignal`, passing the native `AbortSignal`
-   created per passive effect by `Browser.AbortSignal.setup` (cleanup aborts
-   once on replacement, unmount, or setup error without needing Lean entry).
+   created by [`EffectCallback.ofLean`](../../docs/guides/REACT.md#effect-cleanup).
+   Replacement, unmount, setup failure or provider disposal aborts the signal
+   once without entering Lean.
 2. **Guarded Promise chain:** [InfoviewRequest.lean](../InfoviewRequest.lean)
    wraps each direct Lean callback with `Js.Function.unlessAborted` and chains a
    two-step `thenVoid` / `thenVoidWithRejection` so rejections and `onReply`

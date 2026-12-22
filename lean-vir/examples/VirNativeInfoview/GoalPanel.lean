@@ -149,7 +149,7 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
     React.ReactM (Js.Function1 Browser.Event Unit × Js.String) := do
   let makeScope ← Js.Function.ofLean0 do
     LeanRef.toJSL ({ key := ← Js.Object.empty, active := ← RuntimeRef.new none } : CopyScope)
-  let owner ← Hooks.useMemo makeScope (← js#[Js.erase editor, Js.erase goals])
+  let owner ← Hooks.useMemo makeScope (← deps#[editor, goals])
   let scope : CopyScope ← LeanRef.fromJSL owner
   let empty ← js#""
   let feedback (label : Js.String) := LeanRef.toJSL ({ key := scope.key, label } : CopyFeedback)
@@ -158,10 +158,8 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
   let label := if ← Js.strictEqual saved.key scope.key then saved.label else empty
   -- Install before a click. Hiding the panel ends pending feedback, and
   -- the native cleanup can run even if Lean has already retired.
-  let start ← Js.Function.ofLeanVoid fun (signal : Browser.AbortSignal) =>
+  Hooks.useBrowserLayoutEffect (deps := ← deps#[scope.key]) fun signal => do
     scope.active.set (some { lifetime := signal })
-  Hooks.useBrowserLayoutEffect (← Browser.AbortSignal.setup start)
-    (Js.UndefinedOr.ofJs (← js#[Js.erase scope.key]))
   let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
     let some session ← scope.active.get | return
     if ← session.lifetime.aborted then return

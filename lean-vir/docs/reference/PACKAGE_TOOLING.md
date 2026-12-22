@@ -40,7 +40,7 @@ lean_exe my_slides where
 ```
 
 Current contract versions: package format **14**, manifest **17**, runtime ABI
-**5**, resource compatibility **25** ([IRPKG_FORMAT.md](IRPKG_FORMAT.md),
+**5**, resource compatibility **26** ([IRPKG_FORMAT.md](IRPKG_FORMAT.md),
 [BUILD_ARCHITECTURE.md](BUILD_ARCHITECTURE.md)).
 
 ### Rebuilds and output ownership

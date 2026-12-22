@@ -481,13 +481,14 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
           {"name": "doc", "type": {"lean": "Document", "representation": "js-resource"}},
           {"name": "escape", "type": {"lean": "EventListener", "representation": "js-resource"}},
           {"name": "outside", "type": {"lean": "EventListener", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Function0 Unit", "representation": "js-resource"}}
       },
-      {"id": "browser.eventTarget.addEventListener", "group": "event", "target": "browser.eventTarget.addEventListener", "lean": "Lean.Vir.Browser.Internal.addEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.addEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "addEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
+      {"id": "browser.eventTarget.addEventListener", "group": "event", "target": "browser.eventTarget.addEventListener", "lean": "Lean.Vir.Browser.Internal.addEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the exact capture flag or native options including a signal.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.addEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "addEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
       {"id": "browser.eventTarget.removeEventListener", "group": "event", "target": "browser.eventTarget.removeEventListener", "lean": "Lean.Vir.Browser.Internal.removeEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.removeEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
       {
         "id": "browser.svgRect.getX", "group": "svg", "target": "browser.svgRect.getX",
@@ -783,6 +784,71 @@
         "result": { "type": { "lean": "AbortSignal", "representation": "js-resource" } }
       },
       {
+        "id": "browser.abortSignal.attach", "group": "abort-controller", "target": "browser.abortSignal.attach",
+        "lean": "Lean.Vir.Browser.Internal.attach", "marker": "vir_js",
+        "reason": "Run setup synchronously with a child signal and its early cleanup. Failure releases partial work immediately. Success leaves the child attached to the parent.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "parent", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "setup", "role": "callback", "passing": "owned", "retention": "call", "type": {"lean": "AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit", "representation": "callback"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.abortSignal.delay", "group": "abort-controller", "target": "browser.abortSignal.delay",
+        "lean": "Lean.Vir.Browser.Internal.delayUntilAbort", "marker": "vir_js",
+        "reason": "Schedule a one-shot timer, returning null if already aborted. Cancel on abort or earlier with Timer.clearTimeout.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": {"lean": "DomM Unit", "representation": "callback"}},
+          {"name": "delayMs", "type": {"lean": "Float", "representation": "immediate"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Timeout", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",
+        "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js",
+        "reason": "Observe size changes in the first element’s window and disconnect on abort.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "elements", "type": {"lean": "Lean.Vir.Js.Array Element", "representation": "js-resource"}},
+          { "name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": { "lean": "DomM Unit", "representation": "callback" } }
+        ],
+        "result": {"type": {"lean": "Window", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.abortSignal.restoreAttribute", "group": "abort-controller", "target": "browser.abortSignal.restoreAttribute",
+        "lean": "Lean.Vir.Browser.Internal.restoreAttribute", "marker": "vir_js",
+        "reason": "Restore the prior attribute value on abort. Invoke the returned function to transfer ownership without restoring.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
+          {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "prior", "type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Function0 Unit", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.abortSignal.saveStyle", "group": "abort-controller", "target": "browser.abortSignal.saveStyle",
+        "lean": "Lean.Vir.Browser.Internal.saveStyle", "marker": "vir_js",
+        "reason": "Restore the value and priority of an inline style property on abort.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "style", "type": {"lean": "CSSStyleDeclaration", "representation": "js-resource"}},
+          {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
         "id": "browser.abort-signal.setup", "group": "abort-controller", "target": "browser.abortSignal.setup",
         "lean": "Lean.Vir.Browser.AbortSignal.setup", "marker": "vir_js",
         "reason": "Create a setup function. Each invocation supplies a fresh native signal and returns native cleanup. Aborts on setup failure or host disposal.",
@@ -790,6 +856,20 @@
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "start", "type": { "lean": "Lean.Vir.Js.Function1 AbortSignal Unit", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit))", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.abortSignal.subscribe", "group": "abort-controller", "target": "browser.abortSignal.subscribe",
+        "lean": "Lean.Vir.Browser.Internal.subscribe", "marker": "vir_js",
+        "reason": "Subscribe a Lean listener until abort. The source must synchronously return a native unsubscribe function that can run after Lean retires.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "source", "type": {"lean": "Lean.Vir.Browser.Subscribe α", "representation": "js-resource"}},
+          {"name": "listener", "role": "callback", "passing": "owned", "retention": "until-release", "type": {"lean": "α → RuntimeM Unit", "representation": "callback"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
         "id": "browser.abort-signal.unless-aborted", "group": "abort-controller", "target": "browser.abortSignal.unlessAborted",

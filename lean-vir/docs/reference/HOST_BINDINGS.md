@@ -53,8 +53,8 @@ arguments):
 - **Synchronous-only & exceptions:** Return a `Promise` only at a `Js.Promise`
   or `Js.Any` boundary (returning a Promise for a scalar/value boundary throws
   and observes the discarded Promise's rejection). Only built-in `js.json.parse`
-  and `js.decodeURIComponent` allow `catch e : Js.Exception` in Lean; for custom
-  bindings, return an explicit supported value for expected failures and let
+  and `js.decodeURIComponent` throws reach a Lean `catch` as `.js value`; for
+  custom bindings, return an explicit supported value for expected failures and let
   unexpected throws propagate ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)).
   Other effectful host throws block further host calls for that invocation and
   rethrow to JS; pure import throws trap and retire the runtime.
@@ -98,12 +98,21 @@ ownership cell per target (native JS functions acquire no Lean lifetime):
   Lean heap objects are reclaimed with the Wasm instance
   ([OBJECT_ABI.md](OBJECT_ABI.md#ownership)). Finalizer diagnostics store
   bounded text only.
-- **App-owned services:** Timers, DOM listeners, Promise chains, and
-  preconstructed binding maps stay caller-owned even after runtime disposal.
+- **App-owned services** include raw JS timers, DOM listeners registered
+  without a signal, Promise chains and preconstructed binding maps. Runtime
+  disposal leaves them in the caller's hands.
 
 ## UI cleanup versus runtime disposal
 
-Unmount owned React UI while Lean cleanup callbacks are still callable:
+The owner of a healthy program [unmounts its React roots](../guides/REACT.md#closing-a-program)
+before calling `dispose()`. Keep the provider active through unmount, including
+any pending effect setup. A component cleanup can run during replay, hiding,
+or before its children clean up. Only the owner can decide to end the program.
+
+`dispose()` is synchronous, terminal and idempotent. It cannot wait for
+React to finish a commit. Call it directly for unpublished candidates or
+programs without live UI. A fatal failure blocks Lean callbacks immediately.
+Host cleanup has no guarantee of running Lean code after a failure.
 
 | Operation | Effect on generation |
 | --- | --- |
@@ -120,14 +129,16 @@ DOM listeners.
 
 ## Active resources
 
-`HostLifecycle` tracks only activities with an explicit termination operation:
-timeouts/intervals, animation frames, `Browser.AbortSignal.setup` controllers,
-`Hooks.useDismiss` document layers (shared listeners detach when the last layer
-removes), React roots, and Infoview hover observers/viewport listeners.
+`HostLifecycle` tracks activities with explicit cleanup. Each provider owns
+its timers, animation frames, React roots and abortable setups. If a renderer
+and runtime bundle separate copies of the [same SDK build](JS_RUNTIME_API.md#matching-runtime-assets),
+keep both in one JavaScript realm. They share the synchronous host call stack,
+one cleanup list per signal and one dismissal stack per document.
 
-- **Registration & teardown order:** Timers/frames detach before invoking user
-  code or platform cancel; `Root.unmount` detaches only *after* platform
-  unmount succeeds so failed unmounts remain eligible for teardown.
+- **Registration and teardown order** follow the resource's contract.
+  One-shot timers and frames detach before delivery. Explicit cancellation
+  detaches before calling the platform. React roots detach after a successful
+  unmount so a failed unmount remains eligible for teardown.
 - **Ownership rule (builder vs map):** A function-valued
   `defaultHostBindings: () => ...` must return a fresh map with an independent
   `HostLifecycle` and transfers ownership to VIR (`[VIR_HOST_DISPOSE]()` runs
@@ -135,9 +146,42 @@ removes), React roots, and Infoview hover observers/viewport listeners.
   Preconstructed `hostBindings` / `defaultHostBindings` maps stay
   application-owned (`bindings[VIR_HOST_DISPOSE]()` is the caller's
   responsibility; VIR never disposes shared maps).
-- **`AbortSignal.setup`:** Preparing creates only a function; each invocation
-  registers cleanup with its lifecycle before running user code. Signals hold
-  guards weakly; an unrelated binding cannot roll back a committed setup.
+- [Returned Lean cleanups](../guides/REACT.md#effect-cleanup) use native React
+  setup and release callbacks. Signal-taking effects and cancellable standalone
+  mounts use `Browser.AbortSignal.setup`. Preparing the function acquires
+  nothing. Each invocation registers a fresh controller before running user
+  code. A retired direct Lean setup is skipped. Setup failure, the returned
+  cleanup or provider disposal aborts that invocation once.
+- **Native cancellation** stops listeners registered with the signal. For
+  resources without a native signal option, the first acquisition creates a
+  cleanup list. After abort, the owner drains it in reverse acquisition order.
+  This includes disconnecting observers, clearing popup delays, restoring styles,
+  attributes and refs, and removing dismissal layers. The last layer in a
+  document detaches the shared listeners.
+- **Subscriptions** acquire the listener and its native unsubscribe function
+  in one host call. [`signal.subscribe`](../guides/BROWSER.md#native-subscriptions)
+  guards delivery before calling the source. The source owns partial setup
+  until it returns a function. On abort or host rollback, VIR detaches the
+  listener before calling unsubscribe once per registration. If abort happens
+  during setup, VIR calls unsubscribe immediately on return. The cleanup must
+  run entirely in JavaScript, even if the runtime has retired. A Promise from
+  either operation is a contract error. VIR does not await a late cleanup.
+  Aborting the signal preserves the current call. Explicitly disposing the
+  runtime during a call still interrupts it with a disposal error. A source
+  that receives that error from its listener must undo its partial setup.
+- **Replacement** of an interaction's DOM nodes aborts its old attachment.
+  If setup of the new attachment throws, its listeners and DOM changes are
+  unwound immediately, even while the parent stays mounted. Manual cleanup
+  runs synchronously and reports failures to the caller. Replaceable
+  attachments and guarded callbacks or manual cleanup on application-supplied
+  signals require native `AbortSignal.any`. For a signal
+  from an application controller or `AbortSignal.any`, manual releases run as
+  native abort event listeners.
+  The platform reports exceptions from those listeners.
+- **Callback retirement** is checked before entering direct Lean callbacks
+  for popup delays, geometry tracking and dismissal. Guard
+  [queued callbacks](../guides/REACT.md#cancellation) before wrapping them.
+  Weak keys keep the signal from retaining settled handlers.
 - **Transactional publication:** Before each host call, VIR opens a private
   transaction that commits only after result lowering succeeds. If the binding
   throws, returns an illegal Promise, or lowering fails, newly created active

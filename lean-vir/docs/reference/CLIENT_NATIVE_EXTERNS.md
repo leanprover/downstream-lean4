@@ -20,8 +20,9 @@ adapter plus the client C/C++ provider (loading that `.irpkg` into a generic
 runtime fails during preparation, naming the extern). C++ providers must export
 unmangled `extern "C"` symbols.
 
-- **Runtime errors:** Use `IO` for providers returning `IO.Error`, or return an
-  explicit `Except String α` for fallible calls inside `RuntimeM`. Direct
+- **Runtime errors:** Return a pure value, or an explicit `Except String α`
+  for fallible calls, to use a provider from `RuntimeM`; `RuntimeM` is not
+  `IO`, so an `IO` provider is callable only from `IO` code. Direct
   `RuntimeM`/`DomM`/`ReactM` results are rejected on native externs (keep
   runtime actions in Lean and use `@[vir_js]` for JS calls).
 

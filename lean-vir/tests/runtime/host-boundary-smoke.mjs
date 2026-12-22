@@ -13,6 +13,7 @@ import {
   registerHostCallRollback,
 } from "../../web/src/host-boundary.js";
 import {
+  createAbortableSetup,
   createAnimationHostBindings,
   createDismissHostBindings,
   createHostLifecycle,
@@ -33,8 +34,13 @@ import {
 {
   // Independent hosts in the same document share ordering, not lifetimes.
   const first = createHostLifecycle(), second = createHostLifecycle();
-  const add = lifecycle => (doc, listener) =>
-    createDismissHostBindings(lifecycle)["browser.event.addDismissLayer"](doc, listener, listener);
+  const add = lifecycle => (doc, listener) => {
+    let remove;
+    createAbortableSetup(lifecycle)(signal => {
+      remove = createDismissHostBindings()["browser.event.addDismissLayer"](signal, doc, listener, listener);
+    })();
+    return remove;
+  };
   const doc = new EventTarget(), otherDoc = new EventTarget();
   const press = target => target.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
   const seen = [];

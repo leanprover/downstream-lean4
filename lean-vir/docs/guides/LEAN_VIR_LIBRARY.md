@@ -36,15 +36,16 @@ For JSON wire transport or Lean-side RPC decoding (`Js.decode?`), see
 
 | Effect | Operations |
 | --- | --- |
-| `RuntimeM` | Allocate/inspect JS values, update `RuntimeRef`, call state setters, run host bookkeeping (`EIO RuntimeFailure`). |
+| `RuntimeM` | Allocate/inspect JS values, update `RuntimeRef`, call state setters, run host bookkeeping. Not `IO`: Lean's `IO` functions do not type-check in it. |
 | `Browser.DomM` | Read/mutate the DOM, handle events, manage React roots (`RuntimeM` lifts into `DomM`). |
 | `React.ReactM` | Transparent `RuntimeM` alias for React construction and hooks. |
 
-- Both `RuntimeM` and `DomM` support Lean `try`/`catch`/`finally`. Untyped
-  `catch` selects `IO.Error`; use `catch e : Js.Exception` for recoverable
-  throws from built-in `Js.JSON.parse` / `Js.decodeURIComponent`
-  ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md)). Run host `IO` actions around
-  `RuntimeM.run` / `DomM.run` rather than unfolding `RuntimeM`.
+- `RuntimeM`, `DomM` and `ReactM` support Lean `try`/`catch`/`finally`, `<|>`
+  and `throw` with one error type, `Lean.Vir.Error`: a Lean error
+  (`throw (.new "…")`) or a thrown JavaScript value (`.js value`), as in
+  TypeScript. Read a caught error with `e.name?`, `e.message` and `e.as? View`
+  ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md)). Native code, such as a
+  `lake test` program, runs an action with `RuntimeM.run` / `DomM.run`.
 - `RuntimeRef α` (`new`, `get`, `set`, `modify`, `modifyGet` in `RuntimeM`)
   holds Lean-owned mutable state shared across callbacks.
 

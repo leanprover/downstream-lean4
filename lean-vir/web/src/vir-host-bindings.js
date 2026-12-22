@@ -114,7 +114,7 @@ export function createBrowserHostBindings({
     ...PASSIVE_BROWSER_HOST_BINDINGS,
     "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
-    ...createDismissHostBindings(lifecycle),
+    ...createDismissHostBindings(),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
       useClientNotificationEffect: infoviewUseClientNotificationEffect,
@@ -126,7 +126,6 @@ export function createBrowserHostBindings({
       stripTags: infoviewStripTags,
       editorContext: infoviewEditorContext,
       positionToTdpp: infoviewPositionToTdpp,
-      lifecycle,
       useServerNotificationEffect: infoviewUseServerNotificationEffect,
       useEvent: infoviewUseEvent,
     }),

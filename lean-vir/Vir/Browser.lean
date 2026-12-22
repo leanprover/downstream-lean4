@@ -68,6 +68,23 @@ disconnects it when observations are no longer needed. -/
 
 end DomM
 
+/-- Listen until abort. The native source may notify immediately and must
+return a synchronous native unsubscribe function that works after Lean retires.
+An already aborted signal skips setup. If the signal aborts during setup,
+VIR unsubscribes as soon as the source returns. Until then the source owns
+partial setup. A synchronous throw from the source stops the Lean action
+under the host exception policy in `docs/guides/JS_EXCEPTIONS.md`. -/
+@[inline] def AbortSignal.subscribe [JsHandleView α] (signal : AbortSignal)
+    (source : Subscribe α) (listener : α → DomM Unit) : DomM Unit :=
+  Internal.subscribe signal source fun value => (listener value).toRuntime
+
+/-- Schedule a one-shot timer that abort cancels. Return `none` without scheduling
+if the signal has already aborted. Use `Timer.clearTimeout` on the returned
+handle to cancel earlier. The delay is in milliseconds. -/
+@[inline] def AbortSignal.delay? (signal : AbortSignal) (action : DomM Unit)
+    (ms : Float) : DomM (Option Timeout) := do
+  return Js.Nullable.toOption (← Internal.delayUntilAbort signal action ms)
+
 namespace DOMNode
 
 /-- Tests whether the parent is the child itself or contains it as a descendant. -/
@@ -94,10 +111,20 @@ end DOMNode
 
 namespace EventTarget
 
-/-- Registers the exact listener with the chosen capture flag. -/
+open scoped Lean.Vir.Js
+
+/-- Register the exact listener. Pass a native signal to have the browser remove
+it on abort. As in JavaScript, repeating the same event, listener and capture
+does not create a second registration or change its signal. -/
 @[inline] def addEventListener (target : @& EventTarget) (event : @& Js.String)
-    (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
-  Internal.addEventListener target event listener capture
+    (listener : @& EventListener) (capture : Bool := false)
+    (signal : Option AbortSignal := none) : DomM Unit := do
+  let flag ← JsValue.ofBool capture
+  let options ← match signal with
+    | none => pure (Js.erase flag)
+    | some signal => do
+      pure (Js.erase (← js%{ "capture" := flag, "signal" := signal }))
+  Internal.addEventListener target event listener options
 
 /-- Removes the exact listener registered with the same event name and capture flag. -/
 @[inline] def removeEventListener (target : @& EventTarget) (event : @& Js.String)
@@ -105,6 +132,25 @@ namespace EventTarget
   Internal.removeEventListener target event listener capture
 
 end EventTarget
+
+/-- A direct Lean listener guarded against retirement before provider teardown.
+The guarded function still implements the native one-argument EventListener ABI. -/
+@[inline] def Internal.guardedListener (signal : AbortSignal) (action : Event → DomM Unit) :
+    DomM EventListener := do
+  let callback ← signal.unlessAborted (← DomM.domCallback action)
+  return JsHandleView.unsafeCast callback
+
+open scoped Lean.Vir.Js in
+/-- Follow both elements and the anchor's window until cancellation.
+The caller chooses when to position initially. An already aborted signal
+skips observation without accessing either element. -/
+def Element.observeGeometry (anchor popup : Element) (update : DomM Unit)
+    (signal : AbortSignal) : DomM Unit := do
+  if ← signal.aborted then return
+  let view ← Internal.observeResizeUntilAbort signal (← js#[anchor, popup]) update
+  let listener ← Internal.guardedListener signal fun _ => update
+  view.toEventTarget.addEventListener (← js#"resize") listener (signal := signal)
+  view.toEventTarget.addEventListener (← js#"scroll") listener true signal
 
 namespace Event
 

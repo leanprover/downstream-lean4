@@ -50,7 +50,7 @@ def nativeIRTypeLabel : IRType → String
 def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Except String NativeExtern := do
   let some decl := findEnvDecl env spec.name |
     throw s!"{spec.name}: no Lean IR declaration found"
-  -- Raw C providers cannot use the private RuntimeFailure representation.
+  -- Raw C providers cannot build the `Lean.Vir.Error` runtime error layout.
   -- Apply the same check to package selection and native wrapper generation.
   if let some info := env.find? spec.name then
     if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
