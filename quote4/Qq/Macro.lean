@@ -4,6 +4,8 @@ public meta import Qq.ForLean.ReduceEval
 public meta import Qq.ForLean.ToExpr
 public meta import Qq.Typ
 public meta import Lean.Meta.CollectFVars
+public meta import Lean.Meta.Tactic.FVarSubst
+meta import Std.Data.HashMap.AdditionalOperations
 public meta import Lean.Elab.SyntheticMVars
 
 public section
@@ -196,23 +198,48 @@ meta def mkAbstractedName (e : Expr) : UnquoteM Name := do
 @[inline] meta opaque betaRev' (e : Expr) (revArgs : List Expr) : Expr :=
   e.betaRev revArgs.toArray
 
-meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option LocalContext) := do
+/-- Give `a` the value `b`. The resulting let and its dependents have fresh IDs
+since reductions involving the original variables may already be cached. -/
+meta def makeZetaReduce (a : FVarId) (b : Expr) : MetaM (Option (LocalContext × FVarSubst)) := do
   let decl ← a.getDecl
   if decl.isLet then
     return none
   let bFVars := (← b.collectFVars.run {}).2
-  let toRevert := (← collectForwardDeps #[.fvar a] (preserveOrder := true)).map (·.fvarId!)
-  for y in toRevert do if bFVars.fvarSet.contains y then return none
-  let oldLCtx ← getLCtx
-  let newLCtx := toRevert.foldl (init := oldLCtx) (·.erase ·)
-  let newLCtx := newLCtx.mkLetDecl decl.fvarId decl.userName decl.type b (kind := decl.kind)
-  let newLCtx := toRevert.filter (· != a) |>.foldl (init := newLCtx) (·.addDecl <| oldLCtx.get! ·)
-  return newLCtx
+  let deps ← collectForwardDeps #[.fvar a] (preserveOrder := true) (generalizeNondepLet := false)
+  for y in deps do if bFVars.fvarSet.contains y.fvarId! then return none
+  let mut lctx := deps.foldl (init := ← getLCtx) fun ctx y => ctx.erase y.fvarId!
+  let id ← mkFreshFVarId
+  lctx := lctx.mkLetDecl id decl.userName decl.type b (kind := decl.kind)
+  let mut subst := FVarSubst.empty.insert a (.fvar id)
+  for y in deps[1:] do
+    let id ← mkFreshFVarId
+    match (← y.fvarId!.getDecl).applyFVarSubst subst with
+    | .cdecl _ _ n t bi k => lctx := lctx.mkLocalDecl id n t bi k
+    | .ldecl _ _ n t v nd k => lctx := lctx.mkLetDecl id n t v nd k
+    subst := subst.insert y.fvarId! (.fvar id)
+  return some (lctx, subst)
 
-meta def makeDefEq (a b : Expr) : MetaM (Option LocalContext) := do
-  if let .fvar a ← whnf a then if let some lctx ← makeZetaReduce a b then return lctx
-  if let .fvar b ← whnf b then if let some lctx ← makeZetaReduce b a then return lctx
+meta def makeDefEq (a b : Expr) : MetaM (Option (LocalContext × FVarSubst)) := do
+  if let .fvar a ← whnf a then if let some r ← makeZetaReduce a b then return r
+  if let .fvar b ← whnf b then return ← makeZetaReduce b a
   return none
+
+/-- Only rename the unquoted side of each substitution. Quoted expressions
+still refer to the original context. -/
+private meta def renameUnquoted (lctx : LocalContext) (subst : FVarSubst) : UnquoteM Unit := do
+  for baseId in subst.domain do
+    let id := (subst.get baseId).fvarId!
+    Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId, userName := (lctx.get! id).userName }
+  modify fun s => { s with
+    unquoted := lctx
+    exprSubst := s.exprSubst.map fun _ v => subst.apply v
+    exprBackSubst := s.exprBackSubst.fold (init := {}) fun m k v =>
+      let v := match v with
+        | .quoted e => .quoted e
+        | .unquoted e => .unquoted (subst.apply e)
+      m.insert (subst.apply k) v
+    abstractedFVars := s.abstractedFVars.map fun id => (subst.get id).fvarId!
+  }
 
 mutual
 
@@ -240,7 +267,9 @@ meta partial def unquoteExprMVar (mvar : Expr) : UnquoteM Expr := do
 
 meta partial def unquoteExpr (e : Expr) : UnquoteM Expr := do
   if e.isAppOfArity ``Quoted.unsafeMk 2 then return ← unquoteExpr (e.getArg! 1)
-  if e.isAppOfArity ``toExpr 3 then return e.getArg! 2
+  if e.isAppOfArity ``toExpr 3 then
+    let x := e.getArg! 2
+    return (← get).exprSubst.getD x x
   let e ← instantiateMVars (← whnf e)
   let eTy ← whnfR (← inferType e)
   if eTy.isAppOfArity ``Quoted 1 then
@@ -339,8 +368,8 @@ meta def unquoteLCtx : UnquoteM Unit := do
       let ty ← unquoteExpr (whnfTy.getArg! 1)
       let lhs ← unquoteExpr (whnfTy.getArg! 2)
       let rhs ← unquoteExpr (whnfTy.getArg! 3)
-      if let some unquoted ← withUnquotedLCtx do makeDefEq lhs rhs then
-        modify fun s => { s with unquoted }
+      if let some (lctx, subst) ← withUnquotedLCtx do makeDefEq lhs rhs then
+        renameUnquoted lctx subst
       else
         let id ← mkFreshFVarId
         let eqTy := mkApp3 (.const ``Eq [tyLevel]) ty lhs rhs

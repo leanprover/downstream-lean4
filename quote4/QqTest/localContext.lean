@@ -33,3 +33,26 @@ run_meta do
     guard (x != y)
     guard ((← quoteExpr y s) == x)
     guard ((← inferType (fn x)) == (← mkArrow nat quotedNat))
+
+private def unwrap (n : Nat) := n
+
+run_meta do
+  let nat := mkConst ``Nat
+  let seven := mkRawNatLit 7
+  withLocalDeclD `x nat fun x =>
+    withLocalDeclD `y (mkApp (mkConst ``Fin) x) fun y => do
+      let e := mkApp (mkConst ``unwrap) x
+      guard ((← Meta.whnf e) == x)
+      let some (lctx, _) ← makeZetaReduce x.fvarId! seven | failure
+      let some x' := lctx.findFromUserName? `x | failure
+      let some y' := lctx.findFromUserName? `y | failure
+      withLCtx lctx #[] do
+        guard ((← Meta.whnf (mkApp (mkConst ``unwrap) x'.toExpr)) == seven)
+        guard (x'.toExpr != x && y'.toExpr != y)
+        guard (y'.type == mkApp (mkConst ``Fin) x'.toExpr)
+      guard ((← Meta.whnf e) == x)
+
+-- The equality changes the type of y and the value of z through x.
+meta example (x : Q(Nat)) (y : Q(Fin $x)) (z : Q(Nat)) (_ : $z =Q $x + 1)
+    (_ : $x =Q 7) : Q(Fin 7 × Fin 8) :=
+  q(($y, ⟨$z - 1, by decide⟩))
