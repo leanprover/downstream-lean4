@@ -633,6 +633,15 @@ class MulDistribMulAction (M N : Type*) [Monoid M] [Monoid N] extends MulAction 
   /-- Distributivity of `•` across `*` -/
   smul_mul : ∀ (r : M) (x y : N), r • (x * y) = r • x * r • y
 
+#adaptation_note
+/--
+Lean PR #17413 renamed `SMul.smul` to `SMul.sMul`. Classes extending `SMul` do not inherit
+its `simps` projection names. We repeat the rename for the two classes where Mathlib already
+uses `@[simps]` on the inherited field, preserving lemma names such as `arrowAction_smul`.
+-/
+initialize_simps_projections MulAction (sMul → smul)
+initialize_simps_projections MulDistribMulAction (sMul → smul)
+
 /--
 Typeclass for additive actions on additive structures.
 
