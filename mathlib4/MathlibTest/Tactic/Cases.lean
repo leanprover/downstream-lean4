@@ -6,7 +6,7 @@ import Mathlib.Data.Nat.Notation
 set_option autoImplicit true
 
 /--
-warning: syntax 'Mathlib.Tactic.cases'' has been deprecated: use `obtain`, `rcases` or `cases` instead
+warning: syntax `Mathlib.Tactic.cases'` has been deprecated: use `obtain`, `rcases` or `cases` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
@@ -16,7 +16,7 @@ example (h : True) : True := by
   trivial
 
 /--
-warning: syntax 'Mathlib.Tactic.induction'' has been deprecated: use `induction` instead
+warning: syntax `Mathlib.Tactic.induction'` has been deprecated: use `induction` instead
 
 Note: This linter can be disabled with `set_option linter.deprecated.syntax false`
 -/
