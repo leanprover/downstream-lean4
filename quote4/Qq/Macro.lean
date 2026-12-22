@@ -67,19 +67,25 @@ abbrev QuoteM := ReaderT UnquoteState MetaM
 meta instance : MonadLift QuoteM UnquoteM where
   monadLift k := do k (← get)
 
-meta def determineLocalInstances (lctx : LocalContext) : MetaM LocalInstances :=
+meta def determineLocalInstances (lctx : LocalContext)
+    (isCandidate : LocalDecl → Bool := fun _ => true) : MetaM LocalInstances :=
   withLCtx lctx #[] do
     let mut localInsts : LocalInstances := {}
     for ldecl in lctx do
-      if ldecl.isImplementationDetail then continue
+      unless isCandidate ldecl do continue
       match (← isClass? ldecl.type) with
         | some c => localInsts := localInsts.push { className := c, fvar := ldecl.toExpr }
         | none => pure ()
     pure localInsts
 
+/-- Dependencies copied solely to keep `ToExpr` values well-scoped have no
+back-substitution. Anonymous instance binders do, even when marked as implementation details. -/
+meta def UnquoteState.localInstances (s : UnquoteState) : MetaM LocalInstances :=
+  determineLocalInstances s.unquoted fun d => s.exprBackSubst.contains d.toExpr
+
 meta def withUnquotedLCtx [MonadControlT MetaM m] [Monad m] [MonadLiftT QuoteM m] (k : m α) : m α := do
-  let unquoted := (← (read : QuoteM _)).unquoted
-  withLCtx unquoted (← (determineLocalInstances unquoted : QuoteM _)) k
+  let s ← (read : QuoteM _)
+  withLCtx s.unquoted (← (s.localInstances : QuoteM _)) k
 
 open Name in
 meta def addDollar : Name → Name

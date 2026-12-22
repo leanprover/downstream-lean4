@@ -1,5 +1,5 @@
 module
-import Qq.Macro
+public meta import Qq.MetaM
 
 /-!
 Check that unquoting respects the local context used by type inference and reduction.
@@ -68,3 +68,8 @@ run_meta do
         guard ((← inferType x) == quotedNat)
         guard ((← n.fvarId!.getValue?) == some depth)
       check.run s
+
+-- The anonymous binder is an implementation detail, but supplies an instance in q(...).
+meta example (α : Q(Type)) (a : Q($α)) : MetaM Q($α) := do
+  let _ ← synthInstanceQ q(Neg $α)
+  return q(-$a)

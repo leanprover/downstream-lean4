@@ -137,8 +137,8 @@ def makeMatchCode {γ : Q(Type)} {m : Q(Type → Type v)} (_instLift : Q(MonadLi
 def unquoteForMatch (et : Expr) : UnquoteM (LocalContext × LocalInstances × Expr) := do
   unquoteLCtx
   let newET ← unquoteExpr et
-  let newLCtx := (← get).unquoted
-  return (newLCtx, ← determineLocalInstances newLCtx, newET)
+  let s ← get
+  return (s.unquoted, ← s.localInstances, newET)
 
 def mkNAryFunctionType : Nat → MetaM Expr
   | 0 => mkFreshTypeMVar
