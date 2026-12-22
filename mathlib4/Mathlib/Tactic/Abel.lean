@@ -410,9 +410,9 @@ partial def eval (e : Expr) : M (NormalExpr × Expr) := do
       if ¬ (← read).isGroup then failure
       let (e', p) ← eval <| ← iapp ``smul #[e₁, e₂]
       return (e', (← read).app ``unfold_zsmul (← read).inst #[e₁, e₂, e', p])
-  | (``SMul.smul, #[.const ``Int _, _, _, e₁, e₂]) =>
+  | (``SMul.sMul, #[.const ``Int _, _, _, e₁, e₂]) =>
     evalSMul' eval true e e₁ e₂
-  | (``SMul.smul, #[.const ``Nat _, _, _, e₁, e₂]) =>
+  | (``SMul.sMul, #[.const ``Nat _, _, _, e₁, e₂]) =>
     evalSMul' eval false e e₁ e₂
   | (``HSMul.hSMul, #[.const ``Int _, _, _, _, e₁, e₂]) =>
     evalSMul' eval true e e₁ e₂
@@ -438,8 +438,8 @@ def isAtom (e : Expr) : Bool :=
   | (``Neg.neg, #[_, _, _])
   | (``NSMul.nsmul, #[_, _, _, _])
   | (``ZSMul.zsmul, #[_, _, _, _])
-  | (``SMul.smul, #[.const ``Int _, _, _, _, _])
-  | (``SMul.smul, #[.const ``Nat _, _, _, _, _])
+  | (``SMul.sMul, #[.const ``Int _, _, _, _, _])
+  | (``SMul.sMul, #[.const ``Nat _, _, _, _, _])
   | (``HSMul.hSMul, #[.const ``Int _, _, _, _, _, _])
   | (``HSMul.hSMul, #[.const ``Nat _, _, _, _, _, _])
   | (``smul, #[_, _, _, _])

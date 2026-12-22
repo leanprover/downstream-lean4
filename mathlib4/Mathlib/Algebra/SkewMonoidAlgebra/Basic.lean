@@ -79,7 +79,7 @@ set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 instance {S : Type*} [SMulZeroClass S k] :
     SMulZeroClass S (SkewMonoidAlgebra k G) where
-  smul s f := smul s f
+  sMul s f := smul s f
   smul_zero a := congr(ofCoeff $(smul_zero a))
 
 @[simp]
@@ -844,7 +844,7 @@ This is not an instance as it would conflict with the action on the range.
 See the file `MathlibTest/instance_diamonds.lean` for examples of such conflicts.
 -/
 @[instance_reducible]
-def comapSMul : SMul G (SkewMonoidAlgebra M α) where smul g := mapDomain (g • ·)
+def comapSMul : SMul G (SkewMonoidAlgebra M α) where sMul g := mapDomain (g • ·)
 
 attribute [local instance] comapSMul
 

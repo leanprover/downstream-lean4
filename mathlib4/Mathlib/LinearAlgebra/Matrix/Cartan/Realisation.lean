@@ -200,7 +200,7 @@ lemma mem_weyl (i : n) :
     (rl.reflection i, rl.coreflection i) ∈ rl.weylGroup :=
   Subgroup.subset_closure <| mem_range_self i
 
-instance : SMul rl.weylGroup (M × N) where smul w p := (w.val.1 p.1, w.val.2 p.2)
+instance : SMul rl.weylGroup (M × N) where sMul w p := (w.val.1 p.1, w.val.2 p.2)
 
 lemma weylGroup_smul_def (w : rl.weylGroup) (p : M × N) : w • p = (w.val.1 p.1, w.val.2 p.2) := rfl
 

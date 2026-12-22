@@ -217,7 +217,7 @@ end Mul
 section SMul
 variable [SMul S R] [SMul T R] (s : S)
 
-instance : SMul S (QuadraticAlgebra R a b) where smul s z := ⟨s • z.re, s • z.im⟩
+instance : SMul S (QuadraticAlgebra R a b) where sMul s z := ⟨s • z.re, s • z.im⟩
 
 instance [SMul S T] [IsScalarTower S T R] : IsScalarTower S T (QuadraticAlgebra R a b) where
   smul_assoc s t z := by ext <;> exact smul_assoc _ _ _

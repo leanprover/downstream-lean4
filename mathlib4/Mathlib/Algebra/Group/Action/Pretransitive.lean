@@ -14,7 +14,7 @@ This file defines a typeclass for pretransitive group actions.
 
 ## Notation
 
-* `a • b` is used as notation for `SMul.smul a b`.
+* `a • b` is used as notation for `SMul.sMul a b`.
 * `a +ᵥ b` is used as notation for `VAdd.vadd a b`.
 
 ## Implementation notes

@@ -34,7 +34,7 @@ section SMul
 variable [SMul R S]
 
 instance instSMul : SMul R≥0 S where
-  smul c x := c.val • x
+  sMul c x := c.val • x
 
 @[simp, norm_cast]
 lemma coe_smul (a : R≥0) (x : S) : (a : R) • x = a • x :=
@@ -87,7 +87,7 @@ variable [IsOrderedRing R] [AddCommMonoid M] [Module R M]
 
 /-- A module over an ordered semiring is also a module over just the non-negative scalars. -/
 instance instModule : Module R≥0 M where
-  smul := instSMul.smul
+  sMul := instSMul.sMul
   __ := Module.compHom M coeRingHom
 
 end Module

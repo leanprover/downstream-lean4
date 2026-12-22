@@ -1499,7 +1499,7 @@ noncomputable def RCLike.copy_of_normedField {𝕜 : Type*} (h : RCLike 𝕜) (h
   star_mul := by subst h''; exact h.star_mul
   star_add := by subst h''; exact h.star_add
   -- algebra fields
-  smul := (@Algebra.toSMul _ _ _ (_) (@NormedAlgebra.toAlgebra _ _ _ (_) h.toNormedAlgebra)).smul
+  sMul := (@Algebra.toSMul _ _ _ (_) (@NormedAlgebra.toAlgebra _ _ _ (_) h.toNormedAlgebra)).sMul
   algebraMap :=
   { toFun := @Algebra.algebraMap _ _ _ (_) (@NormedAlgebra.toAlgebra _ _ _ (_) h.toNormedAlgebra)
     map_one' := by subst h''; exact h.algebraMap.map_one'
@@ -1543,7 +1543,7 @@ variable {𝕜 V W G : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [Module �
 
 /-- Left scalar multiplication of a unit with norm one and a linear isometric equivalence,
 as a linear isometric equivalence. -/
-instance : SMul (unitary 𝕜) (V ≃ₗᵢ[𝕜] W) where smul α e :=
+instance : SMul (unitary 𝕜) (V ≃ₗᵢ[𝕜] W) where sMul α e :=
   { __ := Unitary.toUnits α • e.toLinearEquiv
     norm_map' _ := by simp [norm_smul] }
 

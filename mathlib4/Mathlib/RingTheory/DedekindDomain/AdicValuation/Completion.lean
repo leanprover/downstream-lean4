@@ -387,7 +387,7 @@ theorem coe_algebraMap_mem (r : R) : ↑((algebraMap R K) r) ∈ adicCompletionI
   simpa using v.valuation_le_one _
 
 instance : Algebra R (v.adicCompletionIntegers K) where
-  smul r x :=
+  sMul r x :=
     ⟨r • (x : v.adicCompletion K), by
       rw [Algebra.smul_def]
       refine ValuationSubring.mul_mem _ _ _ ?_ x.property

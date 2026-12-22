@@ -63,7 +63,7 @@ lemma ext {m : R} {A B : FixedDetMatrix n R m} (h : ∀ i j, A.val i j = B.val i
   apply h
 
 instance (m : R) : SMul (SpecialLinearGroup n R) (FixedDetMatrix n R m) where
-  smul g A := .mk (g * A.val) (by simp [A.property])
+  sMul g A := .mk (g * A.val) (by simp [A.property])
 
 lemma smul_def (m : R) (g : SpecialLinearGroup n R) (A : (FixedDetMatrix n R m)) :
     g • A = .mk ((g : Matrix n n R) * A.val) (by simp [A.property]) :=

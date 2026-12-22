@@ -601,7 +601,7 @@ lemma ext {z₁ z₂ : Cocycle F G n} (h : (z₁ : Cochain F G n) = z₂) : z₁
   Subtype.ext h
 
 instance : SMul R (Cocycle F G n) where
-  smul r z := ⟨r • z.val, by
+  sMul r z := ⟨r • z.val, by
     have hz := z.property
     rw [mem_iff n (n + 1) rfl] at hz ⊢
     simp only [δ_smul, hz, smul_zero]⟩

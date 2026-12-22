@@ -762,7 +762,7 @@ abbrev Quotient.algebraQuotientOfLEComap {R} [CommRing R] [Algebra R A] {p : Ide
     {P : Ideal A} [P.IsTwoSided] (h : p ≤ comap (algebraMap R A) P) :
     Algebra (R ⧸ p) (A ⧸ P) where
   algebraMap := quotientMap P (algebraMap R A) h
-  smul := Quotient.lift₂ (⟦· • ·⟧) fun r₁ a₁ r₂ a₂ hr ha ↦ Quotient.sound <| by
+  sMul := Quotient.lift₂ (⟦· • ·⟧) fun r₁ a₁ r₂ a₂ hr ha ↦ Quotient.sound <| by
     have := h (p.quotientRel_def.mp hr)
     rw [mem_comap, map_sub] at this
     simpa only [Algebra.smul_def] using P.quotientRel_def.mpr

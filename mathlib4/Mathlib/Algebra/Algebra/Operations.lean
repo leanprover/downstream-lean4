@@ -110,7 +110,7 @@ instance : AddCommMonoidWithOne (Submodule R A) where
 variable {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
 
 instance : SMul (Submodule R A) (Submodule R M) where
-  smul A' M' :=
+  sMul A' M' :=
   { __ := A'.toAddSubmonoid • M'.toAddSubmonoid
     smul_mem' := fun r m hm ↦ AddSubmonoid.smul_induction_on hm
       (fun a ha m hm ↦ by rw [← smul_assoc]; exact AddSubmonoid.smul_mem_smul (A'.smul_mem r ha) hm)
@@ -831,7 +831,7 @@ variable (R A)
 
 /-- R-submodules of the R-algebra A are a module over `Set A`. -/
 instance moduleSet : Module (SetSemiring A) (Submodule R A) where
-  smul s P := span R s.toSet * P
+  sMul s P := span R s.toSet * P
   smul_add _ _ _ := mul_add _ _ _
   add_smul s t P := by
     simp_rw [HSMul.hSMul, SetSemiring.toSet_add, span_union, sup_mul, add_eq_sup]

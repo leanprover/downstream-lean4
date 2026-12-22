@@ -31,7 +31,7 @@ section Algebra
 /-- Dependent functions with finite support inherit a semiring action from an action on each
 coordinate. -/
 instance [∀ i, Zero (β i)] [∀ i, SMulZeroClass γ (β i)] : SMulZeroClass γ (Π₀ i, β i) where
-  smul c v := v.mapRange (fun _ => (c • ·)) fun _ => smul_zero _
+  sMul c v := v.mapRange (fun _ => (c • ·)) fun _ => smul_zero _
   smul_zero _ := mapRange_zero _ _
 
 theorem smul_apply [∀ i, Zero (β i)] [∀ i, SMulZeroClass γ (β i)] (b : γ)

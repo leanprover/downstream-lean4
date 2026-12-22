@@ -100,8 +100,8 @@ lemma ofScientific_mem (s : S) {b : Bool} {n m : ℕ} :
     (OfScientific.ofScientific n b m : K) ∈ s :=
   SubfieldClass.nnratCast_mem s (OfScientific.ofScientific n b m)
 
-instance instSMulNNRat (s : S) : SMul ℚ≥0 s where smul q x := ⟨q • x, nnqsmul_mem s q x.property⟩
-instance instSMulRat (s : S) : SMul ℚ s where smul q x := ⟨q • x, qsmul_mem s q x.property⟩
+instance instSMulNNRat (s : S) : SMul ℚ≥0 s where sMul q x := ⟨q • x, nnqsmul_mem s q x.property⟩
+instance instSMulRat (s : S) : SMul ℚ s where sMul q x := ⟨q • x, qsmul_mem s q x.property⟩
 
 @[simp, norm_cast] lemma coe_nnqsmul (s : S) (q : ℚ≥0) (x : s) : ↑(q • x) = q • (x : K) := rfl
 @[simp, norm_cast] lemma coe_qsmul (s : S) (q : ℚ) (x : s) : ↑(q • x) = q • (x : K) := rfl

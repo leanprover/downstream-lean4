@@ -214,7 +214,7 @@ instance : IsSubApply 𝓓^{n}(Ω, F) where
 
 instance {R} [Semiring R] [Module R F] [SMulCommClass ℝ R F] [ContinuousConstSMul R F] :
     SMul R 𝓓^{n}(Ω, F) where
-  smul c f := ⟨c • f, f.contDiff.const_smul c, f.hasCompactSupport.smul_left,
+  sMul c f := ⟨c • f, f.contDiff.const_smul c, f.hasCompactSupport.smul_left,
     tsupport_smul_subset_right _ _ |>.trans f.tsupport_subset⟩
 
 instance {R} [Semiring R] [Module R F] [SMulCommClass ℝ R F] [ContinuousConstSMul R F] :

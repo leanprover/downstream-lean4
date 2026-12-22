@@ -100,7 +100,7 @@ theorem mk_zpow (hx : 0 ≤ x) (n : ℤ) :
 
 instance instNNRatCast : NNRatCast (Nonneg α) := ⟨fun q ↦ ⟨q, q.cast_nonneg⟩⟩
 instance instNNRatSMul : SMul ℚ≥0 (Nonneg α) where
-  smul q a := ⟨q • a, by rw [NNRat.smul_def]; exact mul_nonneg q.cast_nonneg a.val_nonneg⟩
+  sMul q a := ⟨q • a, by rw [NNRat.smul_def]; exact mul_nonneg q.cast_nonneg a.val_nonneg⟩
 
 @[simp, norm_cast] lemma coe_nnratCast (q : ℚ≥0) : (q : Nonneg α) = (q : α) := rfl
 @[simp] lemma mk_nnratCast (q : ℚ≥0) : (⟨q, q.cast_nonneg⟩ : Nonneg α) = q := rfl

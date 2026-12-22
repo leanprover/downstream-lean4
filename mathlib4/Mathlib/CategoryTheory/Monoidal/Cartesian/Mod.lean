@@ -50,7 +50,7 @@ namespace Hom
 @[to_additive (attr := simps! -isSimp)
 /-- Morphisms `Y ⟶ M` act on morphisms `Y ⟶ X` via the internal additive action. -/]
 instance (Y : C) : SMul (Y ⟶ M) (Y ⟶ X) where
-  smul m x := lift m x ≫ γ[M, X]
+  sMul m x := lift m x ≫ γ[M, X]
 
 /-- If `M` is a monoid object acting on `X`, then morphisms into `M` act on
 morphisms into `X`. -/

@@ -83,12 +83,12 @@ instance instInvolutiveNeg : InvolutiveNeg (JordanDecomposition α) where
   neg_neg _ := JordanDecomposition.ext rfl rfl
 
 instance instSMul : SMul ℝ≥0 (JordanDecomposition α) where
-  smul r j :=
+  sMul r j :=
     ⟨r • j.posPart, r • j.negPart,
       MutuallySingular.smul _ (MutuallySingular.smul _ j.mutuallySingular.symm).symm⟩
 
 instance instSMulReal : SMul ℝ (JordanDecomposition α) where
-  smul r j := if 0 ≤ r then r.toNNReal • j else -((-r).toNNReal • j)
+  sMul r j := if 0 ≤ r then r.toNNReal • j else -((-r).toNNReal • j)
 
 @[simp]
 theorem zero_posPart : (0 : JordanDecomposition α).posPart = 0 :=

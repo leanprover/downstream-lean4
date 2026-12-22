@@ -47,7 +47,7 @@ instance : IsAddApply (ConvexSpace.AffineMap R X M) where
 section SMul
 variable [DistribSMul S M] [SMulCommClass S R M]
 
-instance : SMul S (ConvexSpace.AffineMap R X M) where smul s f := ⟨s • f, by fun_prop⟩
+instance : SMul S (ConvexSpace.AffineMap R X M) where sMul s f := ⟨s • f, by fun_prop⟩
 
 instance : IsSMulApply S (ConvexSpace.AffineMap R X M) where
 

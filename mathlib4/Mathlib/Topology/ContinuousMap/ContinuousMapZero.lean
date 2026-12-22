@@ -308,7 +308,7 @@ protected lemma coe_mul [MulZeroClass R] [ContinuousMul R] (f g : C(X, R)₀) :
 
 instance instSMul {M : Type*} [Zero R] [SMulZeroClass M R] [ContinuousConstSMul M R] :
     SMul M C(X, R)₀ where
-  smul m f := ⟨m • f.toContinuousMap, by simp⟩
+  sMul m f := ⟨m • f.toContinuousMap, by simp⟩
 
 instance {M : Type*} [Zero R] [SMulZeroClass M R] [ContinuousConstSMul M R] :
     IsSMulApply M C(X, R)₀ where

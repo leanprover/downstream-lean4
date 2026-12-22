@@ -50,7 +50,7 @@ an additive action of `N` on `α`.
 
 See {library_note}`reducible non-instances`. -/]
 abbrev compHom [Monoid N] (g : N →* M) : MulAction N α where
-  smul := SMul.comp.smul g
+  sMul := SMul.comp.smul g
   one_smul _ := by simpa [(· • ·)] using one_smul ..
   mul_smul _ _ _ := by simpa [(· • ·)] using mul_smul ..
 

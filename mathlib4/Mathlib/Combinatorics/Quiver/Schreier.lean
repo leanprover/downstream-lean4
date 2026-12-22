@@ -85,7 +85,7 @@ def equiv : V ≃ SchreierGraph V ι where
 
 /-- Transport the scalar multiplication to the Schreier graph vertices. -/
 instance schreierGraphSMul : SMul M (SchreierGraph V ι) where
-  smul x y := ⟨x • y.toVertex⟩
+  sMul x y := ⟨x • y.toVertex⟩
 
 /-- The quiver structure on a Schreier graph. An arrow from `x` to `y` exists when
 there is an `s : S` such that `(ι s) • x = y`. -/

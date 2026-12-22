@@ -41,7 +41,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- Any group acting `K`-linearly on `V` (such as the general linear group) acts on `ℙ V`. -/
 @[simps -isSimp]
 instance : MulAction G (ℙ K V) where
-  smul g x := x.map (DistribMulAction.toModuleEnd _ _ g)
+  sMul g x := x.map (DistribMulAction.toModuleEnd _ _ g)
     (DistribMulAction.toLinearEquiv _ _ g).injective
   one_smul x := show map _ _ _ = _ by simp [map_one, Module.End.one_eq_id]
   mul_smul g g' x := show map _ _ _ = map _ _ (map _ _ _) by

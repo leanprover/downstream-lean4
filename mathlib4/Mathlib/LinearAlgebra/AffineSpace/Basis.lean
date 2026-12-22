@@ -335,7 +335,7 @@ TODO: generalize to include `SMul (P ≃ᵃ[k] P) (AffineBasis ι k P)`, which a
 version of a `DistribMulAction`.
 -/
 instance instSMul : SMul G (AffineBasis ι k V) where
-  smul a b :=
+  sMul a b :=
     { toFun := a • ⇑b,
       ind' := b.ind'.smul,
       tot' := by

@@ -352,7 +352,7 @@ section
 variable {X Y : C}
 
 instance : SMul (Units ℤ) (X ≅ Y) where
-  smul a e :=
+  sMul a e :=
     { hom := (a : ℤ) • e.hom
       inv := ((a⁻¹ : Units ℤ) : ℤ) • e.inv
       hom_inv_id := by

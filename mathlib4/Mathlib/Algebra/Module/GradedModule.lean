@@ -82,7 +82,7 @@ open GradedMonoid DirectSum
 
 instance [DecidableEq ιA] [DecidableEq ιB] [GMonoid A] [Gmodule A M] :
     SMul (⨁ i, A i) (⨁ i, M i) where
-  smul x y := smulAddMonoidHom A M x y
+  sMul x y := smulAddMonoidHom A M x y
 
 @[simp]
 theorem smul_def [DecidableEq ιA] [DecidableEq ιB] [GMonoid A] [Gmodule A M]
@@ -199,7 +199,7 @@ turns `⨁ i, 𝓜 i` into an `A`-module
 @[instance_reducible]
 def isModule : Module A (⨁ i, 𝓜 i) :=
   { Module.compHom _ (DirectSum.decomposeRingEquiv 𝓐 : A ≃+* ⨁ i, 𝓐 i).toRingHom with
-    smul := fun a b => DirectSum.decompose 𝓐 a • b }
+    sMul := fun a b => DirectSum.decompose 𝓐 a • b }
 
 /-- `⨁ i, 𝓜 i` and `M` are isomorphic as `A`-modules.
 "The internal version" and "the external version" are isomorphism as `A`-modules.

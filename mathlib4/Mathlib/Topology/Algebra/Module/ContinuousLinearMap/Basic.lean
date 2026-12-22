@@ -306,7 +306,7 @@ variable [DistribSMul S₂ M₂] [SMulCommClass R₂ S₂ M₂] [ContinuousConst
 variable [DistribSMul T₂ M₂] [SMulCommClass R₂ T₂ M₂] [ContinuousConstSMul T₂ M₂]
 
 instance instSMul : SMul S₂ (M₁ →SL[σ₁₂] M₂) where
-  smul c f := ⟨c • (f : M₁ →ₛₗ[σ₁₂] M₂), (f.cont.const_smul _ : Continuous fun x => c • f x)⟩
+  sMul c f := ⟨c • (f : M₁ →ₛₗ[σ₁₂] M₂), (f.cont.const_smul _ : Continuous fun x => c • f x)⟩
 
 instance : IsSMulApply S₂ (M₁ →SL[σ₁₂] M₂) where
 

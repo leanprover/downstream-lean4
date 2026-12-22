@@ -172,7 +172,7 @@ theorem neg_eq_eval [AddCommGroup M] [Semiring S] [Module S M] [Ring R] [Module 
   rw [h, ← hl, eval_neg]
 
 instance [Mul R] : SMul R (NF R M) where
-  smul r l := l.map fun (a, x) ↦ (r * a, x)
+  sMul r l := l.map fun (a, x) ↦ (r * a, x)
 
 @[simp] theorem smul_apply [Mul R] (r : R) (l : NF R M) : r • l = l.map fun (a, x) ↦ (r * a, x) :=
   rfl

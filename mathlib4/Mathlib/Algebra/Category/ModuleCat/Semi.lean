@@ -294,7 +294,7 @@ instance : Zero (M ⟶ N) where
 @[simp] lemma hom_zero : (0 : M ⟶ N).hom = 0 := rfl
 
 instance : SMul ℕ (M ⟶ N) where
-  smul n f := ⟨n • f.hom⟩
+  sMul n f := ⟨n • f.hom⟩
 
 lemma hom_nsmul (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 
@@ -339,7 +339,7 @@ variable {M N : SemimoduleCat.{v} R}
 variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
 
 instance : SMul S (M ⟶ N) where
-  smul c f := ⟨c • f.hom⟩
+  sMul c f := ⟨c • f.hom⟩
 
 @[simp] lemma hom_smul (s : S) (f : M ⟶ N) : (s • f).hom = s • f.hom := rfl
 

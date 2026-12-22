@@ -73,7 +73,7 @@ instance module [Semiring R] : Module R PUnit where
   zero_smul := by subsingleton
 
 @[to_additive]
-instance : SMul PUnit R where smul _ x := x
+instance : SMul PUnit R where sMul _ x := x
 
 /-- The one-element type acts trivially on every element. -/
 @[to_additive (attr := simp)]

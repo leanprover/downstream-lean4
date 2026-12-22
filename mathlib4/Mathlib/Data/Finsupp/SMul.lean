@@ -49,7 +49,7 @@ This is not an instance as it would conflict with the action on the range.
 See the `instance_diamonds` test for examples of such conflicts.
 -/
 @[instance_reducible]
-def comapSMul : SMul G (α →₀ M) where smul g := mapDomain (g • ·)
+def comapSMul : SMul G (α →₀ M) where sMul g := mapDomain (g • ·)
 
 attribute [local instance] comapSMul
 
