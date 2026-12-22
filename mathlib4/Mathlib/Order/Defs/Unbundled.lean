@@ -201,17 +201,20 @@ section
 @[deprecated Std.Symm (since := "2026-06-10")]
 def Symmetric := ∀ ⦃x y⦄, x ≺ y → y ≺ x
 
-theorem Std.Equiv.stdRefl (h : Std.Equiv r) : Std.Refl r where
-  refl := h.refl
+@[deprecated Std.Equiv.toRefl (since := "2026-12-22")]
+theorem Std.Equiv.stdRefl (h : Std.Equiv r) : Std.Refl r := h.toRefl
 
-@[deprecated (since := "2026-12-22")] alias Equivalence.stdRefl := Std.Equiv.stdRefl
+@[deprecated Std.Equiv.toRefl (since := "2026-12-22")]
+alias Equivalence.stdRefl := Std.Equiv.stdRefl
 
-theorem Std.Equiv.stdSymm (h : Std.Equiv r) : Std.Symm r where
-  symm := h.symm
+@[deprecated Std.Equiv.toSymm (since := "2026-12-22")]
+theorem Std.Equiv.stdSymm (h : Std.Equiv r) : Std.Symm r := h.toSymm
 
-@[deprecated (since := "2026-12-22")] alias Equivalence.stdSymm := Std.Equiv.stdSymm
+@[deprecated Std.Equiv.toSymm (since := "2026-12-22")]
+alias Equivalence.stdSymm := Std.Equiv.stdSymm
 
-@[deprecated (since := "2026-06-10")] alias Equivalence.symmetric := Std.Equiv.stdSymm
+@[deprecated Std.Equiv.toSymm (since := "2026-06-10")]
+alias Equivalence.symmetric := Std.Equiv.stdSymm
 
 theorem Std.Equiv.isTrans (h : Std.Equiv r) : IsTrans α r :=
   ⟨fun _ _ _ ↦ h.trans⟩
@@ -219,10 +222,7 @@ theorem Std.Equiv.isTrans (h : Std.Equiv r) : IsTrans α r :=
 @[deprecated (since := "2026-12-22")] alias Equivalence.isTrans := Std.Equiv.isTrans
 
 theorem Std.Equiv.isEquiv (h : Std.Equiv r) : IsEquiv α r :=
-  have := h.stdRefl
-  have := h.stdSymm
-  have := h.isTrans
-  {}
+  IsEquiv.of_equivalence h
 
 @[deprecated (since := "2026-12-22")] alias Equivalence.isEquiv := Std.Equiv.isEquiv
 

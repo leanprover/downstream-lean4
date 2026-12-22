@@ -25,7 +25,7 @@ variable {α : Sort*} {β : Sort*}
 
 namespace Setoid
 
--- Pretty print `@Setoid.r _ s a b` as `s a b`.
+-- Pretty print `@Setoid.Rel _ s a b` as `s a b`.
 run_cmd Lean.Elab.Command.liftTermElabM do
   Lean.Meta.registerCoercion ``Setoid.Rel
     (some { numArgs := 2, coercee := 1, type := .coeFun })

@@ -453,16 +453,16 @@ theorem quot_neg (x : Prequotient F) :
     Quot.mk Setoid.Rel (neg x) = -(show ColimitType F from Quot.mk Setoid.Rel x) :=
   rfl
 
--- Porting note: Lean can't see `Quot.mk Setoid.r x` is a `ColimitType F` even with type annotation
--- unless we use `by exact` to change the elaboration order.
+-- Porting note: Lean can't see `Quot.mk Setoid.Rel x` is a `ColimitType F` even with a type
+-- annotation unless we use `by exact` to change the elaboration order.
 @[simp]
 theorem quot_add (x y) :
     Quot.mk Setoid.Rel (add x y) =
       (show ColimitType F from Quot.mk _ x) + (show ColimitType F from Quot.mk _ y) :=
   rfl
 
--- Porting note: Lean can't see `Quot.mk Setoid.r x` is a `ColimitType F` even with type annotation
--- unless we use `by exact` to change the elaboration order.
+-- Porting note: Lean can't see `Quot.mk Setoid.Rel x` is a `ColimitType F` even with a type
+-- annotation unless we use `by exact` to change the elaboration order.
 @[simp]
 theorem quot_mul (x y) :
     Quot.mk Setoid.Rel (mul x y) =

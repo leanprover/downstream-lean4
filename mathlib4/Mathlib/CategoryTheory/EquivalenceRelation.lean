@@ -198,8 +198,8 @@ def TransitiveRelation.ofIsTrans {X : Type w} {φ : X → X → Prop} (hφ : IsT
 types. -/
 def EquivalenceRelation.ofEquivalence {X : Type w} {φ : X → X → Prop} (hφ : Std.Equiv φ) :
     EquivalenceRelation (p₁OfRel φ) (p₂OfRel φ) where
-  __ := ReflexiveRelation.ofRefl hφ.stdRefl
-  __ := let := hφ.stdSymm; SymmetricRelation.ofSymmetric
+  __ := ReflexiveRelation.ofRefl hφ.toRefl
+  __ := let := hφ.toSymm; SymmetricRelation.ofSymmetric
   __ := TransitiveRelation.ofIsTrans hφ.isTrans
 
 variable {R : Type w} (p₁ p₂ : R ⟶ X)

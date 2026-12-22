@@ -259,8 +259,8 @@ lemma _root_.IsTrans.map {r : α → α → Prop} [IsTrans α r] {f : α → β}
 
 lemma map_equivalence {r : α → α → Prop} (hr : Std.Equiv r) (f : α → β) (hf : f.Surjective)
     (hf_ker : ∀ x y, f x = f y → r x y) : Std.Equiv (Relation.Map r f f) where
-  refl := hr.stdRefl.map hf |>.refl
-  symm := hr.stdSymm.map f |>.symm
+  refl := hr.toRefl.map hf |>.refl
+  symm := hr.toSymm.map f |>.symm
   trans := @(hr.isTrans.map hf_ker |>.trans)
 
 lemma map_mono {r s : α → β → Prop} {f : α → γ} {g : β → δ} (h : r ≤ s) :
@@ -1011,7 +1011,7 @@ alias reflTransGen_of_isTrans_reflexive := reflTransGen_le_of_le
 
 theorem reflTransGen_le_of_equivalence_of_le {r' : α → α → Prop} (hr : Std.Equiv r) :
     r' ≤ r → ReflTransGen r' ≤ r :=
-  @reflTransGen_le_of_le _ _ _ hr.stdRefl hr.isTrans
+  @reflTransGen_le_of_le _ _ _ hr.toRefl hr.isTrans
 
 @[deprecated (since := "2026-06-30")]
 alias reflTransGen_of_equivalence := reflTransGen_le_of_equivalence_of_le
@@ -1033,13 +1033,8 @@ theorem Quot.eqvGen_exact (H : Quot.mk r a = Quot.mk r b) : EqvGen r a b :=
 theorem Quot.eqvGen_sound (H : EqvGen r a b) : Quot.mk r a = Quot.mk r b :=
   H.rec (fun _ _ ↦ Quot.sound) (fun _ ↦ rfl) (fun _ _ _ ↦ .symm) (fun _ _ _ _ _ ↦ .trans)
 
-theorem Std.Equiv.eqvGen_iff (h : Std.Equiv r) : EqvGen r a b ↔ r a b := by
-  refine ⟨fun h' ↦ ?_, .rel a b⟩
-  induction h' with
-  | rel _ _ hab => exact hab
-  | refl _ => exact h.refl _
-  | symm _ _ _ ih => exact h.symm ih
-  | trans _ _ _ _ _ ih₁ ih₂ => exact h.trans ih₁ ih₂
+theorem Std.Equiv.eqvGen_iff (h : Std.Equiv r) : EqvGen r a b ↔ r a b :=
+  ⟨fun h' ↦ by induction h' <;> grind [h.refl, h.symm, h.trans], .rel a b⟩
 
 @[deprecated (since := "2026-12-22")] alias Equivalence.eqvGen_iff := Std.Equiv.eqvGen_iff
 

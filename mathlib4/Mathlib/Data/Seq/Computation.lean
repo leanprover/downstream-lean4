@@ -887,8 +887,8 @@ instance LiftRel.trans (R : α → α → Prop) [IsTrans α R] : IsTrans _ (Lift
   trans := by grind [isTrans_def, LiftRel]
 
 theorem LiftRel.equiv (R : α → α → Prop) (H : Std.Equiv R) : Std.Equiv (LiftRel R) where
-  refl := @LiftRel.refl α R H.stdRefl |>.refl
-  symm := @LiftRel.symm α R H.stdSymm |>.symm
+  refl := @LiftRel.refl α R H.toRefl |>.refl
+  symm := @LiftRel.symm α R H.toSymm |>.symm
   trans := @LiftRel.trans α R H.isTrans |>.trans _ _ _
 
 theorem LiftRel.imp {R S : α → β → Prop} (H : ∀ {a b}, R a b → S a b) (s t) :

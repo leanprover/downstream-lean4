@@ -328,7 +328,7 @@ theorem finite_intermediateField_of_exists_primitive_element [Algebra.IsAlgebrai
 /-- *Steinitz theorem*: an algebraic extension `E` of `F` has a
   primitive element (i.e. there is an `α ∈ E` such that `F⟮α⟯ = (⊤ : Subalgebra F E)`)
   if and only if there exist only finitely many intermediate fields between `E` and `F`. -/
-@[stacks 030N "Std.Equiv of (1) & (2)"]
+@[stacks 030N "Equivalence of (1) & (2)"]
 theorem exists_primitive_element_iff_finite_intermediateField :
     (Algebra.IsAlgebraic F E ∧ ∃ α : E, F⟮α⟯ = ⊤) ↔ Finite (IntermediateField F E) :=
   ⟨fun ⟨_, h⟩ ↦ finite_intermediateField_of_exists_primitive_element F E h,
