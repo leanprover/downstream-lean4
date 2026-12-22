@@ -44,6 +44,10 @@ meta structure UnquoteState where
   /-- Maps quoted expressions (of type Expr) in the old context to expressions in the new context -/
   exprSubst : Std.HashMap Expr Expr := {}
 
+  /-- Renamings of outer locals that keep their original types inside `ToExpr` arguments.
+  In particular, an outer `x : Q(Nat)` here still denotes an expression of type `Q(Nat)`. -/
+  copiedSubst : FVarSubst := {}
+
   /-- New unquoted local context -/
   unquoted := LocalContext.empty
 
@@ -239,11 +243,16 @@ meta def makeDefEq (a b : Expr) : MetaM (Option (LocalContext × FVarSubst)) := 
 /-- Only rename the unquoted side of each substitution. Quoted expressions
 still refer to the original context. -/
 private meta def renameUnquoted (lctx : LocalContext) (subst : FVarSubst) : UnquoteM Unit := do
+  let outer ← getLCtx
+  let mut copiedSubst : FVarSubst := { map := (← get).copiedSubst.map.mapVal subst.apply }
   for baseId in subst.domain do
     let id := (subst.get baseId).fvarId!
+    if outer.contains baseId then
+      copiedSubst := copiedSubst.insert baseId (.fvar id)
     Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId, userName := (lctx.get! id).userName }
   modify fun s => { s with
     unquoted := lctx
+    copiedSubst
     exprSubst := s.exprSubst.map fun _ v => subst.apply v
     exprBackSubst := s.exprBackSubst.fold (init := {}) fun m k v =>
       let v := match v with
@@ -280,8 +289,7 @@ meta partial def unquoteExprMVar (mvar : Expr) : UnquoteM Expr := do
 meta partial def unquoteExpr (e : Expr) : UnquoteM Expr := do
   if e.isAppOfArity ``Quoted.unsafeMk 2 then return ← unquoteExpr (e.getArg! 1)
   if e.isAppOfArity ``toExpr 3 then
-    let x := e.getArg! 2
-    return (← get).exprSubst.getD x x
+    return (← get).copiedSubst.apply (← instantiateMVars (e.getArg! 2))
   let e ← instantiateMVars (← whnf e)
   let eTy ← whnfR (← inferType e)
   if eTy.isAppOfArity ``Quoted 1 then
@@ -354,25 +362,30 @@ meta def unquoteLevelLCtx (addDefEqs := true) : UnquoteM Unit := do
         if let .param n := u' then if !u'.occurs v' then substLevel n v'; continue
         if let .param n := v' then if !v'.occurs u' then substLevel n u'; continue
 
-/-- A local with a `ToExpr` instance keeps its original type and value. These
-can refer to quoted variables, e.g. `n := x.approxDepth` for `x : Q(Nat)`.
-Keep such dependencies in scope without exposing them to name or instance lookup. -/
-private meta partial def addDependencies (lctx : LocalContext) (decl : LocalDecl) :
-    MetaM LocalContext := do
-  let mut lctx := lctx
-  let (_, deps) ← decl.collectFVars.run {}
-  for id in deps.fvarIds do
-    unless lctx.contains id do
-      let dep ← id.getDecl
-      lctx ← addDependencies lctx dep
-      lctx := lctx.addDecl <| (dep.setKind .implDetail).setUserName (← mkFreshUserName dep.userName)
-  return lctx
-
 /-- Keep editor and linter references to the quoted binder. -/
 private meta def mkUnquotedId (decl : LocalDecl) : MetaM FVarId := do
   let id ← mkFreshFVarId
   Elab.pushInfoLeaf <| .ofFVarAliasInfo { id, baseId := decl.fvarId, userName := decl.userName }
   return id
+
+/-- A copied let such as `n := x.approxDepth` needs the original `x : Q(Nat)` in scope.
+Keep these dependencies hidden from name and instance lookup. When a quoted equality
+changes a dependency, give the copied declaration a fresh ID as well. -/
+private meta partial def copyLocal (decl : LocalDecl) : UnquoteM Expr := do
+  let (_, deps) ← decl.collectFVars.run {}
+  for id in deps.fvarIds do
+    let s ← get
+    unless s.unquoted.contains (s.copiedSubst.get id).fvarId! do
+      let dep ← id.getDecl
+      discard <| copyLocal ((dep.setKind .implDetail).setUserName (← mkFreshUserName dep.userName))
+  let s ← get
+  if deps.fvarIds.any s.copiedSubst.contains then
+    let id ← mkUnquotedId decl
+    let lctx ← addRenamedDecl s.unquoted decl id s.copiedSubst
+    set { s with unquoted := lctx, copiedSubst := s.copiedSubst.insert decl.fvarId (.fvar id) }
+    return .fvar id
+  set { s with unquoted := s.unquoted.addDecl decl }
+  return decl.toExpr
 
 meta def unquoteLCtx : UnquoteM Unit := do
   unquoteLevelLCtx
@@ -413,11 +426,10 @@ meta def unquoteLCtx : UnquoteM Unit := do
     else
       let .succ u ← getLevel ty | pure ()
       let LOption.some inst ← trySynthInstance (mkApp (.const ``ToExpr [u]) ty) | pure ()
-      let lctx ← addDependencies (← get).unquoted ldecl
+      let newFv ← copyLocal (ldecl.setUserName (addDollar ldecl.userName))
       modify fun s => { s with
-        unquoted := lctx.addDecl (ldecl.setUserName (addDollar ldecl.userName))
-        exprBackSubst := s.exprBackSubst.insert fv (.quoted (mkApp3 (.const ``toExpr [u]) ty inst fv))
-        exprSubst := s.exprSubst.insert fv fv
+        exprBackSubst := s.exprBackSubst.insert newFv (.quoted (mkApp3 (.const ``toExpr [u]) ty inst fv))
+        exprSubst := s.exprSubst.insert fv newFv
       }
 
 meta def isLevelFVar (n : Name) : MetaM (Option Expr) := do

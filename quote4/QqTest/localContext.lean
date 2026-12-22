@@ -94,3 +94,14 @@ run_meta do
       let some z' := lctx.findFromUserName? `z | failure
       guard ((← instantiateMVars y'.type) == mkApp (mkConst ``Fin) x'.toExpr)
       guard ((← instantiateMVars z'.value) == mkApp (mkConst ``Nat.succ) x'.toExpr)
+
+-- Copied values declared after the equality must refer to the new local definition.
+meta example (n : Nat) (_ : $n =Q 7) : Q(Nat.succ (Nat.succ $n) = 9) :=
+  let y : Nat := Nat.succ n
+  let z : Nat := Nat.succ y
+  q(show $z = 9 from rfl)
+
+-- A compound argument to toExpr can also refer to the renamed local.
+meta example (n : Nat) (_ : $n =Q 7) :
+    Quoted (Expr.app (Expr.const ``Fin []) (toExpr (Nat.succ n))) :=
+  q((⟨0, by decide⟩ : Fin 8))
