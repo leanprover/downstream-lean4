@@ -51,11 +51,17 @@ async function checkLayouts(name, { wasmBytes, irPackageSet: [bytes] }) {
   };
   const entry = (m, id) => m.exports.find(e => e.entry === "TypedCatch." + id);
   try {
-    // All these substitutions preserve world arity. Only the error layout changes.
-    mutate(m => { entry(m, "direct").effect = "io"; }, /export .* effect/);
-    mutate(m => { entry(m, "escapeIO").effect = "runtime"; }, /export .* effect/);
-    mutate(m => { m.hostImports.find(h => h.target === "test.probe").effect = "io"; },
-      /host import .* effect/);
+    mutate(m => { entry(m, "direct").effect = "pure"; }, /export .* effect/);
+    // Lean's IO has the world arity of RuntimeM but another error layout. No
+    // package interface may declare it.
+    for (const change of [
+      m => { entry(m, "direct").effect = "io"; },
+      m => { m.hostImports.find(h => h.target === "test.probe").effect = "io"; },
+    ]) {
+      const copy = structuredClone(manifest);
+      change(copy);
+      assert.throws(() => replaceIrPackageManifest(bytes, copy), /effect must be one of/);
+    }
     // Nested signatures are validated by the manifest codec itself.
     const invalid = structuredClone(manifest);
     const outer = entry(invalid, "nestedCallback").result.native.metadata.signature;
@@ -64,11 +70,14 @@ async function checkLayouts(name, { wasmBytes, irPackageSet: [bytes] }) {
     const altered = Uint8Array.from(bytes);
     const table = sectionBytes(altered, IR_PACKAGE_SECTION.EXPORT_SUMMARIES);
     const firstName = readUleb(table, readUleb(table).offset);
-    table[firstName.offset] = 3;
-    assert.throws(() => runtime.loadIrPackageSetBytes([altered]), /invalid call effect tag 3/);
+    for (const tag of [1, 3]) {
+      table[firstName.offset] = tag;
+      assert.throws(() => runtime.loadIrPackageSetBytes([altered]),
+        new RegExp(`invalid call effect tag ${tag}`));
+    }
     runtime.loadIrPackageSetBytes([bytes]);
     assert.equal(runtime.call("TypedCatch.plainLean"), true);
-    console.log(name, "same-arity error layout mismatches rejected before initialization PASS");
+    console.log(name, "invalid call effects rejected before initialization PASS");
   } finally {
     runtime.dispose();
   }
@@ -81,11 +90,9 @@ async function checkProviders(name, input, createBrowserHostBindings) {
     const alias = bare.interfaceManifest.exports.find(e => e.entry === "TypedCatch.explicitThrow");
     assert.equal(alias.effect, "runtime");
     const error = new Error("original");
-    for (const op of ["explicitThrow", "explicitIO"]) {
-      assert.throws(() => bare.call("TypedCatch." + op, error), e => e === error);
-      assert.throws(() => bare.call("TypedCatch." + op, undefined),
-        e => Object.hasOwn(e, "cause") && e.cause === undefined);
-    }
+    assert.throws(() => bare.call("TypedCatch.explicitThrow", error), e => e === error);
+    assert.throws(() => bare.call("TypedCatch.explicitThrow", undefined),
+      e => Object.hasOwn(e, "cause") && e.cause === undefined);
     assert.equal(bare.hostState.resourceRootCounts().active, 0);
     assert.equal(bare.call("TypedCatch.plainLean"), true);
   } finally {
@@ -101,7 +108,7 @@ async function checkProviders(name, input, createBrowserHostBindings) {
   } finally {
     split.dispose();
   }
-  console.log(name, "native IO escape without bindings and separately bundled providers PASS");
+  console.log(name, "escape without bindings and separately bundled providers PASS");
 }
 
 async function check(name, input, createBrowserHostBindings) {
@@ -185,7 +192,7 @@ async function check(name, input, createBrowserHostBindings) {
     console.log(name, "error name, message, instanceof Error and toJs PASS");
 
     const nested = call("nestedCallback");
-    assert.throws(() => nested(0n), /outer IO/);
+    assert.throws(() => nested(0n), /outer Lean error/);
     const inner = nested(1n);
     assert.throws(() => inner(original), e => e === original);
     const callback = call("escapeCallback");
@@ -198,12 +205,11 @@ async function check(name, input, createBrowserHostBindings) {
       assert.throws(() => call("rethrow", original), e => e === original);
       assert.throws(() => runtime.callTimed("TypedCatch.rethrow", original), e => e === original);
       assert.throws(() => callback(original), e => e === original);
-      assert.throws(() => call("escapeIO", original), e => e === original);
     }
     assert.throws(() => call("rethrow", undefined), e => e instanceof Error &&
       Object.hasOwn(e, "cause") && e.cause === undefined);
     assert.equal(runtime.hostState.resourceRootCounts().active, baseline);
-    console.log(name, "raw values and 100 rounds of named, timed, callback and IO escape PASS");
+    console.log(name, "raw values and 100 rounds of named, timed and callback escape PASS");
 
     assert.equal(call("ordered"), original);
     assert.deepEqual(events.splice(0), ["rollback", "finally", "catch"]);

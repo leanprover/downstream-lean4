@@ -7,10 +7,15 @@ public section
 
 namespace MonoClock
 
--- Exercises the WASI monotonic clock behind Lean's own `IO` clock. `RuntimeM`
--- cannot run `IO`, so both exports are plain `IO`.
-@[vir_export] def nanos (_ : Unit) : IO Nat := liftM IO.monoNanosNow
+open Lean.Vir
 
-@[vir_export] def millis (_ : Unit) : IO Nat := liftM IO.monoMsNow
+-- Exercises the WASI monotonic clock behind Lean's own `IO` clock, which module
+-- initializers can read. Exports cannot run `IO`, so this test casts the action:
+-- both monads compile to the same calling convention, and a clock never fails.
+@[noinline] unsafe def readClock (clock : IO Nat) : RuntimeM Nat := unsafeCast clock
+
+@[vir_export] unsafe def nanos (_ : Unit) : RuntimeM Nat := readClock (liftM IO.monoNanosNow)
+
+@[vir_export] unsafe def millis (_ : Unit) : RuntimeM Nat := readClock (liftM IO.monoMsNow)
 
 end MonoClock

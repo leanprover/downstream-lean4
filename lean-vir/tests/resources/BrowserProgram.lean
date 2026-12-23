@@ -28,13 +28,13 @@ public def Vir.Resources.Test.prettyScore : Nat :=
   Vir.Fixtures.FormatPretty.formatPrettyScore
 
 @[vir_export]
-public def Vir.Resources.Test.leanError : IO Unit :=
-  throw (IO.userError "resource recoverable error")
+public def Vir.Resources.Test.leanError : RuntimeM Unit :=
+  throw (.new "resource recoverable error")
 
 -- Startup markers remain callable exports, not an automatic creation action.
 @[vir_startup]
-public def Vir.Resources.Test.manualStartup : IO Unit :=
-  throw (IO.userError "startup requires an explicit call")
+public def Vir.Resources.Test.manualStartup : RuntimeM Unit :=
+  throw (.new "startup requires an explicit call")
 
 namespace Vir.Resources.Test
 

@@ -126,18 +126,12 @@ abbrev AppM := RuntimeM
 @[vir_export] def explicitThrow (x : Js.Any) : AppM Unit :=
   throw (.js x)
 
-@[vir_export] def explicitIO (x : Js.Any) : IO Unit :=
-  RuntimeM.run (explicitThrow x)
-
-@[vir_export] def escapeIO (x : Js.Any) : IO Unit :=
-  RuntimeM.run (rethrow x)
-
 @[vir_export] def escapeCallback : RuntimeM (Js.Function1 Js.Any Unit) :=
   Js.Function.ofLeanVoid (fun (x : Js.Any) => rethrow x)
 
-@[vir_export] def nestedCallback : RuntimeM (Nat → IO (Js.Any → RuntimeM Unit)) :=
+@[vir_export] def nestedCallback : RuntimeM (Nat → RuntimeM (Js.Any → RuntimeM Unit)) :=
   pure fun n => do
-    if n == 0 then throw (IO.userError "outer IO")
+    if n == 0 then throw (.new "outer Lean error")
     return fun x => rethrow x
 
 @[vir_export] def escapeLean : RuntimeM Unit :=

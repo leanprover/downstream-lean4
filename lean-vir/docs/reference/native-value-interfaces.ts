@@ -11,7 +11,7 @@ Author: Emilio J. Gallego Arias
 // NativeType is the core boundary. Compiler metadata feeds optional codecs;
 // ValueInterface chooses a JS encoding without changing that boundary.
 
-export type Effect = "pure" | "runtime" | "io" | "dom" | "react";
+export type Effect = "pure" | "runtime" | "dom" | "react";
 export type UnsignedWidth = 8 | 16 | 32 | 64 | "usize";
 export type FloatWidth = 32 | 64;
 

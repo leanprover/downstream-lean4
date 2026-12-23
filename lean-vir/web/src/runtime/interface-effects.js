@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-const EFFECT_LABELS = new Set(["pure", "runtime", "io", "dom", "react"]);
+const EFFECT_LABELS = new Set(["pure", "runtime", "dom", "react"]);
 
 export function isInterfaceEffectLabel(effect) {
   return EFFECT_LABELS.has(effect);
@@ -12,7 +12,7 @@ export function isInterfaceEffectLabel(effect) {
 
 export function requireInterfaceEffect(effect, label) {
   if (!isInterfaceEffectLabel(effect)) {
-    throw new Error(`${label} must be one of pure, runtime, io, dom, or react`);
+    throw new Error(`${label} must be one of pure, runtime, dom, or react`);
   }
   return effect;
 }
@@ -22,10 +22,10 @@ export function isEffectfulInterfaceEffect(effect) {
 }
 
 export function interfaceEffectRuntimeTag(effect) {
-  // Wire tags shared by package summaries and the closure ABI.
+  // Wire tags shared by package summaries and the closure ABI. Tag 1 is Lean's
+  // IO, which the Wasm runtime uses only for module initializers.
   switch (requireInterfaceEffect(effect, "effect")) {
     case "pure": return 0;
-    case "io": return 1;
     default: return 2; // RuntimeM, DomM, ReactM
   }
 }
@@ -36,8 +36,6 @@ export function formatInterfaceEffect(effect) {
       return "";
     case "runtime":
       return "RuntimeM";
-    case "io":
-      return "IO";
     case "dom":
       return "DomM";
     case "react":

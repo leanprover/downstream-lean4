@@ -450,7 +450,7 @@ run_elab do
   let context : ClassifyContext := { owners := #[⟨node⟩] }
   for type in #[
       .forallE `_arg node (mkConst ``Unit) .default,
-      mkApp (mkConst ``IO) node,
+      mkApp (mkConst ``Lean.Vir.RuntimeM) node,
       .forallE `_arg (mkConst ``Unit) (mkApp (mkConst ``Option [.zero]) node) .default,
       .forallE `_arg (mkConst ``Unit)
         (mkApp2 (mkConst ``Sum [.zero, .zero]) node string) .default] do
@@ -563,7 +563,7 @@ run_elab do
   expectType "projected unregistered marker"
     (mkApp (mkConst ``Lean.Vir.Js) (mkConst ``ProjectedPhantom))
     (.resource ``Lean.Vir.Js "Js" .value)
-  for (name, effect) in #[( ``IO, InterfaceEffect.io), (``Lean.Vir.RuntimeM, .runtime),
+  for (name, effect) in #[(``Lean.Vir.RuntimeM, InterfaceEffect.runtime),
       (``Lean.Vir.Browser.DomM, .dom), (``Lean.Vir.React.ReactM, .react)] do
     let ty := project (mkApp (mkConst ``Carrier.mk) (mkApp (mkConst name) string))
     expect "effect identity" ((← effectResult? ty) == some (effect, string))

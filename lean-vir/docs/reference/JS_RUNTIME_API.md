@@ -210,7 +210,7 @@ instances must call `_initialize()` once before any other export.
 
 - Loads descriptor-ordered format-14 `.irpkg` sets (never `.olean` or raw `.ir`).
 - Host imports are synchronous, capped at **15** JS value arguments (erased
-  parameters and IO world tokens are separate), and never await Promises
+  parameters and world tokens are separate), and never await Promises
   (suspending Lean on a Promise requires a future JSPI boundary).
 - `.irpkg` bytes and embedded manifests are trusted generated artifacts
   ([REVIEW_ASSUMPTIONS.md](../development/REVIEW_ASSUMPTIONS.md),

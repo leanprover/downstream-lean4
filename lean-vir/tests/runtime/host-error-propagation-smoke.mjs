@@ -29,7 +29,7 @@ try {
     path, join(temp, "host-error.report.md"), "--target-module", "HostErrorPropagation",
     ...[
       "newCounter", "readCounter", "failThenWork", "failureCallback",
-      "invoke", "invocationCallback", "failLean", "makeIoFailureCallback",
+      "invoke", "invocationCallback", "failLean", "makeFailureCallback",
     ].map(x => prefix + x),
   ]);
   assert.equal(generated.status, 0, generated.stderr || generated.stdout);
@@ -102,15 +102,15 @@ try {
       }
     }
     for (const method of ["call", "callTimed"]) {
-      assert.throws(() => runtime[method](prefix + "failLean"), /IO action failed:.*Lean IO failure/,
+      assert.throws(() => runtime[method](prefix + "failLean"), /IO action failed:.*Lean failure/,
         "a null result must still report the Lean call error");
       assert.equal(runtime.call(prefix + "readCounter", counter), 0n);
     }
-    const ioFailureCallback = runtime.call(prefix + "makeIoFailureCallback");
+    const failureCallback = runtime.call(prefix + "makeFailureCallback");
     assert.throws(
-      () => ioFailureCallback(0),
-      /IO callback failed:.*Lean IO callback failure/,
-      "closure IO errors should retain the Lean IO.Error text",
+      () => failureCallback(0),
+      /IO callback failed:.*Lean callback failure/,
+      "closure errors should retain the Lean message",
     );
     // Exercise the complete dispatcher, including transactional cleanup. The
     // proxy's diagnostic inspection tries to perform a real nested Lean/host effect.
@@ -153,7 +153,7 @@ try {
     assert.equal(countLiveCallbacks(runtime.hostState), 0);
   }
 
-  // The host error is caught by Lean inside this one exported IO action. The
+  // The host error is caught by Lean inside this one exported action. The
   // call-wide diagnostic must still quarantine subsequent imports: the second
   // effect must not run, and reaching a pure import with the poisoned result
   // must retire this interpreter instead of presenting a successful value.
@@ -169,10 +169,10 @@ namespace HostErrorQuarantine
 @[vir_js "test.quarantine.fail"] opaque failHost : RuntimeM Unit
 @[vir_js "test.quarantine.effect"] opaque laterEffect (value : Js.String) : RuntimeM Unit
 @[vir_js "test.quarantine.pure"] opaque pureProbe (value : Js.String) : Js.String := value
-@[vir_export] def catchThenEffect (value : Js.String) : IO Unit := do
-  try failHost.run catch _ => pure ()
-  try (laterEffect value).run catch _ => pure ()
-@[vir_export] def catchThenContinue (value : Js.String) : IO Js.String := do
+@[vir_export] def catchThenEffect (value : Js.String) : RuntimeM Unit := do
+  try failHost catch _ => pure ()
+  try laterEffect value catch _ => pure ()
+@[vir_export] def catchThenContinue (value : Js.String) : RuntimeM Js.String := do
   catchThenEffect value
   pure (pureProbe value)
 end HostErrorQuarantine`,
@@ -227,7 +227,7 @@ end HostErrorQuarantine`,
     quarantineRuntime.dispose();
   }
 
-  console.log("real-Wasm host IO errors stop Lean/host continuation; identity, nested calls and reuse PASS");
+  console.log("real-Wasm host errors stop Lean/host continuation; identity, nested calls and reuse PASS");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

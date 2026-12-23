@@ -899,7 +899,7 @@ for (const [name, change] of [
   [
     "effect",
     (e) => {
-      e["Root.run"].effect = "io";
+      e["Root.run"].effect = "runtime";
     },
   ],
 ])

@@ -54,9 +54,8 @@ def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Exc
   -- Apply the same check to package selection and native wrapper generation.
   if let some info := env.find? spec.name then
     if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
-      unless effect == .io do
-        throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
-          error layout. Use an ordinary IO or value result and handle it in Lean."
+      throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
+        error layout. Return an ordinary value, such as `Except String α`, and handle it in Lean."
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
   return {

@@ -32,8 +32,11 @@ namespace Fatal
 @[vir_export] def invoke (fn : Js.Function1 Js.Any Unit) : RuntimeM Unit := invokeHost fn
 @[vir_export] def identity (x : Js.Any) : Js.Any := x
 @[vir_js "fatal.init"] opaque initFailure (x : Unit) : Unit := x
-@[vir_export] def initPure : IO Unit := pure (initFailure ())
-@[vir_export] def leanError : IO Unit := throw (IO.userError "recoverable")
+def initPure : IO Unit := pure (initFailure ())
+-- Keep the initializer action in the package. Exports cannot return \`IO\`.
+@[noinline] def initializers : Array (IO Unit) := #[initPure]
+@[vir_export] def initializerCount : Nat := initializers.size
+@[vir_export] def leanError : RuntimeM Unit := throw (.new "recoverable")
 end Fatal`,
   });
   const built = project.build();
@@ -117,7 +120,7 @@ end Fatal`,
       }
     } finally { failure = originalFailure; }
   });
-  await test("ordinary IO failure remains reusable and other instances stay usable", async () => {
+  await test("ordinary Lean failure remains reusable and other instances stay usable", async () => {
     const good = await fresh();
     const bad = await fresh();
     const value = { marker: true };

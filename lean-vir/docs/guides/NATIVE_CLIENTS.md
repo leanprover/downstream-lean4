@@ -65,10 +65,12 @@ VirPackage       -> VirCompiler, VirPackageFormat
 VirCompiler      -> VirPackageFormat
 VirResourceCore  -> VirPackageFormat
 VirResourceEmbed -> VirResourceCore
+VirRuntime       -> VirCompiler
 ```
 
 - `VirCompiler`: markers, classifier, host metadata, interface encoding, import cache.
 - `VirPackageFormat`: pure format, JSON, `Name`, and hashing utilities.
+- `VirRuntime`: `RuntimeM`, `RuntimeRef` and `Lean.Vir.Error`, for effectful exports.
 - `VirPackage`: package generation without resource preparation or Wasm builds.
 - `VirResourceCore` / `VirResourceEmbed`: pure resource-bundle values and embedding macros without runtime acquisition.
 

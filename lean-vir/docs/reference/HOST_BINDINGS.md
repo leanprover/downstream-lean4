@@ -29,7 +29,7 @@ hook-ordering, or dependency-completeness guarantees beyond React/JS.
 ## Lean boundary types
 
 Ordinary `@[vir_js "..."]` imports accept up to **15** JS value arguments
-(leading erased type/proof/proposition-typeclass parameters and the final IO
+(leading erased type/proof/proposition-typeclass parameters and the final
 world token are stripped by a generated IR wrapper; proofs precede runtime
 arguments):
 

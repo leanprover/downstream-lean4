@@ -133,9 +133,9 @@ export async function runFreshPackageSmoke({ freshDir, wasmBytes }) {
   assert.equal(aliasCallbackEntry.args[0].type.value.tag, "function");
   assert.equal(aliasCallbackEntry.args[0].type.native.metadata.signature.args[0].type.tag, "nat");
   assert.equal(aliasCallbackEntry.args[0].type.native.metadata.signature.result.type.tag, "nat");
-  const aliasIoEntry = manifestEntry(aliasManifest, "aliasIoBump");
-  assert.equal(aliasIoEntry.effect, "io");
-  assert.equal(aliasIoEntry.result.native.type.tag, "nat");
+  const aliasRuntimeEntry = manifestEntry(aliasManifest, "aliasRuntimeBump");
+  assert.equal(aliasRuntimeEntry.effect, "runtime");
+  assert.equal(aliasRuntimeEntry.result.native.type.tag, "nat");
 
   const duplicateSource = join(freshDir, "DuplicateExportNames.lean");
   const duplicatePackage = join(freshDir, "duplicate-entry-names.irpkg");

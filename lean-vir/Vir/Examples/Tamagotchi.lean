@@ -346,37 +346,27 @@ def uiRenameFromDom : DomM PetState := do
   render current "rename"
   pure current
 
-def mountCallback
-    (selector event : String)
-    (callback : Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
-  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
-      (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
-  | none => pure 0
-  | some element =>
-      element.addEventListener
-        (← Lean.Vir.JsValue.ofString event) (← Lean.Vir.Browser.EventListener.ofLean callback)
-      pure 1
+open Lean.Vir.Browser (AbortSignal Document EventListener)
 
-def mountAction (action : Action) : DomM Nat :=
-  mountCallback ("[data-action='" ++ action.label ++ "']") "click" fun _event =>
-    discard <| uiStepFromDom action
+private def mountCallback (signal : AbortSignal) (selector event : String)
+    (callback : DomM PetState) : DomM Unit := do
+  let doc ← Document.current
+  let some element := Lean.Vir.Js.Nullable.toOption (← doc.querySelector (← Lean.Vir.JsValue.ofString selector))
+    | return
+  let listener ← EventListener.ofLean fun _ => discard callback
+  element.addEventListener (← Lean.Vir.JsValue.ofString event) listener (signal := signal)
 
-def uiMountFromDom : DomM Nat := do
-  let _ ← uiResetFromDom
-  let mut mounted := 0
-  for action in #[feed, play, nap, wake, ignore] do
-    let count ← mountAction action
-    mounted := mounted + count
-  let resetCount ← mountCallback "#pet-reset-button" "click" fun _event =>
+/-- The demo keeps the controls until the provider retires. A caller that
+removes the controls sooner can invoke the native cleanup immediately. -/
+def uiMountFromDom : DomM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit)) := do
+  let setup ← AbortSignal.setup (← DomM.domCallback fun (signal : AbortSignal) => do
     discard uiResetFromDom
-  mounted := mounted + resetCount
-  let artCount ← mountCallback "#pet-art-toggle" "change" fun _event =>
-    discard uiResetFromDom
-  mounted := mounted + artCount
-  let renameCount ← mountCallback "#pet-name-input" "change" fun _event =>
-    discard uiRenameFromDom
-  mounted := mounted + renameCount
-  pure mounted
+    for action in #[feed, play, nap, wake, ignore] do
+      mountCallback signal ("[data-action='" ++ action.label ++ "']") "click" (uiStepFromDom action)
+    mountCallback signal "#pet-reset-button" "click" uiResetFromDom
+    mountCallback signal "#pet-art-toggle" "change" uiResetFromDom
+    mountCallback signal "#pet-name-input" "change" uiRenameFromDom)
+  Lean.Vir.Js.Function.call0 setup
 
 end Tamagotchi
 

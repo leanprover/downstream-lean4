@@ -61,8 +61,10 @@ followed by IR params, result type, and (for functions) body.
 | Tag | Manifest effect | World args | Error payload |
 | ---: | --- | ---: | --- |
 | 0 | `pure` | 0 | None |
-| 1 | `io` | 1 | `IO.Error` |
 | 2 | `runtime`, `dom`, `react` | 1 | `Lean.Vir.Error` (`.lean String`, `.js` handle) |
+
+Tag 1 is Lean's `IO`, which the Wasm runtime uses only for module initializers.
+Packages cannot declare it.
 
 The loader checks every top-level tag against the manifest before
 initialization; closures take their effect from their validated manifest
@@ -112,7 +114,7 @@ and `maxJp` frame bounds per declaration (`sorryDep? = none`).
 ### Host import boundaries
 
 Host slots are 0-based `u32` indices in append order (max **15** JS value args;
-`erasedPrefixArgs` + IO world are separate IR parameters; use explicit `Unit`
+`erasedPrefixArgs` + world token are separate IR parameters; use explicit `Unit`
 or an effectful result to avoid zero-arity pure externs):
 
 | Boundary | Accepted interface |

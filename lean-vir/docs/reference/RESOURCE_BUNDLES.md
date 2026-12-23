@@ -204,7 +204,7 @@ try {
 ### Browser lifecycle
 
 - **`program.status`:** read-only `"active"`, `"failed"`, or `"disposed"`.
-  Ordinary Lean IO errors and unknown declaration names keep `"active"`; an
+  Ordinary Lean errors and unknown declaration names keep `"active"`; an
   escaping Wasm trap retires the instance (`"failed"`). **Failed is not
   disposed:** call `dispose()` before creating a replacement and never
   auto-replay a failed effectful call.

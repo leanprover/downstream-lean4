@@ -70,7 +70,9 @@ protected regions small.
 `RuntimeM` runs over a world token that only VIR creates, so Lean's `IO`
 functions do not type-check in VIR code, even after unfolding `RuntimeM`.
 Lean's file, process and console functions do not work in the browser. Use the
-JavaScript API instead, such as `Browser.Console.log`.
+JavaScript API instead, such as `Browser.Console.log`. For the same reason,
+exports, startup hooks, callbacks and JavaScript imports cannot have an `IO`
+type. Use `RuntimeM`, `DomM` or `ReactM`.
 
 `throw (IO.userError "…")` does not compile in these monads either: a monad
 has exactly one untyped error type. Write `throw (.new "…")`.
@@ -78,6 +80,17 @@ has exactly one untyped error type. Write `throw (.new "…")`.
 Native code, such as a test under `lake test`, runs a runtime action with
 `RuntimeM.run : RuntimeM α → IO α`. A Lean error becomes an `IO.userError` with
 the same message.
+
+A module initializer is the one place where a VIR program still uses `IO`. Use
+`RuntimeM.run` there to create state that exports share:
+
+```lean
+initialize counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
+
+@[vir_export] def next : RuntimeM Nat := do
+  counter.modify (· + 1)
+  counter.get
+```
 
 ## Which failures are recoverable?
 

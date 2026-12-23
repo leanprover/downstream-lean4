@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [examples] Retire the demo pet controls with their browser provider.
+   After a trapped callback, reinitialization attaches one fresh listener
+   per control. `Tamagotchi.uiMountFromDom` now returns an optional native
+   cleanup function in place of the listener count (#364).
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
@@ -45,6 +49,15 @@
    `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
    `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
    one (#371).
+ - [lean] `@[vir_export]`, `@[vir_startup]`, callbacks and `@[vir_js]` imports
+   reject Lean's `IO`, which does not run in the browser. Change `IO α` to
+   `RuntimeM α`, `throw (IO.userError "…")` to `throw (.new "…")`, and drop
+   `RuntimeM.run`. For state shared by exports, replace
+   `initialize r : IO.Ref α ← IO.mkRef a` with
+   `initialize r : RuntimeRef α ← (RuntimeRef.new a).run` (#372).
+ - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
+   export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
+   (#372).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm

@@ -126,7 +126,7 @@ for (const [field, mutate] of [
 // An independently rewritten binary summary must also fail with an unchanged
 // (and therefore still checksum-valid) manifest.
 for (const [field, offset, value] of [
-  ["effect", 0, 1],
+  ["effect", 0, 2],
   ["argument count", 1, 2],
   ["boxed boundary", 2, 1],
 ]) {

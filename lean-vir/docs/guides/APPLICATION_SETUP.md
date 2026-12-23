@@ -33,8 +33,10 @@ public def QuickstartApp.Program.greet (name : String) : String :=
   "Hello, " ++ name
 ```
 
-- **`@[vir_export]`** exposes a pure, `RuntimeM α`, or `IO α` declaration to
-  `program.call("<Full.Decl.Name>", ...)` (all calls run synchronously from JS).
+- **`@[vir_export]`** exposes a pure, `RuntimeM α`, `DomM α` or `ReactM α`
+  declaration to `program.call("<Full.Decl.Name>", ...)` (all calls run
+  synchronously from JS). Lean's `IO` is rejected, because it does not run in
+  the browser ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md#runtimem-is-not-io)).
 - **`@[vir_startup]`** also exports a zero-argument `Unit` (or supported-effect
   `Unit`) hook with `startup: true` in the manifest. Under `createProgram`,
   startup hooks are ordinary callables invoked via `program.call(...)` (the

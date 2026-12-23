@@ -159,7 +159,7 @@ try {
         "def markedStartup : Lean.Vir.Browser.DomM Unit := pure ()",
         "",
         "abbrev StartupResult := Unit",
-        "abbrev StartupAction := IO StartupResult",
+        "abbrev StartupAction := Lean.Vir.RuntimeM StartupResult",
         "",
         "@[vir_startup]",
         "def markedAliasStartup : StartupAction := pure ()",
@@ -243,7 +243,7 @@ try {
   assert.equal(manifestEntry(markedManifest, "markedOpaque").startup, false);
   assert.equal(manifestEntry(markedManifest, "markedLater").startup, false);
   for (const [entryName, effect] of [
-    ["markedAliasStartup", "io"],
+    ["markedAliasStartup", "runtime"],
     ["markedLaterStartup", "pure"],
     ["markedReactStartup", "react"],
     ["markedRuntimeStartup", "runtime"],
@@ -536,11 +536,11 @@ try {
         "",
         "namespace MarkedUnsupportedDependency",
         "",
-        "def environmentHome : IO String := do",
-        '  return (← IO.getEnv "HOME").getD ""',
+        "@[noinline] unsafe def environmentHome : String :=",
+        '  (unsafeBaseIO (IO.getEnv "HOME")).getD ""',
         "",
         "@[vir_export]",
-        "def home : IO String := environmentHome",
+        "unsafe def home : String := environmentHome",
         "",
         "end MarkedUnsupportedDependency",
         "",
@@ -609,9 +609,8 @@ try {
         "namespace StartupDependency",
         "",
         "@[vir_startup]",
-        "def home : IO Unit := do",
-        '  let _ ← IO.getEnv "HOME"',
-        "  pure ()",
+        "unsafe def home : Lean.Vir.RuntimeM Unit := do",
+        '  if (unsafeBaseIO (IO.getEnv "HOME")).isNone then throw (.new "no HOME")',
         "",
         "end StartupDependency",
         "",
@@ -709,7 +708,30 @@ try {
         "def badStartup (_n : Nat) : Lean.Vir.Browser.DomM Unit := pure ()",
         "",
         "@[vir_startup]",
-        "def badStartupResult : IO Nat := pure 1",
+        "def badStartupResult : Lean.Vir.RuntimeM Nat := pure 1",
+        "",
+        "@[vir_startup]",
+        "def leanIOStartup : IO Unit := pure ()",
+        "",
+        "@[vir_export]",
+        "def leanIOExport (n : Nat) : IO Nat := pure n",
+        "",
+        "@[vir_export]",
+        "def leanEIOExport : EIO String Nat := pure 1",
+        "",
+        "@[vir_export]",
+        "def leanBaseIOExport : BaseIO Nat := pure 1",
+        "",
+        "abbrev AppIO := IO",
+        "",
+        "@[vir_export]",
+        "def leanIOAlias : AppIO Nat := pure 1",
+        "",
+        "@[vir_export]",
+        "def leanIOCallback : Lean.Vir.RuntimeM (Nat → IO Nat) := pure fun n => pure n",
+        "",
+        "@[vir_js \"test.io\"]",
+        "opaque leanIOImport : IO Unit",
         "",
         "@[vir_startup]",
         "def badPureStartupResult : Nat := 1",
@@ -735,7 +757,7 @@ try {
   );
   assert.match(
     badStartupOutput,
-    /invalid `@\[vir_startup\]` declaration `badStartupResult`: VIR startup hooks using `IO` must return `Unit`; got `Nat`/,
+    /invalid `@\[vir_startup\]` declaration `badStartupResult`: VIR startup hooks using `RuntimeM` must return `Unit`; got `Nat`/,
   );
   assert.match(
     badStartupOutput,
@@ -743,8 +765,25 @@ try {
   );
   assert.match(
     badStartupOutput,
-    /invalid `@\[vir_startup\]` declaration `unsupportedStartupEffect`: `Option` is not an accepted VIR startup effect; use `RuntimeM`, `IO`, `DomM`, or `ReactM`, each returning `Unit`/,
+    /invalid `@\[vir_startup\]` declaration `unsupportedStartupEffect`: `Option` is not an accepted VIR startup effect; use `RuntimeM`, `DomM`, or `ReactM`, each returning `Unit`/,
   );
+  assert.match(
+    badStartupOutput,
+    /`leanIOStartup`: `IO` is not an accepted VIR startup effect; use `RuntimeM`, `DomM`, or `ReactM`, each returning `Unit`/,
+  );
+  const leanIOReason = "Lean's `IO` does not run in the browser; use `RuntimeM`, `DomM`, or `ReactM` instead";
+  for (const [name, site] of [
+    ["leanIOExport", "result type `IO Nat`"],
+    ["leanEIOExport", "result type `EIO String Nat`"],
+    ["leanBaseIOExport", "result type `BaseIO Nat`"],
+    ["leanIOAlias", "result type `AppIO Nat`"],
+    ["leanIOCallback", "callback result type `IO Nat`"],
+    ["leanIOImport", "result type `IO Unit`"],
+  ]) {
+    const message = badStartupOutput.replaceAll(/\s+/g, " ").split("error:")
+      .find(part => part.includes(`\`${name}\``));
+    assert.ok(message?.includes(site) && message.includes(leanIOReason), `${name}: ${message}`);
+  }
   assert.match(
     badStartupOutput,
     /invalid `@\[vir_startup\]` declaration `startupProof`: theorems do not have executable IR; mark a definition instead/,

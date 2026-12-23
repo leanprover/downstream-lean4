@@ -22,7 +22,7 @@ unmangled `extern "C"` symbols.
 
 - **Runtime errors:** Return a pure value, or an explicit `Except String α`
   for fallible calls, to use a provider from `RuntimeM`; `RuntimeM` is not
-  `IO`, so an `IO` provider is callable only from `IO` code. Direct
+  `IO`, so only a module initializer can call an `IO` provider. Direct
   `RuntimeM`/`DomM`/`ReactM` results are rejected on native externs (keep
   runtime actions in Lean and use `@[vir_js]` for JS calls).
 

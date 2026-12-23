@@ -23,7 +23,6 @@ before runtime-layout and JavaScript-interface classification.
 /-- Module-safe identity of an accepted exported effect constructor. -/
 public inductive EffectKind where
   | runtime
-  | io
   | dom
   | react
   deriving BEq, Repr
@@ -31,7 +30,6 @@ public inductive EffectKind where
 /-- User-facing name of an accepted VIR effect. -/
 public def EffectKind.label : EffectKind → String
   | .runtime => "RuntimeM"
-  | .io => "IO"
   | .dom => "DomM"
   | .react => "ReactM"
 
@@ -84,13 +82,17 @@ public inductive StartupSignatureError where
 /-- Classify a type constructor as one of VIR's accepted exported effects. -/
 public def effectKind? : Lean.Name → Option EffectKind
   | `Lean.Vir.RuntimeM => some .runtime
-  | `IO => some .io
   | `Lean.Vir.Browser.DomM => some .dom
   | `Lean.Vir.React.ReactM => some .react
   | _ => none
 
 private def isEffectHead (name : Lean.Name) : Bool :=
   (effectKind? name).isSome
+
+/-- Lean's own `IO` monads. They do not run in the browser, so VIR interfaces
+reject them. Keep these heads folded so that diagnostics can name them. -/
+public def isLeanIO (name : Lean.Name) : Bool :=
+  name == `IO || name == `EIO || name == `BaseIO
 
 /-- Preserve a startup preflight failure for Lean's user-facing pretty printer. -/
 public def StartupSignatureError.toMessageData : StartupSignatureError → Lean.MessageData
@@ -102,8 +104,8 @@ public def StartupSignatureError.toMessageData : StartupSignatureError → Lean.
   | .nonUnitResult (some effect) result =>
       m!"VIR startup hooks using `{effect.label}` must return `Unit`; got `{result}`"
   | .unsupportedEffect head =>
-      m!"`{head}` is not an accepted VIR startup effect; use `RuntimeM`, `IO`, `DomM`, \
-        or `ReactM`, each returning `Unit`"
+      m!"`{head}` is not an accepted VIR startup effect; use `RuntimeM`, `DomM`, or \
+        `ReactM`, each returning `Unit`"
   | .malformedEffect effect argumentCount =>
       m!"VIR startup effect `{effect.label}` expects one result type, got {argumentCount}"
 
@@ -130,7 +132,7 @@ private def unfoldAbbrevHead? (env : Lean.Environment)
 /--
 Unfold reducible abbreviation heads until reaching one the caller preserves or
 a non-abbreviation. Preserving interface constructors prevents effects such as
-`IO` from reducing through their runtime implementation.
+`RuntimeM` from reducing through their runtime implementation.
 -/
 public partial def reduceTypeAliases
     (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Lean.CoreM Lean.Expr := do
@@ -151,7 +153,7 @@ public partial def nativeResultEffect? (env : Lean.Environment) (type : Lean.Exp
     | none => effectKind? type.getAppFn.constName
 
 private def preserveMarkerTypeHead (name : Lean.Name) : Bool :=
-  name == `Unit || isEffectHead name
+  name == `Unit || isEffectHead name || isLeanIO name
 
 private def isUnitType (type : Lean.Expr) : Lean.CoreM Bool := do
   let type ← reduceTypeAliases preserveMarkerTypeHead type

@@ -268,11 +268,10 @@ def emitExternEntry (ext : NativeExtern) : EmitM Unit := do
       emitArray ext.params emitParam
       emitType ext.resultType
 
-/-- Application ABI. Both effectful layouts take one world argument. -/
+/-- Application ABI. Tag 1 is Lean's `IO`, which only module initializers use. -/
 private def emitCallEffect (effect : Vir.Interface.InterfaceEffect) : EmitM Unit :=
   match effect with
   | .pure => emitU8 0
-  | .io => emitU8 1
   | .runtime | .dom | .react => emitU8 2
 
 def emitHostImport (entry : HostImport) : EmitM Unit := do

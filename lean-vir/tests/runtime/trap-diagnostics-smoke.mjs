@@ -13,7 +13,9 @@ try {
   const project = await createRuntimeModuleProject(join(dir, "modules"), {
     TrapDiagnostics: `module
 meta import Vir.Attributes
+public import Vir.Runtime
 public section
+open Lean.Vir
 namespace TrapDiagnostics
 def go : Nat → Nat
   | 0 => 0
@@ -21,24 +23,20 @@ def go : Nat → Nat
 @[vir_export] def depth (n : Nat) : Nat := go n
 -- Its IR body is unreachable code, which the interpreter rejects.
 @[vir_export] unsafe def unreachableBody (n : Nat) : Nat := (unsafeCast n : Empty).elim
-@[vir_export] unsafe def readTakenRef : IO Nat := do
-  let ref ← IO.mkRef (1 : Nat)
-  let _ ← ref.take
+unsafe def take (ref : RuntimeRef Nat) : RuntimeM Nat := by
+  unfold RuntimeRef at ref
+  unfold RuntimeM
+  exact liftM (ref.take : ST World Nat)
+@[vir_export] unsafe def readTakenRef : RuntimeM Nat := do
+  let ref ← RuntimeRef.new (1 : Nat)
+  let _ ← take ref
   ref.get
-@[vir_export] unsafe def retakeTakenRef : IO Nat := do
-  let ref ← IO.mkRef (1 : Nat)
-  let _ ← ref.take
-  ref.take
+@[vir_export] unsafe def retakeTakenRef : RuntimeM Nat := do
+  let ref ← RuntimeRef.new (1 : Nat)
+  let _ ← take ref
+  take ref
 @[vir_export] def panicking (n : Nat) : Nat := if n == 0 then panic! "zero" else n
 @[vir_export] def element (n : Nat) : Nat := #[1, 2, 3][n]!
-@[vir_export] def throwKind (kind : Nat) : IO Nat := throw <| match kind with
-  | 0 => .noFileOrDirectory "a.txt" 2 "missing"
-  | 1 => .permissionDenied (some "a.txt") 13 "denied"
-  | 2 => .invalidArgument none 22 "bad"
-  | 3 => .unsupportedOperation 95 "none"
-  | 4 => .otherError 4294967295 "other"
-  | 5 => .unexpectedEof
-  | _ => .userError "user"
 @[vir_export] def errorText : String :=
   toString (IO.Error.noFileOrDirectory "a.txt" 2 "missing")
 end TrapDiagnostics`,
@@ -109,25 +107,12 @@ end TrapDiagnostics`,
     }
   });
 
-  await test("every IO.Error reports its text and leaves the runtime usable", async () => {
+  await test("an IO.Error with an OS code can be formatted", async () => {
     const runtime = await fresh();
     try {
-      for (const [kind, message] of [
-        "no such file or directory (error code: 2)\n  file: a.txt",
-        "denied (error code: 13)\n  file: a.txt",
-        "invalid argument (error code: 22, bad)",
-        "unsupported operation (error code: 95, none)",
-        "other (error code: 4294967295)",
-        "end of file",
-        "user",
-      ].entries()) {
-        assert.throws(() => runtime.call("TrapDiagnostics.throwKind", kind),
-          { message: `IO action failed: ${message}` });
-        assert.equal(runtime.failure, null);
-      }
-      // Native formatting agrees with Lean code interpreted from the package.
       assert.equal(runtime.call("TrapDiagnostics.errorText"),
         "no such file or directory (error code: 2)\n  file: a.txt");
+      assert.equal(runtime.failure, null);
     } finally { runtime.dispose(); }
   });
 

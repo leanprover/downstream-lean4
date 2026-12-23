@@ -43,7 +43,8 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 
 ## Monotonic time & native floating-point math
 
-- **Time:** `IO.monoNanosNow` / `IO.monoMsNow` read WASI `CLOCK_MONOTONIC`
+- **Time:** In module initializers (exports cannot use `IO`),
+  `IO.monoNanosNow` / `IO.monoMsNow` read WASI `CLOCK_MONOTONIC`
   (backed by `performance.now()`, clamped non-decreasing per instance; other
   clocks return `ENOSYS`).
 - **Float / Float32 math:** Ordinary Lean operations (e.g. `Float.exp`, `fma`,
@@ -126,7 +127,7 @@ with a fresh factory instance; see
   `vir_call_error` only on `0`). Does not use `interpreter::run_main`.
 - **Host imports (`@[vir_js]`):** Preparation replaces each host extern with an
   IR wrapper invoking `vir_js_dispatch_0`..`15` (max 15 JS value args outside
-  erased prefix and IO world; nullary pure host externs are rejected—use `Unit`
+  erased prefix and world token; nullary pure host externs are rejected—use `Unit`
   or an effect). `vir_resource_is_null` tests `null` directly in Wasm via
   `table.get` + `ref.is_null` (monomorphic `JsHandle` parameter).
 - **Callbacks:** `vir_closure_apply_objects` borrows the function from its
