@@ -138,11 +138,11 @@ variable (n)
 
 /-- The ring congruence of matrices with entries related by `c`. -/
 def matrix (c : RingCon R) : RingCon (Matrix n n R) where
-  r M N := ∀ i j, c (M i j) (N i j)
+  Rel M N := ∀ i j, c (M i j) (N i j)
   -- note: kept `fun` to distinguish `RingCon`'s binders from `r`'s binders.
-  iseqv.refl _ := fun _ _ ↦ c.refl _
-  iseqv.symm h := fun _ _ ↦ c.symm <| h _ _
-  iseqv.trans h₁ h₂ := fun _ _ ↦ c.trans (h₁ _ _) (h₂ _ _)
+  equiv.refl _ := fun _ _ ↦ c.refl _
+  equiv.symm h := fun _ _ ↦ c.symm <| h _ _
+  equiv.trans h₁ h₂ := fun _ _ ↦ c.trans (h₁ _ _) (h₂ _ _)
   add' h₁ h₂ := fun _ _ ↦ c.add (h₁ _ _) (h₂ _ _)
   mul' h₁ h₂ := fun _ _ ↦ c.finsetSum _ fun _ _ => c.mul (h₁ _ _) (h₂ _ _)
 
@@ -199,10 +199,10 @@ variable {n}
 
 /-- The congruence relation induced by `c` on `single i j`. -/
 def ofMatrix [DecidableEq n] (c : RingCon (Matrix n n R)) : RingCon R where
-  r x y := ∀ i j, c (single i j x) (single i j y)
-  iseqv.refl _ := fun _ _ ↦ c.refl _
-  iseqv.symm h := fun _ _ ↦ c.symm <| h _ _
-  iseqv.trans h₁ h₂ := fun _ _ ↦ c.trans (h₁ _ _) (h₂ _ _)
+  Rel x y := ∀ i j, c (single i j x) (single i j y)
+  equiv.refl _ := fun _ _ ↦ c.refl _
+  equiv.symm h := fun _ _ ↦ c.symm <| h _ _
+  equiv.trans h₁ h₂ := fun _ _ ↦ c.trans (h₁ _ _) (h₂ _ _)
   add' h₁ h₂ := fun _ _ ↦ by simpa [single_add] using c.add (h₁ _ _) (h₂ _ _)
   mul' h₁ h₂ := fun i j ↦ by simpa using c.mul (h₁ i i) (h₂ i j)
 

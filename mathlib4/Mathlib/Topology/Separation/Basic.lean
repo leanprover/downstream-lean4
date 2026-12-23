@@ -295,7 +295,7 @@ variable [R0Space X] {x y : X}
 
 /-- In an R₀ space, the `Specializes` relation is symmetric, dot notation version. -/
 theorem Specializes.symm (h : x ⤳ y) : y ⤳ x :=
-  specializes_symm.symm x y h
+  specializes_symm.symm h
 
 /-- In an R₀ space, the `Specializes` relation is symmetric, `Iff` version. -/
 theorem specializes_comm : x ⤳ y ↔ y ⤳ x := ⟨Specializes.symm, Specializes.symm⟩
@@ -312,17 +312,18 @@ alias ⟨Specializes.inseparable, _⟩ := specializes_iff_inseparable
 
 theorem Topology.IsInducing.r0Space [TopologicalSpace Y] {f : Y → X} (hf : IsInducing f) :
     R0Space Y where
-  specializes_symm.symm a b := by
-    simpa only [← hf.specializes_iff] using Specializes.symm
+  specializes_symm.symm {x y} h := by
+    rw [← hf.specializes_iff] at h ⊢
+    exact h.symm
 
 instance {p : X → Prop} : R0Space {x // p x} := IsInducing.subtypeVal.r0Space
 
 instance [TopologicalSpace Y] [R0Space Y] : R0Space (X × Y) where
-  specializes_symm.symm _ _ h := h.fst.symm.prod h.snd.symm
+  specializes_symm.symm h := h.fst.symm.prod h.snd.symm
 
 instance {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)] [∀ i, R0Space (X i)] :
     R0Space (∀ i, X i) where
-  specializes_symm.symm _ _ h := specializes_pi.2 fun i ↦ (specializes_pi.1 h i).symm
+  specializes_symm.symm h := specializes_pi.2 fun i ↦ (specializes_pi.1 h i).symm
 
 lemma R0Space.closure_singleton (x : X) : closure {x} = (𝓝 x).ker := by
   ext; simp [ker_nhds_eq_specializes, ← specializes_iff_mem_closure, specializes_comm]
@@ -472,7 +473,7 @@ theorem t1Space_tfae (X : Type u) [TopologicalSpace X] :
     simp only [← closure_subset_iff_isClosed, specializes_iff_mem_closure, subset_def,
       mem_singleton_iff, eq_comm]
   tfae_have 10 ↔ 11 :=
-    ⟨fun h => ⟨⟨fun _ _ h₂ => h h₂.specializes⟩, ⟨⟨fun _ _ h₂ => specializes_of_eq (h h₂).symm⟩⟩⟩,
+    ⟨fun h => ⟨⟨fun _ _ h₂ => h h₂.specializes⟩, ⟨⟨fun h₂ => specializes_of_eq (h h₂).symm⟩⟩⟩,
       fun ⟨_, _⟩ _ _ h => (h.antisymm h.symm).eq⟩
   tfae_finish
 
@@ -863,7 +864,7 @@ theorem Set.Finite.continuousOn [T1Space X] [TopologicalSpace Y] {s : Set X} (hs
 
 theorem SeparationQuotient.t1Space_iff : T1Space (SeparationQuotient X) ↔ R0Space X := by
   rw [r0Space_iff, ((t1Space_tfae (SeparationQuotient X)).out 1 10 :)]
-  refine ⟨fun h ↦ ⟨fun x y xspecy ↦ ?_⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨fun {x y} xspecy ↦ ?_⟩, ?_⟩
   · rw [← IsInducing.specializes_iff isInducing_mk, h xspecy] at *
   · -- TODO is there are better way to do this,
     -- so the case split produces `SeparationQuotient.mk` directly, rather than `Quot.mk`?
@@ -871,7 +872,7 @@ theorem SeparationQuotient.t1Space_iff : T1Space (SeparationQuotient X) ↔ R0Sp
     rintro h ⟨x⟩ ⟨y⟩ sxspecsy
     change mk _ = mk _
     have xspecy : x ⤳ y := isInducing_mk.specializes_iff.mp sxspecsy
-    have yspecx : y ⤳ x := h.symm x y xspecy
+    have yspecx : y ⤳ x := h.symm xspecy
     rw [mk_eq_mk, inseparable_iff_specializes_and]
     exact ⟨xspecy, yspecx⟩
 
@@ -962,7 +963,7 @@ export R1Space (specializes_or_disjoint_nhds)
 variable [R1Space X] {x y : X}
 
 instance (priority := 100) : R0Space X where
-  specializes_symm.symm _ _ h := (specializes_or_disjoint_nhds _ _).resolve_right <| fun hd ↦
+  specializes_symm.symm h := (specializes_or_disjoint_nhds _ _).resolve_right <| fun hd ↦
     h.not_disjoint hd.symm
 
 theorem disjoint_nhds_nhds_iff_not_specializes : Disjoint (𝓝 x) (𝓝 y) ↔ ¬x ⤳ y :=

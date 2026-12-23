@@ -951,13 +951,13 @@ instance : Std.Refl (α := AffineSubspace k P) Parallel where
   refl := .refl
 
 instance : Std.Symm (α := AffineSubspace k P) Parallel where
-  symm _ _ := .symm
+  symm := .symm
 
 instance : IsTrans (AffineSubspace k P) Parallel where
   trans _ _ _ := .trans
 
-theorem Parallel.equivalence : Equivalence (α := AffineSubspace k P) Parallel :=
-  ⟨.refl, .symm, .trans⟩
+theorem Parallel.equivalence : Std.Equiv (α := AffineSubspace k P) Parallel :=
+  { refl := .refl, symm := .symm, trans := .trans }
 
 theorem Parallel.direction_eq {s₁ s₂ : AffineSubspace k P} (h : s₁ ∥ s₂) :
     s₁.direction = s₂.direction := by

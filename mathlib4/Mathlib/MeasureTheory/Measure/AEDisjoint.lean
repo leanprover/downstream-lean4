@@ -57,7 +57,7 @@ protected theorem eq (h : AEDisjoint μ s t) : μ (s ∩ t) = 0 :=
 protected theorem symm (h : AEDisjoint μ s t) : AEDisjoint μ t s := by rwa [AEDisjoint, inter_comm]
 
 instance stdSymm : Std.Symm (AEDisjoint μ) where
-  symm _ _ := AEDisjoint.symm
+  symm := AEDisjoint.symm
 
 @[deprecated (since := "2026-06-10")] protected alias symmetric := AEDisjoint.stdSymm
 

@@ -203,8 +203,8 @@ theorem trans {s₁ s₂ s₃ : S.Splitting} (h₁ : S.IsConj s₁ s₂) (h₂ :
 /-- The setoid of splittings with `N`-conjugacy -/
 @[to_additive /-- The setoid of splittings with `N`-conjugacy -/]
 def setoid : Setoid S.Splitting where
-  r := S.IsConj
-  iseqv :=
+  Rel := S.IsConj
+  equiv :=
   { refl := refl S
     symm := symm S
     trans := trans S }

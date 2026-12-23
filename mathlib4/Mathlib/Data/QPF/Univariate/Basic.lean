@@ -202,7 +202,7 @@ theorem Wrepr_equiv (x : q.P.W) : Wequiv (Wrepr x) x := by
 /-- Define the fixed point as the quotient of trees under the equivalence relation `Wequiv`. -/
 @[instance_reducible]
 def Wsetoid : Setoid q.P.W :=
-  ⟨Wequiv, @Wequiv.refl _ _, @Wequiv.symm _ _, @Wequiv.trans _ _⟩
+  ⟨Wequiv, { refl := @Wequiv.refl _ _, symm := @Wequiv.symm _ _, trans := @Wequiv.trans _ _ }⟩
 
 attribute [local instance] Wsetoid
 

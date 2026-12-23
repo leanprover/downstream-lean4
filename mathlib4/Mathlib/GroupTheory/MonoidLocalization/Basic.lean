@@ -155,8 +155,8 @@ submonoid of `M`, whose quotient is the localization of `M` at `S`. -/]
 def r' : Con (M × S) := by
   -- note we multiply by `c` on the left so that we can later generalize to `•`
   refine
-    { r := fun a b : M × S ↦ ∃ c : S, ↑c * (↑b.2 * a.1) = c * (a.2 * b.1)
-      iseqv := ⟨fun a ↦ ⟨1, rfl⟩, fun ⟨c, hc⟩ ↦ ⟨c, hc.symm⟩, ?_⟩
+    { Rel := fun a b : M × S ↦ ∃ c : S, ↑c * (↑b.2 * a.1) = c * (a.2 * b.1)
+      equiv := { refl := fun a ↦ ⟨1, rfl⟩, symm := fun ⟨c, hc⟩ ↦ ⟨c, hc.symm⟩, trans := ?_ }
       mul' := ?_ }
   · rintro a b c ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
     use t₂ * t₁ * b.2
@@ -194,7 +194,7 @@ theorem r_iff_exists {x y : M × S} : r S x y ↔ ∃ c : S, ↑c * (↑y.2 * x.
   simp only [r_eq_r' S, r', Con.rel_mk]
 
 @[to_additive]
-theorem r_iff_oreEqv_r {x y : M × S} : r S x y ↔ (OreLocalization.oreEqv S M).r x y := by
+theorem r_iff_oreEqv_r {x y : M × S} : r S x y ↔ (OreLocalization.oreEqv S M).Rel x y := by
   simp +instances only [r_iff_exists, Subtype.exists, exists_prop, OreLocalization.oreEqv,
     smul_eq_mul, Submonoid.mk_smul]
   constructor

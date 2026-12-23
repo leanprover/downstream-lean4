@@ -122,7 +122,7 @@ lemma Rel'.symm {x y : X₁ ⊕ X₂} (h : Rel' f g x y) :
 
 variable (f g)
 
-lemma equivalence_rel' [Mono f] : _root_.Equivalence (Rel' f g) where
+lemma equivalence_rel' [Mono f] : Std.Equiv (Rel' f g) where
   refl := Rel'.refl
   symm h := h.symm
   trans := by

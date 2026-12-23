@@ -68,8 +68,8 @@ def LeftCosetEquivalence (s : Set α) (a b : α) :=
   a • s = b • s
 
 @[to_additive leftAddCosetEquivalence_rel]
-theorem leftCosetEquivalence_rel (s : Set α) : Equivalence (LeftCosetEquivalence s) :=
-  @Equivalence.mk _ (LeftCosetEquivalence s) (fun _ => rfl) Eq.symm Eq.trans
+theorem leftCosetEquivalence_rel (s : Set α) : Std.Equiv (LeftCosetEquivalence s) :=
+  { refl := fun _ => rfl, symm := Eq.symm, trans := Eq.trans }
 
 /-- Equality of two right cosets `s * a` and `s * b`. -/
 @[to_additive RightAddCosetEquivalence /-- Equality of two right cosets `s + a` and `s + b`. -/]
@@ -77,8 +77,8 @@ def RightCosetEquivalence (s : Set α) (a b : α) :=
   op a • s = op b • s
 
 @[to_additive rightAddCosetEquivalence_rel]
-theorem rightCosetEquivalence_rel (s : Set α) : Equivalence (RightCosetEquivalence s) :=
-  @Equivalence.mk _ (RightCosetEquivalence s) (fun _a => rfl) Eq.symm Eq.trans
+theorem rightCosetEquivalence_rel (s : Set α) : Std.Equiv (RightCosetEquivalence s) :=
+  { refl := fun _a => rfl, symm := Eq.symm, trans := Eq.trans }
 
 end CosetMul
 

@@ -177,8 +177,8 @@ lemma Walk.reachable_of_mem_support {u v x y} {w : G.Walk u v} (hx : x ∈ w.sup
 
 variable (G)
 
-theorem reachable_is_equivalence : Equivalence G.Reachable :=
-  Equivalence.mk (@Reachable.refl _ G) (@Reachable.symm _ G) (@Reachable.trans _ G)
+theorem reachable_is_equivalence : Std.Equiv G.Reachable :=
+  { refl := @Reachable.refl _ G, symm := @Reachable.symm _ G, trans := @Reachable.trans _ G }
 
 /-- Distinct vertices are not reachable in the empty graph. -/
 @[simp]

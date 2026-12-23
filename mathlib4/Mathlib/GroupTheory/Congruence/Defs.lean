@@ -60,14 +60,14 @@ open Function Setoid
 preserves addition. -/
 structure AddCon [Add M] extends Setoid M where
   /-- Additive congruence relations are closed under addition -/
-  add' : ∀ {w x y z}, r w x → r y z → r (w + y) (x + z)
+  add' : ∀ {w x y z}, Rel w x → Rel y z → Rel (w + y) (x + z)
 
 /-- A congruence relation on a type with a multiplication is an equivalence relation which
 preserves multiplication. -/
 @[to_additive AddCon]
 structure Con [Mul M] extends Setoid M where
   /-- Congruence relations are closed under multiplication -/
-  mul' : ∀ {w x y z}, r w x → r y z → r (w * y) (x * z)
+  mul' : ∀ {w x y z}, Rel w x → Rel y z → Rel (w * y) (x * z)
 
 /-- The equivalence relation underlying an additive congruence relation. -/
 add_decl_doc AddCon.toSetoid
@@ -101,7 +101,10 @@ relation. -/
 @[to_additive /-- The inductively defined smallest additive congruence relation containing
 a given binary relation. -/]
 def conGen [Mul M] (r : M → M → Prop) : Con M :=
-  ⟨⟨ConGen.Rel r, ⟨ConGen.Rel.refl, ConGen.Rel.symm, ConGen.Rel.trans⟩⟩, ConGen.Rel.mul⟩
+  ⟨⟨ConGen.Rel r,
+    { refl := ConGen.Rel.refl
+      symm := ConGen.Rel.symm
+      trans := ConGen.Rel.trans }⟩, ConGen.Rel.mul⟩
 
 namespace Con
 
@@ -123,7 +126,7 @@ instance : Inhabited (Con M) :=
 @[to_additive (attr := macro_inline)
 /-- A coercion from an additive congruence relation to its underlying binary relation. -/]
 instance : FunLike (Con M) M (M → Prop) where
-  coe c := c.r
+  coe c := c.Rel
   coe_injective x y h := by
     rcases x with ⟨⟨x, _⟩, _⟩
     rcases y with ⟨⟨y, _⟩, _⟩
@@ -133,7 +136,7 @@ instance : FunLike (Con M) M (M → Prop) where
 variable (c)
 
 @[to_additive (attr := simp)]
-theorem rel_eq_coe (c : Con M) : c.r = c :=
+theorem rel_eq_coe (c : Con M) : c.Rel = c :=
   rfl
 
 /-- Congruence relations are reflexive. -/
@@ -154,7 +157,7 @@ protected theorem trans {x y z} : c x y → c y z → c x z := c.toSetoid.trans'
 protected theorem mul {w x y z} : c w x → c y z → c (w * y) (x * z) := c.mul'
 
 @[to_additive (attr := simp)]
-theorem rel_mk {s : Setoid M} {h a b} : Con.mk s h a b ↔ r a b :=
+theorem rel_mk {s : Setoid M} {h a b} : Con.mk s h a b ↔ Rel a b :=
   Iff.rfl
 
 /-- Given a type `M` with a multiplication, a congruence relation `c` on `M`, and elements of `M`
@@ -317,9 +320,11 @@ theorem le_def {c d : Con M} : c ≤ d ↔ ∀ {x y}, c x y → d x y :=
 an addition. -/]
 instance : InfSet (Con M) where
   sInf S :=
-    { r := fun x y => ∀ c : Con M, c ∈ S → c x y
-      iseqv := ⟨fun x c _ => c.refl x, fun h c hc => c.symm <| h c hc,
-        fun h1 h2 c hc => c.trans (h1 c hc) <| h2 c hc⟩
+    { Rel := fun x y => ∀ c : Con M, c ∈ S → c x y
+      equiv :=
+        { refl := fun x c _ => c.refl x
+          symm := fun h c hc => c.symm <| h c hc
+          trans := fun h1 h2 c hc => c.trans (h1 c hc) <| h2 c hc }
       mul' := fun h1 h2 c hc => c.mul (h1 c hc) <| h2 c hc }
 
 /-- The infimum of a set of congruence relations is the same as the infimum of the set's image

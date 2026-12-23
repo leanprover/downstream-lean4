@@ -46,16 +46,19 @@ We use this to partition permutations in `Matrix.det_zero_of_row_eq`, such that 
 sums up to `0`.
 -/
 @[instance_reducible]
-def modSwap (i j : α) : Setoid (Perm α) :=
-  ⟨fun σ τ => σ = τ ∨ σ = swap i j * τ, fun σ => Or.inl (refl σ), fun {σ τ} h =>
-    Or.casesOn h (fun h => Or.inl h.symm) fun h => Or.inr (by rw [h, swap_mul_self_mul]),
-    fun {σ τ υ} hστ hτυ => by
-    rcases hστ with hστ | hστ <;> rcases hτυ with hτυ | hτυ <;>
-      (try rw [hστ, hτυ, swap_mul_self_mul]) <;>
-      simp [hστ, hτυ]⟩
+def modSwap (i j : α) : Setoid (Perm α) where
+  Rel σ τ := σ = τ ∨ σ = swap i j * τ
+  equiv :=
+    { refl := fun σ => Or.inl (refl σ)
+      symm := fun {σ τ} h =>
+        Or.casesOn h (fun h => Or.inl h.symm) fun h => Or.inr (by rw [h, swap_mul_self_mul])
+      trans := fun {σ τ υ} hστ hτυ => by
+        rcases hστ with hστ | hστ <;> rcases hτυ with hτυ | hτυ <;>
+          (try rw [hστ, hτυ, swap_mul_self_mul]) <;>
+          simp [hστ, hτυ] }
 
 noncomputable instance {α : Type*} [Fintype α] [DecidableEq α] (i j : α) :
-    DecidableRel (modSwap i j).r :=
+    DecidableRel (modSwap i j).Rel :=
   fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
 /-- Given a list `l : List α` and a permutation `f : Perm α` such that the nonfixed points of `f`

@@ -247,7 +247,7 @@ theorem M.bisim {α : TypeVec n} (R : P.M α → P.M α → Prop)
     exact IH _ _ (h'' _)
 
 set_option backward.isDefEq.respectTransparency false in
-theorem M.bisim₀ {α : TypeVec n} (R : P.M α → P.M α → Prop) (h₀ : Equivalence R)
+theorem M.bisim₀ {α : TypeVec n} (R : P.M α → P.M α → Prop) (h₀ : Std.Equiv R)
     (h : ∀ x y, R x y → (id ::: Quot.mk R) <$$> M.dest _ x = (id ::: Quot.mk R) <$$> M.dest _ y)
     (x y) (r : R x y) : x = y := by
   apply M.bisim P R _ _ _ r

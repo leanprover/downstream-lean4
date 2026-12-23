@@ -291,8 +291,8 @@ Left homotopy is an equivalence relation on the edges of `X`.
 Remark: We could have equivalently chosen right homotopy, as shown by `homotopicL_iff_homotopicR`.
 -/
 instance instSetoidEdge (x y : X _⦋0⦌₂) : Setoid (Edge x y) where
-  r := HomotopicL
-  iseqv := ⟨fun _ ↦ HomotopicL.refl, HomotopicL.symm, HomotopicL.trans⟩
+  Rel := HomotopicL
+  equiv := { refl := fun _ ↦ HomotopicL.refl, symm := HomotopicL.symm, trans := HomotopicL.trans }
 
 namespace HomotopyCategory₂
 

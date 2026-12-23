@@ -50,12 +50,12 @@ theorem eq_of_mem_eqv_class {c : Set (Set α)} (H : ∀ a, ∃! b ∈ c, a ∈ b
 /-- Makes an equivalence relation from a set of sets partitioning α. -/
 @[instance_reducible]
 def mkClasses (c : Set (Set α)) (H : ∀ a, ∃! b ∈ c, a ∈ b) : Setoid α where
-  r x y := ∀ s ∈ c, x ∈ s → y ∈ s
-  iseqv.refl := fun _ _ _ hx => hx
-  iseqv.symm := fun {x _y} h s hs hy => by
+  Rel x y := ∀ s ∈ c, x ∈ s → y ∈ s
+  equiv.refl := fun _ _ _ hx => hx
+  equiv.symm := fun {x _y} h s hs hy => by
     obtain ⟨t, ⟨ht, hx⟩, _⟩ := H x
     rwa [eq_of_mem_eqv_class H hs hy ht (h t ht hx)]
-  iseqv.trans := fun {_x _ _} h1 h2 s hs hx => h2 s hs (h1 s hs hx)
+  equiv.trans := fun {_x _ _} h1 h2 s hs hx => h2 s hs (h1 s hs hx)
 
 /-- Makes the equivalence classes of an equivalence relation. -/
 def classes (r : Setoid α) : Set (Set α) :=

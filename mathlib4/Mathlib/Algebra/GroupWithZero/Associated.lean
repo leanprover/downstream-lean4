@@ -54,15 +54,15 @@ protected theorem trans [Monoid M] : ∀ {x y z : M}, x ~ᵤ y → y ~ᵤ z → 
 
 instance [Monoid M] : IsEquiv M Associated where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 /-- The setoid of the relation `x ~ᵤ y` iff there is a unit `u` such that `x * u = y` -/
 @[instance_reducible]
 protected def setoid (M : Type*) [Monoid M] :
     Setoid M where
-  r := Associated
-  iseqv := ⟨Associated.refl, Associated.symm, Associated.trans⟩
+  Rel := Associated
+  equiv := { refl := Associated.refl, symm := Associated.symm, trans := Associated.trans }
 
 theorem map {M N : Type*} [Monoid M] [Monoid N] {F : Type*} [FunLike F M N] [MonoidHomClass F M N]
     (f : F) {x y : M} (ha : Associated x y) : Associated (f x) (f y) := by
@@ -426,7 +426,7 @@ theorem quotient_mk_eq_mk [Monoid M] (a : M) : ⟦a⟧ = Associates.mk a :=
   rfl
 
 @[simp]
-theorem quot_mk_eq_mk [Monoid M] (a : M) : Quot.mk Setoid.r a = Associates.mk a :=
+theorem quot_mk_eq_mk [Monoid M] (a : M) : Quot.mk Setoid.Rel a = Associates.mk a :=
   rfl
 
 @[simp]

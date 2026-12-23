@@ -543,7 +543,7 @@ theorem TendstoUniformlyOn.lowerHemicontinuousOn (htendsto : TendstoUniformlyOn 
   filter_upwards [hSmeet, self_mem_nhdsWithin] with x ⟨w, hwFN, hwball⟩ hx_s
   obtain ⟨v, hvf, hvw⟩ := ((mem_hausdorffEntourage U (f x) (F N x)).mp (hN x hx_s)).2 hwFN
   exact ⟨v, hvf, hWsub <| hU₁comp
-    ⟨w, hU_le_U₁ hvw, hUcomp ⟨z₀, hU'sub hwball, hUsym.symm _ _ hz₀y₀⟩⟩⟩
+    ⟨w, hU_le_U₁ hvw, hUcomp ⟨z₀, hU'sub hwball, hUsym.symm hz₀y₀⟩⟩⟩
 
 /-- If a net of upper hemicontinuous set-valued functions converges uniformly
 (along a filter `l`) in the Hausdorff uniformity to a set-valued function `f` with
@@ -576,7 +576,7 @@ theorem TendstoUniformlyOn.upperHemicontinuousOn (htendsto : TendstoUniformlyOn 
   obtain ⟨z, hzFN, hyz⟩ := ((mem_hausdorffEntourage U (f x) (F N x)).mp (hN x hx_s)).1 hy
   obtain ⟨y₀, hy₀f, hy₀z⟩ := hFNx hzFN
   -- then use that `U ○ U.symm ⊆ u` to conclude
-  exact hWu y₀ hy₀f (hVcomp ⟨z, hUsub hyz, hVsym.symm _ _ (hUsub hy₀z)⟩)
+  exact hWu y₀ hy₀f (hVcomp ⟨z, hUsub hyz, hVsym.symm (hUsub hy₀z)⟩)
 
 /-- A net of lower hemicontinuous set-valued functions converging uniformly (along a
 filter `l`) in the Hausdorff uniformity has a lower hemicontinuous limit -/

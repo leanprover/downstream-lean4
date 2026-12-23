@@ -101,7 +101,7 @@ theorem Std.Symm.swap_eq [Std.Symm r] : swap r = r :=
 @[deprecated (since := "2026-06-10")] alias Symmetric.swap_eq := Std.Symm.swap_eq
 
 theorem flip_eq_iff : flip r = r ↔ Std.Symm r :=
-  ⟨fun h ↦ ⟨fun _ _ ↦ congr_fun₂ h .. |>.mp⟩, fun _ ↦ Std.Symm.flip_eq⟩
+  ⟨fun h ↦ ⟨fun {_ _} ↦ congr_fun₂ h .. |>.mp⟩, fun _ ↦ Std.Symm.flip_eq⟩
 
 theorem swap_eq_iff : swap r = r ↔ Std.Symm r :=
   flip_eq_iff
@@ -116,7 +116,7 @@ instance Std.Refl.comap [Std.Refl r] (f : α → β) : Std.Refl (r on f) where
   refl a := refl <| f a
 
 instance Std.Symm.comap [Std.Symm r] (f : α → β) : Std.Symm (r on f) where
-  symm _ _ hab := symm_of r hab
+  symm hab := symm_of r hab
 
 @[deprecated (since := "2026-06-10")] alias Symmetric.comap := Std.Symm.comap
 
@@ -125,8 +125,10 @@ instance IsTrans.comap [IsTrans β r] (f : α → β) : IsTrans α (r on f) wher
 
 instance IsEquiv.comap [IsEquiv β r] (f : α → β) : IsEquiv α (r on f) where
 
-theorem Equivalence.comap (h : Equivalence r) (f : α → β) : Equivalence (r on f) :=
-  ⟨fun a ↦ h.refl (f a), h.symm, h.trans⟩
+theorem Std.Equiv.comap (h : Std.Equiv r) (f : α → β) : Std.Equiv (r on f) :=
+  { refl := fun a ↦ h.refl (f a), symm := h.symm, trans := h.trans }
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.comap := Std.Equiv.comap
 
 end Comap
 
@@ -245,7 +247,7 @@ lemma _root_.Std.Refl.map {r : α → α → Prop} [Std.Refl r] {f : α → β} 
 
 instance _root_.Std.Symm.map {r : α → α → Prop} [Std.Symm r] (f : α → β) :
     Std.Symm (Relation.Map r f f) where
-  symm _ _ := by
+  symm {_ _} := by
     rintro ⟨x, y, hxy, rfl, rfl⟩
     exact ⟨y, x, symm hxy, rfl, rfl⟩
 
@@ -255,10 +257,10 @@ lemma _root_.IsTrans.map {r : α → α → Prop} [IsTrans α r] {f : α → β}
     (hf : ∀ x y, f x = f y → r x y) : IsTrans β (Relation.Map r f f) := by
   grind [isTrans_def]
 
-lemma map_equivalence {r : α → α → Prop} (hr : Equivalence r) (f : α → β) (hf : f.Surjective)
-    (hf_ker : ∀ x y, f x = f y → r x y) : Equivalence (Relation.Map r f f) where
-  refl := hr.stdRefl.map hf |>.refl
-  symm := @(hr.stdSymm.map f |>.symm)
+lemma map_equivalence {r : α → α → Prop} (hr : Std.Equiv r) (f : α → β) (hf : f.Surjective)
+    (hf_ker : ∀ x y, f x = f y → r x y) : Std.Equiv (Relation.Map r f f) where
+  refl := hr.toRefl.map hf |>.refl
+  symm := hr.toSymm.map f |>.symm
   trans := @(hr.isTrans.map hf_ker |>.trans)
 
 lemma map_mono {r s : α → β → Prop} {f : α → γ} {g : β → δ} (h : r ≤ s) :
@@ -427,7 +429,7 @@ instance : Std.Refl (ReflGen r) :=
   ⟨@refl α r⟩
 
 instance stdSymm [Std.Symm r] : Std.Symm (ReflGen r) where
-  symm _ _
+  symm
     | refl => refl
     | single h => single <| symm h
 
@@ -465,7 +467,7 @@ theorem symm : SymmGen r a b → SymmGen r b a :=
   Or.symm
 
 instance : Std.Symm (SymmGen r) where
-  symm _ _ := SymmGen.symm
+  symm := SymmGen.symm
 
 instance decidableRel [DecidableRel r] : DecidableRel (SymmGen r) :=
   fun _ _ ↦ inferInstanceAs (Decidable (_ ∨ _))
@@ -498,7 +500,7 @@ theorem head (hab : r a b) (hbc : ReflTransGen r b c) : ReflTransGen r a c := by
   | tail _ hcd hac => exact hac.tail hcd
 
 instance stdSymm [Std.Symm r] : Std.Symm (ReflTransGen r) where
-  symm x y h := by
+  symm h := by
     induction h with
     | refl => rfl
     | tail _ b c => apply c.head <| symm b
@@ -616,7 +618,7 @@ theorem head'_iff : TransGen r a c ↔ ∃ b, r a b ∧ ReflTransGen r b c := by
   exact ⟨_, had, hdb.tail hbc⟩
 
 instance stdSymm [Std.Symm r] : Std.Symm (TransGen r) where
-  symm x y h := by
+  symm h := by
     induction h with
     | single i => exact .single <| symm i
     | tail _ h₁ h₂ => exact .head (symm h₁) h₂
@@ -811,8 +813,8 @@ section EqvGen
 
 variable (r)
 
-theorem EqvGen.equivalence : Equivalence (@EqvGen α r) :=
-  Equivalence.mk EqvGen.refl (EqvGen.symm _ _) (EqvGen.trans _ _ _)
+theorem EqvGen.equivalence : Std.Equiv (@EqvGen α r) :=
+  { refl := EqvGen.refl, symm := EqvGen.symm _ _, trans := EqvGen.trans _ _ _ }
 
 @[deprecated (since := "2026-10-24")]
 protected alias EqvGen.is_equivalence := EqvGen.equivalence
@@ -972,7 +974,7 @@ theorem le_join_of_refl [Std.Refl r] : r ≤ Join r :=
 @[deprecated (since := "2026-06-30")] alias join_of_single := le_join_of_refl
 
 protected instance Join.symm : Std.Symm (Join r) where
-  symm _ _ := fun ⟨c, hac, hcb⟩ ↦ ⟨c, hcb, hac⟩
+  symm := fun ⟨c, hac, hcb⟩ ↦ ⟨c, hcb, hac⟩
 
 @[deprecated (since := "2026-06-10")] alias symmetric_join := Join.symm
 
@@ -986,15 +988,15 @@ theorem isTrans_join [IsTrans α r] (h : ∀ a b c, r a b → r a c → Join r b
   grind [isTrans_def, Join]
 
 theorem equivalence_join [IsPreorder α r] (h : ∀ a b c, r a b → r a c → Join r b c) :
-    Equivalence (Join r) :=
-  ⟨Join.refl.refl, Join.symm.symm _ _, isTrans_join h |>.trans _ _ _⟩
+    Std.Equiv (Join r) :=
+  { refl := Join.refl.refl, symm := Join.symm.symm, trans := isTrans_join h |>.trans _ _ _ }
 
 theorem equivalence_join_reflTransGen
     (h : ∀ a b c, r a b → r a c → ∃ d, ReflGen r b d ∧ ReflTransGen r c d) :
-    Equivalence (Join (ReflTransGen r)) :=
+    Std.Equiv (Join (ReflTransGen r)) :=
   equivalence_join fun _ _ _ ↦ church_rosser h
 
-theorem join_le_of_equivalence_of_le {r' : α → α → Prop} (hr : Equivalence r) (h : r' ≤ r) :
+theorem join_le_of_equivalence_of_le {r' : α → α → Prop} (hr : Std.Equiv r) (h : r' ≤ r) :
     Join r' ≤ r :=
   fun a b ⟨c, hac, hbc⟩ ↦ hr.trans (h a c hac) (hr.symm <| h b c hbc)
 
@@ -1007,9 +1009,9 @@ theorem reflTransGen_le_of_le {r' : α → α → Prop} [Std.Refl r] [IsTrans α
 @[deprecated (since := "2026-06-30")]
 alias reflTransGen_of_isTrans_reflexive := reflTransGen_le_of_le
 
-theorem reflTransGen_le_of_equivalence_of_le {r' : α → α → Prop} (hr : Equivalence r) :
+theorem reflTransGen_le_of_equivalence_of_le {r' : α → α → Prop} (hr : Std.Equiv r) :
     r' ≤ r → ReflTransGen r' ≤ r :=
-  @reflTransGen_le_of_le _ _ _ hr.stdRefl hr.isTrans
+  @reflTransGen_le_of_le _ _ _ hr.toRefl hr.isTrans
 
 @[deprecated (since := "2026-06-30")]
 alias reflTransGen_of_equivalence := reflTransGen_le_of_equivalence_of_le
@@ -1031,10 +1033,14 @@ theorem Quot.eqvGen_exact (H : Quot.mk r a = Quot.mk r b) : EqvGen r a b :=
 theorem Quot.eqvGen_sound (H : EqvGen r a b) : Quot.mk r a = Quot.mk r b :=
   H.rec (fun _ _ ↦ Quot.sound) (fun _ ↦ rfl) (fun _ _ _ ↦ .symm) (fun _ _ _ _ _ ↦ .trans)
 
-theorem Equivalence.eqvGen_iff (h : Equivalence r) : EqvGen r a b ↔ r a b :=
-  ⟨fun h ↦ by induction h <;> grind [Equivalence], .rel a b⟩
+theorem Std.Equiv.eqvGen_iff (h : Std.Equiv r) : EqvGen r a b ↔ r a b :=
+  ⟨fun h' ↦ by induction h' <;> grind [h.refl, h.symm, h.trans], .rel a b⟩
 
-theorem Equivalence.eqvGen_eq (h : Equivalence r) : EqvGen r = r :=
+@[deprecated (since := "2026-12-22")] alias Equivalence.eqvGen_iff := Std.Equiv.eqvGen_iff
+
+theorem Std.Equiv.eqvGen_eq (h : Std.Equiv r) : EqvGen r = r :=
   funext fun _ ↦ funext fun _ ↦ propext h.eqvGen_iff
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.eqvGen_eq := Std.Equiv.eqvGen_eq
 
 end EqvGen

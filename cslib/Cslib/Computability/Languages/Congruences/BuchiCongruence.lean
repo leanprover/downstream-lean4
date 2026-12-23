@@ -38,12 +38,12 @@ following two conditions hold:
 from `s` to `t` via an accepting states. -/
 @[implicit_reducible]
 def BuchiCongruence (na : Buchi State Symbol) : RightCongruence Symbol where
-  eq.r u v :=
+  eq.Rel u v :=
     ∀ s t, (u ∈ na.pairLang s t ↔ v ∈ na.pairLang s t) ∧
       (u ∈ na.pairViaLang na.accept s t ↔ v ∈ na.pairViaLang na.accept s t)
-  eq.iseqv.refl := by grind
-  eq.iseqv.symm := by grind
-  eq.iseqv.trans := by grind
+  eq.equiv.refl := by grind
+  eq.equiv.symm := by grind
+  eq.equiv.trans := by grind
   right_cov.elim := by
     grind only [Covariant, → LTS.pairLang_split, <= LTS.pairLang_append, → LTS.pairViaLang_split,
       <= LTS.pairViaLang_append_pairLang, <= LTS.pairLang_append_pairViaLang]

@@ -221,11 +221,11 @@ lemma sk_nequiv : ¬ Join (ReflTransGen Red) S K := by
 theorem isBool_injective (x y : SKI) (u v : Bool) (hx : IsBool u x) (hy : IsBool v y)
     (hxy : Join (ReflTransGen Red) x y) : u = v := by
   have h : Join (ReflTransGen Red) (if u then S else K) (if v then S else K) := by
-    apply join_mRed_equivalence.trans (y := x ⬝ S ⬝ K)
+    apply join_mRed_equivalence.trans (b := x ⬝ S ⬝ K)
     · apply join_mRed_equivalence.symm
       apply Relation.Join.single
       exact hx S K
-    · apply join_mRed_equivalence.trans (y := y ⬝ S ⬝ K)
+    · apply join_mRed_equivalence.trans (b := y ⬝ S ⬝ K)
       · exact join_mRed_head K <| join_mRed_head S hxy
       · apply Relation.Join.single
         exact hy S K
@@ -261,10 +261,10 @@ theorem isChurch_injective (x y : SKI) (n m : Nat) (hx : IsChurch n x) (hy : IsC
   suffices Join (ReflTransGen Red) (churchK n) (churchK m) by
     apply churchK_injective
     exact eq_of_join_mRed_redexFree this (churchK_redexFree n) (churchK_redexFree m)
-  apply join_mRed_equivalence.trans (y := x ⬝ K ⬝ K)
+  apply join_mRed_equivalence.trans (b := x ⬝ K ⬝ K)
   · simp_rw [churchK_church]
     exact join_mRed_equivalence.symm <| Relation.Join.single (hx K K)
-  · apply join_mRed_equivalence.trans (y := y ⬝ K ⬝ K)
+  · apply join_mRed_equivalence.trans (b := y ⬝ K ⬝ K)
     · apply join_mRed_head; apply join_mRed_head; assumption
     · simp_rw [churchK_church]
       exact Relation.Join.single (hy K K)
