@@ -58,6 +58,15 @@
  - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
    export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
    (#372).
+ - [runtime] Every synchronous `RuntimeM`/`DomM`/`ReactM` host-binding throw,
+   missing binding, wrong arity, conversion error, and unexpected Promise is
+   now catchable in Lean as `Lean.Vir.Error.js` (no per-provider recovery
+   marker). Uncaught `.js` values leave exports, callbacks, and startup hooks
+   with exact JavaScript identity; uncaught `.lean` errors throw
+   `new Error(message)` without `"IO action/callback failed"` prefixes. Failed
+   rollback (`AggregateError`), resource-root exhaustion, pure-import throws,
+   and Wasm traps permanently retire the runtime across synchronous re-entry
+   (#375).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm

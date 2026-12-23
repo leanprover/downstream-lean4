@@ -43,7 +43,6 @@ const SDK_PAYLOADS = [
   ["js/runtime/constructor-scratch.js", "web/src/runtime/constructor-scratch.js"],
   ["js/runtime/vir-codec.js", "web/src/runtime/vir-codec.js"],
   ["js/runtime/host-state.js", "web/src/runtime/host-state.js"],
-  ["js/runtime/recoverable.js", "web/src/runtime/recoverable.js"],
   ["js/runtime/object-abi.js", "web/src/runtime/object-abi.js"],
   ["js/runtime/object-abi-exports.js", "web/src/runtime/object-abi-exports.js"],
   ["js/runtime/interface-effects.js", "web/src/runtime/interface-effects.js"],

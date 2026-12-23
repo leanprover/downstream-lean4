@@ -88,7 +88,10 @@ Every repository change—including documentation and maintenance fixes—uses a
 Direct pushes to `main` or a maintenance branch require an explicit maintainer
 exception.
 
-1. Keep work local until the maintainer asks for a PR, publication, or landing.
+1. Assigned writers may push feature branches and open or update draft PRs
+   for review and CI without per-PR approval; keep merges, direct pushes to
+   `main`, releases, and asset publications gated on explicit maintainer
+   approval.
 2. Verify the current base, head, selected review, and applicable CI checks on
    that head; recheck after any rebase or integration-order change.
 3. Wait for explicit maintainer approval in conversation or on the PR before

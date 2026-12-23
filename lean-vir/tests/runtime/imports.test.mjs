@@ -186,14 +186,23 @@ test("hostless linking remains available but VIR hooks require host state", () =
   }
 });
 
-test("attached host hooks retain object-call error recording", () => {
+test("attached host hooks retire on uncaught faults and record disposal errors", () => {
   const error = new Error("host failure");
-  let recorded;
+  let retired;
   const module = importModule("env", "vir_js_call_objects");
-  const imports = createVirImports(module, {}, {
+  const faultImports = createVirImports(module, {}, {
     callObjects() { throw error; },
-    recordCallError(value) { recorded = value; },
+    retireWithFault(value) { retired = value; return value; },
   });
-  assert.equal(new WebAssembly.Instance(module, imports).exports.call(), 0);
+  assert.throws(() => new WebAssembly.Instance(module, faultImports).exports.call(), e => e === error);
+  assert.equal(retired, error);
+
+  let recorded;
+  const disposedImports = createVirImports(module, {}, {
+    disposed: true,
+    callObjects() { throw error; },
+    recordUncaughtValue(value) { recorded = value; },
+  });
+  assert.equal(new WebAssembly.Instance(module, disposedImports).exports.call(), 0);
   assert.equal(recorded, error);
 });

@@ -93,18 +93,15 @@ extern "C" lean::object * vir_call_resolved_objects(
     }
     lean::object * result = lean::vir::run_interpreter_function(fn_obj, args.size(), args.data());
     if (result == nullptr) {
-        lean::vir::g_call_error = lean::vir::package_interpreter_entry_error();
+        std::string err = lean::vir::package_interpreter_entry_error();
+        lean::vir::g_call_error = err.empty() ? "object call failed" : std::move(err);
         return nullptr;
     }
     if (is_io) {
         if (!lean_io_result_is_ok(result)) {
             std::string detail = lean::vir::io_result_error_message(result, summary.effect);
             lean_dec(result);
-            lean::vir::g_call_error = "IO action failed";
-            if (!detail.empty()) {
-                lean::vir::g_call_error += ": ";
-                lean::vir::g_call_error += detail;
-            }
+            lean::vir::g_call_error = std::move(detail);
             return nullptr;
         }
         result = lean_io_result_take_value(result);

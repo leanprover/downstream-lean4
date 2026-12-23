@@ -179,8 +179,8 @@ const program = await createProgram({
 
 See [fixtures/HostInterop.lean](../../fixtures/HostInterop.lean) for full
 callback and DOM host-import examples,
-[JS_EXCEPTIONS.md](JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)
-for expected custom-binding errors, and
+[JS_EXCEPTIONS.md](JS_EXCEPTIONS.md#which-failures-are-catchable)
+for synchronous error handling, and
 [HOST_BINDINGS.md](../reference/HOST_BINDINGS.md#custom-targets) for lifecycle
 and rollback rules.
 

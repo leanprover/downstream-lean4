@@ -109,7 +109,7 @@ initialize RuntimeOnly.counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
       assert.equal(runtime.packageInfo.packageCount, 2);
       assert.equal(runtime.call("Lifecycle.answer"), 1n);
       assert.equal(runtime.call("Lifecycle.read"), 1n);
-      assert.throws(() => runtime.call("Lifecycle.failure"), /IO action failed:.*lifecycle failure/);
+      assert.throws(() => runtime.call("Lifecycle.failure"), { name: "Error", message: "lifecycle failure" });
       assert.equal(runtime.call("Lifecycle.read"), 1n, "ordinary Lean failure must preserve initialized globals");
       assert.equal(runtime.exports.vir_finish_ir_package_set(), 0);
       assert.match(runtime.lastPackageError(), /not prepared/);
