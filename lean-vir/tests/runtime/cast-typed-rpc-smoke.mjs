@@ -53,7 +53,7 @@ try {
       function expectShapeError(value, error) {
         assert.match(callback(value), error);
         assert.equal(runtime.exports.vir_resource_roots_active(), roots);
-        assert.equal(runtime.hostState.callError, null);
+        assert.deepEqual(runtime.hostState.callFrames, []);
         assert.equal(runtime.failure, null);
         assert.equal(call("retained", state), "ok");
       }
@@ -166,7 +166,7 @@ try {
         const result = call("readLazyJson", { first: ["allocated", { a: 5 }], bad });
         assert.equal(result.kind, "error");
         assert.equal(runtime.exports.vir_resource_roots_active(), roots);
-        assert.equal(runtime.hostState.callError, null);
+        assert.deepEqual(runtime.hostState.callFrames, []);
       }
 
       const jsonGetterError = new Error("nested JSON reply getter failed");

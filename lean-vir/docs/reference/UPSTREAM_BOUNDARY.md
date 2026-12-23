@@ -134,13 +134,12 @@ with a fresh factory instance; see
   retained cell, takes an invocation-owned ref (safe across reentrant release),
   and consumes `argv`.
 - **Exceptions & traps:** Runtime imports pass a stack-frame exception slot as
-  the 4th argument of `env.vir_js_call_objects` for recoverable built-ins
-  (`Lean.Vir.Error.js`; uncaught values cross `env.vir_js_uncaught` /
-  `vir_runtime_rethrow`). Other effectful throws quarantine that invocation;
-  pure throws or C++ traps record text in `runtime/trap_diagnostics.cpp` and
-  permanently retire the instance (post-trap `dispose()` runs only the six
-  permitted post-trap exports; see
-  [OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
+  the 4th argument of `env.vir_js_call_objects` (`Lean.Vir.Error.js`; uncaught
+  values cross `env.vir_js_uncaught` / `vir_runtime_rethrow` and leave exports
+  unchanged). Failed rollback, resource-root exhaustion, pure throws, or C++
+  traps record text in `runtime/trap_diagnostics.cpp` and permanently retire the
+  instance (post-trap `dispose()` runs only the six permitted post-trap exports;
+  see [OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
 
 ## Explicit limitations
 

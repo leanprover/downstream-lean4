@@ -21,8 +21,8 @@ experimental.
   `@[vir_js]` host imports.
 - [Opaque Lean state](guides/OPAQUE_LEAN_STATE.md): pass Lean values across JS
   and React through `JSL α` handles without serializing.
-- [JavaScript exceptions](guides/JS_EXCEPTIONS.md): catching recoverable host
-  exceptions in `RuntimeM` and returning expected failures from custom bindings.
+- [JavaScript exceptions](guides/JS_EXCEPTIONS.md): catching synchronous host
+  exceptions in `RuntimeM`, exact rethrow, and fatal runtime faults.
 - [Support scope](SUPPORT.md): official runtime and interop boundary versus
   experimental conveniences.
 

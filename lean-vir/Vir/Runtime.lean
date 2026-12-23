@@ -85,8 +85,9 @@ Runs a runtime action from Lean's `IO`: native code, such as a test under
 `lake test`, or an `initialize` declaration.
 
 A Lean error becomes an `IO.userError` with the same message. In the Wasm
-runtime, an uncaught JavaScript value reaches the JavaScript caller: an `Error`
-from the same realm as itself, any other value as the `cause` of a new `Error`.
+runtime, an uncaught JavaScript value leaves exports, callbacks, and startup
+hooks verbatim, while a failing module initializer retires the runtime with an
+`Error` (preserving non-`Error` values as `cause`).
 -/
 @[noinline, nospecialize]
 def run (action : RuntimeM α) : IO α := by

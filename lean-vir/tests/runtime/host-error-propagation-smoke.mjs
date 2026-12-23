@@ -66,7 +66,7 @@ try {
       assert.equal(runtime.call(prefix + "readCounter", counter), 0n, "Lean continuation must not mutate its reference");
       assert.equal(countLiveCallbacks(runtime.hostState), 0, "later callback allocation must not run");
       assert.equal(hostCalls, 0, "later native effects must not run");
-      assert.equal(runtime.hostState.callError, null);
+      assert.deepEqual(runtime.hostState.callFrames, []);
       assert.equal(runtime.hostState.callTimings.length, 0);
       assert.equal(runtime.hostState.resourceRootCounts().active, rootedValues,
         "failed calls must release their temporary argument roots");
@@ -91,7 +91,7 @@ try {
           // another call clears the C++ diagnostic left by the nested failure.
           assert.doesNotThrow(invoke,
             `${outer} must succeed after catching ${nestedMethod}; subsequent call: ${callAfterCatch}`);
-          assert.equal(runtime.hostState.callError, null);
+          assert.deepEqual(runtime.hostState.callFrames, []);
           assert.equal(runtime.hostState.callTimings.length, 0);
           assert.equal(countLiveCallbacks(runtime.hostState), roots);
           assert.equal(runtime.hostState.resourceRootCounts().active, resourceRoots,
@@ -102,47 +102,38 @@ try {
       }
     }
     for (const method of ["call", "callTimed"]) {
-      assert.throws(() => runtime[method](prefix + "failLean"), /IO action failed:.*Lean failure/,
-        "a null result must still report the Lean call error");
+      assert.throws(() => runtime[method](prefix + "failLean"),
+        error => error instanceof Error && error.message === "Lean failure",
+        "a Lean error reports its message without an IO prefix");
       assert.equal(runtime.call(prefix + "readCounter", counter), 0n);
     }
     const failureCallback = runtime.call(prefix + "makeFailureCallback");
     assert.throws(
       () => failureCallback(0),
-      /IO callback failed:.*Lean callback failure/,
-      "closure errors should retain the Lean message",
+      error => error instanceof Error && error.message === "Lean callback failure",
+      "closure errors report the Lean message without an IO prefix",
     );
-    // Exercise the complete dispatcher, including transactional cleanup. The
-    // proxy's diagnostic inspection tries to perform a real nested Lean/host effect.
-    const inspections = [];
-    const nestedFailures = [];
-    let nestedSuccesses = 0;
-    const thrownProxy = new Proxy({}, {
-      getPrototypeOf() {
-        inspections.push(runtime.hostState.callError !== null);
-        shouldThrow = false;
-        try {
-          runtime.call(prefix + "failThenWork", counter);
-          nestedSuccesses++;
-        } catch (error) { nestedFailures.push(error === runtime.hostState.callError); }
-        return Object.prototype;
-      },
+    // Exact-value rethrow must never invoke Proxy traps on an escaping JS throw.
+    const traps = [];
+    const silentProxy = new Proxy({}, {
+      get(_t, prop) { traps.push(`get:${String(prop)}`); throw new Error("trap"); },
+      getPrototypeOf() { traps.push("getPrototypeOf"); throw new Error("trap"); },
+      has(_t, prop) { traps.push(`has:${String(prop)}`); throw new Error("trap"); },
+      ownKeys() { traps.push("ownKeys"); throw new Error("trap"); },
+      getOwnPropertyDescriptor(_t, prop) { traps.push(`gopd:${String(prop)}`); throw new Error("trap"); },
     });
-    failure = thrownProxy;
-    for (const method of ["call", "callTimed"]) {
-      inspections.length = 0;
-      nestedFailures.length = 0;
+    failure = silentProxy;
+    for (const invoke of [
+      () => runtime.call(prefix + "failThenWork", counter),
+      () => runtime.callTimed(prefix + "failThenWork", counter),
+      () => callback(undefined),
+    ]) {
       shouldThrow = true;
-      assert.throws(() => runtime[method](prefix + "failThenWork", counter),
-        error => error.cause === thrownProxy);
-      assert.ok(inspections.length > 0, "the owning boundary inspects the proxy");
-      assert.ok(inspections.every(Boolean), "inspection must follow host-error quarantine");
-      assert.equal(nestedSuccesses, 0, "diagnostic inspection cannot complete a nested Lean call");
-      assert.equal(nestedFailures.length, inspections.length);
-      assert.ok(nestedFailures.every(Boolean), "nested calls reject with the active quarantine error");
-      assert.equal(hostCalls, 0, "diagnostic inspection cannot perform host effects");
+      assert.throws(invoke, error => error === silentProxy);
+      assert.deepEqual(traps, [], "exact rethrow must keep all Proxy traps silent");
+      assert.equal(hostCalls, 0);
       assert.equal(runtime.call(prefix + "readCounter", counter), 0n);
-      assert.equal(runtime.failure, null, "an effectful exception without Wasm unwind stays recoverable");
+      assert.equal(runtime.failure, null, "an effectful exception stays recoverable");
     }
     shouldThrow = false;
     runtime.call(prefix + "failThenWork", counter);
@@ -153,81 +144,86 @@ try {
     assert.equal(countLiveCallbacks(runtime.hostState), 0);
   }
 
-  // The host error is caught by Lean inside this one exported action. The
-  // call-wide diagnostic must still quarantine subsequent imports: the second
-  // effect must not run, and reaching a pure import with the poisoned result
-  // must retire this interpreter instead of presenting a successful value.
-  const quarantineProject = await createRuntimeModuleProject(
-    join(temp, "quarantine-modules"),
+  // Every RuntimeM host throw is catchable in Lean without poisoning later
+  // imports, whereas a throw from a pure import is a terminal fault that
+  // permanently retires the runtime (latching runtime.failure before inspecting
+  // any thrown Proxy).
+  const recoveryProject = await createRuntimeModuleProject(
+    join(temp, "recovery-modules"),
     {
-      HostErrorQuarantine: `module
+      HostErrorRecovery: `module
 meta import Vir.Attributes
 public import Vir.Js
 public section
 open Lean.Vir
-namespace HostErrorQuarantine
-@[vir_js "test.quarantine.fail"] opaque failHost : RuntimeM Unit
-@[vir_js "test.quarantine.effect"] opaque laterEffect (value : Js.String) : RuntimeM Unit
-@[vir_js "test.quarantine.pure"] opaque pureProbe (value : Js.String) : Js.String := value
-@[vir_export] def catchThenEffect (value : Js.String) : RuntimeM Unit := do
-  try failHost catch _ => pure ()
-  try laterEffect value catch _ => pure ()
+namespace HostErrorRecovery
+@[vir_js "test.recovery.fail"] opaque failHost : RuntimeM Unit
+@[vir_js "test.recovery.effect"] opaque laterEffect (value : Js.String) : RuntimeM Unit
+@[vir_js "test.recovery.pure"] opaque pureProbe (value : Js.String) : Js.String := value
 @[vir_export] def catchThenContinue (value : Js.String) : RuntimeM Js.String := do
-  catchThenEffect value
+  try failHost catch _ => pure ()
+  laterEffect value
   pure (pureProbe value)
-end HostErrorQuarantine`,
+@[vir_export] def pureFail (value : Js.String) : Js.String := pureProbe value
+end HostErrorRecovery`,
     },
   );
-  const quarantineBuilt = quarantineProject.build();
-  assert.equal(quarantineBuilt.status, 0,
-    `${quarantineBuilt.stderr}\n${quarantineBuilt.stdout}`);
-  const quarantinePath = join(temp, "host-error-quarantine.irpkg");
-  const quarantineGenerated = quarantineProject.runVirIrpkg([
-    quarantinePath,
-    join(temp, "host-error-quarantine.report.md"),
+  const recoveryBuilt = recoveryProject.build();
+  assert.equal(recoveryBuilt.status, 0,
+    `${recoveryBuilt.stderr}\n${recoveryBuilt.stdout}`);
+  const recoveryPath = join(temp, "host-error-recovery.irpkg");
+  const recoveryGenerated = recoveryProject.runVirIrpkg([
+    recoveryPath,
+    join(temp, "host-error-recovery.report.md"),
     "--target-marked-module",
-    "HostErrorQuarantine",
+    "HostErrorRecovery",
   ]);
-  assert.equal(quarantineGenerated.status, 0,
-    `${quarantineGenerated.stderr}\n${quarantineGenerated.stdout}`);
-  const quarantineFailure = new Error("caught effectful host error");
+  assert.equal(recoveryGenerated.status, 0,
+    `${recoveryGenerated.stderr}\n${recoveryGenerated.stdout}`);
   let laterEffects = 0;
-  let pureCalls = 0;
-  const quarantineRuntime = await createVirRuntimeFactory({
+  let pureShouldThrow = false;
+  const pureInspections = [];
+  let recoveryRuntime;
+  const pureProxy = new Proxy({}, {
+    getPrototypeOf() {
+      pureInspections.push(recoveryRuntime.failure !== null);
+      return Object.prototype;
+    },
+  });
+  recoveryRuntime = await createVirRuntimeFactory({
     wasmBytes: await readFile(
       new URL("../../web/public/vir-upstream.wasm", import.meta.url),
     ),
     hostBindings: {
-      "test.quarantine.fail": () => { throw quarantineFailure; },
-      "test.quarantine.effect": () => { laterEffects += 1; },
-      "test.quarantine.pure": value => { pureCalls += 1; return value; },
+      "test.recovery.fail": () => { throw new Error("catchable custom throw"); },
+      "test.recovery.effect": () => { laterEffects += 1; },
+      "test.recovery.pure": value => {
+        if (pureShouldThrow) throw pureProxy;
+        return value;
+      },
     },
-  }).createRuntime({ irPackageSet: [await readFile(quarantinePath)] });
+  }).createRuntime({ irPackageSet: [await readFile(recoveryPath)] });
   try {
-    assert.throws(() => quarantineRuntime.call("HostErrorQuarantine.catchThenEffect", "blocked"),
-      error => error === quarantineFailure);
-    assert.equal(quarantineRuntime.failure, null,
-      "blocked effectful imports abort the invocation without retiring the instance");
-    assert.equal(laterEffects, 0);
+    assert.equal(recoveryRuntime.call("HostErrorRecovery.catchThenContinue", "ok"), "ok");
+    assert.equal(laterEffects, 1, "catching a custom RuntimeM throw allows subsequent effects");
+    assert.equal(recoveryRuntime.failure, null);
+
+    pureShouldThrow = true;
     assert.throws(
-      () => quarantineRuntime.call("HostErrorQuarantine.catchThenContinue", "blocked"),
-      error => error === quarantineFailure || error?.cause === quarantineFailure,
+      () => recoveryRuntime.call("HostErrorRecovery.pureFail", "boom"),
+      error => error === recoveryRuntime.failure && error.cause === pureProxy,
     );
-    assert.equal(laterEffects, 0,
-      "a caught host exception must block the next effectful import in the same Lean action");
-    assert.equal(pureCalls, 0,
-      "a pure import must not run after the effectful exception poisoned the call");
-    assert.ok(quarantineRuntime.failure instanceof Error,
-      "continuing into a pure import after swallowing an effect error must retire the interpreter");
+    assert.ok(pureInspections.length > 0 && pureInspections.every(Boolean),
+      "fatal pure import failure latches runtime.failure before inspecting a Proxy");
     assert.throws(
-      () => quarantineRuntime.call("HostErrorQuarantine.catchThenContinue"),
+      () => recoveryRuntime.call("HostErrorRecovery.catchThenContinue", "after"),
       /fresh runtime/,
     );
   } finally {
-    quarantineRuntime.dispose();
+    recoveryRuntime.dispose();
   }
 
-  console.log("real-Wasm host errors stop Lean/host continuation; identity, nested calls and reuse PASS");
+  console.log("real-Wasm host errors, exact rethrow, custom recovery and pure fault retirement PASS");
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

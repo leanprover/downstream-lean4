@@ -89,8 +89,8 @@ export function createVirImports(module, overrides = {}, hostState = null) {
   if (hostState !== null) {
     imports.env ??= {};
     imports.env.vir_js_uncaught = (handle) => {
-      if (!hostState.disposed && hostState.callError === null) {
-        hostState.recordCallError(hostState.exports.vir_obj_resource_externref(handle));
+      if (!hostState.disposed) {
+        hostState.recordUncaughtValue(hostState.exports.vir_obj_resource_externref(handle));
       }
     };
     imports.env.vir_js_call_objects = (slot, argvPtr, argc, exceptionPtr) => {
@@ -100,11 +100,16 @@ export function createVirImports(module, overrides = {}, hostState = null) {
         if (runtime?.failure != null) throw runtime.failure;
         return value;
       } catch (error) {
-        // A caught nested trap must not resume an abandoned interpreter frame.
+        // A terminal fault must unwind the Wasm stack immediately so no outer
+        // Lean handler or JS caller can resume a compromised instance.
         if (runtime?.failure != null) throw runtime.failure;
-        // The trampoline knows the failure layout, even after disposal.
-        hostState.recordCallError(error);
-        return 0;
+        // Explicit disposal during a host call is not a runtime fault: record
+        // the primary error for this call frame and let Lean unwind.
+        if (hostState.disposed) {
+          hostState.recordUncaughtValue(error);
+          return 0;
+        }
+        throw hostState.retireWithFault(error);
       }
     };
   }

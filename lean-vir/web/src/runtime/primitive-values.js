@@ -245,7 +245,7 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
         : runtime.exports.vir_obj_float_value(obj);
       codec.scalar = {
         write(bytes, offset, _size, value, label) {
-          if (typeof value !== "number") throw new Error(`${label} must be a number`);
+          if (typeof value !== "number") throw new TypeError(`${label} must be a number`);
           bytes[single ? "setFloat32" : "setFloat64"](offset, value, true);
         },
         read: (bytes, offset) => bytes[single ? "getFloat32" : "getFloat64"](offset, true),

@@ -300,7 +300,7 @@ The block has type `DomM (Option (DomM Unit))`. Lean wraps an action in
 so Lean can infer the inner monad. Write `return none` when there is nothing
 to release. Each setup must finish synchronously. If it throws before returning,
 React never receives a cleanup. Release partial work where it was acquired.
-See [which host failures Lean can recover from](JS_EXCEPTIONS.md#which-failures-are-recoverable)
+See [which failures are catchable](JS_EXCEPTIONS.md#which-failures-are-catchable)
 before relying on `finally` to make further browser calls.
 
 Use `fun signal => do ...` when resources support cancellation or a queued

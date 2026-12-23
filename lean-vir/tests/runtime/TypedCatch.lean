@@ -139,6 +139,32 @@ abbrev AppM := RuntimeM
 
 @[vir_js "test.probe"] opaque probe : RuntimeM Bool
 @[vir_js "test.caught"] opaque recordCatch : RuntimeM Unit
+@[vir_js "test.missing"] opaque missingBinding : RuntimeM Unit
+@[vir_js "test.invokeOuter"] opaque invokeOuter (cb : Js.Function0 Unit) : RuntimeM Bool
+
+@[vir_export] def catchMissing : RuntimeM Js.String := do
+  try
+    missingBinding
+    js#"ok"
+  catch e =>
+    JsValue.ofString ((← e.name?).getD "-")
+
+@[vir_export] def catchProbeName : RuntimeM Js.String := do
+  try
+    discard probe
+    js#"ok"
+  catch e =>
+    JsValue.ofString ((← e.name?).getD "-")
+
+@[vir_export] def makeProbeCallback : RuntimeM (Js.Function0 Unit) :=
+  Js.Function.ofLean0Void (discard probe)
+
+@[vir_export] def catchOuterInvoke (cb : Js.Function0 Unit) : RuntimeM Bool := do
+  try
+    invokeOuter cb
+  catch _ =>
+    recordCatch
+    return false
 
 @[vir_export] def ordered : RuntimeM Js.Any := do
   try
@@ -172,6 +198,33 @@ abbrev AppM := RuntimeM
       recordCatch
       return value
     | e => throw e
+
+@[vir_export] def escapeLeanMessage (msg : String) : RuntimeM Unit :=
+  throw (.new msg)
+
+@[vir_export] def escapeLeanCallback : RuntimeM (String → RuntimeM Unit) :=
+  pure escapeLeanMessage
+
+@[vir_export] def countMany (xs : Array Js.Any) : RuntimeM Nat :=
+  pure xs.size
+
+@[vir_export] def busyCount (xs : Array Js.Any) : RuntimeM Nat := do
+  try
+    let _ ← probe
+    pure 0
+  catch _ =>
+    pure xs.size
+
+@[vir_js "test.pure"] opaque pureProbe (b : Bool) : Bool
+
+@[vir_export] def directPure (b : Bool) : Bool := pureProbe b
+
+@[vir_export] def disposeThenPure (b : Bool) : RuntimeM Bool := do
+  try
+    let _ ← probe
+    pure b
+  finally
+    if pureProbe b then recordOuter
 
 -- The interpreter rejects an unreachable IR body. Exercise retirement from
 -- a nested invocation while an eligible JS provider is still on the stack.

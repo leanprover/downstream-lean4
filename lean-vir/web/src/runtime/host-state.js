@@ -18,7 +18,6 @@ import {
   throwCollectedErrors,
   throwWithCleanup,
 } from "./cleanup.js";
-import { canRecover } from "./recoverable.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
 import { isValueConversionError } from "./primitive-value-normalizers.js";
 import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
@@ -49,9 +48,11 @@ export class VirHostState {
     this.ownsDefaultHostBindings = ownsDefaultHostBindings;
     this.ownedHostBindingsDisposed = false;
     this.runtime = null;
+    this.retireRuntime = null;
     this.leanObjectHandleCells = new Set();
     this.leanObjectHandleTrackingClosed = false;
-    this.callError = null;
+    this.pendingFault = null;
+    this.callFrames = [];
     this.callTimings = [];
     this.finalizerErrorMessages = [];
     this.droppedFinalizerErrors = 0;
@@ -63,8 +64,9 @@ export class VirHostState {
     this.exports = exports;
   }
 
-  attachRuntime(runtime) {
+  attachRuntime(runtime, retireRuntime = null) {
     this.runtime = runtime;
+    this.retireRuntime = retireRuntime;
   }
 
   setManifest(manifest) {
@@ -81,8 +83,39 @@ export class VirHostState {
     this.manifest = manifest;
   }
 
-  clearCallError() {
-    this.callError = null;
+  beginCallFrame() {
+    const frame = { uncaught: null };
+    this.callFrames.push(frame);
+    return frame;
+  }
+
+  endCallFrame(frame) {
+    if (this.callFrames.pop() !== frame) {
+      throw new Error("Vir host call frame stack is inconsistent");
+    }
+  }
+
+  recordUncaughtValue(value) {
+    const frame = this.callFrames.at(-1);
+    if (frame !== undefined && frame.uncaught === null) {
+      frame.uncaught = { value };
+    }
+  }
+
+  retireWithFault(error) {
+    if (this.pendingFault === null) {
+      this.pendingFault = { value: error };
+    }
+    if (typeof this.retireRuntime === "function") {
+      return this.retireRuntime(this.pendingFault.value);
+    }
+    return asError(this.pendingFault.value, "Wasm invocation failed");
+  }
+
+  takePendingFault() {
+    const fault = this.pendingFault;
+    this.pendingFault = null;
+    return fault;
   }
 
   beginCallTiming(timing) {
@@ -93,20 +126,6 @@ export class VirHostState {
     if (this.callTimings.pop() !== timing) {
       throw new Error("Vir host call timing stack is inconsistent");
     }
-  }
-
-  recordCallError(error) {
-    if (this.callError === null) {
-      // Quarantine before inspecting an arbitrary thrown value.
-      this.callError = new Error("JavaScript host exception", { cause: error });
-      this.callError = asError(error, "JavaScript host exception");
-    }
-  }
-
-  takeCallError() {
-    const error = this.callError;
-    this.callError = null;
-    return error;
   }
 
   resourceRootCounts() {
@@ -174,9 +193,6 @@ export class VirHostState {
 
   callObjectsImpl(slot, argvPtr, argc, exceptionPtr) {
     this.requireActiveCall();
-    // A recorded exception belongs to the active JS call. Even if Lean catches
-    // the IO error used for propagation, it must not dispatch further host work.
-    if (this.callError !== null) throw this.callError;
     if (this.exports === null) {
       throw new Error(
         "Vir host import called before WASM exports were attached",
@@ -193,49 +209,76 @@ export class VirHostState {
       throw new Error(`Vir host import slot ${index} is not registered`);
     }
     const { entry, liftWithObject, lowerWithObject, allowsPromise } = plan;
+    const deliverException = (error) => {
+      // Pure imports (no exception slot), disposed runtimes, and failed
+      // runtimes cannot deliver a catchable value back to Lean.
+      if (!exceptionPtr || this.disposed) throw error;
+      this.requireActiveCall();
+      const handle = runtime.rootResourceObject(
+        error,
+        "Vir resource root table exhausted while rooting JavaScript exception",
+        { cause: error },
+      );
+      new DataView(this.exports.memory.buffer).setUint32(exceptionPtr >>> 0, handle, true);
+      return 0;
+    };
+
     if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE) {
-      return this.callObjectHandle(entry, argvPtr, argc);
+      try {
+        return this.callObjectHandle(entry, argvPtr, argc);
+      } catch (error) {
+        return deliverException(error);
+      }
     }
     if (entry.target === JSON_SAFE_DECODER) {
-      return this.callJsonSafeDecoder(entry, argvPtr, argc);
-    }
-    const binding = lookupHostBinding(
-      entry.target,
-      this.userBindings,
-      this.defaultBindings,
-    );
-    if (typeof binding !== "function") {
-      throw new Error(`Vir host import binding not found: ${entry.target}`);
+      try {
+        return this.callJsonSafeDecoder(entry, argvPtr, argc);
+      } catch (error) {
+        return deliverException(error);
+      }
     }
 
-    const args = this.readObjectArgv(argvPtr, argc);
-    if (args.length !== entry.args.length) {
-      throw new Error(
-        `Vir host import ${entry.target} expects ${entry.args.length} arguments, got ${args.length}`,
+    let binding;
+    let args;
+    try {
+      binding = lookupHostBinding(
+        entry.target,
+        this.userBindings,
+        this.defaultBindings,
       );
+      if (typeof binding !== "function") {
+        throw new TypeError(`Vir host import binding not found: ${entry.target}`);
+      }
+      args = this.readObjectArgv(argvPtr, argc);
+      if (args.length !== entry.args.length) {
+        throw new TypeError(
+          `Vir host import ${entry.target} expects ${entry.args.length} arguments, got ${args.length}`,
+        );
+      }
+      // Lifted callbacks own their closure roots through JS reachability, even if
+      // this call fails. Explicit host effects still use transactional rollback.
+      for (let i = 0; i < args.length; i++) {
+        const { name, type } = entry.args[i];
+        const label = `${entry.target} argument ${name}`;
+        args[i] = liftWithObject[i]
+          ? runtime.liftObjectValue(type, args[i], label)
+          : runtime.liftJsObjectValue(type, args[i], label);
+      }
+      this.requireActiveCall();
+    } catch (error) {
+      return deliverException(error);
     }
-    // Lifted callbacks own their closure roots through JS reachability, even if
-    // this call fails. Explicit host effects still use transactional rollback.
-    for (let i = 0; i < args.length; i++) {
-      const { name, type } = entry.args[i];
-      const label = `${entry.target} argument ${name}`;
-      args[i] = liftWithObject[i]
-        ? runtime.liftObjectValue(type, args[i], label)
-        : runtime.liftJsObjectValue(type, args[i], label);
-    }
-    this.requireActiveCall();
+
     const transaction = beginHostCallTransaction();
-    let invoking = true;
     try {
       const value = binding(...args);
-      invoking = false;
       this.requireActiveCall();
       const unexpectedPromise = !allowsPromise && isPromiseLike(value);
       // Looking up a thenable's `then` can itself enter application code.
       this.requireActiveCall();
       if (unexpectedPromise) {
         observeUnexpectedPromise(value);
-        throw new Error(
+        throw new TypeError(
           `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );
       }
@@ -250,17 +293,13 @@ export class VirHostState {
       const errors = [error];
       collectCleanupError(errors, () => abortHostCallTransaction(transaction));
       if (errors.length > 1) {
-        throw new AggregateError(errors, `Vir host import ${entry.target} failed during transactional rollback`);
+        const fault = new AggregateError(
+          errors,
+          `Vir host import ${entry.target} failed during transactional rollback`,
+        );
+        throw this.retireWithFault(fault);
       }
-      // Checking a provider marker can itself enter a Proxy. Always roll back
-      // first, then recheck liveness before touching the resource table.
-      if (!invoking || !exceptionPtr || !canRecover(binding) || this.disposed) throw error;
-      this.requireActiveCall();
-      if (this.callError !== null) throw this.callError;
-      const handle = this.exports.vir_obj_resource(error);
-      if (handle === 0) throw error;
-      new DataView(this.exports.memory.buffer).setUint32(exceptionPtr >>> 0, handle, true);
-      return 0;
+      return deliverException(error);
     }
   }
 
@@ -268,7 +307,6 @@ export class VirHostState {
     const runtime = this.runtime;
     const requireLive = () => {
       this.requireActiveCall();
-      if (this.callError !== null) throw this.callError;
       runtime.requireLiveRuntime();
     };
     requireLive();
@@ -393,7 +431,7 @@ export class VirHostState {
     this.disposing = true;
     const errors = [];
     try {
-      this.clearCallError();
+      this.pendingFault = null;
 
       collectCleanupError(errors, () => this.disposeOwnedHostBindings());
 
@@ -404,6 +442,7 @@ export class VirHostState {
       this.disposed = true;
       this.disposing = false;
       this.runtime = null;
+      this.retireRuntime = null;
       this.exports = null;
       this.userBindings = null;
       this.defaultBindings = null;

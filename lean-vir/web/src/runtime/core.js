@@ -66,7 +66,7 @@ export class VirRuntime {
     this.startupError = null;
     this.disposed = false;
     this.disposing = false;
-    this.hostState?.attachRuntime(this);
+    this.hostState?.attachRuntime(this, (error) => boundary.fail(error));
     this.hostState?.attach(this.exports);
 
     if (!this.exports.memory) {
@@ -164,10 +164,26 @@ export class VirRuntime {
       hostState?.setManifest(interfaceManifest);
 
       initializationStarted = true;
-      const finished = this.exports.vir_finish_ir_package_set();
-      // An initializer can dispose the runtime from a host callback.
-      const hostError = hostState?.takeCallError();
-      if (hostError) throw hostError;
+      const frame = hostState?.beginCallFrame() ?? null;
+      let finished;
+      try {
+        try {
+          finished = this.exports.vir_finish_ir_package_set();
+        } catch (error) {
+          if (this.failure !== null) throw this.failure;
+          if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+            throw frame.uncaught.value;
+          }
+          throw error;
+        }
+        if (this.failure !== null) throw this.failure;
+        // An initializer can dispose the runtime or throw a JS value via RuntimeM.run.
+        if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+          throw frame.uncaught.value;
+        }
+      } finally {
+        if (frame !== null) hostState.endCallFrame(frame);
+      }
       this.requireLiveRuntime();
       if (finished === 0) {
         const detail = this.lastPackageError();
@@ -186,8 +202,10 @@ export class VirRuntime {
     } catch (error) {
       // Initializers can publish persistent values and opaque handles. Once
       // execution starts, failure cannot be rolled back into an empty instance.
-      if (initializationStarted) runtimeBoundaries.get(this).fail(error);
-      const errors = [error];
+      const reported = initializationStarted && !this.disposed
+        ? runtimeBoundaries.get(this).fail(error)
+        : error;
+      const errors = [reported];
       if (transactionOpen && !initializationStarted) {
         collectCleanupError(errors, () =>
           this.exports.vir_abort_ir_package_set(),
@@ -443,8 +461,8 @@ export class VirRuntime {
     let argvPtr = 0;
     let resultObj = 0;
     let decodeStarted;
+    const frame = hostState?.beginCallFrame() ?? null;
     try {
-      if (hostState?.callError) throw hostState.callError;
       if (argObjs.length !== 0) {
         const marshalStarted = timing?.beginPhase();
         try {
@@ -486,23 +504,30 @@ export class VirRuntime {
           }
         }
       } catch (error) {
-        throw hostState?.takeCallError() ?? error;
+        if (this.failure !== null) throw this.failure;
+        if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+          throw frame.uncaught.value;
+        }
+        throw error;
       }
 
       decodeStarted = timing?.beginPhase();
-      const hostError = hostState?.takeCallError();
-      if (hostError) {
-        throw hostError;
+      if (this.failure !== null) throw this.failure;
+      if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+        throw frame.uncaught.value;
       }
       this.requireLiveRuntime();
       if (resultObj === 0) {
         // A caught reentrant call can leave its diagnostic behind even when
         // this call succeeds. The ABI signals failure with a null result.
-        const error = this.lastCallError();
-        throw new Error(error || `object call failed: ${entry.entry}`);
+        const message = typeof this.exports.vir_call_error_size === "function"
+          ? this.lastCallError()
+          : `object call failed: ${entry.entry}`;
+        throw new Error(message);
       }
       return liftResult(resultObj);
     } finally {
+      if (frame !== null) hostState.endCallFrame(frame);
       if (!this.disposed && argvPtr !== 0) {
         this.freeBytes(argvPtr);
       }
@@ -518,7 +543,6 @@ export class VirRuntime {
   callClosure(cell, args) {
     this.requireLiveRuntime();
     const hostState = this.hostState;
-    if (hostState?.callError) throw hostState.callError;
     this.requireLiveLeanObjectCell(cell, "callback");
     this.requireFunction("vir_closure_apply_objects");
     const type = cell.callType;
@@ -543,6 +567,7 @@ export class VirRuntime {
     return withOwned(this, argObjs => {
       let argvPtr = 0;
       let resultObj = 0;
+      const frame = hostState?.beginCallFrame() ?? null;
       try {
         const options = { borrowedArrays: this.captureArrayArguments(fnArgs, args) };
         // Match JS formal parameters: ignore extras, read absent values as
@@ -552,8 +577,9 @@ export class VirRuntime {
             this.makeObjectValue(arg, args[index], `callback argument ${index + 1}`, options),
           );
         });
-        if (hostState?.callError) throw hostState.callError;
+        if (this.failure !== null) this.requireLiveRuntime();
         this.requireLiveLeanObjectCell(cell, "callback");
+        this.requireLiveRuntime();
         if (argObjs.length !== 0) {
           argvPtr = this.allocByteLength(
             argObjs.length * 4, "callback argv pointer array",
@@ -568,18 +594,28 @@ export class VirRuntime {
             cell.object, plan.effect, argvPtr, argc,
           );
         } catch (error) {
-          throw hostState?.takeCallError() ?? error;
+          if (this.failure !== null) throw this.failure;
+          if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+            throw frame.uncaught.value;
+          }
+          throw error;
         }
-        const hostError = hostState?.takeCallError();
-        if (hostError) throw hostError;
+        if (this.failure !== null) throw this.failure;
+        if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+          throw frame.uncaught.value;
+        }
         this.requireLiveRuntime();
         if (resultObj === 0) {
-          throw new Error(this.lastClosureCallError() || "closure call failed");
+          const message = typeof this.exports.vir_closure_call_error_size === "function"
+            ? this.lastClosureCallError()
+            : "closure call failed";
+          throw new Error(message);
         }
         return this.liftObjectValue(
           plan.result, resultObj, "callback result",
         );
       } finally {
+        if (frame !== null) hostState.endCallFrame(frame);
         if (!this.disposed && argvPtr !== 0) this.freeBytes(argvPtr);
         if (!this.disposed && resultObj !== 0) this.exports.vir_obj_dec(resultObj);
       }
@@ -756,6 +792,20 @@ export class VirRuntime {
     }
   }
 
+  retireWithFault(error) {
+    return runtimeBoundaries.get(this).fail(error);
+  }
+
+  rootResourceObject(value, message, options) {
+    if (this.disposed) this.requireLiveRuntime();
+    const handle = this.exports.vir_obj_resource(value);
+    if (handle !== 0) return handle;
+    // Preserve explicit disposal if the runtime was disposed during rooting.
+    this.requireLiveRuntime();
+    const fault = options === undefined ? new Error(message) : new Error(message, options);
+    throw this.retireWithFault(fault);
+  }
+
   get failure() {
     return runtimeBoundaries.get(this)?.failure ?? null;
   }
@@ -844,15 +894,15 @@ function guardWasmExports(exports, hostState) {
       if (boundary.failure !== null) return boundary.failure;
       // Commit abandonment before touching the thrown value or host diagnostics.
       boundary.failure = new Error("Wasm invocation failed", { cause: error });
-      let hostError = null;
+      let hostFault = null;
       try {
-        hostError = hostState?.takeCallError() ?? null;
+        hostFault = hostState?.takePendingFault?.() ?? null;
       } catch {}
       // A JavaScript host exception explains a trap it caused; otherwise use
       // the Lean runtime's own exception text when it raised one.
-      const trapMessage = hostError === null ? readTrapMessage(exports) : null;
+      const trapMessage = hostFault === null ? readTrapMessage(exports) : null;
       boundary.failure = trapMessage === null
-        ? asError(hostError ?? error, "Wasm invocation failed")
+        ? asError(hostFault === null ? error : hostFault.value, "Wasm invocation failed")
         : new Error(`Lean runtime error: ${trapMessage}`, { cause: error });
       for (const subscription of listeners) schedule(subscription);
       return boundary.failure;
@@ -886,6 +936,9 @@ function guardWasmExports(exports, hostState) {
                 throw boundary.failure;
               return result;
             } catch (error) {
+              // Explicit disposal during a host call can trigger a pure-import
+              // abort trap while Lean unwinds; do not turn disposal into a fault.
+              if (hostState?.disposed && boundary.failure === null) throw error;
               throw boundary.fail(error);
             }
           };
