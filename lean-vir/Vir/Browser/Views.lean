@@ -195,6 +195,21 @@ structure CSSStyleDeclaration extends CSSStyleProperties where
 @[inline] instance : CoeOut CSSStyleDeclaration CSSStyleProperties where
   coe := CSSStyleDeclaration.toCSSStyleProperties
 
+/-- Exact native `DOMException` view. -/
+@[vir_js_interface "DOMException"]
+structure DOMException extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def DOMException.unsafeFromHandle (handle : Lean.Vir.JsHandle) : DOMException :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView DOMException where
+  toHandle value := value.handle
+  unsafeFromHandle := DOMException.unsafeFromHandle
+
+@[inline] instance : CoeOut DOMException Lean.Vir.Js.ObjectRef where
+  coe := DOMException.toObjectRef
+
 /-- Exact native `CanvasGradient` view. -/
 @[vir_js_interface "CanvasGradient"]
 structure CanvasGradient extends Lean.Vir.Js.ObjectRef where

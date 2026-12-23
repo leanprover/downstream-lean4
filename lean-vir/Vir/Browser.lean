@@ -91,17 +91,21 @@ namespace DOMNode
 @[inline] def contains [CoeOTC α DOMNode] (parent : @& DOMNode) (child : α) : DomM Bool :=
   containsNullable parent (Js.Nullable.ofJs (child : DOMNode))
 
-/-- Appends the child and returns the same native value at its original subtype. -/
+/-- Appends the child and returns the same native value at its original subtype.
+Throws a HierarchyRequestError DOMException for an invalid tree change. -/
 @[inline] def appendChild [CoeOTC α DOMNode] (parent : DOMNode) (child : α) : DomM α := do
   discard <| Internal.appendChild parent child
   return child
 
-/-- Removes the child and returns the same native value at its original subtype. -/
+/-- Removes the child and returns the same native value at its original subtype.
+Throws a NotFoundError DOMException when the node is not a child. -/
 @[inline] def removeChild [CoeOTC α DOMNode] (parent : DOMNode) (child : α) : DomM α := do
   discard <| Internal.removeChild parent child
   return child
 
-/-- Inserts the child before the given node or at the end for native null. -/
+/-- Inserts the child before the given node or at the end for native null.
+Throws a HierarchyRequestError DOMException for an invalid tree change, or a
+NotFoundError DOMException when the reference node is not a child. -/
 @[inline] def insertBefore [CoeOTC α DOMNode] (parent : DOMNode) (child : α)
     (before : Js.Nullable DOMNode) : DomM α := do
   discard <| Internal.insertBefore parent child before

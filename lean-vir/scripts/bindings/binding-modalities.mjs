@@ -1421,7 +1421,38 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
+  attachThrows(operations, generation);
   return operations;
+}
+
+// Effects whose Lean monad can catch a JavaScript throw. A throw from a pure
+// import retires the runtime instead.
+const catchableEffects = new Set(["runtime", "dom", "react"]);
+
+// Attaches the known failures that `generation.throws` documents to their
+// operation records.
+export function attachThrows(operations, generation) {
+  if (generation.throws === undefined) return;
+  if (!object(generation.throws)) throw new Error("generation.throws must be an object");
+  const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
+  for (const [target, entry] of Object.entries(generation.throws)) {
+    const context = `generation.throws ${target}`;
+    const operation = byTarget.get(target);
+    if (operation === undefined) throw new Error(`${context} names no generated operation`);
+    if (operation.access?.kind === "brand") throw new Error(`${context} documents a cast, which never throws`);
+    if (!catchableEffects.has(operation.effect?.id)) {
+      throw new Error(`${context} has effect ${operation.effect?.id}, whose throw Lean cannot catch`);
+    }
+    if (!object(entry)) throw new Error(`${context} must be an object`);
+    validateKeys(entry, ["failure", "names"], context);
+    if (!nonemptyString(entry.failure?.trim?.())) throw new Error(`${context} must describe its failure`);
+    if (!Array.isArray(entry.names) || entry.names.length === 0 ||
+        !entry.names.every((name) => /^[A-Z][A-Za-z]*$/u.test(name)) ||
+        new Set(entry.names).size !== entry.names.length) {
+      throw new Error(`${context} names must list distinct error names`);
+    }
+    operation.throws = { failure: entry.failure, names: [...entry.names] };
+  }
 }
 
 // A declared access becomes a generated provider that passes its arguments

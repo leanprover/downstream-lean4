@@ -148,7 +148,7 @@ opaque getLength
     (history : @& History) :
     DomM (Float)
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
 @[vir_js "browser.history.pushState"]
 opaque pushState
     (history : @& History)
@@ -157,7 +157,7 @@ opaque pushState
     (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
 @[vir_js "browser.history.replaceState"]
 opaque replaceState
     (history : @& History)
@@ -244,7 +244,7 @@ end Internal
 
 namespace Location
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
 @[vir_js "browser.location.assign"]
 opaque assign
     (location : @& Location)
@@ -313,7 +313,7 @@ opaque getProtocol
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
 @[vir_js "browser.location.replace"]
 opaque replace
     (location : @& Location)
@@ -449,13 +449,13 @@ opaque getSearch
     (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native protocol operation `browser.url.createAbsolute`. -/
+/-- Native protocol operation `browser.url.createAbsolute`. Throws a TypeError for a URL that does not parse. -/
 @[vir_js "browser.url.createAbsolute"]
 opaque createAbsolute
     (url : @& Lean.Vir.Js.String) :
     DomM (URL)
 
-/-- Native protocol operation `browser.url.create`. -/
+/-- Native protocol operation `browser.url.create`. Throws a TypeError for a URL or base that does not parse. -/
 @[vir_js "browser.url.create"]
 opaque create
     (relative : @& Lean.Vir.Js.String)

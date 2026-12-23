@@ -60,6 +60,32 @@ Reading `name?` and `message` never throws, even for a value whose getters do.
 | fall back on failure | `a <|> b` |
 | keep the outcome as a value | `observing a : RuntimeM (Except Error α)` |
 
+### DOM exceptions
+
+Browser APIs usually throw a `DOMException`. A binding's documentation names
+the failures VIR knows about, for example "Throws a SyntaxError DOMException
+for an invalid selector". Check `e.name?`, as in TypeScript, or narrow the
+value with `e.as? DOMException` when only a DOM failure will do. Rethrow the
+rest.
+
+```lean
+open Lean.Vir Lean.Vir.Browser
+
+/-- Returns `none` for an invalid selector and rethrows any other failure. -/
+def queryAll? (root : Element) (selector : Js.String) :
+    DomM (Option (Js.NodeList Element)) := do
+  try
+    return some (← root.querySelectorAll selector)
+  catch e =>
+    if (← e.name?) == some "SyntaxError" then return none
+    throw e
+```
+
+Catching a throw does not undo what the browser already did. For example,
+`replaceChildren` with several children can move them before it throws.
+
+### Scope of a handler
+
 `try`/`catch` covers **synchronous** throws only (just like a TypeScript `try`
 around an un-awaited Promise). Handle Promise rejections on the Promise
 (`DomM.onSettled`, `DomM.catchPromise`).

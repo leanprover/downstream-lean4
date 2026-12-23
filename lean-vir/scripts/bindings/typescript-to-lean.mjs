@@ -262,6 +262,11 @@ function omissionNote(operation) {
     : `Leaves out the optional ${list}, so JavaScript applies their defaults.`;
 }
 
+// Names the failures that `generation.throws` documents.
+function throwsNote(operation) {
+  return operation.throws === undefined ? "" : `Throws ${leanDocText(operation.throws.failure)}.`;
+}
+
 function renderOperation(operation, profile, compact) {
   const args = [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
@@ -293,6 +298,7 @@ function renderOperation(operation, profile, compact) {
     distinctUpstreamDocumentation,
     semanticDoc?.note,
     omissionNote(operation),
+    throwsNote(operation),
     operation.typescript.kind === "protocol"
       ? "Binding contract: `generation.protocolOperations`."
       : `Upstream declaration: ${source}`,
@@ -307,6 +313,7 @@ function renderOperation(operation, profile, compact) {
   const summary = [
     semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
     omissionNote(operation),
+    throwsNote(operation),
   ].filter(Boolean).join(" ");
   const link = operation.typescript.kind === "protocol" ? "" : ` [TypeScript](${source}).`;
   const documentation = compact

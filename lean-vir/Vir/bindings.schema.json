@@ -117,6 +117,24 @@
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/generationException" }
         },
+        "throws": {
+          "description": "Known synchronous failures of bindings, keyed by host target. Each entry describes the failure and lists the error names it can throw. A Chromium check triggers the entries it can and requires one of these names.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["failure", "names"],
+            "additionalProperties": false,
+            "properties": {
+              "failure": { "type": "string", "minLength": 1 },
+              "names": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[A-Z][A-Za-z]*$" }
+              }
+            }
+          }
+        },
         "protocolOperations": {
           "type": "array",
           "uniqueItems": true,

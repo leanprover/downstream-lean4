@@ -128,7 +128,7 @@ export function createBrowserEventHostBindings() {
 
 export const ELEMENT_BINDINGS = Object.freeze({
   ...browserForwards(
-    "browser.cssStyleDeclaration", "browser.domParser", "browser.element",
+    "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
     "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",

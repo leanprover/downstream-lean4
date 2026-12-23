@@ -67,6 +67,10 @@
    rollback (`AggregateError`), resource-root exhaustion, pure-import throws,
    and Wasm traps permanently retire the runtime across synchronous re-entry
    (#375).
+ - [browser] Narrow a caught DOM failure with `e.as? DOMException` and read its
+   `getName` and `getMessage`. The documentation of 28 browser bindings names
+   the errors they can throw, such as a SyntaxError for an invalid
+   selector (#368).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm

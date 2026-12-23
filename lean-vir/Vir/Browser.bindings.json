@@ -12,7 +12,7 @@
     "views": {
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
-      "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
+      "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
       "standalone": ["AnimationFrame", "CanvasImageSource", "CanvasStyle", "HiddenState", "Interval", "NodeOrText", "Timeout"],
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
@@ -20,7 +20,7 @@
         "Event": ["targetOption", "currentTargetOption", "inputElement?"],
         "EventTarget": ["addEventListener", "removeEventListener"]
       },
-      "parents": { "SVGRect": [] },
+      "parents": { "SVGRect": [], "DOMException": [] },
       "brands": {
         "Element": { "getter": "tagName" },
         "ElementCSSInlineStyle": { "getter": "style", "anyOf": ["HTMLElement", "SVGElement", "MathMLElement"] },
@@ -37,11 +37,12 @@
         "MouseEvent": { "getter": "clientX" },
         "PointerEvent": { "getter": "pointerId" },
         "PopStateEvent": { "getter": "state" },
+        "DOMException": { "getter": "name" },
         "WheelEvent": { "getter": "deltaY" }
       }
     },
     "families": {
-      "Dom": ["document", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
+      "Dom": ["document", "dom-exception", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
       "Events": ["event", "pointer-event", "wheel-event", "resize-observer", "popstate"],
       "Window": ["window", "timers", "animation", "console", "url", "fetch", "abort-controller", "owned-primitives"],
       "Canvas": ["canvas-2d", "canvas-element", "canvas-gradient", "canvas-image-data", "canvas-path"],
@@ -73,6 +74,7 @@
       "History": {"lean": "History", "representation": "view", "semantics": "preserving", "reason": "Preserves the native History."},
       "PopStateEvent": {"lean": "PopStateEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native PopStateEvent."},
       "HTMLAnchorElement": {"lean": "HTMLAnchorElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLAnchorElement."},
+      "DOMException": {"lean": "DOMException", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMException, including one thrown by a binding."},
       "DOMParser": {"lean": "DOMParser", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMParser."},
       "UIEvent": {"lean": "UIEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native UI event."},
       "HTMLOrSVGElement": {"lean": "HTMLOrSVGElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the receiver of the HTML or SVG mixin."},
@@ -446,6 +448,36 @@
         "semantics": "preserving",
         "receiver": { "name": "canvas" }
       }
+    },
+    "throws": {
+      "browser.document.querySelector": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.document.querySelectorAll": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.querySelector": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.querySelectorAll": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.closest": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.matches": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.document.createElement": {"failure": "an InvalidCharacterError DOMException for an invalid tag name", "names": ["InvalidCharacterError"]},
+      "browser.document.createElementNS": {"failure": "an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace", "names": ["InvalidCharacterError", "NamespaceError"]},
+      "browser.element.setAttribute": {"failure": "an InvalidCharacterError DOMException for an invalid attribute name, or a TypeError when Trusted Types enforcement rejects the value", "names": ["InvalidCharacterError", "TypeError"]},
+      "browser.domTokenList.add": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.remove": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.toggle": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.element.setPointerCapture": {"failure": "a NotFoundError DOMException for a pointer that is not active, or an InvalidStateError DOMException for an element that is not connected", "names": ["NotFoundError", "InvalidStateError"]},
+      "browser.element.releasePointerCapture": {"failure": "a NotFoundError DOMException for a pointer that is not active", "names": ["NotFoundError"]},
+      "browser.history.pushState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
+      "browser.history.replaceState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
+      "browser.location.assign": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
+      "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
+      "browser.url.create": {"failure": "a TypeError for a URL or base that does not parse", "names": ["TypeError"]},
+      "browser.url.createAbsolute": {"failure": "a TypeError for a URL that does not parse", "names": ["TypeError"]},
+      "browser.element.appendChild": {"failure": "a HierarchyRequestError DOMException for an invalid tree change", "names": ["HierarchyRequestError"]},
+      "browser.node.insertBefore": {"failure": "a HierarchyRequestError DOMException for an invalid tree change, or a NotFoundError DOMException when the reference node is not a child", "names": ["HierarchyRequestError", "NotFoundError"]},
+      "browser.node.removeChild": {"failure": "a NotFoundError DOMException when the node is not a child", "names": ["NotFoundError"]},
+      "browser.element.replaceChildren": {"failure": "a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents", "names": ["HierarchyRequestError"]},
+      "browser.htmlCanvasElement.toDataURL": {"failure": "a SecurityError DOMException for a canvas tainted by cross-origin data", "names": ["SecurityError"]},
+      "browser.canvas2d.getImageData": {"failure": "an IndexSizeError DOMException for a zero width or height, a SecurityError DOMException for a tainted canvas, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size", "names": ["IndexSizeError", "SecurityError", "RangeError", "TypeError"]},
+      "browser.canvas2d.createImageData": {"failure": "an IndexSizeError DOMException for a zero width or height, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size", "names": ["IndexSizeError", "RangeError", "TypeError"]},
+      "browser.cssStyleDeclaration.setProperty": {"failure": "a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style", "names": ["NoModificationAllowedError"]}
     },
     "protocolOperations": [
       {
@@ -1184,6 +1216,17 @@
         {"typescript": "HTMLOrSVGElement.dataset", "accessors": {"get": {"target": "browser.htmlElement.getDataset", "lean": "Lean.Vir.Browser.HTMLElement.getDataset"}}},
         {"typescript": "HTMLElement.focus", "targets": ["browser.htmlElement.focus"], "lean": ["Lean.Vir.Browser.HTMLElement.focus"]},
         {"typescript": "HTMLElement.blur", "targets": ["browser.htmlElement.blur"], "lean": ["Lean.Vir.Browser.HTMLElement.blur"]}
+      ]
+    },
+    {
+      "id": "dom-exception",
+      "title": "DOM exceptions",
+      "targets": ["browser.domException.*"],
+      "lean": {"public": ["Lean.Vir.Browser.DOMException"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["DOMException"]},
+      "mappings": [
+        {"typescript": "DOMException.name", "accessors": {"get": {"target": "browser.domException.getName", "lean": "Lean.Vir.Browser.DOMException.getName"}}},
+        {"typescript": "DOMException.message", "accessors": {"get": {"target": "browser.domException.getMessage", "lean": "Lean.Vir.Browser.DOMException.getMessage"}}}
       ]
     },
     {

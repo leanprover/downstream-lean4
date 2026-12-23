@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -146,6 +147,9 @@ const castCases = `{
   "browser.pointerEvent.cast": [[(w) => new w.PointerEvent("pointerdown")], [(w) => new w.MouseEvent("click")]],
   "browser.popStateEvent.cast": [[(w) => new w.PopStateEvent("popstate")], [(w) => new w.Event("popstate")]],
   "browser.wheelEvent.cast": [[(w) => new w.WheelEvent("wheel")], [(w) => new w.MouseEvent("click")]],
+  "browser.domException.cast": [
+    [(w) => new w.DOMException("message", "SyntaxError"), (w) => thrown(() => w.document.querySelector("[["))],
+    [(w) => new w.Error("message")]],
 }`;
 
 export async function smokeBrowserElementCasts(cdp) {
@@ -153,6 +157,7 @@ export async function smokeBrowserElementCasts(cdp) {
     (() => {
       const MATHML = "http://www.w3.org/1998/Math/MathML";
       const svg = (w, name) => w.document.createElementNS("http://www.w3.org/2000/svg", name);
+      const thrown = (action) => { try { action(); } catch (error) { return error; } throw new Error("expected a throw"); };
       const cases = ${castCases};
       const casts = Object.entries(virGeneratedForwards.BROWSER_FORWARDS)
         .filter(([target]) => target.endsWith(".cast"));
@@ -201,12 +206,98 @@ export async function smokeBrowserElementCasts(cdp) {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 16, checked: 2 * (20 + 18), propertyReads: 0 });
+  assert.deepEqual(result, { casts: 17, checked: 2 * (22 + 19), propertyReads: 0 });
+}
+
+// Each failure documented in generation.throws, with a call that must throw
+// one of the entry's exact error names. A tainted canvas needs a cross-origin
+// image, so toDataURL is not exercised. replaceChildren also checks the partial
+// change its entry documents.
+const throwCases = `{
+  "browser.document.querySelector": () => [document, "[["],
+  "browser.document.querySelectorAll": () => [document, "[["],
+  "browser.element.querySelector": ({ div }) => [div, "[["],
+  "browser.element.querySelectorAll": ({ div }) => [div, "[["],
+  "browser.element.closest": ({ div }) => [div, "[["],
+  "browser.element.matches": ({ div }) => [div, "[["],
+  "browser.document.createElement": () => [document, "a b"],
+  "browser.document.createElementNS": () => [document, "http://www.w3.org/1999/xhtml", "a b"],
+  "browser.element.setAttribute": ({ div }) => [div, "a b", "x"],
+  "browser.domTokenList.add": ({ div }) => [div.classList, ""],
+  "browser.domTokenList.remove": ({ div }) => [div.classList, "a b"],
+  "browser.domTokenList.toggle": ({ div }) => [div.classList, ""],
+  "browser.element.setPointerCapture": ({ div }) => [div, 12345],
+  "browser.element.releasePointerCapture": ({ div }) => [div, 12345],
+  "browser.history.pushState": ({ frame }) => [frame.history, () => {}, "", null],
+  "browser.history.replaceState": ({ frame }) => [frame.history, () => {}, "", null],
+  "browser.location.assign": ({ frame }) => [frame.location, "http://["],
+  "browser.location.replace": ({ frame }) => [frame.location, "http://["],
+  "browser.url.create": () => ["/path", "not a base"],
+  "browser.url.createAbsolute": () => ["not a url"],
+  "browser.element.appendChild": ({ div }) => [div, div],
+  "browser.node.insertBefore": ({ div, child }) => [div, child, document.createElement("p")],
+  "browser.node.removeChild": ({ div, child }) => [div, child],
+  "browser.element.replaceChildren": ({ div, child }) => [div, [child, div]],
+  "browser.canvas2d.getImageData": ({ context }) => [context, 0, 0, 0, 0],
+  "browser.canvas2d.createImageData": ({ context }) => [context, 0, 0],
+  "browser.cssStyleDeclaration.setProperty": ({ div }) => {
+    document.body.append(div);
+    return [getComputedStyle(div), "color", "red"];
+  },
+}`;
+
+export async function smokeBrowserDocumentedThrows(cdp) {
+  const { generation } = JSON.parse(await readFile(new URL("../../Vir/Browser.bindings.json", import.meta.url), "utf8"));
+  const result = await evaluate(cdp, `${await generatedForwardsBundle()}
+    (() => {
+      const documented = ${JSON.stringify(generation.throws)};
+      const forwards = virGeneratedForwards.BROWSER_FORWARDS;
+      const cases = ${throwCases};
+      const untested = Object.keys(documented).filter((target) => !(target in cases));
+      if (JSON.stringify(untested) !== JSON.stringify(["browser.htmlCanvasElement.toDataURL"])) {
+        throw new Error("untested documented failures: " + untested.join(", "));
+      }
+      let checked = 0;
+      for (const [target, make] of Object.entries(cases)) {
+        if (!(target in documented)) throw new Error(target + " has a case but no documented failure");
+        const iframe = document.createElement("iframe");
+        document.body.append(iframe);
+        const div = document.createElement("div");
+        const home = document.createElement("section");
+        const child = document.createElement("span");
+        home.append(child);
+        try {
+          const args = make({ div, child, frame: iframe.contentWindow,
+            context: document.createElement("canvas").getContext("2d") });
+          let error = null;
+          try { forwards[target](...args); } catch (caught) { error = caught; }
+          if (error === null) throw new Error(target + " did not throw");
+          if (!documented[target].names.includes(error.name)) {
+            throw new Error(target + " threw " + error.name + ", not one of " + documented[target].names.join(", "));
+          }
+          if (target === "browser.element.replaceChildren" && child.parentNode === home) {
+            throw new Error("replaceChildren no longer moves its children before validating; update its entry");
+          }
+          checked++;
+        } finally {
+          div.remove();
+          iframe.remove();
+        }
+      }
+      return checked;
+    })()`);
+  assert.equal(result, 27);
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {
   await smokeBrowserAbortController(cdp);
   await smokeBrowserElementCasts(cdp);
+  await smokeBrowserDocumentedThrows(cdp);
+  // A real DOMException from the browser reaches Lean, which catches it and continues.
+  await runDemoHostEntry(cdp, origin, "HostInterop.invalidSelectorRecovery", {
+    runInputs: ["[["],
+    expectedResult: "SyntaxError 1",
+  });
   await runDemoHostEntry(cdp, origin, "HostInterop.querySelectorAllFirstText", {
     runInputs: [".query-all-smoke"],
     expectedResult: "first browser match",

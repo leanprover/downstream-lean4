@@ -30,7 +30,7 @@ opaque removeProperty
     (property : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.String)
 
-/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. Leaves out the optional `priority?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
+/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. Leaves out the optional `priority?: string`, so JavaScript applies its default. Throws a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
 @[vir_js "browser.cssStyleDeclaration.setProperty"]
 opaque setProperty
     (declaration : @& CSSStyleDeclaration)
@@ -48,14 +48,14 @@ opaque getBody
     (document : @& Document) :
     DomM (Lean.Vir.Js.Nullable (HTMLElement))
 
-/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
+/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError DOMException for an invalid tag name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
 @[vir_js "browser.document.createElement"]
 opaque createElement
     (document : @& Document)
     (tagName : @& Lean.Vir.Js.String) :
     DomM (Element)
 
-/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
+/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
 @[vir_js "browser.document.createElementNS"]
 opaque createElementNS
     (document : @& Document)
@@ -76,14 +76,14 @@ opaque getElementById
     (elementId : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
-/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
+/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
 @[vir_js "browser.document.querySelector"]
 opaque querySelector
     (document : @& Document)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
-/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
+/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
 @[vir_js "browser.document.querySelectorAll"]
 opaque querySelectorAll
     (document : @& Document)
@@ -114,6 +114,33 @@ opaque getActiveElement
 opaque current : DomM (Document)
 
 end Document
+
+namespace DOMException
+
+/-- Native getter `DOMException.message`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11328). -/
+@[vir_js "browser.domException.getMessage"]
+opaque getMessage
+    (domException : @& DOMException) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `DOMException.name`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11334). -/
+@[vir_js "browser.domException.getName"]
+opaque getName
+    (domException : @& DOMException) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.domException.cast`. -/
+@[vir_js "browser.domException.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable DOMException)
+
+/-- Checks the native `DOMException` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM DOMException where
+  expected := "DOMException"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+
+end DOMException
 
 namespace DOMNode
 
@@ -225,7 +252,7 @@ end DOMRectReadOnly
 
 namespace DOMTokenList
 
-/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12165). -/
+/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12165). -/
 @[vir_js "browser.domTokenList.add"]
 opaque add
     (tokenList : @& DOMTokenList)
@@ -239,14 +266,14 @@ opaque contains
     (token : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
-/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
+/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
 @[vir_js "browser.domTokenList.remove"]
 opaque remove
     (tokenList : @& DOMTokenList)
     (className : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
+/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
 @[vir_js "browser.domTokenList.toggle"]
 opaque toggle
     (tokenList : @& DOMTokenList)
@@ -282,7 +309,7 @@ opaque getClientTop
     (element : @& Element) :
     DomM (Float)
 
-/-- Specialization policy: The general string selector returns the exact matching Element or null. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
+/-- Specialization policy: The general string selector returns the exact matching Element or null. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
 @[vir_js "browser.element.closest"]
 opaque closest
     (element : @& Element)
@@ -334,7 +361,7 @@ opaque setInnerHTML
     (innerHTML : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Call policy: The general string selector overload preserves the native boolean result. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797). -/
+/-- Call policy: The general string selector overload preserves the native boolean result. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797). -/
 @[vir_js "browser.element.matches"]
 opaque matchesSelector
     (element : @& Element)
@@ -347,21 +374,21 @@ opaque getOuterHTML
     (element : @& Element) :
     DomM (Lean.Vir.Js.String)
 
-/-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
+/-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
 @[vir_js "browser.element.querySelector"]
 opaque querySelector
     (element : @& Element)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
-/-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
+/-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
 @[vir_js "browser.element.querySelectorAll"]
 opaque querySelectorAll
     (element : @& Element)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.NodeList (Element))
 
-/-- Native method `Element.releasePointerCapture`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806). -/
+/-- Native method `Element.releasePointerCapture`. Throws a NotFoundError DOMException for a pointer that is not active. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806). -/
 @[vir_js "browser.element.releasePointerCapture"]
 opaque releasePointerCapture
     (element : @& Element)
@@ -393,7 +420,7 @@ opaque getScrollTop
     (element : @& Element) :
     DomM (Float)
 
-/-- Native method `Element.setAttribute`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13869). -/
+/-- Native method `Element.setAttribute`. Throws an InvalidCharacterError DOMException for an invalid attribute name, or a TypeError when Trusted Types enforcement rejects the value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13869). -/
 @[vir_js "browser.element.setAttribute"]
 opaque setAttribute
     (element : @& Element)
@@ -401,7 +428,7 @@ opaque setAttribute
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `Element.setPointerCapture`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899). -/
+/-- Native method `Element.setPointerCapture`. Throws a NotFoundError DOMException for a pointer that is not active, or an InvalidStateError DOMException for an element that is not connected. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899). -/
 @[vir_js "browser.element.setPointerCapture"]
 opaque setPointerCapture
     (element : @& Element)
@@ -440,7 +467,7 @@ opaque cloneNode
     (deep : Bool) :
     DomM (Element)
 
-/-- Native protocol operation `browser.element.replaceChildren`. -/
+/-- Native protocol operation `browser.element.replaceChildren`. Throws a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents. -/
 @[vir_js "browser.element.replaceChildren"]
 opaque replaceChildren
     (element : @& Element)
@@ -721,21 +748,21 @@ end HTMLOrSVGElement
 
 namespace Internal
 
-/-- Native protocol operation `browser.element.appendChild`. -/
+/-- Native protocol operation `browser.element.appendChild`. Throws a HierarchyRequestError DOMException for an invalid tree change. -/
 @[vir_js "browser.element.appendChild"]
 opaque appendChild
     (parent : @& DOMNode)
     (child : @& DOMNode) :
     DomM (DOMNode)
 
-/-- Native protocol operation `browser.node.removeChild`. -/
+/-- Native protocol operation `browser.node.removeChild`. Throws a NotFoundError DOMException when the node is not a child. -/
 @[vir_js "browser.node.removeChild"]
 opaque removeChild
     (parent : @& DOMNode)
     (child : @& DOMNode) :
     DomM (DOMNode)
 
-/-- Native protocol operation `browser.node.insertBefore`. -/
+/-- Native protocol operation `browser.node.insertBefore`. Throws a HierarchyRequestError DOMException for an invalid tree change, or a NotFoundError DOMException when the reference node is not a child. -/
 @[vir_js "browser.node.insertBefore"]
 opaque insertBefore
     (parent : @& DOMNode)
