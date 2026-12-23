@@ -60,6 +60,7 @@ export function debugWasmUrlFor(wasmUrl = VIR_WASM_RELEASE_FILE) {
 export function createVirImports(module, overrides = {}, hostState = null) {
   const imports = Object.create(null);
   const specs = WebAssembly.Module.imports(module);
+  const wasiProcess = createWasiProcess(hostState);
 
   for (const spec of specs) {
     imports[spec.module] ??= Object.create(null);
@@ -67,8 +68,11 @@ export function createVirImports(module, overrides = {}, hostState = null) {
       const defaults = Object.hasOwn(VIR_DEFAULT_IMPORTS, spec.module)
         ? VIR_DEFAULT_IMPORTS[spec.module]
         : null;
-      if (spec.module === "wasi_snapshot_preview1" && spec.name === "clock_time_get") {
+      const isWasi = spec.module === "wasi_snapshot_preview1";
+      if (isWasi && spec.name === "clock_time_get") {
         imports[spec.module][spec.name] = createWasiMonotonicClock(hostState);
+      } else if (isWasi && Object.hasOwn(wasiProcess, spec.name)) {
+        imports[spec.module][spec.name] = wasiProcess[spec.name];
       } else if (defaults && Object.hasOwn(defaults, spec.name)) {
         imports[spec.module][spec.name] = defaults[spec.name];
       }
@@ -138,22 +142,75 @@ const VIR_DEFAULT_IMPORTS = Object.freeze({
   wasi_snapshot_preview1: Object.freeze({
     args_get: wasiUnavailable,
     args_sizes_get: wasiUnavailable,
-    environ_get: wasiUnavailable,
-    environ_sizes_get: wasiUnavailable,
     fd_close: wasiBadDescriptor,
     fd_fdstat_get: wasiBadDescriptor,
     fd_prestat_get: wasiBadDescriptor,
     fd_prestat_dir_name: wasiBadDescriptor,
     fd_read: wasiBadDescriptor,
     fd_seek: wasiBadDescriptor,
-    fd_write: wasiBadDescriptor,
     poll_oneoff: wasiUnavailable,
-    proc_exit: (code) => {
-      throw new Error(`WASI proc_exit(${code})`);
-    },
     sched_yield: () => 0,
   }),
 });
+
+// Lean's panic path reads the environment, writes to stderr and, for internal
+// panics, exits. An unavailable environment would make wasi-libc exit first, so
+// report an empty one.
+const INTERNAL_PANIC_PREFIX = "INTERNAL PANIC: ";
+
+function createWasiProcess(hostState) {
+  const decoder = new TextDecoder();
+  let pendingLine = "";
+  let internalPanic = null;
+
+  const reportLine = (line) => {
+    // proc_exit follows and carries this text to the caller.
+    if (line.startsWith(INTERNAL_PANIC_PREFIX)) {
+      internalPanic = line.slice(INTERNAL_PANIC_PREFIX.length);
+      return;
+    }
+    try {
+      console.error(line);
+    } catch {}
+  };
+
+  return {
+    environ_get: () => 0,
+    environ_sizes_get(countPtr, sizePtr) {
+      const buffer = hostState?.exports?.memory?.buffer;
+      if (!buffer) return 21; // __WASI_ERRNO_FAULT
+      const view = new DataView(buffer);
+      view.setUint32(countPtr >>> 0, 0, true);
+      view.setUint32(sizePtr >>> 0, 0, true);
+      return 0;
+    },
+    fd_write(fd, iovsPtr, iovsLength, writtenPtr) {
+      if (fd !== 2) return wasiBadDescriptor();
+      const buffer = hostState?.exports?.memory?.buffer;
+      if (!buffer) return 21; // __WASI_ERRNO_FAULT
+      const view = new DataView(buffer);
+      let written = 0;
+      for (let i = 0; i < iovsLength; i++) {
+        const iov = (iovsPtr >>> 0) + 8 * i;
+        const length = view.getUint32(iov + 4, true);
+        const bytes = new Uint8Array(buffer, view.getUint32(iov, true), length);
+        pendingLine += decoder.decode(bytes, { stream: true });
+        written += length;
+      }
+      view.setUint32(writtenPtr >>> 0, written, true);
+      const lines = pendingLine.split("\n");
+      pendingLine = lines.pop();
+      lines.forEach(reportLine);
+      return 0;
+    },
+    proc_exit(code) {
+      const exit = new Error(`WASI proc_exit(${code})`);
+      throw internalPanic === null
+        ? exit
+        : new Error(`Lean runtime error: ${internalPanic}`, { cause: exit });
+    },
+  };
+}
 
 function createWasiMonotonicClock(hostState) {
   const sample = new DataView(new ArrayBuffer(8));
