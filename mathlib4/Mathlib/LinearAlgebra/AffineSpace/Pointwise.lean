@@ -99,7 +99,7 @@ TODO: generalize to include `SMul (P ≃ᵃ[k] P) (AffineSubspace k P)`, which a
 -/
 @[instance_reducible]
 protected def pointwiseSMul : SMul M (AffineSubspace k V) where
-  smul a s := s.map (DistribSMul.toLinearMap k _ a).toAffineMap
+  sMul a s := s.map (DistribSMul.toLinearMap k _ a).toAffineMap
 
 scoped[Pointwise] attribute [instance] AffineSubspace.pointwiseSMul
 

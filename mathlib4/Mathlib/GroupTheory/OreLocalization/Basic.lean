@@ -553,7 +553,7 @@ it does not make sense without it. -/
 /-- Warning: This gives a diamond on `VAdd R[S⁻¹] M[S⁻¹][S⁻¹]`, but we will almost never localize
 at the same additive monoid twice. -/]
 instance [IsScalarTower R M X] [IsScalarTower R M M] : SMul R (X[S⁻¹]) where
-  smul := OreLocalization.hsmul
+  sMul := OreLocalization.hsmul
 
 @[to_additive]
 theorem smul_oreDiv (r : R) (x : X) (s : S) :

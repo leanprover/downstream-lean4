@@ -64,7 +64,7 @@ instance : IsMulCommutative (CatCenter C) where
     rw [mul_app' x y, mul_app y x]
 
 instance {X Y : C} : SMul (CatCenter C) (X ⟶ Y) where
-  smul z f := f ≫ z.app Y
+  sMul z f := f ≫ z.app Y
 
 lemma smul_eq (z : CatCenter C) {X Y : C} (f : X ⟶ Y) : z • f = f ≫ z.app Y := rfl
 
@@ -72,7 +72,7 @@ lemma smul_eq' (z : CatCenter C) {X Y : C} (f : X ⟶ Y) : z • f = z.app X ≫
   z.naturality f
 
 instance {X Y : C} : SMul (CatCenter C)ˣ (X ≅ Y) where
-  smul z e :=
+  sMul z e :=
     { hom := z.val • e.hom
       inv := (z⁻¹).val • e.inv
       hom_inv_id := by

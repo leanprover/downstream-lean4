@@ -34,7 +34,7 @@ attribute [notation_class] Neg Inv Dvd LE LT HasEquiv HasSubset HasSSubset Union
 attribute [notation_class pow Simps.copyFirst] HPow
 attribute [notation_class one Simps.findOneArgs] OfNat
 attribute [notation_class zero Simps.findZeroArgs] OfNat
-attribute [notation_class smul Simps.copySecond] HSMul
+attribute [notation_class sMul Simps.copySecond] HSMul
 attribute [notation_class nsmul Simps.nsmulArgs] HSMul
 attribute [notation_class zsmul Simps.zsmulArgs] HSMul
 
@@ -72,7 +72,7 @@ initialize_simps_projections Mod
 initialize_simps_projections Dvd
 initialize_simps_projections Pow
 initialize_simps_projections NatPow
-initialize_simps_projections SMul
+initialize_simps_projections SMul (sMul → smul)
 initialize_simps_projections Append
 initialize_simps_projections OrElse
 initialize_simps_projections AndThen

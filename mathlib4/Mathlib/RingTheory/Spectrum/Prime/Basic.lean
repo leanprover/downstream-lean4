@@ -509,7 +509,7 @@ section Action
 variable {G : Type*} [Group G] [MulSemiringAction G R]
 
 instance : MulAction G (PrimeSpectrum R) where
-  smul g P := ⟨g • P, P.isPrime.smul g⟩
+  sMul g P := ⟨g • P, P.isPrime.smul g⟩
   mul_smul g h P := PrimeSpectrum.ext (mul_smul g h P.asIdeal)
   one_smul P := PrimeSpectrum.ext (one_smul G P.asIdeal)
 

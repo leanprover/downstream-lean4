@@ -180,7 +180,7 @@ theorem mul_smul' (g h : GL (Fin 2) ℝ) (z : ℍ) :
 /-- Action of `GL (Fin 2) ℝ` on the upper half-plane, with `GL(2, ℝ)⁺` acting by Moebius
 transformations in the usual way, extended to all of `GL (Fin 2) ℝ` using complex conjugation. -/
 instance glAction : MulAction (GL (Fin 2) ℝ) ℍ where
-  smul := smulAux
+  sMul := smulAux
   one_smul z := by
     change smulAux 1 z = z
     simp [smulAux, smulAux', num, denom, σ]

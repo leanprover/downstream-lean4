@@ -112,7 +112,7 @@ instance : Add (ConvexBody V) where
       K.nonempty.add L.nonempty⟩
 
 instance : SMul ℕ (ConvexBody V) where
-  smul := nsmulRec
+  sMul := nsmulRec
 
 @[simp, norm_cast]
 theorem coe_nsmul : ∀ (n : ℕ) (K : ConvexBody V), ↑(n • K) = n • (K : Set V)
@@ -134,7 +134,7 @@ end ContinuousAdd
 variable [ContinuousSMul ℝ V]
 
 instance : SMul ℝ (ConvexBody V) where
-  smul c K := ⟨c • (K : Set V), K.convex.smul _, K.isCompact.smul _, K.nonempty.smul_set⟩
+  sMul c K := ⟨c • (K : Set V), K.convex.smul _, K.isCompact.smul _, K.nonempty.smul_set⟩
 
 @[simp, norm_cast]
 theorem coe_smul (c : ℝ) (K : ConvexBody V) : (↑(c • K) : Set V) = c • (K : Set V) :=

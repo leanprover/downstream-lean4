@@ -194,7 +194,7 @@ theorem coe_mk {f : R⟦X⟧} (hf : IsExponential f) : ↑(⟨ofMul f, hf⟩ : E
 
 /-- The action of `A` on `ExponentialModule R` induced by the one on `Additive R⟦X⟧`. -/
 noncomputable instance : SMul A (ExponentialModule R) where
-  smul r f := ⟨r • (f : Additive R⟦X⟧), by
+  sMul r f := ⟨r • (f : Additive R⟦X⟧), by
     simp only [mem_exponentialModule_iff', ofMul_smul_coe']
     exact f.prop.rescale (algebraMap A R r)⟩
 

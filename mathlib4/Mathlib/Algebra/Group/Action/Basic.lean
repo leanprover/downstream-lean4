@@ -96,7 +96,7 @@ variable {G A B : Type*} [DivisionMonoid G] [MulAction G A]
 @[to_additive (attr := instance_reducible, simps) arrowAddAction
 /-- If `G` acts on `A`, then it acts also on `A → B`, by `(g +ᵥ F) a = F (g⁻¹ +ᵥ a)` -/]
 def arrowAction : MulAction G (A → B) where
-  smul g F a := F (g⁻¹ • a)
+  sMul g F a := F (g⁻¹ • a)
   one_smul f := by
     change (fun x => f ((1 : G)⁻¹ • x)) = f
     simp only [inv_one, one_smul]

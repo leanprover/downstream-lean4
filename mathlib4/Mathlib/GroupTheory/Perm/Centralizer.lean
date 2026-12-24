@@ -127,7 +127,7 @@ alias Subgroup.Centralizer.toConjAct_smul_mem_cycleFactorsFinset :=
 @[instance_reducible]
 def Subgroup.Centralizer.cycleFactorsFinset_mulAction :
     MulAction (centralizer {g}) g.cycleFactorsFinset where
-  smul k c := ⟨MulAut.conj (k : Perm α) c.val,
+  sMul k c := ⟨MulAut.conj (k : Perm α) c.val,
     Subgroup.Centralizer.conj_smul_mem_cycleFactorsFinset k.prop c.prop⟩
   one_smul c := by
     rw [← Subtype.coe_inj]

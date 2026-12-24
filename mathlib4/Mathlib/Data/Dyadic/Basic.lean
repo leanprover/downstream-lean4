@@ -67,8 +67,8 @@ instance : CommRing Dyadic where
   zero_add := Dyadic.zero_add
   add_zero := Dyadic.add_zero
   nsmul n x := n * x
-  nsmul_zero := by simp [· • ·, SMul.smul]
-  nsmul_succ := by simp [· • ·, SMul.smul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.natCast_add]
+  nsmul_zero := by simp [· • ·, SMul.sMul]
+  nsmul_succ := by simp [· • ·, SMul.sMul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.natCast_add]
   add_comm := Dyadic.add_comm
   mul_assoc := Dyadic.mul_assoc
   one_mul := Dyadic.one_mul
@@ -83,8 +83,8 @@ instance : CommRing Dyadic where
   natCast_succ := by simp [Dyadic.natCast_add]
   zsmul n x := n * x
   sub_eq_add_neg _ _ := rfl
-  zsmul_zero' := by simp [· • ·, SMul.smul]
-  zsmul_succ' := by simp [· • ·, SMul.smul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.intCast_add]
+  zsmul_zero' := by simp [· • ·, SMul.sMul]
+  zsmul_succ' := by simp [· • ·, SMul.sMul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.intCast_add]
   zsmul_neg' := by
     intro n a
     change (Int.negSucc n : ℤ) * a = -(n.succ * a)

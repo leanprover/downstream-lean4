@@ -23,7 +23,7 @@ attribute [to_additive existing] Inv Mul HMul instHMul Div HDiv instHDiv
 
 set_option linter.translate.warnInvalid false in
 attribute [to_additive (reorder := α β) SMul] Pow
-attribute [to_additive existing (reorder := α β, 4 5) smul] Pow.pow
+attribute [to_additive existing (reorder := α β, 4 5) sMul] Pow.pow
 attribute [to_additive existing (reorder := α β, pow (1 2))] Pow.mk
 set_option linter.translate.warnInvalid false in
 attribute [to_additive (reorder := α β)] HPow

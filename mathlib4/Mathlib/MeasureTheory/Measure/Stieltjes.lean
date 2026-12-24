@@ -204,7 +204,7 @@ variable {S : Type*} [SMul S ℝ] [Preorder S] [Zero S] [PosSMulMono S ℝ] [IsB
   [ContinuousConstSMul S ℝ]
 
 instance : SMul S (StieltjesFunction R) where
-  smul c f := {
+  sMul c f := {
     toFun := fun x ↦ c • f x
     mono' := f.mono.const_smul zero_le
     right_continuous' := fun x ↦ (f.right_continuous x).const_smul c }

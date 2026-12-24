@@ -270,7 +270,7 @@ variable {R : Type*} [Semiring R] [Linear R C]
 
 @[simps (attr := grind =)]
 instance : SMul R (T₁ ⟶ T₂) where
-  smul n f :=
+  sMul n f :=
     { hom₁ := n • f.hom₁
       hom₂ := n • f.hom₂
       hom₃ := n • f.hom₃ }

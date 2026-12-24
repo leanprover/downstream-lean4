@@ -168,7 +168,7 @@ theorem isEmbedding_coeFn [UniformSpace F] [IsUniformAddGroup F] (𝔖 : Set (Se
 instance (M : Type*) [Monoid M] [DistribMulAction M F] [SMulCommClass 𝕜₂ M F]
     [TopologicalSpace F] [ContinuousConstSMul M F] (𝔖 : Set (Set E)) :
     SMul M (E →SLᵤ[σ, 𝔖] F) where
-  smul c f := (ofFun σ F 𝔖) (c • (ofFun σ F 𝔖).symm f)
+  sMul c f := (ofFun σ F 𝔖) (c • (ofFun σ F 𝔖).symm f)
 
 instance instAddCommGroup [TopologicalSpace F] [IsTopologicalAddGroup F] (𝔖 : Set (Set E)) :
     AddCommGroup (E →SLᵤ[σ, 𝔖] F) :=

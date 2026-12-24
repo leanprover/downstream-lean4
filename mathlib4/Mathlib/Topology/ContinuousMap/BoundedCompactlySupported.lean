@@ -97,7 +97,7 @@ lemma ofCompactSupport_mem (g : X → γ) (hg₁ : Continuous g) (hg₂ : HasCom
     ofCompactSupport g hg₁ hg₂ ∈ C_cb(X, γ) := mem_compactlySupported.mpr hg₂
 
 instance : SMul C(X, γ) C_cb(X, γ) where
-  smul := fun (g : C(X, γ)) => (fun (f : C_cb(X, γ)) =>
+  sMul := fun (g : C(X, γ)) => (fun (f : C_cb(X, γ)) =>
     ⟨ofCompactSupport (g * (f : X →ᵇ γ) : X → γ) (by fun_prop)
     (HasCompactSupport.mul_left (mem_compactlySupported.mp f.property)), by
       apply mem_compactlySupported.mpr

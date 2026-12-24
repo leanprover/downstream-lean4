@@ -845,7 +845,7 @@ The tautological action by `A₁ ≃ₐ[R] A₁` on `A₁`.
 This generalizes `Function.End.applyMulAction`.
 -/
 instance applyMulSemiringAction : MulSemiringAction (A₁ ≃ₐ[R] A₁) A₁ where
-  smul := (· ·)
+  sMul := (· ·)
   smul_zero := map_zero
   smul_add := map_add
   smul_one := map_one
@@ -869,7 +869,7 @@ instance apply_smulCommClass' {S} [SMul S R] [SMul S A₁] [IsScalarTower S R A�
   SMulCommClass.symm _ _ _
 
 instance : MulDistribMulAction (A₁ ≃ₐ[R] A₁) A₁ˣ where
-  smul f := Units.map f
+  sMul f := Units.map f
   one_smul _ := by ext; rfl
   mul_smul _ _ _ := by ext; rfl
   smul_mul _ _ _ := by ext; exact map_mul ..

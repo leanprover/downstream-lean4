@@ -164,7 +164,7 @@ section CommRing
 variable {S : Type*} [CommRing S] [TopologicalSpace S]
 
 instance {X Y : TopModuleCat S} : SMul S (X ⟶ Y) where
-  smul r f := ofHom (r • f.hom)
+  sMul r f := ofHom (r • f.hom)
 
 instance {X Y : TopModuleCat S} : Module S (X ⟶ Y) := fast_instance%
   { homEquiv (Y := Y) with map_add' _ _ := rfl : (X ⟶ Y) ≃+ (X →L[S] Y) }.module S

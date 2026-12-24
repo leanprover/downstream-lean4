@@ -569,7 +569,7 @@ case the real fix is to address the ambiguity in notation, probably along the li
 -/
 @[instance_reducible]
 protected def module : Module (A ⊗[R] B) M where
-  smul x m := moduleAux x m
+  sMul x m := moduleAux x m
   zero_smul m := by simp only [(· • ·), map_zero, LinearMap.zero_apply]
   smul_zero x := by simp only [(· • ·), map_zero]
   smul_add x m₁ m₂ := by simp only [(· • ·), map_add]

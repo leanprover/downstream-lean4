@@ -73,7 +73,7 @@ def smul : ℕ → α → α
   | 1, a => a
   | k + 2, a => smul (k + 1) a + a
 
-instance : SMul ℕ α where smul := smul
+instance : SMul ℕ α where sMul := smul
 
 private lemma smul1 : 1 • a = a := rfl
 private lemma smul2 : 2 • a = a + a := rfl

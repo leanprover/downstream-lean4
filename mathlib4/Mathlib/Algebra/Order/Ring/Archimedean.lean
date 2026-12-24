@@ -75,7 +75,7 @@ instance : Add (ArchimedeanClass R) where
 @[simp] theorem mk_mul (x y : R) : mk (x * y) = mk x + mk y := rfl
 
 instance : SMul ℕ (ArchimedeanClass R) where
-  smul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
+  sMul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
     induction n with
     | zero => simp
     | succ n IH => simp_rw [pow_succ, mk_mul, IH, h]
@@ -289,7 +289,7 @@ instance : Neg (ArchimedeanClass R) where
 @[simp] theorem mk_inv (x : R) : mk x⁻¹ = -mk x := rfl
 
 instance : SMul ℤ (ArchimedeanClass R) where
-  smul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
+  sMul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
     obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg <;> simp [h]
 
 @[simp] theorem mk_zpow (n : ℤ) (x : R) : mk (x ^ n) = n • mk x := rfl

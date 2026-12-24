@@ -67,7 +67,7 @@ variable {H}
 variable [Normal H]
 
 noncomputable instance : MulAction G H.QuotientDiff where
-  smul g :=
+  sMul g :=
     Quotient.map' (fun α => op g⁻¹ • α) fun α β h =>
       Subtype.ext
         (by

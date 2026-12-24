@@ -732,7 +732,7 @@ theorem smul_mem_rootSet_iff [CommRing S] [Algebra S R] {G : Type*}
 instance [CommRing S] [Algebra S R] (G : Type*)
     [Monoid G] [MulSemiringAction G R] [SMulCommClass G S R] (f : S[X]) :
     MulAction G (f.rootSet R) where
-  smul g x := ⟨g • x.val, smul_mem_rootSet g x.property⟩
+  sMul g x := ⟨g • x.val, smul_mem_rootSet g x.property⟩
   one_smul x := Subtype.ext (one_smul G x.val)
   mul_smul g h x := Subtype.ext (mul_smul g h x.val)
 

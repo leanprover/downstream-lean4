@@ -486,7 +486,7 @@ theorem smul_hsum {R} {V} [Semiring R] [AddCommMonoid V] [Module R V]
     · simp_all
 
 instance : SMul R⟦Γ⟧ (SummableFamily Γ' V β) where
-  smul x t := Equiv (Equiv.punitProd β) <| smul (const Unit x) t
+  sMul x t := Equiv (Equiv.punitProd β) <| smul (const Unit x) t
 
 theorem smul_eq {x : R⟦Γ⟧} {t : SummableFamily Γ' V β} :
     x • t = Equiv (Equiv.punitProd β) (smul (const Unit x) t) :=

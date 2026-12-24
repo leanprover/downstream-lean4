@@ -275,7 +275,7 @@ theorem smul_mk {m n : ℕ} (hmn : m ≤ n) (r : AdicCauchySequence I R)
 /-- Scalar multiplication of `R ⧸ (I • ⊤)` on `M ⧸ (I • ⊤)`. This is used in order to have
 good definitional behaviour for the module instance on adic completions -/
 instance : SMul (R ⧸ (I • ⊤ : Ideal R)) (M ⧸ (I • ⊤ : Submodule R M)) where
-  smul r x :=
+  sMul r x :=
     Quotient.liftOn r (· • x) fun b₁ b₂ h ↦ by
       induction x using Submodule.Quotient.induction_on
       have h : b₁ - b₂ ∈ (I : Submodule R R) := by
@@ -305,7 +305,7 @@ instance : IsScalarTower R (R ⧸ (I • ⊤ : Ideal R)) (M ⧸ (I • ⊤ : Sub
     rfl
 
 instance smul : SMul (AdicCompletion I R) (AdicCompletion I M) where
-  smul r x := {
+  sMul r x := {
     val := fun n ↦ eval I R n r • eval I M n x
     property := fun {m n} hmn ↦ by
       apply induction_on I R r (fun r ↦ ?_)

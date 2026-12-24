@@ -828,7 +828,7 @@ instance : IsNegApply (M →ₗ⁅R,L⁆ N) where
 @[deprecated (since := "2026-07-27")] protected alias neg_apply := neg_apply
 
 instance hasNSMul : SMul ℕ (M →ₗ⁅R,L⁆ N) where
-  smul n f := { n • (f : M →ₗ[R] N) with map_lie' := by simp }
+  sMul n f := { n • (f : M →ₗ[R] N) with map_lie' := by simp }
 
 instance : IsSMulApply ℕ (M →ₗ⁅R,L⁆ N) where
 
@@ -837,7 +837,7 @@ instance : IsSMulApply ℕ (M →ₗ⁅R,L⁆ N) where
 @[deprecated (since := "2026-07-27")] protected alias nsmul_apply := smul_apply
 
 instance hasZSMul : SMul ℤ (M →ₗ⁅R,L⁆ N) where
-  smul z f := { z • (f : M →ₗ[R] N) with map_lie' := by simp }
+  sMul z f := { z • (f : M →ₗ[R] N) with map_lie' := by simp }
 
 instance : IsSMulApply ℤ (M →ₗ⁅R,L⁆ N) where
 
@@ -850,7 +850,7 @@ instance : AddCommGroup (M →ₗ⁅R,L⁆ N) := fast_instance% FunLike.addCommG
 variable [LieAlgebra R L] [LieModule R L N]
 
 instance : SMul R (M →ₗ⁅R,L⁆ N) where
-  smul t f := { t • (f : M →ₗ[R] N) with map_lie' := by simp }
+  sMul t f := { t • (f : M →ₗ[R] N) with map_lie' := by simp }
 
 instance : IsSMulApply R (M →ₗ⁅R,L⁆ N) where
 

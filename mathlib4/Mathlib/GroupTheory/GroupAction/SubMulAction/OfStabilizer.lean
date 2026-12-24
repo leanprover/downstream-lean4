@@ -210,7 +210,7 @@ variable (G : Type*) [Group G] (α : Type*) [MulAction G α]
 @[to_additive /-- The stabilizer of a set acts on that set. -/]
 instance _root_.SMul.ofStabilizer (s : Set α) :
     SMul (stabilizer G s) s where
-  smul g x := ⟨g • ↑x, by
+  sMul g x := ⟨g • ↑x, by
     convert Set.smul_mem_smul_set x.prop
     exact (mem_stabilizer_iff.mp g.prop).symm⟩
 

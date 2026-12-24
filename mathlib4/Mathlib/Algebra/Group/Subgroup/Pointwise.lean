@@ -429,7 +429,7 @@ variable [Monoid α] [MulDistribMulAction α G]
 This is available as an instance in the `Pointwise` locale. -/
 @[instance_reducible]
 protected def pointwiseMulAction : MulAction α (Subgroup G) where
-  smul a S := S.map (MulDistribMulAction.toMonoidEnd _ _ a)
+  sMul a S := S.map (MulDistribMulAction.toMonoidEnd _ _ a)
   one_smul S := by
     change S.map _ = S
     simpa only [map_one] using! S.map_id
