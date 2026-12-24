@@ -36,9 +36,10 @@ protected def sum (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V ⊕ W
     | Sum.inl u, Sum.inl v => G.Adj u v
     | Sum.inr u, Sum.inr v => H.Adj u v
     | _, _ => false
-  symm.symm
-    | Sum.inl u, Sum.inl v => G.adj_symm
-    | Sum.inr u, Sum.inr v => H.adj_symm
+  symm.symm {u v} :=
+    match u, v with
+    | Sum.inl _, Sum.inl _ => G.adj_symm
+    | Sum.inr _, Sum.inr _ => H.adj_symm
     | Sum.inl _, Sum.inr _ | Sum.inr _, Sum.inl _ => id
 
 @[inherit_doc] infixl:60 " ⊕g " => SimpleGraph.sum

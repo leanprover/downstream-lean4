@@ -4,11 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { isEffectfulInterfaceEffect } from "../../web/src/runtime/interface-effects.js";
 import {
   leanBinderIdentifier,
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
+import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
 const immediateTypeScriptScalars = new Map([
@@ -394,14 +396,24 @@ function nullableResource(shape, generation, profile, context, symbols) {
     );
   }
   const element = translateType(shape.element, generation, profile, context, symbols);
-  if (element.representation !== "js-resource") {
-    throw new Error(`${context} nullable values require a JavaScript resource element`);
+  // An immediate number or boolean has no room for null, so the binding keeps
+  // the JavaScript value: `number | null` is `Js.Nullable (Js Float)`.
+  const boxed = element.representation === "immediate" && ["Bool", "Float"].includes(element.lean);
+  if (element.representation !== "js-resource" && !boxed) {
+    throw new Error(`${context} nullable values require a JavaScript resource, number or boolean element`);
   }
+  const lean = boxed ? `${profile.resource.constructor} ${element.lean}` : element.lean;
   return translatedType(
-    `${constructor} ${element.lean.includes(" ") ? `(${element.lean})` : element.lean}`,
+    `${constructor} ${lean.includes(" ") ? `(${lean})` : lean}`,
     "js-resource",
     [
       ...element.provenance,
+      ...(boxed
+        ? [typeProvenance(
+          "generation.abiProfile.resource.constructor",
+          `resource constructor ${profile.resource.constructor}`,
+        )]
+        : []),
       typeProvenance(
         `generation.abiProfile.resource.${constructorKey}`,
         `${absence} resource constructor ${constructor}`,
@@ -471,6 +483,14 @@ function translateType(shape, generation, profile, context, symbols) {
       typeProvenance(`generation.resources.${shape.id}`, `TypeScript ${shape.id} uses Lean marker ${marker}`),
       typeProvenance("generation.abiProfile.resource.constructor", `resource constructor ${profile.resource.constructor}`),
     ]);
+  }
+  if (shape?.kind === "union") {
+    const union = unionForShape(generation.views?.unions, shape);
+    if (union !== undefined) {
+      return translatedType(union, "js-resource", [
+        typeProvenance(`generation.views.unions.${union}`, `TypeScript union uses Lean view ${union}`),
+      ]);
+    }
   }
   throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
 }
@@ -1421,7 +1441,34 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
+  attachThrows(operations, generation);
   return operations;
+}
+
+// Attaches the known failures that `generation.throws` documents to their
+// operation records.
+export function attachThrows(operations, generation) {
+  if (generation.throws === undefined) return;
+  if (!object(generation.throws)) throw new Error("generation.throws must be an object");
+  const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
+  for (const [target, entry] of Object.entries(generation.throws)) {
+    const context = `generation.throws ${target}`;
+    const operation = byTarget.get(target);
+    if (operation === undefined) throw new Error(`${context} names no generated operation`);
+    if (operation.access?.kind === "brand") throw new Error(`${context} documents a cast, which never throws`);
+    if (!isEffectfulInterfaceEffect(operation.effect?.id)) {
+      throw new Error(`${context} has effect ${operation.effect?.id}, whose throw Lean cannot catch`);
+    }
+    if (!object(entry)) throw new Error(`${context} must be an object`);
+    validateKeys(entry, ["failure", "names"], context);
+    if (!nonemptyString(entry.failure?.trim?.())) throw new Error(`${context} must describe its failure`);
+    if (!Array.isArray(entry.names) || entry.names.length === 0 ||
+        !entry.names.every((name) => /^[A-Z][A-Za-z]*$/u.test(name)) ||
+        new Set(entry.names).size !== entry.names.length) {
+      throw new Error(`${context} names must list distinct error names`);
+    }
+    operation.throws = { failure: entry.failure, names: [...entry.names] };
+  }
 }
 
 // A declared access becomes a generated provider that passes its arguments

@@ -462,28 +462,28 @@ variable (R) in
 @[simp] lemma inv_eq_self [R.IsSymm] : R.inv = R := by ext; exact R.comm
 
 lemma inv_eq_self_iff : R.inv = R ↔ R.IsSymm where
-  mp hR := ⟨fun a b hab ↦ by rwa [← hR]⟩
+  mp hR := ⟨fun {a b} hab ↦ by rwa [← hR]⟩
   mpr _ := inv_eq_self _
 
 instance [R.IsSymm] : R.inv.IsSymm := by simpa
 
-instance isSymm_empty : (∅ : SetRel α α).IsSymm where symm _ _ := by simp
-instance isSymm_univ : SetRel.IsSymm (Set.univ : SetRel α α) where symm _ _ := by simp
+instance isSymm_empty : (∅ : SetRel α α).IsSymm where symm := by simp
+instance isSymm_univ : SetRel.IsSymm (Set.univ : SetRel α α) where symm := by simp
 
 instance isSymm_inter [R₁.IsSymm] [R₂.IsSymm] : (R₁ ∩ R₂).IsSymm where
-  symm _ _ := .imp R₁.symm R₂.symm
+  symm := .imp R₁.symm R₂.symm
 
 protected lemma IsSymm.sInter {ℛ : Set <| SetRel α α} (hℛ : ∀ R ∈ ℛ, R.IsSymm) :
     SetRel.IsSymm (⋂₀ ℛ) where
-  symm _a _b hab R hR := (hℛ R hR).symm _ _ <| hab R hR
+  symm hab R hR := (hℛ R hR).symm <| hab R hR
 
 instance isSymm_iInter {R : ι → SetRel α α} [∀ i, (R i).IsSymm] :
     SetRel.IsSymm (⋂ i, R i) := .sInter <| by simpa
 
-instance isSymm_id : (SetRel.id : SetRel α α).IsSymm where symm _ _ := .symm
+instance isSymm_id : (SetRel.id : SetRel α α).IsSymm where symm := .symm
 
 instance isSymm_preimage {f : β → α} [R.IsSymm] : SetRel.IsSymm (Prod.map f f ⁻¹' R) where
-  symm _ _ := R.symm
+  symm := R.symm
 
 instance isSymm_image {f : α → β} [R.IsSymm] : SetRel.IsSymm (Prod.map f f '' R) where
   symm := by
@@ -493,7 +493,7 @@ instance isSymm_image {f : α → β} [R.IsSymm] : SetRel.IsSymm (Prod.map f f '
     exact ⟨_, _, R.symm ha, rfl, rfl⟩
 
 instance isSymm_comp_inv : (R ○ R.inv).IsSymm where
-  symm a c := by rintro ⟨b, hab, hbc⟩; exact ⟨b, hbc, hab⟩
+  symm {a c} := by rintro ⟨b, hab, hbc⟩; exact ⟨b, hbc, hab⟩
 
 instance isSymm_inv_comp : (R.inv ○ R).IsSymm := isSymm_comp_inv
 
@@ -514,7 +514,7 @@ variable (R) in
 /-- The maximal symmetric relation contained in a given relation. -/
 def symmetrize : SetRel α α := R ∩ R.inv
 
-instance isSymm_symmetrize : R.symmetrize.IsSymm where symm _ _ := .symm
+instance isSymm_symmetrize : R.symmetrize.IsSymm where symm := .symm
 
 lemma symmetrize_subset_self : R.symmetrize ⊆ R := Set.inter_subset_left
 lemma symmetrize_subset_inv : R.symmetrize ⊆ R.inv := Set.inter_subset_right

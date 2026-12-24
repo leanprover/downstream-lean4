@@ -59,14 +59,16 @@ that is, `Std.Trichotomous lt` and `IsStrictOrder X lt`. -/
 class IsStrictTotalOrder (α : Sort*) (lt : α → α → Prop) : Prop
     extends Std.Trichotomous lt, IsStrictOrder α lt
 
-theorem Equivalence.of_isEquiv {α : Sort*} (lt : α → α → Prop) [IsEquiv α lt] : Equivalence lt where
-  refl := Std.Refl.refl; symm := Std.Symm.symm _ _; trans := IsTrans.trans _ _ _
+theorem Std.Equiv.of_isEquiv {α : Sort*} (lt : α → α → Prop) [IsEquiv α lt] : Std.Equiv lt where
+  refl := Std.Refl.refl; symm := Std.Symm.symm; trans := IsTrans.trans _ _ _
 
-theorem IsEquiv.of_equivalence {α : Sort*} {lt : α → α → Prop} (h : Equivalence lt) :
+@[deprecated (since := "2026-12-22")] alias Equivalence.of_isEquiv := Std.Equiv.of_isEquiv
+
+theorem IsEquiv.of_equivalence {α : Sort*} {lt : α → α → Prop} (h : Std.Equiv lt) :
     IsEquiv α lt where
-  refl := h.refl; symm _ _ := h.symm; trans _ _ _ := h.trans
+  refl := h.refl; symm := h.symm; trans _ _ _ := h.trans
 
-theorem equivalence_iff_isEquiv {α : Sort*} (lt : α → α → Prop) : Equivalence lt ↔ IsEquiv α lt :=
+theorem equivalence_iff_isEquiv {α : Sort*} (lt : α → α → Prop) : Std.Equiv lt ↔ IsEquiv α lt :=
   ⟨.of_equivalence, fun _ => .of_isEquiv lt⟩
 
 /-- Equality is an equivalence relation. -/
@@ -76,7 +78,7 @@ instance eq_isEquiv (α : Sort*) : IsEquiv α (· = ·) where
   refl := Eq.refl
 
 instance (α : Sort*) : Std.Symm (α := α) Ne where
-  symm _ _ := Ne.symm
+  symm := Ne.symm
 
 instance (α : Sort*) : Std.Irrefl (α := α) Ne where
   irrefl _ := Ne.irrefl
@@ -100,7 +102,7 @@ local infixl:50 " ≺ " => r
 lemma irrefl [Std.Irrefl r] (a : α) : ¬a ≺ a := Std.Irrefl.irrefl a
 lemma refl [Std.Refl r] (a : α) : a ≺ a := Std.Refl.refl a
 lemma trans [IsTrans α r] : a ≺ b → b ≺ c → a ≺ c := IsTrans.trans _ _ _
-lemma symm [Std.Symm r] : a ≺ b → b ≺ a := Std.Symm.symm _ _
+lemma symm [Std.Symm r] : a ≺ b → b ≺ a := Std.Symm.symm
 lemma antisymm [Std.Antisymm r] : a ≺ b → b ≺ a → a = b := Std.Antisymm.antisymm _ _
 lemma asymm [Std.Asymm r] : a ≺ b → ¬b ≺ a := Std.Asymm.asymm _ _
 
@@ -117,7 +119,7 @@ lemma isTrans_def {α : Sort*} {r : α → α → Prop} : IsTrans α r ↔ ∀ �
   ⟨(·.trans), .mk⟩
 
 lemma symm_def : Std.Symm r ↔ ∀ ⦃a b⦄, r a b → r b a :=
-  ⟨(·.symm), .mk⟩
+  ⟨fun h ⦃_ _⦄ ↦ h.symm, .mk⟩
 
 lemma antisymm_def : Std.Antisymm r ↔ ∀ ⦃a b⦄, r a b → r b a → a = b :=
   ⟨(·.antisymm), .mk⟩
@@ -148,7 +150,7 @@ instance IsTrans.decide [DecidableRel r] [IsTrans α r] :
 
 instance Std.Symm.decide [DecidableRel r] [Std.Symm r] :
     Std.Symm (fun a b => decide (r a b) = true) where
-  symm := fun a b => by simpa using symm a b
+  symm {a b} := by simpa using Std.Symm.symm (r := r) (a := a) (b := b)
 
 instance Std.Antisymm.decide [DecidableRel r] [Std.Antisymm r] :
     Std.Antisymm (fun a b => decide (r a b) = true) where
@@ -199,22 +201,30 @@ section
 @[deprecated Std.Symm (since := "2026-06-10")]
 def Symmetric := ∀ ⦃x y⦄, x ≺ y → y ≺ x
 
-theorem Equivalence.stdRefl (h : Equivalence r) : Std.Refl r where
-  refl := h.refl
+@[deprecated Std.Equiv.toRefl (since := "2026-12-22")]
+theorem Std.Equiv.stdRefl (h : Std.Equiv r) : Std.Refl r := h.toRefl
 
-theorem Equivalence.stdSymm (h : Equivalence r) : Std.Symm r where
-  symm _ _ := h.symm
+@[deprecated Std.Equiv.toRefl (since := "2026-12-22")]
+alias Equivalence.stdRefl := Std.Equiv.stdRefl
 
-@[deprecated (since := "2026-06-10")] alias Equivalence.symmetric := Equivalence.stdSymm
+@[deprecated Std.Equiv.toSymm (since := "2026-12-22")]
+theorem Std.Equiv.stdSymm (h : Std.Equiv r) : Std.Symm r := h.toSymm
 
-theorem Equivalence.isTrans (h : Equivalence r) : IsTrans α r :=
+@[deprecated Std.Equiv.toSymm (since := "2026-12-22")]
+alias Equivalence.stdSymm := Std.Equiv.stdSymm
+
+@[deprecated Std.Equiv.toSymm (since := "2026-06-10")]
+alias Equivalence.symmetric := Std.Equiv.stdSymm
+
+theorem Std.Equiv.isTrans (h : Std.Equiv r) : IsTrans α r :=
   ⟨fun _ _ _ ↦ h.trans⟩
 
-theorem Equivalence.isEquiv (h : Equivalence r) : IsEquiv α r :=
-  have := h.stdRefl
-  have := h.stdSymm
-  have := h.isTrans
-  {}
+@[deprecated (since := "2026-12-22")] alias Equivalence.isTrans := Std.Equiv.isTrans
+
+theorem Std.Equiv.isEquiv (h : Std.Equiv r) : IsEquiv α r :=
+  IsEquiv.of_equivalence h
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.isEquiv := Std.Equiv.isEquiv
 
 variable {β : Sort*} (r : β → β → Prop) (f : α → β)
 

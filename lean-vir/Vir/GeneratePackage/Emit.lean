@@ -10,6 +10,7 @@ public import Std.Data.HashMap
 public import Vir.GeneratePackage.Manifest.Encode
 public import Vir.Package.Format
 public import Vir.Package.IRTags
+meta import Lean.Elab.Term
 
 public section
 
@@ -162,6 +163,33 @@ def emitArg : Arg -> EmitM Unit
   | .var id => emitU8 PackageIRTags.argVar *> emitIndex id.idx
   | .erased => emitU8 PackageIRTags.argErased
 
+private def emitLitFloat (bits : UInt64) : EmitM Unit :=
+  emitU8 PackageIRTags.litFloat *> emitU64 bits
+
+private def emitLitFloat32 (bits : UInt32) : EmitM Unit :=
+  emitU8 PackageIRTags.litFloat32 *> emitFixedU32 bits.toNat
+
+local elab "vir_emit_float_lit% " lit:term : term <= expectedType? => do
+  let env ← Lean.getEnv
+  let hasFloat := env.contains `Lean.IR.LitVal.float
+  let hasFloat32 := env.contains `Lean.IR.LitVal.float32
+  if hasFloat != hasFloat32 then
+    throwError "unexpected partial Lean.IR.LitVal float literal support"
+  let stx ←
+    if hasFloat then
+      let floatCtor := Lean.mkIdent `Lean.IR.LitVal.float
+      let float32Ctor := Lean.mkIdent `Lean.IR.LitVal.float32
+      `(if let $floatCtor bits := $lit then
+          emitLitFloat bits
+        else if let $float32Ctor bits := $lit then
+          emitLitFloat32 bits
+        else
+          throw "unsupported IR literal in the VIR package format")
+    else
+      `(let _ := $lit
+        throw "unsupported IR literal in the VIR package format")
+  Lean.Elab.Term.elabTerm stx expectedType?
+
 def emitLit (lit : LitVal) : EmitM Unit := do
   -- Keep the package format explicit about supported literals without making
   -- this match exhaustive as Lean adds new LitVal constructors.
@@ -170,7 +198,7 @@ def emitLit (lit : LitVal) : EmitM Unit := do
   else if let .str value := lit then
     emitU8 PackageIRTags.litString *> emitString value
   else
-    throw "unsupported IR literal in the VIR package format"
+    vir_emit_float_lit% lit
 
 def emitCtorInfo (info : CtorInfo) : EmitM Unit := do
   emitName info.name
@@ -268,11 +296,10 @@ def emitExternEntry (ext : NativeExtern) : EmitM Unit := do
       emitArray ext.params emitParam
       emitType ext.resultType
 
-/-- Application ABI. Both effectful layouts take one world argument. -/
+/-- Application ABI. Tag 1 is Lean's `IO`, which only module initializers use. -/
 private def emitCallEffect (effect : Vir.Interface.InterfaceEffect) : EmitM Unit :=
   match effect with
   | .pure => emitU8 0
-  | .io => emitU8 1
   | .runtime | .dom | .react => emitU8 2
 
 def emitHostImport (entry : HostImport) : EmitM Unit := do

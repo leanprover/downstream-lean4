@@ -41,7 +41,7 @@ section Disjoint
 @[symm] alias Disjoint.symm := disjoint_symm
 
 instance : Std.Symm (α := List α) Disjoint where
-  symm _ _ := .symm
+  symm := .symm
 
 end Disjoint
 

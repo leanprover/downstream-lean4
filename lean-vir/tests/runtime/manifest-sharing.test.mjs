@@ -123,7 +123,7 @@ test("required operations cannot be omitted, mismatched, effectful or exposed as
   for (const mutate of [
     m => { delete m.codecOperations; },
     m => { m.codecOperations[0].args = []; },
-    m => { m.codecOperations[0].effect = "io"; },
+    m => { m.codecOperations[0].effect = "runtime"; },
     m => { m.codecOperations[0].result = 0; },
     m => { m.exports.push(m.codecOperations[0]); },
   ]) {

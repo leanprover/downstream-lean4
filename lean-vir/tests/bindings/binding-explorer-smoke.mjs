@@ -285,7 +285,7 @@ assert.deepEqual(documentRoot?.coverage.summary, {
   mappedTargets: 10,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
-  noParityTargets: 1,
+  noParityTargets: 2,
 });
 const documentTitle = documentRoot?.coverage.members.find((member) => member.id === "Document.title");
 assert.equal(documentTitle?.status, "derived");
@@ -445,7 +445,7 @@ assert.equal(
 );
 assert.equal(generatedFillStyleGetter?.receiver.argument.name, "ctx");
 assert.equal(generatedFillStyleGetter?.result.lean, "CanvasStyle");
-assert.match(generatedFillStyleGetter?.exception.reason, /full string, CanvasGradient, and CanvasPattern union/u);
+assert.equal(generatedFillStyleGetter?.exception ?? null, null);
 assert.equal(generatedFillStyleGetter?.semantics.relation, "preserving");
 assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
   status: "preserving",
@@ -453,9 +453,6 @@ assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
 });
 assert.equal(generatedFillStyleSetter?.arguments[0].name, "style");
 assert.equal(generatedFillStyleSetter?.arguments[0].type, "CanvasStyle");
-assert.ok(canvasRoot?.generatedOperations.some((operation) =>
-  operation.host.target === "js.value.browser.canvasStyle.string" &&
-  operation.protocol?.upstreamRelation.kind === "vir-owned"));
 
 const canvasLineWidth = canvasRoot?.coverage.members.find((member) =>
   member.id === "CanvasRenderingContext2D.lineWidth");
@@ -589,7 +586,7 @@ assert.ok(canvasElement?.generatedOperations.some((operation) =>
   operation.id === "browser.htmlCanvasElement.getContext2D" &&
   operation.typescript.kind === "method"));
 assert.ok(canvasElement?.generatedOperations.some((operation) =>
-  operation.id === "browser.htmlCanvasElement.cast" &&
+  operation.id === "browser.htmlCanvasElement.hasBrand" &&
   operation.typescript.kind === "protocol"));
 
 const editor = roots.find((root) =>

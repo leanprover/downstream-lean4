@@ -231,7 +231,7 @@ def Hom.ofAlgHom [Algebra R S'] [IsScalarTower R R' S'] [IsScalarTower R S S']
     (H : (IsScalarTower.toAlgHom R P'.Ring S').comp f =
       (IsScalarTower.toAlgHom R S S').comp (IsScalarTower.toAlgHom R P.Ring S)) :
     P.Hom P' where
-  toRingHom := f.toRingHom
+  toRingHom := f
   toRingHom_algebraMap := f.commutes'
   algebraMap_toRingHom x := congr($H x)
 
@@ -364,7 +364,7 @@ attribute [local simp] RingHom.mem_ker
 set_option backward.isDefEq.respectTransparency.types false in
 noncomputable
 instance Cotangent.module : Module S P.Cotangent where
-  smul := fun r s ↦ .of (P.σ r • s.val)
+  sMul := fun r s ↦ .of (P.σ r • s.val)
   smul_zero := fun r ↦ ext (smul_zero (P.σ r))
   smul_add := fun r x y ↦ ext (smul_add (P.σ r) x.val y.val)
   add_smul := fun r s x ↦ by

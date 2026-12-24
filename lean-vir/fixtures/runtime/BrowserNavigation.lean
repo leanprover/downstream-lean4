@@ -35,7 +35,7 @@ open scoped Lean.Vir.Js
   let listener ← EventListener.ofLean fun event => do
     let some event ← event.as? PopStateEvent | return
     notify.callVoid (← event.getState)
-  EventTarget.addEventListener (← Window.current) (← js#"popstate") listener
+  (← Window.current).addEventListenerHandle "popstate" listener
   return listener
 
 inductive LocationWrite where

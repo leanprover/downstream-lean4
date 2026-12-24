@@ -286,7 +286,7 @@ instance : Sub (AdicCompletion I M) where
   sub x y := ⟨x.val - y.val, by simp [x.property, y.property]⟩
 
 instance instSMul [SMul S R] [SMul S M] [IsScalarTower S R M] : SMul S (AdicCompletion I M) where
-  smul r x := ⟨r • x.val, by simp [x.property]⟩
+  sMul r x := ⟨r • x.val, by simp [x.property]⟩
 
 @[simp, norm_cast] lemma val_zero : (0 : AdicCompletion I M).val = 0 := rfl
 
@@ -458,10 +458,10 @@ instance : Sub (AdicCauchySequence I M) where
   sub x y := ⟨x.val - y.val, fun hmn ↦ SModEq.sub (x.property hmn) (y.property hmn)⟩
 
 instance : SMul ℕ (AdicCauchySequence I M) where
-  smul n x := ⟨n • x.val, fun hmn ↦ SModEq.nsmul (x.property hmn) n⟩
+  sMul n x := ⟨n • x.val, fun hmn ↦ SModEq.nsmul (x.property hmn) n⟩
 
 instance : SMul ℤ (AdicCauchySequence I M) where
-  smul n x := ⟨n • x.val, fun hmn ↦ SModEq.zsmul (x.property hmn) n⟩
+  sMul n x := ⟨n • x.val, fun hmn ↦ SModEq.zsmul (x.property hmn) n⟩
 
 instance : AddCommGroup (AdicCauchySequence I M) := by
   let f : AdicCauchySequence I M → (ℕ → M) := Subtype.val
@@ -469,7 +469,7 @@ instance : AddCommGroup (AdicCauchySequence I M) := by
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 instance : SMul R (AdicCauchySequence I M) where
-  smul r x := ⟨r • x.val, fun hmn ↦ SModEq.smul (x.property hmn) r⟩
+  sMul r x := ⟨r • x.val, fun hmn ↦ SModEq.smul (x.property hmn) r⟩
 
 instance : Module R (AdicCauchySequence I M) :=
   let f : AdicCauchySequence I M →+ (ℕ → M) :=

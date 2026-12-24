@@ -139,7 +139,7 @@ variable {S : Type*} [Monoid S] [DistribMulAction S A] [SMulCommClass 𝕜 S A]
   [ContinuousConstSMul S A] [IsScalarTower S A A] [SMulCommClass S A A]
 
 instance instSMul : SMul S 𝓜(𝕜, A) where
-  smul s a :=
+  sMul s a :=
     { toProd := s • a.toProd
       central := fun x y =>
         show (s • a.snd) x * y = x * (s • a.fst) y by

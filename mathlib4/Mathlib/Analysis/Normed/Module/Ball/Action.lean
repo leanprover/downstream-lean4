@@ -28,7 +28,7 @@ variable {𝕜 𝕜' E : Type*} [NormedField 𝕜] [NormedField 𝕜'] [Seminorm
 section ClosedBall
 
 instance : SMul (closedBall (0 : 𝕜) 1) (ball (0 : E) r) where
-  smul c x :=
+  sMul c x :=
     ⟨(c : 𝕜) • ↑x,
       mem_ball_zero_iff.2 <| by
         simpa only [norm_smul, one_mul] using
@@ -43,7 +43,7 @@ instance continuousSMul_closedBall_ball : ContinuousSMul (closedBall (0 : 𝕜) 
   ⟨Continuous.subtype_mk (by fun_prop) _⟩
 
 instance : SMul (closedBall (0 : 𝕜) 1) (closedBall (0 : E) r) where
-  smul c x :=
+  sMul c x :=
     ⟨(c : 𝕜) • ↑x,
       mem_closedBall_zero_iff.2 <| by
         simpa only [norm_smul, one_mul] using
@@ -64,7 +64,7 @@ end ClosedBall
 section Sphere
 
 instance : SMul (sphere (0 : 𝕜) 1) (ball (0 : E) r) where
-  smul c x := inclusion sphere_subset_closedBall c • x
+  sMul c x := inclusion sphere_subset_closedBall c • x
 
 instance mulActionSphereBall : MulAction (sphere (0 : 𝕜) 1) (ball (0 : E) r) where
   one_smul _ := Subtype.ext <| one_smul _ _
@@ -74,7 +74,7 @@ instance continuousSMul_sphere_ball : ContinuousSMul (sphere (0 : 𝕜) 1) (ball
   ⟨Continuous.subtype_mk (by fun_prop) _⟩
 
 instance : SMul (sphere (0 : 𝕜) 1) (closedBall (0 : E) r) where
-  smul c x := inclusion sphere_subset_closedBall c • x
+  sMul c x := inclusion sphere_subset_closedBall c • x
 
 instance mulActionSphereClosedBall : MulAction (sphere (0 : 𝕜) 1) (closedBall (0 : E) r) where
   one_smul _ := Subtype.ext <| one_smul _ _
@@ -85,7 +85,7 @@ instance continuousSMul_sphere_closedBall :
   ⟨Continuous.subtype_mk (by fun_prop) _⟩
 
 instance : SMul (sphere (0 : 𝕜) 1) (sphere (0 : E) r) where
-  smul c x :=
+  sMul c x :=
     ⟨(c : 𝕜) • ↑x,
       mem_sphere_zero_iff_norm.2 <| by
         rw [norm_smul, mem_sphere_zero_iff_norm.1 c.coe_prop, mem_sphere_zero_iff_norm.1 x.coe_prop,

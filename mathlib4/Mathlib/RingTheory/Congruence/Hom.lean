@@ -100,7 +100,7 @@ theorem mapGen_eq_map_of_surjective
     {c : RingCon M} (f : M →+* N) (h : ker f ≤ c) (hf : Surjective f) :
     c.mapGen f = Relation.Map c f f := by
   refine le_antisymm ?_ <| (RingCon.gi N).gc.le_u_l _
-  have := Relation.map_equivalence c.toSetoid.iseqv _ hf h
+  have := Relation.map_equivalence c.toSetoid.equiv _ hf h
   intro _ _ hg
   induction hg with
   | of _ _ a => exact a
@@ -473,7 +473,7 @@ congruence relation `c` induced by an algebra homomorphism
 constant on the equivalence classes of `c`. -/
 def liftₐ (c : RingCon M) (f : M →ₐ[R] P) (H : c ≤ ker f.toRingHom) :
     c.Quotient →ₐ[R] P :=
-  { c.lift f.toRingHom H with
+  { c.lift f H with
     commutes' r := AlgHomClass.commutes ↑f r }
 
 theorem toRingHom_liftₐ (c : RingCon M) (f : M →ₐ[R] P) (H : c ≤ ker f.toRingHom) :
@@ -486,7 +486,7 @@ theorem liftₐ_coe_toRingHom (c : RingCon M) (f : M →ₐ[R] P) (H : c ≤ ker
   rfl
 
 theorem coe_liftₐ (c : RingCon M) (f : M →ₐ[R] P) (H : c ≤ ker f.toRingHom) :
-    ⇑(c.liftₐ f H) = c.lift f.toRingHom H :=
+    ⇑(c.liftₐ f H) = c.lift f H :=
   rfl
 
 @[simp] theorem liftₐ_mk (c : RingCon M) (f : M →ₐ[R] P) (H : c ≤ ker f.toRingHom) (x : M) :

@@ -121,6 +121,12 @@ public:
         return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
     }
 
+    uint64_t u64() {
+        uint64_t lo = u32();
+        uint64_t hi = u32();
+        return lo | (hi << 32);
+    }
+
     template <typename T>
     T uleb() {
         static_assert(std::is_unsigned_v<T>);

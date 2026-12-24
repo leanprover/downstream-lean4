@@ -356,7 +356,7 @@ variable (k)
 
 /-- The `vectorSpan` of two points is the span of their difference. -/
 theorem vectorSpan_pair (p₁ p₂ : P) : vectorSpan k ({p₁, p₂} : Set P) = k ∙ (p₁ -ᵥ p₂) := by
-  simp_rw [vectorSpan_eq_span_vsub_set_left k (mem_insert p₁ _), image_pair, vsub_self,
+  simp_rw [vectorSpan_eq_span_vsub_set_left k (mem_insert_self p₁ _), image_pair, vsub_self,
     Submodule.span_insert_zero]
 
 /-- The `vectorSpan` of two points is the span of their difference (reversed). -/
@@ -951,13 +951,13 @@ instance : Std.Refl (α := AffineSubspace k P) Parallel where
   refl := .refl
 
 instance : Std.Symm (α := AffineSubspace k P) Parallel where
-  symm _ _ := .symm
+  symm := .symm
 
 instance : IsTrans (AffineSubspace k P) Parallel where
   trans _ _ _ := .trans
 
-theorem Parallel.equivalence : Equivalence (α := AffineSubspace k P) Parallel :=
-  ⟨.refl, .symm, .trans⟩
+theorem Parallel.equivalence : Std.Equiv (α := AffineSubspace k P) Parallel :=
+  { refl := .refl, symm := .symm, trans := .trans }
 
 theorem Parallel.direction_eq {s₁ s₂ : AffineSubspace k P} (h : s₁ ∥ s₂) :
     s₁.direction = s₂.direction := by

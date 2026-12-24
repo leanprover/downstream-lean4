@@ -28,6 +28,7 @@ export {
   hasExternrefTableSupport,
   requireExternrefTableSupport,
 } from "./host-boundary.js";
+export { LeanArgumentError, LeanError, ProgramCreationError } from "./runtime/errors.js";
 
 function defaultNodeHostBindings() {
   return {

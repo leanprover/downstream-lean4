@@ -451,7 +451,7 @@ theorem smul_mem_nonZeroDivisors (g : G) {m : M} (hm : m ∈ nonZeroDivisors M) 
   ⟨smul_mem_nonZeroDivisorsLeft g hm.1, smul_mem_nonZeroDivisorsRight g hm.2⟩
 
 instance : SMul G M⁰ where
-  smul g m := ⟨g • m, smul_mem_nonZeroDivisors g m.prop⟩
+  sMul g m := ⟨g • m, smul_mem_nonZeroDivisors g m.prop⟩
 
 @[simp]
 theorem nonZeroDivisors.val_smul (g : G) (m : M⁰) :

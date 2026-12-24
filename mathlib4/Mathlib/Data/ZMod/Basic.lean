@@ -1217,7 +1217,7 @@ lemma smulMemClass : SMulMemClass S (ZMod n) G where smul_mem _ _ {_x} hx := zmo
 
 namespace AddSubgroupClass
 
-instance instZModSMul : SMul (ZMod n) K where smul a x := ⟨a • x, zmod_smul_mem x.property _⟩
+instance instZModSMul : SMul (ZMod n) K where sMul a x := ⟨a • x, zmod_smul_mem x.property _⟩
 
 @[simp, norm_cast] lemma coe_zmod_smul (a : ZMod n) (x : K) : ↑(a • x) = (a • x : G) := rfl
 

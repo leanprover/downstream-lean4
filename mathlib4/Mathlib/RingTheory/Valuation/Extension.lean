@@ -130,7 +130,7 @@ theorem ofComapInteger (h : vA.integer.comap (algebraMap K A) = vK.integer) :
     simp_rw [← Valuation.mem_integer_iff, ← h, Subring.mem_comap, mem_integer_iff, comap_apply]
 
 instance instAlgebraInteger : Algebra vR.integer vA.integer where
-  smul r a := ⟨r • a,
+  sMul r a := ⟨r • a,
     Algebra.smul_def r (a : A) ▸ mul_mem ((val_map_le_one_iff vR vA _).mpr r.property) a.property⟩
   algebraMap := (algebraMap R A).restrict vR.integer vA.integer
     (by simp [Valuation.mem_integer_iff, val_map_le_one_iff vR vA])
@@ -169,9 +169,9 @@ theorem instIsLocalHomValuationInteger {S ΓS : Type*} [CommRing S]
     [Algebra R S] [IsLocalHom (algebraMap R S)] {vS : Valuation S ΓS}
     [vR.HasExtension vS] : IsLocalHom (algebraMap vR.integer vS.integer) where
   map_nonunit r hr := by
-    apply (Valuation.integer.integers (v := vR)).isUnit_of_one
+    apply (Valuation.integer.isIntegers (v := vR)).isUnit_of_one
     · exact (isUnit_map_iff (algebraMap R S) _).mp (hr.map (algebraMap _ S))
-    · apply (Valuation.integer.integers (v := vS)).one_of_isUnit at hr
+    · apply (Valuation.integer.isIntegers (v := vS)).one_of_isUnit at hr
       exact (val_map_eq_one_iff vR vS _).mp hr
 
 end integer

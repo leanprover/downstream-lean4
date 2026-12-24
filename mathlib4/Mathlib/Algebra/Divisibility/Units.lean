@@ -153,7 +153,7 @@ variable [CommMonoid α] {x y z : α}
 @[symm] theorem IsRelPrime.symm (H : IsRelPrime x y) : IsRelPrime y x := fun _ hx hy ↦ H hy hx
 
 instance symm_isRelPrime : Std.Symm (IsRelPrime : α → α → Prop) where
-  symm _ _ := .symm
+  symm := .symm
 
 @[deprecated (since := "2026-06-10")] alias symmetric_isRelPrime := symm_isRelPrime
 

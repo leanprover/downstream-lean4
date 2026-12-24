@@ -52,10 +52,12 @@ board. Hand off explicitly when responsibility changes.
 
 Follow [landing and completion](CONTRIBUTING.md#landing-and-completion)
 and [PR metadata](CONTRIBUTING.md#pr-metadata), including
-`scripts/pr-message.sh`. Keep work local unless the maintainer authorizes
-publication. One executor handles each authorized operation. Obtain the
-maintainer's final approval for the specific merge, release or asset.
-Worktree removal and branch deletion also require explicit approval.
+`scripts/pr-message.sh`. Assigned writers may push feature branches and open
+or update draft PRs for review and CI without per-PR maintainer approval.
+One executor handles each authorized landing or release operation. Obtain the
+maintainer's explicit final approval for every merge, direct push to `main`,
+release or published asset. Worktree removal and branch deletion require
+maintainer approval (or standing housekeeping approval for clean merged work).
 
 ## Development boundaries
 

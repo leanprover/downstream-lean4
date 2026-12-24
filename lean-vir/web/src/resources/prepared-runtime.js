@@ -10,7 +10,7 @@ import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
 import { creationError, openOwnedProgram, readOwnedProgramRoot } from "./owned-program.js";
 
-function preparationError(phase, cause, name = "Error") {
+function preparationError(phase, cause, name = undefined) {
   return creationError(phase, cause, {}, name, "runtime preparation");
 }
 

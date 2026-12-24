@@ -40,7 +40,7 @@ set_option backward.isDefEq.respectTransparency false in
 /-- Any group acting `K`-linearly on `V` (such as the general linear group) acts on `ℙ V`. -/
 @[simps -isSimp]
 instance : MulAction G (ℙ K V) where
-  smul g x := x.map (DistribMulAction.toModuleEnd _ _ g)
+  sMul g x := x.map (DistribMulAction.toModuleEnd _ _ g)
     (DistribMulAction.toLinearEquiv _ _ g).injective
   one_smul x := show map _ _ _ = _ by simp [map_one, Module.End.one_eq_id]
   mul_smul g g' x := show map _ _ _ = map _ _ (map _ _ _) by
@@ -53,7 +53,7 @@ lemma generalLinearGroup_smul_def (g : LinearMap.GeneralLinearGroup K V) (x : �
 
 lemma matrixSpecialLinearGroup_smul_def {ι F : Type*} [Fintype ι] [DecidableEq ι] [Field F]
     (g : Matrix.SpecialLinearGroup ι F) (x : ℙ F (ι → F)) :
-    g • x = g.toLin'_equiv • x := by
+    g • x = g.toLin'Equiv • x := by
   rfl
 
 @[simp]
@@ -175,7 +175,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 instance : IsMultiplyPretransitive (Matrix.SpecialLinearGroup ι K) (ℙ K (ι → K)) 2 :=
   let φ : SpecialLinearGroup K (ι → K) →* Matrix.SpecialLinearGroup ι K :=
-    Matrix.SpecialLinearGroup.toLin'_equiv.symm.toMonoidHom
+    Matrix.SpecialLinearGroup.toLin'Equiv.symm.toMonoidHom
   let f : ℙ K (ι → K) →ₑ[φ] ℙ K (ι → K) :=
     { toFun := id
       map_smul' g D := by simp [φ, matrixSpecialLinearGroup_smul_def]}

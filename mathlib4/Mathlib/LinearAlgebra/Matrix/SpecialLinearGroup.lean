@@ -589,7 +589,7 @@ section Action
 variable {F : Type*} [CommRing F] {ι : Type*} [DecidableEq ι] [Fintype ι]
 
 instance : DistribMulAction (Matrix.SpecialLinearGroup ι F) (ι → F) where
-  smul m v := m.val • v
+  sMul m v := m.val • v
   smul_zero _ := smul_zero (M := Matrix ι ι F) _
   smul_add _ := smul_add (M := Matrix ι ι F) _
   one_smul _ := one_smul (M := Matrix ι ι F) _

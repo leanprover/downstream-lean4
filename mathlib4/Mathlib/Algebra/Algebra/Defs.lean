@@ -168,7 +168,7 @@ instance, since this creates another `SMul R S` instance from the supplied `Ring
 this will likely create a diamond. -/
 abbrev RingHom.toAlgebra' {R S} [CommSemiring R] [Semiring S] (i : R →+* S)
     (h : ∀ c x, i c * x = x * i c) : Algebra R S where
-  smul c x := i c * x
+  sMul c x := i c * x
   commutes' := h
   smul_def' _ _ := rfl
   algebraMap := i

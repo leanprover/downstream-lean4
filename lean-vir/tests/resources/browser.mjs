@@ -441,7 +441,43 @@ try {
         call('narrowInputElement', Object.create(HTMLInputElement.prototype)) === null &&
         call('narrowInputElement', parent) === null;
       call('replaceContent', parent, child);
-      const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
+      const byType = document.createElement('div');
+      const nodes = ['a', 'b'].map((text) => Object.assign(document.createElement('b'), { textContent: text }));
+      const texts = ['<i>', 'x'];
+      const contents = call('replaceContentByType', byType, nodes, texts);
+      const replacement = parent.textContent === 'VIR' && parent.lastChild === child &&
+        contents.join('|') === 'ab|<i>x|' && byType.childNodes.length === 0 &&
+        nodes.length === 2 && nodes.every((node) => node instanceof HTMLElement) && texts.join() === '<i>,x';
+
+      const typedRoot = document.createElement('section');
+      typedRoot.innerHTML = '<svg><a></a></svg><canvas></canvas>';
+      const xml = new DOMParser().parseFromString('<x/>', 'application/xml');
+      const [canvas, custom, foundCanvas, svg, missing, closestSection, link, foreign, untyped] =
+        call('typedElements', typedRoot, xml);
+      const typedElements = canvas instanceof HTMLCanvasElement && canvas.width === 7 &&
+        custom.localName === 'vir-custom' && foundCanvas === typedRoot.lastChild &&
+        svg === typedRoot.firstChild && missing === null && closestSection === typedRoot &&
+        link instanceof TypeError && link.message === 'the "a" element is not of type HTMLAnchorElement' &&
+        foreign instanceof TypeError && foreign.message === 'the "canvas" element is not of type HTMLCanvasElement' &&
+        untyped.constructor === Element;
+
+      const typedTarget = new EventTarget();
+      const typedController = new AbortController();
+      const reported = [];
+      const uncaught = [];
+      const onError = event => { uncaught.push(event.error); event.preventDefault(); };
+      window.addEventListener('error', onError);
+      call('listenTyped', typedTarget, typedController.signal, value => { reported.push(value); });
+      const plainPointer = new Event('pointerdown');
+      const typedEvents = [new KeyboardEvent('keydown', { key: 'a' }), new MouseEvent('click', { clientX: 5 }),
+        new PointerEvent('click', { clientX: 6 }), plainPointer, new Event('click')];
+      for (const event of typedEvents) typedTarget.dispatchEvent(event);
+      typedController.abort();
+      for (const event of typedEvents) typedTarget.dispatchEvent(event);
+      window.removeEventListener('error', onError);
+      const typedListeners = reported.length === 4 && reported.slice(0, 3).join() === 'a,5,6' &&
+        reported[3] === plainPointer && uncaught.length === 1 && uncaught[0] instanceof TypeError &&
+        uncaught[0].message === 'the "click" event is not of type MouseEvent';
 
       call('addPriorityListeners', listener);
       window.dispatchEvent(new Event('vir-priority'));
@@ -527,7 +563,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -550,7 +586,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
@@ -641,6 +677,8 @@ try {
     try {
       const [pixels, blue, dataUrl, curves] = call('canvasDrawing', canvas);
       const imageOverloads = call('canvasImageOverloads', destination, stamp);
+      const [gradient, sameStyle, noText, color, literalNotBoolean, hiddenIsBoolean] =
+        call('unionNarrowing', canvas);
       const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
       return {
         canvas: pixels instanceof Uint8ClampedArray &&
@@ -648,6 +686,8 @@ try {
         image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
           dataUrl.startsWith('data:image/png;base64,') &&
           imageOverloads.join() === [1,2,3,255, 1,2,3,255, 1,2,3,255, 1,2,3,255].join(),
+        unions: gradient instanceof CanvasGradient && gradient === sameStyle && noText &&
+          color === '#ff0000' && literalNotBoolean && hiddenIsBoolean,
         curves: curves[0] === 255 && curves[1] === 0 && curves[4] === 255 && curves[5] > 0,
         svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
           svg === mount.firstChild && rect === svg.firstChild &&
@@ -656,7 +696,7 @@ try {
       };
     } finally { mount.remove(); program.dispose(); }
   })()`);
-  assert.deepEqual(drawing2D, { canvas: true, image: true, curves: true, svg: true, liveViewBox: true });
+  assert.deepEqual(drawing2D, { canvas: true, image: true, unions: true, curves: true, svg: true, liveViewBox: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();

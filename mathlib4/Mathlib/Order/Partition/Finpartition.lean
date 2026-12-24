@@ -886,8 +886,8 @@ section SetSetoid
 /-- A setoid over a finite type induces a finpartition of the type's elements,
 where the parts are the setoid's equivalence classes. -/
 @[simps -isSimp]
-def ofSetSetoid (s : Setoid α) (x : Finset α) [DecidableRel s.r] : Finpartition x where
-  parts := x.image fun a ↦ {b ∈ x | s.r a b}
+def ofSetSetoid (s : Setoid α) (x : Finset α) [DecidableRel s.Rel] : Finpartition x where
+  parts := x.image fun a ↦ {b ∈ x | s.Rel a b}
   supIndep := by
     suffices ∀ (a b c d : α), s a d → s b d → (s a c ↔ s b c) by
       simp only [supIndep_iff_pairwiseDisjoint, Set.PairwiseDisjoint, Set.Pairwise, coe_image,
@@ -906,7 +906,7 @@ def ofSetSetoid (s : Setoid α) (x : Finset α) [DecidableRel s.r] : Finpartitio
     intro x _
     use x
 
-theorem mem_part_ofSetSetoid_iff_rel {s : Setoid α} (x : Finset α) [DecidableRel s.r] {b : α} :
+theorem mem_part_ofSetSetoid_iff_rel {s : Setoid α} (x : Finset α) [DecidableRel s.Rel] {b : α} :
     b ∈ (ofSetSetoid s x).part a ↔ a ∈ x ∧ b ∈ x ∧ s a b := by
   suffices (∃ a₁ ∈ x, (b ∈ x ∧ s a₁ b) ∧ a ∈ x ∧ s a₁ a) ↔ a ∈ x ∧ b ∈ x ∧ s a b by
     simpa [mem_part_iff_exists, ofSetSetoid_parts]
@@ -924,10 +924,10 @@ variable [Fintype α]
 /-- A setoid over a finite type induces a finpartition of the type's elements,
 where the parts are the setoid's equivalence classes. -/
 @[simps! -isSimp]
-def ofSetoid (s : Setoid α) [DecidableRel s.r] : Finpartition (univ : Finset α) :=
+def ofSetoid (s : Setoid α) [DecidableRel s.Rel] : Finpartition (univ : Finset α) :=
   ofSetSetoid s univ
 
-theorem mem_part_ofSetoid_iff_rel {s : Setoid α} [DecidableRel s.r] {b : α} :
+theorem mem_part_ofSetoid_iff_rel {s : Setoid α} [DecidableRel s.Rel] {b : α} :
     b ∈ (ofSetoid s).part a ↔ s a b := by
   suffices b ∈ (ofSetSetoid s univ).part a ↔ a ∈ univ ∧ b ∈ univ ∧ s a b by simpa
   exact mem_part_ofSetSetoid_iff_rel univ

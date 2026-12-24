@@ -2,7 +2,7 @@
 
 [IRPKG_FORMAT.md](IRPKG_FORMAT.md#interface-descriptors) is authoritative for
 manifest encoding and admission, with compact field definitions in
-[native-value-interfaces.ts](native-value-interfaces.ts). This document explains
+[native-value-interfaces.d.ts](../../web/src/native-value-interfaces.d.ts). This document explains
 the design choices (it is not a public API for handwriting descriptors).
 
 ## Compiler facts and value representations

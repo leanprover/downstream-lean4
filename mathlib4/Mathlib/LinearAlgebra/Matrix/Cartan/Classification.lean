@@ -29,7 +29,7 @@ remains to check, for each `N`, which leaves can be attached.
 * `Matrix.dynkinGraph`: the Dynkin diagram of a matrix, as a simple graph.
 * `Matrix.IsGeneralizedCartan.isIndecomposable_iff_connected`: a generalized Cartan matrix is
   indecomposable if and only if its Dynkin diagram is connected.
-* `Matrix.IsFiniteCartan.hasDynkinType`: the classification.
+* `Matrix.hasDynkinType_iff`: the classification.
 
 ## Implementation notes
 
@@ -379,14 +379,12 @@ lemma IsGeneralizedCartan.dynkinGraph_adj {i j : ι} :
 connected. -/
 lemma IsGeneralizedCartan.isIndecomposable_iff_connected [Finite ι] [Nonempty ι] :
     M.IsIndecomposable ↔ M.dynkinGraph.Connected := by
-  have : Std.Symm fun i j ↦ M i j ≠ 0 := ⟨fun i j ↦ (hM.zero_comm i j).not.mp⟩
+  have : Std.Symm fun i j ↦ M i j ≠ 0 := ⟨fun {i j} ↦ (hM.zero_comm i j).not.mp⟩
   rw [isIndecomposable_iff_reflTransGen, SimpleGraph.connected_iff, and_iff_left ‹_›,
     SimpleGraph.Preconnected, dynkinGraph, SimpleGraph.reachable_fromRel_eq_reflTransGen]
 
 end DynkinGraph
 
-/-- **Classification of finite Cartan matrices.** A nonempty indecomposable finite Cartan matrix
-is, after relabelling, one of `Aₙ, Bₙ, Cₙ, Dₙ, E₆, E₇, E₈, F₄, G₂`. -/
 theorem IsFiniteCartan.hasDynkinType {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     {M : Matrix ι ι ℤ} (hM : M.IsFiniteCartan) (hM' : M.IsIndecomposable) : M.HasDynkinType := by
   induction hcard : Fintype.card ι using Nat.strong_induction_on generalizing ι with | ind n ih
@@ -418,5 +416,13 @@ theorem IsFiniteCartan.hasDynkinType {ι : Type*} [Fintype ι] [DecidableEq ι] 
   rw [hσ] at h
   rw [← HasDynkinType.submatrix_iff σ, hσ]
   exact h.hasDynkinType_addLeaf ((hM.zero_comm u v).not.mpr hvu')
+
+/-- **Classification of Cartan matrices of finite-type.** The indecomposable Cartan matrices of
+finite type are exactly `Aₙ, Bₙ, Cₙ, Dₙ, E₆, E₇, E₈, F₄, G₂` up to relabelling. -/
+theorem hasDynkinType_iff {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] {M : Matrix ι ι ℤ} :
+    M.HasDynkinType ↔ M.IsFiniteCartan ∧ M.IsIndecomposable := by
+  refine ⟨?_, fun ⟨h, h'⟩ ↦ h.hasDynkinType h'⟩
+  rintro ⟨t, e, rfl⟩
+  simpa using ⟨t.isFiniteCartan_cartanMatrix, t.isIndecomposable_cartanMatrix⟩
 
 end Matrix

@@ -49,7 +49,7 @@ noncomputable section UnitSMul
 multiplication component by component with `mixedEmbedding K u`. -/
 @[simps]
 instance unitSMul : SMul (𝓞 K)ˣ (mixedSpace K) where
-  smul u x := mixedEmbedding K u * x
+  sMul u x := mixedEmbedding K u * x
 
 instance : MulAction (𝓞 K)ˣ (mixedSpace K) where
   one_smul := fun _ ↦ by simp_rw [unitSMul_smul, Units.coe_one, map_one, one_mul]
@@ -319,7 +319,7 @@ theorem torsion_unitSMul_mem_integerSet {x : mixedSpace K} {ζ : (𝓞 K)ˣ} (h�
 /-- The action of `torsion K` on `integerSet K`. -/
 @[simps]
 instance integerSetTorsionSMul : SMul (torsion K) (integerSet K) where
-  smul := fun ⟨ζ, hζ⟩ ⟨x, hx⟩ ↦ ⟨ζ • x, torsion_unitSMul_mem_integerSet hζ hx⟩
+  sMul := fun ⟨ζ, hζ⟩ ⟨x, hx⟩ ↦ ⟨ζ • x, torsion_unitSMul_mem_integerSet hζ hx⟩
 
 instance : MulAction (torsion K) (integerSet K) where
   one_smul := fun _ ↦ by

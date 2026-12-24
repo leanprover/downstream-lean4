@@ -65,7 +65,7 @@ theorem AntisymmRel.symm : AntisymmRel r a b → AntisymmRel r b a :=
   And.symm
 
 instance : Std.Symm (AntisymmRel r) where
-  symm _ _ := AntisymmRel.symm
+  symm := AntisymmRel.symm
 
 theorem antisymmRel_comm : AntisymmRel r a b ↔ AntisymmRel r b a :=
   And.comm
@@ -117,7 +117,7 @@ variable (α) (r : α → α → Prop) [IsPreorder α r]
 /-- The antisymmetrization relation as an equivalence relation. -/
 @[simps, instance_reducible]
 def AntisymmRel.setoid : Setoid α :=
-  ⟨AntisymmRel r, .refl r, .symm, .trans⟩
+  ⟨AntisymmRel r, { refl := .refl r, symm := .symm, trans := .trans }⟩
 
 /-- The partial order derived from a preorder by making pairwise comparable elements equal. This is
 the quotient by `fun a b => a ≤ b ∧ b ≤ a`. -/
@@ -336,7 +336,7 @@ theorem toAntisymmetrization_mono : Monotone (toAntisymmetrization (α := α) (�
 
 open scoped Relator in
 theorem liftFun_antisymmRel (f : α →o β) :
-    ((AntisymmRel.setoid α (· ≤ ·)).r ⇒ (AntisymmRel.setoid β (· ≤ ·)).r) f f := fun _ _ h =>
+    ((AntisymmRel.setoid α (· ≤ ·)).Rel ⇒ (AntisymmRel.setoid β (· ≤ ·)).Rel) f f := fun _ _ h =>
   ⟨f.mono h.1, f.mono h.2⟩
 
 /-- Turns an order homomorphism from `α` to `β` into one from `Antisymmetrization α` to

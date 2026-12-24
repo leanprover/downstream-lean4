@@ -31,7 +31,7 @@ variable {S₁ S₂ : ShortComplex C}
 attribute [local simp] Hom.comm₁₂ Hom.comm₂₃ mul_smul add_smul
 
 instance : SMul R (S₁ ⟶ S₂) where
-  smul a φ :=
+  sMul a φ :=
     { τ₁ := a • φ.τ₁
       τ₂ := a • φ.τ₂
       τ₃ := a • φ.τ₃ }

@@ -65,6 +65,22 @@ gets a new signal. Cleanup, failed setup and provider disposal abort it. -/
 
 namespace Hooks
 
+/-- Persist a mutable Lean `RuntimeRef` across renders of one mounted React
+component instance. Unlike `RuntimeRef.new` (which allocates a fresh cell on
+each render), `useLeanRef` keeps one stable cell per mounted instance across
+re-renders, Strict Mode replay, and `<Suspense>` hide/reveal. Read and write
+the ref inside event handlers or effects rather than during render; use
+`Hooks.useState` for values that affect rendered output. -/
+def useLeanRef {α : Type} (initial : α) : ReactM (Lean.Vir.RuntimeRef α) := do
+  let box ← Hooks.useRef
+    (← Lean.Vir.Js.Nullable.null (α := Lean.Vir.JSL (Lean.Vir.RuntimeRef α)))
+  match Lean.Vir.Js.Nullable.toOption (← Ref.get box) with
+  | some handle => Lean.Vir.LeanRef.fromJSL handle
+  | none =>
+      let cell ← Lean.Vir.RuntimeRef.new initial
+      Ref.set box (Lean.Vir.Js.Nullable.ofJs (← Lean.Vir.LeanRef.toJSL cell))
+      return cell
+
 @[inline] private def effectDeps (deps : Option DependencyList) : ReactM (Js.UndefinedOr DependencyList) :=
   match deps with
   | none => Js.UndefinedOr.undefined

@@ -110,8 +110,8 @@ def BlankRel.below {Γ} [Inhabited Γ] {l₁ l₂ : List Γ} (h : BlankRel l₁ 
   · exact (BlankExtends.refl _).above_of_le h' hl
   · exact (BlankExtends.refl _).above_of_le h' (le_of_not_ge hl)
 
-theorem BlankRel.equivalence (Γ) [Inhabited Γ] : Equivalence (@BlankRel Γ _) :=
-  ⟨BlankRel.refl, @BlankRel.symm _ _, @BlankRel.trans _ _⟩
+theorem BlankRel.equivalence (Γ) [Inhabited Γ] : Std.Equiv (@BlankRel Γ _) :=
+  { refl := BlankRel.refl, symm := @BlankRel.symm _ _, trans := @BlankRel.trans _ _ }
 
 /-- Construct a setoid instance for `BlankRel`. -/
 @[instance_reducible]

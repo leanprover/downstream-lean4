@@ -82,7 +82,7 @@ theorem isChain_of_trichotomous [Std.Trichotomous r] (s : Set α) : IsChain r s 
 
 protected theorem IsChain.insert (hs : IsChain r s) (ha : ∀ b ∈ s, a ≠ b → a ≺ b ∨ b ≺ a) :
     IsChain r (insert a s) :=
-  have : Std.Symm fun a b ↦ a ≺ b ∨ b ≺ a := { symm _ _ := Or.symm }
+  have : Std.Symm fun a b ↦ a ≺ b ∨ b ≺ a := { symm := Or.symm }
   hs.insert_of_symm ha
 
 lemma IsChain.pair (h : r a b) : IsChain r {a, b} :=
@@ -107,7 +107,7 @@ theorem IsChain.preimage (r : α → α → Prop) (s : β → β → Prop) (f : 
 
 lemma isChain_union {s t : Set α} :
     IsChain r (s ∪ t) ↔ IsChain r s ∧ IsChain r t ∧ ∀ a ∈ s, ∀ b ∈ t, a ≠ b → r a b ∨ r b a := by
-  have : Std.Symm fun a b ↦ a ≺ b ∨ b ≺ a := { symm _ _ := Or.symm }
+  have : Std.Symm fun a b ↦ a ≺ b ∨ b ≺ a := { symm := Or.symm }
   rw [IsChain, IsChain, IsChain, pairwise_union_of_symm]
 
 lemma Monotone.isChain_image [Preorder α] [Preorder β] {s : Set α} {f : α → β}
@@ -254,10 +254,10 @@ theorem maximal_isChain_iff : Maximal (IsChain r) s ↔ IsMaxChain r s where
 alias ⟨_, IsMaxChain.maximal_isChain⟩ := maximal_isChain_iff
 
 theorem IsMaxChain.bot_mem [LE α] [OrderBot α] (h : IsMaxChain (· ≤ ·) s) : ⊥ ∈ s :=
-  (h.2 (h.1.insert fun _ _ _ => Or.inl bot_le) <| subset_insert _ _).symm ▸ mem_insert _ _
+  (h.2 (h.1.insert fun _ _ _ => Or.inl bot_le) <| subset_insert _ _).symm ▸ mem_insert_self _ _
 
 theorem IsMaxChain.top_mem [LE α] [OrderTop α] (h : IsMaxChain (· ≤ ·) s) : ⊤ ∈ s :=
-  (h.2 (h.1.insert fun _ _ _ => Or.inr le_top) <| subset_insert _ _).symm ▸ mem_insert _ _
+  (h.2 (h.1.insert fun _ _ _ => Or.inr le_top) <| subset_insert _ _).symm ▸ mem_insert_self _ _
 
 lemma IsMaxChain.image {s : β → β → Prop} (e : r ≃r s) {c : Set α} (hc : IsMaxChain r c) :
     IsMaxChain s (e '' c) where

@@ -147,7 +147,7 @@ section SMul
 variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
 
 instance : SMul S (M [Σ^ι]→ₗ[R] N) :=
-  { smul := fun c f ↦ ⟨c • f.toMultilinearMap, fun v e ↦ by simp⟩ }
+  { sMul := fun c f ↦ ⟨c • f.toMultilinearMap, fun v e ↦ by simp⟩ }
 
 @[simp] theorem smul_coe (c : S) : ⇑(c • f) = c • f :=
   rfl

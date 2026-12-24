@@ -19,7 +19,7 @@ supported elements, exact JS views, `JSL` handles, and Lean callbacks is
 | --- | --- | --- |
 | `Unit` | `undefined` | — |
 | `Bool` | `boolean` | — |
-| `String` | `string` | Copied between JS UTF-16 and Lean UTF-8. |
+| `String` | `string` | Copied between JS UTF-16 and Lean UTF-8. Lean strings cannot hold unpaired surrogates, so each one becomes U+FFFD. |
 | `Char` | Single-scalar `string` | Validated as a Unicode scalar value (`unicodeScalar`). |
 | `UInt8`, `UInt16`, `UInt32` | `number` | Exact unsigned range validated on input. |
 | `USize` | `number` (wasm32 `0..2³²−1`) | Always follows Wasm target width, regardless of host pointer width. Inputs accept safe integer `number`, `bigint`, or decimal `string`. |
@@ -88,7 +88,7 @@ Constructor fields stored in spill chains are rejected at package generation.
 ## `Lean.Expr` and `Lean.Level`
 
 `Lean.Expr` crosses as tagged objects (`const`, `app`, `bvar`, `fvar`, `mvar`,
-`sort`, `lam`, `forallE`, `letE`, `lit`, `proj`, `mdata`), and `Lean.Level` as
+`sort`, `lam`, `forall`, `let`, `lit`, `proj`, `mdata`), and `Lean.Level` as
 `zero`, `succ`, `max`, `imax`, `param`, `mvar`.
 
 - **`bvar` bound:** `0..1048574` (pinned 20-bit `index + 1` kernel range;

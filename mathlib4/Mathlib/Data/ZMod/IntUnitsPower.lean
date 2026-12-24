@@ -29,7 +29,7 @@ public section
 assert_not_exists Ideal TwoSidedIdeal
 
 instance : SMul (ZMod 2) (Additive ℤˣ) where
-  smul z au := .ofMul <| au.toMul ^ z.val
+  sMul z au := .ofMul <| au.toMul ^ z.val
 
 lemma ZMod.smul_units_def (z : ZMod 2) (au : Additive ℤˣ) :
     z • au = z.val • au := rfl
@@ -39,7 +39,7 @@ lemma ZMod.natCast_smul_units (n : ℕ) (au : Additive ℤˣ) : (n : ZMod 2) •
 
 /-- This is an indirect way of saying that `ℤˣ` has a power operation by `ZMod 2`. -/
 instance : Module (ZMod 2) (Additive ℤˣ) where
-  smul z au := .ofMul <| au.toMul ^ z.val
+  sMul z au := .ofMul <| au.toMul ^ z.val
   one_smul _ := Additive.toMul.injective <| pow_one _
   mul_smul z₁ z₂ au := Additive.toMul.injective <| by
     dsimp only [ZMod.smul_units_def, toMul_nsmul]

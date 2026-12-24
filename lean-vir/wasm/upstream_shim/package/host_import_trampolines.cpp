@@ -30,12 +30,10 @@ lean_obj_res runtime_error(runtime_failure tag, lean_obj_arg payload) {
 
 lean_obj_res failed_dispatch(call_effect effect) {
     // A pure call cannot continue with a placeholder. The JS boundary retires
-    // the instance. IO must report an error so Lean bind stops the continuation.
+    // the instance. Runtime calls reach this path only when JS did not trap or
+    // deliver a JS exception (for example after explicit runtime disposal).
     if (effect == call_effect::pure) __builtin_trap();
-    auto message = lean_mk_string("JavaScript host import failed");
-    return effect == call_effect::runtime
-        ? runtime_error(runtime_failure::lean, message)
-        : lean_io_result_mk_error(lean_mk_io_user_error(message));
+    return runtime_error(runtime_failure::lean, lean_mk_string("JavaScript host import failed"));
 }
 
 template <typename... Args>

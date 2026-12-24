@@ -55,7 +55,7 @@ raw Wasm memory allocation live in [UPSTREAM_BOUNDARY.md](UPSTREAM_BOUNDARY.md).
 | `vir_resolve_call_export` | Resolve zero-based manifest export index via export summary table. | Returns package-local slot; no ownership transfer. |
 | `vir_call_resolved_objects` | Call resolved slot with lowered Lean object `argv`. | Consumes all `argv` objects once non-null `argv` is accepted (including on early failure/trap); returns owned result or `0`. |
 | `vir_call_error` / `vir_call_error_size` | Borrowed pointer + byte length for last object-call diagnostic. | Borrowed until next object call or teardown. |
-| `vir_obj_string` | Build Lean `String` from UTF-8 bytes. | Returns owned string object. |
+| `vir_obj_string` | Build Lean `String` from valid UTF-8 bytes (not checked). | Returns owned string object. |
 | `vir_obj_string_data` / `vir_obj_string_size` | Inspect Lean `String` UTF-8 bytes + length. | Borrowed pointer into live string object. |
 | `vir_obj_byte_array` | Build Lean `ByteArray` from bytes. | Returns owned byte-array object. |
 | `vir_obj_byte_array_data` / `vir_obj_byte_array_size` | Inspect Lean `ByteArray` bytes + length. | Borrowed pointer into live byte-array object. |

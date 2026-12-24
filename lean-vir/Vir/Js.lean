@@ -166,6 +166,14 @@ macro_rules
       $[$writes:doElem]*
       pure $object)
 
+/-- Fills a new native array. The element type comes from the expected type, so
+the elements coerce to it. -/
+@[inline] def Construction.array [Monad m] [MonadLiftT RuntimeM m]
+    (fill : Lean.Vir.Js.Array α → m Unit) : m (Lean.Vir.Js.Array α) := do
+  let array ← (Lean.Vir.Js.Array.empty : RuntimeM (Lean.Vir.Js.Array α))
+  fill array
+  return array
+
 /-- Native array construction without an intermediate Lean array. -/
 scoped syntax "js#[" term,* "]" : term
 
@@ -176,10 +184,9 @@ macro_rules
     let writes ← values.getElems.mapM fun value => do
       let value ← liftConstructionString value
       `(doElem| Lean.Vir.Js.Construction.element $array $value)
-    `(do
-      let $array ← Lean.Vir.Js.Array.empty
+    `(Lean.Vir.Js.Construction.array fun $array => do
       $[$writes:doElem]*
-      pure $array)
+      pure ())
 
 /-- Expected JavaScript shape rejected by a checked cast. -/
 structure TypeConvError where
@@ -195,6 +202,16 @@ the exact JavaScript value; it does not decode, copy, or wrap it.
 class Cast (m : Type → Type) (target : Type) [JsHandleView target] where
   expected : _root_.String
   check : @& Lean.Vir.Js.Any → m (Option target)
+
+/-- Build a checked cast from a predicate that recognizes the target view.
+Only the Boolean crosses back from the host. On success Lean reuses the
+original handle, so checking the result never needs to read the value's `then`. -/
+@[inline, instance_reducible] def Cast.ofPredicate [Monad m] [JsHandleView target] (expected : _root_.String)
+    (accepts : @& Lean.Vir.Js.Any → m Bool) : Cast m target where
+  expected := expected
+  check value := do
+    if ← accepts value then return some (JsHandleView.unsafeCast value)
+    else return none
 
 /-- Returns a checked JavaScript narrowing as an `Option`. -/
 def cast? [JsHandleView target] [Cast m target]
@@ -221,34 +238,18 @@ the native check, and a success keeps the exact JavaScript value.
   cast? (erase self)
 
 /-- Checked native primitive narrowing. Identity casts occur only after typeof. -/
-instance : Cast RuntimeM Lean.Vir.Js.String where
-  expected := "string"
-  check value := do
-    if ← String.isString value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM Lean.Vir.Js.String :=
+  Cast.ofPredicate "string" String.isString
 
-instance : Cast RuntimeM (Lean.Vir.Js Float) where
-  expected := "number"
-  check value := do
-    if ← Number.isNumber value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM (Lean.Vir.Js Float) :=
+  Cast.ofPredicate "number" Number.isNumber
 
-instance : Cast RuntimeM (Lean.Vir.Js Bool) where
-  expected := "boolean"
-  check value := do
-    if ← Boolean.isBoolean value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM (Lean.Vir.Js Bool) :=
+  Cast.ofPredicate "boolean" Boolean.isBoolean
 
 /-- Checked narrowing to a JavaScript `Error`, from any realm (`Error.isError`). -/
-instance : Cast RuntimeM Lean.Vir.Js.Error where
-  expected := "Error"
-  check value := do
-    if ← Error.isError value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM Lean.Vir.Js.Error :=
+  Cast.ofPredicate "Error" Error.isError
 
 namespace Nullable
 
@@ -265,6 +266,18 @@ namespace Nullable
 def toOption [JsHandleView α] (value : @& Lean.Vir.Js.Nullable α) : Option α :=
   if h : isNull value = false then some (get value h) else none
 
+/--
+Checks a present value with the target's `Cast` instance, as in
+`(← event.getTarget).as? HTMLInputElement`. Null gives `none` without running the check.
+-/
+@[inline] def as? [Pure m] (self : Lean.Vir.Js.Nullable α) (target : Type)
+    [JsHandleView target] [Cast m target] : m (Option target) :=
+  if isNull self then pure none else cast? (erase self)
+
+/-- Reads a nullable number, such as `(← input.getSelectionStart).toFloat?`. -/
+def toFloat? (value : @& Lean.Vir.Js.Nullable (Lean.Vir.Js Float)) : RuntimeM (Option Float) :=
+  (toOption value).mapM JsValue.toFloat
+
 def ofOption [JsHandleView α] (value : Option α) : RuntimeM (Lean.Vir.Js.Nullable α) :=
   match value with
   | none => null
@@ -280,6 +293,15 @@ def toOption [JsHandleView α] (value : @& Lean.Vir.Js.UndefinedOr α) : Runtime
     pure none
   else
     some <$> get value
+
+/--
+Checks a present value with the target's `Cast` instance.
+Undefined gives `none` without running the check.
+-/
+@[inline] def as? [Monad m] [MonadLiftT RuntimeM m] (self : Lean.Vir.Js.UndefinedOr α)
+    (target : Type) [JsHandleView target] [Cast m target] : m (Option target) := do
+  if ← self.isUndefined then return none
+  cast? (erase self)
 
 end UndefinedOr
 
@@ -366,9 +388,9 @@ end Js
 namespace Error
 
 /--
-Checks whether a caught JavaScript value is a `target` view, as
-`e instanceof DOMException` or `e instanceof Error` does in TypeScript. A Lean
-error gives `none`.
+Checks a caught JavaScript value with the target's `Js.Cast` instance.
+The native checks for `DOMException` and `Js.Error` work across frames where
+`instanceof` can fail. A Lean error gives `none`.
 -/
 def as? [Pure m] (self : Error) (target : Type) [JsHandleView target] [Js.Cast m target] :
     m (Option target) :=

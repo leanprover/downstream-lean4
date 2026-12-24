@@ -196,7 +196,7 @@ lemma mem_weyl (i : n) :
     (rl.reflection i, rl.coreflection i) ∈ rl.weylGroup :=
   Subgroup.subset_closure <| mem_range_self i
 
-instance : SMul rl.weylGroup (M × N) where smul w p := (w.val.1 p.1, w.val.2 p.2)
+instance : SMul rl.weylGroup (M × N) where sMul w p := (w.val.1 p.1, w.val.2 p.2)
 
 lemma weylGroup_smul_def (w : rl.weylGroup) (p : M × N) : w • p = (w.val.1 p.1, w.val.2 p.2) := rfl
 
@@ -386,6 +386,10 @@ instance : Finite rl.idx := by
     rl.flip.finite_setOf_mem_weylGroup_apply_sRoot).subset ?_).to_subtype
   rintro - ⟨w, hw, i, rfl⟩
   exact ⟨⟨w, hw, i, rfl⟩, ⟨(w.2, w.1), rl.mem_flip_weyl.mpr hw, i, rfl⟩⟩
+
+instance : Fintype rl.idx := .ofFinite _
+
+instance : DecidableEq rl.idx := Classical.decEq _
 
 /-- The (co)reflection determined by a root / coroot pair. -/
 def reflectionPair {p : M × N} (hp : p ∈ rl.idx) : (M ≃ₗ[R] M) × (N ≃ₗ[R] N) :=

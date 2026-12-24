@@ -72,6 +72,18 @@ def querySelectorAllCount (selector : String) : DomM Nat := do
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
   return (← Lean.Vir.Js.NodeList.length nodes).toUInt64.toNat
 
+/-- Catches the DOMException an invalid selector throws, reads its name, and
+keeps calling the DOM afterwards. -/
+def invalidSelectorRecovery (selector : String) : DomM String := do
+  let document ← Lean.Vir.Browser.Document.current
+  let name ← try
+      let _ ← Lean.Vir.Browser.Document.querySelectorAll document (← Lean.Vir.JsValue.ofString selector)
+      pure "no error"
+    catch e =>
+      let some error ← e.as? Lean.Vir.Browser.DOMException | throw e
+      Lean.Vir.JsValue.toString (← error.getName)
+  return s!"{name} {← querySelectorAllCount "body"}"
+
 def querySelectorAllLeanCount (selector : String) : DomM Nat := do
   let nodes ← Lean.Vir.Browser.Document.querySelectorAll
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
@@ -84,6 +96,26 @@ def querySelectorAllArrayCount (selector : String) : DomM Nat := do
   let jsElements ← Lean.Vir.Js.NodeList.toArray nodes
   let elements ← Lean.Vir.Js.Array.toLeanArray jsElements
   pure elements.size
+
+/-- Check selection offsets on text and the failure and readback on a checkbox. -/
+def inputSelection (type : String) : DomM Bool := do
+  let document ← Lean.Vir.Browser.Document.current
+  let input ← document.createElement "input"
+  input.setAttribute (← "type".toJs) (← type.toJs)
+  input.setValue (← "a😀bc".toJs)
+  let selection : DomM (Option Float × Option Float) := do
+    return (← (← input.getSelectionStart).toFloat?, ← (← input.getSelectionEnd).toFloat?)
+  try
+    input.setSelectionRange 1 3
+  catch e =>
+    let some error ← e.as? Lean.Vir.Browser.DOMException | throw e
+    if (← Lean.Vir.JsValue.toString (← error.getName)) != "InvalidStateError" then throw e
+    return type == "checkbox" && (← selection) == (none, none)
+  if type == "checkbox" || (← selection) != (some 1, some 3) then return false
+  input.setSelectionStart 0
+  if (← selection) != (some 0, some 3) then return false
+  input.setSelectionEnd 0
+  return (← selection) == (some 0, some 0)
 
 def querySelectorAllFirstText (selector : String) : DomM String := do
   let element? ← do
@@ -179,10 +211,7 @@ def mountCallbackEvent (selector : String) : DomM Nat := do
   match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | some element =>
-      let event ← Lean.Vir.JsValue.ofString "click"
-      let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
-        recordNat 101
-      element.addEventListener event listener
+      element.addEventListener "click" fun _ => recordNat 101
       pure 1
   | none => pure 0
 
@@ -193,7 +222,7 @@ def mountAndRemoveCallbackEvent (selector : String) : DomM Nat := do
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         recordNat 102
-      element.addEventListener event listener
+      element.addEventListenerHandle event listener
       element.removeEventListener event listener
       pure 1
   | none => pure 0
@@ -216,7 +245,7 @@ def mountCallbackText (selector : String) : DomM Nat := do
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:clicked"
         Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
-      element.addEventListener event listener
+      element.addEventListenerHandle event listener
       pure 1
   | none => pure 0
 
@@ -228,7 +257,7 @@ def mountAndRemoveCallbackText (selector : String) : DomM Nat := do
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:removed-fired"
         Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
-      element.addEventListener event listener
+      element.addEventListenerHandle event listener
       element.removeEventListener event listener
       pure 1
   | none => pure 0
@@ -243,7 +272,7 @@ def mountKeyTitle (selector : String) : DomM Nat := do
           | none => do Lean.Vir.JsValue.ofString ""
           | some keyboard => Lean.Vir.Browser.KeyboardEvent.getKey keyboard
         Lean.Vir.Browser.Document.setTitle (← Lean.Vir.Browser.Document.current) title
-      element.addEventListener eventName listener
+      element.addEventListenerHandle eventName listener
       pure 1
   | none => pure 0
 

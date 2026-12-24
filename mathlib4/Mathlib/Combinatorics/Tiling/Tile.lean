@@ -232,7 +232,7 @@ lemma coe_finite_iff {pt : PlacedTile ps} :
   coe_finite_iff
 
 instance : SMul G (PlacedTile ps) where
-  smul g pt := Quotient.liftOn' pt.groupElts (fun h ↦ ⟨pt.index, g * h⟩)
+  sMul g pt := Quotient.liftOn' pt.groupElts (fun h ↦ ⟨pt.index, g * h⟩)
     fun a b r ↦ by
       rw [QuotientGroup.leftRel_eq] at r
       refine PlacedTile.ext rfl ?_

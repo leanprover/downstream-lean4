@@ -383,9 +383,9 @@ const querySelectorImport = hostRuntime.interfaceManifest.hostImports.find(
 assert.equal(querySelectorImport?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(querySelectorImport?.args[0]?.name, "document");
 assert.equal(querySelectorImport?.args[1]?.type?.value?.tag, "jsReference");
-const keyboardEventNarrowingImport = hostImportTarget("browser.keyboardEvent.cast");
+const keyboardEventNarrowingImport = hostImportTarget("browser.keyboardEvent.hasBrand");
 assert.equal(keyboardEventNarrowingImport?.args[0]?.name, "value");
-assert.equal(keyboardEventNarrowingImport?.result?.value?.tag, "jsReference");
+assert.equal(keyboardEventNarrowingImport?.result?.value?.tag, "boolean");
 const keyboardEventKeyImport = hostImportTarget("browser.keyboardEvent.getKey");
 assert.equal(keyboardEventKeyImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.KeyboardEvent");
 assert.equal(keyboardEventKeyImport?.result?.value?.tag, "jsReference");
@@ -405,12 +405,12 @@ for (const member of ["target", "currentTarget", "preventDefault", "stopPropagat
   assert.equal(hostImportTarget(`browser.event.${member}`), undefined,
     "React fixtures no longer import DOM event operations for synthetic events");
 // A synthetic event's current target narrows straight to an input element.
-const inputNarrowingImport = hostImportTarget("browser.htmlInputElement.cast");
+const inputNarrowingImport = hostImportTarget("browser.htmlInputElement.hasBrand");
 assert.equal(inputNarrowingImport?.args[0]?.name, "value");
-assert.equal(inputNarrowingImport?.result?.value?.tag, "jsReference");
-const inlineStyleNarrowingImport = hostImportTarget("browser.elementCSSInlineStyle.cast");
+assert.equal(inputNarrowingImport?.result?.value?.tag, "boolean");
+const inlineStyleNarrowingImport = hostImportTarget("browser.elementCSSInlineStyle.hasBrand");
 assert.equal(inlineStyleNarrowingImport?.args[0]?.name, "value");
-assert.equal(inlineStyleNarrowingImport?.result?.value?.tag, "jsReference");
+assert.equal(inlineStyleNarrowingImport?.result?.value?.tag, "boolean");
 const inlineStyleGetterImport = hostImportTarget(
   "browser.elementCSSInlineStyle.getStyle",
 );

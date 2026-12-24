@@ -153,7 +153,7 @@ function renderAccess(operation) {
     case "brand": {
       const checks = access.brands.map(({ owner, getter }) =>
         `hasNativeGetterBrand(${first}, ${JSON.stringify(owner)}, ${JSON.stringify(getter)})`);
-      return `${first} => (${checks.join(" || ")} ? ${first} : null)`;
+      return `${first} => ${checks.join(" || ")}`;
     }
   }
   throw new Error(`${operation.id} has access kind ${access.kind}`);

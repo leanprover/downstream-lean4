@@ -79,7 +79,7 @@ opaque closePath
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
+/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. Throws an IndexSizeError DOMException for a zero width or height, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
 @[vir_js "browser.canvas2d.createImageData"]
 opaque createImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -174,20 +174,20 @@ opaque fillRect
     (h : Float) :
     DomM Unit
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
+/-- Native getter `CanvasRenderingContext2D.fillStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
 @[vir_js "browser.canvas2d.getFillStyle"]
 opaque getFillStyle
     (ctx : @& CanvasRenderingContext2D) :
     DomM (CanvasStyle)
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
+/-- Native setter `CanvasRenderingContext2D.fillStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
 @[vir_js "browser.canvas2d.setFillStyleValue"]
 opaque setFillStyle
     (ctx : @& CanvasRenderingContext2D)
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Reads RGBA8 pixels with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
+/-- Call policy: Reads RGBA8 pixels with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. Throws an IndexSizeError DOMException for a zero width or height, a SecurityError DOMException for a tainted canvas, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
 @[vir_js "browser.canvas2d.getImageData"]
 opaque getImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -438,13 +438,13 @@ opaque strokeRect
     (h : Float) :
     DomM Unit
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
+/-- Native getter `CanvasRenderingContext2D.strokeStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
 @[vir_js "browser.canvas2d.getStrokeStyle"]
 opaque getStrokeStyle
     (ctx : @& CanvasRenderingContext2D) :
     DomM (CanvasStyle)
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
+/-- Native setter `CanvasRenderingContext2D.strokeStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
 @[vir_js "browser.canvas2d.setStrokeStyleValue"]
 opaque setStrokeStyle
     (ctx : @& CanvasRenderingContext2D)
@@ -526,16 +526,6 @@ opaque clipPath
 
 end CanvasRenderingContext2D
 
-namespace CanvasStyle
-
-/-- Native protocol operation `browser.canvas-style.of-string`. -/
-@[vir_js_explicit_conversion "js.value.browser.canvasStyle.string"]
-opaque ofString
-    (style : @& String) :
-    Lean.Vir.RuntimeM (CanvasStyle)
-
-end CanvasStyle
-
 namespace HTMLCanvasElement
 
 /-- Specialization policy: VIR specializes HTMLCanvasElement.getContext to the fixed 2d context id and default options. Leaves out the optional `options?: CanvasRenderingContext2DSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17440). -/
@@ -557,7 +547,7 @@ opaque setHeight
     (height : Float) :
     DomM Unit
 
-/-- Call policy: Uses the native default PNG encoding. Leaves out the optional `type?: string` and `quality?: number`, so JavaScript applies their defaults. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
+/-- Call policy: Uses the native default PNG encoding. Leaves out the optional `type?: string` and `quality?: number`, so JavaScript applies their defaults. Throws a SecurityError DOMException for a canvas tainted by cross-origin data. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
 opaque toDataURL
     (htmlCanvasElement : @& HTMLCanvasElement) :
@@ -582,16 +572,15 @@ opaque getContextWebGL2
     (canvas : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.Nullable (WebGL2RenderingContext))
 
-/-- Native protocol operation `browser.htmlCanvasElement.cast`. -/
-@[vir_js "browser.htmlCanvasElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.htmlCanvasElement.hasBrand`. -/
+@[vir_js "browser.htmlCanvasElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable HTMLCanvasElement)
+    DomM (Bool)
 
 /-- Checks the native `HTMLCanvasElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLCanvasElement where
-  expected := "HTMLCanvasElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLCanvasElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLCanvasElement" hasBrand
 
 end HTMLCanvasElement
 

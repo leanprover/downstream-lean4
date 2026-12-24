@@ -168,9 +168,9 @@ instance : AddCommMonoid (M →ₚₗ[R] N) where
   zero_add f := by ext; simp only [add_def, zero_add, zero_def]
   add_zero f := by ext; simp only [add_def, add_zero, zero_def]
   nsmul n f := (n : R) • f
-  nsmul_zero f := by simp_rw [HSMul.hSMul, SMul.smul]; simp only [Nat.cast_zero, zero_smul f]
+  nsmul_zero f := by simp_rw [HSMul.hSMul, SMul.sMul]; simp only [Nat.cast_zero, zero_smul f]
   nsmul_succ n f := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     simp only [Nat.cast_add, Nat.cast_one, add_smul, one_smul]
   add_comm f g := by ext; simp only [add_def, add_comm]
 
@@ -200,12 +200,12 @@ theorem neg_def (S : Type u) [CommSemiring S] [Algebra R S] :
 
 instance : AddCommGroup (M →ₚₗ[R] N) where
   zsmul n f := (n : R) • f
-  zsmul_zero' f := by simp_rw [HSMul.hSMul, SMul.smul]; simp only [Int.cast_zero, zero_smul]
+  zsmul_zero' f := by simp_rw [HSMul.hSMul, SMul.sMul]; simp only [Int.cast_zero, zero_smul]
   zsmul_succ' n f := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     simp only [Nat.cast_succ, Int.cast_add, Int.cast_natCast, Int.cast_one, add_smul, one_smul]
   zsmul_neg' n f := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     ext S _ _ m
     rw [neg_def]
     simp only [Int.cast_negSucc, Nat.cast_add, Nat.cast_one, neg_add_rev, add_smul,

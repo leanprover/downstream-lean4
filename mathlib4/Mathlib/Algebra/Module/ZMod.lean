@@ -30,7 +30,7 @@ abbrev AddCommMonoid.zmodModule [NeZero n] [AddCommMonoid M] (h : ∀ (x : M), n
   have := NeZero.ne n
   match n with
   | n + 1 => exact {
-    smul := fun (c : Fin _) x ↦ c.val • x
+    sMul := fun (c : Fin _) x ↦ c.val • x
     smul_zero := fun _ ↦ nsmul_zero _
     zero_smul := fun _ ↦ zero_nsmul _
     smul_add := fun _ _ _ ↦ nsmul_add _ _ _

@@ -75,7 +75,7 @@ theorem Rel.symm {x y : α × α} : Rel α x y → Rel α y x := by aesop (rule_
 theorem Rel.trans {x y z : α × α} (a : Rel α x y) (b : Rel α y z) : Rel α x z := by
   aesop (rule_sets := [Sym2])
 
-theorem Rel.is_equivalence : Equivalence (Rel α) :=
+theorem Rel.is_equivalence : Std.Equiv (Rel α) :=
   { refl := fun (x, y) ↦ Rel.refl x y, symm := Rel.symm, trans := Rel.trans }
 
 /-- One can use `attribute [local instance] Sym2.Rel.setoid` to temporarily
@@ -656,7 +656,7 @@ theorem fromRel_top_iff {sym : Std.Symm r} : fromRel sym = .univ ↔ r = ⊤ := 
 theorem fromRel_ne : fromRel (α := α) (r := Ne) inferInstance = {z | ¬IsDiag z} := by
   ext z; exact z.ind (by simp)
 
-lemma diagSet_eq_fromRel_eq : diagSet = fromRel (α := α) eq_equivalence.stdSymm := by
+lemma diagSet_eq_fromRel_eq : diagSet = fromRel (α := α) eq_equivalence.toSymm := by
   ext ⟨a, b⟩; simp
 
 lemma diagSet_compl_eq_fromRel_ne : diagSetᶜ = fromRel (α := α) (r := Ne) inferInstance := by
@@ -747,7 +747,7 @@ theorem toRel_prop (s : Set (Sym2 α)) (x y : α) : ToRel s x y ↔ s(x, y) ∈ 
   Iff.rfl
 
 instance toRel_symm (s : Set (Sym2 α)) : Std.Symm (ToRel s) where
-  symm x y := by simp [eq_swap]
+  symm {x y} := by simp [eq_swap]
 
 @[deprecated (since := "2026-06-10")] alias toRel_symmetric := toRel_symm
 

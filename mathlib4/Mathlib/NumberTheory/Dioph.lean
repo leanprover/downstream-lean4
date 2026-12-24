@@ -142,7 +142,7 @@ instance : Mul (Poly α) := ⟨fun f g => ⟨f * g, f.property.mul g.property⟩
 instance : IsMulApply (Poly α) where
 
 instance {R : Type*} [SMul R ℤ] [IsScalarTower R ℤ ℤ] : SMul R (Poly α) where
-  smul c f := ⟨c • f, by
+  sMul c f := ⟨c • f, by
     have : c • ⇑f = (fun _ ↦ c • 1) * ⇑f := by ext; simp
     rw [this]
     exact (IsPoly.const _).mul f.property⟩

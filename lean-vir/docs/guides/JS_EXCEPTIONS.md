@@ -3,7 +3,8 @@
 `RuntimeM`, `DomM` and the `ReactM` alias have one error type,
 `Lean.Vir.Error`: a Lean error (`.lean message`) or a value JavaScript threw
 (`.js value`). As with `catch (e)` in TypeScript, `try … catch e => …` catches
-both:
+both, for every `RuntimeM`/`DomM`/`ReactM` host import (built-in, custom,
+wrapped or overridden):
 
 ```lean
 open Lean.Vir
@@ -37,16 +38,22 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
 ```
 
 - `e.name?` is the thrown value's string `name`, such as `"SyntaxError"` or
-  `"TypeError"`, and `"Error"` for a Lean error.
+  `"TypeError"`, and `"Error"` for a Lean error. A Lean error that leaves a
+  callback or export and comes back through JavaScript is a `.js` value named
+  `"LeanError"`.
 - `e.message` is the string `message`, or `String(value)` for a thrown value
   without one.
-- `e.as? View` narrows a thrown value, as `instanceof` does: `e.as? Js.Error`
-  for any `Error` from any realm, or a browser view. A Lean error gives `none`.
+- `e.as? View` narrows a JavaScript value and gives `none` for a Lean error.
+  Native browser checks work across frames, where `instanceof` can fail.
+  `e.as? Js.Error` uses `Error.isError` when available. On older engines,
+  a custom `Symbol.toStringTag` can fool the fallback check.
 - `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
-  a new `Error` with a Lean error's message. An error that escapes an export is
-  reported as [Boundary guarantees](#boundary-guarantees) describes.
+  a new `Error` with a Lean error's message.
 
-Reading `name?` and `message` never throws, even for a value whose getters do.
+For a JavaScript value, `e.name?` and `e.message` need the `js.error.nameOf`
+and `js.error.messageOf` bindings respectively. The default provider guards
+against throwing getters and failed string conversions. Missing bindings or
+custom overrides can throw. Rethrowing with `throw e` needs neither binding.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -60,17 +67,54 @@ Reading `name?` and `message` never throws, even for a value whose getters do.
 | fall back on failure | `a <|> b` |
 | keep the outcome as a value | `observing a : RuntimeM (Except Error α)` |
 
-After catching a recoverable throw, the handler and any `finally` block may call
-JavaScript again. Nested finalizers run inside-out before the enclosing handler;
-if multiple finalizers throw recoverable exceptions, the last one wins. Keep
-protected regions small.
+### DOM exceptions
+
+Browser APIs usually throw a `DOMException`. A binding's documentation names
+the failures VIR knows about, for example "Throws a SyntaxError DOMException
+for an invalid selector". Check `e.name?`, as in TypeScript, or narrow the
+value with `e.as? DOMException` when only a DOM failure will do. Rethrow the
+rest.
+
+```lean
+open Lean.Vir Lean.Vir.Browser
+
+/-- Returns `none` for a native SyntaxError DOMException and rethrows other values. -/
+def queryAll? (root : Element) (selector : Js.String) :
+    DomM (Option (Js.NodeList Element)) := do
+  try
+    return some (← root.querySelectorAll selector)
+  catch e =>
+    let some _ ← e.as? DOMException | throw e
+    if (← e.name?) == some "SyntaxError" then return none
+    throw e
+```
+
+Keep the two checks separate. In a Lean `do` block, `(← e.name?)` on the
+right of `&&` can run even when the left side is false. The early rethrow
+avoids reading `name` on unrelated values. A custom provider that throws a
+genuine `SyntaxError` `DOMException` also matches.
+
+Catching a throw does not undo what the browser already did. For example,
+`replaceChildren` with several children can move them before it throws.
+
+### Scope of a handler
+
+`try`/`catch` covers **synchronous** throws only (just like a TypeScript `try`
+around an un-awaited Promise). Handle Promise rejections on the Promise
+(`DomM.onSettled`, `DomM.catchPromise`).
+
+After catching a throw, the handler and any `finally` block may call JavaScript
+again. Nested finalizers run inside-out before the enclosing handler; if
+multiple finalizers throw, the last one wins. Keep protected regions small.
 
 ## `RuntimeM` is not `IO`
 
 `RuntimeM` runs over a world token that only VIR creates, so Lean's `IO`
 functions do not type-check in VIR code, even after unfolding `RuntimeM`.
 Lean's file, process and console functions do not work in the browser. Use the
-JavaScript API instead, such as `Browser.Console.log`.
+JavaScript API instead, such as `Browser.Console.log`. For the same reason,
+exports, startup hooks, callbacks and JavaScript imports cannot have an `IO`
+type. Use `RuntimeM`, `DomM` or `ReactM`.
 
 `throw (IO.userError "…")` does not compile in these monads either: a monad
 has exactly one untyped error type. Write `throw (.new "…")`.
@@ -79,75 +123,48 @@ Native code, such as a test under `lake test`, runs a runtime action with
 `RuntimeM.run : RuntimeM α → IO α`. A Lean error becomes an `IO.userError` with
 the same message.
 
-## Which failures are recoverable?
+A module initializer is the one place where a VIR program still uses `IO`. Use
+`RuntimeM.run` there to create state that exports share:
 
-Recovery follows the **exact JavaScript function** VIR invokes—binding names and
-Lean types alone cannot enable it. Wrapping, binding, or replacing either
-built-in provider loses opt-in, and there is no public switch for custom
-bindings.
+```lean
+initialize counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
+
+@[vir_export] def next : RuntimeM Nat := do
+  counter.modify (· + 1)
+  counter.get
+```
+
+## Which failures are catchable?
 
 | Failure source | What the caller can do |
 | --- | --- |
 | Lean error (`throw (.new "…")`) | Handle with `catch` and continue. |
-| Synchronous throw from built-in `js.json.parse` / `js.decodeURIComponent` | Handle with `catch`, which receives `.js value`; further host calls can proceed in the same invocation. |
-| Synchronous throw from any other effectful binding | Catch in JavaScript around the export/callback call; Lean cannot turn that invocation into a success. |
-| Throw from a pure host import, or a Wasm trap | Create a fresh runtime; the instance is permanently retired (even if a JS provider catches a nested trap). |
+| Synchronous throw from any `RuntimeM`/`DomM`/`ReactM` binding (built-in, custom, wrapped or replaced) | Handle with `catch`, which receives `.js value`; further host calls can proceed in the same invocation. |
+| Missing binding, wrong arity, value conversion failure, or unexpected Promise in a `RuntimeM` import | Handle with `catch` as a host `Error` (`TypeError` for lookup, arity, primitive conversion, and unexpected Promises; `.js value`) after VIR rolls back its transaction. |
+| Failed transactional rollback (`AggregateError`), resource-root exhaustion, throw from a **pure** host import, or a Wasm trap | **Terminal fault:** permanently retires the runtime (`runtime.failure`), even if an outer JS provider catches a nested error. Create a fresh runtime. |
 | Promise rejection or later callback | Handle on the Promise or inside that callback. |
 
-Recovery requires a live runtime, successful host-call rollback, and a free
-resource root. Rollback does **not** undo arbitrary DOM or application
-mutations, so recovery alone never guarantees a safe retry.
-
-### Why non-recoverable throws still fail in JS
-
-When an effectful binding without opt-in throws, VIR records the JS failure and
-raises a Lean error (`.lean "JavaScript host import failed"`) to unwind Lean.
-Lean can catch it for Lean-only cleanup (`finally`), but further host calls stay
-blocked for the rest of that invocation and the outer JS call still throws. An independent call can
-succeed if the runtime remains live and healthy. Lookup, conversion, lowering,
-unexpected Promises, and failed rollback (`AggregateError`) follow the
-[host failure rules](../reference/JS_RUNTIME_API.md#errors-and-recovery).
-
-## Handling expected failures in custom bindings
-
-For custom bindings or built-ins without opt-in (such as
-`Browser.URL.createAbsolute`), catch the expected error on the JS side and
-return a [supported boundary value](../reference/HOST_BINDINGS.md#lean-boundary-types)
-(ordinary `@[vir_js]` imports cannot return Lean `Option` or `Except` directly;
-wrap the result in Lean if desired):
-
-```js
-const hostBindings = {
-  "app.validAbsolute": text => {
-    try {
-      new URL(text);
-      return true;
-    } catch (error) {
-      if (error instanceof TypeError) return false;
-      throw error;
-    }
-  }
-};
-```
-
-```lean
-open Lean.Vir
-
-@[vir_js "app.validAbsolute"]
-opaque validAbsolute (text : Js.String) : RuntimeM Bool
-```
-
-Let unexpected exceptions propagate to the JS caller.
+VIR rolls back its own transactional allocations (timers, animation frames,
+dismissal layers, React roots, abortable subscriptions/observers) before
+delivering a catchable error to Lean. Rollback does **not** undo arbitrary DOM
+or application mutations, so recovery alone never guarantees a safe retry.
 
 ## Boundary guarantees
 
 - Host-call rollback finishes before control returns to Lean, so inner
-  `finally` blocks can perform JS cleanup safely.
-- Uncaught `.js` values cross named calls, callbacks, and `RuntimeM.run`
-  (even when default host bindings are disabled). At the JS
-  boundary, same-realm `Error` instances preserve identity and other thrown
-  values (including cross-realm `Error`s) are wrapped with the original value
-  as `cause`.
+  `finally` blocks can perform JS cleanup safely. Matching SDK copies in one
+  realm share the rollback transaction stack.
+- Uncaught `.js` values leave exports, callbacks, and startup hooks as the
+  **exact thrown JavaScript value** (`Object.is` identity, including primitives,
+  `null`, `undefined`, cross-realm `Error`s, and Proxies without invoking any
+  trap), even when default host bindings are disabled.
+- Uncaught `.lean message` errors leave exports, callbacks, and startup hooks
+  as a [`LeanError`](../reference/JS_RUNTIME_API.md#errors-and-recovery) with
+  that message.
+- Terminal faults (failed rollback, resource-root exhaustion, pure-import
+  throws, Wasm traps, and failed module initializers) latch `runtime.failure`
+  permanently and cannot be swallowed by an enclosing Lean handler or JS
+  binding.
 - The loader verifies binary call-effect tags against the manifest before
   initialization; see [call effects](../reference/IRPKG_FORMAT.md#call-effects)
   and [matching runtime assets](../reference/JS_RUNTIME_API.md#matching-runtime-assets).

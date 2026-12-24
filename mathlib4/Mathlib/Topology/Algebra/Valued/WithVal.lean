@@ -90,7 +90,7 @@ instance : Add (WithVal v) where add x y := toVal _ (x.ofVal + y.ofVal)
 instance : Sub (WithVal v) where sub x y := toVal _ (x.ofVal - y.ofVal)
 instance : Neg (WithVal v) where neg x := toVal _ (-x.ofVal)
 instance : Mul (WithVal v) where mul x y := toVal _ (x.ofVal * y.ofVal)
-instance {S} [SMul S R] : SMul S (WithVal v) where smul s x := toVal _ (s • x.ofVal)
+instance {S} [SMul S R] : SMul S (WithVal v) where sMul s x := toVal _ (s • x.ofVal)
 instance : Pow (WithVal v) ℕ where pow x n := toVal _ (x.ofVal ^ n)
 instance : NatCast (WithVal v) where natCast n := toVal _ n
 instance : IntCast (WithVal v) where intCast z := toVal _ z
@@ -239,7 +239,7 @@ section Module
 variable [Ring R] (v : Valuation R Γ₀) {S : Type*}
 
 instance [SMul R S] : SMul (WithVal v) S where
-  smul x s := ofVal x • s
+  sMul x s := ofVal x • s
 
 theorem smul_left_def [SMul R S] (x : WithVal v) (s : S) : x • s = ofVal x • s := rfl
 

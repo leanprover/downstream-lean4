@@ -62,18 +62,18 @@ private def decodeModel (json : Json) : Except String Model := do
     label := ← json.getObjValAs? String "label"
   }
 
-private def orThrow (result : Except String α) : IO α :=
+private def orThrow (result : Except String α) : RuntimeM α :=
   match result with
   | .ok value => pure value
-  | .error message => throw (IO.userError message)
+  | .error message => throw (.new message)
 
 @[vir_export]
-def fromJsonText (text : String) : IO (JSL Model) := do
+def fromJsonText (text : String) : RuntimeM (JSL Model) := do
   let model ← orThrow (Json.parse text >>= decodeModel)
-  RuntimeM.run (LeanRef.toJSL model)
+  LeanRef.toJSL model
 
 @[vir_export]
-def toJsonText (value : JSL Model) : IO String := RuntimeM.run do
+def toJsonText (value : JSL Model) : RuntimeM String := do
   return (encodeModel (← LeanRef.fromJSL value)).compress
 
 @[vir_export]
@@ -134,16 +134,16 @@ def standardUnitSome : String := (toJson (some () : Option Unit)).compress
 def standardLargeNat : String := (toJson huge).compress
 
 @[vir_export]
-def standardDecodeNat (text : String) : IO Nat :=
+def standardDecodeNat (text : String) : RuntimeM Nat :=
   orThrow (Json.parse text >>= fromJson? (α := Nat))
 
 @[vir_export]
-def standardFromJsonText (text : String) : IO (JSL Nat) := do
+def standardFromJsonText (text : String) : RuntimeM (JSL Nat) := do
   let value ← orThrow (Json.parse text >>= fromJson? (α := Nat))
-  RuntimeM.run (LeanRef.toJSL value)
+  LeanRef.toJSL value
 
 @[vir_export]
-def standardToJsonText (value : JSL Nat) : IO String := RuntimeM.run do
+def standardToJsonText (value : JSL Nat) : RuntimeM String := do
   return (toJson (← LeanRef.fromJSL value)).compress
 
 @[vir_export]

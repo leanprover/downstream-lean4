@@ -7,6 +7,7 @@ module
 
 public import UsersGuide.Releases.Entries.ArticleGenre
 public import UsersGuide.Releases.Entries.AssetFilesByName
+public import UsersGuide.Releases.Entries.BibTeXCitations
 public import UsersGuide.Releases.Entries.BlogExampleSubprojects
 public import UsersGuide.Releases.Entries.BlogLeanRole
 public import UsersGuide.Releases.Entries.BlogSubtitleFeatureImage
@@ -17,6 +18,7 @@ public import UsersGuide.Releases.Entries.CodeColorVariables
 public import UsersGuide.Releases.Entries.ContentSecurityPolicy
 public import UsersGuide.Releases.Entries.DetailsUnderline
 public import UsersGuide.Releases.Entries.DevelopmentServer
+public import UsersGuide.Releases.Entries.DefaultTargets
 public import UsersGuide.Releases.Entries.DiagramAltText
 public import UsersGuide.Releases.Entries.Diagrams
 public import UsersGuide.Releases.Entries.DocSourceRanges

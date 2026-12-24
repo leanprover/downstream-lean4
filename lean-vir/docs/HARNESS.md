@@ -185,7 +185,9 @@ CHROMIUM=/path/to/chromium npm run test:infoview:lifetime
 `generation-gc*` checks callback/JSL finalizers and whole-generation collection
 (diagnostic only, not a GC timing promise). `test:infoview:lifetime` checks
 React 19.2 Suspense/Activity retirement, stale guards, and failure cleanup with
-mocked transport.
+mocked transport. It compares render retries for thrown values such as
+`null` against a direct React error boundary and checks that a new request
+clears an expected retirement.
 
 ### Infoview RPC and lifetime checks
 

@@ -210,18 +210,18 @@ theorem parallelReduction_diamond : Diamond ParallelReduction := by
     case red_S => exact ⟨a ⬝ c ⬝ (b ⬝ c), .refl _, .refl _,⟩
 
 theorem join_parallelReduction_equivalence :
-    Equivalence (Join (ReflTransGen ParallelReduction)) :=
+    Std.Equiv (Join (ReflTransGen ParallelReduction)) :=
   Confluent.equivalence_join_reflTransGen <| Diamond.to_confluent parallelReduction_diamond
 
 /-- The **Church-Rosser** theorem in its general form. -/
-theorem join_mRed_equivalence : Equivalence (Join (ReflTransGen Red)) := by
+theorem join_mRed_equivalence : Std.Equiv (Join (ReflTransGen Red)) := by
   rw [←reflTransGen_parallelReduction_mRed]
   exact join_parallelReduction_equivalence
 
 /-- The **Church-Rosser** theorem in the form it is usually stated. -/
 theorem MRed.diamond : Confluent Red := by
   intro a b c hab hac
-  apply join_mRed_equivalence.trans (y := a)
+  apply join_mRed_equivalence.trans (b := a)
   · exact join_mRed_equivalence.symm (Join.single hab)
   · exact Join.single hac
 

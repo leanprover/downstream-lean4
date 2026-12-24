@@ -69,7 +69,7 @@ instance : CoeSort (ModuleCat.{v} R) (Type v) :=
 
 attribute [coe] ModuleCat.carrier
 
-/-- The object in the category of R-algebras associated to a type equipped with the appropriate
+/-- The object in the category of R-modules associated to a type equipped with the appropriate
 typeclasses. This is the preferred way to construct a term of `ModuleCat R`. -/
 abbrev of (X : Type v) [AddCommGroup X] [Module R X] : ModuleCat.{v} R :=
   ⟨X⟩
@@ -311,7 +311,7 @@ instance : Zero (M ⟶ N) where
 @[simp] lemma hom_zero : (0 : M ⟶ N).hom = 0 := rfl
 
 instance : SMul ℕ (M ⟶ N) where
-  smul n f := ⟨n • f.hom⟩
+  sMul n f := ⟨n • f.hom⟩
 
 lemma hom_nsmul (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 
@@ -326,7 +326,7 @@ instance : Sub (M ⟶ N) where
 @[simp] lemma hom_sub (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := rfl
 
 instance : SMul ℤ (M ⟶ N) where
-  smul n f := ⟨n • f.hom⟩
+  sMul n f := ⟨n • f.hom⟩
 
 lemma hom_zsmul (n : ℤ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 
@@ -379,7 +379,7 @@ section SMul
 variable {M N : ModuleCat.{v} R} {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
 
 instance : SMul S (M ⟶ N) where
-  smul c f := ⟨c • f.hom⟩
+  sMul c f := ⟨c • f.hom⟩
 
 @[simp] lemma hom_smul (s : S) (f : M ⟶ N) : (s • f).hom = s • f.hom := rfl
 

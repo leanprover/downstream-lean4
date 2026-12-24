@@ -545,7 +545,7 @@ theorem _root_.IsFractional.nsmul {I : Submodule R P} :
     rw [succ_nsmul]
     exact (IsFractional.nsmul n h).sup h
 
-instance : SMul ℕ (FractionalIdeal S P) where smul n I := ⟨n • ↑I, I.isFractional.nsmul n⟩
+instance : SMul ℕ (FractionalIdeal S P) where sMul n I := ⟨n • ↑I, I.isFractional.nsmul n⟩
 
 @[norm_cast]
 theorem coeToSubmodule_nsmul (n : ℕ) (I : FractionalIdeal S P) :

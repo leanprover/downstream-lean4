@@ -6,6 +6,7 @@ Authors: Scott Carnahan
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Basic
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Morphisms of root pairings
@@ -562,6 +563,28 @@ lemma coweightEquiv_conj_coreflection :
   simp_rw [LinearEquiv.conj_apply_apply, LinearEquiv.coe_toLinearMap, e.coweightEquiv_coreflection,
     Equiv.symm_apply_apply, LinearEquiv.apply_symm_apply]
 
+include e
+
+lemma isRootSystem [P.IsRootSystem] : Q.IsRootSystem where
+  span_root_eq_top := by
+    simpa [Set.range_comp, LinearMap.range_eq_top.mpr e.bijective_weightMap.surjective]
+      using congr(Submodule.span R (Set.range $(e.root_weightMap.symm)))
+  span_coroot_eq_top := by
+    simpa [Set.range_comp, LinearMap.range_eq_top.mpr e.symm.bijective_coweightMap.surjective]
+      using congr(Submodule.span R (Set.range $(e.symm.coroot_coweightMap.symm)))
+
+lemma isValuedIn (S : Type*) [CommRing S] [Algebra S R] [P.IsValuedIn S] : Q.IsValuedIn S where
+  exists_value i j := by
+    obtain ⟨i, rfl⟩ := e.indexEquiv.surjective i
+    obtain ⟨j, rfl⟩ := e.indexEquiv.surjective j
+    simpa using P.exists_value (S := S) i j
+
+lemma isReduced [P.IsReduced] : Q.IsReduced := by
+  have hinj := e.bijective_weightMap.injective
+  simpa only [isReduced_iff, LinearIndependent.pair_iff, e.indexEquiv.surjective.forall₂,
+    ← Hom.root_weightMap_apply P Q, ← map_smul, ← map_add, ← map_neg, hinj.eq_iff,
+    map_eq_zero_iff _ hinj] using ‹P.IsReduced›
+
 end Equiv
 
 /-- The automorphism group of a root pairing. -/
@@ -724,7 +747,7 @@ lemma reflection_inv (P : RootPairing ι R M N) (i : ι) :
   · exact _root_.Equiv.ext (fun j => by simp)
 
 instance : DistribMulAction P.Aut M where
-  smul w x := weightHom P w x
+  sMul w x := weightHom P w x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
   smul_zero w := show weightHom P w 0 = 0 by simp
@@ -738,7 +761,7 @@ instance : DistribMulAction P.Aut M where
 
 open MulOpposite in
 instance : DistribMulAction P.Autᵐᵒᵖ N where
-  smul w x := unop (coweightHom P (unop w)) x
+  sMul w x := unop (coweightHom P (unop w)) x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
   smul_zero w := show unop (coweightHom P (unop w)) 0 = 0 by simp
@@ -756,7 +779,7 @@ instance : SMulCommClass P.Autᵐᵒᵖ R N where
     simp
 
 instance : MulAction P.Aut ι where
-  smul w i := Equiv.indexHom P w i
+  sMul w i := Equiv.indexHom P w i
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 

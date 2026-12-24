@@ -599,7 +599,7 @@ variable {F : Type*} [Group F] [MulAction F G] [QuotientAction F H]
 
 @[to_additive]
 noncomputable instance : MulAction F H.LeftTransversal where
-  smul f T :=
+  sMul f T :=
     ⟨f • (T : Set G), by
       refine isComplement_iff_existsUnique_inv_mul_mem.mpr fun g => ?_
       obtain ⟨t, ht1, ht2⟩ := isComplement_iff_existsUnique_inv_mul_mem.mp T.property (f⁻¹ • g)

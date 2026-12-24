@@ -149,7 +149,7 @@ def monoidAlgebraHom : MonoidAlgebra R G →ₐ[R] D(G, R) :=
 
 @[simps!]
 instance : SMul D(G, R) C(G, R) where
-  smul μ := μ.convolveFunRight
+  sMul μ := μ.convolveFunRight
 
 instance : Module D(G, R) C(G, R) where
   one_smul := convolveFunRight_one

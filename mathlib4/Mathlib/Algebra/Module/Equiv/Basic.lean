@@ -129,7 +129,7 @@ The tautological action by `M ≃ₗ[R] M` on `M`.
 This generalizes `Function.End.applyMulAction`.
 -/
 instance applyDistribMulAction : DistribMulAction (M ≃ₗ[R] M) M where
-  smul := (· ·)
+  sMul := (· ·)
   smul_zero := map_zero
   smul_add := map_add
   one_smul _ := rfl

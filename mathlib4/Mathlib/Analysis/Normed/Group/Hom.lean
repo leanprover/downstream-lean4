@@ -435,7 +435,7 @@ variable {R R' : Type*} [MonoidWithZero R] [DistribMulAction R V₂] [PseudoMetr
   [IsBoundedSMul R' V₂]
 
 instance smul : SMul R (NormedAddGroupHom V₁ V₂) where
-  smul r f :=
+  sMul r f :=
     { toFun := r • ⇑f
       map_add' := (r • f.toAddMonoidHom).map_add'
       bound' :=
@@ -471,7 +471,7 @@ instance isCentralScalar [DistribMulAction Rᵐᵒᵖ V₂] [IsCentralScalar R V
 end SMul
 
 instance nsmul : SMul ℕ (NormedAddGroupHom V₁ V₂) where
-  smul n f :=
+  sMul n f :=
     { toFun := n • ⇑f
       map_add' := (n • f.toAddMonoidHom).map_add'
       bound' :=
@@ -489,7 +489,7 @@ theorem nsmul_apply (r : ℕ) (f : NormedAddGroupHom V₁ V₂) (v : V₁) : (r 
   rfl
 
 instance zsmul : SMul ℤ (NormedAddGroupHom V₁ V₂) where
-  smul z f :=
+  sMul z f :=
     { toFun := z • ⇑f
       map_add' := (z • f.toAddMonoidHom).map_add'
       bound' :=

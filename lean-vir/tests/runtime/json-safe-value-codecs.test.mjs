@@ -9,7 +9,7 @@ import { ConstructorScratch } from "../../web/src/runtime/constructor-scratch.js
 import { validateBoundaryInterface } from "../../web/src/runtime/value-interfaces.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
-import { ValueConversionError } from "../../web/src/runtime/primitive-value-normalizers.js";
+import { takeValueConversionError, ValueConversionError } from "../../web/src/runtime/primitive-value-normalizers.js";
 import {
   arrayBoundary, booleanBoundary, enumBoundary, functionBoundary,
   identityConstructor, immediateConstructor, nativeField, objectBoundary,
@@ -350,7 +350,9 @@ test("Unicode scalar validation applies before coercion and through packed wrapp
     assert.throws(() => h.lower(packedCodec, { char: { val } }), /Unicode scalar/);
   }
   const invalidResult = h.runtime.makeObjectUint32(0xd800);
-  try { assert.throws(() => boxedCodec.lift(invalidResult, "result"), /Unicode scalar/); }
+  try { assert.throws(() => boxedCodec.lift(invalidResult, "result"),
+    // A bad result is not a conversion error of the caller's argument.
+    error => /Unicode scalar/.test(error.message) && !takeValueConversionError(error)); }
   finally { h.dec(invalidResult); }
   assert.equal(h.heap.size, 0); assert.equal(h.buffers.size, 0);
 });

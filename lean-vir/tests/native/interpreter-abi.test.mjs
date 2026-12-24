@@ -37,13 +37,14 @@ extern "C" double lean_float_of_nat(b_lean_obj_arg a);
 extern "C" float lean_float32_of_nat(b_lean_obj_arg a);
 `;
 
-const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0) => [
+const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0, floatLiterals = 0) => [
   "#pragma once",
   `#define VIR_IR_BORROWS_LOOKUPS ${lookups}`,
   `#define VIR_IR_BORROWS_FLOAT_NAT ${floats}`,
   `#define VIR_IR_APP_MOD_LOOKUPS ${modules}`,
   `#define VIR_IR_INIT_MOD_ARG ${initMod}`,
   `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
+  `#define VIR_IR_FLOAT_LITERALS ${floatLiterals}`,
   `#define VIR_RUNTIME_EXIT_HOOKS ${exit}`,
   "",
 ].join("\n");
@@ -188,4 +189,38 @@ object * run_init(name const & decl, name const & init_decl, b_obj_arg mod) { re
   assert.throws(() => interpreterAbiHeader(`${legacyOwned}
 extern "C" object* lean_ir_get_sorry_dep_at(obj_arg env, obj_arg mod, obj_arg fn);
 `), /mixes module-scoped init hooks with legacy lookups/);
+});
+
+test("detects Float and Float32 IR literal layout", () => {
+  assert.equal(interpreterAbiHeader(`${legacyOwned}
+enum class lit_val_kind { Num, Str };
+`), header(0, 0, 0, 0, 0, 0, 0));
+
+  assert.equal(interpreterAbiHeader(`${moduleBorrowed}
+enum class lit_val_kind { Num, Str, ByteArray };
+`), header(1, 1, 1, 0, 0, 0, 0));
+
+  const withFloats = `${moduleBorrowed}
+enum class lit_val_kind { Num, Str, ByteArray, Float, Float32 };
+uint64_t lit_val_float_bits(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Float); return cnstr_get_uint64(l.raw(), 0); }
+uint32_t lit_val_float32_bits(lit_val const & l) { lean_assert(lit_val_tag(l) == lit_val_kind::Float32); return cnstr_get_uint32(l.raw(), 0); }
+`;
+  assert.equal(interpreterAbiHeader(withFloats), header(1, 1, 1, 0, 0, 0, 1));
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+enum class lit_val_kind { Num, Str, Float, Float32 };
+uint64_t lit_val_float_bits(lit_val const & l) { return cnstr_get_uint64(l.raw(), 0); }
+uint32_t lit_val_float32_bits(lit_val const & l) { return cnstr_get_uint32(l.raw(), 0); }
+`), /unsupported lit_val_kind layout/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+enum class lit_val_kind { Num, Str, ByteArray, Float, Float32 };
+uint64_t lit_val_float_bits(lit_val const & l) { return cnstr_get_uint64(l.raw(), 8); }
+uint32_t lit_val_float32_bits(lit_val const & l) { return cnstr_get_uint32(l.raw(), 0); }
+`), /unsupported lit_val float literal accessor declarations/);
+
+  assert.throws(() => interpreterAbiHeader(`${moduleBorrowed}
+enum class lit_val_kind { Num, Str, ByteArray };
+uint64_t lit_val_float_bits(lit_val const & l) { return cnstr_get_uint64(l.raw(), 0); }
+`), /defines float literal getters without Float\/Float32/);
 });

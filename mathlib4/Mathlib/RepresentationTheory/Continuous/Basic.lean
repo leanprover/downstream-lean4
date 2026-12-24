@@ -234,7 +234,7 @@ variable {S : Type*} [DistribSMul S W] [SMulCommClass R S W]
   [ContinuousConstSMul S W] [LinearMap.CompatibleSMul W W S R]
 
 instance instSMul : SMul S (π₁ →ⁱL π₂) where
-  smul s f := ⟨s • f.toContinuousLinearMap, fun g ↦ by
+  sMul s f := ⟨s • f.toContinuousLinearMap, fun g ↦ by
     rw [ContinuousLinearMap.smul_comp, f.isIntertwining', ContinuousLinearMap.comp_smul]⟩
 
 instance : IsSMulApply S (π₁ →ⁱL π₂) where

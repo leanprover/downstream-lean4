@@ -34,7 +34,7 @@ variable [SMul M α] [SMulInvariantMeasure M α μ] [MeasurableConstSMul M α]
 
 @[to_additive]
 instance : SMul Mᵈᵐᵃ (Lp E p μ) where
-  smul c f := Lp.compMeasurePreserving (mk.symm c • ·) (measurePreserving_smul _ _) f
+  sMul c f := Lp.compMeasurePreserving (mk.symm c • ·) (measurePreserving_smul _ _) f
 
 @[to_additive (attr := simp)]
 theorem smul_Lp_val (c : Mᵈᵐᵃ) (f : Lp E p μ) : (c • f).val = c • f.val := rfl

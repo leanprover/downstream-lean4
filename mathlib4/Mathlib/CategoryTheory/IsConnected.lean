@@ -306,7 +306,7 @@ def Zag (j₁ j₂ : J) : Prop :=
 @[refl] theorem Zag.refl (X : J) : Zag X X := Or.inl ⟨𝟙 _⟩
 
 instance zag_symm : Std.Symm (@Zag J _) where
-  symm _ _ h := h.symm
+  symm h := h.symm
 
 @[deprecated (since := "2026-06-10")] alias zag_symmetric := zag_symm
 
@@ -327,7 +327,7 @@ instance zigzag_symm : Std.Symm (@Zigzag J _) :=
 
 @[deprecated (since := "2026-06-10")] alias zigzag_symmetric := zigzag_symm
 
-theorem zigzag_equivalence : _root_.Equivalence (@Zigzag J _) where
+theorem zigzag_equivalence : Std.Equiv (@Zigzag J _) where
   refl := refl_of <| Relation.ReflTransGen _
   symm := symm_of <| Relation.ReflTransGen _
   trans := trans_of <| Relation.ReflTransGen _
@@ -381,8 +381,8 @@ setoid is a connected component of the category.
 -/
 @[instance_reducible]
 def Zigzag.setoid (J : Type u₂) [Category.{v₁} J] : Setoid J where
-  r := Zigzag
-  iseqv := zigzag_equivalence
+  Rel := Zigzag
+  equiv := zigzag_equivalence
 
 /-- If there is a zigzag from `j₁` to `j₂`, then there is a zigzag from `F j₁` to
 `F j₂` as long as `F` is a prefunctor.
@@ -414,7 +414,7 @@ theorem zag_of_zag_obj (F : J ⥤ K) [F.Full] {j₁ j₂ : J} (h : Zag (F.obj j�
   Or.imp (Nonempty.map F.preimage) (Nonempty.map F.preimage) h
 
 /-- Any equivalence relation containing (⟶) holds for all pairs of a connected category. -/
-theorem equiv_relation [IsPreconnected J] (r : J → J → Prop) (hr : _root_.Equivalence r)
+theorem equiv_relation [IsPreconnected J] (r : J → J → Prop) (hr : Std.Equiv r)
     (h : ∀ {j₁ j₂ : J} (_ : j₁ ⟶ j₂), r j₁ j₂) : ∀ j₁ j₂ : J, r j₁ j₂ := by
   intro j₁ j₂
   have z : ∀ j : J, r j₁ j :=
@@ -501,9 +501,9 @@ theorem nonempty_hom_of_preconnected_groupoid {G} [Groupoid G] [IsPreconnected G
     ∀ x y : G, Nonempty (x ⟶ y) := by
   refine equiv_relation _ ?_ fun {j₁ j₂} => Nonempty.intro
   exact
-    ⟨fun j => ⟨𝟙 _⟩,
-     fun {j₁ j₂} => Nonempty.map fun f => inv f,
-     fun {_ _ _} => Nonempty.map2 (· ≫ ·)⟩
+    { refl := fun j => ⟨𝟙 _⟩
+      symm := fun {j₁ j₂} => Nonempty.map fun f => inv f
+      trans := fun {_ _ _} => Nonempty.map2 (· ≫ ·) }
 
 attribute [instance] nonempty_hom_of_preconnected_groupoid
 

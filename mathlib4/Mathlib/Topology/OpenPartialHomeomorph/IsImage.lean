@@ -316,7 +316,7 @@ theorem eqOnSource_iff (e e' : OpenPartialHomeomorph X Y) :
 /-- `EqOnSource` is an equivalence relation. -/
 instance eqOnSourceSetoid : Setoid (OpenPartialHomeomorph X Y) :=
   { PartialEquiv.eqOnSourceSetoid.comap
-    (fun x ↦ (toPartialHomeomorph x).toPartialEquiv) with r := EqOnSource }
+    (fun x ↦ (toPartialHomeomorph x).toPartialEquiv) with Rel := EqOnSource }
 
 theorem eqOnSource_refl : e ≈ e := Setoid.refl _
 

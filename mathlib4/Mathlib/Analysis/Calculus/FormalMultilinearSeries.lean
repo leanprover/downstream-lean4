@@ -54,7 +54,7 @@ deriving Inhabited
 -- This instance exists to avoid an nsmul diamond.
 instance (𝕜') [Semiring 𝕜'] [Module 𝕜' F] [ContinuousConstSMul 𝕜' F] [SMulCommClass 𝕜 𝕜' F] :
     SMul 𝕜' (FormalMultilinearSeries 𝕜 E F) where
-  smul k x n := k • x n
+  sMul k x n := k • x n
 
 section AddCommMonoid
 

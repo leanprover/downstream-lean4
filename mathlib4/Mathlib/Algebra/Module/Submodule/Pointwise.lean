@@ -191,7 +191,7 @@ This is available as an instance in the `Pointwise` locale.
 -/
 @[instance_reducible]
 protected def pointwiseDistribMulAction : DistribMulAction α (Submodule R M) where
-  smul a S := S.map (DistribSMul.toLinearMap R M a : M →ₗ[R] M)
+  sMul a S := S.map (DistribSMul.toLinearMap R M a : M →ₗ[R] M)
   one_smul S :=
     congr(S.map $(LinearMap.ext <| one_smul α)).trans S.map_id
   mul_smul _a₁ _a₂ S :=
@@ -332,7 +332,7 @@ all `r • n` where `r ∈ s` and `n ∈ N`.
 -/
 @[instance_reducible]
 protected def pointwiseSetSMul : SMul (Set S) (Submodule R M) where
-  smul s N := sInf { p | ∀ ⦃r : S⦄ ⦃n : M⦄, r ∈ s → n ∈ N → r • n ∈ p }
+  sMul s N := sInf { p | ∀ ⦃r : S⦄ ⦃n : M⦄, r ∈ s → n ∈ N → r • n ∈ p }
 
 scoped[Pointwise] attribute [instance] Submodule.pointwiseSetSMul
 

@@ -216,7 +216,7 @@ instance : Std.Refl (SameRay R (M := M)) where
   refl := .refl
 
 instance : Std.Symm (SameRay R (M := M)) where
-  symm _ _ := .symm
+  symm := .symm
 
 theorem sum_left {ι : Type*} {s : Finset ι} {v : ι → M}
     {z : M} (h : ∀ i ∈ s, SameRay R (v i) z) : SameRay R (∑ i ∈ s, v i) z :=
@@ -239,11 +239,13 @@ variable (R M)
 
 /-- The setoid of the `SameRay` relation for the subtype of nonzero vectors. -/
 instance RayVector.Setoid : Setoid (RayVector R M) where
-  r x y := SameRay R (x : M) y
-  iseqv :=
-    ⟨fun _ => SameRay.refl _, fun h => h.symm, by
-      intro x y z hxy hyz
-      exact hxy.trans hyz fun hy => (y.property hy).elim⟩
+  Rel x y := SameRay R (x : M) y
+  equiv :=
+    { refl := fun _ => SameRay.refl _
+      symm := fun h => h.symm
+      trans := by
+        intro x y z hxy hyz
+        exact hxy.trans hyz fun hy => (y.property hy).elim }
 
 /-- A ray (equivalence class of nonzero vectors with common positive multiples) in a module. -/
 def Module.Ray :=
@@ -311,7 +313,7 @@ variable {G : Type*} [Group G] [DistribMulAction G M]
 /-- Any invertible action preserves the non-zeroness of ray vectors. This is primarily of interest
 when `G = Rˣ` -/
 instance {R : Type*} : MulAction G (RayVector R M) where
-  smul r := Subtype.map (r • ·) fun _ => (smul_ne_zero_iff_ne _).2
+  sMul r := Subtype.map (r • ·) fun _ => (smul_ne_zero_iff_ne _).2
   mul_smul a b _ := Subtype.ext <| mul_smul a b _
   one_smul _ := Subtype.ext <| one_smul _ _
 
@@ -320,7 +322,7 @@ variable [SMulCommClass R G M]
 /-- Any invertible action preserves the non-zeroness of rays. This is primarily of interest when
 `G = Rˣ` -/
 instance : MulAction G (Module.Ray R M) where
-  smul r := Quotient.map (r • ·) fun _ _ h => h.smul _
+  sMul r := Quotient.map (r • ·) fun _ _ h => h.smul _
   mul_smul a b := Quotient.ind fun _ => congr(Quotient.mk' $(mul_smul a b _))
   one_smul := Quotient.ind fun _ => congr(Quotient.mk' $(one_smul ..))
 

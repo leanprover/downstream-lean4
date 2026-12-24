@@ -31,7 +31,8 @@ const producer = join(evidence, "producer");
 const client = join(evidence, "client");
 mkdirSync(producer);
 for (const path of ["Vir", "Vir.lean", "tools", "lakefile.lean", "lake-manifest.json",
-    "lean-toolchain", "vir-resources"]) {
+    "lean-toolchain", "vir-resources",
+    "wasm/upstream_shim/abi/resource_null_host.c"]) {
   cpSync(join(root, path), join(producer, path), { recursive: true });
 }
 mkdirSync(client);
@@ -251,7 +252,7 @@ const nested = arrayBoundary(option.native, option.value);
 for (const [declaration, args, result, effect] of [
   ["NativeClient.nullary", [], unit, "pure"],
   ["NativeClient.multiple", [string, nat], nat, "pure"],
-  ["NativeClient.effectful", [], unit, "io"],
+  ["NativeClient.effectful", [], unit, "runtime"],
   ["NativeClient.nested", [nested], nested, "pure"],
 ]) {
   assert.deepEqual(expectedExports[declaration], { args, result, effect });

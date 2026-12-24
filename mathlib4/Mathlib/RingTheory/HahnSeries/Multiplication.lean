@@ -178,7 +178,7 @@ instance instBaseSMul {V} [Monoid R] [AddMonoid V] [DistribMulAction R V] :
 variable [PartialOrder Γ'] [VAdd Γ Γ'] [IsOrderedCancelVAdd Γ Γ'] [Zero R] [AddCommMonoid V]
 
 instance instSMul : SMul R⟦Γ⟧ (HahnModule Γ' R V) where
-  smul x y := (of R) {
+  sMul x y := (of R) {
     coeff := fun a =>
       ∑ ij ∈ VAddAntidiagonal a
         (Set.VAddAntidiagonal.finite_of_isPWO x.isPWO_support ((of R).symm y).isPWO_support a),

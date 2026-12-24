@@ -56,7 +56,7 @@ The `Hom` variants specialize these definitions to comparing states in the same 
 ## Main statements
 
 - `LTS.IsBisimulation.inv`: the inverse of a bisimulation is a bisimulation.
-- `HomBisimilarity.eqv`: homogeneous bisimilarity is an equivalence relation (see `Equivalence`).
+- `HomBisimilarity.eqv`: homogeneous bisimilarity is an equivalence relation (see `Std.Equiv`).
 - `Bisimilarity.isBisimulation`: bisimilarity is itself a bisimulation.
 - `BisimilarityApprox.top_eq_bisimilarity`: the top endpoint is bisimilarity for all LTSs.
 - `BisimilarityApprox.omega_eq_bisimilarity`: on image-finite LTSs, the omega approximation is
@@ -243,7 +243,7 @@ theorem Bisimilarity.trans
 
 /-- Homogeneous bisimilarity is an equivalence relation. -/
 theorem HomBisimilarity.eqv :
-  Equivalence (· ~[lts] ·) := {
+  Std.Equiv (· ~[lts] ·) := {
     refl := HomBisimilarity.refl
     symm := Bisimilarity.symm
     trans := Bisimilarity.trans
@@ -251,7 +251,7 @@ theorem HomBisimilarity.eqv :
 
 instance : IsEquiv State (· ~[lts] ·) where
   refl := HomBisimilarity.refl
-  symm _ _ := Bisimilarity.symm
+  symm := Bisimilarity.symm
   trans _ _ _ := Bisimilarity.trans
 
 /-- Bisimulation implies simulation equivalence. -/
@@ -535,7 +535,7 @@ theorem HomBisimilarityApprox.refl (o : WithTop Ordinal) (s : State) :
     s ~[lts;o] s := (HomBisimilarity.refl s).approx o
 
 /-- Each homogeneous ordinal stratum is an equivalence relation. -/
-theorem HomBisimilarityApprox.eqv (o : WithTop Ordinal) : Equivalence (· ~[lts;o] ·) where
+theorem HomBisimilarityApprox.eqv (o : WithTop Ordinal) : Std.Equiv (· ~[lts;o] ·) where
   refl := HomBisimilarityApprox.refl o
   symm := BisimilarityApprox.symm
   trans := BisimilarityApprox.trans
@@ -845,7 +845,7 @@ theorem HomBisimilarity.symm_simulation :
   constructor
   · intro h
     use (· ~[lts] ·), h
-    exact ⟨⟨fun _ _ => Bisimilarity.symm⟩, (Bisimilarity.isBisimulation lts lts).isSimulation⟩
+    exact ⟨⟨Bisimilarity.symm⟩, (Bisimilarity.isBisimulation lts lts).isSimulation⟩
   · intro ⟨r, hrel, ⟨hsymm⟩, hsim⟩
     use r, hrel
     have : r = flip r := by grind [flip]
@@ -984,7 +984,7 @@ theorem WeakBisimilarity.trans [HasTau Label]
 
 /-- Homogeneous weak bisimilarity is an equivalence relation. -/
 theorem HomWeakBisimilarity.eqv [HasTau Label] {lts : LTS State Label} :
-    Equivalence (HomWeakBisimilarity lts) where
+    Std.Equiv (HomWeakBisimilarity lts) where
   refl := HomWeakBisimilarity.refl
   symm := WeakBisimilarity.symm
   trans := WeakBisimilarity.trans

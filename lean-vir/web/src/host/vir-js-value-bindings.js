@@ -4,8 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { recoverable } from "../runtime/recoverable.js";
-
 // Shared by the passive providers. Each binding evaluates the member on the
 // actual receiver, so native accessors and exceptions keep their behavior.
 export function propertyGetters(prefix, members) {
@@ -62,7 +60,7 @@ const JS_VALUE_BINDINGS = Object.freeze({
     indexOf: 1, lastIndexOf: 1, split: 1, replace: 2, replaceAll: 2,
   }),
   "js.encodeURIComponent": value => encodeURIComponent(value),
-  "js.decodeURIComponent": recoverable(value => decodeURIComponent(value)),
+  "js.decodeURIComponent": value => decodeURIComponent(value),
   "js.error.isError": isError,
   "js.error.create": message => new Error(message),
   "js.error.nameOf": errorNameOf,

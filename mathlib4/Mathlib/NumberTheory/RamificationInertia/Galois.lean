@@ -74,7 +74,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {p : Ideal A}
   {G : Type*} [Group G] [MulSemiringAction G B] [SMulCommClass G A B]
 
 instance : MulAction G (primesOver p B) where
-  smul σ Q := primesOver.mk p (σ • Q.val)
+  sMul σ Q := primesOver.mk p (σ • Q.val)
   one_smul Q := Subtype.ext (one_smul G Q.val)
   mul_smul σ τ Q := Subtype.ext (mul_smul σ τ Q.val)
 
@@ -91,7 +91,7 @@ variable (K L : Type*) [Field K] [Field L] [Algebra A K] [IsFractionRing A K] [A
   [IsIntegralClosure B A L] [FiniteDimensional K L]
 
 noncomputable instance : MulAction Gal(L/K) (primesOver p B) where
-  smul σ Q :=
+  sMul σ Q :=
     have : (map (galRestrict A K L B σ).toRingHom Q).IsPrime :=
       map_isPrime_of_surjective (AlgEquiv.surjective _) (by simp)
     primesOver.mk p (map (galRestrict A K L B σ).toRingHom Q)

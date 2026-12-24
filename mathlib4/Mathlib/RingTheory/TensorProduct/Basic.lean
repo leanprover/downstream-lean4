@@ -442,7 +442,7 @@ variable [CommSemiring B] [Algebra R B]
 /-- `S ⊗[R] T` has a `T`-algebra structure. This is not a global instance or else the action of
 `S` on `S ⊗[R] S` would be ambiguous. -/
 abbrev rightAlgebra : Algebra B (A ⊗[R] B) :=
-  includeRight.toRingHom.toAlgebra' fun b x => by
+  includeRight.toAlgebra' fun b x => by
     suffices LinearMap.mulLeft R (includeRight b) = LinearMap.mulRight R (includeRight b) from
       congr($this x)
     ext xa xb
@@ -452,7 +452,7 @@ attribute [local instance] TensorProduct.rightAlgebra
 
 lemma algebraMap_eq_includeRight :
     letI := rightAlgebra (R := R) (A := A) (B := B)
-    algebraMap B (A ⊗[R] B) = (includeRight (R := R) (A := A) (B := B)).toRingHom := rfl
+    algebraMap B (A ⊗[R] B) = includeRight (R := R) (A := A) (B := B) := rfl
 
 instance right_isScalarTower : IsScalarTower R B (A ⊗[R] B) :=
   IsScalarTower.of_algebraMap_eq fun r => (Algebra.TensorProduct.includeRight.commutes r).symm
@@ -569,7 +569,7 @@ case the real fix is to address the ambiguity in notation, probably along the li
 -/
 @[instance_reducible]
 protected def module : Module (A ⊗[R] B) M where
-  smul x m := moduleAux x m
+  sMul x m := moduleAux x m
   zero_smul m := by simp only [(· • ·), map_zero, LinearMap.zero_apply]
   smul_zero x := by simp only [(· • ·), map_zero]
   smul_add x m₁ m₂ := by simp only [(· • ·), map_add]

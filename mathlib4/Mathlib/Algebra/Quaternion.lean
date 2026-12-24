@@ -329,7 +329,7 @@ section SMul
 variable [SMul S R] [SMul T R] (s : S)
 
 @[simps]
-instance : SMul S ℍ[R,c₁,c₂,c₃] where smul s a := ⟨s • a.re, s • a.imI, s • a.imJ, s • a.imK⟩
+instance : SMul S ℍ[R,c₁,c₂,c₃] where sMul s a := ⟨s • a.re, s • a.imI, s • a.imJ, s • a.imK⟩
 
 instance [SMul S T] [IsScalarTower S T R] : IsScalarTower S T ℍ[R,c₁,c₂,c₃] where
   smul_assoc s t x := by ext <;> exact smul_assoc _ _ _

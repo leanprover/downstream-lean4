@@ -121,23 +121,38 @@ open scoped Lean.Vir.Js
     if (← e.name?) == some "SyntaxError" then Js.Nullable.null
     else throw e
 
+/-- Reads the name of a `DOMException` and rethrows anything else. -/
+@[vir_export] def selectorError (element : Element) (selector : Js.String) : DomM Js.String := do
+  try
+    if ← element.matchesSelector selector then js#"matched" else js#"unmatched"
+  catch e =>
+    let some error ← e.as? DOMException | throw e
+    error.getName
+
+/-- Catches the TypeError of a constructor. -/
+@[vir_export] def parseURL (text : Js.String) : DomM Js.Any := do
+  try
+    return Js.erase (← URL.createAbsolute text)
+  catch e => e.toJs
+
+/-- Catches a missing browser global. -/
+@[vir_export] def currentDocument : DomM Js.String := do
+  try
+    let _ ← Document.current
+    js#"document"
+  catch _ => js#"caught"
+
 abbrev AppM := RuntimeM
 
 @[vir_export] def explicitThrow (x : Js.Any) : AppM Unit :=
   throw (.js x)
 
-@[vir_export] def explicitIO (x : Js.Any) : IO Unit :=
-  RuntimeM.run (explicitThrow x)
-
-@[vir_export] def escapeIO (x : Js.Any) : IO Unit :=
-  RuntimeM.run (rethrow x)
-
 @[vir_export] def escapeCallback : RuntimeM (Js.Function1 Js.Any Unit) :=
   Js.Function.ofLeanVoid (fun (x : Js.Any) => rethrow x)
 
-@[vir_export] def nestedCallback : RuntimeM (Nat → IO (Js.Any → RuntimeM Unit)) :=
+@[vir_export] def nestedCallback : RuntimeM (Nat → RuntimeM (Js.Any → RuntimeM Unit)) :=
   pure fun n => do
-    if n == 0 then throw (IO.userError "outer IO")
+    if n == 0 then throw (.new "outer Lean error")
     return fun x => rethrow x
 
 @[vir_export] def escapeLean : RuntimeM Unit :=
@@ -145,6 +160,32 @@ abbrev AppM := RuntimeM
 
 @[vir_js "test.probe"] opaque probe : RuntimeM Bool
 @[vir_js "test.caught"] opaque recordCatch : RuntimeM Unit
+@[vir_js "test.missing"] opaque missingBinding : RuntimeM Unit
+@[vir_js "test.invokeOuter"] opaque invokeOuter (cb : Js.Function0 Unit) : RuntimeM Bool
+
+@[vir_export] def catchMissing : RuntimeM Js.String := do
+  try
+    missingBinding
+    js#"ok"
+  catch e =>
+    JsValue.ofString ((← e.name?).getD "-")
+
+@[vir_export] def catchProbeName : RuntimeM Js.String := do
+  try
+    discard probe
+    js#"ok"
+  catch e =>
+    JsValue.ofString ((← e.name?).getD "-")
+
+@[vir_export] def makeProbeCallback : RuntimeM (Js.Function0 Unit) :=
+  Js.Function.ofLean0Void (discard probe)
+
+@[vir_export] def catchOuterInvoke (cb : Js.Function0 Unit) : RuntimeM Bool := do
+  try
+    invokeOuter cb
+  catch _ =>
+    recordCatch
+    return false
 
 @[vir_export] def ordered : RuntimeM Js.Any := do
   try
@@ -178,6 +219,33 @@ abbrev AppM := RuntimeM
       recordCatch
       return value
     | e => throw e
+
+@[vir_export] def escapeLeanMessage (msg : String) : RuntimeM Unit :=
+  throw (.new msg)
+
+@[vir_export] def escapeLeanCallback : RuntimeM (String → RuntimeM Unit) :=
+  pure escapeLeanMessage
+
+@[vir_export] def countMany (xs : Array Js.Any) : RuntimeM Nat :=
+  pure xs.size
+
+@[vir_export] def busyCount (xs : Array Js.Any) : RuntimeM Nat := do
+  try
+    let _ ← probe
+    pure 0
+  catch _ =>
+    pure xs.size
+
+@[vir_js "test.pure"] opaque pureProbe (b : Bool) : Bool
+
+@[vir_export] def directPure (b : Bool) : Bool := pureProbe b
+
+@[vir_export] def disposeThenPure (b : Bool) : RuntimeM Bool := do
+  try
+    let _ ← probe
+    pure b
+  finally
+    if pureProbe b then recordOuter
 
 -- The interpreter rejects an unreachable IR body. Exercise retirement from
 -- a nested invocation while an eligible JS provider is still on the stack.

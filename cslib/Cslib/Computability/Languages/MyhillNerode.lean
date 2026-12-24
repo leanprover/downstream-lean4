@@ -54,10 +54,10 @@ strings where two strings are related iff all their right extensions are either 
 or both not in it. -/
 @[implicit_reducible]
 def NerodeCongruence (l : Language α) : RightCongruence α where
-  r x y := ∀ z, x ++ z ∈ l ↔ y ++ z ∈ l
-  iseqv.refl := by grind
-  iseqv.symm := by grind
-  iseqv.trans := by grind
+  Rel x y := ∀ z, x ++ z ∈ l ↔ y ++ z ∈ l
+  equiv.refl := by grind
+  equiv.symm := by grind
+  equiv.trans := by grind
   right_cov.elim := by grind [Covariant]
 
 /-- The quotient type of a Nerode congruence. -/
@@ -90,7 +90,7 @@ theorem nerodeCongruenceDA_language_eq (l : Language α) :
 extensions are either both in the language or both not in it) is equivalent to stating that (all
 their right extensions are either both accepted or rejected by the DFA given rise to by `c_l`.) -/
 theorem da_nerodeCongruence_iff {State : Type*} (M : DA.FinAcc State α) (x y : List α) :
-    ((language M).NerodeCongruence).r x y ↔
+    ((language M).NerodeCongruence).Rel x y ↔
     ∀ z, M.mtr (M.mtr M.start x) z ∈ M.accept ↔ M.mtr (M.mtr M.start y) z ∈ M.accept := by
   simp only [FLTS.mtr, ← List.foldl_append]
   rfl
@@ -127,7 +127,7 @@ congruence on `l`), the number of states in the DFA accepting `l` is at least th
 in the set. -/
 theorem dfa_num_state_ge
     {l : Language α} {ws : Set (List α)} [Finite ws]
-    (hws : ws.Pairwise (¬ (l.NerodeCongruence).r · ·))
+    (hws : ws.Pairwise (¬ (l.NerodeCongruence).Rel · ·))
     {State : Type*} [Finite State] {M : DA.FinAcc State α} (hm : language M = l) :
     Nat.card ws ≤ Nat.card State := by
   -- In this proof it is easier to work with `Fintype` rather than `Finite` because of the use of
@@ -152,7 +152,7 @@ theorem dfa_num_state_min {State : Type} {M : DA.FinAcc State α} [Finite State]
   have : Finite (language M).NerodeQuotient :=
       IsRegular.iff_finite_nerodeQuotient.mp (IsRegular.iff_dfa.mpr ⟨State, inferInstance, M, rfl⟩)
   have : Finite ws := Set.finite_range _ |>.to_subtype
-  have hws : ws.Pairwise (fun x y ↦ ¬((language M).NerodeCongruence).r x y) := by
+  have hws : ws.Pairwise (fun x y ↦ ¬((language M).NerodeCongruence).Rel x y) := by
     rintro _ ⟨qx, rfl⟩ _ ⟨qy, rfl⟩ hne h
     apply hne
     simpa using Quotient.sound h
@@ -175,17 +175,17 @@ def IsMinimalAutomaton {State : Type*} (M : FinAcc State α) (l : Language α) :
 `M`. The Nerode congruence is the state congruence with respect to the minimal DFA accepting `l`. -/
 @[implicit_reducible]
 def StateCongruence (M : FinAcc State α) : RightCongruence α where
-  r x y := ∀ z, M.mtr M.start (x ++ z) = M.mtr M.start (y ++ z)
-  iseqv.refl := by grind
-  iseqv.symm  := by grind
-  iseqv.trans := by grind
+  Rel x y := ∀ z, M.mtr M.start (x ++ z) = M.mtr M.start (y ++ z)
+  equiv.refl := by grind
+  equiv.symm  := by grind
+  equiv.trans := by grind
   right_cov.elim := by grind [Covariant]
 
 variable {M : FinAcc State α}
 
 /-- The Nerode congruence is the most coarse state congruence given a language. -/
 theorem stateCongruence_le_nerodeCongruence {x y : List α}
-    (h : (StateCongruence M).r x y) : ((language M).NerodeCongruence).r x y := by
+    (h : (StateCongruence M).Rel x y) : ((language M).NerodeCongruence).Rel x y := by
   intro z
   grind [h z, language, Acceptor.Accepts, FLTS.mtr_concat_eq]
 

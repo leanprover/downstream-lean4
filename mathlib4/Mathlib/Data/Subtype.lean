@@ -199,8 +199,8 @@ protected theorem symm {s t : Subtype p} (h : s ≈ t) : t ≈ s :=
 protected theorem trans {s t u : Subtype p} (h₁ : s ≈ t) (h₂ : t ≈ u) : s ≈ u :=
   Setoid.trans h₁ h₂
 
-theorem equivalence (p : α → Prop) : Equivalence (@HasEquiv.Equiv (Subtype p) _) :=
-  .mk (Subtype.refl) (@Subtype.symm _ p _) (@Subtype.trans _ p _)
+theorem equivalence (p : α → Prop) : Std.Equiv (@HasEquiv.Equiv (Subtype p) _) :=
+  { refl := Subtype.refl, symm := @Subtype.symm _ p _, trans := @Subtype.trans _ p _ }
 
 instance (p : α → Prop) : Setoid (Subtype p) :=
   Setoid.mk (· ≈ ·) (equivalence p)

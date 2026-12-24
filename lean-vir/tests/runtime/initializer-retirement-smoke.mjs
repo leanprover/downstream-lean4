@@ -26,13 +26,23 @@ namespace InitializerRetirement
 @[vir_js "retirement.retain"] opaque retainHandle
     (handle : JSL (Unit → Nat)) : RuntimeM Unit
 @[vir_js "retirement.shouldFail"] opaque shouldFail : RuntimeM (Js Bool)
-@[vir_export] def persistentJs : IO Js.Object := makeToken.run
-@[vir_export] def retainFirst : IO Unit := RuntimeM.run do
+def persistentJs : IO Js.Object := makeToken.run
+def retainFirst : IO Unit := RuntimeM.run do
   let handle ← LeanRef.toJSL (fun (_ : Unit) => 17)
   retainHandle handle
-@[vir_export] def failSecond : IO Unit := do
+def failSecond : IO Unit := do
   let flag ← shouldFail.run
   if ← (JsValue.toBool flag).run then throw (IO.userError "initializer IO failure")
+def throwToken : IO Unit := RuntimeM.run do
+  throw (.js (Js.erase (← makeToken)))
+def missingFile : IO Unit := throw (.noFileOrDirectory "a.txt" 2 "missing")
+def invalidArgument : IO Unit := throw (.invalidArgument none 22 "bad")
+def largeCode : IO Unit := throw (.otherError 4294967295 "other")
+-- Keep the initializer actions in the package. Exports cannot return \`IO\`.
+@[noinline] def tokenInitializers : Array (IO Js.Object) := #[persistentJs]
+@[noinline] def unitInitializers : Array (IO Unit) := #[retainFirst, failSecond, throwToken,
+  missingFile, invalidArgument, largeCode]
+@[vir_export] def initializerCount : Nat := tokenInitializers.size + unitInitializers.size
 @[vir_export] def consume (handle : JSL (Unit → Nat)) : RuntimeM Nat := do
   let closure ← LeanRef.fromJSL handle
   pure (closure ())
@@ -50,8 +60,9 @@ end InitializerRetirement`,
   ]);
   assert.equal(generated.status, 0, `${generated.stderr}\n${generated.stdout}`);
 
+  const rootBytes = await readFile(packagePath);
   const packageBytes = appendInitializers(
-    await readFile(packagePath),
+    rootBytes,
     "InitializerRetirement.persistentJs",
     "InitializerRetirement.retainFirst",
     "InitializerRetirement.failSecond",
@@ -132,6 +143,24 @@ end InitializerRetirement`,
       "disposing the runtime clears persistent Js initializer roots");
   } finally {
     failedRuntime.dispose();
+  }
+  // `RuntimeM.run` passes an uncaught JavaScript value on to the installer.
+  const throwing = appendInitializerRecords(rootBytes, [
+    ["InitializerRetirement.retainFirstValue", "InitializerRetirement.throwToken"],
+  ]);
+  await assert.rejects(() => factory.createRuntime({ irPackageSet: [throwing] }),
+    error => error instanceof Error && error.cause === persistentToken);
+  // The Wasm runtime formats an initializer's `IO.Error`, including its OS code.
+  for (const [name, message] of [
+    ["missingFile", "no such file or directory (error code: 2)\n  file: a.txt"],
+    ["invalidArgument", "invalid argument (error code: 22, bad)"],
+    ["largeCode", "other (error code: 4294967295)"],
+  ]) {
+    const failing = appendInitializerRecords(rootBytes, [
+      ["InitializerRetirement.retainFirstValue", `InitializerRetirement.${name}`],
+    ]);
+    await assert.rejects(() => factory.createRuntime({ irPackageSet: [failing] }),
+      error => error.message.endsWith(`via \`InitializerRetirement.${name}\`: ${message}`));
   }
   console.log("real-Wasm initializer failure retires escaped Lean closure handles; fresh factory runtime succeeds");
 } finally {

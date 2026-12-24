@@ -16,10 +16,19 @@ const SDK_PAYLOADS = [
   ["js/vir-host-bindings.js", "web/src/vir-host-bindings.js"],
   ["js/vir-react-host-bindings.js", "web/src/vir-react-host-bindings.js"],
   ["js/vir-react-dom-client.js", "web/src/vir-react-dom-client.js"],
+  // Type declarations for strict TypeScript hosts. They need no installed types.
+  ["js/vir-runtime.d.ts", "web/src/vir-runtime.d.ts"],
+  ["js/vir-runtime-node.d.ts", "web/src/vir-runtime-node.d.ts"],
+  ["js/vir-host-bindings.d.ts", "web/src/vir-host-bindings.d.ts"],
+  ["js/vir-react-host-bindings.d.ts", "web/src/vir-react-host-bindings.d.ts"],
+  ["js/native-value-interfaces.d.ts", "web/src/native-value-interfaces.d.ts"],
+  // Describes a resource bundle's runtime.js, which this archive does not ship.
+  ["js/resource-program.d.ts", "web/src/resource-program.d.ts"],
   ["js/host-boundary.js", "web/src/host-boundary.js"],
   ["js/runtime/call-timing.js", "web/src/runtime/call-timing.js"],
   ["js/runtime/cleanup.js", "web/src/runtime/cleanup.js"],
   ["js/runtime/core.js", "web/src/runtime/core.js"],
+  ["js/runtime/errors.js", "web/src/runtime/errors.js"],
   ["js/runtime/factory.js", "web/src/runtime/factory.js"],
   ["js/runtime/factory-core.js", "web/src/runtime/factory-core.js"],
   ["js/resources/owned-program.js", "web/src/resources/owned-program.js"],
@@ -43,7 +52,6 @@ const SDK_PAYLOADS = [
   ["js/runtime/constructor-scratch.js", "web/src/runtime/constructor-scratch.js"],
   ["js/runtime/vir-codec.js", "web/src/runtime/vir-codec.js"],
   ["js/runtime/host-state.js", "web/src/runtime/host-state.js"],
-  ["js/runtime/recoverable.js", "web/src/runtime/recoverable.js"],
   ["js/runtime/object-abi.js", "web/src/runtime/object-abi.js"],
   ["js/runtime/object-abi-exports.js", "web/src/runtime/object-abi-exports.js"],
   ["js/runtime/interface-effects.js", "web/src/runtime/interface-effects.js"],
@@ -97,7 +105,7 @@ export function sdkPayloads(repositoryRoot, env = process.env) {
 }
 
 export const SDK_JS_MODULES = SDK_PAYLOADS.map(([dest]) => dest)
-  .filter((dest) => dest.startsWith("js/"))
+  .filter((dest) => dest.startsWith("js/") && dest.endsWith(".js"))
   .map((dest) => dest.slice("js/".length));
 
 export function sdkArchiveEntries(root = "lean-vir-sdk") {

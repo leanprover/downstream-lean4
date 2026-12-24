@@ -149,6 +149,10 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
+  let count ← React.Hooks.useLeanRef (0 : Nat)
+  React.Hooks.useEffect do
+    count.modify (· + 1)
+    return none
   jsx%{<div>{← Js.Tuple2.first state}</div>}
 
 -- Host-import proofs are checked in their telescope and excluded from JS args.
@@ -666,6 +670,9 @@ example (s : Js.String) (n : Js Float) (b : Js Bool) : RuntimeM Js.String :=
 example (value : Js.Any) : RuntimeM (Option Js.String) := Js.cast? value
 example (value : Js.Any) : RuntimeM (Option (Js Float)) := Js.cast? value
 
+example (value : Js.UndefinedOr Element) : DomM (Option HTMLInputElement) :=
+  value.as? HTMLInputElement
+
 example (value : HTMLCanvasElement) : DOMNode := value
 
 example (buffer : Js.ArrayBuffer) : Js.ObjectRef := buffer
@@ -820,6 +827,128 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onReply)
     (← Js.Function.unlessAborted signal onError)
   AbortSignal.aborted signal
+
+/-! A TypeScript union accepts each of its arms directly, subclasses included,
+and passes the same JavaScript value. `as?` narrows it back. -/
+
+example (ctx : CanvasRenderingContext2D) (gradient : CanvasGradient) : DomM Unit := ctx.setFillStyle gradient
+example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle (← js#"#0f172a")
+example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) : DomM Unit := ctx.drawImage canvas 0 0
+example (element : HTMLElement) (hidden : Bool) : DomM Unit := do element.setHidden (← JsValue.ofBool hidden)
+example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenState.untilFound)
+example (link : HTMLAnchorElement) : NodeOrText := link
+example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
+
+-- `replaceChildren` takes an array of nodes, of strings, or of both. A mixed
+-- array needs its type, because the first element decides it otherwise.
+example (element : Element) (link : HTMLAnchorElement) : DomM Unit := do
+  element.replaceChildren (← js#[link])
+example (element : Element) (text : Js.String) : DomM Unit := do
+  element.replaceChildren (← js#[text, js#"more"])
+example (element : Element) (text : Js.String) (link : HTMLAnchorElement) : DomM Unit := do
+  let children : Js.Array NodeOrText ← js#[text, link]
+  element.replaceChildren children
+example (element : Element) : DomM Unit := do element.replaceChildren (← js#[])
+example (element : Element) : DomM Unit := do element.replaceChildren (← Js.Array.empty)
+example (element : Element) (nodes : Js.Array DOMNode) : DomM Unit := element.replaceChildren nodes
+
+example (_ctx : CanvasRenderingContext2D) (_canvas : HTMLCanvasElement) (_event : Event) : True := by
+  fail_if_success have _ := _ctx.setFillStyle _canvas
+  fail_if_success have _ := _ctx.drawImage _event 0 0
+  fail_if_success have _ : NodeOrText := _event
+  fail_if_success have _ : Js.Array Js.String → Js.Array CanvasStyle := fun _array => _array
+  trivial
+
+-- A mutable array never changes its element type. Otherwise a string pushed
+-- through the second view would be read back as a link through the first one.
+example (_element : Element) (_events : Js.Array Event) (_any : Js.Array Js.Any) : True := by
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array NodeOrText := fun _links => _links
+  fail_if_success have _ : Js.Array Js.String → Js.Array NodeOrText := fun _texts => _texts
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array Element := fun _links => _links
+  fail_if_success have _ : Js.Array NodeOrText → Js.Array DOMNode := fun _items => _items
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _events
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _any
+  fail_if_success have _ : NodeOrText.Item Event := inferInstance
+  trivial
+
+-- A coercion to a node can return another value, so it does not make an array of
+-- events a list of nodes. Each element of a typed array still goes through it.
+example (element : Element) (target : DOMNode) (_event : Event) (_events : Js.Array Event) : DomM Unit := by
+  letI : CoeOut Event DOMNode := ⟨fun _ => target⟩
+  fail_if_success exact element.replaceChildren _events
+  exact do
+    let children : Js.Array NodeOrText ← js#[_event]
+    element.replaceChildren children
+
+-- A library can declare that its own view extends a bound class.
+example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array Card) : DomM Unit :=
+  have : Js.Extends Card HTMLElement := .unsafeIntro
+  element.replaceChildren cards
+
+/-! A tag name literal gives the element's own view, as TypeScript's tag name maps
+do. Any other string gives an `Element`. -/
+
+example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
+  let _ := (← (← doc.createElement "canvas").getContext2D).toOption
+  let _ : HTMLInputElement ← doc.createElement "input"
+  let _ : HTMLElement ← doc.createElement "button"
+  let _ : Element ← doc.createElement "my-widget"
+  let _ : Element ← doc.createElement "svg"
+  let _ : Element ← doc.createElement tag
+  let _ : Element ← doc.createElement name
+  let _ : Element ← doc.createElement (← js#"canvas")
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable SVGSVGElement ← root.querySelector "svg"
+  let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
+  let _ : Js.Nullable Element ← doc.querySelector "#plot"
+  let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+
+example (_doc : Document) : True := by
+  fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
+  fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
+  fail_if_success have _ := _doc.createElement 3
+  trivial
+
+-- A library can give its own tag a view with a native check.
+example (Widget : Type) [JsHandleView Widget] [Js.Cast DomM Widget] (doc : Document) : DomM Widget :=
+  have : HTMLTag "my-widget" Widget := ⟨⟩
+  doc.createElement "my-widget"
+
+/-! An event name literal gives the listener's event type, as TypeScript's event
+maps do. A listener may also take a base type. -/
+
+example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal : AbortSignal)
+    (name : String) (general : Event → DomM Unit) (mouse : MouseEvent → DomM Unit)
+    (listener : EventListener) : DomM Unit := do
+  input.addEventListener "keydown" (signal := signal) fun ev => do
+    let _ ← ev.getKey
+    ev.preventDefault
+  input.addEventListener "click" fun ev => do let _ ← ev.getClientX
+  win.addEventListener "popstate" fun ev => do let _ ← ev.getState
+  target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
+  input.addEventListener "keydown" general
+  -- A function on `Event` makes an unannotated argument an `Event`.
+  input.addEventListener "keydown" fun ev => general ev
+  input.addEventListener "keydown" fun (ev : KeyboardEvent) => do
+    general ev
+    let _ ← ev.getKey
+  input.addEventListener "pointerup" mouse
+  input.addEventListener "input" fun (ev : Event) => ev.preventDefault
+  input.addEventListener "my-event" fun (ev : Event) => ev.preventDefault
+  input.addEventListener name fun (ev : Event) => ev.preventDefault
+  input.addEventListener (← js#"click") fun (ev : Event) => ev.preventDefault
+  input.addEventListenerHandle "click" listener
+  input.removeEventListener "click" listener
+
+example (_target : EventTarget) (_key : KeyboardEvent → DomM Unit) (_pointer : PointerEvent → DomM Unit)
+    (_listener : EventListener) : True := by
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _key
+  fail_if_success have _ : DomM Unit := _target.addEventListener "input" _key
+  fail_if_success have _ : DomM Unit := _target.addEventListener "keydwn" _key
+  -- Some browsers deliver a click as a MouseEvent.
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _pointer
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _listener
+  trivial
 
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
 Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/

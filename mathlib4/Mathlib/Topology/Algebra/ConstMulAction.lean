@@ -221,7 +221,7 @@ The tautological action by `X ≃ₜ X` on `X`.
 This generalizes `Equiv.Perm.applyMulAction`.
 -/
 instance Homeomorph.applyMulAction : MulAction (X ≃ₜ X) X where
-  smul f x := f x
+  sMul f x := f x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 

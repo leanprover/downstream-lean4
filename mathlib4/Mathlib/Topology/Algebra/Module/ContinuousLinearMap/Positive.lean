@@ -192,7 +192,7 @@ lemma toContinuousLinearMap_add (f g : E₁ →P[R] E₂) :
 instance : IsAddApply (E₁ →P[R] E₂) where
 
 instance : SMul ℕ (E₁ →P[R] E₂) where
-  smul n f := .mk (n • f.toPositiveLinearMap) <|
+  sMul n f := .mk (n • f.toPositiveLinearMap) <|
     show Continuous (fun x ↦ n • f x) by fun_prop
 
 @[simp]

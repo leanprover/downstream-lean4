@@ -113,8 +113,8 @@ function requireLiveLeanObjectCell(cell, runtime, label) {
 
 function requireLeanObjectHandle(resource, runtime, label) {
   const cell = leanObjectHandleStates.get(resource);
-  if (cell?.callType !== null) {
-    throw new Error(`${label} must be a live Lean object handle resource`);
+  if (cell?.callType !== null || cell.runtime !== runtime || !cell.live) {
+    throw new ValueConversionError(`${label} must be a live Lean object handle resource`);
   }
   return requireLiveLeanObjectCell(cell, runtime, label);
 }
@@ -174,13 +174,10 @@ export const objectCoreMethods = {
   },
 
   makeObjectResource(value, label) {
-    const argObj = this.exports.vir_obj_resource(value);
-    if (argObj === 0) {
-      throw new Error(
-        `${label} could not be lowered to a Lean host resource object`,
-      );
-    }
-    return argObj;
+    return this.rootResourceObject(
+      value,
+      `${label} could not be lowered to a Lean host resource object`,
+    );
   },
 
   makeLeanObjectHandleTarget(obj, label, callType, makeTarget) {

@@ -281,7 +281,7 @@ theorem ext {w₁ w₂ : NormalWord d} (hhead : w₁.head = w₂.head)
 open Subgroup.IsComplement
 
 instance baseAction : MulAction H (NormalWord d) :=
-  { smul := fun h w => { w with head := h * w.head },
+  { sMul := fun h w => { w with head := h * w.head },
     one_smul := by simp +instances [instHSMul]
     mul_smul := by simp +instances [instHSMul, mul_assoc] }
 
@@ -434,7 +434,7 @@ noncomputable def equivPair (i) : NormalWord d ≃ Pair d i :=
     right_inv := fun _ => rcons_injective (leftInv _) }
 
 noncomputable instance summandAction (i : ι) : MulAction (G i) (NormalWord d) :=
-  { smul := fun g w => (equivPair i).symm
+  { sMul := fun g w => (equivPair i).symm
       { equivPair i w with
         head := g * (equivPair i w).head }
     one_smul := fun _ => by

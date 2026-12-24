@@ -21,8 +21,8 @@ experimental.
   `@[vir_js]` host imports.
 - [Opaque Lean state](guides/OPAQUE_LEAN_STATE.md): pass Lean values across JS
   and React through `JSL α` handles without serializing.
-- [JavaScript exceptions](guides/JS_EXCEPTIONS.md): catching recoverable host
-  exceptions in `RuntimeM` and returning expected failures from custom bindings.
+- [JavaScript exceptions](guides/JS_EXCEPTIONS.md): catching synchronous host
+  exceptions in `RuntimeM`, exact rethrow, and fatal runtime faults.
 - [Support scope](SUPPORT.md): official runtime and interop boundary versus
   experimental conveniences.
 
@@ -58,7 +58,7 @@ experimental.
   lifetime, rollback, UI cleanup, and runtime disposal.
 - [Native value interfaces](reference/NATIVE_VALUE_INTERFACES.md): boundary
   descriptor design, tagged `Option` rationale, and
-  [TypeScript grammar](reference/native-value-interfaces.ts).
+  [TypeScript grammar](../web/src/native-value-interfaces.d.ts).
 - [Package generator](reference/GENERATE_PACKAGE.md): module inputs, closure
   selection, version matrix, and `.irpkg` emission.
 - [IR package format](reference/IRPKG_FORMAT.md): binary sections, embedded

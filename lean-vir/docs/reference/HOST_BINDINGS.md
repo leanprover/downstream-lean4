@@ -29,7 +29,7 @@ hook-ordering, or dependency-completeness guarantees beyond React/JS.
 ## Lean boundary types
 
 Ordinary `@[vir_js "..."]` imports accept up to **15** JS value arguments
-(leading erased type/proof/proposition-typeclass parameters and the final IO
+(leading erased type/proof/proposition-typeclass parameters and the final
 world token are stripped by a generated IR wrapper; proofs precede runtime
 arguments):
 
@@ -52,12 +52,12 @@ arguments):
   named converter between one `Js` resource and one supported Lean value.
 - **Synchronous-only & exceptions:** Return a `Promise` only at a `Js.Promise`
   or `Js.Any` boundary (returning a Promise for a scalar/value boundary throws
-  and observes the discarded Promise's rejection). Only built-in `js.json.parse`
-  and `js.decodeURIComponent` throws reach a Lean `catch` as `.js value`; for
-  custom bindings, return an explicit supported value for expected failures and let
-  unexpected throws propagate ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)).
-  Other effectful host throws block further host calls for that invocation and
-  rethrow to JS; pure import throws trap and retire the runtime.
+  a catchable `TypeError` and observes the discarded Promise's rejection). Every
+  synchronous throw from a `RuntimeM`/`DomM`/`ReactM` binding reaches Lean's
+  `catch` as `.js value` after VIR rolls back its transaction
+  ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#which-failures-are-catchable)).
+  Uncaught `.js` values leave exports with exact JS identity. Failed rollback,
+  resource-root exhaustion, and pure-import throws retire the runtime.
 
 ## Interpreter transport
 
@@ -198,14 +198,17 @@ one cleanup list per signal and one dismissal stack per document.
   bindings (`browser.document.*`, `browser.element.*`, `browser.event.*`,
   `browser.domTokenList.*`, `browser.cssStyleDeclaration.*`,
   `browser.htmlInputElement.*`, `browser.history.*`, `browser.location.*`,
-  `browser.url.*`, `browser.window.*`), generated `browser.<view>.cast`
-  (cross-frame native brand checks returning exact value or `null`), graphics
+  `browser.url.*`, `browser.window.*`), generated `browser.<view>.hasBrand`
+  (cross-frame native predicates returning a Boolean so Lean keeps the
+  original handle without reading `then`), graphics
   (`browser.htmlCanvasElement.*`, `browser.canvas2d.*`,
   `browser.canvasGradient.*`, `browser.imageData.*`, `browser.path2D.*`,
   `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,
   `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
-  (`CanvasStyle.ofString`, `EventListener.ofLean`) stay separate.
+  (`EventListener.ofLean`) stay separate.
+  `browser.domException.*` reads the `name` and `message` of a caught
+  `DOMException` ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#dom-exceptions)).
 - **React (`lean-vir/react-host-bindings`):** Passed to
   `createBrowserHostBindings({ reactHostBindings })` as a factory (never a
   preconstructed map) so React roots share the browser host's `HostLifecycle`
@@ -232,6 +235,27 @@ const vir = await createVirRuntime({
   hostBindings: { "demo.bumpNat": (n) => n + 1n },
 });
 ```
+
+#### Passing an omitted optional parameter
+
+Generated bindings leave out optional JavaScript parameters unless the binding
+configuration forwards them, and each binding's documentation names what it
+leaves out, for example "Leaves out the optional `options?: FocusOptions`".
+Until VIR ships a binding that passes the parameter, declare a target for the
+call you need:
+
+```lean
+@[vir_js "app.focusWithOptions"]
+opaque focusWithOptions (element : @& Lean.Vir.Browser.HTMLElement)
+    (options : @& Lean.Vir.Js.Any) : Lean.Vir.Browser.DomM Unit
+```
+
+```js
+hostBindings: { "app.focusWithOptions": (element, options) => element.focus(options) },
+```
+
+Build the options object with the `Js.Object` operations, or pass a value
+received from JavaScript.
 
 Validation suites: [HARNESS.md](../HARNESS.md#runtime-browser-and-analysis-work),
 [generation GC](../HARNESS.md#generation-gc-and-mocked-shell-lifetime), and

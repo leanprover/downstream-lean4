@@ -103,7 +103,10 @@ test("runtime packaging creates parents but never reuses an existing destination
   const module = await import(
     pathToFileURL(join(output, "payloads/runtime.js"))
   );
-  assert.deepEqual(Object.keys(module), ["createProgram", "prepareProgramAssets"]);
+  assert.deepEqual(Object.keys(module).sort(),
+    ["LeanArgumentError", "LeanError", "ProgramCreationError", "createProgram", "prepareProgramAssets"]);
+  // Minifying renames the classes, but not the names that applications compare.
+  assert.equal(new module.LeanError("x").name, "LeanError");
   assert.equal(
     typeof module.createProgram,
     "function",

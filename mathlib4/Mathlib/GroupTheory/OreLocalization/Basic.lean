@@ -61,9 +61,9 @@ variable {R : Type*} [Monoid R] (S : Submonoid R) [OreSet S] (X) [MulAction R X]
 @[to_additive (attr := instance_reducible) AddOreLocalization.oreEqv
   /-- The setoid on `R × S` used for the Ore localization. -/]
 def oreEqv : Setoid (X × S) where
-  r rs rs' := ∃ (u : S) (v : R), u • rs'.1 = v • rs.1 ∧ u * rs'.2 = v * rs.2
-  iseqv := by
-    refine ⟨fun _ => ⟨1, 1, by simp⟩, ?_, ?_⟩
+  Rel rs rs' := ∃ (u : S) (v : R), u • rs'.1 = v • rs.1 ∧ u * rs'.2 = v * rs.2
+  equiv := by
+    refine { refl := fun _ => ⟨1, 1, by simp⟩, symm := ?_, trans := ?_ }
     · rintro ⟨r, s⟩ ⟨r', s'⟩ ⟨u, v, hru, hsu⟩; dsimp only at *
       rcases oreCondition (s : R) s' with ⟨r₂, s₂, h₁⟩
       rcases oreCondition r₂ u with ⟨r₃, s₃, h₂⟩
@@ -553,7 +553,7 @@ it does not make sense without it. -/
 /-- Warning: This gives a diamond on `VAdd R[S⁻¹] M[S⁻¹][S⁻¹]`, but we will almost never localize
 at the same additive monoid twice. -/]
 instance [IsScalarTower R M X] [IsScalarTower R M M] : SMul R (X[S⁻¹]) where
-  smul := OreLocalization.hsmul
+  sMul := OreLocalization.hsmul
 
 @[to_additive]
 theorem smul_oreDiv (r : R) (x : X) (s : S) :

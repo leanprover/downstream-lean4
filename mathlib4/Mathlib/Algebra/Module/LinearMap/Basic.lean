@@ -54,7 +54,7 @@ variable [Monoid S'] [DistribMulAction S' M] [SMulCommClass R S' M]
 variable [Monoid T'] [DistribMulAction T' M] [SMulCommClass R T' M]
 
 instance : SMul S'ᵈᵐᵃ (M →ₛₗ[σ₁₂] M') where
-  smul a f :=
+  sMul a f :=
     { toFun := a • (f : M → M')
       map_add' := fun x y ↦ by simp only [DomMulAct.smul_apply, f.map_add, smul_add]
       map_smul' := fun c x ↦ by simp_rw [DomMulAct.smul_apply, ← smul_comm, f.map_smulₛₗ] }

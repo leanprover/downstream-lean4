@@ -5,6 +5,9 @@ Author: Emilio J. Gallego Arias
 -/
 
 import Vir.GeneratePackage
+-- Generation runs a program's `initialize` declarations. Link the native code of
+-- `RuntimeM.run` for modules that import `Vir.Runtime` without its IR.
+import Vir.Runtime
 
 open Lean
 open Vir.GeneratePackage

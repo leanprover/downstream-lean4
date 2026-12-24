@@ -72,7 +72,7 @@ theorem algebraMap_mem (s : S) : algebraMap S M s ∈ F.extendRight M := by
   exact ⟨algebraMap F L (algebraMap S F s), by simp, rfl⟩
 
 instance : SMul S (F.extendRight M) where
-  smul s x := by
+  sMul s x := by
     refine ⟨s • x, ?_⟩
     rw [Algebra.smul_def]
     exact (F.extendRight M).mul_mem (algebraMap_mem F M s) x.prop

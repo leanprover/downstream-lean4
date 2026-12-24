@@ -93,9 +93,11 @@ end WellOrder
 /-- Equivalence relation on well orders on arbitrary types in universe `u`, given by order
 isomorphism. -/
 instance Ordinal.isEquivalent : Setoid WellOrder where
-  r := fun ⟨_, r, _⟩ ⟨_, s, _⟩ => Nonempty (r ≃r s)
-  iseqv :=
-    ⟨fun _ => ⟨RelIso.refl _⟩, fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩⟩
+  Rel := fun ⟨_, r, _⟩ ⟨_, s, _⟩ => Nonempty (r ≃r s)
+  equiv :=
+    { refl := fun _ => ⟨RelIso.refl _⟩
+      symm := fun ⟨e⟩ => ⟨e.symm⟩
+      trans := fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩ }
 
 /-- `Ordinal.{u}` is the type of well orders in `Type u`, up to order isomorphism. -/
 @[pp_with_univ, wikidata Q191780]

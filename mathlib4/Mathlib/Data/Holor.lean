@@ -174,7 +174,7 @@ nonrec theorem mul_zero {α : Type} [MulZeroClass α] (x : Holor α ds₁) : x �
 set_option backward.isDefEq.respectTransparency false in
 theorem mul_scalar_mul [Mul α] (x : Holor α []) (y : Holor α ds) :
     x ⊗ y = x ⟨[], Forall₂.nil⟩ • y := by
-  simp +unfoldPartialApp [mul, SMul.smul, HolorIndex.take, HolorIndex.drop,
+  simp +unfoldPartialApp [mul, SMul.sMul, HolorIndex.take, HolorIndex.drop,
     HSMul.hSMul]
 
 -- holor slices
