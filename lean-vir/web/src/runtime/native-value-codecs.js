@@ -7,7 +7,12 @@ Author: Emilio J. Gallego Arias
 import { compileConstructorValueInterface } from "./constructor-value-interface.js";
 import { compilePrimitiveValueCodec } from "./primitive-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
-import { normalizeBoundedUnsignedBigInt, typedArrayBytes, ValueConversionError } from "./primitive-value-normalizers.js";
+import {
+  normalizeBoundedUnsignedBigInt,
+  takeValueConversionError,
+  typedArrayBytes,
+  ValueConversionError,
+} from "./primitive-value-normalizers.js";
 
 const packedArrayDomains = new WeakMap();
 
@@ -385,7 +390,7 @@ function compileValueCodec(runtime, native, view, bindings, jsonSafe, captureArr
       if (view.tag === "json") return compileJsonCodec(runtime, native.metadata.jsonOperations);
       if (view.tag === "function") {
         const callType = Object.freeze({ native, value: view });
-        codec.lower = (_value, label) => { throw new Error(`${label} cannot be a JavaScript function at this boundary`); };
+        codec.lower = (_value, label) => { throw new ValueConversionError(`${label} cannot be a JavaScript function at this boundary`); };
         codec.lift = (obj, label) => runtime.liftObjectFunction(callType, obj, label);
         break;
       }
@@ -640,14 +645,23 @@ function checkedFieldCodec(codec, check) {
     } else normalizeBoundedUnsignedBigInt(value, label, max, `Fin ${check.bound}`, scope);
     return value;
   }
+  // A bad result is not a conversion error of the caller's argument.
+  function validateResult(value, label) {
+    try {
+      return validate(value, label);
+    } catch (error) {
+      takeValueConversionError(error);
+      throw error;
+    }
+  }
   const result = {
     lower: (value, label, scratch) => codec.lower(validate(value, label, scratch?.mismatchScope), label, scratch),
-    lift: (obj, label) => validate(codec.lift(obj, label), label),
+    lift: (obj, label) => validateResult(codec.lift(obj, label), label),
   };
   if (codec.scalar) result.scalar = {
     write: (bytes, offset, size, value, label, scope) =>
       codec.scalar.write(bytes, offset, size, validate(value, label, scope), label, scope),
-    read: (bytes, offset, size, label) => validate(codec.scalar.read(bytes, offset, size, label), label),
+    read: (bytes, offset, size, label) => validateResult(codec.scalar.read(bytes, offset, size, label), label),
   };
   return Object.freeze(result);
 }

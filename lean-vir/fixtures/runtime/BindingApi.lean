@@ -885,6 +885,71 @@ example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array 
   have : Js.Extends Card HTMLElement := .unsafeIntro
   element.replaceChildren cards
 
+/-! A tag name literal gives the element's own view, as TypeScript's tag name maps
+do. Any other string gives an `Element`. -/
+
+example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
+  let _ := (← (← doc.createElement "canvas").getContext2D).toOption
+  let _ : HTMLInputElement ← doc.createElement "input"
+  let _ : HTMLElement ← doc.createElement "button"
+  let _ : Element ← doc.createElement "my-widget"
+  let _ : Element ← doc.createElement "svg"
+  let _ : Element ← doc.createElement tag
+  let _ : Element ← doc.createElement name
+  let _ : Element ← doc.createElement (← js#"canvas")
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable SVGSVGElement ← root.querySelector "svg"
+  let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
+  let _ : Js.Nullable Element ← doc.querySelector "#plot"
+  let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+
+example (_doc : Document) : True := by
+  fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
+  fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
+  fail_if_success have _ := _doc.createElement 3
+  trivial
+
+-- A library can give its own tag a view with a native check.
+example (Widget : Type) [JsHandleView Widget] [Js.Cast DomM Widget] (doc : Document) : DomM Widget :=
+  have : HTMLTag "my-widget" Widget := ⟨⟩
+  doc.createElement "my-widget"
+
+/-! An event name literal gives the listener's event type, as TypeScript's event
+maps do. A listener may also take a base type. -/
+
+example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal : AbortSignal)
+    (name : String) (general : Event → DomM Unit) (mouse : MouseEvent → DomM Unit)
+    (listener : EventListener) : DomM Unit := do
+  input.addEventListener "keydown" (signal := signal) fun ev => do
+    let _ ← ev.getKey
+    ev.preventDefault
+  input.addEventListener "click" fun ev => do let _ ← ev.getClientX
+  win.addEventListener "popstate" fun ev => do let _ ← ev.getState
+  target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
+  input.addEventListener "keydown" general
+  -- A function on `Event` makes an unannotated argument an `Event`.
+  input.addEventListener "keydown" fun ev => general ev
+  input.addEventListener "keydown" fun (ev : KeyboardEvent) => do
+    general ev
+    let _ ← ev.getKey
+  input.addEventListener "pointerup" mouse
+  input.addEventListener "input" fun (ev : Event) => ev.preventDefault
+  input.addEventListener "my-event" fun (ev : Event) => ev.preventDefault
+  input.addEventListener name fun (ev : Event) => ev.preventDefault
+  input.addEventListener (← js#"click") fun (ev : Event) => ev.preventDefault
+  input.addEventListenerHandle "click" listener
+  input.removeEventListener "click" listener
+
+example (_target : EventTarget) (_key : KeyboardEvent → DomM Unit) (_pointer : PointerEvent → DomM Unit)
+    (_listener : EventListener) : True := by
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _key
+  fail_if_success have _ : DomM Unit := _target.addEventListener "input" _key
+  fail_if_success have _ : DomM Unit := _target.addEventListener "keydwn" _key
+  -- Some browsers deliver a click as a MouseEvent.
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _pointer
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _listener
+  trivial
+
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
 Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
 

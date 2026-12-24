@@ -158,6 +158,7 @@ export const runtimeTests = Object.freeze(
       group: "lean",
     },
     { id: "host-error-propagation", file: "host-error-propagation-smoke.mjs", group: "lean" },
+    { id: "error-classes", file: "error-classes-smoke.mjs", group: "lean" },
     { id: "typed-catch", file: "typed-catch-smoke.mjs", group: "lean" },
     { id: "fatal-generation", file: "fatal-generation-smoke.mjs", group: "lean" },
     { id: "trap-diagnostics", file: "trap-diagnostics-smoke.mjs", group: "lean" },

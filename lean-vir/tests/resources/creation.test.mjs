@@ -46,7 +46,7 @@ const compiled = await build({
     },
   ],
 });
-const { createProgram, prepareProgramAssets } = await import(
+const { createProgram, prepareProgramAssets, ProgramCreationError } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].contents).toString("base64")}`
 );
 const nat = primitiveBoundary("nat", "bigint");
@@ -821,7 +821,7 @@ for (const route of ["url", "bytes"]) {
           signal: controller.signal, defaultHostBindings: () => { providers++; return {}; } });
       await assert.rejects(pending, error => {
         const phase = contract.phases?.[route] ?? contract.phase;
-        assert.equal(error.name, contract.name ?? "Error");
+        assert.equal(error.name, contract.name ?? "ProgramCreationError");
         assert.equal(error.phase, phase);
         assert.equal(error.message, `${route === "url" ? "program creation" : "runtime preparation"} failed during ${phase}`);
         assert.ok(error.cause instanceof Error);
@@ -1217,7 +1217,7 @@ test("non-cancellation error preserves raw primary cause and secondary cleanup, 
     await assert.rejects(
       createProgram({ ...s.options, signal: controller.signal }),
       (e) =>
-        e.name === "Error" &&
+        e instanceof ProgramCreationError && e.name === "ProgramCreationError" &&
         e.phase === "program-validation" &&
         e.cause === raw &&
         Object.hasOwn(e, "cleanupError") &&

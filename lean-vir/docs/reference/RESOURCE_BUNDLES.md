@@ -214,11 +214,12 @@ try {
 - **`signal`:** cancels **pending creation only** (pre-abort starts no I/O;
   late settlement disposes the unused instance at most once; abort after
   handoff neither disposes the program nor interrupts calls).
-- **Error contract:** Creation errors carry `phase` (`runtime-manifest`,
+- **Error contract:** Creation errors are `ProgramCreationError`s
+  ([error classes](JS_RUNTIME_API.md#errors-and-recovery)). They carry `phase` (`runtime-manifest`,
   `program-pack`, `resource-fetch`, `integrity`, `compatibility`,
   `program-validation`, or `runtime-creation`), safe `context`, and original
   `cause` (primary messages never stringify raw payloads, URLs, or arbitrary
-  causes). Cancellation is named `AbortError` (signal reason as `cause`); the
+  causes). `name` is `ProgramCreationError`, except that cancellation is named `AbortError` (signal reason as `cause`); the
   120 s URL acquisition deadline is named `TimeoutError`. Primary
   classification is fixed before cleanup.
 - **SDK `prepareRuntime`:** uses the same phase names (`runtime preparation

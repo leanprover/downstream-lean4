@@ -253,6 +253,32 @@ only reads a list takes `Js.Array α` with an evidence class in its
 class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
 A `Coe` instance is not enough, because it can return another value.
 
+## Tag names
+
+`generation.views.tagNames` generates one Lean class per TypeScript tag name map,
+such as `"HTMLTag": "HTMLElementTagNameMap"`, with one instance per tag. A tag
+whose interface has no entry in `views.brands` uses its closest base class that
+has one, because `createElement`, `querySelector` and `closest` check every
+element they type. To give a tag its own view, follow `HTMLDivElement`:
+
+- In `Vir/Browser.bindings.json`, add the interface to `views.objects` and
+  `views.brands`. In one API group, add it to `upstream.roots` and add its target
+  pattern, such as `browser.htmlDivElement.*`.
+- In `web/src/host/vir-dom-host-bindings.js`, add the target prefix to the
+  element providers.
+
+## Event names
+
+`generation.views.eventNames` combines TypeScript's event maps into one Lean class
+with one instance per event name. As with tag names, an event uses its closest
+base class in `views.brands`. An event with no such class below `Event` gets no
+instance, so its listener receives an `Event`. Generation fails if two maps give a
+name different types. Add an override to choose a base class for such a name, or for
+an event that browsers also deliver with a less specific type, and give the reason.
+
+`UIEvent` has no brand on purpose: scripts often dispatch `new Event("resize")`,
+which a check would reject.
+
 ## Method Selection
 
 Uniquely signed methods need no `generation.methodPolicies` entry. A policy

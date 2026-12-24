@@ -113,8 +113,8 @@ function requireLiveLeanObjectCell(cell, runtime, label) {
 
 function requireLeanObjectHandle(resource, runtime, label) {
   const cell = leanObjectHandleStates.get(resource);
-  if (cell?.callType !== null) {
-    throw new Error(`${label} must be a live Lean object handle resource`);
+  if (cell?.callType !== null || cell.runtime !== runtime || !cell.live) {
+    throw new ValueConversionError(`${label} must be a live Lean object handle resource`);
   }
   return requireLiveLeanObjectCell(cell, runtime, label);
 }

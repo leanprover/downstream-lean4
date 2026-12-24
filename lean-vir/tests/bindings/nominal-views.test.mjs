@@ -14,14 +14,14 @@ import { generateLeanBindings } from "../../scripts/bindings/typescript-to-lean.
 
 const browserConfig = new URL("../../Vir/Browser.bindings.json", import.meta.url);
 const config = await loadBindingConfig(browserConfig.pathname);
-const views = await planNominalViews(config);
+const { views } = await planNominalViews(config);
 const byName = new Map(views.map(view => [view.name, view]));
 
 test("nominal views keep mixins and coerce through the constructor parent", () => {
   const html = byName.get("HTMLElement");
   assert.equal(html.direct[0].name, "Element");
   assert.ok(html.direct.some(view => view.name === "ElementCSSInlineStyle"));
-  const printed = renderNominalViews([html, byName.get("Timeout")]);
+  const printed = renderNominalViews({ views: [html, byName.get("Timeout")] });
   assert.match(printed, /instance : CoeOut HTMLElement Element/);
   assert.match(printed, /instance : Lean\.Vir\.Js\.Extends HTMLElement Element :=/);
   assert.doesNotMatch(printed, /CoeOut HTMLElement ElementCSSInlineStyle|CoeOut Timeout/);
@@ -31,7 +31,7 @@ test("nominal views keep mixins and coerce through the constructor parent", () =
 test("every object view has one coercion through its class parent or ObjectRef", () => {
   for (const view of views.filter(view => !view.standalone)) {
     const parent = view.coercionParent?.name ?? "Lean.Vir.Js.ObjectRef";
-    const printed = renderNominalViews([view]);
+    const printed = renderNominalViews({ views: [view] });
     assert.ok(printed.includes(`instance : CoeOut ${view.name} ${parent} where`));
     assert.equal(printed.match(/instance : CoeOut/g)?.length, 1);
   }

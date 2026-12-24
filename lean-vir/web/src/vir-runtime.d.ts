@@ -326,10 +326,41 @@ export type ProgramCreationPhase =
   | "runtime-creation";
 
 /**
- * Shape of the errors that reject program creation. `name` is `AbortError`
- * after cancellation and `TimeoutError` after the acquisition deadline.
+ * An uncaught error that Lean code raised, as in `throw (.new "message")`.
+ * JavaScript values that Lean rethrows arrive unchanged.
+ *
+ * The error can come from an inner call that host code made. Check
+ * `runtime.failure` or `program.status` before you use the runtime again.
+ *
+ * Each SDK copy and resource bundle has its own error classes. Compare
+ * `error?.name` with `"LeanError"` when an error can come from another copy.
  */
-export interface ProgramCreationError extends Error {
+export declare class LeanError extends Error {
+  constructor(message?: string);
+}
+
+/**
+ * An argument of a call or callback does not fit its Lean type. The function
+ * that it was passed to did not run. Like a `LeanError`, it can come from an
+ * inner call. `name` is `"LeanArgumentError"`.
+ */
+export declare class LeanArgumentError extends TypeError {
+  private constructor();
+  /** The Lean parameter name, or `null` for a callback argument. */
+  readonly argument: string | null;
+  /** Position in the call, from 0. */
+  readonly index: number;
+  /** The underlying failure, when there is one. */
+  readonly cause?: unknown;
+}
+
+/**
+ * Preparing a runtime, or loading or creating a program, failed. `name` is
+ * `"ProgramCreationError"`, `"AbortError"` after cancellation, or
+ * `"TimeoutError"` after the acquisition deadline.
+ */
+export declare class ProgramCreationError extends Error {
+  private constructor();
   readonly phase: ProgramCreationPhase;
   readonly context: Readonly<Record<string, unknown>>;
   readonly cause?: unknown;

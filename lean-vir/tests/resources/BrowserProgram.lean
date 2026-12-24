@@ -115,11 +115,45 @@ public def replaceContentByType (element : @& Element) (nodes : @& Js.Array HTML
   element.replaceChildren (← js#[])
   js#[Js.erase first, Js.erase second, Js.erase (← element.getTextContent)]
 
+/-- Reads typed elements by tag, and reports the error for each wrong element. -/
+@[vir_export]
+public def typedElements (root : @& Element) (xml : @& Document) : DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let canvas ← doc.createElement "canvas"
+  canvas.setWidth 7
+  let custom ← doc.createElement "vir-custom"
+  let found : Js.Nullable HTMLCanvasElement ← root.querySelector "canvas"
+  let svg : Js.Nullable SVGSVGElement ← root.querySelector "svg"
+  let missing : Js.Nullable HTMLVideoElement ← root.querySelector "video"
+  let some inner := found.toOption | throw (.new "no canvas")
+  let closest : Js.Nullable HTMLElement ← inner.closest "section"
+  let failure (action : DomM Unit) : DomM Js.Any := do
+    try action; return Js.erase (← "no error".toJs)
+    catch e =>
+      let .js value := e | throw e
+      return value
+  let link ← failure (discard <| root.querySelector "a")
+  let foreign ← failure (discard <| xml.createElement "canvas")
+  let untyped ← xml.createElement (← "canvas".toJs)
+  js#[Js.erase canvas, Js.erase custom, Js.erase found, Js.erase svg, Js.erase missing,
+    Js.erase closest, link, foreign, Js.erase untyped]
+
+/-- Reports each typed event, then the plain event that a base type accepts. -/
+@[vir_export]
+public def listenTyped (target : @& EventTarget) (signal : AbortSignal)
+    (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  target.addEventListener "keydown" (signal := signal) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListener "click" (signal := signal) fun ev => do
+    Js.Function.callVoid report (Js.erase (← JsValue.ofFloat (← ev.getClientX)))
+  target.addEventListener "pointerdown" (signal := signal) fun (ev : Event) => do
+    Js.Function.callVoid report (Js.erase ev)
+
 @[vir_export]
 public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"
-  (← Window.current).addEventListener event listener
-  (← Document.current).addEventListener event listener
+  (← Window.current).addEventListenerHandle event listener
+  (← Document.current).addEventListenerHandle event listener
 
 @[vir_export]
 public def removePriorityListeners (listener : @& EventListener) : DomM Unit := do
@@ -148,7 +182,7 @@ public def inspectResizeEntry (entry : ResizeObserverEntry) : DomM (Js.Array Js.
 
 @[vir_export]
 public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
-  target.addEventListener event listener true
+  target.addEventListenerHandle event listener true
 
 @[vir_export]
 public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=

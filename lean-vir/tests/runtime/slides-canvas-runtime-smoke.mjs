@@ -28,6 +28,7 @@ function assertBoundaryPair(boundary, nativeTag, valueTag) {
 
 const tempDir = await mkdtemp(join(tmpdir(), "lean-vir-slides-canvas-"));
 const previousDocument = globalThis.document;
+const previousElement = globalThis.HTMLElement;
 const previousCanvas = globalThis.HTMLCanvasElement;
 const previousRequestFrame = globalThis.requestAnimationFrame;
 const previousCancelFrame = globalThis.cancelAnimationFrame;
@@ -38,7 +39,11 @@ const queuedFrames = new Map();
 const hostErrors = [];
 let nextFrameId = 1;
 
+// Private fields make `hidden` and `width` brands, as the native getters are:
+// the generated casts accept only real instances.
 class FakeElement {
+  #hidden = false;
+
   constructor(tagName) {
     this.tagName = tagName.toUpperCase();
     this.textContent = "";
@@ -68,6 +73,10 @@ class FakeElement {
         this.styles.set(name, value);
       },
     };
+  }
+
+  get hidden() {
+    return this.#hidden;
   }
 
   appendChild(child) {
@@ -111,8 +120,6 @@ const context2d = {
   },
 };
 
-// The private field makes `width` a brand, as the native canvas getter is:
-// the generated cast accepts only real instances.
 class FakeCanvas extends FakeElement {
   #width = 300;
 
@@ -137,6 +144,7 @@ class FakeCanvas extends FakeElement {
 const slideRoot = new FakeElement("section");
 
 try {
+  globalThis.HTMLElement = FakeElement;
   globalThis.HTMLCanvasElement = FakeCanvas;
   globalThis.document = {
     title: "",
@@ -321,6 +329,7 @@ try {
 } finally {
   console.error = previousConsoleError;
   restoreGlobal("document", previousDocument);
+  restoreGlobal("HTMLElement", previousElement);
   restoreGlobal("HTMLCanvasElement", previousCanvas);
   restoreGlobal("requestAnimationFrame", previousRequestFrame);
   restoreGlobal("cancelAnimationFrame", previousCancelFrame);

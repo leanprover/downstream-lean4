@@ -9,7 +9,8 @@ Author: Emilio J. Gallego Arias
 
 import {
   createVirImports, createVirRuntime, createVirRuntimeFactory, prepareRuntime, VirRuntimeFactory,
-  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings, type ProgramCreationError, type VirRuntime,
+  LeanArgumentError, LeanError, ProgramCreationError,
+  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings, type VirRuntime,
 } from "SDK/vir-runtime.js";
 import { createVirRuntime as createNodeRuntime } from "SDK/vir-runtime-node.js";
 import { createBrowserHostBindings, createHostLifecycle } from "SDK/vir-host-bindings.js";
@@ -133,7 +134,8 @@ export async function programs(runtimeManifest: unknown, wasmBytes: Bytes, signa
     await runtime.createProgram({ irPackageSet: [wasmBytes], hostBindings: {} });
     program.dispose();
   } catch (error) {
-    const { phase, cause } = error as ProgramCreationError;
+    if (!(error instanceof ProgramCreationError)) throw error;
+    const { phase, cause } = error;
     if (phase === "integrity") console.error(cause);
     // @ts-expect-error unknown phase
     if (phase === "download") return;
@@ -141,8 +143,22 @@ export async function programs(runtimeManifest: unknown, wasmBytes: Bytes, signa
 }
 type Bytes = Uint8Array | ArrayBuffer;
 
+export function describe(error: unknown): string {
+  if (error instanceof LeanError) return error.message;
+  if (error instanceof LeanArgumentError) {
+    same<typeof error.argument, string | null>(true);
+    same<typeof error.cause, unknown>(true);
+    return `${error.argument ?? error.index}: ${error.message}`;
+  }
+  // @ts-expect-error not an Error yet
+  return error.message;
+}
+// @ts-expect-error only VIR creates these
+new LeanArgumentError("no");
+
 type Loader = typeof import("SDK/resource-program.js");
-same<keyof Loader, "createProgram" | "prepareProgramAssets">(true);
+same<keyof Loader,
+  "createProgram" | "prepareProgramAssets" | "LeanArgumentError" | "LeanError" | "ProgramCreationError">(true);
 export async function application(url: string, urls: { runtimeManifestUrl: URL; programPackUrl: URL }) {
   const { createProgram, prepareProgramAssets }: Loader = await import(url);
   const program = await createProgram<Greeter>({

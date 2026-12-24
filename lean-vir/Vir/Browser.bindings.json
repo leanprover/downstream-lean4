@@ -20,11 +20,26 @@
         "HiddenState": {"declaration": "HTMLElement.hidden", "arms": ["boolean", "'until-found'"]},
         "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
       },
+      "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
+      "eventNames": {
+        "name": "EventMap",
+        "maps": ["WindowEventMap", "DocumentEventMap", "HTMLVideoElementEventMap", "SVGSVGElementEventMap", "OffscreenCanvasEventMap", "AbortSignalEventMap"],
+        "overrides": {
+          "click": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "auxclick": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "contextmenu": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "input": {"type": "Event", "reason": "A checkbox delivers an Event."},
+          "error": {"type": "Event", "reason": "An element that fails to load delivers an Event."},
+          "abort": {"type": "Event", "reason": "An AbortSignal delivers an Event."}
+        }
+      },
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["toObject"],
+        "Document": ["createElement", "querySelector"],
+        "Element": ["querySelector", "closest"],
         "Event": ["targetOption", "currentTargetOption", "inputElement?"],
-        "EventTarget": ["addEventListener", "removeEventListener"]
+        "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
       "parents": { "SVGRect": [], "DOMException": [] },
       "brands": {
@@ -33,6 +48,10 @@
         "HTMLElement": { "getter": "hidden" },
         "HTMLAnchorElement": { "getter": "target" },
         "HTMLCanvasElement": { "getter": "width" },
+        "HTMLDivElement": { "getter": "align" },
+        "HTMLImageElement": { "getter": "naturalWidth" },
+        "HTMLVideoElement": { "getter": "videoWidth" },
+        "SVGImageElement": { "getter": "width" },
         "HTMLDetailsElement": { "getter": "open" },
         "HTMLInputElement": { "getter": "value" },
         "SVGElement": { "getter": "ownerSVGElement" },
@@ -465,6 +484,7 @@
         ],
         "result": {"type": {"lean": "URL", "representation": "js-resource"}}
       },
+      {"id": "browser.document.typeError", "group": "document", "target": "browser.document.typeError", "lean": "Lean.Vir.Browser.Internal.typeError", "marker": "vir_js", "reason": "Creates the native TypeError for an element or event of another type than its name promises.", "upstreamRelation": {"kind": "vir-owned"}, "access": {"kind": "new", "constructor": "TypeError"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "message", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Error", "representation": "js-resource"}}},
       {"id": "browser.element.appendChild", "group": "element", "target": "browser.element.appendChild", "lean": "Lean.Vir.Browser.Internal.appendChild", "marker": "vir_js", "reason": "Appends the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.appendChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "appendChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.removeChild", "group": "element", "target": "browser.node.removeChild", "lean": "Lean.Vir.Browser.Internal.removeChild", "marker": "vir_js", "reason": "Removes the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.removeChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
@@ -1036,9 +1056,9 @@
     {
       "id": "svg",
       "title": "SVG elements and geometry",
-      "targets": ["browser.svgElement.*", "browser.svgSvgElement.*", "browser.svgGraphicsElement.*", "browser.svgAnimatedRect.*", "browser.svgRect.*"],
+      "targets": ["browser.svgElement.*", "browser.svgSvgElement.*", "browser.svgGraphicsElement.*", "browser.svgAnimatedRect.*", "browser.svgRect.*", "browser.svgImageElement.*"],
       "lean": {"public": ["Lean.Vir.Browser.SVGElement", "Lean.Vir.Browser.SVGSVGElement", "Lean.Vir.Browser.SVGGraphicsElement", "Lean.Vir.Browser.SVGAnimatedRect", "Lean.Vir.Browser.SVGRect"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect", "SVGRect"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect", "SVGRect", "SVGImageElement"]},
       "mappings": [
         {"typescript": "SVGSVGElement.viewBox", "accessors": {"get": {"target": "browser.svgSvgElement.getViewBox", "lean": "Lean.Vir.Browser.SVGSVGElement.getViewBox"}}},
         {"typescript": "SVGAnimatedRect.baseVal", "accessors": {"get": {"target": "browser.svgAnimatedRect.getBaseVal", "lean": "Lean.Vir.Browser.SVGAnimatedRect.getBaseVal"}}},
@@ -1159,9 +1179,9 @@
     {
       "id": "html-element",
       "title": "HTML element",
-      "targets": ["browser.htmlElement.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*"],
+      "targets": ["browser.htmlElement.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*", "browser.htmlDivElement.*", "browser.htmlImageElement.*", "browser.htmlVideoElement.*"],
       "lean": {"public": ["Lean.Vir.Browser.HTMLElement", "Lean.Vir.Browser.HiddenState", "Lean.Vir.Browser.DOMStringMap"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLImageElement", "HTMLVideoElement"]},
       "mappings": [
         {"typescript": "HTMLElement.offsetParent", "accessors": {"get": {"target": "browser.htmlElement.getOffsetParent", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetParent"}}},
         {"typescript": "HTMLOrSVGElement.tabIndex", "accessors": {"get": {"target": "browser.htmlOrSvgElement.getTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.getTabIndex"}, "set": {"target": "browser.htmlOrSvgElement.setTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.setTabIndex"}}},
@@ -1409,9 +1429,9 @@
             "set": { "target": "browser.document.setTitle", "lean": "Lean.Vir.Browser.Document.setTitle" }
           }
         },
-        { "typescript": "Document.querySelector", "targets": ["browser.document.querySelector"], "lean": ["Lean.Vir.Browser.Document.querySelector"] },
+        { "typescript": "Document.querySelector", "targets": ["browser.document.querySelector"], "lean": ["Lean.Vir.Browser.Internal.querySelectorInDocument"] },
         { "typescript": "Document.querySelectorAll", "targets": ["browser.document.querySelectorAll"], "lean": ["Lean.Vir.Browser.Document.querySelectorAll"] },
-        { "typescript": "Document.createElement", "targets": ["browser.document.createElement"], "lean": ["Lean.Vir.Browser.Document.createElement"] }
+        { "typescript": "Document.createElement", "targets": ["browser.document.createElement"], "lean": ["Lean.Vir.Browser.Internal.createElement"] }
       ]
     },
     {
@@ -1436,14 +1456,14 @@
         {"typescript": "Element.getAttributeNames", "targets": ["browser.element.getAttributeNames"], "lean": ["Lean.Vir.Browser.Element.getAttributeNames"]},
         {"typescript": "Element.hasAttribute", "targets": ["browser.element.hasAttribute"], "lean": ["Lean.Vir.Browser.Element.hasAttribute"]},
         {"typescript": "Element.matches", "targets": ["browser.element.matches"], "lean": ["Lean.Vir.Browser.Element.matchesSelector"]},
-        {"typescript": "Element.closest", "targets": ["browser.element.closest"], "lean": ["Lean.Vir.Browser.Element.closest"]},
+        {"typescript": "Element.closest", "targets": ["browser.element.closest"], "lean": ["Lean.Vir.Browser.Internal.closest"]},
         {"typescript": "Node.baseURI", "accessors": {"get": {"target": "browser.node.getBaseURI", "lean": "Lean.Vir.Browser.DOMNode.getBaseURI"}}},
         {"typescript": "Node.contains", "targets": ["browser.node.contains"], "lean": ["Lean.Vir.Browser.DOMNode.containsNullable"]},
         {"typescript": "Node.parentElement", "accessors": {"get": {"target": "browser.element.getParentElement", "lean": "Lean.Vir.Browser.Element.getParentElement"}}},
         {"typescript": "DOMTokenList.contains", "targets": ["browser.domTokenList.contains"], "lean": ["Lean.Vir.Browser.DOMTokenList.contains"]},
         {"typescript": "CSSStyleDeclaration.getPropertyValue", "targets": ["browser.cssStyleDeclaration.getPropertyValue"], "lean": ["Lean.Vir.Browser.CSSStyleDeclaration.getPropertyValue"]},
         {"typescript": "CSSStyleDeclaration.removeProperty", "targets": ["browser.cssStyleDeclaration.removeProperty"], "lean": ["Lean.Vir.Browser.CSSStyleDeclaration.removeProperty"]},
-        { "typescript": "Element.querySelector", "targets": ["browser.element.querySelector"], "lean": ["Lean.Vir.Browser.Element.querySelector"] },
+        { "typescript": "Element.querySelector", "targets": ["browser.element.querySelector"], "lean": ["Lean.Vir.Browser.Internal.querySelectorInElement"] },
         { "typescript": "Element.querySelectorAll", "targets": ["browser.element.querySelectorAll"], "lean": ["Lean.Vir.Browser.Element.querySelectorAll"] },
         {
           "typescript": "Element.innerHTML",

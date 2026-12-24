@@ -19,7 +19,7 @@ import {
   throwWithCleanup,
 } from "./cleanup.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
-import { isValueConversionError } from "./primitive-value-normalizers.js";
+import { isValueConversionError, takeValueConversionError } from "./primitive-value-normalizers.js";
 import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
 
 const MAX_FINALIZER_ERRORS = 16;
@@ -224,6 +224,9 @@ export class VirHostState {
     }
     const { entry, liftWithObject, lowerWithObject, allowsPromise } = plan;
     const deliverException = (error) => {
+      // A host result that does not convert is the binding's error, even when
+      // this call runs inside the conversion of a caller's argument.
+      takeValueConversionError(error);
       // Pure imports (no exception slot), disposed runtimes, and failed
       // runtimes cannot deliver a catchable value back to Lean.
       if (!exceptionPtr || this.disposed) throw error;

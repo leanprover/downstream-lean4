@@ -285,7 +285,7 @@ assert.deepEqual(documentRoot?.coverage.summary, {
   mappedTargets: 10,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
-  noParityTargets: 1,
+  noParityTargets: 2,
 });
 const documentTitle = documentRoot?.coverage.members.find((member) => member.id === "Document.title");
 assert.equal(documentTitle?.status, "derived");

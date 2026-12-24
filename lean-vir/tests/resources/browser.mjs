@@ -449,6 +449,36 @@ try {
         contents.join('|') === 'ab|<i>x|' && byType.childNodes.length === 0 &&
         nodes.length === 2 && nodes.every((node) => node instanceof HTMLElement) && texts.join() === '<i>,x';
 
+      const typedRoot = document.createElement('section');
+      typedRoot.innerHTML = '<svg><a></a></svg><canvas></canvas>';
+      const xml = new DOMParser().parseFromString('<x/>', 'application/xml');
+      const [canvas, custom, foundCanvas, svg, missing, closestSection, link, foreign, untyped] =
+        call('typedElements', typedRoot, xml);
+      const typedElements = canvas instanceof HTMLCanvasElement && canvas.width === 7 &&
+        custom.localName === 'vir-custom' && foundCanvas === typedRoot.lastChild &&
+        svg === typedRoot.firstChild && missing === null && closestSection === typedRoot &&
+        link instanceof TypeError && link.message === 'the "a" element is not of type HTMLAnchorElement' &&
+        foreign instanceof TypeError && foreign.message === 'the "canvas" element is not of type HTMLCanvasElement' &&
+        untyped.constructor === Element;
+
+      const typedTarget = new EventTarget();
+      const typedController = new AbortController();
+      const reported = [];
+      const uncaught = [];
+      const onError = event => { uncaught.push(event.error); event.preventDefault(); };
+      window.addEventListener('error', onError);
+      call('listenTyped', typedTarget, typedController.signal, value => { reported.push(value); });
+      const plainPointer = new Event('pointerdown');
+      const typedEvents = [new KeyboardEvent('keydown', { key: 'a' }), new MouseEvent('click', { clientX: 5 }),
+        new PointerEvent('click', { clientX: 6 }), plainPointer, new Event('click')];
+      for (const event of typedEvents) typedTarget.dispatchEvent(event);
+      typedController.abort();
+      for (const event of typedEvents) typedTarget.dispatchEvent(event);
+      window.removeEventListener('error', onError);
+      const typedListeners = reported.length === 4 && reported.slice(0, 3).join() === 'a,5,6' &&
+        reported[3] === plainPointer && uncaught.length === 1 && uncaught[0] instanceof TypeError &&
+        uncaught[0].message === 'the "click" event is not of type MouseEvent';
+
       call('addPriorityListeners', listener);
       window.dispatchEvent(new Event('vir-priority'));
       document.dispatchEvent(new Event('vir-priority'));
@@ -533,7 +563,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -556,7 +586,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

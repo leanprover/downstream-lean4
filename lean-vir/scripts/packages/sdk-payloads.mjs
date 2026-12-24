@@ -28,6 +28,7 @@ const SDK_PAYLOADS = [
   ["js/runtime/call-timing.js", "web/src/runtime/call-timing.js"],
   ["js/runtime/cleanup.js", "web/src/runtime/cleanup.js"],
   ["js/runtime/core.js", "web/src/runtime/core.js"],
+  ["js/runtime/errors.js", "web/src/runtime/errors.js"],
   ["js/runtime/factory.js", "web/src/runtime/factory.js"],
   ["js/runtime/factory-core.js", "web/src/runtime/factory-core.js"],
   ["js/resources/owned-program.js", "web/src/resources/owned-program.js"],

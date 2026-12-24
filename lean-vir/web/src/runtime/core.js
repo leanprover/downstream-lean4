@@ -27,6 +27,8 @@ import {
   TRAP_DIAGNOSTIC_EXPORTS,
 } from "./object-abi-exports.js";
 import { asBytes } from "./vir-codec.js";
+import { LeanArgumentError, LeanError } from "./errors.js";
+import { takeValueConversionError } from "./primitive-value-normalizers.js";
 
 const runtimeBoundaries = new WeakMap();
 // These are Lean string values, not BOM-prefixed text files.
@@ -38,6 +40,20 @@ function rethrowCallFrameOutcome(runtime, frame) {
   if (runtime.failure !== null) throw runtime.failure;
   const uncaught = frame?.uncaught;
   if (uncaught !== null && uncaught !== undefined) throw uncaught.value;
+}
+
+// A call reports failure as text. An effectful call that ran reports the error
+// that Lean raised; a pure one cannot raise, so its text comes from the runtime.
+function callError(message, effect) {
+  return effect === "pure" ? new Error(message) : new LeanError(message);
+}
+
+// Name the caller's argument when its own conversion failed. Anything else, such
+// as a value thrown by one of its getters, passes through unchanged.
+function argumentError(error, name, index) {
+  if (!takeValueConversionError(error)) return error;
+  return new LeanArgumentError(error.message, name, index,
+    error.cause === undefined ? undefined : { cause: error.cause });
 }
 
 // Runtime for one Wasm instance; applications construct it through the public
@@ -418,12 +434,13 @@ export class VirRuntime {
       this.nativeValueCodec(entry.result, resultOptions);
     }
     const argObjs = [];
+    let index = 0;
     try {
       const marshalStarted = timing?.beginPhase();
       try {
         if (argumentRepresentation === "native")
           argumentOptions.borrowedArrays = this.captureArrayArguments(entry.args, args, true);
-        for (let index = 0; index < entry.args.length; index++) {
+        for (; index < entry.args.length; index++) {
           const arg = entry.args[index];
           argObjs.push(
             this.makeObjectValue(
@@ -434,6 +451,8 @@ export class VirRuntime {
             ),
           );
         }
+      } catch (error) {
+        throw argumentError(error, entry.args[index]?.name, index);
       } finally {
         if (timing !== null) timing.endMarshal(marshalStarted);
       }
@@ -519,7 +538,7 @@ export class VirRuntime {
         const message = typeof this.exports.vir_call_error_size === "function"
           ? this.lastCallError()
           : `object call failed: ${entry.entry}`;
-        throw new Error(message);
+        throw callError(message, entry.effect);
       }
       return liftResult(resultObj);
     } finally {
@@ -569,9 +588,13 @@ export class VirRuntime {
         // Match JS formal parameters: ignore extras, read absent values as
         // undefined, and convert each declared argument normally.
         fnArgs.forEach((arg, index) => {
-          argObjs.push(
-            this.makeObjectValue(arg, args[index], `callback argument ${index + 1}`, options),
-          );
+          try {
+            argObjs.push(
+              this.makeObjectValue(arg, args[index], `callback argument ${index + 1}`, options),
+            );
+          } catch (error) {
+            throw argumentError(error, null, index);
+          }
         });
         if (this.failure !== null) this.requireLiveRuntime();
         this.requireLiveLeanObjectCell(cell, "callback");
@@ -599,7 +622,7 @@ export class VirRuntime {
           const message = typeof this.exports.vir_closure_call_error_size === "function"
             ? this.lastClosureCallError()
             : "closure call failed";
-          throw new Error(message);
+          throw callError(message, signature.effect);
         }
         return this.liftObjectValue(
           plan.result, resultObj, "callback result",

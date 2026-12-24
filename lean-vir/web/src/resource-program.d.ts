@@ -23,8 +23,9 @@ import type {
 export type {
   BoundaryInterface, Bytes, CallableInterface, CallOptions, Effect, ExpectedExports, HostBinding,
   HostBindings, HostBindingsInput, HostOptions, LeanArguments, LeanCaller, LeanExports, LeanExportsOf,
-  Program, ProgramCreationError, ProgramCreationPhase, ValueRepresentation, VirHostState,
+  Program, ProgramCreationPhase, ValueRepresentation, VirHostState,
 } from "./vir-runtime.js";
+export { LeanArgumentError, LeanError, ProgramCreationError } from "./vir-runtime.js";
 
 export interface ProgramProgress {
   readonly phase:

@@ -130,6 +130,7 @@ export const ELEMENT_BINDINGS = Object.freeze({
   ...browserForwards(
     "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
+    "browser.htmlDivElement", "browser.htmlImageElement", "browser.htmlVideoElement", "browser.svgImageElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
     "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",
     "browser.svgRect", "browser.svgSvgElement",

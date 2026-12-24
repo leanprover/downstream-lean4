@@ -487,12 +487,12 @@ export async function generateLeanBindings(configPath) {
     ? renderFamilies(generation, operations, constants)
     : { text: renderLeanOperations(generation, operations, constants), parts: [] };
   if (generation.views) {
-    const views = await planNominalViews(config);
-    checkAncestorMethods(views, operations);
+    const plan = await planNominalViews(config);
+    checkAncestorMethods(plan.views, operations);
     parts.push({
       output: generatedPath(generation.views.output, ".lean", "nominal views"),
       text: renderLeanModule(generation.views.imports, generation.views.namespace ?? generation.namespace,
-        renderNominalViews(views)),
+        renderNominalViews(plan)),
     });
   }
   if (generation.providers) {

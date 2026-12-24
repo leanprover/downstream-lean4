@@ -69,3 +69,53 @@ for (const failAt of [0, 1, 2]) {
     assert.deepEqual(released.filter(obj => obj < 100).sort(), [20, 30, 40]);
   });
 }
+
+test("a rejected Expr releases every child reference it took", () => {
+  const counts = new Map();
+  let next = 100, rejectName = false;
+  const add = (obj, delta) => {
+    assert.ok(counts.get(obj) > 0, `object ${obj} is live`);
+    counts.set(obj, counts.get(obj) + delta);
+  };
+  const create = (...children) => {
+    for (const child of children) add(child, -1);
+    counts.set(++next, 1);
+    return next;
+  };
+  const runtime = Object.create(VirRuntime.prototype);
+  runtime.exports = {
+    vir_obj_inc: obj => add(obj, 1),
+    vir_obj_dec: obj => add(obj, -1),
+    vir_obj_expr_app: (fn, arg) => create(fn, arg),
+    vir_obj_expr_let: (_name, _length, type, value, body) => rejectName ? 0 : create(type, value, body),
+  };
+  runtime.makeObjectDecimal = () => create();
+  runtime.withWasmString = (text, _label, callback) => callback(64, text.length);
+  const leaf = { kind: "bvar", index: 0 };
+  // The third read, for construction, gives a child that was never lowered.
+  const unstable = (expr, key) => {
+    let reads = 0;
+    return Object.defineProperty(expr, key, { get: () => ++reads < 3 ? leaf : { ...leaf } });
+  };
+  const letExpr = () => ({ kind: "let", name: "x", type: leaf, value: leaf, body: leaf });
+  const lower = expr => runtime.makeObjectExpr(expr, "expr");
+  const balanced = () => assert.ok([...counts.values()].every(count => count === 0), "every reference is released");
+
+  for (const expr of [
+    unstable({ kind: "app", fn: leaf }, "arg"),
+    unstable(letExpr(), "value"),
+    unstable(letExpr(), "body"),
+  ]) {
+    assert.throws(() => lower(expr), /changed while it was read/);
+    balanced();
+  }
+  rejectName = true;
+  assert.throws(() => lower(letExpr()), /not a dotted Lean name/);
+  balanced();
+  rejectName = false;
+  for (const expr of [letExpr(), { kind: "app", fn: leaf, arg: leaf }]) {
+    const result = lower(expr);
+    assert.equal(counts.get(result), 1);
+    runtime.exports.vir_obj_dec(result);
+  }
+});

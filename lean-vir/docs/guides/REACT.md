@@ -329,9 +329,9 @@ you have refs, read the current nodes inside setup, as in
 
 Pass the same signal to each resource that should stop together.
 
-- `target.addEventListener name listener (signal := signal)` lets the browser
-  remove the exact listener on abort. Use a distinct listener for an independent
-  registration. With no signal, remove the listener yourself.
+- `target.addEventListener "click" (signal := signal) fun ev => ...` lets the
+  browser remove the listener on abort. To remove one yourself, use a
+  [listener object](BROWSER.md).
 - For a [native subscription](BROWSER.md#native-subscriptions) that returns
   an unsubscribe function, use `signal.subscribe source fun value => ...`.
   Include the source and the listener's reactive inputs in the dependencies.

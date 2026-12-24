@@ -24,13 +24,12 @@ open scoped Lean.Vir.Js
 @[vir_startup]
 def mountCanvas : DomM Unit := do
   let doc ← Document.current
-  let some canvas ← (← doc.querySelector (← js#"#plot")).as? HTMLCanvasElement | return
+  let some canvas ← (← doc.querySelector "#plot").as? HTMLCanvasElement | return
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
-  let onClick ← EventListener.ofLean fun event => do
-    if let some _ ← Event.targetOption event then
+  canvas.addEventListener "click" fun event => do
+    if let some _ ← event.targetOption then
       ctx.clearRect 0.0 0.0 120.0 60.0
-  canvas.addEventListener (← js#"click") onClick
 ```
 
 See [examples/SlidesCanvas.lean](../../examples/SlidesCanvas.lean) for a full
@@ -55,6 +54,16 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `currentTargetOption` gives `none`.
   Casts check the view's native brand (including cross-frame objects) and
   preserve exact JS identity.
+- **Elements by tag name:** `doc.createElement "canvas"` gives an
+  `HTMLCanvasElement`, as TypeScript's `HTMLElementTagNameMap` does. A tag
+  without its own view gives `HTMLElement`, and an unknown tag gives `Element`.
+  `querySelector` and `closest` type a bare tag name in the same way, including
+  SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  All of them take a Lean `String`, or a `Js.String` that you want to reuse.
+  A `Js.String` always gives an `Element`.
+  VIR checks the element, where TypeScript trusts the name. An element of another
+  type throws a `TypeError`, for example when `querySelector "a"` finds an SVG
+  link. Use `(← root.querySelector (← js#"a")).as? HTMLAnchorElement` to handle both.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
   with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
@@ -76,12 +85,35 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   For a caret at the beginning, `getSelectionStart` and `getSelectionEnd`
   both give `some 0` after conversion. A checkbox gives `none` for both
   and throws an `InvalidStateError` DOMException on selection writes.
-- **Event listeners** can use a native signal. Wrap a Lean handler with
-  `EventListener.ofLean` and pass the result to
-  `target.addEventListener event listener (signal := signal)`. The browser
-  removes the exact listener on abort. Native duplicate registration rules
-  still apply. Without a signal, call `target.removeEventListener` with the
-  same target, event name, listener and capture flag (default `false`).
+- **Event listeners** take a Lean function whose argument is typed by the event
+  name, as TypeScript's event maps do:
+  ```lean
+  input.addEventListener "keydown" (signal := signal) fun ev => do
+    if (← JsValue.toString (← ev.getKey)) == "Enter" then ev.preventDefault
+  ```
+  The browser removes the listener when the signal aborts. A literal name gives the
+  event type that TypeScript declares, or its closest base class with a native
+  check. For example, `drop` gives a `MouseEvent`, since `DragEvent` has no Lean view
+  yet. A name with no such class gives an `Event`, and so does a name that is not in
+  the maps, computed at runtime, or a `Js.String`.
+  `click`, `auxclick` and `contextmenu` give a `MouseEvent`, since browsers do not
+  all deliver a `PointerEvent`. `input`, `error` and `abort` give an `Event`,
+  since some targets, such as a checkbox or a failed image, deliver a plain one.
+  VIR checks the event before it calls your function. An event of another type, such as
+  `new Event("click")` from a script, does not run the function, and the browser
+  reports a `TypeError`.
+  The function may ask for a base type instead. A function that takes an `Event`
+  skips the check. Without an annotation, passing `ev` to a function on `Event`
+  also makes `ev` an `Event`. Annotate it to keep the event's own type:
+  ```lean
+  input.addEventListener "keydown" fun (ev : KeyboardEvent) => do
+    logEvent ev  -- logEvent : Event → DomM Unit
+    let _ ← ev.getKey
+  ```
+- **Listener objects:** To remove a listener without a signal, create it with
+  `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
+  `removeEventListener` with the same target, event name and capture flag
+  (default `false`). Native duplicate registration rules apply.
 - **Timers** take a callback and a delay in milliseconds. Keep the handle
   from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
   and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a
@@ -148,9 +180,8 @@ runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resou
 
 - `Window.getHistory` exposes `History.pushState`, `replaceState` (exact JS
   state, unused title `Js.String`, and `Js.Nullable Js.String` URL—pass native
-  null to keep the current URL), `back`, `forward`, and `go`. Listen for
-  `"popstate"` on `Window`, narrow via `event.as? PopStateEvent`, and read
-  `getState`.
+  null to keep the current URL), `back`, `forward`, and `go`. A `"popstate"`
+  listener on `Window` receives a `PopStateEvent`, whose `getState` reads the state.
 - `Location` exposes live URL parts as `Js.String` (`setHash`, `setHref`,
   `assign`, `replace`). `DOMNode.getBaseURI` reads any node's base URI. Narrow
   anchors with `element.as? HTMLAnchorElement` to read/update `href` and `hash`.

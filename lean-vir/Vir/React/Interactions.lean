@@ -117,22 +117,13 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       let skip ← js#"-1"
       for item in members do
         item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
-      let focus ← Browser.Internal.guardedListener signal fun event => do
-        let some target ← event.targetOption | return
-        if (← itemIndex? members target).isNone then return
-        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
-          if ← Js.strictEqual prior target then return
-          prior.setAttribute tab skip
-        target.setAttribute tab zero
-        Ref.set stop (Js.Nullable.ofJs target)
-      let move ← Browser.Internal.guardedListener signal fun event => do
-        let some raw ← event.as? KeyboardEvent | return
-        let key ← JsValue.toString (← raw.getKey)
+      root.addEventListener "keydown" (signal := signal) fun event => do
+        let key ← JsValue.toString (← event.getKey)
         unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
         -- Holding an arrow should keep moving focus. Activation owns repeat policy.
-        if (← event.getDefaultPrevented) || (← raw.getIsComposing) ||
-            (← raw.getAltKey) || (← raw.getCtrlKey) || (← raw.getMetaKey) ||
-            (← raw.getShiftKey) then return
+        if (← event.getDefaultPrevented) || (← event.getIsComposing) ||
+            (← event.getAltKey) || (← event.getCtrlKey) || (← event.getMetaKey) ||
+            (← event.getShiftKey) then return
         let some target ← event.targetOption | return
         let some index ← itemIndex? members target | return
         let next := match key with
@@ -145,8 +136,14 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         let some html ← item.as? HTMLElement | return
         event.preventDefault
         html.focus
-      root.toEventTarget.addEventListener (← js#"keydown") move (signal := signal)
-      root.toEventTarget.addEventListener (← js#"focusin") focus (signal := signal)
+      root.addEventListener "focusin" (signal := signal) fun event => do
+        let some target ← event.targetOption | return
+        if (← itemIndex? members target).isNone then return
+        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
+          if ← Js.strictEqual prior target then return
+          prior.setAttribute tab skip
+        target.setAttribute tab zero
+        Ref.set stop (Js.Nullable.ofJs target)
       Ref.set stop (Js.Nullable.ofJs current)
       slot.set (some { dispose, root, members, absent })
 
@@ -221,7 +218,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
             if let some html ← origin.as? HTMLElement then html.focus
       close
     -- Focus can move to a containing dialog before :hover is updated.
-    let press ← Browser.Internal.guardedListener signal fun event => do
+    let press (event : Event) : DomM Unit := do
       let some target ← event.targetOption | clearPress; return
       let some surface := Js.Nullable.toOption (← Ref.get popup) | clearPress; return
       let inside ← DOMNode.contains surface target
@@ -229,7 +226,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       else Ref.set pressedPopup (← Js.Nullable.null)
       if let some state := pressState then
         Ref.set state (← JsValue.ofBool inside)
-    let release ← Browser.Internal.guardedListener signal fun _ => clearPress
+    let release (_ : Event) : DomM Unit := clearPress
     let outside ← EventListener.ofLean fun event => do
       let some target ← event.targetOption | return
       if (← containsTarget anchor target) || (← containsTarget popup target) then return
@@ -243,9 +240,9 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       close
     let unregister ← Browser.Internal.addDismissLayer signal doc escape outside
     registration.set (some unregister)
-    doc.toEventTarget.addEventListener (← js#"pointerdown") press true signal
-    doc.toEventTarget.addEventListener (← js#"pointerup") release true signal
-    doc.toEventTarget.addEventListener (← js#"pointercancel") release true signal
+    doc.addEventListener "pointerdown" press (capture := true) (signal := signal)
+    doc.addEventListener "pointerup" release (capture := true) (signal := signal)
+    doc.addEventListener "pointercancel" release (capture := true) (signal := signal)
 
 private def setPixels (style : CSSStyleDeclaration) (name : Js.String) (n : Float) : DomM Unit := do
   style.setProperty name (Js.Nullable.ofJs (← JsValue.ofString s!"{n}px"))
@@ -330,10 +327,7 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
       if ← pressed.get then return
       unless ← occupied do (← leaveAction.get)) 140
     pending.set timer
-  let enter ← Browser.Internal.guardedListener signal fun _ => cancel
-  let leave ← Browser.Internal.guardedListener signal fun _ => schedule
-  let down ← Browser.Internal.guardedListener signal fun _ => pressed.set true
-  let up ← Browser.Internal.guardedListener signal fun event => do
+  let up (event : Event) : DomM Unit := do
     if ← pressed.get then
       pressed.set false
       cancel
@@ -342,11 +336,12 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
       unless ← hasSelection surface do schedule
   let window := (← Window.current).toEventTarget
   for target in #[origin.toEventTarget, surface.toEventTarget] do
-    target.addEventListener (← js#"pointerenter") enter (signal := signal)
-    target.addEventListener (← js#"pointerleave") leave (signal := signal)
-  surface.toEventTarget.addEventListener (← js#"pointerdown") down true signal
-  window.addEventListener (← js#"pointerup") up true signal
-  window.addEventListener (← js#"pointercancel") up true signal
+    target.addEventListener "pointerenter" (signal := signal) fun (_ : Event) => cancel
+    target.addEventListener "pointerleave" (signal := signal) fun (_ : Event) => schedule
+  surface.addEventListener "pointerdown" (capture := true) (signal := signal) fun (_ : Event) =>
+    pressed.set true
+  window.addEventListener "pointerup" up (capture := true) (signal := signal)
+  window.addEventListener "pointercancel" up (capture := true) (signal := signal)
   -- The pointer may have left before this effect ran. Apply the same grace
   -- period as a normal exit, once per opening, never on an unrelated render.
   let checkEntry : DomM Unit := do

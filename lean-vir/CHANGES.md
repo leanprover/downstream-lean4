@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [runtime] Export the error classes `LeanError`, for errors that Lean code
+   does not catch, `LeanArgumentError`, for arguments that do not fit their
+   Lean type, and `ProgramCreationError`. Use them, or `error.name`, instead of
+   matching messages. These errors were named `Error` or `TypeError` before (#394).
  - [sdk] Ship TypeScript declarations for the SDK entry modules and the
    resource bundle's `createProgram`. Describe your exports with an interface
    to have `call` checked. No TypeScript tools are needed to use VIR. (#389)
@@ -39,6 +43,16 @@
  - [infoview] Clear hover timers on hide or unmount and disconnect popups
    even if the host retires first (#361). Replace `HoverDom.observe` with
    `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
+ - [browser] Listen with a Lean function whose argument is typed by the event
+   name, as in `input.addEventListener "keydown" fun ev => ...`. An event that does
+   not have the promised type throws a `TypeError`, and the listener does not
+   run. The form that takes an `EventListener` is now `addEventListenerHandle`.
+   Remove `Browser.Internal.guardedListener` and pass the function and
+   `(signal := signal)` to `addEventListener` (#393).
+ - [browser] `doc.createElement "canvas"` returns an `HTMLCanvasElement`.
+   `querySelector` and `closest` type tag names in the same way, including SVG
+   tags. All three also take a Lean `String`. An element that does not
+   have the promised type throws a `TypeError` (#392).
  - [browser] Narrow a view with `x.as? View`, as in
    `element.as? HTMLCanvasElement` or `event.as? KeyboardEvent`. Each cast is
    generated from a native getter brand, so it also accepts values from other

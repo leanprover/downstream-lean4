@@ -113,36 +113,144 @@ NotFoundError DOMException when the reference node is not a child. -/
 
 end DOMNode
 
+/-- Narrows a value to the view its name promises, or throws a TypeError. -/
+def Internal.narrow [JsHandleView view] [Js.Cast DomM view] (kind name : String)
+    (value : Js.ObjectRef) : DomM view := do
+  if let some result ← value.as? view then return result
+  let expected := Js.Cast.expected (m := DomM) (target := view)
+  let error ← Internal.typeError (← s!"the {name.quote} {kind} is not of type {expected}".toJs)
+  throw (.js (Js.erase error))
+
+/-- Narrows an element to the view its tag name promises. TypeScript trusts the
+name, but an XML document or an SVG `<a>` can give an element of another type. -/
+@[inline] def Internal.narrowTag [JsHandleView view] [Js.Cast DomM view] (tag : String)
+    (element : Element) : DomM view :=
+  Internal.narrow "element" tag element.toObjectRef
+
+/-- The view `createElement` returns for a tag name. A name in `HTMLTag` gives its
+own view, as `HTMLElementTagNameMap` does in TypeScript. Any other Lean or
+JavaScript string gives an `Element`. -/
+class TagName {σ : Type} (tag : σ) (view : outParam Type) where
+  name : RuntimeM Js.String
+  narrow : Element → DomM view
+
+instance (priority := low) (tag : String) : TagName tag Element := ⟨tag.toJs, pure⟩
+instance (tag : Js.String) : TagName tag Element := ⟨pure tag, pure⟩
+instance (tag : String) [HTMLTag tag view] [JsHandleView view] [Js.Cast DomM view] :
+    TagName tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+
+/-- The view `querySelector` and `closest` return for a selector. A bare tag name
+gives the view of its HTML element, or else of its SVG element. Any other
+Lean or JavaScript string gives an `Element`. -/
+class Selector {σ : Type} (selector : σ) (view : outParam Type) where
+  text : RuntimeM Js.String
+  narrow : Element → DomM view
+
+instance (priority := low) (selector : String) : Selector selector Element :=
+  ⟨selector.toJs, pure⟩
+instance (selector : Js.String) : Selector selector Element := ⟨pure selector, pure⟩
+instance (priority := high) (tag : String) [HTMLTag tag view] [JsHandleView view]
+    [Js.Cast DomM view] : Selector tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+instance (tag : String) [SVGTag tag view] [JsHandleView view] [Js.Cast DomM view] :
+    Selector tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+
+@[inline] private def narrowMatch [JsHandleView view] (narrow : Element → DomM view)
+    (found : Js.Nullable Element) : DomM (Js.Nullable view) := do
+  match found.toOption with
+  | some element => return .ofJs (← narrow element)
+  | none => return JsHandleView.unsafeCast found
+
+/-- Creates an element, typed by its tag name: `doc.createElement "canvas"` gives
+an `HTMLCanvasElement`. Throws an InvalidCharacterError DOMException for an
+invalid tag name, or a TypeError if the element has another type, as in a
+document that is not HTML. -/
+def Document.createElement {σ : Type} (document : Document) (tag : σ) {view : Type}
+    [tagName : TagName tag view] : DomM view := do
+  tagName.narrow (← Internal.createElement document (← tagName.name))
+
+/-- Returns the first match or null, typed by a tag name: `doc.querySelector "canvas"`
+gives a `Js.Nullable HTMLCanvasElement`. Throws a SyntaxError DOMException for an
+invalid selector, or a TypeError if the match has another type, as an SVG `<a>` does. -/
+def Document.querySelector {σ : Type} (document : Document) (selector : σ) {view : Type}
+    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
+  narrowMatch target.narrow (← Internal.querySelectorInDocument document (← target.text))
+
+/-- Returns the first descendant that matches or null, typed as in `Document.querySelector`. -/
+def Element.querySelector {σ : Type} (element : Element) (selector : σ) {view : Type}
+    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
+  narrowMatch target.narrow (← Internal.querySelectorInElement element (← target.text))
+
+/-- Returns the closest match among the element and its ancestors or null, typed
+as in `Document.querySelector`. -/
+def Element.closest {σ : Type} (element : Element) (selector : σ) {view : Type}
+    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
+  narrowMatch target.narrow (← Internal.closest element (← target.text))
+
+/-- The event a listener receives for a name. A name in `EventMap` gives its own
+view, as TypeScript's event maps do. Any other Lean or JavaScript string gives
+an `Event`. -/
+class EventName {σ : Type} (name : σ) (event : outParam Type) where
+  text : RuntimeM Js.String
+  narrow : Event → DomM event
+
+instance (priority := low) (name : String) : EventName name Event := ⟨name.toJs, pure⟩
+instance (name : Js.String) : EventName name Event := ⟨pure name, pure⟩
+instance (name : String) [EventMap name event] [JsHandleView event] [Js.Cast DomM event] :
+    EventName name event := ⟨name.toJs, fun event => Internal.narrow "event" name event.toObjectRef⟩
+
+/-- What a listener for an `event` may take: the event itself, or a base type, as
+in TypeScript. A listener that takes an `Event` skips the check. -/
+class HandlerArg (event arg : Type) where
+  fromEvent : (Event → DomM event) → Event → DomM arg
+
+@[default_instance] instance : HandlerArg event event := ⟨id⟩
+instance (priority := high) : HandlerArg event Event := ⟨fun _ => pure⟩
+instance (priority := low) [JsHandleView event] [JsHandleView parent] [Js.Extends event parent]
+    [base : HandlerArg parent arg] : HandlerArg event arg where
+  fromEvent narrow := base.fromEvent fun event => return JsHandleView.unsafeCast (← narrow event)
+
 namespace EventTarget
 
 open scoped Lean.Vir.Js
 
-/-- Register the exact listener. Pass a native signal to have the browser remove
-it on abort. As in JavaScript, repeating the same event, listener and capture
+/-- Registers a listener object, which `removeEventListener` can take later. Use
+`addEventListener` for a Lean function. Pass a native signal to have the browser
+remove it on abort. As in JavaScript, repeating the same event, listener and capture
 does not create a second registration or change its signal. -/
-@[inline] def addEventListener (target : @& EventTarget) (event : @& Js.String)
-    (listener : @& EventListener) (capture : Bool := false)
-    (signal : Option AbortSignal := none) : DomM Unit := do
+@[inline] def addEventListenerHandle {σ : Type} (target : @& EventTarget) (name : σ)
+    {event : Type} [eventName : EventName name event] (listener : @& EventListener)
+    (capture : Bool := false) (signal : Option AbortSignal := none) : DomM Unit := do
   let flag ← JsValue.ofBool capture
   let options ← match signal with
     | none => pure (Js.erase flag)
     | some signal => do
       pure (Js.erase (← js%{ "capture" := flag, "signal" := signal }))
-  Internal.addEventListener target event listener options
+  Internal.addEventListener target (← eventName.text) listener options
+
+/-- Listens with a Lean function, typed by the event name: in
+`input.addEventListener "keydown" fun ev => ...`, `ev` is a `KeyboardEvent`.
+The function may also take a base type such as `Event`. Without an annotation, a
+body that passes `ev` to a function on `Event` makes `ev` an `Event`, so write
+`fun (ev : KeyboardEvent) => ...` there. Pass a signal to stop
+listening on abort: `el.addEventListener "click" (signal := signal) fun ev => ...`.
+An event of another type, such as `new Event("click")` from a script, throws a
+`TypeError` that the browser reports, and the function does not run. -/
+def addEventListener {σ : Type} (target : EventTarget) (name : σ) {event arg : Type}
+    [eventName : EventName name event] [handler : HandlerArg event arg]
+    (listener : arg → DomM Unit) (capture : Bool := false)
+    (signal : Option AbortSignal := none) : DomM Unit := do
+  let mut callback ← DomM.domCallback fun event => do
+    listener (← handler.fromEvent eventName.narrow event)
+  if let some signal := signal then callback ← signal.unlessAborted callback
+  target.addEventListenerHandle (← eventName.text) (JsHandleView.unsafeCast callback) capture signal
 
 /-- Removes the exact listener registered with the same event name and capture flag. -/
-@[inline] def removeEventListener (target : @& EventTarget) (event : @& Js.String)
-    (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
-  Internal.removeEventListener target event listener capture
+@[inline] def removeEventListener {σ : Type} (target : @& EventTarget) (name : σ)
+    {event : Type} [eventName : EventName name event] (listener : @& EventListener)
+    (capture : Bool := false) : DomM Unit := do
+  Internal.removeEventListener target (← eventName.text) listener capture
 
 end EventTarget
-
-/-- A direct Lean listener guarded against retirement before provider teardown.
-The guarded function still implements the native one-argument EventListener ABI. -/
-@[inline] def Internal.guardedListener (signal : AbortSignal) (action : Event → DomM Unit) :
-    DomM EventListener := do
-  let callback ← signal.unlessAborted (← DomM.domCallback action)
-  return JsHandleView.unsafeCast callback
 
 open scoped Lean.Vir.Js in
 /-- Follow both elements and the anchor's window until cancellation.
@@ -152,9 +260,8 @@ def Element.observeGeometry (anchor popup : Element) (update : DomM Unit)
     (signal : AbortSignal) : DomM Unit := do
   if ← signal.aborted then return
   let view ← Internal.observeResizeUntilAbort signal (← js#[anchor, popup]) update
-  let listener ← Internal.guardedListener signal fun _ => update
-  view.toEventTarget.addEventListener (← js#"resize") listener (signal := signal)
-  view.toEventTarget.addEventListener (← js#"scroll") listener true signal
+  view.addEventListener "resize" (signal := signal) fun _ => update
+  view.addEventListener "scroll" (capture := true) (signal := signal) fun _ => update
 
 namespace Event
 

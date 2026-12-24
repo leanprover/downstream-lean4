@@ -48,13 +48,6 @@ opaque getBody
     (document : @& Document) :
     DomM (Lean.Vir.Js.Nullable (HTMLElement))
 
-/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError DOMException for an invalid tag name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
-@[vir_js "browser.document.createElement"]
-opaque createElement
-    (document : @& Document)
-    (tagName : @& Lean.Vir.Js.String) :
-    DomM (Element)
-
 /-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
 @[vir_js "browser.document.createElementNS"]
 opaque createElementNS
@@ -74,13 +67,6 @@ opaque getDocumentElement
 opaque getElementById
     (document : @& Document)
     (elementId : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.Nullable (Element))
-
-/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
-@[vir_js "browser.document.querySelector"]
-opaque querySelector
-    (document : @& Document)
-    (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
@@ -308,13 +294,6 @@ opaque getClientTop
     (element : @& Element) :
     DomM (Float)
 
-/-- Specialization policy: The general string selector returns the exact matching Element or null. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
-@[vir_js "browser.element.closest"]
-opaque closest
-    (element : @& Element)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.Nullable (Element))
-
 /-- Native method `Element.getAttribute`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13681). -/
 @[vir_js "browser.element.getAttribute"]
 opaque getAttribute
@@ -372,13 +351,6 @@ opaque matchesSelector
 opaque getOuterHTML
     (element : @& Element) :
     DomM (Lean.Vir.Js.String)
-
-/-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
-@[vir_js "browser.element.querySelector"]
-opaque querySelector
-    (element : @& Element)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
 @[vir_js "browser.element.querySelectorAll"]
@@ -640,6 +612,20 @@ private opaque hasBrand
 
 end HTMLDetailsElement
 
+namespace HTMLDivElement
+
+/-- Native protocol operation `browser.htmlDivElement.hasBrand`. -/
+@[vir_js "browser.htmlDivElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLDivElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLDivElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLDivElement" hasBrand
+
+end HTMLDivElement
+
 namespace HTMLElement
 
 /-- Native method `HTMLElement.blur`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20130). -/
@@ -690,6 +676,20 @@ private opaque hasBrand
   Lean.Vir.Js.Cast.ofPredicate "HTMLElement" hasBrand
 
 end HTMLElement
+
+namespace HTMLImageElement
+
+/-- Native protocol operation `browser.htmlImageElement.hasBrand`. -/
+@[vir_js "browser.htmlImageElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLImageElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLImageElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLImageElement" hasBrand
+
+end HTMLImageElement
 
 namespace HTMLInputElement
 
@@ -782,7 +782,55 @@ opaque setTabIndex
 
 end HTMLOrSVGElement
 
+namespace HTMLVideoElement
+
+/-- Native protocol operation `browser.htmlVideoElement.hasBrand`. -/
+@[vir_js "browser.htmlVideoElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLVideoElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLVideoElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLVideoElement" hasBrand
+
+end HTMLVideoElement
+
 namespace Internal
+
+/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError DOMException for an invalid tag name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
+@[vir_js "browser.document.createElement"]
+opaque createElement
+    (document : @& Document)
+    (tagName : @& Lean.Vir.Js.String) :
+    DomM (Element)
+
+/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
+@[vir_js "browser.document.querySelector"]
+opaque querySelectorInDocument
+    (document : @& Document)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Specialization policy: The general string selector returns the exact matching Element or null. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
+@[vir_js "browser.element.closest"]
+opaque closest
+    (element : @& Element)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
+@[vir_js "browser.element.querySelector"]
+opaque querySelectorInElement
+    (element : @& Element)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Native protocol operation `browser.document.typeError`. -/
+@[vir_js "browser.document.typeError"]
+opaque typeError
+    (message : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Error)
 
 /-- Native protocol operation `browser.element.appendChild`. Throws a HierarchyRequestError DOMException for an invalid tree change. -/
 @[vir_js "browser.element.appendChild"]
@@ -851,6 +899,20 @@ private opaque hasBrand
   Lean.Vir.Js.Cast.ofPredicate "SVGGraphicsElement" hasBrand
 
 end SVGGraphicsElement
+
+namespace SVGImageElement
+
+/-- Native protocol operation `browser.svgImageElement.hasBrand`. -/
+@[vir_js "browser.svgImageElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `SVGImageElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGImageElement :=
+  Lean.Vir.Js.Cast.ofPredicate "SVGImageElement" hasBrand
+
+end SVGImageElement
 
 namespace SVGRect
 

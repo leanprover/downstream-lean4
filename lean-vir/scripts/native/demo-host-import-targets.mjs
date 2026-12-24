@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 export const demoHostImportTargets = [
   "browser.abortSignal.setup",
+  "browser.abortSignal.unlessAborted",
   "browser.animation.cancelAnimationFrame",
   "browser.animation.requestAnimationFrame",
   "browser.cssStyleDeclaration.setProperty",
@@ -15,6 +16,7 @@ export const demoHostImportTargets = [
   "browser.document.querySelector",
   "browser.document.querySelectorAll",
   "browser.document.setTitle",
+  "browser.document.typeError",
   "browser.domException.getName",
   "browser.domException.hasBrand",
   "browser.element.getAttribute",
@@ -43,6 +45,7 @@ export const demoHostImportTargets = [
   "browser.htmlInputElement.setValue",
   "browser.keyboardEvent.getKey",
   "browser.keyboardEvent.hasBrand",
+  "browser.mouseEvent.hasBrand",
   "browser.timer.clearInterval",
   "browser.timer.clearTimeout",
   "browser.timer.setInterval",

@@ -138,6 +138,10 @@ const castCases = `{
   "browser.htmlAnchorElement.hasBrand": [[(w) => w.document.createElement("a")], [(w) => w.document.createElement("div")]],
   "browser.htmlCanvasElement.hasBrand": [[(w) => w.document.createElement("canvas")], [(w) => w.document.createElement("div")]],
   "browser.htmlDetailsElement.hasBrand": [[(w) => w.document.createElement("details")], [(w) => w.document.createElement("div")]],
+  "browser.htmlDivElement.hasBrand": [[(w) => w.document.createElement("div")], [(w) => w.document.createElement("p")]],
+  "browser.htmlImageElement.hasBrand": [[(w) => w.document.createElement("img")], [(w) => svg(w, "image")]],
+  "browser.htmlVideoElement.hasBrand": [[(w) => w.document.createElement("video")], [(w) => w.document.createElement("audio")]],
+  "browser.svgImageElement.hasBrand": [[(w) => svg(w, "image")], [(w) => w.document.createElement("img")]],
   "browser.htmlInputElement.hasBrand": [[(w) => w.document.createElement("input")], [(w) => w.document.createElement("textarea")]],
   "browser.svgElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => w.document.createElement("div")]],
   "browser.svgGraphicsElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => svg(w, "linearGradient")]],
@@ -207,7 +211,25 @@ export async function smokeBrowserElementCasts(cdp) {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 17, checked: 2 * (22 + 19), propertyReads: 0 });
+  assert.deepEqual(result, { casts: 21, checked: 2 * (26 + 23), propertyReads: 0 });
+}
+
+// Every tag in the generated tables creates an element with the promised view.
+export async function smokeBrowserTagNames(cdp) {
+  const views = await readFile(new URL("../../Vir/Browser/Views.lean", import.meta.url), "utf8");
+  const tags = [...views.matchAll(/^instance : (HTML|SVG)Tag "([^"]+)" (\w+) :=/gmu)].map((match) => match.slice(1));
+  const result = await evaluate(cdp, `${await generatedForwardsBundle()}
+    (() => {
+      const namespaces = { HTML: "http://www.w3.org/1999/xhtml", SVG: "http://www.w3.org/2000/svg" };
+      const casts = new Map(Object.entries(virGeneratedForwards.BROWSER_FORWARDS)
+        .filter(([target]) => target.endsWith(".hasBrand"))
+        .map(([target, hasBrand]) => [target.split(".")[1].toLowerCase(), hasBrand]));
+      const wrong = ${JSON.stringify(tags)}.filter(([kind, tag, view]) =>
+        !casts.get(view.toLowerCase())(document.createElementNS(namespaces[kind], tag)));
+      return wrong.map((entry) => entry.join(" "));
+    })()`);
+  assert.deepEqual(result, []);
+  assert.deepEqual([tags.filter(([kind]) => kind === "HTML").length, tags.length], [112, 112 + 63]);
 }
 
 // Each documented target gets one real failure. The separate image origin
@@ -359,6 +381,7 @@ export async function smokeBrowserNullSelection(cdp) {
 export async function smokeBrowserCallbacks(cdp, origin) {
   await smokeBrowserAbortController(cdp);
   await smokeBrowserElementCasts(cdp);
+  await smokeBrowserTagNames(cdp);
   await smokeBrowserDocumentedThrows(cdp);
   // A real DOMException from the browser reaches Lean, which catches it and continues.
   await runDemoHostEntry(cdp, origin, "HostInterop.invalidSelectorRecovery", {

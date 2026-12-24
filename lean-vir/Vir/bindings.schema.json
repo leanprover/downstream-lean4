@@ -82,6 +82,33 @@
                 }
               }
             },
+            "tagNames": {
+              "description": "TypeScript tag name maps, such as `HTMLElementTagNameMap`, keyed by the Lean class that relates each tag name to its view. A tag whose interface has no brand uses its closest base class that has one.",
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/jsIdentifier" }
+            },
+            "eventNames": {
+              "description": "The Lean class that relates each event name in the listed TypeScript event maps to its view. An override replaces the declared type with one of its base classes, for an event that browsers also deliver with a less specific type.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "maps"],
+              "properties": {
+                "name": { "$ref": "#/$defs/jsIdentifier" },
+                "maps": { "$ref": "#/$defs/nonemptyNames" },
+                "overrides": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["type", "reason"],
+                    "properties": {
+                      "type": { "$ref": "#/$defs/jsIdentifier" },
+                      "reason": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            },
             "brands": {
               "description": "Checked downcasts, keyed by view. The brand is a native getter that throws for any object without the view's internal slots, so it also accepts values from other realms. A mixin view names the classes whose getter it accepts. Each entry generates one `Js.Cast` instance.",
               "type": "object",

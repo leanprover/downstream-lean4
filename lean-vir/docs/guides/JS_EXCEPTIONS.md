@@ -38,7 +38,9 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
 ```
 
 - `e.name?` is the thrown value's string `name`, such as `"SyntaxError"` or
-  `"TypeError"`, and `"Error"` for a Lean error.
+  `"TypeError"`, and `"Error"` for a Lean error. A Lean error that leaves a
+  callback or export and comes back through JavaScript is a `.js` value named
+  `"LeanError"`.
 - `e.message` is the string `message`, or `String(value)` for a thrown value
   without one.
 - `e.as? View` narrows a JavaScript value and gives `none` for a Lean error.
@@ -157,7 +159,8 @@ or application mutations, so recovery alone never guarantees a safe retry.
   `null`, `undefined`, cross-realm `Error`s, and Proxies without invoking any
   trap), even when default host bindings are disabled.
 - Uncaught `.lean message` errors leave exports, callbacks, and startup hooks
-  as `new Error(message)`.
+  as a [`LeanError`](../reference/JS_RUNTIME_API.md#errors-and-recovery) with
+  that message.
 - Terminal faults (failed rollback, resource-root exhaustion, pure-import
   throws, Wasm traps, and failed module initializers) latch `runtime.failure`
   permanently and cannot be swallowed by an enclosing Lean handler or JS
