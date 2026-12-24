@@ -401,9 +401,8 @@ prototype-only fakes and accepting cross-realm instances, neither of which
 - Pick a cheap, widely shipped attribute; browser cast tests verify every brand
   at runtime because TypeScript cannot confirm browser internal slots.
 - Each brand generates a private Boolean import `browser.<view>.hasBrand`.
-  `Js.Cast.ofPredicate` reuses the original handle on success. Returning
-  the object from the predicate would let the host's Promise check read
-  its `then` property and potentially throw during narrowing.
+  `Js.Cast.ofPredicate` reuses the original handle on success, avoiding an
+  extra handle round-trip and the host's thenable check on the returned value.
 
 ## Binding overrides
 

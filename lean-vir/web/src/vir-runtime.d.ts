@@ -232,6 +232,13 @@ export interface HostOptions {
    * disposes the bindings that a function returns.
    */
   readonly defaultHostBindings?: HostBindingsInput | (() => HostBindingsInput) | null | undefined;
+  /**
+   * Fail when a program is installed, before any Lean code runs, if a host
+   * import has no binding. The error lists every missing target, including
+   * those that the program never calls. By default, a missing binding throws
+   * only when Lean calls it.
+   */
+  readonly requireHostBindings?: boolean | undefined;
   readonly imports?:
     | WebAssembly.Imports
     | ((module: WebAssembly.Module, hostState: VirHostState) => WebAssembly.Imports)

@@ -41,8 +41,9 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
   `"TypeError"`, and `"Error"` for a Lean error. A Lean error that leaves a
   callback or export and comes back through JavaScript is a `.js` value named
   `"LeanError"`.
-- `e.message` is the string `message`, or `String(value)` for a thrown value
-  without one.
+- `e.message` is the string `message` when available, otherwise a string
+  description of the value (falling back to the `Object.prototype.toString` tag
+  when `String(value)` fails, such as for `Object.create(null)`).
 - `e.as? View` narrows a JavaScript value and gives `none` for a Lean error.
   Native browser checks work across frames, where `instanceof` can fail.
   `e.as? Js.Error` uses `Error.isError` when available. On older engines,
@@ -51,9 +52,14 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
   a new `Error` with a Lean error's message.
 
 For a JavaScript value, `e.name?` and `e.message` need the `js.error.nameOf`
-and `js.error.messageOf` bindings respectively. The default provider guards
-against throwing getters and failed string conversions. Missing bindings or
-custom overrides can throw. Rethrowing with `throw e` needs neither binding.
+and `js.error.messageOf` bindings respectively; missing bindings or custom
+overrides can throw. Under VIR's
+[cooperative-JS assumptions](../development/REVIEW_ASSUMPTIONS.md#cooperative-javascript),
+the default provider handles ordinary JS values (including `Error`,
+`DOMException`, primitives, `null`, `undefined`, and objects without a string
+`name`/`message`) and falls back to `none`, `String(value)`, or the
+`Object.prototype.toString` tag for values `String` rejects (such as
+`Object.create(null)`). Rethrowing with `throw e` needs neither binding.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -155,9 +161,10 @@ or application mutations, so recovery alone never guarantees a safe retry.
   `finally` blocks can perform JS cleanup safely. Matching SDK copies in one
   realm share the rollback transaction stack.
 - Uncaught `.js` values leave exports, callbacks, and startup hooks as the
-  **exact thrown JavaScript value** (`Object.is` identity, including primitives,
-  `null`, `undefined`, cross-realm `Error`s, and Proxies without invoking any
-  trap), even when default host bindings are disabled.
+  **exact thrown JavaScript value** (`Object.is` identity, uninspected—whatever
+  value was thrown, including `Error`, cross-realm `Error`, `DOMException`,
+  primitives, `null`, `undefined`, ordinary `Proxy` objects, and values React
+  throws to suspend), even when default host bindings are disabled.
 - Uncaught `.lean message` errors leave exports, callbacks, and startup hooks
   as a [`LeanError`](../reference/JS_RUNTIME_API.md#errors-and-recovery) with
   that message.

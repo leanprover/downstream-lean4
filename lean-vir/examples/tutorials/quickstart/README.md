@@ -1,16 +1,20 @@
-# Call Lean from JavaScript
+# VIR Quickstart
 
-This standalone application calls a Lean greeting from a plain browser page. Its
-integration has three parts:
+This minimal standalone Lake project packages a Lean greeting for the browser
+and invokes it from a small bootstrap script. Lean-authored browser and React
+apps build on the same three-part Lake setup; see the guides below for their
+host bindings and lifecycle setup:
 
-1. [Program.lean](QuickstartApp/Program.lean) marks the greeting with `@[vir_export]`.
+1. [Program.lean](QuickstartApp/Program.lean) marks the entry point with `@[vir_export]`.
 2. [Resources.lean](QuickstartApp/Resources.lean) includes that program's assets
    in a resource library with `include_vir_assets`.
 3. [lakefile.lean](lakefile.lean) registers both libraries and adds `needs` so
    Lake prepares the program before compiling the resource module.
 
 See the [application setup guide](../../../docs/guides/APPLICATION_SETUP.md)
-for how these three pieces work.
+for how these three pieces work, and the experimental
+[Browser](../../../docs/guides/BROWSER.md) and
+[React](../../../docs/guides/REACT.md) guides for authoring UIs in Lean.
 
 ## Run it
 

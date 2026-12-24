@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "kind": "bench-slice/v1",
+  "id": "lean-zip",
+  "variant": "module-437-v1",
+  "notFrozenCatalogSet": true,
+  "title": "lean-zip raw DEFLATE (v4.37.0 Lean module port)",
+  "sources": {
+    "lean-zip": {
+      "kind": "git",
+      "repository": "https://github.com/ejgallego/lean-zip",
+      "revision": "be618060d3025f413ef4949c0bc9f7bedb2de307",
+      "upstreamBase": "7fed821e5befcde90be9d9e7f83cd44bf3ef12b3",
+      "upstreamLeanToolchain": "leanprover/lean4:v4.37.0"
+    },
+    "zip-common": {
+      "kind": "git",
+      "repository": "https://github.com/ejgallego/lean-zip-common",
+      "revision": "677ee32521a6ab17df34715ff54890f0652ac224",
+      "upstreamBase": "d52d880df5933416bc495a775d38ad17d8fcea86",
+      "upstreamLeanToolchain": "leanprover/lean4:v4.37.0"
+    }
+  },
+  "entry": {
+    "upstream": "Zip.Native.Deflate.deflateRaw",
+    "virExport": "VirSliceLeanZip.compressRaw",
+    "virClientNativeExport": "VirSliceLeanZip.compressRawNative",
+    "signature": "ByteArray -> UInt8 -> ByteArray"
+  },
+  "contracts": {
+    "benchmark": "lean-zip/raw-deflate/v1",
+    "input": "byte-array-and-compression-level/v1",
+    "output": "raw-deflate-byte-array/v1",
+    "oracle": "native-lean-exact-bytes-and-independent-inflate"
+  },
+  "ffiPolicy": {
+    "upstreamCFfiFiles": [
+      "c/bytearray_wide_ffi.c"
+    ],
+    "routes": {
+      "native-oracle": "compiles upstream c/bytearray_wide_ffi.c via out-of-tree Lake",
+      "vir-fallback": "pure-Lean reference bodies via vir_extern_fallback (zero C FFI in Wasm)",
+      "vir-client-native": "compiles upstream c/bytearray_wide_ffi.c into Wasm via slice-owned externs/vir-native-externs.json",
+      "fir-native": "FIR module-resident helpers (zero upstream C FFI in Wasm)"
+    },
+    "virFallbackExterns": [
+      "ByteArray.pushUInt64LE",
+      "ByteArray.ugetUInt32LE",
+      "ByteArray.ugetUInt64LE",
+      "UInt64.ctzFast",
+      "ByteArray.usetUInt64LE",
+      "ByteArray.usetUInt32LE",
+      "UInt32.log2Clz"
+    ]
+  },
+  "studies": {
+    "quick": [
+      { "id": "repeated-1k", "kind": "repeated", "bytes": 1024, "levels": [1, 6] }
+    ],
+    "suite": [
+      { "id": "repeated-1k", "kind": "repeated", "bytes": 1024, "levels": [1, 6] },
+      { "id": "random-4k", "kind": "random", "bytes": 4096, "levels": [1, 6] },
+      { "id": "structured-16k", "kind": "structured", "bytes": 16384, "levels": [1, 6, 10] }
+    ]
+  }
+}

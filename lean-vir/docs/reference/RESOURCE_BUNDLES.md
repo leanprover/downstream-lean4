@@ -173,7 +173,8 @@ try {
     (also accepted by `prepareProgramAssets`; see
     [progress phases](../guides/APPLICATION_SETUP.md#show-loading-progress))
   - `hostBindings`, `defaultHostBindings` (omit for browser defaults; `null` to
-    disable), and `imports` ([JS host bindings](JS_RUNTIME_API.md#host-bindings))
+    disable), `requireHostBindings` (`true` to reject a program with missing
+    bindings), and `imports` ([JS host bindings](JS_RUNTIME_API.md#host-bindings))
 
 ### Admission and integrity rules
 

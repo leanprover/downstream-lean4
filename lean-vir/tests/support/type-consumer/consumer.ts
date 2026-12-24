@@ -98,7 +98,7 @@ export async function factories(wasmModule: WebAssembly.Module) {
   const set = await factory.fetchIrPackageSet("Root.irpkg-set.json");
   await factory.createRuntime<Greeter>({ irPackageSet: set });
   await factory.createRuntime({ irPackageSet: "Root.irpkg-set.json" });
-  new VirRuntimeFactory({ wasmBytes: new Uint8Array(), defaultHostBindings: null });
+  new VirRuntimeFactory({ wasmBytes: new Uint8Array(), defaultHostBindings: null, requireHostBindings: true });
   // @ts-expect-error unknown option
   createVirRuntimeFactory({ wasmURL: "vir-upstream.wasm" });
   // @ts-expect-error only fetchIrPackageSet creates a package set object
@@ -166,7 +166,7 @@ export async function application(url: string, urls: { runtimeManifestUrl: URL; 
   });
   same<ReturnType<typeof program.call<"Greeter.count">>, bigint>(true);
   const prepared = await prepareProgramAssets(urls);
-  await createProgram({ prepared });
+  await createProgram({ prepared, requireHostBindings: true });
   await createProgram({ prepared: prepared.share() });
   // @ts-expect-error a wrapper is not the original handle
   await createProgram({ prepared: { share: () => prepared.share() } });

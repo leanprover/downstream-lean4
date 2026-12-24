@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "kind": "bench-slice/v1",
+  "id": "prettyM",
+  "variant": "stdlib-437-v1",
+  "notFrozenCatalogSet": true,
+  "title": "Std.Format.prettyM styled trace (v4.37 stdlib)",
+  "sources": {},
+  "entry": {
+    "upstream": "Std.Format.prettyM",
+    "virExport": "VirSlicePrettyM.prettyFormatTraceRaw",
+    "firExport": "Fir.Wasm.Emit.SourceFixture.prettyFormatTraceRaw",
+    "signature": "Std.Format -> Nat -> Nat -> Nat -> PrettyTrace"
+  },
+  "contracts": {
+    "benchmark": "prettyM/artifacts/v1",
+    "input": "lean-4.33-Std.Format.compact/v1",
+    "output": "prettyM-text-and-complete-style-events/v1",
+    "oracle": "exact-text-sha256-and-ordered-style-events"
+  },
+  "ffiPolicy": {
+    "upstreamCFfiFiles": [],
+    "routes": {
+      "vir": "standard Lean stdlib IR package via vir_irpkg (zero C FFI, zero JS host imports)",
+      "fir-native": "FIR resident prettyM Wasm artifact (zero imports)",
+      "fir-emscripten": "FIR C/Emscripten PrettyM.lean differential control"
+    }
+  },
+  "studies": {
+    "quick": [
+      "styled-unicode-coverage",
+      "narrow-all-or-none-group",
+      "fill-group-width-6",
+      "nested-tags-align-true",
+      "negative-nest-unicode"
+    ]
+  }
+}

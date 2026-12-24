@@ -61,9 +61,18 @@ maintainer approval (or standing housekeeping approval for clean merged work).
 
 ## Development boundaries
 
+- VIR's primary goal is a Lean-first application experience (Lean-only
+  application code built with Lake, with minimal JS bootstrap glue; see
+  [support scope](docs/SUPPORT.md)). Calling VIR from JS/TS hosts stays in
+  scope for minimal interop, bootstrap glue, and custom hosts, but prefer
+  simplicity and Lean-side ergonomics over expanding JS/TS-SDK boundary
+  ergonomics. This limits new JS/TS-facing surface, not fixes: defects in the
+  shipped SDK, its `.d.ts` files, generated bindings, and documented interop
+  behavior remain ordinary bugs.
 - Follow the [API change policy](CONTRIBUTING.md#api-changes). Remove retired
   interfaces and update callers, docs and tests together. Reproduce inferred
-  defects under the [review assumptions](docs/development/REVIEW_ASSUMPTIONS.md).
+  defects under the [review assumptions](docs/development/REVIEW_ASSUMPTIONS.md)
+  (including cooperative JavaScript host code).
 - Pair JS modules with Wasm from the [same build](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
   Keep [generated artifacts](docs/HARNESS.md#generated-artifacts) out of Git.
 - Keep `third_party/lean4-src/src/library/ir_interpreter.cpp` unmodified.

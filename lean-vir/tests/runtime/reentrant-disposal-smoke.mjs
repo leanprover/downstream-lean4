@@ -100,6 +100,59 @@ end ReentrantDisposal`,
     }
     console.log(`initializer disposal through direct load and factory: ${profile} PASS`);
 
+    // The check for required bindings can run a getter before initializers start.
+    for (const entry of ["load", "factory"]) {
+      for (const mode of ["healthy", "dispose", "dispose-and-throw"]) {
+        let attached;
+        let runtime;
+        let entries = 0;
+        const primary = new Error("binding getter failure");
+        const factory = new VirRuntimeFactory({
+          wasmBytes,
+          requireHostBindings: true,
+          imports(module, hostState) {
+            attached = hostState;
+            const imports = createVirImports(module, {}, hostState);
+            const dispatch = imports.env.vir_js_call_objects;
+            imports.env.vir_js_call_objects = (...args) => {
+              entries++;
+              return dispatch(...args);
+            };
+            return imports;
+          },
+          hostBindings: {
+            get "test.disposal.visit"() {
+              runtime = attached.runtime ?? runtime;
+              if (mode !== "healthy") runtime.dispose();
+              if (mode === "dispose-and-throw") throw primary;
+              return () => {};
+            },
+          },
+        });
+        if (entry === "load") runtime = await factory.createRuntime();
+        const install = async () => entry === "factory"
+          ? factory.createRuntime({ irPackageSet })
+          : runtime.loadIrPackageSetBytes(irPackageSet);
+        const label = `${profile} ${entry} binding getter ${mode}`;
+        try {
+          if (mode === "healthy") {
+            await install();
+            assert.equal(runtime.call("ReentrantDisposal.readInstalled"), 41n, label);
+          } else {
+            await assert.rejects(install, mode === "dispose"
+              ? /has been disposed/
+              : (error) => error === primary, label);
+            assert.equal(runtime.disposed, true, label);
+            assert.equal(runtime.interfaceManifest, null, label);
+          }
+          assert.equal(entries, mode === "healthy" ? 1 : 0, `${label} initializer entries`);
+        } finally {
+          runtime?.dispose();
+        }
+      }
+    }
+    console.log(`disposal while checking required bindings: ${profile} PASS`);
+
     for (const entry of ["named", "callback"]) {
       let entries = 0;
       const factory = new VirRuntimeFactory({

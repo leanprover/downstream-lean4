@@ -36,6 +36,37 @@ test("finalizing the same manifest reuses host plans and reset clears them", () 
   assert.deepEqual(state.hostImportPlans, []);
 });
 
+test("required host bindings are looked up as calls do and all missing targets are named", () => {
+  const { HOST_RESOURCE, OBJECT_HANDLE, EXPLICIT_CONVERSION } = HOST_IMPORT_BOUNDARY;
+  const entry = (target, boundary = HOST_RESOURCE) =>
+    ({ target, args: [], result: booleanBoundary(), boundary });
+  const manifest = Object.freeze({ hostImports: [
+    entry("test.user"), entry("test.default"), entry("test.shadowed"),
+    entry("test.b"), entry("test.a"), entry("test.b"), entry("toString"), entry("test.text"),
+    // The runtime implements these two itself.
+    entry("js.leanRef", OBJECT_HANDLE), entry("js.jsonSafeV1.decode", EXPLICIT_CONVERSION),
+  ] });
+  const run = () => true;
+  const user = { "test.user": run, "test.shadowed": null, "test.text": "not a function" };
+  const defaultHostBindings = { "test.default": run, "test.shadowed": run };
+  for (const hostBindings of [user, new Map(Object.entries(user))]) {
+    const lazy = new VirHostState({ hostBindings, defaultHostBindings });
+    lazy.setManifest(manifest);
+    lazy.checkRequiredHostBindings();
+
+    const state = new VirHostState({ hostBindings, defaultHostBindings, requireHostBindings: true });
+    state.checkRequiredHostBindings();
+    state.setManifest(manifest);
+    assert.throws(() => state.checkRequiredHostBindings(), {
+      name: "TypeError",
+      message: "Vir host import bindings not found: test.b, test.a, toString, test.text",
+    });
+  }
+  const state = new VirHostState({ requireHostBindings: true });
+  state.setManifest({ hostImports: [entry("test.only")] });
+  assert.throws(() => state.checkRequiredHostBindings(), /^TypeError: Vir host import binding not found: test\.only$/);
+});
+
 test("per-call frames isolate exact uncaught values including falsy primitives", () => {
   const hostState = new VirHostState({ defaultHostBindings: {} });
   const outer = hostState.beginCallFrame();

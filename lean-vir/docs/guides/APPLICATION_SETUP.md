@@ -1,8 +1,10 @@
 # Use VIR in an application
 
-This guide covers the supported Lake workflow for calling Lean declarations from
-JavaScript in a browser application. The [Quickstart](../../examples/tutorials/quickstart/README.md)
-is the complete runnable project referenced below.
+This guide covers the supported Lake workflow for packaging and running Lean
+code in a browser application—whether you author the UI in Lean with minimal
+JavaScript bootstrap glue or call exported Lean functions from JavaScript. The
+[Quickstart](../../examples/tutorials/quickstart/README.md) is the complete
+runnable project referenced below.
 
 ## 1. Pin VIR and Lean
 
@@ -115,10 +117,10 @@ Run the full example from `examples/tutorials/quickstart/` with
 
 [Main.lean](../../examples/tutorials/quickstart/Main.lean) imports
 `Vir.Resources`, calls `resources.forSite "lib/vir"`, writes `site.files`, and
-records `site.runtimeModule`, `site.runtimeManifest`, and `site.programPacks` in
-`app.json`. Each runtime uses a directory containing its ESM loader and Wasm;
-each program uses a single `.virres` file containing its package set and
-members.
+records `site.runtimeModule`, `site.runtimeManifest`, and `site.programPacks[0]!`
+as `programPack` in `app.json`. Each runtime uses a directory containing its ESM
+loader and Wasm; each program uses a single `.virres` file containing its package
+set and members.
 
 - `forSite` performs no I/O. Your host owns path conflicts, stale files, and
   write atomicity (the Quickstart writer is intentionally non-transactional).
@@ -142,9 +144,13 @@ program, and calls Lean:
 
 ```js
 const configUrl = new URL("./app.json", import.meta.url);
+const response = await fetch(configUrl);
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const config = await response.json();
+
 const runtimeModuleUrl = new URL(config.runtimeModule, configUrl).href;
 const runtimeManifestUrl = new URL(config.runtimeManifest, configUrl);
-const programPackUrl = new URL(config.programPacks["QuickstartApp.Program"], configUrl);
+const programPackUrl = new URL(config.programPack, configUrl);
 
 const { createProgram } = await import(runtimeModuleUrl);
 const program = await createProgram({ runtimeManifestUrl, programPackUrl });
@@ -167,13 +173,22 @@ try {
   the original error object in the console.
 - Published output directories are relocatable (including under nested URLs) on
   any server serving JavaScript, JSON, and Wasm content types.
+- For Lean-authored browser applications, keep JavaScript to initialization,
+  host configuration, and lifecycle management: invoke your Lean mount entry
+  with `program.call(...)` (including entries marked `@[vir_startup]`, which
+  `createProgram` does not run automatically), and retain `program` while the
+  UI is active instead of disposing immediately. See the experimental
+  [Browser](BROWSER.md) and [React](REACT.md) guides; React additionally
+  requires [explicit host binding configuration](../reference/JS_RUNTIME_API.md#host-bindings)
+  (`reactHostBindings` and matching `react`/`react-dom`). Editor widgets use
+  the separate experimental [Infoview workflow](INFOVIEW.md).
 - For custom `@[vir_js]` imports, declare them in Lean
   ([packages and host imports](LEAN_VIR_LIBRARY.md#packages-and-host-imports))
   and pass `hostBindings` (plus optional `defaultHostBindings` and `imports`)
   to `createProgram` ([runtime host configuration](../reference/JS_RUNTIME_API.md#host-bindings)).
-- `createProgram` is the browser asset loader. For Node.js or custom JS hosts,
-  use the lower-level SDK entry points in
-  [JS_RUNTIME_API.md](../reference/JS_RUNTIME_API.md).
+- `createProgram` is the browser asset loader for the primary Lake workflow.
+  For Node.js or custom JS/TS hosts that drive VIR directly, use the lower-level
+  SDK entry points in [JS_RUNTIME_API.md](../reference/JS_RUNTIME_API.md).
 
 For advanced lifecycle control (cancellation, `expectedExports`, overlapping
 loads), see [resource lifecycle](../reference/RESOURCE_LIFETIME.md). For opaque Lean state,

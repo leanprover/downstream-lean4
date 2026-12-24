@@ -206,5 +206,5 @@ packaging fails):
 | `JavaScript Host Imports` | Declaration and target string were collected. |
 | `Package Diagnostics` | Argument/result types and callback shapes fit the boundary. |
 | `Missing Native Extern Registrations` | Lean IR closure reached an unsupported native extern (add `vir_extern_fallback` if the `@[extern]` has a Lean body; a JS provider cannot supply a native extern). |
-| Missing host import at runtime | Target string matches `hostBindings` and the right browser/React provider is installed. |
+| Missing host import at runtime | Target string matches `hostBindings` and the right browser/React provider is installed. Pass [`requireHostBindings: true`](../reference/JS_RUNTIME_API.md#host-bindings) to list all missing targets at creation. |
 | Returned Promise rejected during lowering | Declare an exact `Js` result; synchronous host calls cannot await Promises. |

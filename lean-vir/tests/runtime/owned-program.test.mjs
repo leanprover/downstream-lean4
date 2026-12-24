@@ -377,6 +377,23 @@ test("preparation replaces conditional factory mode and rejects bare modules or 
   );
 });
 
+test("a program with missing required host bindings names them in the creation error", async () => {
+  const runtimeManifest = await envelope();
+  const missing = new TypeError("Vir host import binding not found: app.missing");
+  mock.method(VirRuntimeFactory.prototype, "instantiateModule", function () {
+    assert.equal(this.requireHostBindings, true);
+    throw missing;
+  });
+  const runtime = await prepareRuntime({
+    wasmBytes: wasm, runtimeManifest, expectedRuntimeContentId: runtimeManifest.contentId,
+    requireHostBindings: true,
+  });
+  await assert.rejects(runtime.createProgram({ irPackageSet: [packageBytes()] }),
+    error => error.phase === "runtime-creation" && error.cause === missing);
+  await assert.rejects(runtime.createProgram({ irPackageSet: [packageBytes()], requireHostBindings: true }),
+    TypeError);
+});
+
 test("preparation resolves to a ready creator without fetching or initializing host providers", async () => {
   const runtimeManifest = await envelope();
   let providers = 0;

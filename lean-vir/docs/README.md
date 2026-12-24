@@ -1,10 +1,12 @@
 # Documentation
 
-Start with the [runnable Quickstart](../examples/tutorials/quickstart/README.md)
-and [Application setup](guides/APPLICATION_SETUP.md) to run Lean in your app,
-or the [Developer guide](DEVELOPER_GUIDE.md) to work on VIR itself.
-Read [Support scope](SUPPORT.md) for what is officially supported versus
-experimental.
+VIR's primary goal is Lean-first browser apps and widgets (see
+[Support scope](SUPPORT.md)). Start with the
+[runnable Quickstart](../examples/tutorials/quickstart/README.md) and
+[Application setup](guides/APPLICATION_SETUP.md) for the Lake packaging
+workflow, the [experimental UI guides](#experimental-guides) for DOM/React/Infoview
+authoring in Lean, or the [Developer guide](DEVELOPER_GUIDE.md) to work on VIR
+itself.
 
 ## Start and core guides (supported)
 
@@ -45,9 +47,9 @@ experimental.
 ## Reference: JS runtime, packaging, and binary contracts
 
 - [JavaScript runtime API](reference/JS_RUNTIME_API.md) and
-  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level browser and
-  Node.js SDK loaders, value shapes, generations, WASI imports, and error
-  lifecycle.
+  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level JS/TS SDK
+  loaders for custom browser/Node.js hosts and minimal interop glue, value
+  shapes, generations, WASI imports, and error lifecycle.
 - [Resource bundles](reference/RESOURCE_BUNDLES.md) and
   [resource lifecycle](reference/RESOURCE_LIFETIME.md): pack values,
   compatibility, embedding, acquisition, cancellation, and overlapping loads.

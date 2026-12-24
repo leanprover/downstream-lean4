@@ -82,6 +82,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
           "imports",
           "hostBindings",
           "defaultHostBindings",
+          "requireHostBindings",
         ].includes(key),
     )
   )

@@ -5,10 +5,13 @@ and experimental integrations. Keep reviews predictable: small branches, clear
 PR descriptions, and the [smallest useful local check](docs/HARNESS.md#smallest-useful-check)
 before asking CI to do the rest.
 
-Review against [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md):
-cooperative users following documented workflows, trusted generated artifacts,
-and explicit producer/consumer contracts. Do not infer an adversarial admission
-or Lean kernel-soundness guarantee from artifact validation.
+Review against [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md)
+and [support scope](docs/SUPPORT.md): cooperative users and JavaScript host
+code following documented workflows, trusted generated artifacts, and explicit
+producer/consumer contracts. Prefer simplicity and Lean-side ergonomics over
+expanding JS/TS-SDK surface (while fixing bugs in the shipped SDK and its
+declarations), and do not infer protection against adversarial JavaScript or
+artifacts, or Lean kernel-soundness guarantees, from runtime or artifact checks.
 
 ## API changes
 

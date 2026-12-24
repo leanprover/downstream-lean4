@@ -69,8 +69,8 @@ try {
 }
 ```
 
-- **Option placement:** Pass `imports`, `hostBindings`, and
-  `defaultHostBindings` to **`prepareRuntime(...)`** (browser and Node entry
+- **Option placement:** Pass `imports`, `hostBindings`, `defaultHostBindings`
+  and `requireHostBindings` to **`prepareRuntime(...)`** (browser and Node entry
   points keep their usual host defaults when omitted). `runtime.createProgram(...)`
   accepts **only** `irPackageSet` and optional `expectedExports` / `signal` and
   rejects host-configuration options with `TypeError`.

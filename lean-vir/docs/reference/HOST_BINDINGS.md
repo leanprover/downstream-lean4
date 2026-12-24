@@ -18,8 +18,7 @@ hook-ordering, or dependency-completeness guarantees beyond React/JS.
 
 - **`js.construction.*` & JSX batching:** Object/array literals and JSX define
   own writable/enumerable/configurable data properties via
-  `Object.defineProperty` (avoiding inherited setters; note that replacing
-  global `Object.defineProperty` can observe this, unlike native JS literals).
+  `Object.defineProperty` (avoiding inherited setters).
   JSX batches construction—running all attribute actions before defining props,
   then all child actions before filling the child array—so a property-definition
   failure can happen after later actions have already run (`@props={props}`
@@ -45,7 +44,7 @@ arguments):
 - **`@[vir_js_interface]` views:** Nonrecursive `Type` structures erased to a
   single `JsHandle` or registered parent view (no typeclasses, proof fields, or
   constructor overrides). `JsHandleView.unsafeFromHandle` performs no runtime
-  brand check—narrow untrusted values with `x.as? View` / `Js.cast?` /
+  brand check—narrow unchecked values with `x.as? View` / `Js.cast?` /
   `Js.String.fromAny` (throws `TypeError` on non-primitive strings; never
   coerces).
 - **Explicit conversions:** `@[vir_js_explicit_conversion "..."]` permits a
@@ -199,8 +198,8 @@ one cleanup list per signal and one dismissal stack per document.
   `browser.domTokenList.*`, `browser.cssStyleDeclaration.*`,
   `browser.htmlInputElement.*`, `browser.history.*`, `browser.location.*`,
   `browser.url.*`, `browser.window.*`), generated `browser.<view>.hasBrand`
-  (cross-frame native predicates returning a Boolean so Lean keeps the
-  original handle without reading `then`), graphics
+  (cross-frame native Boolean predicates so Lean reuses the original handle
+  directly), graphics
   (`browser.htmlCanvasElement.*`, `browser.canvas2d.*`,
   `browser.canvasGradient.*`, `browser.imageData.*`, `browser.path2D.*`,
   `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,
