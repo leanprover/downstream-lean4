@@ -13,7 +13,13 @@
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
       "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
-      "standalone": ["AnimationFrame", "CanvasImageSource", "CanvasStyle", "HiddenState", "Interval", "NodeOrText", "Timeout"],
+      "standalone": ["AnimationFrame", "Interval", "Timeout"],
+      "unions": {
+        "CanvasImageSource": {"declaration": "CanvasImageSource", "arms": ["HTMLImageElement", "SVGImageElement", "HTMLVideoElement", "HTMLCanvasElement", "ImageBitmap", "OffscreenCanvas", "VideoFrame"]},
+        "CanvasStyle": {"declaration": "CanvasFillStrokeStyles.fillStyle", "arms": ["string", "CanvasGradient", "CanvasPattern"]},
+        "HiddenState": {"declaration": "HTMLElement.hidden", "arms": ["boolean", "'until-found'"]},
+        "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
+      },
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["toObject"],
@@ -87,10 +93,7 @@
       "MouseEvent": {"lean": "MouseEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MouseEvent value."},
       "ResizeObserverEntry": {"lean": "ResizeObserverEntry", "representation": "view", "semantics": "preserving", "reason": "Preserves the native ResizeObserverEntry value."},
       "AnimationFrame": {"lean": "AnimationFrame", "representation": "view", "semantics": "preserving", "reason": "Preserves the native AnimationFrame value."},
-      "CanvasStyle": {"lean": "CanvasStyle", "representation": "view", "semantics": "preserving", "reason": "Preserves the native CanvasStyle value."},
-      "HiddenState": {"lean": "HiddenState", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HiddenState value."},
       "Interval": {"lean": "Interval", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Interval value."},
-      "NodeOrText": {"lean": "NodeOrText", "representation": "view", "semantics": "preserving", "reason": "Preserves the native NodeOrText value."},
       "Timeout": {"lean": "Timeout", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Timeout value."},
       "WebGL2RenderingContext": {"lean": "WebGL2RenderingContext", "representation": "view", "semantics": "preserving", "reason": "Preserves the native WebGL2RenderingContext value."},
       "WebGLShader": {"lean": "WebGLShader", "representation": "view", "semantics": "preserving", "reason": "Preserves the native WebGLShader value."},
@@ -278,8 +281,6 @@
       "browser.node.contains": {"reason": "Passes the nullable Node argument unchanged.", "semantics": "preserving", "receiver": {"name": "parent"}},
       "browser.element.getParentElement": {"reason": "Element receivers expose the native parent Element or null, including parents outside HTML.", "semantics": "preserving", "receiver": {"type": {"lean": "Element", "representation": "js-resource"}, "name": "element"}, "result": {"type": {"lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource"}}},
       "browser.htmlElement.getDataset": {"reason": "Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLElement", "representation": "js-resource"}, "name": "element"}},
-      "browser.htmlElement.getHidden": {"reason": "Passes the native boolean or until-found string without coercion.", "semantics": "preserving", "result": {"type": {"lean": "HiddenState", "representation": "js-resource"}}},
-      "browser.htmlElement.setHidden": {"reason": "Passes the native boolean or until-found string without coercion.", "semantics": "preserving", "arguments": {"hidden": {"type": {"lean": "HiddenState", "representation": "js-resource"}}}},
       "browser.response.text": {"reason": "Returns the native promise unchanged, including its body-consumption and rejection behavior.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Promise Lean.Vir.Js.String", "representation": "js-resource"}}, "receiver": {"type": {"lean": "Response", "representation": "js-resource"}, "name": "response"}},
       "browser.response.json": {"reason": "Returns the native promise with an erased JSON result and keeps rejection behavior.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Promise Lean.Vir.Js.Any", "representation": "js-resource"}}, "receiver": {"type": {"lean": "Response", "representation": "js-resource"}, "name": "response"}},
       "browser.timer.clearInterval": {
@@ -336,50 +337,6 @@
           "type": {
             "lean": "AnimationFrame",
             "representation": "js-resource"
-          }
-        }
-      },
-      "browser.canvas2d.getFillStyle": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "result": {
-          "type": {
-            "lean": "CanvasStyle",
-            "representation": "js-resource"
-          }
-        }
-      },
-      "browser.canvas2d.setFillStyleValue": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "arguments": {
-          "style": {
-            "type": {
-              "lean": "CanvasStyle",
-              "representation": "js-resource"
-            }
-          }
-        }
-      },
-      "browser.canvas2d.getStrokeStyle": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "result": {
-          "type": {
-            "lean": "CanvasStyle",
-            "representation": "js-resource"
-          }
-        }
-      },
-      "browser.canvas2d.setStrokeStyleValue": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "arguments": {
-          "style": {
-            "type": {
-              "lean": "CanvasStyle",
-              "representation": "js-resource"
-            }
           }
         }
       },
@@ -757,10 +714,12 @@
         "reason": "Spreads the exact native array of Node or string arguments into Element.replaceChildren.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "ParentNode.replaceChildren", "semantics": "preserving"},
         "access": {"kind": "method", "member": "replaceChildren", "spreadLast": true},
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "proofParameters": ["NodeOrText.Item α"],
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
-          {"name": "children", "type": {"lean": "Lean.Vir.Js.Array (NodeOrText)", "representation": "js-resource"}}
+          {"name": "children", "type": {"lean": "Lean.Vir.Js.Array α", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -976,17 +935,6 @@
           { "name": "value", "type": { "lean": "String", "representation": "lean-owned" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.canvas-style.of-string", "group": "canvas-2d", "target": "js.value.browser.canvasStyle.string",
-        "lean": "Lean.Vir.Browser.CanvasStyle.ofString", "marker": "vir_js_explicit_conversion",
-        "reason": "Explicitly injects a Lean-owned string into the string arm of the exact JavaScript CanvasStyle union without changing its value.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [
-          { "name": "style", "type": { "lean": "String", "representation": "lean-owned" } }
-        ],
-        "result": { "type": { "lean": "CanvasStyle", "representation": "js-resource" } }
       },
       {
         "id": "browser.event.formValue",
@@ -1344,7 +1292,7 @@
     {
       "id": "canvas-2d",
       "title": "Canvas 2D",
-      "targets": ["browser.canvas2d.*", "js.value.browser.canvasStyle.*"],
+      "targets": ["browser.canvas2d.*"],
       "lean": { "public": ["Lean.Vir.Browser.CanvasRenderingContext2D", "Lean.Vir.Browser.CanvasStyle", "Lean.Vir.Browser.TextMetrics"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["CanvasRenderingContext2D", "TextMetrics"] },
       "mappings": [

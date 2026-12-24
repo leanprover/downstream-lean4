@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import ts from "typescript";
 import { repositoryRoot } from "../repository-paths.mjs";
 import { validateLeanIdentifier } from "./lean-syntax.mjs";
+import { planUnions, renderUnions } from "./unions.mjs";
 
 function readHierarchy(config) {
   const files = [...new Set(config.roots.flatMap(root => root.upstream?.declarations ?? [])
@@ -16,9 +17,11 @@ function readHierarchy(config) {
   const interfaces = new Map();
   const attributes = new Map();
   const constructors = new Set();
+  const sources = [];
   for (const file of files) {
     const source = program.getSourceFile(file);
     if (!source) throw new Error(`missing TypeScript declarations: ${file}`);
+    sources.push(source);
     for (const statement of source.statements) {
       if (ts.isInterfaceDeclaration(statement)) {
         const name = statement.name.text;
@@ -48,7 +51,7 @@ function readHierarchy(config) {
       }
     }
   }
-  return { interfaces, attributes, constructors };
+  return { interfaces, attributes, constructors, sources };
 }
 
 // `readonly NAME: 1` declares a constant, which is a data property, not a getter.
@@ -109,12 +112,13 @@ export async function planNominalViews(config) {
   const generation = config.generation;
   const hierarchy = readHierarchy(config);
   const { interfaces, constructors } = hierarchy;
-  const { objects, standalone = [], parents = {}, handwrittenMethods = {}, brands = {} } = generation.views;
+  const { objects, standalone = [], parents = {}, handwrittenMethods = {}, brands = {}, unions = {} } = generation.views;
   const views = new Map();
   const active = new Set();
   const names = new Set();
   function add(id, isStandalone = false) {
     const existing = views.get(id);
+    if (existing?.standalone && !isStandalone) throw new Error(`${id} is a standalone view, not an interface view`);
     if (existing) return existing;
     if (active.has(id)) throw new Error(`cyclic nominal view inheritance at ${id}`);
     active.add(id);
@@ -143,7 +147,10 @@ export async function planNominalViews(config) {
     active.delete(id);
     return view;
   }
-  for (const id of standalone) add(id, true);
+  for (const id of Object.keys(unions)) {
+    if (objects.includes(id) || standalone.includes(id)) throw new Error(`union ${id} is also listed as another view`);
+  }
+  for (const id of [...standalone, ...Object.keys(unions)].sort()) add(id, true);
   for (const id of objects) add(id);
   for (const owner of Object.keys(handwrittenMethods)) {
     if (!names.has(owner)) throw new Error(`unknown owner of handwritten methods: ${owner}`);
@@ -152,6 +159,7 @@ export async function planNominalViews(config) {
     if (!views.has(view) || views.get(view).standalone) throw new Error(`brand ${view} is not a nominal object view`);
   }
   checkBrands(brands, hierarchy);
+  for (const union of planUnions(generation, hierarchy.sources, views)) views.get(union.name).union = union;
   return [...views.values()];
 }
 
@@ -178,7 +186,7 @@ export function checkAncestorMethods(views, operations) {
 }
 
 export function renderNominalViews(views) {
-  return views.map(({ name, standalone, direct, coercionParent }) => {
+  const declarations = views.map(({ name, standalone, direct, coercionParent, union }) => {
     const bases = direct.length === 0 ? ["Lean.Vir.Js.ObjectRef"] : direct.map(view => view.name);
     const primary = bases[0];
     const inheritance = standalone ? "" : ` extends ${bases.join(", ")}`;
@@ -192,8 +200,12 @@ export function renderNominalViews(views) {
         : "fun value => value.toObjectRef";
     const coe = standalone
       ? ""
-      : `\n\n@[inline] instance : CoeOut ${name} ${parent} where\n  coe := ${project}`;
-    return `/-- Exact native \`${name}\` view. -/
+      : `\n\n@[inline] instance : CoeOut ${name} ${parent} where\n  coe := ${project}` +
+        (coercionParent ? `\n\ninstance : Lean.Vir.Js.Extends ${name} ${parent} := .unsafeIntro` : "");
+    const description = union === undefined
+      ? `Exact native \`${name}\` view.`
+      : `The TypeScript union \`${union.typescript}\`. Pass a value of any of these types directly.`;
+    return `/-- ${description} -/
 @[vir_js_interface "${name}"]
 structure ${name}${inheritance} where
   private mk ::${field}
@@ -204,5 +216,7 @@ structure ${name}${inheritance} where
 @[inline] instance : Lean.Vir.JsHandleView ${name} where
   toHandle value := value.handle
   unsafeFromHandle := ${name}.unsafeFromHandle${coe}`;
-  }).join("\n\n");
+  });
+  // Arms are views too, so the coercions follow every declaration.
+  return [...declarations, ...renderUnions(views.flatMap(({ union }) => union ?? []))].join("\n\n");
 }

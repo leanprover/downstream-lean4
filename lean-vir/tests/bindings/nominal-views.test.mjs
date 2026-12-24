@@ -23,6 +23,7 @@ test("nominal views keep mixins and coerce through the constructor parent", () =
   assert.ok(html.direct.some(view => view.name === "ElementCSSInlineStyle"));
   const printed = renderNominalViews([html, byName.get("Timeout")]);
   assert.match(printed, /instance : CoeOut HTMLElement Element/);
+  assert.match(printed, /instance : Lean\.Vir\.Js\.Extends HTMLElement Element :=/);
   assert.doesNotMatch(printed, /CoeOut HTMLElement ElementCSSInlineStyle|CoeOut Timeout/);
   assert.match(printed, /structure Timeout where\s+private mk ::\s+handle : Lean.Vir.JsHandle/);
 });

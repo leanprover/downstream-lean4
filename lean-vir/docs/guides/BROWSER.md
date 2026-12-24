@@ -55,6 +55,19 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `currentTargetOption` gives `none`.
   Casts check the view's native brand (including cross-frame objects) and
   preserve exact JS identity.
+- **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
+  `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
+  with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
+  native check, which `CanvasGradient`, `CanvasPattern` and `DOMNode` do not
+  have. `as? Element` works. `replaceChildren` takes
+  an array of nodes, of strings, or of both: `el.replaceChildren (← js#[link])`.
+  To mix them, give the array its type first:
+  ```lean
+  let children : Js.Array NodeOrText ← js#[text, link]
+  el.replaceChildren children
+  ```
+  Unlike in TypeScript, a `Js.Array HTMLElement` is not a `Js.Array NodeOrText`.
+  A string pushed through the second type would be read back as an element.
 - **Nullable numbers:** A `number | null` getter returns
   `Js.Nullable (Js Float)`. Read it with
   `← (← input.getSelectionStart).toFloat?`, which gives an `Option Float`.
@@ -150,9 +163,10 @@ runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resou
   live) or bounding box (`SVGGraphicsElement.getBBox`) `SVGRect` coordinates
   via `SVGRect.getX`, `getY`, `getWidth`, and `getHeight`.
 - **Canvas 2D:** Acquire a nullable context with
-  `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Convert styles and
-  image sources explicitly via `CanvasStyle.ofString`/`ofJsString`/
-  `ofGradient`/`ofPattern` and `CanvasImageSource.ofCanvas`/`ofImage`. Drawing
+  `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Pass a string,
+  gradient or pattern as a style, as in `ctx.setFillStyle gradient` or
+  `ctx.setFillStyle (← js#"#2563eb")`, and any image, video or canvas as an
+  image source, as in `ctx.drawImage canvas 0 0`. Drawing
   operations take positional numbers and booleans; use `drawImage`,
   `drawImageScaled`, or `drawImageRegion` for the three image overloads, and
   `setLineDash` with `Js.Array (Js Float)`.

@@ -93,6 +93,18 @@ object * mk_lit_str(object * value) {
     return mk_ctor(11, { lit_val });
 }
 
+object * mk_lit_float(uint64_t bits) {
+    object * lit_val = lean_alloc_ctor(3, 0, sizeof(uint64_t));
+    lean_ctor_set_uint64(lit_val, 0, bits);
+    return mk_ctor(11, { lit_val });
+}
+
+object * mk_lit_float32(uint32_t bits) {
+    object * lit_val = lean_alloc_ctor(4, 0, sizeof(uint32_t));
+    lean_ctor_set_uint32(lit_val, 0, bits);
+    return mk_ctor(11, { lit_val });
+}
+
 object * mk_ctor_info(object * n, size_t tag, size_t size, size_t usize, size_t ssize) {
     return mk_ctor(0, { n, mk_nat(tag), mk_nat(size), mk_nat(usize), mk_nat(ssize) });
 }

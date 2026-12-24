@@ -16,6 +16,14 @@ const SDK_PAYLOADS = [
   ["js/vir-host-bindings.js", "web/src/vir-host-bindings.js"],
   ["js/vir-react-host-bindings.js", "web/src/vir-react-host-bindings.js"],
   ["js/vir-react-dom-client.js", "web/src/vir-react-dom-client.js"],
+  // Type declarations for strict TypeScript hosts. They need no installed types.
+  ["js/vir-runtime.d.ts", "web/src/vir-runtime.d.ts"],
+  ["js/vir-runtime-node.d.ts", "web/src/vir-runtime-node.d.ts"],
+  ["js/vir-host-bindings.d.ts", "web/src/vir-host-bindings.d.ts"],
+  ["js/vir-react-host-bindings.d.ts", "web/src/vir-react-host-bindings.d.ts"],
+  ["js/native-value-interfaces.d.ts", "web/src/native-value-interfaces.d.ts"],
+  // Describes a resource bundle's runtime.js, which this archive does not ship.
+  ["js/resource-program.d.ts", "web/src/resource-program.d.ts"],
   ["js/host-boundary.js", "web/src/host-boundary.js"],
   ["js/runtime/call-timing.js", "web/src/runtime/call-timing.js"],
   ["js/runtime/cleanup.js", "web/src/runtime/cleanup.js"],
@@ -96,7 +104,7 @@ export function sdkPayloads(repositoryRoot, env = process.env) {
 }
 
 export const SDK_JS_MODULES = SDK_PAYLOADS.map(([dest]) => dest)
-  .filter((dest) => dest.startsWith("js/"))
+  .filter((dest) => dest.startsWith("js/") && dest.endsWith(".js"))
   .map((dest) => dest.slice("js/".length));
 
 export function sdkArchiveEntries(root = "lean-vir-sdk") {

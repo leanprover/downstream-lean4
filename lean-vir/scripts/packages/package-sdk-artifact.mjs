@@ -147,6 +147,10 @@ SDK host code should import the entry modules directly under js/:
   js/vir-host-bindings.js
   js/vir-react-host-bindings.js
 
+Each entry module has TypeScript declarations beside it. js/resource-program.d.ts
+describes the runtime.js module of a resource bundle, which is not in this SDK.
+No TypeScript tools are needed to use the SDK.
+
 Nested js/runtime/, js/resources/, js/host/, and js/react/ modules are shipped so those entry
 modules can resolve relative imports. They remain internal implementation
 modules and may change with the matching lean_vir revision.

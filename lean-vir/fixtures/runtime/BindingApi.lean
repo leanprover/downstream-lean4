@@ -828,6 +828,63 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onError)
   AbortSignal.aborted signal
 
+/-! A TypeScript union accepts each of its arms directly, subclasses included,
+and passes the same JavaScript value. `as?` narrows it back. -/
+
+example (ctx : CanvasRenderingContext2D) (gradient : CanvasGradient) : DomM Unit := ctx.setFillStyle gradient
+example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle (← js#"#0f172a")
+example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) : DomM Unit := ctx.drawImage canvas 0 0
+example (element : HTMLElement) (hidden : Bool) : DomM Unit := do element.setHidden (← JsValue.ofBool hidden)
+example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenState.untilFound)
+example (link : HTMLAnchorElement) : NodeOrText := link
+example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
+
+-- `replaceChildren` takes an array of nodes, of strings, or of both. A mixed
+-- array needs its type, because the first element decides it otherwise.
+example (element : Element) (link : HTMLAnchorElement) : DomM Unit := do
+  element.replaceChildren (← js#[link])
+example (element : Element) (text : Js.String) : DomM Unit := do
+  element.replaceChildren (← js#[text, js#"more"])
+example (element : Element) (text : Js.String) (link : HTMLAnchorElement) : DomM Unit := do
+  let children : Js.Array NodeOrText ← js#[text, link]
+  element.replaceChildren children
+example (element : Element) : DomM Unit := do element.replaceChildren (← js#[])
+example (element : Element) : DomM Unit := do element.replaceChildren (← Js.Array.empty)
+example (element : Element) (nodes : Js.Array DOMNode) : DomM Unit := element.replaceChildren nodes
+
+example (_ctx : CanvasRenderingContext2D) (_canvas : HTMLCanvasElement) (_event : Event) : True := by
+  fail_if_success have _ := _ctx.setFillStyle _canvas
+  fail_if_success have _ := _ctx.drawImage _event 0 0
+  fail_if_success have _ : NodeOrText := _event
+  fail_if_success have _ : Js.Array Js.String → Js.Array CanvasStyle := fun _array => _array
+  trivial
+
+-- A mutable array never changes its element type. Otherwise a string pushed
+-- through the second view would be read back as a link through the first one.
+example (_element : Element) (_events : Js.Array Event) (_any : Js.Array Js.Any) : True := by
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array NodeOrText := fun _links => _links
+  fail_if_success have _ : Js.Array Js.String → Js.Array NodeOrText := fun _texts => _texts
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array Element := fun _links => _links
+  fail_if_success have _ : Js.Array NodeOrText → Js.Array DOMNode := fun _items => _items
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _events
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _any
+  fail_if_success have _ : NodeOrText.Item Event := inferInstance
+  trivial
+
+-- A coercion to a node can return another value, so it does not make an array of
+-- events a list of nodes. Each element of a typed array still goes through it.
+example (element : Element) (target : DOMNode) (_event : Event) (_events : Js.Array Event) : DomM Unit := by
+  letI : CoeOut Event DOMNode := ⟨fun _ => target⟩
+  fail_if_success exact element.replaceChildren _events
+  exact do
+    let children : Js.Array NodeOrText ← js#[_event]
+    element.replaceChildren children
+
+-- A library can declare that its own view extends a bound class.
+example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array Card) : DomM Unit :=
+  have : Js.Extends Card HTMLElement := .unsafeIntro
+  element.replaceChildren cards
+
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
 Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
 

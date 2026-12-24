@@ -206,7 +206,7 @@ one cleanup list per signal and one dismissal stack per document.
   `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,
   `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
-  (`CanvasStyle.ofString`, `EventListener.ofLean`) stay separate.
+  (`EventListener.ofLean`) stay separate.
   `browser.domException.*` reads the `name` and `message` of a caught
   `DOMException` ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#dom-exceptions)).
 - **React (`lean-vir/react-host-bindings`):** Passed to

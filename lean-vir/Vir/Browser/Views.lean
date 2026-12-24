@@ -27,7 +27,7 @@ structure AnimationFrame where
   toHandle value := value.handle
   unsafeFromHandle := AnimationFrame.unsafeFromHandle
 
-/-- Exact native `CanvasImageSource` view. -/
+/-- The TypeScript union `HTMLImageElement | SVGImageElement | HTMLVideoElement | HTMLCanvasElement | ImageBitmap | OffscreenCanvas | VideoFrame`. Pass a value of any of these types directly. -/
 @[vir_js_interface "CanvasImageSource"]
 structure CanvasImageSource where
   private mk ::
@@ -40,7 +40,7 @@ structure CanvasImageSource where
   toHandle value := value.handle
   unsafeFromHandle := CanvasImageSource.unsafeFromHandle
 
-/-- Exact native `CanvasStyle` view. -/
+/-- The TypeScript union `string | CanvasGradient | CanvasPattern`. Pass a value of any of these types directly. -/
 @[vir_js_interface "CanvasStyle"]
 structure CanvasStyle where
   private mk ::
@@ -53,7 +53,7 @@ structure CanvasStyle where
   toHandle value := value.handle
   unsafeFromHandle := CanvasStyle.unsafeFromHandle
 
-/-- Exact native `HiddenState` view. -/
+/-- The TypeScript union `boolean | "until-found"`. Pass a value of any of these types directly. -/
 @[vir_js_interface "HiddenState"]
 structure HiddenState where
   private mk ::
@@ -79,7 +79,7 @@ structure Interval where
   toHandle value := value.handle
   unsafeFromHandle := Interval.unsafeFromHandle
 
-/-- Exact native `NodeOrText` view. -/
+/-- The TypeScript union `Node | string`. Pass a value of any of these types directly. -/
 @[vir_js_interface "NodeOrText"]
 structure NodeOrText where
   private mk ::
@@ -150,6 +150,8 @@ structure AbortSignal extends EventTarget where
 @[inline] instance : CoeOut AbortSignal EventTarget where
   coe := AbortSignal.toEventTarget
 
+instance : Lean.Vir.Js.Extends AbortSignal EventTarget := .unsafeIntro
+
 /-- Exact native `CSSStyleDeclarationBase` view. -/
 @[vir_js_interface "CSSStyleDeclarationBase"]
 structure CSSStyleDeclarationBase extends Lean.Vir.Js.ObjectRef where
@@ -194,6 +196,8 @@ structure CSSStyleDeclaration extends CSSStyleProperties where
 
 @[inline] instance : CoeOut CSSStyleDeclaration CSSStyleProperties where
   coe := CSSStyleDeclaration.toCSSStyleProperties
+
+instance : Lean.Vir.Js.Extends CSSStyleDeclaration CSSStyleProperties := .unsafeIntro
 
 /-- Exact native `DOMException` view. -/
 @[vir_js_interface "DOMException"]
@@ -555,6 +559,8 @@ structure DOMRect extends DOMRectReadOnly where
 @[inline] instance : CoeOut DOMRect DOMRectReadOnly where
   coe := DOMRect.toDOMRectReadOnly
 
+instance : Lean.Vir.Js.Extends DOMRect DOMRectReadOnly := .unsafeIntro
+
 /-- Exact native `DOMRectList` view. -/
 @[vir_js_interface "DOMRectList"]
 structure DOMRectList extends Lean.Vir.Js.ObjectRef where
@@ -629,6 +635,8 @@ structure DOMNode extends EventTarget where
 
 @[inline] instance : CoeOut DOMNode EventTarget where
   coe := DOMNode.toEventTarget
+
+instance : Lean.Vir.Js.Extends DOMNode EventTarget := .unsafeIntro
 
 /-- Exact native `DocumentOrShadowRoot` view. -/
 @[vir_js_interface "DocumentOrShadowRoot"]
@@ -705,6 +713,8 @@ structure ParentNode extends DOMNode where
 @[inline] instance : CoeOut ParentNode DOMNode where
   coe := ParentNode.toDOMNode
 
+instance : Lean.Vir.Js.Extends ParentNode DOMNode := .unsafeIntro
+
 /-- Exact native `XPathEvaluatorBase` view. -/
 @[vir_js_interface "XPathEvaluatorBase"]
 structure XPathEvaluatorBase extends Lean.Vir.Js.ObjectRef where
@@ -734,6 +744,8 @@ structure Document extends DOMNode, DocumentOrShadowRoot, FontFaceSource, Global
 
 @[inline] instance : CoeOut Document DOMNode where
   coe := Document.toDOMNode
+
+instance : Lean.Vir.Js.Extends Document DOMNode := .unsafeIntro
 
 /-- Exact native `ARIAMixin` view. -/
 @[vir_js_interface "ARIAMixin"]
@@ -780,6 +792,8 @@ structure ChildNode extends DOMNode where
 @[inline] instance : CoeOut ChildNode DOMNode where
   coe := ChildNode.toDOMNode
 
+instance : Lean.Vir.Js.Extends ChildNode DOMNode := .unsafeIntro
+
 /-- Exact native `NonDocumentTypeChildNode` view. -/
 @[vir_js_interface "NonDocumentTypeChildNode"]
 structure NonDocumentTypeChildNode extends Lean.Vir.Js.ObjectRef where
@@ -824,6 +838,8 @@ structure Element extends DOMNode, ARIAMixin, Animatable, ChildNode, NonDocument
 
 @[inline] instance : CoeOut Element DOMNode where
   coe := Element.toDOMNode
+
+instance : Lean.Vir.Js.Extends Element DOMNode := .unsafeIntro
 
 /-- Exact native `ElementCSSInlineStyle` view. -/
 @[vir_js_interface "ElementCSSInlineStyle"]
@@ -885,6 +901,8 @@ structure UIEvent extends Event where
 @[inline] instance : CoeOut UIEvent Event where
   coe := UIEvent.toEvent
 
+instance : Lean.Vir.Js.Extends UIEvent Event := .unsafeIntro
+
 /-- Exact native `FocusEvent` view. -/
 @[vir_js_interface "FocusEvent"]
 structure FocusEvent extends UIEvent where
@@ -899,6 +917,8 @@ structure FocusEvent extends UIEvent where
 
 @[inline] instance : CoeOut FocusEvent UIEvent where
   coe := FocusEvent.toUIEvent
+
+instance : Lean.Vir.Js.Extends FocusEvent UIEvent := .unsafeIntro
 
 /-- Exact native `ElementContentEditable` view. -/
 @[vir_js_interface "ElementContentEditable"]
@@ -945,6 +965,8 @@ structure HTMLElement extends Element, ElementCSSInlineStyle, ElementContentEdit
 @[inline] instance : CoeOut HTMLElement Element where
   coe := HTMLElement.toElement
 
+instance : Lean.Vir.Js.Extends HTMLElement Element := .unsafeIntro
+
 /-- Exact native `HTMLHyperlinkElementUtils` view. -/
 @[vir_js_interface "HTMLHyperlinkElementUtils"]
 structure HTMLHyperlinkElementUtils extends Lean.Vir.Js.ObjectRef where
@@ -975,6 +997,8 @@ structure HTMLAnchorElement extends HTMLElement, HTMLHyperlinkElementUtils where
 @[inline] instance : CoeOut HTMLAnchorElement HTMLElement where
   coe := HTMLAnchorElement.toHTMLElement
 
+instance : Lean.Vir.Js.Extends HTMLAnchorElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLCanvasElement` view. -/
 @[vir_js_interface "HTMLCanvasElement"]
 structure HTMLCanvasElement extends HTMLElement where
@@ -989,6 +1013,8 @@ structure HTMLCanvasElement extends HTMLElement where
 
 @[inline] instance : CoeOut HTMLCanvasElement HTMLElement where
   coe := HTMLCanvasElement.toHTMLElement
+
+instance : Lean.Vir.Js.Extends HTMLCanvasElement HTMLElement := .unsafeIntro
 
 /-- Exact native `History` view. -/
 @[vir_js_interface "History"]
@@ -1020,6 +1046,8 @@ structure HTMLDetailsElement extends HTMLElement where
 @[inline] instance : CoeOut HTMLDetailsElement HTMLElement where
   coe := HTMLDetailsElement.toHTMLElement
 
+instance : Lean.Vir.Js.Extends HTMLDetailsElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLDivElement` view. -/
 @[vir_js_interface "HTMLDivElement"]
 structure HTMLDivElement extends HTMLElement where
@@ -1035,6 +1063,8 @@ structure HTMLDivElement extends HTMLElement where
 @[inline] instance : CoeOut HTMLDivElement HTMLElement where
   coe := HTMLDivElement.toHTMLElement
 
+instance : Lean.Vir.Js.Extends HTMLDivElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLImageElement` view. -/
 @[vir_js_interface "HTMLImageElement"]
 structure HTMLImageElement extends HTMLElement where
@@ -1049,6 +1079,8 @@ structure HTMLImageElement extends HTMLElement where
 
 @[inline] instance : CoeOut HTMLImageElement HTMLElement where
   coe := HTMLImageElement.toHTMLElement
+
+instance : Lean.Vir.Js.Extends HTMLImageElement HTMLElement := .unsafeIntro
 
 /-- Exact native `PopoverTargetAttributes` view. -/
 @[vir_js_interface "PopoverTargetAttributes"]
@@ -1080,6 +1112,8 @@ structure HTMLInputElement extends HTMLElement, PopoverTargetAttributes where
 @[inline] instance : CoeOut HTMLInputElement HTMLElement where
   coe := HTMLInputElement.toHTMLElement
 
+instance : Lean.Vir.Js.Extends HTMLInputElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLMediaElement` view. -/
 @[vir_js_interface "HTMLMediaElement"]
 structure HTMLMediaElement extends HTMLElement where
@@ -1095,6 +1129,8 @@ structure HTMLMediaElement extends HTMLElement where
 @[inline] instance : CoeOut HTMLMediaElement HTMLElement where
   coe := HTMLMediaElement.toHTMLElement
 
+instance : Lean.Vir.Js.Extends HTMLMediaElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLVideoElement` view. -/
 @[vir_js_interface "HTMLVideoElement"]
 structure HTMLVideoElement extends HTMLMediaElement where
@@ -1109,6 +1145,8 @@ structure HTMLVideoElement extends HTMLMediaElement where
 
 @[inline] instance : CoeOut HTMLVideoElement HTMLMediaElement where
   coe := HTMLVideoElement.toHTMLMediaElement
+
+instance : Lean.Vir.Js.Extends HTMLVideoElement HTMLMediaElement := .unsafeIntro
 
 /-- Exact native `ImageBitmap` view. -/
 @[vir_js_interface "ImageBitmap"]
@@ -1155,6 +1193,8 @@ structure KeyboardEvent extends UIEvent where
 @[inline] instance : CoeOut KeyboardEvent UIEvent where
   coe := KeyboardEvent.toUIEvent
 
+instance : Lean.Vir.Js.Extends KeyboardEvent UIEvent := .unsafeIntro
+
 /-- Exact native `Location` view. -/
 @[vir_js_interface "Location"]
 structure Location extends Lean.Vir.Js.ObjectRef where
@@ -1185,6 +1225,8 @@ structure MouseEvent extends UIEvent where
 @[inline] instance : CoeOut MouseEvent UIEvent where
   coe := MouseEvent.toUIEvent
 
+instance : Lean.Vir.Js.Extends MouseEvent UIEvent := .unsafeIntro
+
 /-- Exact native `OffscreenCanvas` view. -/
 @[vir_js_interface "OffscreenCanvas"]
 structure OffscreenCanvas extends EventTarget where
@@ -1199,6 +1241,8 @@ structure OffscreenCanvas extends EventTarget where
 
 @[inline] instance : CoeOut OffscreenCanvas EventTarget where
   coe := OffscreenCanvas.toEventTarget
+
+instance : Lean.Vir.Js.Extends OffscreenCanvas EventTarget := .unsafeIntro
 
 /-- Exact native `Path2D` view. -/
 @[vir_js_interface "Path2D"]
@@ -1230,6 +1274,8 @@ structure PointerEvent extends MouseEvent where
 @[inline] instance : CoeOut PointerEvent MouseEvent where
   coe := PointerEvent.toMouseEvent
 
+instance : Lean.Vir.Js.Extends PointerEvent MouseEvent := .unsafeIntro
+
 /-- Exact native `PopStateEvent` view. -/
 @[vir_js_interface "PopStateEvent"]
 structure PopStateEvent extends Event where
@@ -1244,6 +1290,8 @@ structure PopStateEvent extends Event where
 
 @[inline] instance : CoeOut PopStateEvent Event where
   coe := PopStateEvent.toEvent
+
+instance : Lean.Vir.Js.Extends PopStateEvent Event := .unsafeIntro
 
 /-- Exact native `ResizeObserver` view. -/
 @[vir_js_interface "ResizeObserver"]
@@ -1335,6 +1383,8 @@ structure SVGElement extends Element, ElementCSSInlineStyle, GlobalEventHandlers
 @[inline] instance : CoeOut SVGElement Element where
   coe := SVGElement.toElement
 
+instance : Lean.Vir.Js.Extends SVGElement Element := .unsafeIntro
+
 /-- Exact native `SVGTests` view. -/
 @[vir_js_interface "SVGTests"]
 structure SVGTests extends Lean.Vir.Js.ObjectRef where
@@ -1365,6 +1415,8 @@ structure SVGGraphicsElement extends SVGElement, SVGTests where
 @[inline] instance : CoeOut SVGGraphicsElement SVGElement where
   coe := SVGGraphicsElement.toSVGElement
 
+instance : Lean.Vir.Js.Extends SVGGraphicsElement SVGElement := .unsafeIntro
+
 /-- Exact native `SVGURIReference` view. -/
 @[vir_js_interface "SVGURIReference"]
 structure SVGURIReference extends Lean.Vir.Js.ObjectRef where
@@ -1394,6 +1446,8 @@ structure SVGImageElement extends SVGGraphicsElement, SVGURIReference where
 
 @[inline] instance : CoeOut SVGImageElement SVGGraphicsElement where
   coe := SVGImageElement.toSVGGraphicsElement
+
+instance : Lean.Vir.Js.Extends SVGImageElement SVGGraphicsElement := .unsafeIntro
 
 /-- Exact native `SVGRect` view. -/
 @[vir_js_interface "SVGRect"]
@@ -1454,6 +1508,8 @@ structure SVGSVGElement extends SVGGraphicsElement, SVGFitToViewBox, WindowEvent
 
 @[inline] instance : CoeOut SVGSVGElement SVGGraphicsElement where
   coe := SVGSVGElement.toSVGGraphicsElement
+
+instance : Lean.Vir.Js.Extends SVGSVGElement SVGGraphicsElement := .unsafeIntro
 
 /-- Exact native `TextMetrics` view. -/
 @[vir_js_interface "TextMetrics"]
@@ -1650,6 +1706,8 @@ structure WheelEvent extends MouseEvent where
 @[inline] instance : CoeOut WheelEvent MouseEvent where
   coe := WheelEvent.toMouseEvent
 
+instance : Lean.Vir.Js.Extends WheelEvent MouseEvent := .unsafeIntro
+
 /-- Exact native `AnimationFrameProvider` view. -/
 @[vir_js_interface "AnimationFrameProvider"]
 structure AnimationFrameProvider extends Lean.Vir.Js.ObjectRef where
@@ -1724,5 +1782,70 @@ structure Window extends EventTarget, AnimationFrameProvider, GlobalEventHandler
 
 @[inline] instance : CoeOut Window EventTarget where
   coe := Window.toEventTarget
+
+instance : Lean.Vir.Js.Extends Window EventTarget := .unsafeIntro
+
+@[inline] instance : Coe HTMLImageElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe SVGImageElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe HTMLVideoElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe HTMLCanvasElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe ImageBitmap CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe OffscreenCanvas CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe VideoFrame CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `CanvasImageSource` holds, as `typeof` and `instanceof` do. -/
+@[inline] def CanvasImageSource.as? (self : CanvasImageSource) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+@[inline] instance : Coe Lean.Vir.Js.String CanvasStyle where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe CanvasGradient CanvasStyle where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe CanvasPattern CanvasStyle where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `CanvasStyle` holds, as `typeof` and `instanceof` do. -/
+@[inline] def CanvasStyle.as? (self : CanvasStyle) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+@[inline] instance : Coe (Lean.Vir.Js Bool) HiddenState where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- The `"until-found"` value of `HiddenState`. -/
+def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
+  return Lean.Vir.JsHandleView.unsafeCast (← Lean.Vir.JsValue.ofString "until-found")
+
+/-- Checks which type a `HiddenState` holds, as `typeof` and `instanceof` do. -/
+@[inline] def HiddenState.as? (self : HiddenState) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+@[inline] instance : Coe DOMNode NodeOrText where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe Lean.Vir.Js.String NodeOrText where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `NodeOrText` holds, as `typeof` and `instanceof` do. -/
+@[inline] def NodeOrText.as? (self : NodeOrText) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
 end Lean.Vir.Browser

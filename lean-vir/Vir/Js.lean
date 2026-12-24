@@ -166,6 +166,14 @@ macro_rules
       $[$writes:doElem]*
       pure $object)
 
+/-- Fills a new native array. The element type comes from the expected type, so
+the elements coerce to it. -/
+@[inline] def Construction.array [Monad m] [MonadLiftT RuntimeM m]
+    (fill : Lean.Vir.Js.Array α → m Unit) : m (Lean.Vir.Js.Array α) := do
+  let array ← (Lean.Vir.Js.Array.empty : RuntimeM (Lean.Vir.Js.Array α))
+  fill array
+  return array
+
 /-- Native array construction without an intermediate Lean array. -/
 scoped syntax "js#[" term,* "]" : term
 
@@ -176,10 +184,9 @@ macro_rules
     let writes ← values.getElems.mapM fun value => do
       let value ← liftConstructionString value
       `(doElem| Lean.Vir.Js.Construction.element $array $value)
-    `(do
-      let $array ← Lean.Vir.Js.Array.empty
+    `(Lean.Vir.Js.Construction.array fun $array => do
       $[$writes:doElem]*
-      pure $array)
+      pure ())
 
 /-- Expected JavaScript shape rejected by a checked cast. -/
 structure TypeConvError where

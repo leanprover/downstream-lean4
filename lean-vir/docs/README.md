@@ -58,7 +58,7 @@ experimental.
   lifetime, rollback, UI cleanup, and runtime disposal.
 - [Native value interfaces](reference/NATIVE_VALUE_INTERFACES.md): boundary
   descriptor design, tagged `Option` rationale, and
-  [TypeScript grammar](reference/native-value-interfaces.ts).
+  [TypeScript grammar](../web/src/native-value-interfaces.d.ts).
 - [Package generator](reference/GENERATE_PACKAGE.md): module inputs, closure
   selection, version matrix, and `.irpkg` emission.
 - [IR package format](reference/IRPKG_FORMAT.md): binary sections, embedded

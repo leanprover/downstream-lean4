@@ -11,6 +11,7 @@ public import Vir.Browser
 public import fixtures.FormatPretty
 
 open Lean.Vir Lean.Vir.Browser
+open scoped Lean.Vir.Js
 
 @[vir_js "test.resources.hostLabel"]
 public opaque Vir.Resources.Test.hostLabel : RuntimeM Js.String
@@ -77,7 +78,7 @@ public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
   let blurred ← Document.getActiveElement doc
   HTMLElement.setHidden parent (← HiddenState.untilFound)
   let hidden ← HTMLElement.getHidden parent
-  HTMLElement.setHidden parent (← HiddenState.ofBool false)
+  HTMLElement.setHidden parent (← JsValue.ofBool false)
   let hostHash ← Location.getHash (← Window.getLocation (← Window.current))
   Js.Array.ofArray #[
     Js.erase (← Document.getBody doc), Js.erase (← Document.getDocumentElement doc),
@@ -100,8 +101,19 @@ public def narrowInputElement (element : Element) : DomM (Js.Nullable HTMLInputE
 public def replaceContent (element : @& Element) (child : @& Element) : DomM Unit :=
   do
     let text ← JsValue.ofString "VIR"
-    Element.replaceChildren element (← Js.Array.ofArray #[
-      NodeOrText.ofString text, NodeOrText.ofNode child])
+    let children : Js.Array NodeOrText ← js#[text, child]
+    Element.replaceChildren element children
+
+/-- Replaces the content with an array of nodes, then of strings, then with nothing. -/
+@[vir_export]
+public def replaceContentByType (element : @& Element) (nodes : @& Js.Array HTMLElement)
+    (texts : @& Js.Array Js.String) : DomM (Js.Array Js.Any) := do
+  element.replaceChildren nodes
+  let first ← element.getTextContent
+  element.replaceChildren texts
+  let second ← element.getTextContent
+  element.replaceChildren (← js#[])
+  js#[Js.erase first, Js.erase second, Js.erase (← element.getTextContent)]
 
 @[vir_export]
 public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
@@ -294,13 +306,13 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   let path ← Path2D.create
   Path2D.rect path zero zero one one
   CanvasRenderingContext2D.clipPath ctx path (← JsValue.ofString "nonzero")
-  CanvasRenderingContext2D.setFillStyle ctx (CanvasStyle.ofGradient gradient)
+  CanvasRenderingContext2D.setFillStyle ctx gradient
   CanvasRenderingContext2D.fillRect ctx zero zero two one
   CanvasRenderingContext2D.restore ctx
   let radial ← CanvasRenderingContext2D.createRadialGradient ctx 0 0 0 0 0 1
   CanvasGradient.addColorStop radial zero green
   CanvasGradient.addColorStop radial one green
-  CanvasRenderingContext2D.setFillStyle ctx (CanvasStyle.ofGradient radial)
+  CanvasRenderingContext2D.setFillStyle ctx radial
   CanvasRenderingContext2D.beginPath ctx
   CanvasRenderingContext2D.roundRect ctx 0 0 1 1 zero
   CanvasRenderingContext2D.fill ctx
@@ -309,7 +321,7 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   let pixels ← Js.Uint8ClampedArray.ofBytes (ByteArray.mk #[0, 0, 255, 255])
   let blueImage ← ImageData.create pixels one one
   CanvasRenderingContext2D.putImageData ctx blueImage zero one
-  CanvasRenderingContext2D.drawImageRegion ctx (CanvasImageSource.ofCanvas canvas)
+  CanvasRenderingContext2D.drawImageRegion ctx canvas
     0 1 1 1 1 1 1 1
   let bytes ← CanvasRenderingContext2D.getImageData ctx zero zero (← HTMLCanvasElement.getWidth canvas) two
   let bytes ← ImageData.getRGBA8Data bytes
@@ -322,24 +334,38 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   CanvasRenderingContext2D.lineTo ctx 2 2
   CanvasRenderingContext2D.lineTo ctx 0 2
   CanvasRenderingContext2D.closePath ctx
-  CanvasRenderingContext2D.setFillStyle ctx (← CanvasStyle.ofString "#ff0000")
+  CanvasRenderingContext2D.setFillStyle ctx (← "#ff0000".toJs)
   CanvasRenderingContext2D.fill ctx
   CanvasRenderingContext2D.beginPath ctx
   CanvasRenderingContext2D.ellipse ctx 1.5 0.5 0.45 0.45 0 0 7 false
-  CanvasRenderingContext2D.setFillStyle ctx (← CanvasStyle.ofString "#ffffff")
+  CanvasRenderingContext2D.setFillStyle ctx (← "#ffffff".toJs)
   CanvasRenderingContext2D.fill ctx
   let curves ← ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 2 1)
   Js.Array.ofArray #[Js.erase bytes, Js.erase sourcePixels, Js.erase encoded, Js.erase curves]
+
+/-- Narrows a union back to an arm, for a string, a gradient, a boolean and a literal. -/
+@[vir_export]
+public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
+  let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return ← Js.Array.empty
+  let gradient ← ctx.createLinearGradient 0 0 1 0
+  ctx.setFillStyle gradient
+  let same ← ctx.getFillStyle
+  let gradientText ← same.as? Js.String
+  ctx.setFillStyle (← js#"#ff0000")
+  let some color ← (← ctx.getFillStyle).as? Js.String | return ← Js.Array.empty
+  let literal ← (← HiddenState.untilFound).as? (Js Bool)
+  let hidden ← (← canvas.getHidden).as? (Js Bool)
+  js#[Js.erase gradient, Js.erase same, Js.erase (← JsValue.ofBool gradientText.isNone), Js.erase color,
+    Js.erase (← JsValue.ofBool literal.isNone), Js.erase (← JsValue.ofBool hidden.isSome)]
 
 @[vir_export]
 public def canvasImageOverloads (canvas stamp : @& HTMLCanvasElement) :
     DomM (Js.Nullable (Js.Uint8ClampedArray)) := do
   let some ctx := Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas)
     | return ← Js.Nullable.null
-  let image := CanvasImageSource.ofCanvas stamp
-  CanvasRenderingContext2D.drawImage ctx image 0 0
-  CanvasRenderingContext2D.drawImageScaled ctx image 1 0 2 1
-  CanvasRenderingContext2D.drawImageRegion ctx image 0 0 1 1 3 0 1 1
+  CanvasRenderingContext2D.drawImage ctx stamp 0 0
+  CanvasRenderingContext2D.drawImageScaled ctx stamp 1 0 2 1
+  CanvasRenderingContext2D.drawImageRegion ctx stamp 0 0 1 1 3 0 1 1
   ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 4 1)
 
 private def svgCoordinates (rect : SVGRect) : DomM (Js.Array (Js Float)) :=
@@ -367,8 +393,8 @@ public def svgDrawing (mount : @& Element) : DomM (Js.Array Js.Any) := do
   Element.setAttribute rectElement (← JsValue.ofString "y") (← JsValue.ofString "3")
   Element.setAttribute rectElement (← JsValue.ofString "width") (← JsValue.ofString "5")
   Element.setAttribute rectElement (← JsValue.ofString "height") (← JsValue.ofString "7")
-  Element.replaceChildren svgElement (← Js.Array.ofArray #[NodeOrText.ofNode rectElement])
-  Element.replaceChildren mount (← Js.Array.ofArray #[NodeOrText.ofNode svgElement])
+  Element.replaceChildren svgElement (← Js.Array.ofArray #[rectElement])
+  Element.replaceChildren mount (← Js.Array.ofArray #[svgElement])
   let viewBox ← SVGAnimatedRect.getBaseVal (← SVGSVGElement.getViewBox root)
   let bbox ← SVGGraphicsElement.getBBox shape
   let original ← svgCoordinates viewBox

@@ -445,7 +445,7 @@ assert.equal(
 );
 assert.equal(generatedFillStyleGetter?.receiver.argument.name, "ctx");
 assert.equal(generatedFillStyleGetter?.result.lean, "CanvasStyle");
-assert.match(generatedFillStyleGetter?.exception.reason, /full string, CanvasGradient, and CanvasPattern union/u);
+assert.equal(generatedFillStyleGetter?.exception ?? null, null);
 assert.equal(generatedFillStyleGetter?.semantics.relation, "preserving");
 assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
   status: "preserving",
@@ -453,9 +453,6 @@ assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
 });
 assert.equal(generatedFillStyleSetter?.arguments[0].name, "style");
 assert.equal(generatedFillStyleSetter?.arguments[0].type, "CanvasStyle");
-assert.ok(canvasRoot?.generatedOperations.some((operation) =>
-  operation.host.target === "js.value.browser.canvasStyle.string" &&
-  operation.protocol?.upstreamRelation.kind === "vir-owned"));
 
 const canvasLineWidth = canvasRoot?.coverage.members.find((member) =>
   member.id === "CanvasRenderingContext2D.lineWidth");

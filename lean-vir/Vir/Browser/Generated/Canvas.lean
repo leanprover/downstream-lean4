@@ -174,13 +174,13 @@ opaque fillRect
     (h : Float) :
     DomM Unit
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
+/-- Native getter `CanvasRenderingContext2D.fillStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
 @[vir_js "browser.canvas2d.getFillStyle"]
 opaque getFillStyle
     (ctx : @& CanvasRenderingContext2D) :
     DomM (CanvasStyle)
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
+/-- Native setter `CanvasRenderingContext2D.fillStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
 @[vir_js "browser.canvas2d.setFillStyleValue"]
 opaque setFillStyle
     (ctx : @& CanvasRenderingContext2D)
@@ -438,13 +438,13 @@ opaque strokeRect
     (h : Float) :
     DomM Unit
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
+/-- Native getter `CanvasRenderingContext2D.strokeStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
 @[vir_js "browser.canvas2d.getStrokeStyle"]
 opaque getStrokeStyle
     (ctx : @& CanvasRenderingContext2D) :
     DomM (CanvasStyle)
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
+/-- Native setter `CanvasRenderingContext2D.strokeStyle`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
 @[vir_js "browser.canvas2d.setStrokeStyleValue"]
 opaque setStrokeStyle
     (ctx : @& CanvasRenderingContext2D)
@@ -525,16 +525,6 @@ opaque clipPath
     DomM Unit
 
 end CanvasRenderingContext2D
-
-namespace CanvasStyle
-
-/-- Native protocol operation `browser.canvas-style.of-string`. -/
-@[vir_js_explicit_conversion "js.value.browser.canvasStyle.string"]
-opaque ofString
-    (style : @& String) :
-    Lean.Vir.RuntimeM (CanvasStyle)
-
-end CanvasStyle
 
 namespace HTMLCanvasElement
 

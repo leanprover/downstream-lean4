@@ -26,7 +26,6 @@ import {
   COMMON_BINDINGS,
   CONSOLE_BINDINGS,
 } from "./host/vir-common-host-bindings.js";
-import { identityBindings } from "./host/vir-js-value-bindings.js";
 export {
   createCommonHostBindings,
   createConsoleHostBindings,
@@ -60,7 +59,6 @@ const CANVAS_BINDINGS = Object.freeze({
     const pixels = image.data;
     return image.pixelFormat === "rgba-float16" ? null : pixels;
   },
-  ...identityBindings("js.value.browser.canvasStyle", ["string"]),
 });
 
 export function createBrowserCanvasHostBindings() {

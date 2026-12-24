@@ -78,8 +78,8 @@ def mount : DomM Unit := do
               let text ← Lean.Vir.JsValue.ofString "CanvasRenderingContext2D is unavailable"
               Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)
           | some ctx =>
-              CanvasRenderingContext2D.setFillStyle ctx (← CanvasStyle.ofString "#2563eb")
-              CanvasRenderingContext2D.setStrokeStyle ctx (← CanvasStyle.ofString "#0f172a")
+              CanvasRenderingContext2D.setFillStyle ctx (← "#2563eb".toJs)
+              CanvasRenderingContext2D.setStrokeStyle ctx (← "#0f172a".toJs)
               CanvasRenderingContext2D.setLineWidth ctx 3.0
               let text ← Lean.Vir.JsValue.ofString "Lean VIR"
               let metrics ← CanvasRenderingContext2D.measureText ctx text

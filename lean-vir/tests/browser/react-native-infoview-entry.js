@@ -257,6 +257,10 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     "a failing first child prevents later child effects and array publication");
     const childDefinitionFailure = new Error("JSX child array definition failed");
     const beforeChildDefinitionFailure = arrayCallCount;
+    // An inherited index makes storing the first child use defineProperty.
+    const { length: prototypeLength } = Array.prototype;
+    const prototypeIndex = Object.getOwnPropertyDescriptor(Array.prototype, "0");
+    Object.defineProperty(Array.prototype, "0", { value: undefined, writable: true, configurable: true });
     try {
       Object.defineProperty = (target, name, descriptor) => {
         if (Array.isArray(target) && name === 0 && descriptor.value === "first")
@@ -267,7 +271,12 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
       try {
         runtime.call(childEntry, value => childOrder.push(value), "first", "second");
       } catch (error) { caught = error; }
-    } finally { Object.defineProperty = defineProperty; }
+    } finally {
+      Object.defineProperty = defineProperty;
+      if (prototypeIndex) defineProperty(Array.prototype, "0", prototypeIndex);
+      else delete Array.prototype[0];
+      Array.prototype.length = prototypeLength;
+    }
     check(caught === childDefinitionFailure &&
       JSON.stringify(childOrder.slice(-2)) === JSON.stringify(["first", "second"]) &&
       arrayCallCount === beforeChildDefinitionFailure,

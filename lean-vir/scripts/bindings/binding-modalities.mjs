@@ -10,6 +10,7 @@ import {
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
+import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
 const immediateTypeScriptScalars = new Map([
@@ -482,6 +483,14 @@ function translateType(shape, generation, profile, context, symbols) {
       typeProvenance(`generation.resources.${shape.id}`, `TypeScript ${shape.id} uses Lean marker ${marker}`),
       typeProvenance("generation.abiProfile.resource.constructor", `resource constructor ${profile.resource.constructor}`),
     ]);
+  }
+  if (shape?.kind === "union") {
+    const union = unionForShape(generation.views?.unions, shape);
+    if (union !== undefined) {
+      return translatedType(union, "js-resource", [
+        typeProvenance(`generation.views.unions.${union}`, `TypeScript union uses Lean view ${union}`),
+      ]);
+    }
   }
   throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
 }

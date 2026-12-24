@@ -167,7 +167,7 @@ try {
     (consumed and closed even on cancellation; accept only from a trusted owner).
 - **Optional on `createProgram`:**
   - `expectedExports?: Readonly<Record<string, { args: readonly BoundaryInterface[]; result: BoundaryInterface; effect: Effect }>>`
-    (types in [native-value-interfaces.ts](native-value-interfaces.ts))
+    (types in [native-value-interfaces.d.ts](../../web/src/native-value-interfaces.d.ts))
   - `signal?: AbortSignal`
   - `onProgress?: (event: { phase: string; loaded: number | null; total: number | null }) => void`
     (also accepted by `prepareProgramAssets`; see

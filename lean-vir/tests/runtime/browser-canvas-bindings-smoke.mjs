@@ -104,13 +104,8 @@ canvasBindings["browser.canvas2d.arc"](ctx, 5, 6, 7, 0, 3.14);
 canvasBindings["browser.canvas2d.closePath"](ctx);
 canvasBindings["browser.canvas2d.fill"](ctx);
 canvasBindings["browser.canvas2d.stroke"](ctx);
-const fillStyle = canvasBindings["js.value.browser.canvasStyle.string"]("#f80");
-const strokeStyle =
-  canvasBindings["js.value.browser.canvasStyle.string"]("black");
-assert.equal(fillStyle, "#f80");
-assert.equal(strokeStyle, "black");
-canvasBindings["browser.canvas2d.setFillStyleValue"](ctx, fillStyle);
-canvasBindings["browser.canvas2d.setStrokeStyleValue"](ctx, strokeStyle);
+canvasBindings["browser.canvas2d.setFillStyleValue"](ctx, "#f80");
+canvasBindings["browser.canvas2d.setStrokeStyleValue"](ctx, "black");
 canvasBindings["browser.canvas2d.setLineWidth"](ctx, 2.25);
 assert.equal(canvasBindings["browser.canvas2d.getFillStyle"](ctx), "#f80");
 assert.equal(canvasBindings["browser.canvas2d.getStrokeStyle"](ctx), "black");

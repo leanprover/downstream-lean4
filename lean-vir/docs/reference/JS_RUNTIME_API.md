@@ -29,6 +29,45 @@ Always construct managed runtimes through `createVirRuntime`,
 `createProgram`—every managed instance has an attached `VirHostState`. Direct
 construction of `runtime/core.js` is an internal test harness operation only.
 
+### TypeScript
+
+The SDK ships a `.d.ts` file beside each entry module. TypeScript 5.0 or later
+finds them without further setup. JavaScript users can ignore them, and VIR
+never needs a TypeScript compiler.
+
+Calls return `unknown` unless you describe the exports you use:
+
+```ts
+import { createVirRuntime } from "./js/vir-runtime.js";
+
+interface GreeterExports {
+  "Greeter.greet": (name: string) => string;
+  "Greeter.count": () => bigint;
+}
+
+const vir = await createVirRuntime<GreeterExports>({ wasmUrl, irPackageSet });
+const text = vir.call("Greeter.greet", "Ada"); // string
+```
+
+VIR does not compare this interface with the loaded program. Take the types from
+[JS_VALUES.md](JS_VALUES.md), or pass `expectedExports` to check Lean signatures
+when a program is created.
+
+A resource bundle's `runtime.js` is imported by URL, so name its type at the
+import. The SDK's `js/resource-program.d.ts` describes it:
+
+```ts
+type Loader = typeof import("./js/resource-program.js");
+const { createProgram }: Loader = await import(runtimeModuleUrl);
+const program = await createProgram<GreeterExports>({ runtimeManifestUrl, programPackUrl });
+```
+
+If you depend on the `lean-vir` package instead of the SDK archive, use
+`typeof import("lean-vir/resource-program")`. That entry has types only.
+
+Node projects that set `lib` need `"DOM"` in it, which is where TypeScript keeps
+the `WebAssembly` types, unless they use `skipLibCheck`.
+
 ### Matching runtime assets
 
 **Always deploy JS runtime modules and Wasm binaries from the same VIR revision

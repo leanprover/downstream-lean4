@@ -217,9 +217,41 @@ one direction requires an explicit `{ "missing": true, "note": "..." }` mapping
 for the other (silently dropping it fails generation). Accessor mappings may
 set `receiverName` and setter `parameterName` for Lean binder spelling without
 creating a semantic exception; type or modality differences still require
-`generation.exceptions`. For example, Canvas `fillStyle`/`strokeStyle` use the
-opaque `CanvasStyle` marker for faithful getter/setter pairs, while
-`CanvasStyle.ofString` is a separate explicit conversion into the string arm.
+`generation.exceptions`.
+
+## Unions
+
+A union without null or undefined becomes an opaque view listed in
+`generation.views.unions`. Name its TypeScript `declaration`, which is a type
+alias (`CanvasImageSource`), a property (`HTMLElement.hidden`) or a method
+parameter (`ParentNode.replaceChildren.nodes`), and list its `arms`:
+
+```json
+"CanvasStyle": {
+  "declaration": "CanvasFillStrokeStyles.fillStyle",
+  "arms": ["string", "CanvasGradient", "CanvasPattern"]
+}
+```
+
+Generation fails if the arms differ from the declaration, repeat, or match
+another configured union. Each arm gets a `Coe`
+into the view that keeps the exact JavaScript value. A quoted literal arm, such
+as `'until-found'`, gets a definition instead (`HiddenState.untilFound`). `as?`
+narrows the view to any type with a `Js.Cast` instance. Every member with exactly
+these arms then uses the view, with no `generation.exceptions` entry. A member
+typed by an alias name, such as `CanvasImageSource`, also needs that name in
+`generation.resources`. Matching compares the types as written in the member, so
+one that reaches an arm through another alias, or lists only string literals,
+fails generation, as do other unions. A union view cannot take the name of a
+different TypeScript type, and no type parameter can share a name with the view
+or an arm. Only the resource of the same name can use the view.
+
+Do not add a coercion between `Js.Array` types. The array is mutable, so an
+element written through one type could be read back as the other. A binding that
+only reads a list takes `Js.Array α` with an evidence class in its
+`proofParameters`, as `replaceChildren` does with `NodeOrText.Item α`. Base that
+class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
+A `Coe` instance is not enough, because it can return another value.
 
 ## Method Selection
 

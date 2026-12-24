@@ -69,6 +69,19 @@
               "type": "object",
               "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
             },
+            "unions": {
+              "description": "TypeScript unions, keyed by Lean view. The declaration names a type alias, a property such as `HTMLElement.hidden`, or a method parameter such as `ParentNode.replaceChildren.nodes`, and must have exactly the listed arms. Each entry generates one coercion per type arm, one definition per string literal arm, and a checked `as?`.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["declaration", "arms"],
+                "properties": {
+                  "declaration": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*){0,2}$" },
+                  "arms": { "$ref": "#/$defs/nonemptyNames" }
+                }
+              }
+            },
             "brands": {
               "description": "Checked downcasts, keyed by view. The brand is a native getter that throws for any object without the view's internal slots, so it also accepts values from other realms. A mixin view names the classes whose getter it accepts. Each entry generates one `Js.Cast` instance.",
               "type": "object",
