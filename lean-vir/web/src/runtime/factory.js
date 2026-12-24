@@ -169,11 +169,11 @@ function createWasiProcess(hostState) {
   let internalPanic = null;
 
   const reportLine = (line) => {
-    // proc_exit follows and carries this text to the caller.
-    if (line.startsWith(INTERNAL_PANIC_PREFIX)) {
-      internalPanic = line.slice(INTERNAL_PANIC_PREFIX.length);
-      return;
-    }
+    // An internal panic exits right after its message, so proc_exit can carry
+    // that text to the caller. Any later line means it was ordinary output.
+    internalPanic = line.startsWith(INTERNAL_PANIC_PREFIX)
+      ? line.slice(INTERNAL_PANIC_PREFIX.length)
+      : null;
     try {
       console.error(line);
     } catch {}

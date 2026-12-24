@@ -282,6 +282,10 @@ def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
   keeps trigger focus holding the popup open). Drags ending outside preserve
   selected text. The hook owns inline positioning, size limits, and overflow
   while active—set size limits before opening.
+  When Suspense hides the component calling `useFloating`, the hook cancels
+  pending pointer leave and stops watching geometry. Your component keeps
+  the open state. On reveal, the hook reads the current refs after commit
+  and resumes tracking if the popup is still active.
 
 All three hooks skip DOM work during SSR. Replaceable attachments require
 [native `AbortSignal.any`](../reference/HOST_BINDINGS.md#active-resources).
@@ -343,6 +347,53 @@ without the signal keeps its own lifetime. With a
 [shared binding map](../reference/HOST_BINDINGS.md#active-resources), the
 application owns provider disposal. Unmount each UI before retiring its runtime.
 
+### Per-component Lean state (`Hooks.useLeanRef`)
+
+`RuntimeRef.new` allocates a fresh mutable Lean cell every time it runs. Inside
+a React component or custom hook, calling `RuntimeRef.new` at render time gives
+each render an independent cell — useful only for single-render or single-effect
+scratch state.
+
+When you need mutable Lean state that persists across renders of one mounted
+component instance (such as a click counter, cached Lean structure, or
+latest-commit flag), use `Hooks.useLeanRef initial : ReactM (RuntimeRef α)`
+instead of wiring `Hooks.useRef` and `LeanRef.toJSL`/`fromJSL` by hand. Read
+and write the ref inside event handlers or effects, not during render — use
+`Hooks.useState` for values that affect rendered output:
+
+```lean
+open Lean.Vir Lean.Vir.React
+
+def useClicks (initial : Nat) : ReactM (Unit → RuntimeM Nat) := do
+  let count ← Hooks.useLeanRef initial
+  return fun _ => do
+    count.modify (· + 1)
+    count.get
+```
+
+`Hooks.useLeanRef` keeps one stable `RuntimeRef` per mounted component instance
+across re-renders, Strict Mode replay, and `<Suspense>` hide/reveal (initially
+suspended render attempts that React discards before committing may reallocate
+cleanly), and starts fresh if the component unmounts and remounts.
+
+### Layout vs. passive effects under Suspense
+
+In React 19, hiding a subtree under `<Suspense>` tears down **layout effects**
+(`Hooks.useBrowserLayoutEffect`) immediately while leaving **passive effects**
+(`Hooks.useEffect`) mounted until unmount (rerunning whenever their dependencies
+change):
+
+- Use `Hooks.useBrowserLayoutEffect` as the lifetime owner for resources that
+  must stop while the component is hidden — especially timers, viewport or
+  resize observers, and inline positioning on portaled elements outside the
+  hidden subtree.
+- Use `Hooks.useEffect` for state that should survive a hide/reveal without
+  rebuilding (such as roving `tabindex` stops).
+- React attaches DOM `ref`s during the layout pass in tree order. A component
+  that renders *before* a sibling holding a target `ref` cannot observe that
+  sibling's `ref.current` inside `useBrowserLayoutEffect` on initial mount;
+  read cross-sibling refs in a passive `useEffect` (after layout refs commit).
+
 ## Implemented calls and gaps
 
 Exact signatures live in [Vir/React/Generated.lean](../../Vir/React/Generated.lean)
@@ -357,7 +408,7 @@ and [Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
 | `createPortal` | `createPortal children container` (default key; keeps React parent & lifetime) |
 | `useState` | `Hooks.useState` (initializer-first inference; no-arg overload omitted) |
 | `useReducer` / `dispatch` | `Hooks.useReducer`, `Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |
-| `useRef` | `Hooks.useRef`, `Ref.get`, `Ref.set` |
+| `useRef` | `Hooks.useRef`, `Hooks.useLeanRef`, `Ref.get`, `Ref.set` |
 | `useEffect` / `useLayoutEffect` | `Hooks.useEffect`, `Hooks.useBrowserLayoutEffect` (falls back to passive effect without `document`) |
 | `useMemo` / `useCallback` | `Hooks.useMemo`, `Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
 | `useContext` | `Hooks.useContext` (consumer only; context creation/provider bindings omitted) |

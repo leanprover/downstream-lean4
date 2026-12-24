@@ -149,6 +149,10 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
+  let count ← React.Hooks.useLeanRef (0 : Nat)
+  React.Hooks.useEffect do
+    count.modify (· + 1)
+    return none
   jsx%{<div>{← Js.Tuple2.first state}</div>}
 
 -- Host-import proofs are checked in their telescope and excluded from JS args.

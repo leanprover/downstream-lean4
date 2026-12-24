@@ -129,9 +129,13 @@ test("WASI stderr reaches console.error by line and internal panics reach the ca
   assert.throws(() => wasi.proc_exit(7), /^Error: WASI proc_exit\(7\)$/);
 
   write(new TextEncoder().encode("INTERNAL PANIC: out of memory\n"));
-  assert.equal(printed().length, 2, "the caller receives this text instead");
+  assert.equal(printed().at(-1), "INTERNAL PANIC: out of memory");
   assert.throws(() => wasi.proc_exit(1), (thrown) =>
     thrown.message === "Lean runtime error: out of memory" && thrown.cause.message === "WASI proc_exit(1)");
+
+  write(new TextEncoder().encode("PANIC: first\nINTERNAL PANIC: not an exit\nlast\n"));
+  assert.deepEqual(printed().slice(-3), ["PANIC: first", "INTERNAL PANIC: not an exit", "last"]);
+  assert.throws(() => wasi.proc_exit(7), /^Error: WASI proc_exit\(7\)$/, "only the final line explains an exit");
 });
 
 test("WASI clock writes only valid monotonic timestamps to the current memory", (t) => {

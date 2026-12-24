@@ -9,13 +9,13 @@ namespace Lean.Vir.React.Hooks
 open Browser
 open scoped Lean.Vir.Js
 
--- A stable ref can point at new nodes. Reconcile on each commit and cancel
--- an old attachment on either replacement or effect cleanup. Publish the
--- new slot inside Internal.attach so a failed setup rolls back immediately.
+-- The owner chooses the lifetime. Read nodes after all sibling refs commit,
+-- even when a stable ref points at a replacement node.
 private def useAttachment {α : Type}
+    (connect : (AbortSignal → DomM Unit) → ReactM Unit)
     (update : AbortSignal → RuntimeRef (Option α) → DomM Unit) : ReactM Unit := do
   let slot ← useRef (← Js.Nullable.null (α := JSL (AbortSignal × RuntimeRef (Option α))))
-  useEffect (deps := ← deps#[]) fun signal => do
+  connect fun signal => do
     let state ← RuntimeRef.new (none : Option α)
     Ref.Internal.resetOnDispose slot signal (← Js.Nullable.null)
     Ref.set slot (Js.Nullable.ofJs (← LeanRef.toJSL (signal, state)))
@@ -73,7 +73,11 @@ move focus without wrapping. The caller owns roles, activation and the selector
 for eligible items. Interactive ancestors and nested controls keep their keys. -/
 def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : ReactM Unit := do
   let stop ← useRef (← Js.Nullable.null (α := Element))
-  useAttachment (α := Roving) fun parent slot => do
+  -- Keep the tab stops across a Suspense hide. Rebuilding the group would
+  -- rewrite every item's tabindex and could disturb focus.
+  let connect := fun (start : AbortSignal → DomM Unit) => do
+    useEffect (deps := ← deps#[]) start
+  useAttachment (α := Roving) connect fun parent slot => do
     let root := Js.Nullable.toOption (← Ref.get group)
     let members ← match root with
       | some el => rovingMembers el items
@@ -359,11 +363,25 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
 and element size changes. Allow a short pointer crossing between the two regions.
 Keep the popup open for keyboard focus and while dragging to select its text.
 Set `pointerOpened` for pointer previews so a previously focused trigger
-does not keep them open. The caller owns the open state. -/
+does not keep them open. When Suspense hides the owner, pending leave and
+geometry tracking stop. Reveal reattaches to the current nodes if still
+active. The caller owns the open state. -/
 def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     (onLeave : DomM Unit) (pointerOpened : Bool := false) : ReactM Unit := do
-  -- Keep pending pointer travel and selection alive across unrelated renders.
-  useAttachment (α := Floating) fun parent slot => do
+  -- Suspense disconnects layout effects on hide but leaves passive effects
+  -- mounted. Cancel the old timer and geometry tracking in the layout phase.
+  -- On reveal, React 19 replays the latest committed setup even with empty deps.
+  let reconciled ← RuntimeRef.new false
+  js#let (_owner, refresh) ← useState (← Js.Nullable.null (α := AbortSignal))
+  let connect := fun (start : AbortSignal → DomM Unit) => do
+    useBrowserLayoutEffect (deps := ← deps#[]) fun signal => do
+      start signal
+      -- This flag belongs to one render. If React replays its layout setup
+      -- without rendering again, a memoized child needs a fresh passive pass.
+      if ← reconciled.get then
+        Js.Function.callVoid refresh (SetStateAction.ofValue (Js.Nullable.ofJs signal))
+  useAttachment (α := Floating) connect fun parent slot => do
+    reconciled.set active
     let origin := Js.Nullable.toOption (← Ref.get anchor)
     let surface := Js.Nullable.toOption (← Ref.get popup)
     if let some live ← slot.get then

@@ -5,6 +5,10 @@
    After a trapped callback, reinitialization attaches one fresh listener
    per control. `Tamagotchi.uiMountFromDom` now returns an optional native
    cleanup function in place of the listener count (#364).
+ - [react] Add `Hooks.useLeanRef` to persist a mutable Lean `RuntimeRef` across
+   renders, Strict Mode replay, and `<Suspense>` hide/reveal without manual
+   `useRef`/`JSL` boilerplate, and document layout vs. passive effect lifetimes
+   under `<Suspense>` (#378).
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
@@ -16,6 +20,9 @@
    Use `open Lean.Vir.React` and qualified hook names in place of selective
    imports of the two overloaded effects. The browser demo now mounts
    `ReactTamagotchi.View` and unmounts its root before disposing VIR.
+ - [react] `Hooks.useFloating` cancels pending pointer leave and disconnects
+   observers when Suspense hides the owner. It reconnects on reveal even
+   when React reuses a memoized popup.
  - [browser] Use `signal.subscribe source fun value => ...` for native sources
    that return a synchronous unsubscribe function. Cleanup also runs if the
    first notification closes the owner during setup. Schedule a cancellable

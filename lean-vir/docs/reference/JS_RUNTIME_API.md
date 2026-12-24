@@ -187,8 +187,8 @@ instances must call `_initialize()` once before any other export.
   `new Error(message)`. Both leave the runtime healthy.
 - **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
   through `console.error` and continue with the type's default value, as in
-  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) retire
-  the instance with `Lean runtime error: <message>`.
+  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) are
+  also reported there, and retire the instance with `Lean runtime error: <message>`.
 - **Fatal retirement:** A failed transactional rollback (`AggregateError`),
   resource-root table exhaustion, a pure host-import throw, an escaping Wasm
   trap, or any failure **after** package initializers start permanently retires
