@@ -55,7 +55,7 @@ for some `(u : S)`, `u * (s2 • m1 - s1 • m2) = 0` -/
 def r (a b : M × S) : Prop :=
   ∃ u : S, u • b.2 • a.1 = u • a.2 • b.1
 
-lemma oreEqv_eq_r : (OreLocalization.oreEqv S M).r = r S M := by
+lemma oreEqv_eq_r : (OreLocalization.oreEqv S M).Rel = r S M := by
   ext a b
   constructor
   · rintro ⟨u, v, h₁, h₂⟩
@@ -76,11 +76,14 @@ theorem r.isEquiv : IsEquiv _ (r S M) :=
       have hu2' := congr((u1 * s1) • $hu2.symm)
       simp only [← mul_smul, mul_comm, mul_left_comm] at hu1' hu2' ⊢
       rw [hu2', hu1']
-    symm := fun ⟨_, _⟩ ⟨_, _⟩ ⟨u, hu⟩ => ⟨u, hu.symm⟩ }
+    symm := fun ⟨u, hu⟩ => ⟨u, hu.symm⟩ }
 
 instance r.setoid : Setoid (M × S) where
-  r := r S M
-  iseqv := ⟨(r.isEquiv S M).refl, (r.isEquiv S M).symm _ _, (r.isEquiv S M).trans _ _ _⟩
+  Rel := r S M
+  equiv :=
+    { refl := (r.isEquiv S M).refl
+      symm := (r.isEquiv S M).symm
+      trans := (r.isEquiv S M).trans _ _ _ }
 
 /-- If `S` is a multiplicative subset of a ring `R` and `M` an `R`-module, then
 we can localize `M` by `S`.

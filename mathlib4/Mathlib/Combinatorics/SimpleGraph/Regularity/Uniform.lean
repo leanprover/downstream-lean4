@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.Order.Partition.Equipartition
 
 import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.SetTheory.Cardinal.Order
 
 /-!
 # Graph uniformity and uniform partitions
@@ -70,7 +69,7 @@ theorem IsUniform.mono {ε' : 𝕜} (h : ε ≤ ε') (hε : IsUniform G ε s t) 
 
 omit [IsStrictOrderedRing 𝕜] in
 instance : Std.Symm (IsUniform G ε) where
-  symm s t h t' ht' s' hs' ht hs := by
+  symm {s t} h t' ht' s' hs' ht hs := by
     rw [edgeDensity_comm _ t', edgeDensity_comm _ t]
     exact h hs' ht' hs ht
 
@@ -395,7 +394,7 @@ that have edge density at least `δ`. -/
 @[simps] def regularityReduced (ε δ : 𝕜) : SimpleGraph α where
   Adj a b := G.Adj a b ∧
     ∃ U ∈ P.parts, ∃ V ∈ P.parts, a ∈ U ∧ b ∈ V ∧ U ≠ V ∧ G.IsUniform ε U V ∧ δ ≤ G.edgeDensity U V
-  symm.symm a b := by
+  symm.symm {a b} := by
     rintro ⟨ab, U, UP, V, VP, xU, yV, UV, GUV, εUV⟩
     refine ⟨ab.symm, V, VP, U, UP, yV, xU, UV.symm, GUV.symm, ?_⟩
     rwa [edgeDensity_comm]

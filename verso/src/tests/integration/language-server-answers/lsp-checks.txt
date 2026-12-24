@@ -1,0 +1,6 @@
+document minimal-3-12
+document minimal-5-30
+document minimal-7-20
+document manual-3-12
+document manual-5-30
+document manual-7-20

@@ -7,7 +7,7 @@ Author: Emilio J. Gallego Arias
 // A recoverable check records the lowering operation that performed it.
 // WeakMap lookup does not inspect a thrown value's prototype or properties.
 const errorScopes = new WeakMap();
-export class ValueConversionError extends Error {
+export class ValueConversionError extends TypeError {
   constructor(message, scope) {
     super(message);
     if (scope !== undefined) errorScopes.set(this, scope);
@@ -65,7 +65,7 @@ function requireUnsignedBound(value, label, max, typeName, scope) {
 
 export function normalizeFloat(value, label) {
   if (typeof value !== "number") {
-    throw new Error(`${label} must be a number`);
+    throw new TypeError(`${label} must be a number`);
   }
   return value;
 }

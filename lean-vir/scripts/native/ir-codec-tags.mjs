@@ -30,7 +30,10 @@ export const IR_CODEC_TAG_GROUPS = [
   {
     leanPrefix: "lit",
     cppEnum: "literal_tag",
-    tags: ["Num", "String"],
+    tags: ["Num", "String", "Float", "Float32"],
+    reserved: [
+      [2, "Lean.IR.LitVal.byteArray is not supported by the package codec"],
+    ],
   },
   {
     leanPrefix: "expr",

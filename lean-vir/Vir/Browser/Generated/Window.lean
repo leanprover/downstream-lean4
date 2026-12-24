@@ -16,7 +16,7 @@ namespace Lean.Vir.Browser
 
 namespace AbortController
 
-/-- Call policy: Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3364). -/
+/-- Call policy: Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap. Leaves out the optional `reason?: any`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3364). -/
 @[vir_js "browser.abortController.abort"]
 opaque abort
     (controller : @& AbortController) :
@@ -148,7 +148,7 @@ opaque getLength
     (history : @& History) :
     DomM (Float)
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
 @[vir_js "browser.history.pushState"]
 opaque pushState
     (history : @& History)
@@ -157,7 +157,7 @@ opaque pushState
     (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
 @[vir_js "browser.history.replaceState"]
 opaque replaceState
     (history : @& History)
@@ -176,6 +176,64 @@ end History
 
 namespace Internal
 
+/-- Native protocol operation `browser.abortSignal.attach`. -/
+@[vir_js "browser.abortSignal.attach"]
+opaque attach
+    (parent : @& AbortSignal)
+    (setup : AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit) :
+    DomM Unit
+
+/-- Native protocol operation `browser.abortSignal.delay`. -/
+@[vir_js "browser.abortSignal.delay"]
+opaque delayUntilAbort
+    (signal : @& AbortSignal)
+    (callback : DomM Unit)
+    (delayMs : Float) :
+    DomM (Lean.Vir.Js.Nullable Timeout)
+
+/-- Native protocol operation `browser.abortSignal.observeResize`. -/
+@[vir_js "browser.abortSignal.observeResize"]
+opaque observeResizeUntilAbort
+    (signal : @& AbortSignal)
+    (elements : @& Lean.Vir.Js.Array Element)
+    (callback : DomM Unit) :
+    DomM (Window)
+
+/-- Native protocol operation `browser.abortSignal.restoreAttribute`. -/
+@[vir_js "browser.abortSignal.restoreAttribute"]
+opaque restoreAttribute
+    (signal : @& AbortSignal)
+    (element : @& Element)
+    (name : @& Lean.Vir.Js.String)
+    (prior : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Function0 Unit)
+
+/-- Native protocol operation `browser.abortSignal.saveStyle`. -/
+@[vir_js "browser.abortSignal.saveStyle"]
+opaque saveStyle
+    (signal : @& AbortSignal)
+    (style : @& CSSStyleDeclaration)
+    (name : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+@[vir_js "browser.abortSignal.subscribe"]
+private opaque subscribeRaw
+    (signal : @& AbortSignal)
+    (source : @& Lean.Vir.Browser.Subscribe Lean.Vir.Js.Any)
+    (listener : Lean.Vir.Js.Any → RuntimeM Unit) :
+    DomM Unit
+
+/-- Native protocol operation `browser.abortSignal.subscribe`. -/
+@[inline]
+def subscribe
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (signal : @& AbortSignal)
+    (source : @& Lean.Vir.Browser.Subscribe α)
+    (listener : α → RuntimeM Unit) :
+    DomM Unit :=
+  subscribeRaw signal (Lean.Vir.JsHandleView.unsafeCast source) (fun input0 => listener (Lean.Vir.JsHandleView.unsafeCast input0))
+
 /-- Native protocol operation `browser.internal.ownedString`. -/
 @[vir_js_explicit_conversion "js.string.owned"]
 opaque ownedString
@@ -186,7 +244,7 @@ end Internal
 
 namespace Location
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
 @[vir_js "browser.location.assign"]
 opaque assign
     (location : @& Location)
@@ -255,7 +313,7 @@ opaque getProtocol
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
 @[vir_js "browser.location.replace"]
 opaque replace
     (location : @& Location)
@@ -391,13 +449,13 @@ opaque getSearch
     (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native protocol operation `browser.url.createAbsolute`. -/
+/-- Native protocol operation `browser.url.createAbsolute`. Throws a TypeError for a URL that does not parse. -/
 @[vir_js "browser.url.createAbsolute"]
 opaque createAbsolute
     (url : @& Lean.Vir.Js.String) :
     DomM (URL)
 
-/-- Native protocol operation `browser.url.create`. -/
+/-- Native protocol operation `browser.url.create`. Throws a TypeError for a URL or base that does not parse. -/
 @[vir_js "browser.url.create"]
 opaque create
     (relative : @& Lean.Vir.Js.String)
@@ -414,7 +472,7 @@ opaque getDevicePixelRatio
     (window : @& Window) :
     DomM (Float)
 
-/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
+/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. Leaves out the optional `pseudoElt?: string | null`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
 @[vir_js "browser.window.getComputedStyle"]
 opaque getComputedStyle
     (window : @& Window)

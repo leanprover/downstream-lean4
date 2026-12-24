@@ -1,68 +1,92 @@
 # Documentation
 
-Start with [the runnable Quickstart](../examples/tutorials/quickstart/README.md) and
-[its application workflow](guides/EMBEDDED_RESOURCES.md), or the
-[developer guide](DEVELOPER_GUIDE.md) to work on VIR itself.
-Read [support scope](SUPPORT.md) for the officially supported boundary and
-experimental conveniences; shipped coverage is not a support commitment.
+Start with the [runnable Quickstart](../examples/tutorials/quickstart/README.md)
+and [Application setup](guides/APPLICATION_SETUP.md) to run Lean in your app,
+or the [Developer guide](DEVELOPER_GUIDE.md) to work on VIR itself.
+Read [Support scope](SUPPORT.md) for what is officially supported versus
+experimental.
 
-## Guides: use VIR
+## Start and core guides (supported)
 
-- [Quickstart](../examples/tutorials/quickstart/README.md): the complete plain
-  greeting project. [Application setup](guides/EMBEDDED_RESOURCES.md) explains
-  its ordinary Lake build, publication and JavaScript call.
-- [Data boundaries](guides/DATA_BOUNDARIES.md): choose between in-memory
-  handles (`Js.*`, `JSL`), native calls (`call`), and JSON-safe wire codecs
-  (`callWith`, `Js.decode?`) across browser apps and LSP widgets.
-- [Lean library](guides/LEAN_VIR_LIBRARY.md#choose-a-boundary-representation): choose
-  value representations for core interop,
-  alongside explicitly identified experimental helpers.
+- [Quickstart](../examples/tutorials/quickstart/README.md): complete standalone
+  greeting project (`lake exe publish _site`).
+- [Application setup](guides/APPLICATION_SETUP.md): Lake dependency pinning,
+  `@[vir_export]` / `@[vir_startup]` / `vir_extern_fallback`, publishing
+  `forSite`, and browser initialization.
+- [Data boundaries](guides/DATA_BOUNDARIES.md): choose between in-memory handles
+  (`Js.*`, `JSL`), native calls (`call`), and JSON-safe wire codecs (`callWith`,
+  `Js.decode?`).
+- [Lean library (core)](guides/LEAN_VIR_LIBRARY.md): supported `Vir.Js` /
+  `Vir.Runtime` value representations, conversions, Promises, and custom
+  `@[vir_js]` host imports.
+- [Opaque Lean state](guides/OPAQUE_LEAN_STATE.md): pass Lean values across JS
+  and React through `JSL α` handles without serializing.
+- [JavaScript exceptions](guides/JS_EXCEPTIONS.md): catching synchronous host
+  exceptions in `RuntimeM`, exact rethrow, and fatal runtime faults.
+- [Support scope](SUPPORT.md): official runtime and interop boundary versus
+  experimental conveniences.
 
-## Experimental
+## Experimental guides
 
-- [Native-precompiled clients](guides/NATIVE_CLIENTS.md): native authoring tools,
-  interface classification/encoding, library ownership and import migration.
-- [DOM helpers](guides/LEAN_VIR_LIBRARY.md): browser receivers, events, timers and canvas.
-- [React and JSX](guides/REACT.md): native values, components, hooks and implemented call shapes.
-- [Infoview widgets and RPC](guides/INFOVIEW.md): editor activation, sessions, server
-  references and ProofWidgets compatibility; try the
-  [RPC tutorial](../examples/tutorials/RpcReferenceWidget.md).
+- [Browser, DOM, Canvas, and WebGL2](guides/BROWSER.md): DOM receivers, checked
+  casts (`x.as? View`), events, navigation, SVG, Canvas 2D, and WebGL2.
+- [React and JSX](guides/REACT.md): native values, components, hooks, JSX
+  builders, and cancellation/callback-guard patterns.
+- [Infoview widgets and RPC](guides/INFOVIEW.md): live editor widgets, sessions,
+  `Server.WithRpcRef`, and ProofWidgets compatibility. Try the
+  [RPC tutorial](../examples/tutorials/RpcReferenceWidget.md) and the
+  [Native Infoview example](../examples/VirNativeInfoview/README.md).
+- [JSON-safe codecs](guides/JSON_SAFE_CODECS.md): experimental `json-safe-v1`
+  writers, native Lean readers, `Js.decode?` decoders, and closed library
+  adapters.
+- [Native-precompiled clients](guides/NATIVE_CLIENTS.md): using VIR's compiler
+  and interface tools in native-precompiled Lean projects.
 
-## Reference: implementation contracts
+## Reference: JS runtime, packaging, and binary contracts
 
-- [Build internals](guides/BUILD_WORKFLOWS.md): Lake acquisition, generation,
-  runtime distribution and retained contributor tools.
-- [Resource bundles](reference/RESOURCE_BUNDLES.md): values, compatibility,
-  embedding, acquisition and publication contracts.
-- [Optional resource contracts and lifecycle](guides/RESOURCE_LIFETIME.md):
-  independent callable expectations, cancellation and overlapping loads.
-- [Package tooling](guides/PACKAGES.md): loose compiler outputs and SDK installation.
-  [Direct runtime calls](guides/CALL_LEAN_FROM_JS.md) and the
-  [JavaScript runtime API](guides/JS_API.md) document the lower-level loader.
-  These are not extra application setup steps.
-- [Host bindings](reference/HOST_BINDINGS.md) owns JS identity, foreign-value lifetime,
-  rollback, UI cleanup and runtime disposal.
-  [Typed JavaScript exceptions](design/JS_EXCEPTIONS.md) explains which host failures Lean can catch.
-- [Binding translation](reference/BINDING_MODALITIES.md) and the
-  [binding reference workflow](SHIPPED_BINDINGS.md) cover generation and review.
-  [Type anchors](TYPE_ANCHORS.md) are separate structural-debugging fixtures.
-- [Generator](reference/GENERATE_PACKAGE.md): module inputs, closure selection and output.
-- [Package format](reference/IRPKG_FORMAT.md): binary sections and embedded manifest/types.
-- [Object ABI](reference/OBJECT_ABI.md): Lean object construction and pointer ownership.
-- [Runtime composition](development/MANAGED_RUNTIME_COMPOSITION.md): shared
-  ownership machinery and optional structural conversion.
-- [Upstream boundary](reference/UPSTREAM_BOUNDARY.md): interpreter and package-provider contract.
-- [Client-native externs](reference/CLIENT_NATIVE_EXTERNS.md): C/C++ provider integration.
+- [JavaScript runtime API](reference/JS_RUNTIME_API.md) and
+  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level browser and
+  Node.js SDK loaders, value shapes, generations, WASI imports, and error
+  lifecycle.
+- [Resource bundles](reference/RESOURCE_BUNDLES.md) and
+  [resource lifecycle](reference/RESOURCE_LIFETIME.md): pack values,
+  compatibility, embedding, acquisition, cancellation, and overlapping loads.
+- [Build architecture](reference/BUILD_ARCHITECTURE.md) and
+  [package tooling](reference/PACKAGE_TOOLING.md): Lake facets, runtime
+  distribution, loose `.irpkg` outputs, and `:virSdk` installation.
+- [Host bindings](reference/HOST_BINDINGS.md): JS identity, foreign-value
+  lifetime, rollback, UI cleanup, and runtime disposal.
+- [Native value interfaces](reference/NATIVE_VALUE_INTERFACES.md): boundary
+  descriptor design, tagged `Option` rationale, and
+  [TypeScript grammar](../web/src/native-value-interfaces.d.ts).
+- [Package generator](reference/GENERATE_PACKAGE.md): module inputs, closure
+  selection, version matrix, and `.irpkg` emission.
+- [IR package format](reference/IRPKG_FORMAT.md): binary sections, embedded
+  manifest, and interface descriptors.
+- [Object ABI](reference/OBJECT_ABI.md): Lean object construction, pointer
+  ownership, and post-trap resource root invariants.
+- [Upstream boundary](reference/UPSTREAM_BOUNDARY.md): interpreter and
+  package-provider contract.
+- [Client-native externs](reference/CLIENT_NATIVE_EXTERNS.md): C/C++ provider
+  integration.
 
-## Development: contribute and validate
+## Development: contribute, bind, and validate
 
-- [Review assumptions](development/REVIEW_ASSUMPTIONS.md): supported inputs,
-  validation boundaries, evidence and cross-project contract changes.
-- [Examples and fixtures](development/EXAMPLES_AND_FIXTURES.md): contribution and oracle
-  rules; [Harness](HARNESS.md): checks and their prerequisites.
-- [Performance](development/PERFORMANCE.md) and the
+- [Developer guide](DEVELOPER_GUIDE.md): implementation map, managed runtime
+  composition, and top-level call flows.
+- [CONTRIBUTING.md](../CONTRIBUTING.md): branch, PR, API-change, and
+  documentation rules.
+- [Harness](HARNESS.md): local setup, smallest useful checks, and CI workflows.
+- [Review assumptions](development/REVIEW_ASSUMPTIONS.md): supported-input
+  assumptions and validation boundaries.
+- [Examples and fixtures](development/EXAMPLES_AND_FIXTURES.md): example layout
+  and oracle rules.
+- [Binding modalities](development/BINDING_MODALITIES.md) and
+  [binding tooling](development/BINDING_TOOLING.md): TypeScript-to-Lean
+  binding translation rules, shipped-bindings explorer, and type-anchor
+  fixtures.
+- [Performance](development/PERFORMANCE.md) and
   [browser benchmarks](../benchmarks/browser/README.md): measurement workflows.
-- [Surface analysis](development/SURFACE_ANALYSIS.md): static dependencies;
-  [API inventory](API_COVERAGE.md): tracked coverage.
-- [CONTRIBUTING.md](../CONTRIBUTING.md): contribution rules;
-  [Mailbox protocol](development/MAILBOX_PROTOCOL.md): agent coordination.
+- [Surface analysis](development/SURFACE_ANALYSIS.md): static dependency
+  reports; [API inventory](API_COVERAGE.md): tracked coverage.
+- [Mailbox protocol](development/MAILBOX_PROTOCOL.md): agent coordination.

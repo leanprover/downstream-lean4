@@ -32,8 +32,11 @@ variable (C)
 /-- `IsIsomorphic` defines a setoid. -/
 @[instance_reducible]
 def isIsomorphicSetoid : Setoid C where
-  r := IsIsomorphic
-  iseqv := ⟨fun X => ⟨Iso.refl X⟩, fun ⟨α⟩ => ⟨α.symm⟩, fun ⟨α⟩ ⟨β⟩ => ⟨α.trans β⟩⟩
+  Rel := IsIsomorphic
+  equiv :=
+    { refl := fun X => ⟨Iso.refl X⟩
+      symm := fun ⟨α⟩ => ⟨α.symm⟩
+      trans := fun ⟨α⟩ ⟨β⟩ => ⟨α.trans β⟩ }
 
 end Category
 

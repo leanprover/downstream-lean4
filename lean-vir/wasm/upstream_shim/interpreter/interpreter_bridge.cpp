@@ -17,10 +17,9 @@ Author: Emilio J. Gallego Arias
 
 extern "C" {
 extern lean_object * l_ByteArray_empty;
-#ifdef VIR_LEAN_BIGNUM_RUNTIME
 extern lean_object * l_System_Platform_numBits;
+extern lean_object * l___private_Init_Data_Repr_0__Nat_reprArray;
 lean_obj_res lean_system_platform_nbits(lean_obj_arg);
-#endif
 }
 
 namespace lean {
@@ -53,11 +52,13 @@ void ensure_runtime_initialized() {
     static bool initialized = false;
     if (!initialized) {
         initialize_object();
-#ifdef VIR_LEAN_BIGNUM_RUNTIME
-        // Generated bignum providers use Prelude values without running its
-        // full module initializer. Use Lean's own platform-width primitive.
+        // Linked stage0 code reads these module constants, but no full module
+        // initializer runs here. Compiled Nat.reprFast needs both, for example
+        // to print an IO.Error's OS code. Use Lean's own platform width, and an
+        // empty table of cached small numerals so every value is formatted.
         l_System_Platform_numBits = lean_system_platform_nbits(lean_box(0));
-#endif
+        l___private_Init_Data_Repr_0__Nat_reprArray = lean_mk_empty_array();
+        lean_mark_persistent(l___private_Init_Data_Repr_0__Nat_reprArray);
         l_ByteArray_empty = lean_mk_empty_byte_array(lean_box(0));
         lean_mark_persistent(l_ByteArray_empty);
         initialized = true;

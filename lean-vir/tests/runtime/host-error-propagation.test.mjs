@@ -9,7 +9,6 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 import { registerHostCallRollback } from "../../web/src/host-boundary.js";
-import { canRecover, recoverable } from "../../web/src/runtime/recoverable.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { RuntimeCallTiming } from "../../web/src/runtime/call-timing.js";
@@ -37,50 +36,48 @@ test("finalizing the same manifest reuses host plans and reset clears them", () 
   assert.deepEqual(state.hostImportPlans, []);
 });
 
-test("a pending host error forbids dispatch and reentry without clearing the original", () => {
+test("per-call frames isolate exact uncaught values including falsy primitives", () => {
   const hostState = new VirHostState({ defaultHostBindings: {} });
-  const failure = new Error("first failure");
-  hostState.recordCallError(failure);
-  const runtime = Object.create(VirRuntime.prototype);
-  Object.assign(runtime, { hostState, resolveCallSlot: () => 1 });
-  for (const operation of [
-    () => hostState.callObjectsImpl(0, 0, 0),
-    () => runtime.callClosure(1, []),
-    () => runtime.callResolvedObjects({ entry: "test" }, null, [], () => {}),
-  ]) {
-    assert.throws(operation, error => error === failure);
-    assert.equal(hostState.callError, failure);
+  const outer = hostState.beginCallFrame();
+  for (const value of [undefined, null, false, 0, "", Symbol("s")]) {
+    const inner = hostState.beginCallFrame();
+    hostState.recordUncaughtValue(value);
+    // First value recorded in a frame wins.
+    hostState.recordUncaughtValue("second");
+    assert.ok(Object.is(inner.uncaught.value, value));
+    assert.equal(outer.uncaught, null);
+    hostState.endCallFrame(inner);
   }
-  assert.equal(hostState.takeCallError(), failure);
+  hostState.endCallFrame(outer);
+  assert.deepEqual(hostState.callFrames, []);
 });
 
-test("export errors preserve the original host error over secondary traps and balance timing", () => {
+test("export errors preserve the first terminal fault over secondary traps and balance timing", () => {
   for (const timed of [false, true]) {
     const hostState = new VirHostState({ defaultHostBindings: {} });
-    const failure = new Error("original host exception");
-    const runtime = Object.create(VirRuntime.prototype);
-    Object.assign(runtime, {
-      hostState,
-      resolveCallSlot: () => 1,
-      exports: {
-        vir_call_resolved_objects() {
-          hostState.recordCallError(failure);
-          throw new WebAssembly.RuntimeError("secondary trap");
-        },
+    const failure = new Error("original host fault");
+    const runtime = new VirRuntime({
+      memory: new WebAssembly.Memory({ initial: 1 }),
+      vir_call_resolved_objects() {
+        hostState.retireWithFault(failure);
+        throw new WebAssembly.RuntimeError("secondary trap");
       },
-    });
+    }, { hostState });
+    runtime.resolveCallSlot = () => 1;
     const timing = timed ? new RuntimeCallTiming() : null;
     assert.throws(
       () => runtime.callResolvedObjects({ entry: "test" }, null, [], () => {}, timing),
       error => error === failure,
     );
-    assert.equal(hostState.callError, null);
+    assert.equal(runtime.failure, failure);
+    assert.deepEqual(hostState.callFrames, []);
     assert.equal(hostState.callTimings.length, 0);
     timing?.finish();
+    runtime.dispose();
   }
 });
 
-test("rejected Promises from either realm preserve synchronous Bool host errors", async () => {
+test("rejected Promises from either realm preserve synchronous TypeError and run rollback", async () => {
   const results = [
     () => Promise.reject(new Error("discarded Bool result")),
     () => {
@@ -108,7 +105,8 @@ test("rejected Promises from either realm preserve synchronous Bool host errors"
     }] });
     const calls = results.length;
     for (let call = 1; call <= calls; call++) {
-      assert.throws(() => hostState.callObjects(0, 0, 0), /Promise where Bool requires/);
+      assert.throws(() => hostState.callObjects(0, 0, 0),
+        error => error instanceof TypeError && /Promise where Bool requires/.test(error.message));
       assert.equal(rollbacks, call);
     }
     await setImmediate();
@@ -141,41 +139,154 @@ test("promise and any views keep the exact cross-realm Promise", () => {
   } finally { runtime.dispose(); }
 });
 
-test("only the original marked provider is eligible for recovery", () => {
-  const binding = recoverable(() => {});
-  assert.equal(canRecover(binding), true);
-  assert.equal(canRecover(binding.bind(null)), false);
-  assert.equal(canRecover(new Proxy(binding, {})), false);
-  const wrapped = Object.defineProperties(() => {}, Object.getOwnPropertyDescriptors(binding));
-  assert.equal(canRecover(wrapped), false);
-});
-
-test("failed exception rooting or marker lookup preserves the provider throw after rollback", () => {
-  for (const proxy of [false, true]) {
-    const events = [];
-    const failure = new Error("original");
-    const provider = recoverable(() => {
+test("failed exception rooting retires the runtime after rollback and preserves the cause", () => {
+  const events = [];
+  const failure = new Proxy({}, {
+    getPrototypeOf() { assert.fail("hostile proxy must not be inspected"); },
+  });
+  const hostState = new VirHostState({ hostBindings: {
+    "test.failure": () => {
       registerHostCallRollback(() => events.push("rollback"));
       throw failure;
-    });
-    const binding = proxy ? new Proxy(provider, {
-      getOwnPropertyDescriptor() {
-        events.push("check");
-        throw new Error("marker unavailable");
+    },
+  } });
+  const runtime = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    vir_obj_resource() { events.push("root"); return 0; },
+  }, { hostState });
+  try {
+    hostState.setManifest({ hostImports: [{
+      target: "test.failure", args: [], result: booleanBoundary(),
+      boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+    }] });
+    assert.throws(
+      () => hostState.callObjects(0, 0, 0, 4),
+      error => error === runtime.failure && /resource root table exhausted/.test(error.message) && error.cause === failure,
+    );
+    assert.deepEqual(events, ["rollback", "root"]);
+    assert.throws(() => runtime.requireLiveRuntime(), /fresh runtime/);
+  } finally { runtime.dispose(); }
+});
+
+test("failed transactional rollback retires the runtime with an AggregateError preserving both causes", () => {
+  const primary = new Error("provider failure");
+  const rollbackFailure = new Error("rollback failure");
+  const hostState = new VirHostState({ hostBindings: {
+    "test.brokenRollback": () => {
+      registerHostCallRollback(() => { throw rollbackFailure; });
+      throw primary;
+    },
+  } });
+  const runtime = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    vir_obj_resource() { assert.fail("failed rollback must not root exception"); },
+  }, { hostState });
+  try {
+    hostState.setManifest({ hostImports: [{
+      target: "test.brokenRollback", args: [], result: booleanBoundary(),
+      boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+    }] });
+    assert.throws(
+      () => hostState.callObjects(0, 0, 0, 4),
+      error => error === runtime.failure && error instanceof AggregateError &&
+        error.errors[0] === primary && error.errors[1] === rollbackFailure,
+    );
+    assert.throws(() => runtime.requireLiveRuntime(), /fresh runtime/);
+  } finally { runtime.dispose(); }
+});
+
+test("ordinary resource rooting exhaustion retires live runtimes and cannot be swallowed, while disposal stays distinct", () => {
+  const hostState = new VirHostState({ hostBindings: {
+    "test.outer": () => {
+      try {
+        runtime.makeObjectResource({}, "nested argument");
+      } catch {
+        // An outer JS provider catching the exhaustion error cannot revive the instance.
+      }
+      return true;
+    },
+  } });
+  const runtime = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    vir_obj_resource() { return 0; },
+  }, { hostState });
+  try {
+    hostState.setManifest({ hostImports: [{
+      target: "test.outer", args: [], result: booleanBoundary(),
+      boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+    }] });
+    assert.throws(
+      () => hostState.callObjects(0, 0, 0, 4),
+      error => error === runtime.failure && /could not be lowered to a Lean host resource object/.test(error.message),
+    );
+    assert.throws(() => runtime.requireLiveRuntime(), /fresh runtime/);
+  } finally { runtime.dispose(); }
+
+  // Explicit disposal before or during vir_obj_resource must not latch runtime.failure.
+  const disposedBefore = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    vir_obj_resource() { assert.fail("disposed runtime must not call vir_obj_resource"); },
+  });
+  disposedBefore.dispose();
+  assert.throws(() => disposedBefore.makeObjectResource({}, "before"), /has been disposed/);
+  assert.equal(disposedBefore.failure, null);
+
+  let disposedDuring;
+  disposedDuring = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    vir_obj_resource() { disposedDuring.dispose(); return 0; },
+  });
+  assert.throws(() => disposedDuring.makeObjectResource({}, "during"), /has been disposed/);
+  assert.equal(disposedDuring.failure, null);
+});
+
+test("empty Lean error messages are preserved across call and closure boundaries", () => {
+  const unitBoundary = { native: { type: { tag: "unit" } }, value: { tag: "unit" } };
+  const entry = { entry: "Test.empty", args: [], result: unitBoundary, effect: "runtime" };
+  const runtime = new VirRuntime({
+    memory: new WebAssembly.Memory({ initial: 1 }),
+    vir_resolve_call_export: () => 1,
+    vir_call_resolved_objects: () => 0,
+    vir_call_error: () => 0,
+    vir_call_error_size: () => 0,
+    vir_closure_apply_objects: () => 0,
+    vir_closure_call_error: () => 0,
+    vir_closure_call_error_size: () => 0,
+    vir_obj_unit: () => 1,
+    vir_obj_dec: () => {},
+  });
+  runtime.hasObjectValueExports = () => true;
+  runtime.interfaceManifest = { exports: [entry] };
+  runtime.rebuildManifestExports();
+  try {
+    assert.throws(
+      () => runtime.call("Test.empty"),
+      error => error instanceof Error && error.message === "",
+    );
+    assert.throws(
+      () => runtime.callWith({}, "Test.empty"),
+      error => error instanceof Error && error.message === "",
+    );
+    assert.throws(
+      () => runtime.callTimed("Test.empty"),
+      error => error instanceof Error && error.message === "",
+    );
+    const cell = {
+      runtime,
+      object: 1,
+      live: true,
+      callType: {
+        native: {
+          type: { tag: "closure" },
+          metadata: { signature: { effect: "runtime", args: [], result: unitBoundary.native } },
+        },
+        value: { tag: "function", args: [], result: unitBoundary.value },
       },
-    }) : provider;
-    const hostState = new VirHostState({ hostBindings: { "test.failure": binding } });
-    const runtime = new VirRuntime({
-      memory: new WebAssembly.Memory({ initial: 1 }),
-      vir_obj_resource() { events.push("root"); return 0; },
-    }, { hostState });
-    try {
-      hostState.setManifest({ hostImports: [{
-        target: "test.failure", args: [], result: booleanBoundary(),
-        boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
-      }] });
-      assert.throws(() => hostState.callObjects(0, 0, 0, 4), error => error === failure);
-      assert.deepEqual(events, ["rollback", proxy ? "check" : "root"]);
-    } finally { runtime.dispose(); }
-  }
+    };
+    assert.throws(
+      () => runtime.callClosure(cell, []),
+      error => error instanceof Error && error.message === "",
+    );
+    assert.equal(runtime.failure, null);
+  } finally { runtime.dispose(); }
 });

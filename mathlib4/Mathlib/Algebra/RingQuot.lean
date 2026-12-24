@@ -62,8 +62,8 @@ theorem Rel.smul {r : A → A → Prop} (k : S) ⦃a b : A⦄ (h : Rel r a b) : 
 
 /-- `EqvGen (RingQuot.Rel r)` is a ring congruence. -/
 def ringCon (r : R → R → Prop) : RingCon R where
-  r := Relation.EqvGen (Rel r)
-  iseqv := Relation.EqvGen.equivalence _
+  Rel := Relation.EqvGen (Rel r)
+  equiv := Relation.EqvGen.equivalence _
   add' {a b c d} hab hcd := by
     induction hab generalizing c d with
     | rel _ _ hab =>
@@ -451,7 +451,10 @@ variable (S)
     commutes' _ := by rfl }
 
 @[simp]
-theorem mkAlgHom_coe (s : A → A → Prop) : (mkAlgHom S s : A →+* RingQuot s) = mkRingHom s := (rfl)
+theorem toRingHom_mkAlgHom (s : A → A → Prop) : (mkAlgHom S s).toRingHom = mkRingHom s := (rfl)
+
+@[deprecated toRingHom_mkAlgHom +typeChanged (since := "2026-12-09")]
+theorem mkAlgHom_coe (s : A → A → Prop) : RingHom.ofClass (mkAlgHom S s) = mkRingHom s := (rfl)
 
 theorem mkAlgHom_rel {s : A → A → Prop} {x y : A} (w : s x y) :
     mkAlgHom S s x = mkAlgHom S s y := by

@@ -14,7 +14,7 @@ This file imports a deprecated module with `import all`.
 /--
 info: Deprecated modules
 
-'MathlibTest.Linter.DeprecatedModule.ImportBase' deprecates to
+`MathlibTest.Linter.DeprecatedModule.ImportBase` deprecates to
 #[Mathlib.Tactic.Linter.DocPrime, Mathlib.Tactic.Linter.DocString]
 with message 'Testing public import deprecation'
 -/

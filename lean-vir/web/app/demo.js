@@ -131,20 +131,15 @@ function setReady() {
   updatePetControls();
 }
 
+function petRuntimeReady() {
+  return pageReady && !recoveryLoading && hostRuntime !== null && hostRuntime.failure === null;
+}
+
 function updatePetControls() {
-  const ready =
-    pageReady &&
-    !recoveryLoading &&
-    !petMountPending &&
-    hostRuntime !== null &&
-    hostRuntime.failure === null;
-  for (const button of petActionButtons) button.disabled = !ready;
+  const ready = petRuntimeReady();
+  for (const button of petActionButtons) button.disabled = !ready || petMountPending;
   petReinitializeButton.hidden = !petMountPending;
-  petReinitializeButton.disabled =
-    !pageReady ||
-    recoveryLoading ||
-    hostRuntime === null ||
-    hostRuntime.failure !== null;
+  petReinitializeButton.disabled = !ready || !petMountPending;
 }
 
 function setRunError(error, fatal = false) {
@@ -463,7 +458,7 @@ fixtureReloadRuntimeButton.addEventListener("click", () => {
   void reloadFailedRuntime();
 });
 petReinitializeButton.addEventListener("click", () => {
-  if (hostRuntime === null || hostRuntime.failure !== null || recoveryLoading) return;
+  if (!petMountPending || !petRuntimeReady()) return;
   petMountPending = false;
   mountPet(hostRuntime);
   updatePetControls();

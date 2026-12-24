@@ -47,8 +47,8 @@ theorem coequalizer_preimage_image_eq_of_preimage_eq (π : Y ⟶ Z) (e : f ≫ �
     rintro _ _ ⟨x⟩
     change x ∈ f ⁻¹' U ↔ x ∈ g ⁻¹' U
     rw [H]
-  have eqv : _root_.Equivalence fun x y => x ∈ U ↔ y ∈ U := by
-    aesop (add safe constructors _root_.Equivalence)
+  have eqv : Std.Equiv fun x y => x ∈ U ↔ y ∈ U := by
+    aesop (add safe constructors Std.Equiv)
   ext
   constructor
   · rw [←

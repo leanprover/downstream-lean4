@@ -5,6 +5,8 @@ Authors: Kenny Lau, Chris Hughes, Mario Carneiro
 -/
 module
 
+public import Mathlib.Algebra.Divisibility.Basic
+public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Tactic.Abel
 
@@ -158,6 +160,11 @@ theorem mem_inertia {σ : G} : σ ∈ I.inertia G ↔ ∀ x, σ • x - x ∈ I 
 variable {I G} in
 theorem coe_mem_inertia {H : Subgroup G} {σ : H} : ↑σ ∈ I.inertia G ↔ σ ∈ I.inertia H :=
   I.toAddSubgroup.coe_mem_inertia
+
+variable {I J} in
+@[gcongr]
+lemma inertia_mono (h : I ≤ J) : I.inertia G ≤ J.inertia G :=
+  AddSubgroup.inertia_mono G h
 
 variable {I G} in
 @[simp]

@@ -122,7 +122,7 @@ variable [MulOneClass M] [MulOneClass N] [MulOneClass P] (c : Con M)
 relation on an `AddMonoid` `M`. -/]
 protected def submonoid : Submonoid (M × M) where
   carrier := { x | c x.1 x.2 }
-  one_mem' := c.iseqv.refl 1
+  one_mem' := c.equiv.refl 1
   mul_mem' := c.mul
 
 variable {c}
@@ -131,9 +131,9 @@ variable {c}
 is an equivalence relation. -/
 @[to_additive /-- The additive congruence relation on an `AddMonoid` `M` from
 an `AddSubmonoid` of `M × M` for which membership is an equivalence relation. -/]
-def ofSubmonoid (N : Submonoid (M × M)) (H : Equivalence fun x y => (x, y) ∈ N) : Con M where
-  r x y := (x, y) ∈ N
-  iseqv := H
+def ofSubmonoid (N : Submonoid (M × M)) (H : Std.Equiv fun x y => (x, y) ∈ N) : Con M where
+  Rel x y := (x, y) ∈ N
+  equiv := H
   mul' := N.mul_mem
 
 /-- Coercion from a congruence relation `c` on a monoid `M` to the submonoid of `M × M` whose

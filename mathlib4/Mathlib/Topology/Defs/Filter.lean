@@ -237,7 +237,7 @@ instance : IsEquiv X Inseparable :=
 
 /-- A `setoid` version of `Inseparable`, used to define the `SeparationQuotient`. -/
 @[instance_reducible]
-def inseparableSetoid : Setoid X := { Setoid.comap 𝓝 ⊥ with r := Inseparable }
+def inseparableSetoid : Setoid X := { Setoid.comap 𝓝 ⊥ with Rel := Inseparable }
 
 /-- The quotient of a topological space by its `inseparableSetoid`. Also called the Kolmogorov
 quotient. This quotient is guaranteed to be a T₀ space. -/

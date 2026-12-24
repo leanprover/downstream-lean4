@@ -92,7 +92,7 @@ protected theorem trans : a ≡ b [MOD n] → b ≡ c [MOD n] → a ≡ c [MOD n
 
 instance : IsEquiv ℕ (ModEq n) where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 protected theorem comm : a ≡ b [MOD n] ↔ b ≡ a [MOD n] :=

@@ -7,7 +7,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { checkPublication } from "./shell-publication-cases.js";
-import VirInfoviewWidget from "../../web/app/vir-infoview-widget.js";
+import VirInfoviewWidget, { FatalRuntimeBoundary } from "../../web/app/vir-infoview-widget.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 import {
   check,
@@ -847,6 +847,60 @@ async function failedCandidates() {
   );
   check(states.at(-1).disposed === 1, "invalid setup hard-disposes candidate");
   await setupFailure.unmount();
+}
+
+async function fatalBoundaryThrownValues() {
+  const frame = document.createElement("iframe");
+  const container = document.createElement("div");
+  document.body.append(frame, container);
+  const caught = [];
+  const root = createRoot(container, {
+    onUncaughtError: (error) => failures.push(error),
+    onCaughtError() {},
+  });
+  class Outer extends React.Component {
+    state = { failed: false };
+    static getDerivedStateFromError() { return { failed: true }; }
+    componentDidCatch(error) { caught.push(error); }
+    render() { return this.state.failed ? "caught" : this.props.children; }
+  }
+  const render = (child) => React.act(async () => root.render(child));
+  const wrap = (child, failure = null, requestKey = 1) =>
+    React.createElement(FatalRuntimeBoundary, { requestKey, failure }, child);
+  let key = 0;
+  async function observe(value, wrapped) {
+    let attempts = 0;
+    function ThrowValue() {
+      attempts++;
+      throw value;
+    }
+    const child = React.createElement(ThrowValue);
+    await render(React.createElement(Outer, { key: ++key }, wrapped ? wrap(child) : child));
+    check(container.textContent === "caught" && caught.length === 1 && Object.is(caught.pop(), value),
+      `outer boundary receives the original ${typeof value} value`);
+    return attempts;
+  }
+
+  try {
+    const foreign = new frame.contentWindow.Error("cross-realm error");
+    // Compare with React directly. Retry counts depend on the React build.
+    for (const value of [null, undefined, false, 0, "", Symbol("thrown"), foreign]) {
+      const direct = await observe(value, false);
+      const wrapped = await observe(value, true);
+      check(wrapped === direct, `unexpected render retries for ${String(value)} (${wrapped} vs ${direct})`);
+    }
+
+    const failure = new Error("fatal runtime sentinel");
+    function Retired() { throw failure; }
+    await render(wrap(React.createElement(Retired), failure));
+    check(container.textContent === "", "matching retirement stays inside the fatal boundary");
+    await render(wrap("recovered", null, 2));
+    check(container.textContent === "recovered", "a new request resets the boundary");
+  } finally {
+    await React.act(async () => root.unmount());
+    container.remove();
+    frame.remove();
+  }
 }
 
 async function mountedRuntimeTrap({
@@ -1824,6 +1878,7 @@ globalThis.runShellLifetime = async (
     await explicitShutdown();
     await normalUnmountFailure();
     await failedCandidates();
+    await fatalBoundaryThrownValues();
     await mountedRuntimeTrap();
     await mountedRuntimeTrap({ reconnect: true });
     await mountedRuntimeTrap({ throwIndependentCleanup: true });

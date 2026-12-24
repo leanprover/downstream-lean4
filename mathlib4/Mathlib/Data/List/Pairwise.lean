@@ -54,7 +54,7 @@ theorem Pairwise.forall_of_forall [Std.Symm R] (H₁ : ∀ x ∈ l, R x x) (H₂
 
 theorem Pairwise.forall [Std.Symm R] (hl : l.Pairwise R) :
     ∀ ⦃a⦄, a ∈ l → ∀ ⦃b⦄, b ∈ l → a ≠ b → R a b := by
-  have : Std.Symm fun x y ↦ x ≠ y → R x y := { symm a b h hne := symm <| h hne.symm }
+  have : Std.Symm fun x y ↦ x ≠ y → R x y := { symm h hne := symm <| h hne.symm }
   apply Pairwise.forall_of_forall
   · exact fun _ _ ↦ absurd rfl
   · exact hl.imp @fun a b h _ ↦ by exact h

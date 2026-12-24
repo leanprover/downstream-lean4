@@ -25,7 +25,7 @@ namespace Verso
 namespace Doc
 
 open Std (Format)
-open Lean (Name Json ToJson FromJson)
+open Lean (Name NameMap Json ToJson FromJson)
 open Lean.Json (getObj?)
 
 /--
@@ -680,16 +680,38 @@ public instance [Repr g.Inline] [Repr g.Block] [Repr g.PartMetadata] : Repr (Par
   reprPrec := private Part.reprPrec
 
 /--
+A genre whose images are files in the project.
+
+In a document of such a genre, each image is given as a path relative to the source file that
+contains the image or its link definition. Elaboration reports an error when the file doesn't exist
+or a URL is given instead of a path, and each image is elaborated with
+{name (full := LocalImages.image)}`image`. In other genres, images are given as URLs.
+-/
+public class LocalImages (genre : Genre) where
+  /-- An image with its alternative text and the path of its file, relative to the project root. -/
+  image (alt : String) (path : String) : Inline genre
+
+/--
 Document reconstruction data: the document-wide data that a document's blocks look up when the
 document is constructed.
 -/
 public structure DocReconstruction (genre : Genre) where
   /-- The table of highlighted code that the document's code refers to by key. -/
   highlightDeduplication : SubVerso.Highlighting.Export
+  /--
+  The key in {name}`DocReconstruction.highlightDeduplication` of each delayed highlight, by the
+  delayed highlight's name.
+  -/
+  delayedHighlights : NameMap SubVerso.Highlighting.Export.Key := {}
   /-- The URL of each of the document's link definitions, by link label. -/
   links : Std.HashMap String String := {}
   /-- The contents of each of the document's footnote definitions, by footnote label. -/
   footnotes : Std.HashMap String (Array (Inline genre)) := {}
+  /--
+  The image file of each link definition that an image uses, relative to the project root, by link
+  label.
+  -/
+  images : Std.HashMap String String := {}
 
 /--
 The URL of the link with the label {name}`label`, or the empty string if the document has no such
@@ -698,6 +720,14 @@ link.
 public def DocReconstruction.linkUrl (docReconst : DocReconstruction genre) (label : String) :
     String :=
   docReconst.links.getD label ""
+
+/--
+The image file of the link definition with the label {name}`label`, relative to the project root, or
+the empty string if the document has no such image.
+-/
+public def DocReconstruction.imagePath (docReconst : DocReconstruction genre) (label : String) :
+    String :=
+  docReconst.images.getD label ""
 
 /--
 The contents of the footnote with the label {name}`label`, or the empty array if the document has no
@@ -709,21 +739,44 @@ public def DocReconstruction.footnoteContents (docReconst : DocReconstruction ge
   docReconst.footnotes.getD label #[]
 
 /--
-Adds a document's link and footnote definitions to the document reconstruction data
+Adds a document's link, footnote and image definitions to the document reconstruction data
 {name}`docReconst`.
 
 Each footnote's contents are computed from document reconstruction data that has all the links and
-the footnotes that precede it in {name}`footnotes`.
+images and the footnotes that precede it in {name}`footnotes`.
 -/
 public def DocReconstruction.withDefs (docReconst : DocReconstruction genre)
     (links : Array (String × String))
-    (footnotes : Array (String × (DocReconstruction genre → Array (Inline genre)))) :
+    (footnotes : Array (String × (DocReconstruction genre → Array (Inline genre))))
+    (images : Array (String × String) := #[]) :
     DocReconstruction genre :=
   let docReconst := { docReconst with
     links := links.foldl (init := docReconst.links) fun table (label, url) => table.insert label url
+    images := images.foldl (init := docReconst.images) fun table (label, path) =>
+      table.insert label path
   }
   footnotes.foldl (init := docReconst) fun docReconst (label, contents) =>
     { docReconst with footnotes := docReconst.footnotes.insert label (contents docReconst) }
+
+/--
+The highlighted code under the key {name}`key` in the table of highlighted code of
+{name}`docReconst`. It panics if the table has no code under {name}`key`.
+-/
+public def reconstructHighlight (docReconst : DocReconstruction g)
+    (key : SubVerso.Highlighting.Export.Key) : SubVerso.Highlighting.Highlighted :=
+  match docReconst.highlightDeduplication.toHighlighted key with
+  | .error msg => panic! s!"Unable to export key {key}: {msg}"
+  | .ok v => v
+
+/--
+The highlighted code of the delayed highlight named {name}`name` in the document reconstruction
+data {name}`docReconst`. It panics if the document has no delayed highlight with this name.
+-/
+public def reconstructDelayedHighlight (docReconst : DocReconstruction g) (name : Name) :
+    SubVerso.Highlighting.Highlighted :=
+  match docReconst.delayedHighlights.find? name with
+  | none => panic! s!"No delayed highlight named {name}"
+  | some key => reconstructHighlight docReconst key
 
 
 /--
@@ -758,7 +811,10 @@ public def VersoDoc.toPart: VersoDoc genre → Part genre
       if let .ok highlightJson := json.getObjVal? "highlight" then
         match SubVerso.Highlighting.Export.fromJson? highlightJson with
         | .error e => panic! s!"Failed to deserialize Export data from parsed JSON: {e}"
-        | .ok table => construct { highlightDeduplication := table }
+        | .ok table =>
+          match json.getObjValAs? (NameMap SubVerso.Highlighting.Export.Key) "delayedHighlights" with
+          | .ok delayedHighlights => construct { highlightDeduplication := table, delayedHighlights }
+          | .error _ => construct { highlightDeduplication := table }
       else construct { highlightDeduplication := {} }
 
 /--
@@ -899,15 +955,18 @@ public partial def Genre.traverseBlock (b : Doc.Block g) : m (Doc.Block g) := do
     | .code .. => pure b
 
 public partial def Genre.traversePart (p : Doc.Part g) : m (Doc.Part g) := do
-    let meta' ← Traverse.part p
-    let mut p := meta'.map ({ p with metadata := ·}) |>.getD p
-    if let some md := p.metadata then
-      if let some p' ← Traverse.genrePart md p then
-        p := p'
-    let .mk title titleString metadata content subParts := p
-    let (content', subParts') ← withReader (TraversePart.inPart p) <|
-      (·,·) <$> content.mapM g.traverseBlock <*> subParts.mapM traversePart
-    pure <| .mk (← title.mapM g.traverseInline) titleString metadata content' subParts'
+  let meta' ← Traverse.part p
+  let mut p := meta'.map ({ p with metadata := · }) |>.getD p
+  if let some md := p.metadata then
+    if let some p' ← Traverse.genrePart md p then
+      p := p'
+  let .mk title titleString metadata content subParts := p
+  -- The title belongs to the part, so it is traversed in the part's context.
+  let (title', content', subParts') ←
+    withReader (TraversePart.inPart p) <|
+      (·, ·, ·) <$> title.mapM g.traverseInline <*> content.mapM g.traverseBlock
+        <*> subParts.mapM traversePart
+  pure <| .mk title' titleString metadata content' subParts'
 
 public partial def Genre.traverse (top : Part g) : m (Part g) :=
   g.traversePart top

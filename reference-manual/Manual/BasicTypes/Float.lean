@@ -73,12 +73,16 @@ Instead, implement a suitable model, prove the equivalence of the its operations
 
 {docstring Float32.Model.unpack}
 
+{docstring Float32.Model.toFloat}
+
+{docstring Float.Model.toFloat32}
+
 {docstring Float.Model.UnpackedFloat}
 
 ## Model Operations
 
 The following operations are specified for floating-point values.
-Other operators are represented by opaque functions and do not reduce in the kernel.
+Other primitive operators are represented by opaque functions and do not reduce in the kernel.
 
 {docstring Float.Model.UnpackedFloat.add}
 
@@ -113,6 +117,8 @@ Other operators are represented by opaque functions and do not reduce in the ker
 {docstring Float.Model.UnpackedFloat.ofInt}
 
 {docstring Float.Model.UnpackedFloat.ofScientific}
+
+{docstring Float.Model.UnpackedFloat.convert}
 
 {docstring Float.Model.UnpackedFloat.toInt8}
 
@@ -176,7 +182,6 @@ is not definitionally equal to the right-hand side
 
 ⊢ Float.sin 0.0 = 0.0
 ```
-
 
 However, the {tactic}`native_decide` tactic can invoke the underlying platform's floating-point primitives that are used by Lean for run-time programs:
 ```lean
@@ -280,6 +285,10 @@ Floating-point numbers fall into one of three categories:
 {docstring Float.isFinite}
 
 {docstring Float32.isFinite}
+
+{docstring Float.signBit}
+
+{docstring Float32.signBit}
 
 
 ## Conversions
@@ -399,6 +408,14 @@ Arithmetic operations on floating-point values are typically invoked via the {in
 
 {docstring Float32.div}
 
+{docstring Float.fmod}
+
+{docstring Float32.fmod}
+
+{docstring Float.remainder}
+
+{docstring Float32.remainder}
+
 {docstring Float.pow}
 
 {docstring Float32.pow}
@@ -411,6 +428,10 @@ Arithmetic operations on floating-point values are typically invoked via the {in
 
 {docstring Float32.exp2}
 
+{docstring Float.expm1}
+
+{docstring Float32.expm1}
+
 ### Roots
 
 Computing the square root of a negative number yields `NaN`.
@@ -422,6 +443,10 @@ Computing the square root of a negative number yields `NaN`.
 {docstring Float.cbrt}
 
 {docstring Float32.cbrt}
+
+{docstring Float.hypot}
+
+{docstring Float32.hypot}
 
 ## Logarithms
 
@@ -443,6 +468,10 @@ Computing the square root of a negative number yields `NaN`.
 
 {docstring Float32.scaleB}
 
+{docstring Float.nextAfter}
+
+{docstring Float32.nextAfter}
+
 ## Rounding
 
 {docstring Float.round}
@@ -456,6 +485,10 @@ Computing the square root of a negative number yields `NaN`.
 {docstring Float.ceil}
 
 {docstring Float32.ceil}
+
+{docstring Float.trunc}
+
+{docstring Float32.trunc}
 
 ## Trigonometry
 
@@ -526,3 +559,21 @@ Computing the square root of a negative number yields `NaN`.
 {docstring Float.neg}
 
 {docstring Float32.neg}
+
+{docstring Float.copySign}
+
+{docstring Float32.copySign}
+
+## Error and Gamma Functions
+
+{docstring Float.erf}
+
+{docstring Float32.erf}
+
+{docstring Float.erfc}
+
+{docstring Float32.erfc}
+
+{docstring Float.gamma}
+
+{docstring Float32.gamma}

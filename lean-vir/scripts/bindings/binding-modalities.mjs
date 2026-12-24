@@ -4,10 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { isEffectfulInterfaceEffect } from "../../web/src/runtime/interface-effects.js";
 import {
   leanBinderIdentifier,
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
+import { castProtocols } from "./casts.mjs";
+import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
 const immediateTypeScriptScalars = new Map([
@@ -275,7 +278,6 @@ export function validateGenerationProfile(generation, context = "generation") {
       policy,
       [
         "signature",
-        "omittedOptionalParameters",
         "forwardedOptionalParameters",
         "omittedRequiredParameters",
         "omittedRestParameters",
@@ -306,15 +308,10 @@ export function validateGenerationProfile(generation, context = "generation") {
         (!Number.isInteger(policy.signature) || policy.signature < 0)) {
       throw new Error(`${context} method policy ${member} requires an overload index`);
     }
-    const omitted = policy.omittedOptionalParameters ?? [];
-    if (!Array.isArray(omitted) || !omitted.every(nonemptyString) ||
-        new Set(omitted).size !== omitted.length) {
-      throw new Error(`${context} method policy ${member} has invalid omitted optional parameters`);
-    }
     const omittedRequired = policy.omittedRequiredParameters ?? [];
     const forwarded = policy.forwardedOptionalParameters ?? [];
     if (!Array.isArray(forwarded) || !forwarded.every(nonemptyString) ||
-        new Set(forwarded).size !== forwarded.length || forwarded.some((name) => omitted.includes(name))) {
+        new Set(forwarded).size !== forwarded.length) {
       throw new Error(`${context} method policy ${member} has invalid forwarded optional parameters`);
     }
     if (!Array.isArray(omittedRequired) || !omittedRequired.every(nonemptyString) ||
@@ -399,14 +396,24 @@ function nullableResource(shape, generation, profile, context, symbols) {
     );
   }
   const element = translateType(shape.element, generation, profile, context, symbols);
-  if (element.representation !== "js-resource") {
-    throw new Error(`${context} nullable values require a JavaScript resource element`);
+  // An immediate number or boolean has no room for null, so the binding keeps
+  // the JavaScript value: `number | null` is `Js.Nullable (Js Float)`.
+  const boxed = element.representation === "immediate" && ["Bool", "Float"].includes(element.lean);
+  if (element.representation !== "js-resource" && !boxed) {
+    throw new Error(`${context} nullable values require a JavaScript resource, number or boolean element`);
   }
+  const lean = boxed ? `${profile.resource.constructor} ${element.lean}` : element.lean;
   return translatedType(
-    `${constructor} ${element.lean.includes(" ") ? `(${element.lean})` : element.lean}`,
+    `${constructor} ${lean.includes(" ") ? `(${lean})` : lean}`,
     "js-resource",
     [
       ...element.provenance,
+      ...(boxed
+        ? [typeProvenance(
+          "generation.abiProfile.resource.constructor",
+          `resource constructor ${profile.resource.constructor}`,
+        )]
+        : []),
       typeProvenance(
         `generation.abiProfile.resource.${constructorKey}`,
         `${absence} resource constructor ${constructor}`,
@@ -477,6 +484,14 @@ function translateType(shape, generation, profile, context, symbols) {
       typeProvenance("generation.abiProfile.resource.constructor", `resource constructor ${profile.resource.constructor}`),
     ]);
   }
+  if (shape?.kind === "union") {
+    const union = unionForShape(generation.views?.unions, shape);
+    if (union !== undefined) {
+      return translatedType(union, "js-resource", [
+        typeProvenance(`generation.views.unions.${union}`, `TypeScript union uses Lean view ${union}`),
+      ]);
+    }
+  }
   throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
 }
 
@@ -490,7 +505,6 @@ function exceptionFor(generation, operationId) {
 
 function methodPolicyChangesCall(policy) {
   return policy.signature !== undefined ||
-    (policy.omittedOptionalParameters?.length ?? 0) !== 0 ||
     (policy.forwardedOptionalParameters?.length ?? 0) !== 0 ||
     (policy.omittedRequiredParameters?.length ?? 0) !== 0 ||
     (policy.omittedRestParameters?.length ?? 0) !== 0 ||
@@ -927,7 +941,6 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
   const selectedSignature = signature ?? policy.signature;
   const signatureSource = signature === undefined ? "generation.methodPolicies.signature" : "roots.mappings.signatures";
   const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, selectedSignature, signatureSource);
-  const omitted = new Set(policy.omittedOptionalParameters ?? []);
   const forwarded = new Set(policy.forwardedOptionalParameters ?? []);
   const omittedRequired = new Set(policy.omittedRequiredParameters ?? []);
   const omittedRest = new Set(policy.omittedRestParameters ?? []);
@@ -950,16 +963,18 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       `${member} cannot classify semantics in both its method policy and operation exception`,
     );
   }
-  for (const name of omitted) {
-    const argument = shape.args.find((candidate) => candidate.name === name);
-    if (argument === undefined) throw new Error(`${member} policy omits missing parameter ${name}`);
-    if (argument.optional !== true) throw new Error(`${member} policy cannot omit required parameter ${name}`);
-  }
+  // Optional parameters that are neither forwarded nor fixed are omitted from
+  // the call, so the host applies its own default exactly as a shorter call
+  // in JavaScript would.
+  const omitted = new Set(shape.args
+    .filter((argument) => argument.optional === true && argument.rest !== true &&
+      !forwarded.has(argument.name) && !Object.hasOwn(fixedArguments, argument.name))
+    .map((argument) => argument.name));
   for (const name of forwarded) {
     const argument = shape.args.find((candidate) => candidate.name === name);
     if (argument === undefined) throw new Error(`${member} policy forwards missing parameter ${name}`);
-    if (argument.optional !== true || argument.rest === true || omitted.has(name)) {
-      throw new Error(`${member} policy must forward an optional non-rest, non-omitted parameter ${name}`);
+    if (argument.optional !== true || argument.rest === true) {
+      throw new Error(`${member} policy must forward an optional non-rest parameter ${name}`);
     }
   }
   for (const name of omittedRest) {
@@ -987,7 +1002,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
         !Object.is(argument.type.value, value)) {
       throw new Error(`${member} fixed argument ${name} does not match its TypeScript literal`);
     }
-    if (omitted.has(name) || omittedRequired.has(name) || forwarded.has(name)) {
+    if (omittedRequired.has(name) || forwarded.has(name)) {
       throw new Error(`${member} policy cannot both omit/forward and fix parameter ${name}`);
     }
   }
@@ -1037,7 +1052,14 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       exception?.arguments?.[name] ?? null,
     ));
   }
+  // JavaScript arguments are positional: nothing may be passed after an
+  // omitted optional parameter, whether forwarded, fixed or a fixed-arity rest.
   let omittedTrailingParameter = false;
+  const requireNoOmissionBefore = (name) => {
+    if (omittedTrailingParameter) {
+      throw new Error(`${member} cannot omit an optional parameter before ${name}; forward the earlier optional parameters too`);
+    }
+  };
   for (const argument of shape.args) {
     if (argument.rest === true) {
       if (omittedRest.has(argument.name)) continue;
@@ -1045,23 +1067,20 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       if (fixedNames === undefined) {
         throw new Error(`${member} rest parameter ${argument.name} requires an explicit omission or fixed-arity policy`);
       }
+      if (fixedNames.length !== 0) requireNoOmissionBefore(argument.name);
       for (const name of fixedNames) addArgument(name, argument.type.element);
       continue;
     }
     if (omittedRequired.has(argument.name)) continue;
-    if (Object.hasOwn(fixedArguments, argument.name)) continue;
-    if (argument.optional === true) {
-      if (omitted.has(argument.name)) {
-        omittedTrailingParameter = true;
-        continue;
-      }
-      if (!forwarded.has(argument.name)) {
-        throw new Error(`${member} optional parameter ${argument.name} requires an explicit omission or forwarding policy`);
-      }
+    if (Object.hasOwn(fixedArguments, argument.name)) {
+      requireNoOmissionBefore(argument.name);
+      continue;
     }
-    if (omittedTrailingParameter) {
-      throw new Error(`${member} cannot omit an optional parameter before ${argument.name}`);
+    if (omitted.has(argument.name)) {
+      omittedTrailingParameter = true;
+      continue;
     }
+    requireNoOmissionBefore(argument.name);
     let argumentType = argument.type;
     if (forwarded.has(argument.name)) {
       argumentType = argumentType.kind === "option"
@@ -1281,7 +1300,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
   const groups = new Set(config.roots.map((root) => root.id));
   const rootsById = new Map(config.roots.map((root) => [root.id, root]));
   const targets = new Set(operations.map((operation) => operation.host.target));
-  for (const protocol of generation.protocolOperations ?? []) {
+  for (const protocol of [...(generation.protocolOperations ?? []), ...castProtocols(config, generation)]) {
     validateVisibility(protocol.visibility, `generated protocol ${protocol.id}`);
     if (!groups.has(protocol.group)) {
       throw new Error(`generated protocol ${protocol.id} references unknown API group ${protocol.group}`);
@@ -1417,11 +1436,39 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
       semantics: protocolSemantics(protocol),
       ...(protocol.activeEffect === undefined ? {} : { activeEffect: protocol.activeEffect }),
       ...(protocol.access === undefined ? {} : { access: structuredClone(protocol.access) }),
+      ...(protocol.cast === undefined ? {} : { cast: structuredClone(protocol.cast) }),
     });
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
+  attachThrows(operations, generation);
   return operations;
+}
+
+// Attaches the known failures that `generation.throws` documents to their
+// operation records.
+export function attachThrows(operations, generation) {
+  if (generation.throws === undefined) return;
+  if (!object(generation.throws)) throw new Error("generation.throws must be an object");
+  const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
+  for (const [target, entry] of Object.entries(generation.throws)) {
+    const context = `generation.throws ${target}`;
+    const operation = byTarget.get(target);
+    if (operation === undefined) throw new Error(`${context} names no generated operation`);
+    if (operation.access?.kind === "brand") throw new Error(`${context} documents a cast, which never throws`);
+    if (!isEffectfulInterfaceEffect(operation.effect?.id)) {
+      throw new Error(`${context} has effect ${operation.effect?.id}, whose throw Lean cannot catch`);
+    }
+    if (!object(entry)) throw new Error(`${context} must be an object`);
+    validateKeys(entry, ["failure", "names"], context);
+    if (!nonemptyString(entry.failure?.trim?.())) throw new Error(`${context} must describe its failure`);
+    if (!Array.isArray(entry.names) || entry.names.length === 0 ||
+        !entry.names.every((name) => /^[A-Z][A-Za-z]*$/u.test(name)) ||
+        new Set(entry.names).size !== entry.names.length) {
+      throw new Error(`${context} names must list distinct error names`);
+    }
+    operation.throws = { failure: entry.failure, names: [...entry.names] };
+  }
 }
 
 // A declared access becomes a generated provider that passes its arguments
@@ -1442,6 +1489,9 @@ function validateProtocolAccess(protocol, args) {
     if (argument.modalities.retention !== "call") {
       throw new Error(`${label} cannot forward ${argument.name} with retention ${argument.modalities.retention}`);
     }
+  }
+  if (access.kind === "brand" && (args.length !== 1 || relation.kind !== "vir-owned")) {
+    throw new Error(`${label} brand check takes one value and must be VIR-owned`);
   }
   const needsReceiver = access.kind === "method" || access.kind === "get";
   if (needsReceiver && args.length === 0) throw new Error(`${label} needs a receiver argument`);

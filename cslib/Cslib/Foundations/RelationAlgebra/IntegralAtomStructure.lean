@@ -231,9 +231,12 @@ instance (g : {g : Set (Cycle α β) // LawfulAtomStructure (ofCycles g)}) :
 
 instance setoid (α β : Type*) :
     Setoid {g : Set (Cycle α β) // LawfulAtomStructure (ofCycles g)} where
-  r g₁ g₂ := Nonempty (RelationAlgebraEquiv (ComplexAlgebra (ofCycles g₁.val))
+  Rel g₁ g₂ := Nonempty (RelationAlgebraEquiv (ComplexAlgebra (ofCycles g₁.val))
     (ComplexAlgebra (ofCycles g₂.val)))
-  iseqv := ⟨fun _ => ⟨.refl _⟩, fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩⟩
+  equiv :=
+    { refl := fun _ => ⟨.refl _⟩
+      symm := fun ⟨e⟩ => ⟨e.symm⟩
+      trans := fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩ }
 
 theorem_wanted exists_ofCycles_of_isIntegral {A : Type*} [RelationAlgebra A] [Finite A] {s n : ℕ}
     (hA : IsIntegral A) (hs : (symmetricDiversityAtoms A).ncard = s)

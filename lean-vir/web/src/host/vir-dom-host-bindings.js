@@ -4,22 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { attach, resourcesFor } from "./vir-active-host-bindings.js";
 import { identityBindings } from "./vir-js-value-bindings.js";
 import { browserForwards } from "./vir-common-host-bindings.js";
-import { callbackRetired } from "../host-boundary.js";
+import { hasNativeGetterBrand } from "./generated/browser-forwards.js";
+import { callbackRetired, isPromiseLike, observeUnexpectedPromise } from "../host-boundary.js";
 import { throwWithCleanup } from "../runtime/cleanup.js";
 
 // A long-lived signal must not keep settled Promise handlers alive. The
 // wrapper owns its callback through a weak key. Abort drops the whole table,
 // including callbacks whose wrappers are still held by pending Promises.
 const signalCallbacks = new WeakMap();
-
-function clearAbortedCallbacks() {
-  // A manually dispatched event does not change the native signal state.
-  if (!this.aborted) return;
-  signalCallbacks.delete(this);
-  this.removeEventListener("abort", clearAbortedCallbacks);
-}
 
 function makeGuard(signal) {
   return function guarded(argument) {
@@ -40,12 +35,9 @@ function unlessAborted(signal, callback) {
   let callbacks = signalCallbacks.get(signal);
   if (callbacks === undefined) {
     callbacks = new WeakMap();
-    try {
-      signal.addEventListener("abort", clearAbortedCallbacks);
-    } catch (error) {
-      throwWithCleanup(error, () => signal.removeEventListener("abort", clearAbortedCallbacks),
-        "callback guard failed during cleanup");
-    }
+    // Use the owner's cleanup path even when an earlier listener stops
+    // propagation. Individual guards are independent of host call rollback.
+    resourcesFor(signal).addDisposable(callbacks, () => signalCallbacks.delete(signal));
     signalCallbacks.set(signal, callbacks);
   }
   // The wrapper is a weak key. A failed conversion cannot retain it, and
@@ -60,24 +52,73 @@ export function createDOMTokenListHostBindings() {
   return { ...DOM_TOKEN_LIST_BINDINGS };
 }
 
+// Acquire and register in a single host call. The first notification can
+// synchronously close the owner before the source hands back its cleanup.
+function subscribeUntilAbort(signal, source, listener) {
+  if (signal.aborted) return;
+  const group = resourcesFor(signal);
+  const dispatch = group.guard(listener);
+  let unsubscribe;
+  try {
+    unsubscribe = source(dispatch);
+    if (typeof unsubscribe !== "function") {
+      if (isPromiseLike(unsubscribe)) observeUnexpectedPromise(unsubscribe);
+      throw new TypeError("subscribe must synchronously return an unsubscribe function");
+    }
+  } catch (error) {
+    dispatch.detach();
+    throw error;
+  }
+  const stop = () => {
+    dispatch.detach();
+    const result = unsubscribe();
+    if (isPromiseLike(result)) {
+      observeUnexpectedPromise(result);
+      throw new TypeError("unsubscribe must run synchronously");
+    }
+  };
+  if (signal.aborted) stop();
+  else group.defer(stop);
+}
+
+function observeResize(signal, elements, callback) {
+  const view = elements[0].ownerDocument.defaultView;
+  subscribeUntilAbort(signal, update => {
+    const observer = new view.ResizeObserver(() => update());
+    const disconnect = () => observer.disconnect();
+    try {
+      for (const element of elements) {
+        if (signal.aborted) break;
+        observer.observe(element);
+      }
+    } catch (error) {
+      update.detach();
+      throwWithCleanup(error, disconnect, "resize observation failed during cleanup");
+    }
+    return disconnect;
+  }, callback);
+  return view;
+}
+
 export const EVENT_BINDINGS = Object.freeze({
   ...browserForwards(
     "browser.abortController", "browser.abortSignal", "browser.event", "browser.eventTarget",
     "browser.focusEvent", "browser.keyboardEvent", "browser.mouseEvent", "browser.pointerEvent",
     "browser.popStateEvent", "browser.uiEvent", "browser.wheelEvent",
   ),
-  ...nativeGetterBrands({
-    "browser.pointerEvent.fromEvent": ["PointerEvent", "pointerId"],
-    "browser.mouseEvent.fromEvent": ["MouseEvent", "clientX"],
-    "browser.focusEvent.fromEvent": ["FocusEvent", "relatedTarget"],
-    "browser.keyboardEvent.fromEvent": ["KeyboardEvent", "key"],
-    "browser.wheelEvent.fromEvent": ["WheelEvent", "deltaY"],
-    "browser.popStateEvent.fromEvent": ["PopStateEvent", "state"],
-  }),
+  "browser.abortSignal.attach": attach,
+  "browser.abortSignal.observeResize": observeResize,
+  "browser.abortSignal.restoreAttribute": (signal, element, name, prior) =>
+    resourcesFor(signal).defer(() => prior === null ? element.removeAttribute(name) : element.setAttribute(name, prior)),
+  "browser.abortSignal.saveStyle": (signal, style, name) => {
+    const value = style.getPropertyValue(name);
+    const priority = style.getPropertyPriority(name);
+    resourcesFor(signal).defer(() => style.setProperty(name, value, priority));
+  },
+  "browser.abortSignal.subscribe": (signal, source, listener) =>
+    subscribeUntilAbort(signal, dispatch => source(value => dispatch(value)), listener),
   "browser.abortSignal.unlessAborted": unlessAborted,
   ...identityBindings("js.value.browser", ["eventListener"]),
-  "browser.eventTarget.asElement": (target) =>
-    isElement(target) ? target : null,
   "browser.event.formValue": (event) => formControlEventValue(event),
 });
 
@@ -87,23 +128,12 @@ export function createBrowserEventHostBindings() {
 
 export const ELEMENT_BINDINGS = Object.freeze({
   ...browserForwards(
-    "browser.cssStyleDeclaration", "browser.domParser", "browser.element",
+    "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
-    "browser.svgAnimatedRect", "browser.svgGraphicsElement", "browser.svgRect",
-    "browser.svgSvgElement",
+    "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",
+    "browser.svgRect", "browser.svgSvgElement",
   ),
-  ...nativeGetterBrands({
-    "browser.svgElement.fromElementNullable": ["SVGElement", "ownerSVGElement"],
-    "browser.svgSvgElement.fromSVGElementNullable": ["SVGSVGElement", "viewBox"],
-    "browser.svgGraphicsElement.fromSVGElementNullable": ["SVGGraphicsElement", "transform"],
-    "browser.htmlElement.fromElement": ["HTMLElement", "hidden"],
-    "browser.htmlDetailsElement.fromElement": ["HTMLDetailsElement", "open"],
-    "browser.htmlAnchorElement.fromElement": ["HTMLAnchorElement", "target"],
-  }),
-  "browser.element.fromAny": (value) => (isElement(value) ? value : null),
-  "browser.elementCSSInlineStyle.fromElement": (element) =>
-    isElementCSSInlineStyle(element) ? element : null,
 });
 
 export function createBrowserElementHostBindings() {
@@ -130,44 +160,16 @@ export function createBrowserFetchHostBindings() {
   return { ...FETCH_BINDINGS };
 }
 
-export const HTML_INPUT_ELEMENT_BINDINGS = Object.freeze({
-  ...browserForwards("browser.htmlInputElement"),
-  "browser.htmlInputElement.fromElement": (element) =>
-    isInputElement(element) ? element : null,
-});
+export const HTML_INPUT_ELEMENT_BINDINGS = Object.freeze(
+  browserForwards("browser.htmlInputElement"),
+);
 
 export function createBrowserHtmlInputElementHostBindings() {
   return { ...HTML_INPUT_ELEMENT_BINDINGS };
 }
 
-function isElementCSSInlineStyle(value) {
-  return typeof value?.style?.setProperty === "function";
-}
-
-function isElement(value) {
-  return hasNativeGetterBrand(value, globalThis.Element, "tagName");
-}
-
-function nativeGetterBrands(entries) {
-  // Look up constructors when called so Node and browser realms can load the same providers.
-  return Object.fromEntries(Object.entries(entries).map(([target, [constructor, property]]) =>
-    [target, value => hasNativeGetterBrand(value, globalThis[constructor], property) ? value : null]));
-}
-
-function hasNativeGetterBrand(value, constructor, property) {
-  if (typeof constructor !== "function") return false;
-  const getter = Object.getOwnPropertyDescriptor(constructor.prototype, property)?.get;
-  if (typeof getter !== "function") return false;
-  try {
-    Reflect.apply(getter, value, []);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function isInputElement(value) {
-  return hasNativeGetterBrand(value, globalThis.HTMLInputElement, "value");
+  return hasNativeGetterBrand(value, "HTMLInputElement", "value");
 }
 
 function isTextAreaElement(value) {

@@ -357,13 +357,13 @@ instance {l : ℕ} (E : SpectralObject C (Fin (l + 1))) :
     have : (coreE₂CohomologicalFin l).i₀ r' pq =
         (coreE₂CohomologicalFin l).i₀ r pq := by
       subst hrr'
-      obtain ⟨k, rfl⟩ := Int.le.dest hr
+      obtain ⟨k, rfl⟩ := Int.exists_add_eq_of_le hr
       obtain ⟨p, q, hq⟩ := pq
       ext
       have h : q ≤ k := by
         by_contra!
         simp only [ComplexShape.spectralSequenceFin_rel_iff, not_and, Prod.forall] at hpq
-        obtain ⟨t, rfl⟩ := Nat.le.dest (Nat.add_one_le_of_lt this)
+        obtain ⟨t, rfl⟩ := Nat.exists_add_eq_of_le (Nat.add_one_le_of_lt this)
         exact hpq _ ⟨t, by lia⟩ rfl (by simp; lia)
       simp
       lia
@@ -375,7 +375,7 @@ instance {l : ℕ} (E : SpectralObject C (Fin (l + 1))) :
       obtain ⟨p, q, hq⟩ := pq
       have h : l < q + r := by
         by_contra!
-        obtain ⟨t, ht⟩ := Int.le.dest this
+        obtain ⟨t, ht⟩ := Int.exists_add_eq_of_le this
         simp only [ComplexShape.spectralSequenceFin_rel_iff, not_and, Prod.forall] at hpq
         exact hpq (p - r) ⟨l - 1 - t, by lia⟩ (by lia) (by lia)
       dsimp

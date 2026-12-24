@@ -12,18 +12,43 @@
     "views": {
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
-      "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
-      "standalone": ["AnimationFrame", "CanvasImageSource", "CanvasStyle", "HiddenState", "Interval", "NodeOrText", "Timeout"],
+      "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
+      "standalone": ["AnimationFrame", "Interval", "Timeout"],
+      "unions": {
+        "CanvasImageSource": {"declaration": "CanvasImageSource", "arms": ["HTMLImageElement", "SVGImageElement", "HTMLVideoElement", "HTMLCanvasElement", "ImageBitmap", "OffscreenCanvas", "VideoFrame"]},
+        "CanvasStyle": {"declaration": "CanvasFillStrokeStyles.fillStyle", "arms": ["string", "CanvasGradient", "CanvasPattern"]},
+        "HiddenState": {"declaration": "HTMLElement.hidden", "arms": ["boolean", "'until-found'"]},
+        "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
+      },
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["toObject"],
         "Event": ["targetOption", "currentTargetOption", "inputElement?"],
-        "EventTarget": ["asElement", "addEventListener", "removeEventListener"]
+        "EventTarget": ["addEventListener", "removeEventListener"]
       },
-      "parents": { "SVGRect": [] }
+      "parents": { "SVGRect": [], "DOMException": [] },
+      "brands": {
+        "Element": { "getter": "tagName" },
+        "ElementCSSInlineStyle": { "getter": "style", "anyOf": ["HTMLElement", "SVGElement", "MathMLElement"] },
+        "HTMLElement": { "getter": "hidden" },
+        "HTMLAnchorElement": { "getter": "target" },
+        "HTMLCanvasElement": { "getter": "width" },
+        "HTMLDetailsElement": { "getter": "open" },
+        "HTMLInputElement": { "getter": "value" },
+        "SVGElement": { "getter": "ownerSVGElement" },
+        "SVGGraphicsElement": { "getter": "transform" },
+        "SVGSVGElement": { "getter": "viewBox" },
+        "FocusEvent": { "getter": "relatedTarget" },
+        "KeyboardEvent": { "getter": "key" },
+        "MouseEvent": { "getter": "clientX" },
+        "PointerEvent": { "getter": "pointerId" },
+        "PopStateEvent": { "getter": "state" },
+        "DOMException": { "getter": "name" },
+        "WheelEvent": { "getter": "deltaY" }
+      }
     },
     "families": {
-      "Dom": ["document", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
+      "Dom": ["document", "dom-exception", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
       "Events": ["event", "pointer-event", "wheel-event", "resize-observer", "popstate"],
       "Window": ["window", "timers", "animation", "console", "url", "fetch", "abort-controller", "owned-primitives"],
       "Canvas": ["canvas-2d", "canvas-element", "canvas-gradient", "canvas-image-data", "canvas-path"],
@@ -55,6 +80,7 @@
       "History": {"lean": "History", "representation": "view", "semantics": "preserving", "reason": "Preserves the native History."},
       "PopStateEvent": {"lean": "PopStateEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native PopStateEvent."},
       "HTMLAnchorElement": {"lean": "HTMLAnchorElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLAnchorElement."},
+      "DOMException": {"lean": "DOMException", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMException, including one thrown by a binding."},
       "DOMParser": {"lean": "DOMParser", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMParser."},
       "UIEvent": {"lean": "UIEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native UI event."},
       "HTMLOrSVGElement": {"lean": "HTMLOrSVGElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the receiver of the HTML or SVG mixin."},
@@ -67,10 +93,7 @@
       "MouseEvent": {"lean": "MouseEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MouseEvent value."},
       "ResizeObserverEntry": {"lean": "ResizeObserverEntry", "representation": "view", "semantics": "preserving", "reason": "Preserves the native ResizeObserverEntry value."},
       "AnimationFrame": {"lean": "AnimationFrame", "representation": "view", "semantics": "preserving", "reason": "Preserves the native AnimationFrame value."},
-      "CanvasStyle": {"lean": "CanvasStyle", "representation": "view", "semantics": "preserving", "reason": "Preserves the native CanvasStyle value."},
-      "HiddenState": {"lean": "HiddenState", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HiddenState value."},
       "Interval": {"lean": "Interval", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Interval value."},
-      "NodeOrText": {"lean": "NodeOrText", "representation": "view", "semantics": "preserving", "reason": "Preserves the native NodeOrText value."},
       "Timeout": {"lean": "Timeout", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Timeout value."},
       "WebGL2RenderingContext": {"lean": "WebGL2RenderingContext", "representation": "view", "semantics": "preserving", "reason": "Preserves the native WebGL2RenderingContext value."},
       "WebGLShader": {"lean": "WebGLShader", "representation": "view", "semantics": "preserving", "reason": "Preserves the native WebGLShader value."},
@@ -142,38 +165,34 @@
       "WebGL2RenderingContext.vertexAttribPointer": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.createShader": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.drawElements": {"parameterRenames": {"type": "kind"}},
-      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0, "omittedOptionalParameters": ["fillRule"]},
-      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width.", "omittedOptionalParameters": ["maxWidth"]},
-      "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0, "omittedOptionalParameters": ["settings"]},
-      "CanvasRenderingContext2D.getImageData": {"semantics": "preserving", "reason": "Reads RGBA8 pixels with the native default settings.", "omittedOptionalParameters": ["settings"]},
+      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0},
+      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width."},
+      "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0},
+      "CanvasRenderingContext2D.getImageData": {"semantics": "preserving", "reason": "Reads RGBA8 pixels with the native default settings."},
       "CanvasRenderingContext2D.putImageData": {"semantics": "preserving", "reason": "Writes the full ImageData without a dirty rectangle.", "signature": 0},
-      "HTMLCanvasElement.toDataURL": {"omittedOptionalParameters": ["type", "quality"], "semantics": "preserving", "reason": "Uses the native default PNG encoding."},
-      "Document.createElementNS": {"signature": 5, "omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
-      "SVGGraphicsElement.getBBox": {"omittedOptionalParameters": ["options"]},
+      "HTMLCanvasElement.toDataURL": {"semantics": "preserving", "reason": "Uses the native default PNG encoding."},
+      "Document.createElementNS": {"signature": 5, "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
       "Element.closest": { "signature": 3 },
       "Element.matches": {
         "signature": 3,
         "semantics": "preserving",
         "reason": "The general string selector overload preserves the native boolean result."
       },
-      "Window.getComputedStyle": {"omittedOptionalParameters": ["pseudoElt"], "semantics": "preserving", "reason": "Omitting the optional pseudo-element selects style for the element itself."},
-      "ResizeObserver.observe": {"omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Omitting options selects the native default content-box observation."},
-      "HTMLElement.focus": {"omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "The zero-option call preserves native focus behavior."},
+      "Window.getComputedStyle": {"semantics": "preserving", "reason": "Omitting the optional pseudo-element selects style for the element itself."},
+      "ResizeObserver.observe": {"semantics": "preserving", "reason": "Omitting options selects the native default content-box observation."},
+      "HTMLElement.focus": {"semantics": "preserving", "reason": "The zero-option call preserves native focus behavior."},
       "clearInterval": { "parameterRenames": { "id": "interval" } },
       "clearTimeout": { "parameterRenames": { "id": "timeout" } },
       "AbortController.abort": {
-        "omittedOptionalParameters": ["reason"],
         "semantics": "preserving",
         "reason": "Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap."
       },
       "CanvasRenderingContext2D.arc": {
-        "omittedOptionalParameters": ["counterclockwise"],
         "semantics": "preserving",
         "reason": "Omitting counterclockwise preserves the TypeScript default value false."
       },
       "CanvasRenderingContext2D.fill": {
         "signature": 0,
-        "omittedOptionalParameters": ["fillRule"],
         "semantics": "preserving",
         "reason": "The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default."
       },
@@ -186,13 +205,11 @@
         "fixedRestParameters": { "data": ["message"] }
       },
       "CSSStyleDeclaration.setProperty": {
-        "omittedOptionalParameters": ["priority"],
         "semantics": "preserving",
         "reason": "Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged."
       },
       "Document.createElement": {
-        "signature": 2,
-        "omittedOptionalParameters": ["options"]
+        "signature": 2
       },
       "Document.querySelector": { "signature": 4 },
       "Document.querySelectorAll": { "signature": 4 },
@@ -207,7 +224,6 @@
         "reason": "The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap."
       },
       "DOMTokenList.toggle": {
-        "omittedOptionalParameters": ["force"],
         "semantics": "preserving",
         "reason": "Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result."
       },
@@ -215,8 +231,7 @@
       "Element.querySelectorAll": { "signature": 4 },
       "HTMLCanvasElement.getContext": {
         "signature": 0,
-        "fixedArguments": { "contextId": "2d" },
-        "omittedOptionalParameters": ["options"]
+        "fixedArguments": { "contextId": "2d" }
       }
     },
     "exceptions": {
@@ -227,6 +242,9 @@
       "browser.history.pushState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.history.replaceState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.history.go": {"reason": "Passes an explicit signed numeric offset. Zero reloads the current entry.", "semantics": "preserving", "arguments": {"delta": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionStart": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"selectionStart": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionEnd": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"selectionEnd": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionRange": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"start": {"type": {"lean": "Float", "representation": "immediate"}}, "end": {"type": {"lean": "Float", "representation": "immediate"}}}},
       "browser.htmlAnchorElement.getHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.htmlAnchorElement.setHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.htmlAnchorElement.getHash": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
@@ -263,8 +281,6 @@
       "browser.node.contains": {"reason": "Passes the nullable Node argument unchanged.", "semantics": "preserving", "receiver": {"name": "parent"}},
       "browser.element.getParentElement": {"reason": "Element receivers expose the native parent Element or null, including parents outside HTML.", "semantics": "preserving", "receiver": {"type": {"lean": "Element", "representation": "js-resource"}, "name": "element"}, "result": {"type": {"lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource"}}},
       "browser.htmlElement.getDataset": {"reason": "Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLElement", "representation": "js-resource"}, "name": "element"}},
-      "browser.htmlElement.getHidden": {"reason": "Passes the native boolean or until-found string without coercion.", "semantics": "preserving", "result": {"type": {"lean": "HiddenState", "representation": "js-resource"}}},
-      "browser.htmlElement.setHidden": {"reason": "Passes the native boolean or until-found string without coercion.", "semantics": "preserving", "arguments": {"hidden": {"type": {"lean": "HiddenState", "representation": "js-resource"}}}},
       "browser.response.text": {"reason": "Returns the native promise unchanged, including its body-consumption and rejection behavior.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Promise Lean.Vir.Js.String", "representation": "js-resource"}}, "receiver": {"type": {"lean": "Response", "representation": "js-resource"}, "name": "response"}},
       "browser.response.json": {"reason": "Returns the native promise with an erased JSON result and keeps rejection behavior.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Promise Lean.Vir.Js.Any", "representation": "js-resource"}}, "receiver": {"type": {"lean": "Response", "representation": "js-resource"}, "name": "response"}},
       "browser.timer.clearInterval": {
@@ -321,50 +337,6 @@
           "type": {
             "lean": "AnimationFrame",
             "representation": "js-resource"
-          }
-        }
-      },
-      "browser.canvas2d.getFillStyle": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "result": {
-          "type": {
-            "lean": "CanvasStyle",
-            "representation": "js-resource"
-          }
-        }
-      },
-      "browser.canvas2d.setFillStyleValue": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "arguments": {
-          "style": {
-            "type": {
-              "lean": "CanvasStyle",
-              "representation": "js-resource"
-            }
-          }
-        }
-      },
-      "browser.canvas2d.getStrokeStyle": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "result": {
-          "type": {
-            "lean": "CanvasStyle",
-            "representation": "js-resource"
-          }
-        }
-      },
-      "browser.canvas2d.setStrokeStyleValue": {
-        "reason": "The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union.",
-        "semantics": "preserving",
-        "arguments": {
-          "style": {
-            "type": {
-              "lean": "CanvasStyle",
-              "representation": "js-resource"
-            }
           }
         }
       },
@@ -437,9 +409,40 @@
         "receiver": { "name": "canvas" }
       }
     },
+    "throws": {
+      "browser.document.querySelector": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.document.querySelectorAll": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.querySelector": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.querySelectorAll": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.closest": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.element.matches": {"failure": "a SyntaxError DOMException for an invalid selector", "names": ["SyntaxError"]},
+      "browser.document.createElement": {"failure": "an InvalidCharacterError DOMException for an invalid tag name", "names": ["InvalidCharacterError"]},
+      "browser.document.createElementNS": {"failure": "an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace", "names": ["InvalidCharacterError", "NamespaceError"]},
+      "browser.element.setAttribute": {"failure": "an InvalidCharacterError DOMException for an invalid attribute name, or a TypeError when Trusted Types enforcement rejects the value", "names": ["InvalidCharacterError", "TypeError"]},
+      "browser.domTokenList.add": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.remove": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.toggle": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.element.setPointerCapture": {"failure": "a NotFoundError DOMException for a pointer that is not active, or an InvalidStateError DOMException for an element that is not connected", "names": ["NotFoundError", "InvalidStateError"]},
+      "browser.element.releasePointerCapture": {"failure": "a NotFoundError DOMException for a pointer that is not active", "names": ["NotFoundError"]},
+      "browser.history.pushState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
+      "browser.history.replaceState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
+      "browser.location.assign": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
+      "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse", "names": ["SyntaxError"]},
+      "browser.url.create": {"failure": "a TypeError for a URL or base that does not parse", "names": ["TypeError"]},
+      "browser.url.createAbsolute": {"failure": "a TypeError for a URL that does not parse", "names": ["TypeError"]},
+      "browser.element.appendChild": {"failure": "a HierarchyRequestError DOMException for an invalid tree change", "names": ["HierarchyRequestError"]},
+      "browser.node.insertBefore": {"failure": "a HierarchyRequestError DOMException for an invalid tree change, or a NotFoundError DOMException when the reference node is not a child", "names": ["HierarchyRequestError", "NotFoundError"]},
+      "browser.node.removeChild": {"failure": "a NotFoundError DOMException when the node is not a child", "names": ["NotFoundError"]},
+      "browser.element.replaceChildren": {"failure": "a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents", "names": ["HierarchyRequestError"]},
+      "browser.htmlCanvasElement.toDataURL": {"failure": "a SecurityError DOMException for a canvas tainted by cross-origin data", "names": ["SecurityError"]},
+      "browser.canvas2d.getImageData": {"failure": "an IndexSizeError DOMException for a zero width or height, a SecurityError DOMException for a tainted canvas, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size", "names": ["IndexSizeError", "SecurityError", "RangeError", "TypeError"]},
+      "browser.canvas2d.createImageData": {"failure": "an IndexSizeError DOMException for a zero width or height, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size", "names": ["IndexSizeError", "RangeError", "TypeError"]},
+      "browser.htmlInputElement.setSelectionStart": {"failure": "an InvalidStateError DOMException for an input type without text selection, such as a checkbox", "names": ["InvalidStateError"]},
+      "browser.htmlInputElement.setSelectionEnd": {"failure": "an InvalidStateError DOMException for an input type without text selection, such as a checkbox", "names": ["InvalidStateError"]},
+      "browser.htmlInputElement.setSelectionRange": {"failure": "an InvalidStateError DOMException for an input type without text selection, such as a checkbox", "names": ["InvalidStateError"]},
+      "browser.cssStyleDeclaration.setProperty": {"failure": "a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style", "names": ["NoModificationAllowedError"]}
+    },
     "protocolOperations": [
-      {"id": "browser.anchor.from-element", "group": "html-anchor", "target": "browser.htmlAnchorElement.fromElement", "lean": "Lean.Vir.Browser.HTMLAnchorElement.fromElementNullable", "marker": "vir_js", "reason": "Checks the native HTMLAnchorElement brand and preserves the exact value on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable (HTMLAnchorElement)", "representation": "js-resource"}}},
-      {"id": "browser.popstate.from-event", "group": "popstate", "target": "browser.popStateEvent.fromEvent", "lean": "Lean.Vir.Browser.PopStateEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native PopStateEvent brand and preserves the exact value on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable (PopStateEvent)", "representation": "js-resource"}}},
       {
         "id": "browser.domParser.create", "group": "dom-parser", "target": "browser.domParser.create",
         "lean": "Lean.Vir.Browser.DOMParser.create", "marker": "vir_js",
@@ -462,9 +465,6 @@
         ],
         "result": {"type": {"lean": "URL", "representation": "js-resource"}}
       },
-      {"id": "browser.mouseEvent.fromEvent", "group": "event", "target": "browser.mouseEvent.fromEvent", "lean": "Lean.Vir.Browser.MouseEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native MouseEvent brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable MouseEvent", "representation": "js-resource"}}},
-      {"id": "browser.focusEvent.fromEvent", "group": "event", "target": "browser.focusEvent.fromEvent", "lean": "Lean.Vir.Browser.FocusEvent.fromEventNullable", "marker": "vir_js", "reason": "Checks the native FocusEvent brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable FocusEvent", "representation": "js-resource"}}},
-      {"id": "browser.htmlDetailsElement.fromElement", "group": "html-element", "target": "browser.htmlDetailsElement.fromElement", "lean": "Lean.Vir.Browser.HTMLDetailsElement.fromElementNullable", "marker": "vir_js", "reason": "Checks the native HTMLDetailsElement brand and preserves identity on success.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Nullable HTMLDetailsElement", "representation": "js-resource"}}},
       {"id": "browser.element.appendChild", "group": "element", "target": "browser.element.appendChild", "lean": "Lean.Vir.Browser.Internal.appendChild", "marker": "vir_js", "reason": "Appends the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.appendChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "appendChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.removeChild", "group": "element", "target": "browser.node.removeChild", "lean": "Lean.Vir.Browser.Internal.removeChild", "marker": "vir_js", "reason": "Removes the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.removeChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
@@ -476,13 +476,14 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
           {"name": "doc", "type": {"lean": "Document", "representation": "js-resource"}},
           {"name": "escape", "type": {"lean": "EventListener", "representation": "js-resource"}},
           {"name": "outside", "type": {"lean": "EventListener", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Function0 Unit", "representation": "js-resource"}}
       },
-      {"id": "browser.eventTarget.addEventListener", "group": "event", "target": "browser.eventTarget.addEventListener", "lean": "Lean.Vir.Browser.Internal.addEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.addEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "addEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
+      {"id": "browser.eventTarget.addEventListener", "group": "event", "target": "browser.eventTarget.addEventListener", "lean": "Lean.Vir.Browser.Internal.addEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the exact capture flag or native options including a signal.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.addEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "addEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
       {"id": "browser.eventTarget.removeEventListener", "group": "event", "target": "browser.eventTarget.removeEventListener", "lean": "Lean.Vir.Browser.Internal.removeEventListener", "marker": "vir_js", "reason": "Forwards the exact listener with the explicit capture flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget.removeEventListener", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeEventListener"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "target", "type": {"lean": "EventTarget", "representation": "js-resource"}}, {"name": "event", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "listener", "type": {"lean": "EventListener", "representation": "js-resource"}}, {"name": "capture", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Unit", "representation": "immediate"}}},
       {
         "id": "browser.svgRect.getX", "group": "svg", "target": "browser.svgRect.getX",
@@ -602,39 +603,6 @@
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
-        "id": "browser.svgGraphicsElement.fromSVGElementNullable", "group": "svg", "target": "browser.svgGraphicsElement.fromSVGElementNullable",
-        "lean": "Lean.Vir.Browser.SVGGraphicsElement.fromSVGElementNullable", "marker": "vir_js",
-        "reason": "Checks the native SVGGraphicsElement brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "element", "type": {"lean": "SVGElement", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (SVGGraphicsElement)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.svgSvgElement.fromSVGElementNullable", "group": "svg", "target": "browser.svgSvgElement.fromSVGElementNullable",
-        "lean": "Lean.Vir.Browser.SVGSVGElement.fromSVGElementNullable", "marker": "vir_js",
-        "reason": "Checks the native SVGSVGElement brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "element", "type": {"lean": "SVGElement", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (SVGSVGElement)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.svgElement.fromElementNullable", "group": "svg", "target": "browser.svgElement.fromElementNullable",
-        "lean": "Lean.Vir.Browser.SVGElement.fromElementNullable", "marker": "vir_js",
-        "reason": "Checks the native SVGElement brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (SVGElement)", "representation": "js-resource"}}
-      },
-      {
         "id": "browser.imageData.getRGBA8Data", "group": "canvas-image-data", "target": "browser.imageData.getRGBA8Data",
         "lean": "Lean.Vir.Browser.ImageData.getRGBA8Data", "marker": "vir_js",
         "reason": "Returns the exact RGBA8 pixel view, or null for a different native pixel format.",
@@ -709,42 +677,6 @@
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
-        "id": "browser.wheelEvent.fromEvent", "group": "wheel-event", "target": "browser.wheelEvent.fromEvent",
-        "lean": "Lean.Vir.Browser.WheelEvent.fromEventNullable", "marker": "vir_js",
-        "reason": "Checks the native WheelEvent brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (WheelEvent)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.pointerEvent.fromEvent", "group": "pointer-event", "target": "browser.pointerEvent.fromEvent",
-        "lean": "Lean.Vir.Browser.PointerEvent.fromEventNullable", "marker": "vir_js",
-        "reason": "Checks the native PointerEvent brand and preserves identity on success.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "event", "type": {"lean": "Event", "representation": "js-resource"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Nullable (PointerEvent)", "representation": "js-resource"}}
-      },
-      {
-        "id": "browser.htmlElement.fromElement",
-        "group": "html-element",
-        "target": "browser.htmlElement.fromElement",
-        "lean": "Lean.Vir.Browser.HTMLElement.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "Checks the native HTMLElement brand and preserves identity on success.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLElement)", "representation": "js-resource" } }
-      },
-      {
         "id": "browser.window.current",
         "group": "window",
         "target": "browser.window.current",
@@ -782,10 +714,12 @@
         "reason": "Spreads the exact native array of Node or string arguments into Element.replaceChildren.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "ParentNode.replaceChildren", "semantics": "preserving"},
         "access": {"kind": "method", "member": "replaceChildren", "spreadLast": true},
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "proofParameters": ["NodeOrText.Item α"],
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
-          {"name": "children", "type": {"lean": "Lean.Vir.Js.Array (NodeOrText)", "representation": "js-resource"}}
+          {"name": "children", "type": {"lean": "Lean.Vir.Js.Array α", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -847,6 +781,71 @@
         "result": { "type": { "lean": "AbortSignal", "representation": "js-resource" } }
       },
       {
+        "id": "browser.abortSignal.attach", "group": "abort-controller", "target": "browser.abortSignal.attach",
+        "lean": "Lean.Vir.Browser.Internal.attach", "marker": "vir_js",
+        "reason": "Run setup synchronously with a child signal and its early cleanup. Failure releases partial work immediately. Success leaves the child attached to the parent.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "parent", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "setup", "role": "callback", "passing": "owned", "retention": "call", "type": {"lean": "AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit", "representation": "callback"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.abortSignal.delay", "group": "abort-controller", "target": "browser.abortSignal.delay",
+        "lean": "Lean.Vir.Browser.Internal.delayUntilAbort", "marker": "vir_js",
+        "reason": "Schedule a one-shot timer, returning null if already aborted. Cancel on abort or earlier with Timer.clearTimeout.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": {"lean": "DomM Unit", "representation": "callback"}},
+          {"name": "delayMs", "type": {"lean": "Float", "representation": "immediate"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Timeout", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",
+        "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js",
+        "reason": "Observe size changes in the first element’s window and disconnect on abort.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "elements", "type": {"lean": "Lean.Vir.Js.Array Element", "representation": "js-resource"}},
+          { "name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": { "lean": "DomM Unit", "representation": "callback" } }
+        ],
+        "result": {"type": {"lean": "Window", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.abortSignal.restoreAttribute", "group": "abort-controller", "target": "browser.abortSignal.restoreAttribute",
+        "lean": "Lean.Vir.Browser.Internal.restoreAttribute", "marker": "vir_js",
+        "reason": "Restore the prior attribute value on abort. Invoke the returned function to transfer ownership without restoring.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
+          {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "prior", "type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Function0 Unit", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.abortSignal.saveStyle", "group": "abort-controller", "target": "browser.abortSignal.saveStyle",
+        "lean": "Lean.Vir.Browser.Internal.saveStyle", "marker": "vir_js",
+        "reason": "Restore the value and priority of an inline style property on abort.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "style", "type": {"lean": "CSSStyleDeclaration", "representation": "js-resource"}},
+          {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
         "id": "browser.abort-signal.setup", "group": "abort-controller", "target": "browser.abortSignal.setup",
         "lean": "Lean.Vir.Browser.AbortSignal.setup", "marker": "vir_js",
         "reason": "Create a setup function. Each invocation supplies a fresh native signal and returns native cleanup. Aborts on setup failure or host disposal.",
@@ -854,6 +853,20 @@
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "start", "type": { "lean": "Lean.Vir.Js.Function1 AbortSignal Unit", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit))", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.abortSignal.subscribe", "group": "abort-controller", "target": "browser.abortSignal.subscribe",
+        "lean": "Lean.Vir.Browser.Internal.subscribe", "marker": "vir_js",
+        "reason": "Subscribe a Lean listener until abort. The source must synchronously return a native unsubscribe function that can run after Lean retires.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "source", "type": {"lean": "Lean.Vir.Browser.Subscribe α", "representation": "js-resource"}},
+          {"name": "listener", "role": "callback", "passing": "owned", "retention": "until-release", "type": {"lean": "α → RuntimeM Unit", "representation": "callback"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
         "id": "browser.abort-signal.unless-aborted", "group": "abort-controller", "target": "browser.abortSignal.unlessAborted",
@@ -899,28 +912,6 @@
         "result": { "type": { "lean": "Document", "representation": "js-resource" } }
       },
       {
-        "id": "browser.element.from-any", "group": "element", "target": "browser.element.fromAny",
-        "lean": "Lean.Vir.Browser.Element.fromAnyNullable", "marker": "vir_js",
-        "reason": "Checks an erased JavaScript value with the browser Element brand and preserves the exact JavaScript identity on success.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "value", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.event-target.as-element", "group": "event", "target": "browser.eventTarget.asElement",
-        "lean": "Lean.Vir.Browser.EventTarget.asElementNullable", "marker": "vir_js",
-        "reason": "Checks whether an EventTarget is an Element and preserves the exact JavaScript identity on success; this is explicit narrowing, not an Event property adapter.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "target", "type": { "lean": "EventTarget", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource" } }
-      },
-      {
         "id": "browser.event-listener.of-lean", "group": "element", "target": "js.value.browser.eventListener",
         "lean": "Lean.Vir.Browser.EventListener.ofLean", "marker": "vir_js_explicit_conversion",
         "reason": "Explicitly converts a transferred Lean event callback into an ordinary JavaScript function that can be passed unchanged to addEventListener and removeEventListener.",
@@ -944,73 +935,6 @@
           { "name": "value", "type": { "lean": "String", "representation": "lean-owned" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.canvas-style.of-string", "group": "canvas-2d", "target": "js.value.browser.canvasStyle.string",
-        "lean": "Lean.Vir.Browser.CanvasStyle.ofString", "marker": "vir_js_explicit_conversion",
-        "reason": "Explicitly injects a Lean-owned string into the string arm of the exact JavaScript CanvasStyle union without changing its value.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [
-          { "name": "style", "type": { "lean": "String", "representation": "lean-owned" } }
-        ],
-        "result": { "type": { "lean": "CanvasStyle", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.element-css-inline-style.from-element",
-        "group": "element",
-        "target": "browser.elementCSSInlineStyle.fromElement",
-        "lean": "Lean.Vir.Browser.ElementCSSInlineStyle.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "This checked structural narrowing preserves the exact JavaScript element value when it implements ElementCSSInlineStyle.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (ElementCSSInlineStyle)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.input.fromElement",
-        "group": "input-element",
-        "target": "browser.htmlInputElement.fromElement",
-        "lean": "Lean.Vir.Browser.HTMLInputElement.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "This checked narrowing preserves the exact JavaScript value and has no corresponding JavaScript method.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLInputElement)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.canvas.fromElement",
-        "group": "canvas-element",
-        "target": "browser.htmlCanvasElement.fromElement",
-        "lean": "Lean.Vir.Browser.HTMLCanvasElement.fromElementNullable",
-        "marker": "vir_js",
-        "reason": "This checked narrowing preserves the exact JavaScript value and has no corresponding JavaScript method.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "element", "type": { "lean": "Element", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLCanvasElement)", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.keyboard-event.from-event",
-        "group": "event",
-        "target": "browser.keyboardEvent.fromEvent",
-        "lean": "Lean.Vir.Browser.KeyboardEvent.fromEventNullable",
-        "marker": "vir_js",
-        "reason": "This checked narrowing preserves the exact JavaScript event value and has no corresponding JavaScript method.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "event", "type": { "lean": "Event", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable (KeyboardEvent)", "representation": "js-resource" } }
       },
       {
         "id": "browser.event.formValue",
@@ -1249,6 +1173,17 @@
       ]
     },
     {
+      "id": "dom-exception",
+      "title": "DOM exceptions",
+      "targets": ["browser.domException.*"],
+      "lean": {"public": ["Lean.Vir.Browser.DOMException"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["DOMException"]},
+      "mappings": [
+        {"typescript": "DOMException.name", "accessors": {"get": {"target": "browser.domException.getName", "lean": "Lean.Vir.Browser.DOMException.getName"}}},
+        {"typescript": "DOMException.message", "accessors": {"get": {"target": "browser.domException.getMessage", "lean": "Lean.Vir.Browser.DOMException.getMessage"}}}
+      ]
+    },
+    {
       "id": "popstate",
       "title": "Session history events",
       "targets": ["browser.popStateEvent.*"],
@@ -1357,7 +1292,7 @@
     {
       "id": "canvas-2d",
       "title": "Canvas 2D",
-      "targets": ["browser.canvas2d.*", "js.value.browser.canvasStyle.*"],
+      "targets": ["browser.canvas2d.*"],
       "lean": { "public": ["Lean.Vir.Browser.CanvasRenderingContext2D", "Lean.Vir.Browser.CanvasStyle", "Lean.Vir.Browser.TextMetrics"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["CanvasRenderingContext2D", "TextMetrics"] },
       "mappings": [
@@ -1734,7 +1669,14 @@
               "lean": "Lean.Vir.Browser.HTMLInputElement.setValue"
             }
           }
-        }
+        },
+        {"typescript": "HTMLInputElement.selectionStart", "accessors": {
+          "get": {"target": "browser.htmlInputElement.getSelectionStart", "lean": "Lean.Vir.Browser.HTMLInputElement.getSelectionStart"},
+          "set": {"target": "browser.htmlInputElement.setSelectionStart", "lean": "Lean.Vir.Browser.HTMLInputElement.setSelectionStart"}}},
+        {"typescript": "HTMLInputElement.selectionEnd", "accessors": {
+          "get": {"target": "browser.htmlInputElement.getSelectionEnd", "lean": "Lean.Vir.Browser.HTMLInputElement.getSelectionEnd"},
+          "set": {"target": "browser.htmlInputElement.setSelectionEnd", "lean": "Lean.Vir.Browser.HTMLInputElement.setSelectionEnd"}}},
+        {"typescript": "HTMLInputElement.setSelectionRange", "targets": ["browser.htmlInputElement.setSelectionRange"], "lean": ["Lean.Vir.Browser.HTMLInputElement.setSelectionRange"]}
       ]
     },
     {

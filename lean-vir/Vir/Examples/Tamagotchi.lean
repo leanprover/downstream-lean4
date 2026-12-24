@@ -223,7 +223,7 @@ def getChecked (selector : String) : DomM Bool := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure false
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure false
       | some input => Lean.Vir.Browser.HTMLInputElement.getChecked input
 
@@ -232,7 +232,7 @@ def setChecked (selector : String) (checked : Bool) : DomM Unit := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ()
       | some input => do
           Lean.Vir.Browser.HTMLInputElement.setChecked input checked
@@ -242,7 +242,7 @@ def getValue (selector : String) : DomM String := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ""
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ""
       | some input => Lean.Vir.JsValue.toString (← Lean.Vir.Browser.HTMLInputElement.getValue input)
 
@@ -251,7 +251,7 @@ def setValue (selector value : String) : DomM Unit := do
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
   | some element =>
-      match ← Lean.Vir.Browser.HTMLInputElement.fromElement element with
+      match ← element.as? Lean.Vir.Browser.HTMLInputElement with
       | none => pure ()
       | some input => do
           Lean.Vir.Browser.HTMLInputElement.setValue input
@@ -346,37 +346,27 @@ def uiRenameFromDom : DomM PetState := do
   render current "rename"
   pure current
 
-def mountCallback
-    (selector event : String)
-    (callback : Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
-  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
-      (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
-  | none => pure 0
-  | some element =>
-      element.addEventListener
-        (← Lean.Vir.JsValue.ofString event) (← Lean.Vir.Browser.EventListener.ofLean callback)
-      pure 1
+open Lean.Vir.Browser (AbortSignal Document EventListener)
 
-def mountAction (action : Action) : DomM Nat :=
-  mountCallback ("[data-action='" ++ action.label ++ "']") "click" fun _event =>
-    discard <| uiStepFromDom action
+private def mountCallback (signal : AbortSignal) (selector event : String)
+    (callback : DomM PetState) : DomM Unit := do
+  let doc ← Document.current
+  let some element := Lean.Vir.Js.Nullable.toOption (← doc.querySelector (← Lean.Vir.JsValue.ofString selector))
+    | return
+  let listener ← EventListener.ofLean fun _ => discard callback
+  element.addEventListener (← Lean.Vir.JsValue.ofString event) listener (signal := signal)
 
-def uiMountFromDom : DomM Nat := do
-  let _ ← uiResetFromDom
-  let mut mounted := 0
-  for action in #[feed, play, nap, wake, ignore] do
-    let count ← mountAction action
-    mounted := mounted + count
-  let resetCount ← mountCallback "#pet-reset-button" "click" fun _event =>
+/-- The demo keeps the controls until the provider retires. A caller that
+removes the controls sooner can invoke the native cleanup immediately. -/
+def uiMountFromDom : DomM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit)) := do
+  let setup ← AbortSignal.setup (← DomM.domCallback fun (signal : AbortSignal) => do
     discard uiResetFromDom
-  mounted := mounted + resetCount
-  let artCount ← mountCallback "#pet-art-toggle" "change" fun _event =>
-    discard uiResetFromDom
-  mounted := mounted + artCount
-  let renameCount ← mountCallback "#pet-name-input" "change" fun _event =>
-    discard uiRenameFromDom
-  mounted := mounted + renameCount
-  pure mounted
+    for action in #[feed, play, nap, wake, ignore] do
+      mountCallback signal ("[data-action='" ++ action.label ++ "']") "click" (uiStepFromDom action)
+    mountCallback signal "#pet-reset-button" "click" uiResetFromDom
+    mountCallback signal "#pet-art-toggle" "change" uiResetFromDom
+    mountCallback signal "#pet-name-input" "change" uiRenameFromDom)
+  Lean.Vir.Js.Function.call0 setup
 
 end Tamagotchi
 
@@ -802,13 +792,9 @@ def tick (hook : ViewReducerState) : DomM Unit :=
   dispatchViewAction hook .tick
 
 def useLiveTick (hook : ViewReducerState) : ReactM Unit := do
-  let effect ← Js.Function.ofLean0 <| DomM.toRuntime do
-    let interval ← Lean.Vir.Browser.Timer.setInterval (tick hook)
-      (UInt64.ofNat liveTickMs.toNat).toFloat
-    let cleanup ← Js.Function.ofLean0Void <| DomM.toRuntime do
-      Lean.Vir.Browser.Timer.clearInterval interval
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[]))
+  Hooks.useEffect (deps := ← deps#[]) do
+    let id ← Lean.Vir.Browser.Timer.setInterval (tick hook) (UInt64.ofNat liveTickMs.toNat).toFloat
+    return Lean.Vir.Browser.Timer.clearInterval id
 
 def widgetStyleNode : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString widgetCss)
@@ -870,9 +856,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
   let artInput ← show ReactM Node from do
     let onChange ← Js.Function.ofLeanVoid fun (event : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
       let target ← ReactM.run (Lean.Vir.React.SyntheticEvent.currentTarget event)
-      let input ← match ← Lean.Vir.Browser.EventTarget.asElement target with
-        | none => pure none
-        | some element => Lean.Vir.Browser.HTMLInputElement.fromElement element
+      let input ← target.as? Lean.Vir.Browser.HTMLInputElement
       match input with
       | none => pure ()
       | some input => do
@@ -949,22 +933,5 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
     "style" := (← widgetStyle)
   }
   jsx%{<div @props={widgetProps}>{pure css}{pure body}</div>}
-
-def mount (selector : String) : DomM Bool := do
-  let component ← View
-  let container ← Lean.Vir.Browser.Document.querySelector
-    (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match Lean.Vir.Js.Nullable.toOption container with
-  | none => pure false
-  | some container => do
-      let root ← Lean.Vir.React.Root.create container
-      let props ← Lean.Vir.Js.Object.empty
-      let node ← Lean.Vir.React.ReactM.run do
-        Lean.Vir.React.Node.functionComponent component props (← Lean.Vir.Js.Array.empty)
-      Lean.Vir.React.Root.render root node
-      pure true
-
-def mountDefault : DomM Bool :=
-  mount "#react-pet-root"
 
 end ReactTamagotchi

@@ -345,7 +345,7 @@ theorem tendsto_const_uniformity {a : X} {f : Filter Y} : Tendsto (fun _ => (a, 
 theorem symm_of_uniformity {s : SetRel X X} (hs : s ∈ 𝓤 X) :
     ∃ t ∈ 𝓤 X, SetRel.IsSymm t ∧ t ⊆ s :=
   have : preimage Prod.swap s ∈ 𝓤 X := symm_le_uniformity hs
-  ⟨s ∩ preimage Prod.swap s, inter_mem hs this, ⟨fun _ _ ⟨h₁, h₂⟩ => ⟨h₂, h₁⟩⟩, inter_subset_left⟩
+  ⟨s ∩ preimage Prod.swap s, inter_mem hs this, ⟨fun ⟨h₁, h₂⟩ => ⟨h₂, h₁⟩⟩, inter_subset_left⟩
 
 theorem comp_symm_of_uniformity {s : SetRel X X} (hs : s ∈ 𝓤 X) :
     ∃ t ∈ 𝓤 X, (∀ {a b}, (a, b) ∈ t → (b, a) ∈ t) ∧ t ○ t ⊆ s :=

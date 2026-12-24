@@ -1,45 +1,32 @@
 # Agent Mailbox Protocol
 
-Use the mailbox for requests, decisions and transfers of responsibility.
-Keep routine status on the private board and logs in ignored evidence.
-Git, issues and PRs carry the public record. See [agent coordination](../../AGENTS.md#agent-coordination).
+Use the mailbox for cross-agent requests, decisions, and handoffs. Keep routine
+status on the private board and public history in Git, issues, and PRs
+([AGENTS.md](../../AGENTS.md#agent-coordination)).
 
-## Canonical Mailbox
+## Canonical mailbox and addressing
 
-The first checkout in `git worktree list --porcelain` owns
-`.agents/mailbox/`. The [commands](#commands) locate it automatically from
-linked worktrees. Never create a separate mailbox in a worktree.
-Use `--mailbox PATH` only for an explicit alternate or test mailbox.
+- **Home:** The primary checkout (first entry in `git worktree list --porcelain`)
+  owns `.agents/mailbox/`. Commands locate it automatically from linked
+  worktrees; never create a mailbox inside a worktree (`--mailbox PATH` is for
+  tests/overrides only).
+- **Thread home:** Keep each thread in the project owning the requested work;
+  link cross-project threads on the opener with `parent-thread` or
+  `depends-on`.
+- **Addresses:** Lowercase `project/agent` (each part starts with a letter and
+  uses letters, digits, or hyphens). Only `to` may use `project/*`.
 
-## Thread Home And Addressing
+## Message files and header
 
-Keep the entire thread in the project that owns the requested work. For
-example, send a VIR runtime request to VIR and a lean-zip validation request
-to lean-zip. Use a separate thread per project. On the opener, link related
-threads with `parent-thread` or a comma-separated `depends-on` list.
-These IDs can refer to other projects.
+Write a Markdown draft outside the mailbox and deliver it with
+`npm run mailbox:deliver -- /path/to/draft.md` (validates thread/IDs, stages
+under `tmp/`, and atomically publishes `<message-id>.md`). IDs are 1–128 ASCII
+`[A-Za-z0-9._-]` starting with a letter or digit. The opener sets
+`thread-id == message-id` and empty `in-reply-to`; replies set `in-reply-to` to
+their immediate parent. Never edit a delivered message in place—reply instead.
 
-Address the person who needs to act. Use lowercase `project/agent` addresses.
-Each component starts with a letter and contains letters, digits or hyphens.
-Only `to` can use `project/*`, when any agent there may claim the work.
-
-## Message Files
-
-Write one Markdown draft outside the mailbox. Deliver it with
-`npm run mailbox:deliver -- /path/to/draft.md`. The command validates the
-thread, checks IDs against active and archived messages, stages a complete
-copy under `tmp/` and atomically publishes `<message-id>.md`. You keep the draft.
-
-Use a unique ID of 1–128 ASCII letters, digits, dots, underscores or hyphens
-starting with a letter or digit. The opening `thread-id` equals its
-`message-id`. Each reply keeps the thread ID, takes a fresh message ID
-and names its immediate parent in `in-reply-to`. Replies may branch.
-Correct a delivered message by replying. Never edit it in place.
-
-## Header
-
-Use one field per line. This example includes all eight required fields
-plus the optional `kind`, `state` and `requires-claim`.
+Example with all eight required fields plus optional `kind`, `state`, and
+`requires-claim`:
 
 ```markdown
 ---
@@ -60,120 +47,59 @@ Reproduce the repeated-call failure with the attached fixture.
 Verify both calls return the same value and keep the result local.
 ```
 
-Leave `in-reply-to` empty only on the opener. Give `time` as
-`YYYY-MM-DDTHH:MM:SS` with optional fractional seconds and a required
-`Z` or `±HH:MM` offset. Malformed envelopes, duplicate IDs, missing or
-cross-thread parents and unreachable messages block delivery. Workflow
-fields are advisory. Use `x-` for extensions. Unknown unprefixed fields warn.
+`time` requires `YYYY-MM-DDTHH:MM:SS[.frac](Z|±HH:MM)`. Malformed envelopes,
+duplicate IDs, missing/cross-thread parents, and unreachable messages fail
+delivery. Use `x-` for extension fields (unknown unprefixed fields warn).
 
-## Kinds And States
-
-Use the lifecycle when it helps establish ownership. The body records intent
-and explains exceptions. Skip messages that merely repeat a status label.
+## Kinds and states
 
 | Kind | State | Action |
 | --- | --- | --- |
-| `request` | `open` | Specify `requires-claim` as `true` or `false`. |
-| `claim` | `claimed` | The addressed worker names itself as `owner`. |
-| `update` | `claimed`, `in-progress` or `blocked` | Requester or owner records a decision or blocker. |
-| `handoff` | `claimed`, `in-progress` or `blocked` | Current owner names the new `owner` in the requested project. |
-| `completion` | `completed` | Owner records the durable result. An addressed worker may complete directly if no claim is required. |
-| `closure` | `closed` | Requester accepts a completion. |
-| `cancellation` | `cancelled` | Requester or current owner ends unfinished work. |
+| `request` | `open` | Set `requires-claim: true\|false`. |
+| `claim` | `claimed` | Addressed worker sets `owner`. |
+| `update` | `claimed`, `in-progress`, `blocked` | Record a decision or blocker. |
+| `handoff` | `claimed`, `in-progress`, `blocked` | Current owner names new `owner`. |
+| `completion` | `completed` | Owner records durable result (direct if no claim required). |
+| `closure` | `closed` | Requester accepts completion. |
+| `cancellation` | `cancelled` | Requester or owner ends unfinished work. |
 
-Once work is in progress or blocked, do not move it back to claimed.
-For a completion, closure or cancellation, use `disposition` to record
-`ready-for-review`, `implemented`, `decided`, `rejected`, `no-action`,
-`landed`, `superseded`, `archived` or `discarded` as appropriate.
+Do not move `in-progress`/`blocked` back to `claimed`. On terminal messages,
+set `disposition` (`ready-for-review`, `implemented`, `decided`, `rejected`,
+`no-action`, `landed`, `superseded`, `archived`, or `discarded`).
 
-## Ownership and archival
+## Ownership, handoffs, and archival
 
-One coordinator resolves collisions for each task. Give the sole writer
-a base, write scope, checks and publication limit. On transfer, name the
-successor and record the outstanding work. Reviewing a change leaves
-ownership with the writer. Completion ends the write reservation.
+- **Checkpoints:** Optionally record `owner`, `worktree` (`.worktrees/<slug>`
+  or `none`), `worktree-state` (`clean`|`dirty`), `branch`, `base`/`head`
+  (7–64 hex), and `publication` (`local-only`|`pushed`|`draft-pr`|`published`).
+  Verify actual Git state before resuming or accepting a handoff.
+  Follow [approval rules](../../CONTRIBUTING.md#landing-and-completion) and
+  [worktree/branch cleanup rules](../../CONTRIBUTING.md#worktrees).
+- **Handoffs:** Send one handoff when action is needed (outcome, exact head/PR,
+  decision needed, one evidence link). For cross-project landings, include the
+  next owner, landed commit, Lean toolchain, compatibility/API changes, pin
+  order, and published vs pending assets/hashes.
+- **Wake-ups:** Point wake-ups to the durable handoff using the owner's latest
+  `x-runtime`, `x-session-uuid`, and `x-session-cwd`. Never guess, fork, or
+  interrupt a live interactive session—check session state or ask for a relay.
+- **Archival:** Archive a thread under `archive/<thread-id>/` once every branch
+  is `closed` or `cancelled` (`--completed` for recorded historical
+  completions). Keep unresolved reviews active; archival preserves messages and
+  worktrees.
 
-Use these optional fields for a checkpoint. Verify current Git state before
-resuming or accepting work.
-
-- On claims and handoffs, `owner` names the responsible `project/agent`.
-- `worktree` is `.worktrees/<slug>` or `none`. Include `worktree-state`
-  (`clean` or `dirty`) only for an actual worktree.
-- For an implementation `branch`, give the starting commit in `base` and
-  the current commit in `head`. Use 7–64 hexadecimal digits per commit ID.
-- `publication` records `local-only`, `pushed` (branch only), `draft-pr` or
-  `published` (public review). [Approval rules](../../CONTRIBUTING.md#landing-and-completion)
-  still apply to publication, landing and release. Follow the
-  [cleanup rules](../../CONTRIBUTING.md#branches) for worktrees and branches.
-
-Archive the whole thread under `archive/<thread-id>/` when every branch
-ends in `closed` or `cancelled`. A coordinator may use `--completed` for
-historical completions after recording their disposition on the board or in
-evidence. Keep unresolved reviews and dependencies active. Archiving preserves
-messages, states and worktrees. Retain the outcome durably before considering
-deletion of archived messages.
-
-## Messages And Wake-ups
-
-Send one handoff when a named recipient must act. Include the outcome,
-exact head or PR, decision needed and one link to evidence. Skip receipts,
-build starts and unchanged CI reports. Record the final checks for the PR
-head once. Report a failure early if it blocks work or changes scope.
-One coordinator reports the result to the maintainer.
-
-When a landing requires work in another project, open or update the
-consumer's thread and link the producer's evidence. In the message body,
-name the next owner and action, the landed commit, Lean toolchain, API or
-compatibility changes and the order for updating pins. Mark required assets
-as published or pending. Include the exact versions and hashes the consumer
-must verify, or say what is still missing. Wait for matching assets and
-consumer checks before recommending a pin to the next project.
-
-A wake-up points to the durable handoff. Use the latest `x-runtime`,
-`x-session-uuid` and `x-session-cwd` supplied by the owner. Refresh these
-after a restart or transfer. Check the board or ask for a relay if unsure.
-Never guess a session, fork it or interrupt a running owner.
-
-- **Codex** (`codex`) accepts `codex queue --thread <uuid> --message '<handoff>'`.
-- **Agy** (`antigravity-cli`) watches the mailbox while active. If a
-  direct wake-up is needed, verify the recorded session is idle with
-  `agy conversations list` before using `agy --resume <uuid> -p '<handoff>'`
-  from its launch directory.
-- **Claude Code** (`claude-code`) can be interactive. Use the mailbox or
-  a relay for a live or interactive session. Check `claude agents --json`.
-  Only for a confirmed stopped, non-interactive session, run
-  `claude --bg --resume <uuid> '<handoff>'` from its recorded launch directory,
-  which can differ from its worktree. If it starts a copy, stop only that copy.
-
-## Commands
+## Commands and recovery
 
 ```bash
-npm run mailbox:list -- --brief
-npm run mailbox:check
+npm run mailbox:list -- --brief          # --details, --all, --json, --archive
+npm run mailbox:check                    # --archive
 npm run mailbox:deliver -- /path/to/draft.md
 npm run mailbox:archive -- ROOT-VIR-20260813-001
-npm run mailbox:list -- --archive
-npm run mailbox:check -- --archive
 npm run test:mailbox
 ```
 
-`mailbox:list` defaults to 20 recent summaries. Use `--brief` for one line
-per thread, `--details` for the full index and warnings, `--all` for terminal
-threads and `--json` for uncapped output. Summaries follow the latest
-message's ancestry. Check other branches and the board for current work.
-Pass `--help` for options.
-
-### Recovering an interrupted operation
-
-The checker reads every top-level `.md` except `README.md` as a message.
-It reports ignored files and leftovers under `tmp/`. Both `tmp/` and
-`archive/` must be real directories. Delivery and archival share
-`tmp/operation.lock`. Remove a stale lock only after confirming no operation
-is running. Check both stores before retrying.
-
-- For `tmp/deliver-*`, keep the valid active message if present. Otherwise
-  check the archive for the ID before redelivering a complete draft. Remove
-  the stale copy only after validation.
-- For `tmp/archive-<thread-id>/`, move complete messages back to the mailbox
-  root without overwriting existing files. Remove the empty staging directory
-  and check both stores before retrying archival.
+Delivery and archival share `tmp/operation.lock` (both `tmp/` and `archive/`
+must be real directories). After an interrupted run, remove a stale lock only
+after confirming no operation is active, inspect both active and archived
+stores before redelivering `tmp/deliver-*`, and move complete messages back
+from `tmp/archive-<thread-id>/` without overwriting existing files before
+retrying archival.

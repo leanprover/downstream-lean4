@@ -97,15 +97,35 @@ meta def ctorInfoHash (info : CtorInfo) : UInt64 :=
       (hash info.size))
     (mixHash (hash info.usize) (hash info.ssize))
 
+local elab "vir_hash_float_lit% " lit:term : term <= expectedType? => do
+  let env ← Lean.getEnv
+  let hasFloat := env.contains `Lean.IR.LitVal.float
+  let hasFloat32 := env.contains `Lean.IR.LitVal.float32
+  if hasFloat != hasFloat32 then
+    throwError "unexpected partial Lean.IR.LitVal float literal support"
+  let stx ←
+    if hasFloat then
+      let floatCtor := Lean.mkIdent `Lean.IR.LitVal.float
+      let float32Ctor := Lean.mkIdent `Lean.IR.LitVal.float32
+      `(if let $floatCtor bits := $lit then
+          mixHash (hash "LitVal.float") (hash bits)
+        else if let $float32Ctor bits := $lit then
+          mixHash (hash "LitVal.float32") (hash bits)
+        else
+          mixHash (hash "LitVal.other") (hash (format $lit).pretty))
+    else
+      `(mixHash (hash "LitVal.other") (hash (format $lit).pretty))
+  Lean.Elab.Term.elabTerm stx expectedType?
+
 meta def litValHash (lit : LitVal) : UInt64 :=
   if let .num value := lit then
     mixHash (hash "LitVal.num") (hash value)
   else if let .str value := lit then
     mixHash (hash "LitVal.str") (hash value)
   else
-    -- Fingerprinting precedes emission. Keep newer literals distinct even
-    -- when the current package format cannot encode them.
-    mixHash (hash "LitVal.other") (hash (format lit).pretty)
+    -- Fingerprinting precedes emission. Hash exact IEEE-754 bits for float
+    -- literals when supported by Lean, and keep newer literals distinct.
+    vir_hash_float_lit% lit
 
 meta def exprHash : IR.Expr → UInt64
   | .ctor info args =>

@@ -407,18 +407,18 @@ theorem IsRotated.trans : ∀ {l l' l'' : List α}, l ~r l' → l' ~r l'' → l 
 
 instance : IsEquiv (List α) IsRotated where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
-@[deprecated Equivalence.of_isEquiv +typeChanged (since := "2026-09-09")]
-theorem IsRotated.eqv : Equivalence (@IsRotated α) :=
+@[deprecated Std.Equiv.of_isEquiv +typeChanged (since := "2026-09-09")]
+theorem IsRotated.eqv : Std.Equiv (@IsRotated α) :=
   .of_isEquiv IsRotated
 
 /-- The relation `List.IsRotated l l'` forms a `Setoid` of cycles. -/
 @[instance_reducible]
 def IsRotated.setoid (α : Type*) : Setoid (List α) where
-  r := IsRotated
-  iseqv := .of_isEquiv IsRotated
+  Rel := IsRotated
+  equiv := .of_isEquiv IsRotated
 
 theorem IsRotated.perm (h : l ~r l') : l ~ l' :=
   Exists.elim h fun _ hl => hl ▸ (rotate_perm _ _).symm

@@ -86,7 +86,7 @@ theorem wellFoundedOn_univ : (univ : Set α).WellFoundedOn r ↔ WellFounded r :
   simp [wellFoundedOn_iff]
 
 theorem _root_.WellFounded.wellFoundedOn : WellFounded r → s.WellFoundedOn r :=
-  InvImage.wf _
+  WellFounded.invImage _
 
 @[simp]
 theorem wellFoundedOn_range : (range f).WellFoundedOn r ↔ WellFounded (r on f) :=
@@ -108,11 +108,11 @@ protected theorem induction (hs : s.WellFoundedOn r) (hx : x ∈ s) {P : α → 
 protected theorem mono (h : t.WellFoundedOn r') (hle : r ≤ r') (hst : s ⊆ t) :
     s.WellFoundedOn r := by
   rw [wellFoundedOn_iff] at *
-  exact Subrelation.wf (fun xy => ⟨hle _ _ xy.1, hst xy.2.1, hst xy.2.2⟩) h
+  exact WellFounded.subrelation (fun xy => ⟨hle _ _ xy.1, hst xy.2.1, hst xy.2.2⟩) h
 
 theorem mono' (h : ∀ (a) (_ : a ∈ s) (b) (_ : b ∈ s), r' a b → r a b) :
     s.WellFoundedOn r → s.WellFoundedOn r' :=
-  Subrelation.wf @fun a b => h _ a.property _ b.property
+  WellFounded.subrelation @fun a b => h _ a.property _ b.property
 
 theorem subset (h : t.WellFoundedOn r) (hst : s ⊆ t) : s.WellFoundedOn r :=
   h.mono le_rfl hst
@@ -127,14 +127,14 @@ theorem acc_iff_wellFoundedOn {α} {r : α → α → Prop} {a : α} :
       WellFoundedOn { b | ReflTransGen r b a } r,
       WellFoundedOn { b | TransGen r b a } r] := by
   tfae_have 1 → 2 := by
-    refine fun h => ⟨fun b => InvImage.accessible Subtype.val ?_⟩
+    refine fun h => ⟨fun b => Acc.invImage Subtype.val ?_⟩
     rw [← acc_transGen_iff] at h ⊢
     obtain h' | h' := reflTransGen_iff_eq_or_transGen.1 b.property
     · rwa [h'] at h
     · exact h.inv h'
   tfae_have 2 → 3 := fun h => h.subset fun _ => TransGen.to_reflTransGen
   tfae_have 3 → 1 := by
-    refine fun h => Acc.intro _ (fun b hb => (h.apply ⟨b, .single hb⟩).of_fibration Subtype.val ?_)
+    refine fun h => Acc.intro _ (fun b hb => (h.acc ⟨b, .single hb⟩).of_fibration Subtype.val ?_)
     exact fun ⟨c, hc⟩ d h => ⟨⟨d, .head h hc⟩, h, rfl⟩
   tfae_finish
 
@@ -542,7 +542,7 @@ protected theorem WellFoundedOn.sdiff_singleton (h : WellFoundedOn s r) (a : α)
 lemma WellFoundedOn.mapsTo {α β : Type*} {r : α → α → Prop} (f : β → α)
     {s : Set α} {t : Set β} (h : MapsTo f t s) (hw : s.WellFoundedOn r) :
     t.WellFoundedOn (r on f) := by
-  exact InvImage.wf (fun x : t ↦ ⟨f x, h x.prop⟩) hw
+  exact WellFounded.invImage (fun x : t ↦ ⟨f x, h x.prop⟩) hw
 
 @[to_dual]
 theorem WellFoundedOn.exists_minimal {α : Type*} [Preorder α] {s : Set α}

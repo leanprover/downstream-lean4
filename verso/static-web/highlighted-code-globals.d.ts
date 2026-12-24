@@ -3,6 +3,7 @@
 
 interface TippyInstance {
     reference: HTMLElement;
+    popper: HTMLElement;
     show(): void;
     hide(): void;
     destroy(): void;
@@ -14,15 +15,15 @@ interface TippyProps {
     interactive?: boolean;
     delay?: [number | null, number | null];
     followCursor?: string;
+    aria?: { content?: "auto" | "describedby" | "labelledby" | null; expanded?: "auto" | boolean };
     onShow?(instance: TippyInstance): boolean;
     onShown?(instance: TippyInstance): void;
     onHidden?(instance: TippyInstance): void;
+    onDestroy?(instance: TippyInstance): void;
     content?(reference: HTMLElement): Element;
 }
 
 declare function tippy(targets: Element | Element[], props: TippyProps): unknown;
-
-declare function versoRenderMath(root: ParentNode): void;
 
 interface Element {
     _tippy?: TippyInstance;

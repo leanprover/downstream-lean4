@@ -926,8 +926,11 @@ end Approximates
 
 instance (basis_hd : ℝ → ℝ) (basis_tl : Basis) :
     Setoid (MultiseriesExpansion (basis_hd :: basis_tl)) where
-  r x y := x.seq = y.seq ∧ x.toFun =ᶠ[atTop] y.toFun
-  iseqv := ⟨by simp, by grind [EventuallyEq.symm], by grind [EventuallyEq.trans]⟩
+  Rel x y := x.seq = y.seq ∧ x.toFun =ᶠ[atTop] y.toFun
+  equiv :=
+    { refl := by simp
+      symm := by grind [EventuallyEq.symm]
+      trans := by grind [EventuallyEq.trans] }
 
 @[simp]
 theorem equiv_def {x y : MultiseriesExpansion (basis_hd :: basis_tl)} :

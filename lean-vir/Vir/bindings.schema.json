@@ -68,6 +68,37 @@
             "parents": {
               "type": "object",
               "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            },
+            "unions": {
+              "description": "TypeScript unions, keyed by Lean view. The declaration names a type alias, a property such as `HTMLElement.hidden`, or a method parameter such as `ParentNode.replaceChildren.nodes`, and must have exactly the listed arms. Each entry generates one coercion per type arm, one definition per string literal arm, and a checked `as?`.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["declaration", "arms"],
+                "properties": {
+                  "declaration": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*){0,2}$" },
+                  "arms": { "$ref": "#/$defs/nonemptyNames" }
+                }
+              }
+            },
+            "brands": {
+              "description": "Checked downcasts, keyed by view. The brand is a native getter that throws for any object without the view's internal slots, so it also accepts values from other realms. A mixin view names the classes whose getter it accepts. Each entry generates one `Js.Cast` instance.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["getter"],
+                "properties": {
+                  "getter": { "$ref": "#/$defs/jsIdentifier" },
+                  "anyOf": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "$ref": "#/$defs/jsIdentifier" }
+                  }
+                }
+              }
             }
           }
         },
@@ -98,6 +129,24 @@
         "exceptions": {
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/generationException" }
+        },
+        "throws": {
+          "description": "Known synchronous failures of bindings, keyed by host target. Each entry describes the failure and lists the error names it can throw. A Chromium check triggers the entries it can and requires one of these names.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["failure", "names"],
+            "additionalProperties": false,
+            "properties": {
+              "failure": { "type": "string", "minLength": 1 },
+              "names": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[A-Z][A-Za-z]*$" }
+              }
+            }
+          }
         },
         "protocolOperations": {
           "type": "array",
@@ -280,11 +329,6 @@
       "properties": {
         "visibility": { "enum": ["public", "private"] },
         "signature": { "type": "integer", "minimum": 0 },
-        "omittedOptionalParameters": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
-        },
         "forwardedOptionalParameters": {
           "type": "array",
           "uniqueItems": true,

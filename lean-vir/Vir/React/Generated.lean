@@ -21,6 +21,8 @@ Generated reviewed function specialization of TypeScript `createPortal`.
 
 Specialization policy: Selects the Element arm of the portal container and the default key. React owns the returned portal.
 
+Leaves out the optional `key?: Key | null`, so JavaScript applies its default.
+
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/index.d.ts#L14
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; children js-resource/borrowed/call; container js-resource/borrowed/call; result js-resource/owned.
@@ -58,25 +60,6 @@ end React.ElementType
 namespace React.Hooks
 
 /--
-Generated reviewed function call policy for TypeScript `React.useEffect`.
-
-Accepts a function that contains imperative, possibly effectful code.
-
-Call policy: Passes the exact setup and dependency array or undefined to React.useEffect. Explicit undefined follows its omitted-argument behavior; an empty array remains distinct.
-
-Upstream declaration: node_modules/@types/react/index.d.ts
-
-ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the TypeScript source or binding configuration.
--/
-@[vir_js "react.useEffect"]
-opaque useEffect
-    (setup : @& Lean.Vir.React.EffectCallback)
-    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
-    Lean.Vir.React.ReactM Unit
-
-/--
 Faithful generated function binding for TypeScript `React.useId`.
 
 Upstream declaration: node_modules/@types/react/index.d.ts
@@ -87,23 +70,6 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "react.useId"]
 opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js.String)
-
-/--
-Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
-
-VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "react.useBrowserLayoutEffect"]
-opaque useBrowserLayoutEffect
-    (setup : @& Lean.Vir.React.EffectCallback)
-    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
-    Lean.Vir.React.ReactM Unit
 
 @[vir_js "react.useReducer"]
 private opaque useReducerRaw
@@ -194,7 +160,7 @@ private opaque useMemoRaw
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-memo`.
 
-Passes the caller's native calculation function and dependency array unchanged to React.useMemo.
+With `open Lean.Vir.React`, use `Hooks.useMemo calculation (← deps#[x, y])`. React receives the native calculation function and dependency array unchanged.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -221,7 +187,7 @@ private opaque useCallbackRaw
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-callback`.
 
-Passes a caller-selected supported native JavaScript function and dependency array unchanged to React.useCallback and returns React's selected function without erasing its exact call shape.
+With `open Lean.Vir.React`, use `Hooks.useCallback callback (← deps#[x, y])`. React receives the native function and dependency array unchanged. The selected function keeps its exact call shape.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -288,6 +254,46 @@ opaque useReducerWithInit
     Lean.Vir.React.ReactM (Lean.Vir.React.ReducerTuple Lean.Vir.Js.Any Lean.Vir.Js.Any)
 
 end React.Hooks.Internal
+
+namespace React.Hooks.Native
+
+/--
+Generated reviewed function call policy for TypeScript `React.useEffect`.
+
+Accepts a function that contains imperative, possibly effectful code.
+
+Call policy: Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`.
+
+Upstream declaration: node_modules/@types/react/index.d.ts
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "react.useEffect"]
+opaque useEffect
+    (setup : @& Lean.Vir.React.EffectCallback)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
+
+Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useBrowserLayoutEffect"]
+opaque useBrowserLayoutEffect
+    (setup : @& Lean.Vir.React.EffectCallback)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
+end React.Hooks.Native
 
 namespace React.Node
 
@@ -457,6 +463,38 @@ def set
 
 end React.Ref
 
+namespace React.Ref.Internal
+
+@[vir_js "react.ref.resetOnDispose"]
+private opaque resetOnDisposeRaw
+    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any)
+    (signal : @& Lean.Vir.Browser.AbortSignal)
+    (value : @& Lean.Vir.Js.Any) :
+    Lean.Vir.Browser.DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `react.ref.resetOnDispose`.
+
+Reset an interaction ref when the signal aborts, including after Lean retirement. Registration on an already aborted signal throws its reason and leaves the ref unchanged.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; ref js-resource/borrowed/call; signal js-resource/borrowed/call; value js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[inline]
+def resetOnDispose
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (ref : @& Lean.Vir.React.Ref α)
+    (signal : @& Lean.Vir.Browser.AbortSignal)
+    (value : @& α) :
+    Lean.Vir.Browser.DomM Unit :=
+  resetOnDisposeRaw (Lean.Vir.JsHandleView.unsafeCast ref) signal (Lean.Vir.JsHandleView.unsafeCast value)
+
+end React.Ref.Internal
+
 namespace React.Root
 
 @[vir_js "react.root.renderNode"]
@@ -508,6 +546,8 @@ Generated reviewed function specialization of TypeScript `createRoot`.
 createRoot lets you create a root to display React components inside a browser DOM node.
 
 Specialization policy: VIR restricts the TypeScript Container union to Element and uses default RootOptions; within that supported lane it passes the exact container to createRoot and returns the exact Root.
+
+Leaves out the optional `options?: RootOptions`, so JavaScript applies its default.
 
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/client.d.ts#L86
 

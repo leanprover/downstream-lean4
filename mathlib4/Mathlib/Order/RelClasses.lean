@@ -162,22 +162,22 @@ class IsWellFounded (α : Type u) (r : α → α → Prop) : Prop where
 attribute [deprecated "simply use `WellFounded`" (since := "2026-09-07")] isWellFounded_iff
 
 instance WellFoundedRelation.isWellFounded [h : WellFoundedRelation α] :
-    @WellFounded α WellFoundedRelation.rel :=
-  h.wf
+    @WellFounded α WellFoundedRelation.Rel :=
+  h.wellFounded
 
 theorem WellFoundedRelation.asymmetric {α : Sort*} [WellFoundedRelation α] {a b : α} :
-    WellFoundedRelation.rel a b → ¬ WellFoundedRelation.rel b a :=
+    WellFoundedRelation.Rel a b → ¬ WellFoundedRelation.Rel b a :=
   fun hab hba => WellFoundedRelation.asymmetric hba hab
 termination_by a
 
 theorem WellFoundedRelation.asymmetric₃ {α : Sort*} [WellFoundedRelation α] {a b c : α} :
-    WellFoundedRelation.rel a b → WellFoundedRelation.rel b c → ¬ WellFoundedRelation.rel c a :=
+    WellFoundedRelation.Rel a b → WellFoundedRelation.Rel b c → ¬ WellFoundedRelation.Rel c a :=
   fun hab hbc hca => WellFoundedRelation.asymmetric₃ hca hab hbc
 termination_by a
 
 lemma WellFounded.prod_lex {ra : α → α → Prop} {rb : β → β → Prop} (ha : WellFounded ra)
     (hb : WellFounded rb) : WellFounded (Prod.Lex ra rb) :=
-  (Prod.lex ⟨_, ha⟩ ⟨_, hb⟩).wf
+  Prod.wellFounded_lex ha hb
 
 section PSigma
 
@@ -187,16 +187,16 @@ open PSigma
 theorem WellFounded.psigma_lex
     {α : Sort*} {β : α → Sort*} {r : α → α → Prop} {s : ∀ a : α, β a → β a → Prop}
     (ha : WellFounded r) (hb : ∀ x, WellFounded (s x)) : WellFounded (Lex r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => lexAccessible (WellFounded.apply ha a) hb b
+  PSigma.wellFounded_lex ha hb
 
 theorem WellFounded.psigma_revLex
     {α : Sort*} {β : Sort*} {r : α → α → Prop} {s : β → β → Prop}
     (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => revLexAccessible (apply hb b) (WellFounded.apply ha) a
+  PSigma.wellFounded_revLex ha hb
 
 theorem WellFounded.psigma_skipLeft (α : Type u) {β : Type v} {s : β → β → Prop}
     (hb : WellFounded s) : WellFounded (SkipLeft α s) :=
-  psigma_revLex emptyWf.wf hb
+  psigma_revLex WellFoundedRelation.empty.wellFounded hb
 
 end PSigma
 
@@ -214,7 +214,7 @@ theorem induction' {motive : α → Prop} (a : α) (ind : ∀ x, (∀ y, r y x �
 
 /-- All values are accessible under the well-founded relation. -/
 theorem apply' : ∀ a, Acc r a :=
-  i.apply
+  i.acc
 
 /-- Creates data, given a way to generate a value from all that compare as less under a well-founded
 relation. See also `WellFounded.fix_eq`. -/
@@ -333,8 +333,8 @@ noncomputable def IsWellOrder.linearOrder (r : α → α → Prop) [IsWellOrder 
 /-- Derive a `WellFoundedRelation` instance from an `IsWellOrder` instance. -/
 @[instance_reducible]
 def IsWellOrder.toHasWellFounded [LT α] [hwo : IsWellOrder α (· < ·)] : WellFoundedRelation α where
-  rel := (· < ·)
-  wf := hwo.wf
+  Rel := (· < ·)
+  wellFounded := hwo.wf
 
 -- This isn't made into an instance as it loops with `Std.Irrefl r`.
 theorem Subsingleton.isWellOrder [Subsingleton α] (r : α → α → Prop) [Std.Irrefl r] :
@@ -362,14 +362,14 @@ instance [IsWellOrder α r] [IsWellOrder β s] : IsWellOrder (α × β) (Prod.Le
     rfl
 
 instance (r : α → α → Prop) [i : WellFounded r] (f : β → α) : WellFounded (InvImage r f) :=
-  InvImage.wf f i
+  WellFounded.invImage f i
 
 instance (f : α → ℕ) : WellFounded (InvImage (· < ·) f) :=
-  (measure f).wf
+  (WellFoundedRelation.measure f).wellFounded
 
 theorem Subrelation.isWellFounded (r : α → α → Prop) [i : WellFounded r] {s : α → α → Prop}
     (h : Subrelation s r) : WellFounded s :=
-  h.wf i
+  i.subrelation h
 
 @[to_dual]
 instance Prod.wellFoundedLT [Preorder α] [WellFoundedLT α] [Preorder β] [WellFoundedLT β] :
@@ -415,7 +415,7 @@ instance instIrrefl [Std.Irrefl r] {f : β → α} : Std.Irrefl (f ⁻¹'o r) :=
   ⟨fun _ => irrefl_of r _⟩
 
 instance instIsSymm [Std.Symm r] {f : β → α} : Std.Symm (f ⁻¹'o r) :=
-  ⟨fun _ _ ↦ symm_of r⟩
+  ⟨symm_of r⟩
 
 instance instAsymm [Std.Asymm r] {f : β → α} : Std.Asymm (f ⁻¹'o r) :=
   ⟨fun _ _ ↦ asymm_of r⟩
@@ -586,7 +586,7 @@ instance [LinearOrder α] : IsStrictTotalOrder α (· < ·) where
 instance OrderDual.total_le [LE α] [h : @Std.Total α (· ≤ ·)] : @Std.Total αᵒᵈ (· ≤ ·) :=
   inferInstanceAs <| @Std.Total α <| swap (· ≤ ·)
 
-instance : WellFoundedLT ℕ := Nat.lt_wfRel.wf
+instance : WellFoundedLT ℕ := Nat.wellFoundedRelation.wellFounded
 
 @[to_dual isWellOrder_gt]
 instance (priority := 100) isWellOrder_lt [LinearOrder α] [WellFoundedLT α] :

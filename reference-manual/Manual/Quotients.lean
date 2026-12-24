@@ -221,9 +221,9 @@ section
 variable (r : α → α → Prop)
 ```
 
-The fact that a relation {lean}`r` is actually an equivalence relation is stated {lean}`Equivalence r`.
+The fact that a relation {lean}`r` is actually an equivalence relation is stated {lean}`Std.Equiv r`.
 
-{docstring Equivalence}
+{docstring Std.Equiv}
 
 ```lean -show
 end
@@ -279,7 +279,7 @@ def Z.eq (n k : Z') : Prop :=
 
 This relation is an equivalence relation:
 ```lean
-def Z.eq.eqv : Equivalence Z.eq where
+def Z.eq.eqv : Std.Equiv Z.eq where
   refl := by
     intro (x, y)
     simp +arith [eq]
@@ -297,8 +297,8 @@ def Z.eq.eqv : Equivalence Z.eq where
 Thus, it can be used as a {name}`Setoid`:
 ```lean
 instance Z.instSetoid : Setoid Z' where
-  r := Z.eq
-  iseqv := Z.eq.eqv
+  Rel := Z.eq
+  equiv := Z.eq.eqv
 ```
 
 The type {lean}`Z` of integers is then the quotient of {lean}`Z'` by the {name}`Setoid` instance:
@@ -348,7 +348,7 @@ def Z' : Type := Nat × Nat
 def Z.eq (n k : Z') : Prop :=
   n.1 + k.2 = n.2 + k.1
 
-def Z.eq.eqv : Equivalence Z.eq where
+def Z.eq.eqv : Std.Equiv Z.eq where
   refl := by
     intro (x, y)
     simp +arith [eq]
@@ -363,8 +363,8 @@ def Z.eq.eqv : Equivalence Z.eq where
     omega
 
 instance Z.instSetoid : Setoid Z' where
-  r := Z.eq
-  iseqv := Z.eq.eqv
+  Rel := Z.eq
+  equiv := Z.eq.eqv
 
 def Z : Type := Quotient Z.instSetoid
 
@@ -385,7 +385,7 @@ instance : Neg Z where
       intro n k equiv
       cases n; cases k
       apply Quotient.sound
-      simp [· ≈ ·, instHasEquivOfSetoid, Setoid.r, Z.eq] at *
+      simp [· ≈ ·, instHasEquivOfSetoid, Setoid.Rel, Z.eq] at *
       grind
 
 ```
@@ -406,7 +406,7 @@ instance : Add Z where
       intro heq heq'
       apply Quotient.sound
       cases n; cases k; cases n'; cases k'
-      simp_all only [· ≈ ·, instHasEquivOfSetoid, Setoid.r, Z.eq]
+      simp_all only [· ≈ ·, instHasEquivOfSetoid, Setoid.Rel, Z.eq]
       grind
 ```
 :::
@@ -441,7 +441,7 @@ def Z' : Type := Nat × Nat
 def Z.eq (n k : Z') : Prop :=
   n.1 + k.2 = n.2 + k.1
 
-def Z.eq.eqv : Equivalence Z.eq where
+def Z.eq.eqv : Std.Equiv Z.eq where
   refl := by
     intro (x, y)
     simp +arith [eq]
@@ -456,8 +456,8 @@ def Z.eq.eqv : Equivalence Z.eq where
     grind
 
 instance Z.instSetoid : Setoid Z' where
-  r := Z.eq
-  iseqv := Z.eq.eqv
+  Rel := Z.eq
+  equiv := Z.eq.eqv
 
 def Z : Type := Quotient Z.instSetoid
 
@@ -471,7 +471,7 @@ instance : Neg Z where
     Quotient.lift neg' <| by
       intro n k equiv
       apply Quotient.sound
-      simp only [· ≈ ·, instHasEquivOfSetoid, Setoid.r, Z.eq] at *
+      simp only [· ≈ ·, instHasEquivOfSetoid, Setoid.Rel, Z.eq] at *
       grind
 
 def add' (n k : Nat × Nat) : Z :=
@@ -484,7 +484,7 @@ instance : Add Z where
       intro heq heq'
       apply Quotient.sound
       cases n; cases k; cases n'; cases k'
-      simp_all only [· ≈ ·, instHasEquivOfSetoid, Setoid.r, Z.eq]
+      simp_all only [· ≈ ·, instHasEquivOfSetoid, Setoid.Rel, Z.eq]
       grind
 
 instance : OfNat Z n where
@@ -501,7 +501,7 @@ This is provable using {tactic}`simp_arith`.
 theorem Z.add_neg_inverse (n : Z) : n  + (-n) = 0 := by
   cases n using Quotient.ind
   apply Quotient.sound
-  simp +arith [· ≈ ·, instHasEquivOfSetoid, Setoid.r, eq]
+  simp +arith [· ≈ ·, instHasEquivOfSetoid, Setoid.Rel, eq]
 ```
 
 :::

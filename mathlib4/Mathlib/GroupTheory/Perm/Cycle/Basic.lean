@@ -75,14 +75,14 @@ theorem SameCycle.trans : SameCycle f x y → SameCycle f y z → SameCycle f x 
   fun ⟨i, hi⟩ ⟨j, hj⟩ => ⟨j + i, by rw [zpow_add, mul_apply, hi, hj]⟩
 
 variable (f) in
-theorem SameCycle.equivalence : Equivalence (SameCycle f) :=
-  ⟨SameCycle.refl f, SameCycle.symm, SameCycle.trans⟩
+theorem SameCycle.equivalence : Std.Equiv (SameCycle f) :=
+  { refl := SameCycle.refl f, symm := SameCycle.symm, trans := SameCycle.trans }
 
 /-- The setoid defined by the `SameCycle` relation. -/
 @[instance_reducible]
 def SameCycle.setoid (f : Perm α) : Setoid α where
-  r := f.SameCycle
-  iseqv := SameCycle.equivalence f
+  Rel := f.SameCycle
+  equiv := SameCycle.equivalence f
 
 @[simp]
 theorem sameCycle_one : SameCycle 1 x y ↔ x = y := by simp [SameCycle]

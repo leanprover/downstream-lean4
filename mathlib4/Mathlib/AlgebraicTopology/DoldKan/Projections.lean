@@ -105,7 +105,7 @@ theorem comp_P_eq_self {Y : C} {n q : ℕ} {φ : Y ⟶ X _⦋n + 1⦌} (v : High
       comp_id, ← assoc, hq v.of_succ, add_eq_left]
     by_cases! hqn : n < q
     · exact v.of_succ.comp_Hσ_eq_zero hqn
-    · obtain ⟨a, ha⟩ := Nat.le.dest hqn
+    · obtain ⟨a, ha⟩ := Nat.exists_add_eq_of_le hqn
       have hnaq : n = a + q := by lia
       simp only [v.of_succ.comp_Hσ_eq hnaq, neg_eq_zero, ← assoc]
       have eq := v ⟨a, by lia⟩ (by

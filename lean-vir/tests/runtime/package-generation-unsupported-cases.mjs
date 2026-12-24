@@ -298,7 +298,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     "",
     "def badArguments (_n : Nat) : Unit := ()",
     "",
-    "def badResult : IO Nat := pure 1",
+    "def badResult : Lean.Vir.RuntimeM Nat := pure 1",
     "",
     "def badPureResult : Nat := 1",
     "",
@@ -359,7 +359,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   );
   assert.match(
     generated.stderr,
-    /PackageFallbackMarkers\.badResult: VIR startup hooks using `IO` must return `Unit`; got `Nat`/,
+    /PackageFallbackMarkers\.badResult: VIR startup hooks using `RuntimeM` must return `Unit`; got `Nat`/,
   );
   assert.match(
     generated.stderr,

@@ -11,6 +11,7 @@ public import Lean.Data.Position
 public import Lean.Message
 public import Lean.Data.Lsp
 public import Lean.Elab.Tactic.Doc
+import all Lean.Data.Lsp.BasicAux
 meta import Verso.Instances.Deriving
 
 open Lean
@@ -28,6 +29,14 @@ Shows JSON as a `json%` term.
 -/
 public scoped instance : Repr Json where
   reprPrec v := Repr.addAppParen <| "json%" ++ v.render
+
+/-- Name maps are equal when they have the same entries. -/
+public scoped instance [BEq α] : BEq (NameMap α) where
+  beq x y := x.toList == y.toList
+
+/-- Hashes a name map's entries, which are ordered by name. -/
+public scoped instance [Hashable α] : Hashable (NameMap α) where
+  hash m := hash m.toList
 
 end Verso.Instances
 
@@ -51,6 +60,12 @@ deriving instance Quote for MessageSeverity
 deriving instance Quote for Lsp.Position
 
 deriving instance Quote for Lsp.Range
+
+public section
+
+deriving instance ReflBEq, LawfulBEq for Lsp.Position
+
+end
 
 deriving instance Quote for BinderInfo
 deriving instance ToJson for BinderInfo

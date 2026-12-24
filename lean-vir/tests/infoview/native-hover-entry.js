@@ -41,7 +41,7 @@ globalThis.setupNativeHoverPanel = async (wasm, pkg) => {
   const editorContext = React.createContext({ api: { copyToClipboard: async () => {} } });
   const runtime = await createVirRuntime({
     wasmModule: new WebAssembly.Module(new Uint8Array(wasm)), irPackageSet: [new Uint8Array(pkg)],
-    hostBindings: createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings,
+    defaultHostBindings: () => createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings,
       infoviewStripTags: TaggedText_stripTags, infoviewEditorContext: editorContext,
       infoviewUseRpcSession: () => session }),
   });

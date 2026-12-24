@@ -48,7 +48,7 @@ def trailingDegree (p : R[X]) : ℕ∞ :=
   p.support.min
 
 theorem trailingDegree_lt_wf : WellFounded fun p q : R[X] => trailingDegree p < trailingDegree q :=
-  InvImage.wf trailingDegree wellFounded_lt
+  WellFounded.invImage trailingDegree wellFounded_lt
 
 /-- `natTrailingDegree p` forces `trailingDegree p` to `ℕ`, by defining
 `natTrailingDegree ⊤ = 0`. -/

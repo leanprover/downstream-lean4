@@ -103,6 +103,7 @@ test("structural array lifting creates dense own elements and releases borrowed 
   const type = arrayBoundary(nativeDescriptor("string"), { tag: "string" });
   const originalLift = runtime.readObjectString;
   const previous = Object.getOwnPropertyDescriptor(Array.prototype, "0");
+  const { length: previousLength } = Array.prototype;
   let setterCalls = 0;
   try {
     Object.defineProperty(Array.prototype, "0", {
@@ -132,8 +133,9 @@ test("structural array lifting creates dense own elements and releases borrowed 
     const definitionFailure = new Error("structural array definition failed");
     runtime.readObjectString = (pointer) => pointer;
     try {
+      // Index 0 is inherited here, so storing it takes the defineProperty path.
       Object.defineProperty = (target, name, descriptor) => {
-        if (target !== released && Array.isArray(target) && name === 1 && descriptor.value === 12)
+        if (target !== released && Array.isArray(target) && name === 0 && descriptor.value === 11)
           throw definitionFailure;
         return defineProperty(target, name, descriptor);
       };
@@ -142,13 +144,14 @@ test("structural array lifting creates dense own elements and releases borrowed 
     } finally {
       Object.defineProperty = defineProperty;
     }
-    assert.deepEqual(released, [11, 12, 13, 11, 12, 11, 12],
+    assert.deepEqual(released, [11, 12, 13, 11, 12, 11],
       "the failed definition releases its borrowed element once; later elements are not read");
     assert.equal(setterCalls, 0);
   } finally {
     runtime.readObjectString = originalLift;
     if (previous) Object.defineProperty(Array.prototype, "0", previous);
     else delete Array.prototype["0"];
+    Array.prototype.length = previousLength;
   }
 });
 

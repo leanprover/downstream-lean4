@@ -704,5 +704,8 @@ function requireRecord(value, keys, label, scope) {
     if (!Object.hasOwn(value, key)) throw new ValueConversionError(`${label}.${key} is missing`, scope);
 }
 function own(target, key, value) {
-  Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
+  // Assigning an inherited key such as __proto__ can run a setter, or throw if
+  // the page froze Object.prototype. Other keys take the faster assignment.
+  if (!(key in target)) target[key] = value;
+  else Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
 }

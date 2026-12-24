@@ -83,7 +83,11 @@ extern "C" lean_obj_res lean_st_ref_take(b_lean_obj_arg ref) {
     return value;
 }
 
+// Lean reports recoverable panics here. The default JS imports forward stderr
+// to console.error.
 extern "C" lean::obj_res lean_io_eprintln(lean::obj_arg s) {
+    fwrite(lean_string_cstr(s), 1, lean_string_size(s) - 1, stderr);
+    fputc('\n', stderr);
     lean_dec(s);
     return lean_io_result_mk_ok(lean_box(0));
 }

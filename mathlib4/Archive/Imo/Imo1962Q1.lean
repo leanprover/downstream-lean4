@@ -10,12 +10,12 @@ public import Mathlib.Data.Nat.Digits.Lemmas
 /-!
 # IMO 1962 Q1
 
-Find the smallest natural number $n$ which has the following properties:
+Find the smallest natural number `n` which has the following properties:
 
 (a) Its decimal representation has 6 as the last digit.
 
 (b) If the last digit 6 is erased and placed in front of the remaining digits,
-the resulting number is four times as large as the original number $n$.
+the resulting number is four times as large as the original number `n`.
 
 Since Lean does not explicitly express problems of the form "find the smallest number satisfying X",
 we define the problem as a predicate, and then prove a particular number is the smallest member
@@ -99,7 +99,7 @@ lemma case_more_digits {c n : ℕ} (hc : (digits 10 c).length ≥ 6) (hpp : Prob
     have hcl : (digits 10 c).length = 0 := by simp [hc0]
     exact case_0_digits hcl hpp
   calc
-    n ≥ 10 * c := le.intro hpp.left.symm
+    n ≥ 10 * c := Nat.le_of_add_eq hpp.left.symm
     _ ≥ 10 ^ (digits 10 c).length := base_pow_length_digits_le 10 c (by decide) hnz
     _ ≥ 10 ^ 6 := pow_right_mono₀ (by decide) hc
     _ ≥ 153846 := by simp

@@ -5,6 +5,8 @@ Author: Emilio J. Gallego Arias
 */
 
 import "./style.css";
+import { createElement } from "react";
+import { createRoot } from "../src/vir-react-dom-client.js";
 import { createBrowserReactRuntimeFactory } from "./browser-react-runtime.js";
 import { hostPackageFile, wasmPublicFile } from "./pages/browser-packages.js";
 import { errorMessage, setReadyState } from "./pages/page-utils.js";
@@ -19,64 +21,79 @@ const declsEl = document.querySelector("#react-decls");
 const exportsEl = document.querySelector("#react-exports");
 const ptrEl = document.querySelector("#react-ptr");
 const reloadButton = document.querySelector("#react-reload");
-const tamagotchiEntry = "ReactTamagotchi.mount";
-const tamagotchiSelector = "#react-pet-root";
+const container = document.querySelector("#react-pet-root");
 const resultEl = document.querySelector("#react-pet-result");
 
-let runtime = null;
+let mounted = null;
+let closed = false;
 
 function setTamagotchiResult(text, failed = false) {
   resultEl.textContent = text;
   resultEl.dataset.failed = String(failed);
 }
 
-function clearMount() {
-  document.querySelector(tamagotchiSelector)?.replaceChildren();
-  setTamagotchiResult("...");
-}
-
-function renderRuntimeSummary() {
+function renderRuntimeSummary(runtime) {
   packageEl.textContent = packageFile;
   declsEl.textContent = String(runtime.packageInfo.count);
   exportsEl.textContent = String(runtime.packageInfo.interfaceExports);
   ptrEl.textContent = `${runtime.targetPointerBytes()} bytes`;
 }
 
-function disposeRuntime() {
-  runtime?.dispose();
-  runtime = null;
+// The page owns both resources. React can still run Lean effects during
+// unmount, including a passive setup that has not run yet.
+function unmount() {
+  const previous = mounted;
+  mounted = null;
+  if (!previous) return;
+  try {
+    previous.root?.unmount();
+  } finally {
+    previous.runtime.dispose();
+  }
 }
 
 async function mountTamagotchi() {
   reloadButton.disabled = true;
   setReadyState(statusEl, "Loading package", false);
-  disposeRuntime();
-  clearMount();
+  setTamagotchiResult("...");
   try {
+    // A reload can be requested from a commit or a Lean call. Leave both
+    // stacks before unmounting, then dispose before reusing the container.
+    await Promise.resolve();
+    unmount();
+    if (closed) return;
     const packageMemberBytes = await fetchBytes(`${import.meta.env.BASE_URL}${packageFile}`);
-    runtime = await runtimeFactory.createRuntime({ irPackageSet: [packageMemberBytes] });
-    renderRuntimeSummary();
-    const mounted = runtime.call(tamagotchiEntry, tamagotchiSelector);
-    setTamagotchiResult(
-      mounted === true ? "mounted" : "missing",
-      mounted !== true,
-    );
+    if (closed) return;
+    const runtime = await runtimeFactory.createRuntime({ irPackageSet: [packageMemberBytes] });
+    if (closed) {
+      runtime.dispose();
+      return;
+    }
+    mounted = { runtime, root: null };
+    renderRuntimeSummary(runtime);
+    const View = runtime.call("ReactTamagotchi.View");
+    mounted.root = createRoot(container);
+    mounted.root.render(createElement(View));
+    setTamagotchiResult("mounted");
     setReadyState(statusEl, "Ready", true);
   } catch (error) {
     setReadyState(statusEl, "Failed", false);
     setTamagotchiResult(errorMessage(error), true);
     console.error(error);
+    unmount();
   } finally {
-    reloadButton.disabled = false;
+    reloadButton.disabled = closed;
   }
 }
 
-reloadButton.addEventListener("click", () => {
-  mountTamagotchi();
-});
+reloadButton.addEventListener("click", mountTamagotchi);
 
-window.addEventListener("beforeunload", () => {
-  disposeRuntime();
+window.addEventListener("pagehide", event => {
+  if (event.persisted) return;
+  closed = true;
+  reloadButton.disabled = true;
+  // Like reload, a close request can arrive during effect setup.
+  queueMicrotask(unmount);
 });
 
 mountTamagotchi();

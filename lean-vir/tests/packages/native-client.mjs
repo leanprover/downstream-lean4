@@ -31,7 +31,8 @@ const producer = join(evidence, "producer");
 const client = join(evidence, "client");
 mkdirSync(producer);
 for (const path of ["Vir", "Vir.lean", "tools", "lakefile.lean", "lake-manifest.json",
-    "lean-toolchain", "vir-resources"]) {
+    "lean-toolchain", "vir-resources",
+    "wasm/upstream_shim/abi/resource_null_host.c"]) {
   cpSync(join(root, path), join(producer, path), { recursive: true });
 }
 mkdirSync(client);
@@ -77,6 +78,12 @@ structure Reply where
   counts : Array Nat
   deriving Vir.ToJsonSafe
 
+structure Secret where
+  private mk ::
+  private value : Nat
+
+def Secret.amount (s : Secret) := s.value
+
 structure AdaptedCount where
   count : Nat
 
@@ -116,12 +123,17 @@ run_meta do
 writeFileSync(join(client, "JsonSafeAdapterClient.lean"), `
 module
 public import JsonSafeProtocol
+public import Vir.Package.JsonSafeReader
+meta import Vir.Compiler.Interface.JsonSafeReader
 meta import Vir.Compiler.Interface.JsonSafeDeriving
 public section
 structure AdapterReply where
   payload : AdaptedCount
 
 deriving instance Vir.ToJsonSafe for AdapterReply
+
+run_elab Vir.Interface.JsonSafeReader.generate \`readAdapterReply (Lean.mkConst \`\`AdapterReply)
+run_elab Vir.Interface.JsonSafeReader.generate \`readSecret (Lean.mkConst \`\`Secret)
 `);
 writeFileSync(join(client, "JsonSafeNative.lean"), `
 import JsonSafeAdapterClient
@@ -146,6 +158,12 @@ def main : IO Unit := do
   let wire := Lean.Json.mkObj [("payload", .arr #[.str "37"])]
   unless Vir.toJsonSafe adapted == wire do
     throw (IO.userError "downstream writer did not use the imported adapter")
+  let decoded ← IO.ofExcept (readAdapterReply wire)
+  unless decoded.payload.count == 37 do throw (IO.userError "reader ignored imported adapter")
+  let .error "$.payload: expected exactly one count" := readAdapterReply (Lean.Json.mkObj [("payload", .arr #[])])
+    | throw (IO.userError "reader lost adapter failure or path")
+  let secret ← IO.ofExcept (readSecret (Lean.Json.mkObj [("value", .str "19")]))
+  unless secret.amount == 19 do throw (IO.userError "imported private constructor")
 `);
 run(["lake", "--no-cache", "build", "JsonSafeNative"], "json-safe-native-precompile");
 run(["lake", "env", "lean", "--run", "JsonSafeNative.lean"], "json-safe-native-run");
@@ -234,7 +252,7 @@ const nested = arrayBoundary(option.native, option.value);
 for (const [declaration, args, result, effect] of [
   ["NativeClient.nullary", [], unit, "pure"],
   ["NativeClient.multiple", [string, nat], nat, "pure"],
-  ["NativeClient.effectful", [], unit, "io"],
+  ["NativeClient.effectful", [], unit, "runtime"],
   ["NativeClient.nested", [nested], nested, "pure"],
 ]) {
   assert.deepEqual(expectedExports[declaration], { args, result, effect });

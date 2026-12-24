@@ -13,8 +13,11 @@ Author: Emilio J. Gallego Arias
 #include "library/elab_environment.h"
 #include "library/init_attribute.h"
 #include "library/time_task.h"
+#include "runtime/alloc.h"
 #include "runtime/exception.h"
+#include "runtime/interrupt.h"
 #include "runtime/object.h"
+#include "runtime/thread.h"
 #include "util/name.h"
 #include "util/option_declarations.h"
 #include "util/options.h"
@@ -48,6 +51,21 @@ void check_system(char const * component_name, bool) {
 void reset_heartbeat() {}
 
 void save_stack_info(bool) {}
+
+// Single-threaded WASI has no worker threads (`runtime/thread.cpp` is not linked).
+// Referenced by interpreter::leave_caches (unreachable when m_can_retain is false)
+// and task_manager::spawn_dedicated_worker (unreachable when g_task_manager is null).
+void register_thread_finalizer(thread_finalizer, void *) {}
+void run_thread_finalizers() {}
+
+#if VIR_IR_REUSABLE_CACHES
+// Matches upstream runtime/interrupt.cpp using alloc.cpp's heartbeat counter.
+scope_restore_num_heartbeats::scope_restore_num_heartbeats() : m_old(get_num_heartbeats()) {}
+
+scope_restore_num_heartbeats::~scope_restore_num_heartbeats() {
+    set_heartbeats(m_old);
+}
+#endif
 
 void notify_assertion_violation(char const *, int, char const *) {
     __builtin_trap();
@@ -89,11 +107,30 @@ extern "C" uint8_t lean_is_meta_restricted() {
     return 0;
 }
 
+#if VIR_IR_REUSABLE_CACHES
+// Every VIR package session uses m_env = lean_box(0) and resets on failure or
+// reload. Returning 0 keeps m_can_retain = false so ~interpreter() destroys its
+// caches instead of leaving stale package declarations in thread-local storage
+// for a later session to adopt.
+extern "C" uint8_t lean_environment_imports_permanent(b_lean_obj_arg) {
+    return 0;
+}
+#endif
+
 extern "C" lean_obj_res lean_decl_get_sorry_dep(lean_obj_arg env, lean_obj_arg n) {
     lean::vir::release_lookup_arg(env);
     lean::vir::release_lookup_arg(n);
     return lean_box(0);
 }
+
+#if VIR_IR_INIT_MOD_ARG
+extern "C" lean_obj_res lean_ir_get_sorry_dep_at(lean_obj_arg env, lean_obj_arg mod, lean_obj_arg fn) {
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(mod);
+    lean::vir::release_lookup_arg(fn);
+    return lean_box(0);
+}
+#endif
 
 #if VIR_IR_APP_MOD_LOOKUPS
 extern "C" lean_obj_res lean_ir_get_export_name_at(lean_obj_arg env, lean_obj_arg mod, lean_obj_arg n) {

@@ -91,8 +91,8 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
   Infoview.useClientNotificationEffect (← js#"textDocument/didChange") changed
     (← Js.UndefinedOr.undefined)
   -- A new request identity also distinguishes transitions A → B → A.
-  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty) (← js#[
-    Js.erase input.session, Js.erase input.query, Js.erase input.uri, Js.erase revisionValue])
+  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty) (← deps#[
+    input.session, input.query, input.uri, revisionValue])
   let initializer ← Js.Function.ofLean0 (LeanRef.toJSL ({ key } : ResponseState))
   js#let (responseValue, responseSetter) ← Hooks.useState initializer
   let saved : ResponseState ← LeanRef.fromJSL responseValue
@@ -100,8 +100,7 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
     let next : ResponseState := { key, reply := saved.reply }
     Js.Function.callVoid responseSetter (React.SetStateAction.ofValue (← LeanRef.toJSL next))
     pure next
-  let effect ← Js.Function.ofLeanVoid fun (signal : AbortSignal) =>
-      Browser.DomM.toRuntime do
+  Hooks.useEffect (deps := ← deps#[key]) fun signal => do
     let isCurrent : RuntimeM Bool := do
       return !(← Browser.DomM.toRuntime (AbortSignal.aborted signal))
     let options ← Infoview.ClientRequestOptions.empty
@@ -125,7 +124,6 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
       publish fun previous => { previous with
         status := "error", error := "The request or response handler failed" }
     pure ()
-  Hooks.useEffect (← AbortSignal.setup effect) (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
   let previous := if state.reply.isSome then " Showing the previous response." else ""
   let status := if state.status == "loading" then s!"Loading…{previous}"
     else if state.status == "error" then s!"Request failed: {state.error}.{previous}"

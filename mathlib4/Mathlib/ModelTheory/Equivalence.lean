@@ -145,7 +145,7 @@ protected theorem symm {φ ψ : L.BoundedFormula α n}
   exact h M v xs
 
 instance : Std.Symm (α := L.BoundedFormula α n) T.Iff :=
-  ⟨fun _ _ => Iff.symm⟩
+  ⟨Iff.symm⟩
 
 @[trans]
 protected theorem trans {φ ψ θ : L.BoundedFormula α n}
@@ -202,8 +202,11 @@ end Iff
 /-- Semantic equivalence forms an equivalence relation on formulas. -/
 @[instance_reducible]
 def iffSetoid (T : L.Theory) : Setoid (L.BoundedFormula α n) where
-  r := T.Iff
-  iseqv := ⟨fun _ => refl _, fun {_ _} h => h.symm, fun {_ _ _} h1 h2 => h1.trans h2⟩
+  Rel := T.Iff
+  equiv :=
+    { refl := fun _ => refl _
+      symm := fun {_ _} h => h.symm
+      trans := fun {_ _ _} h1 h2 => h1.trans h2 }
 
 end Theory
 

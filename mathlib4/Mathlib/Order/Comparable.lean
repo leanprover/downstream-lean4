@@ -100,7 +100,7 @@ theorem IncompRel.symm : IncompRel r a b → IncompRel r b a :=
   And.symm
 
 instance : Std.Symm (IncompRel r) where
-  symm _ _ := IncompRel.symm
+  symm := IncompRel.symm
 
 theorem incompRel_comm {a b : α} : IncompRel r a b ↔ IncompRel r b a :=
   comm

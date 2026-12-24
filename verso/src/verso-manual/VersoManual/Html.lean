@@ -19,6 +19,7 @@ namespace Verso.Genre.Manual.Html
 open Std (HashSet)
 open Verso.Output Html Multi
 open Lean (Html)
+open Verso.Stem
 
 public structure Toc.Meta where
   title : Html
@@ -221,7 +222,7 @@ public partial def Toc.html (depth : Option Nat) : Toc → Html
         match sectionNum with
         | none => html%{<span class="unnumbered"></span>}
         | some ns => html%{<span class="number">{sectionNumberString ns}</span>{" "}}
-      Hoist.suppress "margin" html%{
+      Hoist.suppress "navigation" <| Hoist.suppress "margin" html%{
         <li>
           <a href={page}>{sectionNum}{title}</a>
           {if children.isEmpty || depth == some 1 then .empty
@@ -259,7 +260,7 @@ where
 
   getTitle (toc : Toc) : Option String := do
     let n := toc.sectionNum.map (sectionNumberString · ++ " ") |>.getD ""
-    let title := Hoist.postprocess <| Hoist.suppress "margin" html%{<span>{toc.title}</span>}
+    let title := Hoist.postprocess <| Hoist.suppress "navigation" <| Hoist.suppress "margin" html%{<span>{toc.title}</span>}
     return s!"{n}{← getHtmlTitle title}"
 
   safeTags := ["code", "span", "a"]
@@ -305,7 +306,7 @@ where
     let toggleId := s!"--verso-manual-toc-{chapterId}"
     let «class» := if isTop then "split-toc book" else "split-toc"
     let checked := if isOpen then #[("checked", "checked")] else #[]
-    Hoist.suppress "margin" html%{
+    Hoist.suppress "navigation" <| Hoist.suppress "margin" html%{
       <div class={«class»}>
         <div class="title">
           {if children.isNone then html%{
@@ -436,6 +437,8 @@ public def page
     (extraJsFiles : Array (String × Bool) := #[]) : Html :=
   let relativeRoot := String.join <| "./" :: path.toList.map (fun _ => "../")
   let defer := #[("defer", "defer")]
+  -- The headers' copies of the title are links, so they show the title without its links.
+  let navTitle := Hoist.suppress "navigation" <| Hoist.suppress "margin" html%{<span>{bookTitle}</span>}
   html%{
     <html>
       <head>
@@ -460,7 +463,7 @@ public def page
         {extraHead}
       </head>
       <body>
-        <header>
+        <header data-verso-search-mount="">
           <div class="header-logo-wrapper">
             {if let some url := logo then
                 let logoHtml := html%{<img src={url}/>}
@@ -471,7 +474,7 @@ public def page
               else .empty }
           </div>
           <div class="header-title-wrapper">
-            <a href={if let some dest := logoLink then dest else "/"} class="header-title"><h1>{bookTitle}</h1></a>
+            <a href={if let some dest := logoLink then dest else "/"} class="header-title"><h1>{navTitle}</h1></a>
           </div>
         </header>
         <label for="toggle-toc" id="toggle-toc-click">
@@ -484,7 +487,7 @@ public def page
           <nav id="toc">
             <input type="checkbox" id="toggle-toc" />
             <div class="first">
-              <a href={if let some dest := logoLink then dest else "/"} class="toc-title"><h1>{bookTitle}</h1></a>
+              <a href={if let some dest := logoLink then dest else "/"} class="toc-title"><h1>{navTitle}</h1></a>
               {toc.localHtml path localItems}
             </div>
             <div class="last">

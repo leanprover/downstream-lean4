@@ -15,6 +15,24 @@ function requireGlobal(target, name) {
   return value;
 }
 
+// A native getter throws for any object without the class's internal slots,
+// including an object that only inherits the prototype, and accepts instances
+// from other realms. The constructor is looked up per call, so the module loads
+// in hosts without a DOM, where every check fails.
+export function hasNativeGetterBrand(value, constructorName, getterName) {
+  const constructor = globalThis[constructorName];
+  const prototype = typeof constructor === "function" ? constructor.prototype : undefined;
+  if (prototype === null || typeof prototype !== "object") return false;
+  const getter = Object.getOwnPropertyDescriptor(prototype, getterName)?.get;
+  if (typeof getter !== "function") return false;
+  try {
+    Reflect.apply(getter, value, []);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const BROWSER_FORWARDS = Object.freeze({
   "browser.abortController.abort": (receiver) => receiver.abort(),
   "browser.abortController.create": () => new AbortController(),
@@ -103,6 +121,9 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.document.querySelector": (receiver, selectors) => receiver.querySelector(selectors),
   "browser.document.querySelectorAll": (receiver, selectors) => receiver.querySelectorAll(selectors),
   "browser.document.setTitle": (receiver, title) => { receiver.title = title; },
+  "browser.domException.getMessage": receiver => receiver.message,
+  "browser.domException.getName": receiver => receiver.name,
+  "browser.domException.hasBrand": value => hasNativeGetterBrand(value, "DOMException", "name"),
   "browser.domParser.create": () => new DOMParser(),
   "browser.domParser.parseFromString": (receiver, source, mimeType) => receiver.parseFromString(source, mimeType),
   "browser.domRect.getBottom": receiver => receiver.bottom,
@@ -137,6 +158,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.element.getTagName": receiver => receiver.tagName,
   "browser.element.getTextContent": receiver => receiver.textContent,
   "browser.element.hasAttribute": (receiver, qualifiedName) => receiver.hasAttribute(qualifiedName),
+  "browser.element.hasBrand": value => hasNativeGetterBrand(value, "Element", "tagName"),
   "browser.element.matches": (receiver, selectors) => receiver.matches(selectors),
   "browser.element.querySelector": (receiver, selectors) => receiver.querySelector(selectors),
   "browser.element.querySelectorAll": (receiver, selectors) => receiver.querySelectorAll(selectors),
@@ -150,16 +172,18 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.element.setPointerCapture": (receiver, pointerId) => receiver.setPointerCapture(pointerId),
   "browser.element.setTextContent": (receiver, textContent) => { receiver.textContent = textContent; },
   "browser.elementCSSInlineStyle.getStyle": receiver => receiver.style,
+  "browser.elementCSSInlineStyle.hasBrand": value => hasNativeGetterBrand(value, "HTMLElement", "style") || hasNativeGetterBrand(value, "SVGElement", "style") || hasNativeGetterBrand(value, "MathMLElement", "style"),
   "browser.elementCSSInlineStyle.setStyle": (receiver, style) => { receiver.style = style; },
   "browser.event.currentTarget": receiver => receiver.currentTarget,
   "browser.event.defaultPrevented": receiver => receiver.defaultPrevented,
   "browser.event.preventDefault": (receiver) => receiver.preventDefault(),
   "browser.event.stopPropagation": (receiver) => receiver.stopPropagation(),
   "browser.event.target": receiver => receiver.target,
-  "browser.eventTarget.addEventListener": (target, event, listener, capture) => target.addEventListener(event, listener, capture),
+  "browser.eventTarget.addEventListener": (target, event, listener, options) => target.addEventListener(event, listener, options),
   "browser.eventTarget.removeEventListener": (target, event, listener, capture) => target.removeEventListener(event, listener, capture),
   "browser.fetch": (url, init) => globalThis.fetch(url, init),
   "browser.focusEvent.getRelatedTarget": receiver => receiver.relatedTarget,
+  "browser.focusEvent.hasBrand": value => hasNativeGetterBrand(value, "FocusEvent", "relatedTarget"),
   "browser.history.back": (receiver) => receiver.back(),
   "browser.history.forward": (receiver) => receiver.forward(),
   "browser.history.getLength": receiver => receiver.length,
@@ -176,26 +200,36 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.htmlAnchorElement.getPort": receiver => receiver.port,
   "browser.htmlAnchorElement.getProtocol": receiver => receiver.protocol,
   "browser.htmlAnchorElement.getSearch": receiver => receiver.search,
+  "browser.htmlAnchorElement.hasBrand": value => hasNativeGetterBrand(value, "HTMLAnchorElement", "target"),
   "browser.htmlAnchorElement.setHash": (receiver, hash) => { receiver.hash = hash; },
   "browser.htmlAnchorElement.setHref": (receiver, href) => { receiver.href = href; },
   "browser.htmlCanvasElement.getContext2D": (receiver) => receiver.getContext("2d"),
   "browser.htmlCanvasElement.getContextWebGL2": (canvas) => canvas.getContext("webgl2"),
   "browser.htmlCanvasElement.getHeight": receiver => receiver.height,
   "browser.htmlCanvasElement.getWidth": receiver => receiver.width,
+  "browser.htmlCanvasElement.hasBrand": value => hasNativeGetterBrand(value, "HTMLCanvasElement", "width"),
   "browser.htmlCanvasElement.setHeight": (receiver, height) => { receiver.height = height; },
   "browser.htmlCanvasElement.setWidth": (receiver, width) => { receiver.width = width; },
   "browser.htmlCanvasElement.toDataURL": (receiver) => receiver.toDataURL(),
   "browser.htmlDetailsElement.getOpen": receiver => receiver.open,
+  "browser.htmlDetailsElement.hasBrand": value => hasNativeGetterBrand(value, "HTMLDetailsElement", "open"),
   "browser.htmlDetailsElement.setOpen": (receiver, open) => { receiver.open = open; },
   "browser.htmlElement.blur": (receiver) => receiver.blur(),
   "browser.htmlElement.focus": (receiver) => receiver.focus(),
   "browser.htmlElement.getDataset": receiver => receiver.dataset,
   "browser.htmlElement.getHidden": receiver => receiver.hidden,
   "browser.htmlElement.getOffsetParent": receiver => receiver.offsetParent,
+  "browser.htmlElement.hasBrand": value => hasNativeGetterBrand(value, "HTMLElement", "hidden"),
   "browser.htmlElement.setHidden": (receiver, hidden) => { receiver.hidden = hidden; },
   "browser.htmlInputElement.getChecked": receiver => receiver.checked,
+  "browser.htmlInputElement.getSelectionEnd": receiver => receiver.selectionEnd,
+  "browser.htmlInputElement.getSelectionStart": receiver => receiver.selectionStart,
   "browser.htmlInputElement.getValue": receiver => receiver.value,
+  "browser.htmlInputElement.hasBrand": value => hasNativeGetterBrand(value, "HTMLInputElement", "value"),
   "browser.htmlInputElement.setChecked": (receiver, checked) => { receiver.checked = checked; },
+  "browser.htmlInputElement.setSelectionEnd": (receiver, selectionEnd) => { receiver.selectionEnd = selectionEnd; },
+  "browser.htmlInputElement.setSelectionRange": (receiver, start, end) => receiver.setSelectionRange(start, end),
+  "browser.htmlInputElement.setSelectionStart": (receiver, selectionStart) => { receiver.selectionStart = selectionStart; },
   "browser.htmlInputElement.setValue": (receiver, value) => { receiver.value = value; },
   "browser.htmlOrSvgElement.getTabIndex": receiver => receiver.tabIndex,
   "browser.htmlOrSvgElement.setTabIndex": (receiver, tabIndex) => { receiver.tabIndex = tabIndex; },
@@ -209,6 +243,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.keyboardEvent.getMetaKey": receiver => receiver.metaKey,
   "browser.keyboardEvent.getRepeat": receiver => receiver.repeat,
   "browser.keyboardEvent.getShiftKey": receiver => receiver.shiftKey,
+  "browser.keyboardEvent.hasBrand": value => hasNativeGetterBrand(value, "KeyboardEvent", "key"),
   "browser.location.assign": (receiver, url) => receiver.assign(url),
   "browser.location.getHash": receiver => receiver.hash,
   "browser.location.getHost": receiver => receiver.host,
@@ -225,6 +260,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.mouseEvent.getClientX": receiver => receiver.clientX,
   "browser.mouseEvent.getClientY": receiver => receiver.clientY,
   "browser.mouseEvent.getRelatedTarget": receiver => receiver.relatedTarget,
+  "browser.mouseEvent.hasBrand": value => hasNativeGetterBrand(value, "MouseEvent", "clientX"),
   "browser.node.contains": (receiver, other) => receiver.contains(other),
   "browser.node.getBaseURI": receiver => receiver.baseURI,
   "browser.node.insertBefore": (parent, child, before) => parent.insertBefore(child, before),
@@ -238,7 +274,9 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.path2D.rect": (receiver, x, y, w, h) => receiver.rect(x, y, w, h),
   "browser.pointerEvent.getButtons": receiver => receiver.buttons,
   "browser.pointerEvent.getPointerId": receiver => receiver.pointerId,
+  "browser.pointerEvent.hasBrand": value => hasNativeGetterBrand(value, "PointerEvent", "pointerId"),
   "browser.popStateEvent.getState": receiver => receiver.state,
+  "browser.popStateEvent.hasBrand": value => hasNativeGetterBrand(value, "PopStateEvent", "state"),
   "browser.resizeObserver.create": (callback) => new ResizeObserver(callback),
   "browser.resizeObserver.disconnect": (receiver) => receiver.disconnect(),
   "browser.resizeObserver.observe": (receiver, target) => receiver.observe(target),
@@ -250,12 +288,15 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.response.json": (receiver) => receiver.json(),
   "browser.response.text": (receiver) => receiver.text(),
   "browser.svgAnimatedRect.getBaseVal": receiver => receiver.baseVal,
+  "browser.svgElement.hasBrand": value => hasNativeGetterBrand(value, "SVGElement", "ownerSVGElement"),
   "browser.svgGraphicsElement.getBBox": (receiver) => receiver.getBBox(),
+  "browser.svgGraphicsElement.hasBrand": value => hasNativeGetterBrand(value, "SVGGraphicsElement", "transform"),
   "browser.svgRect.getHeight": rectangle => rectangle.height,
   "browser.svgRect.getWidth": rectangle => rectangle.width,
   "browser.svgRect.getX": rectangle => rectangle.x,
   "browser.svgRect.getY": rectangle => rectangle.y,
   "browser.svgSvgElement.getViewBox": receiver => receiver.viewBox,
+  "browser.svgSvgElement.hasBrand": value => hasNativeGetterBrand(value, "SVGSVGElement", "viewBox"),
   "browser.uiEvent.getDetail": receiver => receiver.detail,
   "browser.url.create": (relative, base) => new URL(relative, base),
   "browser.url.createAbsolute": (url) => new URL(url),
@@ -313,6 +354,7 @@ export const BROWSER_FORWARDS = Object.freeze({
   "browser.wheelEvent.getCtrlKey": receiver => receiver.ctrlKey,
   "browser.wheelEvent.getDeltaX": receiver => receiver.deltaX,
   "browser.wheelEvent.getDeltaY": receiver => receiver.deltaY,
+  "browser.wheelEvent.hasBrand": value => hasNativeGetterBrand(value, "WheelEvent", "deltaY"),
   "browser.window.current": () => requireGlobal("browser.window.current", "window"),
   "browser.window.getComputedStyle": (receiver, elt) => receiver.getComputedStyle(elt),
   "browser.window.getDevicePixelRatio": receiver => receiver.devicePixelRatio,

@@ -35,7 +35,7 @@ section General
 variable {α β : Type*} {r r₁ r₂ : α → α → Prop} {r' : β → β → Prop} {s t : Set α} {a b : α}
 
 protected instance Std.Symm.compl [Std.Symm r] : Std.Symm rᶜ where
-  symm a b hr hr' := hr <| symm b a hr'
+  symm hr hr' := hr <| symm hr'
 
 @[deprecated (since := "2026-06-10")] alias Symmetric.compl := Std.Symm.compl
 
@@ -364,7 +364,7 @@ theorem preimage (hs : IsStrongAntichain r s) {f : β → α} (hf : Injective f)
 theorem _root_.isStrongAntichain_insert :
     IsStrongAntichain r (insert a s) ↔
       IsStrongAntichain r s ∧ ∀ ⦃b⦄, b ∈ s → a ≠ b → ∀ c, ¬r a c ∨ ¬r b c :=
-  have : Std.Symm fun a b ↦ ∀ c, ¬r a c ∨ ¬r b c := { symm _ _ h c := h c |>.symm }
+  have : Std.Symm fun a b ↦ ∀ c, ¬r a c ∨ ¬r b c := { symm h c := h c |>.symm }
   Set.pairwise_insert_of_symm
 
 protected theorem insert (hs : IsStrongAntichain r s)

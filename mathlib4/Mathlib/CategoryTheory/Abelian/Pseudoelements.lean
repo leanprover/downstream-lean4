@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2020 Markus Himmel. All rights reserved.
+Copyright (c) 2020 Julia Himmel. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Markus Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -109,7 +109,7 @@ instance pseudoEqual_refl {P : C} : Std.Refl (PseudoEqual P) where
   refl f := ⟨f.left, 𝟙 f.left, 𝟙 f.left, inferInstance, inferInstance, by simp⟩
 
 instance pseudoEqual_symm {P : C} : Std.Symm (PseudoEqual P) where
-  symm _ _ := fun ⟨R, p, q, ep, Eq, comm⟩ ↦ ⟨R, q, p, Eq, ep, comm.symm⟩
+  symm := fun ⟨R, p, q, ep, Eq, comm⟩ ↦ ⟨R, q, p, Eq, ep, comm.symm⟩
 
 variable [Abelian.{v} C]
 
@@ -129,7 +129,10 @@ end
 /-- The arrows with codomain `P` equipped with the equivalence relation of being pseudo-equal. -/
 @[instance_reducible]
 def Pseudoelement.setoid (P : C) : Setoid (Over P) :=
-  ⟨_, ⟨pseudoEqual_refl.refl, pseudoEqual_symm.symm _ _, pseudoEqual_trans.trans _ _ _⟩⟩
+  ⟨_,
+    { refl := pseudoEqual_refl.refl
+      symm := pseudoEqual_symm.symm
+      trans := pseudoEqual_trans.trans _ _ _ }⟩
 
 attribute [local instance] Pseudoelement.setoid
 

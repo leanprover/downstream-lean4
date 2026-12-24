@@ -325,7 +325,7 @@ theorem xor_comm (a b : Prop) : Xor a b = Xor b a := by grind
 instance : Std.Commutative Xor := ⟨xor_comm⟩
 
 instance : Std.Symm Xor where
-  symm _ _ := .symm
+  symm := .symm
 
 instance : Std.Irrefl Xor where
   irrefl _ h := and_not_self <| h.elim id id
@@ -346,7 +346,7 @@ alias Iff.and := and_congr
 alias ⟨And.rotate, _⟩ := and_rotate
 
 instance : Std.Symm And where
-  symm _ _ := .symm
+  symm := .symm
 
 theorem and_symm_right {α : Sort*} (a b : α) (p : Prop) : p ∧ a = b ↔ p ∧ b = a := by simp [eq_comm]
 theorem and_symm_left {α : Sort*} (a b : α) (p : Prop) : a = b ∧ p ↔ b = a ∧ p := by simp [eq_comm]
@@ -357,7 +357,7 @@ alias Iff.or := or_congr
 alias ⟨Or.rotate, _⟩ := or_rotate
 
 instance : Std.Symm Or where
-  symm _ _ := .symm
+  symm := .symm
 
 theorem Or.elim3 {c d : Prop} (h : a ∨ b ∨ c) (ha : a → d) (hb : b → d) (hc : c → d) : d :=
   Or.elim h ha fun h₂ ↦ Or.elim h₂ hb hc
@@ -500,8 +500,10 @@ lemma ne_of_ne_of_eq {α : Sort*} {a b c : α} (h₁ : a ≠ b) (h₂ : b = c) :
 alias Eq.trans_ne := ne_of_eq_of_ne
 alias Ne.trans_eq := ne_of_ne_of_eq
 
-theorem eq_equivalence {α : Sort*} : Equivalence (@Eq α) :=
-  ⟨Eq.refl, @Eq.symm _, @Eq.trans _⟩
+theorem eq_equivalence {α : Sort*} : Std.Equiv (@Eq α) where
+  refl := Eq.refl
+  symm := Eq.symm
+  trans := Eq.trans
 
 -- @[simp] -- FIXME simp ignores proof rewrites
 theorem congr_refl_left {α β : Sort*} (f : α → β) {a b : α} (h : a = b) :
@@ -834,8 +836,11 @@ protected noncomputable def byContradiction' {α : Sort*} (H : ¬(α → False))
   Classical.choice <| (peirce _ False) fun h ↦ (H fun a ↦ h ⟨a⟩).elim
 
 /-- `Classical.byContradiction'` is equivalent to lean's axiom `Classical.choice`. -/
-def choice_of_byContradiction' {α : Sort*} (contra : ¬(α → False) → α) : Nonempty α → α :=
+def choiceOfByContradiction' {α : Sort*} (contra : ¬(α → False) → α) : Nonempty α → α :=
   fun H ↦ contra H.elim
+
+@[deprecated (since := "2026-12-21")]
+alias choice_of_byContradiction' := choiceOfByContradiction'
 
 @[simp] lemma choose_eq (a : α) : @Exists.choose _ (· = a) ⟨a, rfl⟩ = a := @choose_spec _ (· = a) _
 

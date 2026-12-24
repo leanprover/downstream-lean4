@@ -424,7 +424,7 @@ protected abbrev RingEquiv.euclideanDomain (e : S ≃+* R) : EuclideanDomain S w
   quotient a b := e.symm (e a / e b)
   remainder a b := e.symm (e a % e b)
   r a b := EuclideanDomain.r (e a) (e b)
-  r_wellFounded := InvImage.wf e EuclideanDomain.r_wellFounded
+  r_wellFounded := WellFounded.invImage e EuclideanDomain.r_wellFounded
   quotient_zero a := by simp
   quotient_mul_add_remainder_eq a b := by
     apply e.injective

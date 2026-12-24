@@ -206,15 +206,6 @@
         "result": {"type":{"lean":"Lean.Vir.Js Bool","representation":"js-resource"}}
       },
       {
-        "id": "infoview.hover.rect", "group": "hover-dom", "target": "infoview.hover.rect",
-        "lean": "Lean.Vir.Infoview.HoverDom.rect", "marker": "vir_js",
-        "reason": "Returns the exact DOMRect from Element.getBoundingClientRect; placement policy remains in Lean.",
-        "upstreamRelation": {"kind":"upstream-adapter","member":"Element.getBoundingClientRect","semantics":"preserving"},
-        "effect": {"id":"dom","lean":"Lean.Vir.Browser.DomM"},
-        "arguments": [{"name":"element","type":{"lean":"Browser.Element","representation":"js-resource"}}],
-        "result": {"type":{"lean":"Browser.DOMRect","representation":"js-resource"}}
-      },
-      {
         "id": "infoview.hover.portal", "group": "hover-dom", "target": "infoview.hover.portal",
         "lean": "Lean.Vir.Infoview.HoverDom.portal", "marker": "vir_js",
         "reason": "Calls ReactDOM.createPortal with the exact node and the embedding document.body as the selected container; no hover behavior is implemented by the host.",
@@ -224,19 +215,6 @@
           {"name":"node","type":{"lean":"React.Node","representation":"js-resource"}}
         ],
         "result": {"type":{"lean":"React.Node","representation":"js-resource"}}
-      },
-      {
-        "id": "infoview.hover.observe", "group": "hover-dom", "target": "infoview.hover.observe",
-        "lean": "Lean.Vir.Infoview.HoverDom.observe", "marker": "vir_js",
-        "reason": "Observes reference/popup size and viewport scroll/resize. The exact callback performs Lean placement; returned native cleanup disconnects observers/listeners.",
-        "upstreamRelation": {"kind":"vir-owned"},
-        "effect": {"id":"dom","lean":"Lean.Vir.Browser.DomM"},
-        "arguments": [
-          {"name":"reference","type":{"lean":"Browser.Element","representation":"js-resource"}},
-          {"name":"popup","type":{"lean":"Browser.Element","representation":"js-resource"}},
-          {"name":"callback","type":{"lean":"Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit","representation":"js-resource"}}
-        ],
-        "result": {"type":{"lean":"Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactiveCode", "group": "components", "target": "infoview.interactiveCode",
@@ -619,7 +597,7 @@
       "lean": {"public": ["Lean.Vir.Infoview.HoverDom"]},
       "upstream": {"kind":"typescript", "package":"typescript",
         "declarations":["node_modules/typescript/lib/lib.dom.d.ts", "node_modules/@types/react-dom/index.d.ts"],
-        "roots":["Element", "MouseEvent", "ResizeObserver", "createPortal"]}
+        "roots":["MouseEvent", "createPortal"]}
     },
     {
       "id": "components", "title": "Upstream React components",

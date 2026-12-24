@@ -7,6 +7,9 @@ import Vir.GeneratePackage
 import Vir.Resources.Program
 import Vir.Resources.Pack
 import Vir.Hash
+-- Generation runs a program's `initialize` declarations. Link the native code of
+-- `RuntimeM.run` for modules that import `Vir.Runtime` without its IR.
+import Vir.Runtime
 
 open Lean System Vir.Resources
 

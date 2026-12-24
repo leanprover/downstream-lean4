@@ -460,8 +460,8 @@ theorem isChain_cons_eq_iff_eq_replicate {a : α} {l : List α} :
 end List
 
 theorem WellFoundedRelation.asymmetricₙ [WellFoundedRelation α] {l : List α} (hne : l ≠ [])
-    (h : l.IsChain WellFoundedRelation.rel) :
-    ¬WellFoundedRelation.rel (l.getLast hne) (l.head hne) :=
+    (h : l.IsChain WellFoundedRelation.Rel) :
+    ¬WellFoundedRelation.Rel (l.getLast hne) (l.head hne) :=
   match l with
   | [x] => irrefl x
   | _ :: _ :: _ =>
@@ -525,4 +525,4 @@ theorem Acc.list_chain' {l : List.chains r} (acc : ∀ a ∈ l.val.head?, Acc r 
 
 /-- If `r` is well-founded, the lexicographic order on `r`-decreasing chains is also. -/
 instance WellFounded.list_chain' [WellFounded r] : WellFounded (List.lex_chains r) :=
-  ⟨fun _ ↦ Acc.list_chain' (fun _ _ => ‹WellFounded r›.apply _)⟩
+  ⟨fun _ ↦ Acc.list_chain' (fun _ _ => ‹WellFounded r›.acc _)⟩

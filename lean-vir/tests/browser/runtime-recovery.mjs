@@ -31,6 +31,14 @@ async function installSyntheticCallTrap(cdp) {
             globalThis.__virTestWasmInstances += 1;
             const exports = instance.exports;
             const guardedExports = { ...exports };
+            const apply = exports.vir_closure_apply_objects;
+            guardedExports.vir_closure_apply_objects = (...args) => {
+              if (globalThis.__virTestTrapNextCallback) {
+                globalThis.__virTestTrapNextCallback = false;
+                throw new WebAssembly.RuntimeError("synthetic pet callback trap");
+              }
+              return Reflect.apply(apply, exports, args);
+            };
             const call = exports.vir_call_resolved_objects;
             guardedExports.vir_call_resolved_objects = (...callArgs) => {
               globalThis.__virTestResolvedCalls += 1;
@@ -578,16 +586,74 @@ export async function smokeDemoPetRecovery(cdp, origin) {
     assert.equal(reloaded.calls, failed.calls, "reload must not repeat a failed pet mount");
     assert.equal(reloaded.instances, failed.instances + 1);
 
-    await evaluate(cdp, `document.querySelector("#pet-reinitialize-runtime").click()`);
-    const initialized = await waitForBrowserState(cdp, `(() => {
+    // Capture the actual signal handed to the browser. A silent retired
+    // callback would otherwise make an attached listener look removed.
+    const initialized = await evaluate(cdp, `(() => {
       const initialize = document.querySelector("#pet-reinitialize-runtime");
       const feed = document.querySelector("[data-action='feed']");
+      const add = feed.addEventListener;
+      feed.addEventListener = function(type, listener, options) {
+        if (type === "click") window.__virTestPetSignal = options?.signal;
+        return add.call(this, type, listener, options);
+      };
+      try {
+        initialize.click();
+      } finally {
+        delete feed.addEventListener;
+      }
       return {
         ready: initialize.hidden && !feed.disabled,
+        live: window.__virTestPetSignal instanceof AbortSignal && !window.__virTestPetSignal.aborted,
         calls: window.__virTestResolvedCalls,
       };
-    })()`, { timeoutMessage: "explicit pet initialization did not attach fresh controls" });
-    assert.equal(initialized.calls, failed.calls + 1);
+    })()`);
+    assert.deepEqual(initialized, { ready: true, live: true, calls: failed.calls + 1 });
+
+    // A trap after mounting leaves the same controls on screen.
+    await evaluate(cdp, `(() => {
+      const expected = event => {
+        if (event.message.includes("synthetic pet callback trap")) event.preventDefault();
+      };
+      window.addEventListener("error", expected);
+      try {
+        window.__virTestTrapNextCallback = true;
+        document.querySelector("[data-action='feed']").click();
+      } finally {
+        window.__virTestTrapNextCallback = false;
+        window.removeEventListener("error", expected);
+      }
+    })()`);
+    await waitForStatus(cdp, "Trap");
+    await evaluate(cdp, `document.querySelector("#fixture-reload-runtime").click()`);
+    await waitForBrowserState(cdp, `({
+      ready: !document.querySelector("#pet-reinitialize-runtime").disabled
+        && document.querySelector("#fixture-reload-runtime").hidden,
+    })`, { timeoutMessage: "callback trap did not allow a fresh pet mount" });
+    const fresh = await evaluate(cdp, `(() => {
+      const aborted = window.__virTestPetSignal.aborted;
+      delete window.__virTestPetSignal;
+      const initialize = document.querySelector("#pet-reinitialize-runtime");
+      const errors = [];
+      const record = event => errors.push(event.message);
+      window.addEventListener("error", record);
+      try {
+        initialize.click();
+        // Neither ordinary activation nor direct dispatch can mount twice.
+        initialize.click();
+        initialize.dispatchEvent(new Event("click"));
+        document.querySelector("[data-action='feed']").click();
+        return {
+          aborted, errors, disabled: initialize.disabled,
+          turns: document.querySelector("#pet-device").dataset.turns,
+        };
+      } finally {
+        window.removeEventListener("error", record);
+      }
+    })()`);
+    assert.equal(fresh.aborted, true, "reload must release the old controls before mounting");
+    assert.deepEqual(fresh.errors, [], "a previous mount entered retired Lean");
+    assert.equal(fresh.disabled, true, "a live mount cannot be initialized again");
+    assert.equal(fresh.turns, "1", "one click must reach exactly one fresh listener");
   } finally {
     await removeTrap();
   }

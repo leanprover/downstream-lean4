@@ -79,7 +79,7 @@ nonrec theorem trans (hxy : x ≡ y [SMOD U]) (hyz : y ≡ z [SMOD U]) : x ≡ z
 
 instance : IsEquiv M (SModEq U) where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 @[gcongr]

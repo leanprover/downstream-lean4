@@ -642,7 +642,7 @@ end Nat
 
 theorem Int.rel_of_forall_rel_succ_of_lt (r : β → β → Prop) [IsTrans β r] {f : ℤ → β}
     (h : ∀ n, r (f n) (f (n + 1))) ⦃a b : ℤ⦄ (hab : a < b) : r (f a) (f b) := by
-  rcases lt.dest hab with ⟨n, rfl⟩
+  rcases Int.exists_add_add_one_eq_of_lt hab with ⟨n, rfl⟩
   clear hab
   induction n with
   | zero => rw [Int.ofNat_one]; apply h

@@ -5,8 +5,9 @@ Author: David Thrane Christiansen
 -/
 
 module
-public meta import VersoManual.InlineLean
-public import VersoManual.InlineLean
+public meta import VersoStem.InlineLean
+public import VersoStem.InlineLean
+public import VersoManual.Basic
 import VersoManual.Docstring
 
 public section
@@ -16,6 +17,7 @@ open Lean.Doc (CodeView RoleView)
 open Verso Doc Elab
 open Lean Elab
 open Verso.Genre.Manual InlineLean Scopes
+open Verso.Stem.InlineLean
 open Verso.SyntaxUtils
 open SubVerso.Highlighting
 
@@ -26,7 +28,7 @@ Elaborates the provided Lean term with a type annotation in the context of the c
 meta def typed : RoleExpander
   -- Async elab is turned off to make sure that info trees and messages are available when highlighting
   | args, inlines => withoutAsync do
-    let config ← LeanInlineConfig.parse.run args
+    let config ← Stem.InlineLean.LeanInlineConfig.parse.run args
     let #[arg] := inlines
       | throwError "Expected exactly one argument"
     let some { content := term, .. } := CodeView.of arg

@@ -44,7 +44,7 @@ def callbackShapeProbe
     (ternary : Js.Function3 Js.String Js.String Js.String Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let deps ← js#[]
+    let deps ← deps#[]
     let selectedNullary ← Hooks.useCallback nullary deps
     let selectedUnary ← Hooks.useCallback unary deps
     let selectedBinary ← Hooks.useCallback binary deps
@@ -147,9 +147,22 @@ def effectProbe : RuntimeM (FunctionComponent Props) :=
     let dep ← JsValue.ofNat 1
     let effectWithDeps ← Js.Function.ofLean0 do
       Js.UndefinedOr.undefined
-    Hooks.useEffect effectWithDeps (Js.UndefinedOr.ofJs (← js#[Js.erase dep]))
+    Hooks.useEffect effectWithDeps (.ofJs (← deps#[dep]))
     let text ← Node.text (← Lean.Vir.JsValue.ofString "react:effect")
     jsx%{<span id="react-effect-label">{pure text}</span>}
+
+/-- Compare effects with omitted, empty and mixed dependencies across commits. -/
+def dependencyProbe (every fixed keyed : EffectCallback)
+    (target : Js.Function0 Js.Object) (handler : Js.Function0 (Js.Function0 Unit))
+    (observe : Js.Function1 Browser.AbortSignal Unit) : RuntimeM (FunctionComponent Props) :=
+  FunctionComponent.ofLean fun _ => do
+    Hooks.useEffect every (← Js.UndefinedOr.undefined)
+    Hooks.useEffect fixed (.ofJs (← deps#[]))
+    let deps ← deps#[← target.call, ← handler.call]
+    Hooks.useEffect keyed (.ofJs deps)
+    Hooks.useBrowserLayoutEffect (deps := deps) fun signal => do
+      observe.callVoid signal
+    staticTree
 
 def mountEffect (selector : String) : DomM Bool := do
   let component ← effectProbe
@@ -171,7 +184,7 @@ def memoProbe : RuntimeM (FunctionComponent Props) :=
     let calculate : ReactM (Lean.Vir.Js Nat) := do
       JsValue.ofNat 42
     let calculation ← Js.Function.ofLean0 calculate
-    let value ← Hooks.useMemo calculation (← js#[Js.erase dep])
+    let value ← Hooks.useMemo calculation (← deps#[dep])
     let memoValue ← JsValue.toNat value
     let text ← Node.text (← Lean.Vir.JsValue.ofString s!"react:memo:{memoValue}")
     jsx%{<span id="react-memo-label">{pure text}</span>}
@@ -197,7 +210,7 @@ def memoStableProbe : RuntimeM (FunctionComponent Props) :=
     let countValueJs ← Js.Tuple2.first count
     let countSetter ← Js.Tuple2.second count
     let calculation ← Js.Function.ofLean0 (pure countValueJs)
-    let memoValue ← Hooks.useMemo calculation (← js#[])
+    let memoValue ← Hooks.useMemo calculation (← deps#[])
     let countValue ← JsValue.toNat countValueJs
     let cachedValue ← JsValue.toNat memoValue
     let text ← Node.text (← Lean.Vir.JsValue.ofString s!"react:memo-stable:{countValue}:{cachedValue}")

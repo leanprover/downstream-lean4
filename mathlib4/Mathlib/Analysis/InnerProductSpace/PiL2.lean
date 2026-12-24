@@ -10,10 +10,6 @@ public import Mathlib.Analysis.Normed.Lp.Matrix
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Util.Superscript
 
-import Mathlib.Analysis.Normed.Order.Lattice
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
-
 /-!
 # `L²` inner product space structure on finite products of inner product spaces
 
@@ -1297,7 +1293,7 @@ theorem toBasis_orthonormalBasisSingleton :
 theorem orthonormalBasisSingleton_repr_apply (w : E) :
     (orthonormalBasisSingleton ι 𝕜 h v hv).repr w = .single default ⟪v, w⟫ := by
   ext
-  simp [OrthonormalBasis.repr_apply_apply, Unique.eq_default]
+  simp [OrthonormalBasis.repr_apply_apply, Unique.eq_default (α := ι)]
 
 theorem range_orthonormalBasisSingleton :
     Set.range (orthonormalBasisSingleton ι 𝕜 h v hv) = {v} := by

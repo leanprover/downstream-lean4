@@ -174,13 +174,10 @@ export const objectCoreMethods = {
   },
 
   makeObjectResource(value, label) {
-    const argObj = this.exports.vir_obj_resource(value);
-    if (argObj === 0) {
-      throw new Error(
-        `${label} could not be lowered to a Lean host resource object`,
-      );
-    }
-    return argObj;
+    return this.rootResourceObject(
+      value,
+      `${label} could not be lowered to a Lean host resource object`,
+    );
   },
 
   makeLeanObjectHandleTarget(obj, label, callType, makeTarget) {

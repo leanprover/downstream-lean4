@@ -29,10 +29,12 @@ async function runHoverLifecycleSmoke() {
   const NativeResizeObserver = view.ResizeObserver;
   let constructed = 0;
   let disconnected = 0;
-  let added = 0;
-  let removed = 0;
-  const nativeAdd = view.addEventListener;
-  const nativeRemove = view.removeEventListener;
+  let updates = 0;
+  const dispatch = () => {
+    view.dispatchEvent(new Event("resize"));
+    view.dispatchEvent(new Event("scroll"));
+    return updates;
+  };
   view.ResizeObserver = class extends NativeResizeObserver {
     constructor(...args) {
       super(...args);
@@ -44,32 +46,22 @@ async function runHoverLifecycleSmoke() {
       return super.disconnect();
     }
   };
-  view.addEventListener = function (type, ...args) {
-    if (type === "resize" || type === "scroll") added++;
-    return nativeAdd.call(this, type, ...args);
-  };
-  view.removeEventListener = function (type, ...args) {
-    if (type === "resize" || type === "scroll") removed++;
-    return nativeRemove.call(this, type, ...args);
-  };
-
+  const observe = reference => bindings["browser.abortSignal.setup"](signal => {
+    const update = () => { updates++; };
+    const owner = bindings["browser.abortSignal.observeResize"](signal, [reference, popup], update);
+    bindings["browser.eventTarget.addEventListener"](owner, "resize", update, { signal });
+    bindings["browser.eventTarget.addEventListener"](owner, "scroll", update, { capture: true, signal });
+  })();
   let cleanup = null;
   let reentrantError = null;
   const reentrantTarget = document.createElement("div");
   try {
-    cleanup = bindings["infoview.hover.observe"](
-      reference,
-      popup,
-      () => undefined,
-    );
+    cleanup = observe(reference);
+    const updatesBeforeDispose = dispatch();
     const activeBeforeDispose = lifecycle.debugResourceCounts().active;
     lifecycle.addDisposable({}, () => {
       try {
-        bindings["infoview.hover.observe"](
-          reentrantTarget,
-          popup,
-          () => undefined,
-        );
+        observe(reentrantTarget);
       } catch (error) {
         reentrantError = error;
       }
@@ -80,16 +72,14 @@ async function runHoverLifecycleSmoke() {
       activeAfterDispose: lifecycle.debugResourceCounts().active,
       constructed,
       disconnected,
-      added,
-      removed,
+      updatesBeforeDispose,
+      updatesAfterDispose: dispatch(),
       reentrantError: reentrantError?.message ?? null,
     };
     cleanup();
     return result;
   } finally {
     view.ResizeObserver = NativeResizeObserver;
-    view.addEventListener = nativeAdd;
-    view.removeEventListener = nativeRemove;
     reference.remove();
     popup.remove();
   }

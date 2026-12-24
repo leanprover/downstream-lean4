@@ -111,11 +111,22 @@ const context2d = {
   },
 };
 
+// The private field makes `width` a brand, as the native canvas getter is:
+// the generated cast accepts only real instances.
 class FakeCanvas extends FakeElement {
+  #width = 300;
+
   constructor() {
     super("canvas");
-    this.width = 300;
     this.height = 150;
+  }
+
+  get width() {
+    return this.#width;
+  }
+
+  set width(value) {
+    this.#width = value;
   }
 
   getContext(kind) {
@@ -184,14 +195,9 @@ try {
       for (const arg of entry.args.slice(1)) assertBoundaryPair(arg.type, "float", "number");
     }
     assertBoundaryPair(hostImport("browser.canvas2d.textMetrics.getWidth")?.result, "float", "number");
-    assertBoundaryPair(
-      hostImport("js.value.browser.canvasStyle.string")?.args[0]?.type,
-      "string",
-      "string",
-    );
-    const canvasStyleResult = hostImport("js.value.browser.canvasStyle.string")?.result;
-    assertBoundaryPair(canvasStyleResult, "resource", "jsReference");
-    assert.equal(canvasStyleResult?.native?.metadata?.declaration, "Lean.Vir.Browser.CanvasStyle");
+    const canvasStyleArgument = hostImport("browser.canvas2d.setFillStyleValue")?.args[1]?.type;
+    assertBoundaryPair(canvasStyleArgument, "resource", "jsReference");
+    assert.equal(canvasStyleArgument?.native?.metadata?.declaration, "Lean.Vir.Browser.CanvasStyle");
 
     const classListResult = hostImport("browser.element.getClassList")?.result;
     assertBoundaryPair(classListResult, "resource", "jsReference");

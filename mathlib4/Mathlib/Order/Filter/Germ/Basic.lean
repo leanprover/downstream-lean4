@@ -9,10 +9,6 @@ public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLE
 public import Mathlib.Order.Filter.Tendsto
 
-import Mathlib.Data.Int.Cast.Basic
-import Mathlib.Data.Int.Cast.Pi
-import Mathlib.Data.Nat.Cast.Basic
-
 /-!
 # Germ of a function at a filter
 
@@ -67,8 +63,8 @@ variable {α β γ δ : Type*} {l : Filter α} {f g h : α → β}
 /-- Setoid used to define the space of germs. -/
 @[instance_reducible]
 def germSetoid (l : Filter α) (β : Type*) : Setoid (α → β) where
-  r := EventuallyEq l
-  iseqv := ⟨EventuallyEq.refl _, EventuallyEq.symm, EventuallyEq.trans⟩
+  Rel := EventuallyEq l
+  equiv := { refl := EventuallyEq.refl _, symm := EventuallyEq.symm, trans := EventuallyEq.trans }
 
 /-- The space of germs of functions `α → β` at a filter `l`. -/
 def Germ (l : Filter α) (β : Type*) : Type _ :=
@@ -78,10 +74,11 @@ def Germ (l : Filter α) (β : Type*) : Type _ :=
   `Filter.germSetoid`. -/
 @[instance_reducible]
 def productSetoid (l : Filter α) (ε : α → Type*) : Setoid ((a : _) → ε a) where
-  r f g := ∀ᶠ a in l, f a = g a
-  iseqv :=
-    ⟨fun _ => Eventually.of_forall fun _ => rfl, fun h => h.mono fun _ => Eq.symm,
-      fun h1 h2 => h1.congr (h2.mono fun _ hx => hx ▸ Iff.rfl)⟩
+  Rel f g := ∀ᶠ a in l, f a = g a
+  equiv :=
+    { refl := fun _ => Eventually.of_forall fun _ => rfl
+      symm := fun h => h.mono fun _ => Eq.symm
+      trans := fun h1 h2 => h1.congr (h2.mono fun _ hx => hx ▸ Iff.rfl) }
 
 /-- The filter product `(a : α) → ε a` at a filter `l`. This is a dependent version of
   `Filter.Germ`. -/

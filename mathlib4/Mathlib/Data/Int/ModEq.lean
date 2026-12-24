@@ -78,7 +78,7 @@ protected theorem trans : a ≡ b [ZMOD n] → b ≡ c [ZMOD n] → a ≡ c [ZMO
 
 instance : IsEquiv ℤ (ModEq n) where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 protected theorem eq : a ≡ b [ZMOD n] → a % n = b % n := id

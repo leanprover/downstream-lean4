@@ -68,23 +68,44 @@ disconnects it when observations are no longer needed. -/
 
 end DomM
 
+/-- Listen until abort. The native source may notify immediately and must
+return a synchronous native unsubscribe function that works after Lean retires.
+An already aborted signal skips setup. If the signal aborts during setup,
+VIR unsubscribes as soon as the source returns. Until then the source owns
+partial setup. A synchronous throw from the source stops the Lean action
+under the host exception policy in `docs/guides/JS_EXCEPTIONS.md`. -/
+@[inline] def AbortSignal.subscribe [JsHandleView α] (signal : AbortSignal)
+    (source : Subscribe α) (listener : α → DomM Unit) : DomM Unit :=
+  Internal.subscribe signal source fun value => (listener value).toRuntime
+
+/-- Schedule a one-shot timer that abort cancels. Return `none` without scheduling
+if the signal has already aborted. Use `Timer.clearTimeout` on the returned
+handle to cancel earlier. The delay is in milliseconds. -/
+@[inline] def AbortSignal.delay? (signal : AbortSignal) (action : DomM Unit)
+    (ms : Float) : DomM (Option Timeout) := do
+  return Js.Nullable.toOption (← Internal.delayUntilAbort signal action ms)
+
 namespace DOMNode
 
 /-- Tests whether the parent is the child itself or contains it as a descendant. -/
 @[inline] def contains [CoeOTC α DOMNode] (parent : @& DOMNode) (child : α) : DomM Bool :=
   containsNullable parent (Js.Nullable.ofJs (child : DOMNode))
 
-/-- Appends the child and returns the same native value at its original subtype. -/
+/-- Appends the child and returns the same native value at its original subtype.
+Throws a HierarchyRequestError DOMException for an invalid tree change. -/
 @[inline] def appendChild [CoeOTC α DOMNode] (parent : DOMNode) (child : α) : DomM α := do
   discard <| Internal.appendChild parent child
   return child
 
-/-- Removes the child and returns the same native value at its original subtype. -/
+/-- Removes the child and returns the same native value at its original subtype.
+Throws a NotFoundError DOMException when the node is not a child. -/
 @[inline] def removeChild [CoeOTC α DOMNode] (parent : DOMNode) (child : α) : DomM α := do
   discard <| Internal.removeChild parent child
   return child
 
-/-- Inserts the child before the given node or at the end for native null. -/
+/-- Inserts the child before the given node or at the end for native null.
+Throws a HierarchyRequestError DOMException for an invalid tree change, or a
+NotFoundError DOMException when the reference node is not a child. -/
 @[inline] def insertBefore [CoeOTC α DOMNode] (parent : DOMNode) (child : α)
     (before : Js.Nullable DOMNode) : DomM α := do
   discard <| Internal.insertBefore parent child before
@@ -92,77 +113,48 @@ namespace DOMNode
 
 end DOMNode
 
-namespace KeyboardEvent
-
-/-- Checks whether an event is a keyboard event without changing its JavaScript identity. -/
-def fromEvent
-    (event : @& Event) :
-    DomM (Option (KeyboardEvent)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromEventNullable event)
-
-end KeyboardEvent
-
-/-- Narrows an event to `MouseEvent`, preserving its native identity. -/
-@[inline] def MouseEvent.fromEvent (event : @& Event) : DomM (Option MouseEvent) := do
-  return Js.Nullable.toOption (← MouseEvent.fromEventNullable event)
-
-/-- Narrows an event to `FocusEvent`, preserving its native identity. -/
-@[inline] def FocusEvent.fromEvent (event : @& Event) : DomM (Option FocusEvent) := do
-  return Js.Nullable.toOption (← FocusEvent.fromEventNullable event)
-
-/-- Narrows an event to `PointerEvent`, preserving its native identity. -/
-@[inline] def PointerEvent.fromEvent (event : @& Event) : DomM (Option PointerEvent) := do
-  return Js.Nullable.toOption (← PointerEvent.fromEventNullable event)
-
-/-- Narrows an event to `WheelEvent`, preserving its native identity. -/
-@[inline] def WheelEvent.fromEvent (event : @& Event) : DomM (Option WheelEvent) := do
-  return Js.Nullable.toOption (← WheelEvent.fromEventNullable event)
-
-/-- Narrows a window event to its exact native session history event. -/
-@[inline] def PopStateEvent.fromEvent (event : @& Event) : DomM (Option PopStateEvent) := do
-  return Js.Nullable.toOption (← PopStateEvent.fromEventNullable event)
-
-/-- Narrows an element to `HTMLElement`, preserving its native identity. -/
-@[inline] def HTMLElement.fromElement (element : @& Element) : DomM (Option HTMLElement) := do
-  return Js.Nullable.toOption (← HTMLElement.fromElementNullable element)
-
-/-- Narrows an element to `HTMLDetailsElement`, preserving its native identity. -/
-@[inline] def HTMLDetailsElement.fromElement (element : @& Element) : DomM (Option HTMLDetailsElement) := do
-  return Js.Nullable.toOption (← HTMLDetailsElement.fromElementNullable element)
-
-/-- Narrows an element to `SVGElement`, preserving its native identity. -/
-@[inline] def SVGElement.fromElement (element : @& Element) : DomM (Option SVGElement) := do
-  return Js.Nullable.toOption (← SVGElement.fromElementNullable element)
-
-/-- Narrows an SVG element to its native geometry interface. -/
-@[inline] def SVGGraphicsElement.fromSVGElement (element : @& SVGElement) :
-    DomM (Option SVGGraphicsElement) := do
-  return Js.Nullable.toOption (← SVGGraphicsElement.fromSVGElementNullable element)
-
-/-- Narrows an SVG element to the native root SVG interface. -/
-@[inline] def SVGSVGElement.fromSVGElement (element : @& SVGElement) :
-    DomM (Option SVGSVGElement) := do
-  return Js.Nullable.toOption (← SVGSVGElement.fromSVGElementNullable element)
-
 namespace EventTarget
 
-/-- Registers the exact listener with the chosen capture flag. -/
+open scoped Lean.Vir.Js
+
+/-- Register the exact listener. Pass a native signal to have the browser remove
+it on abort. As in JavaScript, repeating the same event, listener and capture
+does not create a second registration or change its signal. -/
 @[inline] def addEventListener (target : @& EventTarget) (event : @& Js.String)
-    (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
-  Internal.addEventListener target event listener capture
+    (listener : @& EventListener) (capture : Bool := false)
+    (signal : Option AbortSignal := none) : DomM Unit := do
+  let flag ← JsValue.ofBool capture
+  let options ← match signal with
+    | none => pure (Js.erase flag)
+    | some signal => do
+      pure (Js.erase (← js%{ "capture" := flag, "signal" := signal }))
+  Internal.addEventListener target event listener options
 
 /-- Removes the exact listener registered with the same event name and capture flag. -/
 @[inline] def removeEventListener (target : @& EventTarget) (event : @& Js.String)
     (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
   Internal.removeEventListener target event listener capture
 
-/-- Narrows an exact `EventTarget` to `Element` without changing its JavaScript identity. -/
-def asElement
-    (target : @& EventTarget) :
-    DomM (Option (Element)) := do
-  return Lean.Vir.Js.Nullable.toOption (← asElementNullable target)
-
 end EventTarget
+
+/-- A direct Lean listener guarded against retirement before provider teardown.
+The guarded function still implements the native one-argument EventListener ABI. -/
+@[inline] def Internal.guardedListener (signal : AbortSignal) (action : Event → DomM Unit) :
+    DomM EventListener := do
+  let callback ← signal.unlessAborted (← DomM.domCallback action)
+  return JsHandleView.unsafeCast callback
+
+open scoped Lean.Vir.Js in
+/-- Follow both elements and the anchor's window until cancellation.
+The caller chooses when to position initially. An already aborted signal
+skips observation without accessing either element. -/
+def Element.observeGeometry (anchor popup : Element) (update : DomM Unit)
+    (signal : AbortSignal) : DomM Unit := do
+  if ← signal.aborted then return
+  let view ← Internal.observeResizeUntilAbort signal (← js#[anchor, popup]) update
+  let listener ← Internal.guardedListener signal fun _ => update
+  view.toEventTarget.addEventListener (← js#"resize") listener (signal := signal)
+  view.toEventTarget.addEventListener (← js#"scroll") listener true signal
 
 namespace Event
 
@@ -175,10 +167,8 @@ follows browser semantics.
 
 Reference: [MDN `Event.target`](https://developer.mozilla.org/en-US/docs/Web/API/Event/target).
 -/
-def targetOption (event : @& Event) : DomM (Option (Element)) := do
-  match Lean.Vir.Js.Nullable.toOption (← getTarget event) with
-  | none => pure none
-  | some target => EventTarget.asElement target
+def targetOption (event : @& Event) : DomM (Option Element) := do
+  (← event.getTarget).as? Element
 
 /--
 Returns the current event target as a DOM element when the current target is an
@@ -190,89 +180,19 @@ stronger event lifetime.
 
 Reference: [MDN `Event.currentTarget`](https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget).
 -/
-def currentTargetOption (event : @& Event) : DomM (Option (Element)) := do
-  match Lean.Vir.Js.Nullable.toOption (← getCurrentTarget event) with
-  | none => pure none
-  | some target => EventTarget.asElement target
-
-end Event
-
-namespace ElementCSSInlineStyle
-
-/--
-Checks whether an element implements `ElementCSSInlineStyle` without changing
-its JavaScript identity.
--/
-def fromElement
-    (element : @& Element) :
-    DomM (Option (ElementCSSInlineStyle)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
-
-end ElementCSSInlineStyle
-
-namespace Element
-
-/-- Checks whether an erased JavaScript value is a browser `Element`. -/
-def fromAny (value : @& Lean.Vir.Js.Any) : DomM (Option (Element)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromAnyNullable value)
-
-instance : Lean.Vir.Js.Cast DomM (Element) where
-  expected := "Element"
-  check := fromAny
-
-end Element
-
-/-- Narrows an element to an anchor, preserving its native identity. -/
-@[inline] def HTMLAnchorElement.fromElement (element : @& Element) :
-    DomM (Option HTMLAnchorElement) := do
-  return Js.Nullable.toOption (← HTMLAnchorElement.fromElementNullable element)
-
-instance : Lean.Vir.Js.Cast DomM HTMLAnchorElement where
-  expected := "HTMLAnchorElement"
-  check value := do
-    let some element ← Element.fromAny value | return none
-    HTMLAnchorElement.fromElement element
-
-namespace HTMLInputElement
-
-/--
-Narrows a generic DOM element to an `HTMLInputElement` when possible.
-
-In a browser this returns `some` exactly when the element is an
-`HTMLInputElement`. Non-browser runtimes must supply an explicit DOM host.
-
-Reference: [MDN `HTMLInputElement`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement).
--/
-def fromElement (element : @& Element) : DomM (Option (HTMLInputElement)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
-
-end HTMLInputElement
-
-namespace HTMLCanvasElement
-
-/-- Narrows a generic DOM element to an `HTMLCanvasElement`. -/
-def fromElement
-    (element : @& Element) :
-    DomM (Option (HTMLCanvasElement)) := do
-  return Lean.Vir.Js.Nullable.toOption (← fromElementNullable element)
-
-end HTMLCanvasElement
-
-namespace Event
+def currentTargetOption (event : @& Event) : DomM (Option Element) := do
+  (← event.getCurrentTarget).as? Element
 
 /--
 Returns the current input element for an input-like event.
 
-This checks `currentTarget` first, then falls back to `target`, and narrows the
-element with `HTMLInputElement.fromElement`.
+This checks `currentTarget` first and falls back to `target` only when the
+current target is not an element.
 -/
-def inputElement? (event : @& Event) : DomM (Option (HTMLInputElement)) := do
+def inputElement? (event : @& Event) : DomM (Option HTMLInputElement) := do
   match ← currentTargetOption event with
-  | some element => HTMLInputElement.fromElement element
-  | none =>
-      match ← targetOption event with
-      | none => pure none
-      | some element => HTMLInputElement.fromElement element
+  | some element => element.as? HTMLInputElement
+  | none => (← event.getTarget).as? HTMLInputElement
 
 end Event
 

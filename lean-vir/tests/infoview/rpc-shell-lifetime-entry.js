@@ -113,7 +113,6 @@ async function run() {
   let nextId = 0,
     sessions,
     root;
-  let packageReplyDelayMs = 0;
   let holdNextPackage = null;
   let failNextPackageTransport = null;
   let invalidEntryCall;
@@ -150,7 +149,6 @@ async function run() {
           call = { id, params, startedAt: performance.now() };
         calls.push(call);
         const isPackage = params.method === "Lean.Vir.Infoview.buildIRPackage";
-        const replyDelay = isPackage ? packageReplyDelayMs : 0;
         const hold = isPackage ? holdNextPackage : null;
         if (hold) holdNextPackage = null;
         const signal = options?.abortSignal;
@@ -169,17 +167,11 @@ async function run() {
             throw error;
           }
           call.value = await post("/call", { id, params });
-          // Delay delivery of a genuine server reply, not package generation or
+          // Hold delivery of a genuine server reply, not package generation or
           // its contents. The official RpcSessions client still receives it.
-          if (hold || replyDelay > 0) {
-            const started = performance.now();
-            if (hold) {
-              hold.call = call;
-              await hold.promise;
-            } else {
-              await new Promise((resolve) => setTimeout(resolve, replyDelay));
-            }
-            call.replyDelayMs = performance.now() - started;
+          if (hold) {
+            hold.call = call;
+            await hold.promise;
           }
           return call.value;
         } catch (error) {
@@ -229,19 +221,32 @@ async function run() {
     async function mount(session, position, entryName = entry, options = {}) {
       const count = states.length;
       await renderWidget(session, position, entryName, options);
+      return waitForMount(count);
+    }
+    async function withHeldPackage(label, start, whileHeld) {
+      const reply = Promise.withResolvers();
+      holdNextPackage = reply;
+      try {
+        await start();
+        await waitFor(label, () => reply.call?.value && !reply.call.settled);
+        await whileHeld(reply.call);
+        return reply.call;
+      } finally {
+        reply.resolve();
+      }
+    }
+    async function waitForMount(count) {
       await waitFor("real-server shell ready", () => {
         if (unexpected.length !== 0) throw unexpected[0];
         const error = container.querySelector(
           '[data-vir-infoview-state="error"]',
         );
         if (error) throw new Error(error.textContent);
-        const ready = (
+        return (
           states.length === count + 1 &&
           states.at(-1).events.includes(`setup:${states.at(-1).label}`) &&
           container.querySelector('[data-vir-infoview-state="ready"]')
         );
-        if (!ready) options.checkLoading?.();
-        return ready;
       });
       return states.at(-1);
     }
@@ -443,15 +448,15 @@ async function run() {
       "actual server supplies Wasm asset",
     );
 
+    const packageBytes = call => Uint8Array.from(atob(call.value.dataBase64),
+      (char) => char.charCodeAt(0));
     const packages = await Promise.all(
       calls
         .filter(
           (call) => call.params.method === "Lean.Vir.Infoview.buildIRPackage",
         )
         .map(async (call) => {
-          const bytes = Uint8Array.from(atob(call.value.dataBase64), (char) =>
-            char.charCodeAt(0),
-          );
+          const bytes = packageBytes(call);
           const digest = await crypto.subtle.digest("SHA-256", bytes);
           return {
             fingerprint: call.value.fingerprint,
@@ -507,46 +512,42 @@ async function run() {
       const phaseCalls = (method) => calls.slice(firstCall).filter((call) =>
         call.params.method === `Lean.Vir.Infoview.${method}`,
       );
-      packageReplyDelayMs = 2250;
-      const state = await mount(a, config.a, entry);
-      packageReplyDelayMs = 0;
-      const packageCall = phaseCalls("buildIRPackage")[0];
-      check(packageCall?.replyDelayMs >= 2200, "genuine package reply delayed at least 2.2s");
+      const beforeStartup = states.length;
+      const packageCall = await withHeldPackage("initial package reply",
+        () => renderWidget(a, config.a, entry), () => {
+          check(states.length === beforeStartup, "runtime waits for its package");
+          check(container.querySelector('[data-vir-infoview-state="loading"]'),
+            "widget stays loading until its package arrives");
+        });
+      const state = await waitForMount(beforeStartup);
+      check(packageCall.settled, "initial package reply delivered");
       await renderWidget(a, config.a, entry);
       await tick();
       check(phaseCalls("statIRPackage").length === 0, "shell never polls package revisions");
       check(phaseCalls("buildIRPackage").length === 1, "stable props request one package");
       check(states.at(-1) === state, "stable props preserve the runtime");
-      startup.push({ replyDelayMs: packageCall.replyDelayMs,
-        builds: phaseCalls("buildIRPackage").length, stats: phaseCalls("statIRPackage").length });
+      startup.push({ builds: phaseCalls("buildIRPackage").length,
+        stats: phaseCalls("statIRPackage").length });
       await unmountUI();
       check(!state.runtime.disposed && state.events.includes(`cleanup:${state.label}`),
         "startup control preserves normal UI cleanup policy");
     }
     // A result abandoned by the UI is never published and must be disposed.
     const beforeAbandon = states.length;
-    const abandonedCallStart = calls.length;
-    packageReplyDelayMs = 2250;
-    await renderWidget(a, config.a, entry);
-    let abandonedCall;
-    await waitFor("obsolete initial package reply held", () => {
-      abandonedCall = calls.slice(abandonedCallStart).find((call) =>
-        call.params.method === "Lean.Vir.Infoview.buildIRPackage",
-      );
-      return abandonedCall?.value && !abandonedCall.settled;
-    });
-    await unmountUI();
+    const abandonedCall = await withHeldPackage("obsolete initial package reply",
+      () => renderWidget(a, config.a, entry), async () => {
+        await unmountUI();
+        check(states.length === beforeAbandon, "unmount precedes runtime creation");
+      });
     await waitFor("obsolete initial candidate disposed", () =>
-      states.length === beforeAbandon + 1 && states.at(-1).runtime?.disposed,
+      abandonedCall.settled && states.length === beforeAbandon + 1 && states.at(-1).runtime?.disposed,
     );
-    check(abandonedCall.replyDelayMs >= 2200, "obsolete reply was genuinely delayed");
     check(states.at(-1).events.length === 0, "obsolete candidate never enters Lean setup");
     check(!container.querySelector("[data-vir-infoview-state]"), "obsolete result cannot reinstall UI");
     const obsoleteState = states.at(-1);
 
     // Exercise inherited upstream context with the all-Lean tutorial in the
     // actual shell, not a second root with a manually forwarded provider.
-    packageReplyDelayMs = 0;
     const tutorialEntry = "RpcReferenceWidget.createComponent";
     const tutorialOptions = await generatedProps(a, config.a, tutorialEntry);
     await renderWidget(a, config.a, tutorialEntry, tutorialOptions);
@@ -625,27 +626,25 @@ async function run() {
 
     // Hold v3 until v4 is visible. Server elaboration time cannot determine
     // the order, and RPC settlement alone does not finish runtime creation.
-    const heldBuild = Promise.withResolvers();
-    holdNextPackage = heldBuild;
     let published, beforeRelease;
-    try {
-      await editGenerated('"implementation-v2"', '"implementation-v3"');
-      await waitFor("held implementation package reply", () => heldBuild.call?.value);
-      await editGenerated('"implementation-v3"', '"implementation-v4"');
-      await waitForLiveText("latest rapid implementation edit", "implementation-v4");
-      check(!heldBuild.call.settled, "the older implementation reply is still held");
-      published = states.at(-1);
-      beforeRelease = states.length;
-    } finally {
-      heldBuild.resolve();
-    }
+    const heldBuild = await withHeldPackage("held implementation package reply",
+      () => editGenerated('"implementation-v2"', '"implementation-v3"'), async (call) => {
+        await editGenerated('"implementation-v3"', '"implementation-v4"');
+        await waitForLiveText("latest rapid implementation edit", "implementation-v4");
+        check(!call.settled, "newer edit is visible before the older reply arrives");
+        published = states.at(-1);
+        beforeRelease = states.length;
+      });
     await waitFor("late obsolete candidate is disposed", () =>
       states[beforeRelease]?.runtime?.disposed);
     const stale = states[beforeRelease];
-    const olderBytes = atob(heldBuild.call.value.dataBase64);
-    check(stale.packageBytes.length === olderBytes.length &&
-      stale.packageBytes.every((byte, i) => byte === olderBytes.charCodeAt(i)),
-      "the discarded runtime belongs to the held package");
+    const heldBytes = packageBytes(heldBuild);
+    const sameBytes = (left, right) => left.length === right.length &&
+      left.every((byte, index) => byte === right[index]);
+    check(sameBytes(stale.packageBytes, heldBytes),
+      "the discarded runtime bytes exactly match the held package");
+    check(!sameBytes(published.packageBytes, heldBytes),
+      "the visible runtime came from a different, newer package");
     check(!published.runtime.disposed && liveText() === "implementation-v4",
       "the newer widget stays live after the obsolete runtime is disposed");
     await editGenerated('"implementation-v4"', '"implementation-v5"');
@@ -851,7 +850,6 @@ async function run() {
       invalidPackage: { error: invalidEntryCall.error, rendered: errorText },
       startup,
       obsoleteInitial: {
-        replyDelayMs: abandonedCall.replyDelayMs,
         disposed: obsoleteState.runtime.disposed,
         events: obsoleteState.events,
       },
@@ -861,7 +859,6 @@ async function run() {
         final: "implementation-v7",
         proofEditPackageRequests,
         whitespacePackageRequests,
-        heldReplyDelayMs: heldBuild.call.replyDelayMs,
       },
       generatedInvalidRepair: true,
       generatedInitialRecovery: true,

@@ -170,6 +170,14 @@ jobs:
               run: npm ci
               background: true
 
+            - name: Build the reuse benchmark
+              run: |
+                  lake build verso-internal-reuse-bench verso-internal-edit-scripts
+
+            - name: Build the fuzzer
+              run: |
+                  lake build verso-internal-fuzz
+
             - name: Check for orphaned modules
               run: |
                   # These are all the library modules plus the Errata self-tests, whose modules
@@ -178,7 +186,8 @@ jobs:
                   out="$(lake query VersoUtil:orphanMods Verso:orphanMods MultiVerso:orphanMods \
                     VersoSearch:orphanMods VersoBlog:orphanMods VersoManual:orphanMods \
                     VersoIlluminate:orphanMods VersoTutorial:orphanMods VersoLiterate:orphanMods \
-                    VersoLiterateCode:orphanMods Errata:orphanMods ErrataTests:orphanMods)"
+                    VersoLiterateCode:orphanMods VersoGen:orphanMods Errata:orphanMods \
+                    ErrataTests:orphanMods)"
                   if [ -n "$(printf '%s' "$out" | tr -d '[:space:]')" ]; then
                     echo "Found orphaned modules:"
                     echo "$out"
@@ -197,9 +206,9 @@ jobs:
             - name: Lint the libraries
               run: |
                   failed=0
-                  for root in VersoUtil Verso MultiVerso VersoSearch VersoBlog VersoManual \
-                      VersoIlluminate VersoTutorial VersoServe VersoLiterate VersoLiterateCode \
-                      UsersGuide Errata; do
+                  for root in VersoUtil Verso MultiVerso VersoSearch VersoStem VersoBlog \
+                      VersoManual VersoIlluminate VersoTutorial VersoServe VersoLiterate \
+                      VersoLiterateCode VersoGen UsersGuide Errata; do
                       echo "::group::lake lint $root"
                       lake lint --builtin-lint --builtin-only "$root" || failed=1
                       echo "::endgroup::"
@@ -358,6 +367,12 @@ jobs:
               run: |
                   lake run versoMain test-projects/package-manual/PackageManualMain.lean --output _out/package-manual
 
+            - name: Build the article example for browser tests
+              id: article-site
+              continue-on-error: true
+              run: |
+                  lake run versoMain test-projects/article/ArticleExampleMain.lean --output _out/article
+
             # The widget builds this executable in the root workspace when it runs a test. It is
             # built here so that the widget's browser tests find it up to date.
             - name: Build the widget's test runner
@@ -378,7 +393,7 @@ jobs:
             - parallel:
                   - name: Run tests
                     run: |
-                        lake test -- --test-options --verbose --wfail --junit=errata-report.xml --markdown=errata-summary.md -- --check-tex
+                        lake test -- --test-options --verbose --wfail --junit=errata-report.xml --markdown=errata-summary.md -- --check-tex --check-bibtex
 
                   # These tests show the widget in the real InfoView, which `npm ci` installs.
                   # pytest runs them only when `-m errata_widget` selects them.
@@ -401,6 +416,7 @@ jobs:
                           browser-tests/test_search_page.py \
                           browser-tests/test_search_highlight.py \
                           browser-tests/test_search_path_prefix.py \
+                          browser-tests/test_permalink.py \
                           browser-tests/test_toc_resize.py \
                           browser-tests/test_redirect.py \
                           browser-tests/test_katex.py \
@@ -418,6 +434,28 @@ jobs:
                         uv run --project browser-tests --extra test pytest \
                           browser-tests/package-manual -v \
                           --site-dir "$(pwd)/_out/package-manual/html-multi" --port 8105
+
+                  - name: Run article browser tests
+                    run: |
+                        uv run --project browser-tests --extra test pytest \
+                          browser-tests/article -v \
+                          --site-dir "$(pwd)/_out/article/html" --port 8107
+
+                  # Each edition's directory has a `latexmkrc` that chooses its engine. The
+                  # editions are compiled in a copy, so that `_out` stays unchanged.
+                  - name: Compile the article example's TeX editions
+                    run: |
+                        cp -r _out/article "$RUNNER_TEMP/article-tex"
+                        status=0
+                        for tex in "$RUNNER_TEMP"/article-tex/*/main.tex; do
+                          dir="$(dirname "$tex")"
+                          if ! (cd "$dir" && latexmk -interaction=nonstopmode -halt-on-error main.tex > build.log 2>&1); then
+                            echo "::error::The article example's $(basename "$dir") edition doesn't compile"
+                            tail -n 40 "$dir/build.log"
+                            status=1
+                          fi
+                        done
+                        exit "$status"
 
                   - name: Run blog browser tests
                     run: |

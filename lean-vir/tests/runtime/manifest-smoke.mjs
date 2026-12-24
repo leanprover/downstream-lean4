@@ -383,11 +383,9 @@ const querySelectorImport = hostRuntime.interfaceManifest.hostImports.find(
 assert.equal(querySelectorImport?.args[0]?.type?.value?.tag, "jsReference");
 assert.equal(querySelectorImport?.args[0]?.name, "document");
 assert.equal(querySelectorImport?.args[1]?.type?.value?.tag, "jsReference");
-const keyboardEventNarrowingImport = hostImportTarget(
-  "browser.keyboardEvent.fromEvent",
-);
-assert.equal(keyboardEventNarrowingImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Event");
-assert.equal(keyboardEventNarrowingImport?.result?.value?.tag, "jsReference");
+const keyboardEventNarrowingImport = hostImportTarget("browser.keyboardEvent.hasBrand");
+assert.equal(keyboardEventNarrowingImport?.args[0]?.name, "value");
+assert.equal(keyboardEventNarrowingImport?.result?.value?.tag, "boolean");
 const keyboardEventKeyImport = hostImportTarget("browser.keyboardEvent.getKey");
 assert.equal(keyboardEventKeyImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.KeyboardEvent");
 assert.equal(keyboardEventKeyImport?.result?.value?.tag, "jsReference");
@@ -406,17 +404,13 @@ for (const member of ["preventDefault", "stopPropagation"]) {
 for (const member of ["target", "currentTarget", "preventDefault", "stopPropagation"])
   assert.equal(hostImportTarget(`browser.event.${member}`), undefined,
     "React fixtures no longer import DOM event operations for synthetic events");
-const eventTargetNarrowingImport = hostImportTarget(
-  "browser.eventTarget.asElement",
-);
-assert.equal(eventTargetNarrowingImport?.args[0]?.name, "target");
-assert.equal(eventTargetNarrowingImport?.args[0]?.type?.value?.tag, "jsReference");
-assert.equal(eventTargetNarrowingImport?.result?.value?.tag, "jsReference");
-const inlineStyleNarrowingImport = hostImportTarget(
-  "browser.elementCSSInlineStyle.fromElement",
-);
-assert.equal(inlineStyleNarrowingImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Element");
-assert.equal(inlineStyleNarrowingImport?.result?.value?.tag, "jsReference");
+// A synthetic event's current target narrows straight to an input element.
+const inputNarrowingImport = hostImportTarget("browser.htmlInputElement.hasBrand");
+assert.equal(inputNarrowingImport?.args[0]?.name, "value");
+assert.equal(inputNarrowingImport?.result?.value?.tag, "boolean");
+const inlineStyleNarrowingImport = hostImportTarget("browser.elementCSSInlineStyle.hasBrand");
+assert.equal(inlineStyleNarrowingImport?.args[0]?.name, "value");
+assert.equal(inlineStyleNarrowingImport?.result?.value?.tag, "boolean");
 const inlineStyleGetterImport = hostImportTarget(
   "browser.elementCSSInlineStyle.getStyle",
 );
@@ -432,17 +426,15 @@ const getCheckedImport = hostRuntime.interfaceManifest.hostImports.find(
 assert.equal(getCheckedImport?.result?.value?.tag, "boolean");
 const setCheckedImport = hostImportTarget("browser.htmlInputElement.setChecked");
 assert.equal(setCheckedImport?.args[1]?.type?.value?.tag, "boolean");
-const setTimeoutImport = hostRuntime.interfaceManifest.hostImports.find(
-  (entry) => entry.target === "browser.timer.setTimeout",
-);
-assert.equal(setTimeoutImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setTimeoutImport?.args[1]?.type?.value?.tag, "number");
-const setIntervalImport = hostImportTarget("browser.timer.setInterval");
-assert.equal(setIntervalImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setIntervalImport?.args[1]?.type?.value?.tag, "number");
-assert.equal(setIntervalImport?.result?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
-const clearIntervalImport = hostImportTarget("browser.timer.clearInterval");
-assert.equal(clearIntervalImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
+for (const kind of ["Timeout", "Interval"]) {
+  const timer = hostImportTarget(`browser.timer.set${kind}`);
+  assert.equal(timer?.args[0]?.type?.value?.tag, "function");
+  assert.equal(timer?.args[1]?.type?.value?.tag, "number");
+  assert.equal(timer?.args.length, 2);
+  const clear = hostImportTarget(`browser.timer.clear${kind}`);
+  assert.equal(clear?.args[0]?.type?.native?.metadata?.declaration, `Lean.Vir.Browser.${kind}`);
+  assert.equal(timer?.result?.native?.metadata?.declaration, `Lean.Vir.Browser.${kind}`);
+}
 const animationFrameImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.animation.requestAnimationFrame",
 );
@@ -478,6 +470,7 @@ if (reactRenderNodeImport !== undefined) {
 }
 for (const target of [
   "js.value.function.nullaryVoid",
+  "js.value.function.unaryVoid",
 ]) {
   const entry = hostImportTarget(target);
   assert.equal(entry?.effect, "runtime");

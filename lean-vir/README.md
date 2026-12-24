@@ -1,29 +1,27 @@
 # Lean VIR
 
 Lean VIR runs selected [Lean 4](https://github.com/leanprover/lean4) declarations
-in the browser through Lean's real IR interpreter compiled to `wasm32-wasip1`.
+in the browser through Lean's IR interpreter compiled to `wasm32-wasip1`.
 It packages compiled module IR; it is not a general Lean-to-Wasm compiler.
 
-VIR officially supports the runtime, package workflow, low-level object API and
-minimal two-way JS/Lean interop. The `import Vir` umbrella also includes
-experimental browser, React/JSX and ProofWidgets helpers. The
-[JSON-safe codecs](docs/design/JSON_SAFE_VALUE_CODEC.md) are experimental too. See the
-[support scope](docs/SUPPORT.md) and [Lean module guide](docs/guides/LEAN_VIR_LIBRARY.md#modules-and-effects).
-To choose between in-memory handles, native calls and wire/RPC codecs, see the
-[data boundaries guide](docs/guides/DATA_BOUNDARIES.md).
-
-See [CHANGES.md](CHANGES.md) for release notes.
+VIR officially supports the runtime, Lake package workflow, low-level object API,
+and minimal two-way JS/Lean interop. Experimental browser, React/JSX,
+ProofWidgets/Infoview, and [JSON-safe codec](docs/guides/JSON_SAFE_CODECS.md)
+helpers are also available to try, including through `import Vir`; see
+[support scope](docs/SUPPORT.md) and [data boundaries](docs/guides/DATA_BOUNDARIES.md).
+Release notes live in [CHANGES.md](CHANGES.md).
 
 ## Try it
 
 Open the [hosted demos](https://leanprover.github.io/lean-vir/), including
 [experimental React Tamagotchi](https://leanprover.github.io/lean-vir/react.html) and
 [`Format.pretty`](https://leanprover.github.io/lean-vir/format.html).
-No local Lean or Wasm build is needed to try the hosted site.
+No local Lean or Wasm build is needed.
 
 ## Use VIR in an application
 
-After adding the `lean_vir` dependency to your Lake project, make three changes:
+After pinning `lean_vir` and its matching `lean-toolchain` in your Lake project,
+make three changes:
 
 1. Mark the Lean functions JavaScript may call with `@[vir_export]`.
 
@@ -36,8 +34,7 @@ After adding the `lean_vir` dependency to your Lake project, make three changes:
      "Hello, " ++ name
    ```
 
-2. Create or reuse a resource library, separate from the program's library.
-   In its resource module, include the program's assets:
+2. In a separate resource library, include the program's assets:
 
    ```lean
    module
@@ -47,7 +44,7 @@ After adding the `lean_vir` dependency to your Lake project, make three changes:
      include_vir_assets (modules := #[QuickstartApp.Program])
    ```
 
-3. In `lakefile.lean`, register the modules and add `needs` to the resource library:
+3. In `lakefile.lean`, register both libraries and add `needs` on the resource library:
 
    ```lean
    lean_lib QuickstartProgram where
@@ -58,14 +55,13 @@ After adding the `lean_vir` dependency to your Lake project, make three changes:
      needs := #[`+QuickstartApp.Program:virResourcePack]
    ```
 
-Lake prepares the program before compiling the resource module and downloads
-the matching prebuilt interpreter. Your application writes `resources.forSite`'s
-files with its normal asset writer; JavaScript calls
-`program.call("QuickstartApp.Program.greet", "world")`.
-No producer paths, packaging scripts or Wasm build are needed.
+Lake prepares the program before compiling the resource module and downloads the
+matching prebuilt interpreter (`curl` required for HTTPS acquisition; local or
+unreleased VIR checkouts use an explicit `VIR_RUNTIME_PACK` candidate). Your app
+writes `resources.forSite`'s files with its normal asset writer, and JavaScript
+calls `program.call("QuickstartApp.Program.greet", "world")`.
 
-The [runnable Quickstart](examples/tutorials/quickstart/README.md) supplies the
-complete dependency setup, publisher and browser page:
+Run the complete [Quickstart](examples/tutorials/quickstart/README.md):
 
 ```bash
 cd examples/tutorials/quickstart
@@ -73,26 +69,27 @@ lake exe publish _site
 python3 -m http.server --directory _site 8000
 ```
 
-Open <http://localhost:8000/> to see Lean's greeting.
-The [application setup guide](docs/guides/EMBEDDED_RESOURCES.md) explains these
-three changes and how to publish and call the program.
-Use the Lean toolchain selected by your VIR dependency; HTTPS runtime acquisition
-needs `curl` and a VIR revision with published runtime assets. Unreleased or
-locally modified VIR sources require an explicitly built `VIR_RUNTIME_PACK`
-candidate; see [local runtime candidates](docs/guides/EMBEDDED_RESOURCES.md).
-See [support scope](docs/SUPPORT.md) for supported behavior and limitations.
+Open <http://localhost:8000/> to see Lean's greeting. Continue with the
+[application setup guide](docs/guides/APPLICATION_SETUP.md) for Lake pinning,
+export markers, publishing, and browser initialization. For Node.js or custom
+JavaScript hosts using the lower-level SDK loader, see
+[JS_RUNTIME_API.md](docs/reference/JS_RUNTIME_API.md) and
+[PACKAGE_TOOLING.md](docs/reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).
 
 ## Experimental
 
-[DOM helpers](docs/guides/LEAN_VIR_LIBRARY.md),
-[React and JSX](docs/guides/REACT.md), and
-[editor widgets and RPC](docs/guides/INFOVIEW.md) are available to try outside the
-official support scope. Editor widgets use live environments, including unsaved
-code. Their presence in the library or demos does not extend the support promise.
+[Browser / DOM helpers](docs/guides/BROWSER.md),
+[React and JSX](docs/guides/REACT.md),
+[Infoview widgets and RPC](docs/guides/INFOVIEW.md),
+[JSON-safe codecs](docs/guides/JSON_SAFE_CODECS.md), and
+[native-precompiled clients](docs/guides/NATIVE_CLIENTS.md) are outside the
+official support scope. Shipping or testing them does not extend the support
+commitment in [SUPPORT.md](docs/SUPPORT.md).
 
 ## Develop VIR
 
-The default `lake build` builds the Lean library. To work on VIR itself:
+`lake build` builds the Lean library. To work on VIR itself (ordinary client
+applications should not run this):
 
 ```bash
 npm install
@@ -100,18 +97,10 @@ npm run setup
 npm run doctor
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [the harness](docs/HARNESS.md)
-before running broader builds or tests. Ordinary client applications should not
-run this setup sequence.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md),
+and [HARNESS.md](docs/HARNESS.md) before running broader builds or tests.
 
-[Build internals](docs/guides/BUILD_WORKFLOWS.md) documents the compiler, runtime
-distribution and repository tooling behind the application workflow.
-For custom JavaScript hosts and explicit object/host-binding APIs, see the
-[runtime API reference](docs/guides/JS_API.md) and
-[SDK acquisition](docs/guides/PACKAGES.md#install-the-browser-sdk).
-
-[Documentation](docs/README.md) links the API guides, implementation references,
-examples, and validation instructions.
+See [docs/README.md](docs/README.md) for the full documentation map.
 
 ## License
 

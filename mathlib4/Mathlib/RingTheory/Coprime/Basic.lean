@@ -6,7 +6,6 @@ Authors: Kenny Lau, Ken Lee, Chris Hughes
 module
 
 public import Mathlib.Algebra.Group.Action.Units
-public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.Tactic.Ring
 
 import Mathlib.Algebra.Group.Nat.Units
@@ -53,7 +52,7 @@ theorem isCoprime_comm : IsCoprime x y ↔ IsCoprime y x :=
   ⟨IsCoprime.symm, IsCoprime.symm⟩
 
 instance : @Std.Symm R IsCoprime where
-  symm _ _ := .symm
+  symm := .symm
 
 theorem isCoprime_self : IsCoprime x x ↔ IsUnit x :=
   ⟨fun ⟨a, b, h⟩ => .of_mul_eq_one (a + b) <| by rwa [mul_comm, add_mul], fun h =>

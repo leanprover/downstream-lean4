@@ -149,6 +149,10 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
+  let count ← React.Hooks.useLeanRef (0 : Nat)
+  React.Hooks.useEffect do
+    count.modify (· + 1)
+    return none
   jsx%{<div>{← Js.Tuple2.first state}</div>}
 
 -- Host-import proofs are checked in their telescope and excluded from JS args.
@@ -575,6 +579,66 @@ example (setup : React.EffectCallback) : React.ReactM Unit := do
 example (setup : React.EffectCallback) (deps : React.DependencyList) : React.ReactM Unit :=
   React.Hooks.useEffect setup (Js.UndefinedOr.ofJs deps)
 
+open scoped Lean.Vir.React in
+example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Function0 Js.String)
+    (active : Bool) : React.ReactM Unit := do
+  let flag ← JsValue.ofBool active
+  let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
+  React.Hooks.useEffect setup (.ofJs deps)
+  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  let _ ← React.Hooks.useMemo tick deps
+  let _ ← React.Hooks.useCallback tick deps
+  pure ()
+
+-- The literal adds no conversions or wrappers around native entries.
+open scoped Lean.Vir.React in
+example (target : EventTarget) (tick : Js.Function0 Unit) (active : Bool) :
+    deps#[target, tick, ← JsValue.ofBool active] =
+    js#[Js.erase target, Js.erase tick, Js.erase (← JsValue.ofBool active)] := rfl
+
+open scoped Lean.Vir.React in
+example (_run : DomM Unit) (_f : Nat → Nat) (_s : Js.String) : True := by
+  fail_if_success have _ := deps#["text"]
+  fail_if_success have _ := deps#[true]
+  fail_if_success have _ := deps#[_run]
+  fail_if_success have _ := deps#[_f]
+  fail_if_success have _ : RuntimeM (Js.Array Js.String) := deps#[_s]
+  trivial
+
+-- Each hook accepts a returned cleanup, an explicit cancellation signal or
+-- an existing JS callback. Ordinary timers retain their two-argument types.
+example : (DomM Unit → Float → DomM Interval) := Timer.setInterval
+example : (DomM Unit → Float → DomM Timeout) := Timer.setTimeout
+
+open scoped Lean.Vir.React in
+example (tick : Js.Function0 Unit) (native : React.EffectCallback)
+    (xs : Js.UndefinedOr React.DependencyList) : React.ReactM Unit := do
+  React.Hooks.useEffect (deps := ← deps#[tick]) do
+    let id ← Timer.setInterval tick.callVoid 1000
+    return Timer.clearInterval id
+  React.Hooks.useBrowserLayoutEffect do
+    tick.callVoid
+    return none
+  React.Hooks.useEffect fun signal => do
+    unless ← signal.aborted do tick.callVoid
+  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+    if ← signal.aborted then return
+    tick.callVoid
+  React.Hooks.useBrowserLayoutEffect native xs
+  Lean.Vir.React.Hooks.useEffect native xs
+
+example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
+  React.Hooks.useEffect setup xs
+
+example (_setup : AbortSignal → DomM Unit) (_action : DomM Unit) (_signal : AbortSignal) : True := by
+  fail_if_success have _ := React.Hooks.useEffect _action
+  fail_if_success have _ := React.Hooks.useEffect _setup true
+  fail_if_success have _ := React.Hooks.useEffect fun (_ : AbortSignal) => pure true
+  fail_if_success have _ := React.Hooks.useEffect (pure true : DomM Bool)
+  fail_if_success have _ := Timer.setInterval _action 1000 _signal
+  fail_if_success have _ := Timer.setTimeout _action 1000 _signal
+  trivial
+
 -- Removed arity implementations and conversion wrappers stay absent.
 example : True := by
   fail_if_success have _ := Lean.Vir.React.Hooks.useEffectWithoutDeps
@@ -605,6 +669,9 @@ example (s : Js.String) (n : Js Float) (b : Js Bool) : RuntimeM Js.String :=
 
 example (value : Js.Any) : RuntimeM (Option Js.String) := Js.cast? value
 example (value : Js.Any) : RuntimeM (Option (Js Float)) := Js.cast? value
+
+example (value : Js.UndefinedOr Element) : DomM (Option HTMLInputElement) :=
+  value.as? HTMLInputElement
 
 example (value : HTMLCanvasElement) : DOMNode := value
 
@@ -760,3 +827,93 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onReply)
     (← Js.Function.unlessAborted signal onError)
   AbortSignal.aborted signal
+
+/-! A TypeScript union accepts each of its arms directly, subclasses included,
+and passes the same JavaScript value. `as?` narrows it back. -/
+
+example (ctx : CanvasRenderingContext2D) (gradient : CanvasGradient) : DomM Unit := ctx.setFillStyle gradient
+example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle (← js#"#0f172a")
+example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) : DomM Unit := ctx.drawImage canvas 0 0
+example (element : HTMLElement) (hidden : Bool) : DomM Unit := do element.setHidden (← JsValue.ofBool hidden)
+example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenState.untilFound)
+example (link : HTMLAnchorElement) : NodeOrText := link
+example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
+
+-- `replaceChildren` takes an array of nodes, of strings, or of both. A mixed
+-- array needs its type, because the first element decides it otherwise.
+example (element : Element) (link : HTMLAnchorElement) : DomM Unit := do
+  element.replaceChildren (← js#[link])
+example (element : Element) (text : Js.String) : DomM Unit := do
+  element.replaceChildren (← js#[text, js#"more"])
+example (element : Element) (text : Js.String) (link : HTMLAnchorElement) : DomM Unit := do
+  let children : Js.Array NodeOrText ← js#[text, link]
+  element.replaceChildren children
+example (element : Element) : DomM Unit := do element.replaceChildren (← js#[])
+example (element : Element) : DomM Unit := do element.replaceChildren (← Js.Array.empty)
+example (element : Element) (nodes : Js.Array DOMNode) : DomM Unit := element.replaceChildren nodes
+
+example (_ctx : CanvasRenderingContext2D) (_canvas : HTMLCanvasElement) (_event : Event) : True := by
+  fail_if_success have _ := _ctx.setFillStyle _canvas
+  fail_if_success have _ := _ctx.drawImage _event 0 0
+  fail_if_success have _ : NodeOrText := _event
+  fail_if_success have _ : Js.Array Js.String → Js.Array CanvasStyle := fun _array => _array
+  trivial
+
+-- A mutable array never changes its element type. Otherwise a string pushed
+-- through the second view would be read back as a link through the first one.
+example (_element : Element) (_events : Js.Array Event) (_any : Js.Array Js.Any) : True := by
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array NodeOrText := fun _links => _links
+  fail_if_success have _ : Js.Array Js.String → Js.Array NodeOrText := fun _texts => _texts
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array Element := fun _links => _links
+  fail_if_success have _ : Js.Array NodeOrText → Js.Array DOMNode := fun _items => _items
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _events
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _any
+  fail_if_success have _ : NodeOrText.Item Event := inferInstance
+  trivial
+
+-- A coercion to a node can return another value, so it does not make an array of
+-- events a list of nodes. Each element of a typed array still goes through it.
+example (element : Element) (target : DOMNode) (_event : Event) (_events : Js.Array Event) : DomM Unit := by
+  letI : CoeOut Event DOMNode := ⟨fun _ => target⟩
+  fail_if_success exact element.replaceChildren _events
+  exact do
+    let children : Js.Array NodeOrText ← js#[_event]
+    element.replaceChildren children
+
+-- A library can declare that its own view extends a bound class.
+example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array Card) : DomM Unit :=
+  have : Js.Extends Card HTMLElement := .unsafeIntro
+  element.replaceChildren cards
+
+/-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
+Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
+
+example (text : Js.String) : DomM Js.Any := do
+  try Js.JSON.parse text catch e => throw e
+
+example (a b : DomM Js.Any) : DomM Js.Any := a <|> b
+
+example : React.ReactM Unit := throw (.new "message")
+
+example (value : Js.Any) : RuntimeM Unit := throw (.js value)
+
+example (action : DomM Unit) : DomM (Except Error Unit) := observing action
+
+example (action : RuntimeM Unit) : RuntimeM String := do
+  try action; return "ok"
+  catch
+    | .lean message => return message
+    | .js _ => return "js"
+
+/-! `RuntimeM` is not `IO`. Lean's `IO` functions do not work in the browser, so
+they do not type-check in VIR's monads, even after unfolding. `MonadExcept`'s
+error type is an output parameter, so `throw (IO.userError …)` is rejected too;
+write `throw (.new …)`. -/
+
+example : True := by
+  fail_if_success have _ : RuntimeM Unit := IO.println "x"
+  fail_if_success have _ : DomM Unit := IO.println "x"
+  fail_if_success have _ : React.ReactM Nat := IO.monoMsNow
+  fail_if_success have _ : RuntimeM Unit := by unfold RuntimeM; exact IO.println "x"
+  fail_if_success have _ : RuntimeM Unit := throw (IO.userError "x")
+  trivial

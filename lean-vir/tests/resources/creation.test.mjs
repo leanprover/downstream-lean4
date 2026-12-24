@@ -75,7 +75,7 @@ const encodeSet = (packages) => new TextEncoder().encode(JSON.stringify({
 
 test("the documented independent contract creates a program through the public loader", async () =>
   fixture(async (s) => {
-    const guide = readFileSync(new URL("../../docs/guides/RESOURCE_LIFETIME.md", import.meta.url), "utf8");
+    const guide = readFileSync(new URL("../../docs/reference/RESOURCE_LIFETIME.md", import.meta.url), "utf8");
     const source = guide.match(/<!-- resource-contract-example -->\s*```js\n([\s\S]*?)\n```/)[1];
     const string = primitiveBoundary("string", "string");
     s.manifest.exports = [{
@@ -899,7 +899,7 @@ for (const [name, change] of [
   [
     "effect",
     (e) => {
-      e["Root.run"].effect = "io";
+      e["Root.run"].effect = "runtime";
     },
   ],
 ])

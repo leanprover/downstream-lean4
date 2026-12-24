@@ -172,8 +172,8 @@ def mk' (carrier : Set R)
     (mul_mem_left : ∀ {x y}, y ∈ carrier → x * y ∈ carrier)
     (mul_mem_right : ∀ {x y}, x ∈ carrier → x * y ∈ carrier) : TwoSidedIdeal R where
   ringCon :=
-    { r := fun x y ↦ x - y ∈ carrier
-      iseqv :=
+    { Rel := fun x y ↦ x - y ∈ carrier
+      equiv :=
       { refl := fun x ↦ by simpa using zero_mem
         symm := fun h ↦ by simpa using neg_mem h
         trans := fun {x y z} h1 h2 ↦ by

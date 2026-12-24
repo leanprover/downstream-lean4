@@ -272,7 +272,7 @@ theorem isOrtho_comm {U V : Submodule 𝕜 E} : U ⟂ V ↔ V ⟂ U :=
   ⟨IsOrtho.symm, IsOrtho.symm⟩
 
 instance symmetric_isOrtho : Std.Symm <| IsOrtho (𝕜 := 𝕜) (E := E) where
-  symm _ _ := IsOrtho.symm
+  symm := IsOrtho.symm
 
 theorem IsOrtho.inner_eq {U V : Submodule 𝕜 E} (h : U ⟂ V) {u v : E} (hu : u ∈ U) (hv : v ∈ V) :
     ⟪u, v⟫ = 0 :=

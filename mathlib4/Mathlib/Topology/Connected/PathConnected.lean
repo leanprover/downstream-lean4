@@ -79,7 +79,7 @@ theorem Joined.trans {x y z : X} (hxy : Joined x y) (hyz : Joined y z) : Joined 
 
 instance : IsEquiv X Joined where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 theorem Joined.map {x y : X} {f : X → Y} (h : Joined x y) (hf : Continuous f) :
@@ -109,8 +109,8 @@ variable (X)
 /-- The setoid corresponding the equivalence relation of being joined by a continuous path. -/
 @[instance_reducible]
 def pathSetoid : Setoid X where
-  r := Joined
-  iseqv := Equivalence.mk Joined.refl Joined.symm Joined.trans
+  Rel := Joined
+  equiv := { refl := Joined.refl, symm := Joined.symm, trans := Joined.trans }
 
 /-- The quotient type of points of a topological space modulo being joined by a continuous path. -/
 def ZerothHomotopy :=
@@ -230,7 +230,7 @@ theorem JoinedIn.symm (h : JoinedIn F x y) : JoinedIn F y x := by
   exact h.symm
 
 instance : Std.Symm (JoinedIn F) where
-  symm _ _ := .symm
+  symm := .symm
 
 theorem JoinedIn.trans (hxy : JoinedIn F x y) (hyz : JoinedIn F y z) : JoinedIn F x z := by
   obtain ⟨hx, hy⟩ := hxy.mem

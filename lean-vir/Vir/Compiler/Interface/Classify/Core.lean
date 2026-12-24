@@ -382,6 +382,8 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
       if let some ty := simpleInterfaceType? e then
         if let .json := ty then return ← jsonInterfaceType
         return ty
+      if isLeanIO e.getAppFn.constName then
+        throwThe InterfaceClassifierError .leanIO
       match ← resourceInterfaceType? env e with
       | some ty =>
           if let .resource name .. := ty then

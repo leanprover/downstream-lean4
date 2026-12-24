@@ -55,8 +55,8 @@ async function smokeBrowserInfoviewHoverLifecycle(cdp) {
     activeAfterDispose: 0,
     constructed: 1,
     disconnected: 1,
-    added: 2,
-    removed: 2,
+    updatesBeforeDispose: 2,
+    updatesAfterDispose: 2,
     reentrantError: "host lifecycle cannot register active resources while disposing or disposed",
   });
 }

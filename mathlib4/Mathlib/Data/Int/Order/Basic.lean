@@ -24,12 +24,12 @@ namespace Int
 variable {a b : ℤ}
 
 theorem le.elim (h : a ≤ b) {P : Prop} (h' : ∀ n : ℕ, a + ↑n = b → P) : P :=
-  Exists.elim (le.dest h) h'
+  Exists.elim (Int.exists_add_eq_of_le h) h'
 
 alias ⟨le_of_ofNat_le_ofNat, ofNat_le_ofNat_of_le⟩ := ofNat_le
 
 theorem lt.elim (h : a < b) {P : Prop} (h' : ∀ n : ℕ, a + ↑(Nat.succ n) = b → P) : P :=
-  Exists.elim (lt.dest h) h'
+  Exists.elim (Int.exists_add_add_one_eq_of_lt h) h'
 
 alias ⟨lt_of_ofNat_lt_ofNat, ofNat_lt_ofNat_of_lt⟩ := ofNat_lt
 

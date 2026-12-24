@@ -93,7 +93,7 @@ instance (r : α → α → Prop) [Std.Refl r] (p : α → Prop) : Std.Refl (Sub
   ⟨fun x => Std.Refl.refl (r := r) x⟩
 
 instance (r : α → α → Prop) [Std.Symm r] (p : α → Prop) : Std.Symm (Subrel r p) :=
-  ⟨fun x y => Std.Symm.symm (r := r) x y⟩
+  ⟨fun h => Std.Symm.symm (r := r) h⟩
 
 instance (r : α → α → Prop) [Std.Asymm r] (p : α → Prop) : Std.Asymm (Subrel r p) :=
   ⟨fun x y => Std.Asymm.asymm (r := r) x y⟩
@@ -150,5 +150,5 @@ theorem Acc.of_subrel {r : α → α → Prop} [IsTrans α r] {b : α} (a : { a 
 well-founded. -/
 theorem wellFounded_iff_wellFounded_subrel {r : α → α → Prop} [IsTrans α r] :
     WellFounded r ↔ ∀ b, WellFounded (Subrel r (r · b)) where
-  mp h _ := InvImage.wf Subtype.val h
-  mpr h := ⟨fun a ↦ ⟨_, fun b hr ↦ ((h a).apply _).of_subrel ⟨b, hr⟩⟩⟩
+  mp h _ := WellFounded.invImage Subtype.val h
+  mpr h := ⟨fun a ↦ ⟨_, fun b hr ↦ ((h a).acc _).of_subrel ⟨b, hr⟩⟩⟩

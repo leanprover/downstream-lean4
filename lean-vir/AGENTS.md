@@ -13,10 +13,9 @@ registries and additional coordination machinery out unless requested.
 - Start from `main`, preferably in a linked `.worktrees/<slug>` per task.
   Keep the primary checkout stable. See [branches and worktrees](CONTRIBUTING.md#branches)
   and [selected backports](docs/HARNESS.md#backports).
-- Use the pinned Lean toolchain and local WASI SDK. Follow the
-  [setup and validation guide](docs/HARNESS.md#setup) and
-  [catalog migration roadmap](docs/HARNESS.md#catalog-migration-roadmap).
-  Choose the [smallest useful check](docs/HARNESS.md#smallest-useful-check).
+- Use the pinned Lean toolchain and local WASI SDK. Follow
+  [setup and validation](docs/HARNESS.md#setup) and choose the
+  [smallest useful check](docs/HARNESS.md#smallest-useful-check).
 - Use simple, direct commands with predictable prefixes. Prefer separate
   commands to nested shells, substitutions and compound pipelines. Capture
   [noisy checks](docs/HARNESS.md#quiet-command-capture) in ignored logs.
@@ -53,17 +52,19 @@ board. Hand off explicitly when responsibility changes.
 
 Follow [landing and completion](CONTRIBUTING.md#landing-and-completion)
 and [PR metadata](CONTRIBUTING.md#pr-metadata), including
-`scripts/pr-message.sh`. Keep work local unless the maintainer authorizes
-publication. One executor handles each authorized operation. Obtain the
-maintainer's final approval for the specific merge, release or asset.
-Worktree removal and branch deletion also require explicit approval.
+`scripts/pr-message.sh`. Assigned writers may push feature branches and open
+or update draft PRs for review and CI without per-PR maintainer approval.
+One executor handles each authorized landing or release operation. Obtain the
+maintainer's explicit final approval for every merge, direct push to `main`,
+release or published asset. Worktree removal and branch deletion require
+maintainer approval (or standing housekeeping approval for clean merged work).
 
 ## Development boundaries
 
 - Follow the [API change policy](CONTRIBUTING.md#api-changes). Remove retired
   interfaces and update callers, docs and tests together. Reproduce inferred
   defects under the [review assumptions](docs/development/REVIEW_ASSUMPTIONS.md).
-- Pair JS modules with Wasm from the [same build](docs/guides/JS_API.md#matching-runtime-assets).
+- Pair JS modules with Wasm from the [same build](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
   Keep [generated artifacts](docs/HARNESS.md#generated-artifacts) out of Git.
 - Keep `third_party/lean4-src/src/library/ir_interpreter.cpp` unmodified.
   Put demo WASI stubs and fixture providers in `wasm/upstream_shim/`. Keep

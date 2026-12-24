@@ -46,8 +46,9 @@ static lean::object * mk_nat_from_decimal(char const * text, uint32_t len) {
     return lean_cstr_to_nat(decimal.c_str());
 }
 
+// Callers pass TextEncoder output, which is always valid UTF-8.
 extern "C" lean::object * vir_obj_string(char const * text, uint32_t len) {
-    return lean_mk_string_from_bytes(text, len);
+    return lean_mk_string_from_bytes_unchecked(text, len);
 }
 
 extern "C" char const * vir_obj_string_data(lean::object * value) {

@@ -26,6 +26,63 @@ function key(target, key, options) {
 }
 
 export async function checkInteractions(wasmBytes, packageBytes) {
+  const trackedTypes = new Set([
+    "keydown", "focusin", "pointerdown", "pointerup", "pointercancel",
+    "pointerenter", "pointerleave", "scroll", "resize",
+  ]);
+  const listenerRecords = [];
+  const eventTarget = EventTarget.prototype;
+  const nativeAdd = eventTarget.addEventListener;
+  const nativeRemove = eventTarget.removeEventListener;
+  const captureOf = options => typeof options === "boolean" ? options : Boolean(options?.capture);
+  eventTarget.addEventListener = function (type, listener, options) {
+    const result = nativeAdd.call(this, type, listener, options);
+    if (trackedTypes.has(type) && !listenerRecords.some(record =>
+      record.target === this && record.type === type && record.listener === listener &&
+      record.capture === captureOf(options))) {
+      // Native abort removes a listener without calling removeEventListener.
+      const record = { target: this, type, listener, capture: captureOf(options) };
+      if (!options?.signal?.aborted) listenerRecords.push(record);
+      options?.signal?.addEventListener("abort", () => {
+        const index = listenerRecords.indexOf(record);
+        if (index !== -1) listenerRecords.splice(index, 1);
+      }, { once: true });
+    }
+    return result;
+  };
+  eventTarget.removeEventListener = function (type, listener, options) {
+    const result = nativeRemove.call(this, type, listener, options);
+    const index = listenerRecords.findIndex(record =>
+      record.target === this && record.type === type && record.listener === listener &&
+      record.capture === captureOf(options));
+    if (index !== -1) listenerRecords.splice(index, 1);
+    return result;
+  };
+  const nativeSetInterval = globalThis.setInterval;
+  const nativeClearInterval = globalThis.clearInterval;
+  const activeIntervals = new Set();
+  globalThis.setInterval = function (...args) {
+    const token = nativeSetInterval.apply(this, args);
+    activeIntervals.add(token);
+    return token;
+  };
+  globalThis.clearInterval = function (token) {
+    activeIntervals.delete(token);
+    return nativeClearInterval.call(this, token);
+  };
+  const resizeObserverDescriptor = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  const NativeResizeObserver = globalThis.ResizeObserver;
+  const activeObservers = new Set();
+  globalThis.ResizeObserver = class extends NativeResizeObserver {
+    constructor(...args) {
+      super(...args);
+      activeObservers.add(this);
+    }
+    disconnect() {
+      try { return super.disconnect(); }
+      finally { activeObservers.delete(this); }
+    }
+  };
   const runtime = await createVirRuntime({
     wasmBytes, irPackageSet: [packageBytes],
     defaultHostBindings: () => createBrowserHostBindings({
@@ -36,23 +93,16 @@ export async function checkInteractions(wasmBytes, packageBytes) {
   const host = document.createElement("div"), outside = document.createElement("button");
   const target = document.createElement("div");
   let committed, root, observedKey, sharedPressState, blurSawPress;
+  let effectRoot = null;
+  const effectHost = document.createElement("div");
   const closes = [];
-  const pointerListenerTypes = new Set(["pointerdown", "pointerup", "pointercancel"]);
-  const pointerListeners = new Map([...pointerListenerTypes].map(type => [type, new Set()]));
-  const addDescriptor = Object.getOwnPropertyDescriptor(document, "addEventListener");
-  const removeDescriptor = Object.getOwnPropertyDescriptor(document, "removeEventListener");
-  const nativeAdd = document.addEventListener, nativeRemove = document.removeEventListener;
-  Object.defineProperty(document, "addEventListener", { configurable: true, value(type, listener, options) {
-    const capture = typeof options === "boolean" ? options : Boolean(options?.capture);
-    if (pointerListenerTypes.has(type) && capture) pointerListeners.get(type).add(listener);
-    return nativeAdd.call(this, type, listener, options);
-  } });
-  Object.defineProperty(document, "removeEventListener", { configurable: true, value(type, listener, options) {
-    const capture = typeof options === "boolean" ? options : Boolean(options?.capture);
-    if (pointerListenerTypes.has(type) && capture) pointerListeners.get(type).delete(listener);
-    return nativeRemove.call(this, type, listener, options);
-  } });
-  const pointerListenerCount = type => pointerListeners.get(type).size;
+  const pointerListenerCount = type => listenerRecords.filter(record =>
+    record.target === document && record.type === type && record.capture).length;
+  const listenersFor = target => listenerRecords.filter(record => record.target === target);
+  const listenersSince = (target, snapshot) => listenersFor(target)
+    .filter(record => !snapshot.has(record));
+  const listenerSummary = target => listenersFor(target)
+    .map(({ type, capture }) => type + (capture ? ":capture" : ""));
   function Sample({ revision, open = false, items, portal = true }) {
     const group = React.useRef(null), anchor = React.useRef(null), popup = React.useRef(null);
     const pressState = React.useRef(false);
@@ -71,6 +121,34 @@ export async function checkInteractions(wasmBytes, packageBytes) {
         ref: name === "a" ? anchor : null }, name)),
       h("input")),
       popupTree);
+  }
+  const subscriptions = [], deliveries = [];
+  const report = value => deliveries.push(value);
+  function subscribe(listener) {
+    const entry = { listener, releases: 0 };
+    subscriptions.push(entry);
+    listener(entry);
+    return () => {
+      entry.releases++;
+      listener({ late: true });
+    };
+  }
+  function Tick() {
+    runtime.call("Vir.Fixtures.ReactPortalPrefix.useLiveTick");
+    return null;
+  }
+  function EffectSample({ source, ticking }) {
+    runtime.call("Vir.Fixtures.ReactPortalPrefix.useSubscription", source, report);
+    return ticking ? h(Tick) : null;
+  }
+  const renderEffects = (source = subscribe, ticking = true) => React.act(async () => {
+    effectRoot.render(h(React.StrictMode, null, h(EffectSample, { source, ticking })));
+  });
+  function checkSubscriptions(active) {
+    check(subscriptions.length === deliveries.length &&
+      subscriptions.every((entry, i) => deliveries[i] === entry &&
+        entry.releases === (active && i === subscriptions.length - 1 ? 0 : 1)),
+      "expected a single synchronous delivery per subscription and one release per cleanup");
   }
   // Dispatch from the parent layout effect, after Sample commits and before
   // passive effects. Waiting for the next frame would hide missed input.
@@ -97,6 +175,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     document.body.append(host, target, outside);
     root = createRoot(host);
     await render(1);
+    // React installs its delegated handlers on the first commit. Keep those
+    // outside the hook-owned teardown assertions below.
+    const normalListenerBaseline = new Set(listenerRecords);
     const [a, b, c] = host.querySelectorAll("[data-item]");
     const stops = () => host.querySelectorAll('[tabindex="0"]');
     check(stops().length === 1 && stops()[0] === a, "one initial tab stop");
@@ -172,7 +253,11 @@ export async function checkInteractions(wasmBytes, packageBytes) {
 
     target.tabIndex = -1;
     let released = false;
-    window.addEventListener("pointerup", () => { released = true; }, { once: true });
+    const onRelease = () => {
+      released = true;
+      window.removeEventListener("pointerup", onRelease);
+    };
+    window.addEventListener("pointerup", onRelease);
     globalThis.dragSelection(JSON.stringify({
       anchor: a.getBoundingClientRect(), popup: box(), text: popup.firstElementChild.getBoundingClientRect(),
     }));
@@ -191,7 +276,11 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     await new Promise(resolve => setTimeout(resolve, 220));
     check(!closes.length, "pointer exit dismissed a focused popup");
     check(key(button, "Escape", { isComposing: true }) && !closes.length, "dismissed during IME composition");
-    button.addEventListener("keydown", e => e.preventDefault(), { once: true });
+    const preventEscapeOnce = event => {
+      event.preventDefault();
+      button.removeEventListener("keydown", preventEscapeOnce);
+    };
+    button.addEventListener("keydown", preventEscapeOnce);
     key(button, "Escape");
     check(!closes.length && document.activeElement === button, "ignored nested control");
     check(!key(button, "Escape"), "popup Escape must be handled");
@@ -275,6 +364,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     popupEvent("pointerleave");
     target.firstElementChild.firstElementChild.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     check(sharedPressState.current, "press state did not set before teardown");
+    const normalGroup = host.firstElementChild;
+    const normalPopup = target.firstElementChild;
     root.unmount();
     root = null;
     await until(() => !target.childElementCount, "portal survived unmount");
@@ -284,9 +375,111 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     key(outside, "Escape");
     await new Promise(resolve => setTimeout(resolve, 220));
     check(closes.join() === "4,6,8,12,15", "listener or timer survived unmount");
-    check(!a.hasAttribute("tabindex"), "item attributes survived unmount");
+    check(!a.hasAttribute("tabindex"), "roving focus did not restore tabindex on normal unmount");
+    check(listenersFor(normalGroup).length === 0 && listenersFor(normalPopup).length === 0 &&
+      listenersSince(document, normalListenerBaseline).length === 0 &&
+      listenersSince(window, normalListenerBaseline).length === 0,
+      "normal unmount left a hook-owned DOM listener: " + JSON.stringify({
+        group: listenerSummary(normalGroup),
+        popup: listenerSummary(normalPopup),
+        document: listenersSince(document, normalListenerBaseline)
+          .map(({ type, capture }) => type + (capture ? ":capture" : "")),
+        window: listenersSince(window, normalListenerBaseline)
+          .map(({ type, capture }) => type + (capture ? ":capture" : "")),
+      }));
+    check(activeObservers.size === 0, "normal unmount left a ResizeObserver");
+    check(!normalPopup.style.position && !normalPopup.style.left && !normalPopup.style.top &&
+      normalPopup.style.maxHeight === "180px" && !normalPopup.style.overflowX,
+      "normal unmount did not restore popup styles");
 
     await checkPortalOptions();
+
+    document.body.append(effectHost);
+    effectRoot = createRoot(effectHost);
+    await renderEffects();
+    check(activeIntervals.size === 1, "StrictMode should leave one live Tamagotchi tick");
+    check(subscriptions.length === 2, "StrictMode did not replay the subscription");
+    await renderEffects();
+    check(subscriptions.length === 2, "stable dependencies resubscribed");
+    const next = {};
+    subscriptions[1].listener(next);
+    check(deliveries.pop() === next, "lost a notification after setup");
+    await renderEffects(listener => subscribe(listener));
+    check(subscriptions.length === 3, "a changed source did not resubscribe");
+    subscriptions[1].listener({ stale: true });
+    checkSubscriptions(true);
+    await React.act(async () => effectRoot.unmount());
+    checkSubscriptions(false);
+    check(activeIntervals.size === 0, "normal unmount left an interval");
+    effectRoot = createRoot(effectHost);
+    await renderEffects();
+    check(activeIntervals.size === 1, "tick remount did not install one interval");
+    checkSubscriptions(true);
+
+    root = createRoot(host);
+    const retiredListenerBaseline = new Set(listenerRecords);
+    await render("retiring", true);
+    const retiredGroup = host.firstElementChild;
+    const retiredAnchor = retiredGroup.querySelector("[data-item]");
+    const retiredPopup = target.firstElementChild;
+    check(listenersFor(retiredGroup).length >= 2 && listenersFor(retiredPopup).length >= 3 &&
+      listenersSince(document, retiredListenerBaseline).length >= 6 &&
+      listenersSince(window, retiredListenerBaseline).length >= 4,
+      "teardown fixture did not attach all three interaction hooks");
+    check(activeObservers.size === 1, "floating hook did not attach its ResizeObserver");
+    // React owns the Lean cleanup. Leave only the explicitly cancellable
+    // subscription and interaction hooks mounted for provider-first teardown.
+    await renderEffects(subscribe, false);
+    check(activeIntervals.size === 0, "removing the tick did not run its Lean cleanup");
+    checkSubscriptions(true);
+    runtime.dispose();
+    subscriptions.at(-1).listener({ retired: true });
+    checkSubscriptions(false);
+    const teardownErrors = [];
+    for (const ownedRoot of [root, effectRoot]) {
+      try {
+        await React.act(async () => ownedRoot.unmount());
+      } catch (error) {
+        teardownErrors.push(...(error.errors ?? [error]).map(cause => String(cause)));
+      }
+    }
+    root = null;
+    effectRoot = null;
+    const lateErrors = [];
+    const onLateError = event => {
+      lateErrors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", onLateError);
+    retiredGroup.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    retiredPopup.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    window.dispatchEvent(new Event("resize"));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    window.removeEventListener("error", onLateError);
+    check(teardownErrors.length === 0,
+      "runtime-first React cleanup entered retired Lean: " + teardownErrors.join("; "));
+    check(lateErrors.length === 0,
+      "post-retirement dispatch entered retired Lean: " + lateErrors.join("; "));
+    check(listenersFor(retiredGroup).length === 0 && listenersFor(retiredPopup).length === 0 &&
+      listenersSince(document, retiredListenerBaseline).length === 0 &&
+      listenersSince(window, retiredListenerBaseline).length === 0,
+      "runtime-first disposal left hook-owned DOM listeners: " + JSON.stringify({
+        group: listenerSummary(retiredGroup),
+        popup: listenerSummary(retiredPopup),
+        document: listenersSince(document, retiredListenerBaseline)
+          .map(({ type, capture }) => type + (capture ? ":capture" : "")),
+        window: listenersSince(window, retiredListenerBaseline)
+          .map(({ type, capture }) => type + (capture ? ":capture" : "")),
+      }));
+    check(activeObservers.size === 0, "runtime-first disposal left a ResizeObserver");
+    check(activeIntervals.size === 0, "runtime-first disposal left an interval");
+    checkSubscriptions(false);
+    check(!retiredAnchor.hasAttribute("tabindex"), "runtime-first cleanup did not restore tabindex");
+    check(!retiredPopup.style.position && !retiredPopup.style.left && !retiredPopup.style.top &&
+      retiredPopup.style.maxHeight === "180px" && !retiredPopup.style.overflowX,
+      "runtime-first cleanup did not restore popup styles");
+    effectHost.remove();
 
     function popupEvent(type) {
       target.firstElementChild.dispatchEvent(new PointerEvent(type));
@@ -396,6 +589,21 @@ export async function checkInteractions(wasmBytes, packageBytes) {
         document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
         check(dismissed.join() === "pointer,initial,keyboard,editor,inner,outer,inner,inner,outer",
           "outside press should dismiss both layers, inner first: " + dismissed.join(","));
+        // A child layout effect may move focus before its parent publishes
+        // this render's callback. The existing layer must still dismiss once.
+        function MoveFocus() {
+          React.useLayoutEffect(() => { outside.focus(); }, []);
+          return null;
+        }
+        const moving = { key: "moving", active: true, pointer: false, destination: target };
+        await show(h(Layer, { ...moving, id: "previous" }));
+        host.querySelector("#previous-anchor").focus();
+        const beforeMove = dismissed.length;
+        await show(h(Layer, { ...moving, id: "next" }, h(MoveFocus)));
+        check(document.activeElement === outside, "child layout effect did not move focus");
+        check(dismissed.slice(beforeMove).join() === "previous",
+          "child layout focus change must invoke the previous committed callback once");
+
         await show(nested(false, false));
         await show(nested(true, false));
         testRoot.unmount();
@@ -409,14 +617,18 @@ export async function checkInteractions(wasmBytes, packageBytes) {
       }
     }
   } finally {
-    root?.unmount();
-    runtime.dispose();
+    try { root?.unmount(); } catch {}
+    try { effectRoot?.unmount(); } catch {}
+    try { runtime.dispose(); } catch {}
     host.remove();
     target.remove();
     outside.remove();
-    if (addDescriptor) Object.defineProperty(document, "addEventListener", addDescriptor);
-    else delete document.addEventListener;
-    if (removeDescriptor) Object.defineProperty(document, "removeEventListener", removeDescriptor);
-    else delete document.removeEventListener;
+    effectHost.remove();
+    eventTarget.addEventListener = nativeAdd;
+    eventTarget.removeEventListener = nativeRemove;
+    globalThis.setInterval = nativeSetInterval;
+    globalThis.clearInterval = nativeClearInterval;
+    if (resizeObserverDescriptor) Object.defineProperty(globalThis, "ResizeObserver", resizeObserverDescriptor);
+    else delete globalThis.ResizeObserver;
   }
 }

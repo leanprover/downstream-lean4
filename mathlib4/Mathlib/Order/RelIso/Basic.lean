@@ -214,9 +214,9 @@ structure RelEmbedding {α β : Type*} (r : α → α → Prop) (s : β → β �
 is an embedding `f : α ↪ β` such that `r a b ↔ s (f a) (f b)`. -/
 infixl:25 " ↪r " => RelEmbedding
 
-theorem preimage_equivalence {α β} (f : α → β) {s : β → β → Prop} (hs : Equivalence s) :
-    Equivalence (f ⁻¹'o s) :=
-  ⟨fun _ => hs.refl _, fun h => hs.symm h, fun h₁ h₂ => hs.trans h₁ h₂⟩
+theorem preimage_equivalence {α β} (f : α → β) {s : β → β → Prop} (hs : Std.Equiv s) :
+    Std.Equiv (f ⁻¹'o s) :=
+  { refl := fun _ => hs.refl _, symm := fun h => hs.symm h, trans := fun h₁ h₂ => hs.trans h₁ h₂ }
 
 namespace RelEmbedding
 
@@ -339,7 +339,7 @@ protected theorem stdRefl (f : r ↪r s) [Std.Refl s] : Std.Refl r :=
   ⟨fun _ => f.map_rel_iff.1 <| refl _⟩
 
 protected theorem symm (f : r ↪r s) [Std.Symm s] : Std.Symm r :=
-  ⟨fun _ _ => imp_imp_imp f.map_rel_iff.2 f.map_rel_iff.1 symm⟩
+  ⟨imp_imp_imp f.map_rel_iff.2 f.map_rel_iff.1 symm⟩
 
 protected theorem asymm (f : r ↪r s) [Std.Asymm s] : Std.Asymm r :=
   ⟨fun _ _ h₁ h₂ => asymm (f.map_rel_iff.2 h₁) (f.map_rel_iff.2 h₂)⟩
@@ -446,7 +446,7 @@ theorem wellFounded_lift₂_iff {_ : Setoid α} {r : α → α → Prop}
   · exact RelHomClass.wellFounded (Quotient.mkRelHom H)
   · refine fun wf => ⟨fun q => ?_⟩
     obtain ⟨a, rfl⟩ := q.exists_rep
-    exact acc_lift₂_iff.2 (wf.apply a)
+    exact acc_lift₂_iff.2 (wf.acc a)
 
 alias ⟨WellFounded.of_quotient_lift₂, WellFounded.quotient_lift₂⟩ := wellFounded_lift₂_iff
 

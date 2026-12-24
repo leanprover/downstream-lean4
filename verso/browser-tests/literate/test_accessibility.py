@@ -100,7 +100,7 @@ class TestAccessibility:
             focused = page.evaluate(
                 "() => document.activeElement?.getAttribute('role')"
             )
-            if focused == "searchbox":
+            if focused == "combobox":
                 found_search = True
                 break
         assert found_search, "Expected Tab to reach searchbox within 10 presses"
@@ -164,7 +164,6 @@ class TestAccessibility:
                         'color-contrast': { enabled: false },
                         'link-in-text-block': { enabled: false },
                         // Upstream Verso HTML issues (not literate-specific)
-                        'aria-allowed-attr': { enabled: false },
                         'html-has-lang': { enabled: false },
                         'nested-interactive': { enabled: false }
                     }
@@ -191,7 +190,7 @@ class TestAccessibility:
 
         # Check that transition-duration on elements is near 0
         # The CSS sets 0.01ms !important; browsers may report this as "0.01ms", "0s", "1e-05s", etc.
-        duration_seconds = page.locator(".copy-button").first.evaluate(
+        duration_seconds = page.locator(".verso-code-block-toolbar").first.evaluate(
             """el => {
                 const raw = getComputedStyle(el).transitionDuration;
                 // Parse to seconds

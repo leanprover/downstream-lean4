@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2021 Markus Himmel. All rights reserved.
+Copyright (c) 2021 Julia Himmel. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Markus Himmel
+Authors: Julia Himmel
 -/
 module
 
@@ -128,7 +128,7 @@ inductive HomEquiv : ∀ {X Y : F C}, (X ⟶ᵐ Y) → (X ⟶ᵐ Y) → Prop
 equal if we apply the relations that are true in a monoidal category. Note that we will prove
 that there is only one equivalence class -- this is the monoidal coherence theorem. -/
 instance setoidHom (X Y : F C) : Setoid (X ⟶ᵐ Y) :=
-  ⟨HomEquiv, ⟨HomEquiv.refl, HomEquiv.symm _ _, HomEquiv.trans⟩⟩
+  ⟨HomEquiv, { refl := HomEquiv.refl, symm := HomEquiv.symm _ _, trans := HomEquiv.trans }⟩
 
 section
 

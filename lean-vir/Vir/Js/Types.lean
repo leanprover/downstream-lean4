@@ -46,6 +46,17 @@ instance : JsHandleView ObjectRef where
   toHandle := ObjectRef.handle
   unsafeFromHandle := ObjectRef.unsafeFromHandle
 
+/-- Evidence that `parent` is the class `α` extends, as in TypeScript. Every `α`
+value is then also a `parent` value, unlike with a coercion, which can return
+another value. The bindings generate it from the TypeScript declarations. Its
+definition is hidden, so only `Extends.unsafeIntro` can claim it. -/
+@[class] def Extends (_α : Type) (_parent : outParam Type) : Prop := True
+
+/-- Declares that `α` extends `parent`. Nothing checks this claim. Use it only
+for a view whose values JavaScript also accepts as `parent`. -/
+theorem Extends.unsafeIntro {α parent : Type} : Extends α parent := by
+  unfold Extends; trivial
+
 /-- JavaScript-owned ordinary object. -/
 @[vir_js_interface]
 structure Object extends ObjectRef where
@@ -57,6 +68,23 @@ structure Object extends ObjectRef where
 instance : JsHandleView Object where
   toHandle value := value.handle
   unsafeFromHandle := Object.unsafeFromHandle
+
+/-- A JavaScript `Error` object, from any realm, including `TypeError` and
+`DOMException`. Narrow a caught value with `e.as? Js.Error`, as
+`e instanceof Error` does. -/
+@[vir_js_interface]
+structure Error extends ObjectRef where
+  private mk ::
+
+@[inline] def Error.unsafeFromHandle (handle : JsHandle) : Error :=
+  ⟨ObjectRef.unsafeFromHandle handle⟩
+
+instance : JsHandleView Error where
+  toHandle value := value.handle
+  unsafeFromHandle := Error.unsafeFromHandle
+
+@[inline] instance : CoeOut Error ObjectRef where
+  coe := Error.toObjectRef
 
 @[inline] instance : CoeOut Object ObjectRef where
   coe := Object.toObjectRef

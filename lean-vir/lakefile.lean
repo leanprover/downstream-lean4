@@ -18,12 +18,19 @@ target virResourceNullHost (pkg) : System.FilePath := do
 /- Lake roots claim all descendants, even when globs build only the root.
 Use explicit owners so native imports never load the browser library by accident.
 The cold native-client regression checks one owner for every Vir module. -/
+/-- `RuntimeM` without browser bindings, so that clients with precompiled
+modules can use it in exports. -/
+@[default_target]
+lean_lib VirRuntime where
+  moreLinkObjs := #[virResourceNullHost]
+  roots := #[]
+  globs := #[.one `Vir.Runtime]
+
 /-- Browser bindings and example support; native APIs have separate owners. -/
 @[default_target]
 lean_lib Vir where
-  moreLinkObjs := #[virResourceNullHost]
   roots := #[]
-  globs := #[.one `Vir, .one `Vir.Runtime, .andSubmodules `Vir.Js,
+  globs := #[.one `Vir, .andSubmodules `Vir.Js,
     .andSubmodules `Vir.Browser, .andSubmodules `Vir.React,
     .andSubmodules `Vir.ProofWidgets, .submodules `Vir.Examples]
 
@@ -377,7 +384,9 @@ private def checkQuickstartEmbedding (compiled wrapper : System.FilePath) : Scri
 script test do
   let (compiled, wrapper) ← runBuild do
     let interfaces ← VirInterfaceReductionTests.fetch
-    let fixtures ← #[`ModuleSetFixture.InputSelection, `fixtures.HostInterop,
+    -- JsonSafeDeriving.lean is evaluated directly below, so build its reader import first.
+    let fixtures ← #[`Vir.Compiler.Interface.JsonSafeReader,
+      `ModuleSetFixture.InputSelection, `fixtures.HostInterop,
       `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi].mapM fun name => do
       let some mod ← findModule? name | error s!"VIR test module `{name}` not found"
       mod.irArts.fetch

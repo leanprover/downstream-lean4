@@ -9,4 +9,4 @@ public def OtherNamespace.greet (name : String) : String := Client.Helper.greeti
 
 -- Callable startup inventory does not imply automatic execution by the loader.
 @[vir_startup]
-public def OtherNamespace.startup : IO Unit := pure ()
+public def OtherNamespace.startup : Unit := ()
