@@ -208,7 +208,9 @@ instances must call `_initialize()` once before any other export.
   listeners). `dispose()` remains idempotent after failure and clears Wasm
   resource roots via the post-trap-safe export without re-entering Lean heap
   cleanup ([OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
-  Keep the runtime's `exports` facade intact.
+  If background cleanup fails, `dispose()` reports bounded diagnostics.
+  A value that cannot be formatted gets a fallback message. The first fatal
+  error stays in `runtime.failure`. Keep the runtime's `exports` facade intact.
 
 ## Limits and trust boundary
 

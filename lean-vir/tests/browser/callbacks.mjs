@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -128,26 +129,26 @@ async function generatedForwardsBundle() {
 // Every generated cast, with values it must accept and values of a parent or
 // sibling type it must reject. Each value is built in the page and in an iframe.
 const castCases = `{
-  "browser.element.cast": [[(w) => w.document.createElement("div"), (w) => svg(w, "rect")],
+  "browser.element.hasBrand": [[(w) => w.document.createElement("div"), (w) => svg(w, "rect")],
     [(w) => w.document.createTextNode("text"), (w) => w.document]],
-  "browser.elementCSSInlineStyle.cast": [
+  "browser.elementCSSInlineStyle.hasBrand": [
     [(w) => w.document.createElement("div"), (w) => svg(w, "rect"), (w) => w.document.createElementNS(MATHML, "math")],
     [(w) => w.document.createTextNode("text"), (w) => w.document.createElementNS("urn:other", "x")]],
-  "browser.htmlElement.cast": [[(w) => w.document.createElement("div")], [(w) => svg(w, "rect")]],
-  "browser.htmlAnchorElement.cast": [[(w) => w.document.createElement("a")], [(w) => w.document.createElement("div")]],
-  "browser.htmlCanvasElement.cast": [[(w) => w.document.createElement("canvas")], [(w) => w.document.createElement("div")]],
-  "browser.htmlDetailsElement.cast": [[(w) => w.document.createElement("details")], [(w) => w.document.createElement("div")]],
-  "browser.htmlInputElement.cast": [[(w) => w.document.createElement("input")], [(w) => w.document.createElement("textarea")]],
-  "browser.svgElement.cast": [[(w) => svg(w, "rect")], [(w) => w.document.createElement("div")]],
-  "browser.svgGraphicsElement.cast": [[(w) => svg(w, "rect")], [(w) => svg(w, "linearGradient")]],
-  "browser.svgSvgElement.cast": [[(w) => svg(w, "svg")], [(w) => svg(w, "rect")]],
-  "browser.focusEvent.cast": [[(w) => new w.FocusEvent("focus")], [(w) => new w.UIEvent("focus")]],
-  "browser.keyboardEvent.cast": [[(w) => new w.KeyboardEvent("keydown")], [(w) => new w.UIEvent("keydown")]],
-  "browser.mouseEvent.cast": [[(w) => new w.MouseEvent("click"), (w) => new w.WheelEvent("wheel")], [(w) => new w.UIEvent("click")]],
-  "browser.pointerEvent.cast": [[(w) => new w.PointerEvent("pointerdown")], [(w) => new w.MouseEvent("click")]],
-  "browser.popStateEvent.cast": [[(w) => new w.PopStateEvent("popstate")], [(w) => new w.Event("popstate")]],
-  "browser.wheelEvent.cast": [[(w) => new w.WheelEvent("wheel")], [(w) => new w.MouseEvent("click")]],
-  "browser.domException.cast": [
+  "browser.htmlElement.hasBrand": [[(w) => w.document.createElement("div")], [(w) => svg(w, "rect")]],
+  "browser.htmlAnchorElement.hasBrand": [[(w) => w.document.createElement("a")], [(w) => w.document.createElement("div")]],
+  "browser.htmlCanvasElement.hasBrand": [[(w) => w.document.createElement("canvas")], [(w) => w.document.createElement("div")]],
+  "browser.htmlDetailsElement.hasBrand": [[(w) => w.document.createElement("details")], [(w) => w.document.createElement("div")]],
+  "browser.htmlInputElement.hasBrand": [[(w) => w.document.createElement("input")], [(w) => w.document.createElement("textarea")]],
+  "browser.svgElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => w.document.createElement("div")]],
+  "browser.svgGraphicsElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => svg(w, "linearGradient")]],
+  "browser.svgSvgElement.hasBrand": [[(w) => svg(w, "svg")], [(w) => svg(w, "rect")]],
+  "browser.focusEvent.hasBrand": [[(w) => new w.FocusEvent("focus")], [(w) => new w.UIEvent("focus")]],
+  "browser.keyboardEvent.hasBrand": [[(w) => new w.KeyboardEvent("keydown")], [(w) => new w.UIEvent("keydown")]],
+  "browser.mouseEvent.hasBrand": [[(w) => new w.MouseEvent("click"), (w) => new w.WheelEvent("wheel")], [(w) => new w.UIEvent("click")]],
+  "browser.pointerEvent.hasBrand": [[(w) => new w.PointerEvent("pointerdown")], [(w) => new w.MouseEvent("click")]],
+  "browser.popStateEvent.hasBrand": [[(w) => new w.PopStateEvent("popstate")], [(w) => new w.Event("popstate")]],
+  "browser.wheelEvent.hasBrand": [[(w) => new w.WheelEvent("wheel")], [(w) => new w.MouseEvent("click")]],
+  "browser.domException.hasBrand": [
     [(w) => new w.DOMException("message", "SyntaxError"), (w) => thrown(() => w.document.querySelector("[["))],
     [(w) => new w.Error("message")]],
 }`;
@@ -160,7 +161,7 @@ export async function smokeBrowserElementCasts(cdp) {
       const thrown = (action) => { try { action(); } catch (error) { return error; } throw new Error("expected a throw"); };
       const cases = ${castCases};
       const casts = Object.entries(virGeneratedForwards.BROWSER_FORWARDS)
-        .filter(([target]) => target.endsWith(".cast"));
+        .filter(([target]) => target.endsWith(".hasBrand"));
       const untested = casts.map(([target]) => target).filter((target) => !(target in cases));
       if (untested.length !== 0 || casts.length !== Object.keys(cases).length) {
         throw new Error("browser cast cases do not match the generated casts: " + untested.join(", "));
@@ -177,7 +178,7 @@ export async function smokeBrowserElementCasts(cdp) {
         });
         const spoofed = { ownerDocument: { defaultView: { Element: Object } } };
         let checked = 0;
-        for (const [target, cast] of casts) {
+        for (const [target, hasBrand] of casts) {
           const [accepts, rejects] = cases[target];
           for (const realm of [window, foreignWindow]) {
             for (const make of accepts) {
@@ -186,19 +187,19 @@ export async function smokeBrowserElementCasts(cdp) {
               Object.defineProperty(value, "ownerDocument", {
                 get() { propertyReads++; throw new Error("must use the native brand"); },
               });
-              if (cast(value) !== value) throw new Error(target + " rejected a genuine value");
+              if (hasBrand(value) !== true) throw new Error(target + " rejected a genuine value");
               const inherited = Object.create(Object.getPrototypeOf(value));
-              if (cast(inherited) !== null) throw new Error(target + " accepted an object with only its prototype");
-              if (cast(new Proxy(value, {})) !== null) throw new Error(target + " accepted a proxy");
+              if (hasBrand(inherited) !== false) throw new Error(target + " accepted an object with only its prototype");
+              if (hasBrand(new Proxy(value, {})) !== false) throw new Error(target + " accepted a proxy");
               checked++;
             }
             for (const make of rejects) {
-              if (cast(make(realm)) !== null) throw new Error(target + " accepted a value of another type");
+              if (hasBrand(make(realm)) !== false) throw new Error(target + " accepted a value of another type");
               checked++;
             }
           }
           for (const value of [null, undefined, "text", 42, {}, spoofed, hostile]) {
-            if (cast(value) !== null) throw new Error(target + " accepted an unbranded value");
+            if (hasBrand(value) !== false) throw new Error(target + " accepted an unbranded value");
           }
         }
         return { casts: casts.length, checked, propertyReads };
@@ -209,10 +210,8 @@ export async function smokeBrowserElementCasts(cdp) {
   assert.deepEqual(result, { casts: 17, checked: 2 * (22 + 19), propertyReads: 0 });
 }
 
-// Each failure documented in generation.throws, with a call that must throw
-// one of the entry's exact error names. A tainted canvas needs a cross-origin
-// image, so toDataURL is not exercised. replaceChildren also checks the partial
-// change its entry documents.
+// Each documented target gets one real failure. The separate image origin
+// makes toDataURL exercise the security failure described by its entry.
 const throwCases = `{
   "browser.document.querySelector": () => [document, "[["],
   "browser.document.querySelectorAll": () => [document, "[["],
@@ -238,8 +237,12 @@ const throwCases = `{
   "browser.node.insertBefore": ({ div, child }) => [div, child, document.createElement("p")],
   "browser.node.removeChild": ({ div, child }) => [div, child],
   "browser.element.replaceChildren": ({ div, child }) => [div, [child, div]],
+  "browser.htmlCanvasElement.toDataURL": ({ taintedCanvas }) => [taintedCanvas],
   "browser.canvas2d.getImageData": ({ context }) => [context, 0, 0, 0, 0],
   "browser.canvas2d.createImageData": ({ context }) => [context, 0, 0],
+  "browser.htmlInputElement.setSelectionStart": () => [checkbox(), 1],
+  "browser.htmlInputElement.setSelectionEnd": () => [checkbox(), 1],
+  "browser.htmlInputElement.setSelectionRange": () => [checkbox(), 1, 3],
   "browser.cssStyleDeclaration.setProperty": ({ div }) => {
     document.body.append(div);
     return [getComputedStyle(div), "color", "red"];
@@ -248,15 +251,34 @@ const throwCases = `{
 
 export async function smokeBrowserDocumentedThrows(cdp) {
   const { generation } = JSON.parse(await readFile(new URL("../../Vir/Browser.bindings.json", import.meta.url), "utf8"));
-  const result = await evaluate(cdp, `${await generatedForwardsBundle()}
-    (() => {
+  const requests = new Set();
+  const fixtureServer = createServer((request, response) => {
+    requests.add(request.url);
+    if (request.url === "/pixel.svg") {
+      response.writeHead(200, { "content-type": "image/svg+xml" });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>');
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<!doctype html><title>navigation target</title>");
+  });
+  await new Promise((resolve, reject) =>
+    fixtureServer.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const otherOrigin = `http://127.0.0.1:${fixtureServer.address().port}`;
+  try {
+    const result = await evaluate(cdp, `${await generatedForwardsBundle()}
+    (async () => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
+      const checkbox = () => Object.assign(document.createElement("input"), { type: "checkbox" });
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
-      if (JSON.stringify(untested) !== JSON.stringify(["browser.htmlCanvasElement.toDataURL"])) {
-        throw new Error("untested documented failures: " + untested.join(", "));
-      }
+      if (untested.length !== 0) throw new Error("untested documented failures: " + untested.join(", "));
+      const image = new Image();
+      image.src = ${JSON.stringify(otherOrigin)} + "/pixel.svg";
+      await image.decode();
+      const taintedCanvas = document.createElement("canvas");
+      taintedCanvas.getContext("2d").drawImage(image, 0, 0);
       let checked = 0;
       for (const [target, make] of Object.entries(cases)) {
         if (!(target in documented)) throw new Error(target + " has a case but no documented failure");
@@ -268,12 +290,11 @@ export async function smokeBrowserDocumentedThrows(cdp) {
         home.append(child);
         try {
           const args = make({ div, child, frame: iframe.contentWindow,
-            context: document.createElement("canvas").getContext("2d") });
-          let error = null;
-          try { forwards[target](...args); } catch (caught) { error = caught; }
-          if (error === null) throw new Error(target + " did not throw");
-          if (!documented[target].names.includes(error.name)) {
-            throw new Error(target + " threw " + error.name + ", not one of " + documented[target].names.join(", "));
+            context: document.createElement("canvas").getContext("2d"), taintedCanvas });
+          let name;
+          try { forwards[target](...args); } catch (error) { name = error?.name; }
+          if (!documented[target].names.includes(name)) {
+            throw new Error(target + " expected " + documented[target].names.join(", ") + ", got " + name);
           }
           if (target === "browser.element.replaceChildren" && child.parentNode === home) {
             throw new Error("replaceChildren no longer moves its children before validating; update its entry");
@@ -284,9 +305,55 @@ export async function smokeBrowserDocumentedThrows(cdp) {
           iframe.remove();
         }
       }
-      return checked;
+      // The parent can replace its cross-origin child's location. Assigning
+      // it with the same receiver and destination must fail.
+      const frame = document.createElement("iframe");
+      const load = navigate => new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("iframe navigation timed out")), 10000);
+        frame.onload = () => { clearTimeout(timeout); resolve(); };
+        navigate();
+      });
+      try {
+        frame.src = ${JSON.stringify(otherOrigin)} + "/child";
+        await load(() => document.body.append(frame));
+        const location = frame.contentWindow.location;
+        const url = ${JSON.stringify(otherOrigin)} + "/replaced";
+        let assignName;
+        try { forwards["browser.location.assign"](location, url); }
+        catch (error) { assignName = error?.name; }
+        if (assignName !== "SecurityError") throw new Error("unexpected Location.assign outcome " + assignName);
+        await load(() => forwards["browser.location.replace"](location, url));
+        return checked;
+      } finally {
+        frame.remove();
+      }
     })()`);
-  assert.equal(result, 27);
+    assert.equal(result, Object.keys(generation.throws).length);
+    assert.ok(requests.has("/replaced"), "cross-origin replace should navigate the child");
+  } finally {
+    await new Promise((resolve, reject) => fixtureServer.close((error) => error ? reject(error) : resolve()));
+  }
+}
+
+// The selection setters take plain numbers because null means 0.
+export async function smokeBrowserNullSelection(cdp) {
+  const result = await evaluate(cdp, `(() => {
+    const read = (change) => {
+      const input = document.createElement("input");
+      input.value = "hello";
+      input.setSelectionRange(1, 3);
+      change(input);
+      return [input.selectionStart, input.selectionEnd];
+    };
+    return [null, 0].map((value) => [
+      read((input) => { input.selectionStart = value; }),
+      read((input) => { input.selectionEnd = value; }),
+      read((input) => input.setSelectionRange(value, 2)),
+      read((input) => input.setSelectionRange(1, value)),
+    ]);
+  })()`);
+  assert.deepEqual(result[0], result[1]);
+  assert.deepEqual(result[0], [[0, 3], [0, 0], [0, 2], [0, 0]]);
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {
@@ -298,6 +365,10 @@ export async function smokeBrowserCallbacks(cdp, origin) {
     runInputs: ["[["],
     expectedResult: "SyntaxError 1",
   });
+  await smokeBrowserNullSelection(cdp);
+  for (const type of ["text", "checkbox"]) {
+    await runDemoHostEntry(cdp, origin, "HostInterop.inputSelection", { runInputs: [type] });
+  }
   await runDemoHostEntry(cdp, origin, "HostInterop.querySelectorAllFirstText", {
     runInputs: [".query-all-smoke"],
     expectedResult: "first browser match",

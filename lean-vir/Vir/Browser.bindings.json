@@ -239,6 +239,9 @@
       "browser.history.pushState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.history.replaceState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.history.go": {"reason": "Passes an explicit signed numeric offset. Zero reloads the current entry.", "semantics": "preserving", "arguments": {"delta": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionStart": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"selectionStart": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionEnd": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"selectionEnd": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionRange": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"start": {"type": {"lean": "Float", "representation": "immediate"}}, "end": {"type": {"lean": "Float", "representation": "immediate"}}}},
       "browser.htmlAnchorElement.getHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.htmlAnchorElement.setHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.htmlAnchorElement.getHash": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
@@ -467,7 +470,7 @@
       "browser.history.pushState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
       "browser.history.replaceState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
       "browser.location.assign": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
-      "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
+      "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse", "names": ["SyntaxError"]},
       "browser.url.create": {"failure": "a TypeError for a URL or base that does not parse", "names": ["TypeError"]},
       "browser.url.createAbsolute": {"failure": "a TypeError for a URL that does not parse", "names": ["TypeError"]},
       "browser.element.appendChild": {"failure": "a HierarchyRequestError DOMException for an invalid tree change", "names": ["HierarchyRequestError"]},
@@ -477,6 +480,9 @@
       "browser.htmlCanvasElement.toDataURL": {"failure": "a SecurityError DOMException for a canvas tainted by cross-origin data", "names": ["SecurityError"]},
       "browser.canvas2d.getImageData": {"failure": "an IndexSizeError DOMException for a zero width or height, a SecurityError DOMException for a tainted canvas, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size", "names": ["IndexSizeError", "SecurityError", "RangeError", "TypeError"]},
       "browser.canvas2d.createImageData": {"failure": "an IndexSizeError DOMException for a zero width or height, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size", "names": ["IndexSizeError", "RangeError", "TypeError"]},
+      "browser.htmlInputElement.setSelectionStart": {"failure": "an InvalidStateError DOMException for an input type without text selection, such as a checkbox", "names": ["InvalidStateError"]},
+      "browser.htmlInputElement.setSelectionEnd": {"failure": "an InvalidStateError DOMException for an input type without text selection, such as a checkbox", "names": ["InvalidStateError"]},
+      "browser.htmlInputElement.setSelectionRange": {"failure": "an InvalidStateError DOMException for an input type without text selection, such as a checkbox", "names": ["InvalidStateError"]},
       "browser.cssStyleDeclaration.setProperty": {"failure": "a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style", "names": ["NoModificationAllowedError"]}
     },
     "protocolOperations": [
@@ -1715,7 +1721,14 @@
               "lean": "Lean.Vir.Browser.HTMLInputElement.setValue"
             }
           }
-        }
+        },
+        {"typescript": "HTMLInputElement.selectionStart", "accessors": {
+          "get": {"target": "browser.htmlInputElement.getSelectionStart", "lean": "Lean.Vir.Browser.HTMLInputElement.getSelectionStart"},
+          "set": {"target": "browser.htmlInputElement.setSelectionStart", "lean": "Lean.Vir.Browser.HTMLInputElement.setSelectionStart"}}},
+        {"typescript": "HTMLInputElement.selectionEnd", "accessors": {
+          "get": {"target": "browser.htmlInputElement.getSelectionEnd", "lean": "Lean.Vir.Browser.HTMLInputElement.getSelectionEnd"},
+          "set": {"target": "browser.htmlInputElement.setSelectionEnd", "lean": "Lean.Vir.Browser.HTMLInputElement.setSelectionEnd"}}},
+        {"typescript": "HTMLInputElement.setSelectionRange", "targets": ["browser.htmlInputElement.setSelectionRange"], "lean": ["Lean.Vir.Browser.HTMLInputElement.setSelectionRange"]}
       ]
     },
     {

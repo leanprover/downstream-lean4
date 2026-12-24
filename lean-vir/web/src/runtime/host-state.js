@@ -24,6 +24,24 @@ import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfac
 
 const MAX_FINALIZER_ERRORS = 16;
 const MAX_FINALIZER_ERROR_MESSAGE_LENGTH = 2048;
+const UNPRINTABLE_FINALIZER_ERROR = "Error: <unprintable finalizer error>";
+
+function formatFinalizerError(error) {
+  let name = "Error";
+  let message;
+  try {
+    if (error !== null && (typeof error === "object" || typeof error === "function")) {
+      const candidateName = error.name;
+      if (typeof candidateName === "string" && candidateName !== "") name = candidateName;
+      const candidateMessage = error.message;
+      if (typeof candidateMessage === "string") message = candidateMessage;
+    }
+    if (message === undefined) message = String(error);
+    return `${name}: ${message}`.slice(0, MAX_FINALIZER_ERROR_MESSAGE_LENGTH);
+  } catch {
+    return UNPRINTABLE_FINALIZER_ERROR;
+  }
+}
 
 /** Host targets implemented directly by the object-handle dispatcher. */
 export const RUNTIME_INTRINSIC_HOST_TARGETS = Object.freeze({
@@ -142,11 +160,7 @@ export class VirHostState {
       this.droppedFinalizerErrors++;
       return;
     }
-    const name = error instanceof Error && error.name ? error.name : "Error";
-    const message = error instanceof Error ? error.message : String(error);
-    this.finalizerErrorMessages.push(
-      `${name}: ${message}`.slice(0, MAX_FINALIZER_ERROR_MESSAGE_LENGTH),
-    );
+    this.finalizerErrorMessages.push(formatFinalizerError(error));
   }
 
   takeFinalizerErrors() {

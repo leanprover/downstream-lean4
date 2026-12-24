@@ -12,6 +12,8 @@
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
+ - [infoview] Forward a component's `throw null` to the surrounding React
+   error boundary without retrying the failed child unnecessarily (#383).
  - [react] Pass a Lean `do` block to `Hooks.useEffect` or
    `Hooks.useBrowserLayoutEffect`. Return a cleanup action or `none`.
    For cancellation, pass `fun signal => do ...` and use the signal with
@@ -38,6 +40,9 @@
    and `EventTarget.asElement` helpers and their `Nullable` variants are
    removed. `HTMLCanvasElement` now accepts canvases from other frames, and
    `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
+ - [browser] `x.as? View` and `e.as? DOMException` keep the original value
+   without reading its `then` property. Rebuild programs with the matching
+   runtime for the new private `browser.<view>.hasBrand` targets (#381).
  - [browser] Generated binding documentation names each optional JavaScript
    parameter a call leaves out, with its TypeScript type (#357).
  - [lean] `RuntimeM`, `DomM` and `ReactM` have one error type,
@@ -65,6 +70,9 @@
  - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
    export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
    (#372).
+ - [runtime] `dispose()` reports a fallback diagnostic if an error from
+   background cleanup cannot be formatted. The original fatal error stays
+   in `runtime.failure` (#382).
  - [runtime] Every synchronous `RuntimeM`/`DomM`/`ReactM` host-binding throw,
    missing binding, wrong arity, conversion error, and unexpected Promise is
    now catchable in Lean as `Lean.Vir.Error.js` (no per-provider recovery
@@ -74,10 +82,21 @@
    rollback (`AggregateError`), resource-root exhaustion, pure-import throws,
    and Wasm traps permanently retire the runtime across synchronous re-entry
    (#375).
+ - [browser] Correct the documented failures of `Location.replace`. A parent
+   can replace its cross-origin child's location. The selector recovery
+   example now checks both the DOM exception type and its name (#384).
  - [browser] Narrow a caught DOM failure with `e.as? DOMException` and read its
    `getName` and `getMessage`. The documentation of 28 browser bindings names
    the errors they can throw, such as a SyntaxError for an invalid
    selector (#368).
+ - [browser] Narrow a nullable value in one step, as in
+   `(← event.getTarget).as? HTMLInputElement`. `as?` also works on
+   `Js.UndefinedOr`, and null or undefined gives `none` (#380).
+ - [browser] Read and set the text selection of an input with
+   `getSelectionStart`, `getSelectionEnd`, `setSelectionStart`,
+   `setSelectionEnd` and `setSelectionRange`. The getters return
+   `Js.Nullable (Js Float)`. Read one with `.toFloat?`, which gives an
+   `Option Float` (#380).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm

@@ -332,9 +332,8 @@ function castInstance(operation) {
   return `
 
 /-- Checks the native \`${expected}\` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast ${operation.effect.lean} ${view} where
-  expected := "${expected}"
-  check value := return Lean.Vir.Js.Nullable.toOption (← ${operation.lean.name} value)`;
+@[no_expose] instance : Lean.Vir.Js.Cast ${operation.effect.lean} ${view} :=
+  Lean.Vir.Js.Cast.ofPredicate "${expected}" ${operation.lean.name}`;
 }
 
 function renderNumericConstants(config, generation, descriptorsByRoot) {

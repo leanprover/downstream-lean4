@@ -323,7 +323,9 @@ class FatalRuntimeBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    return { error };
+    // `null` and `undefined` are valid JavaScript thrown values. Keep them
+    // distinct from the null sentinel used for an empty boundary state.
+    return { error: { value: error } };
   }
 
   componentDidCatch(error) {
@@ -335,9 +337,10 @@ class FatalRuntimeBoundary extends React.Component {
 
   render() {
     if (this.state.error !== null) {
+      const error = this.state.error.value;
       if (this.props.failure === null ||
-          !isExpectedRetirementError(this.state.error, this.props.failure)) {
-        throw this.state.error;
+          !isExpectedRetirementError(error, this.props.failure)) {
+        throw error;
       }
       return null;
     }

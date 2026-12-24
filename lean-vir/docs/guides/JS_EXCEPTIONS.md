@@ -41,12 +41,17 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
   `"TypeError"`, and `"Error"` for a Lean error.
 - `e.message` is the string `message`, or `String(value)` for a thrown value
   without one.
-- `e.as? View` narrows a thrown value, as `instanceof` does: `e.as? Js.Error`
-  for any `Error` from any realm, or a browser view. A Lean error gives `none`.
+- `e.as? View` narrows a JavaScript value and gives `none` for a Lean error.
+  Native browser checks work across frames, where `instanceof` can fail.
+  `e.as? Js.Error` uses `Error.isError` when available. On older engines,
+  a custom `Symbol.toStringTag` can fool the fallback check.
 - `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
   a new `Error` with a Lean error's message.
 
-Reading `name?` and `message` never throws, even for a value whose getters do.
+For a JavaScript value, `e.name?` and `e.message` need the `js.error.nameOf`
+and `js.error.messageOf` bindings respectively. The default provider guards
+against throwing getters and failed string conversions. Missing bindings or
+custom overrides can throw. Rethrowing with `throw e` needs neither binding.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -71,15 +76,21 @@ rest.
 ```lean
 open Lean.Vir Lean.Vir.Browser
 
-/-- Returns `none` for an invalid selector and rethrows any other failure. -/
+/-- Returns `none` for a native SyntaxError DOMException and rethrows other values. -/
 def queryAll? (root : Element) (selector : Js.String) :
     DomM (Option (Js.NodeList Element)) := do
   try
     return some (← root.querySelectorAll selector)
   catch e =>
+    let some _ ← e.as? DOMException | throw e
     if (← e.name?) == some "SyntaxError" then return none
     throw e
 ```
+
+Keep the two checks separate. In a Lean `do` block, `(← e.name?)` on the
+right of `&&` can run even when the left side is false. The early rethrow
+avoids reading `name` on unrelated values. A custom provider that throws a
+genuine `SyntaxError` `DOMException` also matches.
 
 Catching a throw does not undo what the browser already did. For example,
 `replaceChildren` with several children can move them before it throws.

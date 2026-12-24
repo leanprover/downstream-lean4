@@ -27,12 +27,12 @@ function demo(brands, targets = ["demo.svgSvgElement.*", "demo.svgElement.*"]) {
 test("each brand becomes a private VIR-owned cast named after its group's target pattern", () => {
   const { config, generation } = demo({ SVGSVGElement: { getter: "viewBox" } });
   const [cast] = castProtocols(config, generation);
-  assert.equal(cast.target, "demo.svgSvgElement.cast");
+  assert.equal(cast.target, "demo.svgSvgElement.hasBrand");
   assert.equal(cast.group, "svg");
-  assert.equal(cast.lean, "Demo.SVGSVGElement.castRaw");
+  assert.equal(cast.lean, "Demo.SVGSVGElement.hasBrand");
   assert.equal(cast.visibility, "private");
   assert.deepEqual(cast.upstreamRelation, { kind: "vir-owned" });
-  assert.equal(cast.result.type.lean, "Lean.Vir.Js.Nullable SVGSVGElement");
+  assert.deepEqual(cast.result.type, { lean: "Bool", representation: "immediate" });
   assert.deepEqual(cast.access.brands, [{ owner: "SVGSVGElement", getter: "viewBox" }]);
   assert.deepEqual(cast.cast, { view: "SVGSVGElement", expected: "SVGSVGElement" });
 });
@@ -53,12 +53,13 @@ test("the shipped casts generate brand providers and Js.Cast instances", async (
   assert.equal(casts.length, Object.keys(config.generation.views.brands).length);
   const style = casts.find((operation) => operation.cast.view === "ElementCSSInlineStyle");
   assert.equal(renderForward(style),
-    'value => (hasNativeGetterBrand(value, "HTMLElement", "style") || ' +
+    'value => hasNativeGetterBrand(value, "HTMLElement", "style") || ' +
     'hasNativeGetterBrand(value, "SVGElement", "style") || ' +
-    'hasNativeGetterBrand(value, "MathMLElement", "style") ? value : null)');
+    'hasNativeGetterBrand(value, "MathMLElement", "style")');
   for (const operation of casts) {
     assert.equal(operation.lean.visibility, "private", operation.id);
     assert.equal(operation.semantics.relation, "vir-owned", operation.id);
-    assert.match(operation.host.target, /^browser\.[A-Za-z]+\.cast$/u, operation.id);
+    assert.match(operation.host.target, /^browser\.[A-Za-z]+\.hasBrand$/u, operation.id);
+    assert.equal(operation.result.lean, "Bool", operation.id);
   }
 });

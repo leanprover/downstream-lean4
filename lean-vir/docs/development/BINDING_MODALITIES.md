@@ -206,8 +206,9 @@ Unsupported TypeScript shapes fail generation rather than becoming opaque Lean
 types. Descriptors distinguish `null`, `undefined`, and nullish absence:
 `Lean.Vir.Js.Nullable` represents `T | null`; `Lean.Vir.Js.UndefinedOr`
 represents `T | undefined` when the profile opts in via
-`resource.undefinedOrConstructor`. Nullish unions (`T | null | undefined`) and
-optional properties remain rejected.
+`resource.undefinedOrConstructor`. An absent number or boolean keeps the
+JavaScript value, so `number | null` is `Lean.Vir.Js.Nullable (Lean.Vir.Js Float)`.
+Nullish unions (`T | null | undefined`) and optional properties remain rejected.
 
 ## Property Selection
 
@@ -311,7 +312,7 @@ Protocols whose provider is one exact JS access may declare `access` so
 - `static`: calls `owner.member`;
 - `global`: returns the named host global (throwing if missing);
 - `call-global`: invokes the named host global function;
-- `brand`: returns its sole argument if a native getter accepts it, else `null`
+- `brand`: returns a Boolean indicating whether a native getter accepts its argument
   (internal to generated [Checked Casts](#checked-casts); not directly
   configurable).
 
@@ -341,10 +342,12 @@ prototype-only fakes and accepting cross-realm instances, neither of which
   the including classes in the pinned declarations exactly.
 - Pick a cheap, widely shipped attribute; browser cast tests verify every brand
   at runtime because TypeScript cannot confirm browser internal slots.
-- Each brand generates a VIR-owned protocol `browser.<view>.cast`, a private
-  `castRaw` import, and a `Js.Cast` instance under the view's owning group.
+- Each brand generates a private Boolean import `browser.<view>.hasBrand`.
+  `Js.Cast.ofPredicate` reuses the original handle on success. Returning
+  the object from the predicate would let the host's Promise check read
+  its `then` property and potentially throw during narrowing.
 
-## Exceptions
+## Binding overrides
 
 `generation.exceptions` is keyed by operation ID (host target for direct
 operations), requires a non-empty `reason`, and may override only receiver
@@ -352,23 +355,23 @@ operations), requires a non-empty `reason`, and may override only receiver
 result ownership, or effect. Unknown IDs/arguments, unsupported fields, unsafe
 borrowed lifetimes, and exceptions on immediates fail generation.
 
-Use exceptions for bridge policy TypeScript cannot express (such as `consumed`
-terminal handles), not to restate profile defaults. Omitting the optional
-`semantics` field leaves the operation visibly `unreviewed`.
+Use overrides for bridge policy TypeScript cannot express (such as `consumed`
+terminal handles). Omitting the optional `semantics` field leaves the operation
+visibly `unreviewed`.
 
 ## Documented Throws
 
 Lean can catch the throw of any effectful binding
 ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). `generation.throws`
-(unrelated to `generation.exceptions` above) documents the known failures,
-keyed by host target:
+documents known failures by host target. These entries leave the binding
+and its behavior unchanged.
 
 - `failure` completes the sentence "Throws …" in the Lean documentation. It
   includes any change the member makes before it throws.
 - `names` lists the error `name` values the member can throw. The Chromium
-  check `smokeBrowserDocumentedThrows` triggers each entry once, except the
-  tainted canvas of `toDataURL`, and requires one of its names. It does not
-  confirm every listed name.
+  check `smokeBrowserDocumentedThrows` exercises every documented target and
+  checks the thrown name against that target's list. It triggers one
+  representative failure per target. It does not exercise every listed name.
 
 Entries for unknown targets, casts or pure bindings fail generation. Most
 bindings have no entry: the list covers the failures reviewed so far, not every

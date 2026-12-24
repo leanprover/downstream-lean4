@@ -355,6 +355,26 @@ test("undefined and nullish options fail closed instead of using Js.Nullable", (
   );
 });
 
+test("nullable numbers and booleans keep the JavaScript value", () => {
+  const profile = structuredClone(generation);
+  profile.abiProfile.resource.undefinedOrConstructor = "Lean.Vir.Js.UndefinedOr";
+  Object.assign(profile.abiProfile.types, {
+    number: { lean: "Float", representation: "immediate" },
+    boolean: { lean: "Bool", representation: "immediate" },
+  });
+  const option = (absence, name) => ({ kind: "option", absence, element: { kind: "primitive", name } });
+  const number = leanType(option("null", "number"), profile);
+  assert.equal(number.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js Float)");
+  assert.equal(number.representation, "js-resource");
+  assert.equal(leanType(option("null", "boolean"), profile).lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js Bool)");
+  assert.equal(leanType(option("undefined", "number"), profile).lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)");
+  assert.equal(leanType(option("undefined", "boolean"), profile).lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)");
+  assert.equal(leanType({ kind: "primitive", name: "number" }, profile).lean, "Float");
+  assert.equal(leanType({ kind: "primitive", name: "boolean" }, profile).lean, "Bool");
+  assert.throws(() => leanType(option("null", "void"), profile),
+    /nullable values require a JavaScript resource, number or boolean/u);
+});
+
 test("optional properties fail closed before accessor generation", () => {
   const optionalDescriptors = structuredClone(descriptors);
   optionalDescriptors.get("widget").symbols.find((symbol) =>

@@ -114,9 +114,14 @@ All `JsValue` pairs run in `RuntimeM`:
   `Js.String.fromAny`, `Js.Number.fromAny`, and `Js.Boolean.fromAny` check
   primitive kinds without coercing boxed primitives (throwing `TypeError` on
   mismatch; `isString`/`isNumber`/`isBoolean` return `Bool`).
-- **Nullable / UndefinedOr:** `Js.Nullable α` (`isNull`, `toOption`, `get`,
-  `ofOption`) checks `null` in Wasm without copying; `Js.UndefinedOr α` tracks
-  `undefined` distinctly.
+- **Nullable / UndefinedOr** — `Js.Nullable α` (`isNull`, `toOption`, `get`,
+  `ofOption`) checks for `null` in Wasm. `Js.UndefinedOr α` checks for
+  `undefined` in the host, so its `as?` needs a monad that can lift `RuntimeM`,
+  such as `DomM`. On either wrapper, `x.as? View` returns `none` for
+  its missing value before calling the target's `Js.Cast` check. All other
+  values go to that check unchanged. Use `toOption` before narrowing when
+  you need to distinguish absence from a failed cast.
+  `Js.UndefinedOr (Js.Nullable α)` represents `T | null | undefined`.
 - **Functions & callbacks:** `Js.Function0`–`Js.Function3` represent native JS
   functions (`f.call` / `f.callVoid` with no `this`). Convert Lean closures
   explicitly with `Js.Function.ofLean0`/`ofLean`/`ofLean2`/`ofLean3` and their

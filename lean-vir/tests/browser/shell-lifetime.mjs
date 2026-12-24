@@ -130,7 +130,7 @@ function instrumentShellSource(source, withoutRemovalInvalidation) {
     return globalThis.__shellTest.afterLoadRuntimeService(unobservedLoadRuntimeService(options));
   }
   async function unobservedLoadRuntimeService(`);
-  return observed;
+  return `${observed}\nexport { FatalRuntimeBoundary };`;
 }
 
 async function runPendingRemovalControl(cdp, bundle, wasmBase64, packageBase64) {

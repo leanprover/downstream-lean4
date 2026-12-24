@@ -116,14 +116,14 @@ function checkGlobalForward(target, forward, operation) {
       installed(() => {
         for (const [, Branded] of owners) {
           const value = new Branded();
-          assert.equal(forward(value), value, target);
-          assert.equal(forward(Object.create(Branded.prototype)), null, target);
+          assert.equal(forward(value), true, target);
+          assert.equal(forward(Object.create(Branded.prototype)), false, target);
         }
-        assert.equal(forward({}), null, target);
+        assert.equal(forward({}), false, target);
       });
-      assert.equal(forward(new owners[0][1]()), null, `${target} without its global`);
+      assert.equal(forward(new owners[0][1]()), false, `${target} without its global`);
       // A global function without a prototype object, as a mock might install.
-      assert.equal(withGlobal(owners[0][0], () => {}, () => forward(new owners[0][1]())), null,
+      assert.equal(withGlobal(owners[0][0], () => {}, () => forward(new owners[0][1]())), false,
         `${target} with a prototype-less global`);
       return;
     }

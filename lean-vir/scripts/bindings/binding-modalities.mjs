@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { isEffectfulInterfaceEffect } from "../../web/src/runtime/interface-effects.js";
 import {
   leanBinderIdentifier,
   validateLeanIdentifier,
@@ -394,14 +395,24 @@ function nullableResource(shape, generation, profile, context, symbols) {
     );
   }
   const element = translateType(shape.element, generation, profile, context, symbols);
-  if (element.representation !== "js-resource") {
-    throw new Error(`${context} nullable values require a JavaScript resource element`);
+  // An immediate number or boolean has no room for null, so the binding keeps
+  // the JavaScript value: `number | null` is `Js.Nullable (Js Float)`.
+  const boxed = element.representation === "immediate" && ["Bool", "Float"].includes(element.lean);
+  if (element.representation !== "js-resource" && !boxed) {
+    throw new Error(`${context} nullable values require a JavaScript resource, number or boolean element`);
   }
+  const lean = boxed ? `${profile.resource.constructor} ${element.lean}` : element.lean;
   return translatedType(
-    `${constructor} ${element.lean.includes(" ") ? `(${element.lean})` : element.lean}`,
+    `${constructor} ${lean.includes(" ") ? `(${lean})` : lean}`,
     "js-resource",
     [
       ...element.provenance,
+      ...(boxed
+        ? [typeProvenance(
+          "generation.abiProfile.resource.constructor",
+          `resource constructor ${profile.resource.constructor}`,
+        )]
+        : []),
       typeProvenance(
         `generation.abiProfile.resource.${constructorKey}`,
         `${absence} resource constructor ${constructor}`,
@@ -1425,10 +1436,6 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
   return operations;
 }
 
-// Effects whose Lean monad can catch a JavaScript throw. A throw from a pure
-// import retires the runtime instead.
-const catchableEffects = new Set(["runtime", "dom", "react"]);
-
 // Attaches the known failures that `generation.throws` documents to their
 // operation records.
 export function attachThrows(operations, generation) {
@@ -1440,7 +1447,7 @@ export function attachThrows(operations, generation) {
     const operation = byTarget.get(target);
     if (operation === undefined) throw new Error(`${context} names no generated operation`);
     if (operation.access?.kind === "brand") throw new Error(`${context} documents a cast, which never throws`);
-    if (!catchableEffects.has(operation.effect?.id)) {
+    if (!isEffectfulInterfaceEffect(operation.effect?.id)) {
       throw new Error(`${context} has effect ${operation.effect?.id}, whose throw Lean cannot catch`);
     }
     if (!object(entry)) throw new Error(`${context} must be an object`);

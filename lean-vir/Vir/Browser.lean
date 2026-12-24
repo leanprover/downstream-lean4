@@ -168,8 +168,7 @@ follows browser semantics.
 Reference: [MDN `Event.target`](https://developer.mozilla.org/en-US/docs/Web/API/Event/target).
 -/
 def targetOption (event : @& Event) : DomM (Option Element) := do
-  let some target := Js.Nullable.toOption (← getTarget event) | return none
-  target.as? Element
+  (← event.getTarget).as? Element
 
 /--
 Returns the current event target as a DOM element when the current target is an
@@ -182,8 +181,7 @@ stronger event lifetime.
 Reference: [MDN `Event.currentTarget`](https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget).
 -/
 def currentTargetOption (event : @& Event) : DomM (Option Element) := do
-  let some target := Js.Nullable.toOption (← getCurrentTarget event) | return none
-  target.as? Element
+  (← event.getCurrentTarget).as? Element
 
 /--
 Returns the current input element for an input-like event.
@@ -194,9 +192,7 @@ current target is not an element.
 def inputElement? (event : @& Event) : DomM (Option HTMLInputElement) := do
   match ← currentTargetOption event with
   | some element => element.as? HTMLInputElement
-  | none =>
-      let some element ← targetOption event | return none
-      element.as? HTMLInputElement
+  | none => (← event.getTarget).as? HTMLInputElement
 
 end Event
 

@@ -198,8 +198,9 @@ one cleanup list per signal and one dismissal stack per document.
   bindings (`browser.document.*`, `browser.element.*`, `browser.event.*`,
   `browser.domTokenList.*`, `browser.cssStyleDeclaration.*`,
   `browser.htmlInputElement.*`, `browser.history.*`, `browser.location.*`,
-  `browser.url.*`, `browser.window.*`), generated `browser.<view>.cast`
-  (cross-frame native brand checks returning exact value or `null`), graphics
+  `browser.url.*`, `browser.window.*`), generated `browser.<view>.hasBrand`
+  (cross-frame native predicates returning a Boolean so Lean keeps the
+  original handle without reading `then`), graphics
   (`browser.htmlCanvasElement.*`, `browser.canvas2d.*`,
   `browser.canvasGradient.*`, `browser.imageData.*`, `browser.path2D.*`,
   `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,

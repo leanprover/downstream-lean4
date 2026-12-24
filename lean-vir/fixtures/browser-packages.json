@@ -80,6 +80,7 @@
             "HostInterop.querySelectorAllArrayCount",
             "HostInterop.querySelectorAllFirstText",
             "HostInterop.invalidSelectorRecovery",
+            "HostInterop.inputSelection",
             "HostInterop.querySelectorAllCountLoop",
             "HostInterop.elementQuerySelectorAllCount",
             "HostInterop.elementQuerySelectorText",

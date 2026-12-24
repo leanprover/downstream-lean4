@@ -129,6 +129,18 @@ async function checkProviders(name, input, { createBrowserHostBindings }) {
     assert.throws(() => split.call("TypedCatch.selectorError", element(other), "[["), e => e === other);
     class Sub extends DOMException {}
     assert.equal(split.call("TypedCatch.selectorError", element(new Sub("x", "SyntaxError")), "[["), "SyntaxError");
+    // A cast must not send the caught object through the host result's
+    // Promise check. Even reading a subclass's `then` can throw another error.
+    class WithGetter extends DOMException {
+      get then() { throw new Error("unexpected then read"); }
+    }
+    class WithMethod extends DOMException {
+      then() { throw new Error("unexpected then call"); }
+    }
+    for (const Type of [WithGetter, WithMethod]) {
+      const error = new Type("bad selector", "SyntaxError");
+      assert.equal(split.call("TypedCatch.selectorError", element(error), "[["), "SyntaxError");
+    }
     for (const value of [42, "SyntaxError", { name: "SyntaxError" }, new Proxy(new DOMException("x"), {})]) {
       assert.throws(() => split.call("TypedCatch.selectorError", element(value), "[["),
         e => Object.is(e, value));

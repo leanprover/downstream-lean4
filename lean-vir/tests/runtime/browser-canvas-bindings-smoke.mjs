@@ -65,16 +65,16 @@ Object.defineProperty(globalThis, "HTMLCanvasElement", {
 });
 const canvas = new FakeHTMLCanvasElement();
 const canvasBindings = createBrowserCanvasHostBindings();
-assert.equal(canvasBindings["browser.htmlCanvasElement.cast"](canvas), canvas);
-assert.equal(canvasBindings["browser.htmlCanvasElement.cast"]({}), null);
+assert.equal(canvasBindings["browser.htmlCanvasElement.hasBrand"](canvas), true);
+assert.equal(canvasBindings["browser.htmlCanvasElement.hasBrand"]({}), false);
 assert.equal(
-  canvasBindings["browser.htmlCanvasElement.cast"](
+  canvasBindings["browser.htmlCanvasElement.hasBrand"](
     Object.create(FakeHTMLCanvasElement.prototype),
   ),
-  null,
+  false,
 );
 delete globalThis.HTMLCanvasElement;
-assert.equal(canvasBindings["browser.htmlCanvasElement.cast"](canvas), null);
+assert.equal(canvasBindings["browser.htmlCanvasElement.hasBrand"](canvas), false);
 globalThis.HTMLCanvasElement = FakeHTMLCanvasElement;
 assert.equal(canvasBindings["browser.htmlCanvasElement.getWidth"](canvas), 300);
 assert.equal(

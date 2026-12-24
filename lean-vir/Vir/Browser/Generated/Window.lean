@@ -313,7 +313,7 @@ opaque getProtocol
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
 @[vir_js "browser.location.replace"]
 opaque replace
     (location : @& Location)

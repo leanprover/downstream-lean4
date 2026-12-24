@@ -32,6 +32,14 @@ const runtimeBoundaries = new WeakMap();
 // These are Lean string values, not BOM-prefixed text files.
 const textDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
+// A JavaScript throw can be any value, including undefined. A boxed frame
+// distinguishes those values from an empty frame without coercing them.
+function rethrowCallFrameOutcome(runtime, frame) {
+  if (runtime.failure !== null) throw runtime.failure;
+  const uncaught = frame?.uncaught;
+  if (uncaught !== null && uncaught !== undefined) throw uncaught.value;
+}
+
 // Runtime for one Wasm instance; applications construct it through the public
 // factory, which always supplies hostState and owns instance setup/retirement.
 // Omitted state/partial exports support focused ABI harness fixtures, not the
@@ -165,22 +173,16 @@ export class VirRuntime {
 
       initializationStarted = true;
       const frame = hostState?.beginCallFrame() ?? null;
+      // An initializer can dispose the runtime or throw a JS value via RuntimeM.run.
       let finished;
       try {
         try {
           finished = this.exports.vir_finish_ir_package_set();
         } catch (error) {
-          if (this.failure !== null) throw this.failure;
-          if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
-            throw frame.uncaught.value;
-          }
+          rethrowCallFrameOutcome(this, frame);
           throw error;
         }
-        if (this.failure !== null) throw this.failure;
-        // An initializer can dispose the runtime or throw a JS value via RuntimeM.run.
-        if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
-          throw frame.uncaught.value;
-        }
+        rethrowCallFrameOutcome(this, frame);
       } finally {
         if (frame !== null) hostState.endCallFrame(frame);
       }
@@ -504,18 +506,12 @@ export class VirRuntime {
           }
         }
       } catch (error) {
-        if (this.failure !== null) throw this.failure;
-        if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
-          throw frame.uncaught.value;
-        }
+        rethrowCallFrameOutcome(this, frame);
         throw error;
       }
 
       decodeStarted = timing?.beginPhase();
-      if (this.failure !== null) throw this.failure;
-      if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
-        throw frame.uncaught.value;
-      }
+      rethrowCallFrameOutcome(this, frame);
       this.requireLiveRuntime();
       if (resultObj === 0) {
         // A caught reentrant call can leave its diagnostic behind even when
@@ -594,16 +590,10 @@ export class VirRuntime {
             cell.object, plan.effect, argvPtr, argc,
           );
         } catch (error) {
-          if (this.failure !== null) throw this.failure;
-          if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
-            throw frame.uncaught.value;
-          }
+          rethrowCallFrameOutcome(this, frame);
           throw error;
         }
-        if (this.failure !== null) throw this.failure;
-        if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
-          throw frame.uncaught.value;
-        }
+        rethrowCallFrameOutcome(this, frame);
         this.requireLiveRuntime();
         if (resultObj === 0) {
           const message = typeof this.exports.vir_closure_call_error_size === "function"

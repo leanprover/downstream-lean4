@@ -589,7 +589,7 @@ assert.ok(canvasElement?.generatedOperations.some((operation) =>
   operation.id === "browser.htmlCanvasElement.getContext2D" &&
   operation.typescript.kind === "method"));
 assert.ok(canvasElement?.generatedOperations.some((operation) =>
-  operation.id === "browser.htmlCanvasElement.cast" &&
+  operation.id === "browser.htmlCanvasElement.hasBrand" &&
   operation.typescript.kind === "protocol"));
 
 const editor = roots.find((root) =>

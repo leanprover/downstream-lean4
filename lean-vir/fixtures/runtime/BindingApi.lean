@@ -670,6 +670,9 @@ example (s : Js.String) (n : Js Float) (b : Js Bool) : RuntimeM Js.String :=
 example (value : Js.Any) : RuntimeM (Option Js.String) := Js.cast? value
 example (value : Js.Any) : RuntimeM (Option (Js Float)) := Js.cast? value
 
+example (value : Js.UndefinedOr Element) : DomM (Option HTMLInputElement) :=
+  value.as? HTMLInputElement
+
 example (value : HTMLCanvasElement) : DOMNode := value
 
 example (buffer : Js.ArrayBuffer) : Js.ObjectRef := buffer

@@ -21,7 +21,7 @@ test("each documented failure names an effectful binding and exact error names",
   assert.deepEqual(matches.throws, entry);
   for (const [target, invalid, message] of [
     ["browser.element.missing", entry, /browser\.element\.missing names no generated operation/u],
-    ["browser.element.cast", entry, /documents a cast, which never throws/u],
+    ["browser.element.hasBrand", entry, /documents a cast, which never throws/u],
     ["browser.element.matches", null, /must be an object/u],
     ["browser.element.matches", { names: ["SyntaxError"] }, /must describe its failure/u],
     ["browser.element.matches", { failure: "  ", names: ["SyntaxError"] }, /must describe its failure/u],
@@ -37,15 +37,35 @@ test("each documented failure names an effectful binding and exact error names",
   const pure = { ...fresh("browser.element.matches"), effect: { id: "pure" } };
   assert.throws(() => attachThrows([pure], { throws: { "browser.element.matches": entry } }),
     /has effect pure, whose throw Lean cannot catch/u);
+  const unknown = { ...pure, effect: { id: "unknown" } };
+  assert.throws(() => attachThrows([unknown], { throws: { "browser.element.matches": entry } }),
+    /effect must be one of/u);
   assert.throws(() => attachThrows([], { throws: null }), /throws must be an object/u);
 });
 
-test("the Lean documentation repeats every documented failure", async () => {
-  const families = await Promise.all(["Canvas", "Dom", "Events", "Window", "WebGL"].map((family) =>
-    readFile(new URL(`../../Vir/Browser/Generated/${family}.lean`, import.meta.url), "utf8")));
-  const lean = families.join("\n");
+test("each generated Lean declaration documents its own failures", async () => {
+  const families = new Map(await Promise.all(Object.keys(config.generation.families).map(async (family) =>
+    [family, await readFile(new URL(`../../Vir/Browser/Generated/${family}.lean`, import.meta.url), "utf8")])));
+  const lean = [...families.values()].join("\n");
   assert.match(lean, /Throws a SyntaxError DOMException for an invalid selector\./u);
+  for (const [target, { failure }] of Object.entries(config.generation.throws)) {
+    const operation = byTarget.get(target);
+    const family = Object.entries(config.generation.families)
+      .find(([, groups]) => groups.includes(operation.group))?.[0];
+    assert.ok(family, `${target} belongs to a generated Lean family`);
+    const source = families.get(family);
+    const marker = `@[vir_js "${target}"]`;
+    const position = source.indexOf(marker);
+    assert.notEqual(position, -1, `${target} has a generated Lean declaration`);
+    assert.equal(source.indexOf(marker, position + marker.length), -1, `${target} appears once in its generated family`);
+    const commentStart = source.lastIndexOf("/--", position);
+    const commentEnd = source.indexOf("-/", commentStart);
+    assert.ok(commentStart >= 0 && commentEnd > commentStart && commentEnd < position,
+      `${target} has a documentation comment`);
+    assert.equal(source.slice(commentEnd + 2, position).trim(), "", `${target} follows its comment`);
+    const comment = source.slice(commentStart, commentEnd).replace(/\s+/gu, " ");
+    assert.ok(comment.includes(`Throws ${failure}.`), `${target} has its own generated failure note`);
+  }
   const entries = Object.values(config.generation.throws);
-  for (const { failure } of entries) assert.ok(lean.includes(`Throws ${failure}.`), failure);
   assert.equal(lean.split(/\bThrows an? [A-Z]/u).length - 1, entries.length);
 });
