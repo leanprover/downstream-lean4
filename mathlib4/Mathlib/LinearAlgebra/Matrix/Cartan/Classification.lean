@@ -379,7 +379,7 @@ lemma IsGeneralizedCartan.dynkinGraph_adj {i j : ι} :
 connected. -/
 lemma IsGeneralizedCartan.isIndecomposable_iff_connected [Finite ι] [Nonempty ι] :
     M.IsIndecomposable ↔ M.dynkinGraph.Connected := by
-  have : Std.Symm fun i j ↦ M i j ≠ 0 := ⟨fun i j ↦ (hM.zero_comm i j).not.mp⟩
+  have : Std.Symm fun i j ↦ M i j ≠ 0 := ⟨fun {i j} ↦ (hM.zero_comm i j).not.mp⟩
   rw [isIndecomposable_iff_reflTransGen, SimpleGraph.connected_iff, and_iff_left ‹_›,
     SimpleGraph.Preconnected, dynkinGraph, SimpleGraph.reachable_fromRel_eq_reflTransGen]
 
