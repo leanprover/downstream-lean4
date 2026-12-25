@@ -58,7 +58,7 @@ lemma IsEdgeReachable.trans (h1 : G.IsEdgeReachable k u v) (h2 : G.IsEdgeReachab
 
 instance : IsEquiv V (G.IsEdgeReachable k) where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
 @[gcongr]

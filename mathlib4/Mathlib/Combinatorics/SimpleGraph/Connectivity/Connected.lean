@@ -179,10 +179,10 @@ variable (G)
 
 instance : IsEquiv V G.Reachable where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
-@[deprecated Equivalence.of_isEquiv +typeChanged (since := "2026-09-09")]
+@[deprecated Std.Equiv.of_isEquiv +typeChanged (since := "2026-09-09")]
 theorem reachable_is_equivalence : Equivalence G.Reachable :=
   .of_isEquiv G.Reachable
 
