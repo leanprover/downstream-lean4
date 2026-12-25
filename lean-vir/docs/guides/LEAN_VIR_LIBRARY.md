@@ -81,7 +81,9 @@ def labelProps (name : String) : RuntimeM Js.Object := do
   property `key : Js.String` once, binds `this` to `receiver`, and passes
   `Js.Array Js.Any` (prefer typed bindings for known signatures).
 - **Collections:** Indexed by full element view (`Js.Array Element`,
-  `Js.NodeList Element`, or Lean `Array Element`). `Js.NodeList.toArray` copies
+  `Js.NodeList Element`, or Lean `Array Element`). `for x in list do ...` loops over
+  a `Js.Array` or `Js.NodeList` as `for...of` does, reading each entry when the loop
+  reaches it. It ignores a custom `Symbol.iterator`. `Js.NodeList.toArray` copies
   to `Js.Array α`; `toLeanArray` materializes a Lean `Array α`. `Js.Array.get`
   takes a `Float` index (unchecked: sparse/missing slots remain `undefined`);
   `Js.NodeList.item` returns `Js.Nullable`. `filter`, `find`, `some`, `every`,

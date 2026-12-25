@@ -589,6 +589,40 @@ try {
         bare.namespaceURI === null && bare.localName === 'plain' && math instanceof MathMLElement &&
         badName.name === 'InvalidCharacterError' && now >= before && now <= performance.now();
 
+      const loops = run => {
+        const root = document.createElement('section');
+        root.innerHTML = '<img><img skip><img>';
+        document.body.append(root);
+        const values = [1, , 'x', root, 'after'];
+        const seen = [...run(root, root.childNodes, values)];
+        root.remove();
+        // Nodes differ between the two runs, so compare their places.
+        return JSON.stringify([seen.map(value => value instanceof Node ? 'node ' + [...root.childNodes].indexOf(value) : String(value)),
+          root.childNodes.length, values.length]);
+      };
+      const nativeLoops = loops((root, live, values) => {
+        const seen = [];
+        for (const image of root.querySelectorAll('img')) { if (image.hasAttribute('skip')) continue; seen.push(image); }
+        for (const node of live) { seen.push(node); if (live.length < 6) root.append(document.createElement('i')); }
+        for (const value of values) { if (value === root) break; seen.push(value); if (values.length < 6) values.push(value); }
+        for (const value of values) { seen.push(value); if (values.length < 8) values.push(value); }
+        for (const rect of root.getClientRects()) seen.push(rect.width);
+        return seen;
+      });
+      const drain = run => {
+        const root = document.createElement('p');
+        root.innerHTML = '<b></b><i></i><u></u><s></s><q></q>';
+        return [...run(root, root.childNodes)].map(node => node.localName).join();
+      };
+      const nativeDrain = drain((root, live) => {
+        const seen = [];
+        for (const node of live) { seen.push(node); node.remove(); }
+        return seen;
+      });
+      const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops).slice(1).join() === '6,8' &&
+        loops((...args) => call('loopLists', ...args)) === nativeLoops &&
+        nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
+
       const optionTarget = new EventTarget();
       const optionLog = [], optionReports = [];
       const nativeAdd = optionTarget.addEventListener;
@@ -717,7 +751,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -740,7 +774,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, typedElements: true, typedQueries: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedQueries: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

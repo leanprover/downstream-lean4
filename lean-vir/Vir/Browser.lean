@@ -136,7 +136,7 @@ class Selector {σ : Type} (selector : σ) (view : outParam Type) where
 /-- Checks every element of a list, which keeps its identity. -/
 def Internal.narrowTags [JsHandleView view] [Js.Cast DomM view] (tag : String)
     (elements : Js.NodeList Element) : DomM (Js.NodeList view) := do
-  for element in ← elements.toLeanArray do
+  for element in elements do
     let _ : view ← Internal.narrowTag tag element
   return JsHandleView.unsafeCast elements
 
@@ -261,6 +261,11 @@ instance (priority := high) : HandlerArg event Event := ⟨fun _ => pure⟩
 instance (priority := low) [JsHandleView event] [JsHandleView parent] [Js.Extends event parent]
     [base : HandlerArg parent arg] : HandlerArg event arg where
   fromEvent narrow := base.fromEvent fun event => return JsHandleView.unsafeCast (← narrow event)
+
+/-- `for rect in rects do ...` is `for (const rect of rects)`. -/
+@[inline] instance [Monad m] [MonadLiftT DomM m] : ForIn m DOMRectList DOMRect where
+  forIn rects := Js.Internal.forEntries fun index => liftM (m := DomM) do
+    return (← rects.item index).toOption
 
 namespace EventTarget
 

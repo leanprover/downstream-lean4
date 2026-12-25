@@ -161,6 +161,39 @@ public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
     ← failure (doc.createElementNS "http://www.w3.org/2000/svg" "a b"),
     Js.erase (← JsValue.ofFloat (← (← Performance.current).now))]
 
+/-- Loops over JavaScript lists, for comparison with `for...of`. -/
+@[vir_export]
+public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : Js.Array Js.Any) :
+    DomM (Js.Array Js.Any) := do
+  let seen : Js.Array Js.Any ← Js.Array.empty
+  for image in ← root.querySelectorAll "img" do
+    if ← image.hasAttribute (← js#"skip") then continue
+    discard <| seen.push (Js.erase image)
+  for node in live do
+    discard <| seen.push (Js.erase node)
+    if (← live.length) < 6 then
+      discard <| root.appendChild (← (← Document.current).createElement "i")
+  for value in values do
+    if ← Js.strictEqual value root then break
+    discard <| seen.push value
+    if (← values.length) < 6 then discard <| values.push value
+  -- No `break` here, so this loop reaches the entries it adds.
+  for value in values do
+    discard <| seen.push value
+    if (← values.length) < 8 then discard <| values.push value
+  for rect in ← root.getClientRects do
+    discard <| seen.push (Js.erase (← JsValue.ofFloat (← rect.getWidth)))
+  return seen
+
+/-- Removes nodes from a live list during the loop, which skips every other node. -/
+@[vir_export]
+public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js.Array DOMNode) := do
+  let seen : Js.Array DOMNode ← Js.Array.empty
+  for node in live do
+    discard <| seen.push node
+    discard <| root.removeChild node
+  return seen
+
 /-- Listens with each option. -/
 @[vir_export]
 public def listenOptions (target : @& EventTarget) (signal : AbortSignal)

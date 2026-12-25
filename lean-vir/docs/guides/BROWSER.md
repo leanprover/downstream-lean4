@@ -64,6 +64,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   does not see the literal and gives an `Element`.
   All of them take a Lean `String`, or a `Js.String` that you want to reuse.
   A `Js.String` always gives an `Element`.
+  Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`.
   VIR checks the element, where TypeScript trusts the name. An element of another
   type throws a `TypeError`, for example when `querySelector "a"` finds an SVG
   link. Use `(← root.querySelector (← js#"a")).as? HTMLAnchorElement` to handle both.

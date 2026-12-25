@@ -41,7 +41,7 @@ private def rovingMembers (root : Element) (items : Js.String) : DomM (Array Ele
     (← js#"a[href],button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=combobox]")
   if (Js.Nullable.toOption nested).isSome then return #[]
   let mut members := #[]
-  for item in ← Js.NodeList.toLeanArray (← root.querySelectorAll items) do
+  for item in ← root.querySelectorAll items do
     let some parent := Js.Nullable.toOption (← item.getParentElement) | continue
     unless ← Js.strictEqual parent root do continue
     unless (← item.as? HTMLElement).isSome do continue

@@ -305,6 +305,34 @@ Undefined gives `none` without running the check.
 
 end UndefinedOr
 
+/-- Loops until `entry` gives `none` for an index, as JavaScript's list iterators do. -/
+@[expose, inline] def Internal.forEntries [Monad m] (entry : Float → m (Option α)) (init : β)
+    (body : α → β → m (ForInStep β)) : m β := do
+  let mut state := init
+  let mut index : Float := 0
+  repeat
+    let some value ← entry index | break
+    match ← body value state with
+    | .done result => return result
+    | .yield next => state := next
+    index := index + 1
+  return state
+
+/-- `for value in array do ...` is `for (const value of array)`. It reads each entry
+when the loop reaches it, so it sees changes the body makes. A hole is `undefined`.
+Unlike in JavaScript, a custom `Symbol.iterator` is ignored. -/
+@[inline] instance [JsHandleView α] [Monad m] [MonadLiftT RuntimeM m] :
+    ForIn m (Lean.Vir.Js.Array α) α where
+  forIn array := Internal.forEntries fun index => liftM (m := RuntimeM) do
+    if index < (← Array.length array) then some <$> Array.get array index else return none
+
+/-- `for node in nodes do ...` is `for (const node of nodes)`. A live list can
+change during the loop, as in JavaScript. -/
+@[inline] instance [JsHandleView α] [Monad m] [MonadLiftT RuntimeM m] :
+    ForIn m (Lean.Vir.Js.NodeList α) α where
+  forIn nodes := Internal.forEntries fun index => liftM (m := RuntimeM) do
+    return Nullable.toOption (← NodeList.item nodes index)
+
 namespace Array
 
 /-- Builds a native JavaScript array from JavaScript-owned values. -/

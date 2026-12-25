@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [js] Loop over a `Js.Array`, `Js.NodeList` or `DOMRectList` directly, with
+   `for img in ← root.querySelectorAll "img" do ...`. As with `for...of`, the
+   loop sees changes that its body makes to the list (#404).
  - [browser] `querySelectorAll "img"` and `createElementNS` with the SVG or HTML
    namespace now give typed elements, as in TypeScript. `addEventListener` takes
    `(once := true)` and `(passive := true)`, and `(← Performance.current).now`
