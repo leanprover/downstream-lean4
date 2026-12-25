@@ -8,6 +8,7 @@ module
 
 public import Vir.Js
 public import Vir.Browser.Generated
+public import Vir.Browser.Fetch
 
 public section
 
@@ -17,6 +18,9 @@ namespace Lean.Vir.Browser
 instance (priority := low) [JsHandleView α] [Js.Cast RuntimeM α] : Js.Cast DomM α where
   expected := Js.Cast.expected (m := RuntimeM) (target := α)
   check value := liftM (Js.Cast.check (m := RuntimeM) (target := α) value)
+
+instance : Js.CallbackM DomM where
+  toRuntime := DomM.toRuntime
 
 namespace DomM
 
@@ -29,31 +33,13 @@ namespace DomM
 @[inline] def domAction (action : DomM Unit) : DomM (Js.Function0 Unit) :=
   Js.Function.ofLean0Void action.toRuntime
 
-/-- Runs the selected DOM callback when the input Promise settles and returns the native chain. -/
+/-- Runs one of two callbacks when the promise settles, as `promise.then(f, g)`
+does in JavaScript. Unlike `then` followed by `catch`, `onRejected` does not see
+errors thrown by `onFulfilled`. -/
 @[inline] def onSettled [JsHandleView α] (promise : Js.Promise α)
-    (onFulfilled : α → DomM Unit) (onRejected : Js.Any → DomM Unit) :
+    (onFulfilled : α → DomM Unit) (onRejected : Lean.Vir.Error → DomM Unit) :
     DomM (Js.Promise Js.Undefined) := do
-  promise.thenVoidWithRejection (← domCallback onFulfilled) (← domCallback onRejected)
-
-/-- Runs a DOM action on fulfillment and resolves the native chain with its value. -/
-@[inline] def thenValue [JsHandleView α] [JsHandleView β] (promise : Js.Promise α)
-    (onFulfilled : α → DomM β) : DomM (Js.Promise β) := do
-  promise.thenValue (← Js.Function.ofLean fun value => (onFulfilled value).toRuntime)
-
-/-- Runs a DOM action on fulfillment and adopts its returned Promise. -/
-@[inline] def thenPromise [JsHandleView α] (promise : Js.Promise α)
-    (onFulfilled : α → DomM (Js.Promise β)) : DomM (Js.Promise β) := do
-  promise.thenPromise (← Js.Function.ofLean fun value => (onFulfilled value).toRuntime)
-
-/-- Runs a DOM action on fulfillment and resolves the chain with undefined. -/
-@[inline] def thenVoid [JsHandleView α] (promise : Js.Promise α)
-    (onFulfilled : α → DomM Unit) : DomM (Js.Promise Js.Undefined) := do
-  promise.thenVoid (← domCallback onFulfilled)
-
-/-- Handles the native rejection in a DOM action and adopts its returned Promise. -/
-@[inline] def catchPromise (promise : Js.Promise α)
-    (onRejected : Js.Any → DomM (Js.Promise α)) : DomM (Js.Promise α) := do
-  promise.catchPromise (← Js.Function.ofLean fun reason => (onRejected reason).toRuntime)
+  promise.thenVoidWithRejection (← domCallback onFulfilled) (← domCallback fun reason => onRejected (.js reason))
 
 /-- Observes one native element. The caller owns the returned observer and
 disconnects it when observations are no longer needed. -/

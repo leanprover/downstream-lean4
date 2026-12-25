@@ -98,7 +98,7 @@ inductive LocationWrite where
 @[vir_export] def onSettled (promise : Js.Promise Js.Any)
     (fulfilled rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
   DomM.onSettled promise (fun value => fulfilled.callVoid value)
-    (fun reason => rejected.callVoid reason)
+    (fun error => do rejected.callVoid (← error.toJs))
 
 @[vir_export] def makeAction (callback : Js.Function0 Unit) : DomM (Js.Function0 Unit) :=
   DomM.domAction (Js.Function.call0Void callback)

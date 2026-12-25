@@ -1,6 +1,18 @@
 # unreleased
 ------------------------------
 
+ - [browser] Make requests with `fetch url (method := "POST") (body := text)`.
+   Options are named and checked. The body can be text, bytes, `FormData`,
+   `URLSearchParams` or a `Blob`, and headers are pairs or `Headers`, which all
+   have Lean bindings now. The previous `Fetch.fetch url (.ofJs init)` is
+   `Fetch.fetchWithInit url init`, where `init` is a `Js.Object`. Without
+   options, use `fetch url`. `querySelector "form"` gives an `HTMLFormElement` (#399).
+ - [browser] Chain promises with `promise.then fun value => ...` and
+   `promise.catch fun e => ...`, as in JavaScript. The callback is an ordinary
+   Lean function that returns a JavaScript value, a promise or nothing. They
+   replace `DomM.thenValue`, `DomM.thenPromise`, `DomM.thenVoid` and
+   `DomM.catchPromise`. The rejection callbacks of `catch` and `DomM.onSettled`
+   receive the `Error` that `try … catch e` gives, in place of `Js.Any` (#398).
  - [runtime] Pass `requireHostBindings: true` to reject a program with missing
    host bindings before any Lean code runs. The error lists every missing
    target. By default, a missing binding still throws only when Lean calls

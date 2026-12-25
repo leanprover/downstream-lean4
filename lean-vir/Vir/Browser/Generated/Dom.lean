@@ -677,6 +677,20 @@ private opaque hasBrand
 
 end HTMLElement
 
+namespace HTMLFormElement
+
+/-- Native protocol operation `browser.htmlFormElement.hasBrand`. -/
+@[vir_js "browser.htmlFormElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLFormElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLFormElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLFormElement" hasBrand
+
+end HTMLFormElement
+
 namespace HTMLImageElement
 
 /-- Native protocol operation `browser.htmlImageElement.hasBrand`. -/

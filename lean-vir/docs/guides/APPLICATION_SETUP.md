@@ -10,11 +10,11 @@ runnable project referenced below.
 
 Pin `lean_vir` in `lakefile.lean` to a published release commit and match its
 [lean-toolchain](../../examples/tutorials/quickstart/lean-toolchain) (Lean
-`v4.37.1` for VIR `v4.37.1`):
+`v4.37.1`):
 
 ```lean
 require lean_vir from git "https://github.com/leanprover/lean-vir.git" @
-  "18e93e5d9e06be19e9d2632783af710c03754dc7"
+  "f40862f2cfb6352280bdbee272dadaeb213c310f"
 ```
 
 Default runtime acquisition downloads the matching prebuilt interpreter via

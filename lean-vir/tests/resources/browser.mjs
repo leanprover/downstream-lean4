@@ -239,6 +239,20 @@ inventory.get("program.virres").bytes = nativeProgram;
 const requests = [];
 let override = null;
 const server = createServer((req, res) => {
+  const echo = new URL(req.url, "http://localhost").pathname;
+  if (echo === "/echo") {
+    // Everything the page chose about a request, with a stable multipart boundary.
+    const chunks = [];
+    req.on("data", chunk => chunks.push(chunk)).on("end", () => {
+      const { "content-type": type, "x-a": a, cookie, "cache-control": cache, "sec-fetch-mode": mode, priority } = req.headers;
+      const stable = text => text?.replace(/-{4,}\w+/g, "BOUNDARY");
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ url: req.url, method: req.method, type: stable(type), a, cookie, cache, mode, priority,
+        body: stable(Buffer.concat(chunks).toString("latin1")) }));
+    });
+    return;
+  }
+  if (echo === "/echo/slow") return; // Answers only by being aborted.
   requests.push(req.url);
   let path = new URL(req.url, "http://localhost").pathname;
   if (path.startsWith("/talk/nested/"))
@@ -398,6 +412,74 @@ try {
   });
   outcomes.push("URL loader: custom host imports, disabled defaults, precedence, failure and ownership PASS");
   inventory.set("priority.json", { bytes: Buffer.from('{"label":"VIR"}'), mediaType: "application/json" });
+  const typedFetch = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const nativeFetch = globalThis.fetch;
+    try {
+      document.cookie = 'who=lean; path=/';
+      const address = new URL('/echo', location.href).href;
+      // JavaScript converts a URL with its own toString.
+      const url = new class extends URL {
+        toString() { return super.toString() + '&page=2'; }
+      }('/echo?from=url', location.href);
+      const form = document.createElement('form');
+      form.innerHTML = '<input name="title" value="é"><input name="off" type="checkbox"><textarea name="t">x</textarea>';
+      const file = document.createElement('input');
+      file.type = 'file'; file.name = 'upload';
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['file text'], 'a.txt', { type: 'text/plain' }));
+      file.files = transfer.files;
+      form.append(file);
+      const headers = new Headers({ 'X-A': 'h' });
+      const bytes = new Uint8Array([9, 0, 255, 10, 9]);
+      const view = bytes.subarray(1, 4);
+      const pairs = [['Content-Type', 'application/json'], ['X-A', '1'], ['X-A', '2']];
+      const data = () => { const d = new FormData(); d.append('k', 'v'); return d; };
+      // Records the options each side passes, then makes the real request.
+      const record = async run => {
+        const options = [], slow = new AbortController();
+        globalThis.fetch = (target, init) => {
+          options.push(Object.fromEntries(Object.entries(init ?? {}).filter(([key]) => !['body', 'headers', 'signal'].includes(key))));
+          return nativeFetch(target, init);
+        };
+        const pending = run(new AbortController().signal, slow.signal);
+        globalThis.fetch = nativeFetch;
+        setTimeout(() => slow.abort(), 200);
+        const results = (await Promise.allSettled(pending)).map(({ status, value, reason }) =>
+          status === 'fulfilled' ? value : reason.message.startsWith('HTTP ') ? reason.message : reason.name + ': ' + reason.message);
+        return { options, results };
+      };
+      const lean = await record((signal, slow) =>
+        [...program.call('Vir.Resources.Test.fetchRequests', address, url, form, headers, bytes.buffer, view, signal, slow)]);
+      const post = (body, rest) => [url, { method: 'POST', body, ...rest }];
+      const js = await record((signal, slow) => [
+        [address], [address, { method: 'DELETE' }],
+        post('{"é":1}', { headers: pairs, signal }),
+        post(new FormData(form)), post(data(), { headers }),
+        [url, { method: 'PUT', body: new URLSearchParams([['q', 'a b&c'], ['q', 'é']]), headers: new Headers(pairs.slice(1)) }],
+        post(new Blob(['é'], { type: 'text/csv' })), post(new Blob([new Uint8Array([1, 200])])),
+        post(new Uint8Array([0, 255, 10])), post(address), post(bytes.buffer), post(view, { headers: { 'X-A': 'list' } }),
+        [url, { credentials: 'omit', cache: 'no-store', priority: 'low' }],
+        [url, { credentials: 'include', mode: 'same-origin', cache: 'reload', redirect: 'error', keepalive: true, priority: 'high', integrity: 'sha256-AAAA' }],
+        [url, { body: 'x' }], [url, { headers: [['not valid', '1']] }],
+        [address + '/missing'], [address + '/slow', { signal: slow }],
+      ].map(args => fetch(...args).then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })));
+      const objects = await Promise.all(program.call('Vir.Resources.Test.requestObjects', new Blob(['hé'], { type: 'text/x' })));
+      return { lean, js, objects };
+    } finally { globalThis.fetch = nativeFetch; program.dispose(); }
+  })()`);
+  assert.equal(typedFetch.js.results.length, 18);
+  assert.deepEqual(typedFetch.lean.results, typedFetch.js.results);
+  assert.deepEqual(typedFetch.lean.options, typedFetch.js.options);
+  const failures = typedFetch.js.results.filter(result => typeof result === "string").map(result => result.split(":")[0]);
+  assert.deepEqual(failures, ["TypeError", "TypeError", "TypeError", "HTTP 404", "AbortError"]);
+  assert.match(typedFetch.js.results[3].body, /filename="a\.txt"/u);
+  assert.deepEqual(typedFetch.objects, ["1, 2", "b, c", null, true, "a=1&a=3&b=2&c=%C3%A9+", ["1", "3"], null, 4,
+    true, "text/x", 3, "hé", true]);
+  outcomes.push("fetch options, headers, bodies and failures match JavaScript PASS");
   const browserBindings = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
@@ -545,7 +627,7 @@ try {
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
       const urlFields = call('inspectURL', relative, originalUrl);
-      const fetchPromise = call('fetchPriority', url.href, undefined);
+      const fetchPromise = call('fetchPriority', url.href, {});
       const response = await fetchPromise;
       const [ok, status] = call('inspectResponse', response);
       const jsonPromise = call('jsonResponse', response);
@@ -629,6 +711,57 @@ try {
   })()`);
   assert.deepEqual(standardBindings, { parser: true, fields: true, console: true, promise: true });
   outcomes.push("VIR-2b DOMParser, markup, URL, Console and DomM Promise composition PASS");
+
+  const promiseCallbacks = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    try {
+      const reason = new RangeError('no');
+      const settle = async promises => (await Promise.allSettled(promises)).map(({ status, value, reason: why }) =>
+        status === 'fulfilled' ? ['value', value] : why === reason ? ['same reason'] : ['error', why.message]);
+      const leanSeen = [];
+      const lean = program.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, leanSeen);
+      const native = lean.every(promise => promise instanceof Promise) && leanSeen.length === 0;
+      const actual = await settle(lean);
+      const seen = [];
+      const promise = Promise.resolve('Ab'), rejected = Promise.reject(reason);
+      const expected = await settle([
+        promise.then(s => s.toUpperCase()),
+        promise.then(() => Promise.resolve('Ab')),
+        promise.then(() => Promise.resolve('Ab').then(s => s.concat(s))),
+        promise.then(() => promise),
+        promise.then(() => null),
+        promise.then(() => { seen.push('nothing'); }),
+        rejected.then(() => { seen.push('not reached'); }),
+        rejected.catch(e => { seen.push(e.message); throw e; }),
+        rejected.catch(() => 'Ab'),
+        rejected.catch(() => Promise.resolve('Ab')),
+        promise.catch(() => { seen.push('not reached'); return 'Ab'; }),
+        promise.then(() => { throw new Error('from then'); }),
+        promise.then(() => { throw new Error('caught'); }).catch(e => e.message),
+      ]);
+      const undefinedIsKept = actual[5].length === 2 && actual[5][1] === undefined;
+      // After disposal a handler that would enter Lean rejects, and a skipped one still passes the result on.
+      const retired = await openResourceProgram();
+      const lateSeen = [];
+      const pending = retired.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, lateSeen);
+      retired.dispose();
+      const late = await settle(pending);
+      return { native, undefinedIsKept, actual, expected, leanSeen, seen, late, lateSeen };
+    } finally { program.dispose(); }
+  })()`);
+  assert.equal(promiseCallbacks.native, true);
+  assert.equal(promiseCallbacks.undefinedIsKept, true);
+  assert.equal(promiseCallbacks.expected.length, 13);
+  assert.deepEqual(promiseCallbacks.lateSeen, []);
+  assert.deepEqual([promiseCallbacks.late[6], promiseCallbacks.late[10]], [["same reason"], ["value", "Ab"]]);
+  for (const index of [0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12]) {
+    assert.equal(promiseCallbacks.late[index][0], "error", `callback ${index} ran after disposal`);
+    assert.match(promiseCallbacks.late[index][1], /disposed/u);
+  }
+  assert.deepEqual(promiseCallbacks.actual, promiseCallbacks.expected);
+  assert.deepEqual(promiseCallbacks.seen, ["nothing", "no"]);
+  assert.deepEqual(promiseCallbacks.leanSeen, promiseCallbacks.seen);
+  outcomes.push("Promise then and catch match JavaScript for values, promises, nothing and errors PASS");
 
   const drawingInputs = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();

@@ -30,10 +30,11 @@ Open <http://localhost:8000/> to see **Hello, world** computed by
 and Wasm content types works.
 
 No npm installation, WASI SDK, local runtime pack, or VIR website build is
-needed. `lakefile.lean` pins VIR `v4.37.1`
-(`18e93e5d9e06be19e9d2632783af710c03754dc7`) and its Lean 4.37.1 toolchain, so
-Lake downloads the matching prebuilt runtime automatically. You can copy this
-directory out of the repository and run the same command unchanged.
+needed. `lakefile.lean` pins a published VIR commit for Lean 4.37.1
+(`f40862f2cfb6352280bdbee272dadaeb213c310f`, compatibility 26) and its matching
+`lean-toolchain`, so Lake downloads the matching prebuilt runtime
+automatically. You can copy this directory out of the repository and run the
+same command unchanged.
 
 ## Publish and call
 

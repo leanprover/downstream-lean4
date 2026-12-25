@@ -5,14 +5,15 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { leanType } from "../../scripts/bindings/binding-modalities.mjs";
 import { planNominalViews, renderNominalViews } from "../../scripts/bindings/nominal-views.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
-import { unionForShape } from "../../scripts/bindings/unions.mjs";
+import { renderStringEnums, unionForShape } from "../../scripts/bindings/unions.mjs";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
 
 const { config, generation, operations } =
@@ -210,4 +211,79 @@ test("a member whose type is a configured union needs no override", () => {
   }
   assert.deepEqual(Object.keys(config.generation.views.unions),
     ["CanvasImageSource", "CanvasStyle", "HiddenState", "NodeOrText"]);
+});
+
+test("a string enum lists every literal of its alias", async () => {
+  const text = `
+interface Leaf {}
+type Mode = "same-origin" | "omit" | "default";
+type Wide = Mode | "extra";
+type Mixed = "a" | Leaf;
+type Single = "a";
+type Clash = "a-b" | "aB";
+type Empty = "" | "a";
+type match = "on" | "off";
+type Type = "then" | "initialize";
+type String = "on" | "a b";
+type Elim = "ctor-elim" | "other";
+type Own = "Own" | "other";
+type _root_ = "a" | "b";
+type Repr = "json" | "text";
+type BEq = "json" | "text";
+type DecidableEq = "json" | "text";
+type Inhabited = "json" | "text";
+type Escape = "a\\fb" | "other";
+type Quote = "a\\"b" | "other";
+type Close = "a-/b" | "other";
+type Open = "a/-b" | "other";
+`;
+  const directory = await mkdtemp(join(tmpdir(), "vir-string-enums-"));
+  try {
+    const declarations = join(directory, "enums.d.ts");
+    await writeFile(declarations, text);
+    const plan = (stringEnums) => planNominalViews({
+      roots: [{ upstream: { declarations: [declarations] } }],
+      generation: { namespace: generation.namespace, resources: {}, abiProfile: generation.abiProfile, views: { objects: ["Leaf"], stringEnums } },
+    });
+    const printed = renderNominalViews(await plan(["Mode", "Wide"]));
+    assert.match(printed, /inductive «Mode» where\n[^]*?\| «sameOrigin»\n[^]*?\| «omit»\n[^]*?\| «default»\nderiving _root_\.BEq/u);
+    assert.match(printed, /\| \.«sameOrigin» => "same-origin"\n {2}\| \.«omit» => "omit"/u);
+    assert.match(printed, /inductive «Wide» where[^]*?\| «extra»\n/u);
+    await assert.rejects(plan(["Mixed"]), /string enum Mixed must be a union of string literals: 'a', Leaf/u);
+    await assert.rejects(plan(["Single"]), /string enum Single must be a union/u);
+    await assert.rejects(plan(["Leaf"]), /string enum Leaf has the name of another view/u);
+    await assert.rejects(plan(["Mode", "Mode"]), /string enum Mode has the name of another view/u);
+    await assert.rejects(plan(["Missing"]), /string enum Missing needs one TypeScript type alias, found 0/u);
+    await assert.rejects(plan(["Clash"]), /literal "aB" needs the name aB, used by "a-b"/u);
+    // Lean accepts the output, even for names that are Lean keywords or types.
+    const { stringEnums } = await plan(["Repr", "BEq", "DecidableEq", "Inhabited", "Mode", "Wide", "match", "Type", "String"]);
+    const source = `namespace Test\n${renderStringEnums(stringEnums).join("\n\n")}
+example : toString Mode.sameOrigin = "same-origin" := rfl
+example : toString «Type».«then» = "then" := rfl
+example : toString Test.String.aB = "a b" := rfl
+example : (Mode.omit == .default) = false := rfl
+end Test\n`;
+    const lean = spawnSync("lean", ["--stdin"], { cwd: repositoryRoot, input: source, encoding: "utf8" });
+    assert.equal(lean.status, 0, lean.stdout + lean.stderr);
+    await assert.rejects(plan(["Elim"]), /literal "ctor-elim" needs the name ctorElim/u);
+    await assert.rejects(plan(["_root_"]), /_root_ is reserved in Lean/u);
+    await assert.rejects(plan(["Own"]), /literal "Own" needs the name Own, used by the view itself/u);
+    for (const name of ["Escape", "Quote", "Close", "Open"]) {
+      await assert.rejects(plan([name]), /has characters that Lean source needs escaped/u, name);
+    }
+    await assert.rejects(plan(["Empty"]), /literal "" is not a supported Lean identifier/u);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+// `BodyInit` in Vir/Browser/Fetch.lean is written by hand, so an upgrade must not add an arm silently.
+test("the hand-written fetch argument types cover the TypeScript unions", async () => {
+  const text = await readFile(resolve(repositoryRoot, "node_modules/typescript/lib/lib.dom.d.ts"), "utf8");
+  const alias = (name) => new RegExp(`^type ${name} = (.*);$`, "mu").exec(text)?.[1];
+  assert.equal(alias("BodyInit"), "ReadableStream | XMLHttpRequestBodyInit");
+  assert.equal(alias("XMLHttpRequestBodyInit"), "Blob | BufferSource | FormData | URLSearchParams | string");
+  assert.equal(alias("BufferSource"), "ArrayBufferView<ArrayBuffer> | ArrayBuffer");
+  assert.equal(alias("HeadersInit"), "[string, string][] | Record<string, string> | Headers");
+  assert.equal(alias("RequestInfo"), "Request | string");
 });

@@ -107,7 +107,7 @@ Catching a throw does not undo what the browser already did. For example,
 
 `try`/`catch` covers **synchronous** throws only (just like a TypeScript `try`
 around an un-awaited Promise). Handle Promise rejections on the Promise
-(`DomM.onSettled`, `DomM.catchPromise`).
+with `promise.catch fun e => ...`, where `e` is the same `Error`.
 
 After catching a throw, the handler and any `finally` block may call JavaScript
 again. Nested finalizers run inside-out before the enclosing handler; if

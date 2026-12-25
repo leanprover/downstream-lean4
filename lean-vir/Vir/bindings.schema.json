@@ -82,6 +82,10 @@
                 }
               }
             },
+            "stringEnums": {
+              "description": "TypeScript type aliases that are unions of string literals, such as `RequestCredentials`. Each one generates a Lean inductive type of the same name with one constructor per literal, and `toString`.",
+              "$ref": "#/$defs/nonemptyNames"
+            },
             "tagNames": {
               "description": "TypeScript tag name maps, such as `HTMLElementTagNameMap`, keyed by the Lean class that relates each tag name to its view. A tag whose interface has no brand uses its closest base class that has one.",
               "type": "object",

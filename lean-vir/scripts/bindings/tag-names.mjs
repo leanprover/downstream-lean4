@@ -66,7 +66,7 @@ export function renderTagNames(tables) {
   return tables.flatMap(({ name, map, tags }) => [
     `/-- The view of each tag name in TypeScript's \`${map}\`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/
-class ${name} (tag : String) (view : outParam Type)`,
+class ${name} (tag : _root_.String) (view : outParam Type)`,
     tags.map(({ tag, view }) => `instance : ${name} ${JSON.stringify(tag)} ${view} := ⟨⟩`).join("\n"),
   ]);
 }

@@ -203,7 +203,8 @@ one cleanup list per signal and one dismissal stack per document.
   (`browser.htmlCanvasElement.*`, `browser.canvas2d.*`,
   `browser.canvasGradient.*`, `browser.imageData.*`, `browser.path2D.*`,
   `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,
-  `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
+  `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch`, `browser.response.*`,
+  `browser.headers.*`, `browser.formData.*`, `browser.urlSearchParams.*`, `browser.blob.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
   (`EventListener.ofLean`) stay separate.
   `browser.domException.*` reads the `name` and `message` of a caught

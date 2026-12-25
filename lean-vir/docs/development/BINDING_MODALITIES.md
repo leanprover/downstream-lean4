@@ -87,7 +87,14 @@ declarations while keeping their generic results:
 | `catchValue` | `Promise<A>.catch<A>` with recovery returning `A` (`A \| A` is `A`) |
 | `thenVoid`, `thenVoidWithRejection` | handlers returning `undefined`, represented by `Unit` |
 
-Every rejection handler receives `Js.Any`: TypeScript's rejection `any` gives
+`Js.Promise.then` and `Js.Promise.catch` are written in Lean on top of
+`thenValue` and `catchValue`. `Js.Promise.CallbackResult` computes what the
+callback's result resolves to: nested promises are followed, also inside
+`Js.Nullable` and `Js.UndefinedOr`, and `Unit` becomes `Js.Undefined`. A type
+variable or a base view such as `Js.ObjectRef` stands for itself, as in
+TypeScript, so it must not hold a promise. `catch` keeps the promise's type and does not model `T | R`.
+
+Every native rejection handler receives `Js.Any`: TypeScript's rejection `any` gives
 no evidence for a concrete error or Lean payload type, so callers must narrow
 explicitly.
 
@@ -252,6 +259,15 @@ only reads a list takes `Js.Array α` with an evidence class in its
 `proofParameters`, as `replaceChildren` does with `NodeOrText.Item α`. Base that
 class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
 A `Coe` instance is not enough, because it can return another value.
+
+### String choices
+
+A union of string literals that a program only passes to JavaScript can become
+a Lean inductive type instead. List its TypeScript alias in
+`generation.views.stringEnums`. `RequestCredentials` gives the constructors
+`.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
+strings. A hand-written wrapper such as `fetch` converts them. Generated members
+do not use these types.
 
 ## Tag names
 

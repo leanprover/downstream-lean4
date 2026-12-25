@@ -153,6 +153,8 @@ deriving instance Js.FromJsonSafe for Preview.Page
 ## Promise continuations
 
 Host calls are synchronous; Promises cross unawaited as `Js.Promise α`.
+Use `promise.then fun value => ...` and `promise.catch fun e => ...` with
+[ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises). For native functions,
 `thenValue`, `thenPromise`, `thenVoid`, `catchValue`, `thenValueWithRejection`,
 and `thenVoidWithRejection` forward exact `Js.Function1` callbacks to native
 `Promise.prototype.then`/`catch` (convert Lean closures with

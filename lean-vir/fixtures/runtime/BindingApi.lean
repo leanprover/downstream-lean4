@@ -828,6 +828,94 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onError)
   AbortSignal.aborted signal
 
+/-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
+
+example (response : Js.Promise Response) (render : Js.Any → DomM Unit) : DomM Unit := do
+  let data ← response.then fun r => do
+    if !(← r.getOk) then throw (.new "Request failed")
+    r.json
+  discard <| (← data.then render).catch fun e => do render (← e.toJs)
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) := p.then fun s => s.trim
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) : React.ReactM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) (el : Element) : DomM (Js.Promise Element) := do
+  let q ← p.then fun _ => return el
+  return q
+example (p : Js.Promise Js.String) (q : Js.Promise (Js.Promise Js.String)) :
+    DomM (Js.Promise Js.String) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (q : Js.UndefinedOr (Js.Promise Js.String)) :
+    DomM (Js.Promise (Js.UndefinedOr Js.String)) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (set : Js.Function1 Js.String Unit) :
+    RuntimeM (Js.Promise Js.Undefined) := p.then set.callVoid
+example [JsHandleView α] (p : Js.Promise α) (value : α) : RuntimeM (Js.Promise α) :=
+  p.catch fun _ => return value
+-- A callback that always throws keeps the promise's type.
+example (p : Js.Promise Js.String) (log : String → DomM Unit) : DomM (Js.Promise Js.String) := do
+  let q ← p.catch fun e => do
+    log (← e.message)
+    throw e
+  q.then fun s => s.trim
+-- So does one that always rejects.
+example (p : Js.Promise Js.String) (reason : Js.Any) : DomM (Js.Promise Js.String) :=
+  p.then fun _ => Js.Promise.reject reason
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) :=
+  p.catch fun e => do Js.Promise.reject (← e.toJs)
+-- And one that returns only `null` or `undefined`.
+example (p : Js.Promise (Js.Nullable Js.String)) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  p.catch fun _ => Js.Nullable.null
+example (p : Js.Promise (Js.UndefinedOr Js.String)) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.catch fun _ => Js.UndefinedOr.undefined
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.null
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.ofOption none
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.then fun _ => Js.UndefinedOr.undefined
+
+example (_p : Js.Promise Js.String) (_el : Element) : True := by
+  -- A Lean value needs a conversion.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.then fun _ => return "text"
+  -- The type names what the promise resolves to.
+  fail_if_success have _ : DomM (Js.Promise (Js Float)) := _p.then fun s => s.trim
+  fail_if_success have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => return _p
+  -- An inferred result cannot hide a nested promise either.
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => Js.Promise.reject _p
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Nullable (Js.Promise (Js.UndefinedOr Js.String)))) := _p.then fun _ => do
+      let job ← _p.then fun _ => Js.UndefinedOr.undefined
+      return Js.Nullable.ofJs job
+  -- `catch` must give a replacement of the promise's type.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.catch fun _ => pure ()
+  -- A `RuntimeM` callback cannot use the DOM, and none can use `IO`.
+  fail_if_success have _ : RuntimeM (Js.Promise Js.String) := _p.then fun _ => _el.getTagName
+  fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
+  trivial
+
+/-! `fetch` takes named options. Each argument accepts the types TypeScript lists. -/
+
+example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
+  let response ← fetch "/api/items" (method := "POST") (body := text) (signal := signal)
+    (headers := #[("Content-Type", "application/json"), ("Authorization", s!"Bearer {token}")])
+    (credentials := .include) (cache := .noStore)
+  response.then fun r => r.json
+example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
+  fetch url (body := body) (headers := headers)
+example : DomM (Js.Promise Response) := do
+  let init ← js%{"referrerPolicy" := js#"no-referrer"}
+  Fetch.fetchWithInit "/api/items" init
+example (send : Bool) (text : String) (signal : Option AbortSignal) : DomM (Js.Promise Response) :=
+  fetch "/x" (body := if send then some text else none) (signal := signal)
+example (root : Element) : DomM Unit := do
+  let some form := Js.Nullable.toOption (← root.querySelector "form") | return
+  discard <| fetch "/upload" (method := "POST") (body := ← FormData.ofForm form)
+
+example (_el : Element) : True := by
+  fail_if_success have _ := fetch "/x" (metod := "POST")
+  fail_if_success have _ := fetch "/x" (body := _el)
+  fail_if_success have _ := fetch "/x" (headers := #[("Retry", 5)])
+  fail_if_success have _ := fetch "/x" (credentials := "include")
+  fail_if_success have _ := fetch "/x" (cache := .noSotre)
+  trivial
+
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
 

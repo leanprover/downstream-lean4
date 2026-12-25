@@ -70,7 +70,7 @@ export function renderEventNames(plan) {
     `/-- The view of each event name in TypeScript's event maps. An event that has no
 checked view of its own uses the closest base class with a native check. A name
 that is not listed here gives an \`Event\`. -/
-class ${plan.name} (name : String) (event : outParam Type)`,
+class ${plan.name} (name : _root_.String) (event : outParam Type)`,
     plan.events.map(({ event, view }) => `instance : ${plan.name} ${JSON.stringify(event)} ${view} := ⟨⟩`).join("\n"),
   ];
 }

@@ -139,6 +139,7 @@ const castCases = `{
   "browser.htmlCanvasElement.hasBrand": [[(w) => w.document.createElement("canvas")], [(w) => w.document.createElement("div")]],
   "browser.htmlDetailsElement.hasBrand": [[(w) => w.document.createElement("details")], [(w) => w.document.createElement("div")]],
   "browser.htmlDivElement.hasBrand": [[(w) => w.document.createElement("div")], [(w) => w.document.createElement("p")]],
+  "browser.htmlFormElement.hasBrand": [[(w) => w.document.createElement("form")], [(w) => w.document.createElement("fieldset")]],
   "browser.htmlImageElement.hasBrand": [[(w) => w.document.createElement("img")], [(w) => svg(w, "image")]],
   "browser.htmlVideoElement.hasBrand": [[(w) => w.document.createElement("video")], [(w) => w.document.createElement("audio")]],
   "browser.svgImageElement.hasBrand": [[(w) => svg(w, "image")], [(w) => w.document.createElement("img")]],
@@ -211,7 +212,7 @@ export async function smokeBrowserElementCasts(cdp) {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 21, checked: 2 * (26 + 23), propertyReads: 0 });
+  assert.deepEqual(result, { casts: 22, checked: 2 * (27 + 24), propertyReads: 0 });
 }
 
 // Every tag in the generated tables creates an element with the promised view.
@@ -255,6 +256,12 @@ const throwCases = `{
   "browser.location.replace": ({ frame }) => [frame.location, "http://["],
   "browser.url.create": () => ["/path", "not a base"],
   "browser.url.createAbsolute": () => ["not a url"],
+  "browser.headers.create": () => [[["a b", "x"]]],
+  "browser.headers.append": () => [new Headers(), "a", "line\\nbreak"],
+  "browser.headers.delete": () => [new Headers(), "a b"],
+  "browser.headers.get": () => [new Headers(), "a b"],
+  "browser.headers.has": () => [new Headers(), "a b"],
+  "browser.headers.set": () => [new Headers(), "a b", "x"],
   "browser.element.appendChild": ({ div }) => [div, div],
   "browser.node.insertBefore": ({ div, child }) => [div, child, document.createElement("p")],
   "browser.node.removeChild": ({ div, child }) => [div, child],

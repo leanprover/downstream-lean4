@@ -256,24 +256,117 @@ public def logBrowserError (console : Console) (message : Js.String) : RuntimeM 
 public def domPromisePipeline (element : Element) (value : Js.String) (reason : Js.Any) :
     DomM (Js.Promise Js.Undefined) := do
   let rejected : Js.Promise Js.String ← Js.Promise.reject reason
-  let recovered ← DomM.catchPromise rejected fun actual => do
-    if ← Js.strictEqual actual reason then Js.Promise.resolve value else Js.Promise.reject actual
-  let tag ← DomM.thenValue recovered fun text => do
-    element.setAttribute (← JsValue.ofString "data-value") text
+  let recovered ← rejected.catch fun error => do
+    if ← Js.strictEqual (← error.toJs) reason then return value
+    throw error
+  let tag ← recovered.then fun text => do
+    element.setAttribute (← js#"data-value") text
     element.getTagName
-  let tag ← DomM.thenPromise tag fun name => Js.Promise.resolve name
-  DomM.thenVoid tag fun name => do
-    element.setAttribute (← JsValue.ofString "data-tag") name
+  let tag ← tag.then fun name => Js.Promise.resolve name
+  tag.then fun name => do element.setAttribute (← js#"data-tag") name
+
+/-- Each kind of `then` and `catch` callback, for comparison with JavaScript. -/
+@[vir_export]
+public def promiseCallbacks (text : Js.String) (reason : Js.Any)
+    (seen : Js.Array Js.String) : DomM (Js.Array Js.Any) := do
+  let promise ← Js.Promise.resolve text
+  let rejected : Js.Promise Js.String ← Js.Promise.reject reason
+  let optional : Js.Nullable (Js.Promise Js.String) := Js.Nullable.ofJs promise
+  let absent : Js.Nullable (Js.Promise Js.String) ← Js.Nullable.ofOption none
+  let record (label : String) : DomM Unit := do discard <| seen.push (← label.toJs)
+  let entry {α} (promise : Js.Promise α) : Js.Any := Js.erase promise
+  Js.Array.ofArray #[
+    -- A value, a promise, a promise of a promise, an optional promise and nothing.
+    entry (← promise.then fun s => s.toUpperCase),
+    entry (← promise.then fun _ => Js.Promise.resolve text),
+    entry (← promise.then fun _ => do
+      let inner ← Js.Promise.resolve text
+      inner.then fun s => s.concat s),
+    entry (← promise.then fun _ => return optional),
+    entry (← promise.then fun _ => return absent),
+    entry (← promise.then fun _ => record "nothing"),
+    -- A rejection skips `then`. `catch` sees the same value and can rethrow it.
+    entry (← rejected.then fun _ => record "not reached"),
+    entry (← rejected.catch fun e => do record (← e.message); throw e),
+    entry (← rejected.catch fun _ => return text),
+    entry (← rejected.catch fun _ => Js.Promise.resolve text),
+    -- A fulfilled promise skips `catch`. A thrown error rejects.
+    entry (← promise.catch fun _ => do record "not reached"; return text),
+    entry (← promise.then fun _ => do throw (.new "from then"); return text),
+    entry (← (← promise.then fun _ => do throw (.new "caught"); return text).catch fun e => do
+      (← e.message).toJs)
+  ]
 
 @[vir_export]
 public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do
   let url ← URL.create relative base
   Js.Array.ofArray #[← URL.getHref url, ← URL.getPathname url, ← URL.getSearch url, ← URL.getHash url]
 
+def reply (request : DomM (Js.Promise Response)) : DomM (Js.Promise Js.Any) := do
+  (← request).then fun response => do
+    if !(← response.getOk) then throw (.new s!"HTTP {(← response.getStatus).toUInt32}")
+    response.json
+
+/-- Requests with each kind of URL, headers, body and option, for comparison with JavaScript. -/
 @[vir_export]
-public def fetchPriority (url : @& Js.String) (init : @& Js.UndefinedOr Js.Object) :
+public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormElement)
+    (headers : Headers) (buffer : Js.ArrayBuffer) (view : Js.Uint8Array) (signal slow : AbortSignal) :
+    DomM (Js.Array (Js.Promise Js.Any)) := do
+  let text ← JsValue.toString address
+  let pairs := #[("Content-Type", "application/json"), ("X-A", "1"), ("X-A", "2")]
+  let params ← URLSearchParams.create #[("q", "a b&c"), ("q", "é")]
+  let data ← FormData.create
+  data.append (← js#"k") (← js#"v")
+  let empty : Option AbortSignal := none
+  Js.Array.ofArray #[
+    ← reply <| fetch text,
+    ← reply <| fetch address (method := "DELETE") (signal := empty),
+    ← reply <| fetch url (method := "POST") (body := "{\"é\":1}") (headers := pairs) (signal := signal),
+    ← reply <| fetch url (method := "POST") (body := ← FormData.ofForm form),
+    ← reply <| fetch url (method := "POST") (body := data) (headers := headers),
+    ← reply <| fetch url (method := "PUT") (body := params) (headers := ← Headers.create pairs[1:].toArray),
+    ← reply <| fetch url (method := "POST") (body := ← Blob.ofString "é" (type := "text/csv")),
+    ← reply <| fetch url (method := "POST") (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
+    ← reply <| fetch url (method := "POST") (body := ByteArray.mk #[0, 255, 10]),
+    ← reply <| fetch url (method := "POST") (body := address),
+    ← reply <| fetch url (method := "POST") (body := buffer),
+    ← reply <| fetch url (method := "POST") (body := view) (headers := [("X-A", "list")]),
+    ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
+    ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
+      (redirect := .error) (keepalive := true) (priority := .high) (integrity := "sha256-AAAA"),
+    -- Failures: a body on GET, an invalid header, an HTTP error and an abort.
+    ← reply <| fetch url (body := "x"),
+    ← reply <| fetch url (headers := #[("not valid", "1")]),
+    ← reply <| fetch s!"{text}/missing",
+    ← reply <| fetch s!"{text}/slow" (signal := slow)
+  ]
+
+@[vir_export]
+public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
+  let headers ← Headers.create #[("X-A", "1"), ("x-a", "2")]
+  headers.set (← js#"X-B") (← js#"b")
+  headers.append (← js#"X-B") (← js#"c")
+  headers.delete (← js#"X-C")
+  let params ← URLSearchParams.parse (← js#"?b=2&a=1&a=3")
+  params.append (← js#"c") (← js#"é ")
+  params.sort
+  let data ← FormData.create
+  data.set (← js#"k") (← js#"v")
+  let failed ← try
+    discard <| Headers.create #[("not valid", "1")]
+    pure false
+  catch _ => pure true
+  js#[Js.erase (← headers.get (← js#"X-A")), Js.erase (← headers.get (← js#"X-B")),
+    Js.erase (← headers.get (← js#"X-C")), Js.erase (← JsValue.ofBool (← headers.has (← js#"x-b"))),
+    Js.erase (← params.toString), Js.erase (← params.getAll (← js#"a")),
+    Js.erase (← params.get (← js#"none")), Js.erase (← JsValue.ofFloat (← params.getSize)),
+    Js.erase (← JsValue.ofBool (← data.has (← js#"k"))), Js.erase (← blob.getType),
+    Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed)]
+
+@[vir_export]
+public def fetchPriority (url : @& Js.String) (init : Js.Object) :
     DomM (Js.Promise (Response)) :=
-  Fetch.fetch url init
+  Fetch.fetchWithInit url init
 
 @[vir_export]
 public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := do
