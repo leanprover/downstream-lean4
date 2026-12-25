@@ -84,10 +84,11 @@ structure BodyInit where
 @[inline] instance : Coe Js.ArrayBufferView BodyInit := ⟨fun body => ⟨pure (Js.erase body)⟩⟩
 
 /--
-Calls `fetch(url, init)` with a JavaScript options object, which is not checked:
+Calls `fetch(url, init)` with a JavaScript options object, such as one from
+JavaScript code. Lean does not check its options:
 
 ```
-let init ← js%{"referrerPolicy" := js#"no-referrer"}
+let init ← js%{"method" := js#"POST", "body" := ← text.toJs}
 let response ← Fetch.fetchWithInit "/api/items" init
 ```
 -/
@@ -104,15 +105,17 @@ let response ← fetch "/api/items" (method := "POST") (body := text) (signal :=
 
 The promise resolves for any HTTP status, so check `response.getOk`. It rejects
 with a `TypeError` for a network error or an invalid request. If the signal
-aborts, it rejects with the signal's reason, by default an `AbortError` `DOMException`. VIR passes only the options
-that differ from the defaults, which are the browser's own. For an option that
-is missing here, use `Fetch.fetchWithInit`.
+aborts, it rejects with the signal's reason, by default an `AbortError`
+`DOMException`. An empty `referrer` sends none. VIR passes only the options that
+differ from the defaults, which are the browser's own. For an option that is
+missing here, use `Fetch.fetchWithInit`.
 -/
 def fetch (url : RequestTarget) (method : String := "GET") (headers : Option HeadersInit := none)
     (body : Option BodyInit := none) (signal : Option AbortSignal := none)
     (credentials : RequestCredentials := .sameOrigin) (mode : RequestMode := .cors)
     (cache : RequestCache := .default) (redirect : RequestRedirect := .follow)
-    (priority : RequestPriority := .auto) (keepalive : Bool := false) (integrity : String := "") :
+    (priority : RequestPriority := .auto) (keepalive : Bool := false) (integrity : String := "")
+    (referrer : String := "about:client") (referrerPolicy : ReferrerPolicy := .empty) :
     DomM (Js.Promise Response) := do
   let init ← Js.Object.empty
   let set {α} [JsHandleView α] (name : String) (value : α) : RuntimeM Unit := do
@@ -130,6 +133,8 @@ def fetch (url : RequestTarget) (method : String := "GET") (headers : Option Hea
   setString "priority" priority.toString "auto"
   if keepalive then set "keepalive" (← JsValue.ofBool true)
   setString "integrity" integrity ""
+  setString "referrer" referrer "about:client"
+  setString "referrerPolicy" referrerPolicy.toString ""
   Internal.fetch (← url.toJs) init
 
 end Lean.Vir.Browser

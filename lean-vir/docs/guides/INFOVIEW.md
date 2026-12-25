@@ -54,6 +54,35 @@ updates reuse the component; configuration or package-byte changes remount it.
   `npm run build:demo`). Restart the Lean server or reopen open files after
   rebuilding.
 
+### Opening other programs from a custom widget module
+
+A custom widget module that wraps VIR's widget may also need to open programs of
+its own. Import `prepareRuntime` from VIR's widget module, so that your bundle
+does not contain a second copy of VIR's JavaScript loader:
+
+```js
+import VirInfoviewWidget, { prepareRuntime } from "__VIR_WIDGET__";
+```
+
+Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
+module that the Infoview already loads:
+
+```lean
+@[widget_module]
+def widget : Lean.Widget.Module where
+  javascript := (include_str "widget.js").replace "__VIR_WIDGET__"
+    s!"widget_module:hash,{Lean.Vir.Infoview.widget.javascriptHash.val}"
+```
+
+`prepareRuntime` is the SDK function described in
+[Owned programs from in-memory bytes](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes),
+with the same checks, cancellation and host defaults. You supply the Wasm and
+its envelope, and you dispose the programs you create: they do not depend on the
+displayed widget. Each prepared runtime still reads and compiles its own Wasm.
+The module also exports `LeanError`, `LeanArgumentError` and
+`ProgramCreationError`. A Web Worker cannot import widget modules, so its script
+still needs its own copy of the SDK. Treat other named exports as internal.
+
 ### Package identity and live editing
 
 `vir_proof_widget` analyzes its factory and closure once at elaboration time,

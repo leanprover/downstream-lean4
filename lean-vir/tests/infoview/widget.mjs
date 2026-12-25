@@ -53,6 +53,8 @@ const {
   loadAssetBytes,
   loadRuntimeService,
   loadWasmModule,
+  prepareRuntime,
+  ProgramCreationError,
   validateWidgetComponentEntry,
 } = await import(widget);
 
@@ -362,6 +364,28 @@ assert.equal(
   true,
   "runtime disposal must be idempotent",
 );
+
+// Another widget module can open its own program with this module's loader.
+const wasmFile = pack.descriptor.fileEntries.find(({ role }) => role === "wasm").path;
+const preparation = {
+  wasmBytes: pack.files.get(wasmFile),
+  runtimeManifest: { contentId: pack.contentId, descriptor: pack.descriptor },
+  expectedRuntimeContentId: pack.contentId,
+};
+await assert.rejects(
+  prepareRuntime({ ...preparation, expectedRuntimeContentId: "0".repeat(64) }),
+  (error) => error instanceof ProgramCreationError && error.phase === "integrity",
+);
+const prepared = await prepareRuntime(preparation);
+const hostPackage = await readFile(new URL("web/public/demo-host.irpkg", repoRoot));
+const program = await prepared.createProgram({ irPackageSet: [hostPackage] });
+const displayedService = await loadRuntimeService({ rpcSession, config: irPackageServiceConfig });
+const [addThree] = program.call("HostInterop.callbackResults", 3n);
+assert.equal(addThree(4n), 7n);
+displayedService.runtime.dispose();
+assert.equal(addThree(4n), 7n, "a separate program outlives the displayed widget's runtime");
+program.dispose();
+assert.equal(program.status, "disposed");
 
 runtime.dispose();
 console.log("vir infoview widget smoke ok");

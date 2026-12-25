@@ -28,7 +28,7 @@ def mountCanvas : DomM Unit := do
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
   canvas.addEventListener "click" fun event => do
-    if let some _ ← event.targetOption then
+    if let some _ ← (← event.getTarget).as? HTMLCanvasElement then
       ctx.clearRect 0.0 0.0 120.0 60.0
 ```
 
@@ -49,16 +49,19 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`), or
   narrow `Js.Any` with `Js.cast?`. For a nullable target,
   `(← event.getTarget).as? HTMLInputElement` gives `none` for null or a
-  different kind of target. `Event.targetOption` and `Event.currentTargetOption`
-  narrow to `Element`. `Event.inputElement?` tries the event target only when
-  `currentTargetOption` gives `none`.
+  different kind of target. `Event.inputElement?` tries the event target only when
+  the current target is not an element.
   Casts check the view's native brand (including cross-frame objects) and
   preserve exact JS identity.
 - **Elements by tag name:** `doc.createElement "canvas"` gives an
   `HTMLCanvasElement`, as TypeScript's `HTMLElementTagNameMap` does. A tag
   without its own view gives `HTMLElement`, and an unknown tag gives `Element`.
-  `querySelector` and `closest` type a bare tag name in the same way, including
-  SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  `querySelector`, `querySelectorAll` and `closest` type a bare tag name in the same
+  way, including SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  `doc.createElementNS "http://www.w3.org/2000/svg" "image"` gives an
+  `SVGImageElement`, and a name without its own view gives an `SVGElement`. To name
+  the namespace, use `abbrev svgNS := "http://www.w3.org/2000/svg"`. With `def`, Lean
+  does not see the literal and gives an `Element`.
   All of them take a Lean `String`, or a `Js.String` that you want to reuse.
   A `Js.String` always gives an `Element`.
   VIR checks the element, where TypeScript trusts the name. An element of another
@@ -91,7 +94,10 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   input.addEventListener "keydown" (signal := signal) fun ev => do
     if (← JsValue.toString (← ev.getKey)) == "Enter" then ev.preventDefault
   ```
-  The browser removes the listener when the signal aborts. A literal name gives the
+  The browser removes the listener when the signal aborts, or after its first event with
+  `(once := true)`. `(passive := true)` and `(capture := true)` work as in JavaScript.
+  Pass `(passive := false)` to call `preventDefault` in a `wheel` or touch listener on
+  the window or the page body. A literal name gives the
   event type that TypeScript declares, or its closest base class with a native
   check. For example, `drop` gives a `MouseEvent`, since `DragEvent` has no Lean view
   yet. A name with no such class gives an `Event`, and so does a name that is not in
@@ -114,6 +120,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
   `removeEventListener` with the same target, event name and capture flag
   (default `false`). Native duplicate registration rules apply.
+- **Clock:** `(← Performance.current).now` gives the milliseconds since the page
+  started, for measuring durations.
 - **Timers** take a callback and a delay in milliseconds. Keep the handle
   from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
   and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a
@@ -148,16 +156,25 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   buffer. Headers are name and value pairs or `Headers`. Fixed choices such as
   `.include` are checked by Lean. VIR passes only the options that differ from
   the browser's defaults. As in JavaScript, the promise resolves for any HTTP
-  status, so check `getOk`. For an option that `fetch` does not have, pass a
-  JavaScript object, which Lean does not check:
-  ```lean
-  let init ← js%{"referrerPolicy" := js#"no-referrer"}
-  let response ← Fetch.fetchWithInit "/api/items" init
-  ```
+  status, so check `getOk`. `Fetch.fetchWithInit url init` takes the options as a
+  JavaScript object, which Lean does not check.
   To send a form, find it with `root.querySelector "form"` and pass
   `(body := ← FormData.ofForm form)`, which includes its files. Create the others with
   `Headers.create #[(name, value)]`, `URLSearchParams.create #[(name, value)]`
-  and `Blob.ofString text (type := "text/csv")`.
+  and `Blob.ofString text (type := "text/csv")`. To add more fields, first write
+  `let data ← FormData.ofForm form`. `data.append` and `data.set` take a `Js.String`
+  or a `Blob`. To name the file, use `data.appendFile name blob filename` or
+  `data.setFile`.
+- **Responses:** read a header with `(← response.getHeaders).get (← js#"content-type")`,
+  which is null if the header is missing. As in JavaScript, changing these headers
+  throws a `TypeError`. Read the body with `text`, `json`, `blob`,
+  `arrayBuffer` or `bytes`, and convert the last two with `toBytes`. As in
+  JavaScript, a body can be read only once, so `clone` the response first to read
+  it again:
+  ```lean
+  let bytes ← response.then fun r => r.arrayBuffer
+  discard <| bytes.then fun buffer => do save (← buffer.toBytes)
+  ```
 - **Promises:** use `promise.then fun value => ...` and
   `promise.catch fun e => ...` with [ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises).
   `DomM.onSettled` is `promise.then(f, g)`, where `g` does not see errors from

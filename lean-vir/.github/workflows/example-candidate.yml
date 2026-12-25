@@ -38,7 +38,9 @@ jobs:
 
       - name: Run upstream-direct slice unit tests
         working-directory: benchmarks/browser
-        run: npm run test:slices
+        run: |
+          npm run test:slices
+          npm run test:hillclimb
 
   build-candidate:
     needs: catalog

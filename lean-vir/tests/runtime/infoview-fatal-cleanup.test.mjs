@@ -17,7 +17,8 @@ const bundled = await build({
         TaggedText_stripTags = {}, useClientNotificationEffect = {},
         useServerNotificationEffect = () => {}, useEvent = () => {};
         export const useRpcSession = () => globalThis.virFatalCleanupTest.rpc;`,
-      "../src/vir-runtime.js": `export const createVirRuntime = () => globalThis.virFatalCleanupTest.runtime;`,
+      "../src/vir-runtime.js": `export const createVirRuntime = () => globalThis.virFatalCleanupTest.runtime;
+        export const prepareRuntime = {}, LeanError = {}, LeanArgumentError = {}, ProgramCreationError = {};`,
       "../src/vir-host-bindings.js": `export function createBrowserHostBindings() {}`,
       "../src/vir-react-host-bindings.js": `export function createBrowserReactHostBindings() {}`,
     };

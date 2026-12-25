@@ -13,6 +13,14 @@ import { widgetErrorMessage as errorMessage } from "./vir-widget-errors.js";
 import { isEffectfulInterfaceEffect } from "../src/runtime/interface-effects.js";
 import { collectCleanupError } from "../src/runtime/cleanup.js";
 
+// A widget module that imports this one opens its own programs with these.
+export {
+  LeanArgumentError,
+  LeanError,
+  prepareRuntime,
+  ProgramCreationError,
+} from "../src/vir-runtime.js";
+
 const e = React.createElement;
 const wasmModuleCache = new Map();
 

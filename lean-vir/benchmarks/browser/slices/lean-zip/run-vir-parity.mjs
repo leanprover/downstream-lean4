@@ -169,14 +169,18 @@ lean_lib «VirSliceLeanZip» where
 lean_exe «leanZipSliceOracle» where
   srcDir := ${JSON.stringify(join(sliceDir, "lean"))}
   root := \`VirSliceLeanZip.NativeOracle
+
+lean_exe «leanZipSliceBench» where
+  srcDir := ${JSON.stringify(join(sliceDir, "lean"))}
+  root := \`VirSliceLeanZip.NativeBench
 `;
   await writeFile(join(projectDir, "lakefile.lean"), lakefile);
 
-  // 2. Build native oracle + VIR slice exports (+ client-native Wasm if selected) + .irpkg
+  // 2. Build native oracle + native steady bench + VIR slice exports (+ client-native Wasm if selected) + .irpkg
   const tBuildStart = performance.now();
   const buildTargets = isClientNative
-    ? ["leanZipSliceOracle", `+${targetModule}`]
-    : ["leanZipSliceOracle", `+${targetModule}`, "+VirSliceLeanZip.NativeProbe"];
+    ? ["leanZipSliceOracle", "leanZipSliceBench", `+${targetModule}`]
+    : ["leanZipSliceOracle", "leanZipSliceBench", `+${targetModule}`, "+VirSliceLeanZip.NativeProbe"];
   run("lake", ["build", ...buildTargets], { cwd: projectDir });
 
   let nativeManifestPath = null;
@@ -221,6 +225,9 @@ lean_exe «leanZipSliceOracle» where
         });
         wasmPath = join(outDir, "vir-client-native.wasm");
         await copyFile(publicWasm, wasmPath);
+        if (existsSync(publicDevWasm)) {
+          await copyFile(publicDevWasm, join(outDir, "vir-client-native.dev.wasm"));
+        }
       } finally {
         if (hadPublicWasm) {
           await copyFile(join(backupDir, "vir-upstream.wasm"), publicWasm);

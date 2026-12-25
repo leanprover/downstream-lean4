@@ -57,3 +57,33 @@ export async function assertPathsDisjointFromSources(managedPaths, sourceRoots) 
     }
   }
 }
+
+/**
+ * Symmetric overlap guard: rejects any pair where either `managedPath` is
+ * equal to or inside `protectedPath` OR `protectedPath` is equal to or inside
+ * `managedPath`. Use whenever a managed tree will be created, written, or
+ * recursively cleaned.
+ */
+export async function assertPathsNoOverlap(managedPaths, protectedPaths) {
+  const canonicalProtected = await Promise.all(
+    protectedPaths.map(async ({ label, path }) => ({
+      label,
+      path: await resolveCanonicalPath(path),
+    })),
+  );
+  for (const { label: managedLabel, path: managedPath } of managedPaths) {
+    const canonicalManaged = await resolveCanonicalPath(managedPath);
+    for (const prot of canonicalProtected) {
+      if (isEqualOrDescendant(canonicalManaged, prot.path)) {
+        throw new Error(
+          `${managedLabel} (${canonicalManaged}) must not equal or reside inside ${prot.label} (${prot.path})`,
+        );
+      }
+      if (isEqualOrDescendant(prot.path, canonicalManaged)) {
+        throw new Error(
+          `${managedLabel} (${canonicalManaged}) must not contain ${prot.label} (${prot.path})`,
+        );
+      }
+    }
+  }
+}

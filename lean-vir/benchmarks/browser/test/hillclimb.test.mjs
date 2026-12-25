@@ -1,0 +1,554 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+
+import {
+  appendExperimentLedger,
+  buildCompareReviewManifest,
+  buildSweepReviewManifest,
+  ensureFreshOutDir,
+  safeDatasetId,
+  writeCompareBundle,
+} from "../slices/lib/lean-profile-interop.mjs";
+import {
+  classifyFrame,
+  loadWasmFunctionSidecar,
+  summarizeV8CpuProfile,
+} from "../slices/lib/profile-cpu.mjs";
+import { parsePerfReportStdio } from "../slices/lib/profile-native.mjs";
+import {
+  bootstrapMedianCI95,
+  fitScalingExponent,
+  summarizePairedComparison,
+  summarizeSamplesMs,
+  throughputMiBps,
+  twoSidedSignTestP,
+} from "../slices/lib/stats.mjs";
+import { parseCaseSpec } from "../slices/hillclimb.mjs";
+import {
+  openLeanZipBackend,
+  parseBackendSpec,
+  splitBackendSpecList,
+} from "../slices/lean-zip/backends/index.mjs";
+import { loadEmscriptenLeanZipPackage } from "../slices/lean-zip/emscripten/adapter.mjs";
+import { assertBuildPathsSafe } from "../slices/lean-zip/emscripten/build.mjs";
+
+test("stats: summarizePairedComparison requires >=6 passes, sign-test p<=0.05, and 95% CI outside +-1%", () => {
+  const fourPasses = summarizePairedComparison(
+    [100e6, 102e6, 98e6, 101e6],
+    [50e6, 51e6, 49e6, 50e6],
+  );
+  assert.equal(fourPasses.verdict, "inconclusive");
+
+  const faster6 = summarizePairedComparison(
+    [100e6, 102e6, 98e6, 101e6, 99e6, 103e6],
+    [50e6, 51e6, 49e6, 50e6, 49.5e6, 51.5e6],
+  );
+  assert.equal(faster6.verdict, "faster");
+  assert.equal(faster6.positivePasses, 6);
+  assert.ok(faster6.sign_test_p <= 0.05);
+  assert.ok(faster6.ci95_reduction_pct[0] > 48);
+  assert.ok(faster6.speedupRatio > 1.95 && faster6.speedupRatio < 2.05);
+
+  // 5/6 same sign has two-sided p = 0.21875 -> must remain inconclusive
+  const fiveOfSix = summarizePairedComparison(
+    [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
+    [95e6, 95e6, 95e6, 95e6, 95e6, 101e6],
+  );
+  assert.equal(fiveOfSix.verdict, "inconclusive");
+  assert.ok(twoSidedSignTestP(5, 1) > 0.2);
+
+  // Alternating AB/BA values must not collapse to [5, 5] due to PRNG parity correlation
+  const alternatingCI = bootstrapMedianCI95([0, 10, 0, 10, 0, 10]);
+  assert.equal(alternatingCI.low, 0);
+  assert.equal(alternatingCI.high, 10);
+
+  // Exact +-1% changes across 6 passes must stay inconclusive (requires strictly outside +-1%)
+  const exactPlusOnePct = summarizePairedComparison(
+    [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
+    [99e6, 99e6, 99e6, 99e6, 99e6, 99e6],
+  );
+  assert.equal(exactPlusOnePct.verdict, "inconclusive");
+  const exactMinusOnePct = summarizePairedComparison(
+    [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
+    [101e6, 101e6, 101e6, 101e6, 101e6, 101e6],
+  );
+  assert.equal(exactMinusOnePct.verdict, "inconclusive");
+
+  // Large-n sign test must not overflow or return NaN
+  assert.equal(twoSidedSignTestP(512, 512), 1);
+  const p520 = twoSidedSignTestP(520, 504);
+  assert.ok(Number.isFinite(p520) && Math.abs(p520 - 0.63927) < 0.001, `unexpected p520=${p520}`);
+
+  // Noisy near-zero difference must be inconclusive
+  const noisy = summarizePairedComparison(
+    [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
+    [99e6, 101e6, 99.5e6, 100.5e6, 99.2e6, 100.8e6],
+  );
+  assert.equal(noisy.verdict, "inconclusive");
+});
+
+test("stats: fitScalingExponent distinguishes linear, quadratic, and low-R^2 warmup-skewed curves", () => {
+  const linear = fitScalingExponent([
+    { bytes: 1024, medianMs: 1.0 },
+    { bytes: 4096, medianMs: 4.0 },
+    { bytes: 16384, medianMs: 16.0 },
+    { bytes: 65536, medianMs: 64.0 },
+  ]);
+  assert.equal(linear.exponent, 1);
+  assert.equal(linear.rSquared, 1);
+  assert.equal(linear.unreliableFit, false);
+  assert.equal(linear.superlinearWarning, false);
+
+  const quadratic = fitScalingExponent([
+    { bytes: 1024, medianMs: 1.0 },
+    { bytes: 4096, medianMs: 16.0 },
+    { bytes: 16384, medianMs: 256.0 },
+  ]);
+  assert.equal(quadratic.exponent, 2);
+  assert.equal(quadratic.unreliableFit, false);
+  assert.equal(quadratic.superlinearWarning, true);
+
+  // Warmup-inflated 1k point yields low R^2 -> exponent withheld and warning unknown (not false)
+  const skewed = fitScalingExponent([
+    { bytes: 1024, medianMs: 3.0 },
+    { bytes: 4096, medianMs: 0.5 },
+    { bytes: 16384, medianMs: 1.2 },
+    { bytes: 65536, medianMs: 3.5 },
+  ]);
+  assert.equal(skewed.unreliableFit, true);
+  assert.equal(skewed.exponent, null);
+  assert.equal(skewed.superlinearWarning, "unknown");
+
+  // Quadratic cost behind 1 ms fixed overhead (40 ms at 64 KiB) has R^2 < 0.85,
+  // but tail slope between 16 KiB and 64 KiB is >= 1.75 -> must flag superlinearWarning
+  const fixedPlusQuadratic = fitScalingExponent([
+    { bytes: 1024, medianMs: 1.0 + 40 * (1 / 64) ** 2 },
+    { bytes: 4096, medianMs: 1.0 + 40 * (4 / 64) ** 2 },
+    { bytes: 16384, medianMs: 1.0 + 40 * (16 / 64) ** 2 },
+    { bytes: 65536, medianMs: 1.0 + 40.0 },
+  ]);
+  assert.equal(fixedPlusQuadratic.unreliableFit, true);
+  assert.equal(fixedPlusQuadratic.exponent, null);
+  assert.ok(fixedPlusQuadratic.tailExponent >= 1.75);
+  assert.equal(fixedPlusQuadratic.superlinearWarning, true);
+
+  const summary = summarizeSamplesMs([10, 12, 11, 13, 14]);
+  assert.equal(summary.medianMs, 12);
+  assert.equal(throughputMiBps(1024 * 1024, 500), 2);
+});
+
+test("profile-cpu: weights samples by timeDeltas, resolves FIR sidecars, and rejects stale sidecars", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-sidecar-"));
+  try {
+    const sidecarPath = join(dir, "app.wasm.functions.json");
+    await writeFile(
+      sidecarPath,
+      JSON.stringify({
+        artifact: { sha256: "abc123", byteLength: 1024 },
+        functions: [
+          { wasmIndex: 42, name: "l_Zip_Native_Deflate_matchLoop", category: "wasm_lean_code" },
+          { wasmIndex: 7, name: "fir_dec_once", category: "wasm_rc" },
+        ],
+      }),
+    );
+    await assert.rejects(
+      () =>
+        loadWasmFunctionSidecar(sidecarPath, {
+          expectedWasmSha256: "deadbeef",
+          expectedWasmBytes: 1024,
+        }),
+      /stale Wasm function sidecar/,
+    );
+    const sidecar = await loadWasmFunctionSidecar(sidecarPath, {
+      expectedWasmSha256: "abc123",
+      expectedWasmBytes: 1024,
+    });
+    const fakeProfile = {
+      nodes: [
+        { id: 1, callFrame: { functionName: "(root)", url: "" }, children: [2, 3, 5] },
+        { id: 2, callFrame: { functionName: "wasm-function[42]", url: "wasm://wasm/001" }, children: [4] },
+        { id: 3, callFrame: { functionName: "jsCaller", url: "file:///bench.mjs" }, children: [] },
+        { id: 4, callFrame: { functionName: "wasm-function[7]", url: "wasm://wasm/001" }, children: [] },
+        { id: 5, callFrame: { functionName: "post", url: "node:inspector" }, children: [] },
+      ],
+      samples: [5, 2, 4, 3],
+      timeDeltas: [5000, 700, 200, 100],
+    };
+    const summary = summarizeV8CpuProfile(fakeProfile, { sidecar });
+    assert.equal(summary.profilerHandshakeSamples, 1);
+    assert.equal(summary.profilerHandshakeUs, 5000);
+    assert.equal(summary.totalUs, 1000);
+    assert.equal(summary.wasmSelfSamples, 2);
+    assert.equal(summary.wasmSelfPct, 90);
+    assert.equal(summary.quality, "low-wasm-self-sample-count");
+    assert.equal(summary.topSelf[0].name, "l_Zip_Native_Deflate_matchLoop");
+    assert.equal(summary.topSelf[0].pct, 70);
+    assert.equal(summary.topSelf[1].name, "fir_dec_once");
+    assert.equal(summary.topSelf[1].bucket, "wasm_rc");
+
+    assert.throws(() =>
+      summarizeV8CpuProfile({ nodes: [], samples: [1], timeDeltas: [] }),
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("profile-native: parses perf report --stdio --no-children lines", () => {
+  const sample = `
+# Overhead  Command  Shared Object  Symbol
+# ........  .......  .............  ......
+    38.42%  leanZip  leanZipSlice   [.] l_Zip_Native_Deflate_findMatch
+    14.10%  leanZip  leanZipSlice   [.] bytearray_uget_uint64_le
+     6.50%  leanZip  libc.so.6      [.] memcpy
+`;
+  const frames = parsePerfReportStdio(sample);
+  assert.equal(frames.length, 3);
+  assert.equal(frames[0].name, "l_Zip_Native_Deflate_findMatch");
+  assert.equal(frames[0].pct, 38.42);
+});
+
+test("lean-profile-interop: writes lean-profile-review-alpha without auto decision_status and preserves identityCheck", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-interop-"));
+  try {
+    const outDir = join(dir, "cmp-01");
+    await writeCompareBundle(outDir, {
+      createdAt: "2026-12-24T00:00:00.000Z",
+      slice: "lean-zip",
+      caseInfo: {
+        id: "structured-16k@L6",
+        bytes: 16384,
+        level: 6,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        expectedOutputSha256: "bbbbbbbbbbbbbbbb",
+      },
+      schedule: { order: "AB/BA", passes: 6, warmup: 3, repeatsPerPass: 5 },
+      host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+      baseline: {
+        backend: "vir-fallback",
+        label: "vir-fallback",
+        kind: "vir-wasm32-wasip1",
+        identitySha256: "b111111111111111",
+      },
+      candidate: {
+        backend: "vir-client-native",
+        label: "vir-client-native",
+        kind: "vir-wasm32-wasip1",
+        identitySha256: "c111111111111111",
+      },
+      identityCheck: {
+        schema_version: "lean-vir.hillclimb-identity-check/v1",
+        checked_post_run: true,
+        drift_detected: false,
+        all_outputs_validated: true,
+        harness_error: null,
+      },
+      summary: {
+        median_reduction_pct: 50,
+        speedupRatio: 2,
+        verdict: "faster",
+        reason: "candidate beat baseline in 6/6 balanced passes",
+      },
+      runs: [
+        {
+          sequence: 1,
+          phase: "measured",
+          pass: 1,
+          slot: "first",
+          label: "baseline",
+          backend: "vir-fallback",
+          elapsed_ns: 2000,
+          status: "ok",
+          validated: true,
+          output_sha256: "bbbbbbbbbbbbbbbb",
+        },
+        {
+          sequence: 2,
+          phase: "measured",
+          pass: 1,
+          slot: "second",
+          label: "candidate",
+          backend: "vir-client-native",
+          elapsed_ns: 1000,
+          status: "ok",
+          validated: true,
+          output_sha256: "bbbbbbbbbbbbbbbb",
+        },
+      ],
+    });
+    await assert.rejects(() => ensureFreshOutDir(outDir));
+    const idCheck = JSON.parse(await readFile(join(outDir, "identity-check.json"), "utf8"));
+    assert.equal(idCheck.checked_post_run, true);
+    assert.equal(idCheck.drift_detected, false);
+
+    const reviewManifest = JSON.parse(await readFile(join(outDir, "review-input.json"), "utf8"));
+    assert.equal(reviewManifest.schema, "lean-profile-review-alpha");
+    assert.equal(reviewManifest.comparisons[0].decision_status, undefined);
+
+    const obsRows = (await readFile(join(outDir, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    assert.equal(obsRows.length, 2);
+    for (const row of obsRows) {
+      assert.equal(typeof row.elapsed_ns, "number");
+      assert.equal(row.wall_s, undefined);
+      assert.equal(row.outcome, "completed");
+      assert.equal(row.exit_status, 0);
+      assert.equal(row.included, true);
+      assert.equal(row.exclude_reason, "");
+    }
+
+    const ledger = join(dir, "ledger.jsonl");
+    await appendExperimentLedger(ledger, {
+      id: "exp-1",
+      status: "measuring",
+      hypothesis: "test",
+      mechanism: null,
+      representative_workload: {},
+      baseline: {},
+      candidate: {},
+      inputs: [],
+      measurement: {},
+      endpoint: {},
+      attribution: null,
+      results: {},
+      correctness: [],
+      post_profile: null,
+      remaining_hotspot: null,
+      decision: "measured (faster)",
+    });
+    const lines = (await readFile(ledger, "utf8")).trim().split("\n");
+    assert.equal(lines.length, 1);
+    await assert.rejects(
+      () =>
+        appendExperimentLedger(ledger, {
+          id: "exp-missing",
+          status: "measuring",
+          hypothesis: "test",
+        }),
+      /missing required field: mechanism/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("lean-zip backends: parseBackendSpec supports single and VIR pair overrides, rejects missing paths", async () => {
+  assert.deepEqual(parseBackendSpec("fir-native"), {
+    kind: "fir-native",
+    overridePath: null,
+    overrideIrpkgPath: null,
+    label: "fir-native",
+  });
+  const override = parseBackendSpec("vir-fallback:/tmp/custom.wasm");
+  assert.equal(override.kind, "vir-fallback");
+  assert.equal(override.overridePath, "/tmp/custom.wasm");
+  assert.equal(override.overrideIrpkgPath, null);
+
+  const virPair = parseBackendSpec("vir-client-native:/tmp/a.wasm,/tmp/a.irpkg");
+  assert.equal(virPair.overridePath, "/tmp/a.wasm");
+  assert.equal(virPair.overrideIrpkgPath, "/tmp/a.irpkg");
+
+  assert.throws(() => parseBackendSpec("vir-client-native:/tmp/a.wasm,"));
+  assert.throws(() => parseBackendSpec("unknown-backend"));
+
+  // Missing path flags must fail instead of resolving "" to cwd
+  await assert.rejects(() => openLeanZipBackend("fir-native", {}), /package directory is required/);
+  await assert.rejects(() => openLeanZipBackend("emscripten", {}), /package directory is required/);
+  await assert.rejects(() => openLeanZipBackend("native", {}), /missing binary path/);
+});
+
+test("profile-cpu: classifyFrame does not misclassify gcd symbols as v8_gc", () => {
+  assert.equal(classifyFrame("(garbage collector)", ""), "v8_gc");
+  assert.equal(classifyFrame("lean::gcd", "wasm://wasm/001"), "wasm_other");
+  assert.equal(classifyFrame("lean_nat_gcd", "wasm://wasm/001"), "wasm_other");
+  assert.equal(classifyFrame("l_Nat_gcd", "wasm://wasm/001"), "wasm_lean_code");
+});
+
+test("lean-zip backends: vir-fallback requires sibling native-extern-probe.irpkg", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-vir-probe-"));
+  try {
+    await mkdir(join(dir, "web/src"), { recursive: true });
+    const wasmPath = join(dir, "vir-upstream.wasm");
+    const irpkgPath = join(dir, "lean-zip-slice.irpkg");
+    await writeFile(wasmPath, new Uint8Array([0, 97, 115, 109]));
+    await writeFile(irpkgPath, new Uint8Array([1, 2, 3]));
+    await writeFile(join(dir, "web/src/vir-runtime-node.js"), "export async function createVirRuntime() {}\n");
+
+    await assert.rejects(
+      () =>
+        openLeanZipBackend("vir-fallback", {
+          virRoot: dir,
+          virWasm: wasmPath,
+          virFallbackIrpkg: irpkgPath,
+        }),
+      /missing native-extern-probe\.irpkg/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("cli parsing: splitBackendSpecList preserves paired VIR overrides and parseCaseSpec accepts B suffix", () => {
+  assert.deepEqual(
+    splitBackendSpecList("vir-fallback:/tmp/a.wasm,/tmp/a.irpkg,native"),
+    ["vir-fallback:/tmp/a.wasm,/tmp/a.irpkg", "native"],
+  );
+  assert.deepEqual(
+    splitBackendSpecList("native,vir-client-native:/tmp/c.wasm,/tmp/c.irpkg,fir-native"),
+    ["native", "vir-client-native:/tmp/c.wasm,/tmp/c.irpkg", "fir-native"],
+  );
+  assert.deepEqual(parseCaseSpec("structured-256B@L1"), {
+    id: "structured-256B@L1",
+    kind: "structured",
+    bytes: 256,
+    level: 1,
+  });
+});
+
+test("emscripten/build: assertBuildPathsSafe rejects sources or project-dir nested under staging or out", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-emcc-guard-"));
+  try {
+    const outDir = join(dir, "out");
+    const staging = join(outDir, "staging");
+    const leanZipUnderStaging = join(staging, "lean-zip");
+    const zipCommon = join(dir, "zip-common");
+    const projectDir = join(dir, "proj");
+    await mkdir(leanZipUnderStaging, { recursive: true });
+    await mkdir(zipCommon, { recursive: true });
+
+    await assert.rejects(
+      () =>
+        assertBuildPathsSafe({
+          outDir,
+          projectDir,
+          stagingRoot: staging,
+          leanZipRoot: leanZipUnderStaging,
+          zipCommonRoot: zipCommon,
+        }),
+      /must not contain lean-zip/,
+    );
+
+    const leanZip = join(dir, "lean-zip");
+    await mkdir(leanZip, { recursive: true });
+    await assert.rejects(
+      () =>
+        assertBuildPathsSafe({
+          outDir,
+          projectDir: join(staging, "proj"),
+          stagingRoot: staging,
+          leanZipRoot: leanZip,
+          zipCommonRoot: zipCommon,
+        }),
+      /must not contain --project-dir/,
+    );
+
+    // Clean disjoint layout succeeds
+    await assertBuildPathsSafe({
+      outDir,
+      projectDir: join(outDir, "project"),
+      stagingRoot: join(outDir, ".staging-owned"),
+      leanZipRoot: leanZip,
+      zipCommonRoot: zipCommon,
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("emscripten/adapter: rejects manifest byteLength or sha256 mismatch before loading", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-emcc-manifest-"));
+  try {
+    await writeFile(join(dir, "lean-zip-emscripten.wasm"), new Uint8Array([0, 97, 115, 109]));
+    await writeFile(join(dir, "lean-zip-emscripten.mjs"), "export default async () => ({});\n");
+    await writeFile(
+      join(dir, "lean-zip-emscripten.manifest.json"),
+      JSON.stringify({
+        artifacts: {
+          wasm: { file: "lean-zip-emscripten.wasm", byteLength: 999, sha256: "0000" },
+          module: { file: "lean-zip-emscripten.mjs", byteLength: 33 },
+        },
+      }),
+    );
+    await assert.rejects(
+      () => loadEmscriptenLeanZipPackage(dir),
+      /Emscripten manifest mismatch for wasm/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("lean-profile-interop: buildSweepReviewManifest omits comparisons, guards reserved IDs, and handles warmup/zero-ns", () => {
+  assert.equal(safeDatasetId("datasets"), "d-datasets");
+  assert.equal(safeDatasetId("frame-1"), "d-frame-1");
+  assert.equal(safeDatasetId("group-a"), "d-group-a");
+
+  const { manifest, files } = buildSweepReviewManifest({
+    slice: "lean-zip",
+    kind: "structured",
+    sizes: [1024],
+    levels: [6],
+    warmup: 1,
+    repeats: 3,
+    crossBackendParityChecked: false,
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "emscripten" }],
+    measurements: [
+      {
+        backend: "emscripten",
+        caseId: "structured-1k@L6",
+        inputBytes: 1024,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        level: 6,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        inflateVerified: true,
+        parityPassed: null,
+        verificationMode: "inflate-only",
+        allRepeatsValidated: false,
+        samplesNs: [100, 110, 105],
+      },
+    ],
+  });
+  assert.deepEqual(manifest.comparisons, []);
+  const rows = [...files.values()][0]
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].validated, false);
+  assert.equal(rows[1].validated, false);
+  assert.equal(rows[2].validated, true);
+  assert.equal(rows[2].validation_scope, "last-repeat-only");
+  assert.equal(rows[2].verification_mode, "inflate-only");
+
+  // Warmup rows must not be included and must keep empty exclude_reason;
+  // measured 0-ns rows must be excluded with non_positive_duration.
+  const cmp = buildCompareReviewManifest({
+    slice: "lean-zip",
+    caseInfo: {
+      id: "structured-1k@L6",
+      bytes: 1024,
+      level: 6,
+      inputSha256: "aaaaaaaaaaaaaaaa",
+      expectedOutputSha256: "bbbbbbbbbbbbbbbb",
+    },
+    schedule: { order: "AB/BA", passes: 6, warmup: 1, repeatsPerPass: 1 },
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    baseline: { backend: "native", label: "native", kind: "native", identitySha256: "1111111111111111" },
+    candidate: { backend: "fir-native", label: "fir-native", kind: "fir", identitySha256: "2222222222222222" },
+    summary: { median_reduction_pct: 50, speedupRatio: 2, verdict: "faster", reason: "ok" },
+    runs: [
+      { sequence: 1, phase: "warmup", pass: 1, slot: "first", label: "baseline", backend: "native", elapsed_ns: 1000, status: "ok", validated: true, output_sha256: "bbbb" },
+      { sequence: 2, phase: "measured", pass: 1, slot: "second", label: "candidate", backend: "fir-native", elapsed_ns: 0, status: "ok", validated: true, output_sha256: "bbbb" },
+    ],
+  });
+  assert.equal(cmp.observations[0].included, false);
+  assert.equal(cmp.observations[0].exclude_reason, "");
+  assert.equal(cmp.observations[1].included, false);
+  assert.equal(cmp.observations[1].exclude_reason, "non_positive_duration");
+});

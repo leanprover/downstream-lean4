@@ -53,6 +53,19 @@ structure CanvasStyle where
   toHandle value := value.handle
   unsafeFromHandle := CanvasStyle.unsafeFromHandle
 
+/-- The TypeScript union `string | Blob`. Pass a value of any of these types directly. -/
+@[vir_js_interface "FormDataValue"]
+structure FormDataValue where
+  private mk ::
+  handle : Lean.Vir.JsHandle
+
+@[inline] def FormDataValue.unsafeFromHandle (handle : Lean.Vir.JsHandle) : FormDataValue :=
+  ⟨handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView FormDataValue where
+  toHandle value := value.handle
+  unsafeFromHandle := FormDataValue.unsafeFromHandle
+
 /-- The TypeScript union `boolean | "until-found"`. Pass a value of any of these types directly. -/
 @[vir_js_interface "HiddenState"]
 structure HiddenState where
@@ -1321,6 +1334,23 @@ structure Path2D extends CanvasPath where
 @[inline] instance : CoeOut Path2D Lean.Vir.Js.ObjectRef where
   coe := fun value => value.toObjectRef
 
+/-- Exact native `Performance` view. -/
+@[vir_js_interface "Performance"]
+structure Performance extends EventTarget where
+  private mk ::
+
+@[inline] def Performance.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Performance :=
+  ⟨EventTarget.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Performance where
+  toHandle value := value.handle
+  unsafeFromHandle := Performance.unsafeFromHandle
+
+@[inline] instance : CoeOut Performance EventTarget where
+  coe := Performance.toEventTarget
+
+instance : Lean.Vir.Js.Extends Performance EventTarget := .unsafeIntro
+
 /-- Exact native `PointerEvent` view. -/
 @[vir_js_interface "PointerEvent"]
 structure PointerEvent extends MouseEvent where
@@ -1902,6 +1932,17 @@ instance : Lean.Vir.Js.Extends Window EventTarget := .unsafeIntro
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
+@[inline] instance : Coe Lean.Vir.Js.String FormDataValue where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe Blob FormDataValue where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `FormDataValue` holds, as `typeof` and `instanceof` do. -/
+@[inline] def FormDataValue.as? (self : FormDataValue) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
 @[inline] instance : Coe (Lean.Vir.Js Bool) HiddenState where
   coe := Lean.Vir.JsHandleView.unsafeCast
 
@@ -2026,6 +2067,42 @@ def «RequestRedirect».toString : «RequestRedirect» → _root_.String
   | .«manual» => "manual"
 
 instance : _root_.ToString «RequestRedirect» := ⟨«RequestRedirect».toString⟩
+
+/-- TypeScript's `ReferrerPolicy`: `"" | "no-referrer" | "no-referrer-when-downgrade" | "origin" | "origin-when-cross-origin" | "same-origin" | "strict-origin" | "strict-origin-when-cross-origin" | "unsafe-url"`. -/
+inductive «ReferrerPolicy» where
+  /-- `""` -/
+  | «empty»
+  /-- `"no-referrer"` -/
+  | «noReferrer»
+  /-- `"no-referrer-when-downgrade"` -/
+  | «noReferrerWhenDowngrade»
+  /-- `"origin"` -/
+  | «origin»
+  /-- `"origin-when-cross-origin"` -/
+  | «originWhenCrossOrigin»
+  /-- `"same-origin"` -/
+  | «sameOrigin»
+  /-- `"strict-origin"` -/
+  | «strictOrigin»
+  /-- `"strict-origin-when-cross-origin"` -/
+  | «strictOriginWhenCrossOrigin»
+  /-- `"unsafe-url"` -/
+  | «unsafeUrl»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «ReferrerPolicy».toString : «ReferrerPolicy» → _root_.String
+  | .«empty» => ""
+  | .«noReferrer» => "no-referrer"
+  | .«noReferrerWhenDowngrade» => "no-referrer-when-downgrade"
+  | .«origin» => "origin"
+  | .«originWhenCrossOrigin» => "origin-when-cross-origin"
+  | .«sameOrigin» => "same-origin"
+  | .«strictOrigin» => "strict-origin"
+  | .«strictOriginWhenCrossOrigin» => "strict-origin-when-cross-origin"
+  | .«unsafeUrl» => "unsafe-url"
+
+instance : _root_.ToString «ReferrerPolicy» := ⟨«ReferrerPolicy».toString⟩
 
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/

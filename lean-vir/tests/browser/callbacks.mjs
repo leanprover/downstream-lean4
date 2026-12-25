@@ -262,6 +262,7 @@ const throwCases = `{
   "browser.headers.get": () => [new Headers(), "a b"],
   "browser.headers.has": () => [new Headers(), "a b"],
   "browser.headers.set": () => [new Headers(), "a b", "x"],
+  "browser.response.clone": () => { const used = new Response("x"); used.text(); return [used]; },
   "browser.element.appendChild": ({ div }) => [div, div],
   "browser.node.insertBefore": ({ div, child }) => [div, child, document.createElement("p")],
   "browser.node.removeChild": ({ div, child }) => [div, child],

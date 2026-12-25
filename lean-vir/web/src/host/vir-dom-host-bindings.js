@@ -143,7 +143,7 @@ export function createBrowserElementHostBindings() {
 
 export const VIEWPORT_BINDINGS = Object.freeze({
   ...browserForwards(
-    "browser.domRect", "browser.domRectList", "browser.history", "browser.location",
+    "browser.domRect", "browser.domRectList", "browser.history", "browser.location", "browser.performance",
     "browser.resizeObserver", "browser.resizeObserverEntry", "browser.window",
   ),
 });

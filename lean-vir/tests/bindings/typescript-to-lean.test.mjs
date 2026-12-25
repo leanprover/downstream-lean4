@@ -725,12 +725,12 @@ test("TypeScript parameter names that are Lean keywords are escaped", () => {
   const keywordDescriptors = structuredClone(descriptors);
   const method = keywordDescriptors.get("widget").symbols.find((symbol) =>
     symbol.id === "Widget.getAttribute");
-  method.shape.args[0].name = "namespace";
-
-  const output = renderLeanBindings(config, generation, keywordDescriptors);
-
-  assert.match(output, /\(«namespace» : @& Lean\.Vir\.Js\.String\)/u);
-  assert.match(output, /opaque getAttribute/u);
+  for (const name of ["namespace", "include", "omit"]) {
+    method.shape.args[0].name = name;
+    const output = renderLeanBindings(config, generation, keywordDescriptors);
+    assert.match(output, new RegExp(`\\(«${name}» : @& Lean\\.Vir\\.Js\\.String\\)`, "u"));
+    assert.match(output, /opaque getAttribute/u);
+  }
 });
 
 test("method generation defaults only unique signatures and fails closed on overloads", () => {

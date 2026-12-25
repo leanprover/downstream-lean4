@@ -124,7 +124,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         if (← event.getDefaultPrevented) || (← event.getIsComposing) ||
             (← event.getAltKey) || (← event.getCtrlKey) || (← event.getMetaKey) ||
             (← event.getShiftKey) then return
-        let some target ← event.targetOption | return
+        let some target ← (← event.getTarget).as? Element | return
         let some index ← itemIndex? members target | return
         let next := match key with
           | "ArrowLeft" => index - 1
@@ -137,7 +137,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         event.preventDefault
         html.focus
       root.addEventListener "focusin" (signal := signal) fun event => do
-        let some target ← event.targetOption | return
+        let some target ← (← event.getTarget).as? Element | return
         if (← itemIndex? members target).isNone then return
         if let some prior := Js.Nullable.toOption (← Ref.get stop) then
           if ← Js.strictEqual prior target then return
@@ -219,7 +219,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       close
     -- Focus can move to a containing dialog before :hover is updated.
     let press (event : Event) : DomM Unit := do
-      let some target ← event.targetOption | clearPress; return
+      let some target ← (← event.getTarget).as? Element | clearPress; return
       let some surface := Js.Nullable.toOption (← Ref.get popup) | clearPress; return
       let inside ← DOMNode.contains surface target
       if inside then Ref.set pressedPopup (Js.Nullable.ofJs surface)
@@ -228,7 +228,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
         Ref.set state (← JsValue.ofBool inside)
     let release (_ : Event) : DomM Unit := clearPress
     let outside ← EventListener.ofLean fun event => do
-      let some target ← event.targetOption | return
+      let some target ← (← event.getTarget).as? Element | return
       if (← containsTarget anchor target) || (← containsTarget popup target) then return
       -- A press on selectable text can focus a surrounding dialog or the page.
       if let some surface := Js.Nullable.toOption (← Ref.get popup) then
@@ -331,7 +331,7 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
     if ← pressed.get then
       pressed.set false
       cancel
-      if let some target ← event.targetOption then
+      if let some target ← (← event.getTarget).as? Element then
         if ← DOMNode.contains surface target then return
       unless ← hasSelection surface do schedule
   let window := (← Window.current).toEventTarget

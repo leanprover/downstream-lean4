@@ -138,6 +138,42 @@ public def typedElements (root : @& Element) (xml : @& Document) : DomM (Js.Arra
   js#[Js.erase canvas, Js.erase custom, Js.erase found, Js.erase svg, Js.erase missing,
     Js.erase closest, link, foreign, Js.erase untyped]
 
+/-- Reads typed lists, creates typed elements in a namespace and reads the clock. -/
+@[vir_export]
+public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let failure {α} (action : DomM α) : DomM Js.Any := do
+    try discard action; return Js.erase (← "no error".toJs)
+    catch e => return ← e.toJs
+  let images : Js.NodeList HTMLImageElement ← root.querySelectorAll "img"
+  let plain : Js.NodeList Element ← root.querySelectorAll (← js#"a")
+  let every : Js.NodeList HTMLCanvasElement ← doc.querySelectorAll "canvas"
+  let some last := (← images.item 1).toOption | throw (.new "no image")
+  let html : HTMLElement := last
+  let image : SVGImageElement ← doc.createElementNS "http://www.w3.org/2000/svg" "image"
+  let svgOther : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "vir-other"
+  let paragraph : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "p"
+  let none : Element ← doc.createElementNS (← Js.Nullable.null) "plain"
+  let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" (← js#"mi")
+  js#[Js.erase images, Js.erase plain, Js.erase every, Js.erase html,
+    ← failure (root.querySelectorAll "a"), ← failure (root.querySelectorAll "a["),
+    Js.erase image, Js.erase svgOther, Js.erase paragraph, Js.erase none, Js.erase math,
+    ← failure (doc.createElementNS "http://www.w3.org/2000/svg" "a b"),
+    Js.erase (← JsValue.ofFloat (← (← Performance.current).now))]
+
+/-- Listens with each option. -/
+@[vir_export]
+public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
+    (listener : @& EventListener) (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  target.addEventListener "keydown" (once := true) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListener "wheel" (passive := true) fun ev => ev.preventDefault
+  target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun ev => ev.preventDefault
+  target.addEventListener "keyup" (once := true) (signal := signal) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListenerHandle "click" listener
+  target.addEventListenerHandle "click" listener (once := true) (passive := true)
+
 /-- Reports each typed event, then the plain event that a base type accepts. -/
 @[vir_export]
 public def listenTyped (target : @& EventTarget) (signal : AbortSignal)
@@ -276,7 +312,7 @@ public def promiseCallbacks (text : Js.String) (reason : Js.Any)
   let record (label : String) : DomM Unit := do discard <| seen.push (← label.toJs)
   let entry {α} (promise : Js.Promise α) : Js.Any := Js.erase promise
   Js.Array.ofArray #[
-    -- A value, a promise, a promise of a promise, an optional promise and nothing.
+    -- A value, a promise, a chained promise, an optional promise and nothing.
     entry (← promise.then fun s => s.toUpperCase),
     entry (← promise.then fun _ => Js.Promise.resolve text),
     entry (← promise.then fun _ => do
@@ -294,7 +330,10 @@ public def promiseCallbacks (text : Js.String) (reason : Js.Any)
     entry (← promise.catch fun _ => do record "not reached"; return text),
     entry (← promise.then fun _ => do throw (.new "from then"); return text),
     entry (← (← promise.then fun _ => do throw (.new "caught"); return text).catch fun e => do
-      (← e.message).toJs)
+      (← e.message).toJs),
+    -- `catch` returns nothing for a promise of nothing.
+    entry (← (← promise.then fun _ => do throw (.new "logged"); return ()).catch fun e => do
+      record (← e.message))
   ]
 
 @[vir_export]
@@ -317,6 +356,14 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   let params ← URLSearchParams.create #[("q", "a b&c"), ("q", "é")]
   let data ← FormData.create
   data.append (← js#"k") (← js#"v")
+  let files ← FormData.create
+  let csv ← Blob.ofString "a,b" (type := "text/csv")
+  files.append (← js#"k") (← js#"old")
+  files.set (← js#"k") csv
+  files.append (← js#"k") csv
+  files.appendFile (← js#"k") csv (← js#"é.csv")
+  files.append (← js#"other") (← js#"old")
+  files.setFile (← js#"other") csv (← js#"b.csv")
   let empty : Option AbortSignal := none
   Js.Array.ofArray #[
     ← reply <| fetch text,
@@ -334,6 +381,10 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
     ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
     ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
       (redirect := .error) (keepalive := true) (priority := .high) (integrity := "sha256-AAAA"),
+    ← reply <| fetch url (method := "POST") (body := files),
+    ← reply <| fetch url (referrer := ""),
+    ← reply <| fetch url (referrer := s!"{text}/from") (referrerPolicy := .unsafeUrl),
+    ← reply <| fetch url (referrerPolicy := .noReferrer),
     -- Failures: a body on GET, an invalid header, an HTTP error and an abort.
     ← reply <| fetch url (body := "x"),
     ← reply <| fetch url (headers := #[("not valid", "1")]),
@@ -362,6 +413,25 @@ public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
     Js.erase (← params.get (← js#"none")), Js.erase (← JsValue.ofFloat (← params.getSize)),
     Js.erase (← JsValue.ofBool (← data.has (← js#"k"))), Js.erase (← blob.getType),
     Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed)]
+
+/-- Reads one response in every way, for comparison with JavaScript. -/
+@[vir_export]
+public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
+  let size (bytes : ByteArray) : RuntimeM Js.String := s!"{bytes.size} {bytes.toList}".toJs
+  let copy ← response.clone
+  let used ← response.clone
+  discard <| used.text
+  let failed ← try discard <| used.clone; pure "done" catch e => e.message
+  let fixed ← try (← response.getHeaders).set (← js#"x-a") (← js#"1"); pure "done" catch e => e.message
+  js#[Js.erase (← (← response.getHeaders).get (← js#"x-reply")),
+    Js.erase (← (← response.getHeaders).get (← js#"x-none")),
+    Js.erase (← response.getUrl), Js.erase (← JsValue.ofBool (← response.getRedirected)),
+    Js.erase (← response.getStatusText), Js.erase (← response.getType),
+    Js.erase (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),
+    Js.erase (← (← (← response.clone).bytes).then fun b => do size (← b.toBytes)),
+    Js.erase (← (← (← response.clone).blob).then fun b => b.getType),
+    Js.erase (← (← response.text).then fun _ => copy.text), Js.erase (← failed.toJs),
+    Js.erase (← fixed.toJs)]
 
 @[vir_export]
 public def fetchPriority (url : @& Js.String) (init : Js.Object) :

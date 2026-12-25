@@ -900,7 +900,7 @@ example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) 
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
   fetch url (body := body) (headers := headers)
 example : DomM (Js.Promise Response) := do
-  let init ← js%{"referrerPolicy" := js#"no-referrer"}
+  let init ← js%{"method" := js#"POST"}
   Fetch.fetchWithInit "/api/items" init
 example (send : Bool) (text : String) (signal : Option AbortSignal) : DomM (Js.Promise Response) :=
   fetch "/x" (body := if send then some text else none) (signal := signal)
@@ -914,7 +914,23 @@ example (_el : Element) : True := by
   fail_if_success have _ := fetch "/x" (headers := #[("Retry", 5)])
   fail_if_success have _ := fetch "/x" (credentials := "include")
   fail_if_success have _ := fetch "/x" (cache := .noSotre)
+  fail_if_success have _ := fetch "/x" (referrerPolicy := .never)
   trivial
+
+-- Form fields take a string or a `Blob`. Only a `Blob` can have a file name.
+example (form : FormData) (name text : Js.String) (blob : Blob) : DomM Unit := do
+  form.append name text
+  form.set name blob
+  form.appendFile name blob (← js#"report.csv")
+example (_form : FormData) (_name _text : Js.String) (_el : Element) : True := by
+  fail_if_success have _ := _form.append _name _el
+  fail_if_success have _ := _form.appendFile _name _text _name
+  trivial
+
+example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  response.then fun r => do (← r.getHeaders).get (← js#"content-type")
+example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
+  discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
 
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
@@ -976,6 +992,8 @@ example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array 
 /-! A tag name literal gives the element's own view, as TypeScript's tag name maps
 do. Any other string gives an `Element`. -/
 
+abbrev svgNS := "http://www.w3.org/2000/svg"
+
 example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
   let _ := (← (← doc.createElement "canvas").getContext2D).toOption
   let _ : HTMLInputElement ← doc.createElement "input"
@@ -990,11 +1008,30 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
   let _ : Js.Nullable Element ← doc.querySelector "#plot"
   let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+  let _ : Js.NodeList HTMLImageElement ← doc.querySelectorAll "img"
+  let _ : Js.NodeList SVGImageElement ← root.querySelectorAll "image"
+  let _ : Js.NodeList Element ← root.querySelectorAll ".item"
+  let _ : Js.NodeList Element ← root.querySelectorAll name
+  for input in ← (← root.querySelectorAll "input").toLeanArray do input.setValue name
+  let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
+  let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
+  let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
+  let _ : Element ← doc.createElementNS tag "svg"
+  let _ : Element ← doc.createElementNS (Js.Nullable.ofJs name) name
+  -- Without an expected type, null and a named namespace still give the right view.
+  let bare ← doc.createElementNS (← Js.Nullable.null) "name"
+  let _ : Element := bare
+  let bareJs ← doc.createElementNS (← Js.Nullable.null) name
+  let _ : Element := bareJs
+  let image ← doc.createElementNS svgNS "image"
+  let _ : SVGImageElement := image
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
   fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
   fail_if_success have _ := _doc.createElement 3
+  fail_if_success have _ : DomM (Js.NodeList HTMLImageElement) := _doc.querySelectorAll "canvas"
+  fail_if_success have _ : DomM SVGSVGElement := _doc.createElementNS "http://www.w3.org/2000/svg" "g"
   trivial
 
 -- A library can give its own tag a view with a native check.
@@ -1014,6 +1051,8 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListener "click" fun ev => do let _ ← ev.getClientX
   win.addEventListener "popstate" fun ev => do let _ ← ev.getState
   target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
+  target.addEventListener "wheel" (passive := false) fun ev => ev.preventDefault
+  input.addEventListener "click" (once := true) (signal := signal) fun _ => pure ()
   input.addEventListener "keydown" general
   -- A function on `Event` makes an unannotated argument an `Event`.
   input.addEventListener "keydown" fun ev => general ev

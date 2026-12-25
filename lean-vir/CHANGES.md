@@ -1,6 +1,19 @@
 # unreleased
 ------------------------------
 
+ - [browser] `querySelectorAll "img"` and `createElementNS` with the SVG or HTML
+   namespace now give typed elements, as in TypeScript. `addEventListener` takes
+   `(once := true)` and `(passive := true)`, and `(← Performance.current).now`
+   reads the clock. Replace the removed `event.targetOption` with
+   `(← event.getTarget).as? Element`, and `event.currentTargetOption` with
+   `(← event.getCurrentTarget).as? Element` (#402).
+ - [browser] Read a response's headers, URL and bytes with `getHeaders`,
+   `getUrl`, `arrayBuffer`, `bytes` and `blob`, and copy it with `clone`.
+   `fetch` takes `referrer` and `referrerPolicy`. `FormData.append` and `set`
+   also take a `Blob`, and `appendFile` and `setFile` name the file (#400).
+ - [infoview] A custom widget module that imports VIR's widget can take
+   `prepareRuntime` and the error classes from it, to open more programs
+   without bundling a second copy of VIR's JavaScript loader (#403).
  - [browser] Make requests with `fetch url (method := "POST") (body := text)`.
    Options are named and checked. The body can be text, bytes, `FormData`,
    `URLSearchParams` or a `Blob`, and headers are pairs or `Headers`, which all

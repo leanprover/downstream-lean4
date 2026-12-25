@@ -266,7 +266,7 @@ A union of string literals that a program only passes to JavaScript can become
 a Lean inductive type instead. List its TypeScript alias in
 `generation.views.stringEnums`. `RequestCredentials` gives the constructors
 `.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
-strings. A hand-written wrapper such as `fetch` converts them. Generated members
+strings. The empty string gives `.empty`. A hand-written wrapper such as `fetch` converts them. Generated members
 do not use these types.
 
 ## Tag names
@@ -274,7 +274,7 @@ do not use these types.
 `generation.views.tagNames` generates one Lean class per TypeScript tag name map,
 such as `"HTMLTag": "HTMLElementTagNameMap"`, with one instance per tag. A tag
 whose interface has no entry in `views.brands` uses its closest base class that
-has one, because `createElement`, `querySelector` and `closest` check every
+has one, because `createElement`, `querySelector`, `querySelectorAll` and `closest` check every
 element they type. To give a tag its own view, follow `HTMLDivElement`:
 
 - In `Vir/Browser.bindings.json`, add the interface to `views.objects` and

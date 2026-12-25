@@ -70,7 +70,7 @@
               "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
             },
             "unions": {
-              "description": "TypeScript unions, keyed by Lean view. The declaration names a type alias, a property such as `HTMLElement.hidden`, or a method parameter such as `ParentNode.replaceChildren.nodes`, and must have exactly the listed arms. Each entry generates one coercion per type arm, one definition per string literal arm, and a checked `as?`.",
+              "description": "TypeScript unions, keyed by Lean view. The declaration names a type alias, a property such as `HTMLElement.hidden`, or a method parameter such as `ParentNode.replaceChildren.nodes`. If the method has overloads, only one may give the parameter a union. The declaration must have exactly the listed arms. Each entry generates one coercion per type arm, one definition per string literal arm, and a checked `as?`.",
               "type": "object",
               "additionalProperties": {
                 "type": "object",

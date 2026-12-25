@@ -39,6 +39,8 @@
     ],
     "routes": {
       "native-oracle": "compiles upstream c/bytearray_wide_ffi.c via out-of-tree Lake",
+      "native": "in-process steady-state native Lean C executable (perf/samply profileable)",
+      "emscripten": "Lean C -> LLVM -> Emscripten Wasm differential control",
       "vir-fallback": "pure-Lean reference bodies via vir_extern_fallback (zero C FFI in Wasm)",
       "vir-client-native": "compiles upstream c/bytearray_wide_ffi.c into Wasm via slice-owned externs/vir-native-externs.json",
       "fir-native": "FIR module-resident helpers (zero upstream C FFI in Wasm)"
@@ -61,6 +63,12 @@
       { "id": "repeated-1k", "kind": "repeated", "bytes": 1024, "levels": [1, 6] },
       { "id": "random-4k", "kind": "random", "bytes": 4096, "levels": [1, 6] },
       { "id": "structured-16k", "kind": "structured", "bytes": 16384, "levels": [1, 6, 10] }
+    ],
+    "scale": [
+      { "id": "structured-1k", "kind": "structured", "bytes": 1024, "levels": [1, 6] },
+      { "id": "structured-4k", "kind": "structured", "bytes": 4096, "levels": [1, 6] },
+      { "id": "structured-16k", "kind": "structured", "bytes": 16384, "levels": [1, 6] },
+      { "id": "structured-64k", "kind": "structured", "bytes": 65536, "levels": [1, 6] }
     ]
   }
 }

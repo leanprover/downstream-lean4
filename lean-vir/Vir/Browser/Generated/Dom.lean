@@ -48,14 +48,6 @@ opaque getBody
     (document : @& Document) :
     DomM (Lean.Vir.Js.Nullable (HTMLElement))
 
-/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
-@[vir_js "browser.document.createElementNS"]
-opaque createElementNS
-    (document : @& Document)
-    (namespaceURI : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
-    (qualifiedName : @& Lean.Vir.Js.String) :
-    DomM (Element)
-
 /-- Specialization policy: Preserves the native root Element and the null result of a document with no root. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12673). -/
 @[vir_js "browser.document.getDocumentElement"]
 opaque getDocumentElement
@@ -68,13 +60,6 @@ opaque getElementById
     (document : @& Document)
     (elementId : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
-
-/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
-@[vir_js "browser.document.querySelectorAll"]
-opaque querySelectorAll
-    (document : @& Document)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Native getter `Document.title`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12848). -/
 @[vir_js "browser.document.getTitle"]
@@ -351,13 +336,6 @@ opaque matchesSelector
 opaque getOuterHTML
     (element : @& Element) :
     DomM (Lean.Vir.Js.String)
-
-/-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
-@[vir_js "browser.element.querySelectorAll"]
-opaque querySelectorAll
-    (element : @& Element)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Native method `Element.releasePointerCapture`. Throws a NotFoundError DOMException for a pointer that is not active. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806). -/
 @[vir_js "browser.element.releasePointerCapture"]
@@ -819,12 +797,27 @@ opaque createElement
     (tagName : @& Lean.Vir.Js.String) :
     DomM (Element)
 
+/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
+@[vir_js "browser.document.createElementNS"]
+opaque createElementNS
+    (document : @& Document)
+    (namespaceURI : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+    (qualifiedName : @& Lean.Vir.Js.String) :
+    DomM (Element)
+
 /-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
 @[vir_js "browser.document.querySelector"]
 opaque querySelectorInDocument
     (document : @& Document)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
+@[vir_js "browser.document.querySelectorAll"]
+opaque querySelectorAllInDocument
+    (document : @& Document)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Specialization policy: The general string selector returns the exact matching Element or null. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
 @[vir_js "browser.element.closest"]
@@ -839,6 +832,13 @@ opaque querySelectorInElement
     (element : @& Element)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
+@[vir_js "browser.element.querySelectorAll"]
+opaque querySelectorAllInElement
+    (element : @& Element)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Native protocol operation `browser.document.typeError`. -/
 @[vir_js "browser.document.typeError"]

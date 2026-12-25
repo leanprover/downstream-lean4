@@ -2,6 +2,24 @@
 
 See [HARNESS.md](../HARNESS.md) for setup and artifact prerequisites.
 
+## Benchmark layers in this repository
+
+Keep the three measurement surfaces distinct:
+
+1. **VIR-internal runtime & ABI harness (`benchmarks/harness/`):** `npm run bench`,
+   `bench:paired`, `bench:env-lookup`, and `bench:startup` measure VIR runtime,
+   codec, and interpreter regressions between VIR checkouts/builds.
+2. **Cross-backend compiler hill-climbing slices (`benchmarks/browser/slices/`):**
+   Node-first upstream-direct slices (`lean-zip`, `prettyM`, `illuminate`) and
+   `slices/hillclimb.mjs` run `native`, `emscripten`, `vir`, and `fir` against
+   the same pinned upstream Lean repositories, emitting `lean-profile-review-alpha`
+   manifests and observation JSONL directly consumable by `lean-profile-skill`'s
+   `build_review.py` (plus a `run` driver for `compare_commands.py`). See
+   [benchmarks/browser/slices/README.md](../../benchmarks/browser/slices/README.md).
+3. **Frozen browser catalog (`benchmarks/browser/examples/`):** Playwright and
+   GitHub Pages browser/DOM benchmarks with immutable pinned artifact sets. See
+   [benchmarks/browser/README.md](../../benchmarks/browser/README.md).
+
 ## Shared measurement & comparison rules
 
 - **Comparison identity:** Saved reports (`lean-vir.bench.v1`,
