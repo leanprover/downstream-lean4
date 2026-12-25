@@ -48,7 +48,12 @@ where
       return parts
     let parts ← if let some arts := (← getThe CompiledImportCache).importArts.find? i.module then
         readModuleDataParts (arts.oleanParts (inServer := false))
-      else readModuleDataPartsOfMod i.module
+      else
+        -- Since lean4#17504 the reader takes an import level and the parts already loaded for
+        -- the module. The cache above is keyed by module name alone, so each entry has to hold
+        -- every part a later import of the same module may ask for; `.private` with no
+        -- preloaded parts reads all three, which is what this reader did before that change.
+        readModuleDataPartsOfMod i.module .private #[]
     modifyThe CompiledImportCache fun cache =>
       { cache with data := cache.data.insert i.module parts }
     return parts
