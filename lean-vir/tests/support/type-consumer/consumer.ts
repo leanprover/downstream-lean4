@@ -10,7 +10,8 @@ Author: Emilio J. Gallego Arias
 import {
   createVirImports, createVirRuntime, createVirRuntimeFactory, prepareRuntime, VirRuntimeFactory,
   LeanArgumentError, LeanError, ProgramCreationError,
-  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings, type VirRuntime,
+  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings,
+  type PreparedRuntime, type SharedPreparedRuntime, type VirRuntime,
 } from "SDK/vir-runtime.js";
 import { createVirRuntime as createNodeRuntime } from "SDK/vir-runtime-node.js";
 import { createBrowserHostBindings, createHostLifecycle } from "SDK/vir-host-bindings.js";
@@ -98,7 +99,7 @@ export async function factories(wasmModule: WebAssembly.Module) {
   const set = await factory.fetchIrPackageSet("Root.irpkg-set.json");
   await factory.createRuntime<Greeter>({ irPackageSet: set });
   await factory.createRuntime({ irPackageSet: "Root.irpkg-set.json" });
-  new VirRuntimeFactory({ wasmBytes: new Uint8Array(), defaultHostBindings: null });
+  new VirRuntimeFactory({ wasmBytes: new Uint8Array(), defaultHostBindings: null, requireHostBindings: true });
   // @ts-expect-error unknown option
   createVirRuntimeFactory({ wasmURL: "vir-upstream.wasm" });
   // @ts-expect-error only fetchIrPackageSet creates a package set object
@@ -141,6 +142,16 @@ export async function programs(runtimeManifest: unknown, wasmBytes: Bytes, signa
     if (phase === "download") return;
   }
 }
+
+export async function workerPreparation(
+  prepared: PreparedRuntime,
+  expectedRuntimeContentId: string,
+  worker: Worker,
+) {
+  const snapshot: SharedPreparedRuntime = prepared.share();
+  worker.postMessage({ preparedRuntime: snapshot });
+  return prepareRuntime({ preparedRuntime: snapshot, expectedRuntimeContentId });
+}
 type Bytes = Uint8Array | ArrayBuffer;
 
 export function describe(error: unknown): string {
@@ -166,7 +177,7 @@ export async function application(url: string, urls: { runtimeManifestUrl: URL; 
   });
   same<ReturnType<typeof program.call<"Greeter.count">>, bigint>(true);
   const prepared = await prepareProgramAssets(urls);
-  await createProgram({ prepared });
+  await createProgram({ prepared, requireHostBindings: true });
   await createProgram({ prepared: prepared.share() });
   // @ts-expect-error a wrapper is not the original handle
   await createProgram({ prepared: { share: () => prepared.share() } });

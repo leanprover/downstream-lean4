@@ -1,6 +1,60 @@
 # unreleased
 ------------------------------
 
+ - [browser] Make requests with `fetch (← js#"/api") (method := .post)
+   (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
+   options are checked by Lean, native constructors stay close to JS
+   (`Headers.create`, `URLSearchParams.create`, `Blob.create`), and conversions
+   from Lean text and bytes are explicit (`String.toJs`,
+   `Js.Uint8Array.ofBytes`, `Blob.ofString`, `Blob.ofBytes`). Invalid header
+   names or values throw synchronously in `Headers.append`/`set` rather than
+   rejecting `fetch`. Use `Fetch.fetchWithInit url init` (replacing v4.37.1's
+   `Fetch.fetch url (.ofJs init)`) for custom HTTP verbs or raw option objects
+   (#399, #411).
+ - [react] Hydrate server-rendered roots with `React.Root.hydrate`, supporting
+   per-root `identifierPrefix` and an optional guarded `onRecoverableError`
+   callback that preserves the original JavaScript error value and skips entry
+   after program retirement. Existing hosts that do not expose `hydrateRoot`
+   keep working when hydration is unused (#408).
+ - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
+   skips both callbacks once the signal aborts or the runtime is disposed,
+   fulfilling the returned promise with `undefined` while keeping
+   `promise.then(f, g)` semantics and exact live rejections (#407).
+ - [infoview] Import `Vir.Infoview` and use `show_panel_widgets [local MyWidget.widget]`
+   after `vir_proof_widget View`. Generated props now serve Wasm from the runtime
+   pack (#406, #414). Set `wasmPath` explicitly to load a project file. Rename any
+   custom `widget` definition in the same namespace. For widgets, replace
+   `import Vir.Infoview.Runtime` with `import Vir.Infoview`.
+ - [js] Loop over a `Js.Array`, `Js.NodeList` or `DOMRectList` directly, with
+   `for img in ← root.querySelectorAll "img" do ...`. As with `for...of`, the
+   loop sees changes that its body makes to the list (#404).
+ - [resources] Import `Vir.Resources.Members` to read ordered IR files with
+   `Bundle.programMembers` and the runtime ID, descriptor and Wasm file with
+   `Bundle.runtimePayload` directly from embedded bundles (#410).
+ - [browser] `querySelectorAll "img"` and `createElementNS` with the SVG or HTML
+   namespace now give typed elements, as in TypeScript. `addEventListener` takes
+   `(once := true)` and `(passive := true)`, and `(← Performance.current).now`
+   reads the clock. Replace the removed `event.targetOption` with
+   `(← event.getTarget).as? Element`, and `event.currentTargetOption` with
+   `(← event.getCurrentTarget).as? Element` (#402).
+ - [browser] Read a response's headers, URL and bytes with `getHeaders`,
+   `getUrl`, `arrayBuffer`, `bytes` and `blob`, and copy it with `clone`.
+   `fetch` takes `referrer` and `referrerPolicy`. `FormData.append` and `set`
+   also take a `Blob`, and `appendFile` and `setFile` name the file (#400).
+ - [infoview] A custom widget module that imports VIR's widget can take
+   `prepareRuntime` and the error classes from it, to open more programs
+   without bundling a second copy of VIR's JavaScript loader (#403).
+ - [browser] `querySelector "form"` gives an `HTMLFormElement` (#399).
+ - [browser] Chain promises with `promise.then fun value => ...` and
+   `promise.catch fun e => ...`, as in JavaScript. The callback is an ordinary
+   Lean function that returns a JavaScript value, a promise or nothing. They
+   replace `DomM.thenValue`, `DomM.thenPromise`, `DomM.thenVoid` and
+   `DomM.catchPromise`. The rejection callbacks of `catch` and `DomM.onSettled`
+   receive the `Error` that `try … catch e` gives, in place of `Js.Any` (#398).
+ - [runtime] Pass `requireHostBindings: true` to reject a program with missing
+   host bindings before any Lean code runs. The error lists every missing
+   target. By default, a missing binding still throws only when Lean calls
+   it (#396).
  - [runtime] Export the error classes `LeanError`, for errors that Lean code
    does not catch, `LeanArgumentError`, for arguments that do not fit their
    Lean type, and `ProgramCreationError`. Use them, or `error.name`, instead of

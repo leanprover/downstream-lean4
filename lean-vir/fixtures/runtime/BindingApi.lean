@@ -9,6 +9,8 @@ import all Vir.Browser.Types
 import all Vir.Js.Types
 import all Vir.React.Types
 public import Vir.ProofWidgets.Jsx
+public meta import Lean.Elab.Command
+import Vir
 
 open Lean.Vir
 open Lean.Vir.Browser
@@ -818,6 +820,12 @@ example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains 
 example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child
 example (parent : DOMNode) (child : HTMLElement) : DomM Bool := parent.contains child
 
+example (container : Element) (node : React.Node) (idPrefix : Js.String) : DomM React.Root := do
+  let _ ← React.Root.hydrate container node
+  let _ ← React.Root.hydrate container node (identifierPrefix := idPrefix)
+  React.Root.hydrate container node (identifierPrefix := idPrefix)
+    (onRecoverableError := some fun err => do discard <| err.toJs)
+
 -- Both branches share the native lifetime, including before callback entry.
 example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.String)
     (onReply : Js.Function1 Js.String Unit) (onError : Js.Function1 Js.Any Unit) :
@@ -826,7 +834,150 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   let _ ← Js.Promise.thenVoidWithRejection pending
     (← Js.Function.unlessAborted signal onReply)
     (← Js.Function.unlessAborted signal onError)
+  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ())
+  let _ ← DomM.onSettled pending (signal := signal) (fun _ => pure ()) (fun _ => pure ())
+  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
+
+/-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
+
+example (response : Js.Promise Response) (render : Js.Any → DomM Unit) : DomM Unit := do
+  let data ← response.then fun r => do
+    if !(← r.getOk) then throw (.new "Request failed")
+    r.json
+  discard <| (← data.then render).catch fun e => do render (← e.toJs)
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) := p.then fun s => s.trim
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) : React.ReactM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) (el : Element) : DomM (Js.Promise Element) := do
+  let q ← p.then fun _ => return el
+  return q
+example (p : Js.Promise Js.String) (q : Js.Promise (Js.Promise Js.String)) :
+    DomM (Js.Promise Js.String) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (q : Js.UndefinedOr (Js.Promise Js.String)) :
+    DomM (Js.Promise (Js.UndefinedOr Js.String)) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (set : Js.Function1 Js.String Unit) :
+    RuntimeM (Js.Promise Js.Undefined) := p.then set.callVoid
+example [JsHandleView α] (p : Js.Promise α) (value : α) : RuntimeM (Js.Promise α) :=
+  p.catch fun _ => return value
+-- A callback that always throws keeps the promise's type.
+example (p : Js.Promise Js.String) (log : String → DomM Unit) : DomM (Js.Promise Js.String) := do
+  let q ← p.catch fun e => do
+    log (← e.message)
+    throw e
+  q.then fun s => s.trim
+-- So does one that always rejects.
+example (p : Js.Promise Js.String) (reason : Js.Any) : DomM (Js.Promise Js.String) :=
+  p.then fun _ => Js.Promise.reject reason
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) :=
+  p.catch fun e => do Js.Promise.reject (← e.toJs)
+-- And one that returns only `null` or `undefined`.
+example (p : Js.Promise (Js.Nullable Js.String)) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  p.catch fun _ => Js.Nullable.null
+example (p : Js.Promise (Js.UndefinedOr Js.String)) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.catch fun _ => Js.UndefinedOr.undefined
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.null
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.ofOption none
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.then fun _ => Js.UndefinedOr.undefined
+
+example (_p : Js.Promise Js.String) (_el : Element) : True := by
+  -- A Lean value needs a conversion.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.then fun _ => return "text"
+  -- The type names what the promise resolves to.
+  fail_if_success have _ : DomM (Js.Promise (Js Float)) := _p.then fun s => s.trim
+  fail_if_success have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => return _p
+  -- An inferred result cannot hide a nested promise either.
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => Js.Promise.reject _p
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Nullable (Js.Promise (Js.UndefinedOr Js.String)))) := _p.then fun _ => do
+      let job ← _p.then fun _ => Js.UndefinedOr.undefined
+      return Js.Nullable.ofJs job
+  -- `catch` must give a replacement of the promise's type.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.catch fun _ => pure ()
+  -- A `RuntimeM` callback cannot use the DOM, and none can use `IO`.
+  fail_if_success have _ : RuntimeM (Js.Promise Js.String) := _p.then fun _ => _el.getTagName
+  fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
+  trivial
+
+/-! `fetch` takes named options. Each argument accepts the JavaScript types TypeScript lists. -/
+
+example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
+  let headers ← Headers.create
+  headers.append (← js#"Content-Type") (← js#"application/json")
+  headers.set (← js#"Authorization") (← s!"Bearer {token}".toJs)
+  let params ← URLSearchParams.create
+  params.append (← js#"q") (← js#"lean")
+  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
+    (headers := headers) (signal := signal)
+    (credentials := .include) (cache := .noStore)
+  response.then fun r => r.json
+example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := do
+  let _ ← Blob.create (← js#[part])
+  let _ ← Blob.create (← js#[bytes])
+  let _ ← Blob.create (← js#[])
+  let parts : Js.Array BlobPart ← js#[part, bytes, blob]
+  Blob.create parts (type := ← js#"application/octet-stream")
+example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
+  fetch url (body := body) (headers := headers)
+example : DomM (Js.Promise Response) := do
+  let init ← js%{"method" := js#"POST"}
+  Fetch.fetchWithInit (← js#"/api/items") init
+example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
+    DomM (Js.Promise Response) :=
+  fetch url (body := if send then some text else none) (signal := signal)
+example (root : Element) : DomM Unit := do
+  let some form := Js.Nullable.toOption (← root.querySelector "form") | return
+  discard <| fetch (← js#"/upload") (method := .post) (body := ← FormData.ofForm form)
+
+example (_url : URL) (_el : Element) (_text : Js.String) : True := by
+  have _ := fetch _url (method := .post) (body := _text)
+  fail_if_success have _ := fetch _url (metod := .post)
+  fail_if_success have _ := fetch _url (method := _text)
+  fail_if_success have _ := fetch _url (method := .pach)
+  fail_if_success have _ := fetch _url (body := _el)
+  fail_if_success have _ := fetch _url (credentials := "include")
+  fail_if_success have _ := fetch _url (cache := .noSotre)
+  fail_if_success have _ := fetch _url (referrerPolicy := .never)
+  trivial
+
+-- Lean text, bytes and arrays are never copied to JavaScript implicitly, and
+-- ordinary constructors take JavaScript values rather than Lean containers.
+example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String) (_el : Element) : True := by
+  fail_if_success have _ := fetch _text
+  fail_if_success have _ := fetch _url (method := _text)
+  fail_if_success have _ := fetch _url (body := _text)
+  fail_if_success have _ := fetch _url (body := _bytes)
+  fail_if_success have _ := fetch _url (headers := #[(_text, _text)])
+  fail_if_success have _ := fetch _url (headers := [(_text, _text)])
+  fail_if_success have _ := fetch _url (integrity := _text)
+  fail_if_success have _ := fetch _url (referrer := _text)
+  fail_if_success have _ := Headers.create #[(_jsText, _jsText)]
+  fail_if_success have _ := URLSearchParams.create #[(_jsText, _jsText)]
+  fail_if_success have _ := Blob.create #[_jsText]
+  fail_if_success have _ : DomM Blob := do Blob.create (← js#[_text])
+  fail_if_success have _ := Blob.ofString _text (type := _text)
+  fail_if_success have _ := Blob.ofBytes _bytes (type := _text)
+  fail_if_success have _ : RequestTarget := ⟨Js.erase _el⟩
+  fail_if_success have _ : BlobPart := ⟨Js.erase _el⟩
+  fail_if_success have _ : BodyInit := ⟨Js.erase _el⟩
+  trivial
+
+-- Form fields take a string or a `Blob`. Only a `Blob` can have a file name.
+example (form : FormData) (name text : Js.String) (blob : Blob) : DomM Unit := do
+  form.append name text
+  form.set name blob
+  form.appendFile name blob (← js#"report.csv")
+example (_form : FormData) (_name _text : Js.String) (_el : Element) : True := by
+  fail_if_success have _ := _form.append _name _el
+  fail_if_success have _ := _form.appendFile _name _text _name
+  trivial
+
+example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  response.then fun r => do (← r.getHeaders).get (← js#"content-type")
+example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
+  discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
 
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
@@ -888,6 +1039,8 @@ example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array 
 /-! A tag name literal gives the element's own view, as TypeScript's tag name maps
 do. Any other string gives an `Element`. -/
 
+abbrev svgNS := "http://www.w3.org/2000/svg"
+
 example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
   let _ := (← (← doc.createElement "canvas").getContext2D).toOption
   let _ : HTMLInputElement ← doc.createElement "input"
@@ -902,11 +1055,36 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
   let _ : Js.Nullable Element ← doc.querySelector "#plot"
   let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+  let _ : Js.NodeList HTMLImageElement ← doc.querySelectorAll "img"
+  let _ : Js.NodeList SVGImageElement ← root.querySelectorAll "image"
+  let _ : Js.NodeList Element ← root.querySelectorAll ".item"
+  let _ : Js.NodeList Element ← root.querySelectorAll name
+  for input in ← root.querySelectorAll "input" do input.setValue name
+  for rect in ← root.getClientRects do discard <| rect.getWidth
+  let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
+  let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
+  let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
+  let _ : Element ← doc.createElementNS tag "svg"
+  let _ : Element ← doc.createElementNS (Js.Nullable.ofJs name) name
+  -- Without an expected type, null and a named namespace still give the right view.
+  let bare ← doc.createElementNS (← Js.Nullable.null) "name"
+  let _ : Element := bare
+  let bareJs ← doc.createElementNS (← Js.Nullable.null) name
+  let _ : Element := bareJs
+  let image ← doc.createElementNS svgNS "image"
+  let _ : SVGImageElement := image
+
+-- A loop also runs under a monad transformer.
+example (root : Element) : StateT Nat DomM Unit := do
+  for input in ← root.querySelectorAll "input" do
+    if ← input.hasAttribute (← js#"checked") then modify (· + 1)
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
   fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
   fail_if_success have _ := _doc.createElement 3
+  fail_if_success have _ : DomM (Js.NodeList HTMLImageElement) := _doc.querySelectorAll "canvas"
+  fail_if_success have _ : DomM SVGSVGElement := _doc.createElementNS "http://www.w3.org/2000/svg" "g"
   trivial
 
 -- A library can give its own tag a view with a native check.
@@ -926,6 +1104,8 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListener "click" fun ev => do let _ ← ev.getClientX
   win.addEventListener "popstate" fun ev => do let _ ← ev.getState
   target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
+  target.addEventListener "wheel" (passive := false) fun ev => ev.preventDefault
+  input.addEventListener "click" (once := true) (signal := signal) fun _ => pure ()
   input.addEventListener "keydown" general
   -- A function on `Event` makes an unannotated argument an `Event`.
   input.addEventListener "keydown" fun ev => general ev
@@ -982,3 +1162,115 @@ example : True := by
   fail_if_success have _ : RuntimeM Unit := by unfold RuntimeM; exact IO.println "x"
   fail_if_success have _ : RuntimeM Unit := throw (IO.userError "x")
   trivial
+
+/-! No coercion copies Lean data to JavaScript implicitly (Rule 1), and
+ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`, and
+`Vir.React` take JavaScript types rather than Lean strings, byte arrays, or
+arrays unless their name states the conversion (Rule 2). See "API changes" in
+`CONTRIBUTING.md`. -/
+
+open Lean Meta in
+/-- Whether a type is (or wraps via `Option`, `Prod`, `Sum`, or `Subtype`) a
+costly Lean type in `deny`, after head reduction (`whnfR`). -/
+meta partial def hasCostlyHead (deny : Array Name) (type : Expr) : MetaM Bool := do
+  let ty ← whnfR type
+  if deny.any ty.getAppFn.isConstOf then return true
+  if ty.isAppOfArity ``Option 1 then
+    return ← hasCostlyHead deny ty.appArg!
+  if ty.isAppOfArity ``Prod 2 || ty.isAppOfArity ``Sum 2 then
+    if ← hasCostlyHead deny ty.appFn!.appArg! then return true
+    return ← hasCostlyHead deny ty.appArg!
+  if ty.isAppOfArity ``Subtype 2 then
+    return ← hasCostlyHead deny ty.appFn!.appArg!
+  return false
+
+open Lean Meta in
+/-- Targeted regression check: `Vir.*` coercions imported here whose source type
+contains a costly Lean head in `deny`. -/
+meta def coercionsFrom (deny : Array Name) : MetaM (Array Name) := do
+  let classes := #[``Coe, ``CoeOut, ``CoeTail, ``CoeHead, ``CoeDep, ``CoeOTC, ``CoeHTC, ``CoeHTCT, ``CoeT]
+  let env ← getEnv
+  let mut found := #[]
+  for (name, _) in (instanceExtension.getState env).instanceNames.toList do
+    let some module := env.getModuleIdxFor? name | continue
+    unless (`Vir).isPrefixOf env.header.moduleNames[module.toNat]! do continue
+    let some info := env.find? name | continue
+    let bad ← forallTelescopeReducing info.type fun _ type => do
+      unless classes.any type.isAppOf do return false
+      hasCostlyHead deny (type.getArg! 0)
+    if bad then found := found.push name
+  return found
+
+open Lean Meta in
+/-- Whether `s` begins with `prefixStr` followed by an uppercase ASCII letter
+(camelCase boundary, so `ofString` matches while `offset` does not). -/
+meta def hasCamelPrefix (s prefixStr : String) : Bool :=
+  match s.dropPrefix? prefixStr with
+  | some rest =>
+      match rest.front? with
+      | some c => c.isUpper
+      | none => false
+  | none => false
+
+open Lean Meta in
+/-- Whether a declaration name's last component explicitly states a Lean↔JS
+conversion (`of*`, `from*`, `toJs`, `decode*`, `encode*`). -/
+meta def hasExplicitConversionName (name : Name) : Bool :=
+  match name with
+  | .str _ s =>
+      hasCamelPrefix s "of" || hasCamelPrefix s "from" || s == "toJs" ||
+      s == "decode" || s == "decode?" || hasCamelPrefix s "decode" ||
+      s == "encode" || hasCamelPrefix s "encode"
+  | _ => false
+
+open Lean Meta in
+/-- Targeted regression check: public non-internal effectful declarations in
+`Vir.Js`, `Vir.Browser`, and `Vir.React` that take an explicit parameter whose
+head (or `Option`/`Prod`/`Sum`/`Subtype` payload) is in `deny`. -/
+meta def effectfulParamsFrom (deny : Array Name) (allowExplicitName : Bool := true) :
+    MetaM (Array Name) := do
+  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React]
+  let effects := #[``RuntimeM, ``DomM, ``React.ReactM]
+  let env ← getEnv
+  let mut found := #[]
+  for i in [:env.header.moduleNames.size] do
+    let modName := env.header.moduleNames[i]!
+    unless scopes.any (·.isPrefixOf modName) do continue
+    for name in env.header.moduleData[i]!.constNames do
+      if isPrivateName name || name.isInternal then continue
+      let parts := name.components
+      if parts.any fun c => c == `Internal || c == `Construction || c == `Testing then continue
+      if allowExplicitName && hasExplicitConversionName name then continue
+      let some info := env.find? name | continue
+      if info.isCtor || info.isInductive then continue
+      let bad ← forallTelescope info.type fun args ret => do
+        let ret ← whnfR ret
+        unless effects.any ret.isAppOf do return false
+        for arg in args do
+          let decl ← arg.fvarId!.getDecl
+          if !decl.binderInfo.isExplicit then continue
+          if ← hasCostlyHead deny decl.type then return true
+        return false
+      if bad then found := found.push name
+  return found
+
+run_meta do
+  -- Positive control (Rule 1): verify the scan detects wrap-only `Vir` coercions.
+  let wrapped ← coercionsFrom #[``Js.String]
+  if wrapped.isEmpty then
+    throwError "coercionsFrom positive control matched no Vir coercions from Js.String"
+  let costly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Nat, ``Int, ``Lean.Json]
+  let found ← coercionsFrom costly
+  unless found.isEmpty do
+    throwError "these coercions convert Lean data implicitly (see CONTRIBUTING.md): {found}"
+  -- Positive control (Rule 2): verify camelCase naming and named-converter detection.
+  if hasExplicitConversionName `Lean.Vir.Browser.offsetWidth then
+    throwError "hasExplicitConversionName falsely exempted offsetWidth"
+  let explicitConverters ← effectfulParamsFrom #[``String, ``ByteArray, ``Array] (allowExplicitName := false)
+  for expected in #[``Blob.ofString, ``Blob.ofBytes, ``Js.Array.ofArray, ``Js.Uint8Array.ofBytes, ``Js.Object.Key.fromString] do
+    unless explicitConverters.contains expected do
+      throwError "effectfulParamsFrom positive control missed {expected}: {explicitConverters}"
+  let containerCostly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Lean.Json]
+  let badParams ← effectfulParamsFrom containerCostly (allowExplicitName := true)
+  unless badParams.isEmpty do
+    throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"

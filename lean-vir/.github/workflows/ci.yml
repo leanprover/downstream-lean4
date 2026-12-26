@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:writer:native
       - run: node tests/runtime/library-adapter-imports-smoke.mjs
       - run: npm run test:quiet
+      - run: npm run test:pr-message
       - run: npm run test:mailbox
       - run: npm run test:native-client
       - run: npm run test:packages:unit

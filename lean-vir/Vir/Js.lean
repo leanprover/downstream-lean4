@@ -305,6 +305,34 @@ Undefined gives `none` without running the check.
 
 end UndefinedOr
 
+/-- Loops until `entry` gives `none` for an index, as JavaScript's list iterators do. -/
+@[expose, inline] def Internal.forEntries [Monad m] (entry : Float → m (Option α)) (init : β)
+    (body : α → β → m (ForInStep β)) : m β := do
+  let mut state := init
+  let mut index : Float := 0
+  repeat
+    let some value ← entry index | break
+    match ← body value state with
+    | .done result => return result
+    | .yield next => state := next
+    index := index + 1
+  return state
+
+/-- `for value in array do ...` is `for (const value of array)`. It reads each entry
+when the loop reaches it, so it sees changes the body makes. A hole is `undefined`.
+Unlike in JavaScript, a custom `Symbol.iterator` is ignored. -/
+@[inline] instance [JsHandleView α] [Monad m] [MonadLiftT RuntimeM m] :
+    ForIn m (Lean.Vir.Js.Array α) α where
+  forIn array := Internal.forEntries fun index => liftM (m := RuntimeM) do
+    if index < (← Array.length array) then some <$> Array.get array index else return none
+
+/-- `for node in nodes do ...` is `for (const node of nodes)`. A live list can
+change during the loop, as in JavaScript. -/
+@[inline] instance [JsHandleView α] [Monad m] [MonadLiftT RuntimeM m] :
+    ForIn m (Lean.Vir.Js.NodeList α) α where
+  forIn nodes := Internal.forEntries fun index => liftM (m := RuntimeM) do
+    return Nullable.toOption (← NodeList.item nodes index)
+
 namespace Array
 
 /-- Builds a native JavaScript array from JavaScript-owned values. -/
@@ -382,6 +410,112 @@ namespace Function3
 @[inherit_doc Function.call3] abbrev call := @Function.call3
 @[inherit_doc Function.call3Void] abbrev callVoid := @Function.call3Void
 end Function3
+
+/-- An effect whose actions can be the body of a native callback. -/
+class CallbackM (m : Type → Type) extends Monad m, MonadLiftT RuntimeM m where
+  toRuntime : m α → RuntimeM α
+
+instance : CallbackM RuntimeM where
+  toRuntime action := action
+
+/--
+What a promise resolves to when a `then` or `catch` callback returns `result`.
+As in JavaScript, a returned promise is followed to its value, and a callback
+that returns nothing (`Unit`) resolves to `undefined`.
+
+If Lean finds no instance, the callback returns a Lean value, which needs a
+conversion such as `toJs`, or a `catch` callback does not match its promise.
+-/
+class Promise.CallbackResult (result : Type) (value : outParam Type) where
+  /-- `promise.then(run)` -/
+  chain [JsHandleView α] : Promise α → (α → RuntimeM result) → RuntimeM (Promise value)
+  /-- `promise.catch(run)` -/
+  recover : Promise value → (Any → RuntimeM result) → RuntimeM (Promise value)
+
+namespace Promise
+
+-- The callback's own result is a `result`. Only the promise that JavaScript
+-- makes from it holds a `value`, so this cast must not leave this section.
+@[inline] private def settle [JsHandleView result] (promise : Promise result) : Promise value :=
+  JsHandleView.unsafeCast promise
+
+@[inline] private def chainView [JsHandleView α] [JsHandleView result] (promise : Promise α)
+    (run : α → RuntimeM result) : RuntimeM (Promise value) := do
+  return settle (← promise.thenValue (← Function.ofLean run))
+
+@[inline] private def recoverView [JsHandleView result] (promise : Promise value)
+    (run : Any → RuntimeM result) : RuntimeM (Promise value) := do
+  return settle (← (JsHandleView.unsafeCast promise : Promise result).catchValue (← Function.ofLean run))
+
+@[no_expose] instance (priority := low) [JsHandleView α] : CallbackResult α α where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance [CallbackResult α β] : CallbackResult (Promise α) β where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance [CallbackResult α β] : CallbackResult (Nullable α) (Nullable β) where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance [CallbackResult α β] : CallbackResult (UndefinedOr α) (UndefinedOr β) where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance : CallbackResult Unit Undefined where
+  chain promise run := do promise.thenVoid (← Function.ofLeanVoid run)
+  recover promise run := do
+    promise.catchValue (JsHandleView.unsafeCast (← Function.ofLeanVoid run) : Function1 Any Undefined)
+
+/-- What JavaScript resolves a `result` to. This is `CallbackResult` without its defaults. -/
+class Follows (result : Type) (value : outParam Type) : Prop where
+  private mk ::
+instance [CallbackResult α β] : Follows α β := ⟨⟩
+
+/-- Compares two types after Lean has found both. -/
+class SameType (α β : Type) : Prop where
+  private mk ::
+instance : SameType α α := ⟨⟩
+
+-- Defaults for a callback whose result type is not known from its body. They are
+-- not ordinary instances. Each one checks that following `α` gives `α`, so it
+-- cannot leave a promise in the type of a value. That takes two steps, because
+-- a search for `Follows α α` could skip an instance that gives another type.
+/-- Types a callback that only throws or rejects, such as a `catch` that logs and rethrows. -/
+@[default_instance, reducible] def CallbackResult.ofRejection [JsHandleView α] [Follows α β]
+    [SameType α β] : CallbackResult (Promise α) α where
+  chain := chainView
+  recover := recoverView
+/-- Types a callback that only returns an absent value, such as `Js.Nullable.null`. -/
+@[default_instance low, reducible] def CallbackResult.ofAbsence [JsHandleView α] [Follows α β]
+    [SameType α β] : CallbackResult α α where
+  chain := chainView
+  recover := recoverView
+
+/--
+Runs `onFulfilled` with the promise's value, as `promise.then(...)` does in
+JavaScript, and returns the new promise. The callback can return a JavaScript
+value, another promise, which is followed, or nothing. An error it throws
+rejects the new promise.
+
+```
+let data ← response.then fun r => r.json
+```
+-/
+@[inline] def «then» [CallbackM m] [JsHandleView α] [CallbackResult result β]
+    (promise : Promise α) (onFulfilled : α → m result) : m (Promise β) := do
+  CallbackResult.chain promise fun value => CallbackM.toRuntime (onFulfilled value)
+
+/--
+Runs `onRejected` with the reason if the promise is rejected, as
+`promise.catch(...)` does in JavaScript, and returns the new promise. The
+callback gives a replacement of the promise's own type: a value, a promise of
+one, or nothing for a `Promise Undefined`. As in `try … catch e`, use
+`e.message`, `e.as?` or `throw e`. An error it throws rejects the new promise.
+Put `catch` after `then` to handle errors from both.
+-/
+@[inline] def «catch» [CallbackM m] [CallbackResult result α]
+    (promise : Promise α) (onRejected : Lean.Vir.Error → m result) : m (Promise α) := do
+  CallbackResult.recover promise fun reason => CallbackM.toRuntime (onRejected (.js reason))
+
+end Promise
 
 end Js
 

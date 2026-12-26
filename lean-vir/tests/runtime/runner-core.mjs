@@ -192,6 +192,7 @@ export const runtimeTests = Object.freeze(
     { id: "abortable-effects", file: "abortable-effects-smoke.mjs", group: "browser" },
     { id: "react-portal-prefix", file: "react-portal-prefix-smoke.mjs", group: "browser" },
     { id: "react-lean-ref", file: "react-lean-ref-smoke.mjs", group: "browser" },
+    { id: "react-hydrate-root", file: "react-hydrate-root-smoke.mjs", group: "browser" },
   ].map(freezeRuntimeTest),
 );
 

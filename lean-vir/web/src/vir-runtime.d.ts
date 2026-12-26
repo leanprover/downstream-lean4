@@ -232,6 +232,13 @@ export interface HostOptions {
    * disposes the bindings that a function returns.
    */
   readonly defaultHostBindings?: HostBindingsInput | (() => HostBindingsInput) | null | undefined;
+  /**
+   * Fail when a program is installed, before any Lean code runs, if a host
+   * import has no binding. The error lists every missing target, including
+   * those that the program never calls. By default, a missing binding throws
+   * only when Lean calls it.
+   */
+  readonly requireHostBindings?: boolean | undefined;
   readonly imports?:
     | WebAssembly.Imports
     | ((module: WebAssembly.Module, hostState: VirHostState) => WebAssembly.Imports)
@@ -299,19 +306,44 @@ export interface PreparedProgramOptions {
 }
 
 export interface PreparedRuntime {
+  /** Return a structured-clone snapshot of this verified module preparation. */
+  share(): SharedPreparedRuntime;
   createProgram<Exports extends LeanExportsOf<Exports> = LeanExports>(
     options: PreparedProgramOptions,
   ): Promise<Program<Exports>>;
 }
 
-export interface PrepareRuntimeOptions extends HostOptions {
+/** Runtime preparation metadata paired with its compiled Wasm module. */
+export interface SharedPreparedRuntime {
+  readonly protocol: "lean-vir-prepared-runtime-v1";
+  readonly module: WebAssembly.Module;
+  readonly compatibility: Readonly<{ leanRevision: string; virVersion: number }>;
+  readonly runtimeContentId: string;
+}
+
+export interface PrepareRuntimeFromBytesOptions extends HostOptions {
   readonly wasmBytes: Bytes;
   /** Parsed `bundle.json` of the resource runtime bundle. */
   readonly runtimeManifest: unknown;
   /** Content ID selected by your build, not read from the manifest. */
   readonly expectedRuntimeContentId: string;
   readonly signal?: AbortSignal | undefined;
+  readonly preparedRuntime?: never;
 }
+
+/** Adopt one prepared runtime handoff in a worker. Host bindings are local. */
+export interface PrepareRuntimeFromSnapshotOptions extends HostOptions {
+  readonly preparedRuntime: SharedPreparedRuntime;
+  /** Independently selected runtime content ID; it is checked against the handoff. */
+  readonly expectedRuntimeContentId: string;
+  readonly signal?: AbortSignal | undefined;
+  readonly wasmBytes?: never;
+  readonly runtimeManifest?: never;
+}
+
+export type PrepareRuntimeOptions =
+  | PrepareRuntimeFromBytesOptions
+  | PrepareRuntimeFromSnapshotOptions;
 
 /** Verify runtime bytes once and return a creator of owned programs. */
 export declare function prepareRuntime(options: PrepareRuntimeOptions): Promise<PreparedRuntime>;

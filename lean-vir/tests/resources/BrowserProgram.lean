@@ -138,6 +138,75 @@ public def typedElements (root : @& Element) (xml : @& Document) : DomM (Js.Arra
   js#[Js.erase canvas, Js.erase custom, Js.erase found, Js.erase svg, Js.erase missing,
     Js.erase closest, link, foreign, Js.erase untyped]
 
+/-- Reads typed lists, creates typed elements in a namespace and reads the clock. -/
+@[vir_export]
+public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let failure {α} (action : DomM α) : DomM Js.Any := do
+    try discard action; return Js.erase (← "no error".toJs)
+    catch e => return ← e.toJs
+  let images : Js.NodeList HTMLImageElement ← root.querySelectorAll "img"
+  let plain : Js.NodeList Element ← root.querySelectorAll (← js#"a")
+  let every : Js.NodeList HTMLCanvasElement ← doc.querySelectorAll "canvas"
+  let some last := (← images.item 1).toOption | throw (.new "no image")
+  let html : HTMLElement := last
+  let image : SVGImageElement ← doc.createElementNS "http://www.w3.org/2000/svg" "image"
+  let svgOther : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "vir-other"
+  let paragraph : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "p"
+  let none : Element ← doc.createElementNS (← Js.Nullable.null) "plain"
+  let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" (← js#"mi")
+  js#[Js.erase images, Js.erase plain, Js.erase every, Js.erase html,
+    ← failure (root.querySelectorAll "a"), ← failure (root.querySelectorAll "a["),
+    Js.erase image, Js.erase svgOther, Js.erase paragraph, Js.erase none, Js.erase math,
+    ← failure (doc.createElementNS "http://www.w3.org/2000/svg" "a b"),
+    Js.erase (← JsValue.ofFloat (← (← Performance.current).now))]
+
+/-- Loops over JavaScript lists, for comparison with `for...of`. -/
+@[vir_export]
+public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : Js.Array Js.Any) :
+    DomM (Js.Array Js.Any) := do
+  let seen : Js.Array Js.Any ← Js.Array.empty
+  for image in ← root.querySelectorAll "img" do
+    if ← image.hasAttribute (← js#"skip") then continue
+    discard <| seen.push (Js.erase image)
+  for node in live do
+    discard <| seen.push (Js.erase node)
+    if (← live.length) < 6 then
+      discard <| root.appendChild (← (← Document.current).createElement "i")
+  for value in values do
+    if ← Js.strictEqual value root then break
+    discard <| seen.push value
+    if (← values.length) < 6 then discard <| values.push value
+  -- No `break` here, so this loop reaches the entries it adds.
+  for value in values do
+    discard <| seen.push value
+    if (← values.length) < 8 then discard <| values.push value
+  for rect in ← root.getClientRects do
+    discard <| seen.push (Js.erase (← JsValue.ofFloat (← rect.getWidth)))
+  return seen
+
+/-- Removes nodes from a live list during the loop, which skips every other node. -/
+@[vir_export]
+public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js.Array DOMNode) := do
+  let seen : Js.Array DOMNode ← Js.Array.empty
+  for node in live do
+    discard <| seen.push node
+    discard <| root.removeChild node
+  return seen
+
+/-- Listens with each option. -/
+@[vir_export]
+public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
+    (listener : @& EventListener) (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  target.addEventListener "keydown" (once := true) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListener "wheel" (passive := true) fun ev => ev.preventDefault
+  target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun ev => ev.preventDefault
+  target.addEventListener "keyup" (once := true) (signal := signal) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListenerHandle "click" listener
+  target.addEventListenerHandle "click" listener (once := true) (passive := true)
+
 /-- Reports each typed event, then the plain event that a base type accepts. -/
 @[vir_export]
 public def listenTyped (target : @& EventTarget) (signal : AbortSignal)
@@ -256,24 +325,170 @@ public def logBrowserError (console : Console) (message : Js.String) : RuntimeM 
 public def domPromisePipeline (element : Element) (value : Js.String) (reason : Js.Any) :
     DomM (Js.Promise Js.Undefined) := do
   let rejected : Js.Promise Js.String ← Js.Promise.reject reason
-  let recovered ← DomM.catchPromise rejected fun actual => do
-    if ← Js.strictEqual actual reason then Js.Promise.resolve value else Js.Promise.reject actual
-  let tag ← DomM.thenValue recovered fun text => do
-    element.setAttribute (← JsValue.ofString "data-value") text
+  let recovered ← rejected.catch fun error => do
+    if ← Js.strictEqual (← error.toJs) reason then return value
+    throw error
+  let tag ← recovered.then fun text => do
+    element.setAttribute (← js#"data-value") text
     element.getTagName
-  let tag ← DomM.thenPromise tag fun name => Js.Promise.resolve name
-  DomM.thenVoid tag fun name => do
-    element.setAttribute (← JsValue.ofString "data-tag") name
+  let tag ← tag.then fun name => Js.Promise.resolve name
+  tag.then fun name => do element.setAttribute (← js#"data-tag") name
+
+/-- Each kind of `then` and `catch` callback, for comparison with JavaScript. -/
+@[vir_export]
+public def promiseCallbacks (text : Js.String) (reason : Js.Any)
+    (seen : Js.Array Js.String) : DomM (Js.Array Js.Any) := do
+  let promise ← Js.Promise.resolve text
+  let rejected : Js.Promise Js.String ← Js.Promise.reject reason
+  let optional : Js.Nullable (Js.Promise Js.String) := Js.Nullable.ofJs promise
+  let absent : Js.Nullable (Js.Promise Js.String) ← Js.Nullable.ofOption none
+  let record (label : String) : DomM Unit := do discard <| seen.push (← label.toJs)
+  let entry {α} (promise : Js.Promise α) : Js.Any := Js.erase promise
+  Js.Array.ofArray #[
+    -- A value, a promise, a chained promise, an optional promise and nothing.
+    entry (← promise.then fun s => s.toUpperCase),
+    entry (← promise.then fun _ => Js.Promise.resolve text),
+    entry (← promise.then fun _ => do
+      let inner ← Js.Promise.resolve text
+      inner.then fun s => s.concat s),
+    entry (← promise.then fun _ => return optional),
+    entry (← promise.then fun _ => return absent),
+    entry (← promise.then fun _ => record "nothing"),
+    -- A rejection skips `then`. `catch` sees the same value and can rethrow it.
+    entry (← rejected.then fun _ => record "not reached"),
+    entry (← rejected.catch fun e => do record (← e.message); throw e),
+    entry (← rejected.catch fun _ => return text),
+    entry (← rejected.catch fun _ => Js.Promise.resolve text),
+    -- A fulfilled promise skips `catch`. A thrown error rejects.
+    entry (← promise.catch fun _ => do record "not reached"; return text),
+    entry (← promise.then fun _ => do throw (.new "from then"); return text),
+    entry (← (← promise.then fun _ => do throw (.new "caught"); return text).catch fun e => do
+      (← e.message).toJs),
+    -- `catch` returns nothing for a promise of nothing.
+    entry (← (← promise.then fun _ => do throw (.new "logged"); return ()).catch fun e => do
+      record (← e.message))
+  ]
 
 @[vir_export]
 public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do
   let url ← URL.create relative base
   Js.Array.ofArray #[← URL.getHref url, ← URL.getPathname url, ← URL.getSearch url, ← URL.getHash url]
 
+def reply (request : DomM (Js.Promise Response)) : DomM (Js.Promise Js.Any) := do
+  (← request).then fun response => do
+    if !(← response.getOk) then throw (.new s!"HTTP {(← response.getStatus).toUInt32}")
+    response.json
+
+/-- Requests with each kind of URL, headers, body and option, for comparison with JavaScript. -/
 @[vir_export]
-public def fetchPriority (url : @& Js.String) (init : @& Js.UndefinedOr Js.Object) :
+public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormElement)
+    (headers : Headers) (buffer : Js.ArrayBuffer) (view : Js.Uint8Array) (signal slow : AbortSignal) :
+    DomM (Js.Array (Js.Promise Js.Any)) := do
+  let jsonHeaders ← Headers.create
+  jsonHeaders.append (← js#"Content-Type") (← js#"application/json")
+  jsonHeaders.append (← js#"X-A") (← js#"1")
+  jsonHeaders.append (← js#"X-A") (← js#"2")
+  let pairHeaders ← Headers.create
+  pairHeaders.append (← js#"X-A") (← js#"1")
+  pairHeaders.append (← js#"X-A") (← js#"2")
+  let params ← URLSearchParams.create
+  params.append (← js#"q") (← js#"a b&c")
+  params.append (← js#"q") (← js#"é")
+  let listHeaders ← Headers.create
+  listHeaders.append (← js#"X-A") (← js#"list")
+  let data ← FormData.create
+  data.append (← js#"k") (← js#"v")
+  let files ← FormData.create
+  let csv ← Blob.ofString "a,b" (type := ← js#"text/csv")
+  files.append (← js#"k") (← js#"old")
+  files.set (← js#"k") csv
+  files.append (← js#"k") csv
+  files.appendFile (← js#"k") csv (← js#"é.csv")
+  files.append (← js#"other") (← js#"old")
+  files.setFile (← js#"other") csv (← js#"b.csv")
+  let empty : Option AbortSignal := none
+  js#[
+    ← reply <| fetch address,
+    ← reply <| fetch address (method := .get) (integrity := ← js#""),
+    ← reply <| fetch address (method := .delete) (signal := empty),
+    ← reply <| fetch url (method := .post) (body := ← js#"{\"é\":1}")
+      (headers := jsonHeaders) (signal := signal),
+    ← reply <| fetch url (method := .post) (body := ← FormData.ofForm form),
+    ← reply <| fetch url (method := .post) (body := data) (headers := headers),
+    ← reply <| fetch url (method := .put) (body := params) (headers := pairHeaders),
+    ← reply <| fetch url (method := .post) (body := ← Blob.ofString "é" (type := ← js#"text/csv")),
+    ← reply <| fetch url (method := .post) (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
+    ← reply <| fetch url (method := .post) (body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩),
+    ← reply <| fetch url (method := .post) (body := address),
+    ← reply <| fetch url (method := .post) (body := buffer),
+    ← reply <| fetch url (method := .post) (body := view)
+      (headers := listHeaders),
+    ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
+    ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
+      (redirect := .error) (keepalive := true) (priority := .high) (integrity := ← js#"sha256-AAAA"),
+    ← reply <| fetch url (method := .post) (body := files),
+    ← reply <| fetch url (referrer := ← js#""),
+    ← reply <| fetch url (referrer := ← address.concat (← js#"/from")) (referrerPolicy := .unsafeUrl),
+    ← reply <| fetch url (referrerPolicy := .noReferrer),
+    -- Failures: a body on GET, an invalid method via fetchWithInit, an HTTP error and an abort.
+    ← reply <| fetch url (body := ← js#"x"),
+    ← reply <| Fetch.fetchWithInit url (← js%{"method" := js#"not valid"}),
+    ← reply <| fetch (← address.concat (← js#"/missing")),
+    ← reply <| fetch (← address.concat (← js#"/slow")) (signal := slow)
+  ]
+
+@[vir_export]
+public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
+  let headers ← Headers.create
+  headers.append (← js#"X-A") (← js#"1")
+  headers.append (← js#"x-a") (← js#"2")
+  headers.set (← js#"X-B") (← js#"b")
+  headers.append (← js#"X-B") (← js#"c")
+  headers.delete (← js#"X-C")
+  let emptyParams ← URLSearchParams.create
+  let params ← URLSearchParams.parse (← js#"?b=2&a=1&a=3")
+  params.append (← js#"c") (← js#"é ")
+  params.sort
+  let data ← FormData.create
+  data.set (← js#"k") (← js#"v")
+  let nativeBlobParts : Js.Array BlobPart ← js#[js#"!", blob]
+  let nativeBlob ← Blob.create nativeBlobParts
+  let failed ← try
+    headers.append (← js#"not valid") (← js#"1")
+    pure false
+  catch _ => pure true
+  js#[Js.erase (← headers.get (← js#"X-A")), Js.erase (← headers.get (← js#"X-B")),
+    Js.erase (← headers.get (← js#"X-C")), Js.erase (← JsValue.ofBool (← headers.has (← js#"x-b"))),
+    Js.erase (← params.toString), Js.erase (← params.getAll (← js#"a")),
+    Js.erase (← params.get (← js#"none")), Js.erase (← JsValue.ofFloat (← params.getSize)),
+    Js.erase (← JsValue.ofBool (← data.has (← js#"k"))), Js.erase (← blob.getType),
+    Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed),
+    Js.erase (← JsValue.ofFloat (← emptyParams.getSize)), Js.erase (← nativeBlob.getType),
+    Js.erase (← nativeBlob.text)]
+
+/-- Reads one response in every way, for comparison with JavaScript. -/
+@[vir_export]
+public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
+  let size (bytes : ByteArray) : RuntimeM Js.String := s!"{bytes.size} {bytes.toList}".toJs
+  let copy ← response.clone
+  let used ← response.clone
+  discard <| used.text
+  let failed ← try discard <| used.clone; pure "done" catch e => e.message
+  let fixed ← try (← response.getHeaders).set (← js#"x-a") (← js#"1"); pure "done" catch e => e.message
+  js#[Js.erase (← (← response.getHeaders).get (← js#"x-reply")),
+    Js.erase (← (← response.getHeaders).get (← js#"x-none")),
+    Js.erase (← response.getUrl), Js.erase (← JsValue.ofBool (← response.getRedirected)),
+    Js.erase (← response.getStatusText), Js.erase (← response.getType),
+    Js.erase (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),
+    Js.erase (← (← (← response.clone).bytes).then fun b => do size (← b.toBytes)),
+    Js.erase (← (← (← response.clone).blob).then fun b => b.getType),
+    Js.erase (← (← response.text).then fun _ => copy.text), Js.erase (← failed.toJs),
+    Js.erase (← fixed.toJs)]
+
+@[vir_export]
+public def fetchPriority (url : @& Js.String) (init : Js.Object) :
     DomM (Js.Promise (Response)) :=
-  Fetch.fetch url init
+  Fetch.fetchWithInit url init
 
 @[vir_export]
 public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := do

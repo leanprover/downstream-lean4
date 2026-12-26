@@ -92,6 +92,15 @@ function armsOf(type, sources, parameters, aliases = []) {
   throw new Error(`unsupported union arm ${type.getText()}`);
 }
 
+// Whether a type is a union, looking through parentheses and aliases.
+function isUnion(type, sources, aliases = []) {
+  if (ts.isParenthesizedTypeNode(type)) return isUnion(type.type, sources, aliases);
+  if (!ts.isTypeReferenceNode(type) || !ts.isIdentifier(type.typeName)) return ts.isUnionTypeNode(type);
+  const name = type.typeName.text;
+  return !aliases.includes(name) &&
+    declaredTypes(name, sources).some((alias) => isUnion(alias, sources, [...aliases, name]));
+}
+
 // Members and unions refer to types by bare name, so a name must mean one type.
 function declaredNames(sources) {
   const types = new Set();
@@ -111,14 +120,14 @@ function declaredNames(sources) {
 
 // The names Lean and the generator define for every view, which a literal
 // definition cannot reuse.
-const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx",
-  "noConfusion", "noConfusionType"];
+const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx", "toCtorIdx",
+  "ctorElim", "ctorElimType", "noConfusion", "noConfusionType", "ofNat", "toString"];
 
 function planLiterals(name, arms) {
-  const taken = new Map(reservedNames.map((lean) => [lean, "the view itself"]));
+  const taken = new Map([...reservedNames, name].map((lean) => [lean, "the view itself"]));
   return arms.map(literalValue).filter((value) => value !== undefined).map((value) => {
     const lean = validateLeanIdentifier(
-      value.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/gu, (_, next) => next.toUpperCase()),
+      value === "" ? "empty" : value.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/gu, (_, next) => next.toUpperCase()),
       `union ${name} literal ${JSON.stringify(value)}`,
     );
     if (taken.has(lean)) {
@@ -127,6 +136,49 @@ function planLiterals(name, arms) {
     taken.set(lean, JSON.stringify(value));
     return { value, lean };
   });
+}
+
+// A union of string literals that a program only passes to JavaScript becomes a
+// Lean inductive type, so `.include` is checked and completed by editors.
+export function planStringEnums(generation, sources, views) {
+  const taken = new Set([...views.values()].map((view) => view.name));
+  const names = generation.views.stringEnums ?? [];
+  if (names.length === 0) return [];
+  const { parameters } = declaredNames(sources);
+  return names.map((name) => {
+    validateLeanIdentifier(name, `string enum ${name}`);
+    if (name === "_root_") throw new Error("string enum _root_ is reserved in Lean");
+    if (taken.has(name)) throw new Error(`string enum ${name} has the name of another view`);
+    taken.add(name);
+    const types = declaredTypes(name, sources);
+    if (types.length !== 1) throw new Error(`string enum ${name} needs one TypeScript type alias, found ${types.length}`);
+    const arms = [...new Set(armsOf(types[0], sources, parameters))];
+    if (arms.length < 2 || arms.some((arm) => literalValue(arm) === undefined)) {
+      throw new Error(`string enum ${name} must be a union of string literals: ${arms.join(", ")}`);
+    }
+    // The literals appear in Lean strings and comments without escapes.
+    const awkward = arms.map(literalValue).find((value) => !/^[\x20-\x7e]*$/u.test(value) || /["\\`]|\/-|-\//u.test(value));
+    if (awkward !== undefined) {
+      throw new Error(`string enum ${name} literal ${JSON.stringify(awkward)} has characters that Lean source needs escaped`);
+    }
+    return { name, literals: planLiterals(name, arms) };
+  });
+}
+
+// Quoted names and `_root_` types keep any alias valid, such as `Type` or `String`.
+export function renderStringEnums(enums) {
+  return enums.flatMap(({ name, literals }) => [
+    `/-- TypeScript's \`${name}\`: \`${literals.map(({ value }) => JSON.stringify(value)).join(" | ")}\`. -/
+inductive «${name}» where
+${literals.map(({ value, lean }) => `  /-- \`${JSON.stringify(value)}\` -/
+  | «${lean}»`).join("\n")}
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited`,
+    `/-- The string JavaScript uses for this value. -/
+def «${name}».toString : «${name}» → _root_.String
+${literals.map(({ value, lean }) => `  | .«${lean}» => ${JSON.stringify(value)}`).join("\n")}
+
+instance : _root_.ToString «${name}» := ⟨«${name}».toString⟩`,
+  ]);
 }
 
 // Each union must list exactly the arms TypeScript declares, so an upgrade of
@@ -157,9 +209,12 @@ export function planUnions(generation, sources, views) {
     if (resource !== undefined && (resource.lean !== name || resource.representation !== "view")) {
       throw new Error(`union ${name} needs a view of the same name in generation.resources`);
     }
-    const types = declaredTypes(declaration, sources);
+    const found = declaredTypes(declaration, sources);
+    // Other overloads of a method may give the parameter one arm of the union.
+    const overloaded = found.length > 1 && declaration.split(".").length === 3;
+    const types = overloaded ? found.filter((type) => isUnion(type, sources)) : found;
     if (types.length !== 1) {
-      throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${types.length}`);
+      throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${found.length}`);
     }
     const declared = [...new Set(armsOf(types[0], sources, names.parameters))];
     if (declared.length < 2) throw new Error(`union ${name}: ${declaration} is not a union`);

@@ -126,17 +126,19 @@ test("URL loading snapshots host options and forwards their original values to t
     const hostBindings = { "test.label": () => "user" };
     const defaultHostBindings = null;
     const imports = () => ({});
-    const options = { ...s.options, hostBindings, defaultHostBindings, imports };
+    const options = { ...s.options, hostBindings, defaultHostBindings, requireHostBindings: true, imports };
     s.creation.resolve(s.runtime);
     const pending = createProgram(options);
     options.hostBindings = {};
     options.defaultHostBindings = () => ({});
+    options.requireHostBindings = false;
     options.imports = {};
     const program = await pending;
     try {
       assert.equal(s.factoryOptions.hostBindings, hostBindings);
       assert.equal(s.factoryOptions.defaultHostBindings, null);
       assert.equal(s.factoryOptions.imports, imports);
+      assert.equal(s.factoryOptions.requireHostBindings, true);
       assert.ok(s.factoryOptions.wasmModule instanceof WebAssembly.Module);
     } finally { program.dispose(); }
     assert.equal(s.disposed, 1);
@@ -162,7 +164,7 @@ test("URL loading forwards non-enumerable own host options", async () =>
 
 test("URL loading leaves omitted host options absent from the factory configuration", async () =>
   fixture(async (s) => {
-    const inherited = { hostBindings: {}, defaultHostBindings: null, imports: () => ({}) };
+    const inherited = { hostBindings: {}, defaultHostBindings: null, requireHostBindings: true, imports: () => ({}) };
     const options = Object.assign(Object.create(inherited), s.options);
     s.creation.resolve(s.runtime);
     const program = await createProgram(options);

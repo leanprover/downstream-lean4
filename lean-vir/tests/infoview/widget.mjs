@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
-import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
+import { decodeResourcePack, descriptorContentId } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -53,6 +53,8 @@ const {
   loadAssetBytes,
   loadRuntimeService,
   loadWasmModule,
+  prepareRuntime,
+  ProgramCreationError,
   validateWidgetComponentEntry,
 } = await import(widget);
 
@@ -188,6 +190,8 @@ function checkRoots(service) {
   assert.equal(plain.options, undefined);
   assert.equal(prefixed.container, container);
   assert.deepEqual(prefixed.options, { identifierPrefix: "widget-" });
+  // Minimal react-dom/client stubs that export only createRoot omit react.root.hydrate.
+  assert.equal(Object.hasOwn(bindings, "react.root.hydrate"), false);
   bindings["react.root.unmount"](plain);
   bindings["react.root.unmount"](prefixed);
 }
@@ -233,6 +237,61 @@ assert.equal(await loadWasmModule(rpcSession, irPackageServiceConfig.wasmPath), 
 assert.equal(assetReadCount, readsBeforeCacheHit + 1, "acquisition identifies the bytes it reads");
 assert.equal(await loadWasmModule(rpcSession, irPackageServiceConfig.wasmPath), firstWasmModule,
   "equal bytes reuse compilation without metadata");
+
+// A custom widget may omit the path. Lean's WidgetProps encodes the default as "".
+const wasmFile = pack.descriptor.fileEntries.find(({ role }) => role === "wasm").path;
+const packedBytes = Buffer.from(pack.files.get(wasmFile));
+const embedded = {
+  contentId: pack.contentId,
+  descriptor: pack.descriptor,
+  wasmBase64: packedBytes.toString("base64"),
+};
+function runtimeSession(reply = embedded) {
+  return { async call(method, params) {
+    assert.equal(method, "Lean.Vir.Infoview.readRuntime");
+    assert.deepEqual(params, {});
+    return reply;
+  } };
+}
+const fromRuntime = await loadWasmModule(runtimeSession());
+assert.equal(await loadWasmModule(runtimeSession(), ""), fromRuntime);
+assert.equal(await loadWasmModule(assetSource(packedBytes), "same.wasm"), fromRuntime);
+for (const value of [false, null]) {
+  await assert.rejects(loadWasmModule(runtimeSession(), value), /wasmPath must be a string/);
+}
+const missingMethod = new Error("method not found");
+const attemptedMethods = [];
+await assert.rejects(loadWasmModule({
+  async call(method) {
+    attemptedMethods.push(method);
+    throw missingMethod;
+  },
+}), {
+  cause: missingMethod,
+  message: /readRuntime failed.*Import Vir\.Infoview and restart the Lean server, or set wasmPath/,
+});
+assert.deepEqual(attemptedMethods, ["Lean.Vir.Infoview.readRuntime"]);
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, contentId: "0".repeat(64) })),
+  /CONTENT_ID_MISMATCH/);
+const damaged = Buffer.from(packedBytes);
+damaged[damaged.length - 1] ^= 1;
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") })),
+  /resource integrity mismatch/, "cached modules must not mask corrupt replies");
+async function rejectManifest(change, expected) {
+  const descriptor = structuredClone(pack.descriptor);
+  change(descriptor);
+  await assert.rejects(loadWasmModule(runtimeSession({
+    ...embedded, descriptor, contentId: await descriptorContentId(descriptor),
+  })), expected);
+}
+await rejectManifest(d => { d.compatibility.virVersion++; }, /unsupported resource runtime compatibility/);
+await rejectManifest(d => {
+  d.kind = "program";
+  d.fileEntries = [{ role: "programSet", path: wasmFile }];
+}, /Expected VIR runtime bundle/);
+await rejectManifest(d => {
+  d.files.find(file => file.path === wasmFile).mediaType = "text/plain";
+}, /Expected VIR Wasm payload/);
 
 function wasmReturning(value) {
   return Uint8Array.of(
@@ -362,6 +421,27 @@ assert.equal(
   true,
   "runtime disposal must be idempotent",
 );
+
+// Another widget module can open its own program with this module's loader.
+const preparation = {
+  wasmBytes: pack.files.get(wasmFile),
+  runtimeManifest: { contentId: pack.contentId, descriptor: pack.descriptor },
+  expectedRuntimeContentId: pack.contentId,
+};
+await assert.rejects(
+  prepareRuntime({ ...preparation, expectedRuntimeContentId: "0".repeat(64) }),
+  (error) => error instanceof ProgramCreationError && error.phase === "integrity",
+);
+const prepared = await prepareRuntime(preparation);
+const hostPackage = await readFile(new URL("web/public/demo-host.irpkg", repoRoot));
+const program = await prepared.createProgram({ irPackageSet: [hostPackage] });
+const displayedService = await loadRuntimeService({ rpcSession, config: irPackageServiceConfig });
+const [addThree] = program.call("HostInterop.callbackResults", 3n);
+assert.equal(addThree(4n), 7n);
+displayedService.runtime.dispose();
+assert.equal(addThree(4n), 7n, "a separate program outlives the displayed widget's runtime");
+program.dispose();
+assert.equal(program.status, "disposed");
 
 runtime.dispose();
 console.log("vir infoview widget smoke ok");

@@ -59,7 +59,7 @@ test("each event gets its own view or its closest checked base class", async () 
       { click: { type: "Mouse" }, drag: { type: "Event" }, press: { type: "Event" } });
     assert.deepEqual(lowered.eventNames.events, [{ event: "click", view: "Mouse" }]);
     assert.match(renderNominalViews(lowered),
-      /class Names \(name : String\) \(event : outParam Type\)\n\ninstance : Names "click" Mouse := ⟨⟩/u);
+      /class Names \(name : _root_\.String\) \(event : outParam Type\)\n\ninstance : Names "click" Mouse := ⟨⟩/u);
   });
 });
 

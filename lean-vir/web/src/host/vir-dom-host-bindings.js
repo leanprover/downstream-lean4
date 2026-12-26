@@ -130,7 +130,7 @@ export const ELEMENT_BINDINGS = Object.freeze({
   ...browserForwards(
     "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
-    "browser.htmlDivElement", "browser.htmlImageElement", "browser.htmlVideoElement", "browser.svgImageElement",
+    "browser.htmlDivElement", "browser.htmlFormElement", "browser.htmlImageElement", "browser.htmlVideoElement", "browser.svgImageElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
     "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",
     "browser.svgRect", "browser.svgSvgElement",
@@ -143,7 +143,7 @@ export function createBrowserElementHostBindings() {
 
 export const VIEWPORT_BINDINGS = Object.freeze({
   ...browserForwards(
-    "browser.domRect", "browser.domRectList", "browser.history", "browser.location",
+    "browser.domRect", "browser.domRectList", "browser.history", "browser.location", "browser.performance",
     "browser.resizeObserver", "browser.resizeObserverEntry", "browser.window",
   ),
 });
@@ -154,7 +154,10 @@ export function createBrowserViewportHostBindings() {
 
 // `browser.fetch` is the global function itself, so its interface is `browser`.
 export const FETCH_BINDINGS = Object.freeze(
-  browserForwards("browser", "browser.response", "browser.url"),
+  browserForwards(
+    "browser", "browser.blob", "browser.formData", "browser.headers", "browser.response",
+    "browser.url", "browser.urlSearchParams",
+  ),
 );
 
 export function createBrowserFetchHostBindings() {

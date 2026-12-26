@@ -186,6 +186,7 @@ export class VirRuntime {
       const interfaceManifest = this.readPackageManifest(root, packageBytes.at(-1));
       const hostState = this.hostState;
       hostState?.setManifest(interfaceManifest);
+      hostState?.checkRequiredHostBindings();
 
       initializationStarted = true;
       const frame = hostState?.beginCallFrame() ?? null;

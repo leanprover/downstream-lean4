@@ -50,7 +50,7 @@ test("each tag gets its own view or its closest checked base class", async () =>
       { tag: "canvas", view: "Canvas" }, { tag: "button", view: "Html" }, { tag: "b", view: "Html" },
     ]);
     const printed = renderNominalViews(await plan({ Tag: "Tags" }));
-    assert.match(printed, /class Tag \(tag : String\) \(view : outParam Type\)/u);
+    assert.match(printed, /class Tag \(tag : _root_\.String\) \(view : outParam Type\)/u);
     assert.match(printed, /instance : Tag "canvas" Canvas := ⟨⟩\ninstance : Tag "button" Html := ⟨⟩/u);
     // Without its own native check, a canvas is only known to be an Html.
     const { Canvas: _, ...rest } = brands;

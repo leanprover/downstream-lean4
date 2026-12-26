@@ -139,11 +139,21 @@ To attach Lean-owned state to component props, box it explicitly with
 `Props.WithData.data` + `LeanRef.fromJSL` (`WithData.children` returns the exact
 React `Node`). Native panel props and ordinary components need no `WithData`.
 
-`Root.create` / `Root.createWithPrefix` wrap `ReactDOMClient.createRoot` and
-register the root for runtime teardown (with rollback on publication failure).
-Retain and reuse the returned root for updates. `Root.unmount` invokes the
-native unmount before removing registration so a failed unmount remains eligible
-for runtime cleanup ([active resources](../reference/HOST_BINDINGS.md#active-resources)).
+`Root.create` / `Root.createWithPrefix` wrap `ReactDOMClient.createRoot`, and
+`Root.hydrate` wraps `ReactDOMClient.hydrateRoot` with optional
+`identifierPrefix` and `onRecoverableError : Lean.Vir.Error → DomM Unit`
+(preserving the original JavaScript error value via `error.toJs`, omitting
+React's `errorInfo`, and suppressing callback entry once the callback or
+lifecycle retires). All three register the root for runtime teardown (with
+rollback on publication failure; rollback or disposal calls `root.unmount()`,
+which clears server-rendered markup). Calling `Root.hydrate` requires a host
+whose `react-dom/client` exports `hydrateRoot` (existing hosts without
+`hydrateRoot` keep working when hydration is unused), and unmounting a root
+before hydration completes can deliver React's early-update error to
+`onRecoverableError`. Retain and reuse the returned root for updates.
+`Root.unmount` invokes the native unmount before removing registration so a
+failed unmount remains eligible for runtime cleanup
+([active resources](../reference/HOST_BINDINGS.md#active-resources)).
 
 ### Closing a program
 
@@ -404,7 +414,7 @@ and [Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
 | --- | --- |
 | `createElement` / `Fragment` | `Node.createElement` / `Node.fragment` (exact type, props, `Js.Array` children) |
 | Function component | `FunctionComponent.ofLean` (construct once); external components via `ElementType` |
-| `createRoot` / `render` / `unmount` | `Root.create`, `Root.createWithPrefix` (`identifierPrefix`), `Root.render`, `Root.unmount` (no hydration or root error callbacks) |
+| `createRoot` / `hydrateRoot` / `render` / `unmount` | `Root.create`, `Root.createWithPrefix` (`identifierPrefix`), `Root.hydrate` (`identifierPrefix`, guarded `onRecoverableError`), `Root.render`, `Root.unmount` |
 | `createPortal` | `createPortal children container` (default key; keeps React parent & lifetime) |
 | `useState` | `Hooks.useState` (initializer-first inference; no-arg overload omitted) |
 | `useReducer` / `dispatch` | `Hooks.useReducer`, `Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |
@@ -446,9 +456,11 @@ Js.Promise.thenVoidWithRejection handled
 
 Passing `onError` alongside `onReply` in a single `then` catches only input
 Promise rejections (appropriate when only transport failure should trigger the
-error path, such as clipboard writes). After abort, a guarded callback drops its
-Lean reference and returns `undefined` (fulfilling a skipped rejection branch).
-Pass the `AbortSignal` to the transport separately to request cancellation.
+error path, such as clipboard writes); `Browser.DomM.onSettled` accepts
+`(signal := signal)` for that single-`then` pattern directly. After abort, a
+guarded callback drops its Lean reference and returns `undefined` (fulfilling a
+skipped rejection branch). Pass the `AbortSignal` to the transport separately to
+request cancellation.
 
 - **React timing:** A new view can commit before passive cleanup runs. Tag
   results with an immutable request identity and reject mismatches inside pure

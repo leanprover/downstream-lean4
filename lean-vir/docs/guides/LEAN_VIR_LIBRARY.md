@@ -81,7 +81,9 @@ def labelProps (name : String) : RuntimeM Js.Object := do
   property `key : Js.String` once, binds `this` to `receiver`, and passes
   `Js.Array Js.Any` (prefer typed bindings for known signatures).
 - **Collections:** Indexed by full element view (`Js.Array Element`,
-  `Js.NodeList Element`, or Lean `Array Element`). `Js.NodeList.toArray` copies
+  `Js.NodeList Element`, or Lean `Array Element`). `for x in list do ...` loops over
+  a `Js.Array` or `Js.NodeList` as `for...of` does, reading each entry when the loop
+  reaches it. It ignores a custom `Symbol.iterator`. `Js.NodeList.toArray` copies
   to `Js.Array α`; `toLeanArray` materializes a Lean `Array α`. `Js.Array.get`
   takes a `Float` index (unchecked: sparse/missing slots remain `undefined`);
   `Js.NodeList.item` returns `Js.Nullable`. `filter`, `find`, `some`, `every`,
@@ -145,9 +147,33 @@ Host imports are synchronous; native Promises cross unawaited as `Js.Promise α`
 - `Js.Promise.resolve` (unwraps nested Promises; pass `Js.erase value` for
   opaque values or custom thenables), `Js.Promise.reject`, and `Js.Promise.all`
   delegate to native `Promise`.
-- `thenValue`, `thenPromise`, `thenVoid`, `catchValue`, `catchPromise`,
-  `thenValueWithRejection`, and `thenVoidWithRejection` attach exact
-  `Js.Function1` callbacks. Fulfillment views are static contracts (VIR does
+- `promise.then fun value => ...` and `promise.catch fun e => ...` take
+  ordinary Lean callbacks in `RuntimeM`, `ReactM` or `DomM`:
+
+  ```lean
+  let data ← response.then fun r => do
+    if !(← r.getOk) then throw (.new "Request failed")
+    r.json
+  let shown ← data.then render
+  discard <| shown.catch fun e => do showError (← e.message)
+  ```
+
+  As in JavaScript, a callback can return a value, a promise, which is
+  followed, or nothing. An error it throws rejects the new promise. In `catch`,
+  `e` is the `Error` that [`try … catch e`](JS_EXCEPTIONS.md) gives, and
+  `throw e` keeps the original value. A `catch` callback returns the promise's
+  own type. Convert Lean values before returning them, for example with `toJs`.
+  To fail, use `throw` rather than returning `Js.Promise.reject`.
+
+  As in TypeScript, the result type follows the type you return. If you return a
+  promise as a less precise type, such as `Js.ObjectRef` or a type variable, JavaScript still
+  follows it, so the new promise holds its value and not an object. Return
+  `Js.erase promise` from `then` and narrow the result with `Js.cast?` when the type is
+  unclear. To do so in `catch`, first widen its promise with
+  `promise.then fun value => return Js.erase value`.
+- For callbacks that are already native functions, `thenValue`, `thenPromise`,
+  `thenVoid`, `catchValue`, `catchPromise`, `thenValueWithRejection`, and
+  `thenVoidWithRejection` attach exact `Js.Function1` values. Fulfillment views are static contracts (VIR does
   not compute `Awaited` or validate settled payloads). For delayed handlers in
   browser/React apps, guard unary void callbacks (`Js.Function1 α Unit`) with
   `Vir.Browser`'s `Js.Function.unlessAborted` ([REACT.md](REACT.md#cancellation)).
@@ -206,5 +232,5 @@ packaging fails):
 | `JavaScript Host Imports` | Declaration and target string were collected. |
 | `Package Diagnostics` | Argument/result types and callback shapes fit the boundary. |
 | `Missing Native Extern Registrations` | Lean IR closure reached an unsupported native extern (add `vir_extern_fallback` if the `@[extern]` has a Lean body; a JS provider cannot supply a native extern). |
-| Missing host import at runtime | Target string matches `hostBindings` and the right browser/React provider is installed. |
+| Missing host import at runtime | Target string matches `hostBindings` and the right browser/React provider is installed. Pass [`requireHostBindings: true`](../reference/JS_RUNTIME_API.md#host-bindings) to list all missing targets at creation. |
 | Returned Promise rejected during lowering | Declare an exact `Js` result; synchronous host calls cannot await Promises. |

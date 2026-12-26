@@ -20,18 +20,39 @@ extension `0.0.246+`) that maps `react`, `react-dom`, `react-dom/client`, and
 `@leanprover/infoview`. Older extensions (such as `0.0.244`) lack the
 `react-dom/client` mapping and fail to load the widget module.
 
-Import `Vir.Infoview`, define a component factory of type
-`RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)`, and invoke
-`vir_proof_widget View` in its namespace (see
-[ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)):
+In a Lean module with VIR as a Lake dependency, write a component factory
+and register it in its own namespace. Use a published revision with a matching
+runtime pack. Lake acquires the pack, so the application needs no JavaScript
+file, npm install or Wasm copy.
 
 ```lean
-show_panel_widgets [local Lean.Vir.Infoview.widget with MyWidget.widgetProps]
+module
+public import Vir.Infoview
+
+public section
+open Lean.Vir Lean.Vir.React Lean.Vir.Infoview
+
+namespace MyWidget
+
+def View : RuntimeM (FunctionComponent PanelWidgetProps) :=
+  FunctionComponent.ofLean fun _ => do Node.text (← JsValue.ofString "Hello")
+
+vir_proof_widget View
+end MyWidget
+
+show_panel_widgets [local MyWidget.widget]
 ```
 
-`vir_proof_widget` generates `createComponent`, `irPackage` (containing the
-single factory `entry` and required `fingerprint`), and `widgetProps`
-([Widget.lean](../../Vir/Infoview/Widget.lean)), requiring no custom JS file.
+[ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)
+uses the same pattern to display the first goal.
+[`vir_proof_widget`](../../Vir/Infoview/Widget.lean) generates `createComponent`,
+`irPackage` (the factory entry and fingerprint), `widgetProps` and `widget`.
+Reserve those names in the namespace. If you already declare a custom
+`@[widget_module] def widget` there, rename it and update its activations.
+The generated module imports the shared shell by hash and supplies the package
+identity. Its source changes with the fingerprint, so the editor may remount
+the panel after a code change. Use the shared shell with explicit props below
+when the shell itself must keep its identity across factory changes.
 For each package generation, the shell creates a fresh runtime with its own
 browser bindings, invokes `irPackage.entry`, and renders the returned component
 inside the Infoview tree so all surrounding React contexts are inherited
@@ -47,12 +68,79 @@ updates reuse the component; configuration or package-byte changes remount it.
   `virRuntimePack` acquisition).
 - `Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
   without building the widget shell.
-- Importing `Vir.Infoview` or `Vir.Infoview.Widget` acquires the matching
-  runtime pack and embeds its `infoviewWidget` JS bundle (no Node required).
+- `Vir.Infoview` provides the widget shell and the embedded runtime RPC.
+  Use `Vir.Infoview.Widget` alone for a shell with an explicit Wasm path.
+  Both imports acquire the matching pack and embed its `infoviewWidget` JS
+  bundle without Node. `Vir.Infoview.Runtime` alone supplies the RPC without
+  the shell. If you used that import for widgets, switch to `Vir.Infoview`.
+
   Inside `lean-vir`, build with `lake build VirInfoview` (for an unpublished
   revision, set `VIR_RUNTIME_PACK=build/upstream-probe/runtime.virres` after
   `npm run build:demo`). Restart the Lean server or reopen open files after
   rebuilding.
+
+### Serving Wasm from the runtime pack
+
+`Vir.Infoview` includes `Vir.Infoview.Runtime`, which registers
+`Lean.Vir.Infoview.readRuntime` and embeds the selected pack in the Lean
+server. The first request encodes the Wasm payload. Subsequent sessions in
+that server reuse the encoded response while the module stays loaded.
+The generated `MyWidget.widgetProps` leaves `wasmPath` empty.
+Existing activations with the shared shell and those props also use the RPC.
+
+For a project-relative Wasm file from the same build, pass explicit props to
+the shared shell. This also supports projects that import only
+`Vir.Infoview.Widget` to avoid embedding the full runtime.
+
+```lean
+def projectProps : Lean.Vir.Infoview.WidgetProps :=
+  { MyWidget.widgetProps with wasmPath := "web/public/vir-upstream.wasm" }
+
+show_panel_widgets [local Lean.Vir.Infoview.widget with projectProps]
+```
+
+A nonempty path uses `readAsset`. An omitted path or `""` selects
+`readRuntime`. The shell never falls back between sources. If the runtime RPC
+is missing, import `Vir.Infoview` and restart the Lean server.
+
+A custom widget can call
+`rpcSession.call("Lean.Vir.Infoview.readRuntime", {})`. The response contains
+`contentId`, `descriptor` and `wasmBase64`. The shell trusts the Lean server
+to select the pack and checks the envelope, VIR compatibility and Wasm bytes
+before reusing or compiling a module. For `prepareRuntime`, decode
+`wasmBase64` into bytes, use `{ contentId, descriptor }` as `runtimeManifest`,
+and supply `expectedRuntimeContentId` independently from your build.
+
+### Opening other programs from a custom widget module
+
+A custom widget module that wraps VIR's widget may also need to open programs of
+its own. Import `prepareRuntime` from VIR's widget module, so that your bundle
+does not contain a second copy of VIR's JavaScript loader:
+
+```js
+import VirInfoviewWidget, { prepareRuntime } from "__VIR_WIDGET__";
+```
+
+Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
+module that the Infoview already loads:
+
+```lean
+@[widget_module]
+def widget : Lean.Widget.Module where
+  javascript := (include_str "widget.js").replace "__VIR_WIDGET__"
+    s!"widget_module:hash,{Lean.Vir.Infoview.widget.javascriptHash.val}"
+```
+
+`prepareRuntime` is the SDK function described in
+[Owned programs from in-memory bytes](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes),
+with the same checks, cancellation and host defaults. You supply the Wasm and
+its envelope, and you dispose the programs you create: they do not depend on the
+displayed widget. A worker can reuse the compiled module by adopting a
+[shared snapshot](../reference/RESOURCE_LIFETIME.md#share-verified-runtime-preparation-with-workers)
+with its own expected runtime content ID.
+The module also exports `LeanError`, `LeanArgumentError` and
+`ProgramCreationError`. A Web Worker cannot import widget modules, so its script
+still needs its own copy of the SDK. Treat other named exports as internal.
 
 ### Package identity and live editing
 
@@ -153,6 +241,8 @@ deriving instance Js.FromJsonSafe for Preview.Page
 ## Promise continuations
 
 Host calls are synchronous; Promises cross unawaited as `Js.Promise α`.
+Use `promise.then fun value => ...` and `promise.catch fun e => ...` with
+[ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises). For native functions,
 `thenValue`, `thenPromise`, `thenVoid`, `catchValue`, `thenValueWithRejection`,
 and `thenVoidWithRejection` forward exact `Js.Function1` callbacks to native
 `Promise.prototype.then`/`catch` (convert Lean closures with

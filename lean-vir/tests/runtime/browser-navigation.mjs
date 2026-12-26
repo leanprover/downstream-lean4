@@ -133,9 +133,156 @@ async function checkNavigation(runtime) {
     value => settled.push(value), value => settled.push(value)) === undefined, "rejected native chain");
   check(settled.length === 2 && settled[0] === receiver && settled[1] === reason,
     "DOM callbacks preserve exact fulfillment and rejection values");
+
+  // Live signal preserves then(f, g), exact fulfillment/rejection values, and exact handler throws.
+  const live = new AbortController();
+  const liveSettled = [];
+  check(await call("onSettledWithSignal", Promise.resolve(receiver), live.signal,
+    value => liveSettled.push(["ok", value]), value => liveSettled.push(["err", value])) === undefined,
+    "live signal fulfilled chain");
+  check(await call("onSettledWithSignal", Promise.reject(reason), live.signal,
+    value => liveSettled.push(["ok", value]), value => liveSettled.push(["err", value])) === undefined,
+    "live signal rejected chain");
+  check(liveSettled.length === 2 &&
+    liveSettled[0][0] === "ok" && liveSettled[0][1] === receiver &&
+    liveSettled[1][0] === "err" && liveSettled[1][1] === reason,
+    "live signal onSettled preserves exact fulfillment and rejection values");
+
+  const thrownFulfilled = { tag: "fulfilled-throw" };
+  const thrownRejected = { tag: "rejected-throw" };
+  for (const [label, signalOpt] of [
+    ["no-signal", { kind: "none" }],
+    ["live-signal", { kind: "some", value: live.signal }],
+  ]) {
+    const sawRejectedOnFulfilledThrow = [];
+    try {
+      await call("onSettledThrowing", Promise.resolve(receiver), signalOpt,
+        true, thrownFulfilled, value => sawRejectedOnFulfilledThrow.push(value));
+      throw new Error(label + " onFulfilled throw did not reject");
+    } catch (error) {
+      check(error === thrownFulfilled, label + " onFulfilled throw preserves exact JS value");
+      check(sawRejectedOnFulfilledThrow.length === 0,
+        label + " onRejected does not see errors thrown by onFulfilled");
+    }
+    const sawRejectedOnRejectedThrow = [];
+    try {
+      await call("onSettledThrowing", Promise.reject(reason), signalOpt,
+        false, thrownRejected, value => sawRejectedOnRejectedThrow.push(value));
+      throw new Error(label + " onRejected throw did not reject");
+    } catch (error) {
+      check(error === thrownRejected, label + " onRejected throw preserves exact JS value");
+      check(sawRejectedOnRejectedThrow.length === 1 && sawRejectedOnRejectedThrow[0] === reason,
+        label + " onRejected runs before rethrowing exact JS value");
+    }
+  }
+
+  // Already aborted signal skips both callbacks and fulfills with undefined.
+  const alreadyAborted = new AbortController();
+  alreadyAborted.abort();
+  let abortedCalls = 0;
+  const countAborted = () => { abortedCalls++; };
+  check(await call("onSettledWithSignal", Promise.resolve(receiver), alreadyAborted.signal,
+    countAborted, countAborted) === undefined, "already aborted fulfilled chain fulfills undefined");
+  check(await call("onSettledWithSignal", Promise.reject(reason), alreadyAborted.signal,
+    countAborted, countAborted) === undefined, "already aborted rejected chain fulfills undefined");
+  check(abortedCalls === 0, "already aborted signal skips both onSettled callbacks");
+
+  // Abort after registration and before settlement microtask (both already-settled and deferred).
+  const beforeMicrotask = new AbortController();
+  const deferredOk = Promise.withResolvers();
+  const deferredErr = Promise.withResolvers();
+  const pMicroOk = call("onSettledWithSignal", Promise.resolve(receiver), beforeMicrotask.signal,
+    countAborted, countAborted);
+  const pMicroErr = call("onSettledWithSignal", Promise.reject(reason), beforeMicrotask.signal,
+    countAborted, countAborted);
+  const pDefOk = call("onSettledWithSignal", deferredOk.promise, beforeMicrotask.signal,
+    countAborted, countAborted);
+  const pDefErr = call("onSettledWithSignal", deferredErr.promise, beforeMicrotask.signal,
+    countAborted, countAborted);
+  beforeMicrotask.abort();
+  deferredOk.resolve(receiver);
+  deferredErr.reject(reason);
+  check((await Promise.all([pMicroOk, pMicroErr, pDefOk, pDefErr])).every(v => v === undefined),
+    "abort before settlement microtask fulfills all chains with undefined");
+  check(abortedCalls === 0, "abort before settlement microtask skips both onSettled callbacks");
+
   let actions = 0;
   const action = call("makeAction", () => { actions++; });
   check(action() === undefined && actions === 1, "DOM zero-argument action");
+}
+
+async function checkRetiredOnSettled(createRuntime) {
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+  const value = { kind: "ok" };
+  const reason = { kind: "err" };
+  let calls = 0;
+  const unexpected = () => { calls++; };
+
+  // Abort and dispose the runtime before the settlement microtask runs.
+  const runtime = await createRuntime();
+  const call = (name, ...args) => runtime.call("Vir.Fixtures.BrowserNavigation." + name, ...args);
+  const alreadyAborted = new AbortController();
+  alreadyAborted.abort();
+  const beforeMicrotask = new AbortController();
+  const deferredOk = Promise.withResolvers();
+  const deferredErr = Promise.withResolvers();
+  const pending = [
+    call("onSettledWithSignal", Promise.resolve(value), alreadyAborted.signal, unexpected, unexpected),
+    call("onSettledWithSignal", Promise.reject(reason), alreadyAborted.signal, unexpected, unexpected),
+    call("onSettledWithSignal", Promise.resolve(value), beforeMicrotask.signal, unexpected, unexpected),
+    call("onSettledWithSignal", Promise.reject(reason), beforeMicrotask.signal, unexpected, unexpected),
+    call("onSettledWithSignal", deferredOk.promise, beforeMicrotask.signal, unexpected, unexpected),
+    call("onSettledWithSignal", deferredErr.promise, beforeMicrotask.signal, unexpected, unexpected),
+  ];
+  beforeMicrotask.abort();
+  runtime.dispose();
+  deferredOk.resolve(value);
+  deferredErr.reject(reason);
+  const results = await Promise.all(pending);
+  check(results.every(result => result === undefined),
+    "aborted and retired onSettled chains fulfill with undefined");
+  check(calls === 0, "aborted and retired onSettled never enters Lean callbacks");
+
+  // Retiring the runtime before abort also skips callback entry and fulfills undefined.
+  const retiredFirst = await createRuntime();
+  const callRetired = (name, ...args) =>
+    retiredFirst.call("Vir.Fixtures.BrowserNavigation." + name, ...args);
+  const liveAfterDispose = new AbortController();
+  const deferredOk2 = Promise.withResolvers();
+  const deferredErr2 = Promise.withResolvers();
+  const retiredPending = [
+    callRetired("onSettledWithSignal", deferredOk2.promise, liveAfterDispose.signal, unexpected, unexpected),
+    callRetired("onSettledWithSignal", deferredErr2.promise, liveAfterDispose.signal, unexpected, unexpected),
+  ];
+  retiredFirst.dispose();
+  liveAfterDispose.abort();
+  deferredOk2.resolve(value);
+  deferredErr2.reject(reason);
+  const retiredResults = await Promise.all(retiredPending);
+  check(retiredResults.every(result => result === undefined),
+    "disposed-then-aborted onSettled chains fulfill with undefined");
+  // Retiring the runtime with a signal that stays live also exercises
+  // callbackRetired, skips both callbacks, and fulfills with undefined.
+  const retiredOnly = await createRuntime();
+  const callRetiredOnly = (name, ...args) =>
+    retiredOnly.call("Vir.Fixtures.BrowserNavigation." + name, ...args);
+  const neverAborted = new AbortController();
+  const deferredOk3 = Promise.withResolvers();
+  const deferredErr3 = Promise.withResolvers();
+  const retiredOnlyPending = [
+    callRetiredOnly("onSettledWithSignal", deferredOk3.promise, neverAborted.signal, unexpected, unexpected),
+    callRetiredOnly("onSettledWithSignal", deferredErr3.promise, neverAborted.signal, unexpected, unexpected),
+  ];
+  retiredOnly.dispose();
+  check(!neverAborted.signal.aborted, "expected signal to remain unaborted");
+  deferredOk3.resolve(value);
+  deferredErr3.reject(reason);
+  const retiredOnlyResults = await Promise.all(retiredOnlyPending);
+  check(retiredOnlyResults.every(result => result === undefined),
+    "disposed-without-abort onSettled chains fulfill with undefined");
+  check(calls === 0, "disposed-without-abort onSettled never enters Lean callbacks");
 }
 
 const directory = await mkdtemp(join(tmpdir(), "vir-browser-navigation-"));
@@ -171,13 +318,15 @@ try {
     const wasm = await readFile(new URL("../../web/public/" + profile, import.meta.url));
     const result = await evaluate(cdp, `(async () => {
       const bytes = encoded => Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      const createRuntime = () => virBrowserNavigation.createVirRuntime({
+        wasmBytes: bytes("${wasm.toString("base64")}"),
+        irPackageSet: [bytes("${packageBytes.toString("base64")}")],
+      });
       try {
-        const runtime = await virBrowserNavigation.createVirRuntime({
-          wasmBytes: bytes("${wasm.toString("base64")}"),
-          irPackageSet: [bytes("${packageBytes.toString("base64")}")],
-        });
+        const runtime = await createRuntime();
         try { await (${checkNavigation})(runtime); }
         finally { runtime.dispose(); }
+        await (${checkRetiredOnSettled})(createRuntime);
         return { ok: true };
       } catch (error) { return { ok: false, error: error.stack ?? String(error) }; }
     })()`);

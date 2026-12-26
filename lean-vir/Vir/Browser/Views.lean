@@ -53,6 +53,19 @@ structure CanvasStyle where
   toHandle value := value.handle
   unsafeFromHandle := CanvasStyle.unsafeFromHandle
 
+/-- The TypeScript union `string | Blob`. Pass a value of any of these types directly. -/
+@[vir_js_interface "FormDataValue"]
+structure FormDataValue where
+  private mk ::
+  handle : Lean.Vir.JsHandle
+
+@[inline] def FormDataValue.unsafeFromHandle (handle : Lean.Vir.JsHandle) : FormDataValue :=
+  ⟨handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView FormDataValue where
+  toHandle value := value.handle
+  unsafeFromHandle := FormDataValue.unsafeFromHandle
+
 /-- The TypeScript union `boolean | "until-found"`. Pass a value of any of these types directly. -/
 @[vir_js_interface "HiddenState"]
 structure HiddenState where
@@ -151,6 +164,21 @@ structure AbortSignal extends EventTarget where
   coe := AbortSignal.toEventTarget
 
 instance : Lean.Vir.Js.Extends AbortSignal EventTarget := .unsafeIntro
+
+/-- Exact native `Blob` view. -/
+@[vir_js_interface "Blob"]
+structure Blob extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def Blob.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Blob :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Blob where
+  toHandle value := value.handle
+  unsafeFromHandle := Blob.unsafeFromHandle
+
+@[inline] instance : CoeOut Blob Lean.Vir.Js.ObjectRef where
+  coe := Blob.toObjectRef
 
 /-- Exact native `CSSStyleDeclarationBase` view. -/
 @[vir_js_interface "CSSStyleDeclarationBase"]
@@ -920,6 +948,21 @@ structure FocusEvent extends UIEvent where
 
 instance : Lean.Vir.Js.Extends FocusEvent UIEvent := .unsafeIntro
 
+/-- Exact native `FormData` view. -/
+@[vir_js_interface "FormData"]
+structure FormData extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def FormData.unsafeFromHandle (handle : Lean.Vir.JsHandle) : FormData :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView FormData where
+  toHandle value := value.handle
+  unsafeFromHandle := FormData.unsafeFromHandle
+
+@[inline] instance : CoeOut FormData Lean.Vir.Js.ObjectRef where
+  coe := FormData.toObjectRef
+
 /-- Exact native `ElementContentEditable` view. -/
 @[vir_js_interface "ElementContentEditable"]
 structure ElementContentEditable extends Lean.Vir.Js.ObjectRef where
@@ -1065,6 +1108,23 @@ structure HTMLDivElement extends HTMLElement where
 
 instance : Lean.Vir.Js.Extends HTMLDivElement HTMLElement := .unsafeIntro
 
+/-- Exact native `HTMLFormElement` view. -/
+@[vir_js_interface "HTMLFormElement"]
+structure HTMLFormElement extends HTMLElement where
+  private mk ::
+
+@[inline] def HTMLFormElement.unsafeFromHandle (handle : Lean.Vir.JsHandle) : HTMLFormElement :=
+  ⟨HTMLElement.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView HTMLFormElement where
+  toHandle value := value.handle
+  unsafeFromHandle := HTMLFormElement.unsafeFromHandle
+
+@[inline] instance : CoeOut HTMLFormElement HTMLElement where
+  coe := HTMLFormElement.toHTMLElement
+
+instance : Lean.Vir.Js.Extends HTMLFormElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLImageElement` view. -/
 @[vir_js_interface "HTMLImageElement"]
 structure HTMLImageElement extends HTMLElement where
@@ -1147,6 +1207,21 @@ structure HTMLVideoElement extends HTMLMediaElement where
   coe := HTMLVideoElement.toHTMLMediaElement
 
 instance : Lean.Vir.Js.Extends HTMLVideoElement HTMLMediaElement := .unsafeIntro
+
+/-- Exact native `Headers` view. -/
+@[vir_js_interface "Headers"]
+structure Headers extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def Headers.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Headers :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Headers where
+  toHandle value := value.handle
+  unsafeFromHandle := Headers.unsafeFromHandle
+
+@[inline] instance : CoeOut Headers Lean.Vir.Js.ObjectRef where
+  coe := Headers.toObjectRef
 
 /-- Exact native `ImageBitmap` view. -/
 @[vir_js_interface "ImageBitmap"]
@@ -1258,6 +1333,23 @@ structure Path2D extends CanvasPath where
 
 @[inline] instance : CoeOut Path2D Lean.Vir.Js.ObjectRef where
   coe := fun value => value.toObjectRef
+
+/-- Exact native `Performance` view. -/
+@[vir_js_interface "Performance"]
+structure Performance extends EventTarget where
+  private mk ::
+
+@[inline] def Performance.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Performance :=
+  ⟨EventTarget.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Performance where
+  toHandle value := value.handle
+  unsafeFromHandle := Performance.unsafeFromHandle
+
+@[inline] instance : CoeOut Performance EventTarget where
+  coe := Performance.toEventTarget
+
+instance : Lean.Vir.Js.Extends Performance EventTarget := .unsafeIntro
 
 /-- Exact native `PointerEvent` view. -/
 @[vir_js_interface "PointerEvent"]
@@ -1540,6 +1632,21 @@ structure URL extends Lean.Vir.Js.ObjectRef where
 
 @[inline] instance : CoeOut URL Lean.Vir.Js.ObjectRef where
   coe := URL.toObjectRef
+
+/-- Exact native `URLSearchParams` view. -/
+@[vir_js_interface "URLSearchParams"]
+structure URLSearchParams extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def URLSearchParams.unsafeFromHandle (handle : Lean.Vir.JsHandle) : URLSearchParams :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView URLSearchParams where
+  toHandle value := value.handle
+  unsafeFromHandle := URLSearchParams.unsafeFromHandle
+
+@[inline] instance : CoeOut URLSearchParams Lean.Vir.Js.ObjectRef where
+  coe := URLSearchParams.toObjectRef
 
 /-- Exact native `VideoFrame` view. -/
 @[vir_js_interface "VideoFrame"]
@@ -1825,6 +1932,17 @@ instance : Lean.Vir.Js.Extends Window EventTarget := .unsafeIntro
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
+@[inline] instance : Coe Lean.Vir.Js.String FormDataValue where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe Blob FormDataValue where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `FormDataValue` holds, as `typeof` and `instanceof` do. -/
+@[inline] def FormDataValue.as? (self : FormDataValue) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
 @[inline] instance : Coe (Lean.Vir.Js Bool) HiddenState where
   coe := Lean.Vir.JsHandleView.unsafeCast
 
@@ -1848,9 +1966,147 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
+/-- TypeScript's `RequestCache`: `"default" | "force-cache" | "no-cache" | "no-store" | "only-if-cached" | "reload"`. -/
+inductive «RequestCache» where
+  /-- `"default"` -/
+  | «default»
+  /-- `"force-cache"` -/
+  | «forceCache»
+  /-- `"no-cache"` -/
+  | «noCache»
+  /-- `"no-store"` -/
+  | «noStore»
+  /-- `"only-if-cached"` -/
+  | «onlyIfCached»
+  /-- `"reload"` -/
+  | «reload»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «RequestCache».toString : «RequestCache» → _root_.String
+  | .«default» => "default"
+  | .«forceCache» => "force-cache"
+  | .«noCache» => "no-cache"
+  | .«noStore» => "no-store"
+  | .«onlyIfCached» => "only-if-cached"
+  | .«reload» => "reload"
+
+instance : _root_.ToString «RequestCache» := ⟨«RequestCache».toString⟩
+
+/-- TypeScript's `RequestCredentials`: `"include" | "omit" | "same-origin"`. -/
+inductive «RequestCredentials» where
+  /-- `"include"` -/
+  | «include»
+  /-- `"omit"` -/
+  | «omit»
+  /-- `"same-origin"` -/
+  | «sameOrigin»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «RequestCredentials».toString : «RequestCredentials» → _root_.String
+  | .«include» => "include"
+  | .«omit» => "omit"
+  | .«sameOrigin» => "same-origin"
+
+instance : _root_.ToString «RequestCredentials» := ⟨«RequestCredentials».toString⟩
+
+/-- TypeScript's `RequestMode`: `"cors" | "navigate" | "no-cors" | "same-origin"`. -/
+inductive «RequestMode» where
+  /-- `"cors"` -/
+  | «cors»
+  /-- `"navigate"` -/
+  | «navigate»
+  /-- `"no-cors"` -/
+  | «noCors»
+  /-- `"same-origin"` -/
+  | «sameOrigin»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «RequestMode».toString : «RequestMode» → _root_.String
+  | .«cors» => "cors"
+  | .«navigate» => "navigate"
+  | .«noCors» => "no-cors"
+  | .«sameOrigin» => "same-origin"
+
+instance : _root_.ToString «RequestMode» := ⟨«RequestMode».toString⟩
+
+/-- TypeScript's `RequestPriority`: `"auto" | "high" | "low"`. -/
+inductive «RequestPriority» where
+  /-- `"auto"` -/
+  | «auto»
+  /-- `"high"` -/
+  | «high»
+  /-- `"low"` -/
+  | «low»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «RequestPriority».toString : «RequestPriority» → _root_.String
+  | .«auto» => "auto"
+  | .«high» => "high"
+  | .«low» => "low"
+
+instance : _root_.ToString «RequestPriority» := ⟨«RequestPriority».toString⟩
+
+/-- TypeScript's `RequestRedirect`: `"error" | "follow" | "manual"`. -/
+inductive «RequestRedirect» where
+  /-- `"error"` -/
+  | «error»
+  /-- `"follow"` -/
+  | «follow»
+  /-- `"manual"` -/
+  | «manual»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «RequestRedirect».toString : «RequestRedirect» → _root_.String
+  | .«error» => "error"
+  | .«follow» => "follow"
+  | .«manual» => "manual"
+
+instance : _root_.ToString «RequestRedirect» := ⟨«RequestRedirect».toString⟩
+
+/-- TypeScript's `ReferrerPolicy`: `"" | "no-referrer" | "no-referrer-when-downgrade" | "origin" | "origin-when-cross-origin" | "same-origin" | "strict-origin" | "strict-origin-when-cross-origin" | "unsafe-url"`. -/
+inductive «ReferrerPolicy» where
+  /-- `""` -/
+  | «empty»
+  /-- `"no-referrer"` -/
+  | «noReferrer»
+  /-- `"no-referrer-when-downgrade"` -/
+  | «noReferrerWhenDowngrade»
+  /-- `"origin"` -/
+  | «origin»
+  /-- `"origin-when-cross-origin"` -/
+  | «originWhenCrossOrigin»
+  /-- `"same-origin"` -/
+  | «sameOrigin»
+  /-- `"strict-origin"` -/
+  | «strictOrigin»
+  /-- `"strict-origin-when-cross-origin"` -/
+  | «strictOriginWhenCrossOrigin»
+  /-- `"unsafe-url"` -/
+  | «unsafeUrl»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «ReferrerPolicy».toString : «ReferrerPolicy» → _root_.String
+  | .«empty» => ""
+  | .«noReferrer» => "no-referrer"
+  | .«noReferrerWhenDowngrade» => "no-referrer-when-downgrade"
+  | .«origin» => "origin"
+  | .«originWhenCrossOrigin» => "origin-when-cross-origin"
+  | .«sameOrigin» => "same-origin"
+  | .«strictOrigin» => "strict-origin"
+  | .«strictOriginWhenCrossOrigin» => "strict-origin-when-cross-origin"
+  | .«unsafeUrl» => "unsafe-url"
+
+instance : _root_.ToString «ReferrerPolicy» := ⟨«ReferrerPolicy».toString⟩
+
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/
-class HTMLTag (tag : String) (view : outParam Type)
+class HTMLTag (tag : _root_.String) (view : outParam Type)
 
 instance : HTMLTag "a" HTMLAnchorElement := ⟨⟩
 instance : HTMLTag "abbr" HTMLElement := ⟨⟩
@@ -1889,7 +2145,7 @@ instance : HTMLTag "fieldset" HTMLElement := ⟨⟩
 instance : HTMLTag "figcaption" HTMLElement := ⟨⟩
 instance : HTMLTag "figure" HTMLElement := ⟨⟩
 instance : HTMLTag "footer" HTMLElement := ⟨⟩
-instance : HTMLTag "form" HTMLElement := ⟨⟩
+instance : HTMLTag "form" HTMLFormElement := ⟨⟩
 instance : HTMLTag "h1" HTMLElement := ⟨⟩
 instance : HTMLTag "h2" HTMLElement := ⟨⟩
 instance : HTMLTag "h3" HTMLElement := ⟨⟩
@@ -1967,7 +2223,7 @@ instance : HTMLTag "wbr" HTMLElement := ⟨⟩
 
 /-- The view of each tag name in TypeScript's `SVGElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/
-class SVGTag (tag : String) (view : outParam Type)
+class SVGTag (tag : _root_.String) (view : outParam Type)
 
 instance : SVGTag "a" SVGGraphicsElement := ⟨⟩
 instance : SVGTag "animate" SVGElement := ⟨⟩
@@ -2036,7 +2292,7 @@ instance : SVGTag "view" SVGElement := ⟨⟩
 /-- The view of each event name in TypeScript's event maps. An event that has no
 checked view of its own uses the closest base class with a native check. A name
 that is not listed here gives an `Event`. -/
-class EventMap (name : String) (event : outParam Type)
+class EventMap (name : _root_.String) (event : outParam Type)
 
 instance : EventMap "auxclick" MouseEvent := ⟨⟩
 instance : EventMap "blur" FocusEvent := ⟨⟩

@@ -1,14 +1,23 @@
 # Support scope
 
-VIR's officially supported scope is the application runtime and minimal JS/Lean
-interop:
+VIR's primary goal is a **Lean-first application experience**—Lean-only
+application code where the only hand-written JavaScript is the bootstrap,
+authoring browser apps, widgets, and DOM/React/Infoview UIs in Lean and
+building them with Lake. Calling VIR from JS/TS hosts remains in scope for
+minimal interop, bootstrap glue, and custom hosts, though it is not the primary
+surface VIR expands: prefer simplicity and Lean-side ergonomics over growing
+JS/TS-SDK boundary ergonomics.
+
+Today, VIR's **officially supported** scope is the underlying application
+runtime, Lake packaging workflow, and minimal JS/Lean interop:
 
 - The Wasm interpreter and VIR runtime extensions.
 - Lean object construction, layout inspection, retain/release, and call
   ownership through the low-level [object API](reference/OBJECT_ABI.md).
 - Generation and loading of `.irpkg` programs and package sets.
-- Explicit host bindings, calling Lean from JavaScript, exact JavaScript values
-  (`Js.*`), opaque Lean-backed values (`JSL`), and Lean callbacks.
+- Explicit host bindings, exact JavaScript values (`Js.*`), opaque Lean-backed
+  values (`JSL`), Lean callbacks, and calling exported Lean entry points from
+  JavaScript.
 - Automatic conversion of arrays whose elements use supported representations
   (such as `Array Nat`); arrays inherit the support status of their elements.
 - Downstream Lake setup and automatic acquisition of an exact compatible
@@ -26,9 +35,11 @@ together. Contributors follow the [API change policy](../CONTRIBUTING.md#api-cha
 
 Start with [application setup](guides/APPLICATION_SETUP.md) (whose
 `createProgram` facade exposes `status`, `call`, `callWith`, and `dispose`) and
-[data boundaries](guides/DATA_BOUNDARIES.md) for two-way interop. Use the
-[JavaScript runtime API](reference/JS_RUNTIME_API.md) only for custom host bindings or
-direct runtime access.
+[data boundaries](guides/DATA_BOUNDARIES.md) for the Lake packaging and minimal
+interop workflow, plus the [experimental guides](README.md#experimental-guides)
+for authoring browser, React, and Infoview UIs in Lean. Use the lower-level
+[JavaScript runtime API](reference/JS_RUNTIME_API.md) only for Node.js, custom
+JS/TS hosts, custom host bindings, or direct runtime access.
 
 ## Experimental conveniences
 

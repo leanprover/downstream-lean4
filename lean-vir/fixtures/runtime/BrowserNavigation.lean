@@ -98,7 +98,23 @@ inductive LocationWrite where
 @[vir_export] def onSettled (promise : Js.Promise Js.Any)
     (fulfilled rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
   DomM.onSettled promise (fun value => fulfilled.callVoid value)
-    (fun reason => rejected.callVoid reason)
+    (fun error => do rejected.callVoid (← error.toJs))
+
+@[vir_export] def onSettledWithSignal (promise : Js.Promise Js.Any)
+    (signal : AbortSignal)
+    (fulfilled rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
+  DomM.onSettled promise (signal := signal)
+    (fun value => fulfilled.callVoid value)
+    (fun error => do rejected.callVoid (← error.toJs))
+
+@[vir_export] def onSettledThrowing (promise : Js.Promise Js.Any)
+    (signal : Option AbortSignal) (throwFromFulfilled : Bool)
+    (thrown : Js.Any) (rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
+  DomM.onSettled promise (signal := signal)
+    (fun _ => if throwFromFulfilled then throw (.js thrown) else pure ())
+    (fun error => do
+      rejected.callVoid (← error.toJs)
+      if !throwFromFulfilled then throw (.js thrown))
 
 @[vir_export] def makeAction (callback : Js.Function0 Unit) : DomM (Js.Function0 Unit) :=
   DomM.domAction (Js.Function.call0Void callback)

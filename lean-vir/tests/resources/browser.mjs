@@ -196,6 +196,19 @@ inventory.set("owned-program-worker.js", {
   bytes: worker.outputFiles[0].contents,
   mediaType: "text/javascript",
 });
+const sdk = await build({
+  absWorkingDir: root,
+  entryPoints: ["web/src/vir-runtime.js"],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  write: false,
+});
+inventory.set("sdk/vir-runtime.js", {
+  bytes: sdk.outputFiles[0].contents,
+  mediaType: "text/javascript",
+});
 for (const [path, { bytes }] of inventory) {
   const destination = join(output, "site", path);
   await mkdir(resolve(destination, ".."), { recursive: true });
@@ -239,6 +252,28 @@ inventory.get("program.virres").bytes = nativeProgram;
 const requests = [];
 let override = null;
 const server = createServer((req, res) => {
+  const echo = new URL(req.url, "http://localhost").pathname;
+  if (echo === "/echo") {
+    // Everything the page chose about a request, with a stable multipart boundary.
+    const chunks = [];
+    req.on("data", chunk => chunks.push(chunk)).on("end", () => {
+      const { "content-type": type, "x-a": a, cookie, "cache-control": cache, "sec-fetch-mode": mode, priority, referer } = req.headers;
+      const stable = text => text?.replace(/-{4,}\w+/g, "BOUNDARY");
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ url: req.url, method: req.method, type: stable(type), a, cookie, cache, mode, priority, referer,
+        body: stable(Buffer.concat(chunks).toString("latin1")) }));
+    });
+    return;
+  }
+  if (echo === "/echo/reply") {
+    res.writeHead(302, { location: "/echo/final" }).end();
+    return;
+  }
+  if (echo === "/echo/final") {
+    res.writeHead(203, "Changed", { "content-type": "text/x", "x-reply": "yes" }).end(Buffer.from([104, 195, 169]));
+    return;
+  }
+  if (echo === "/echo/slow") return; // Answers only by being aborted.
   requests.push(req.url);
   let path = new URL(req.url, "http://localhost").pathname;
   if (path.startsWith("/talk/nested/"))
@@ -398,6 +433,99 @@ try {
   });
   outcomes.push("URL loader: custom host imports, disabled defaults, precedence, failure and ownership PASS");
   inventory.set("priority.json", { bytes: Buffer.from('{"label":"VIR"}'), mediaType: "application/json" });
+  const typedFetch = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const nativeFetch = globalThis.fetch;
+    try {
+      document.cookie = 'who=lean; path=/';
+      const address = new URL('/echo', location.href).href;
+      // JavaScript converts a URL with its own toString.
+      const url = new class extends URL {
+        toString() { return super.toString() + '&page=2'; }
+      }('/echo?from=url', location.href);
+      const form = document.createElement('form');
+      form.innerHTML = '<input name="title" value="é"><input name="off" type="checkbox"><textarea name="t">x</textarea>';
+      const file = document.createElement('input');
+      file.type = 'file'; file.name = 'upload';
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['file text'], 'a.txt', { type: 'text/plain' }));
+      file.files = transfer.files;
+      form.append(file);
+      const headers = new Headers({ 'X-A': 'h' });
+      const bytes = new Uint8Array([9, 0, 255, 10, 9]);
+      const view = bytes.subarray(1, 4);
+      const pairs = [['Content-Type', 'application/json'], ['X-A', '1'], ['X-A', '2']];
+      const data = () => { const d = new FormData(); d.append('k', 'v'); return d; };
+      const files = () => {
+        const d = new FormData(), csv = new Blob(['a,b'], { type: 'text/csv' });
+        d.append('k', 'old'); d.set('k', csv); d.append('k', csv); d.append('k', csv, 'é.csv');
+        d.append('other', 'old'); d.set('other', csv, 'b.csv');
+        return d;
+      };
+      // Records the options each side passes, then makes the real request.
+      const record = async run => {
+        const options = [], slow = new AbortController();
+        globalThis.fetch = (target, init) => {
+          options.push(Object.fromEntries(Object.entries(init ?? {}).filter(([key]) => !['body', 'headers', 'signal'].includes(key))));
+          return nativeFetch(target, init);
+        };
+        const pending = run(new AbortController().signal, slow.signal);
+        globalThis.fetch = nativeFetch;
+        setTimeout(() => slow.abort(), 200);
+        const results = (await Promise.allSettled(pending)).map(({ status, value, reason }) =>
+          status === 'fulfilled' ? value : reason.message.startsWith('HTTP ') ? reason.message : reason.name + ': ' + reason.message);
+        return { options, results };
+      };
+      const lean = await record((signal, slow) =>
+        [...program.call('Vir.Resources.Test.fetchRequests', address, url, form, headers, bytes.buffer, view, signal, slow)]);
+      const post = (body, rest) => [url, { method: 'POST', body, ...rest }];
+      const js = await record((signal, slow) => [
+        [address], [address, { integrity: '' }], [address, { method: 'DELETE' }],
+        post('{"é":1}', { headers: pairs, signal }),
+        post(new FormData(form)), post(data(), { headers }),
+        [url, { method: 'PUT', body: new URLSearchParams([['q', 'a b&c'], ['q', 'é']]), headers: new Headers(pairs.slice(1)) }],
+        post(new Blob(['é'], { type: 'text/csv' })), post(new Blob([new Uint8Array([1, 200])])),
+        post(new Uint8Array([0, 255, 10])), post(address), post(bytes.buffer), post(view, { headers: { 'X-A': 'list' } }),
+        [url, { credentials: 'omit', cache: 'no-store', priority: 'low' }],
+        [url, { credentials: 'include', mode: 'same-origin', cache: 'reload', redirect: 'error', keepalive: true, priority: 'high', integrity: 'sha256-AAAA' }],
+        post(files()), [url, { referrer: '' }],
+        [url, { referrer: address + '/from', referrerPolicy: 'unsafe-url' }], [url, { referrerPolicy: 'no-referrer' }],
+        [url, { body: 'x' }], [url, { method: 'not valid' }],
+        [address + '/missing'], [address + '/slow', { signal: slow }],
+      ].map(args => fetch(...args).then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })));
+      const objects = await Promise.all(program.call('Vir.Resources.Test.requestObjects', new Blob(['hé'], { type: 'text/x' })));
+      const replied = await fetch('/echo/reply');
+      const list = async read => { const b = new Uint8Array(await read); return b.length + ' [' + [...b].join(', ') + ']'; };
+      const native = replied.clone(), used = replied.clone();
+      used.text();
+      const message = run => { try { run(); return 'done'; } catch (error) { return error.message; } };
+      const failed = message(() => used.clone()), fixed = message(() => native.headers.set('x-a', '1'));
+      const response = {
+        js: [native.headers.get('x-reply'), native.headers.get('x-none'), native.url, native.redirected, native.statusText, native.type,
+          await list(native.clone().arrayBuffer()), await list(native.clone().bytes()), (await native.clone().blob()).type, await native.text(), failed, fixed],
+        lean: await Promise.all(program.call('Vir.Resources.Test.readResponse', replied)),
+      };
+      return { lean, js, objects, response };
+    } finally { globalThis.fetch = nativeFetch; program.dispose(); }
+  })()`);
+  assert.equal(typedFetch.js.results.length, 23);
+  assert.deepEqual(typedFetch.lean.results, typedFetch.js.results);
+  assert.deepEqual(typedFetch.lean.options, typedFetch.js.options);
+  const failures = typedFetch.js.results.filter(result => typeof result === "string").map(result => result.split(":")[0]);
+  assert.deepEqual(failures, ["TypeError", "TypeError", "TypeError", "HTTP 404", "AbortError"]);
+  assert.match(typedFetch.js.results[4].body, /filename="a\.txt"/u);
+  assert.deepEqual(typedFetch.objects, ["1, 2", "b, c", null, true, "a=1&a=3&b=2&c=%C3%A9+", ["1", "3"], null, 4,
+    true, "text/x", 3, "hé", true, 0, "", "!hé"]);
+  assert.match(typedFetch.js.results[15].body, /filename="blob"[^]*filename="\u00c3\u00a9\.csv"[^]*filename="b\.csv"/u);
+  assert.deepEqual(typedFetch.js.results.slice(16, 19).map(({ referer }) => referer?.replace(/^.*\//u, "/")), [undefined, "/from", undefined]);
+  assert.deepEqual(typedFetch.response.lean, typedFetch.response.js);
+  assert.deepEqual(typedFetch.response.js.slice(3, 10), [true, "Changed", "basic", "3 [104, 195, 169]", "3 [104, 195, 169]", "text/x", "hé"]);
+  assert.equal(typedFetch.response.js[0], "yes");
+  assert.ok(!typedFetch.response.js.slice(10).includes("done"));
+  outcomes.push("fetch options, headers, bodies, responses and failures match JavaScript PASS");
   const browserBindings = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
@@ -460,6 +588,79 @@ try {
         link instanceof TypeError && link.message === 'the "a" element is not of type HTMLAnchorElement' &&
         foreign instanceof TypeError && foreign.message === 'the "canvas" element is not of type HTMLCanvasElement' &&
         untyped.constructor === Element;
+
+      const listRoot = document.createElement('section');
+      listRoot.innerHTML = '<img><img><a></a><svg><a></a></svg>';
+      const before = performance.now();
+      const [images, plainLinks, every, last, wrongLink, badSelector, svgImage, svgOther, paragraph, bare, math, badName, now] =
+        call('typedQueries', listRoot);
+      const typedQueries = images instanceof NodeList && images.length === 2 && images[1] === listRoot.children[1] &&
+        plainLinks.length === 2 && every.length === document.querySelectorAll('canvas').length && last === images[1] &&
+        wrongLink instanceof TypeError && wrongLink.message === 'the "a" element is not of type HTMLAnchorElement' &&
+        badSelector.name === 'SyntaxError' && svgImage instanceof SVGImageElement &&
+        svgOther.constructor === SVGElement && svgOther.localName === 'vir-other' && paragraph instanceof HTMLParagraphElement &&
+        bare.namespaceURI === null && bare.localName === 'plain' && math instanceof MathMLElement &&
+        badName.name === 'InvalidCharacterError' && now >= before && now <= performance.now();
+
+      const loops = run => {
+        const root = document.createElement('section');
+        root.innerHTML = '<img><img skip><img>';
+        document.body.append(root);
+        const values = [1, , 'x', root, 'after'];
+        const seen = [...run(root, root.childNodes, values)];
+        root.remove();
+        // Nodes differ between the two runs, so compare their places.
+        return JSON.stringify([seen.map(value => value instanceof Node ? 'node ' + [...root.childNodes].indexOf(value) : String(value)),
+          root.childNodes.length, values.length]);
+      };
+      const nativeLoops = loops((root, live, values) => {
+        const seen = [];
+        for (const image of root.querySelectorAll('img')) { if (image.hasAttribute('skip')) continue; seen.push(image); }
+        for (const node of live) { seen.push(node); if (live.length < 6) root.append(document.createElement('i')); }
+        for (const value of values) { if (value === root) break; seen.push(value); if (values.length < 6) values.push(value); }
+        for (const value of values) { seen.push(value); if (values.length < 8) values.push(value); }
+        for (const rect of root.getClientRects()) seen.push(rect.width);
+        return seen;
+      });
+      const drain = run => {
+        const root = document.createElement('p');
+        root.innerHTML = '<b></b><i></i><u></u><s></s><q></q>';
+        return [...run(root, root.childNodes)].map(node => node.localName).join();
+      };
+      const nativeDrain = drain((root, live) => {
+        const seen = [];
+        for (const node of live) { seen.push(node); node.remove(); }
+        return seen;
+      });
+      const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops).slice(1).join() === '6,8' &&
+        loops((...args) => call('loopLists', ...args)) === nativeLoops &&
+        nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
+
+      const optionTarget = new EventTarget();
+      const optionLog = [], optionReports = [];
+      const nativeAdd = optionTarget.addEventListener;
+      optionTarget.addEventListener = function (type, handler, options) {
+        optionLog.push([type, Object.entries(options).map(([key, value]) => key + '=' + (value instanceof AbortSignal ? 'signal' : value)).join()]);
+        return nativeAdd.call(this, type, handler, options);
+      };
+      let clicks = 0;
+      const optionController = new AbortController();
+      call('listenOptions', optionTarget, optionController.signal, () => { clicks++; }, value => { optionReports.push(value); });
+      for (const key of ['a', 'b']) optionTarget.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      const turn = () => !optionTarget.dispatchEvent(new WheelEvent('wheel', { cancelable: true }));
+      const prevented = turn();
+      optionController.abort();
+      // Only the passive listener is left, and it cannot prevent the default.
+      const preventedAfter = turn();
+      optionTarget.dispatchEvent(new KeyboardEvent('keyup', { key: 'c' }));
+      for (let i = 0; i < 2; i++) optionTarget.dispatchEvent(new MouseEvent('click'));
+      // Repeating a listener does not change its options, so it keeps running.
+      const listenerOptions = optionReports.join() === 'a' && prevented && !preventedAfter && clicks === 2 &&
+        JSON.stringify(optionLog) === JSON.stringify([
+          ['keydown', 'capture=false,once=true'], ['wheel', 'capture=false,passive=true'],
+          ['wheel', 'capture=true,signal=signal,passive=false'],
+          ['keyup', 'capture=false,signal=signal,once=true'], ['click', 'capture=false'],
+          ['click', 'capture=false,once=true,passive=true']]);
 
       const typedTarget = new EventTarget();
       const typedController = new AbortController();
@@ -545,7 +746,7 @@ try {
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
       const urlFields = call('inspectURL', relative, originalUrl);
-      const fetchPromise = call('fetchPriority', url.href, undefined);
+      const fetchPromise = call('fetchPriority', url.href, {});
       const response = await fetchPromise;
       const [ok, status] = call('inspectResponse', response);
       const jsonPromise = call('jsonResponse', response);
@@ -563,7 +764,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, typedElements, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -586,7 +787,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, typedElements: true, typedListeners: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedQueries: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
@@ -629,6 +830,58 @@ try {
   })()`);
   assert.deepEqual(standardBindings, { parser: true, fields: true, console: true, promise: true });
   outcomes.push("VIR-2b DOMParser, markup, URL, Console and DomM Promise composition PASS");
+
+  const promiseCallbacks = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    try {
+      const reason = new RangeError('no');
+      const settle = async promises => (await Promise.allSettled(promises)).map(({ status, value, reason: why }) =>
+        status === 'fulfilled' ? ['value', value] : why === reason ? ['same reason'] : ['error', why.message]);
+      const leanSeen = [];
+      const lean = program.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, leanSeen);
+      const native = lean.every(promise => promise instanceof Promise) && leanSeen.length === 0;
+      const actual = await settle(lean);
+      const seen = [];
+      const promise = Promise.resolve('Ab'), rejected = Promise.reject(reason);
+      const expected = await settle([
+        promise.then(s => s.toUpperCase()),
+        promise.then(() => Promise.resolve('Ab')),
+        promise.then(() => Promise.resolve('Ab').then(s => s.concat(s))),
+        promise.then(() => promise),
+        promise.then(() => null),
+        promise.then(() => { seen.push('nothing'); }),
+        rejected.then(() => { seen.push('not reached'); }),
+        rejected.catch(e => { seen.push(e.message); throw e; }),
+        rejected.catch(() => 'Ab'),
+        rejected.catch(() => Promise.resolve('Ab')),
+        promise.catch(() => { seen.push('not reached'); return 'Ab'; }),
+        promise.then(() => { throw new Error('from then'); }),
+        promise.then(() => { throw new Error('caught'); }).catch(e => e.message),
+        promise.then(() => { throw new Error('logged'); }).catch(e => { seen.push(e.message); }),
+      ]);
+      const undefinedIsKept = actual[5].length === 2 && actual[5][1] === undefined;
+      // After disposal a handler that would enter Lean rejects, and a skipped one still passes the result on.
+      const retired = await openResourceProgram();
+      const lateSeen = [];
+      const pending = retired.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, lateSeen);
+      retired.dispose();
+      const late = await settle(pending);
+      return { native, undefinedIsKept, actual, expected, leanSeen, seen, late, lateSeen };
+    } finally { program.dispose(); }
+  })()`);
+  assert.equal(promiseCallbacks.native, true);
+  assert.equal(promiseCallbacks.undefinedIsKept, true);
+  assert.equal(promiseCallbacks.expected.length, 14);
+  assert.deepEqual(promiseCallbacks.lateSeen, []);
+  assert.deepEqual([promiseCallbacks.late[6], promiseCallbacks.late[10]], [["same reason"], ["value", "Ab"]]);
+  for (const index of [0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13]) {
+    assert.equal(promiseCallbacks.late[index][0], "error", `callback ${index} ran after disposal`);
+    assert.match(promiseCallbacks.late[index][1], /disposed/u);
+  }
+  assert.deepEqual(promiseCallbacks.actual, promiseCallbacks.expected);
+  assert.deepEqual(promiseCallbacks.seen, ["nothing", "no", "logged"]);
+  assert.deepEqual(promiseCallbacks.leanSeen, promiseCallbacks.seen);
+  outcomes.push("Promise then and catch match JavaScript for values, promises, nothing and errors PASS");
 
   const drawingInputs = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
@@ -847,6 +1100,63 @@ try {
   for (const suffix of ["/runtime/bundle.json", "/program.virres", "/runtime/runtime.wasm"])
     assert.equal(sharedRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
   outcomes.push("shared prepared assets: one download, two real worker calls and disposal without fetching, hashing or compiling PASS");
+  const preparedRuntimeStart = requests.length;
+  const preparedRuntimeWorkers = await evaluate(cdp, `(async () => {
+    const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const setUrl = new URL('worker-input/set.json', location.href);
+    const [runtimeManifest, wasmBytes, packageSet] = await Promise.all([
+      fetch('runtime/bundle.json').then(response => response.json()),
+      readBytes('runtime/runtime.wasm'),
+      fetch(setUrl).then(response => response.json()),
+    ]);
+    const irPackageSet = await Promise.all(packageSet.packages.map(member =>
+      readBytes(new URL(member.path, setUrl))));
+    const { prepareRuntime } = await import('./sdk/vir-runtime.js');
+    const originalCompile = WebAssembly.compile;
+    let compileCalls = 0;
+    WebAssembly.compile = (...args) => { compileCalls++; return originalCompile(...args); };
+    let prepared;
+    try {
+      prepared = await prepareRuntime({
+        wasmBytes, runtimeManifest,
+        expectedRuntimeContentId: ${JSON.stringify(runtime.contentId)},
+      });
+    } finally {
+      WebAssembly.compile = originalCompile;
+    }
+    async function runWorker() {
+      const worker = new Worker(new URL('owned-program-worker.js', location.href), {type: 'module'});
+      const snapshot = prepared.share();
+      let timeout;
+      try {
+        return await new Promise((resolve, reject) => {
+          timeout = setTimeout(() => reject(new Error('prepared runtime worker timeout')), 30000);
+          worker.onerror = event => reject(new Error(event.message));
+          worker.onmessageerror = () => reject(new Error('prepared runtime worker message error'));
+          worker.onmessage = ({data}) => data.ok ? resolve(data.result) : reject(new Error(JSON.stringify(data.error)));
+          worker.postMessage({
+            preparedRuntime: snapshot,
+            expectedRuntimeContentId: ${JSON.stringify(runtime.contentId)},
+            irPackageSet,
+          });
+        });
+      } finally {
+        clearTimeout(timeout);
+        worker.terminate();
+      }
+    }
+    const results = await Promise.all([runWorker(), runWorker()]);
+    return { compileCalls, results };
+  })()`);
+  assert.deepEqual(preparedRuntimeWorkers, {
+    compileCalls: 1,
+    // Both workers must match the independent byte-based preparation above.
+    results: [ownedWorker, ownedWorker],
+  });
+  const preparedRuntimeRequests = requests.slice(preparedRuntimeStart);
+  for (const suffix of ["/runtime/bundle.json", "/runtime/runtime.wasm"])
+    assert.equal(preparedRuntimeRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
+  outcomes.push("prepared runtime handoff: one verified compile, two real workers with isolated Lean instances, worker-side compile/fetch/hash disabled PASS");
   const localPreparedStart = requests.length;
   const localPreparedPrograms = await evaluate(cdp, `(async () => {
     const { prepareProgramAssets, createProgram } = await import('./runtime/runtime.js');

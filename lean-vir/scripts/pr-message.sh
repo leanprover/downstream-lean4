@@ -16,8 +16,9 @@ Usage:
 Print the public PR title/body scaffold for this branch.
 
 Options:
-  --title TITLE    Override the PR title. Defaults to the current commit subject.
-  --summary TEXT   Override the opening body paragraph. It should start with "This PR".
+  --title TITLE    Override the PR title (plain "<type>: <summary>", no "(scope)").
+                   Defaults to the current commit subject.
+  --summary TEXT   Override the opening body paragraph. Must start with "This PR ".
   --change TEXT    Add one optional behavior/review bullet. Repeat as needed.
   --base REF       Override the base branch shown in the scaffold. Defaults to main.
   --repo OWNER/REPO
@@ -38,6 +39,62 @@ current_branch() {
 
 current_commit_subject() {
   git log -1 --pretty=%s
+}
+
+validate_title() {
+  local value="$1"
+  local tool_prefix_re='^\[[^]]+\]'
+  local scoped_re='^[A-Za-z]+\([^)]+\)!?:'
+  local valid_re='^[a-z]+: [^[:space:]]'
+  local trailing_space_re='[[:space:]]$'
+
+  if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+    echo "PR title must be a single line: $value" >&2
+    exit 2
+  fi
+  if [[ "$value" =~ $tool_prefix_re ]]; then
+    echo "PR title must not include tool or generator prefixes: $value" >&2
+    exit 2
+  fi
+  if [[ "$value" =~ $scoped_re ]]; then
+    echo "PR title must use '<type>: <summary>' without a '(scope)' parenthetical (see CONTRIBUTING.md): $value" >&2
+    exit 2
+  fi
+  if [[ ! "$value" =~ $valid_re ]] || [[ "$value" =~ $trailing_space_re ]]; then
+    echo "PR title must use lowercase '<type>: <summary>' (see CONTRIBUTING.md): $value" >&2
+    exit 2
+  fi
+  if [ "${#value}" -gt 72 ]; then
+    echo "warning: PR title is ${#value} characters (target <= 72 for git log --oneline): $value" >&2
+  fi
+}
+
+validate_summary() {
+  local value="$1"
+  local summary_re='^This PR [^[:space:]]'
+
+  if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+    echo "--summary must be a single paragraph without newlines" >&2
+    exit 2
+  fi
+  if [[ ! "$value" =~ $summary_re ]]; then
+    echo '--summary must start with "This PR "' >&2
+    exit 2
+  fi
+}
+
+validate_change() {
+  local value="$1"
+  local non_space_re='[^[:space:]]'
+
+  if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+    echo "--change must be a single bullet line without newlines" >&2
+    exit 2
+  fi
+  if [[ ! "$value" =~ $non_space_re ]]; then
+    echo "--change must not be empty" >&2
+    exit 2
+  fi
 }
 
 repo="leanprover/lean-vir"
@@ -122,6 +179,16 @@ if [ -n "$backport_of" ]; then
   changes=("Source PR: https://github.com/${repo}/pull/${backport_of}." "${changes[@]}")
 fi
 
+validate_title "$title"
+if [ "$summary_set" = true ]; then
+  validate_summary "$summary"
+fi
+if [ "${#changes[@]}" -gt 0 ]; then
+  for item in "${changes[@]}"; do
+    validate_change "$item"
+  done
+fi
+
 branch="$(current_branch)"
 
 printf 'repository=%s\n' "$repo"
@@ -137,8 +204,9 @@ printf -- "- Open a draft PR against \`%s:%s\` using the title and body below.\n
 printf -- '- Keep local worktree names, command transcripts, routine validation logs, and coordination notes out of the public body.\n'
 printf '\n'
 printf '## PR Submission Guardrails\n'
-printf -- '- Use the PR title and body below as the public PR metadata; do not hand-roll a replacement from local status notes.\n'
-printf -- '- Keep the title and body suitable as the final squash commit message.\n'
+printf -- '- Use plain `<type>: <summary>` without a `(scope)` parenthetical and keep the title tight (<= 72 characters).\n'
+printf -- '- Pass only the text after `## PR Body` as the GitHub PR body; do not include scaffold headers or hand-roll a replacement from local status notes.\n'
+printf -- '- Keep the title and body suitable as the final squash commit message, with brief behavior/compatibility bullets rather than module-by-module implementation or test inventories.\n'
 printf -- "- Do not add generator or tool prefixes such as \`[codex]\` to the public PR title.\n"
 printf -- "- Do not add a \`Testing\` or \`Validation\` section for routine checks that CI already runs.\n"
 printf -- '- Mention tests only for rare validation that CI cannot represent, and explain why that result matters to review.\n'

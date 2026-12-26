@@ -263,6 +263,7 @@ export class VirRuntimeFactory {
       imports = null,
       hostBindings = null,
       defaultHostBindings = null,
+      requireHostBindings = false,
       ...unknownOptions
     } = options;
     rejectUnknownOptions(unknownOptions, "VirRuntimeFactory");
@@ -274,6 +275,7 @@ export class VirRuntimeFactory {
     this.imports = imports;
     this.hostBindings = hostBindings;
     this.defaultHostBindings = defaultHostBindings;
+    this.requireHostBindings = requireHostBindings;
   }
 
   async module() {
@@ -323,6 +325,7 @@ export class VirRuntimeFactory {
         hostBindings: this.hostBindings,
         defaultHostBindings,
         ownsDefaultHostBindings,
+        requireHostBindings: this.requireHostBindings,
       });
       const imports =
         typeof this.imports === "function"

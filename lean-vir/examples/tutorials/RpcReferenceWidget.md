@@ -13,13 +13,12 @@ Infoview.PanelWidgetProps)`. React passes native panel props directly, while
 `Infoview.useRpcSession` obtains the position-specific session from context
 (its position may differ from `props.pos`, which the widget uses only to filter
 edit notifications by URI). `vir_proof_widget WidgetView` generates
-`createComponent`, `irPackage`, and `widgetProps`. Activate it against the
+`createComponent`, `irPackage`, `widgetProps`, and `widget`. Activate it against the
 server fixture [RpcBrowserServer.lean](../../fixtures/infoview/RpcBrowserServer.lean)
 with:
 
 ```lean
-show_panel_widgets [local Lean.Vir.Infoview.widget with
-  RpcReferenceWidget.widgetProps]
+show_panel_widgets [local RpcReferenceWidget.widget]
 ```
 
 `RpcBrowserServer.lean` exposes `create` (returning a message plus a genuine

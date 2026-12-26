@@ -5,10 +5,13 @@ and experimental integrations. Keep reviews predictable: small branches, clear
 PR descriptions, and the [smallest useful local check](docs/HARNESS.md#smallest-useful-check)
 before asking CI to do the rest.
 
-Review against [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md):
-cooperative users following documented workflows, trusted generated artifacts,
-and explicit producer/consumer contracts. Do not infer an adversarial admission
-or Lean kernel-soundness guarantee from artifact validation.
+Review against [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md)
+and [support scope](docs/SUPPORT.md): cooperative users and JavaScript host
+code following documented workflows, trusted generated artifacts, and explicit
+producer/consumer contracts. Prefer simplicity and Lean-side ergonomics over
+expanding JS/TS-SDK surface (while fixing bugs in the shipped SDK and its
+declarations), and do not infer protection against adversarial JavaScript or
+artifacts, or Lean kernel-soundness guarantees, from runtime or artifact checks.
 
 ## API changes
 
@@ -18,6 +21,36 @@ and fallback paths; update repository callers, documentation, and tests
 together. A previously documented API alone is not a reason to retain it.
 Applications must refresh their build and deployed assets together; see
 [matching runtime assets](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
+
+Follow three rules for Lean↔JavaScript conversions in `Vir`:
+
+1. **No implicit O(n) conversions.** Do not add coercions (`Coe*`) whose cost
+   grows with the value, such as from `String`, `ByteArray`, `Array`, or `List`.
+   Coercions that only wrap an existing JavaScript handle (such as `BodyInit`,
+   `BlobPart`, or `RequestTarget`) are fine. Callers write conversions
+   explicitly (`← text.toJs`, `← js#[foo, bar]`, `← Js.Uint8Array.ofBytes`).
+2. **Ordinary constructors and operations stay close to native JS.** Functions
+   such as `Headers.create`, `URLSearchParams.create`, `FormData.create`,
+   `Blob.create`, and `fetch` take JavaScript types (or zero arguments paired
+   with `.append`/`.set`), never Lean `String`, `ByteArray`, or `Array`
+   containers. Helpers that copy or iterate Lean data must state the conversion
+   in their name (`Blob.ofString`, `Blob.ofBytes`, `Js.Array.ofArray`,
+   `Js.Uint8Array.ofBytes`) and must not allocate nested throwaway `Js.Array`s
+   when direct `.append` or `js#[...]` avoids them. Auxiliary options on
+   explicit converters still take JavaScript types (such as `Blob.ofString`'s
+   optional MIME `type : Option Js.String`).
+3. **Bounded constant keys and enum tags are separate from caller conversions.**
+   Small O(1) internal key/enum string conversions in wrappers such as `fetch`
+   and `addEventListener` are kept simple for now and tracked separately as a
+   future runtime/codegen optimization once core infrastructure stabilizes.
+
+`BindingApi.lean` carries targeted regression tripwires scanning imported
+`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`
+parameters (Rule 2) for costly Lean source heads (these are targeted regression
+checks, not a general cost analyzer, and do not scan separate Infoview or
+resource libraries). Element, selector and event names still take a Lean
+`String` because a literal selects the result type (computed `String` selectors
+and event names remain a known gap under that exception).
 
 For each new required input, explain who produces it, how a public caller
 obtains it, and where ownership transfers. Examples should work through that
@@ -68,14 +101,15 @@ with a component and PR reference, and update the owning guide. At release time,
 reconcile entries under the matching Lean version heading (the
 [release script](scripts/publish-sdk-release.sh) also requests generated notes).
 
-Use concise imperative subjects in the form `type: summary`:
+Use concise imperative subjects in the form `type: summary` without a `(scope)`
+parenthetical:
 
 - `feat: add host callback fixture package`
 - `fix: preserve callback cleanup on package reload`
 - `docs: document browser smoke setup`
 
-Keep the first line tight enough for `git log --oneline` and avoid generic
-subjects like `update files` or `misc cleanup`.
+Keep the first line tight enough for `git log --oneline` (target `<= 72`
+characters) and avoid generic subjects like `update files` or `misc cleanup`.
 
 ## Pull Requests
 
@@ -109,11 +143,14 @@ Maintainers enforce these rules with
 Run `scripts/pr-message.sh` before opening or editing a PR and use its emitted
 scaffold:
 
-- Title: `<type>: <subject>` (no tool or generator prefixes).
-- Body: start with a short paragraph beginning `This PR ...` that summarizes the
-  problem and outcome without relying on issue links.
+- Title: `<type>: <summary>` (no `(scope)` parenthetical, no tool or generator
+  prefixes, target `<= 72` characters).
+- Body: pass only the text after `## PR Body` as the GitHub PR body, starting
+  with a short paragraph beginning `This PR ...` that summarizes the problem
+  and outcome without relying on issue links.
 - Add brief bullets only for behavior, compatibility, review risk, or
-  maintainer-visible workflow changes.
+  maintainer-visible workflow changes (avoid module-by-module implementation or
+  test inventories).
 - Keep local worktree names, write-scope notes, command transcripts, and routine
   validation logs out of the public body. Treat CI as the validation record,
   noting local checks only when they cover something CI cannot or when skipped

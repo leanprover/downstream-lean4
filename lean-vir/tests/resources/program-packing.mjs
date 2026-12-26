@@ -227,7 +227,7 @@ function writeCanonical(label, mutate) {
 run("canonical-verified", ["verify", program, rootModule]);
 // Exercise the persisted-artifact adapter and its requested-root/member binding.
 const direct = spawnSync("lake", ["env", "lean", "--run",
-  "tests/resources/ProgramRead.lean", program, rootModule], {
+  "tests/resources/ProgramRead.lean", program, rootModule, packPath], {
   cwd: repo, encoding: "utf8", timeout: 180000,
 });
 const directLog = `${direct.stdout ?? ""}${direct.stderr ?? ""}`;
@@ -332,6 +332,14 @@ for (const [label, mutate] of [
     "missing-report",
     (d) => {
       d.files = d.files.filter((f) => f.path !== "report.md");
+    },
+  ],
+  [
+    "extra-member-key",
+    (_d, files) => {
+      const set = JSON.parse(files.get("program.irpkg-set.json"));
+      set.packages[0].extra = true;
+      files.set("program.irpkg-set.json", Buffer.from(JSON.stringify(set)));
     },
   ],
   [

@@ -61,8 +61,8 @@ lean_lib VirResourceCore where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral, .one `Vir.Resources, .one `Vir.Resources.Types,
     .one `Vir.Resources.Validate, .one `Vir.Resources.Site, .one `Vir.Resources.Pack,
-    .one `Vir.Resources.Build, .one `Vir.Resources.Program, .one `Vir.NativePayload,
-    .one `Vir.Release]
+    .one `Vir.Resources.Members, .one `Vir.Resources.Build, .one `Vir.Resources.Program,
+    .one `Vir.NativePayload, .one `Vir.Release]
 
 @[default_target]
 lean_lib VirResourceEmbed where
@@ -558,13 +558,18 @@ target virRuntimePack (pkg) : System.FilePath := do
     addTrace (← computeTrace stage)
     return stage
 
-/-- The optional widget shell and the umbrella that re-exports it. -/
+/-- The standalone widget shell and the umbrella that also supplies the runtime RPC. -/
 lean_lib VirInfoview where
   roots := #[]
-  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Widget]
+  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Shell, .one `Vir.Infoview.Widget]
   needs := #[virRuntimePack]
 
-/-- Optional carrier: no other VIR library or native tool imports it. -/
+/-- Optional server RPC for widgets backed by the embedded runtime. -/
+lean_lib VirInfoviewRuntime where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Runtime]
+
+/-- Optional carrier shared by resource applications and the Infoview runtime RPC. -/
 lean_lib VirResourceRuntime where
   roots := #[]
   globs := #[.one `Vir.Resources.Runtime, .one `Vir.Resources.Assets]

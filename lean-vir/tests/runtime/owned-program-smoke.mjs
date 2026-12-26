@@ -43,7 +43,7 @@ for (const file of ["vir-upstream.wasm", "vir-upstream.dev.wasm"]) {
       return createVirImports(module, {}, hostState);
     },
   });
-  assert.deepEqual(Object.keys(prepared), ["createProgram"]);
+  assert.deepEqual(Object.keys(prepared), ["share", "createProgram"]);
   assert.ok(Object.isFrozen(prepared));
   assert.equal(instances.length, 0, "preparation allocates no live instance");
   const options = { irPackageSet: packages, expectedExports };

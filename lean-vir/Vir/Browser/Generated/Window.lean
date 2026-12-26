@@ -88,6 +88,34 @@ opaque requestAnimationFrame
 
 end Animation
 
+namespace Blob
+
+/-- Specialization policy: Returns the native promise unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5056). -/
+@[vir_js "browser.blob.arrayBuffer"]
+opaque arrayBuffer
+    (blob : @& Blob) :
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.ArrayBuffer)
+
+/-- Native getter `Blob.size`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5044). -/
+@[vir_js "browser.blob.getSize"]
+opaque getSize
+    (blob : @& Blob) :
+    DomM (Float)
+
+/-- Specialization policy: Returns the native promise unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5080). -/
+@[vir_js "browser.blob.text"]
+opaque text
+    (blob : @& Blob) :
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.String)
+
+/-- Native getter `Blob.type`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5050). -/
+@[vir_js "browser.blob.getType"]
+opaque getType
+    (blob : @& Blob) :
+    DomM (Lean.Vir.Js.String)
+
+end Blob
+
 namespace Console
 
 /-- Specialization policy: Selects one exact message like Console.log. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L42834). -/
@@ -110,16 +138,112 @@ opaque current : Lean.Vir.RuntimeM (Console)
 
 end Console
 
-namespace Fetch
+namespace FormData
 
-/-- Native protocol operation `browser.fetch`. -/
-@[vir_js "browser.fetch"]
-opaque fetch
-    (url : @& Lean.Vir.Js.String)
-    (init : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
-    DomM (Lean.Vir.Js.Promise (Response))
+/-- Call policy: Takes a string or a Blob. `appendFile` also takes a file name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15042). -/
+@[vir_js "browser.formData.append"]
+opaque append
+    (formData : @& FormData)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& FormDataValue) :
+    DomM Unit
 
-end Fetch
+/-- Native method `FormData.delete`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15050). -/
+@[vir_js "browser.formData.delete"]
+opaque delete
+    (formData : @& FormData)
+    (name : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native method `FormData.has`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15068). -/
+@[vir_js "browser.formData.has"]
+opaque has
+    (formData : @& FormData)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Bool)
+
+/-- Call policy: Takes a string or a Blob. `setFile` also takes a file name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15074). -/
+@[vir_js "browser.formData.set"]
+opaque set
+    (formData : @& FormData)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& FormDataValue) :
+    DomM Unit
+
+/-- Native protocol operation `browser.formData.create`. -/
+@[vir_js "browser.formData.create"]
+opaque create : DomM (FormData)
+
+/-- Native protocol operation `browser.formData.ofForm`. -/
+@[vir_js "browser.formData.ofForm"]
+opaque ofForm
+    (form : @& HTMLFormElement) :
+    DomM (FormData)
+
+/-- Native protocol operation `browser.formData.appendFile`. -/
+@[vir_js "browser.formData.appendFile"]
+opaque appendFile
+    (formData : @& FormData)
+    (name : @& Lean.Vir.Js.String)
+    (blobValue : @& Blob)
+    (filename : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native protocol operation `browser.formData.setFile`. -/
+@[vir_js "browser.formData.setFile"]
+opaque setFile
+    (formData : @& FormData)
+    (name : @& Lean.Vir.Js.String)
+    (blobValue : @& Blob)
+    (filename : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+end FormData
+
+namespace Headers
+
+/-- Native method `Headers.append`. Throws a TypeError for an invalid header name or value, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21830). -/
+@[vir_js "browser.headers.append"]
+opaque append
+    (headers : @& Headers)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native method `Headers.delete`. Throws a TypeError for an invalid header name, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21836). -/
+@[vir_js "browser.headers.delete"]
+opaque delete
+    (headers : @& Headers)
+    (name : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native method `Headers.get`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21842). -/
+@[vir_js "browser.headers.get"]
+opaque get
+    (headers : @& Headers)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
+/-- Native method `Headers.has`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21854). -/
+@[vir_js "browser.headers.has"]
+opaque has
+    (headers : @& Headers)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Bool)
+
+/-- Native method `Headers.set`. Throws a TypeError for an invalid header name or value, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21860). -/
+@[vir_js "browser.headers.set"]
+opaque set
+    (headers : @& Headers)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native protocol operation `browser.headers.create`. -/
+@[vir_js "browser.headers.create"]
+opaque create : DomM (Headers)
+
+end Headers
 
 namespace History
 
@@ -175,6 +299,20 @@ opaque getState
 end History
 
 namespace Internal
+
+/-- Native protocol operation `browser.blob.create`. -/
+@[vir_js "browser.blob.create"]
+opaque createBlob
+    (parts : @& Lean.Vir.Js.Array Lean.Vir.Js.Any)
+    (options : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
+    DomM (Blob)
+
+/-- Native protocol operation `browser.fetch`. -/
+@[vir_js "browser.fetch"]
+opaque fetch
+    (url : @& Lean.Vir.Js.Any)
+    (init : @& Lean.Vir.Js.Object) :
+    DomM (Lean.Vir.Js.Promise (Response))
 
 /-- Native protocol operation `browser.abortSignal.attach`. -/
 @[vir_js "browser.abortSignal.attach"]
@@ -328,7 +466,39 @@ opaque getSearch
 
 end Location
 
+namespace Performance
+
+/-- Native method `Performance.now`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27527). -/
+@[vir_js "browser.performance.now"]
+opaque now
+    (performance : @& Performance) :
+    DomM (Float)
+
+/-- Native protocol operation `browser.performance.current`. -/
+@[vir_js "browser.performance.current"]
+opaque current : DomM (Performance)
+
+end Performance
+
 namespace Response
+
+/-- Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5119). -/
+@[vir_js "browser.response.arrayBuffer"]
+opaque arrayBuffer
+    (response : @& Response) :
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.ArrayBuffer)
+
+/-- Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5121). -/
+@[vir_js "browser.response.blob"]
+opaque blob
+    (response : @& Response) :
+    DomM (Lean.Vir.Js.Promise Blob)
+
+/-- Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5123). -/
+@[vir_js "browser.response.bytes"]
+opaque bytes
+    (response : @& Response) :
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.Uint8Array)
 
 /-- Specialization policy: Returns the native promise with an erased JSON result and keeps rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5127). -/
 @[vir_js "browser.response.json"]
@@ -342,9 +512,27 @@ opaque text
     (response : @& Response) :
     DomM (Lean.Vir.Js.Promise Lean.Vir.Js.String)
 
+/-- Native method `Response.clone`. Throws a TypeError when the body has been read or is being read. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30748). -/
+@[vir_js "browser.response.clone"]
+opaque clone
+    (response : @& Response) :
+    DomM (Response)
+
+/-- Native getter `Response.headers`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30706). -/
+@[vir_js "browser.response.getHeaders"]
+opaque getHeaders
+    (response : @& Response) :
+    DomM (Headers)
+
 /-- Native getter `Response.ok`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30712). -/
 @[vir_js "browser.response.getOk"]
 opaque getOk
+    (response : @& Response) :
+    DomM (Bool)
+
+/-- Native getter `Response.redirected`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30718). -/
+@[vir_js "browser.response.getRedirected"]
+opaque getRedirected
     (response : @& Response) :
     DomM (Bool)
 
@@ -353,6 +541,24 @@ opaque getOk
 opaque getStatus
     (response : @& Response) :
     DomM (Float)
+
+/-- Native getter `Response.statusText`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30730). -/
+@[vir_js "browser.response.getStatusText"]
+opaque getStatusText
+    (response : @& Response) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Specialization policy: Returns the native string, one of the TypeScript `ResponseType` literals. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30736). -/
+@[vir_js "browser.response.getType"]
+opaque getType
+    (response : @& Response) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `Response.url`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30742). -/
+@[vir_js "browser.response.getUrl"]
+opaque getUrl
+    (response : @& Response) :
+    DomM (Lean.Vir.Js.String)
 
 end Response
 
@@ -463,6 +669,82 @@ opaque create
     DomM (URL)
 
 end URL
+
+namespace URLSearchParams
+
+/-- Native method `URLSearchParams.append`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37525). -/
+@[vir_js "browser.urlSearchParams.append"]
+opaque append
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Call policy: Omitting the value removes every entry with the name. Leaves out the optional `value?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37531). -/
+@[vir_js "browser.urlSearchParams.delete"]
+opaque delete
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native method `URLSearchParams.get`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37537). -/
+@[vir_js "browser.urlSearchParams.get"]
+opaque get
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
+/-- Specialization policy: Returns the native array of strings. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37543). -/
+@[vir_js "browser.urlSearchParams.getAll"]
+opaque getAll
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Array Lean.Vir.Js.String)
+
+/-- Call policy: Omitting the value tests for any entry with the name. Leaves out the optional `value?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37549). -/
+@[vir_js "browser.urlSearchParams.has"]
+opaque has
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Bool)
+
+/-- Native method `URLSearchParams.set`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37555). -/
+@[vir_js "browser.urlSearchParams.set"]
+opaque set
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native getter `URLSearchParams.size`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37519). -/
+@[vir_js "browser.urlSearchParams.getSize"]
+opaque getSize
+    (urlSearchParams : @& URLSearchParams) :
+    DomM (Float)
+
+/-- Native method `URLSearchParams.sort`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37561). -/
+@[vir_js "browser.urlSearchParams.sort"]
+opaque sort
+    (urlSearchParams : @& URLSearchParams) :
+    DomM Unit
+
+/-- Native method `URLSearchParams.toString`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37562). -/
+@[vir_js "browser.urlSearchParams.toString"]
+opaque toString
+    (urlSearchParams : @& URLSearchParams) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.urlSearchParams.create`. -/
+@[vir_js "browser.urlSearchParams.create"]
+opaque create : DomM (URLSearchParams)
+
+/-- Native protocol operation `browser.urlSearchParams.parse`. -/
+@[vir_js "browser.urlSearchParams.parse"]
+opaque parse
+    (query : @& Lean.Vir.Js.String) :
+    DomM (URLSearchParams)
+
+end URLSearchParams
 
 namespace Window
 

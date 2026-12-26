@@ -57,6 +57,7 @@ export class VirHostState {
     hostBindings = null,
     defaultHostBindings = null,
     ownsDefaultHostBindings = false,
+    requireHostBindings = false,
   } = {}) {
     this.exports = null;
     this.manifest = null;
@@ -64,6 +65,7 @@ export class VirHostState {
     this.userBindings = hostBindings;
     this.defaultBindings = defaultHostBindings;
     this.ownsDefaultHostBindings = ownsDefaultHostBindings;
+    this.requireHostBindings = requireHostBindings;
     this.ownedHostBindingsDisposed = false;
     this.runtime = null;
     this.retireRuntime = null;
@@ -99,6 +101,25 @@ export class VirHostState {
       };
     });
     this.manifest = manifest;
+  }
+
+  // Lookup happens at each call, so this can only report what is absent now.
+  checkRequiredHostBindings() {
+    if (!this.requireHostBindings) return;
+    const missing = new Set();
+    for (const { entry } of this.hostImportPlans) {
+      if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE ||
+          entry.target === JSON_SAFE_DECODER) continue;
+      const binding = lookupHostBinding(entry.target, this.userBindings, this.defaultBindings);
+      // A getter or Map method of the application can retire this runtime.
+      this.requireActiveCall();
+      if (typeof binding !== "function") missing.add(entry.target);
+    }
+    if (missing.size !== 0) {
+      throw new TypeError(
+        `Vir host import binding${missing.size === 1 ? "" : "s"} not found: ${[...missing].join(", ")}`,
+      );
+    }
   }
 
   beginCallFrame() {

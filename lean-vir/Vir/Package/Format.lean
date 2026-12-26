@@ -27,6 +27,16 @@ def packageSetFormat : String := "lean-vir-ir-package-set"
 
 def currentPackageSetVersion : Nat := 2
 
+/-- Position in a generated package set, shared by its writer and readers. -/
+inductive PackageSetMemberRole where
+  | dependency
+  | root
+  deriving BEq, Inhabited
+
+def PackageSetMemberRole.label : PackageSetMemberRole → String
+  | .dependency => "dependency"
+  | .root => "root"
+
 def packageSectionDeclarations : Nat := 1
 def packageSectionInitGlobals : Nat := 2
 def packageSectionHostImports : Nat := 3

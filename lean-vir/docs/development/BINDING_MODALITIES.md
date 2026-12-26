@@ -87,7 +87,14 @@ declarations while keeping their generic results:
 | `catchValue` | `Promise<A>.catch<A>` with recovery returning `A` (`A \| A` is `A`) |
 | `thenVoid`, `thenVoidWithRejection` | handlers returning `undefined`, represented by `Unit` |
 
-Every rejection handler receives `Js.Any`: TypeScript's rejection `any` gives
+`Js.Promise.then` and `Js.Promise.catch` are written in Lean on top of
+`thenValue` and `catchValue`. `Js.Promise.CallbackResult` computes what the
+callback's result resolves to: nested promises are followed, also inside
+`Js.Nullable` and `Js.UndefinedOr`, and `Unit` becomes `Js.Undefined`. A type
+variable or a base view such as `Js.ObjectRef` stands for itself, as in
+TypeScript, so it must not hold a promise. `catch` keeps the promise's type and does not model `T | R`.
+
+Every native rejection handler receives `Js.Any`: TypeScript's rejection `any` gives
 no evidence for a concrete error or Lean payload type, so callers must narrow
 explicitly.
 
@@ -138,11 +145,15 @@ tested.
 
 ### Direct Value Rule
 
-Generated `Js` bindings transport the exact upstream value, never a VIR props,
-node, or collection wrapper. Builders and conversions have separate names and
-classifications. An immediate scalar resource mapping requires an upstream
-declaration in the group's descriptor (`number` alias → `Float`; `boolean`
-alias → `Bool`).
+Generated `Js` bindings and ordinary constructors (`Headers.create`,
+`URLSearchParams.create`, `FormData.create`, `Blob.create`, `fetch`) transport
+exact upstream JavaScript values (or take zero arguments paired with native
+mutators like `.append`/`.set`), never a VIR props, node, or Lean collection
+wrapper. Builders and Lean→JS conversions carry explicit conversion names
+(`ofString`, `ofBytes`, `ofArray`, `toJs`) and separate
+classifications (see [CONTRIBUTING.md](../../CONTRIBUTING.md#api-changes)). An
+immediate scalar resource mapping requires an upstream declaration in the
+group's descriptor (`number` alias → `Float`; `boolean` alias → `Bool`).
 
 ## Separate Questions
 
@@ -253,12 +264,21 @@ only reads a list takes `Js.Array α` with an evidence class in its
 class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
 A `Coe` instance is not enough, because it can return another value.
 
+### String choices
+
+A union of string literals that a program only passes to JavaScript can become
+a Lean inductive type instead. List its TypeScript alias in
+`generation.views.stringEnums`. `RequestCredentials` gives the constructors
+`.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
+strings. The empty string gives `.empty`. A hand-written wrapper such as `fetch` converts them. Generated members
+do not use these types.
+
 ## Tag names
 
 `generation.views.tagNames` generates one Lean class per TypeScript tag name map,
 such as `"HTMLTag": "HTMLElementTagNameMap"`, with one instance per tag. A tag
 whose interface has no entry in `views.brands` uses its closest base class that
-has one, because `createElement`, `querySelector` and `closest` check every
+has one, because `createElement`, `querySelector`, `querySelectorAll` and `closest` check every
 element they type. To give a tag its own view, follow `HTMLDivElement`:
 
 - In `Vir/Browser.bindings.json`, add the interface to `views.objects` and
@@ -401,9 +421,8 @@ prototype-only fakes and accepting cross-realm instances, neither of which
 - Pick a cheap, widely shipped attribute; browser cast tests verify every brand
   at runtime because TypeScript cannot confirm browser internal slots.
 - Each brand generates a private Boolean import `browser.<view>.hasBrand`.
-  `Js.Cast.ofPredicate` reuses the original handle on success. Returning
-  the object from the predicate would let the host's Promise check read
-  its `then` property and potentially throw during narrowing.
+  `Js.Cast.ofPredicate` reuses the original handle on success, avoiding an
+  extra handle round-trip and the host's thenable check on the returned value.
 
 ## Binding overrides
 

@@ -262,7 +262,7 @@ function programUrls(options, operation) {
 
 const urlOptions = ["runtimeManifestUrl", "programPackUrl"];
 const progressOptions = ["signal", "onProgress"];
-const hostKeys = ["hostBindings", "defaultHostBindings", "imports"];
+const hostKeys = ["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"];
 
 function requireOptions(options, allowed, message) {
   if (!options || typeof options !== "object" || Array.isArray(options) ||

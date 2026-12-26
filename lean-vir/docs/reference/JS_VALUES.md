@@ -45,6 +45,20 @@ Top-level `Float`, `Float32`, `UInt64`, and compiler-erased single-field
 wrappers over them automatically use generated `_boxed` declarations.
 Constructor fields stored in spill chains are rejected at package generation.
 
+## Unpaired surrogates in JavaScript strings
+
+JavaScript strings can contain unpaired UTF-16 surrogates. If you pass
+`"a\uD800b"` to a Lean function, the parameter type determines what happens.
+
+- `Js.String` preserves the original JavaScript string.
+- `String` replaces the unpaired surrogate with U+FFFD, giving `"a\uFFFDb"`.
+- `Lean.Json` rejects the string before the function runs.
+
+[lean262](https://github.com/formal-js/lean262) models ECMAScript in Lean.
+Its [UTF-16 functions](https://github.com/formal-js/lean262/blob/c602ec6c36a189d5cc63a0dcea79be8392fbb7e7/Ecma262/Text.lean)
+give an independent way to check which surrogates VIR should replace.
+The model does not cover the DOM or VIR's JS/Wasm bridge.
+
 ## Binary arrays and worker transfer
 
 - **Safe Wasm-memory snapshots on input:** When lowering `ByteArray` or

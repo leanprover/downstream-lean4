@@ -1,15 +1,26 @@
 # Lean VIR
 
-Lean VIR runs selected [Lean 4](https://github.com/leanprover/lean4) declarations
-in the browser through Lean's IR interpreter compiled to `wasm32-wasip1`.
-It packages compiled module IR; it is not a general Lean-to-Wasm compiler.
+Lean VIR runs selected [Lean 4](https://github.com/leanprover/lean4)
+declarations in the browser through Lean's IR interpreter compiled to
+`wasm32-wasip1`. It packages compiled module IR; it is not a general
+Lean-to-Wasm compiler.
 
-VIR officially supports the runtime, Lake package workflow, low-level object API,
-and minimal two-way JS/Lean interop. Experimental browser, React/JSX,
-ProofWidgets/Infoview, and [JSON-safe codec](docs/guides/JSON_SAFE_CODECS.md)
-helpers are also available to try, including through `import Vir`; see
-[support scope](docs/SUPPORT.md) and [data boundaries](docs/guides/DATA_BOUNDARIES.md).
-Release notes live in [CHANGES.md](CHANGES.md).
+VIR's primary goal is a **Lean-first application experience**—Lean-only
+application code built with Lake, where the only hand-written JavaScript is the
+bootstrap. Calling VIR from JS/TS hosts remains in scope for minimal interop,
+bootstrap glue, and custom hosts, though it is not the primary surface VIR
+expands.
+
+Today, VIR officially supports the runtime, Lake package/asset workflow,
+low-level object API, and minimal two-way JS/Lean interop. The
+[browser/DOM](docs/guides/BROWSER.md), [React/JSX](docs/guides/REACT.md),
+[ProofWidgets/Infoview](docs/guides/INFOVIEW.md), and
+[JSON-safe codec](docs/guides/JSON_SAFE_CODECS.md) layers remain experimental:
+`import Vir` includes the browser, React, and ProofWidgets helpers, while
+Infoview widgets and JSON-safe codecs have separate entry modules. See
+[support scope](docs/SUPPORT.md) and
+[data boundaries](docs/guides/DATA_BOUNDARIES.md). Release notes live in
+[CHANGES.md](CHANGES.md).
 
 ## Try it
 
@@ -23,7 +34,7 @@ No local Lean or Wasm build is needed.
 After pinning `lean_vir` and its matching `lean-toolchain` in your Lake project,
 make three changes:
 
-1. Mark the Lean functions JavaScript may call with `@[vir_export]`.
+1. Mark the Lean entry points your browser bootstrap calls with `@[vir_export]`.
 
    ```lean
    module
@@ -71,10 +82,12 @@ python3 -m http.server --directory _site 8000
 
 Open <http://localhost:8000/> to see Lean's greeting. Continue with the
 [application setup guide](docs/guides/APPLICATION_SETUP.md) for Lake pinning,
-export markers, publishing, and browser initialization. For Node.js or custom
-JavaScript hosts using the lower-level SDK loader, see
-[JS_RUNTIME_API.md](docs/reference/JS_RUNTIME_API.md) and
-[PACKAGE_TOOLING.md](docs/reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).
+export/startup markers, publishing, and browser initialization—and the
+experimental [Browser](docs/guides/BROWSER.md), [React](docs/guides/REACT.md),
+and [Infoview](docs/guides/INFOVIEW.md) guides for authoring full UIs in Lean.
+For Node.js or custom JS/TS hosts that drive VIR directly through the
+lower-level SDK loader, see [JS_RUNTIME_API.md](docs/reference/JS_RUNTIME_API.md)
+and [PACKAGE_TOOLING.md](docs/reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).
 
 ## Experimental
 

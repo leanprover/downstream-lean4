@@ -8,7 +8,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import test from "node:test";
 import { appendInitializerRecords, editPackageTables, replaceHostRecords, replaceSection, uleb } from "./irpkg-fixture.mjs";
-import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
+import { createVirRuntimeFactory, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime-node.js";
 import {
   IR_PACKAGE_SECTION as SECTION, readIrPackageInfo, replaceIrPackageManifest,
 } from "../../scripts/packages/irpkg-format.mjs";
@@ -221,6 +221,53 @@ initialize RuntimeOnly.counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
         recovered.call("Lifecycle.readB");
         assert.deepEqual(hostCalls, ["A", "B"], "fresh runtime must resolve the new host slots");
       } finally { recovered.dispose(); }
+    } finally { runtime.dispose(); }
+  });
+
+  await test("required host bindings fail before initializers and leave the instance reusable", async () => {
+    const calls = [];
+    let disposals = 0;
+    const hostA = () => { calls.push("A"); };
+    const options = {
+      wasmModule: await factory.module(),
+      hostBindings: { "test.lifecycle.a": hostA },
+      defaultHostBindings: () => ({ [VIR_HOST_DISPOSE]() { disposals++; } }),
+    };
+    // One initializer calls host A, so a late check would leave a trace.
+    const program = appendInitializerRecords(bytes, [["Lifecycle.hostValue", "Lifecycle.initHost"]]);
+
+    const lazy = await createVirRuntimeFactory(options).createRuntime({ irPackageSet: [program] });
+    try {
+      assert.deepEqual(calls.splice(0), ["A"]);
+      assert.throws(() => lazy.call("Lifecycle.readB"), /binding not found: test\.lifecycle\.b/);
+      assert.equal(lazy.failure, null);
+    } finally { lazy.dispose(); }
+    assert.equal(disposals, 1);
+
+    await assert.rejects(
+      createVirRuntimeFactory({ ...options, requireHostBindings: true }).createRuntime({ irPackageSet: [program] }),
+      { name: "TypeError", message: "Vir host import binding not found: test.lifecycle.b" });
+    assert.deepEqual(calls, []);
+    assert.equal(disposals, 2, "failed creation disposes the bindings that VIR owns");
+
+    await assert.rejects(
+      createVirRuntimeFactory({ ...options, hostBindings: null, requireHostBindings: true })
+        .createRuntime({ irPackageSet: [program] }),
+      /bindings not found: (?=.*test\.lifecycle\.a)(?=.*test\.lifecycle\.b)/);
+
+    // Nothing ran, so the same instance accepts the program once the map is complete.
+    const hostBindings = new Map([["test.lifecycle.a", hostA]]);
+    const runtime = await createVirRuntimeFactory({ ...options, hostBindings, requireHostBindings: true }).createRuntime();
+    try {
+      assert.throws(() => runtime.loadIrPackageSetBytes([program]), /binding not found: test\.lifecycle\.b/);
+      assert.equal(runtime.failure, null);
+      assert.equal(runtime.interfaceManifest, null);
+      assert.equal(runtime.packageDeclCount(), 0);
+      assert.deepEqual(calls, []);
+      hostBindings.set("test.lifecycle.b", () => { calls.push("B"); });
+      runtime.loadIrPackageSetBytes([program]);
+      runtime.call("Lifecycle.readB");
+      assert.deepEqual(calls, ["A", "B"]);
     } finally { runtime.dispose(); }
   });
 

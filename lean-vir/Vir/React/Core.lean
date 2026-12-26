@@ -156,6 +156,31 @@ def FunctionComponent.ofLean [Lean.Vir.JsHandleView props]
     Lean.Vir.RuntimeM (FunctionComponent props) :=
   Lean.Vir.Js.Function.ofLean render
 
+namespace Root
+
+/-- Hydrate server-rendered markup in `container` with `initialChildren`,
+returning a `Root` that unmounts normally with `Root.unmount`. Pass
+`identifierPrefix` to match the server render's `useId` prefix. Pass
+`onRecoverableError` to observe React's recoverable errors as `Lean.Vir.Error`
+(preserving the original JavaScript value via `error.toJs`); the callback is
+guarded so it never enters Lean after program retirement. -/
+def hydrate [Node.Shape α] [Lean.Vir.JsHandleView α]
+    (container : Lean.Vir.Browser.Element) (initialChildren : α)
+    (identifierPrefix : Option Lean.Vir.Js.String := none)
+    (onRecoverableError : Option (Lean.Vir.Error → Lean.Vir.Browser.DomM Unit) := none) :
+    Lean.Vir.Browser.DomM Root := do
+  let prefixArg ← match identifierPrefix with
+    | some text => pure (Lean.Vir.Js.UndefinedOr.ofJs text)
+    | none => Lean.Vir.Js.UndefinedOr.undefined
+  let errorArg ← match onRecoverableError with
+    | some handler =>
+        pure (Lean.Vir.Js.UndefinedOr.ofJs
+          (← Lean.Vir.Browser.DomM.domCallback fun err => handler (.js err)))
+    | none => Lean.Vir.Js.UndefinedOr.undefined
+  Internal.hydrate container (Node.ofJs initialChildren) prefixArg errorArg
+
+end Root
+
 namespace Node
 
 /-- Views the exact native string as a text node, without a host call. -/
