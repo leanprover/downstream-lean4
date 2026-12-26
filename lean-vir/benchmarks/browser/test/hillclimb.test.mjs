@@ -46,6 +46,14 @@ import {
 } from "../slices/lean-zip/backends/index.mjs";
 import { loadEmscriptenLeanZipPackage } from "../slices/lean-zip/emscripten/adapter.mjs";
 import { assertBuildPathsSafe } from "../slices/lean-zip/emscripten/build.mjs";
+import {
+  openIlluminateBackend,
+  parseIlluminateBackendSpec,
+} from "../slices/illuminate/backends/index.mjs";
+import {
+  parseIlluminateCaseSpec,
+  verifyIlluminateSvg,
+} from "../slices/illuminate/vectors.mjs";
 import { openPrettyMBackend, parsePrettyMBackendSpec } from "../slices/prettyM/backends/index.mjs";
 import { assertPrettyMEmscriptenPathsSafe } from "../slices/prettyM/emscripten/build.mjs";
 import {
@@ -1284,6 +1292,71 @@ test("cli parsing and backend-common: --timing-phase validation, clock precision
     /--timing-phase execute is not valid for profile/,
   );
   assert.throws(
+    () =>
+      parseCli([
+        "parity",
+        "--slice",
+        "prettyM",
+        "--timing-phase",
+        "execute",
+        "--backends",
+        "native,vir",
+        "--out",
+        "/tmp/out",
+      ]),
+    /--timing-phase execute is not valid for parity/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "sweep",
+        "--slice",
+        "illuminate",
+        "--levels",
+        "6",
+        "--backends",
+        "native",
+        "--out",
+        "/tmp/out",
+      ]),
+    /--levels\/--level is only valid for --slice lean-zip/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "sweep",
+        "--slice",
+        "illuminate",
+        "--widths",
+        "80",
+        "--backends",
+        "native",
+        "--out",
+        "/tmp/out",
+      ]),
+    /--widths\/--width is only valid for --slice prettyM/,
+  );
+  const illumCli = parseCli([
+    "sweep",
+    "--slice",
+    "illuminate",
+    "--timing-phase",
+    "execute",
+    "--kind",
+    "ring",
+    "--sizes",
+    "16,64",
+    "--fir-runtime",
+    "/tmp/fir-wasm-runtime.mjs",
+    "--backends",
+    "native,vir",
+    "--out",
+    "/tmp/out",
+  ]);
+  assert.equal(illumCli.timingPhase, "execute");
+  assert.equal(illumCli.kind, "ring");
+  assert.equal(illumCli.firRuntime, "/tmp/fir-wasm-runtime.mjs");
+  assert.throws(
     () => parseCli(["run", "--slice", "prettyM", "--timing-phase", "bogus", "--backend", "vir"]),
     /not supported/,
   );
@@ -1338,4 +1411,299 @@ test("cli parsing and backend-common: --timing-phase validation, clock precision
   });
   assert.match(sweepExec.manifest.datasets[0].cohort, /timing_phase=execute/);
   assert.match(sweepExec.manifest.datasets[0].command, /--timing-phase execute/);
+});
+
+test("illuminate slice: case parsing, SVG validation, backend specs, driver parity/sweep, and compare oracle gate", async () => {
+  assert.deepEqual(parseIlluminateCaseSpec("grid-48"), {
+    id: "grid-48",
+    kind: "grid",
+    sceneId: 1,
+    count: 48,
+    size: 48,
+  });
+  assert.deepEqual(parseCaseSpec("ring-64", "illuminate"), {
+    id: "ring-64",
+    kind: "ring",
+    sceneId: 2,
+    count: 64,
+    size: 64,
+  });
+  assert.throws(() => parseIlluminateCaseSpec("grid-0"), /invalid illuminate --case/);
+  assert.throws(() => parseIlluminateCaseSpec("grid-4096"), /exceeds safe limit/);
+  assert.throws(() => parseIlluminateCaseSpec("unknown-12"), /invalid illuminate --case/);
+
+  const validSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>`;
+  const verified = verifyIlluminateSvg(validSvg, "test");
+  assert.equal(verified.svg, validSvg);
+  assert.ok(verified.bytes instanceof Uint8Array);
+  assert.throws(() => verifyIlluminateSvg("<div>nope</div>", "bad-root"), /SVG root/);
+  assert.throws(() => verifyIlluminateSvg("<svg width=\"10\">", "bad-end"), /closing/);
+  assert.throws(() => verifyIlluminateSvg("<svg >\u0000</svg>", "nul"), /NUL byte/);
+  assert.throws(() => verifyIlluminateSvg("<svg >\ud800</svg>", "surrogate"), /unpaired UTF-16 surrogates/);
+  assert.throws(() => verifyIlluminateSvg(new Uint8Array([0xff, 0xfe]), "utf8"), /valid UTF-8/);
+
+  assert.throws(
+    () =>
+      parseCli([
+        "sweep",
+        "--slice",
+        "illuminate",
+        "--kind",
+        "badge",
+        "--backends",
+        "native",
+        "--out",
+        "/tmp/out",
+      ]),
+    /invalid --kind "badge" for --slice illuminate/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "run",
+        "--slice",
+        "illuminate",
+        "--backend",
+        "fir-native",
+        "--fir-runtime",
+        "",
+      ]),
+    /--fir-runtime requires a non-empty path/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "run",
+        "--slice",
+        "prettyM",
+        "--backend",
+        "fir-native",
+        "--fir-runtime",
+        "/tmp/missing-runtime.mjs",
+      ]),
+    /--fir-runtime is only valid for --slice illuminate/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "run",
+        "--slice",
+        "lean-zip",
+        "--backend",
+        "fir-native",
+        "--fir-runtime",
+        "/tmp/missing-runtime.mjs",
+      ]),
+    /--fir-runtime is only valid for --slice illuminate/,
+  );
+
+  assert.equal(parseIlluminateBackendSpec("vir:/tmp/a.wasm,/tmp/a.irpkg").overrideIrpkgPath, "/tmp/a.irpkg");
+  assert.throws(() => parseIlluminateBackendSpec("vir-fallback"), /unknown illuminate backend/);
+  await assert.rejects(() => openIlluminateBackend("fir-native", {}), /package directory is required/);
+  await assert.rejects(() => openIlluminateBackend("emscripten", {}), /package directory is required/);
+  await assert.rejects(() => openIlluminateBackend("native", {}), /missing binary path/);
+
+  const driver = getSliceDriver("illuminate");
+  assert.throws(
+    () => driver.buildSweepCases({ kind: "badge", sizes: [1, 16] }),
+    /does not support --kind badge/,
+  );
+  const quickCases = await driver.buildParityCases("quick");
+  const suiteCases = await driver.buildParityCases("suite");
+  assert.equal(quickCases.length, 3);
+  assert.equal(suiteCases.length, 5);
+  assert.deepEqual(
+    suiteCases.map((c) => c.id),
+    ["badge-1", "grid-12", "grid-48", "ring-16", "ring-64"],
+  );
+  const sweepCases = driver.buildSweepCases({ kind: "ring", sizes: [16, 64] });
+  assert.deepEqual(
+    sweepCases.map((c) => c.id),
+    ["ring-16", "ring-64"],
+  );
+
+  const illumSweep = buildSweepReviewManifest({
+    slice: "illuminate",
+    timingPhase: "execute",
+    sizeUnit: "elements",
+    scaleUnit: "elements",
+    singleBackendVerificationLabel: "structure-only-unvalidated",
+    kind: "grid",
+    sizes: [48],
+    warmup: 1,
+    repeats: 1,
+    crossBackendParityChecked: false,
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "vir" }],
+    measurements: [
+      {
+        backend: "vir",
+        caseId: "grid-48",
+        kind: "grid",
+        param: "grid",
+        inputSize: 48,
+        inputBytes: 42,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        structureChecked: true,
+        semanticOracleChecked: false,
+        parityPassed: null,
+        verificationMode: "structure-only-unvalidated",
+        allRepeatsValidated: true,
+        samplesNs: [120000],
+      },
+    ],
+  });
+  assert.match(illumSweep.manifest.datasets[0].cohort, /timing_phase=execute/);
+  assert.match(illumSweep.manifest.datasets[0].cohort, /elements=48/);
+  assert.match(illumSweep.manifest.datasets[0].command, /--slice illuminate --timing-phase execute/);
+  const illumObs = JSON.parse([...illumSweep.files.values()][0].trim());
+  assert.equal(illumObs.scene, "grid");
+  assert.equal(illumObs.input_elements, 48);
+  assert.equal(illumObs.validated, false);
+  assert.equal(illumObs.included, false);
+  assert.equal(illumObs.exclude_reason, "no_semantic_oracle");
+
+  // Compare semantic oracle guard for illuminate (same-fingerprint negative vs distinct positive)
+  const svgBytes = verified.bytes;
+  function makeStubDriver(fps) {
+    return {
+      ...driver,
+      async openBackend(spec, opts) {
+        return {
+          id: spec.split(":")[0],
+          label: spec,
+          identity: {
+            backend: spec.split(":")[0],
+            label: spec,
+            kind: "stub",
+            timingPhase: opts.timingPhase,
+            executionFingerprint: fps[spec],
+            identitySha256: `id-${spec}`,
+            timingBoundary: "stub",
+          },
+          async runSteadyCase(_c, { repeats }) {
+            return {
+              svg: validSvg,
+              bytes: svgBytes,
+              samplesNs: Array.from({ length: repeats }, () => 50000),
+              phaseTimings: { marshalMs: 0.01, executeMs: 0.05, decodeMs: 0.02, totalMs: 0.08 },
+              allRepeatsValidated: true,
+            };
+          },
+          async verifyIdentity() {
+            return { drifted: false };
+          },
+          async dispose() {},
+        };
+      },
+    };
+  }
+
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-illuminate-cmp-"));
+  try {
+    const negOut = join(dir, "neg");
+    await runCompare(
+      {
+        slice: "illuminate",
+        timingPhase: "execute",
+        outDir: negOut,
+        baseline: "vir",
+        candidate: "vir:/same.wasm,/same.irpkg",
+        caseSpec: "grid-48",
+        passes: 2,
+        warmup: 1,
+        repeats: 2,
+      },
+      { driverOverride: makeStubDriver({ vir: "fp-same", "vir:/same.wasm,/same.irpkg": "fp-same" }) },
+    );
+    const negCmp = JSON.parse(await readFile(join(negOut, "compare.json"), "utf8"));
+    const negObs = (await readFile(join(negOut, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    assert.equal(negCmp.semanticOracleChecked, false);
+    assert.equal(negCmp.verificationMode, "structure-only-unvalidated");
+    assert.equal(negObs.filter((o) => o.included).length, 0);
+    assert.equal(negObs[0].exclude_reason, "no_semantic_oracle");
+
+    const posOut = join(dir, "pos");
+    await runCompare(
+      {
+        slice: "illuminate",
+        timingPhase: "execute",
+        outDir: posOut,
+        baseline: "native",
+        candidate: "vir",
+        caseSpec: "grid-48",
+        passes: 2,
+        warmup: 1,
+        repeats: 2,
+      },
+      { driverOverride: makeStubDriver({ native: "fp-native", vir: "fp-vir" }) },
+    );
+    const posCmp = JSON.parse(await readFile(join(posOut, "compare.json"), "utf8"));
+    const posObs = (await readFile(join(posOut, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    assert.equal(posCmp.semanticOracleChecked, true);
+    assert.equal(posCmp.verificationMode, "cross-backend-exact");
+    assert.equal(posObs.filter((o) => o.included).length, 4);
+
+    // Explicit --fir-runtime must fail closed when missing (even if pkgDir/fir-wasm-runtime.mjs exists)
+    // and rtOps must be hashed into executionFingerprint + identity.
+    const firPkgDir = join(dir, "fir-pkg");
+    await mkdir(firPkgDir, { recursive: true });
+    await writeFile(join(firPkgDir, "illuminate.wasm"), new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+    await writeFile(
+      join(firPkgDir, "illuminate.wasm.manifest.json"),
+      JSON.stringify({ entry: "renderScene" }),
+    );
+    await writeFile(join(firPkgDir, "illuminate.wasm.rt-ops.json"), JSON.stringify(["opA"]));
+    await writeFile(
+      join(firPkgDir, "fir-wasm-runtime.mjs"),
+      `export async function instantiateFirModule() {
+        return {
+          zeroImport: true,
+          exports: { memory: { buffer: new ArrayBuffer(64) }, renderScene: () => 0 },
+          callRewound: (fn) => ({ result: fn({ memory: { buffer: new ArrayBuffer(64) }, renderScene: () => 0 }) }),
+        };
+      }
+      export function encodeNat(_e, n) { return Number(n); }
+      export function decodeString() { return '<svg ></svg>'; }
+      `,
+    );
+
+    await assert.rejects(
+      () =>
+        openIlluminateBackend("fir-native", {
+          firPackage: firPkgDir,
+          firRuntime: join(dir, "does-not-exist-runtime.mjs"),
+        }),
+      /explicit --fir-runtime not found/,
+    );
+    await assert.rejects(
+      () =>
+        openIlluminateBackend("fir-native", {
+          firPackage: firPkgDir,
+          firRuntime: "",
+        }),
+      /--fir-runtime PATH must be a non-empty file path/,
+    );
+
+    const h1 = await openIlluminateBackend("fir-native", { firPackage: firPkgDir });
+    const fp1 = h1.identity.executionFingerprint;
+    assert.equal(h1.identity.rtOpsPath, join(firPkgDir, "illuminate.wasm.rt-ops.json"));
+    assert.ok(typeof h1.identity.rtOpsSha256 === "string" && h1.identity.rtOpsSha256.length === 64);
+    await h1.dispose();
+
+    await writeFile(join(firPkgDir, "illuminate.wasm.rt-ops.json"), JSON.stringify(["opA", "opB"]));
+    const h2 = await openIlluminateBackend("fir-native", { firPackage: firPkgDir });
+    assert.notEqual(h2.identity.executionFingerprint, fp1);
+    assert.notEqual(h2.identity.rtOpsSha256, h1.identity.rtOpsSha256);
+    await h2.dispose();
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

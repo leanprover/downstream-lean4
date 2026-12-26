@@ -97,14 +97,15 @@ observations only.
 
 ## Compiler hill-climbing CLI (`hillclimb.mjs`)
 
-For iterative runtime optimization across **`lean-zip`** (default) and
-**`prettyM`**, use `slices/hillclimb.mjs` (or
+For iterative runtime optimization across **`lean-zip`** (default),
+**`prettyM`**, and **`illuminate`**, use `slices/hillclimb.mjs` (or
 `npm --prefix benchmarks/browser run hillclimb --`):
 
 | Slice (`--slice`) | Supported backends | Default case / study | Parametric knobs & units | Output & verification |
 | --- | --- | --- | --- | --- |
 | `lean-zip` (default) | `native`, `vir-fallback`, `vir-client-native`, `fir-native`, `emscripten` | `structured-16k@L6` / `--study suite` | `--kind repeated\|random\|structured`, `--sizes` (bytes), `--levels 1..10`; `MiB/s` & `time ~ bytes^alpha` | Raw DEFLATE bytes; cross-backend byte-exact parity + independent `zlib.inflateRawSync` (`inflate-only` for single-implementation sweeps) |
 | `prettyM` | `native`, `vir`, `fir-native`, `emscripten` | `nested-256@W80` / `--study quick` (`suite` adds 4 parametric cases) | `--kind nested\|fill\|deep` (`deep` capped at depth `256`, default sizes `16,32,64,128`), `--sizes` (leaves/depth), `--widths`, `--timing-phase total\|execute`; `Nodes/s` & `time ~ nodes^alpha` over actual AST node count (`input_nodes`), with `workload_scale` and UTF-8 JSON `input_bytes` reported separately | Canonical UTF-8 JSON `PrettyTrace` (`{"text":...,"events":[...]}`); strict pre-coercion event carrier checks + exact cross-backend parity (canonical corpus vectors check golden `expectedTrace`; single-implementation parametric runs without an oracle are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
+| `illuminate` | `native`, `vir`, `fir-native` (`integration/examples/` + `fir-wasm-runtime.mjs`), `emscripten` | `grid-48` / `--study suite` | `--kind grid\|ring` for `sweep` (`badge-<N>` supported for `parity`/`run`/`compare`/`profile`), `--sizes` (element count, capped at `2048`), `--timing-phase total\|execute`; `Elem/s` & `time ~ elements^alpha` | Deterministic UTF-8 SVG document (`<svg ...>...</svg>`); structural SVG/UTF-8 check + exact cross-backend parity (single-implementation runs without `--expected-sha256` are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
 
 Subcommands:
 
@@ -164,21 +165,24 @@ lives in `slices/<id>/driver.mjs` with shared backend helpers in
 
 - **`--timing-phase total` (default):** `native` measures pure Lean compute
   in-process via `IO.monoNanosNow` (excluding process startup and input
-  parsing/I/O), whereas Wasm backends measure JS-to-Wasm marshaling plus Wasm
-  execution (with harness canonicalization and VIR event-list reversal excluded
-  from the timer). On `prettyM`, per-phase medians (`marshalMs`, `executeMs`,
-  `decodeMs`, `totalMs`) are also recorded in `run`, `sweep.json`/`sweep.md`,
-  and `compare.json`.
-- **`--timing-phase execute` (`prettyM` `run`, `sweep`, `compare`):** isolates
-  compute from JS marshaling for compiler hill-climbing:
-  - `native`: pure `prettyFormatTraceRaw` (`IO.monoNanosNow`).
+  parsing/I/O), whereas Wasm backends measure JS-to-Wasm input encoding plus
+  Wasm execution and output decoding (with harness canonicalization and VIR
+  event-list reversal excluded from the timer). On `prettyM` and `illuminate`,
+  per-phase medians (`marshalMs`, `executeMs`, `decodeMs`, `totalMs`) are also
+  recorded in `run`, `sweep.json`/`sweep.md`, and `compare.json`.
+- **`--timing-phase execute` (`prettyM` and `illuminate` `run`, `sweep`, `compare`):**
+  isolates compute from JS input encoding and output decoding for compiler
+  hill-climbing:
+  - `native`: pure `prettyFormatTraceRaw` / `renderSceneSvg` (`IO.monoNanosNow`).
   - `vir`: `VirRuntime.callTimed` `executeMs` (`vir_call_resolved_objects` —
-    pure Wasm IR interpreter execution of `prettyFormatTraceRaw`).
-  - `fir-native`: `adapter.execute(prepared)` via `process.hrtime.bigint()`
-    (pure Wasm `prettyFormatTraceRaw`, excluding `prepare`/`decode`).
-  - `emscripten`: `fir_lcnf_c_pretty_render` via relative `hrtime` adapter clock
-    (excludes JS wire encode/decode; note FIR's current Emscripten bridge still
-    performs in-Wasm Lean binary wire decode/encode around `prettyM`).
+    pure Wasm IR interpreter execution, excluding JS lowering and lifting).
+  - `fir-native`: on `prettyM`, `adapter.execute(prepared)` via
+    `process.hrtime.bigint()` (excluding `prepare`/`decode`); on `illuminate`,
+    the Wasm export call inside `callRewound` (excluding `Nat` input encoding,
+    UTF-8 SVG `String` decoding, and heap rewind).
+  - `emscripten`: `adapter` `timings.executeMs` via relative `hrtime` clock
+    (excludes JS encode/decode; note FIR's current `prettyM` Emscripten bridge
+    still performs in-Wasm Lean binary wire decode/encode around `prettyM`).
 
 Backend specs accept `<backend>` or `<backend>:/path/to/artifact-or-package`
 (or paired VIR overrides `<vir-backend>:/path/a.wasm,/path/a.irpkg`, or
@@ -247,4 +251,28 @@ node benchmarks/browser/slices/hillclimb.mjs profile \
   --slice prettyM --backend fir-native --case nested-512@W80 --profile-rounds 100 \
   --fir-package /path/to/fir-prettyM-package \
   --out benchmarks/browser/_artifacts/hillclimb/prof-prettym-fir
+
+# --- illuminate artifact prep & native/VIR parity + sweep ---
+# 1. Build illuminate VIR .irpkg + native illuminateSliceBench binary:
+node benchmarks/browser/slices/illuminate/run-vir-parity.mjs \
+  --illuminate benchmarks/browser/_sources/illuminate-upstream \
+  --vir-root . \
+  --out benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native
+#    -> produces illuminate-vir.irpkg and project/.lake/build/bin/illuminateSliceBench
+
+# 2. Parity (5-case SVG suite) & execute-phase sweep (add --fir-package DIR --fir-runtime PATH when available):
+node benchmarks/browser/slices/hillclimb.mjs parity \
+  --slice illuminate --backends native,vir --study suite \
+  --native-bin benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/project/.lake/build/bin/illuminateSliceBench \
+  --vir-wasm web/public/vir-upstream.wasm \
+  --vir-irpkg benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/illuminate-vir.irpkg \
+  --out benchmarks/browser/_artifacts/hillclimb/illuminate-parity
+
+node benchmarks/browser/slices/hillclimb.mjs sweep \
+  --slice illuminate --timing-phase execute --backends native,vir \
+  --kind grid --sizes 12,48,192 --warmup 2 --repeats 5 \
+  --native-bin benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/project/.lake/build/bin/illuminateSliceBench \
+  --vir-wasm web/public/vir-upstream.wasm \
+  --vir-irpkg benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/illuminate-vir.irpkg \
+  --out benchmarks/browser/_artifacts/hillclimb/illuminate-sweep-grid
 ```

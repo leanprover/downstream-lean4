@@ -282,7 +282,9 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
   const timingBoundary =
     timingPhase === "execute"
       ? "VIR execute phase (VirRuntime.callTimed vir_call_resolved_objects): pure Wasm IR interpreter execution of prettyFormatTraceRaw; JS<->Wasm lowering, lifting, event reversal, and canonicalization excluded"
-      : "VIR runtime.call(prettyFormatTraceRaw) including JS<->Wasm Std.Format lowering & raw trace lifting; event reversal and canonicalization excluded from timer";
+      : hasCallTimed
+        ? "VIR runtime.callTimed(prettyFormatTraceRaw) total duration including JS<->Wasm Std.Format lowering & raw trace lifting; event reversal and canonicalization excluded from timer"
+        : "VIR runtime.call(prettyFormatTraceRaw) including JS<->Wasm Std.Format lowering & raw trace lifting; event reversal and canonicalization excluded from timer";
   const executionFingerprint = sha256Json({
     kind: "vir-wasm32-wasip1",
     exportName,
@@ -389,7 +391,7 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
       const normReq = normalizePrettyRequest(request);
       let lastRaw = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastRaw = invokeRaw(normReq);
+        lastRaw = measureCall(normReq).raw;
       }
       const samplesNs = [];
       const phaseSamples = [];
@@ -598,7 +600,7 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
     async runSteady(request, { warmup = 2, repeats = 5 } = {}) {
       let lastRes = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastRes = adapter.render(request);
+        lastRes = measureCall(request).res;
       }
       const samplesNs = [];
       const phaseSamples = [];
@@ -785,7 +787,7 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false, timingPh
     async runSteady(request, { warmup = 2, repeats = 5 } = {}) {
       let lastRes = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastRes = adapter.render(request);
+        lastRes = measureCall(request).res;
       }
       const samplesNs = [];
       const phaseSamples = [];

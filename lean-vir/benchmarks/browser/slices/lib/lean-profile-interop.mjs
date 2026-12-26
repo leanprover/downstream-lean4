@@ -184,7 +184,7 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
         samples: samplesFile,
         format: "jsonl",
         boundary: routeBoundaryText,
-        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}${phaseCohort}; ${bundle.caseInfo.nodeCount !== undefined ? `scale=${bundle.caseInfo.size}; nodes=${bundle.caseInfo.nodeCount}; request_bytes=${bundle.caseInfo.requestBytes}; width=${bundle.caseInfo.width}` : `input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
+        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}${phaseCohort}; ${bundle.caseInfo.nodeCount !== undefined ? `scale=${bundle.caseInfo.size}; nodes=${bundle.caseInfo.nodeCount}; request_bytes=${bundle.caseInfo.requestBytes}; width=${bundle.caseInfo.width}` : bundle.caseInfo.count !== undefined ? `scene=${bundle.caseInfo.kind}; elements=${bundle.caseInfo.count}` : `input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
         identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); baseline=${bundle.baseline.identitySha256.slice(0, 12)}; candidate=${bundle.candidate.identitySha256.slice(0, 12)}; input=${bundle.caseInfo.inputSha256.slice(0, 12)}`,
         command: `hillclimb compare --slice ${bundle.slice}${phaseFlag} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
         expected_exit_status: 0,
@@ -294,6 +294,7 @@ export function buildSweepReviewManifest(bundle) {
               : {}),
           ...(row.level !== undefined ? { level: row.level } : {}),
           ...(row.width !== undefined ? { width: row.width } : {}),
+          ...(bundle.slice === "illuminate" ? { scene: row.kind, input_elements: row.inputSize } : {}),
           output_sha256: sampleValidated ? row.outputSha256 : null,
         });
       }
@@ -303,8 +304,14 @@ export function buildSweepReviewManifest(bundle) {
     const firstRow = rows[0];
     const sizeUnit = bundle.sizeUnit ?? "bytes";
     const paramLabel =
-      firstRow.width !== undefined ? `W${firstRow.width}` : `L${firstRow.level}`;
-    const sizeValue = firstRow.nodeCount ?? firstRow.inputBytes ?? firstRow.inputSize;
+      firstRow.width !== undefined
+        ? `W${firstRow.width}`
+        : firstRow.level !== undefined
+          ? `L${firstRow.level}`
+          : String(firstRow.param ?? firstRow.kind ?? "default");
+    const sizeValue =
+      firstRow.nodeCount ??
+      (bundle.slice === "illuminate" ? firstRow.inputSize : (firstRow.inputBytes ?? firstRow.inputSize));
     const singleModeLabel =
       bundle.singleBackendVerificationLabel ?? "inflate-only";
     const paramFlag = bundle.levels
@@ -320,7 +327,9 @@ export function buildSweepReviewManifest(bundle) {
         ? `${singleModeLabel}; single distinct implementation`
         : bundle.slice === "lean-zip"
           ? "exact cross-backend byte parity + zlib.inflateRawSync check"
-          : "exact cross-backend text + ordered style-event parity check";
+          : bundle.slice === "prettyM"
+            ? "exact cross-backend text + ordered style-event parity check"
+            : "exact cross-backend UTF-8 SVG byte parity check";
     datasets.push({
       id: datasetId,
       title: `${bundle.slice} ${caseId} (${sizeValue} ${sizeUnit}, ${paramLabel})`,
@@ -330,7 +339,7 @@ export function buildSweepReviewManifest(bundle) {
       boundary: routeBoundaries
         ? `${verificationBoundary}; per-route boundaries: ${routeBoundaries}`
         : `in-process steady-state call duration after warmup (${verificationBoundary})`,
-      cohort: `slice=${bundle.slice}; kind=${bundle.kind}${phaseCohort}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}${phaseCohort}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : bundle.slice === "illuminate" ? `elements=${firstRow.inputSize}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
       command: `hillclimb sweep --slice ${bundle.slice}${phaseFlag} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}${paramFlag}`,
       expected_exit_status: 0,

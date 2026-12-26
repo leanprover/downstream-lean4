@@ -558,10 +558,10 @@ target virRuntimePack (pkg) : System.FilePath := do
     addTrace (← computeTrace stage)
     return stage
 
-/-- The optional widget shell and the umbrella that re-exports it. -/
+/-- The standalone widget shell and the umbrella that also supplies the runtime RPC. -/
 lean_lib VirInfoview where
   roots := #[]
-  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Widget]
+  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Shell, .one `Vir.Infoview.Widget]
   needs := #[virRuntimePack]
 
 /-- Optional server RPC for widgets backed by the embedded runtime. -/

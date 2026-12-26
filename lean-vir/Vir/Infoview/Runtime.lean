@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Infoview
+public import Vir.Infoview.Assets
 public meta import Vir.Infoview.Assets
 public meta import Vir.Resources.Runtime
 public meta import Vir.Resources.Members
@@ -23,8 +23,8 @@ meta structure RuntimeResponse where
   wasmBase64 : String
   deriving Server.RpcEncodable
 
--- Lake already checked the complete pack. Only this opt-in module retains it.
-private meta def runtimeResponse : Except String RuntimeResponse := do
+-- Lake already checked the complete pack. The shell alone does not retain the carrier.
+private meta def encodeRuntime : Except String RuntimeResponse := do
   let payload ← _root_.Vir.Resources.Runtime.bundle.runtimePayload
   return {
     contentId := payload.contentId
@@ -32,11 +32,16 @@ private meta def runtimeResponse : Except String RuntimeResponse := do
     wasmBase64 := base64Encode payload.wasm.bytes
   }
 
+-- The pack is immutable for the life of the imported module. Keep encoding
+-- lazy for non-widget users and share the result across RPC sessions.
+private meta initialize runtimeResponse : Thunk (Except String RuntimeResponse) ←
+  pure (Thunk.mk fun _ => encodeRuntime)
+
 /-- Serve the runtime embedded with this build. The request takes no path. -/
 @[server_rpc_method]
 meta def readRuntime (_ : Unit) : RequestM (RequestTask RuntimeResponse) :=
   RequestM.asTask do
-    match runtimeResponse with
+    match runtimeResponse.get with
     | .ok response => return response
     | .error message => throwThe RequestError { code := .internalError, message }
 

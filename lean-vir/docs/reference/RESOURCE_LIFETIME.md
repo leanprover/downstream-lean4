@@ -77,7 +77,7 @@ try {
 - **Admission & isolation:** `prepareRuntime` copies bytes/envelope at entry,
   verifies canonical content ID, VIR compatibility, and Wasm SHA-256/length,
   and compiles the `WebAssembly.Module` without creating a live instance or
-  fetching `runtimeModule`. It returns a frozen `{ createProgram }` creator
+  fetching `runtimeModule`. It returns a frozen `{ createProgram, share }` creator
   reusable across independent programs. Raw `WebAssembly.Module`, URLs, or
   unverified identity strings cannot substitute for `wasmBytes` +
   `runtimeManifest` + `expectedRuntimeContentId`. The development Wasm is not
@@ -92,6 +92,47 @@ try {
   and aborting after `createProgram` does not dispose `program`. Cancellation
   cannot preempt in-flight compilation or synchronous Lean execution (terminate
   the worker if needed).
+
+### Share verified runtime preparation with workers
+
+For multiple application-owned workers, prepare and verify the runtime once in
+the owner, then post each worker a snapshot from `share()`:
+
+```js
+const prepared = await prepareRuntime({
+  wasmBytes,
+  runtimeManifest,
+  expectedRuntimeContentId,
+});
+
+worker.postMessage({ preparedRuntime: prepared.share() });
+```
+
+In each worker, adopt the snapshot with the independently selected content ID and
+worker-local host configuration:
+
+```js
+const prepared = await prepareRuntime({
+  preparedRuntime: message.preparedRuntime,
+  expectedRuntimeContentId,
+  signal: workerStop.signal,
+});
+const program = await prepared.createProgram({ irPackageSet });
+```
+
+The snapshot contains the compiled `WebAssembly.Module`, a protocol marker,
+compatibility metadata and runtime content ID, not Wasm bytes or live Lean
+state. The receiver checks the marker, module type, compatibility and selected
+content ID, then creates its own host factory. Workers share compilation, while
+each program still gets an independent instance and state. If adoption fails,
+the sender's prepared handle remains usable; call `share()` again to make a
+fresh snapshot. Program package buffers can be posted separately. Terminate a
+worker for a hard stop during synchronous Lean execution.
+
+The marker and ID check detect mismatched inputs; they do not authenticate the
+sender or prove that a manually constructed `WebAssembly.Module` matches the
+claimed ID. As with the input byte API, only adopt snapshots received from the
+trusted owner that prepared them.
 
 ## Pending-creation cancellation
 

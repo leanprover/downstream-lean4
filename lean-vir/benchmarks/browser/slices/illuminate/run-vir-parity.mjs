@@ -126,6 +126,10 @@ lean_lib «VirSliceIlluminate» where
 lean_exe «illuminateSliceOracle» where
   srcDir := ${JSON.stringify(join(sliceDir, "lean"))}
   root := \`VirSliceIlluminate.NativeOracle
+
+lean_exe «illuminateSliceBench» where
+  srcDir := ${JSON.stringify(join(sliceDir, "lean"))}
+  root := \`VirSliceIlluminate.NativeBench
 `;
   await writeFile(join(projectDir, "lakefile.lean"), lakefile);
 
@@ -135,7 +139,7 @@ lean_exe «illuminateSliceOracle» where
   delete irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST;
 
   const tBuildStart = performance.now();
-  run("lake", ["build", "illuminateSliceOracle", "+VirSliceIlluminate.Exports"], { cwd: projectDir });
+  run("lake", ["build", "illuminateSliceOracle", "illuminateSliceBench", "+VirSliceIlluminate.Exports"], { cwd: projectDir });
   const irpkgPath = join(outDir, "illuminate-vir.irpkg");
   const reportPath = join(outDir, "illuminate-vir.report.md");
   run(

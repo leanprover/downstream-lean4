@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compiler hill-climbing CLI over bench-slice/v1 workloads (`lean-zip`, `prettyM`).
+ * Compiler hill-climbing CLI over bench-slice/v1 workloads (`lean-zip`, `prettyM`, `illuminate`).
  *
  * Subcommands:
  *   run      Single-backend driver for lean-profile-skill compare_commands.py / check_outputs.py
@@ -37,6 +37,8 @@ import {
   summarizePairedComparison,
   summarizeSamplesMs,
 } from "./lib/stats.mjs";
+import { createIlluminateDriver } from "./illuminate/driver.mjs";
+import { parseIlluminateCaseSpec } from "./illuminate/vectors.mjs";
 import { createLeanZipDriver, parseLeanZipCaseSpec } from "./lean-zip/driver.mjs";
 import { createPrettyMDriver } from "./prettyM/driver.mjs";
 import { parsePrettyMCaseSpec } from "./prettyM/vectors.mjs";
@@ -46,6 +48,7 @@ const slicesRoot = dirname(fileURLToPath(import.meta.url));
 const SLICE_DRIVER_FACTORIES = Object.freeze({
   "lean-zip": createLeanZipDriver,
   prettyM: createPrettyMDriver,
+  illuminate: createIlluminateDriver,
 });
 
 /**
@@ -134,6 +137,9 @@ export function parseCaseSpec(spec, slice = "lean-zip") {
   if (slice === "prettyM") {
     return parsePrettyMCaseSpec(spec);
   }
+  if (slice === "illuminate") {
+    return parseIlluminateCaseSpec(spec);
+  }
   return parseLeanZipCaseSpec(spec);
 }
 
@@ -193,6 +199,7 @@ export function parseCli(argv) {
     virClientNativeDevWasm: null,
     virClientNativeIrpkg: null,
     firPackage: null,
+    firRuntime: null,
     emscriptenPackage: null,
     emscriptenProfilePackage: null,
     // Optional experiment ledger metadata
@@ -261,6 +268,13 @@ export function parseCli(argv) {
     else if (arg === "--vir-client-native-dev-wasm") opts.virClientNativeDevWasm = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-client-native-irpkg") opts.virClientNativeIrpkg = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--fir-package") opts.firPackage = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--fir-runtime") {
+      const rawRuntime = requireValue(rest, ++i, arg);
+      if (rawRuntime.trim() === "") {
+        throw new Error("--fir-runtime requires a non-empty path");
+      }
+      opts.firRuntime = resolve(rawRuntime);
+    }
     else if (arg === "--emscripten-package") opts.emscriptenPackage = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--emscripten-profile-package") opts.emscriptenProfilePackage = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--ledger") opts.ledgerPath = resolve(requireValue(rest, ++i, arg));
@@ -285,11 +299,21 @@ export function parseCli(argv) {
       `--timing-phase ${opts.timingPhase} is not valid for profile (CPU profiling captures full call stacks and separates js_host vs wasm_* buckets automatically)`,
     );
   }
-  if (opts.slice === "prettyM" && opts.levels !== null) {
-    throw new Error("--levels/--level is not valid for --slice prettyM; use --widths/--width");
+  if (subcommand === "parity" && opts.timingPhase !== "total") {
+    throw new Error(
+      `--timing-phase ${opts.timingPhase} is not valid for parity (parity checks semantic agreement across backends, not compute-only timing)`,
+    );
   }
-  if (opts.slice === "lean-zip" && opts.widths !== null) {
-    throw new Error("--widths/--width is not valid for --slice lean-zip; use --levels/--level");
+  if (opts.slice !== "lean-zip" && opts.levels !== null) {
+    throw new Error(`--levels/--level is only valid for --slice lean-zip (not --slice ${opts.slice})`);
+  }
+  if (opts.slice !== "prettyM" && opts.widths !== null) {
+    throw new Error(`--widths/--width is only valid for --slice prettyM (not --slice ${opts.slice})`);
+  }
+  if (opts.slice !== "illuminate" && opts.firRuntime !== null) {
+    throw new Error(
+      `--fir-runtime is only valid for --slice illuminate (not --slice ${opts.slice}; ${opts.slice} uses its FIR package's bundled adapter)`,
+    );
   }
   opts.caseSpec = opts.caseSpec ?? driver.defaultCase;
   opts.kind = opts.kind ?? driver.defaultKind;
@@ -331,6 +355,9 @@ Slices (--slice):
   prettyM             Backends: native | vir | fir-native | emscripten
                       Cases: <nested|fill|deep>-<N>@W<width> or canonical vector name (default nested-256@W80; deep <= 256)
                       Timing phases: --timing-phase total (default) | execute (isolates Wasm compute from JS marshaling)
+  illuminate          Backends: native | vir | fir-native | emscripten
+                      Cases: <badge|grid|ring>-<N> (default grid-48; count <= 2048)
+                      Timing phases: --timing-phase total (default) | execute (isolates Wasm compute from JS decoding)
 
 Subcommands:
   run      [--slice S] [--timing-phase total|execute] --backend SPEC [--case SPEC] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--stdout-bytes] [--expected-sha256 HEX]
@@ -349,7 +376,7 @@ Artifact flags:
   --native-bin PATH
   --vir-wasm PATH / --vir-dev-wasm PATH / --vir-irpkg PATH / --vir-fallback-irpkg PATH / --vir-probe-irpkg PATH
   --vir-client-native-wasm PATH / --vir-client-native-dev-wasm PATH / --vir-client-native-irpkg PATH
-  --fir-package DIR
+  --fir-package DIR / --fir-runtime PATH (illuminate only)
   --emscripten-package DIR / --emscripten-profile-package DIR
 
 Optional ledger flags (for compare):
@@ -607,7 +634,11 @@ async function runSweep(opts) {
             samplesNs: steady.samplesNs,
             stats,
             throughput: tp,
-            ...(opts.slice === "lean-zip" ? { throughputMiBps: tp } : { throughputNodesPerSec: tp }),
+            ...(opts.slice === "lean-zip"
+              ? { throughputMiBps: tp }
+              : opts.slice === "prettyM"
+                ? { throughputNodesPerSec: tp }
+                : { throughputElementsPerSec: tp }),
           });
         }
       }
@@ -636,7 +667,11 @@ async function runSweep(opts) {
             .map((m) => ({ bytes: m.nodeCount ?? m.inputSize, medianMs: m.stats.medianMs }));
           scaling.push({
             backend: h.label,
-            ...(opts.slice === "lean-zip" ? { level: param } : { width: param }),
+            ...(opts.slice === "lean-zip"
+              ? { level: param }
+              : opts.slice === "prettyM"
+                ? { width: param }
+                : { scene: param }),
             param,
             ...fitScalingExponent(pts),
           });
@@ -679,7 +714,11 @@ async function runSweep(opts) {
         singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
         kind: opts.kind,
         sizes: opts.sizes,
-        ...(opts.slice === "lean-zip" ? { levels: opts.levels } : { widths: opts.widths }),
+        ...(opts.slice === "lean-zip"
+          ? { levels: opts.levels }
+          : opts.slice === "prettyM"
+            ? { widths: opts.widths }
+            : {}),
         warmup: opts.warmup,
         warmupMs: opts.warmupMs,
         warmupSummary,

@@ -101,14 +101,15 @@ with a component and PR reference, and update the owning guide. At release time,
 reconcile entries under the matching Lean version heading (the
 [release script](scripts/publish-sdk-release.sh) also requests generated notes).
 
-Use concise imperative subjects in the form `type: summary`:
+Use concise imperative subjects in the form `type: summary` without a `(scope)`
+parenthetical:
 
 - `feat: add host callback fixture package`
 - `fix: preserve callback cleanup on package reload`
 - `docs: document browser smoke setup`
 
-Keep the first line tight enough for `git log --oneline` and avoid generic
-subjects like `update files` or `misc cleanup`.
+Keep the first line tight enough for `git log --oneline` (target `<= 72`
+characters) and avoid generic subjects like `update files` or `misc cleanup`.
 
 ## Pull Requests
 
@@ -142,11 +143,14 @@ Maintainers enforce these rules with
 Run `scripts/pr-message.sh` before opening or editing a PR and use its emitted
 scaffold:
 
-- Title: `<type>: <subject>` (no tool or generator prefixes).
-- Body: start with a short paragraph beginning `This PR ...` that summarizes the
-  problem and outcome without relying on issue links.
+- Title: `<type>: <summary>` (no `(scope)` parenthetical, no tool or generator
+  prefixes, target `<= 72` characters).
+- Body: pass only the text after `## PR Body` as the GitHub PR body, starting
+  with a short paragraph beginning `This PR ...` that summarizes the problem
+  and outcome without relying on issue links.
 - Add brief bullets only for behavior, compatibility, review risk, or
-  maintainer-visible workflow changes.
+  maintainer-visible workflow changes (avoid module-by-module implementation or
+  test inventories).
 - Keep local worktree names, write-scope notes, command transcripts, and routine
   validation logs out of the public body. Treat CI as the validation record,
   noting local checks only when they cover something CI cannot or when skipped

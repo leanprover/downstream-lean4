@@ -17,6 +17,7 @@
     "doctor": "node scripts/doctor.mjs",
     "quiet": "node scripts/quiet-run.mjs",
     "test:quiet": "node --test scripts/quiet-run.test.mjs",
+    "test:pr-message": "node --test scripts/pr-message.test.mjs",
     "mailbox:check": "node scripts/mailbox.mjs check",
     "mailbox:list": "node scripts/mailbox.mjs list",
     "mailbox:deliver": "node scripts/mailbox.mjs deliver",

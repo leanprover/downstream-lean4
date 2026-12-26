@@ -14,10 +14,20 @@ function preparationError(phase, cause, name = undefined) {
   return creationError(phase, cause, {}, name, "runtime preparation");
 }
 
+const PREPARED_RUNTIME_PROTOCOL = "lean-vir-prepared-runtime-v1";
+
 // Capture only the verified compatibility and compiled module. Raw input copies
 // and the envelope belong to preparation, not the reusable program creator.
-function programCreator(factory, module, compatibility) {
+function programCreator(factory, module, compatibility, runtimeContentId) {
   return Object.freeze({
+    share() {
+      return Object.freeze({
+        protocol: PREPARED_RUNTIME_PROTOCOL,
+        module,
+        compatibility: Object.freeze({ ...compatibility }),
+        runtimeContentId,
+      });
+    },
     async createProgram(options = {}) {
       if (
         options === null ||
@@ -66,6 +76,17 @@ function programCreator(factory, module, compatibility) {
   });
 }
 
+function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOptions, defaultHostBindings) {
+  const runtimeCompatibility = Object.freeze({ ...compatibility });
+  const factory = createVirRuntimeFactory({
+    ...hostOptions,
+    defaultHostBindings: hostOptions.defaultHostBindings === undefined
+      ? defaultHostBindings
+      : hostOptions.defaultHostBindings,
+  });
+  return programCreator(factory, module, runtimeCompatibility, runtimeContentId);
+}
+
 /** Verify selected runtime bytes and compile once, without creating an instance. */
 export async function prepareRuntime(options = {}, defaultHostBindings = null) {
   if (
@@ -78,6 +99,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
           "wasmBytes",
           "runtimeManifest",
           "expectedRuntimeContentId",
+          "preparedRuntime",
           "signal",
           "imports",
           "hostBindings",
@@ -87,28 +109,34 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     )
   )
     throw new TypeError(
-      "prepareRuntime expects selected Wasm bytes, runtime envelope and content ID with optional signal/host bindings",
+      "prepareRuntime expects selected Wasm bytes, runtime envelope and content ID, or a preparedRuntime snapshot and content ID, with optional signal/host bindings",
     );
   const {
     wasmBytes,
     runtimeManifest,
     expectedRuntimeContentId,
+    preparedRuntime: sharedRuntime,
     signal,
     ...hostOptions
   } = options;
-  if (
-    wasmBytes == null ||
-    runtimeManifest === undefined ||
-    typeof expectedRuntimeContentId !== "string" ||
-    !/^[0-9a-f]{64}$/.test(expectedRuntimeContentId)
-  )
+  if (typeof expectedRuntimeContentId !== "string" || !/^[0-9a-f]{64}$/.test(expectedRuntimeContentId))
     throw new TypeError(
-      "prepareRuntime requires wasmBytes, runtimeManifest and expectedRuntimeContentId",
+      "prepareRuntime requires expectedRuntimeContentId",
     );
-  if (!(wasmBytes instanceof ArrayBuffer) && !ArrayBuffer.isView(wasmBytes))
-    throw new TypeError("wasmBytes must be an ArrayBuffer or ArrayBuffer view");
   if (signal !== undefined && !(signal instanceof AbortSignal))
     throw new TypeError("signal must be an AbortSignal");
+
+  if (sharedRuntime !== undefined) {
+    if (wasmBytes !== undefined || runtimeManifest !== undefined)
+      throw new TypeError("preparedRuntime cannot be combined with wasmBytes or runtimeManifest");
+  } else {
+    if (wasmBytes == null || runtimeManifest === undefined)
+      throw new TypeError(
+        "prepareRuntime requires wasmBytes, runtimeManifest and expectedRuntimeContentId",
+      );
+    if (!(wasmBytes instanceof ArrayBuffer) && !ArrayBuffer.isView(wasmBytes))
+      throw new TypeError("wasmBytes must be an ArrayBuffer or ArrayBuffer view");
+  }
 
   let phase = "runtime-creation";
   const checkAborted = () => {
@@ -117,6 +145,34 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
   };
   checkAborted();
   try {
+    if (sharedRuntime !== undefined) {
+      phase = "integrity";
+      const shared = sharedRuntime;
+      const keys = shared && typeof shared === "object" && !Array.isArray(shared)
+        ? Reflect.ownKeys(shared)
+        : [];
+      if (
+        keys.length !== 4 ||
+        !["protocol", "module", "compatibility", "runtimeContentId"].every((key) => keys.includes(key)) ||
+        Object.getPrototypeOf(shared) !== Object.prototype ||
+        Object.values(Object.getOwnPropertyDescriptors(shared)).some((descriptor) => !Object.hasOwn(descriptor, "value")) ||
+        shared.protocol !== PREPARED_RUNTIME_PROTOCOL ||
+        !(shared.module instanceof WebAssembly.Module) ||
+        typeof shared.runtimeContentId !== "string" ||
+        !/^[0-9a-f]{64}$/.test(shared.runtimeContentId)
+      )
+        throw new TypeError("preparedRuntime must be a SharedPreparedRuntime snapshot from PreparedRuntime.share()");
+      if (shared.runtimeContentId !== expectedRuntimeContentId)
+        throw new Error("prepared runtime does not match the selected runtime content identity");
+      const compatibility = Object.freeze({ ...shared.compatibility });
+      phase = "compatibility";
+      assertResourceCompatibility(compatibility);
+      phase = "runtime-creation";
+      return preparedRuntimeCreator(
+        shared.module, compatibility, shared.runtimeContentId, hostOptions, defaultHostBindings,
+      );
+    }
+
     requireSha256();
     phase = "integrity";
     // Snapshot all artifact inputs before the first await. The selected content
@@ -151,13 +207,9 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     phase = "runtime-creation";
     const module = await WebAssembly.compile(bytes);
     checkAborted();
-    const factory = createVirRuntimeFactory({
-      ...hostOptions,
-      defaultHostBindings: hostOptions.defaultHostBindings === undefined
-        ? defaultHostBindings
-        : hostOptions.defaultHostBindings,
-    });
-    return programCreator(factory, module, envelope.descriptor.compatibility);
+    return preparedRuntimeCreator(
+      module, envelope.descriptor.compatibility, expectedRuntimeContentId, hostOptions, defaultHostBindings,
+    );
   } catch (cause) {
     checkAborted();
     throw preparationError(phase, cause);

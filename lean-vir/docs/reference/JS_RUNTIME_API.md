@@ -18,7 +18,7 @@ record/inductive conversion remain **experimental** ([SUPPORT.md](../SUPPORT.md)
 | Distribution | Entry module | Interface |
 | --- | --- | --- |
 | Library-prepared app resources | Bundle's `site.runtimeModule` (`runtime.js`) | `createProgram` → `{ status, call, callWith, dispose }`; `prepareProgramAssets` → `{ share }` prepared handle passed into `createProgram` ([RESOURCE_BUNDLES.md](RESOURCE_BUNDLES.md#browser-facade-resource-programjs)) |
-| SDK archive (`lake build :virSdk`) | `js/vir-runtime.js` / `js/vir-runtime-node.js` | `prepareRuntime` (owned programs from bytes; [RESOURCE_LIFETIME.md](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)), `createVirRuntime`, `createVirRuntimeFactory`, `VirRuntimeFactory` |
+| SDK archive (`lake build :virSdk`) | `js/vir-runtime.js` / `js/vir-runtime-node.js` | `prepareRuntime` (owned programs from bytes and worker handoff via `PreparedRuntime.share()`; [RESOURCE_LIFETIME.md](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)), `createVirRuntime`, `createVirRuntimeFactory`, `VirRuntimeFactory` |
 | Host-binding factories | `js/vir-host-bindings.js`, `js/vir-react-host-bindings.js` | Built-in browser & React 19 provider factories (`vir-react-host-bindings.js` imports `react`, `react-dom`, `react-dom/client`) |
 
 Checkout / mapped-package specifiers (private npm package; not on npmjs):

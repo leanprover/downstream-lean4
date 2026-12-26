@@ -10,7 +10,8 @@ Author: Emilio J. Gallego Arias
 import {
   createVirImports, createVirRuntime, createVirRuntimeFactory, prepareRuntime, VirRuntimeFactory,
   LeanArgumentError, LeanError, ProgramCreationError,
-  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings, type VirRuntime,
+  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings,
+  type PreparedRuntime, type SharedPreparedRuntime, type VirRuntime,
 } from "SDK/vir-runtime.js";
 import { createVirRuntime as createNodeRuntime } from "SDK/vir-runtime-node.js";
 import { createBrowserHostBindings, createHostLifecycle } from "SDK/vir-host-bindings.js";
@@ -140,6 +141,16 @@ export async function programs(runtimeManifest: unknown, wasmBytes: Bytes, signa
     // @ts-expect-error unknown phase
     if (phase === "download") return;
   }
+}
+
+export async function workerPreparation(
+  prepared: PreparedRuntime,
+  expectedRuntimeContentId: string,
+  worker: Worker,
+) {
+  const snapshot: SharedPreparedRuntime = prepared.share();
+  worker.postMessage({ preparedRuntime: snapshot });
+  return prepareRuntime({ preparedRuntime: snapshot, expectedRuntimeContentId });
 }
 type Bytes = Uint8Array | ArrayBuffer;
 

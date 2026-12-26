@@ -27,7 +27,7 @@ popup, or use Enter/Escape. Goal settings are local to each mounted panel.
 The current parity and API assessment is in examples/VirNativeInfoview/README.md.
 -/
 
-show_panel_widgets [local Lean.Vir.Infoview.widget with VirNativeInfoview.widgetProps]
+show_panel_widgets [local VirNativeInfoview.widget]
 
 section Playground
 

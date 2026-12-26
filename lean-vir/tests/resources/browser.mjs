@@ -196,6 +196,19 @@ inventory.set("owned-program-worker.js", {
   bytes: worker.outputFiles[0].contents,
   mediaType: "text/javascript",
 });
+const sdk = await build({
+  absWorkingDir: root,
+  entryPoints: ["web/src/vir-runtime.js"],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  write: false,
+});
+inventory.set("sdk/vir-runtime.js", {
+  bytes: sdk.outputFiles[0].contents,
+  mediaType: "text/javascript",
+});
 for (const [path, { bytes }] of inventory) {
   const destination = join(output, "site", path);
   await mkdir(resolve(destination, ".."), { recursive: true });
@@ -1087,6 +1100,63 @@ try {
   for (const suffix of ["/runtime/bundle.json", "/program.virres", "/runtime/runtime.wasm"])
     assert.equal(sharedRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
   outcomes.push("shared prepared assets: one download, two real worker calls and disposal without fetching, hashing or compiling PASS");
+  const preparedRuntimeStart = requests.length;
+  const preparedRuntimeWorkers = await evaluate(cdp, `(async () => {
+    const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const setUrl = new URL('worker-input/set.json', location.href);
+    const [runtimeManifest, wasmBytes, packageSet] = await Promise.all([
+      fetch('runtime/bundle.json').then(response => response.json()),
+      readBytes('runtime/runtime.wasm'),
+      fetch(setUrl).then(response => response.json()),
+    ]);
+    const irPackageSet = await Promise.all(packageSet.packages.map(member =>
+      readBytes(new URL(member.path, setUrl))));
+    const { prepareRuntime } = await import('./sdk/vir-runtime.js');
+    const originalCompile = WebAssembly.compile;
+    let compileCalls = 0;
+    WebAssembly.compile = (...args) => { compileCalls++; return originalCompile(...args); };
+    let prepared;
+    try {
+      prepared = await prepareRuntime({
+        wasmBytes, runtimeManifest,
+        expectedRuntimeContentId: ${JSON.stringify(runtime.contentId)},
+      });
+    } finally {
+      WebAssembly.compile = originalCompile;
+    }
+    async function runWorker() {
+      const worker = new Worker(new URL('owned-program-worker.js', location.href), {type: 'module'});
+      const snapshot = prepared.share();
+      let timeout;
+      try {
+        return await new Promise((resolve, reject) => {
+          timeout = setTimeout(() => reject(new Error('prepared runtime worker timeout')), 30000);
+          worker.onerror = event => reject(new Error(event.message));
+          worker.onmessageerror = () => reject(new Error('prepared runtime worker message error'));
+          worker.onmessage = ({data}) => data.ok ? resolve(data.result) : reject(new Error(JSON.stringify(data.error)));
+          worker.postMessage({
+            preparedRuntime: snapshot,
+            expectedRuntimeContentId: ${JSON.stringify(runtime.contentId)},
+            irPackageSet,
+          });
+        });
+      } finally {
+        clearTimeout(timeout);
+        worker.terminate();
+      }
+    }
+    const results = await Promise.all([runWorker(), runWorker()]);
+    return { compileCalls, results };
+  })()`);
+  assert.deepEqual(preparedRuntimeWorkers, {
+    compileCalls: 1,
+    // Both workers must match the independent byte-based preparation above.
+    results: [ownedWorker, ownedWorker],
+  });
+  const preparedRuntimeRequests = requests.slice(preparedRuntimeStart);
+  for (const suffix of ["/runtime/bundle.json", "/runtime/runtime.wasm"])
+    assert.equal(preparedRuntimeRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
+  outcomes.push("prepared runtime handoff: one verified compile, two real workers with isolated Lean instances, worker-side compile/fetch/hash disabled PASS");
   const localPreparedStart = requests.length;
   const localPreparedPrograms = await evaluate(cdp, `(async () => {
     const { prepareProgramAssets, createProgram } = await import('./runtime/runtime.js');

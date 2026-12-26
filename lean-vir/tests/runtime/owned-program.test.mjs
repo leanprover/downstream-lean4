@@ -240,7 +240,7 @@ test("owned programs verify bytes, share only their module and restrict the faca
   );
   assert.throws(() => a.call("Dependency.hidden"), /unknown program export/);
   assert.equal(h.state.modules[0], h.state.modules[1]);
-  assert.deepEqual(Object.keys(h.runtime), ["createProgram"]);
+  assert.deepEqual(Object.keys(h.runtime), ["share", "createProgram"]);
   assert.ok(Object.isFrozen(h.runtime));
   h.state.runtimes[0].failure = new Error("fatal");
   assert.equal(a.status, "failed");
@@ -406,10 +406,75 @@ test("preparation resolves to a ready creator without fetching or initializing h
   assert.equal(typeof pending.then, "function");
   assert.equal(pending.createProgram, undefined);
   const prepared = await pending;
-  assert.deepEqual(Object.keys(prepared), ["createProgram"]);
+  assert.deepEqual(Object.keys(prepared), ["share", "createProgram"]);
   assert.ok(Object.isFrozen(prepared));
   assert.equal(providers, 0);
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("prepared runtimes share a verified module, check identity again and allow snapshot retry", async () => {
+  const h = await fixture();
+  const wrongSnapshot = h.runtime.share();
+  await assert.rejects(
+    prepareRuntime({
+      preparedRuntime: wrongSnapshot,
+      expectedRuntimeContentId: "0".repeat(64),
+    }),
+    (error) => error.phase === "integrity" && /selected runtime content identity/.test(error.cause.message),
+  );
+  assert.equal(h.state.initialized, 0);
+
+  const wrongProtocol = structuredClone(h.runtime.share());
+  wrongProtocol.protocol = "other";
+  await assert.rejects(
+    prepareRuntime({
+      preparedRuntime: wrongProtocol,
+      expectedRuntimeContentId: h.runtimeManifest.contentId,
+    }),
+    (error) => error.phase === "integrity",
+  );
+
+  const wrongCompatibility = structuredClone(h.runtime.share());
+  wrongCompatibility.compatibility.virVersion--;
+  await assert.rejects(
+    prepareRuntime({
+      preparedRuntime: wrongCompatibility,
+      expectedRuntimeContentId: h.runtimeManifest.contentId,
+    }),
+    (error) => error.phase === "compatibility",
+  );
+
+  await assert.rejects(
+    prepareRuntime({
+      preparedRuntime: h.runtime.share(),
+      expectedRuntimeContentId: h.runtimeManifest.contentId,
+      wasmBytes: wasm,
+      runtimeManifest: h.runtimeManifest,
+    }),
+    TypeError,
+  );
+  const stopped = new Error("stop before snapshot adoption");
+  await assert.rejects(
+    prepareRuntime({
+      preparedRuntime: h.runtime.share(),
+      expectedRuntimeContentId: h.runtimeManifest.contentId,
+      signal: AbortSignal.abort(stopped),
+    }),
+    (error) => error.name === "AbortError" && error.cause === stopped,
+  );
+
+  const adopted = await prepareRuntime({
+    preparedRuntime: h.runtime.share(),
+    expectedRuntimeContentId: h.runtimeManifest.contentId,
+  });
+  assert.ok(Object.isFrozen(adopted));
+  assert.deepEqual(Object.keys(adopted), ["share", "createProgram"]);
+  assert.equal(h.state.initialized, 0);
+  const program = await adopted.createProgram({ irPackageSet: [packageBytes()], expectedExports: expected() });
+  assert.equal(program.call("Root.run"), 42n);
+  program.dispose();
+  assert.equal(h.state.initialized, 1);
+  assert.equal(h.state.disposed, 1);
 });
 
 for (const [label, prepare] of [["browser", prepareRuntime], ["Node", prepareNodeRuntime]]) {

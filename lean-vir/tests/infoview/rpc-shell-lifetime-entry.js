@@ -7,7 +7,7 @@ import { countLiveCallbacks } from "../support/lean-ownership.js";
 
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { RpcSessions, Widget_getWidgets } from "@leanprover/infoview-api";
+import { RpcSessions, Widget_getWidgetSource, Widget_getWidgets } from "@leanprover/infoview-api";
 import { EditorConnection, EditorContext } from "@leanprover/infoview";
 import VirInfoviewWidget from "../../web/app/vir-infoview-widget.js";
 import { describeError, until, withCleanup } from "./rpc-test-support.js";
@@ -201,6 +201,7 @@ async function run() {
     const baseDescriptor = await generatedProps(a, config.a, "Vir.Fixtures.RegisteredLifetime.createComponent");
     const entry = baseDescriptor.irPackage.entry;
     function renderWidget(session, position, entryName = entry, {
+      Component = VirInfoviewWidget,
       wasmPath,
       setupHint = "",
       editorConnection = editor,
@@ -210,11 +211,9 @@ async function run() {
       return React.act(async () =>
         root.render(
           React.createElement(inheritedContext.Provider, { value: inheritedContextValue },
-          React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(VirInfoviewWidget, {
-            wasmPath,
-            irPackage,
+          React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(Component, {
             pos: { uri: config.uri, ...position },
-            setupHint,
+            ...(Component === VirInfoviewWidget ? { wasmPath, irPackage, setupHint } : {}),
           }))),
         ),
       );
@@ -268,7 +267,7 @@ async function run() {
     }
     async function generatedProps(session, position, entry) {
       const result = await Widget_getWidgets(session, position);
-      const props = result.widgets.find((widget) => widget.props.irPackage.entry === entry)?.props;
+      const props = result.widgets.find((widget) => widget.props.irPackage?.entry === entry)?.props;
       check(typeof props?.irPackage.fingerprint === "string", `generated fingerprint for ${entry}: ${JSON.stringify(result)}`);
       return props;
     }
@@ -381,9 +380,34 @@ async function run() {
     }
 
     const reads = method => calls.filter(call => call.params.method === "Lean.Vir.Infoview." + method);
-    const first = await mount(a, config.a);
+    // Resolve the two imports as the Infoview does, keeping React and the
+    // instrumented shell shared with the rest of this test.
+    const { widgets } = await Widget_getWidgets(a, config.a);
+    const bare = widgets.find(w => w.id === "Vir.Fixtures.RegisteredLifetime.widget");
+    const shell = widgets.find(w => w.props.irPackage?.entry === entry);
+    check(bare && shell && !bare.props.irPackage, `bare panel registration: ${JSON.stringify(widgets)}`);
+    const { sourcetext } = await Widget_getWidgetSource(a, config.a, bare.javascriptHash);
+    const shellSpecifier = `widget_module:hash,${shell.javascriptHash}`;
+    check(sourcetext.includes(shellSpecifier), "generated panel imports the shared shell");
+    globalThis.__rpcShell.modules = { React, VirInfoviewWidget };
+    const map = document.createElement("script");
+    map.type = "importmap";
+    map.textContent = JSON.stringify({ imports: {
+      react: "data:text/javascript,export const {createElement} = globalThis.__rpcShell.modules.React",
+      [shellSpecifier]: "data:text/javascript,export default globalThis.__rpcShell.modules.VirInfoviewWidget",
+    } });
+    document.head.append(map);
+    const url = URL.createObjectURL(new Blob([sourcetext], { type: "text/javascript" }));
+    let Component;
+    try {
+      ({ default: Component } = await import(url));
+    } finally {
+      URL.revokeObjectURL(url);
+      delete globalThis.__rpcShell.modules;
+    }
+    const first = await mount(a, config.a, entry, { Component });
     check(reads("readRuntime").length === 1 && reads("readAsset").length === 0,
-      "an omitted path uses only the embedded runtime RPC");
+      "the bare panel uses only the embedded runtime RPC");
     check(first.contexts.length > 0 && first.contexts.every((value) => value === inheritedContextValue),
       "Lean render inherits an arbitrary outer context without a shell bridge");
     const unmounted = await pendingPair(first, a, "unmount");
@@ -405,7 +429,7 @@ async function run() {
 
     const previous = await mount(a, config.a, entry, baseDescriptor);
     check(reads("readAsset").length === 1 && reads("readRuntime").length === 1,
-      "the generated disk path reads only the project asset");
+      "an explicit disk path reads only the project asset");
     const refreshed = await pendingPair(
       previous,
       a,

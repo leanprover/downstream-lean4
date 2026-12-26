@@ -522,7 +522,7 @@ async function loadWasmSource(rpcSession, path) {
   } catch (cause) {
     throw new Error(
       "VIR widget has no wasmPath and Lean.Vir.Infoview.readRuntime failed. " +
-      "Import Vir.Infoview.Runtime and restart the Lean server, or set wasmPath.",
+      "Import Vir.Infoview and restart the Lean server, or set wasmPath.",
       { cause },
     );
   }

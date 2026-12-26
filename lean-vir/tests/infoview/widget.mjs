@@ -268,7 +268,7 @@ await assert.rejects(loadWasmModule({
   },
 }), {
   cause: missingMethod,
-  message: /readRuntime failed.*Import Vir\.Infoview\.Runtime and restart the Lean server, or set wasmPath/,
+  message: /readRuntime failed.*Import Vir\.Infoview and restart the Lean server, or set wasmPath/,
 });
 assert.deepEqual(attemptedMethods, ["Lean.Vir.Infoview.readRuntime"]);
 await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, contentId: "0".repeat(64) })),

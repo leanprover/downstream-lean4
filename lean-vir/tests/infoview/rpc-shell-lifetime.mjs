@@ -39,7 +39,7 @@ function replaceOnce(source, before, after) {
 async function main() {
   // No copied Lean program or simulated package: the server imports these exact
   // existing fixtures and the real shell invokes buildIRPackage without polling.
-  run(["build", "VirInfoviewRuntime", "+ShellLifetime", "+tutorials.RpcReferenceWidget"]);
+  run(["build", "VirInfoview", "+ShellLifetime", "+tutorials.RpcReferenceWidget"]);
   for (const fixture of [
     "fixtures/infoview/RpcBrowserServer",
   ]) {

@@ -267,7 +267,7 @@ unsafe def rejectNonModuleSnapshot : IO Unit := do
   expectPathError "/tmp/demo-host.irpkg"
   expectPathError "web/../lakefile.lean"
   expect "authoring widget has an elaborated fingerprint" (!widgetProps.irPackage.fingerprint.isEmpty)
-  expect "authoring widget wasm path" (widgetProps.wasmPath == Lean.Vir.Infoview.WidgetProps.defaultWasmPath)
+  expect "authoring widget uses the embedded runtime" (widgetProps.wasmPath.isEmpty && widgetProps.setupHint.isEmpty)
   expectAuthoringPackage widgetProps.irPackage
   expect "IR decl hash tracks body literals" <|
     Lean.Vir.Infoview.irDeclHash (smokeDecl "before") !=
