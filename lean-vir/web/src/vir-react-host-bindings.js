@@ -65,7 +65,7 @@ const REACT_BINDINGS = Object.freeze({
 
 export function createBrowserReactHostBindings(lifecycle) {
   return {
-    ...createReactRootHostBindings(lifecycle, ReactDOMClient.createRoot),
+    ...createReactRootHostBindings(lifecycle, ReactDOMClient.createRoot, ReactDOMClient.hydrateRoot),
     ...REACT_BINDINGS,
   };
 }

@@ -89,7 +89,8 @@ before switching revisions.
 
 Pick the narrowest check for your change ([package.json](../package.json) owns
 exact definitions). Broad `npm test` includes `test:runtime`'s browser group
-(`browser-navigation`, `abortable-effects`, `react-portal-prefix`), but resource
+(`browser-navigation`, `abortable-effects`, `react-portal-prefix`,
+`react-lean-ref`, `react-hydrate-root`), but resource
 and Pages browser checks run separately.
 
 - **Docs / mailbox / quiet runner:** `npm run check:docs`, `npm run test:mailbox`,
@@ -144,7 +145,7 @@ Tests: `npm run test:quiet`.
 | --- | --- | --- |
 | Resource loader, worker sharing & WebGL2 | `npm run test:resources:descriptor`, `npm run test:resources:browser` | Browser test needs release Wasm + Chromium (SwiftShader). |
 | Authored Quickstart tutorial | `npm run test:quickstart:browser` | Export `VIR_RUNTIME_PACK` for unpublished revisions. |
-| Runtime runner & smokes | `npm run test:runtime:unit`, `test:runtime:pure`, `test:runtime:lean`, `test:runtime -- --group browser` | `unit` needs no artifacts; `browser` runs `browser-navigation`, `abortable-effects`, `react-portal-prefix` (needs Chromium + `VIR_RUNTIME_PACK`). |
+| Runtime runner & smokes | `npm run test:runtime:unit`, `test:runtime:pure`, `test:runtime:lean`, `test:runtime -- --group browser` | `unit` needs no artifacts; `browser` runs `browser-navigation`, `abortable-effects`, `react-portal-prefix`, `react-lean-ref`, `react-hydrate-root` (needs Chromium + `VIR_RUNTIME_PACK`). |
 | Infoview shell & snapshots | `npm run test:infoview`, `npm run test:tutorials` | Export `VIR_RUNTIME_PACK`; see [Infoview browser checks](#infoview-rpc-and-lifetime-checks). |
 | React hooks, refs, `useId` & component identity | `npm run build:demo-package && CHROMIUM=/path/to/chromium node tests/browser/react-lifetimes.mjs` | Matching `vir-upstream.wasm` + `VIR_RUNTIME_PACK` (no site build). |
 | Site & SDK/local archives | `npm run test:site`, [Browser Smoke](#browser-smoke) | Full `build:site` + Chromium. |

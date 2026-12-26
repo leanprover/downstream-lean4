@@ -22,6 +22,36 @@ together. A previously documented API alone is not a reason to retain it.
 Applications must refresh their build and deployed assets together; see
 [matching runtime assets](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
 
+Follow three rules for Lean↔JavaScript conversions in `Vir`:
+
+1. **No implicit O(n) conversions.** Do not add coercions (`Coe*`) whose cost
+   grows with the value, such as from `String`, `ByteArray`, `Array`, or `List`.
+   Coercions that only wrap an existing JavaScript handle (such as `BodyInit`,
+   `BlobPart`, or `RequestTarget`) are fine. Callers write conversions
+   explicitly (`← text.toJs`, `← js#[foo, bar]`, `← Js.Uint8Array.ofBytes`).
+2. **Ordinary constructors and operations stay close to native JS.** Functions
+   such as `Headers.create`, `URLSearchParams.create`, `FormData.create`,
+   `Blob.create`, and `fetch` take JavaScript types (or zero arguments paired
+   with `.append`/`.set`), never Lean `String`, `ByteArray`, or `Array`
+   containers. Helpers that copy or iterate Lean data must state the conversion
+   in their name (`Blob.ofString`, `Blob.ofBytes`, `Js.Array.ofArray`,
+   `Js.Uint8Array.ofBytes`) and must not allocate nested throwaway `Js.Array`s
+   when direct `.append` or `js#[...]` avoids them. Auxiliary options on
+   explicit converters still take JavaScript types (such as `Blob.ofString`'s
+   optional MIME `type : Option Js.String`).
+3. **Bounded constant keys and enum tags are separate from caller conversions.**
+   Small O(1) internal key/enum string conversions in wrappers such as `fetch`
+   and `addEventListener` are kept simple for now and tracked separately as a
+   future runtime/codegen optimization once core infrastructure stabilizes.
+
+`BindingApi.lean` carries targeted regression tripwires scanning imported
+`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`
+parameters (Rule 2) for costly Lean source heads (these are targeted regression
+checks, not a general cost analyzer, and do not scan separate Infoview or
+resource libraries). Element, selector and event names still take a Lean
+`String` because a literal selects the result type (computed `String` selectors
+and event names remain a known gap under that exception).
+
 For each new required input, explain who produces it, how a public caller
 obtains it, and where ownership transfers. Examples should work through that
 producer's ordinary workflow. Derive test expectations from the documented

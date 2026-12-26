@@ -190,6 +190,8 @@ function checkRoots(service) {
   assert.equal(plain.options, undefined);
   assert.equal(prefixed.container, container);
   assert.deepEqual(prefixed.options, { identifierPrefix: "widget-" });
+  // Minimal react-dom/client stubs that export only createRoot omit react.root.hydrate.
+  assert.equal(Object.hasOwn(bindings, "react.root.hydrate"), false);
   bindings["react.root.unmount"](plain);
   bindings["react.root.unmount"](prefixed);
 }

@@ -467,7 +467,7 @@ try {
         [...program.call('Vir.Resources.Test.fetchRequests', address, url, form, headers, bytes.buffer, view, signal, slow)]);
       const post = (body, rest) => [url, { method: 'POST', body, ...rest }];
       const js = await record((signal, slow) => [
-        [address], [address, { method: 'DELETE' }],
+        [address], [address, { integrity: '' }], [address, { method: 'DELETE' }],
         post('{"é":1}', { headers: pairs, signal }),
         post(new FormData(form)), post(data(), { headers }),
         [url, { method: 'PUT', body: new URLSearchParams([['q', 'a b&c'], ['q', 'é']]), headers: new Headers(pairs.slice(1)) }],
@@ -477,7 +477,7 @@ try {
         [url, { credentials: 'include', mode: 'same-origin', cache: 'reload', redirect: 'error', keepalive: true, priority: 'high', integrity: 'sha256-AAAA' }],
         post(files()), [url, { referrer: '' }],
         [url, { referrer: address + '/from', referrerPolicy: 'unsafe-url' }], [url, { referrerPolicy: 'no-referrer' }],
-        [url, { body: 'x' }], [url, { headers: [['not valid', '1']] }],
+        [url, { body: 'x' }], [url, { method: 'not valid' }],
         [address + '/missing'], [address + '/slow', { signal: slow }],
       ].map(args => fetch(...args).then(response => {
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -498,16 +498,16 @@ try {
       return { lean, js, objects, response };
     } finally { globalThis.fetch = nativeFetch; program.dispose(); }
   })()`);
-  assert.equal(typedFetch.js.results.length, 22);
+  assert.equal(typedFetch.js.results.length, 23);
   assert.deepEqual(typedFetch.lean.results, typedFetch.js.results);
   assert.deepEqual(typedFetch.lean.options, typedFetch.js.options);
   const failures = typedFetch.js.results.filter(result => typeof result === "string").map(result => result.split(":")[0]);
   assert.deepEqual(failures, ["TypeError", "TypeError", "TypeError", "HTTP 404", "AbortError"]);
-  assert.match(typedFetch.js.results[3].body, /filename="a\.txt"/u);
+  assert.match(typedFetch.js.results[4].body, /filename="a\.txt"/u);
   assert.deepEqual(typedFetch.objects, ["1, 2", "b, c", null, true, "a=1&a=3&b=2&c=%C3%A9+", ["1", "3"], null, 4,
-    true, "text/x", 3, "hé", true]);
-  assert.match(typedFetch.js.results[14].body, /filename="blob"[^]*filename="\u00c3\u00a9\.csv"[^]*filename="b\.csv"/u);
-  assert.deepEqual(typedFetch.js.results.slice(15, 18).map(({ referer }) => referer?.replace(/^.*\//u, "/")), [undefined, "/from", undefined]);
+    true, "text/x", 3, "hé", true, 0, "", "!hé"]);
+  assert.match(typedFetch.js.results[15].body, /filename="blob"[^]*filename="\u00c3\u00a9\.csv"[^]*filename="b\.csv"/u);
+  assert.deepEqual(typedFetch.js.results.slice(16, 19).map(({ referer }) => referer?.replace(/^.*\//u, "/")), [undefined, "/from", undefined]);
   assert.deepEqual(typedFetch.response.lean, typedFetch.response.js);
   assert.deepEqual(typedFetch.response.js.slice(3, 10), [true, "Changed", "basic", "3 [104, 195, 169]", "3 [104, 195, 169]", "text/x", "hé"]);
   assert.equal(typedFetch.response.js[0], "yes");

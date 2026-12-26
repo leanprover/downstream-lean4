@@ -311,13 +311,14 @@ end Test\n`;
   }
 });
 
-// `BodyInit` in Vir/Browser/Fetch.lean is written by hand, so an upgrade must not add an arm silently.
+// `BodyInit`, `BlobPart`, and `RequestTarget` in Vir/Browser/Fetch.lean are written by hand,
+// so a TypeScript upgrade must not add an arm silently (`headers` accepts only `Headers`).
 test("the hand-written fetch argument types cover the TypeScript unions", async () => {
   const text = await readFile(resolve(repositoryRoot, "node_modules/typescript/lib/lib.dom.d.ts"), "utf8");
   const alias = (name) => new RegExp(`^type ${name} = (.*);$`, "mu").exec(text)?.[1];
   assert.equal(alias("BodyInit"), "ReadableStream | XMLHttpRequestBodyInit");
   assert.equal(alias("XMLHttpRequestBodyInit"), "Blob | BufferSource | FormData | URLSearchParams | string");
+  assert.equal(alias("BlobPart"), "BufferSource | Blob | string");
   assert.equal(alias("BufferSource"), "ArrayBufferView<ArrayBuffer> | ArrayBuffer");
-  assert.equal(alias("HeadersInit"), "[string, string][] | Record<string, string> | Headers");
   assert.equal(alias("RequestInfo"), "Request | string");
 });

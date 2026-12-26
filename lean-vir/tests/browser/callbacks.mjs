@@ -256,7 +256,6 @@ const throwCases = `{
   "browser.location.replace": ({ frame }) => [frame.location, "http://["],
   "browser.url.create": () => ["/path", "not a base"],
   "browser.url.createAbsolute": () => ["not a url"],
-  "browser.headers.create": () => [[["a b", "x"]]],
   "browser.headers.append": () => [new Headers(), "a", "line\\nbreak"],
   "browser.headers.delete": () => [new Headers(), "a b"],
   "browser.headers.get": () => [new Headers(), "a b"],

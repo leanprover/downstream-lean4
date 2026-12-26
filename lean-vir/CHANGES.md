@@ -1,12 +1,34 @@
 # unreleased
 ------------------------------
 
+ - [browser] Make requests with `fetch (← js#"/api") (method := .post)
+   (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
+   options are checked by Lean, native constructors stay close to JS
+   (`Headers.create`, `URLSearchParams.create`, `Blob.create`), and conversions
+   from Lean text and bytes are explicit (`String.toJs`,
+   `Js.Uint8Array.ofBytes`, `Blob.ofString`, `Blob.ofBytes`). Invalid header
+   names or values throw synchronously in `Headers.append`/`set` rather than
+   rejecting `fetch`. Use `Fetch.fetchWithInit url init` (replacing v4.37.1's
+   `Fetch.fetch url (.ofJs init)`) for custom HTTP verbs or raw option objects
+   (#399, #411).
+ - [react] Hydrate server-rendered roots with `React.Root.hydrate`, supporting
+   per-root `identifierPrefix` and an optional guarded `onRecoverableError`
+   callback that preserves the original JavaScript error value and skips entry
+   after program retirement. Existing hosts that do not expose `hydrateRoot`
+   keep working when hydration is unused (#408).
+ - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
+   skips both callbacks once the signal aborts or the runtime is disposed,
+   fulfilling the returned promise with `undefined` while keeping
+   `promise.then(f, g)` semantics and exact live rejections (#407).
  - [infoview] Import `Vir.Infoview.Runtime` and omit `wasmPath` to serve
    Wasm directly from the runtime pack. Explicit paths still load project files
    (#406).
  - [js] Loop over a `Js.Array`, `Js.NodeList` or `DOMRectList` directly, with
    `for img in ← root.querySelectorAll "img" do ...`. As with `for...of`, the
    loop sees changes that its body makes to the list (#404).
+ - [resources] Import `Vir.Resources.Members` to read ordered IR files with
+   `Bundle.programMembers` and the runtime ID, descriptor and Wasm file with
+   `Bundle.runtimePayload` directly from embedded bundles (#410).
  - [browser] `querySelectorAll "img"` and `createElementNS` with the SVG or HTML
    namespace now give typed elements, as in TypeScript. `addEventListener` takes
    `(once := true)` and `(passive := true)`, and `(← Performance.current).now`
@@ -20,12 +42,7 @@
  - [infoview] A custom widget module that imports VIR's widget can take
    `prepareRuntime` and the error classes from it, to open more programs
    without bundling a second copy of VIR's JavaScript loader (#403).
- - [browser] Make requests with `fetch url (method := "POST") (body := text)`.
-   Options are named and checked. The body can be text, bytes, `FormData`,
-   `URLSearchParams` or a `Blob`, and headers are pairs or `Headers`, which all
-   have Lean bindings now. The previous `Fetch.fetch url (.ofJs init)` is
-   `Fetch.fetchWithInit url init`, where `init` is a `Js.Object`. Without
-   options, use `fetch url`. `querySelector "form"` gives an `HTMLFormElement` (#399).
+ - [browser] `querySelector "form"` gives an `HTMLFormElement` (#399).
  - [browser] Chain promises with `promise.then fun value => ...` and
    `promise.catch fun e => ...`, as in JavaScript. The callback is an ordinary
    Lean function that returns a JavaScript value, a promise or nothing. They

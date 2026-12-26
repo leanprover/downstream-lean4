@@ -470,7 +470,6 @@
       "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse", "names": ["SyntaxError"]},
       "browser.url.create": {"failure": "a TypeError for a URL or base that does not parse", "names": ["TypeError"]},
       "browser.url.createAbsolute": {"failure": "a TypeError for a URL that does not parse", "names": ["TypeError"]},
-      "browser.headers.create": {"failure": "a TypeError for an invalid header name or value", "names": ["TypeError"]},
       "browser.headers.append": {"failure": "a TypeError for an invalid header name or value, or for the headers of a fetched response", "names": ["TypeError"]},
       "browser.headers.delete": {"failure": "a TypeError for an invalid header name, or for the headers of a fetched response", "names": ["TypeError"]},
       "browser.headers.get": {"failure": "a TypeError for an invalid header name", "names": ["TypeError"]},
@@ -814,22 +813,22 @@
       },
       {
         "id": "browser.headers.create", "group": "headers", "target": "browser.headers.create",
-        "lean": "Lean.Vir.Browser.Internal.createHeaders", "marker": "vir_js",
-        "reason": "Constructs Headers from an array of name and value pairs.",
+        "lean": "Lean.Vir.Browser.Headers.create", "marker": "vir_js",
+        "reason": "Constructs an empty Headers object.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "Headers", "semantics": "preserving"},
         "access": {"kind": "new", "constructor": "Headers"},
         "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [{"name": "init", "type": {"lean": "Lean.Vir.Js.Array (Lean.Vir.Js.Array Lean.Vir.Js.String)", "representation": "js-resource"}}],
+        "arguments": [],
         "result": {"type": {"lean": "Headers", "representation": "js-resource"}}
       },
       {
         "id": "browser.urlSearchParams.create", "group": "url-search-params", "target": "browser.urlSearchParams.create",
-        "lean": "Lean.Vir.Browser.Internal.createURLSearchParams", "marker": "vir_js",
-        "reason": "Constructs URLSearchParams from an array of name and value pairs.",
+        "lean": "Lean.Vir.Browser.URLSearchParams.create", "marker": "vir_js",
+        "reason": "Constructs an empty URLSearchParams object.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "URLSearchParams", "semantics": "preserving"},
         "access": {"kind": "new", "constructor": "URLSearchParams"},
         "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [{"name": "init", "type": {"lean": "Lean.Vir.Js.Array (Lean.Vir.Js.Array Lean.Vir.Js.String)", "representation": "js-resource"}}],
+        "arguments": [],
         "result": {"type": {"lean": "URLSearchParams", "representation": "js-resource"}}
       },
       {
@@ -885,11 +884,11 @@
       {
         "id": "browser.blob.create", "group": "blob", "target": "browser.blob.create",
         "lean": "Lean.Vir.Browser.Internal.createBlob", "marker": "vir_js",
-        "reason": "Constructs a Blob from native parts and options.",
+        "reason": "Constructs a Blob from native parts and optional options.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "Blob", "semantics": "preserving"},
         "access": {"kind": "new", "constructor": "Blob"},
         "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [{"name": "parts", "type": {"lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}],
+        "arguments": [{"name": "parts", "type": {"lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object", "representation": "js-resource"}}],
         "result": {"type": {"lean": "Blob", "representation": "js-resource"}}
       },
       {

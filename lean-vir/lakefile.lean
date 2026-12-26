@@ -61,8 +61,8 @@ lean_lib VirResourceCore where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral, .one `Vir.Resources, .one `Vir.Resources.Types,
     .one `Vir.Resources.Validate, .one `Vir.Resources.Site, .one `Vir.Resources.Pack,
-    .one `Vir.Resources.Build, .one `Vir.Resources.Program, .one `Vir.NativePayload,
-    .one `Vir.Release]
+    .one `Vir.Resources.Members, .one `Vir.Resources.Build, .one `Vir.Resources.Program,
+    .one `Vir.NativePayload, .one `Vir.Release]
 
 @[default_target]
 lean_lib VirResourceEmbed where

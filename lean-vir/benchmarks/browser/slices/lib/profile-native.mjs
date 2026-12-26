@@ -27,6 +27,15 @@ function which(cmd) {
 }
 
 /**
+ * Parse the reported sample weight from `lean-profile-skill`'s
+ * `summarize_profile.py` header (e.g. `perf script, weight 1,234: ...`).
+ */
+export function parsePerfSkillWeight(skillOut) {
+  const match = String(skillOut).match(/^perf script,\s*weight\s+([0-9][0-9,]*)(?![.,0-9])/m);
+  return match ? Number(match[1].replaceAll(",", "")) : null;
+}
+
+/**
  * Parse `perf report --stdio --no-children --percent-limit 0.5` output into
  * structured top-N self symbol rows.
  */
@@ -170,8 +179,7 @@ export async function captureNativeProfile({
         [candidateSkillScript, perfScriptPath],
         { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
       );
-      const weightMatch = skillOut.match(/\btotal[_\s]+weight\s*[:=]\s*([0-9]+)/i);
-      const parsedWeight = weightMatch ? Number(weightMatch[1]) : null;
+      const parsedWeight = parsePerfSkillWeight(skillOut);
       if (parsedWeight !== null && parsedWeight <= 1 && topSelf.length > 1) {
         skillSummaryNote =
           "summarize_profile.py reported trivial total weight on perf script output; kept self-only report";

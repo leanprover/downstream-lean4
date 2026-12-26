@@ -623,7 +623,7 @@ assert.deepEqual(reactDomRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(reactDomRoot?.findingStatus, "none");
-assert.equal(reactDomRoot?.summary.roadmap, 5);
+assert.equal(reactDomRoot?.summary.roadmap, 6);
 const dismissLayer = generatedOperations.find(op => op.host.target === "browser.event.addDismissLayer");
 assert.equal(dismissLayer?.activeEffect, "register");
 assert.equal(dismissLayer?.semantics.relation, "vir-owned");
@@ -634,6 +634,16 @@ assert.equal(reactRootPrefix?.protocol.upstreamRelation.accessor, undefined);
 assert.equal(reactRootPrefix?.activeEffect, "register");
 assert.deepEqual(reactRootPrefix?.arguments.map((argument) => argument.type), [
   "Lean.Vir.Browser.Element", "Lean.Vir.Js.String",
+]);
+const reactRootHydrate = reactDomRoot?.generatedOperations.find((operation) =>
+  operation.host.target === "react.root.hydrate");
+assert.equal(reactRootHydrate?.protocol.upstreamRelation.member, "hydrateRoot");
+assert.equal(reactRootHydrate?.activeEffect, "register");
+assert.deepEqual(reactRootHydrate?.arguments.map((argument) => argument.type), [
+  "Lean.Vir.Browser.Element",
+  "Lean.Vir.React.Node",
+  "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String",
+  "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)",
 ]);
 const reactPortal = roots.find((root) => root.library === "react" && root.id === "react-dom-portal");
 assert.equal(reactPortal?.generatedOperations[0]?.typescript.member, "createPortal");
@@ -647,11 +657,15 @@ assert.equal(reactRootRenderCoverage?.status, "preserving");
 assert.deepEqual(reactRootRenderCoverage?.relations, ["preserving"]);
 assert.ok(!(reactDomRoot?.generatedOperations ?? []).some((operation) =>
   operation.host.target === "react.root.render"));
-assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "hydrateRoot"));
 assert.equal(
-  reactDomRoot?.roadmap.find((entry) => entry.typescript === "hydrateRoot")?.scope,
-  "symbol",
+  reactDomRoot?.coverage.members.find((member) => member.id === "hydrateRoot")?.status,
+  "protocol-linked",
 );
+assert.deepEqual(
+  reactDomRoot?.coverage.members.find((member) => member.id === "hydrateRoot")?.generation.targets,
+  ["react.root.hydrate"],
+);
+assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "HydrationOptions.formState"));
 assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "RootOptions.onCaughtError"));
 const prefixOption = reactDomRoot.coverage.members.find((member) =>
   member.id === "RootOptions.identifierPrefix");

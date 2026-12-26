@@ -129,6 +129,21 @@
         "result": { "type": { "lean": "Lean.Vir.React.Root", "representation": "js-resource" } }
       },
       {
+        "id": "react.root.hydrate", "group": "react-dom-root", "target": "react.root.hydrate",
+        "lean": "Lean.Vir.React.Root.Internal.hydrate", "marker": "vir_js",
+        "reason": "Calls ReactDOMClient.hydrateRoot on an Element with initialChildren, optional HydrationOptions.identifierPrefix, and optional guarded HydrationOptions.onRecoverableError preserving the original JavaScript error value without entering Lean after program retirement.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "hydrateRoot", "semantics": "preserving" },
+        "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" },
+        "activeEffect": "register",
+        "arguments": [
+          { "name": "container", "type": { "lean": "Lean.Vir.Browser.Element", "representation": "js-resource" } },
+          { "name": "initialChildren", "type": { "lean": "Lean.Vir.React.Node", "representation": "js-resource" } },
+          { "name": "identifierPrefix", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource" } },
+          { "name": "onRecoverableError", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Lean.Vir.React.Root", "representation": "js-resource" } }
+      },
+      {
         "id": "react.synthetic-event.native-event", "group": "events", "target": "react.syntheticEvent.nativeEvent",
         "lean": "Lean.Vir.React.SyntheticEvent.nativeEvent", "marker": "vir_js",
         "reason": "Reads the exact underlying browser event from the supported React.SyntheticEvent<EventTarget, Event> view. The synthetic event itself is not a browser Event.",
@@ -414,7 +429,7 @@
     {
       "id": "react-dom-root",
       "title": "React DOM root",
-      "description": "Root creation with an optional explicit identifier prefix, rendering, and unmounting.",
+      "description": "Root creation and hydration with an optional explicit identifier prefix, guarded recoverable error callback, rendering, and unmounting.",
       "targets": ["react.root.*"],
       "lean": { "public": ["Lean.Vir.React.Root"] },
       "upstream": {
@@ -462,10 +477,11 @@
       ],
       "unsupported": [
         { "typescript": "RootOptions.onUncaughtError", "scope": "symbol", "note": "VIR does not expose a custom root error callback." },
-        { "typescript": "RootOptions.onRecoverableError", "scope": "symbol", "note": "VIR does not expose a custom root error callback." },
+        { "typescript": "RootOptions.onRecoverableError", "scope": "symbol", "note": "VIR does not expose a custom createRoot recoverable error callback." },
         { "typescript": "RootOptions.onCaughtError", "scope": "symbol", "note": "VIR does not expose a custom root error callback." },
-        { "typescript": "hydrateRoot", "scope": "symbol", "note": "Hydration is not exposed by the current VIR React surface." },
-        { "typescript": "HydrationOptions", "scope": "surface", "note": "Hydration options are paired with the unsupported hydration entry point." }
+        { "typescript": "HydrationOptions.formState", "scope": "symbol", "note": "Server-action form state hydration is not exposed by the current VIR React surface." },
+        { "typescript": "HydrationOptions.onUncaughtError", "scope": "symbol", "note": "VIR does not expose a custom hydration uncaught error callback." },
+        { "typescript": "HydrationOptions.onCaughtError", "scope": "symbol", "note": "VIR does not expose a custom hydration caught error callback." }
       ]
     },
     {

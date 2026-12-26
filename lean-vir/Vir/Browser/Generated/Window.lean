@@ -239,6 +239,10 @@ opaque set
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
+/-- Native protocol operation `browser.headers.create`. -/
+@[vir_js "browser.headers.create"]
+opaque create : DomM (Headers)
+
 end Headers
 
 namespace History
@@ -296,23 +300,11 @@ end History
 
 namespace Internal
 
-/-- Native protocol operation `browser.headers.create`. Throws a TypeError for an invalid header name or value. -/
-@[vir_js "browser.headers.create"]
-opaque createHeaders
-    (init : @& Lean.Vir.Js.Array (Lean.Vir.Js.Array Lean.Vir.Js.String)) :
-    DomM (Headers)
-
-/-- Native protocol operation `browser.urlSearchParams.create`. -/
-@[vir_js "browser.urlSearchParams.create"]
-opaque createURLSearchParams
-    (init : @& Lean.Vir.Js.Array (Lean.Vir.Js.Array Lean.Vir.Js.String)) :
-    DomM (URLSearchParams)
-
 /-- Native protocol operation `browser.blob.create`. -/
 @[vir_js "browser.blob.create"]
 opaque createBlob
     (parts : @& Lean.Vir.Js.Array Lean.Vir.Js.Any)
-    (options : @& Lean.Vir.Js.Object) :
+    (options : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
     DomM (Blob)
 
 /-- Native protocol operation `browser.fetch`. -/
@@ -741,6 +733,10 @@ opaque sort
 opaque toString
     (urlSearchParams : @& URLSearchParams) :
     DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.urlSearchParams.create`. -/
+@[vir_js "browser.urlSearchParams.create"]
+opaque create : DomM (URLSearchParams)
 
 /-- Native protocol operation `browser.urlSearchParams.parse`. -/
 @[vir_js "browser.urlSearchParams.parse"]

@@ -11,14 +11,6 @@ public import Vir.Package.Format
 public section
 namespace Vir.GeneratePackage
 
-inductive PackageSetMemberRole where
-  | dependency
-  | root
-
-def PackageSetMemberRole.label : PackageSetMemberRole → String
-  | .dependency => "dependency"
-  | .root => "root"
-
 namespace PackageSet
 
 /-- Emission metadata shared by package-set adapters; paths are relative to the

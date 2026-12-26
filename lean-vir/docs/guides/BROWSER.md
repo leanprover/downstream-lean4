@@ -146,26 +146,40 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   [guard queued callbacks](REACT.md#cancellation).
 - **Requests:** `fetch` takes its options by name:
   ```lean
-  let response ← fetch "/api/items" (method := "POST") (body := text) (signal := signal)
-    (headers := #[("Content-Type", "application/json")]) (credentials := .include)
+  let headers ← Headers.create
+  headers.set (← js#"Content-Type") (← js#"application/json")
+  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
+    (headers := headers) (credentials := .include) (signal := signal)
   let data ← response.then fun r => do
     if !(← r.getOk) then throw (.new "Request failed")
     r.json
   ```
-  The URL is a `String`, a `Js.String` or a `URL`. The body is a `String`, a
-  `ByteArray`, `FormData`, `URLSearchParams`, a `Blob`, or a JavaScript string or
-  buffer. Headers are name and value pairs or `Headers`. Fixed choices such as
-  `.include` are checked by Lean. VIR passes only the options that differ from
-  the browser's defaults. As in JavaScript, the promise resolves for any HTTP
-  status, so check `getOk`. `Fetch.fetchWithInit url init` takes the options as a
-  JavaScript object, which Lean does not check.
+  The URL is a `Js.String` or a `URL`. The body is a `Js.String`, `FormData`,
+  `URLSearchParams`, a `Blob`, or a JavaScript buffer. Copying Lean text or
+  bytes to JavaScript takes time, so `fetch` never does it for you. Write
+  `← text.toJs` or `← Js.Uint8Array.ofBytes bytes`. HTTP methods (`RequestMethod`,
+  such as `.post`) and other fixed choices such as `.include` are checked by
+  Lean. VIR forwards supplied optional values (`headers`, `body`, `signal`,
+  `integrity`, `referrer`) and enum or flag choices that differ from the
+  browser defaults. As in JavaScript, the promise resolves for any HTTP status,
+  so check `getOk`. `Fetch.fetchWithInit url init` takes custom HTTP verbs or
+  options as a JavaScript object, which Lean does not check.
   To send a form, find it with `root.querySelector "form"` and pass
-  `(body := ← FormData.ofForm form)`, which includes its files. Create the others with
-  `Headers.create #[(name, value)]`, `URLSearchParams.create #[(name, value)]`
-  and `Blob.ofString text (type := "text/csv")`. To add more fields, first write
-  `let data ← FormData.ofForm form`. `data.append` and `data.set` take a `Js.String`
-  or a `Blob`. To name the file, use `data.appendFile name blob filename` or
-  `data.setFile`.
+  `(body := ← FormData.ofForm form)`, which includes its files. Create empty
+  native containers with `Headers.create`, `URLSearchParams.create`, and
+  `FormData.create` (matching JavaScript's zero-argument constructors) and add
+  entries with `append` or `set` (or parse a query string with
+  `URLSearchParams.parse`). Build a `Blob` from native JavaScript parts with
+  `Blob.create (← js#[part1, part2]) (type := ← js#"text/csv")` (for mixed
+  part types, annotate `let parts : Js.Array BlobPart ← js#[text, blob]`),
+  or convert Lean data explicitly with `Blob.ofString text (type := ← js#"text/csv")`
+  and `Blob.ofBytes bytes`. Invalid header names or values throw a `TypeError`
+  synchronously in `Headers.append` and `Headers.set` (wrap dynamic header
+  updates in `try`), whereas network or invalid-request errors reject the
+  promise returned by `fetch`. To add more form fields, first write
+  `let data ← FormData.ofForm form`. `data.append` and `data.set` take a
+  `Js.String` or a `Blob`. To name the file, use
+  `data.appendFile name blob filename` or `data.setFile`.
 - **Responses:** read a header with `(← response.getHeaders).get (← js#"content-type")`,
   which is null if the header is missing. As in JavaScript, changing these headers
   throws a `TypeError`. Read the body with `text`, `json`, `blob`,
@@ -179,7 +193,11 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Promises:** use `promise.then fun value => ...` and
   `promise.catch fun e => ...` with [ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises).
   `DomM.onSettled` is `promise.then(f, g)`, where `g` does not see errors from
-  `f`. `DomM.domCallback` and `DomM.domAction` build raw native callbacks.
+  `f`. Pass `(signal := signal)` to guard both callbacks with
+  `AbortSignal.unlessAborted` before entering Lean; when aborted or once the
+  runtime is disposed, neither callback runs and the returned promise fulfills
+  with `undefined`. `DomM.domCallback` and `DomM.domAction` build raw native
+  callbacks.
 - **Parsing & URLs:** `DOMParser.create` + `parseFromString source mime`
   (both `Js.String`, e.g. `text/html` or `application/xml`) returns a native
   `Document`. `URL.createAbsolute url` and `URL.create relative base` construct

@@ -35,11 +35,20 @@ namespace DomM
 
 /-- Runs one of two callbacks when the promise settles, as `promise.then(f, g)`
 does in JavaScript. Unlike `then` followed by `catch`, `onRejected` does not see
-errors thrown by `onFulfilled`. -/
+errors thrown by `onFulfilled`. Pass a `signal` to guard both callbacks with
+`AbortSignal.unlessAborted` before entering Lean; when aborted or once the
+runtime is disposed, neither callback runs and the returned promise fulfills
+with `undefined`. -/
 @[inline] def onSettled [JsHandleView α] (promise : Js.Promise α)
-    (onFulfilled : α → DomM Unit) (onRejected : Lean.Vir.Error → DomM Unit) :
+    (onFulfilled : α → DomM Unit) (onRejected : Lean.Vir.Error → DomM Unit)
+    (signal : Option AbortSignal := none) :
     DomM (Js.Promise Js.Undefined) := do
-  promise.thenVoidWithRejection (← domCallback onFulfilled) (← domCallback fun reason => onRejected (.js reason))
+  let mut fulfilled ← domCallback onFulfilled
+  let mut rejected ← domCallback fun reason => onRejected (.js reason)
+  if let some signal := signal then
+    fulfilled ← signal.unlessAborted fulfilled
+    rejected ← signal.unlessAborted rejected
+  promise.thenVoidWithRejection fulfilled rejected
 
 /-- Observes one native element. The caller owns the returned observer and
 disconnects it when observations are no longer needed. -/

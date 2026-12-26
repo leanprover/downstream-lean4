@@ -135,12 +135,16 @@ async function main() {
       'name = "prettyMSliceOracle"',
       `srcDir = ${JSON.stringify(join(sliceDir, "lean"))}`,
       'root = "VirSlicePrettyM.NativeOracle"',
+      "[[lean_exe]]",
+      'name = "prettyMSliceBench"',
+      `srcDir = ${JSON.stringify(join(sliceDir, "lean"))}`,
+      'root = "VirSlicePrettyM.NativeBench"',
       "",
     ].join("\n"),
   );
 
   const tBuildStart = performance.now();
-  run("lake", ["build", "prettyMSliceOracle", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
+  run("lake", ["build", "prettyMSliceOracle", "prettyMSliceBench", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
   const irpkgEnv = { ...process.env };
   delete irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST;
   run(

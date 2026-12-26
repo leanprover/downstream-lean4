@@ -145,11 +145,15 @@ tested.
 
 ### Direct Value Rule
 
-Generated `Js` bindings transport the exact upstream value, never a VIR props,
-node, or collection wrapper. Builders and conversions have separate names and
-classifications. An immediate scalar resource mapping requires an upstream
-declaration in the group's descriptor (`number` alias → `Float`; `boolean`
-alias → `Bool`).
+Generated `Js` bindings and ordinary constructors (`Headers.create`,
+`URLSearchParams.create`, `FormData.create`, `Blob.create`, `fetch`) transport
+exact upstream JavaScript values (or take zero arguments paired with native
+mutators like `.append`/`.set`), never a VIR props, node, or Lean collection
+wrapper. Builders and Lean→JS conversions carry explicit conversion names
+(`ofString`, `ofBytes`, `ofArray`, `toJs`) and separate
+classifications (see [CONTRIBUTING.md](../../CONTRIBUTING.md#api-changes)). An
+immediate scalar resource mapping requires an upstream declaration in the
+group's descriptor (`number` alias → `Float`; `boolean` alias → `Bool`).
 
 ## Separate Questions
 

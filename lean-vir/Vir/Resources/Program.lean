@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.Resources.Build
+public import Vir.Resources.Members
 import Vir.Resources.Pack
 import Vir.Hash
 import Vir.Package.Set
@@ -61,13 +62,6 @@ private def readInterfaceManifest (bytes : ByteArray) : Except String Json := do
   require ((← word bytes offset 8) == checksum.toNat) "invalid interface checksum"
   Build.parseJson json
 
-structure Member where
-  moduleName : String
-  role : String
-  file : File
-  info : FileInfo
-  deriving Inhabited
-
 /-- Validated container plus canonical build-adapter inventory, member ownership and
 compiler/interface identity. Not complete IR decoding, ABI type validation or
 execution admission; those remain at the browser/runtime boundaries. -/
@@ -85,36 +79,12 @@ private def checkValidatedBundle (bundle : Bundle) (root : String) : Except Stri
     bundle.descriptor.compatibility == Build.currentCompatibility &&
     bundle.descriptor.fileEntries == #[{ role := "programSet", path := "program.irpkg-set.json" }])
     "invalid compiled program identity"
-  let some set := bundle.file? "program.irpkg-set.json" | throw "missing package set"
-  let json ← Build.parseJson set.bytes
-  Build.exactKeys json #["format", "version", "packages"]
-  require ((← json.getObjValAs? String "format") == packageSetFormat &&
-    (← json.getObjValAs? Nat "version") == currentPackageSetVersion) "invalid package set format"
-  let entries ← (← json.getObjVal? "packages").getArr?
-  require (!entries.isEmpty && entries.size + 2 == bundle.files.size) "invalid program inventory"
+  let members ← Internal.resolveMembers bundle root
+  require (members.size + 2 == bundle.files.size) "invalid program inventory"
   require ((bundle.file? "report.md").isSome) "missing program report"
-  let mut members : Array Member := #[]
   let mut exports : Array String := #[]
-  for i in [:entries.size] do
-    let entry := entries[i]!
-    Build.exactKeys entry #["module", "role", "path", "byteLength", "sha256"]
-    let moduleName ← entry.getObjValAs? String "module"
-    let isRoot := i + 1 == entries.size
-    let role := if isRoot then "root" else "dependency"
-    let path := if isRoot then "program.irpkg" else s!"parts/{i}.irpkg"
-    require (!moduleName.isEmpty && !moduleName.toName.isAnonymous &&
-      moduleName.toName.toString == moduleName && !members.any (·.moduleName == moduleName) &&
-      (!isRoot || moduleName == root)) "invalid member ownership"
-    require ((← entry.getObjValAs? String "role") == role &&
-      (← entry.getObjValAs? String "path") == path) "invalid member role/path"
-    let some file := bundle.file? path | throw s!"missing package member {path}"
-    let some info := bundle.descriptor.files.find? (·.path == path)
-      | throw s!"missing validated package member {path}"
-    -- Container validation already binds this inventory to the exact payload.
-    -- Bind the inner set to it without hashing the same member bytes again.
-    require ((← entry.getObjValAs? Nat "byteLength") == info.byteLength &&
-      (← entry.getObjValAs? String "sha256") == info.sha256) "invalid member identity"
-    let interface ← readInterfaceManifest file.bytes
+  for member in members do
+    let interface ← readInterfaceManifest member.file.bytes
     let metadata ← interface.getObjVal? "metadata"
     require ((← interface.getObjValAs? Nat "version") == currentInterfaceManifestVersion &&
       (← metadata.getObjValAs? Nat "manifestVersion") == currentInterfaceManifestVersion &&
@@ -122,12 +92,11 @@ private def checkValidatedBundle (bundle : Bundle) (root : String) : Except Stri
       (← metadata.getObjValAs? String "leanGithash") ==
         bundle.descriptor.compatibility.leanRevision) "interface compatibility mismatch"
     let owner ← metadata.getObjVal? "packageSetMember"
-    require ((← owner.getObjValAs? String "module") == moduleName &&
-      (← owner.getObjValAs? String "role") == role) "interface ownership mismatch"
-    if isRoot then
+    require ((← owner.getObjValAs? String "module") == member.moduleName &&
+      (← owner.getObjValAs? String "role") == member.role.label) "interface ownership mismatch"
+    if member.role == .root then
       exports ← (← (← interface.getObjVal? "exports").getArr?).mapM
         (fun item => item.getObjValAs? String "entry")
-    members := members.push { moduleName, role, file, info }
   return { bundle, members, exports }
 
 /-- Read the persisted artifact and admit its program metadata. Pack.decode owns
@@ -144,10 +113,10 @@ def fileInfo (file : File) (mediaType : String) : FileInfo :=
 /-- Adapt names only; all package member bytes stay identical. -/
 def looseFiles (program : Checked) (rootPath shardDir reportPath : String) : Array File := Id.run do
   let members := program.members.mapIdx fun i member =>
-    ({ member.file with path := if member.role == "root" then rootPath else s!"{shardDir}/{i}.irpkg" }, member)
+    ({ member.file with path := if member.role == .root then rootPath else s!"{shardDir}/{i}.irpkg" }, member)
   let entries : Array PackageSet.Member := members.map fun (file, member) => {
     moduleName := member.moduleName
-    role := if member.role == "root" then .root else .dependency
+    role := member.role
     path := file.path
     byteLength := member.info.byteLength
     sha256 := member.info.sha256 }

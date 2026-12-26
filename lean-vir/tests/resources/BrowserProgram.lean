@@ -384,13 +384,22 @@ def reply (request : DomM (Js.Promise Response)) : DomM (Js.Promise Js.Any) := d
 public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormElement)
     (headers : Headers) (buffer : Js.ArrayBuffer) (view : Js.Uint8Array) (signal slow : AbortSignal) :
     DomM (Js.Array (Js.Promise Js.Any)) := do
-  let text ← JsValue.toString address
-  let pairs := #[("Content-Type", "application/json"), ("X-A", "1"), ("X-A", "2")]
-  let params ← URLSearchParams.create #[("q", "a b&c"), ("q", "é")]
+  let jsonHeaders ← Headers.create
+  jsonHeaders.append (← js#"Content-Type") (← js#"application/json")
+  jsonHeaders.append (← js#"X-A") (← js#"1")
+  jsonHeaders.append (← js#"X-A") (← js#"2")
+  let pairHeaders ← Headers.create
+  pairHeaders.append (← js#"X-A") (← js#"1")
+  pairHeaders.append (← js#"X-A") (← js#"2")
+  let params ← URLSearchParams.create
+  params.append (← js#"q") (← js#"a b&c")
+  params.append (← js#"q") (← js#"é")
+  let listHeaders ← Headers.create
+  listHeaders.append (← js#"X-A") (← js#"list")
   let data ← FormData.create
   data.append (← js#"k") (← js#"v")
   let files ← FormData.create
-  let csv ← Blob.ofString "a,b" (type := "text/csv")
+  let csv ← Blob.ofString "a,b" (type := ← js#"text/csv")
   files.append (← js#"k") (← js#"old")
   files.set (← js#"k") csv
   files.append (← js#"k") csv
@@ -398,46 +407,54 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   files.append (← js#"other") (← js#"old")
   files.setFile (← js#"other") csv (← js#"b.csv")
   let empty : Option AbortSignal := none
-  Js.Array.ofArray #[
-    ← reply <| fetch text,
-    ← reply <| fetch address (method := "DELETE") (signal := empty),
-    ← reply <| fetch url (method := "POST") (body := "{\"é\":1}") (headers := pairs) (signal := signal),
-    ← reply <| fetch url (method := "POST") (body := ← FormData.ofForm form),
-    ← reply <| fetch url (method := "POST") (body := data) (headers := headers),
-    ← reply <| fetch url (method := "PUT") (body := params) (headers := ← Headers.create pairs[1:].toArray),
-    ← reply <| fetch url (method := "POST") (body := ← Blob.ofString "é" (type := "text/csv")),
-    ← reply <| fetch url (method := "POST") (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
-    ← reply <| fetch url (method := "POST") (body := ByteArray.mk #[0, 255, 10]),
-    ← reply <| fetch url (method := "POST") (body := address),
-    ← reply <| fetch url (method := "POST") (body := buffer),
-    ← reply <| fetch url (method := "POST") (body := view) (headers := [("X-A", "list")]),
+  js#[
+    ← reply <| fetch address,
+    ← reply <| fetch address (method := .get) (integrity := ← js#""),
+    ← reply <| fetch address (method := .delete) (signal := empty),
+    ← reply <| fetch url (method := .post) (body := ← js#"{\"é\":1}")
+      (headers := jsonHeaders) (signal := signal),
+    ← reply <| fetch url (method := .post) (body := ← FormData.ofForm form),
+    ← reply <| fetch url (method := .post) (body := data) (headers := headers),
+    ← reply <| fetch url (method := .put) (body := params) (headers := pairHeaders),
+    ← reply <| fetch url (method := .post) (body := ← Blob.ofString "é" (type := ← js#"text/csv")),
+    ← reply <| fetch url (method := .post) (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
+    ← reply <| fetch url (method := .post) (body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩),
+    ← reply <| fetch url (method := .post) (body := address),
+    ← reply <| fetch url (method := .post) (body := buffer),
+    ← reply <| fetch url (method := .post) (body := view)
+      (headers := listHeaders),
     ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
     ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
-      (redirect := .error) (keepalive := true) (priority := .high) (integrity := "sha256-AAAA"),
-    ← reply <| fetch url (method := "POST") (body := files),
-    ← reply <| fetch url (referrer := ""),
-    ← reply <| fetch url (referrer := s!"{text}/from") (referrerPolicy := .unsafeUrl),
+      (redirect := .error) (keepalive := true) (priority := .high) (integrity := ← js#"sha256-AAAA"),
+    ← reply <| fetch url (method := .post) (body := files),
+    ← reply <| fetch url (referrer := ← js#""),
+    ← reply <| fetch url (referrer := ← address.concat (← js#"/from")) (referrerPolicy := .unsafeUrl),
     ← reply <| fetch url (referrerPolicy := .noReferrer),
-    -- Failures: a body on GET, an invalid header, an HTTP error and an abort.
-    ← reply <| fetch url (body := "x"),
-    ← reply <| fetch url (headers := #[("not valid", "1")]),
-    ← reply <| fetch s!"{text}/missing",
-    ← reply <| fetch s!"{text}/slow" (signal := slow)
+    -- Failures: a body on GET, an invalid method via fetchWithInit, an HTTP error and an abort.
+    ← reply <| fetch url (body := ← js#"x"),
+    ← reply <| Fetch.fetchWithInit url (← js%{"method" := js#"not valid"}),
+    ← reply <| fetch (← address.concat (← js#"/missing")),
+    ← reply <| fetch (← address.concat (← js#"/slow")) (signal := slow)
   ]
 
 @[vir_export]
 public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
-  let headers ← Headers.create #[("X-A", "1"), ("x-a", "2")]
+  let headers ← Headers.create
+  headers.append (← js#"X-A") (← js#"1")
+  headers.append (← js#"x-a") (← js#"2")
   headers.set (← js#"X-B") (← js#"b")
   headers.append (← js#"X-B") (← js#"c")
   headers.delete (← js#"X-C")
+  let emptyParams ← URLSearchParams.create
   let params ← URLSearchParams.parse (← js#"?b=2&a=1&a=3")
   params.append (← js#"c") (← js#"é ")
   params.sort
   let data ← FormData.create
   data.set (← js#"k") (← js#"v")
+  let nativeBlobParts : Js.Array BlobPart ← js#[js#"!", blob]
+  let nativeBlob ← Blob.create nativeBlobParts
   let failed ← try
-    discard <| Headers.create #[("not valid", "1")]
+    headers.append (← js#"not valid") (← js#"1")
     pure false
   catch _ => pure true
   js#[Js.erase (← headers.get (← js#"X-A")), Js.erase (← headers.get (← js#"X-B")),
@@ -445,7 +462,9 @@ public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
     Js.erase (← params.toString), Js.erase (← params.getAll (← js#"a")),
     Js.erase (← params.get (← js#"none")), Js.erase (← JsValue.ofFloat (← params.getSize)),
     Js.erase (← JsValue.ofBool (← data.has (← js#"k"))), Js.erase (← blob.getType),
-    Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed)]
+    Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed),
+    Js.erase (← JsValue.ofFloat (← emptyParams.getSize)), Js.erase (← nativeBlob.getType),
+    Js.erase (← nativeBlob.text)]
 
 /-- Reads one response in every way, for comparison with JavaScript. -/
 @[vir_export]

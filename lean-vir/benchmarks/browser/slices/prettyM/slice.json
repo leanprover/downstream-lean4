@@ -33,6 +33,17 @@
       "fill-group-width-6",
       "nested-tags-align-true",
       "negative-nest-unicode"
+    ],
+    "suite": [
+      "styled-unicode-coverage",
+      "narrow-all-or-none-group",
+      "fill-group-width-6",
+      "nested-tags-align-true",
+      "negative-nest-unicode",
+      "nested-64@W80",
+      "nested-256@W40",
+      "fill-128@W60",
+      "deep-64@W80"
     ]
   }
 }

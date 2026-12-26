@@ -9,7 +9,7 @@ module
 public import Vir.Infoview
 public meta import Vir.Infoview.Assets
 public meta import Vir.Resources.Runtime
-public meta import Vir.Resources.Validate
+public meta import Vir.Resources.Members
 
 public section
 
@@ -25,15 +25,11 @@ meta structure RuntimeResponse where
 
 -- Lake already checked the complete pack. Only this opt-in module retains it.
 private meta def runtimeResponse : Except String RuntimeResponse := do
-  let bundle := _root_.Vir.Resources.Runtime.bundle
-  let some wasm := (bundle.entryPath? "wasm").bind bundle.file?
-    | throw "VIR runtime pack has no Wasm payload"
-  let some text := String.fromUTF8? (_root_.Vir.Resources.encodeDescriptor bundle.descriptor)
-    | throw "Invalid UTF-8 in VIR runtime descriptor"
+  let payload ← _root_.Vir.Resources.Runtime.bundle.runtimePayload
   return {
-    contentId := bundle.contentId
-    descriptor := ← Json.parse text
-    wasmBase64 := base64Encode wasm.bytes
+    contentId := payload.contentId
+    descriptor := payload.descriptor
+    wasmBase64 := base64Encode payload.wasm.bytes
   }
 
 /-- Serve the runtime embedded with this build. The request takes no path. -/

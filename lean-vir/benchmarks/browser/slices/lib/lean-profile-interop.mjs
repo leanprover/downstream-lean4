@@ -3,18 +3,46 @@ import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 /**
- * Create a fresh output directory, refusing to overwrite existing evidence
- * (matching lean-profile-skill's no-overwrite rule).
+ * Create a fresh output directory atomically, refusing to overwrite existing
+ * evidence (matching lean-profile-skill's no-overwrite rule).
  */
 export async function ensureFreshOutDir(outDir, { allowExisting = false } = {}) {
   const resolved = resolve(outDir);
-  if (!allowExisting && existsSync(resolved)) {
-    throw new Error(
-      `refusing to overwrite existing output directory: ${resolved} (pass a fresh --out path)`,
-    );
+  if (allowExisting) {
+    await mkdir(resolved, { recursive: true });
+    return resolved;
   }
-  await mkdir(resolved, { recursive: true });
+  await mkdir(dirname(resolved), { recursive: true });
+  try {
+    await mkdir(resolved);
+  } catch (error) {
+    if (error && error.code === "EEXIST") {
+      throw new Error(
+        `refusing to overwrite existing output directory: ${resolved} (pass a fresh --out path)`,
+      );
+    }
+    throw error;
+  }
   return resolved;
+}
+
+/**
+ * Single eligibility decision shared across compare/sweep exporters and
+ * Markdown summaries: any artifact identity drift or harness error invalidates
+ * every timing observation in the bundle so offline consumers never compute
+ * results from drifted artifacts.
+ */
+export function evaluateRunEligibility(bundle) {
+  const idCheck = bundle?.identityCheck ?? null;
+  const driftDetected = idCheck?.drift_detected === true;
+  const harnessError = idCheck?.harness_error ?? null;
+  const invalidated = driftDetected || Boolean(harnessError);
+  const reason = driftDetected
+    ? "artifact_identity_drift"
+    : harnessError
+      ? "harness_error"
+      : null;
+  return { invalidated, driftDetected, harnessError, reason };
 }
 
 const RESERVED_REVIEW_IDS = new Set([
@@ -59,17 +87,34 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       : [baselineName, candidateName];
   const [controlConfig, candidateConfig] = configNames;
 
+  const eligibility = evaluateRunEligibility(bundle);
+  const bundleNoSemanticOracle =
+    bundle.semanticOracleChecked === false ||
+    bundle.verificationMode === "structure-only-unvalidated";
   const observations = bundle.runs.map((r) => {
     const phase = r.phase === "warmup" ? "warmup" : "measured";
     const isMeasured = phase === "measured";
     const elapsedNs = Math.round(r.elapsed_ns);
     const validTiming = Number.isFinite(elapsedNs) && elapsedNs > 0;
-    const ok = r.validated === true && r.status === "ok";
-    const included = isMeasured && ok && validTiming;
+    const unvalidatedRepeatAggregate =
+      (r.repeats ?? 1) > 1 &&
+      (r.all_repeats_validated === false || r.validation_scope === "last-repeat-only");
+    const noSemanticOracle =
+      bundleNoSemanticOracle ||
+      r.semantic_oracle_checked === false ||
+      r.verification_mode === "structure-only-unvalidated";
+    const validated = !noSemanticOracle && r.validated === true && !unvalidatedRepeatAggregate;
+    const ok = validated && r.status === "ok";
+    const included = !eligibility.invalidated && isMeasured && ok && validTiming;
     let excludeReason = "";
     if (isMeasured && !included) {
-      excludeReason = !ok ? "validation_or_execution_error" : "non_positive_duration";
+      if (eligibility.invalidated) excludeReason = eligibility.reason;
+      else if (noSemanticOracle) excludeReason = "no_semantic_oracle";
+      else if (unvalidatedRepeatAggregate) excludeReason = "unvalidated_repeat_aggregate";
+      else if (!ok) excludeReason = "validation_or_execution_error";
+      else excludeReason = "non_positive_duration";
     }
+    const verificationMode = r.verification_mode ?? bundle.verificationMode ?? null;
     return {
       id: `${r.label}-pass-${r.pass}-seq-${r.sequence}`,
       configuration: r.label === "baseline" ? controlConfig : candidateConfig,
@@ -79,18 +124,58 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       exit_status: r.status === "ok" ? 0 : 1,
       phase,
       outcome: r.status === "ok" ? "completed" : "error",
-      validated: r.validated === true,
+      validated,
+      ...(r.validation_scope ? { validation_scope: r.validation_scope } : {}),
+      ...(r.all_repeats_validated !== undefined
+        ? { all_repeats_validated: r.all_repeats_validated }
+        : {}),
+      ...(verificationMode ? { verification_mode: verificationMode } : {}),
       included,
       exclude_reason: excludeReason,
       backend: r.backend,
-      output_sha256: r.output_sha256,
+      output_sha256: validated ? r.output_sha256 : null,
     };
   });
 
+  const measuredObs = observations.filter((o) => o.phase === "measured");
+  const allMeasuredValidated =
+    measuredObs.length > 0 && measuredObs.every((o) => o.validated === true);
+  const baseBoundary = bundle.baseline.timingBoundary ?? null;
+  const candBoundary = bundle.candidate.timingBoundary ?? null;
+  const routeBoundaryText =
+    baseBoundary || candBoundary
+      ? `baseline (${controlConfig}): ${baseBoundary ?? "default"}; candidate (${candidateConfig}): ${candBoundary ?? "default"}`
+      : "in-process steady-state call duration (median of per-pass repeats) after warmup and exact byte parity check";
+
+  const summaryText = eligibility.invalidated
+    ? `INVALIDATED (${eligibility.reason}): ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} — all observations excluded due to ${eligibility.harnessError ?? eligibility.reason}.`
+    : bundleNoSemanticOracle
+      ? `UNVALIDATED (no_semantic_oracle): ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} — raw measurements retained for noise analysis only; all observations excluded because baseline and candidate share one execution fingerprint with no independent oracle.`
+      : `Order-balanced ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} (median reduction ${bundle.summary.median_reduction_pct}%, speedup ${bundle.summary.speedupRatio}x, verdict: ${bundle.summary.verdict}).`;
+
+  const comparisonNote = eligibility.invalidated
+    ? `Run invalidated (${eligibility.reason}: ${eligibility.harnessError ?? "artifact identity changed during run"}). Output validation fact: ${allMeasuredValidated ? "outputs matched expected digest" : "not all measured passes validated"}.`
+    : bundleNoSemanticOracle
+      ? `No semantic oracle (${bundle.verificationMode ?? "structure-only-unvalidated"}): baseline and candidate produced matching outputs (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}), establishing repeatability only; all measured observations excluded with no_semantic_oracle.`
+      : allMeasuredValidated
+        ? bundle.slice === "lean-zip"
+          ? `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`
+          : `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`
+        : "Not all measured passes were fully validated (see observation validation_scope / exclude_reason).";
+
+  const comparisonDecision = eligibility.invalidated
+    ? `Invalidated (${eligibility.reason}): observations excluded; do not use for performance decisions.`
+    : bundleNoSemanticOracle
+      ? "Unvalidated (no_semantic_oracle): directional verdict withheld; observations excluded from performance decisions."
+      : `Measured verdict (${bundle.summary.verdict}): ${bundle.summary.reason}. Leave final acceptance/rejection to investigator review.`;
+
+  const timingPhase = bundle.timingPhase ?? "total";
+  const phaseFlag = timingPhase !== "total" ? ` --timing-phase ${timingPhase}` : "";
+  const phaseCohort = timingPhase !== "total" ? `; timing_phase=${timingPhase}` : "";
   const manifest = {
     schema: "lean-profile-review-alpha",
-    title: `${bundle.slice} AB/BA comparison (${bundle.caseInfo.id}): ${controlConfig} vs ${candidateConfig}`,
-    summary: `Order-balanced ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} (median reduction ${bundle.summary.median_reduction_pct}%, speedup ${bundle.summary.speedupRatio}x, verdict: ${bundle.summary.verdict}).`,
+    title: `${bundle.slice} AB/BA comparison (${bundle.caseInfo.id}${timingPhase !== "total" ? `, ${timingPhase}` : ""}): ${controlConfig} vs ${candidateConfig}`,
+    summary: summaryText,
     datasets: [
       {
         id: datasetId,
@@ -98,11 +183,10 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
         configurations: configNames,
         samples: samplesFile,
         format: "jsonl",
-        boundary:
-          "in-process steady-state call duration (median of per-pass repeats) after warmup and exact byte parity check",
-        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}; warmups=${bundle.schedule.warmup}`,
+        boundary: routeBoundaryText,
+        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}${phaseCohort}; ${bundle.caseInfo.nodeCount !== undefined ? `scale=${bundle.caseInfo.size}; nodes=${bundle.caseInfo.nodeCount}; request_bytes=${bundle.caseInfo.requestBytes}; width=${bundle.caseInfo.width}` : `input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
         identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); baseline=${bundle.baseline.identitySha256.slice(0, 12)}; candidate=${bundle.candidate.identitySha256.slice(0, 12)}; input=${bundle.caseInfo.inputSha256.slice(0, 12)}`,
-        command: `hillclimb compare --slice ${bundle.slice} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
+        command: `hillclimb compare --slice ${bundle.slice}${phaseFlag} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
         expected_exit_status: 0,
       },
     ],
@@ -119,11 +203,11 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       {
         id: "cmp-primary",
         title: `${bundle.caseInfo.id}: ${controlConfig} -> ${candidateConfig}`,
-        note: `All passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`,
+        note: comparisonNote,
         dataset: datasetId,
         control: controlConfig,
         candidate: candidateConfig,
-        decision: `Measured verdict (${bundle.summary.verdict}): ${bundle.summary.reason}. Leave final acceptance/rejection to investigator review.`,
+        decision: comparisonDecision,
       },
     ],
     links: [
@@ -141,11 +225,16 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
  * `build_review.py` keeps distinct workloads separate).
  */
 export function buildSweepReviewManifest(bundle) {
+  const eligibility = evaluateRunEligibility(bundle);
   const caseIds = [...new Set(bundle.measurements.map((m) => m.caseId))];
   const datasets = [];
   const baselines = [];
   const comparisons = [];
   const files = new Map();
+  const routeBoundaries = (bundle.backends ?? [])
+    .filter((b) => b.timingBoundary)
+    .map((b) => `${b.label ?? b.backend}: ${b.timingBoundary}`)
+    .join("; ");
 
   for (let idx = 0; idx < caseIds.length; idx += 1) {
     const caseId = caseIds[idx];
@@ -156,17 +245,31 @@ export function buildSweepReviewManifest(bundle) {
 
     const obs = [];
     for (const row of rows) {
-      const batchCheckedOk =
-        row.verificationMode === "inflate-only"
+      const noSemanticOracle = row.verificationMode === "structure-only-unvalidated";
+      const batchCheckedOk = noSemanticOracle
+        ? false
+        : row.verificationMode === "inflate-only"
           ? row.inflateVerified === true
-          : row.parityPassed === true;
+          : row.verificationMode === "golden-oracle"
+            ? row.semanticOracleChecked === true
+            : row.verificationMode === "self-check-only"
+              ? row.selfVerified === true
+              : row.parityPassed === true;
       const allRepeatsChecked = row.allRepeatsValidated === true;
       for (let s = 0; s < row.samplesNs.length; s += 1) {
         const elapsedNs = Math.round(row.samplesNs[s]);
         const validTiming = Number.isFinite(elapsedNs) && elapsedNs > 0;
         const sampleValidated =
           batchCheckedOk && (allRepeatsChecked || s === row.samplesNs.length - 1);
-        const included = batchCheckedOk && validTiming;
+        const included = !eligibility.invalidated && sampleValidated && validTiming;
+        let excludeReason = "";
+        if (!included) {
+          if (eligibility.invalidated) excludeReason = eligibility.reason;
+          else if (noSemanticOracle) excludeReason = "no_semantic_oracle";
+          else if (!batchCheckedOk) excludeReason = "validation_failed";
+          else if (!sampleValidated) excludeReason = "unvalidated_repeat";
+          else excludeReason = "non_positive_duration";
+        }
         obs.push({
           id: `${row.backend}-${caseId}-s${s + 1}`,
           configuration: row.backend,
@@ -181,9 +284,16 @@ export function buildSweepReviewManifest(bundle) {
           verification_mode:
             row.verificationMode ?? (row.parityPassed === true ? "cross-backend-exact+inflate" : "unknown"),
           included,
-          exclude_reason: included ? "" : !batchCheckedOk ? "validation_failed" : "non_positive_duration",
-          input_bytes: row.inputBytes,
-          level: row.level,
+          exclude_reason: excludeReason,
+          workload_scale: row.inputSize ?? row.inputBytes,
+          ...(row.nodeCount !== undefined ? { input_nodes: row.nodeCount } : {}),
+          ...(row.requestBytes !== undefined
+            ? { input_bytes: row.requestBytes }
+            : row.inputBytes !== undefined
+              ? { input_bytes: row.inputBytes }
+              : {}),
+          ...(row.level !== undefined ? { level: row.level } : {}),
+          ...(row.width !== undefined ? { width: row.width } : {}),
           output_sha256: sampleValidated ? row.outputSha256 : null,
         });
       }
@@ -191,42 +301,77 @@ export function buildSweepReviewManifest(bundle) {
     files.set(samplesFile, `${obs.map((o) => JSON.stringify(o)).join("\n")}\n`);
 
     const firstRow = rows[0];
+    const sizeUnit = bundle.sizeUnit ?? "bytes";
+    const paramLabel =
+      firstRow.width !== undefined ? `W${firstRow.width}` : `L${firstRow.level}`;
+    const sizeValue = firstRow.nodeCount ?? firstRow.inputBytes ?? firstRow.inputSize;
+    const singleModeLabel =
+      bundle.singleBackendVerificationLabel ?? "inflate-only";
+    const paramFlag = bundle.levels
+      ? ` --levels ${bundle.levels.join(",")}`
+      : bundle.widths
+        ? ` --widths ${bundle.widths.join(",")}`
+        : "";
+    const timingPhase = bundle.timingPhase ?? "total";
+    const phaseFlag = timingPhase !== "total" ? ` --timing-phase ${timingPhase}` : "";
+    const phaseCohort = timingPhase !== "total" ? `; timing_phase=${timingPhase}` : "";
+    const verificationBoundary =
+      bundle.crossBackendParityChecked === false
+        ? `${singleModeLabel}; single distinct implementation`
+        : bundle.slice === "lean-zip"
+          ? "exact cross-backend byte parity + zlib.inflateRawSync check"
+          : "exact cross-backend text + ordered style-event parity check";
     datasets.push({
       id: datasetId,
-      title: `${bundle.slice} ${caseId} (${firstRow.inputBytes} B, L${firstRow.level})`,
+      title: `${bundle.slice} ${caseId} (${sizeValue} ${sizeUnit}, ${paramLabel})`,
       configurations: configs,
       samples: samplesFile,
       format: "jsonl",
-      boundary:
-        bundle.crossBackendParityChecked === false
-          ? "in-process steady-state call duration after warmup and independent zlib.inflateRawSync check (single-backend inflate-only)"
-          : "in-process steady-state call duration after warmup and exact cross-backend byte parity + zlib.inflateRawSync check",
-      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; bytes=${firstRow.inputBytes}; level=${firstRow.level}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+      boundary: routeBoundaries
+        ? `${verificationBoundary}; per-route boundaries: ${routeBoundaries}`
+        : `in-process steady-state call duration after warmup (${verificationBoundary})`,
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}${phaseCohort}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
-      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")} --levels ${bundle.levels.join(",")}`,
+      command: `hillclimb sweep --slice ${bundle.slice}${phaseFlag} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}${paramFlag}`,
       expected_exit_status: 0,
     });
 
-    const anchorConfig = configs.includes("native") ? "native" : configs[0];
+    const anchorConfig =
+      bundle.nativeAnchorLabel && configs.includes(bundle.nativeAnchorLabel)
+        ? bundle.nativeAnchorLabel
+        : configs.includes("native")
+          ? "native"
+          : (configs.find((c) => c.startsWith("native:")) ?? configs[0]);
     baselines.push({
       id: `base-${idx}`,
       title: `${caseId} (${anchorConfig})`,
-      note: `Reference backend for ${caseId}. Sequential sweep (unpaired); use hillclimb compare for AB/BA paired contrasts.`,
+      note: eligibility.invalidated
+        ? `INVALIDATED (${eligibility.reason}): observations excluded.`
+        : `Reference backend for ${caseId}. Sequential sweep (unpaired); use hillclimb compare for AB/BA paired contrasts.`,
       dataset: datasetId,
       configuration: anchorConfig,
     });
   }
 
+  const sizeUnit = bundle.sizeUnit ?? "bytes";
+  const scaleUnit = bundle.scaleUnit ?? sizeUnit;
+  const sweepPrefix = eligibility.invalidated
+    ? `INVALIDATED (${eligibility.reason}) sweep`
+    : bundle.crossBackendParityChecked === false
+      ? `Single-implementation ${bundle.singleBackendVerificationLabel ?? "inflate-only"} sweep`
+      : "Parity-gated sweep";
   const manifest = {
     schema: "lean-profile-review-alpha",
     title: `${bundle.slice} parametric scalability sweep (${bundle.kind})`,
-    summary: `Parity-gated sweep across sizes [${bundle.sizes.join(", ")}] bytes and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
+    summary: `${sweepPrefix} across sizes [${bundle.sizes.join(", ")}] ${scaleUnit} and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
     datasets,
     baselines,
     comparisons,
     links: [
       { title: "Full sweep JSON with scaling exponents (sweep.json)", path: "sweep.json" },
-      { title: "Post-run artifact identity check (identity-check.json)", path: "identity-check.json" },
+      ...(bundle.identityCheck
+        ? [{ title: "Post-run artifact identity check (identity-check.json)", path: "identity-check.json" }]
+        : []),
       { title: "Markdown summary table (sweep.md)", path: "sweep.md" },
     ],
   };

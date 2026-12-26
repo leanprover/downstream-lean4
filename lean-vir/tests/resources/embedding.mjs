@@ -43,14 +43,17 @@ public import Vir.Resources.Embed
 public def carried : Vir.Resources.Bundle := include_vir_bundle "pack.virres"
 `);
 writeFileSync(join(project, "Main.lean"), `import Carrier
-import Vir.Resources
+import Vir.Resources.Members
 def main : IO Unit := do
   match carried.validate with
   | .error e => throw <| IO.userError (reprStr e)
   | .ok _ => pure ()
   unless (carried.file? "runtime.js").map (·.bytes) == some "abc".toUTF8 do
     throw <| IO.userError "embedded bytes differ"
-  IO.println carried.contentId
+  let payload ← IO.ofExcept carried.runtimePayload
+  unless payload.wasm.path == "runtime.wasm" do
+    throw <| IO.userError "wrong embedded Wasm role"
+  IO.println payload.contentId
 `);
 // Ordinary resource values must not pull in binary-literal transport, the
 // inclusion elaborator or the pack parser. Only prepared carriers need those.
@@ -66,6 +69,28 @@ run_cmd do
 `);
 run(join(root, ".lake/build/bin/vir_resource_tests"), ["pack", join(project, "pack.virres")], "prepare");
 run("lake", ["env", "lean", "DataOnly.lean"], "data-only-imports");
+// Use a non-module client so private imports are visible. Walk only ordinary
+// imports from Members, excluding the test harness's own elaborator imports.
+writeFileSync(join(project, "MembersOnly.lean"), `import Vir.Resources.Members
+import Lean.Elab.Command
+run_cmd do
+  let env ← Lean.getEnv
+  let mut pending := [\`Vir.Resources.Members]
+  let mut seen : Lean.NameSet := {}
+  while let name :: rest := pending do
+    pending := rest
+    if seen.contains name then continue
+    seen := seen.insert name
+    let some index := env.getModuleIdx? name | throwError "missing module {name}"
+    for dep in env.header.moduleData[index.toNat]!.imports do
+      if dep.isMeta then continue
+      unless #[\`Init, \`Std, \`Lean.Data].any (·.isPrefixOf dep.module) ||
+          #[\`Lean.ImportingFlag, \`Vir.Hash, \`Vir.Package.Format, \`Vir.Resources.Types,
+            \`Vir.Resources.Validate].contains dep.module do
+        throwError "unexpected runtime import from {name} to {dep.module}"
+      pending := dep.module :: pending
+`);
+run("lake", ["env", "lean", "MembersOnly.lean"], "members-only-imports");
 run("lake", ["build", "check"], "compile");
 writeFileSync(join(project, "Phases.lean"), `module
 import Carrier

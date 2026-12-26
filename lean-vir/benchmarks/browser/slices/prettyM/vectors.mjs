@@ -124,16 +124,286 @@ export function toVirStdFormat(node) {
   }
 }
 
-export function normalizeVirTrace(raw) {
-  assert.ok(raw && typeof raw === "object", "VIR trace result must be an object");
-  assert.equal(typeof raw.text, "string", "trace.text must be a string");
-  assert.ok(Array.isArray(raw.eventsRev), "trace.eventsRev must be an Array");
-  const events = [...raw.eventsRev].reverse().map((ev) => ({
-    kind: Number(ev.kind),
-    text: ev.text,
-    value: BigInt(ev.value).toString(),
-  }));
+function validateEventKind(raw, ctx, { allowBigInt = true } = {}) {
+  if (typeof raw === "number") {
+    assert.ok(
+      Number.isSafeInteger(raw) && raw >= 0 && raw <= 3,
+      `${ctx}: event.kind must be integer 0..3, got ${raw}`,
+    );
+    return raw;
+  }
+  if (allowBigInt && typeof raw === "bigint") {
+    assert.ok(raw >= 0n && raw <= 3n, `${ctx}: event.kind must be 0n..3n, got ${raw}n`);
+    return Number(raw);
+  }
+  throw new Error(`${ctx}: invalid event.kind carrier (${typeof raw})`);
+}
+
+function validateEventText(raw, ctx) {
+  if (typeof raw !== "string") {
+    throw new Error(`${ctx}: event.text must be a string, got ${typeof raw}`);
+  }
+  return raw;
+}
+
+function validateEventValue(
+  raw,
+  ctx,
+  { allowBigInt = true, allowNumber = true, allowString = false } = {},
+) {
+  if (allowBigInt && typeof raw === "bigint") {
+    assert.ok(raw >= 0n, `${ctx}: event.value must be non-negative, got ${raw}n`);
+    return raw.toString();
+  }
+  if (allowNumber && typeof raw === "number") {
+    assert.ok(
+      Number.isSafeInteger(raw) && raw >= 0,
+      `${ctx}: event.value must be a safe non-negative integer, got ${raw}`,
+    );
+    return BigInt(raw).toString();
+  }
+  if (allowString && typeof raw === "string") {
+    assert.ok(
+      CANONICAL_NAT_DECIMAL.test(raw),
+      `${ctx}: event.value must be a canonical Nat decimal string, got ${JSON.stringify(raw)}`,
+    );
+    return raw;
+  }
+  throw new Error(`${ctx}: invalid event.value carrier (${typeof raw})`);
+}
+
+function validateEventObject(ev, ctx, carrierOpts) {
+  assert.ok(ev && typeof ev === "object" && !Array.isArray(ev), `${ctx}: event must be an object`);
+  const kind = validateEventKind(ev.kind, ctx, carrierOpts);
+  const text = validateEventText(ev.text, ctx);
+  const value = validateEventValue(ev.value, ctx, carrierOpts);
+  if (kind === 0 && value !== "0") {
+    throw new Error(`${ctx}: output event (kind=0) must have value "0", got ${value}`);
+  }
+  if (kind !== 0 && text !== "") {
+    throw new Error(`${ctx}: numeric event (kind=${kind}) must have empty text`);
+  }
+  return { kind, text, value };
+}
+
+export function normalizeVirTrace(raw, context = "prettyM(vir)") {
+  assert.ok(raw && typeof raw === "object" && !Array.isArray(raw), `${context}: trace must be an object`);
+  assert.equal(typeof raw.text, "string", `${context}: trace.text must be a string`);
+  assert.ok(Array.isArray(raw.eventsRev), `${context}: trace.eventsRev must be an Array`);
+  const reversed = [...raw.eventsRev].reverse();
+  const events = reversed.map((ev, i) =>
+    validateEventObject(ev, `${context}.events[${i}]`, {
+      allowBigInt: true,
+      allowNumber: true,
+      allowString: false,
+    }),
+  );
   return { text: raw.text, events };
+}
+
+export function normalizeTrace(
+  raw,
+  {
+    context = "prettyM",
+    allowBigInt = true,
+    allowNumber = true,
+    allowString = true,
+  } = {},
+) {
+  assert.ok(raw && typeof raw === "object" && !Array.isArray(raw), `${context}: trace must be an object`);
+  assert.equal(typeof raw.text, "string", `${context}: trace.text must be a string`);
+  assert.ok(Array.isArray(raw.events), `${context}: trace.events must be an Array`);
+  const events = raw.events.map((ev, i) =>
+    validateEventObject(ev, `${context}.events[${i}]`, {
+      allowBigInt,
+      allowNumber,
+      allowString,
+    }),
+  );
+  return { text: raw.text, events };
+}
+
+/**
+ * Deterministic UTF-8 byte serialization of a validated, normalized `PrettyTrace`
+ * (`{ text, events }`) used for cross-backend byte-exact parity, SHA-256
+ * digests, and `hillclimb run --stdout-bytes` / `--out-bytes`.
+ */
+export function canonicalTraceBytes(trace, opts = {}) {
+  const norm = normalizeTrace(trace, opts);
+  return Buffer.from(JSON.stringify(norm), "utf8");
+}
+
+export function verifyPrettyMTraceStructure(trace, context = "prettyM", carrierOpts = {}) {
+  return normalizeTrace(trace, { context, ...carrierOpts });
+}
+
+export function countFormatNodes(node) {
+  let count = 0;
+  const stack = [node];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    count += 1;
+    if (cur.kind === "append") {
+      stack.push(cur.left, cur.right);
+    } else if (cur.kind === "nest" || cur.kind === "group" || cur.kind === "tag") {
+      stack.push(cur.body);
+    }
+  }
+  return count;
+}
+
+function makeTokenText(idx) {
+  const words = ["alpha", "beta", "gamma", "λx", "def", "match", "⊢", "expr", "αβ", "node"];
+  return `${words[idx % words.length]}_${idx}`;
+}
+
+function makeBalancedAppend(items, separator = { kind: "line" }) {
+  if (items.length === 0) return { kind: "nil" };
+  if (items.length === 1) return items[0];
+  let level = items;
+  while (level.length > 1) {
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      if (i + 1 < level.length) {
+        next.push({
+          kind: "append",
+          left: level[i],
+          right: separator
+            ? { kind: "append", left: separator, right: level[i + 1] }
+            : level[i + 1],
+        });
+      } else {
+        next.push(level[i]);
+      }
+    }
+    level = next;
+  }
+  return level[0];
+}
+
+export const MAX_PRETTY_M_DEEP_DEPTH = 256;
+
+/**
+ * Deterministic parametric `Std.Format` request generator for scalability
+ * sweeps and compiler hill-climbing:
+ * - `nested`: balanced tree of styled `group(allOrNone)` + `nest(2)` + `tag`
+ *             blocks with `leaves` leaf tokens (exercises layout backtracking,
+ *             UTF-8 string appends, and tag push/pop).
+ * - `fill`:   `group(fill)` paragraph of `leaves` styled tokens separated by
+ *             `line` (exercises incremental fill-line breaking).
+ * - `deep`:   iteratively constructed right-nested `nest`/`tag`/`group` chain
+ *             of depth `leaves` (capped at `MAX_PRETTY_M_DEEP_DEPTH = 256` so
+ *             JSON serialization and Wasm/native recursion stacks stay bounded).
+ */
+export function makePrettyMBenchmarkRequest(kind, leaves, width = 80) {
+  assert.ok(Number.isInteger(leaves) && leaves >= 1, `leaves must be >= 1, got ${leaves}`);
+  assert.ok(Number.isInteger(width) && width >= 1, `width must be >= 1, got ${width}`);
+  if (kind === "deep" && leaves > MAX_PRETTY_M_DEEP_DEPTH) {
+    throw new Error(
+      `prettyM deep depth ${leaves} exceeds safe limit ${MAX_PRETTY_M_DEEP_DEPTH} (use <= ${MAX_PRETTY_M_DEEP_DEPTH} so JSON/Wasm stacks stay bounded)`,
+    );
+  }
+  let format;
+  if (kind === "nested") {
+    const buildSubtree = (start, len, depth) => {
+      if (len === 1) {
+        return {
+          kind: "tag",
+          tag: (start % 7) + 1,
+          body: { kind: "text", text: makeTokenText(start) },
+        };
+      }
+      const mid = Math.floor(len / 2);
+      const left = buildSubtree(start, mid, depth + 1);
+      const right = buildSubtree(start + mid, len - mid, depth + 1);
+      const pair = {
+        kind: "append",
+        left,
+        right: { kind: "append", left: { kind: "line" }, right },
+      };
+      const nested =
+        depth % 2 === 0 ? { kind: "nest", indent: 2, body: pair } : pair;
+      return {
+        kind: "group",
+        behavior: "allOrNone",
+        body:
+          depth % 3 === 0
+            ? { kind: "tag", tag: (depth % 5) + 10, body: nested }
+            : nested,
+      };
+    };
+    format = buildSubtree(0, leaves, 0);
+  } else if (kind === "fill") {
+    const items = [];
+    for (let i = 0; i < leaves; i += 1) {
+      const tok = { kind: "text", text: makeTokenText(i) };
+      items.push(i % 4 === 0 ? { kind: "tag", tag: (i % 5) + 1, body: tok } : tok);
+    }
+    format = {
+      kind: "group",
+      behavior: "fill",
+      body: makeBalancedAppend(items, { kind: "line" }),
+    };
+  } else if (kind === "deep") {
+    let cur = { kind: "text", text: "leaf" };
+    for (let i = leaves - 1; i >= 0; i -= 1) {
+      const body = {
+        kind: "append",
+        left: { kind: "text", text: `d${i}:` },
+        right: { kind: "append", left: { kind: "line" }, right: cur },
+      };
+      const wrapped =
+        i % 2 === 0
+          ? { kind: "nest", indent: 1, body }
+          : { kind: "tag", tag: (i % 7) + 1, body };
+      cur =
+        i % 3 === 0
+          ? { kind: "group", behavior: "allOrNone", body: wrapped }
+          : wrapped;
+    }
+    format = cur;
+  } else {
+    throw new Error(`unknown prettyM kind "${kind}"; expected nested|fill|deep`);
+  }
+  return { format, width, indent: 0, column: 0 };
+}
+
+export function parsePrettyMCaseSpec(spec) {
+  const canonical = CANONICAL_VECTORS.find((v) => v.name === spec);
+  if (canonical) {
+    return {
+      id: canonical.name,
+      kind: "canonical",
+      size: countFormatNodes(canonical.request.format),
+      width: Number(canonical.request.width),
+      request: canonical.request,
+      expectedTrace: canonical.expectedTrace,
+    };
+  }
+  const match = spec.match(/^(nested|fill|deep)-(\d+)@W(\d+)$/);
+  if (!match) {
+    throw new Error(
+      `invalid prettyM --case "${spec}"; expected "<nested|fill|deep>-<N>@W<width>" (e.g. nested-256@W80) or a canonical vector name`,
+    );
+  }
+  const kind = match[1];
+  const leaves = Number(match[2]);
+  const width = Number(match[3]);
+  if (!Number.isSafeInteger(leaves) || leaves < 1) {
+    throw new Error(`invalid prettyM leaves ${leaves} in "${spec}"`);
+  }
+  if (!Number.isSafeInteger(width) || width < 1) {
+    throw new Error(`invalid prettyM width ${width} in "${spec}"`);
+  }
+  const request = makePrettyMBenchmarkRequest(kind, leaves, width);
+  return {
+    id: spec,
+    kind,
+    size: leaves,
+    width,
+    request,
+    expectedTrace: null,
+  };
 }
 
 /**
