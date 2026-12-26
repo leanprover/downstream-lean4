@@ -117,7 +117,7 @@ theorem _root_.Function.Injective.wellFounded_map_iff {f : α → β} (hf : f.In
     WellFounded (Relation.Map r f f) ↔ WellFounded r := by
   refine ⟨of_map, fun h ↦ ⟨fun c ↦ ⟨c, ?_⟩⟩⟩
   rintro - ⟨a, b, hab, rfl, rfl⟩
-  exact hf.acc_map_iff.mpr (h.apply a)
+  exact hf.acc_map_iff.mpr (h.acc a)
 
 /-- If `r` is a well-founded relation, then any nonempty set has a minimal element
 with respect to `r`. -/
