@@ -279,7 +279,7 @@ opaque useEffect
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
 
-Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
+Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Import `Vir.UI.React` and use `UI.React.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -288,7 +288,7 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; se
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.useBrowserLayoutEffect"]
-opaque useBrowserLayoutEffect
+private opaque useBrowserLayoutEffect
     (setup : @& Lean.Vir.React.EffectCallback)
     (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
     Lean.Vir.React.ReactM Unit

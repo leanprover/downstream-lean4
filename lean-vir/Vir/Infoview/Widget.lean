@@ -36,7 +36,7 @@ elab "vir_proof_widget " component:term : command => do
         (Lean.Vir.React.FunctionComponent Lean.Vir.Infoview.PanelWidgetProps) := $component))
   let (fingerprint, package) ← match ← prepareWidgetPackage (← getFileName) (← getEnv) root with
     | .ok result => pure result
-    | .error message => throwError "{message}"
+    | .error error => throwError "{error.report}"
   modifyEnv fun env => widgetPackages.addEntry env (root, fingerprint, package)
   let fingerprint : TSyntax `str := ⟨Syntax.mkStrLit fingerprint⟩
   Lean.Elab.Command.elabCommand (← `(

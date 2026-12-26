@@ -9,6 +9,7 @@ module
 public import VirNativeInfoview.Goals
 public import VirNativeInfoview.InteractiveCode
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
 
 public section
 
@@ -158,7 +159,7 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
   let label := if ← Js.strictEqual saved.key scope.key then saved.label else empty
   -- Install before a click. Hiding the panel ends pending feedback, and
   -- the native cleanup can run even if Lean has already retired.
-  Hooks.useBrowserLayoutEffect (deps := ← deps#[scope.key]) fun signal => do
+  UI.React.useBrowserLayoutEffect (deps := ← deps#[scope.key]) fun signal => do
     scope.active.set (some { lifetime := signal })
   let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
     let some session ← scope.active.get | return

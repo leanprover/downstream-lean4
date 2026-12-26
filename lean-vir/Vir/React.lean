@@ -7,9 +7,8 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.React.Core
-public import Vir.React.Interactions
 
 /-!
-Convenience import for native React bindings and hook/state compositions.
+React and React DOM bindings. Import `Vir.UI.React` for VIR-specific hooks.
 Import `Vir.ProofWidgets.Jsx` separately for native JSX notation.
 -/

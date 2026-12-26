@@ -78,7 +78,7 @@ namespace Internal
 
 /-- Native protocol operation `browser.event.addDismissLayer`. -/
 @[vir_js "browser.event.addDismissLayer"]
-opaque addDismissLayer
+private opaque addDismissLayer
     (signal : @& AbortSignal)
     (doc : @& Document)
     (escape : @& EventListener)

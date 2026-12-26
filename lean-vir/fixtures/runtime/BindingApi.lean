@@ -9,12 +9,29 @@ import all Vir.Browser.Types
 import all Vir.Js.Types
 import all Vir.React.Types
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
 public meta import Lean.Elab.Command
 import Vir
+import BindingImports
 
 open Lean.Vir
 open Lean.Vir.Browser
 open scoped Lean.Vir.Js
+
+-- Importing the extensions must not add VIR policies to the binding namespaces.
+example : True := by
+  fail_if_success have _ := @React.Hooks.useDismiss
+  fail_if_success have _ := @React.Hooks.useFloating
+  fail_if_success have _ := @React.Hooks.useRovingFocus
+  fail_if_success have _ := @React.Hooks.useLeanRef
+  fail_if_success have _ := @React.Hooks.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Native.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Internal.useBrowserLayoutEffect
+  fail_if_success have _ := @Browser.Internal.addDismissLayer
+  fail_if_success have _ := @Browser.Internal.observeResizeUntilAbort
+  fail_if_success have _ := @Document.addDismissLayer
+  fail_if_success have _ := @Element.observeGeometry
+  trivial
 
 -- JSX literals need no Jsx scope and can be the final do-block action.
 example (label : Js.String) : React.ReactM React.Node := do
@@ -151,7 +168,7 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
-  let count ← React.Hooks.useLeanRef (0 : Nat)
+  let count ← UI.React.useLeanRef (0 : Nat)
   React.Hooks.useEffect do
     count.modify (· + 1)
     return none
@@ -587,7 +604,7 @@ example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Functio
   let flag ← JsValue.ofBool active
   let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
   React.Hooks.useEffect setup (.ofJs deps)
-  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  UI.React.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
   let _ ← React.Hooks.useMemo tick deps
   let _ ← React.Hooks.useCallback tick deps
   pure ()
@@ -618,15 +635,15 @@ example (tick : Js.Function0 Unit) (native : React.EffectCallback)
   React.Hooks.useEffect (deps := ← deps#[tick]) do
     let id ← Timer.setInterval tick.callVoid 1000
     return Timer.clearInterval id
-  React.Hooks.useBrowserLayoutEffect do
+  UI.React.useBrowserLayoutEffect do
     tick.callVoid
     return none
   React.Hooks.useEffect fun signal => do
     unless ← signal.aborted do tick.callVoid
-  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+  Lean.Vir.UI.React.useBrowserLayoutEffect fun signal => do
     if ← signal.aborted then return
     tick.callVoid
-  React.Hooks.useBrowserLayoutEffect native xs
+  UI.React.useBrowserLayoutEffect native xs
   Lean.Vir.React.Hooks.useEffect native xs
 
 example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
@@ -838,6 +855,21 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   let _ ← DomM.onSettled pending (signal := signal) (fun _ => pure ()) (fun _ => pure ())
   let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
+
+example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit := do
+  let escOnly ← UI.addDismissLayer doc signal fun _ => pure ()
+  escOnly.remove
+  let popover ← UI.addDismissLayer doc signal (fun
+      | .escape event => event.preventDefault
+      | .outside _ => pure ())
+    (onOutside := fun event => do
+      let some target ← (← event.getTarget).as? Element | return false
+      return !(← DOMNode.contains panel target))
+  popover.remove
+
+example : True := by
+  fail_if_success have _ : UI.DismissLayer := ⟨pure ()⟩
+  trivial
 
 /-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
 
@@ -1164,8 +1196,8 @@ example : True := by
   trivial
 
 /-! No coercion copies Lean data to JavaScript implicitly (Rule 1), and
-ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`, and
-`Vir.React` take JavaScript types rather than Lean strings, byte arrays, or
+ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`,
+`Vir.React`, and `Vir.UI` take JavaScript types rather than Lean strings, byte arrays, or
 arrays unless their name states the conversion (Rule 2). See "API changes" in
 `CONTRIBUTING.md`. -/
 
@@ -1225,11 +1257,11 @@ meta def hasExplicitConversionName (name : Name) : Bool :=
 
 open Lean Meta in
 /-- Targeted regression check: public non-internal effectful declarations in
-`Vir.Js`, `Vir.Browser`, and `Vir.React` that take an explicit parameter whose
+`Vir.Js`, `Vir.Browser`, `Vir.React`, and `Vir.UI` that take an explicit parameter whose
 head (or `Option`/`Prod`/`Sum`/`Subtype` payload) is in `deny`. -/
 meta def effectfulParamsFrom (deny : Array Name) (allowExplicitName : Bool := true) :
     MetaM (Array Name) := do
-  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React]
+  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React, `Vir.UI]
   let effects := #[``RuntimeM, ``DomM, ``React.ReactM]
   let env ← getEnv
   let mut found := #[]
@@ -1274,3 +1306,28 @@ run_meta do
   let badParams ← effectfulParamsFrom containerCostly (allowExplicitName := true)
   unless badParams.isEmpty do
     throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
+
+-- Worker, channel, port and event bindings are available from `Vir.Browser`.
+example (url : Js.String) (worker : Worker) (message : Js.Any)
+    (transfer : TransferList) (channel : MessageChannel) (port : MessagePort)
+    (event : Event) : DomM Unit := do
+  let _ ← Worker.createModule url
+  Worker.postMessage worker message
+  Worker.postMessageWithTransfer worker message transfer
+  Worker.terminate worker
+  let _ ← MessageChannel.getPort1 channel
+  let _ ← MessageChannel.getPort2 channel
+  MessagePort.start port
+  MessagePort.close port
+  match ← event.as? ErrorEvent with
+  | none => pure ()
+  | some error => discard <| ErrorEvent.getMessage error
+
+example (event : MessageEvent) : DomM Js.Any := MessageEvent.getData event
+
+-- Native views do not convert to other worker interfaces.
+example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := by
+  fail_if_success have : MessagePort := worker
+  fail_if_success have : Worker := port
+  fail_if_success have : DomM Unit := MessageEvent.getData event
+  trivial

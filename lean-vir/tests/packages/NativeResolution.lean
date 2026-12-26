@@ -38,6 +38,18 @@ public unsafe def main : IO Unit := do
     | throw <| IO.userError "native resolution: both input failures must be retained"
   expect "first failure origin" (firstFailure.origin == .module `EmptyInput)
   expect "second failure origin" (secondFailure.origin == .module `BodyInput)
+  -- A single failed package may report several independent kinds of blocker.
+  let mixed := { closure with
+    missingDecls := #[{ name := `Missing, path := #[`Root, `Missing] }]
+    unsupportedInitGlobals := #[{ name := `InitGlobal, path := #[`Root, `InitGlobal] }] }
+  let diagnosed := { manifest with
+    diagnostics := #[{ name := `Root, source := "source", reason := "reason" }] }
+  match (packageBlockingDiagnostics mixed diagnosed).toList with
+  | [.missingDeclaration d, .missingNativeExtern n, .unsupportedInitGlobal g, .packageDiagnostic p] =>
+      expect "ordered blockers retain paths and provenance" <|
+        d.path == #[`Root, `Missing] && n.name == name && n.resolutionFailures.size == 2 &&
+        g.name == `InitGlobal && p.name == `Root && p.source == "source" && p.reason == "reason"
+  | _ => throw <| IO.userError "native resolution: missing or reordered blockers"
   let report := reportFor "test" closure manifest
   for fragment in ["EmptyInput", "no Lean IR declaration found", "BodyInput",
       "no standard C extern symbol found", "Root -> NativeResolution.body"] do
@@ -83,6 +95,11 @@ public unsafe def main : IO Unit := do
 
   let unknown := collectName {} `Lean.unknownNative #[`Root, `Lean.unknownNative] {}
   expect "unregistered native remains missing" (unknown.missingExterns.size == 1)
+  match (packageBlockingDiagnostics unknown manifest).toList with
+  | [.missingNativeExtern dependency] =>
+      expect "blocking diagnostic keeps native declaration identity" <|
+        dependency.name == `Lean.unknownNative
+  | _ => throw <| IO.userError "native resolution: structured missing-native blocker was not retained"
   let [unregistered] := unknown.missingExterns.toList
     | throw <| IO.userError "native resolution: unregistered dependency count"
   expect "unselected dependency has no synthetic resolution attempts"

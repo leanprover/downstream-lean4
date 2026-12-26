@@ -7,6 +7,7 @@ module
 
 public import Vir.Infoview.Panel
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
 
 public section
 namespace VirNativeInfoview.Hover
@@ -118,7 +119,7 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
         lifetime := ← RuntimeRef.new none }
       Ref.set slot (Js.UndefinedOr.ofJs (← LeanRef.toJSL control))
       pure control
-  Hooks.useBrowserLayoutEffect (deps := ← deps#[]) fun signal => do
+  UI.React.useBrowserLayoutEffect (deps := ← deps#[]) fun signal => do
     let replay := (← control.lifetime.get).isSome
     control.lifetime.set (some signal)
     control.timer.set none
@@ -162,11 +163,11 @@ private def position (anchor popup : Browser.Element) : Browser.DomM Unit := do
 def usePosition (visible : Bool) (anchorId popupId : Js.String) : ReactM Unit := do
   -- A reply can grow the portal over its own anchor. Reposition before
   -- paint so a stationary pointer never leaves the term during that commit.
-  Hooks.useBrowserLayoutEffect fun signal => do
+  UI.React.useBrowserLayoutEffect fun signal => do
     unless visible do return
     let some anchor ← byId anchorId | return
     let some popup ← byId popupId | return
     position anchor popup
-    anchor.observeGeometry popup (position anchor popup) signal
+    UI.observeGeometry anchor popup (position anchor popup) signal
 
 end VirNativeInfoview.Hover

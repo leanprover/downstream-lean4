@@ -19,6 +19,7 @@ import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { packFixture } from "./pack-fixture.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
 import { buildInfoviewWidget } from "../../scripts/build-infoview-widget.mjs";
+import { checkLeanWorkers } from "./lean-workers.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
   descriptorContentId,
@@ -207,6 +208,10 @@ const sdk = await build({
 });
 inventory.set("sdk/vir-runtime.js", {
   bytes: sdk.outputFiles[0].contents,
+  mediaType: "text/javascript",
+});
+inventory.set("mandelbrot-worker.js", {
+  bytes: await readFile(join(root, "tests/resources/mandelbrot-worker.js")),
   mediaType: "text/javascript",
 });
 for (const [path, { bytes }] of inventory) {
@@ -1066,6 +1071,8 @@ try {
     bothDisposed: true, hostReferencesCleared: true,
   });
   outcomes.push("module worker: prepared public byte API, exact calls, independent instances, post-handoff abort and disposal PASS");
+  await checkLeanWorkers(cdp);
+  outcomes.push("Lean worker: Mandelbrot pixels, stale result, termination, restart and port transfers PASS");
   const sharedStart = requests.length;
   const sharedWorkers = await evaluate(cdp, `(async () => {
     const { prepareProgramAssets } = await import('./runtime/runtime.js');

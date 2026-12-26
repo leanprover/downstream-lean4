@@ -31,7 +31,7 @@ lean_lib VirRuntime where
 lean_lib Vir where
   roots := #[]
   globs := #[.one `Vir, .andSubmodules `Vir.Js,
-    .andSubmodules `Vir.Browser, .andSubmodules `Vir.React,
+    .andSubmodules `Vir.Browser, .andSubmodules `Vir.React, .andSubmodules `Vir.UI,
     .andSubmodules `Vir.ProofWidgets, .submodules `Vir.Examples]
 
 /-- Pure format, JSON, Name and hashing utilities shared by native libraries. -/
@@ -127,8 +127,8 @@ lean_lib VirInfoviewFixtures where
 lean_lib VirRuntimeFixtures where
   srcDir := "fixtures/runtime"
   roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber, `ReusableProps,
-    `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi, `OptionalProps,
-    `HostErrorPropagation]
+    `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingImports, `BindingApi,
+    `OptionalProps, `HostErrorPropagation]
 
 /-- Standalone descriptor-forcing fixture, not a shipped binding authority. -/
 lean_lib VirTypeAnchorFixtures where

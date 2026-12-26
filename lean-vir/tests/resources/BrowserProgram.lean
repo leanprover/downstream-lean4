@@ -8,6 +8,7 @@ module
 
 meta import Vir.Attributes
 public import Vir.Browser
+public import Vir.Browser.Workers
 public import fixtures.FormatPretty
 
 open Lean.Vir Lean.Vir.Browser
@@ -31,6 +32,105 @@ public def Vir.Resources.Test.prettyScore : Nat :=
 @[vir_export]
 public def Vir.Resources.Test.leanError : RuntimeM Unit :=
   throw (.new "resource recoverable error")
+
+private def mandelbrotShade (cx cy : Float) (maxIterations : Nat) : UInt8 := Id.run do
+  let mut zx := 0.0
+  let mut zy := 0.0
+  let mut iterations := 0
+  for _ in [:maxIterations] do
+    if zx * zx + zy * zy > 4.0 then break
+    let nextX := zx * zx - zy * zy + cx
+    zy := 2.0 * zx * zy + cy
+    zx := nextX
+    iterations := iterations + 1
+  return ((iterations * 255) / maxIterations).toUInt8
+
+private def mandelbrotBytes (width height maxIterations : Nat) : ByteArray := Id.run do
+  let mut pixels := ByteArray.emptyWithCapacity (width * height * 4)
+  for y in [:height] do
+    for x in [:width] do
+      let cx := (x.toFloat / width.toFloat) * 3.2 - 2.2
+      let cy := (y.toFloat / height.toFloat) * 2.2 - 1.1
+      let shade := mandelbrotShade cx cy maxIterations
+      pixels := pixels.push shade
+      pixels := pixels.push (shade * 2)
+      pixels := pixels.push (255 - shade)
+      pixels := pixels.push 255
+  return pixels
+
+@[vir_export]
+public def Vir.Resources.Test.mandelbrotTile : DomM Js.ArrayBuffer := do
+  Js.ArrayBuffer.ofBytes (mandelbrotBytes 24 16 48)
+
+@[vir_export]
+public def Vir.Resources.Test.mandelbrotTileLarge : DomM Js.ArrayBuffer := do
+  Js.ArrayBuffer.ofBytes (mandelbrotBytes 256 192 256)
+
+/-- Starts a module worker with a prepared-program port. The worker computes the
+Mandelbrot tile in Lean and transfers its pixel buffer back. -/
+@[vir_export]
+public def Vir.Resources.Test.startPreparedMandelbrotWorker (url : @& Js.String)
+    (prepared : @& MessagePort) (jobId : Float) (hold large : Bool) : DomM Worker := do
+  let worker ← Worker.createModule url
+  let payload ← js%{
+    "kind" := js#"prepared",
+    "jobId" := ← JsValue.ofFloat jobId,
+    "hold" := ← JsValue.ofBool hold,
+    "large" := ← JsValue.ofBool large,
+    "prepared" := prepared
+  }
+  let transfer : TransferList ← js#[Js.erase prepared]
+  Worker.postMessageWithTransfer worker (Js.erase payload) transfer
+  return worker
+
+@[vir_export]
+public def Vir.Resources.Test.releaseTile (worker : @& Worker) : DomM Unit := do
+  Worker.postMessage worker (Js.erase (← js#"release"))
+
+@[vir_export]
+public def Vir.Resources.Test.stopWorker (worker : @& Worker) : DomM Unit :=
+  Worker.terminate worker
+
+@[vir_export]
+public def Vir.Resources.Test.captureMessageData (target : @& EventTarget)
+    (capture : @& Js.Object) : DomM Unit := do
+  target.addEventListener "message" fun (event : MessageEvent) => do
+    capture.set (← js#"last") (← MessageEvent.getData event)
+
+@[vir_export]
+public def Vir.Resources.Test.closePort (port : @& MessagePort) : DomM Unit :=
+  MessagePort.close port
+
+@[vir_export]
+public def Vir.Resources.Test.workerErrorMessage (event : @& Event) : DomM (Js.Nullable Js.String) := do
+  let some error ← event.as? ErrorEvent | Js.Nullable.null
+  return Js.Nullable.ofJs (← ErrorEvent.getMessage error)
+
+@[vir_export]
+public def Vir.Resources.Test.postDuplicateTransfer (port : @& MessagePort)
+    (buffer : @& Js.ArrayBuffer) : DomM Unit := do
+  let transfer : TransferList ← js#[Js.erase buffer, Js.erase buffer]
+  MessagePort.postMessageWithTransfer port (Js.erase buffer) transfer
+
+@[vir_export]
+public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffer) :
+    DomM Js.Object := do
+  let channel ← MessageChannel.create
+  let port1 ← MessageChannel.getPort1 channel
+  let port2 ← MessageChannel.getPort2 channel
+  let capture ← Js.Object.empty
+  captureMessageData port2 capture
+  MessagePort.start port2
+  MessagePort.postMessage port1 (Js.erase (← js#"plain-message"))
+  let payload ← js%{ "pixels" := buffer }
+  let transfer : TransferList ← js#[Js.erase buffer]
+  MessagePort.postMessageWithTransfer port1 (Js.erase payload) transfer
+  js%{
+    "port1" := port1,
+    "port2" := port2,
+    "sourceBuffer" := buffer,
+    "capture" := capture
+  }
 
 -- Startup markers remain callable exports, not an automatic creation action.
 @[vir_startup]

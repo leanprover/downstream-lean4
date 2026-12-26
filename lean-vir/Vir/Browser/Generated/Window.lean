@@ -331,7 +331,7 @@ opaque delayUntilAbort
 
 /-- Native protocol operation `browser.abortSignal.observeResize`. -/
 @[vir_js "browser.abortSignal.observeResize"]
-opaque observeResizeUntilAbort
+private opaque observeResizeUntilAbort
     (signal : @& AbortSignal)
     (elements : @& Lean.Vir.Js.Array Element)
     (callback : DomM Unit) :

@@ -78,16 +78,19 @@ unsafe def widgetFingerprints : IO Unit := do
   let headerText := "module\npublic import Vir.Infoview\npublic section\n"
   let body := "structure Packet where\n  first : Nat\ndef echo (p : Packet) : Packet := p\n"
   let originalEnv ← snapshotEnvironment source (headerText ++ body)
-  let (original, before) ← IO.ofExcept <| ← Lean.Vir.Infoview.prepareWidgetPackage source originalEnv `echo
+  let (original, before) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source originalEnv `echo).mapError (·.report)
   expect "retained export preserves defining document provenance" <|
     before.manifest.exports.any fun entry => entry.entry == `echo && entry.source == source
   let laterEnv ← snapshotEnvironment source
     (headerText ++ "-- whitespace and source position are not code identity\n" ++ body ++
       "example (n : Nat) : n = n := by rfl\n")
-  let (later, _) ← IO.ofExcept <| ← Lean.Vir.Infoview.prepareWidgetPackage source laterEnv `echo
+  let (later, _) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source laterEnv `echo).mapError (·.report)
   expect "proof edits and source movement preserve fingerprint" (original == later)
   let renamedEnv ← snapshotEnvironment source (headerText ++ body.replace "first" "other")
-  let (renamed, after) ← IO.ofExcept <| ← Lean.Vir.Infoview.prepareWidgetPackage source renamedEnv `echo
+  let (renamed, after) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source renamedEnv `echo).mapError (·.report)
   expect "field rename leaves executable closure unchanged" <|
     (before.closure.decls.map (fun d => Lean.Vir.Infoview.irDeclHash d.decl)) ==
       (after.closure.decls.map (fun d => Lean.Vir.Infoview.irDeclHash d.decl))
@@ -188,11 +191,11 @@ unsafe def snapshotPackage (suffix : String) : IO (String × ByteArray) := do
       entries.all fun entry =>
         closure.decls.any fun loaded =>
           loaded.decl.name == entry.name && loaded.module? == some moduleName
-  let (fingerprint, analyzed) ← IO.ofExcept <| ←
-    Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue
+  let (fingerprint, analyzed) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue).mapError (·.report)
   let bytes ← IO.ofExcept <| Vir.GeneratePackage.emitPackage analyzed.closure analyzed.manifest
-  let (repeatedFingerprint, repeated) ← IO.ofExcept <| ←
-    Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue
+  let (repeatedFingerprint, repeated) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue).mapError (·.report)
   let repeatedBytes ← IO.ofExcept <| Vir.GeneratePackage.emitPackage repeated.closure repeated.manifest
   expect "same snapshot emits identical fingerprint and bytes" <|
     fingerprint == repeatedFingerprint && bytes == repeatedBytes
@@ -242,11 +245,17 @@ unsafe def rejectNonModuleSnapshot : IO Unit := do
   let env ← snapshotEnvironment source
     "import InfoviewFixtures.ImportedHelper\ndef localValue : String := \"plain\"\n"
   for roots in #[#[`localValue], #[`InfoviewFixtures.ImportedHelper.labelBefore]] do
+    let expected :=
+      "VIR live packages require a `module` header; add `module` to the document (no save is required)"
     match ← Lean.Vir.Infoview.prepareWidgetPackage source env roots[0]! with
     | .ok _ => throw <| IO.userError "non-module widget definition was accepted"
-    | .error message =>
+    | .error error =>
         expect "non-module definition explains required header and no-save policy" <|
-          message == "VIR live packages require a `module` header; add `module` to the document (no save is required)"
+          error.report == expected
+        match error.diagnostics.toList with
+        | [.snapshotPreparationError message] =>
+            expect "non-module input has a structured input blocker" (message == expected)
+        | _ => throw <| IO.userError "non-module widget definition lost its structured input blocker"
 
 #eval do
   let bytes ← IO.FS.readBinFile ".vir-generated/VirResourceRuntime.virres"

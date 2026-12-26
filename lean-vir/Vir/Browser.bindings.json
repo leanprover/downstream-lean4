@@ -4,7 +4,7 @@
   "id": "browser",
   "title": "Browser APIs",
   "description": "DOM, events, canvas, animation, timers, and browser-owned values exposed by Vir.Browser.",
-  "lean": { "modules": ["Vir.Browser", "Vir.Browser.Generated"] },
+  "lean": { "modules": ["Vir.Browser", "Vir.Browser.Generated", "Vir.Browser.Workers"] },
   "generation": {
     "output": "Vir/Browser/Generated.lean",
     "imports": ["Vir.Browser.Types"],
@@ -12,7 +12,7 @@
     "views": {
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
-      "objects": ["AbortController", "AbortSignal", "Blob", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "FormData", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "Headers", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "Performance", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "URLSearchParams", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
+      "objects": ["AbortController", "AbortSignal", "Blob", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "ErrorEvent", "Event", "EventListener", "EventTarget", "FocusEvent", "FormData", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "Headers", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MessageChannel", "MessageEvent", "MessagePort", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "Performance", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "URLSearchParams", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window", "Worker"],
       "standalone": ["AnimationFrame", "Interval", "Timeout"],
       "unions": {
         "CanvasImageSource": {"declaration": "CanvasImageSource", "arms": ["HTMLImageElement", "SVGImageElement", "HTMLVideoElement", "HTMLCanvasElement", "ImageBitmap", "OffscreenCanvas", "VideoFrame"]},
@@ -25,7 +25,7 @@
       "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
       "eventNames": {
         "name": "EventMap",
-        "maps": ["WindowEventMap", "DocumentEventMap", "HTMLVideoElementEventMap", "SVGSVGElementEventMap", "OffscreenCanvasEventMap", "AbortSignalEventMap"],
+        "maps": ["WindowEventMap", "DocumentEventMap", "HTMLVideoElementEventMap", "SVGSVGElementEventMap", "OffscreenCanvasEventMap", "AbortSignalEventMap", "WorkerEventMap", "MessagePortEventMap"],
         "overrides": {
           "click": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
           "auxclick": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
@@ -43,7 +43,7 @@
         "Event": ["inputElement?"],
         "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
-      "parents": { "SVGRect": [], "DOMException": [] },
+      "parents": { "SVGRect": [], "DOMException": [], "Worker": ["EventTarget"], "MessagePort": ["EventTarget"] },
       "brands": {
         "Element": { "getter": "tagName" },
         "ElementCSSInlineStyle": { "getter": "style", "anyOf": ["HTMLElement", "SVGElement", "MathMLElement"] },
@@ -66,7 +66,10 @@
         "PointerEvent": { "getter": "pointerId" },
         "PopStateEvent": { "getter": "state" },
         "DOMException": { "getter": "name" },
-        "WheelEvent": { "getter": "deltaY" }
+        "WheelEvent": { "getter": "deltaY" },
+        "MessageEvent": { "getter": "data" },
+        "MessageChannel": { "getter": "port1" },
+        "ErrorEvent": { "getter": "message" }
       }
     },
     "families": {
@@ -74,7 +77,8 @@
       "Events": ["event", "pointer-event", "wheel-event", "resize-observer", "popstate"],
       "Window": ["window", "performance", "timers", "animation", "console", "url", "url-search-params", "fetch", "headers", "form-data", "blob", "abort-controller", "owned-primitives"],
       "Canvas": ["canvas-2d", "canvas-element", "canvas-gradient", "canvas-image-data", "canvas-path"],
-      "WebGL": ["webgl2"]
+      "WebGL": ["webgl2"],
+      "Workers": ["worker"]
     },
     "providers": { "output": "web/src/host/generated/browser-forwards.js", "export": "BROWSER_FORWARDS" },
     "numericConstantInterfaces": ["WebGL2RenderingContext"],
@@ -108,6 +112,11 @@
       "HTMLOrSVGElement": {"lean": "HTMLOrSVGElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the receiver of the HTML or SVG mixin."},
       "CanvasPattern": {"lean": "CanvasPattern", "representation": "view", "semantics": "preserving", "reason": "Preserves the native CanvasPattern value."},
       "DOMRectList": {"lean": "DOMRectList", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMRectList value."},
+      "ErrorEvent": {"lean": "ErrorEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native ErrorEvent value."},
+      "MessageChannel": {"lean": "MessageChannel", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessageChannel value."},
+      "MessageEvent": {"lean": "MessageEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessageEvent value."},
+      "MessagePort": {"lean": "MessagePort", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessagePort value."},
+      "Worker": {"lean": "Worker", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Worker value."},
       "EventListener": {"lean": "EventListener", "representation": "view", "semantics": "preserving", "reason": "Preserves the native EventListener value."},
       "FocusEvent": {"lean": "FocusEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native FocusEvent value."},
       "HTMLDetailsElement": {"lean": "HTMLDetailsElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLDetailsElement value."},
@@ -517,7 +526,7 @@
       {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {
         "id": "browser.event.addDismissLayer", "group": "event", "target": "browser.event.addDismissLayer",
-        "lean": "Lean.Vir.Browser.Internal.addDismissLayer", "marker": "vir_js",
+        "lean": "Lean.Vir.Browser.Internal.addDismissLayer", "marker": "vir_js", "visibility": "private",
         "activeEffect": "register",
         "reason": "Routes unhandled Escape to the latest active layer. Routes focusin and pointerdown from that layer down until one stays open. Returns an idempotent unregister function.",
         "upstreamRelation": {"kind": "vir-owned"},
@@ -944,7 +953,7 @@
       },
       {
         "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",
-        "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js",
+        "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js", "visibility": "private",
         "reason": "Observe size changes in the first element’s window and disconnect on abort.",
         "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
         "effect": {"id": "dom", "lean": "DomM"},
@@ -1118,10 +1127,121 @@
           { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } }
         ],
         "result": { "type": { "lean": "Interval", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.worker.create", "group": "worker", "target": "browser.worker.create",
+        "lean": "Lean.Vir.Browser.Worker.create", "marker": "vir_js",
+        "reason": "Constructs a native classic Worker from a browser URL string.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker", "semantics": "preserving" },
+        "access": { "kind": "new", "constructor": "Worker" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [{ "name": "url", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Worker", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.worker.createWithOptions", "group": "worker", "target": "browser.worker.createWithOptions",
+        "lean": "Lean.Vir.Browser.Worker.createWithOptions", "marker": "vir_js",
+        "reason": "Constructs a native Worker with the exact options object. The URL and options are forwarded without conversion.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker", "semantics": "preserving" },
+        "access": { "kind": "new", "constructor": "Worker" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [
+          { "name": "url", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
+          { "name": "options", "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Worker", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.worker.postMessage", "group": "worker", "target": "browser.worker.postMessage",
+        "lean": "Lean.Vir.Browser.Worker.postMessage", "marker": "vir_js",
+        "reason": "Posts the exact structured-clone message without a transfer list.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker.postMessage", "semantics": "preserving" },
+        "access": { "kind": "method", "member": "postMessage" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [
+          { "name": "worker", "type": { "lean": "Worker", "representation": "js-resource" } },
+          { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
+      },
+      {
+        "id": "browser.worker.postMessageWithTransfer", "group": "worker", "target": "browser.worker.postMessageWithTransfer",
+        "lean": "Lean.Vir.Browser.Worker.postMessageWithTransfer", "marker": "vir_js",
+        "reason": "Posts the exact message with the native transfer list. The caller supplies native transferable handles; native DataCloneError behavior is preserved.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker.postMessage", "semantics": "preserving" },
+        "access": { "kind": "method", "member": "postMessage" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [
+          { "name": "worker", "type": { "lean": "Worker", "representation": "js-resource" } },
+          { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
+          { "name": "transfer", "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
+      },
+      {
+        "id": "browser.messagePort.postMessage", "group": "worker", "target": "browser.messagePort.postMessage",
+        "lean": "Lean.Vir.Browser.MessagePort.postMessage", "marker": "vir_js",
+        "reason": "Posts the exact structured-clone message without a transfer list.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessagePort.postMessage", "semantics": "preserving" },
+        "access": { "kind": "method", "member": "postMessage" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [
+          { "name": "port", "type": { "lean": "MessagePort", "representation": "js-resource" } },
+          { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
+      },
+      {
+        "id": "browser.messagePort.postMessageWithTransfer", "group": "worker", "target": "browser.messagePort.postMessageWithTransfer",
+        "lean": "Lean.Vir.Browser.MessagePort.postMessageWithTransfer", "marker": "vir_js",
+        "reason": "Posts the exact message with the native transfer list; native DataCloneError behavior is preserved.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessagePort.postMessage", "semantics": "preserving" },
+        "access": { "kind": "method", "member": "postMessage" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [
+          { "name": "port", "type": { "lean": "MessagePort", "representation": "js-resource" } },
+          { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
+          { "name": "transfer", "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
+      },
+      {
+        "id": "browser.messageChannel.create", "group": "worker", "target": "browser.messageChannel.create",
+        "lean": "Lean.Vir.Browser.MessageChannel.create", "marker": "vir_js",
+        "reason": "Constructs a native MessageChannel with its entangled ports.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessageChannel", "semantics": "preserving" },
+        "access": { "kind": "new", "constructor": "MessageChannel" },
+        "effect": { "id": "dom", "lean": "DomM" }, "arguments": [],
+        "result": { "type": { "lean": "MessageChannel", "representation": "js-resource" } }
+      },
+      {
+        "id": "browser.messageEvent.getData", "group": "worker", "target": "browser.messageEvent.getData",
+        "lean": "Lean.Vir.Browser.MessageEvent.getData", "marker": "vir_js",
+        "reason": "Reads the exact structured-clone data property of a native MessageEvent. TypeScript declares this property as generic T, so it stays an explicit protocol operation until the generic result has a faithful binding representation.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessageEvent.data", "semantics": "preserving" },
+        "access": { "kind": "get", "member": "data" },
+        "effect": { "id": "dom", "lean": "DomM" },
+        "arguments": [{ "name": "event", "type": { "lean": "MessageEvent", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
       }
     ]
   },
   "roots": [
+    {
+      "id": "worker",
+      "title": "Workers and message channels",
+      "targets": ["browser.worker.*", "browser.messagePort.*", "browser.messageChannel.*", "browser.messageEvent.*", "browser.errorEvent.*"],
+      "lean": { "public": ["Lean.Vir.Browser.Worker", "Lean.Vir.Browser.MessagePort", "Lean.Vir.Browser.MessageChannel", "Lean.Vir.Browser.MessageEvent", "Lean.Vir.Browser.ErrorEvent"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Worker", "MessagePort", "MessageChannel", "MessageEvent", "ErrorEvent"] },
+      "mappings": [
+        {"typescript": "ErrorEvent.message", "accessors": {"get": {"target": "browser.errorEvent.getMessage", "lean": "Lean.Vir.Browser.ErrorEvent.getMessage"}}},
+        {"typescript": "MessageChannel.port1", "accessors": {"get": {"target": "browser.messageChannel.getPort1", "lean": "Lean.Vir.Browser.MessageChannel.getPort1"}}},
+        {"typescript": "MessageChannel.port2", "accessors": {"get": {"target": "browser.messageChannel.getPort2", "lean": "Lean.Vir.Browser.MessageChannel.getPort2"}}},
+        {"typescript": "MessagePort.close", "targets": ["browser.messagePort.close"], "lean": ["Lean.Vir.Browser.MessagePort.close"]},
+        {"typescript": "MessagePort.start", "targets": ["browser.messagePort.start"], "lean": ["Lean.Vir.Browser.MessagePort.start"]},
+        {"typescript": "Worker.terminate", "targets": ["browser.worker.terminate"], "lean": ["Lean.Vir.Browser.Worker.terminate"]}
+      ]
+    },
     {
       "id": "webgl2",
       "title": "WebGL 2 drawing",

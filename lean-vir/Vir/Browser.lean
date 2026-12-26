@@ -9,6 +9,7 @@ module
 public import Vir.Js
 public import Vir.Browser.Generated
 public import Vir.Browser.Fetch
+public import Vir.Browser.Workers
 
 public section
 
@@ -330,17 +331,6 @@ def addEventListener {σ : Type} (target : EventTarget) (name : σ) {event arg :
   Internal.removeEventListener target (← eventName.text) listener capture
 
 end EventTarget
-
-open scoped Lean.Vir.Js in
-/-- Follow both elements and the anchor's window until cancellation.
-The caller chooses when to position initially. An already aborted signal
-skips observation without accessing either element. -/
-def Element.observeGeometry (anchor popup : Element) (update : DomM Unit)
-    (signal : AbortSignal) : DomM Unit := do
-  if ← signal.aborted then return
-  let view ← Internal.observeResizeUntilAbort signal (← js#[anchor, popup]) update
-  view.addEventListener "resize" (signal := signal) fun _ => update
-  view.addEventListener "scroll" (capture := true) (signal := signal) fun _ => update
 
 namespace Event
 

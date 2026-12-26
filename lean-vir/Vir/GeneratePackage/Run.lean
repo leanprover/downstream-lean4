@@ -114,6 +114,24 @@ structure AnalyzedPackage where
 structure GeneratedPackage extends AnalyzedPackage where
   bytes : ByteArray
 
+/-- One typed reason package analysis cannot emit a runnable package. Payloads
+retain the original dependency path and provenance records. -/
+inductive PackageBlockingDiagnostic where
+  | snapshotPreparationError (message : String)
+  | missingDeclaration (dependency : ClosureDependency)
+  | missingNativeExtern (dependency : MissingExtern)
+  | unsupportedInitGlobal (dependency : ClosureDependency)
+  | packageDiagnostic (diagnostic : PackageDiagnostic)
+
+/-- Collect every blocker from one analyzed package in the same category order
+used by the Markdown report. Called only on the blocking path. -/
+def packageBlockingDiagnostics
+    (closure : Closure) (manifest : InterfaceManifest) : Array PackageBlockingDiagnostic :=
+  closure.missingDecls.map .missingDeclaration ++
+  closure.missingExterns.map .missingNativeExtern ++
+  closure.unsupportedInitGlobals.map .unsupportedInitGlobal ++
+  manifest.diagnostics.map .packageDiagnostic
+
 private def collectInterfaceClosure (targets : Array Target) (index : DeclIndex) :
     IO (Closure × InterfaceManifest) := do
   let mut roots : Array Name := #[]

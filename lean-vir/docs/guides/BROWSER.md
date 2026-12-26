@@ -5,6 +5,9 @@
 supplies environment-neutral `Vir.Js` and console operations only). For core
 `Vir.Js` / `RuntimeM` interop, see [LEAN_VIR_LIBRARY.md](LEAN_VIR_LIBRARY.md).
 
+Import [`Vir.UI`](#opt-in-ui-helpers) separately for popup dismissal and
+geometry tracking.
+
 ## `DomM` and minimal example
 
 DOM operations run in `DomM` (`RuntimeM` lifts automatically into `DomM`, and
@@ -34,6 +37,17 @@ def mountCanvas : DomM Unit := do
 
 See [examples/SlidesCanvas.lean](../../examples/SlidesCanvas.lean) for a full
 animation loop example.
+
+## Opt-in UI helpers
+
+Add `import Vir.UI` and `open Lean.Vir` when you need dismiss-layer or paired
+geometry helpers. Register a layer with `UI.addDismissLayer doc signal ...`.
+For geometry tracking, replace
+`anchor.observeGeometry popup update signal` with
+`UI.observeGeometry anchor popup update signal`. Match dismiss reasons through
+`UI.DismissReason` and remove a layer with `UI.DismissLayer.remove layer`.
+The React popup hook is `UI.React.useDismiss` from `Vir.UI.React`, which imports
+both `Vir.React` and `Vir.UI`.
 
 ## DOM receivers, casts, and events
 
@@ -131,8 +145,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   It returns `none` if already aborted. Otherwise it returns `some timer`
   and cancels the timeout on abort. Use `Timer.clearTimeout timer` to cancel
   just that timer while keeping the signal live.
-- **Observers** can share a signal with event listeners. Use
-  `anchor.observeGeometry popup update signal` to follow two elements.
+- **Observers** can share a signal with event listeners. With `import Vir.UI`,
+  use `UI.observeGeometry anchor popup update signal` to follow two elements.
   With `DomM.observeResize`, retain the returned observer and
   call `disconnect` yourself. `Animation.requestAnimationFrame` passes the
   browser timestamp as `Float`. Cancel the returned handle with
@@ -140,10 +154,28 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Cancellation** follows the signal's owner. For a controller you create with
   `AbortController.create`, use `getSignal` and call `abort` yourself. Dropping
   its handle or disposing VIR leaves that controller active. For
-  [React effects](REACT.md#effect-cleanup), `Hooks.useEffect fun signal => do ...`
+  [React effects](REACT.md#effect-cleanup), `React.Hooks.useEffect fun signal => do ...`
   ties the signal to React cleanup and provider disposal. Standalone mounts can
   use `Browser.AbortSignal.setup`. Combine signals with `AbortSignal.any` and
   [guard queued callbacks](REACT.md#cancellation).
+- **Dismiss layers:** With `import Vir.UI`,
+  `UI.addDismissLayer doc signal fun reason => ...` registers
+  a layer on the document's shared dismiss stack (the same per-document stack
+  used by `UI.React.useDismiss` and portals, so modals, panels, and popovers
+  compose without duplicate document listeners or DOM attribute probing).
+  Unhandled, non-repeat, non-composing `Escape` events go only to the topmost
+  active layer through `onEscape` (default `fun _ => pure true`); `focusin` and
+  `pointerdown` events walk from the topmost layer downward through `onOutside`
+  (default `fun _ => pure false`). The walk skips layers removed by a callback
+  and stops when a layer stays open or a new one opens on top. Keep `onEscape`
+  and `onOutside` as decision predicates. Returning `true` removes the layer
+  synchronously before invoking `onDismiss` with `UI.DismissReason.escape event`
+  or `UI.DismissReason.outside event` (at most once, skipped if `signal` aborted
+  or `UI.DismissLayer.remove layer` ran during the predicate). The stack ignores
+  synchronous `focusin` during Escape focus restoration. Moving focus during
+  outside dismissal can dismiss another layer in a separate `focusin` event.
+  Call `layer.remove` or abort `signal` to unregister without invoking `onDismiss`.
+  An already aborted `signal` skips registration.
 - **Requests:** `fetch` takes its options by name:
   ```lean
   let headers ← Headers.create

@@ -149,6 +149,9 @@ const castCases = `{
   "browser.svgSvgElement.hasBrand": [[(w) => svg(w, "svg")], [(w) => svg(w, "rect")]],
   "browser.focusEvent.hasBrand": [[(w) => new w.FocusEvent("focus")], [(w) => new w.UIEvent("focus")]],
   "browser.keyboardEvent.hasBrand": [[(w) => new w.KeyboardEvent("keydown")], [(w) => new w.UIEvent("keydown")]],
+  "browser.errorEvent.hasBrand": [[(w) => new w.ErrorEvent("error")], [(w) => new w.Event("error")]],
+  "browser.messageEvent.hasBrand": [[(w) => new w.MessageEvent("message")], [(w) => new w.Event("message")]],
+  "browser.messageChannel.hasBrand": [[(w) => closedChannel(w)], [(w) => closedChannel(w).port1]],
   "browser.mouseEvent.hasBrand": [[(w) => new w.MouseEvent("click"), (w) => new w.WheelEvent("wheel")], [(w) => new w.UIEvent("click")]],
   "browser.pointerEvent.hasBrand": [[(w) => new w.PointerEvent("pointerdown")], [(w) => new w.MouseEvent("click")]],
   "browser.popStateEvent.hasBrand": [[(w) => new w.PopStateEvent("popstate")], [(w) => new w.Event("popstate")]],
@@ -163,6 +166,12 @@ export async function smokeBrowserElementCasts(cdp) {
     (() => {
       const MATHML = "http://www.w3.org/1998/Math/MathML";
       const svg = (w, name) => w.document.createElementNS("http://www.w3.org/2000/svg", name);
+      const closedChannel = w => {
+        const channel = new w.MessageChannel();
+        channel.port1.close();
+        channel.port2.close();
+        return channel;
+      };
       const thrown = (action) => { try { action(); } catch (error) { return error; } throw new Error("expected a throw"); };
       const cases = ${castCases};
       const casts = Object.entries(virGeneratedForwards.BROWSER_FORWARDS)
@@ -212,7 +221,7 @@ export async function smokeBrowserElementCasts(cdp) {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 22, checked: 2 * (27 + 24), propertyReads: 0 });
+  assert.deepEqual(result, { casts: 25, checked: 2 * (30 + 27), propertyReads: 0 });
 }
 
 // Every tag in the generated tables creates an element with the promised view.
