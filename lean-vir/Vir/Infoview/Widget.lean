@@ -27,6 +27,7 @@ does not dispose the VIR runtime; surviving callbacks and JSL retain their
 original generation.
 -/
 structure WidgetProps where
+  /-- Leave empty to use the RPC registered by `Vir.Infoview.Runtime`. -/
   wasmPath : String := ""
   irPackage : IRPackage
   setupHint : String := ""

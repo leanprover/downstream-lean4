@@ -564,7 +564,12 @@ lean_lib VirInfoview where
   globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Widget]
   needs := #[virRuntimePack]
 
-/-- Optional carrier: no other VIR library or native tool imports it. -/
+/-- Optional server RPC for widgets backed by the embedded runtime. -/
+lean_lib VirInfoviewRuntime where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Runtime]
+
+/-- Optional carrier shared by resource applications and the Infoview runtime RPC. -/
 lean_lib VirResourceRuntime where
   roots := #[]
   globs := #[.one `Vir.Resources.Runtime, .one `Vir.Resources.Assets]

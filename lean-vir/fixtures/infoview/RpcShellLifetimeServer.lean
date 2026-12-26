@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
+import Vir.Infoview.Runtime
 meta import fixtures.infoview.RpcBrowserServer
 public import ShellLifetime
 public meta import tutorials.RpcReferenceWidget
@@ -19,6 +20,8 @@ end Vir.Fixtures.RegisteredLifetime
 
 namespace Vir.Fixtures.AlternateLifetime
 vir_proof_widget Vir.Fixtures.ShellLifetime.createComponent
+def embeddedProps : Lean.Vir.Infoview.WidgetProps where
+  irPackage := irPackage
 end Vir.Fixtures.AlternateLifetime
 
 namespace Vir.Fixtures.RpcShellLifetime
@@ -48,7 +51,7 @@ vir_proof_widget createEditableComponent
 end Vir.Fixtures.RpcShellLifetime
 
 show_panel_widgets [Lean.Vir.Infoview.widget with Vir.Fixtures.RegisteredLifetime.widgetProps,
-  Lean.Vir.Infoview.widget with Vir.Fixtures.AlternateLifetime.widgetProps,
+  Lean.Vir.Infoview.widget with Vir.Fixtures.AlternateLifetime.embeddedProps,
   Lean.Vir.Infoview.widget with Vir.Fixtures.RpcShellLifetime.widgetProps,
   Lean.Vir.Infoview.widget with RpcReferenceWidget.widgetProps]
 

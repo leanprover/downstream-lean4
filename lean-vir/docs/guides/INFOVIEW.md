@@ -54,6 +54,40 @@ updates reuse the component; configuration or package-byte changes remount it.
   `npm run build:demo`). Restart the Lean server or reopen open files after
   rebuilding.
 
+### Serving Wasm from the runtime pack
+
+A downstream project can import `Vir.Infoview.Runtime` in place of
+`Vir.Infoview`. This opts into the `VirInfoviewRuntime` Lake library. It
+embeds the full runtime pack in the Lean server and registers
+`Lean.Vir.Infoview.readRuntime`. No Wasm file or manifest needs to be copied
+into the client project. Import `Vir.Infoview.Runtime` in the file displaying
+the widget, or use `public import Vir.Infoview.Runtime` in a library module
+that the file imports.
+
+After `vir_proof_widget View` in the `MyWidget` namespace, use the generated
+`irPackage` and leave the path out of the props.
+
+```lean
+def embeddedProps : Lean.Vir.Infoview.WidgetProps where
+  irPackage := MyWidget.irPackage
+
+show_panel_widgets [local Lean.Vir.Infoview.widget with embeddedProps]
+```
+
+The generated `MyWidget.widgetProps` still sets the repository demo path.
+A nonempty `wasmPath` selects the existing project-relative `readAsset` RPC.
+An omitted path or the Lean default `""` selects `readRuntime`. The shell
+never falls back between sources. If the method is missing, check the import
+and restart the Lean server.
+
+A custom widget can call
+`rpcSession.call("Lean.Vir.Infoview.readRuntime", {})`. The response contains
+`contentId`, `descriptor` and `wasmBase64`. The shell trusts the Lean server
+to select the pack and checks the envelope, VIR compatibility and Wasm bytes
+before reusing or compiling a module. For `prepareRuntime`, decode
+`wasmBase64` into bytes, use `{ contentId, descriptor }` as `runtimeManifest`,
+and supply `expectedRuntimeContentId` independently from your build.
+
 ### Opening other programs from a custom widget module
 
 A custom widget module that wraps VIR's widget may also need to open programs of

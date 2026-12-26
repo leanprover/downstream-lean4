@@ -11,6 +11,8 @@ import { createBrowserReactHostBindings } from "../src/vir-react-host-bindings.j
 import { createVirRuntime as createBundledVirRuntime } from "../src/vir-runtime.js";
 import { widgetErrorMessage as errorMessage } from "./vir-widget-errors.js";
 import { isEffectfulInterfaceEffect } from "../src/runtime/interface-effects.js";
+import { assertResourceCompatibility } from "../src/resources/compatibility.js";
+import { sha256Hex, validateEnvelope, verifyResourceFile } from "../src/resources/descriptor.js";
 import { collectCleanupError } from "../src/runtime/cleanup.js";
 
 // A widget module that imports this one opens its own programs with these.
@@ -86,7 +88,7 @@ function useWidget(props, rpcSession) {
   const acquisitionRef = React.useRef(null);
   const configurationKey = JSON.stringify([
     props.pos?.uri,
-    props.wasmPath,
+    props.wasmPath === undefined ? "" : props.wasmPath,
     props.irPackage?.entry,
   ]);
   const requestKey = JSON.stringify([configurationKey, props.irPackage?.fingerprint]);
@@ -425,7 +427,7 @@ function optionalString(value, label) {
 function widgetRuntimeConfigFromProps(props) {
   const irPackage = requiredIRPackage(props.irPackage, "irPackage");
   return {
-    wasmPath: requiredString(props.wasmPath, "wasmPath"),
+    wasmPath: props.wasmPath,
     irPackage,
     position: requiredPosition(props.pos, "pos"),
     setupHint: optionalString(props.setupHint, "setupHint"),
@@ -464,7 +466,6 @@ function requiredPosition(value, label) {
 
 export async function loadRuntimeService({ rpcSession, config, previous = null }) {
   const { wasmPath, irPackage, position } = config;
-  requiredString(wasmPath, "wasmPath");
   if (irPackage === null || irPackage === undefined) {
     throw new Error("VIR widget irPackage must be set");
   }
@@ -474,7 +475,7 @@ export async function loadRuntimeService({ rpcSession, config, previous = null }
   const wasmModule = await loadWasmModule(rpcSession, wasmPath);
   const builtPackage = await buildIRPackage(rpcSession, irPackage, position);
   const packageBytes = decodeBase64Bytes(builtPackage.dataBase64);
-  const packageDigest = await contentDigest(packageBytes);
+  const packageDigest = await sha256Hex(packageBytes);
   // Compare the complete artifact, including interfaces and initializers.
   // Distinct descriptions can still emit identical bytes. Preserve the installed
   // component when the acquired artifacts match.
@@ -504,16 +505,43 @@ export async function loadRuntimeService({ rpcSession, config, previous = null }
   return { runtime, packageDigest };
 }
 
-async function contentDigest(bytes) {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+async function loadWasmSource(rpcSession, path) {
+  if (path !== undefined && path !== "") {
+    if (typeof path !== "string") {
+      throw new Error("VIR widget wasmPath must be a string. Omit it to use the embedded runtime.");
+    }
+    const bytes = await loadAssetBytes(rpcSession, path);
+    return { bytes, digest: await sha256Hex(bytes) };
+  }
+
+  // The imported Lean module selects the pack. Check the reply before cache
+  // lookup, even when this page has already compiled the advertised digest.
+  let reply;
+  try {
+    reply = await rpcSession.call("Lean.Vir.Infoview.readRuntime", {});
+  } catch (cause) {
+    throw new Error(
+      "VIR widget has no wasmPath and Lean.Vir.Infoview.readRuntime failed. " +
+      "Import Vir.Infoview.Runtime and restart the Lean server, or set wasmPath.",
+      { cause },
+    );
+  }
+  const { contentId, descriptor, wasmBase64 } = reply;
+  const { descriptor: manifest } = await validateEnvelope({ contentId, descriptor });
+  if (manifest.kind !== "runtime") throw new Error("Expected VIR runtime bundle");
+  assertResourceCompatibility(manifest.compatibility);
+  const role = manifest.fileEntries.find(entry => entry.role === "wasm");
+  const file = manifest.files.find(file => file.path === role.path);
+  if (file.mediaType !== "application/wasm") throw new Error("Expected VIR Wasm payload");
+  const bytes = decodeBase64Bytes(requiredString(wasmBase64, "wasmBase64"));
+  await verifyResourceFile(bytes, file);
+  return { bytes, digest: file.sha256 };
 }
 
 export async function loadWasmModule(rpcSession, path) {
   // Relative paths and file metadata cannot identify bytes across projects.
   // Read only on acquisition; ordinary proof/context updates never get here.
-  const bytes = await loadAssetBytes(rpcSession, path);
-  const digest = await contentDigest(bytes);
+  const { bytes, digest } = await loadWasmSource(rpcSession, path);
   let module = wasmModuleCache.get(digest);
   if (module === undefined) {
     module = WebAssembly.compile(bytes);

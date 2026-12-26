@@ -65,6 +65,7 @@ Keep generated artifacts out of Git **except** generated bindings written by
 | Content-named runtime pack (`build/artifacts/runtime/`) | `lake build vir_resource_pack && npm run package:runtime` (maintainer only; destination must not exist). |
 | `web/dist/` (site, SDK/local archives, analysis pages) | `npm run build:site` (required before `test:pages:browser`). |
 | Embedded Infoview widget (`VirInfoview`) | `lake build VirInfoview` embeds `infoviewWidget` from the runtime pack (no npm); `VirInfoviewCore`/`VirInfoviewBindings` need no pack. |
+| Embedded runtime RPC (`VirInfoviewRuntime`) | `lake build VirInfoviewRuntime` embeds the full pack for widgets that omit `wasmPath`. |
 | Local `.irpkg` packages | [PACKAGE_TOOLING.md](reference/PACKAGE_TOOLING.md#generate-a-local-package-prepareirpkg). |
 
 Ignored diagnostic outputs live under `build/` (`upstream-probe/boundary.md`,
@@ -77,7 +78,6 @@ Ignored diagnostic outputs live under `build/` (`upstream-probe/boundary.md`,
 ```bash
 npm run build:demo
 export VIR_RUNTIME_PACK="$PWD/build/upstream-probe/runtime.virres"
-lake build VirInfoview
 npm run test:infoview
 ```
 
@@ -200,7 +200,8 @@ CHROMIUM=/path/to/chromium npm run test:infoview:browser
 Runs harness unit tests plus real `lake serve` Chromium checks:
 - `tests/infoview/rpc-browser.mjs`: `RpcReferenceWidget` sessions, `WithRpcRef`,
   cancellation, and held stale replies.
-- `tests/infoview/rpc-shell-lifetime.mjs`: real asset/package RPC, UI unmount vs
+- `tests/infoview/rpc-shell-lifetime.mjs` builds `VirInfoviewRuntime` and checks
+  embedded runtime, project asset and package RPCs, UI unmount vs
   hard disposal, rapid-edit out-of-order replies, invalid-definition repair, and
   recovery on new RPC context.
 - Focused units/smoke: `node --test tests/infoview/rpc-browser-harness.test.mjs`

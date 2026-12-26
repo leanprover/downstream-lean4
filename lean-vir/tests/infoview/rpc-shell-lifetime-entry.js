@@ -201,6 +201,7 @@ async function run() {
     const baseDescriptor = await generatedProps(a, config.a, "Vir.Fixtures.RegisteredLifetime.createComponent");
     const entry = baseDescriptor.irPackage.entry;
     function renderWidget(session, position, entryName = entry, {
+      wasmPath,
       setupHint = "",
       editorConnection = editor,
       irPackage = { ...baseDescriptor.irPackage, entry: entryName },
@@ -210,7 +211,7 @@ async function run() {
         root.render(
           React.createElement(inheritedContext.Provider, { value: inheritedContextValue },
           React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(VirInfoviewWidget, {
-            wasmPath: "web/public/vir-upstream.wasm",
+            wasmPath,
             irPackage,
             pos: { uri: config.uri, ...position },
             setupHint,
@@ -379,7 +380,10 @@ async function run() {
       ];
     }
 
+    const reads = method => calls.filter(call => call.params.method === "Lean.Vir.Infoview." + method);
     const first = await mount(a, config.a);
+    check(reads("readRuntime").length === 1 && reads("readAsset").length === 0,
+      "an omitted path uses only the embedded runtime RPC");
     check(first.contexts.length > 0 && first.contexts.every((value) => value === inheritedContextValue),
       "Lean render inherits an arbitrary outer context without a shell bridge");
     const unmounted = await pendingPair(first, a, "unmount");
@@ -399,14 +403,19 @@ async function run() {
       "exact server reference remains usable after original UI cleanup",
     );
 
-    const previous = await mount(a, config.a);
+    const previous = await mount(a, config.a, entry, baseDescriptor);
+    check(reads("readAsset").length === 1 && reads("readRuntime").length === 1,
+      "the generated disk path reads only the project asset");
     const refreshed = await pendingPair(
       previous,
       a,
       "configuration-replacement",
     );
     const alternate = await generatedProps(b, config.b, "Vir.Fixtures.AlternateLifetime.createComponent");
+    check(alternate.wasmPath === "", "Lean encodes the default wasmPath as an empty string");
     const current = await mount(b, config.b, alternate.irPackage.entry, alternate);
+    check(reads("readRuntime").length === 2 && reads("readAsset").length === 1,
+      "the Lean default uses only the embedded runtime RPC");
     check(
       previous.runtime !== current.runtime &&
         !previous.runtime.disposed &&
@@ -440,12 +449,6 @@ async function run() {
         (call) => call.params.method === "Lean.Vir.Infoview.buildIRPackage",
       ).length === 3,
       "all three packages came from actual server snapshots",
-    );
-    check(
-      calls.some(
-        (call) => call.params.method === "Lean.Vir.Infoview.readAsset",
-      ),
-      "actual server supplies Wasm asset",
     );
 
     const packageBytes = call => Uint8Array.from(atob(call.value.dataBase64),
@@ -670,7 +673,7 @@ async function run() {
     const generatedNode = container.querySelector("#rpc-live-edit");
     const generationCount = states.length;
     const packageCalls = () => calls.filter((call) =>
-      ["Lean.Vir.Infoview.buildIRPackage", "Lean.Vir.Infoview.readAsset"].includes(call.params.method));
+      ["Lean.Vir.Infoview.buildIRPackage", "Lean.Vir.Infoview.readAsset", "Lean.Vir.Infoview.readRuntime"].includes(call.params.method));
     const beforeProofEdits = packageCalls().length;
     for (let i = 0; i < 3; i++) {
       await editText(i === 0 ? "  exact h" : `  exact (h) -- edit ${i - 1}`, `  exact (h) -- edit ${i}`);
@@ -836,6 +839,7 @@ async function run() {
       "shell UI cleanup unsubscribes without hard runtime disposal");
 
     return {
+      runtimeContentId: reads("readRuntime")[0].value.contentId,
       generations: lifetimeStates.map((state) => ({
         label: state.label,
         events: state.events,

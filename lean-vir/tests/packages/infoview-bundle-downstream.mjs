@@ -93,6 +93,7 @@ try {
       "lean_lib BrowserImports",
       "lean_lib WidgetImports",
       "lean_lib InfoviewImports",
+      "lean_lib RuntimeImports",
       "",
     ].join("\n"),
   );
@@ -115,6 +116,11 @@ try {
     ["WidgetImports", [
       "import Vir.Infoview.Widget",
       '#eval IO.FS.writeBinFile "embedded-widget.js" Lean.Vir.Infoview.widget.javascript.toUTF8',
+    ]],
+    ["RuntimeImports", [
+      "import Vir.Infoview.Runtime",
+      "#check Lean.Vir.Infoview.readRuntime",
+      "#check Lean.Vir.Infoview.widget",
     ]],
     ["InfoviewImports", ["import Vir.Infoview", "#check Lean.Vir.Infoview.widget"]],
   ]) {
@@ -186,6 +192,11 @@ try {
   assert.deepEqual(readFileSync(embedded), widget);
   const compiledSize = statSync(compiledWidget).size;
   assert.ok(compiledSize < 512 * 1024, `Widget.olean is ${compiledSize} bytes`);
+
+  const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
+  assert.ok(!existsSync(carrier), "ordinary widgets must not embed the full runtime");
+  lakeBuild(["RuntimeImports"], selected);
+  assert.ok(existsSync(carrier), "opt-in RPC builds the embedded runtime");
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),
