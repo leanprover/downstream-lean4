@@ -527,4 +527,4 @@ theorem Acc.list_chain {l : List.chains r} (acc : ∀ a ∈ l.val.head?, Acc r a
 
 /-- If `r` is well-founded, the lexicographic order on `r`-decreasing chains is also. -/
 instance WellFounded.list_chain' [WellFounded r] : WellFounded (List.lex_chains r) :=
-  ⟨fun _ ↦ Acc.list_chain (fun _ _ => ‹WellFounded r›.apply _)⟩
+  ⟨fun _ ↦ Acc.list_chain (fun _ _ => ‹WellFounded r›.acc _)⟩
