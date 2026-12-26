@@ -182,10 +182,10 @@ instance instDenselyOrdered [DenselyOrdered α] : DenselyOrdered (Pos α) where
     exact ⟨⟨c, a.val_pos.trans hac⟩, hac, hcb⟩
 
 instance wellFoundedLT [WellFoundedLT α] : WellFoundedLT (Pos α) :=
-  InvImage.wf val wellFounded_lt
+  WellFounded.invImage val wellFounded_lt
 
 instance wellFoundedGT [WellFoundedGT α] : WellFoundedGT (Pos α) :=
-  InvImage.wf val wellFounded_gt
+  WellFounded.invImage val wellFounded_gt
 
 instance noMaxOrder [NoMaxOrder α] : NoMaxOrder (Pos α) where
   exists_gt a := let ⟨b, hb⟩ := exists_gt a.val; ⟨⟨b, a.val_pos.trans hb⟩, hb⟩
