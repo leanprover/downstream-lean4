@@ -394,6 +394,13 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
       literals.props["data-props"].values.join(",") === "a,b" &&
       trace.join(",") === "title,values,title,data-props,element:span",
     "one literal lowering rule preserves ordered object, array and JSX construction through parentheses");
+    const parsed = runtime.call("ProofWidgetsJsxSubset.nativeParserLiterals");
+    const [pre, inline, text, explicit] = parsed.props.children;
+    check(parsed.props["data-note"] === "A & B" && parsed.props.hidden === true &&
+      parsed.props.children.length === 4 && pre.props.children === "  line  one line two  " &&
+      inline.props.children.length === 3 && inline.props.children[1] === " " &&
+      text.props.children === "a  b &lt;  c" && explicit.props.children === "\n\tverbatim &amp;",
+    "JSX joins source lines, keeps inline spaces, decodes references once and leaves expressions alone");
     const arrayContainer = document.createElement("div");
     fixtures.append(arrayContainer);
     const arrayRoot = createRoot(arrayContainer);

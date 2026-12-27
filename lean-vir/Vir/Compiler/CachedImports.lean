@@ -32,6 +32,20 @@ public def CompiledImportCache.empty (importArts : NameMap ImportArtifacts := {}
 
 private abbrev CachedImportM := StateRefT ImportState (StateRefT CompiledImportCache IO)
 
+/-- Adapts `Lean.readModuleDataPartsOfMod` across Lean 4.37/4.38 (1-arg, reads
+all parts) and Lean 4.39+ (takes `OLeanLevel` and already-loaded parts). -/
+private class ReadModuleDataPartsOfMod (α : Type) where
+  read : α → OLeanLevel → Array (ModuleData × CompactedRegion) →
+    IO (Array (ModuleData × CompactedRegion))
+
+private instance : ReadModuleDataPartsOfMod (IO (Array (ModuleData × CompactedRegion))) where
+  read io _ _ := io
+
+private instance : ReadModuleDataPartsOfMod
+    (OLeanLevel → Array (ModuleData × CompactedRegion) →
+      IO (Array (ModuleData × CompactedRegion))) where
+  read f level loaded := f level loaded
+
 /-- The pinned `importModulesCore` at exported level, with interpretation IR
 (`loadIRSig = false`). Only its artifact reads are memoized. Each call starts
 with a fresh ImportState, so flags, traversal order and private visibility cannot
@@ -43,12 +57,20 @@ private partial def importCore (imports : Array Import) : CachedImportM Unit := 
       if !mod.isModule then
         throw <| IO.userError s!"cannot import non-`module` {i.module} from `module`"
 where
-  loadData (i : Import) := do
-    if let some parts := (← getThe CompiledImportCache).data.find? i.module then
-      return parts
+  loadData (i : Import) (importAll : Bool) := do
+    let cached := (← getThe CompiledImportCache).data.find? i.module
+    if let some parts := cached then
+      let hasRequired := !importAll || parts.size >= 3 ||
+        (parts[0]?.map (!·.1.isModule) |>.getD false)
+      if hasRequired then
+        return parts
+    let loaded := cached.getD #[]
     let parts ← if let some arts := (← getThe CompiledImportCache).importArts.find? i.module then
-        readModuleDataParts (arts.oleanParts (inServer := false))
-      else readModuleDataPartsOfMod i.module
+        if !loaded.isEmpty then pure loaded
+        else readModuleDataParts (arts.oleanParts (inServer := false))
+      else
+        ReadModuleDataPartsOfMod.read (readModuleDataPartsOfMod i.module)
+          (if importAll then .private else .exported) loaded
     modifyThe CompiledImportCache fun cache =>
       { cache with data := cache.data.insert i.module parts }
     return parts
@@ -80,7 +102,8 @@ where
         let needsData := needsData || mod.hasData
         let needsIRTrans := needsIRTrans || mod.needsIRTrans
         let irPhases := if irPhases == mod.irPhases then irPhases else .all
-        let parts ← if needsData && mod.parts.isEmpty then loadData i else pure mod.parts
+        let parts ← if needsData && (mod.parts.isEmpty || (importAll && !mod.importAll)) then
+            loadData i importAll else pure mod.parts
         let irParts ← if (needsIRTrans || importAll) && mod.irParts.isEmpty then loadIR i else pure mod.irParts
         if importAll != mod.importAll || isExported != mod.isExported ||
             needsIRTrans != mod.needsIRTrans || needsData != mod.hasData || irPhases != mod.irPhases then
@@ -88,7 +111,7 @@ where
             importAll, isExported, irPhases, parts, irParts, hasData := needsData, needsIRTrans } }
           goRec mod
         continue
-      let parts ← if needsData then loadData i else pure #[]
+      let parts ← if needsData then loadData i importAll else pure #[]
       let irParts ← if needsIR then loadIR i else pure #[]
       let mod := { i with importAll, isExported, irPhases, parts, irParts, needsIRTrans, hasData := needsData }
       goRec mod

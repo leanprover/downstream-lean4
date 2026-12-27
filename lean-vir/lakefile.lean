@@ -93,10 +93,12 @@ lean_lib VirExamples where
     `Tamagotchi, `InfoviewRequest, `VirNativeInfoview, `ReactTamagotchiWidget, `tutorials.ReactProofWidgetHello,
     `tutorials.RpcReferenceWidget]
 
-/-- Shared tutorial source, also used by the loose-package developer example. -/
+/-- Shared tutorial source, also used by the loose-package developer example. Claims one
+module, so an app started from the tutorial can add its own `QuickstartApp.Program.*`. -/
 lean_lib QuickstartProgram where
   srcDir := "examples/tutorials/quickstart"
-  roots := #[`QuickstartApp.Program]
+  roots := #[]
+  globs := #[.one `QuickstartApp.Program]
 
 /-- Authored browser fixtures; paths are preserved for source navigation. -/
 lean_lib VirBrowserFixtures where

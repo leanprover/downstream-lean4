@@ -136,6 +136,18 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
     logEvent ev  -- logEvent : Event → DomM Unit
     let _ ← ev.getKey
   ```
+- **Your own listener helpers:** Ask for `EventName name event`, and a listener passed to
+  your helper gets the type that belongs to the name, as `K extends keyof HTMLElementEventMap`
+  gives in TypeScript:
+  ```lean
+  def onEach {σ event : Type} (elements : Array HTMLElement) (name : σ) [EventName name event]
+      (listener : event → DomM Unit) : DomM Unit := do
+    for element in elements do element.addEventListener name listener
+
+  onEach buttons "keydown" fun ev => do
+    discard <| ev.getKey  -- ev : KeyboardEvent
+  ```
+  With `(name : String)` and no `EventName`, `ev` is only an `Event`.
 - **Listener objects:** To remove a listener without a signal, create it with
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
   `removeEventListener` with the same target, event name and capture flag

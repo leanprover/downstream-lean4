@@ -91,6 +91,7 @@ const JS_VALUE_BINDINGS = Object.freeze({
   "js.string.isString": (value) => typeof value === "string",
   "js.number.isNumber": (value) => typeof value === "number",
   "js.boolean.isBoolean": (value) => typeof value === "boolean",
+  "js.function.isFunction": (value) => typeof value === "function",
   "js.number.fromAny": (value) => {
     if (typeof value !== "number") throw new TypeError("js.number.fromAny expects a primitive JavaScript number");
     return value;

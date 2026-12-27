@@ -127,6 +127,17 @@ export async function runNativeValuesSmoke({ freshDir, wasmBytes }) {
       assert.equal(runtime.call("narrowBoolean", value), value);
       assert.equal(runtime.call("castBoolean", value), value);
     }
+    // A React host can pass `retry={failed && onRetry}`, so false must not look like a callback.
+    for (const value of [() => { throw new Error("not called"); }, class {}])
+      assert.equal(runtime.call("isFunction", value), true);
+    for (const value of [false, null, undefined, "text", { call() {} }])
+      assert.equal(runtime.call("isFunction", value), false);
+    // USize and ISize have 32 bits in Wasm, so native Lean cannot be the oracle for their limits.
+    for (const [value, expected] of [
+      [404.9, "404,404"], [-1.5, "0,-1"], [2 ** 31, "2147483648,2147483647"],
+      [2 ** 32, "4294967295,2147483647"], [-(2 ** 31) - 1, "0,-2147483648"],
+      [Infinity, "4294967295,2147483647"], [-Infinity, "0,-2147483648"], [NaN, "0,0"],
+    ]) assert.equal(runtime.call("floatToMachineIntegers", value), expected);
     let failedNarrowingConversions = 0;
     const failedNarrowingValue = {
       valueOf() { failedNarrowingConversions++; return 1; },

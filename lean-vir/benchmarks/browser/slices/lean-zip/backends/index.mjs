@@ -9,13 +9,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   bytesEqual,
+  createHrtimeMsClock,
   hashTrackedFiles,
+  inspectFirLeanZipPackage,
   makeIdentityVerifier,
   parseBackendSpecFor,
   registerJsTree,
   requireNonEmptyPath,
   sha256Json,
   splitBackendSpecList,
+  summarizePhaseTimings,
   verifyFirSidecar,
 } from "../../lib/backend-common.mjs";
 import { loadEmscriptenLeanZipPackage } from "../emscripten/adapter.mjs";
@@ -32,6 +35,17 @@ export const KNOWN_BACKENDS = Object.freeze([
   "emscripten",
 ]);
 
+export const LEAN_ZIP_TIMING_PHASES = Object.freeze(["total", "execute"]);
+
+function validateTimingPhase(timingPhase) {
+  if (!LEAN_ZIP_TIMING_PHASES.includes(timingPhase)) {
+    throw new Error(
+      `invalid lean-zip timing phase "${timingPhase}"; expected ${LEAN_ZIP_TIMING_PHASES.join("|")}`,
+    );
+  }
+  return timingPhase;
+}
+
 /**
  * Parse a backend spec of the form:
  *   <backend>
@@ -46,7 +60,7 @@ export function parseBackendSpec(spec) {
   });
 }
 
-async function createNativeBackend(spec, cfg) {
+async function createNativeBackend(spec, cfg, { timingPhase = "total" } = {}) {
   const rawBin =
     spec.overridePath ??
     cfg.nativeBin ??
@@ -73,6 +87,7 @@ async function createNativeBackend(spec, cfg) {
     backend: "native",
     label: spec.label,
     kind: "native-lean-c",
+    timingPhase,
     timingBoundary,
     executionFingerprint,
     binaryPath: binPath,
@@ -86,6 +101,7 @@ async function createNativeBackend(spec, cfg) {
     id: "native",
     label: spec.label,
     kind: "native",
+    timingPhase,
     timingBoundary,
     identity,
     verifyIdentity: makeIdentityVerifier(tracked, hashes),
@@ -101,10 +117,14 @@ async function createNativeBackend(spec, cfg) {
         { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
       ).trim();
       const parsed = JSON.parse(stdout);
+      const elapsedNs = Number(parsed.samplesNs[0]);
       const outputBytes = new Uint8Array(await readFile(outFile));
       return {
         bytes: outputBytes,
-        elapsedNs: Number(parsed.samplesNs[0]),
+        elapsedNs,
+        phaseTimings: summarizePhaseTimings([
+          { marshalMs: 0, executeMs: elapsedNs / 1e6, decodeMs: 0, totalMs: elapsedNs / 1e6 },
+        ]),
       };
     },
     async runSteady(inputBytes, level, { warmup = 2, repeats = 5 } = {}) {
@@ -137,10 +157,19 @@ async function createNativeBackend(spec, cfg) {
           `native binary ${binPath} does not report allRepeatsEqual for repeats=${repeats}; rebuild leanZipSliceBench or pass --repeats 1`,
         );
       }
+      const samplesNs = parsed.samplesNs.map(Number);
       const outputBytes = new Uint8Array(await readFile(outFile));
       return {
         bytes: outputBytes,
-        samplesNs: parsed.samplesNs.map(Number),
+        samplesNs,
+        phaseTimings: summarizePhaseTimings(
+          samplesNs.map((ns) => ({
+            marshalMs: 0,
+            executeMs: ns / 1e6,
+            decodeMs: 0,
+            totalMs: ns / 1e6,
+          })),
+        ),
         allRepeatsValidated: parsed.allRepeatsEqual === true || repeats <= 1,
       };
     },
@@ -170,7 +199,7 @@ async function createNativeBackend(spec, cfg) {
   };
 }
 
-async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
+async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "total" } = {}) {
   const isClientNative = spec.kind === "vir-client-native";
   const virRoot = requireNonEmptyPath(cfg.virRoot, `${spec.kind}: --vir-root PATH is required`);
   const wasmPath = requireNonEmptyPath(
@@ -179,6 +208,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
         ? forProfile
           ? cfg.virClientNativeDevWasm ??
             (cfg.virClientNativeWasm &&
+            existsSync(cfg.virClientNativeWasm) &&
             existsSync(cfg.virClientNativeWasm.replace(/\.wasm$/, ".dev.wasm"))
               ? cfg.virClientNativeWasm.replace(/\.wasm$/, ".dev.wasm")
               : cfg.virClientNativeWasm)
@@ -186,7 +216,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
         : forProfile
           ? cfg.virDevWasm ??
             (cfg.virWasm
-              ? existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
+              ? existsSync(cfg.virWasm) && existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
                 ? cfg.virWasm.replace(/\.wasm$/, ".dev.wasm")
                 : cfg.virWasm
               : join(virRoot, "web/public/vir-upstream.dev.wasm"))
@@ -209,7 +239,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
   }
 
   const probeIrpkgPath = !isClientNative
-    ? cfg.virProbeIrpkg
+    ? cfg.virProbeIrpkg && !(spec.overrideIrpkgPath && cfg._discoveredVirProbeIrpkg)
       ? resolve(cfg.virProbeIrpkg)
       : join(dirname(irpkgPath), "native-extern-probe.irpkg")
     : null;
@@ -263,15 +293,25 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
   const t0 = performance.now();
   const runtime = await createVirRuntime({ wasmBytes, irPackageSet: [irpkgBytes] });
   const prepareMs = performance.now() - t0;
+  const hasCallTimed = typeof runtime.callTimed === "function";
   try {
     assert.notEqual(runtime.findManifestEntry(exportName), null, `${spec.kind}: missing export ${exportName}`);
+    if (timingPhase === "execute" && !hasCallTimed) {
+      throw new Error(
+        `${spec.kind}: --timing-phase execute requires VirRuntime.callTimed (not exposed by ${runtimeJsPath})`,
+      );
+    }
   } catch (error) {
     runtime.dispose();
     throw error;
   }
 
   const timingBoundary =
-    `VIR ${spec.kind} runtime.call(deflateRaw) including JS<->Wasm ByteArray copy`;
+    timingPhase === "execute"
+      ? `VIR ${spec.kind} execute phase (VirRuntime.callTimed vir_call_resolved_objects): pure Wasm deflateRaw execution excluding JS<->Wasm ByteArray copy`
+      : hasCallTimed
+        ? `VIR ${spec.kind} runtime.callTimed(deflateRaw) total duration including JS<->Wasm ByteArray copy`
+        : `VIR ${spec.kind} runtime.call(deflateRaw) including JS<->Wasm ByteArray copy`;
   const executionFingerprint = sha256Json({
     kind: "vir-wasm32-wasip1",
     exportName,
@@ -283,6 +323,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     backend: spec.kind,
     label: spec.label,
     kind: "vir-wasm32-wasip1",
+    timingPhase,
     timingBoundary,
     executionFingerprint,
     exportName,
@@ -300,41 +341,81 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
   };
   identity.identitySha256 = sha256Json(identity);
 
+  const measureCall = (inputBytes, level) => {
+    if (hasCallTimed) {
+      const start = process.hrtime.bigint();
+      const { value: out, timings } = runtime.callTimed(exportName, inputBytes, level);
+      const totalNs = Number(process.hrtime.bigint() - start);
+      const elapsedNs =
+        timingPhase === "execute" ? Math.round(timings.executeMs * 1e6) : totalNs;
+      return {
+        out,
+        elapsedNs,
+        phase: {
+          marshalMs: timings.marshalMs,
+          executeMs: timings.executeMs,
+          decodeMs: timings.decodeMs,
+          totalMs: totalNs / 1e6,
+        },
+      };
+    }
+    const start = process.hrtime.bigint();
+    const out = runtime.call(exportName, inputBytes, level);
+    const totalNs = Number(process.hrtime.bigint() - start);
+    return { out, elapsedNs: totalNs, phase: null };
+  };
+
   return {
     id: spec.kind,
     label: spec.label,
     kind: "wasm",
     profileMode: "v8-cpu",
+    timingPhase,
     timingBoundary,
     sidecarPath: null,
     prepareMs,
     identity,
     verifyIdentity: makeIdentityVerifier(tracked, hashes),
-    async runOnce(inputBytes, level) {
-      const start = process.hrtime.bigint();
-      const out = runtime.call(exportName, inputBytes, level);
-      const elapsedNs = Number(process.hrtime.bigint() - start);
+    async runOnce(inputBytes, level, { skipCanonicalBytes = false } = {}) {
+      if (skipCanonicalBytes) {
+        const start = process.hrtime.bigint();
+        const out = runtime.call(exportName, inputBytes, level);
+        const elapsedNs = Number(process.hrtime.bigint() - start);
+        assert.ok(out instanceof Uint8Array, `${spec.kind}: expected Uint8Array`);
+        return { bytes: out, elapsedNs };
+      }
+      const { out, elapsedNs, phase } = measureCall(inputBytes, level);
       assert.ok(out instanceof Uint8Array, `${spec.kind}: expected Uint8Array`);
-      return { bytes: out, elapsedNs };
+      return {
+        bytes: out,
+        elapsedNs,
+        phaseTimings: phase ? summarizePhaseTimings([phase]) : null,
+      };
     },
     async runSteady(inputBytes, level, { warmup = 2, repeats = 5 } = {}) {
       let lastOut = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastOut = runtime.call(exportName, inputBytes, level);
+        lastOut = measureCall(inputBytes, level).out;
       }
       const samplesNs = [];
+      const phaseSamples = [];
       let firstMeasured = null;
       for (let r = 0; r < repeats; r += 1) {
-        const start = process.hrtime.bigint();
-        const out = runtime.call(exportName, inputBytes, level);
-        samplesNs.push(Number(process.hrtime.bigint() - start));
+        const { out, elapsedNs, phase } = measureCall(inputBytes, level);
+        samplesNs.push(elapsedNs);
+        if (phase) phaseSamples.push(phase);
         assert.ok(out instanceof Uint8Array, `${spec.kind}: expected Uint8Array`);
         if (firstMeasured === null) firstMeasured = out;
         else assert.ok(bytesEqual(out, firstMeasured), `${spec.kind}: repeat ${r + 1} output drifted from repeat 1`);
         lastOut = out;
       }
       if (!lastOut) lastOut = runtime.call(exportName, inputBytes, level);
-      return { bytes: lastOut, samplesNs, allRepeatsValidated: true };
+      return {
+        bytes: lastOut,
+        samplesNs,
+        phaseTimings: summarizePhaseTimings(phaseSamples),
+        allRepeatsValidated: true,
+      };
     },
     async dispose() {
       runtime.dispose();
@@ -342,7 +423,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
   };
 }
 
-async function createFirNativeBackend(spec, cfg) {
+async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {}) {
   const pkgDir = requireNonEmptyPath(
     spec.overridePath ?? cfg.firPackage,
     "fir-native: package directory is required (pass --fir-package DIR)",
@@ -352,23 +433,21 @@ async function createFirNativeBackend(spec, cfg) {
       `fir-native: package directory not found at "${pkgDir}" (pass --fir-package DIR)`,
     );
   }
-  const wasmPath = join(pkgDir, "lean-zip-raw.wasm");
-  const descPath = join(pkgDir, "lean-zip-raw.wasm.json");
-  const sidecarPath = join(pkgDir, "lean-zip-raw.wasm.functions.json");
-  const rawAdapterPath = join(pkgDir, "lean-zip-raw-browser-adapter.mjs");
-  const byteArrayAdapterPath = join(pkgDir, "lean-zip-byte-array-browser-adapter.mjs");
-  for (const p of [wasmPath, descPath]) {
-    if (!existsSync(p)) throw new Error(`fir-native: missing required file ${p}`);
-  }
-  const useRawAdapter = existsSync(rawAdapterPath);
-  const adapterPath = useRawAdapter ? rawAdapterPath : byteArrayAdapterPath;
-  if (!existsSync(adapterPath)) {
+  const pkg = inspectFirLeanZipPackage(pkgDir);
+  if (!pkg.valid) {
     throw new Error(
-      `fir-native: missing adapter (expected ${rawAdapterPath} or ${byteArrayAdapterPath})`,
+      `fir-native: package at "${pkgDir}" is missing required file(s): ${pkg.missing.join(", ")}`,
     );
   }
-
-  const hasSidecar = existsSync(sidecarPath);
+  const {
+    wasmPath,
+    descPath,
+    sidecarPath,
+    byteArrayAdapterPath,
+    useRawAdapter,
+    adapterPath,
+    hasSidecar,
+  } = pkg;
   const tracked = {
     wasm: wasmPath,
     descriptor: descPath,
@@ -391,10 +470,11 @@ async function createFirNativeBackend(spec, cfg) {
   ]);
   const descriptor = JSON.parse(descRaw);
   const t0 = performance.now();
+  const hrNow = createHrtimeMsClock();
   let adapter;
   let invoke;
   if (useRawAdapter) {
-    adapter = await adapterMod.createLeanZipRawAdapter({ bytes: wasmBytes, descriptor });
+    adapter = await adapterMod.createLeanZipRawAdapter({ bytes: wasmBytes, descriptor, now: hrNow });
     invoke = (inputBytes, level) => adapter.compressRaw(inputBytes, level);
   } else {
     adapter = await adapterMod.createLeanZipByteArrayAdapter({
@@ -404,13 +484,16 @@ async function createFirNativeBackend(spec, cfg) {
       parameterKinds: descriptor.params,
       allowPersistentCheckpointGrowth: true,
       reservedMemoryBytes: descriptor.externalRuntime?.reservedMemoryBytes ?? null,
+      now: hrNow,
     });
     invoke = (inputBytes, level) => adapter.compress(inputBytes, [level]);
   }
   const prepareMs = performance.now() - t0;
 
   const timingBoundary =
-    "FIR resident Wasm deflateRaw call including JS<->Wasm ByteArray copy";
+    timingPhase === "execute"
+      ? "FIR resident Wasm execute phase (adapter timings.executeMs via relative hrtime clock): pure Wasm deflateRaw excluding JS<->Wasm ByteArray copy and rewind"
+      : "FIR resident Wasm deflateRaw call including JS<->Wasm ByteArray copy";
   const executionFingerprint = sha256Json({
     kind: "fir-resident-wasm",
     entry: descriptor.entry,
@@ -422,6 +505,7 @@ async function createFirNativeBackend(spec, cfg) {
     backend: "fir-native",
     label: spec.label,
     kind: "fir-resident-wasm",
+    timingPhase,
     timingBoundary,
     executionFingerprint,
     entry: descriptor.entry,
@@ -440,41 +524,77 @@ async function createFirNativeBackend(spec, cfg) {
   };
   identity.identitySha256 = sha256Json(identity);
 
+  const measureCall = (inputBytes, level) => {
+    const start = process.hrtime.bigint();
+    const res = invoke(inputBytes, level);
+    const totalNs = Number(process.hrtime.bigint() - start);
+    if (timingPhase === "execute" && !Number.isFinite(res.timings?.executeMs)) {
+      throw new Error(
+        `fir-native lean-zip: --timing-phase execute requires adapter timings.executeMs (not returned by ${adapterPath})`,
+      );
+    }
+    const elapsedNs =
+      timingPhase === "execute" ? Math.round(res.timings.executeMs * 1e6) : totalNs;
+    return {
+      res,
+      elapsedNs,
+      phase: res.timings
+        ? {
+            marshalMs: res.timings.encodeMs ?? null,
+            executeMs: res.timings.executeMs ?? null,
+            decodeMs: res.timings.decodeMs ?? null,
+            totalMs: totalNs / 1e6,
+          }
+        : null,
+    };
+  };
+
   return {
     id: "fir-native",
     label: spec.label,
     kind: "wasm",
     profileMode: "v8-cpu",
+    timingPhase,
     timingBoundary,
     sidecarPath: hasSidecar ? sidecarPath : null,
     prepareMs,
     identity,
     verifyIdentity: makeIdentityVerifier(tracked, hashes),
     async runOnce(inputBytes, level) {
-      const start = process.hrtime.bigint();
-      const res = invoke(inputBytes, level);
-      const elapsedNs = Number(process.hrtime.bigint() - start);
+      const { res, elapsedNs, phase } = measureCall(inputBytes, level);
       assert.ok(res.bytes instanceof Uint8Array, "fir-native: expected Uint8Array");
-      return { bytes: res.bytes, elapsedNs, memory: res.memory };
+      return {
+        bytes: res.bytes,
+        elapsedNs,
+        memory: res.memory,
+        phaseTimings: phase ? summarizePhaseTimings([phase]) : null,
+      };
     },
     async runSteady(inputBytes, level, { warmup = 2, repeats = 5 } = {}) {
       let lastRes = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastRes = invoke(inputBytes, level);
+        lastRes = measureCall(inputBytes, level).res;
       }
       const samplesNs = [];
+      const phaseSamples = [];
       let firstMeasuredBytes = null;
       for (let r = 0; r < repeats; r += 1) {
-        const start = process.hrtime.bigint();
-        const res = invoke(inputBytes, level);
-        samplesNs.push(Number(process.hrtime.bigint() - start));
+        const { res, elapsedNs, phase } = measureCall(inputBytes, level);
+        samplesNs.push(elapsedNs);
+        if (phase) phaseSamples.push(phase);
         assert.ok(res.bytes instanceof Uint8Array, "fir-native: expected Uint8Array");
         if (firstMeasuredBytes === null) firstMeasuredBytes = res.bytes;
         else assert.ok(bytesEqual(res.bytes, firstMeasuredBytes), `fir-native: repeat ${r + 1} output drifted from repeat 1`);
         lastRes = res;
       }
       if (!lastRes) lastRes = invoke(inputBytes, level);
-      return { bytes: lastRes.bytes, samplesNs, memory: lastRes.memory, allRepeatsValidated: true };
+      return {
+        bytes: lastRes.bytes,
+        samplesNs,
+        memory: lastRes.memory,
+        phaseTimings: summarizePhaseTimings(phaseSamples),
+        allRepeatsValidated: true,
+      };
     },
     async dispose() {
       if (typeof adapter.dispose === "function") adapter.dispose();
@@ -482,7 +602,7 @@ async function createFirNativeBackend(spec, cfg) {
   };
 }
 
-async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
+async function createEmscriptenBackend(spec, cfg, { forProfile = false, timingPhase = "total" } = {}) {
   const pkgDir = requireNonEmptyPath(
     spec.overridePath ??
       (forProfile && cfg.emscriptenProfilePackage
@@ -506,7 +626,9 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
   const hashes = await hashTrackedFiles(tracked);
 
   const timingBoundary =
-    "Emscripten compressRaw call including JS<->Wasm ByteArray copy";
+    timingPhase === "execute"
+      ? "Emscripten execute phase (fir_lean_zip_c_compress via process.hrtime.bigint()): excludes JS HEAPU8 input/output copy and release; note fir_lean_zip_c_compress is a bridge-inclusive Wasm call that still allocates and memcpy's input/output ByteArrays in C around deflateRaw"
+      : "Emscripten compressRaw call including JS<->Wasm ByteArray copy and C-bridge ByteArray allocation/memcpy";
   const executionFingerprint = sha256Json({
     kind: "lean-c-llvm-emscripten",
     wasmSha256: hashes.wasm.sha256,
@@ -517,6 +639,7 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
     backend: "emscripten",
     label: spec.label,
     kind: "lean-c-llvm-emscripten",
+    timingPhase,
     timingBoundary,
     executionFingerprint,
     packageDir: pkgDir,
@@ -530,39 +653,63 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
   };
   identity.identitySha256 = sha256Json(identity);
 
+  const measureCall = (inputBytes, level) => {
+    const res = loaded.compressRawTimed(inputBytes, level);
+    const elapsedNs = timingPhase === "execute" ? res.timings.executeNs : res.timings.totalNs;
+    return {
+      bytes: res.bytes,
+      elapsedNs,
+      phase: {
+        marshalMs: res.timings.marshalMs,
+        executeMs: res.timings.executeMs,
+        decodeMs: res.timings.decodeMs,
+        totalMs: res.timings.totalMs,
+      },
+    };
+  };
+
   return {
     id: "emscripten",
     label: spec.label,
     kind: "wasm",
     profileMode: "v8-cpu",
+    timingPhase,
     timingBoundary,
     sidecarPath: null,
     prepareMs: loaded.prepareMs,
     identity,
     verifyIdentity: makeIdentityVerifier(tracked, hashes),
     async runOnce(inputBytes, level) {
-      const start = process.hrtime.bigint();
-      const out = loaded.compressRaw(inputBytes, level);
-      const elapsedNs = Number(process.hrtime.bigint() - start);
-      return { bytes: out, elapsedNs };
+      const { bytes, elapsedNs, phase } = measureCall(inputBytes, level);
+      return {
+        bytes,
+        elapsedNs,
+        phaseTimings: summarizePhaseTimings([phase]),
+      };
     },
     async runSteady(inputBytes, level, { warmup = 2, repeats = 5 } = {}) {
       let lastOut = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastOut = loaded.compressRaw(inputBytes, level);
+        lastOut = measureCall(inputBytes, level).bytes;
       }
       const samplesNs = [];
+      const phaseSamples = [];
       let firstMeasured = null;
       for (let r = 0; r < repeats; r += 1) {
-        const start = process.hrtime.bigint();
-        const out = loaded.compressRaw(inputBytes, level);
-        samplesNs.push(Number(process.hrtime.bigint() - start));
-        if (firstMeasured === null) firstMeasured = out;
-        else assert.ok(bytesEqual(out, firstMeasured), `emscripten: repeat ${r + 1} output drifted from repeat 1`);
-        lastOut = out;
+        const { bytes, elapsedNs, phase } = measureCall(inputBytes, level);
+        samplesNs.push(elapsedNs);
+        phaseSamples.push(phase);
+        if (firstMeasured === null) firstMeasured = bytes;
+        else assert.ok(bytesEqual(bytes, firstMeasured), `emscripten: repeat ${r + 1} output drifted from repeat 1`);
+        lastOut = bytes;
       }
       if (!lastOut) lastOut = loaded.compressRaw(inputBytes, level);
-      return { bytes: lastOut, samplesNs, allRepeatsValidated: true };
+      return {
+        bytes: lastOut,
+        samplesNs,
+        phaseTimings: summarizePhaseTimings(phaseSamples),
+        allRepeatsValidated: true,
+      };
     },
     async dispose() {
       loaded.dispose();
@@ -571,17 +718,19 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
 }
 
 export async function openLeanZipBackend(specString, cfg, opts = {}) {
+  const timingPhase = validateTimingPhase(opts.timingPhase ?? cfg.timingPhase ?? "total");
   const spec = parseBackendSpec(specString);
+  const resolvedOpts = { ...opts, timingPhase };
   switch (spec.kind) {
     case "native":
-      return createNativeBackend(spec, cfg);
+      return createNativeBackend(spec, cfg, resolvedOpts);
     case "vir-fallback":
     case "vir-client-native":
-      return createVirBackend(spec, cfg, opts);
+      return createVirBackend(spec, cfg, resolvedOpts);
     case "fir-native":
-      return createFirNativeBackend(spec, cfg);
+      return createFirNativeBackend(spec, cfg, resolvedOpts);
     case "emscripten":
-      return createEmscriptenBackend(spec, cfg, opts);
+      return createEmscriptenBackend(spec, cfg, resolvedOpts);
     default:
       throw new Error(`unhandled backend kind: ${spec.kind}`);
   }

@@ -134,7 +134,27 @@ def labels (values : Js.Array Js.String) : ReactM Node := do
   jsx%{<div>{values.map render}</div>}
 ```
 
-Each `jsx%{...}` has one root element and can end a `do` block directly. See
+### JSX text and tags
+
+Each `jsx%{...}` has one root element and can end a `do` block directly.
+Only literal whitespace and HTML comments may surround the root. Character
+references such as `&#32;` belong inside the element.
+JSX uses [Lean's HTML grammar](https://github.com/leanprover/lean4/blob/v4.37.1/src/Lean/Data/Html/Syntax.lean)
+and builds React nodes directly. Tag names must match exactly, including case.
+Use `<input disabled/>` for a void element. A bare attribute passes JavaScript
+`true`. A component such as `<Input>label</Input>` may take children.
+
+- Text keeps spaces and tabs on a line. In `<b>x</b> <i>y</i>`, the space
+  is a separate React child. Indentation around line breaks disappears and
+  nonempty lines of text join with one space. HTML comments add no child.
+- Text and quoted attributes decode HTML references once. Write `A &amp; B`
+  for `A & B`. For a literal `&amp;`, use an expression such as
+  `jsx%{<span title={js#"&amp;"}>{Html.text "&amp;"}</span>}` with
+  `open Lean.Vir.ProofWidgets`.
+- The same rules apply inside `<pre>`. To preserve exact whitespace, pass a
+  string as a child, for example `jsx%{<pre>{Html.text "\n\tline  one"}</pre>}`.
+
+See
 [ProofWidgetsHtml.lean](../../fixtures/ProofWidgetsHtml.lean) and
 [ProofWidgetsJsxSubset.lean](../../fixtures/ProofWidgetsJsxSubset.lean). This
 native facade is distinct from upstream's

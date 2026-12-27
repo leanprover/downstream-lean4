@@ -1,6 +1,13 @@
 # unreleased
 ------------------------------
 
+ - [jsx] Use Lean's HTML grammar for `jsx%{...}`. Inline spaces now
+   produce text children, multiline text joins with spaces, and text and
+   quoted attributes decode character references. Escape literal ampersands
+   as `&amp;`, use `<br/>` for void elements, and pass exact text through
+   `{Html.text s}`. Bare attributes pass `true`. For macros, replace the
+   retired `virProofWidgetsJsx*` categories, the `jsxTag` and `jsxText`
+   parsers, and their helpers with `Lean.Html.Syntax` views (#197, #424).
  - [ui] Import `Vir.UI` to share dismissal across DOM panels and React
    popups. With `UI.addDismissLayer doc signal ...`, Escape goes to the newest
    layer. An outside press or focus change can close several layers. Use
@@ -16,6 +23,11 @@
    `EventTarget.create`, `dispatchEvent` and `classList.toggle name
    (force := true)`. `Js.JSON.stringify` writes JSON, and `Js.Date.now` gives the
    time (#421).
+ - [js] Test an optional callback with `Js.Function.isFunction`, which is `false`
+   for a React prop such as `failed && onRetry` when there is no callback
+   (#409, #426).
+ - [runtime] Programs can convert a `Float` with `toUInt16`, `toInt8`, `toInt16`,
+   `toInt32`, `toUSize` and `toISize`. Before, packaging rejected them (#426).
  - [browser] Make requests with `fetch (← js#"/api") (method := .post)
    (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS

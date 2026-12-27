@@ -818,6 +818,22 @@ end Js.Float32Array
 
 namespace Js.Function
 
+/--
+Generated binding for reviewed VIR protocol `javascript.function.is-function`.
+
+Native typeof function test, as for an optional callback that a host passes as false. Accepts classes and functions from any realm. Does not call the value or read its properties, and says nothing about its arguments.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.function.isFunction"]
+opaque isFunction
+    (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Bool)
+
 @[vir_js_explicit_conversion "js.value.function.nullary"]
 private opaque ofLean0Raw
     (callback : RuntimeM Lean.Vir.Js.Any) :
