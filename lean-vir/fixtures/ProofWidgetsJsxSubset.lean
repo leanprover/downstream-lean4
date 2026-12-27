@@ -291,4 +291,14 @@ def nativeLiteralConstruction : Html := do
   let props ← js%{ "title" := ((js#"native")), "values" := (← js#[js#"a", (js#"b")]) }
   jsx%{<span title={((js#"native"))} data-props={props}/>}
 
+/-- Probe JSX text and props at the React boundary, before HTML layout. -/
+def nativeParserLiterals : Html :=
+  jsx%{<!-- root --><section data-note="A &amp; B" hidden>
+    <pre>  line  one
+      line two  </pre>
+    <div><b>x</b> <i>y</i></div>
+    <span>a  <!-- gap -->b &amp;lt; &#32;c</span>
+    <pre>{Html.text "\n\tverbatim &amp;"}</pre>
+  </section>}
+
 end ProofWidgetsJsxSubset

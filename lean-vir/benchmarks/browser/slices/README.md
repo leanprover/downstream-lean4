@@ -103,12 +103,18 @@ For iterative runtime optimization across **`lean-zip`** (default),
 
 | Slice (`--slice`) | Supported backends | Default case / study | Parametric knobs & units | Output & verification |
 | --- | --- | --- | --- | --- |
-| `lean-zip` (default) | `native`, `vir-fallback`, `vir-client-native`, `fir-native`, `emscripten` | `structured-16k@L6` / `--study suite` | `--kind repeated\|random\|structured`, `--sizes` (bytes), `--levels 1..10`; `MiB/s` & `time ~ bytes^alpha` | Raw DEFLATE bytes; cross-backend byte-exact parity + independent `zlib.inflateRawSync` (`inflate-only` for single-implementation sweeps) |
+| `lean-zip` (default) | `native`, `vir-fallback`, `vir-client-native`, `fir-native`, `emscripten` | `structured-16k@L6` / `--study suite` | `--kind repeated\|random\|structured`, `--sizes` (bytes), `--levels 1..10`, `--timing-phase total\|execute`; `MiB/s` & `time ~ bytes^alpha` | Raw DEFLATE bytes; cross-backend byte-exact parity + independent `zlib.inflateRawSync` (`inflate-only` for single-implementation sweeps) |
 | `prettyM` | `native`, `vir`, `fir-native`, `emscripten` | `nested-256@W80` / `--study quick` (`suite` adds 4 parametric cases) | `--kind nested\|fill\|deep` (`deep` capped at depth `256`, default sizes `16,32,64,128`), `--sizes` (leaves/depth), `--widths`, `--timing-phase total\|execute`; `Nodes/s` & `time ~ nodes^alpha` over actual AST node count (`input_nodes`), with `workload_scale` and UTF-8 JSON `input_bytes` reported separately | Canonical UTF-8 JSON `PrettyTrace` (`{"text":...,"events":[...]}`); strict pre-coercion event carrier checks + exact cross-backend parity (canonical corpus vectors check golden `expectedTrace`; single-implementation parametric runs without an oracle are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
 | `illuminate` | `native`, `vir`, `fir-native` (`integration/examples/` + `fir-wasm-runtime.mjs`), `emscripten` | `grid-48` / `--study suite` | `--kind grid\|ring` for `sweep` (`badge-<N>` supported for `parity`/`run`/`compare`/`profile`), `--sizes` (element count, capped at `2048`), `--timing-phase total\|execute`; `Elem/s` & `time ~ elements^alpha` | Deterministic UTF-8 SVG document (`<svg ...>...</svg>`); structural SVG/UTF-8 check + exact cross-backend parity (single-implementation runs without `--expected-sha256` are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
 
 Subcommands:
 
+- **`check-env`**: inspect artifact readiness and resolved paths across a slice's
+  backends using `--artifacts-dir DIR`, `--fir-root DIR`, and `--vir-root DIR`
+  (explicit artifact flags always take precedence and fail closed if missing).
+  Pass `--backends LIST` to exit non-zero if any requested backend is missing.
+  Also checks `LEAN_PROFILE_SKILL_DIR` (`--profile-skill-dir`) for
+  `build_review.py` and `summarize_profile.py`.
 - **`run`**: single-backend driver (`--slice S --backend SPEC --case SPEC [--out-bytes FILE | --stdout-bytes]`).
   `--out-bytes` uses exclusive creation (refuses to overwrite existing files).
   Pass `--stdout-bytes` to write deterministic output bytes directly to `stdout`
@@ -129,14 +135,18 @@ Subcommands:
   `sweep.json`, `sweep.md`, `identity-check.json`, per-case
   `observations-*.jsonl`, and an unpaired `lean-profile-review-alpha`
   `review-input.json` directly consumable by
-  `lean-profile-skill/scripts/build_review.py`. Any post-run identity drift
-  invalidates the entire bundle (`included: false`, exponents withheld).
+  `lean-profile-skill/scripts/build_review.py` (or pass `--render-review` with
+  `--profile-skill-dir PATH` / `LEAN_PROFILE_SKILL_DIR` to render
+  `<out>/review/index.html` in one step; add `--plots` for Matplotlib figures).
+  Any post-run identity drift invalidates the entire bundle (`included: false`,
+  exponents withheld).
 - **`compare`**: order-balanced AB/BA comparison (`--passes` even `>= 2`,
   `>= 6` required for a directional verdict), refusing to overwrite `--out`,
   verifying exact output parity on every repeat/pass, and emitting
   `compare.json`, `identity-check.json`, `observations.jsonl`, and
   `review-input.json` (`lean-profile-review-alpha`, positive `paired_savings_ns`
-  = faster candidate) directly consumable by `build_review.py`. Same-build
+  = faster candidate) directly consumable by `build_review.py` (or rendered
+  directly to `<out>/review/index.html` with `--render-review`). Same-build
   comparisons (equal `executionFingerprint`) on generated `prettyM` cases
   without a golden trace or `--expected-sha256` retain raw measurements for
   noise analysis only, mark observations `validated: false` /
@@ -167,22 +177,30 @@ lives in `slices/<id>/driver.mjs` with shared backend helpers in
   in-process via `IO.monoNanosNow` (excluding process startup and input
   parsing/I/O), whereas Wasm backends measure JS-to-Wasm input encoding plus
   Wasm execution and output decoding (with harness canonicalization and VIR
-  event-list reversal excluded from the timer). On `prettyM` and `illuminate`,
-  per-phase medians (`marshalMs`, `executeMs`, `decodeMs`, `totalMs`) are also
-  recorded in `run`, `sweep.json`/`sweep.md`, and `compare.json`.
-- **`--timing-phase execute` (`prettyM` and `illuminate` `run`, `sweep`, `compare`):**
+  event-list reversal excluded from the timer). Across all three slices
+  (`lean-zip`, `prettyM`, `illuminate`), per-phase medians (`marshalMs`,
+  `executeMs`, `decodeMs`, `totalMs`) are also recorded in `run`,
+  `sweep.json`/`sweep.md`, and `compare.json`.
+- **`--timing-phase execute` (`lean-zip`, `prettyM`, and `illuminate` `run`, `sweep`, `compare`):**
   isolates compute from JS input encoding and output decoding for compiler
   hill-climbing:
-  - `native`: pure `prettyFormatTraceRaw` / `renderSceneSvg` (`IO.monoNanosNow`).
-  - `vir`: `VirRuntime.callTimed` `executeMs` (`vir_call_resolved_objects` —
-    pure Wasm IR interpreter execution, excluding JS lowering and lifting).
-  - `fir-native`: on `prettyM`, `adapter.execute(prepared)` via
+  - `native`: pure `deflateRaw` / `prettyFormatTraceRaw` / `renderSceneSvg` (`IO.monoNanosNow`).
+  - `vir` / `vir-fallback` / `vir-client-native`: `VirRuntime.callTimed`
+    `executeMs` (`vir_call_resolved_objects` — pure Wasm IR interpreter
+    execution, excluding JS lowering and lifting).
+  - `fir-native`: on `lean-zip`, adapter `timings.executeMs` (excluding
+    `ByteArray` copy and rewind); on `prettyM`, `adapter.execute(prepared)` via
     `process.hrtime.bigint()` (excluding `prepare`/`decode`); on `illuminate`,
     the Wasm export call inside `callRewound` (excluding `Nat` input encoding,
     UTF-8 SVG `String` decoding, and heap rewind).
-  - `emscripten`: `adapter` `timings.executeMs` via relative `hrtime` clock
-    (excludes JS encode/decode; note FIR's current `prettyM` Emscripten bridge
-    still performs in-Wasm Lean binary wire decode/encode around `prettyM`).
+  - `emscripten`: on `lean-zip`, `fir_lean_zip_c_compress` via
+    `process.hrtime.bigint()` (excludes JS `HEAPU8` copy and release; note
+    `fir_lean_zip_c_compress` is a bridge-inclusive Wasm call that still
+    allocates and `memcpy`s input/output `ByteArray`s in C around `deflateRaw`);
+    on `prettyM`/`illuminate`, adapter `timings.executeMs` via relative `hrtime`
+    clock (excludes JS encode/decode; note FIR's current `prettyM` Emscripten
+    bridge still performs in-Wasm Lean binary wire decode/encode around
+    `prettyM`).
 
 Backend specs accept `<backend>` or `<backend>:/path/to/artifact-or-package`
 (or paired VIR overrides `<vir-backend>:/path/a.wasm,/path/a.irpkg`, or

@@ -608,6 +608,15 @@
         "result": {"type":{ "lean": "Bool", "representation": "immediate" }}
       },
       {
+        "id": "javascript.function.is-function", "group": "function", "target": "js.function.isFunction",
+        "lean": "Lean.Vir.Js.Function.isFunction", "marker": "vir_js",
+        "reason": "Native typeof function test, as for an optional callback that a host passes as false. Accepts classes and functions from any realm. Does not call the value or read its properties, and says nothing about its arguments.",
+        "upstreamRelation": {"kind":"vir-owned"},
+        "effect": {"id":"runtime","lean":"RuntimeM"},
+        "arguments": [{"name":"value","type":{"lean":"Lean.Vir.Js.Any","representation":"js-resource"}}],
+        "result": {"type":{ "lean": "Bool", "representation": "immediate" }}
+      },
+      {
         "id": "javascript.number.from-any", "group": "number", "target": "js.number.fromAny",
         "lean": "Lean.Vir.Js.Number.fromAny", "marker": "vir_js",
         "reason": "Checks typeof number and returns the exact value, including NaN, infinities and negative zero. Throws TypeError on other kinds without coercion.",

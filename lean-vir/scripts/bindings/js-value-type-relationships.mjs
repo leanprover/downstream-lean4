@@ -43,6 +43,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     "js.string.isString": "closed String predicate",
     "js.number.isNumber": "closed Number predicate",
     "js.boolean.isBoolean": "closed Boolean predicate",
+    "js.function.isFunction": "closed Function predicate",
   }[protocol.target];
   const nodeListConversion = protocol.target === "js.nodeList.toArray";
   if (arrayOperation === undefined && tuplePosition === undefined && dynamicContract === undefined &&

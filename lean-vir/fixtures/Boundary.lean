@@ -485,6 +485,20 @@ def floatCoreFrontierScore : Nat :=
   floatCorePrimitiveScore 1.5 2.25 0x3fc00000
 
 @[noinline]
+private def floatToIntegerText (x : Float) : String :=
+  s!"{x.toUInt8},{x.toUInt16},{x.toUInt32},{x.toUInt64},{x.toInt8},{x.toInt16},{x.toInt32},{x.toInt64}"
+
+/-- Converts fractions, both ends of each range, NaN and the infinities. `USize` and `ISize` have
+another width in Wasm than on the native oracle, so they only get values that fit in both. -/
+def floatToIntegersScore : Nat :=
+  let values : List Float := [404, 2.9, -2.9, 127, 128, -128, -129, 255, 256, 32767, 32768, -32769,
+    65535, 65536, 2147483647, 2147483648, -2147483649, 4294967296, 1e30, -1e30, 0/0, 1/0, -1/0]
+  let small : List Float := [404, 2.9, 65536]
+  let texts := values.map floatToIntegerText ++
+    small.map fun x => s!"{x.toUSize},{(-x).toISize}"
+  ("|".intercalate texts).hash.toNat
+
+@[noinline]
 private def floatFormattingPrimitiveScore
     (positive negative : Float) (float32Bits : UInt32) : Nat :=
   let output :=

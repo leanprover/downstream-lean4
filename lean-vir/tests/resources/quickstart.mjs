@@ -71,6 +71,16 @@ const edited = await identities();
 assert.equal(edited[0], initial[0], "program edit must not change the runtime");
 assert.notEqual(edited[1], initial[1]);
 
+// VIR builds this tutorial too, but must not claim modules that an app adds below it.
+mkdirSync(join(app, "QuickstartApp/Program"));
+writeFileSync(join(app, "QuickstartApp/Program/Greeting.lean"),
+  'module\npublic def QuickstartApp.Program.greeting : String := "Hello again, "\n');
+writeFileSync(program, replaceFixture(programSource, '"Hello, "', "QuickstartApp.Program.greeting")
+  .replace(/^module$/m, "module\npublic import QuickstartApp.Program.Greeting\n" +
+    "meta import QuickstartApp.Program.Greeting -- for #eval"));
+publish("added-module");
+assert.equal((await identities())[0], initial[0]);
+
 if (browser) {
   const prefix = "/nested/quickstart/";
   const server = await serveDist(site, prefix);

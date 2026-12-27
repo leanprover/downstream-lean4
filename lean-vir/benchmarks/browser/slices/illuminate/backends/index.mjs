@@ -11,6 +11,8 @@ import {
   bytesEqual,
   createHrtimeMsClock,
   hashTrackedFiles,
+  inspectEmscriptenIlluminatePackage,
+  inspectFirIlluminatePackage,
   makeIdentityVerifier,
   parseBackendSpecFor,
   registerJsTree,
@@ -210,7 +212,7 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
       (forProfile
         ? cfg.virDevWasm ??
           (cfg.virWasm
-            ? existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
+            ? existsSync(cfg.virWasm) && existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
               ? cfg.virWasm.replace(/\.wasm$/, ".dev.wasm")
               : cfg.virWasm
             : join(virRoot, "web/public/vir-upstream.dev.wasm"))
@@ -412,21 +414,18 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
     throw new Error(`fir-native illuminate: package directory not found at "${pkgDir}"`);
   }
 
-  const manifestCandidates = [
-    join(pkgDir, "illuminate.wasm.manifest.json"),
-    join(pkgDir, "illuminate.wasm.json"),
-    join(pkgDir, "manifest.json"),
-  ];
-  const manifestPath = manifestCandidates.find((p) => existsSync(p)) ?? null;
-  const manifest = manifestPath ? JSON.parse(await readFile(manifestPath, "utf8")) : {};
-
-  const wasmPath = join(pkgDir, manifest.wasmFile ?? manifest.wasm ?? "illuminate.wasm");
-  if (!existsSync(wasmPath)) {
-    throw new Error(`fir-native illuminate: missing required Wasm file ${wasmPath}`);
+  const pkg = inspectFirIlluminatePackage(pkgDir);
+  if (!pkg.valid) {
+    throw new Error(
+      `fir-native illuminate: package at "${pkgDir}" is missing required file(s): ${pkg.missing.join(", ")}`,
+    );
   }
+  const { manifestPath, manifest, wasmPath, rtOpsPath, hasRtOps, sidecarPath, hasSidecar } = pkg;
 
   let runtimePath = null;
-  if (cfg.firRuntime !== undefined && cfg.firRuntime !== null) {
+  const hasExplicitFirRuntime =
+    cfg.firRuntime !== undefined && cfg.firRuntime !== null && !cfg._discoveredFirRuntime;
+  if (hasExplicitFirRuntime) {
     runtimePath = requireNonEmptyPath(
       cfg.firRuntime,
       "fir-native illuminate: --fir-runtime PATH must be a non-empty file path",
@@ -441,6 +440,7 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
       join(pkgDir, "fir-wasm-runtime.mjs"),
       resolve(pkgDir, "../../wasm-runtime/fir-wasm-runtime.mjs"),
       resolve(pkgDir, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"),
+      ...(cfg.firRuntime ? [resolve(cfg.firRuntime)] : []),
     ];
     runtimePath = runtimeCandidates.find((p) => existsSync(p)) ?? null;
     if (!runtimePath) {
@@ -449,11 +449,6 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
       );
     }
   }
-
-  const rtOpsPath = `${wasmPath}.rt-ops.json`;
-  const hasRtOps = existsSync(rtOpsPath);
-  const sidecarPath = `${wasmPath}.functions.json`;
-  const hasSidecar = existsSync(sidecarPath);
 
   const tracked = {
     wasm: wasmPath,
@@ -647,17 +642,13 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false, timingPh
   if (!existsSync(pkgDir)) {
     throw new Error(`emscripten illuminate: package directory not found at "${pkgDir}"`);
   }
-  const manifestPath = join(pkgDir, "illuminate.manifest.json");
-  const adapterPath = join(pkgDir, "illuminate-emscripten-adapter.mjs");
-  for (const p of [manifestPath, adapterPath]) {
-    if (!existsSync(p)) throw new Error(`emscripten illuminate: missing required file ${p}`);
+  const pkg = inspectEmscriptenIlluminatePackage(pkgDir);
+  if (!pkg.valid) {
+    throw new Error(
+      `emscripten illuminate: package at "${pkgDir}" is missing required file(s): ${pkg.missing.join(", ")}`,
+    );
   }
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const wasmPath = join(pkgDir, manifest.artifacts?.wasm?.file ?? "illuminate.wasm");
-  const moduleJsPath = join(pkgDir, manifest.artifacts?.module?.file ?? "illuminate.mjs");
-  for (const p of [wasmPath, moduleJsPath]) {
-    if (!existsSync(p)) throw new Error(`emscripten illuminate: missing required file ${p}`);
-  }
+  const { manifestPath, adapterPath, manifest, wasmPath, moduleJsPath } = pkg;
 
   const [wasmBytes, moduleJsBytes] = await Promise.all([
     readFile(wasmPath),

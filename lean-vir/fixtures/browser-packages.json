@@ -191,7 +191,8 @@
             "ProofWidgetsJsxSubset.nativeTextFragment",
             "ProofWidgetsJsxSubset.nativeTuple",
             "ProofWidgetsJsxSubset.nativeIndexedMap",
-            "ProofWidgetsJsxSubset.nativeLiteralConstruction"
+            "ProofWidgetsJsxSubset.nativeLiteralConstruction",
+            "ProofWidgetsJsxSubset.nativeParserLiterals"
           ]
         },
         {
