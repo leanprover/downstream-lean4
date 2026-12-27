@@ -10,6 +10,12 @@
    and `useBrowserLayoutEffect`. The ordinary React hooks keep their names.
    For geometry tracking use `UI.observeGeometry anchor popup update signal`
    from `Vir.UI`.
+ - [browser] Name the type of a selector, as in `doc.querySelector ".new-todo"
+   (as := HTMLInputElement)`. Use `localStorage` and `sessionStorage`, dataset
+   entries, `insertAdjacentHTML`, `Event.create`, `CustomEvent.create`,
+   `EventTarget.create`, `dispatchEvent` and `classList.toggle name
+   (force := true)`. `Js.JSON.stringify` writes JSON, and `Js.Date.now` gives the
+   time (#421).
  - [browser] Make requests with `fetch (← js#"/api") (method := .post)
    (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS

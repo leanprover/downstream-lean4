@@ -1011,6 +1011,80 @@ example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.Stri
 example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
   discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
 
+/-! `(as := T)` names the view of a selector, as TypeScript's `querySelector<T>` does. -/
+
+example (doc : Document) (el : Element) (selector : Js.String) : DomM Unit := do
+  let _ : Js.Nullable HTMLInputElement ← doc.querySelector ".new-todo" (as := HTMLInputElement)
+  let _ : Js.Nullable HTMLFormElement ← el.querySelector selector (as := HTMLFormElement)
+  let _ : Js.NodeList HTMLAnchorElement ← el.querySelectorAll "nav a" (as := HTMLAnchorElement)
+  let _ : Js.Nullable HTMLElement ← el.closest "[data-id]" (as := HTMLElement)
+  -- The named view replaces the one of the tag.
+  let _ : Js.Nullable Element ← doc.querySelector "a" (as := Element)
+  let _ : Js.Nullable HTMLVideoElement ← doc.querySelector "#clip" (as := HTMLVideoElement)
+  let _ : Js.Nullable HTMLVideoElement ← doc.querySelector "video"
+  let _ : Js.Nullable SVGImageElement ← doc.querySelector "#logo" (as := SVGImageElement)
+  let _ : Js.Nullable HTMLFormElement ← doc.querySelector ".login" (as := _)
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable Element ← doc.querySelector ".new-todo"
+example (_doc : Document) (_el : Element) : True := by
+  -- Only an element can match, even if another type has a native check.
+  fail_if_success have _ := _doc.querySelector ".x" (as := Window)
+  fail_if_success have _ := _doc.querySelector ".x" (as := Js.String)
+  fail_if_success have _ := _doc.querySelector ".x" (as := MouseEvent)
+  fail_if_success have _ := _doc.querySelectorAll "p" (as := KeyboardEvent)
+  fail_if_success have _ := _el.closest ".x" (as := CustomEvent)
+  -- An array of elements is not itself an element.
+  fail_if_success have _ := _doc.querySelector ".x" (as := Js.NodeList Element)
+  trivial
+
+example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
+  el.insertAdjacentHTML .beforeend html
+  let classes ← el.getClassList
+  let _ ← classes.toggle (← js#"open")
+  classes.toggle (← js#"done") (force := done)
+example (_el : Element) (_html : Js.String) (_text : String) : True := by
+  fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
+  fail_if_success have _ := _el.insertAdjacentHTML .beforeend _text
+  trivial
+
+example (el : HTMLElement) (id : Js.String) : DomM (Option Js.String) := do
+  let dataset ← el.getDataset
+  dataset.set (← js#"itemId") id
+  dataset.delete (← js#"old")
+  (← dataset.get (← js#"itemId")).toOption
+
+example : DomM Unit := do
+  let storage ← (← Window.current).getLocalStorage
+  let some text := (← storage.getItem (← js#"todos")).toOption | return
+  storage.setItem (← js#"todos") (← Js.JSON.stringify (← Js.JSON.parse text))
+example (storage : Storage) (value : Js.Any) : DomM (Option Js.String) := do
+  if (← storage.getLength) == 0 then storage.clear
+  let some key := (← storage.key 0).toOption | return none
+  storage.removeItem key
+  (← Js.JSON.stringify? value).toOption
+example (_storage : Storage) (_key : Js.String) (_text : String) : True := by
+  fail_if_success have _ := _storage.setItem _key _text
+  trivial
+
+example (title : Js.String) (render : Js.String → DomM Unit) : DomM Bool := do
+  let target ← EventTarget.create
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    let some title ← (← ev.getDetail).as? Js.String | return
+    render title
+  let _ ← target.dispatchEvent (← Event.create (← js#"change") (bubbles := true))
+  target.dispatchEvent (← CustomEvent.create (← js#"todo-added") (detail := title))
+example (name : Js.String) (any : Js.Any) (value : Js.Object) (send : Bool) : DomM CustomEvent := do
+  let _ ← CustomEvent.create name
+  let _ ← CustomEvent.create name (detail := any)
+  let _ ← CustomEvent.create name (detail := ← js#"text")
+  CustomEvent.create name (detail := if send then some value else none) (cancelable := true)
+example (_name : Js.String) (_text : String) (_items : Array Js.String) : True := by
+  fail_if_success have _ := CustomEvent.create _name (detail := _text)
+  fail_if_success have _ := CustomEvent.create _name (detail := _items)
+  trivial
+example : RuntimeM Float := Js.Date.now
+
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
 

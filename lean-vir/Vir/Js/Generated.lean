@@ -646,6 +646,24 @@ opaque objectFromFields
 
 end Js.Construction
 
+namespace Js.Date
+
+/--
+Generated binding for reviewed VIR protocol `js.date.now`.
+
+Returns the milliseconds since 1970 (UTC). The system clock can change, so measure durations with Performance.now.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.date.now"]
+opaque now : RuntimeM (Float)
+
+end Js.Date
+
 namespace Js.Error
 
 /--
@@ -1244,6 +1262,34 @@ def call3Void
   call3VoidRaw (Lean.Vir.JsHandleView.unsafeCast function) (Lean.Vir.JsHandleView.unsafeCast argument1) (Lean.Vir.JsHandleView.unsafeCast argument2) (Lean.Vir.JsHandleView.unsafeCast argument3)
 
 end Js.Function
+
+namespace Js.Internal
+
+@[vir_js "js.json.stringify"]
+private opaque stringifyRaw
+    (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
+
+/--
+Generated binding for reviewed VIR protocol `js.json.stringify`.
+
+Calls native JSON.stringify without a replacer or indentation. JavaScript returns undefined for undefined, a function or a symbol, although TypeScript declares a string.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[inline]
+def stringify
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (value : @& α) :
+    RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String) :=
+  stringifyRaw (Lean.Vir.JsHandleView.unsafeCast value)
+
+end Js.Internal
 
 namespace Js.JSON
 

@@ -14,6 +14,26 @@ public section
 
 namespace Lean.Vir.Browser
 
+namespace CustomEvent
+
+/-- Specialization policy: Returns the exact value given to the constructor, or null if it was missing or undefined. TypeScript takes its type from an unchecked type argument. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11281). -/
+@[vir_js "browser.customEvent.getDetail"]
+opaque getDetail
+    (event : @& CustomEvent) :
+    DomM (Lean.Vir.Js.Any)
+
+/-- Native protocol operation `browser.customEvent.hasBrand`. -/
+@[vir_js "browser.customEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `CustomEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM CustomEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "CustomEvent" hasBrand
+
+end CustomEvent
+
 namespace Event
 
 /-- Native getter `Event.currentTarget`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14189). -/
@@ -53,6 +73,21 @@ opaque formValueNullable
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 end Event
+
+namespace EventTarget
+
+/-- Native method `EventTarget.dispatchEvent`. Throws an InvalidStateError DOMException for an event that is already being dispatched or was never initialized. An error in a listener is reported and does not reach the caller. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14386). -/
+@[vir_js "browser.eventTarget.dispatchEvent"]
+opaque dispatchEvent
+    (eventTarget : @& EventTarget)
+    (event : @& Event) :
+    DomM (Bool)
+
+/-- Native protocol operation `browser.eventTarget.create`. -/
+@[vir_js "browser.eventTarget.create"]
+opaque create : DomM (EventTarget)
+
+end EventTarget
 
 namespace FocusEvent
 
@@ -102,6 +137,20 @@ opaque removeEventListener
     (listener : @& EventListener)
     (capture : Bool) :
     DomM Unit
+
+/-- Native protocol operation `browser.event.create`. -/
+@[vir_js "browser.event.create"]
+opaque createEvent
+    (type : @& Lean.Vir.Js.String)
+    (options : @& Lean.Vir.Js.Object) :
+    DomM (Event)
+
+/-- Native protocol operation `browser.customEvent.create`. -/
+@[vir_js "browser.customEvent.create"]
+opaque createCustomEvent
+    (type : @& Lean.Vir.Js.String)
+    (options : @& Lean.Vir.Js.Object) :
+    DomM (CustomEvent)
 
 end Internal
 

@@ -109,19 +109,20 @@ NotFoundError DOMException when the reference node is not a child. -/
 
 end DOMNode
 
-/-- Narrows a value to the view its name promises, or throws a TypeError. -/
-def Internal.narrow [JsHandleView view] [Js.Cast DomM view] (kind name : String)
+/-- Narrows a value to the requested view. Only compute the name for a TypeError,
+so a successful selector check never copies its JavaScript string into Lean. -/
+def Internal.narrow [JsHandleView view] [Js.Cast DomM view] (kind : String) (name : DomM String)
     (value : Js.ObjectRef) : DomM view := do
   if let some result ← value.as? view then return result
   let expected := Js.Cast.expected (m := DomM) (target := view)
-  let error ← Internal.typeError (← s!"the {name.quote} {kind} is not of type {expected}".toJs)
+  let error ← Internal.typeError (← s!"the {(← name).quote} {kind} is not of type {expected}".toJs)
   throw (.js (Js.erase error))
 
 /-- Narrows an element to the view its tag name promises. TypeScript trusts the
 name, but an XML document or an SVG `<a>` can give an element of another type. -/
 @[inline] def Internal.narrowTag [JsHandleView view] [Js.Cast DomM view] (tag : String)
     (element : Element) : DomM view :=
-  Internal.narrow "element" tag element.toObjectRef
+  Internal.narrow "element" (pure tag) element.toObjectRef
 
 /-- The view `createElement` returns for a tag name. A name in `HTMLTag` gives its
 own view, as `HTMLElementTagNameMap` does in TypeScript. Any other Lean or
@@ -135,34 +136,46 @@ instance (tag : Js.String) : TagName tag Element := ⟨pure tag, pure⟩
 instance (tag : String) [HTMLTag tag view] [JsHandleView view] [Js.Cast DomM view] :
     TagName tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
 
-/-- The view `querySelector`, `querySelectorAll` and `closest` return for a selector. A bare tag name
-gives the view of its HTML element, or else of its SVG element. Any other
-Lean or JavaScript string gives an `Element`. -/
+/-- The view that a selector gives when you do not name one with `(as := T)`. A bare tag name
+gives the view of its HTML element, or else of its SVG element. Any other Lean or JavaScript
+string gives an `Element`. -/
 class Selector {σ : Type} (selector : σ) (view : outParam Type) where
   text : RuntimeM Js.String
-  narrow : Element → DomM view
-  narrowAll : Js.NodeList Element → DomM (Js.NodeList view)
 
-/-- Checks every element of a list, which keeps its identity. -/
-def Internal.narrowTags [JsHandleView view] [Js.Cast DomM view] (tag : String)
-    (elements : Js.NodeList Element) : DomM (Js.NodeList view) := do
-  for element in elements do
-    let _ : view ← Internal.narrowTag tag element
-  return JsHandleView.unsafeCast elements
+instance (priority := low) (selector : String) : Selector selector Element := ⟨selector.toJs⟩
+instance (selector : Js.String) : Selector selector Element := ⟨pure selector⟩
+instance (priority := high) (tag : String) [HTMLTag tag view] : Selector tag view := ⟨tag.toJs⟩
+instance (tag : String) [SVGTag tag view] : Selector tag view := ⟨tag.toJs⟩
 
-instance (priority := low) (selector : String) : Selector selector Element :=
-  ⟨selector.toJs, pure, pure⟩
-instance (selector : Js.String) : Selector selector Element := ⟨pure selector, pure, pure⟩
-instance (priority := high) (tag : String) [HTMLTag tag view] [JsHandleView view]
-    [Js.Cast DomM view] : Selector tag view :=
-  ⟨tag.toJs, Internal.narrowTag tag, Internal.narrowTags tag⟩
-instance (tag : String) [SVGTag tag view] [JsHandleView view] [Js.Cast DomM view] :
-    Selector tag view := ⟨tag.toJs, Internal.narrowTag tag, Internal.narrowTags tag⟩
+/-- Evidence that a view is `Element` or extends it. -/
+class Element.Subtype (_view : Type) : Prop where
+  private mk ::
 
-@[inline] private def narrowMatch [JsHandleView view] (narrow : Element → DomM view)
+instance : Element.Subtype Element := ⟨⟩
+instance [Js.Extends view parent] [Element.Subtype parent] : Element.Subtype view := ⟨⟩
+
+/-- `Element`, or a view that extends it and has a native check. As in TypeScript,
+only these can type the match of a selector. -/
+class ElementView (view : Type) where
+  /-- Checks a match. The selector's text is for the error message. -/
+  narrow : Js.String → Element → DomM view
+  /-- Checks every match, and keeps the identity of the list. -/
+  narrowAll : Js.String → Js.NodeList Element → DomM (Js.NodeList view)
+
+/-- Every match is an `Element`, so it needs no check. -/
+instance (priority := high) : ElementView Element := ⟨fun _ => pure, fun _ => pure⟩
+instance [Element.Subtype view] [JsHandleView view] [Js.Cast DomM view] : ElementView view where
+  narrow text element := Internal.narrow "element" (JsValue.toString text) element.toObjectRef
+  narrowAll text elements := do
+    let label : DomM String := JsValue.toString text
+    for element in elements do
+      let _ : view ← Internal.narrow "element" label element.toObjectRef
+    return JsHandleView.unsafeCast elements
+
+@[inline] private def narrowMatch [JsHandleView view] [ElementView view] (text : Js.String)
     (found : Js.Nullable Element) : DomM (Js.Nullable view) := do
   match found.toOption with
-  | some element => return .ofJs (← narrow element)
+  | some element => return .ofJs (← ElementView.narrow text element)
   | none => return JsHandleView.unsafeCast found
 
 /-- Creates an element, typed by its tag name: `doc.createElement "canvas"` gives
@@ -217,37 +230,122 @@ def Document.createElementNS {σ τ : Type} (document : Document) (namespaceURI 
   names.narrow (← Internal.createElementNS document (← names.uri) (← names.name))
 
 /-- Returns the first match or null, typed by a tag name: `doc.querySelector "canvas"`
-gives a `Js.Nullable HTMLCanvasElement`. Throws a SyntaxError DOMException for an
+gives a `Js.Nullable HTMLCanvasElement`. For another selector, name the type:
+`doc.querySelector ".new-todo" (as := HTMLInputElement)` is TypeScript's
+`querySelector<HTMLInputElement>(".new-todo")`. Throws a SyntaxError DOMException for an
 invalid selector, or a TypeError if the match has another type, as an SVG `<a>` does. -/
-def Document.querySelector {σ : Type} (document : Document) (selector : σ) {view : Type}
-    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
-  narrowMatch target.narrow (← Internal.querySelectorInDocument document (← target.text))
+def Document.querySelector {σ : Type} (document : Document) (selector : σ) {inferred : Type}
+    [target : Selector selector inferred] (as : Type := inferred) [ElementView as]
+    [JsHandleView as] : DomM (Js.Nullable as) := do
+  let text ← target.text
+  narrowMatch text (← Internal.querySelectorInDocument document text)
 
 /-- Returns every match in document order, typed as in
 `Document.querySelector`. VIR checks each element of a typed list, so use a
-`Js.String` for a list with many elements that you only count or pass on. Throws a
-SyntaxError DOMException for an invalid selector, or a TypeError if a match has
-another type. -/
-def Document.querySelectorAll {σ : Type} (document : Document) (selector : σ) {view : Type}
-    [target : Selector selector view] : DomM (Js.NodeList view) := do
-  target.narrowAll (← Internal.querySelectorAllInDocument document (← target.text))
+`(as := Element)` for a list with many elements that you only count or pass on. Throws a
+SyntaxError DOMException for an invalid selector, or a TypeError if a match has another type. -/
+def Document.querySelectorAll {σ : Type} (document : Document) (selector : σ) {inferred : Type}
+    [target : Selector selector inferred] (as : Type := inferred) [ElementView as] :
+    DomM (Js.NodeList as) := do
+  let text ← target.text
+  ElementView.narrowAll text (← Internal.querySelectorAllInDocument document text)
 
 /-- Returns the first descendant that matches or null, typed as in `Document.querySelector`. -/
-def Element.querySelector {σ : Type} (element : Element) (selector : σ) {view : Type}
-    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
-  narrowMatch target.narrow (← Internal.querySelectorInElement element (← target.text))
+def Element.querySelector {σ : Type} (element : Element) (selector : σ) {inferred : Type}
+    [target : Selector selector inferred] (as : Type := inferred) [ElementView as]
+    [JsHandleView as] : DomM (Js.Nullable as) := do
+  let text ← target.text
+  narrowMatch text (← Internal.querySelectorInElement element text)
 
 /-- Returns every descendant that matches in document order, typed as in
 `Document.querySelectorAll`. -/
-def Element.querySelectorAll {σ : Type} (element : Element) (selector : σ) {view : Type}
-    [target : Selector selector view] : DomM (Js.NodeList view) := do
-  target.narrowAll (← Internal.querySelectorAllInElement element (← target.text))
+def Element.querySelectorAll {σ : Type} (element : Element) (selector : σ) {inferred : Type}
+    [target : Selector selector inferred] (as : Type := inferred) [ElementView as] :
+    DomM (Js.NodeList as) := do
+  let text ← target.text
+  ElementView.narrowAll text (← Internal.querySelectorAllInElement element text)
 
 /-- Returns the closest match among the element and its ancestors or null, typed
 as in `Document.querySelector`. -/
-def Element.closest {σ : Type} (element : Element) (selector : σ) {view : Type}
-    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
-  narrowMatch target.narrow (← Internal.closest element (← target.text))
+def Element.closest {σ : Type} (element : Element) (selector : σ) {inferred : Type}
+    [target : Selector selector inferred] (as : Type := inferred) [ElementView as]
+    [JsHandleView as] : DomM (Js.Nullable as) := do
+  let text ← target.text
+  narrowMatch text (← Internal.closest element text)
+
+/-- Parses HTML and inserts it beside or inside the element, as in
+`list.insertAdjacentHTML .beforeend html`. Never pass text from a user or a server
+without escaping it. Throws a NoModificationAllowedError DOMException for a position
+beside an element that has no parent or is the root of a document, a SyntaxError DOMException for invalid markup
+in an XML document, or a TypeError when Trusted Types enforcement rejects the string. -/
+def Element.insertAdjacentHTML (element : Element) (position : InsertPosition)
+    (html : Js.String) : DomM Unit := do
+  Internal.insertAdjacentHTML element (← position.toString.toJs) html
+
+/-- Adds the class if the list does not have it, or else removes it, and returns whether the
+list has it now. With `(force := true)` it only adds, and with `(force := false)` it only
+removes: `classList.toggle done (force := isDone)`. Throws a SyntaxError DOMException for an
+empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. -/
+@[inline] def DOMTokenList.toggle (tokenList : @& DOMTokenList) (token : @& Js.String)
+    (force : Option Bool := none) : DomM Bool :=
+  match force with
+  | none => Internal.toggle tokenList token
+  | some force => Internal.toggleForce tokenList token force
+
+/-- Writes an entry, as `element.dataset.itemId = value` does. Throws a SyntaxError
+DOMException for a name with a hyphen before a lowercase letter, such as `item-id`, or an
+InvalidCharacterError DOMException for a name that is not valid in an attribute. -/
+def DOMStringMap.set (map : DOMStringMap) (name value : Js.String) : DomM Unit := do
+  Js.Object.set map.toObject name value
+
+/-- Removes an entry and its attribute, as `delete element.dataset.itemId` does. -/
+def DOMStringMap.delete (map : DOMStringMap) (name : Js.String) : DomM Unit := do
+  discard <| Internal.deleteDatasetEntry map name
+
+@[inline] private def eventOptions (bubbles cancelable composed : Bool) : DomM Js.Object := do
+  let options ← Js.Object.empty
+  if bubbles then options.set (← JsValue.ofString "bubbles") (← JsValue.ofBool true)
+  if cancelable then options.set (← JsValue.ofString "cancelable") (← JsValue.ofBool true)
+  if composed then options.set (← JsValue.ofString "composed") (← JsValue.ofBool true)
+  return options
+
+/-- Creates an event to dispatch, as `new Event(name, { bubbles: true })` does:
+`Event.create (← js#"change") (bubbles := true)`. -/
+def Event.create (name : Js.String) (bubbles cancelable composed : Bool := false) :
+    DomM Event := do
+  Internal.createEvent name (← eventOptions bubbles cancelable composed)
+
+/-- The value of a `CustomEvent`: any JavaScript value, passed on without a copy. -/
+structure CustomEvent.Detail where
+  private mk ::
+  toJs : Js.Any
+
+@[inline] def CustomEvent.Detail.ofJs [JsHandleView α] (value : α) : CustomEvent.Detail :=
+  ⟨Js.erase value⟩
+
+@[inline] instance [JsHandleView α] : CoeHead α CustomEvent.Detail := ⟨CustomEvent.Detail.ofJs⟩
+
+/-- Creates an event that carries a JavaScript value, as `new CustomEvent(name, { detail })`
+does. Without a `detail`, or with `undefined`, `getDetail` gives `null`.
+
+```
+let event ← CustomEvent.create (← js#"todo-added") (detail := title)
+discard <| target.dispatchEvent event
+```
+
+A listener for a name of your own takes an `Event`. Narrow it to read the value:
+
+```
+target.addEventListener "todo-added" fun ev => do
+  let some ev ← ev.as? CustomEvent | return
+  let some title ← (← ev.getDetail).as? Js.String | return
+```
+-/
+def CustomEvent.create (name : Js.String) (detail : Option CustomEvent.Detail := none)
+    (bubbles cancelable composed : Bool := false) : DomM CustomEvent := do
+  let options ← eventOptions bubbles cancelable composed
+  if let some detail := detail then options.set (← JsValue.ofString "detail") detail.toJs
+  Internal.createCustomEvent name options
 
 /-- The event a listener receives for a name. A name in `EventMap` gives its own
 view, as TypeScript's event maps do. Any other Lean or JavaScript string gives
@@ -259,7 +357,7 @@ class EventName {σ : Type} (name : σ) (event : outParam Type) where
 instance (priority := low) (name : String) : EventName name Event := ⟨name.toJs, pure⟩
 instance (name : Js.String) : EventName name Event := ⟨pure name, pure⟩
 instance (name : String) [EventMap name event] [JsHandleView event] [Js.Cast DomM event] :
-    EventName name event := ⟨name.toJs, fun event => Internal.narrow "event" name event.toObjectRef⟩
+    EventName name event := ⟨name.toJs, fun event => Internal.narrow "event" (pure name) event.toObjectRef⟩
 
 /-- What a listener for an `event` may take: the event itself, or a base type, as
 in TypeScript. A listener that takes an `Event` skips the check. -/
@@ -272,7 +370,8 @@ instance (priority := low) [JsHandleView event] [JsHandleView parent] [Js.Extend
     [base : HandlerArg parent arg] : HandlerArg event arg where
   fromEvent narrow := base.fromEvent fun event => return JsHandleView.unsafeCast (← narrow event)
 
-/-- `for rect in rects do ...` is `for (const rect of rects)`. -/
+/-- `for rect in rects do ...` is `for (const rect of rects)`. Unlike in JavaScript, a
+custom `Symbol.iterator` is ignored. -/
 @[inline] instance [Monad m] [MonadLiftT DomM m] : ForIn m DOMRectList DOMRect where
   forIn rects := Js.Internal.forEntries fun index => liftM (m := DomM) do
     return (← rects.item index).toOption

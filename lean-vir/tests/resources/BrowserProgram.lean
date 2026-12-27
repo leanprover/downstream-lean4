@@ -294,6 +294,105 @@ public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js
     discard <| root.removeChild node
   return seen
 
+/-- Gives the caught JavaScript error, or null. -/
+def thrownBy (action : DomM Unit) : DomM Js.Any := do
+  try action catch e => return ← e.toJs
+  return Js.erase (← (Js.Nullable.null : RuntimeM (Js.Nullable Js.Any)))
+
+/-- Check explicit views on a single element and on every member of a list. -/
+@[vir_export]
+public def appSelectors (root : Element) : DomM Js.Object := do
+  js%{
+    "field" := ← root.querySelector ".field" (as := HTMLInputElement),
+    "noField" := ← root.querySelector (← js#".none") (as := HTMLInputElement),
+    "items" := ← root.querySelectorAll "[data-item-id]" (as := HTMLElement),
+    "wrongField" := ← thrownBy (do discard <| root.querySelector ".field" (as := HTMLAnchorElement)),
+    "wrongList" := ← thrownBy (do discard <| root.querySelectorAll ".mixed *" (as := HTMLInputElement)),
+    "nativeField" := ← root.querySelector (← js#".field") (as := HTMLInputElement),
+    "plainItems" := ← root.querySelectorAll "p" (as := Element)
+  }
+
+@[vir_export]
+public def appMarkup (root : Element) : DomM Js.Object := do
+  root.insertAdjacentHTML .afterbegin (← js#"<i>first</i>")
+  root.insertAdjacentHTML .beforeend (← js#"<i>last</i>")
+  let some item := (← root.querySelector "p").toOption | throw (.new "missing test paragraph")
+  let classes ← item.getClassList
+  let opened ← classes.toggle (← js#"open")
+  let forcedOn ← classes.toggle (← js#"open") (force := true)
+  let forcedOff ← classes.toggle (← js#"open") (force := false)
+  let stillOff ← classes.toggle (← js#"done") (force := false)
+  let dataset ← item.getDataset
+  let itemId ← dataset.get (← js#"itemId")
+  let inherited ← dataset.get (← js#"toString")
+  dataset.set (← js#"toString") (← js#"own")
+  let ownEntry ← dataset.get (← js#"toString")
+  dataset.delete (← js#"toString")
+  dataset.set (← js#"itemId") (← js#"8")
+  dataset.set (← js#"newName") (← js#"x")
+  dataset.delete (← js#"old")
+  js%{
+    "opened" := ← JsValue.ofBool opened,
+    "forcedOn" := ← JsValue.ofBool forcedOn,
+    "forcedOff" := ← JsValue.ofBool forcedOff,
+    "stillOff" := ← JsValue.ofBool stillOff,
+    "itemId" := itemId,
+    "inherited" := inherited,
+    "ownEntry" := ownEntry,
+    "badEntry" := ← thrownBy (do dataset.set (← js#"item-id") (← js#"invalid"))
+  }
+
+@[vir_export]
+public def appStorage (key : Js.String) : DomM Js.Object := do
+  let storage ← (← Window.current).getLocalStorage
+  let emptyItem ← storage.getItem key
+  storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
+  let savedItem ← storage.getItem key
+  storage.removeItem key
+  let session ← (← Window.current).getSessionStorage
+  session.clear
+  session.setItem key key
+  js%{
+    "emptyItem" := emptyItem,
+    "savedItem" := savedItem,
+    "removedItem" := ← storage.getItem key,
+    "sessionLength" := ← JsValue.ofFloat (← session.getLength),
+    "firstKey" := ← session.key 0,
+    "secondKey" := ← session.key 1,
+    "clock" := ← JsValue.ofFloat (← Js.Date.now)
+  }
+
+@[vir_export]
+public def appJson (cycle noText : Js.Any) : DomM Js.Object := do
+  let missing ← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any))
+  js%{
+    "undefinedJson" := ← thrownBy (do discard <| Js.JSON.stringify missing),
+    "noJson" := ← thrownBy (do discard <| Js.JSON.stringify noText),
+    "cyclic" := ← thrownBy (do discard <| Js.JSON.stringify cycle),
+    "exactNoJson" := ← Js.JSON.stringify? noText,
+    "exactCyclic" := ← thrownBy (do discard <| Js.JSON.stringify? cycle)
+  }
+
+/-- Dispatches its own events, and reports what the listeners got. -/
+@[vir_export]
+public def customEvents (element : HTMLElement) (detail : Js.Any)
+    (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  let target ← EventTarget.create
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    report.callVoid (← ev.getDetail)
+    ev.preventDefault
+  let send (event : Event) : DomM Unit := do
+    report.callVoid (Js.erase (← JsValue.ofBool (← target.dispatchEvent event)))
+  send (← CustomEvent.create (← js#"todo-added") (detail := detail))
+  send (← CustomEvent.create (← js#"todo-added") (cancelable := true))
+  -- A plain event does not pass the cast.
+  send (← Event.create (← js#"todo-added"))
+  discard <| element.dispatchEvent (← Event.create (← js#"vir-plain") (bubbles := true))
+  let event ← CustomEvent.create (← js#"vir-custom") (bubbles := true) (composed := true)
+  discard <| element.dispatchEvent event
+  report.callVoid (Js.erase event)
+
 /-- Listens with each option. -/
 @[vir_export]
 public def listenOptions (target : @& EventTarget) (signal : AbortSignal)

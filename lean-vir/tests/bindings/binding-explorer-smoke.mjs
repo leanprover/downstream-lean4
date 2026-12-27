@@ -367,14 +367,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 32,
+  derived: 33,
   "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 817,
-  mappedTargets: 44,
+  missing: 816,
+  mappedTargets: 46,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,

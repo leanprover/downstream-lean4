@@ -557,6 +557,38 @@ structure Console extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : CoeOut Console Lean.Vir.Js.ObjectRef where
   coe := Console.toObjectRef
 
+/-- Exact native `Event` view. -/
+@[vir_js_interface "Event"]
+structure Event extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def Event.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Event :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Event where
+  toHandle value := value.handle
+  unsafeFromHandle := Event.unsafeFromHandle
+
+@[inline] instance : CoeOut Event Lean.Vir.Js.ObjectRef where
+  coe := Event.toObjectRef
+
+/-- Exact native `CustomEvent` view. -/
+@[vir_js_interface "CustomEvent"]
+structure CustomEvent extends Event where
+  private mk ::
+
+@[inline] def CustomEvent.unsafeFromHandle (handle : Lean.Vir.JsHandle) : CustomEvent :=
+  ⟨Event.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView CustomEvent where
+  toHandle value := value.handle
+  unsafeFromHandle := CustomEvent.unsafeFromHandle
+
+@[inline] instance : CoeOut CustomEvent Event where
+  coe := CustomEvent.toEvent
+
+instance : Lean.Vir.Js.Extends CustomEvent Event := .unsafeIntro
+
 /-- Exact native `DOMRectReadOnly` view. -/
 @[vir_js_interface "DOMRectReadOnly"]
 structure DOMRectReadOnly extends Lean.Vir.Js.ObjectRef where
@@ -883,21 +915,6 @@ structure ElementCSSInlineStyle extends Lean.Vir.Js.ObjectRef where
 
 @[inline] instance : CoeOut ElementCSSInlineStyle Lean.Vir.Js.ObjectRef where
   coe := ElementCSSInlineStyle.toObjectRef
-
-/-- Exact native `Event` view. -/
-@[vir_js_interface "Event"]
-structure Event extends Lean.Vir.Js.ObjectRef where
-  private mk ::
-
-@[inline] def Event.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Event :=
-  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
-
-@[inline] instance : Lean.Vir.JsHandleView Event where
-  toHandle value := value.handle
-  unsafeFromHandle := Event.unsafeFromHandle
-
-@[inline] instance : CoeOut Event Lean.Vir.Js.ObjectRef where
-  coe := Event.toObjectRef
 
 /-- Exact native `ErrorEvent` view. -/
 @[vir_js_interface "ErrorEvent"]
@@ -1669,6 +1686,21 @@ structure SVGSVGElement extends SVGGraphicsElement, SVGFitToViewBox, WindowEvent
 
 instance : Lean.Vir.Js.Extends SVGSVGElement SVGGraphicsElement := .unsafeIntro
 
+/-- Exact native `Storage` view. -/
+@[vir_js_interface "Storage"]
+structure Storage extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def Storage.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Storage :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Storage where
+  toHandle value := value.handle
+  unsafeFromHandle := Storage.unsafeFromHandle
+
+@[inline] instance : CoeOut Storage Lean.Vir.Js.ObjectRef where
+  coe := Storage.toObjectRef
+
 /-- Exact native `TextMetrics` view. -/
 @[vir_js_interface "TextMetrics"]
 structure TextMetrics extends Lean.Vir.Js.ObjectRef where
@@ -2048,6 +2080,27 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
 @[inline] def NodeOrText.as? (self : NodeOrText) (target : Type) [Lean.Vir.JsHandleView target]
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+/-- TypeScript's `InsertPosition`: `"afterbegin" | "afterend" | "beforebegin" | "beforeend"`. -/
+inductive «InsertPosition» where
+  /-- `"afterbegin"` -/
+  | «afterbegin»
+  /-- `"afterend"` -/
+  | «afterend»
+  /-- `"beforebegin"` -/
+  | «beforebegin»
+  /-- `"beforeend"` -/
+  | «beforeend»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «InsertPosition».toString : «InsertPosition» → _root_.String
+  | .«afterbegin» => "afterbegin"
+  | .«afterend» => "afterend"
+  | .«beforebegin» => "beforebegin"
+  | .«beforeend» => "beforeend"
+
+instance : _root_.ToString «InsertPosition» := ⟨«InsertPosition».toString⟩
 
 /-- TypeScript's `RequestCache`: `"default" | "force-cache" | "no-cache" | "no-store" | "only-if-cached" | "reload"`. -/
 inductive «RequestCache» where

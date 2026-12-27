@@ -611,7 +611,7 @@ try {
         const root = document.createElement('section');
         root.innerHTML = '<img><img skip><img>';
         document.body.append(root);
-        const values = [1, , 'x', root, 'after'];
+        const values = [1, , null, 'x', root, 'after'];
         const seen = [...run(root, root.childNodes, values)];
         root.remove();
         // Nodes differ between the two runs, so compare their places.
@@ -640,6 +640,58 @@ try {
       const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops).slice(1).join() === '6,8' &&
         loops((...args) => call('loopLists', ...args)) === nativeLoops &&
         nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
+
+      const appRoot = document.createElement('main');
+      appRoot.innerHTML = '<p data-item-id="7" data-old="1"></p><input class="field">' +
+        '<div class="mixed"><input><b></b></div>';
+      const [appItem, appField] = appRoot.children;
+      const {field, noField, items, wrongField, wrongList, nativeField, plainItems} =
+        call('appSelectors', appRoot);
+      const appSelectors = field === appField && noField === null && items instanceof NodeList &&
+        items.length === 1 && items[0] === appItem && wrongField instanceof TypeError &&
+        wrongField.message === 'the ".field" element is not of type HTMLAnchorElement' &&
+        wrongList instanceof TypeError && wrongList.message === 'the ".mixed *" element is not of type HTMLInputElement' &&
+        nativeField === appField && plainItems[0] === appItem;
+
+      const markupResult = call('appMarkup', appRoot);
+      const {opened, forcedOn, forcedOff, stillOff, itemId, inherited, ownEntry, badEntry} = markupResult;
+      const appMarkup = appRoot.firstChild.outerHTML === '<i>first</i>' &&
+        appRoot.lastChild.outerHTML === '<i>last</i>' &&
+        opened === true && forcedOn === true && forcedOff === false && stillOff === false &&
+        itemId === '7' && Object.hasOwn(markupResult, 'inherited') && inherited === undefined &&
+        ownEntry === 'own' && badEntry.name === 'SyntaxError' &&
+        appItem.outerHTML === '<p data-item-id="8" class="" data-new-name="x"></p>';
+
+      const storageKey = 'vir-app-bindings';
+      localStorage.removeItem(storageKey);
+      sessionStorage.setItem('vir-app-existing', 'x');
+      const dateBefore = Date.now();
+      const {emptyItem, savedItem, removedItem, sessionLength, firstKey, secondKey, clock} =
+        call('appStorage', storageKey);
+      const appStorage = emptyItem === null && savedItem === JSON.stringify({ at: 'é', list: [storageKey] }) &&
+        sessionLength === 1 && firstKey === storageKey && secondKey === null && removedItem === null &&
+        localStorage.getItem(storageKey) === null && sessionStorage.getItem(storageKey) === storageKey &&
+        clock >= dateBefore && clock <= Date.now();
+      sessionStorage.clear();
+
+      const cycle = {};
+      cycle.self = cycle;
+      const jsonResult = call('appJson', cycle, { toJSON: () => undefined });
+      const {undefinedJson, noJson, cyclic, exactNoJson, exactCyclic} = jsonResult;
+      const appJson = [undefinedJson, noJson].every(error => error.message === 'JSON.stringify: the value has no JSON text') &&
+        cyclic instanceof TypeError && Object.hasOwn(jsonResult, 'exactNoJson') &&
+        exactNoJson === undefined && exactCyclic instanceof TypeError;
+
+      const eventChild = document.createElement('b');
+      appRoot.append(eventChild);
+      const bubbled = [], eventReports = [];
+      for (const name of ['vir-plain', 'vir-custom']) appRoot.addEventListener(name, event => bubbled.push(event));
+      call('customEvents', eventChild, cycle, value => { eventReports.push(value); });
+      const [plainEvent, customEvent] = bubbled;
+      const customEvents = eventReports.length === 6 && eventReports[0] === cycle &&
+        eventReports[1] === true && eventReports[2] === null && eventReports[3] === false && eventReports[4] === true && eventReports[5] === customEvent &&
+        bubbled.length === 2 && plainEvent.constructor === Event && !plainEvent.cancelable && !plainEvent.composed &&
+        customEvent instanceof CustomEvent && customEvent.detail === null && customEvent.composed;
 
       const optionTarget = new EventTarget();
       const optionLog = [], optionReports = [];
@@ -769,7 +821,8 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries,
+        appSelectors, appMarkup, appStorage, appJson, customEvents, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -792,7 +845,8 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, typedElements: true, typedQueries: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedQueries: true,
+    appSelectors: true, appMarkup: true, appStorage: true, appJson: true, customEvents: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

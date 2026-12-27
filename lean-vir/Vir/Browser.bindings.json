@@ -12,7 +12,7 @@
     "views": {
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
-      "objects": ["AbortController", "AbortSignal", "Blob", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "ErrorEvent", "Event", "EventListener", "EventTarget", "FocusEvent", "FormData", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "Headers", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MessageChannel", "MessageEvent", "MessagePort", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "Performance", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "URLSearchParams", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window", "Worker"],
+      "objects": ["AbortController", "AbortSignal", "Blob", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "CustomEvent", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "ErrorEvent", "Event", "EventListener", "EventTarget", "FocusEvent", "FormData", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "Headers", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MessageChannel", "MessageEvent", "MessagePort", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "Performance", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "Storage", "TextMetrics", "URL", "URLSearchParams", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window", "Worker"],
       "standalone": ["AnimationFrame", "Interval", "Timeout"],
       "unions": {
         "CanvasImageSource": {"declaration": "CanvasImageSource", "arms": ["HTMLImageElement", "SVGImageElement", "HTMLVideoElement", "HTMLCanvasElement", "ImageBitmap", "OffscreenCanvas", "VideoFrame"]},
@@ -21,7 +21,7 @@
         "HiddenState": {"declaration": "HTMLElement.hidden", "arms": ["boolean", "'until-found'"]},
         "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
       },
-      "stringEnums": ["RequestCache", "RequestCredentials", "RequestMode", "RequestPriority", "RequestRedirect", "ReferrerPolicy"],
+      "stringEnums": ["InsertPosition", "RequestCache", "RequestCredentials", "RequestMode", "RequestPriority", "RequestRedirect", "ReferrerPolicy"],
       "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
       "eventNames": {
         "name": "EventMap",
@@ -37,9 +37,10 @@
       },
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
-        "DOMStringMap": ["toObject"],
+        "DOMStringMap": ["delete", "set", "toObject"],
         "Document": ["createElement", "createElementNS", "querySelector", "querySelectorAll"],
-        "Element": ["querySelector", "querySelectorAll", "closest"],
+        "DOMTokenList": ["toggle"],
+        "Element": ["querySelector", "querySelectorAll", "closest", "insertAdjacentHTML"],
         "Event": ["inputElement?"],
         "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
@@ -60,6 +61,7 @@
         "SVGElement": { "getter": "ownerSVGElement" },
         "SVGGraphicsElement": { "getter": "transform" },
         "SVGSVGElement": { "getter": "viewBox" },
+        "CustomEvent": { "getter": "detail" },
         "FocusEvent": { "getter": "relatedTarget" },
         "KeyboardEvent": { "getter": "key" },
         "MouseEvent": { "getter": "clientX" },
@@ -75,7 +77,7 @@
     "families": {
       "Dom": ["document", "dom-exception", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
       "Events": ["event", "pointer-event", "wheel-event", "resize-observer", "popstate"],
-      "Window": ["window", "performance", "timers", "animation", "console", "url", "url-search-params", "fetch", "headers", "form-data", "blob", "abort-controller", "owned-primitives"],
+      "Window": ["window", "storage", "performance", "timers", "animation", "console", "url", "url-search-params", "fetch", "headers", "form-data", "blob", "abort-controller", "owned-primitives"],
       "Canvas": ["canvas-2d", "canvas-element", "canvas-gradient", "canvas-image-data", "canvas-path"],
       "WebGL": ["webgl2"],
       "Workers": ["worker"]
@@ -118,6 +120,9 @@
       "MessagePort": {"lean": "MessagePort", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessagePort value."},
       "Worker": {"lean": "Worker", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Worker value."},
       "EventListener": {"lean": "EventListener", "representation": "view", "semantics": "preserving", "reason": "Preserves the native EventListener value."},
+      "CustomEvent": {"lean": "CustomEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native CustomEvent."},
+      "InsertPosition": {"lean": "Lean.Vir.Js.String", "representation": "view", "semantics": "preserving", "reason": "Passes the native string unchanged. The public function takes a Lean InsertPosition."},
+      "Storage": {"lean": "Storage", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Storage."},
       "FocusEvent": {"lean": "FocusEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native FocusEvent value."},
       "HTMLDetailsElement": {"lean": "HTMLDetailsElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLDetailsElement value."},
       "HTMLDivElement": {"lean": "HTMLDivElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLDivElement value."},
@@ -322,6 +327,9 @@
       "browser.element.getAttributeNames": {"reason": "Returns the exact native array of attribute names.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Array Lean.Vir.Js.String", "representation": "js-resource"}}},
       "browser.node.contains": {"reason": "Passes the nullable Node argument unchanged.", "semantics": "preserving", "receiver": {"name": "parent"}},
       "browser.element.getParentElement": {"reason": "Element receivers expose the native parent Element or null, including parents outside HTML.", "semantics": "preserving", "receiver": {"type": {"lean": "Element", "representation": "js-resource"}, "name": "element"}, "result": {"type": {"lean": "Lean.Vir.Js.Nullable (Element)", "representation": "js-resource"}}},
+      "browser.customEvent.getDetail": {"reason": "Returns the exact value given to the constructor, or null if it was missing or undefined. TypeScript takes its type from an unchecked type argument.", "semantics": "preserving", "receiver": {"name": "event"}, "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
+      "browser.window.getLocalStorage": {"reason": "Selects the Window receiver of the WindowLocalStorage mixin.", "semantics": "preserving", "receiver": {"type": {"lean": "Window", "representation": "js-resource"}, "name": "window"}},
+      "browser.window.getSessionStorage": {"reason": "Selects the Window receiver of the WindowSessionStorage mixin.", "semantics": "preserving", "receiver": {"type": {"lean": "Window", "representation": "js-resource"}, "name": "window"}},
       "browser.htmlElement.getDataset": {"reason": "Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLElement", "representation": "js-resource"}, "name": "element"}},
       "browser.blob.text": {"reason": "Returns the native promise unchanged.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Promise Lean.Vir.Js.String", "representation": "js-resource"}}},
       "browser.blob.arrayBuffer": {"reason": "Returns the native promise unchanged.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Promise Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}},
@@ -468,9 +476,15 @@
       "browser.document.createElement": {"failure": "an InvalidCharacterError DOMException for an invalid tag name", "names": ["InvalidCharacterError"]},
       "browser.document.createElementNS": {"failure": "an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace", "names": ["InvalidCharacterError", "NamespaceError"]},
       "browser.element.setAttribute": {"failure": "an InvalidCharacterError DOMException for an invalid attribute name, or a TypeError when Trusted Types enforcement rejects the value", "names": ["InvalidCharacterError", "TypeError"]},
-      "browser.domTokenList.add": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
-      "browser.domTokenList.remove": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
-      "browser.domTokenList.toggle": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.add": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.remove": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.toggle": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.domTokenList.toggleForce": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
+      "browser.element.insertAdjacentHTML": {"failure": "a NoModificationAllowedError DOMException for a position beside an element that has no parent or is the root of a document, a SyntaxError DOMException for invalid markup in an XML document, or a TypeError when Trusted Types enforcement rejects the string", "names": ["NoModificationAllowedError", "SyntaxError", "TypeError"]},
+      "browser.eventTarget.dispatchEvent": {"failure": "an InvalidStateError DOMException for an event that is already being dispatched or was never initialized. An error in a listener is reported and does not reach the caller", "names": ["InvalidStateError"]},
+      "browser.storage.setItem": {"failure": "a QuotaExceededError when the storage is full", "names": ["QuotaExceededError"]},
+      "browser.window.getLocalStorage": {"failure": "a SecurityError DOMException when the browser blocks storage for the page, as in a sandboxed frame", "names": ["SecurityError"]},
+      "browser.window.getSessionStorage": {"failure": "a SecurityError DOMException when the browser blocks storage for the page, as in a sandboxed frame", "names": ["SecurityError"]},
       "browser.element.setPointerCapture": {"failure": "a NotFoundError DOMException for a pointer that is not active, or an InvalidStateError DOMException for an element that is not connected", "names": ["NotFoundError", "InvalidStateError"]},
       "browser.element.releasePointerCapture": {"failure": "a NotFoundError DOMException for a pointer that is not active", "names": ["NotFoundError"]},
       "browser.history.pushState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
@@ -870,6 +884,12 @@
         "arguments": [{"name": "form", "type": {"lean": "HTMLFormElement", "representation": "js-resource"}}],
         "result": {"type": {"lean": "FormData", "representation": "js-resource"}}
       },
+      {"id": "browser.event.create", "group": "event", "target": "browser.event.create", "lean": "Lean.Vir.Browser.Internal.createEvent", "marker": "vir_js", "reason": "Constructs an Event with a native options object.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Event", "semantics": "preserving"}, "access": {"kind": "new", "constructor": "Event"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "type", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}], "result": {"type": {"lean": "Event", "representation": "js-resource"}}},
+      {"id": "browser.customEvent.create", "group": "event", "target": "browser.customEvent.create", "lean": "Lean.Vir.Browser.Internal.createCustomEvent", "marker": "vir_js", "reason": "Constructs a CustomEvent with a native options object.", "upstreamRelation": {"kind": "upstream-adapter", "member": "CustomEvent", "semantics": "preserving"}, "access": {"kind": "new", "constructor": "CustomEvent"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "type", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}], "result": {"type": {"lean": "CustomEvent", "representation": "js-resource"}}},
+      {"id": "browser.eventTarget.create", "group": "event", "target": "browser.eventTarget.create", "lean": "Lean.Vir.Browser.EventTarget.create", "marker": "vir_js", "reason": "Constructs an EventTarget.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget", "semantics": "preserving"}, "access": {"kind": "new", "constructor": "EventTarget"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [], "result": {"type": {"lean": "EventTarget", "representation": "js-resource"}}},
+      {"id": "browser.domTokenList.toggleForce", "group": "element", "target": "browser.domTokenList.toggleForce", "lean": "Lean.Vir.Browser.Internal.toggleForce", "marker": "vir_js", "reason": "Calls `toggle` with an explicit force flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "DOMTokenList.toggle", "semantics": "preserving"}, "access": {"kind": "method", "member": "toggle"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "tokenList", "type": {"lean": "DOMTokenList", "representation": "js-resource"}}, {"name": "token", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "force", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Bool", "representation": "immediate"}}},
+      {"id": "browser.domStringMap.get", "group": "html-element", "target": "browser.domStringMap.get", "lean": "Lean.Vir.Browser.DOMStringMap.get", "marker": "vir_js", "reason": "Reads an entry, as `element.dataset.itemId` does for a `data-item-id` attribute, or gives undefined if there is none. A name that every JavaScript object inherits, such as `toString`, also gives undefined unless the element has that entry, where plain JavaScript gives a function.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "map", "type": {"lean": "DOMStringMap", "representation": "js-resource"}}, {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource"}}},
+      {"id": "browser.domStringMap.delete", "group": "html-element", "target": "browser.domStringMap.delete", "lean": "Lean.Vir.Browser.Internal.deleteDatasetEntry", "marker": "vir_js", "reason": "Deletes a dataset entry, as `delete element.dataset.name` does.", "upstreamRelation": {"kind": "vir-owned"}, "access": {"kind": "static", "owner": "Reflect", "member": "deleteProperty"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "map", "type": {"lean": "DOMStringMap", "representation": "js-resource"}}, {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Bool", "representation": "immediate"}}},
       {
         "id": "browser.formData.appendFile", "group": "form-data", "target": "browser.formData.appendFile",
         "lean": "Lean.Vir.Browser.FormData.appendFile", "marker": "vir_js",
@@ -1383,7 +1403,7 @@
       "title": "Window, location and history",
       "targets": ["browser.window.*", "browser.location.*", "browser.history.*"],
       "lean": {"public": ["Lean.Vir.Browser.Window", "Lean.Vir.Browser.Location", "Lean.Vir.Browser.History"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Window", "Location", "History"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Window", "WindowLocalStorage", "WindowSessionStorage", "Location", "History"]},
       "mappings": [
         {"typescript": "Location.href", "accessors": {"get": {"target": "browser.location.getHref", "lean": "Lean.Vir.Browser.Location.getHref"}, "set": {"target": "browser.location.setHref", "lean": "Lean.Vir.Browser.Location.setHref"}}},
         {"typescript": "Location.pathname", "accessors": {"get": {"target": "browser.location.getPathname", "lean": "Lean.Vir.Browser.Location.getPathname"}, "set": {"missing": true, "note": "Only hash and href mutation are exposed."}}},
@@ -1410,13 +1430,15 @@
         {"typescript": "Window.scrollY", "accessors": {"get": {"target": "browser.window.getScrollY", "lean": "Lean.Vir.Browser.Window.getScrollY"}}},
         {"typescript": "Window.location", "accessors": {"get": {"target": "browser.window.getLocation", "lean": "Lean.Vir.Browser.Window.getLocation"}, "set": {"missing": true, "note": "Navigation is outside the selected read surface."}}},
         {"typescript": "Location.hash", "accessors": {"get": {"target": "browser.location.getHash", "lean": "Lean.Vir.Browser.Location.getHash"}, "set": {"target": "browser.location.setHash", "lean": "Lean.Vir.Browser.Location.setHash"}}},
+        {"typescript": "WindowLocalStorage.localStorage", "accessors": {"get": {"target": "browser.window.getLocalStorage", "lean": "Lean.Vir.Browser.Window.getLocalStorage"}}},
+        {"typescript": "WindowSessionStorage.sessionStorage", "accessors": {"get": {"target": "browser.window.getSessionStorage", "lean": "Lean.Vir.Browser.Window.getSessionStorage"}}},
         {"typescript": "Window.getComputedStyle", "targets": ["browser.window.getComputedStyle"], "lean": ["Lean.Vir.Browser.Window.getComputedStyle"]}
       ]
     },
     {
       "id": "html-element",
       "title": "HTML element",
-      "targets": ["browser.htmlElement.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*", "browser.htmlDivElement.*", "browser.htmlFormElement.*", "browser.htmlImageElement.*", "browser.htmlVideoElement.*"],
+      "targets": ["browser.htmlElement.*", "browser.domStringMap.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*", "browser.htmlDivElement.*", "browser.htmlFormElement.*", "browser.htmlImageElement.*", "browser.htmlVideoElement.*"],
       "lean": {"public": ["Lean.Vir.Browser.HTMLElement", "Lean.Vir.Browser.HiddenState", "Lean.Vir.Browser.DOMStringMap"]},
       "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLFormElement", "HTMLImageElement", "HTMLVideoElement"]},
       "mappings": [
@@ -1716,6 +1738,20 @@
       ]
     },
     {
+      "id": "storage", "title": "Storage",
+      "targets": ["browser.storage.*"],
+      "lean": {"public": ["Lean.Vir.Browser.Storage"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Storage"]},
+      "mappings": [
+        {"typescript": "Storage.length", "accessors": {"get": {"target": "browser.storage.getLength", "lean": "Lean.Vir.Browser.Storage.getLength"}}},
+        {"typescript": "Storage.clear", "targets": ["browser.storage.clear"], "lean": ["Lean.Vir.Browser.Storage.clear"]},
+        {"typescript": "Storage.getItem", "targets": ["browser.storage.getItem"], "lean": ["Lean.Vir.Browser.Storage.getItem"]},
+        {"typescript": "Storage.key", "targets": ["browser.storage.key"], "lean": ["Lean.Vir.Browser.Storage.key"]},
+        {"typescript": "Storage.removeItem", "targets": ["browser.storage.removeItem"], "lean": ["Lean.Vir.Browser.Storage.removeItem"]},
+        {"typescript": "Storage.setItem", "targets": ["browser.storage.setItem"], "lean": ["Lean.Vir.Browser.Storage.setItem"]}
+      ]
+    },
+    {
       "id": "dom-parser", "title": "DOMParser",
       "targets": ["browser.domParser.*"],
       "lean": {"public": ["Lean.Vir.Browser.DOMParser"]},
@@ -1769,6 +1805,7 @@
         {"typescript": "Element.removeAttribute", "targets": ["browser.element.removeAttribute"], "lean": ["Lean.Vir.Browser.Element.removeAttribute"]},
         {"typescript": "Element.getAttributeNames", "targets": ["browser.element.getAttributeNames"], "lean": ["Lean.Vir.Browser.Element.getAttributeNames"]},
         {"typescript": "Element.hasAttribute", "targets": ["browser.element.hasAttribute"], "lean": ["Lean.Vir.Browser.Element.hasAttribute"]},
+        {"typescript": "Element.insertAdjacentHTML", "targets": ["browser.element.insertAdjacentHTML"], "lean": ["Lean.Vir.Browser.Internal.insertAdjacentHTML"]},
         {"typescript": "Element.matches", "targets": ["browser.element.matches"], "lean": ["Lean.Vir.Browser.Element.matchesSelector"]},
         {"typescript": "Element.closest", "targets": ["browser.element.closest"], "lean": ["Lean.Vir.Browser.Internal.closest"]},
         {"typescript": "Node.baseURI", "accessors": {"get": {"target": "browser.node.getBaseURI", "lean": "Lean.Vir.Browser.DOMNode.getBaseURI"}}},
@@ -1805,7 +1842,7 @@
         },
         { "typescript": "DOMTokenList.add", "targets": ["browser.domTokenList.add"], "lean": ["Lean.Vir.Browser.DOMTokenList.add"], "receiverName": "tokenList" },
         { "typescript": "DOMTokenList.remove", "targets": ["browser.domTokenList.remove"], "lean": ["Lean.Vir.Browser.DOMTokenList.remove"], "receiverName": "tokenList" },
-        { "typescript": "DOMTokenList.toggle", "targets": ["browser.domTokenList.toggle"], "lean": ["Lean.Vir.Browser.DOMTokenList.toggle"], "receiverName": "tokenList" },
+        { "typescript": "DOMTokenList.toggle", "targets": ["browser.domTokenList.toggle"], "lean": ["Lean.Vir.Browser.Internal.toggle"], "receiverName": "tokenList" },
         {
           "typescript": "ElementCSSInlineStyle.style",
           "accessors": {
@@ -1819,10 +1856,12 @@
     {
       "id": "event",
       "title": "Events",
-      "targets": ["browser.event.*", "browser.eventTarget.*", "browser.keyboardEvent.*", "browser.mouseEvent.*", "browser.focusEvent.*", "browser.uiEvent.*"],
-      "lean": { "public": ["Lean.Vir.Browser.Event", "Lean.Vir.Browser.EventTarget", "Lean.Vir.Browser.KeyboardEvent"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Event", "KeyboardEvent", "EventTarget", "UIEvent", "MouseEvent", "FocusEvent"] },
+      "targets": ["browser.event.*", "browser.customEvent.*", "browser.eventTarget.*", "browser.keyboardEvent.*", "browser.mouseEvent.*", "browser.focusEvent.*", "browser.uiEvent.*"],
+      "lean": { "public": ["Lean.Vir.Browser.Event", "Lean.Vir.Browser.CustomEvent", "Lean.Vir.Browser.EventTarget", "Lean.Vir.Browser.KeyboardEvent"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Event", "CustomEvent", "KeyboardEvent", "EventTarget", "UIEvent", "MouseEvent", "FocusEvent"] },
       "mappings": [
+        {"typescript": "CustomEvent.detail", "accessors": {"get": {"target": "browser.customEvent.getDetail", "lean": "Lean.Vir.Browser.CustomEvent.getDetail"}}},
+        {"typescript": "EventTarget.dispatchEvent", "targets": ["browser.eventTarget.dispatchEvent"], "lean": ["Lean.Vir.Browser.EventTarget.dispatchEvent"]},
         {"typescript": "UIEvent.detail", "accessors": {"get": {"target": "browser.uiEvent.getDetail", "lean": "Lean.Vir.Browser.UIEvent.getDetail"}}},
         {"typescript": "MouseEvent.clientX", "accessors": {"get": {"target": "browser.mouseEvent.getClientX", "lean": "Lean.Vir.Browser.MouseEvent.getClientX"}}},
         {"typescript": "MouseEvent.clientY", "accessors": {"get": {"target": "browser.mouseEvent.getClientY", "lean": "Lean.Vir.Browser.MouseEvent.getClientY"}}},
