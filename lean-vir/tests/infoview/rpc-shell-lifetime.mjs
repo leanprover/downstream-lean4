@@ -113,6 +113,7 @@ async function main() {
     "fixtures/infoview/RpcBrowserServer.lean",
     "fixtures/infoview/RpcShellLifetimeServer.lean",
     "web/app/vir-infoview-widget.js",
+    "web/app/vir-infoview-wasm.js",
     "web/app/vir-widget-errors.js",
     "tests/infoview/rpc-shell-lifetime-entry.js",
   ])

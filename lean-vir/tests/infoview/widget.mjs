@@ -48,6 +48,7 @@ await writeFile(widget, widgetSource
   .replaceAll('"react-dom/client"', '"./client.mjs"'));
 const {
   default: infoviewWidgetComponent,
+  acquireRuntimeWasm,
   decodeBase64Bytes,
   buildIRPackage,
   loadAssetBytes,
@@ -422,10 +423,18 @@ assert.equal(
   "runtime disposal must be idempotent",
 );
 
-// Another widget module can open its own program with this module's loader.
+// Another widget module can acquire the verified Wasm and open its own program
+// with this module's loader without duplicating readRuntime/readAsset logic.
+const acquired = await acquireRuntimeWasm({
+  rpcSession: runtimeSession(),
+  expectedRuntimeContentId: pack.contentId,
+});
+assert.equal(acquired.source, "runtime");
+assert.equal(acquired.contentId, pack.contentId);
+assert.equal(Buffer.compare(acquired.wasmBytes, packedBytes), 0);
 const preparation = {
-  wasmBytes: pack.files.get(wasmFile),
-  runtimeManifest: { contentId: pack.contentId, descriptor: pack.descriptor },
+  wasmBytes: acquired.wasmBytes,
+  runtimeManifest: acquired.runtimeManifest,
   expectedRuntimeContentId: pack.contentId,
 };
 await assert.rejects(
