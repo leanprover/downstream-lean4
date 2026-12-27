@@ -1,10 +1,12 @@
 # Documentation
 
-Start with the [runnable Quickstart](../examples/tutorials/quickstart/README.md)
-and [Application setup](guides/APPLICATION_SETUP.md) to run Lean in your app,
-or the [Developer guide](DEVELOPER_GUIDE.md) to work on VIR itself.
-Read [Support scope](SUPPORT.md) for what is officially supported versus
-experimental.
+VIR's primary goal is Lean-first browser apps and widgets (see
+[Support scope](SUPPORT.md)). Start with the
+[runnable Quickstart](../examples/tutorials/quickstart/README.md) and
+[Application setup](guides/APPLICATION_SETUP.md) for the Lake packaging
+workflow, the [experimental UI guides](#experimental-guides) for DOM/React/Infoview
+authoring in Lean, or the [Developer guide](DEVELOPER_GUIDE.md) to work on VIR
+itself.
 
 ## Start and core guides (supported)
 
@@ -30,6 +32,8 @@ experimental.
 
 - [Browser, DOM, Canvas, and WebGL2](guides/BROWSER.md): DOM receivers, checked
   casts (`x.as? View`), events, navigation, SVG, Canvas 2D, and WebGL2.
+- [Web Workers](guides/WORKERS.md): Lean-created browser workers, typed
+  messages, transferable native buffers, hard stop, and restart ownership.
 - [React and JSX](guides/REACT.md): native values, components, hooks, JSX
   builders, and cancellation/callback-guard patterns.
 - [Infoview widgets and RPC](guides/INFOVIEW.md): live editor widgets, sessions,
@@ -45,9 +49,9 @@ experimental.
 ## Reference: JS runtime, packaging, and binary contracts
 
 - [JavaScript runtime API](reference/JS_RUNTIME_API.md) and
-  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level browser and
-  Node.js SDK loaders, value shapes, generations, WASI imports, and error
-  lifecycle.
+  [JS ↔ Lean value conversion](reference/JS_VALUES.md): lower-level JS/TS SDK
+  loaders for custom browser/Node.js hosts and minimal interop glue, value
+  shapes, generations, WASI imports, and error lifecycle.
 - [Resource bundles](reference/RESOURCE_BUNDLES.md) and
   [resource lifecycle](reference/RESOURCE_LIFETIME.md): pack values,
   compatibility, embedding, acquisition, cancellation, and overlapping loads.
@@ -58,7 +62,7 @@ experimental.
   lifetime, rollback, UI cleanup, and runtime disposal.
 - [Native value interfaces](reference/NATIVE_VALUE_INTERFACES.md): boundary
   descriptor design, tagged `Option` rationale, and
-  [TypeScript grammar](reference/native-value-interfaces.ts).
+  [TypeScript grammar](../web/src/native-value-interfaces.d.ts).
 - [Package generator](reference/GENERATE_PACKAGE.md): module inputs, closure
   selection, version matrix, and `.irpkg` emission.
 - [IR package format](reference/IRPKG_FORMAT.md): binary sections, embedded

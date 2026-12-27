@@ -87,12 +87,6 @@ Omit `deps` for every commit. Use `deps#[]` for no reactive inputs. -/
     (deps : Option DependencyList := none) : ReactM Unit := do
   Native.useEffect (← toCallback setup) (← effectDeps deps)
 
-/-- Like `useEffect` with a returned Lean cleanup, before paint in a browser
-and as a passive effect without a document. -/
-@[inline] def useBrowserLayoutEffect (setup : Browser.DomM (Option (Browser.DomM Unit)))
-    (deps : Option DependencyList := none) : ReactM Unit := do
-  Native.useBrowserLayoutEffect (← toCallback setup) (← effectDeps deps)
-
 end Cleanup
 
 namespace Dom
@@ -106,22 +100,13 @@ A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
     (deps : Option DependencyList := none) : ReactM Unit := do
   Native.useEffect (← EffectCallback.ofLean setup) (← effectDeps deps)
 
-/-- Run Lean DOM work before paint, falling back to a passive effect without a document.
-Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[target]) fun signal => do ...`.
-Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
-Cleanup, failed setup and host disposal abort the signal as in `Hooks.useEffect`.
-A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
-@[inline] def useBrowserLayoutEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
-    (deps : Option DependencyList := none) : ReactM Unit := do
-  Native.useBrowserLayoutEffect (← EffectCallback.ofLean setup) (← effectDeps deps)
-
 end Dom
 
 -- Each overload gives a do block or lambda a concrete expected type.
 -- Native callbacks pass straight through, preserving function identity.
-export Native (useEffect useBrowserLayoutEffect)
-export Dom (useEffect useBrowserLayoutEffect)
-export Cleanup (useEffect useBrowserLayoutEffect)
+export Native (useEffect)
+export Dom (useEffect)
+export Cleanup (useEffect)
 
 end Hooks
 
@@ -139,6 +124,31 @@ def FunctionComponent.ofLean [Lean.Vir.JsHandleView props]
     (render : props → ReactM Node) :
     Lean.Vir.RuntimeM (FunctionComponent props) :=
   Lean.Vir.Js.Function.ofLean render
+
+namespace Root
+
+/-- Hydrate server-rendered markup in `container` with `initialChildren`,
+returning a `Root` that unmounts normally with `Root.unmount`. Pass
+`identifierPrefix` to match the server render's `useId` prefix. Pass
+`onRecoverableError` to observe React's recoverable errors as `Lean.Vir.Error`
+(preserving the original JavaScript value via `error.toJs`); the callback is
+guarded so it never enters Lean after program retirement. -/
+def hydrate [Node.Shape α] [Lean.Vir.JsHandleView α]
+    (container : Lean.Vir.Browser.Element) (initialChildren : α)
+    (identifierPrefix : Option Lean.Vir.Js.String := none)
+    (onRecoverableError : Option (Lean.Vir.Error → Lean.Vir.Browser.DomM Unit) := none) :
+    Lean.Vir.Browser.DomM Root := do
+  let prefixArg ← match identifierPrefix with
+    | some text => pure (Lean.Vir.Js.UndefinedOr.ofJs text)
+    | none => Lean.Vir.Js.UndefinedOr.undefined
+  let errorArg ← match onRecoverableError with
+    | some handler =>
+        pure (Lean.Vir.Js.UndefinedOr.ofJs
+          (← Lean.Vir.Browser.DomM.domCallback fun err => handler (.js err)))
+    | none => Lean.Vir.Js.UndefinedOr.undefined
+  Internal.hydrate container (Node.ofJs initialChildren) prefixArg errorArg
+
+end Root
 
 namespace Node
 

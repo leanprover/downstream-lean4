@@ -708,7 +708,7 @@ section SMul
 variable [Zero 𝕜] [Zero β] [SMul 𝕜 β] [IsBoundedSMul 𝕜 β]
 
 instance instSMul : SMul 𝕜 (X →ᵇ β) where
-  smul c f :=
+  sMul c f :=
     { toContinuousMap := c • f.toContinuousMap
       map_bounded' :=
         let ⟨b, hb⟩ := f.bounded

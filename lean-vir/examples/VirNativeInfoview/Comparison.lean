@@ -36,7 +36,7 @@ end VirNativeInfoview.Comparison
 
 /-! Open this file in VS Code and move through the proof to compare both renderers.
 The main port remains `VirNativeInfoview.lean`; this is the external-component checkpoint. -/
-show_panel_widgets [local Lean.Vir.Infoview.widget with VirNativeInfoview.Comparison.widgetProps]
+show_panel_widgets [local VirNativeInfoview.Comparison.widget]
 
 example (p q : Prop) (hp : p) (hq : q) : p ∧ q := by
   constructor

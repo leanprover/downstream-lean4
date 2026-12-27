@@ -57,7 +57,7 @@ section Semiring
 variable [Semiring R] (v : AbsoluteValue R S)
 
 instance {T : Type*} [SMul T R] : SMul T (WithAbs v) where
-  smul t x := toAbs v (t • ofAbs x)
+  sMul t x := toAbs v (t • ofAbs x)
 
 instance : Semiring (WithAbs v) :=
   fast_instance% Equiv.semiring { toFun := ofAbs, invFun := toAbs v }
@@ -186,7 +186,7 @@ section Module
 variable {R T : Type*} [Semiring R] (v : AbsoluteValue R S)
 
 instance [SMul R T] : SMul (WithAbs v) T where
-  smul x t := ofAbs x • t
+  sMul x t := ofAbs x • t
 
 theorem smul_left_def [SMul R T] (x : WithAbs v) (t : T) :
     x • t = ofAbs x • t := rfl

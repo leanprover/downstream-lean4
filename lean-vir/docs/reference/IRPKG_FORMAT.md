@@ -97,7 +97,12 @@ failure or package clear). Wire tags live in `Vir/Package/IRTags.lean` and map
 to `build/generated/wasm/package/package_ir_tags.h` via
 `scripts/native/ir-codec-tags.mjs` (`npm run generate:ir-codec-tags`,
 `npm run check:ir-codec-tags`). IR type tags `10` (`struct`) and `11` (`union`)
-remain reserved/unsupported. The native decoder reconstructs 1-based `maxVar`
+and literal tag `2` (`byteArray`) remain reserved/unsupported. Literal tags `3`
+(`float`, fixed little-endian `u64` IEEE-754 bits) and `4` (`float32`, fixed
+little-endian `u32` IEEE-754 bits) encode Lean float literals on toolchains
+that emit them (Lean `nightly-2026-12-23`+); older runtimes built without
+interpreter float-literal support reject them explicitly at decode time. The
+native decoder reconstructs 1-based `maxVar`
 and `maxJp` frame bounds per declaration (`sorryDep? = none`).
 
 ## Embedded manifest (v17)
@@ -125,7 +130,7 @@ or an effectful result to avoid zero-arity pure externs):
 
 ## Interface descriptors
 
-Compact TypeScript grammar: [native-value-interfaces.ts](native-value-interfaces.ts);
+Compact TypeScript grammar: [native-value-interfaces.d.ts](../../web/src/native-value-interfaces.d.ts);
 design rationale: [NATIVE_VALUE_INTERFACES.md](NATIVE_VALUE_INTERFACES.md).
 
 `interfaces` stores complete closed `{ native, value }` pairs once; callable

@@ -13,3 +13,4 @@ public import Vir.Browser.Generated.Dom
 public import Vir.Browser.Generated.Events
 public import Vir.Browser.Generated.WebGL
 public import Vir.Browser.Generated.Window
+public import Vir.Browser.Generated.Workers

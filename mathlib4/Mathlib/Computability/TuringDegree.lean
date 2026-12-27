@@ -79,20 +79,20 @@ instance : IsPreorder (ℕ →. ℕ) TuringReducible where
   refl _ := .rfl
   trans := @TuringReducible.trans
 
-theorem TuringEquivalent.equivalence : Equivalence TuringEquivalent :=
-  (AntisymmRel.setoid _ _).iseqv
+theorem TuringEquivalent.equivalence : Std.Equiv TuringEquivalent :=
+  (AntisymmRel.setoid _ _).equiv
 
 @[refl]
 protected theorem TuringEquivalent.refl (f : ℕ →. ℕ) : f ≡ᵀ f :=
-  Equivalence.refl equivalence f
+  equivalence.refl f
 
 @[symm]
 theorem TuringEquivalent.symm {f g : ℕ →. ℕ} (h : f ≡ᵀ g) : g ≡ᵀ f :=
-  Equivalence.symm equivalence h
+  equivalence.symm h
 
 @[trans]
 theorem TuringEquivalent.trans (f g h : ℕ →. ℕ) (h₁ : f ≡ᵀ g) (h₂ : g ≡ᵀ h) : f ≡ᵀ h :=
-  Equivalence.trans equivalence h₁ h₂
+  equivalence.trans h₁ h₂
 
 /--
 Turing degrees are the equivalence classes of partial functions under Turing equivalence.

@@ -32,7 +32,7 @@ variable {S' : Type*} [SetLike S' M'] (s : S')
 
 @[to_additive]
 instance (priority := low) [SMul M' α] : SMul s α where
-  smul m a := (m : M') • a
+  sMul m a := (m : M') • a
 
 @[to_additive]
 instance (priority := low) [SMul M' α] [IsLeftCancelSMul M' α] : IsLeftCancelSMul s α where

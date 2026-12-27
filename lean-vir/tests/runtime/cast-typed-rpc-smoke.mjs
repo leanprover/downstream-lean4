@@ -150,6 +150,14 @@ try {
       Object.defineProperty(lossless, "__proto__", { value: [true, null], enumerable: true });
       const expected = { ...lossless, shared: [{ safe: shared.safe }, { safe: shared.safe }] };
       assert.deepEqual(call("jsonIdentity", lossless), expected);
+      // Keys that Object.prototype also has must become own data properties.
+      const inherited = call("jsonIdentity", JSON.parse('{"constructor":1,"toString":2,"__proto__":3,"plain":4}'));
+      assert.deepEqual(Object.getOwnPropertyDescriptors(inherited), Object.getOwnPropertyDescriptors(
+        JSON.parse('{"constructor":1,"toString":2,"__proto__":3,"plain":4}')));
+      assert.equal(Object.getPrototypeOf(inherited), Object.prototype);
+      for (const text of ["", "\0a", "é", "λ🦀", "\ufeffx", "a".repeat(5000), "é🦀".repeat(3000)])
+        assert.equal(call("onlyString", text), text);
+      assert.equal(call("onlyString", "a\ud800b"), "a\ufffdb");
       assert.equal(call("jsonIdentity", -0), 0);
       for (const [value, decimal] of [
         [-0, "0/0"], [-123, "-123/0"], [-12.345, "-12345/3"],

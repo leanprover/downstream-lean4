@@ -96,12 +96,12 @@ section DistribMulAction
 variable {m : Type*}
 
 instance : SMul (GL n R) (Matrix n m R) where
-  smul g A := (g : Matrix n n R) * A
+  sMul g A := (g : Matrix n n R) * A
 
 @[simp] lemma smul_def (g : GL n R) (A : Matrix n m R) : g • A = (g : Matrix n n R) * A := rfl
 
 instance {m : Type*} : DistribMulAction (GL n R) (Matrix n m R) where
-  smul g A := (g : Matrix n n R) * A
+  sMul g A := (g : Matrix n n R) * A
   mul_smul g g' A := by simp [Matrix.mul_assoc]
   one_smul A := by simp
   smul_zero g := by simp

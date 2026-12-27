@@ -121,6 +121,27 @@ open scoped Lean.Vir.Js
     if (← e.name?) == some "SyntaxError" then Js.Nullable.null
     else throw e
 
+/-- Reads the name of a `DOMException` and rethrows anything else. -/
+@[vir_export] def selectorError (element : Element) (selector : Js.String) : DomM Js.String := do
+  try
+    if ← element.matchesSelector selector then js#"matched" else js#"unmatched"
+  catch e =>
+    let some error ← e.as? DOMException | throw e
+    error.getName
+
+/-- Catches the TypeError of a constructor. -/
+@[vir_export] def parseURL (text : Js.String) : DomM Js.Any := do
+  try
+    return Js.erase (← URL.createAbsolute text)
+  catch e => e.toJs
+
+/-- Catches a missing browser global. -/
+@[vir_export] def currentDocument : DomM Js.String := do
+  try
+    let _ ← Document.current
+    js#"document"
+  catch _ => js#"caught"
+
 abbrev AppM := RuntimeM
 
 @[vir_export] def explicitThrow (x : Js.Any) : AppM Unit :=

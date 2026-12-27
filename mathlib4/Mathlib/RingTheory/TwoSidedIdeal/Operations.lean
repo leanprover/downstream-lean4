@@ -263,9 +263,9 @@ lemma mem_span_iff_mem_addSubgroup_closure {s : Set R} {z : R} :
 
 variable (I : TwoSidedIdeal R)
 
-instance : SMul R I where smul r x := ⟨r • x.val, I.mul_mem_left _ _ x.property⟩
+instance : SMul R I where sMul r x := ⟨r • x.val, I.mul_mem_left _ _ x.property⟩
 
-instance : SMul Rᵐᵒᵖ I where smul r x := ⟨r • x.val, I.mul_mem_right _ _ x.property⟩
+instance : SMul Rᵐᵒᵖ I where sMul r x := ⟨r • x.val, I.mul_mem_right _ _ x.property⟩
 
 instance leftModule : Module R I :=
   Function.Injective.module _ (coeAddMonoidHom I) Subtype.coe_injective fun _ _ ↦ rfl

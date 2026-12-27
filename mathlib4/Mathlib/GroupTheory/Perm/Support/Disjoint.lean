@@ -38,7 +38,7 @@ variable {f g h : Perm α}
 theorem Disjoint.symm : Disjoint f g → Disjoint g f := by simp only [Disjoint, or_comm, imp_self]
 
 instance Disjoint.stdSymm : Std.Symm (α := Perm α) Disjoint where
-  symm _ _ := Disjoint.symm
+  symm := Disjoint.symm
 
 @[deprecated (since := "2026-06-10")] alias Disjoint.symmetric := Disjoint.stdSymm
 
@@ -81,7 +81,7 @@ theorem Disjoint.inv_right (h : Disjoint f g) : Disjoint f g⁻¹ :=
 @[simp]
 theorem disjoint_inv_left_iff : Disjoint f⁻¹ g ↔ Disjoint f g := by
   refine ⟨fun h => ?_, Disjoint.inv_left⟩
-  convert! h.inv_left
+  exact h.inv_left
 
 @[simp]
 theorem disjoint_inv_right_iff : Disjoint f g⁻¹ ↔ Disjoint f g := by

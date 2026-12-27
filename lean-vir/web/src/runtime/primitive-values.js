@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { normalizeUint32 } from "./vir-codec.js";
 import {
   requireTypedArrayBytes,
   normalizeBoundedUnsignedBigInt,
@@ -29,7 +28,7 @@ function swapFloat64Bytes(bytes) {
 
 function lowerPackedArray(runtime, bytes, label, type, constructor, width) {
   if (bytes.byteLength > 0xffffffff)
-    throw new RangeError(`${label} ${type} is too large for wasm32`);
+    throw new ValueConversionError(`${label} ${type} is too large for wasm32`);
   if (bytes.buffer === runtime.exports.memory.buffer) bytes = bytes.slice();
   const length = bytes.byteLength / width;
   const ptr = length === 0 ? 0 : runtime.allocByteLength(bytes.byteLength, label);
@@ -76,8 +75,8 @@ export const primitiveValueMethods = {
     }, scratch);
   },
 
-  makeObjectUint32(value, label) {
-    const argObj = this.exports.vir_obj_uint32(normalizeUint32(value, label));
+  makeObjectUint32(value, label, scope) {
+    const argObj = this.exports.vir_obj_uint32(normalizeInteger(value, label, 0, 0xffffffff, scope));
     if (argObj === 0) {
       throw new Error(`${label} could not be lowered to a Lean UInt32 object`);
     }
@@ -100,11 +99,11 @@ export const primitiveValueMethods = {
     }
   },
 
-  makeObjectUSize(value, label) {
+  makeObjectUSize(value, label, scope) {
     this.requireWasm32USize();
     const argObj = this.exports.vir_obj_usize_scalar(
       Number(
-        normalizeBoundedUnsignedBigInt(value, label, MAX_WASM32_USIZE, "USize"),
+        normalizeBoundedUnsignedBigInt(value, label, MAX_WASM32_USIZE, "USize", scope),
       ),
     );
     if (argObj === 0) {
@@ -231,7 +230,7 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
       if (width === "usize") codec.usize = {
         write(value, label, scope) {
           if (jsonSafe) normalizeInteger(value, label, 0, 0xffffffff, scope);
-          return normalizeBoundedUnsignedBigInt(value, label, MAX_WASM32_USIZE, "USize");
+          return normalizeBoundedUnsignedBigInt(value, label, MAX_WASM32_USIZE, "USize", scope);
         },
         read: value => value,
       };
@@ -245,8 +244,7 @@ export function compilePrimitiveValueCodec(runtime, native, view, { jsonSafe = f
         : runtime.exports.vir_obj_float_value(obj);
       codec.scalar = {
         write(bytes, offset, _size, value, label) {
-          if (typeof value !== "number") throw new TypeError(`${label} must be a number`);
-          bytes[single ? "setFloat32" : "setFloat64"](offset, value, true);
+          bytes[single ? "setFloat32" : "setFloat64"](offset, normalizeFloat(value, label), true);
         },
         read: (bytes, offset) => bytes[single ? "getFloat32" : "getFloat64"](offset, true),
       };

@@ -141,7 +141,7 @@ variable [Γ.HasDetOne] {α : Type*} [SMul α ℂ] [IsScalarTower α ℂ ℂ]
 
 /-- Scalar multiplication by `ℂ`, assuming that `Γ ⊆ SL(2, ℝ)`. -/
 instance instSMul : SMul α (SlashInvariantForm Γ k) where
-  smul c f :=
+  sMul c f :=
   { toFun := c • ↑f
     slash_action_eq' γ hγ := by
       rw [← smul_one_smul ℂ]
@@ -161,7 +161,7 @@ variable {α : Type*} [SMul α ℂ] [SMul α ℝ] [IsScalarTower α ℝ ℂ]
 
 /-- Scalar multiplication by `ℝ`, valid without restrictions on the determinant. -/
 instance instSMulℝ : SMul α (SlashInvariantForm Γ k) where
-  smul c f :=
+  sMul c f :=
   { toFun := c • ↑f
     slash_action_eq' γ hγ := by
       rw [← smul_one_smul ℝ, ← smul_one_smul ℂ, smul_slash,

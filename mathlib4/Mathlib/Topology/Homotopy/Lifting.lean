@@ -195,7 +195,7 @@ theorem existsUnique_continuousMap_lifts [PathConnectedSpace A] [LocallyPathConn
       ⟨Γ _ (somePath a₀ a).source, Γ_0 .., by simp [← this, hep, F]⟩
     specialize uniq ((somePath a₀ a).trans γ).toContinuousMap _
       (Γ'.trans <| γ.map' <| p.continuousOn_symm.comp
-      (by fun_prop) <| by rintro _ ⟨t, rfl⟩; exact hUp (hγ _)).toContinuousMap _ (by simp)
+      (by fun_prop) <| by rintro - ⟨t, rfl⟩; exact hUp (hγ _)).toContinuousMap _ (by simp)
       (somePath a₀ x).source (by simp) (Γ_0 _ (somePath a₀ x).source) _ (Γ_lifts ..) (by simp)
     · ext
       simp only [comp, comp_apply, Path.coe_toContinuousMap, Path.trans_apply, one_div,
@@ -462,7 +462,7 @@ theorem monodromy_trans_apply {x y z : X}
 /-- The monodromy action of the fundamental group at `x` on the fiber over `x`. -/
 @[reducible] def fundamentalGroupMulAction (x : X) :
     MulAction (FundamentalGroup X x) (p ⁻¹' {x}) :=
-  { smul γ z := cov.monodromy γ.asHom z
+  { sMul γ z := cov.monodromy γ.asHom z
     mul_smul _ _ _ := cov.monodromy_trans_apply ..
     one_smul := congr_fun cov.monodromy_refl }
 
@@ -671,7 +671,6 @@ theorem fundamentalGroupToMulOpposite_apply_eq_iff {g : Gᵐᵒᵖ} :
       hp.isCoveringMap.monodromy γ.asHom e := by
   rw [fundamentalGroupToMulOpposite, ← MulOpposite.unop_injective.eq_iff, iff_comm, eq_comm,
     ← hp.fiberEquivGroup_smul_self e]
-  have := hp.isCancelSMul.right_cancel'
   aesop
 
 @[deprecated (since := "2026-09-30")]

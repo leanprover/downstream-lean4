@@ -258,12 +258,12 @@ theorem trans ⦃p₀ p₁ p₂ : Path x₀ x₁⦄ (h₀ : p₀.Homotopic p₁)
     p₀.Homotopic p₂ :=
   h₀.map2 Homotopy.trans h₁
 
-theorem equivalence : Equivalence (@Homotopic X _ x₀ x₁) :=
-  ⟨refl, (symm ·), (trans · ·)⟩
+theorem equivalence : Std.Equiv (@Homotopic X _ x₀ x₁) :=
+  { refl := refl, symm := (symm ·), trans := (trans · ·) }
 
 instance : IsEquiv (Path x₀ x₁) Homotopic where
   refl := refl
-  symm := symm
+  symm := (symm ·)
   trans := trans
 
 nonrec theorem map {p q : Path x₀ x₁} (h : p.Homotopic q) (f : C(X, Y)) :

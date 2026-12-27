@@ -83,12 +83,12 @@ instance instInvolutiveNeg : InvolutiveNeg (JordanDecomposition α) where
   neg_neg _ := JordanDecomposition.ext rfl rfl
 
 instance instSMul : SMul ℝ≥0 (JordanDecomposition α) where
-  smul r j :=
+  sMul r j :=
     ⟨r • j.posPart, r • j.negPart,
       MutuallySingular.smul _ (MutuallySingular.smul _ j.mutuallySingular.symm).symm⟩
 
 instance instSMulReal : SMul ℝ (JordanDecomposition α) where
-  smul r j := if 0 ≤ r then r.toNNReal • j else -((-r).toNNReal • j)
+  sMul r j := if 0 ≤ r then r.toNNReal • j else -((-r).toNNReal • j)
 
 @[simp]
 theorem zero_posPart : (0 : JordanDecomposition α).posPart = 0 :=
@@ -216,7 +216,7 @@ theorem toJordanDecomposition_spec (s : SignedMeasure α) :
   obtain ⟨hi₁, hi₂, hi₃⟩ := s.exists_compl_positive_negative.choose_spec
   exact ⟨i, hi₁, hi₂, hi₃, rfl, rfl⟩
 
-/-- **The Jordan decomposition theorem**: Given a signed measure `s`, there exists a pair of
+/-- *The Jordan decomposition theorem*: Given a signed measure `s`, there exists a pair of
 mutually singular measures `μ` and `ν` such that `s = μ - ν`. In this case, the measures `μ`
 and `ν` are given by `s.toJordanDecomposition.posPart` and
 `s.toJordanDecomposition.negPart` respectively.

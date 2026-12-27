@@ -123,16 +123,16 @@ lemma coe_add_eq_top_iff : a + y = ⊤ ↔ y = ⊤ := by simp
 
 lemma _root_.IsAddLeftRegular.withTop (ha : IsAddLeftRegular a) :
     IsAddLeftRegular (a : WithTop α) := by
-  rintro (_ | b) (_ | c) <;> simp [none_eq_top, optionSome_eq_some, ← coe_add, ha.eq_iff]
+  rintro (- | b) (- | c) <;> simp [none_eq_top, optionSome_eq_some, ← coe_add, ha.eq_iff]
 
 lemma _root_.IsAddRightRegular.withTop (ha : IsAddRightRegular a) :
     IsAddRightRegular (a : WithTop α) := by
-  rintro (_ | b) (_ | c) <;> simp [none_eq_top, optionSome_eq_some, ← coe_add, ha.eq_iff]
+  rintro (- | b) (- | c) <;> simp [none_eq_top, optionSome_eq_some, ← coe_add, ha.eq_iff]
 
 set_option backward.isDefEq.respectTransparency false in
 lemma _root_.AddLECancellable.withTop [LE α] (ha : AddLECancellable a) :
     AddLECancellable (a : WithTop α) := by
-  rintro (_ | b) (_ | c)
+  rintro (- | b) (- | c)
   · simp [none_eq_top]
   · simp [none_eq_top]
   · simp [optionSome_eq_some, ← coe_add, none_eq_top]
@@ -263,9 +263,9 @@ instance addMonoid : AddMonoid (WithTop α) where
     | (a : α), n => ↑(n • a)
     | ⊤, 0 => 0
     | ⊤, _n + 1 => ⊤
-  nsmul_zero a := by simp_rw [HSMul.hSMul, SMul.smul]; cases a <;> simp [zero_nsmul]
+  nsmul_zero a := by simp_rw [HSMul.hSMul, SMul.sMul]; cases a <;> simp [zero_nsmul]
   nsmul_succ n a := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     cases a <;> cases n <;> simp [succ_nsmul, coe_add]
 
 @[simp, norm_cast] lemma coe_nsmul (a : α) (n : ℕ) : ↑(n • a) = n • (a : WithTop α) := rfl

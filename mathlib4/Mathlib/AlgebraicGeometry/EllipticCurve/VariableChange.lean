@@ -123,7 +123,7 @@ end VariableChange
 variable (C : VariableChange R)
 
 instance : SMul (VariableChange R) (WeierstrassCurve R) where
-  smul C W := {
+  sMul C W := {
     a₁ := C.u⁻¹ * (W.a₁ + 2 * C.s)
     a₂ := C.u⁻¹ ^ 2 * (W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2)
     a₃ := C.u⁻¹ ^ 3 * (W.a₃ + C.r * W.a₁ + 2 * C.t)

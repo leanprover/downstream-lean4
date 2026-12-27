@@ -262,6 +262,11 @@ function omissionNote(operation) {
     : `Leaves out the optional ${list}, so JavaScript applies their defaults.`;
 }
 
+// Names the failures that `generation.throws` documents.
+function throwsNote(operation) {
+  return operation.throws === undefined ? "" : `Throws ${leanDocText(operation.throws.failure)}.`;
+}
+
 function renderOperation(operation, profile, compact) {
   const args = [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
@@ -293,6 +298,7 @@ function renderOperation(operation, profile, compact) {
     distinctUpstreamDocumentation,
     semanticDoc?.note,
     omissionNote(operation),
+    throwsNote(operation),
     operation.typescript.kind === "protocol"
       ? "Binding contract: `generation.protocolOperations`."
       : `Upstream declaration: ${source}`,
@@ -307,6 +313,7 @@ function renderOperation(operation, profile, compact) {
   const summary = [
     semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
     omissionNote(operation),
+    throwsNote(operation),
   ].filter(Boolean).join(" ");
   const link = operation.typescript.kind === "protocol" ? "" : ` [TypeScript](${source}).`;
   const documentation = compact
@@ -325,9 +332,8 @@ function castInstance(operation) {
   return `
 
 /-- Checks the native \`${expected}\` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast ${operation.effect.lean} ${view} where
-  expected := "${expected}"
-  check value := return Lean.Vir.Js.Nullable.toOption (← ${operation.lean.name} value)`;
+@[no_expose] instance : Lean.Vir.Js.Cast ${operation.effect.lean} ${view} :=
+  Lean.Vir.Js.Cast.ofPredicate "${expected}" ${operation.lean.name}`;
 }
 
 function renderNumericConstants(config, generation, descriptorsByRoot) {
@@ -481,12 +487,12 @@ export async function generateLeanBindings(configPath) {
     ? renderFamilies(generation, operations, constants)
     : { text: renderLeanOperations(generation, operations, constants), parts: [] };
   if (generation.views) {
-    const views = await planNominalViews(config);
-    checkAncestorMethods(views, operations);
+    const plan = await planNominalViews(config);
+    checkAncestorMethods(plan.views, operations);
     parts.push({
       output: generatedPath(generation.views.output, ".lean", "nominal views"),
       text: renderLeanModule(generation.views.imports, generation.views.namespace ?? generation.namespace,
-        renderNominalViews(views)),
+        renderNominalViews(plan)),
     });
   }
   if (generation.providers) {

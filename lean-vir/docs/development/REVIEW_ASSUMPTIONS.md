@@ -1,16 +1,25 @@
 # Supported inputs and review assumptions
 
-VIR assumes cooperative users and developers following documented workflows.
-Packages are trusted executable artifacts produced by the supported compiler and
-tools; editing artifacts outside documented interfaces has undefined behavior.
-VIR is neither a hostile-program admission service nor a Lean kernel proof
-checker for generated IR.
+VIR assumes cooperative users, developers, and JavaScript host code following
+documented workflows. Packages are trusted executable artifacts produced by the
+supported compiler and tools; editing artifacts outside documented interfaces
+has undefined behavior. VIR is not a hostile-program admission service, a
+sandbox against adversarial JavaScript, or a Lean kernel proof checker for
+generated IR.
 
 Changing a shared cross-project contract requires explicit handoff and
 agreement before either repository implements against it.
 
 ## Scope of shipped work
 
+- VIR's primary goal is a Lean-first application experience—Lean-only
+  application code built with Lake, where the only hand-written JavaScript is
+  the bootstrap ([support scope](../SUPPORT.md)). Calling VIR from JS/TS hosts
+  remains in scope for minimal interop, bootstrap glue, and custom hosts, but
+  prefer simplicity and Lean-side ergonomics over expanding JS/TS-SDK boundary
+  ergonomics. This limits new JS/TS-facing surface, not fixes: defects in the
+  shipped SDK, its `.d.ts` files, generated bindings, and documented interop
+  behavior remain ordinary bugs.
 - Ship behavior approved by the maintainer or requested by a concrete user,
   along with supporting code, tests, and docs. Do not add options, aliases, or
   fallback frameworks for hypothetical consumers.
@@ -71,8 +80,36 @@ derive metadata once and reuse typed results.
   consistency, ABI agreement, ownership correctness, and execution admission
   distinct. A private constructor proves only what its constructor checks.
 - Do not add production hardening solely for malicious JSON, hostile path
-  races, forged manifests, or adversarial IR; keep justified operational/format
-  bounds only.
+  races, forged manifests, adversarial IR, or adversarial JavaScript (inputs
+  crafted to break VIR, such as contrived throwing getters or `Proxy` traps,
+  or tampered globals/prototypes); keep justified operational/format bounds only.
+
+## Cooperative JavaScript
+
+VIR assumes cooperative JavaScript host code sharing the realm with standard
+built-ins and ordinary host bindings. Inputs crafted to break VIR (contrived
+throwing getters or `Proxy` traps, tampered globals or prototypes) are not
+product bugs or review blockers.
+
+Two boundary guarantees remain part of the contract:
+
+- **Exact value passthrough:** For exact JavaScript handles (`Js.*`) and
+  synchronous JavaScript values propagated through `.js` exceptions (including
+  uncaught throws from exports, callbacks, and startup hooks), VIR hands the
+  value across unchanged (`Object.is` identity) and uninspected—whatever it is
+  (`Error`, cross-realm `Error`, `DOMException`, primitives, `null`,
+  `undefined`, ordinary `Proxy` objects such as framework state, and values
+  React throws to suspend). Ordinary Lean value conversions and declared
+  synchronous host-result restrictions (such as rejecting unexpected `Promise`
+  returns) still apply.
+- **Ordinary diagnostic/inspection paths:** Where VIR must read a value
+  (`e.name?`, `e.message`, checked casts), ordinary cooperative values must
+  work, including `Object.create(null)` and other objects that `String(value)`
+  rejects.
+
+Existing defensive guards and their regression tests are implementation detail:
+do not extend them for adversarial inputs, and do not remove them on the
+strength of this section alone.
 
 ## How to review and change behavior
 

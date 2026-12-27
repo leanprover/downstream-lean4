@@ -73,60 +73,23 @@ end DomM
 abbrev ResizeObserverCallback : Type :=
   Js.Function2 (Js.Array ResizeObserverEntry) ResizeObserver Unit
 
-/-- Selects the node arm of a native child replacement argument. -/
-@[inline] def NodeOrText.ofNode (node : DOMNode) : NodeOrText := JsHandleView.unsafeCast node
+/-- Evidence that a value of type `α` is a `Node | string`, so a call that only
+reads a list of them can take a `Js.Array α`. TypeScript also lets such an array
+stand for a `(Node | string)[]`. VIR does not, because a string pushed through
+that second type would then be read back as a node. The definition is hidden, so
+only the instances below give this evidence. -/
+@[class] def NodeOrText.Item (_α : Type) : Prop := True
 
-/-- Selects the string arm of a native child replacement argument. -/
-@[inline] def NodeOrText.ofString (text : Lean.Vir.Js.String) : NodeOrText :=
-  JsHandleView.unsafeCast text
+instance : NodeOrText.Item Js.String := by unfold NodeOrText.Item; trivial
+instance : NodeOrText.Item DOMNode := by unfold NodeOrText.Item; trivial
+instance [Js.Extends α parent] [NodeOrText.Item parent] : NodeOrText.Item α := by
+  unfold NodeOrText.Item; trivial
+
+/-- An empty array has no element to give its type, so it holds `NodeOrText`. -/
+@[default_instance 0] instance : NodeOrText.Item NodeOrText := by
+  unfold NodeOrText.Item; trivial
 
 /-- Gives the dynamic object API access to a native dataset. -/
 @[inline] def DOMStringMap.toObject (map : DOMStringMap) : Js.Object := JsHandleView.unsafeCast map
-
-/-- Selects the exact native boolean arm. -/
-@[inline] def HiddenState.ofJsBool (value : Lean.Vir.Js Bool) : HiddenState :=
-  JsHandleView.unsafeCast value
-
-/-- Selects the native boolean arm from a Lean boolean. -/
-def HiddenState.ofBool (value : Bool) : DomM HiddenState := do
-  return ofJsBool (← JsValue.ofBool value)
-
-/-- Selects the native hidden-until-found state. -/
-def HiddenState.untilFound : DomM HiddenState := do
-  return JsHandleView.unsafeCast (← JsValue.ofString "until-found")
-
-/-- Selects the native gradient arm. -/
-@[inline] def CanvasStyle.ofGradient (value : CanvasGradient) : CanvasStyle :=
-  JsHandleView.unsafeCast value
-
-/-- Selects the native pattern arm. -/
-@[inline] def CanvasStyle.ofPattern (value : CanvasPattern) : CanvasStyle :=
-  JsHandleView.unsafeCast value
-
-/-- Selects the exact native string arm. -/
-@[inline] def CanvasStyle.ofJsString (value : Lean.Vir.Js.String) : CanvasStyle :=
-  JsHandleView.unsafeCast value
-
-/-- Selects the native HTML canvas arm. -/
-@[inline] def CanvasImageSource.ofCanvas (value : HTMLCanvasElement) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
-
-@[inline] def CanvasImageSource.ofImage (value : HTMLImageElement) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
-
-@[inline] def CanvasImageSource.ofSvgImage (value : SVGImageElement) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
-
-@[inline] def CanvasImageSource.ofVideo (value : HTMLVideoElement) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
-
-@[inline] def CanvasImageSource.ofBitmap (value : ImageBitmap) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
-
-@[inline] def CanvasImageSource.ofOffscreenCanvas (value : OffscreenCanvas) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
-
-@[inline] def CanvasImageSource.ofVideoFrame (value : VideoFrame) : CanvasImageSource :=
-  JsHandleView.unsafeCast value
 
 end Lean.Vir.Browser

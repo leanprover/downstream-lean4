@@ -176,7 +176,7 @@ theorem neg_mk (m : M) (s : ℕ+) : -mk m s = mk (-m) s :=
 
 noncomputable
 instance : SMul ℚ (DivisibleHull M) where
-  smul a x := (SignType.sign a : ℤ) • (show ℚ≥0 from ⟨|a|, abs_nonneg _⟩) • x
+  sMul a x := (SignType.sign a : ℤ) • (show ℚ≥0 from ⟨|a|, abs_nonneg _⟩) • x
 
 theorem qsmul_def (a : ℚ) (x : DivisibleHull M) :
     a • x = (SignType.sign a : ℤ) • (show ℚ≥0 from ⟨|a|, abs_nonneg _⟩) • x :=

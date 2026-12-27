@@ -59,8 +59,11 @@ inductive RingConGen.Rel [Add R] [Mul R] (r : R → R → Prop) : R → R → Pr
 /-- The inductively defined smallest ring congruence relation containing a given binary
 relation. -/
 def ringConGen [Add R] [Mul R] (r : R → R → Prop) : RingCon R where
-  r := RingConGen.Rel r
-  iseqv := ⟨RingConGen.Rel.refl, @RingConGen.Rel.symm _ _ _ _, @RingConGen.Rel.trans _ _ _ _⟩
+  Rel := RingConGen.Rel r
+  equiv :=
+    { refl := RingConGen.Rel.refl
+      symm := @RingConGen.Rel.symm _ _ _ _
+      trans := @RingConGen.Rel.trans _ _ _ _ }
   add' := RingConGen.Rel.add
   mul' := RingConGen.Rel.mul
 
@@ -77,7 +80,7 @@ lemma toCon_injective : Injective fun c : RingCon R ↦ c.toCon := fun c d ↦ b
 /-- A coercion from a congruence relation to its underlying binary relation. -/
 @[macro_inline]
 instance : FunLike (RingCon R) R (R → Prop) where
-  coe c := c.r
+  coe c := c.Rel
   coe_injective := DFunLike.coe_injective.comp toCon_injective
 
 variable (c)
@@ -85,7 +88,7 @@ variable (c)
 @[simp]
 theorem coe_mk (s : Con R) (h) : ⇑(mk s h) = s := rfl
 
-theorem rel_eq_coe : c.r = c :=
+theorem rel_eq_coe : c.Rel = c :=
   rfl
 
 @[simp]

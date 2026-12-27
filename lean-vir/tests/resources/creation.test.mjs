@@ -46,7 +46,7 @@ const compiled = await build({
     },
   ],
 });
-const { createProgram, prepareProgramAssets } = await import(
+const { createProgram, prepareProgramAssets, ProgramCreationError } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].contents).toString("base64")}`
 );
 const nat = primitiveBoundary("nat", "bigint");
@@ -126,17 +126,19 @@ test("URL loading snapshots host options and forwards their original values to t
     const hostBindings = { "test.label": () => "user" };
     const defaultHostBindings = null;
     const imports = () => ({});
-    const options = { ...s.options, hostBindings, defaultHostBindings, imports };
+    const options = { ...s.options, hostBindings, defaultHostBindings, requireHostBindings: true, imports };
     s.creation.resolve(s.runtime);
     const pending = createProgram(options);
     options.hostBindings = {};
     options.defaultHostBindings = () => ({});
+    options.requireHostBindings = false;
     options.imports = {};
     const program = await pending;
     try {
       assert.equal(s.factoryOptions.hostBindings, hostBindings);
       assert.equal(s.factoryOptions.defaultHostBindings, null);
       assert.equal(s.factoryOptions.imports, imports);
+      assert.equal(s.factoryOptions.requireHostBindings, true);
       assert.ok(s.factoryOptions.wasmModule instanceof WebAssembly.Module);
     } finally { program.dispose(); }
     assert.equal(s.disposed, 1);
@@ -162,7 +164,7 @@ test("URL loading forwards non-enumerable own host options", async () =>
 
 test("URL loading leaves omitted host options absent from the factory configuration", async () =>
   fixture(async (s) => {
-    const inherited = { hostBindings: {}, defaultHostBindings: null, imports: () => ({}) };
+    const inherited = { hostBindings: {}, defaultHostBindings: null, requireHostBindings: true, imports: () => ({}) };
     const options = Object.assign(Object.create(inherited), s.options);
     s.creation.resolve(s.runtime);
     const program = await createProgram(options);
@@ -821,7 +823,7 @@ for (const route of ["url", "bytes"]) {
           signal: controller.signal, defaultHostBindings: () => { providers++; return {}; } });
       await assert.rejects(pending, error => {
         const phase = contract.phases?.[route] ?? contract.phase;
-        assert.equal(error.name, contract.name ?? "Error");
+        assert.equal(error.name, contract.name ?? "ProgramCreationError");
         assert.equal(error.phase, phase);
         assert.equal(error.message, `${route === "url" ? "program creation" : "runtime preparation"} failed during ${phase}`);
         assert.ok(error.cause instanceof Error);
@@ -1217,7 +1219,7 @@ test("non-cancellation error preserves raw primary cause and secondary cleanup, 
     await assert.rejects(
       createProgram({ ...s.options, signal: controller.signal }),
       (e) =>
-        e.name === "Error" &&
+        e instanceof ProgramCreationError && e.name === "ProgramCreationError" &&
         e.phase === "program-validation" &&
         e.cause === raw &&
         Object.hasOwn(e, "cleanupError") &&

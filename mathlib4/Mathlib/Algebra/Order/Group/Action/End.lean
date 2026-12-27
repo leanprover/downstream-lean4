@@ -21,7 +21,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- The tautological action by `r →r r` on `α`. -/
 instance applyMulAction : MulAction (r →r r) α where
-  smul := (⇑)
+  sMul := (⇑)
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
@@ -36,7 +36,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- The tautological action by `r ↪r r` on `α`. -/
 instance applyMulAction : MulAction (r ↪r r) α where
-  smul := (⇑)
+  sMul := (⇑)
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
@@ -51,7 +51,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- The tautological action by `r ≃r r` on `α`. -/
 instance applyMulAction : MulAction (r ≃r r) α where
-  smul := (⇑)
+  sMul := (⇑)
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 

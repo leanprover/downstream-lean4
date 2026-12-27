@@ -26,7 +26,6 @@ import {
   COMMON_BINDINGS,
   CONSOLE_BINDINGS,
 } from "./host/vir-common-host-bindings.js";
-import { identityBindings } from "./host/vir-js-value-bindings.js";
 export {
   createCommonHostBindings,
   createConsoleHostBindings,
@@ -60,7 +59,6 @@ const CANVAS_BINDINGS = Object.freeze({
     const pixels = image.data;
     return image.pixelFormat === "rgba-float16" ? null : pixels;
   },
-  ...identityBindings("js.value.browser.canvasStyle", ["string"]),
 });
 
 export function createBrowserCanvasHostBindings() {
@@ -92,6 +90,10 @@ const PASSIVE_BROWSER_HOST_BINDINGS = Object.freeze({
   ...FETCH_BINDINGS,
   ...CANVAS_BINDINGS,
   ...WEBGL2_BINDINGS,
+  ...browserForwards(
+    "browser.worker", "browser.messagePort", "browser.messageChannel",
+    "browser.messageEvent", "browser.errorEvent",
+  ),
 });
 
 export function createBrowserHostBindings({
@@ -114,7 +116,7 @@ export function createBrowserHostBindings({
     ...PASSIVE_BROWSER_HOST_BINDINGS,
     "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
-    ...createDismissHostBindings(),
+    ...createDismissHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
       useClientNotificationEffect: infoviewUseClientNotificationEffect,

@@ -120,6 +120,37 @@ async function checkProviders(name, input, { createBrowserHostBindings }) {
     assert.deepEqual(split.call("TypedCatch.checked", "{"), []);
     assert.deepEqual(split.call("TypedCatch.checked", "[1]"), [1]);
     assert.ok(split.call("TypedCatch.decode", "%ZZ") instanceof URIError);
+    // A DOMException narrows; any other value is rethrown exactly.
+    const element = (failure) => ({ matches() { if (failure) throw failure; return true; } });
+    assert.equal(split.call("TypedCatch.selectorError", element(null), "div"), "matched");
+    assert.equal(split.call("TypedCatch.selectorError",
+      element(new DOMException("bad selector", "SyntaxError")), "[["), "SyntaxError");
+    const other = new TypeError("not a DOMException");
+    assert.throws(() => split.call("TypedCatch.selectorError", element(other), "[["), e => e === other);
+    class Sub extends DOMException {}
+    assert.equal(split.call("TypedCatch.selectorError", element(new Sub("x", "SyntaxError")), "[["), "SyntaxError");
+    // A cast must not send the caught object through the host result's
+    // Promise check. Even reading a subclass's `then` can throw another error.
+    class WithGetter extends DOMException {
+      get then() { throw new Error("unexpected then read"); }
+    }
+    class WithMethod extends DOMException {
+      then() { throw new Error("unexpected then call"); }
+    }
+    for (const Type of [WithGetter, WithMethod]) {
+      const error = new Type("bad selector", "SyntaxError");
+      assert.equal(split.call("TypedCatch.selectorError", element(error), "[["), "SyntaxError");
+    }
+    for (const value of [42, "SyntaxError", { name: "SyntaxError" }, new Proxy(new DOMException("x"), {})]) {
+      assert.throws(() => split.call("TypedCatch.selectorError", element(value), "[["),
+        e => Object.is(e, value));
+    }
+    // Node has no document, and Lean can catch that too.
+    assert.equal(globalThis.document, undefined);
+    assert.equal(split.call("TypedCatch.currentDocument"), "caught");
+    assert.deepEqual(split.call("TypedCatch.checked", "{"), []);
+    assert.equal(split.call("TypedCatch.parseURL", "https://example.com/").href, "https://example.com/");
+    assert.ok(split.call("TypedCatch.parseURL", "not a url") instanceof TypeError);
     assert.equal(split.hostState.resourceRootCounts().active, 0);
   } finally {
     split.dispose();

@@ -279,7 +279,7 @@ opaque useEffect
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
 
-Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
+Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Import `Vir.UI.React` and use `UI.React.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -288,7 +288,7 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; se
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "react.useBrowserLayoutEffect"]
-opaque useBrowserLayoutEffect
+private opaque useBrowserLayoutEffect
     (setup : @& Lean.Vir.React.EffectCallback)
     (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
     Lean.Vir.React.ReactM Unit
@@ -578,6 +578,29 @@ opaque createWithPrefix
     Lean.Vir.Browser.DomM (Lean.Vir.React.Root)
 
 end React.Root
+
+namespace React.Root.Internal
+
+/--
+Generated binding for reviewed VIR protocol `react.root.hydrate`.
+
+Calls ReactDOMClient.hydrateRoot on an Element with initialChildren, optional HydrationOptions.identifierPrefix, and optional guarded HydrationOptions.onRecoverableError preserving the original JavaScript error value without entering Lean after program retirement.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; container js-resource/borrowed/call; initialChildren js-resource/borrowed/call; identifierPrefix js-resource/borrowed/call; onRecoverableError js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.root.hydrate"]
+opaque hydrate
+    (container : @& Lean.Vir.Browser.Element)
+    (initialChildren : @& Lean.Vir.React.Node)
+    (identifierPrefix : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
+    (onRecoverableError : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)) :
+    Lean.Vir.Browser.DomM (Lean.Vir.React.Root)
+
+end React.Root.Internal
 
 namespace React.SyntheticEvent
 

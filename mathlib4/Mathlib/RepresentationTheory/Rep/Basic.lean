@@ -233,7 +233,7 @@ lemma ofHom_zero : ofHom (0 : ρ.IntertwiningMap σ) = 0 := rfl
 @[simp]
 lemma zero_hom : (0 : A ⟶ B).hom = 0 := rfl
 
-instance : SMul ℕ (A ⟶ B) where smul n f := ofHom (n • f.hom)
+instance : SMul ℕ (A ⟶ B) where sMul n f := ofHom (n • f.hom)
 
 lemma ofHom_nsmul (f : ρ.IntertwiningMap σ) (n : ℕ) :
     ofHom (n • f) = n • ofHom f := rfl
@@ -252,7 +252,7 @@ lemma ofHom_sub (f g : ρ.IntertwiningMap σ) : ofHom (f - g) = ofHom f - ofHom 
 
 lemma sub_hom (f g : A ⟶ B) : (f - g).hom = f.hom - g.hom := rfl
 
-instance : SMul ℤ (A ⟶ B) where smul n f := ofHom (n • f.hom)
+instance : SMul ℤ (A ⟶ B) where sMul n f := ofHom (n • f.hom)
 
 lemma ofHom_zsmul (f : ρ.IntertwiningMap σ) (n : ℤ) : ofHom (n • f) = n • ofHom f := rfl
 
@@ -605,7 +605,7 @@ section CommSemiring
 variable {k : Type u} {G : Type v} [CommSemiring k] [Monoid G]
 
 instance {M N : Rep k G} : SMul k (M ⟶ N) where
-  smul r f := ofHom (r • f.hom)
+  sMul r f := ofHom (r • f.hom)
 
 lemma ofHom_smul {M N : Type w} [AddCommGroup M] [AddCommGroup N] [Module k M] [Module k N]
     {σ : Representation k G M} {ρ : Representation k G N} (f : σ.IntertwiningMap ρ) (r : k) :
@@ -698,7 +698,7 @@ lemma of_tensor {X Y : Type u} [AddCommGroup X] [AddCommGroup Y] [Module k X] [M
 lemma hom_hom_associator {X Y Z : Rep k G} : (α_ X Y Z).hom.hom =
     (Representation.TensorProduct.assoc X.ρ Y.ρ Z.ρ).toIntertwiningMap := by
   ext1
-  refine TensorProduct.ext_threefold fun x y z ↦ by rfl
+  exact TensorProduct.ext_threefold fun x y z ↦ by rfl
 
 @[simp]
 lemma hom_inv_associator {X Y Z : Rep k G} : (α_ X Y Z).inv.hom =

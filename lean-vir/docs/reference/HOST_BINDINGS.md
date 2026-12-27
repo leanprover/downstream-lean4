@@ -18,8 +18,7 @@ hook-ordering, or dependency-completeness guarantees beyond React/JS.
 
 - **`js.construction.*` & JSX batching:** Object/array literals and JSX define
   own writable/enumerable/configurable data properties via
-  `Object.defineProperty` (avoiding inherited setters; note that replacing
-  global `Object.defineProperty` can observe this, unlike native JS literals).
+  `Object.defineProperty` (avoiding inherited setters).
   JSX batches construction—running all attribute actions before defining props,
   then all child actions before filling the child array—so a property-definition
   failure can happen after later actions have already run (`@props={props}`
@@ -45,7 +44,7 @@ arguments):
 - **`@[vir_js_interface]` views:** Nonrecursive `Type` structures erased to a
   single `JsHandle` or registered parent view (no typeclasses, proof fields, or
   constructor overrides). `JsHandleView.unsafeFromHandle` performs no runtime
-  brand check—narrow untrusted values with `x.as? View` / `Js.cast?` /
+  brand check—narrow unchecked values with `x.as? View` / `Js.cast?` /
   `Js.String.fromAny` (throws `TypeError` on non-primitive strings; never
   coerces).
 - **Explicit conversions:** `@[vir_js_explicit_conversion "..."]` permits a
@@ -198,14 +197,18 @@ one cleanup list per signal and one dismissal stack per document.
   bindings (`browser.document.*`, `browser.element.*`, `browser.event.*`,
   `browser.domTokenList.*`, `browser.cssStyleDeclaration.*`,
   `browser.htmlInputElement.*`, `browser.history.*`, `browser.location.*`,
-  `browser.url.*`, `browser.window.*`), generated `browser.<view>.cast`
-  (cross-frame native brand checks returning exact value or `null`), graphics
+  `browser.url.*`, `browser.window.*`), generated `browser.<view>.hasBrand`
+  (cross-frame native Boolean predicates so Lean reuses the original handle
+  directly), graphics
   (`browser.htmlCanvasElement.*`, `browser.canvas2d.*`,
   `browser.canvasGradient.*`, `browser.imageData.*`, `browser.path2D.*`,
   `browser.webgl2.*`), async/lifecycle (`browser.timer.*`,
-  `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
+  `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch`, `browser.response.*`,
+  `browser.headers.*`, `browser.formData.*`, `browser.urlSearchParams.*`, `browser.blob.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
-  (`CanvasStyle.ofString`, `EventListener.ofLean`) stay separate.
+  (`EventListener.ofLean`) stay separate.
+  `browser.domException.*` reads the `name` and `message` of a caught
+  `DOMException` ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#dom-exceptions)).
 - **React (`lean-vir/react-host-bindings`):** Passed to
   `createBrowserHostBindings({ reactHostBindings })` as a factory (never a
   preconstructed map) so React roots share the browser host's `HostLifecycle`
@@ -232,6 +235,27 @@ const vir = await createVirRuntime({
   hostBindings: { "demo.bumpNat": (n) => n + 1n },
 });
 ```
+
+#### Passing an omitted optional parameter
+
+Generated bindings leave out optional JavaScript parameters unless the binding
+configuration forwards them, and each binding's documentation names what it
+leaves out, for example "Leaves out the optional `options?: FocusOptions`".
+Until VIR ships a binding that passes the parameter, declare a target for the
+call you need:
+
+```lean
+@[vir_js "app.focusWithOptions"]
+opaque focusWithOptions (element : @& Lean.Vir.Browser.HTMLElement)
+    (options : @& Lean.Vir.Js.Any) : Lean.Vir.Browser.DomM Unit
+```
+
+```js
+hostBindings: { "app.focusWithOptions": (element, options) => element.focus(options) },
+```
+
+Build the options object with the `Js.Object` operations, or pass a value
+received from JavaScript.
 
 Validation suites: [HARNESS.md](../HARNESS.md#runtime-browser-and-analysis-work),
 [generation GC](../HARNESS.md#generation-gc-and-mocked-shell-lifetime), and

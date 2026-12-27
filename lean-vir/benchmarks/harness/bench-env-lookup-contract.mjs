@@ -42,6 +42,7 @@ const environmentLookupSharedHarnessPaths = [
   "web/src/resources/descriptor.js",
   "web/src/resources/compatibility.js",
   "web/src/resources/program-exports.js",
+  "web/src/runtime/errors.js",
   "web/src/runtime/factory-core.js",
   "web/src/runtime/factory.js",
   "web/src/runtime/host-state.js",

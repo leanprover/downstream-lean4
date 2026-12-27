@@ -169,11 +169,11 @@ function createWasiProcess(hostState) {
   let internalPanic = null;
 
   const reportLine = (line) => {
-    // proc_exit follows and carries this text to the caller.
-    if (line.startsWith(INTERNAL_PANIC_PREFIX)) {
-      internalPanic = line.slice(INTERNAL_PANIC_PREFIX.length);
-      return;
-    }
+    // An internal panic exits right after its message, so proc_exit can carry
+    // that text to the caller. Any later line means it was ordinary output.
+    internalPanic = line.startsWith(INTERNAL_PANIC_PREFIX)
+      ? line.slice(INTERNAL_PANIC_PREFIX.length)
+      : null;
     try {
       console.error(line);
     } catch {}
@@ -263,6 +263,7 @@ export class VirRuntimeFactory {
       imports = null,
       hostBindings = null,
       defaultHostBindings = null,
+      requireHostBindings = false,
       ...unknownOptions
     } = options;
     rejectUnknownOptions(unknownOptions, "VirRuntimeFactory");
@@ -274,6 +275,7 @@ export class VirRuntimeFactory {
     this.imports = imports;
     this.hostBindings = hostBindings;
     this.defaultHostBindings = defaultHostBindings;
+    this.requireHostBindings = requireHostBindings;
   }
 
   async module() {
@@ -323,6 +325,7 @@ export class VirRuntimeFactory {
         hostBindings: this.hostBindings,
         defaultHostBindings,
         ownsDefaultHostBindings,
+        requireHostBindings: this.requireHostBindings,
       });
       const imports =
         typeof this.imports === "function"

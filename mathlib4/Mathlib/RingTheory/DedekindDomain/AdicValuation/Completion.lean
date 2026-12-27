@@ -387,7 +387,7 @@ theorem coe_algebraMap_mem (r : R) : ↑((algebraMap R K) r) ∈ adicCompletionI
   simpa using v.valuation_le_one _
 
 instance : Algebra R (v.adicCompletionIntegers K) where
-  smul r x :=
+  sMul r x :=
     ⟨r • (x : v.adicCompletion K), by
       rw [Algebra.smul_def]
       refine ValuationSubring.mul_mem _ _ _ ?_ x.property
@@ -502,6 +502,6 @@ theorem adicCompletionIntegers.mem_units_iff_valued_eq_one {a : (v.adicCompletio
     a ∈ (v.adicCompletionIntegers K).units ↔ Valued.v a.val = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦
      ⟨h.le, by simp [mem_adicCompletionIntegers, inv_le_one_iff₀, h.symm.le]⟩⟩
-  convert! isUnit_iff_valued_eq_one.1 (Submonoid.unitsEquivIsUnitSubmonoid _ ⟨_, h⟩).property
+  exact isUnit_iff_valued_eq_one.1 (Submonoid.unitsEquivIsUnitSubmonoid _ ⟨_, h⟩).property
 
 end IsDedekindDomain.HeightOneSpectrum

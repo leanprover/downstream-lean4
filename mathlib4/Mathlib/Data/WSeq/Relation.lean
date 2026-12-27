@@ -118,7 +118,8 @@ instance LiftRel.refl (R : α → α → Prop) [Std.Refl R] : Std.Refl (LiftRel 
     apply Computation.LiftRel.refl _ |>.refl
 
 instance LiftRel.symm (R : α → α → Prop) [Std.Symm R] : Std.Symm (LiftRel R) where
-  symm s1 s2 (h : Function.swap (LiftRel R) s2 s1) := by rwa [LiftRel.swap, Std.Symm.swap_eq] at h
+  symm {s1 s2} (h : Function.swap (LiftRel R) s2 s1) := by
+    rwa [LiftRel.swap, Std.Symm.swap_eq] at h
 
 instance LiftRel.trans (R : α → α → Prop) [IsTrans α R] : IsTrans _ (LiftRel R) := by
   refine ⟨fun s t u h1 h2 ↦ ?_⟩
@@ -151,9 +152,9 @@ instance LiftRel.trans (R : α → α → Prop) [IsTrans α R] : IsTrans _ (Lift
     obtain ⟨bc, tu⟩ := t2
     exact ⟨trans_of R ab bc, t, st, tu⟩
 
-theorem LiftRel.equiv (R : α → α → Prop) (H : Equivalence R) : Equivalence (LiftRel R) where
-  refl := @LiftRel.refl α R H.stdRefl |>.refl
-  symm := @LiftRel.symm α R H.stdSymm |>.symm _ _
+theorem LiftRel.equiv (R : α → α → Prop) (H : Std.Equiv R) : Std.Equiv (LiftRel R) where
+  refl := @LiftRel.refl α R H.toRefl |>.refl
+  symm := @LiftRel.symm α R H.toSymm |>.symm
   trans := @LiftRel.trans α R H.isTrans |>.trans _ _ _
 
 /-- If two sequences are equivalent, then they have the same values and
@@ -171,14 +172,14 @@ theorem Equiv.refl : ∀ s : WSeq α, s ~ʷ s :=
 
 @[symm]
 theorem Equiv.symm : ∀ {s t : WSeq α}, s ~ʷ t → t ~ʷ s :=
-  LiftRel.symm Eq |>.symm _ _
+  LiftRel.symm Eq |>.symm
 
 @[trans]
 theorem Equiv.trans : ∀ {s t u : WSeq α}, s ~ʷ t → t ~ʷ u → s ~ʷ u :=
   LiftRel.trans Eq |>.trans _ _ _
 
-theorem Equiv.equivalence : Equivalence (@Equiv α) :=
-  ⟨@Equiv.refl _, @Equiv.symm _, @Equiv.trans _⟩
+theorem Equiv.equivalence : Std.Equiv (@Equiv α) :=
+  { refl := @Equiv.refl _, symm := @Equiv.symm _, trans := @Equiv.trans _ }
 
 theorem destruct_congr {s t : WSeq α} :
     s ~ʷ t → Computation.LiftRel (BisimO (· ~ʷ ·)) (destruct s) (destruct t) :=

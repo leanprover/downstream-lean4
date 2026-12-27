@@ -1,21 +1,78 @@
 /- Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0 license. -/
 module
 
-public import Vir.React.Core
+public import Vir.React
+public import Vir.UI
+-- Reuse the private binding and callback conversions without exposing them
+-- through the ordinary React import.
+import all Vir.React.Generated
+import all Vir.React.Core
+
+/-! VIR hooks composed from React bindings and the shared DOM helpers in `Vir.UI`. -/
 
 public section
 
-namespace Lean.Vir.React.Hooks
-open Browser
+namespace Lean.Vir.UI.React
+open Lean.Vir.Browser Lean.Vir.React Lean.Vir.React.Hooks
 open scoped Lean.Vir.Js
 
--- A stable ref can point at new nodes. Reconcile on each commit and cancel
--- an old attachment on either replacement or effect cleanup. Publish the
--- new slot inside Internal.attach so a failed setup rolls back immediately.
+/-- Persist a mutable Lean `RuntimeRef` across renders of one mounted React
+component instance. The cell keeps its identity across
+re-renders, Strict Mode replay, and `<Suspense>` hide/reveal. Read and write
+the ref inside event handlers or effects. Use
+`React.Hooks.useState` for values that affect rendered output. -/
+def useLeanRef {α : Type} (initial : α) : ReactM (Lean.Vir.RuntimeRef α) := do
+  let box ← Hooks.useRef
+    (← Lean.Vir.Js.Nullable.null (α := Lean.Vir.JSL (Lean.Vir.RuntimeRef α)))
+  match Lean.Vir.Js.Nullable.toOption (← Ref.get box) with
+  | some handle => Lean.Vir.LeanRef.fromJSL handle
+  | none =>
+      let cell ← Lean.Vir.RuntimeRef.new initial
+      Ref.set box (Lean.Vir.Js.Nullable.ofJs (← Lean.Vir.LeanRef.toJSL cell))
+      return cell
+
+-- Inlining this wrapper into a client would reference a private host import.
+/-- Forward the exact setup and dependency array to the browser-aware effect. -/
+@[noinline] def Native.useBrowserLayoutEffect (setup : EffectCallback)
+    (deps : Js.UndefinedOr DependencyList) : ReactM Unit :=
+  Hooks.Native.useBrowserLayoutEffect setup deps
+
+namespace Cleanup
+
+/-- Like `useEffect` with a returned Lean cleanup, before paint in a browser
+and as a passive effect without a document. -/
+def useBrowserLayoutEffect (setup : Browser.DomM (Option (Browser.DomM Unit)))
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  UI.React.Native.useBrowserLayoutEffect (← Hooks.Cleanup.toCallback setup)
+    (← Hooks.effectDeps deps)
+
+end Cleanup
+
+namespace Dom
+
+/-- Run Lean DOM work before paint, falling back to a passive effect without a document.
+Use `UI.React.useBrowserLayoutEffect (deps := ← deps#[target]) fun signal => do ...`.
+Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
+Cleanup, failed setup and host disposal abort the signal as in `React.Hooks.useEffect`.
+A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
+def useBrowserLayoutEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  UI.React.Native.useBrowserLayoutEffect (← EffectCallback.ofLean setup)
+    (← Hooks.effectDeps deps)
+
+end Dom
+
+export Lean.Vir.UI.React.Native (useBrowserLayoutEffect)
+export Dom (useBrowserLayoutEffect)
+export Cleanup (useBrowserLayoutEffect)
+
+-- The owner chooses the lifetime. Read nodes after all sibling refs commit,
+-- even when a stable ref points at a replacement node.
 private def useAttachment {α : Type}
+    (connect : (AbortSignal → DomM Unit) → ReactM Unit)
     (update : AbortSignal → RuntimeRef (Option α) → DomM Unit) : ReactM Unit := do
   let slot ← useRef (← Js.Nullable.null (α := JSL (AbortSignal × RuntimeRef (Option α))))
-  useEffect (deps := ← deps#[]) fun signal => do
+  connect fun signal => do
     let state ← RuntimeRef.new (none : Option α)
     Ref.Internal.resetOnDispose slot signal (← Js.Nullable.null)
     Ref.set slot (Js.Nullable.ofJs (← LeanRef.toJSL (signal, state)))
@@ -41,7 +98,7 @@ private def rovingMembers (root : Element) (items : Js.String) : DomM (Array Ele
     (← js#"a[href],button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=combobox]")
   if (Js.Nullable.toOption nested).isSome then return #[]
   let mut members := #[]
-  for item in ← Js.NodeList.toLeanArray (← root.querySelectorAll items) do
+  for item in ← root.querySelectorAll items do
     let some parent := Js.Nullable.toOption (← item.getParentElement) | continue
     unless ← Js.strictEqual parent root do continue
     unless (← item.as? HTMLElement).isSome do continue
@@ -73,7 +130,11 @@ move focus without wrapping. The caller owns roles, activation and the selector
 for eligible items. Interactive ancestors and nested controls keep their keys. -/
 def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : ReactM Unit := do
   let stop ← useRef (← Js.Nullable.null (α := Element))
-  useAttachment (α := Roving) fun parent slot => do
+  -- Keep the tab stops across a Suspense hide. Rebuilding the group would
+  -- rewrite every item's tabindex and could disturb focus.
+  let connect := fun (start : AbortSignal → DomM Unit) => do
+    useEffect (deps := ← deps#[]) start
+  useAttachment (α := Roving) connect fun parent slot => do
     let root := Js.Nullable.toOption (← Ref.get group)
     let members ← match root with
       | some el => rovingMembers el items
@@ -113,23 +174,14 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       let skip ← js#"-1"
       for item in members do
         item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
-      let focus ← Browser.Internal.guardedListener signal fun event => do
-        let some target ← event.targetOption | return
-        if (← itemIndex? members target).isNone then return
-        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
-          if ← Js.strictEqual prior target then return
-          prior.setAttribute tab skip
-        target.setAttribute tab zero
-        Ref.set stop (Js.Nullable.ofJs target)
-      let move ← Browser.Internal.guardedListener signal fun event => do
-        let some raw ← event.as? KeyboardEvent | return
-        let key ← JsValue.toString (← raw.getKey)
+      root.addEventListener "keydown" (signal := signal) fun event => do
+        let key ← JsValue.toString (← event.getKey)
         unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
         -- Holding an arrow should keep moving focus. Activation owns repeat policy.
-        if (← event.getDefaultPrevented) || (← raw.getIsComposing) ||
-            (← raw.getAltKey) || (← raw.getCtrlKey) || (← raw.getMetaKey) ||
-            (← raw.getShiftKey) then return
-        let some target ← event.targetOption | return
+        if (← event.getDefaultPrevented) || (← event.getIsComposing) ||
+            (← event.getAltKey) || (← event.getCtrlKey) || (← event.getMetaKey) ||
+            (← event.getShiftKey) then return
+        let some target ← (← event.getTarget).as? Element | return
         let some index ← itemIndex? members target | return
         let next := match key with
           | "ArrowLeft" => index - 1
@@ -141,8 +193,14 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         let some html ← item.as? HTMLElement | return
         event.preventDefault
         html.focus
-      root.toEventTarget.addEventListener (← js#"keydown") move (signal := signal)
-      root.toEventTarget.addEventListener (← js#"focusin") focus (signal := signal)
+      root.addEventListener "focusin" (signal := signal) fun event => do
+        let some target ← (← event.getTarget).as? Element | return
+        if (← itemIndex? members target).isNone then return
+        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
+          if ← Js.strictEqual prior target then return
+          prior.setAttribute tab skip
+        target.setAttribute tab zero
+        Ref.set stop (Js.Nullable.ofJs target)
       Ref.set stop (Js.Nullable.ofJs current)
       slot.set (some { dispose, root, members, absent })
 
@@ -194,54 +252,47 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     Ref.Internal.resetOnDispose latest signal (← Js.Nullable.null)
     Ref.Internal.resetOnDispose pressedPopup signal (← Js.Nullable.null)
     if let some state := pressState then Ref.Internal.resetOnDispose state signal (← JsValue.ofBool false)
-    -- A single outside click can produce both pointerdown and focusin.
-    let registration ← RuntimeRef.new (none : Option (Js.Function0 Unit))
-    let close : DomM Unit := do
-      let some unregister ← registration.get | return
-      registration.set none
-      -- Retire before calling user code. The document can now check the
-      -- parent for the same outside press even if React defers the update.
-      Js.Function.call0Void unregister
+    let doc ← Document.current
+    let onDismiss (reason : DismissReason) : DomM Unit := do
+      match reason with
+      | .escape event =>
+        let claim ← JsValue.toBool (← Ref.get consume)
+        if claim then event.preventDefault
+        if let some focused := Js.Nullable.toOption (← doc.getActiveElement) then
+          let inside ← containsTarget popup focused
+          if !claim && (inside || (← containsTarget anchor focused)) then event.preventDefault
+          if inside then
+            if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
+              if let some html ← origin.as? HTMLElement then html.focus
+      | .outside _ => pure ()
       clearPress
       if let some action := Js.Nullable.toOption (← Ref.get latest) then
         Js.Function.call0Void action
-    let doc ← Document.current
-    let escape ← EventListener.ofLean fun event => do
-      let claim ← JsValue.toBool (← Ref.get consume)
-      if claim then event.preventDefault
-      if let some focused := Js.Nullable.toOption (← doc.getActiveElement) then
-        let inside ← containsTarget popup focused
-        if !claim && (inside || (← containsTarget anchor focused)) then event.preventDefault
-        if inside then
-          if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
-            if let some html ← origin.as? HTMLElement then html.focus
-      close
     -- Focus can move to a containing dialog before :hover is updated.
-    let press ← Browser.Internal.guardedListener signal fun event => do
-      let some target ← event.targetOption | clearPress; return
+    let press (event : Event) : DomM Unit := do
+      let some target ← (← event.getTarget).as? Element | clearPress; return
       let some surface := Js.Nullable.toOption (← Ref.get popup) | clearPress; return
       let inside ← DOMNode.contains surface target
       if inside then Ref.set pressedPopup (Js.Nullable.ofJs surface)
       else Ref.set pressedPopup (← Js.Nullable.null)
       if let some state := pressState then
         Ref.set state (← JsValue.ofBool inside)
-    let release ← Browser.Internal.guardedListener signal fun _ => clearPress
-    let outside ← EventListener.ofLean fun event => do
-      let some target ← event.targetOption | return
-      if (← containsTarget anchor target) || (← containsTarget popup target) then return
+    let release (_ : Event) : DomM Unit := clearPress
+    let onOutside (event : Event) : DomM Bool := do
+      let some target ← (← event.getTarget).as? Element | return false
+      if (← containsTarget anchor target) || (← containsTarget popup target) then return false
       -- A press on selectable text can focus a surrounding dialog or the page.
       if let some surface := Js.Nullable.toOption (← Ref.get popup) then
         if let some pressed := Js.Nullable.toOption (← Ref.get pressedPopup) then
           if ← Js.strictEqual pressed surface then
-            if ← DOMNode.contains target surface then return
+            if ← DOMNode.contains target surface then return false
             if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
-              if ← DOMNode.contains target origin then return
-      close
-    let unregister ← Browser.Internal.addDismissLayer signal doc escape outside
-    registration.set (some unregister)
-    doc.toEventTarget.addEventListener (← js#"pointerdown") press true signal
-    doc.toEventTarget.addEventListener (← js#"pointerup") release true signal
-    doc.toEventTarget.addEventListener (← js#"pointercancel") release true signal
+              if ← DOMNode.contains target origin then return false
+      return true
+    discard <| UI.addDismissLayer doc signal onDismiss (onOutside := onOutside)
+    doc.addEventListener "pointerdown" press (capture := true) (signal := signal)
+    doc.addEventListener "pointerup" release (capture := true) (signal := signal)
+    doc.addEventListener "pointercancel" release (capture := true) (signal := signal)
 
 private def setPixels (style : CSSStyleDeclaration) (name : Js.String) (n : Float) : DomM Unit := do
   style.setProperty name (Js.Nullable.ofJs (← JsValue.ofString s!"{n}px"))
@@ -306,7 +357,7 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
   style.setProperty (← js#"overflow") (Js.Nullable.ofJs (← js#"auto"))
   let position := place origin surface style maxHeight
   position
-  origin.observeGeometry surface position signal
+  UI.observeGeometry origin surface position signal
   let leaveAction ← RuntimeRef.new onLeave
   let pointer ← RuntimeRef.new pointerOpened
   let pending ← RuntimeRef.new (none : Option Timeout)
@@ -326,23 +377,21 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
       if ← pressed.get then return
       unless ← occupied do (← leaveAction.get)) 140
     pending.set timer
-  let enter ← Browser.Internal.guardedListener signal fun _ => cancel
-  let leave ← Browser.Internal.guardedListener signal fun _ => schedule
-  let down ← Browser.Internal.guardedListener signal fun _ => pressed.set true
-  let up ← Browser.Internal.guardedListener signal fun event => do
+  let up (event : Event) : DomM Unit := do
     if ← pressed.get then
       pressed.set false
       cancel
-      if let some target ← event.targetOption then
+      if let some target ← (← event.getTarget).as? Element then
         if ← DOMNode.contains surface target then return
       unless ← hasSelection surface do schedule
   let window := (← Window.current).toEventTarget
   for target in #[origin.toEventTarget, surface.toEventTarget] do
-    target.addEventListener (← js#"pointerenter") enter (signal := signal)
-    target.addEventListener (← js#"pointerleave") leave (signal := signal)
-  surface.toEventTarget.addEventListener (← js#"pointerdown") down true signal
-  window.addEventListener (← js#"pointerup") up true signal
-  window.addEventListener (← js#"pointercancel") up true signal
+    target.addEventListener "pointerenter" (signal := signal) fun (_ : Event) => cancel
+    target.addEventListener "pointerleave" (signal := signal) fun (_ : Event) => schedule
+  surface.addEventListener "pointerdown" (capture := true) (signal := signal) fun (_ : Event) =>
+    pressed.set true
+  window.addEventListener "pointerup" up (capture := true) (signal := signal)
+  window.addEventListener "pointercancel" up (capture := true) (signal := signal)
   -- The pointer may have left before this effect ran. Apply the same grace
   -- period as a normal exit, once per opening, never on an unrelated render.
   let checkEntry : DomM Unit := do
@@ -359,11 +408,25 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
 and element size changes. Allow a short pointer crossing between the two regions.
 Keep the popup open for keyboard focus and while dragging to select its text.
 Set `pointerOpened` for pointer previews so a previously focused trigger
-does not keep them open. The caller owns the open state. -/
+does not keep them open. When Suspense hides the owner, pending leave and
+geometry tracking stop. Reveal reattaches to the current nodes if still
+active. The caller owns the open state. -/
 def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     (onLeave : DomM Unit) (pointerOpened : Bool := false) : ReactM Unit := do
-  -- Keep pending pointer travel and selection alive across unrelated renders.
-  useAttachment (α := Floating) fun parent slot => do
+  -- Suspense disconnects layout effects on hide but leaves passive effects
+  -- mounted. Cancel the old timer and geometry tracking in the layout phase.
+  -- On reveal, React 19 replays the latest committed setup even with empty deps.
+  let reconciled ← RuntimeRef.new false
+  js#let (_owner, refresh) ← useState (← Js.Nullable.null (α := AbortSignal))
+  let connect := fun (start : AbortSignal → DomM Unit) => do
+    useBrowserLayoutEffect (deps := ← deps#[]) fun signal => do
+      start signal
+      -- This flag belongs to one render. If React replays its layout setup
+      -- without rendering again, a memoized child needs a fresh passive pass.
+      if ← reconciled.get then
+        Js.Function.callVoid refresh (SetStateAction.ofValue (Js.Nullable.ofJs signal))
+  useAttachment (α := Floating) connect fun parent slot => do
+    reconciled.set active
     let origin := Js.Nullable.toOption (← Ref.get anchor)
     let surface := Js.Nullable.toOption (← Ref.get popup)
     if let some live ← slot.get then
@@ -380,4 +443,4 @@ def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
         let live ← attachFloating signal dispose a b (← inlineStyle.getStyle) pointerOpened onLeave
         slot.set (some live)
 
-end Lean.Vir.React.Hooks
+end Lean.Vir.UI.React

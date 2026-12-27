@@ -37,7 +37,7 @@ instance : Zero (M ⟶ N) where
 @[simp] lemma hom_zero : (0 : M ⟶ N).hom = 0 := rfl
 
 instance : SMul ℕ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp] lemma hom_nsmul (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 
@@ -52,7 +52,7 @@ instance : Sub (M ⟶ N) where
 @[simp] lemma hom_sub (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := rfl
 
 instance : SMul ℤ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp] lemma hom_zsmul (n : ℤ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 

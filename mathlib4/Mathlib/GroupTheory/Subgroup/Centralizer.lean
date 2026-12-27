@@ -184,7 +184,7 @@ theorem normalizer_singleton (g : G) : normalizer {g} = centralizer {g} := by
 /-- The conjugation action of `N(H)` on `H`. -/
 @[simps]
 instance : MulDistribMulAction (normalizer H : Subgroup G) H where
-  smul g h := ⟨g * h * g⁻¹, (g.property h).mp h.property⟩
+  sMul g h := ⟨g * h * g⁻¹, (g.property h).mp h.property⟩
   one_smul g := by simp [HSMul.hSMul]
   mul_smul := by simp [HSMul.hSMul, mul_assoc]
   smul_one := by simp [HSMul.hSMul]

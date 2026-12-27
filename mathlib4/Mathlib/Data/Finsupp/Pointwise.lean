@@ -104,7 +104,7 @@ lemma pointwise_smul_support_finite [Zero γ] [SMulZeroClass β γ] (f : α → 
 /-- Pointwise scalar multiplication given by `(f • g) x = f x • g x`. -/
 -- see Note [reducible non-instances]
 abbrev pointwiseScalar [Zero γ] [SMulZeroClass β γ] : SMul (α → β) (α →₀ γ) where
-  smul f g := Finsupp.ofSupportFinite (fun a ↦ f a • g a) (pointwise_smul_support_finite ..)
+  sMul f g := Finsupp.ofSupportFinite (fun a ↦ f a • g a) (pointwise_smul_support_finite ..)
 
 instance pointwiseScalarSemiring [Semiring β] : SMul (α → β) (α →₀ β) := fast_instance%
   pointwiseScalar

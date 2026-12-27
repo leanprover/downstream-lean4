@@ -75,7 +75,7 @@ instance : Add (ArchimedeanClass R) where
 @[simp] theorem mk_mul (x y : R) : mk (x * y) = mk x + mk y := rfl
 
 instance : SMul ℕ (ArchimedeanClass R) where
-  smul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
+  sMul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
     induction n with
     | zero => simp
     | succ n IH => simp_rw [pow_succ, mk_mul, IH, h]
@@ -183,7 +183,7 @@ theorem lt_of_neg_of_archimedean [Archimedean S] (f : S →+*o R)
 
 @[simp]
 theorem mk_intCast {n : ℤ} (h : n ≠ 0) : mk (n : S) = 0 := by
-  obtain _ | _ := subsingleton_or_nontrivial S
+  obtain _ | - := subsingleton_or_nontrivial S
   · exact Subsingleton.allEq ..
   · exact mk_map_of_archimedean' ⟨Int.castRingHom S, fun _ ↦ by simp⟩ h
 
@@ -255,7 +255,7 @@ theorem mk_le_mk_iff_denselyOrdered [Ring S] [IsStrictOrderedRing S]
     mk x ≤ mk y ↔ ∃ q : R, 0 < f q ∧ f q * |y| ≤ |x| := by
   have H {q} : 0 < f q ↔ 0 < q := by simpa using hf.lt_iff_lt (a := 0)
   constructor
-  · rintro ⟨(_ | n), hn⟩
+  · rintro ⟨(- | n), hn⟩
     · simp_all [exists_zero_lt]
     · obtain ⟨q, hq₀, hq⟩ := exists_nsmul_lt_of_pos (one_pos (α := R)) (n + 1)
       refine ⟨q, H.2 hq₀, le_of_mul_le_mul_left ?_ n.cast_add_one_pos⟩
@@ -289,7 +289,7 @@ instance : Neg (ArchimedeanClass R) where
 @[simp] theorem mk_inv (x : R) : mk x⁻¹ = -mk x := rfl
 
 instance : SMul ℤ (ArchimedeanClass R) where
-  smul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
+  sMul n := lift (fun x ↦ mk (x ^ n)) fun x y h ↦ by
     obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg <;> simp [h]
 
 @[simp] theorem mk_zpow (n : ℤ) (x : R) : mk (x ^ n) = n • mk x := rfl

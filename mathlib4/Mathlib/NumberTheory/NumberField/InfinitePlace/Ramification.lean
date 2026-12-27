@@ -104,7 +104,6 @@ variable (k K)
 
 lemma card_mono [NumberField k] [NumberField K] :
     card (InfinitePlace k) ≤ card (InfinitePlace K) :=
-  have := Module.Finite.of_restrictScalars_finite ℚ k K
   Fintype.card_le_of_surjective _ comap_surjective
 
 variable {k K}
@@ -112,7 +111,7 @@ variable {k K}
 /-- The action of the Galois group on infinite places. -/
 @[simps! smul_coe_apply]
 instance : MulAction Gal(K/k) (InfinitePlace K) where
-  smul := fun σ w ↦ w.comap σ.symm.toRingHom
+  sMul := fun σ w ↦ w.comap σ.symm.toRingHom
   one_smul := fun _ ↦ rfl
   mul_smul := fun _ _ _ ↦ rfl
 

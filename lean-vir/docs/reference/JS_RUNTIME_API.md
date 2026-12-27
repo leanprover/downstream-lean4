@@ -1,10 +1,13 @@
 # JavaScript Runtime API
 
-This reference documents the lower-level SDK runtime API (`web/src/vir-runtime.js`
-and `web/src/vir-runtime-node.js`) for custom JS hosts and direct package-set
-loading. Ordinary browser applications should start with
-[Application setup](../guides/APPLICATION_SETUP.md) (`createProgram`) and
-[Data boundaries](../guides/DATA_BOUNDARIES.md).
+This reference documents the lower-level JS/TS SDK runtime API
+(`web/src/vir-runtime.js` and `web/src/vir-runtime-node.js`) for Node.js,
+custom JS hosts, minimal interop glue, and direct package-set loading. For
+VIR's primary Lean-first browser workflow ([SUPPORT.md](../SUPPORT.md)), start
+with [Application setup](../guides/APPLICATION_SETUP.md) (`createProgram`),
+[Data boundaries](../guides/DATA_BOUNDARIES.md), and the Lean UI guides
+([Browser](../guides/BROWSER.md), [React](../guides/REACT.md),
+[Infoview](../guides/INFOVIEW.md)).
 
 Core runtime loading, object ownership, and minimal two-way interop are
 **supported**; default browser DOM/React/Infoview providers and automatic
@@ -15,7 +18,7 @@ record/inductive conversion remain **experimental** ([SUPPORT.md](../SUPPORT.md)
 | Distribution | Entry module | Interface |
 | --- | --- | --- |
 | Library-prepared app resources | Bundle's `site.runtimeModule` (`runtime.js`) | `createProgram` → `{ status, call, callWith, dispose }`; `prepareProgramAssets` → `{ share }` prepared handle passed into `createProgram` ([RESOURCE_BUNDLES.md](RESOURCE_BUNDLES.md#browser-facade-resource-programjs)) |
-| SDK archive (`lake build :virSdk`) | `js/vir-runtime.js` / `js/vir-runtime-node.js` | `prepareRuntime` (owned programs from bytes; [RESOURCE_LIFETIME.md](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)), `createVirRuntime`, `createVirRuntimeFactory`, `VirRuntimeFactory` |
+| SDK archive (`lake build :virSdk`) | `js/vir-runtime.js` / `js/vir-runtime-node.js` | `prepareRuntime` (owned programs from bytes and worker handoff via `PreparedRuntime.share()`; [RESOURCE_LIFETIME.md](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)), `createVirRuntime`, `createVirRuntimeFactory`, `VirRuntimeFactory` |
 | Host-binding factories | `js/vir-host-bindings.js`, `js/vir-react-host-bindings.js` | Built-in browser & React 19 provider factories (`vir-react-host-bindings.js` imports `react`, `react-dom`, `react-dom/client`) |
 
 Checkout / mapped-package specifiers (private npm package; not on npmjs):
@@ -28,6 +31,45 @@ Always construct managed runtimes through `createVirRuntime`,
 `createVirRuntimeFactory`, `VirRuntimeFactory`, `prepareRuntime`, or
 `createProgram`—every managed instance has an attached `VirHostState`. Direct
 construction of `runtime/core.js` is an internal test harness operation only.
+
+### TypeScript
+
+The SDK ships a `.d.ts` file beside each entry module. TypeScript 5.0 or later
+finds them without further setup. JavaScript users can ignore them, and VIR
+never needs a TypeScript compiler.
+
+Calls return `unknown` unless you describe the exports you use:
+
+```ts
+import { createVirRuntime } from "./js/vir-runtime.js";
+
+interface GreeterExports {
+  "Greeter.greet": (name: string) => string;
+  "Greeter.count": () => bigint;
+}
+
+const vir = await createVirRuntime<GreeterExports>({ wasmUrl, irPackageSet });
+const text = vir.call("Greeter.greet", "Ada"); // string
+```
+
+VIR does not compare this interface with the loaded program. Take the types from
+[JS_VALUES.md](JS_VALUES.md), or pass `expectedExports` to check Lean signatures
+when a program is created.
+
+A resource bundle's `runtime.js` is imported by URL, so name its type at the
+import. The SDK's `js/resource-program.d.ts` describes it:
+
+```ts
+type Loader = typeof import("./js/resource-program.js");
+const { createProgram }: Loader = await import(runtimeModuleUrl);
+const program = await createProgram<GreeterExports>({ runtimeManifestUrl, programPackUrl });
+```
+
+If you depend on the `lean-vir` package instead of the SDK archive, use
+`typeof import("lean-vir/resource-program")`. That entry has types only.
+
+Node projects that set `lib` need `"DOM"` in it, which is where TypeScript keeps
+the `WebAssembly` types, unless they use `skipLibCheck`.
 
 ### Matching runtime assets
 
@@ -57,6 +99,20 @@ disable defaults while keeping explicit `hostBindings` (user entries override
 defaults). Preconstructed binding maps stay **application-owned**; a
 `defaultHostBindings: () => ...` builder transfers ownership and disposal of
 each fresh provider to VIR.
+
+By default, a missing binding throws a `TypeError` only when Lean calls it. Pass
+`requireHostBindings: true` to find missing bindings when the program is
+installed, before any Lean code runs. The error lists every missing target:
+
+```text
+Vir host import bindings not found: app.greetHost, react.useState
+```
+
+The check covers all imports in the program's manifest, so it also reports
+targets that the program never calls. It sees only the binding maps, as they are
+at installation. Leave it off if your `imports` function replaces
+`env.vir_js_call_objects` to serve other targets. `createProgram` rejects with a
+`ProgramCreationError` whose `cause` is that `TypeError`.
 
 Enable browser React 19 roots by composing the factory explicitly (passing a
 preconstructed React map is rejected so disposal reaches every React root):
@@ -176,19 +232,60 @@ instances must call `_initialize()` once before any other export.
 
 ## Errors and recovery
 
+Three exported error classes mark the failures that callers handle differently:
+
+| Class | Thrown when | Fields |
+| --- | --- | --- |
+| `LeanError` | Lean code raises an error and does not catch it. | `message` |
+| `LeanArgumentError` (a `TypeError`) | An argument does not fit its Lean type. The function that it was passed to did not run. | `argument`: Lean parameter name (`arg1` and so on when it has none), `null` for a callback argument; `index`: position from 0 |
+| `ProgramCreationError` | `prepareRuntime`, `prepareProgramAssets` or `createProgram` fails after accepting its options. | `phase`, `context`, `cause`, optional `cleanupError` ([error contract](RESOURCE_BUNDLES.md#browser-lifecycle)) |
+
+```js
+import { LeanArgumentError, LeanError } from "./js/vir-runtime.js";
+
+try {
+  show(vir.call("Greeter.greet", input));
+} catch (error) {
+  if (vir.failure !== null) throw error; // Retired: create a new runtime.
+  if (error instanceof LeanError) showMessage(error.message);
+  else if (error instanceof LeanArgumentError) markInvalid(error.argument);
+  else throw error;
+}
+```
+
+The class says where an error started, not what state the runtime is in. Host
+code can call Lean again, and an error from that inner call can reach the outer
+caller unchanged. Lean code in the outer call may then have run already, and the
+error retires the runtime if it escapes a pure host import. Check
+`runtime.failure`, or `program.status` for an owned program, before you go on.
+A call with the wrong number of arguments throws a plain `Error`.
+
+A resource bundle's `runtime.js` exports the same classes. Every SDK copy and
+bundle has its own, so `instanceof` fails for an error from another copy.
+Compare `error?.name` there, since a thrown value can be `null`:
+`"LeanError"`, `"LeanArgumentError"` or `"ProgramCreationError"`. Cancelled
+creation is named `"AbortError"`, and an expired deadline `"TimeoutError"`.
+
+Other failures have no class of their own. For a retired runtime, check
+`runtime.failure` or `program.status`: the first fatal error can be any value
+that host code threw. A host binding whose result does not convert raises a
+plain `TypeError`, because the caller's arguments were fine.
+
 - **Catchable errors:** Every synchronous throw from a `RuntimeM`/`DomM`/`ReactM`
   host binding (built-in, custom, wrapped, or overridden) and host lookup,
   arity, conversion, or unexpected-Promise failures reach Lean's `catch` as
   `Lean.Vir.Error.js` after VIR rolls back its transaction
   ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Uncaught `.js` values leave
   exports, callbacks, and startup hooks as the exact thrown JavaScript value
-  (including primitives, `null`, `undefined`, cross-realm `Error`s, and Proxies
-  without invoking traps); uncaught `.lean message` errors throw
-  `new Error(message)`. Both leave the runtime healthy.
+  (`Object.is` identity, uninspected—whatever value was thrown, including
+  `Error`, cross-realm `Error`, `DOMException`, primitives, `null`, `undefined`,
+  ordinary `Proxy` objects, and values React throws to suspend); uncaught
+  `.lean message` errors throw a `LeanError` with that message. Neither retires
+  the runtime by itself.
 - **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
   through `console.error` and continue with the type's default value, as in
-  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) retire
-  the instance with `Lean runtime error: <message>`.
+  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) are
+  also reported there, and retire the instance with `Lean runtime error: <message>`.
 - **Fatal retirement:** A failed transactional rollback (`AggregateError`),
   resource-root table exhaustion, a pure host-import throw, an escaping Wasm
   trap, or any failure **after** package initializers start permanently retires
@@ -208,7 +305,9 @@ instances must call `_initialize()` once before any other export.
   listeners). `dispose()` remains idempotent after failure and clears Wasm
   resource roots via the post-trap-safe export without re-entering Lean heap
   cleanup ([OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
-  Keep the runtime's `exports` facade intact.
+  If background cleanup fails, `dispose()` reports bounded diagnostics.
+  A value that cannot be formatted gets a fallback message. The first fatal
+  error stays in `runtime.failure`. Keep the runtime's `exports` facade intact.
 
 ## Limits and trust boundary
 

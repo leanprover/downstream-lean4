@@ -50,7 +50,7 @@ instance : HomRel.IsStableUnderPrecomp (homRel C) where
   comp_left _ _ _ h := h.precomp _
 
 lemma homRel_equivalence_of_isCofibrant_src {X Y : FibrantObject C} [IsCofibrant X.obj] :
-    Equivalence (homRel C (X := X) (Y := Y) · ·) :=
+    Std.Equiv (homRel C (X := X) (Y := Y) · ·) :=
   (LeftHomotopyRel.equivalence _ _).comap (fun (f : X ⟶ Y) ↦ f.hom)
 
 variable (C) in

@@ -14,15 +14,10 @@ test_dir="$(mktemp -d /tmp/vir-package-ir-builders.XXXXXX)"
 trap 'rm -rf "$test_dir"' EXIT
 
 node "$repo_root/scripts/native/check-ir-codec-tags.mjs" --write
-
-{
-  echo '#pragma once'
-  if grep -Eq 'lean_ir_find_env_decl_in\(' "$lean_src/src/library/ir_interpreter.cpp"; then
-    echo '#define VIR_IR_APP_MOD_LOOKUPS 1'
-  else
-    echo '#define VIR_IR_APP_MOD_LOOKUPS 0'
-  fi
-} > "$test_dir/vir_interpreter_abi.h"
+node "$repo_root/scripts/native/interpreter-abi.mjs" \
+  "$lean_src/src/library/ir_interpreter.cpp" \
+  "$lean_src/src/runtime/io.h" \
+  "$test_dir/vir_interpreter_abi.h"
 
 compile_flags=(
   -std=c++20
@@ -56,6 +51,35 @@ link_flags=(
   -o "$test_dir/package-ir-decoder-test"
 
 "$test_dir/package-ir-decoder-test"
+
+# Exercise the alternate float-literal decoder mode too so both pinned 4.37.1
+# rejection and nightly-2026-12-23+ decoding stay covered on every toolchain.
+alt_dir="$test_dir/alt-float-mode"
+mkdir -p "$alt_dir"
+if grep -q '#define VIR_IR_FLOAT_LITERALS 1' "$test_dir/vir_interpreter_abi.h"; then
+  sed 's/#define VIR_IR_FLOAT_LITERALS 1/#define VIR_IR_FLOAT_LITERALS 0/' \
+    "$test_dir/vir_interpreter_abi.h" > "$alt_dir/vir_interpreter_abi.h"
+else
+  sed 's/#define VIR_IR_FLOAT_LITERALS 0/#define VIR_IR_FLOAT_LITERALS 1/' \
+    "$test_dir/vir_interpreter_abi.h" > "$alt_dir/vir_interpreter_abi.h"
+fi
+
+"${CXX:-c++}" \
+  -std=c++20 \
+  -O2 \
+  -I"$alt_dir" \
+  -I"$lean_src/src" \
+  -I"$lean_prefix/include" \
+  -I"$repo_root/wasm/upstream_shim" \
+  -I"$repo_root/build/generated/wasm/package" \
+  "$repo_root/wasm/upstream_shim/package/package_ir_builders.cpp" \
+  "$repo_root/wasm/upstream_shim/package/package_section_directory.cpp" \
+  "$repo_root/wasm/upstream_shim/package/package_ir_decoder.cpp" \
+  "$repo_root/wasm/upstream_shim/package/package_ir_decoder_test.cpp" \
+  "${link_flags[@]}" \
+  -o "$test_dir/package-ir-decoder-alt-test"
+
+"$test_dir/package-ir-decoder-alt-test"
 
 "${CXX:-c++}" "${compile_flags[@]}" \
   "$repo_root/wasm/upstream_shim/runtime/io_error.cpp" \

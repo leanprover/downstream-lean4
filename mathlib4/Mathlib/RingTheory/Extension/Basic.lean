@@ -364,7 +364,7 @@ attribute [local simp] RingHom.mem_ker
 set_option backward.isDefEq.respectTransparency.types false in
 noncomputable
 instance Cotangent.module : Module S P.Cotangent where
-  smul := fun r s ↦ .of (P.σ r • s.val)
+  sMul := fun r s ↦ .of (P.σ r • s.val)
   smul_zero := fun r ↦ ext (smul_zero (P.σ r))
   smul_add := fun r x y ↦ ext (smul_add (P.σ r) x.val y.val)
   add_smul := fun r s x ↦ by

@@ -28,8 +28,9 @@ MySlides/Runtime.report.md
 Reached dependency modules precede the root in dependency order (excluding
 meta-only edges). Each member owns its declarations and initializers; only the
 root owns exports, summaries, native externs, and aggregate host imports.
-(Run host-independent init in `initialize`; acquire JS-only resources in a
-reached `@[vir_startup]` hook.)
+Keep `initialize` blocks host-independent: package generation also runs them
+natively on the build machine, and stops if one throws. Acquire JS-only
+resources in a reached `@[vir_startup]` hook.
 
 Declare the facet as a build dependency on consuming executables:
 

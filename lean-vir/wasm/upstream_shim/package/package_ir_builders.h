@@ -29,6 +29,8 @@ object * mk_arg_erased();
 object * mk_lit_num(object * value);
 object * mk_lit_num(size_t value);
 object * mk_lit_str(object * value);
+object * mk_lit_float(uint64_t bits);
+object * mk_lit_float32(uint32_t bits);
 object * mk_ctor_info(object * n, size_t tag, size_t size, size_t usize, size_t ssize);
 object * mk_ctor_expr(object * ctor_info, object * args);
 object * mk_reset(size_t n, size_t var);

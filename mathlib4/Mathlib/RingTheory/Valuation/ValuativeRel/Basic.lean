@@ -132,7 +132,7 @@ lemma veq_comm : x =ᵥ y ↔ y =ᵥ x := antisymmRel_comm
 @[symm] protected alias ⟨veq.symm, _⟩ := veq_comm
 
 instance : @Std.Symm R (· =ᵥ ·) where
-  symm _ _ := veq.symm
+  symm := veq.symm
 
 lemma vle_of_veq (h : x =ᵥ y) : x ≤ᵥ y := h.1
 lemma vge_of_veq (h : x =ᵥ y) : y ≤ᵥ x := h.2
@@ -323,8 +323,8 @@ variable (R) in
 /-- The setoid used to construct `ValueGroupWithZero R`. -/
 @[instance_reducible]
 def valueSetoid : Setoid (R × posSubmonoid R) where
-  r := fun (x, s) (y, t) => x * t ≤ᵥ y * s ∧ y * s ≤ᵥ x * t
-  iseqv := {
+  Rel := fun (x, s) (y, t) => x * t ≤ᵥ y * s ∧ y * s ≤ᵥ x * t
+  equiv := {
     refl ru := ⟨vle_refl _, vle_refl _⟩
     symm h := ⟨h.2, h.1⟩
     trans := by

@@ -62,7 +62,7 @@ This generalizes `Function.End.applyMulAction`.
 -/
 instance AddMonoid.End.applyDistribMulAction [AddMonoid α] :
     DistribMulAction (AddMonoid.End α) α where
-  smul := (· ·)
+  sMul := (· ·)
   smul_zero := map_zero
   smul_add := map_add
   one_smul _ := rfl

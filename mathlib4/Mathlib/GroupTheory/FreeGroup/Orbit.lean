@@ -60,7 +60,7 @@ theorem startsWith_mk_mul {w : α × Bool} (g : FreeGroup α)
 variable [MulAction (FreeGroup α) X]
 
 instance {w : α × Bool} : SMul (startsWith w) X where
-  smul g x := g.val • x
+  sMul g x := g.val • x
 
 @[simp]
 lemma startsWith.smul_def {w : α × Bool} {g : startsWith w} {x : X} : g • x = g.val • x := by

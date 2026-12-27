@@ -5,11 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 import { prepareRuntime, createVirImports } from "../../web/src/vir-runtime.js";
 
-async function run({ wasmBytes, runtimeManifest, expectedRuntimeContentId, irPackageSet }) {
+async function run({ expectedRuntimeContentId, irPackageSet, ...source }) {
+  if (source.preparedRuntime) {
+    if (Object.hasOwn(source, "wasmBytes")) throw new Error("unexpected Wasm bytes");
+    forbidPreparation();
+  }
   const instances = [];
   const pending = new AbortController(); // Worker-local, never cloned from the page.
   const prepared = await prepareRuntime({
-    wasmBytes, runtimeManifest, expectedRuntimeContentId, signal: pending.signal,
+    ...source, expectedRuntimeContentId, signal: pending.signal,
     imports(module, hostState) {
       instances.push({ module, hostState });
       return createVirImports(module, {}, hostState);
@@ -55,12 +59,16 @@ async function run({ wasmBytes, runtimeManifest, expectedRuntimeContentId, irPac
   }
 }
 
-async function runShared(prepared) {
-  const { createProgram } = await import(new URL("runtime/runtime.js", self.location.href).href);
+function forbidPreparation() {
   globalThis.fetch = () => { throw new Error("prepared worker fetched"); };
   crypto.subtle.digest = () => { throw new Error("prepared worker hashed"); };
   WebAssembly.compile = () => { throw new Error("prepared worker compiled Wasm"); };
   WebAssembly.compileStreaming = WebAssembly.compile;
+}
+
+async function runShared(prepared) {
+  const { createProgram } = await import(new URL("runtime/runtime.js", self.location.href).href);
+  forbidPreparation();
   const program = await createProgram({ prepared });
   let value;
   try { value = program.call("Vir.Resources.Test.prettyScore") === 6093n; }

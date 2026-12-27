@@ -71,7 +71,7 @@ instance [Std.Irrefl r] : Std.Irrefl (r on f) where
   irrefl _ := irrefl_of r _
 
 instance [Std.Symm r] : Std.Symm (r on f) where
-  symm _ _ := symm_of r
+  symm := symm_of r
 
 variable {f} in
 theorem Injective.antisymm_onFun (hinj : f.Injective) [Std.Antisymm r] : Std.Antisymm (r on f) where
@@ -150,7 +150,7 @@ instance [Std.Irrefl r] : Std.Irrefl (swap r) where
   irrefl := irrefl_of r
 
 instance [Std.Symm r] : Std.Symm (swap r) where
-  symm _ _ := symm_of r
+  symm := symm_of r
 
 instance [Std.Antisymm r] : Std.Antisymm (swap r) where
   antisymm _ _ hab hba := antisymm_of r hab hba |>.symm
@@ -368,13 +368,13 @@ theorem exists_fixed_point_of_surjective {α β : Type*} (f : α → α → β)
   let ⟨a, ha⟩ := hf fun a => g (f a a)
   ⟨f a a, (congr_fun ha a).symm⟩
 
-/-- **Cantor's diagonal argument** implies that there are no surjective functions from `α`
+/-- *Cantor's diagonal argument* implies that there are no surjective functions from `α`
 to `Set α`. -/
 theorem cantor_surjective {α} (f : α → Set α) : ¬Surjective f := fun hf ↦
   let ⟨a, ha⟩ := hf {a | a ∉ f a}
   iff_not_self <| .of_eq <| congrArg (a ∈ ·) ha
 
-/-- **Cantor's diagonal argument** implies that there are no injective functions from `Set α`
+/-- *Cantor's diagonal argument* implies that there are no injective functions from `Set α`
 to `α`. -/
 theorem cantor_injective {α : Type*} (f : Set α → α) : ¬Injective f
   | i => cantor_surjective (fun a ↦ {b | ∀ U, a = f U → b ∈ U}) <|
@@ -1250,8 +1250,8 @@ theorem Set.separatesPoints_mono {α β : Type*} {A B : Set (α → β)} (hAB : 
   exact ⟨f, hAB hfA, hne'⟩
 
 theorem InvImage.equivalence {α : Sort u} {β : Sort v} (r : β → β → Prop) (f : α → β)
-    (h : Equivalence r) : Equivalence (InvImage r f) :=
-  ⟨fun _ ↦ h.refl _, h.symm, h.trans⟩
+    (h : Std.Equiv r) : Std.Equiv (InvImage r f) :=
+  { refl := fun _ ↦ h.refl _, symm := h.symm, trans := h.trans }
 
 instance {α β : Type*} {r : α → β → Prop} {x : α × β} [Decidable (r x.1 x.2)] :
     Decidable (uncurry r x) :=

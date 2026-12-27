@@ -87,10 +87,10 @@ theorem isCompl_iff [∀ i, BoundedOrder (α' i)] {f g : ∀ i, α' i} :
   simp_rw [_root_.isCompl_iff, disjoint_iff, codisjoint_iff, forall_and]
 
 instance (α : Type*) : Std.Symm (α := α) ⊤ where
-  symm _ _ := id
+  symm := id
 
 instance (α : Type*) : Std.Symm (α := α) ⊥ where
-  symm _ _ := id
+  symm := id
 
 @[nontriviality]
 theorem eq_top_iff_refl_of_subsingleton [Subsingleton α] {r : α → α → Prop} : r = ⊤ ↔ Std.Refl r :=

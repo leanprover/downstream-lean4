@@ -927,7 +927,7 @@ theorem ball_entourageProd (u : SetRel X X) (v : SetRel Y Y) (x : X × Y) :
 
 instance IsSymm_entourageProd {u : SetRel X X} {v : SetRel Y Y} [u.IsSymm] [v.IsSymm] :
     (entourageProd u v).IsSymm where
-  symm _ _ := .imp u.symm v.symm
+  symm := .imp u.symm v.symm
 
 @[simp]
 theorem inv_entourageProd (u : SetRel X X) (v : SetRel Y Y) :

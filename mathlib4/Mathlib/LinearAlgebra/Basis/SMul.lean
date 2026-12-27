@@ -43,7 +43,7 @@ See also `Basis.unitsSMul` and `Basis.groupSMul`, for the cases when a different
 to each basis element.
 -/
 instance : SMul G (Basis ι R M) where
-  smul g b := b.map <| DistribMulAction.toLinearEquiv _ _ g
+  sMul g b := b.map <| DistribMulAction.toLinearEquiv _ _ g
 
 instance : IsSMulApply G (Basis ι R M) where
 

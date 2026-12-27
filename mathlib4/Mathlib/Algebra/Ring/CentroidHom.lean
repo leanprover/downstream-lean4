@@ -241,7 +241,7 @@ variable [DistribMulAction N α] [SMulCommClass N α α] [IsScalarTower N α α]
 variable [Module R α] [SMulCommClass R α α] [IsScalarTower R α α]
 
 instance instSMul : SMul M (CentroidHom α) where
-  smul n f :=
+  sMul n f :=
     { (n • f : α →+ α) with
       map_mul_left' := fun a b ↦ by
         change n • f (a * b) = a * n • f b
@@ -395,7 +395,7 @@ The tautological action by `CentroidHom α` on `α`.
 This generalizes `Function.End.applyMulAction`.
 -/
 instance applyModule : Module (CentroidHom α) α where
-  smul T a := T a
+  sMul T a := T a
   add_smul _ _ _ := rfl
   zero_smul _ := rfl
   one_smul _ := rfl

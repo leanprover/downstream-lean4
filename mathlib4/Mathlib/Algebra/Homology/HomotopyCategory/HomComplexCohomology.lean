@@ -187,7 +187,7 @@ section
 variable [Linear R C]
 
 instance : SMul R (CohomologyClass K L n) where
-  smul r :=
+  sMul r :=
     CohomologyClass.descAddMonoidHom
       ((CohomologyClass.mkAddMonoidHom K L n).comp (AddMonoidHom.smul r)) (fun z hz' ↦ by
         simp only [AddMonoidHom.coe_smul', AddMonoidHom.mem_ker, AddMonoidHom.coe_comp,

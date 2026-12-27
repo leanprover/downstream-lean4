@@ -112,7 +112,7 @@ variable {α β} {A : ι → Type*}
 
 /-- If `R` acts on each `A i`, then it acts on `GradedMonoid A` via the `.2` projection. -/
 instance [∀ i, SMul α (A i)] : SMul α (GradedMonoid A) where
-  smul r g := GradedMonoid.mk g.1 (r • g.2)
+  sMul r g := GradedMonoid.mk g.1 (r • g.2)
 
 @[simp] theorem fst_smul [∀ i, SMul α (A i)] (a : α) (x : GradedMonoid A) :
     (a • x).fst = x.fst := rfl
@@ -291,7 +291,7 @@ variable [AddZeroClass ι] [GMul A]
 an `Eq.rec` to turn `A (0 + i)` into `A i`.
 -/
 instance GradeZero.smul (i : ι) : SMul (A 0) (A i) where
-  smul x y := @Eq.rec ι (0 + i) (fun a _ => A a) (GMul.mul x y) i (zero_add i)
+  sMul x y := @Eq.rec ι (0 + i) (fun a _ => A a) (GMul.mul x y) i (zero_add i)
 
 /-- `(*) : A 0 → A 0 → A 0` is the value provided in `GradedMonoid.GMul.mul`, composed with
 an `Eq.rec` to turn `A (0 + 0)` into `A 0`.

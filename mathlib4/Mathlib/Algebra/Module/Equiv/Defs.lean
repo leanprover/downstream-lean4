@@ -619,7 +619,7 @@ variable {S R V W G : Type*} [Semiring R] [Semiring S]
   [SMulCommClass R S W] [SMul S R] [IsScalarTower S R V] [IsScalarTower S R W]
 
 /-- Left scalar multiplication of a unit and a linear equivalence, as a linear equivalence. -/
-instance : SMul Sˣ (V ≃ₗ[R] W) where smul α e :=
+instance : SMul Sˣ (V ≃ₗ[R] W) where sMul α e :=
   { __ := (α : S) • e.toLinearMap
     invFun x := (↑α⁻¹ : S) • e.symm x
     left_inv _ := by simp [LinearMapClass.map_smul_of_tower e.symm, smul_smul]

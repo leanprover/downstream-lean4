@@ -38,13 +38,13 @@ variable (α) in
 /-- An equivalence relation is a congruence relation for the lattice structure if it is compatible
 with the `inf` and `sup` operations. -/
 structure LatticeCon extends Setoid α where
-  inf : ∀ {w x y z}, r w x → r y z → r (w ⊓ y) (x ⊓ z)
-  sup : ∀ {w x y z}, r w x → r y z → r (w ⊔ y) (x ⊔ z)
+  inf : ∀ {w x y z}, Rel w x → Rel y z → Rel (w ⊓ y) (x ⊓ z)
+  sup : ∀ {w x y z}, Rel w x → Rel y z → Rel (w ⊔ y) (x ⊔ z)
 
 namespace LatticeCon
 
 @[simp]
-lemma r_inf_sup_iff (c : LatticeCon α) {x y : α} : c.r (x ⊓ y) (x ⊔ y) ↔ c.r x y where
+lemma r_inf_sup_iff (c : LatticeCon α) {x y : α} : c.Rel (x ⊓ y) (x ⊔ y) ↔ c.Rel x y where
   mp h := c.trans (by simpa using c.inf (c.refl x) (c.symm h)) (by simpa using c.inf h (c.refl y))
   mpr h := c.trans (by simpa using c.inf h (c.refl y)) (by simpa using c.sup (c.symm h) (c.refl y))
 
@@ -82,10 +82,10 @@ private lemma transitive {r : α → α → Prop}
     (h₂ : ∀ ⦃x y : α⦄, r x y ↔ r (x ⊓ y) (x ⊔ y))
     (h₃ : ∀ ⦃x y z : α⦄, x ≤ y → y ≤ z → r x y → r y z → r x z)
     (h₄ : ∀ ⦃x y t : α⦄, x ≤ y → r x y → r (x ⊓ t) (y ⊓ t) ∧ r (x ⊔ t) (y ⊔ t)) : LatticeCon α where
-  r := r
-  iseqv.refl := h₁.refl
-  iseqv.symm h := by simpa [h₂, inf_comm, sup_comm, ← h₂] using h
-  iseqv.trans hxy hxz := transitive h₂ h₃ h₄ hxy hxz
+  Rel := r
+  equiv.refl := h₁.refl
+  equiv.symm h := by simpa [h₂, inf_comm, sup_comm, ← h₂] using h
+  equiv.trans hxy hxz := transitive h₂ h₃ h₄ hxy hxz
   inf := by
     intro w _ _ _ h1 h2
     have compatible_left_inf {x y t : α} (hh : r x y) : r (x ⊓ t) (y ⊓ t) :=

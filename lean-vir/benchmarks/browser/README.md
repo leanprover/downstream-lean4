@@ -79,6 +79,7 @@ evidence.
 
 ## Shared infrastructure
 
+- `slices/` — Node-first upstream-direct validation and benchmark slices (`bench-slice/v1`, see [slices/README.md](slices/README.md)).
 - `scripts/package-root.mjs` — movable application-root resolution.
 - `scripts/validation-utils.mjs`, `scripts/process-utils.mjs` — Node config validation & subprocess helpers.
 - `scripts/browser-utils.mjs` — Chromium selection for collectors and tests.

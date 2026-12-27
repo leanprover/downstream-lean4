@@ -66,7 +66,7 @@ instance : NatCast (presburger.Term α) where
 @[simp, norm_cast] theorem natCast_succ (n : ℕ) : (n + 1 : ℕ) = (n : presburger.Term α) + 1 := rfl
 
 instance : SMul ℕ (presburger.Term α) where
-  smul := nsmulRec
+  sMul := nsmulRec
 
 @[simp] theorem zero_nsmul : 0 • t = 0 := rfl
 

@@ -19,11 +19,29 @@ import {
   throwWithCleanup,
 } from "./cleanup.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
-import { isValueConversionError } from "./primitive-value-normalizers.js";
+import { isValueConversionError, takeValueConversionError } from "./primitive-value-normalizers.js";
 import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
 
 const MAX_FINALIZER_ERRORS = 16;
 const MAX_FINALIZER_ERROR_MESSAGE_LENGTH = 2048;
+const UNPRINTABLE_FINALIZER_ERROR = "Error: <unprintable finalizer error>";
+
+function formatFinalizerError(error) {
+  let name = "Error";
+  let message;
+  try {
+    if (error !== null && (typeof error === "object" || typeof error === "function")) {
+      const candidateName = error.name;
+      if (typeof candidateName === "string" && candidateName !== "") name = candidateName;
+      const candidateMessage = error.message;
+      if (typeof candidateMessage === "string") message = candidateMessage;
+    }
+    if (message === undefined) message = String(error);
+    return `${name}: ${message}`.slice(0, MAX_FINALIZER_ERROR_MESSAGE_LENGTH);
+  } catch {
+    return UNPRINTABLE_FINALIZER_ERROR;
+  }
+}
 
 /** Host targets implemented directly by the object-handle dispatcher. */
 export const RUNTIME_INTRINSIC_HOST_TARGETS = Object.freeze({
@@ -39,6 +57,7 @@ export class VirHostState {
     hostBindings = null,
     defaultHostBindings = null,
     ownsDefaultHostBindings = false,
+    requireHostBindings = false,
   } = {}) {
     this.exports = null;
     this.manifest = null;
@@ -46,6 +65,7 @@ export class VirHostState {
     this.userBindings = hostBindings;
     this.defaultBindings = defaultHostBindings;
     this.ownsDefaultHostBindings = ownsDefaultHostBindings;
+    this.requireHostBindings = requireHostBindings;
     this.ownedHostBindingsDisposed = false;
     this.runtime = null;
     this.retireRuntime = null;
@@ -81,6 +101,25 @@ export class VirHostState {
       };
     });
     this.manifest = manifest;
+  }
+
+  // Lookup happens at each call, so this can only report what is absent now.
+  checkRequiredHostBindings() {
+    if (!this.requireHostBindings) return;
+    const missing = new Set();
+    for (const { entry } of this.hostImportPlans) {
+      if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE ||
+          entry.target === JSON_SAFE_DECODER) continue;
+      const binding = lookupHostBinding(entry.target, this.userBindings, this.defaultBindings);
+      // A getter or Map method of the application can retire this runtime.
+      this.requireActiveCall();
+      if (typeof binding !== "function") missing.add(entry.target);
+    }
+    if (missing.size !== 0) {
+      throw new TypeError(
+        `Vir host import binding${missing.size === 1 ? "" : "s"} not found: ${[...missing].join(", ")}`,
+      );
+    }
   }
 
   beginCallFrame() {
@@ -142,11 +181,7 @@ export class VirHostState {
       this.droppedFinalizerErrors++;
       return;
     }
-    const name = error instanceof Error && error.name ? error.name : "Error";
-    const message = error instanceof Error ? error.message : String(error);
-    this.finalizerErrorMessages.push(
-      `${name}: ${message}`.slice(0, MAX_FINALIZER_ERROR_MESSAGE_LENGTH),
-    );
+    this.finalizerErrorMessages.push(formatFinalizerError(error));
   }
 
   takeFinalizerErrors() {
@@ -210,6 +245,9 @@ export class VirHostState {
     }
     const { entry, liftWithObject, lowerWithObject, allowsPromise } = plan;
     const deliverException = (error) => {
+      // A host result that does not convert is the binding's error, even when
+      // this call runs inside the conversion of a caller's argument.
+      takeValueConversionError(error);
       // Pure imports (no exception slot), disposed runtimes, and failed
       // runtimes cannot deliver a catchable value back to Lean.
       if (!exceptionPtr || this.disposed) throw error;

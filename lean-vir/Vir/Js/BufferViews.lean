@@ -59,6 +59,8 @@ structure Float32Array extends ArrayBufferView where
 @[inline] instance : CoeOut Float32Array ArrayBufferView where
   coe := Float32Array.toArrayBufferView
 
+instance : Lean.Vir.Js.Extends Float32Array ArrayBufferView := .unsafeIntro
+
 /-- Exact native `Uint16Array` view. -/
 @[vir_js_interface "Uint16Array"]
 structure Uint16Array extends ArrayBufferView where
@@ -73,6 +75,8 @@ structure Uint16Array extends ArrayBufferView where
 
 @[inline] instance : CoeOut Uint16Array ArrayBufferView where
   coe := Uint16Array.toArrayBufferView
+
+instance : Lean.Vir.Js.Extends Uint16Array ArrayBufferView := .unsafeIntro
 
 /-- Exact native `Uint32Array` view. -/
 @[vir_js_interface "Uint32Array"]
@@ -89,6 +93,8 @@ structure Uint32Array extends ArrayBufferView where
 @[inline] instance : CoeOut Uint32Array ArrayBufferView where
   coe := Uint32Array.toArrayBufferView
 
+instance : Lean.Vir.Js.Extends Uint32Array ArrayBufferView := .unsafeIntro
+
 /-- Exact native `Uint8Array` view. -/
 @[vir_js_interface "Uint8Array"]
 structure Uint8Array extends ArrayBufferView where
@@ -104,6 +110,8 @@ structure Uint8Array extends ArrayBufferView where
 @[inline] instance : CoeOut Uint8Array ArrayBufferView where
   coe := Uint8Array.toArrayBufferView
 
+instance : Lean.Vir.Js.Extends Uint8Array ArrayBufferView := .unsafeIntro
+
 /-- Exact native `Uint8ClampedArray` view. -/
 @[vir_js_interface "Uint8ClampedArray"]
 structure Uint8ClampedArray extends ArrayBufferView where
@@ -118,5 +126,7 @@ structure Uint8ClampedArray extends ArrayBufferView where
 
 @[inline] instance : CoeOut Uint8ClampedArray ArrayBufferView where
   coe := Uint8ClampedArray.toArrayBufferView
+
+instance : Lean.Vir.Js.Extends Uint8ClampedArray ArrayBufferView := .unsafeIntro
 
 end Lean.Vir.Js

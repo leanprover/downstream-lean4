@@ -464,8 +464,8 @@ theorem Equiv.trans {A B C : Proposition Atom} :
   | ⟨e⟩, ⟨e'⟩ => ⟨e.trans e'⟩
 
 /-- Equivalence is indeed an equivalence relation. -/
-theorem equiv_equivalence (T : Set (Proposition Atom)) : Equivalence (Equiv T (Atom := Atom)) :=
-  ⟨Equiv.refl, Equiv.symm, Equiv.trans⟩
+theorem equiv_equivalence (T : Set (Proposition Atom)) : Std.Equiv (Equiv T (Atom := Atom)) :=
+  { refl := Equiv.refl, symm := Equiv.symm, trans := Equiv.trans }
 
 /-- The setoid of propositions under equivalence. -/
 protected def propositionSetoid (T : Set (Proposition Atom)) : Setoid (Proposition Atom) :=

@@ -33,7 +33,7 @@ Also provided are typeclasses regarding the interaction of different group actio
 
 ## Notation
 
-* `a • b` is used as notation for `SMul.smul a b`.
+* `a • b` is used as notation for `SMul.sMul a b`.
 * `a +ᵥ b` is used as notation for `VAdd.vadd a b`.
 
 ## Implementation notes
@@ -66,7 +66,7 @@ See also `Monoid.toOppositeMulAction` and `MonoidWithZero.toOppositeMulActionWit
 
   See also `AddMonoid.toOppositeAddAction`. -/]
 instance (priority := 910) Mul.toSMulMulOpposite (α : Type*) [Mul α] : SMul αᵐᵒᵖ α where
-  smul a b := b * a.unop
+  sMul a b := b * a.unop
 
 @[to_additive (attr := simp)]
 lemma smul_eq_mul {α : Type*} [Mul α] (a b : α) : a • b = a * b := rfl
@@ -185,13 +185,13 @@ lemma SMulCommClass.symm (M N α : Type*) [SMul M α] [SMul N α] [SMulCommClass
 lemma Function.Injective.smulCommClass [SMul M α] [SMul N α] [SMul M β] [SMul N β]
     [SMulCommClass M N β] {f : α → β} (hf : Injective f) (h₁ : ∀ (c : M) x, f (c • x) = c • f x)
     (h₂ : ∀ (c : N) x, f (c • x) = c • f x) : SMulCommClass M N α where
-  smul_comm c₁ c₂ x := hf <| by simp only [h₁, h₂, smul_comm c₁ c₂ (f x)]
+  smul_comm c₁ c₂ x := hf <| by simp [h₁, h₂, smul_comm c₁ c₂ (f x)]
 
 @[to_additive]
 lemma Function.Surjective.smulCommClass [SMul M α] [SMul N α] [SMul M β] [SMul N β]
     [SMulCommClass M N α] {f : α → β} (hf : Surjective f) (h₁ : ∀ (c : M) x, f (c • x) = c • f x)
     (h₂ : ∀ (c : N) x, f (c • x) = c • f x) : SMulCommClass M N β where
-  smul_comm c₁ c₂ := hf.forall.2 fun x ↦ by simp only [← h₁, ← h₂, smul_comm c₁ c₂ x]
+  smul_comm c₁ c₂ := hf.forall.2 fun x ↦ by simp [← h₁, ← h₂, smul_comm c₁ c₂ x]
 
 @[to_additive]
 instance smulCommClass_self (M α : Type*) [CommMonoid M] [MulAction M α] : SMulCommClass M M α where
@@ -298,7 +298,7 @@ variable (α)
 -- `SMul.comp.smul` to prevent typeclass inference unfolding too far
 @[to_additive /-- An additive action of `M` on `α` and a function `N → M` induces an additive
 action of `N` on `α`. -/]
-abbrev comp (g : N → M) : SMul N α where smul := SMul.comp.smul g
+abbrev comp (g : N → M) : SMul N α where sMul := SMul.comp.smul g
 
 variable {α}
 
@@ -446,7 +446,7 @@ See {library_note}`reducible non-instances`. -/
 protected abbrev Function.Injective.mulAction [SMul M β] (f : β → α) (hf : Injective f)
     (smul : ∀ (c : M) (x), f (c • x) = c • f x) : MulAction M β where
   one_smul x := hf <| (smul _ _).trans <| one_smul _ (f x)
-  mul_smul c₁ c₂ x := hf <| by simp only [smul, mul_smul]
+  mul_smul c₁ c₂ x := hf <| by simp [smul, mul_smul]
 
 /-- Pushforward a multiplicative action along a surjective map respecting `•`.
 See {library_note}`reducible non-instances`. -/
@@ -469,7 +469,7 @@ This is promoted to a module by `Semiring.toModule`. -/
 
 This is promoted to an `AddTorsor` by `addGroup_is_addTorsor`. -/]
 instance (priority := 1100) Monoid.toMulAction : MulAction M M where
-  smul := (· * ·)
+  sMul := (· * ·)
   one_smul := one_mul
   mul_smul := mul_assoc
 
@@ -633,6 +633,15 @@ class MulDistribMulAction (M N : Type*) [Monoid M] [Monoid N] extends MulAction 
   /-- Distributivity of `•` across `*` -/
   smul_mul : ∀ (r : M) (x y : N), r • (x * y) = r • x * r • y
 
+#adaptation_note
+/--
+Lean PR #17413 renamed `SMul.smul` to `SMul.sMul`. Classes extending `SMul` do not inherit
+its `simps` projection names. We repeat the rename for the two classes where Mathlib already
+uses `@[simps]` on the inherited field, preserving lemma names such as `arrowAction_smul`.
+-/
+initialize_simps_projections MulAction (sMul → smul)
+initialize_simps_projections MulDistribMulAction (sMul → smul)
+
 /--
 Typeclass for additive actions on additive structures.
 
@@ -685,14 +694,14 @@ instance [Mul G] [IsLeftCancelMul G] : IsLeftCancelSMul G G where
 
 /-- A vector addition is cancellative if it is pointwise injective on the left and right.
 
-A group action is cancellative in this sense if and only if it is **free**.
+A group action is cancellative in this sense if and only if it is *free*.
 See `isCancelVAdd_iff_eq_zero_of_vadd_eq` for a more familiar condition. -/
 class IsCancelVAdd [VAdd G P] : Prop extends IsLeftCancelVAdd G P where
   protected right_cancel' : ∀ (a b : G) (c : P), a +ᵥ c = b +ᵥ c → a = b
 
 /-- A scalar multiplication is cancellative if it is pointwise injective on the left and right.
 
-A group action is cancellative in this sense if and only if it is **free**.
+A group action is cancellative in this sense if and only if it is *free*.
 See `isCancelSMul_iff_eq_one_of_smul_eq` for a more familiar condition. -/
 @[to_additive]
 class IsCancelSMul [SMul G P] : Prop extends IsLeftCancelSMul G P where

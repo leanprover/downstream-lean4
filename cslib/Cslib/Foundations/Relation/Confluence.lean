@@ -56,10 +56,10 @@ theorem Commute.to_confluent : Commute r r = Confluent r := rfl
 @[simp] theorem LocallyCommute.to_locallyConfluent : LocallyCommute r r = LocallyConfluent r := rfl
 
 instance : Std.Symm (@DiamondCommute α) where
-  symm _ _ h _ _ _ h₁ h₂ := Join₂.swap_iff.mp <| h h₂ h₁
+  symm h _ _ _ h₁ h₂ := Join₂.swap_iff.mp <| h h₂ h₁
 
 instance : Std.Symm (@LocallyCommute α) where
-  symm _ _ h _ _ _ h₁ h₂ := Join₂.swap_iff.mp <| h h₂ h₁
+  symm h _ _ _ h₁ h₂ := Join₂.swap_iff.mp <| h h₂ h₁
 
 lemma DiamondCommute.diamond_commute_reflTransGen_right (h : DiamondCommute r₁ r₂) :
     DiamondCommute r₁ (ReflTransGen r₂) := by
@@ -130,7 +130,7 @@ theorem DiamondCommute.to_commute (h : DiamondCommute r₁ r₂) : Commute r₁ 
   semiCommute_iff_commute.mp h.to_semiCommute
 
 instance : Std.Symm (@SemiCommute α) where
-  symm r₁ r₂ h := by
+  symm {r₁ r₂} h := by
     rw [semiCommute_iff_commute] at h ⊢
     exact symm (r := Commute) h
 
@@ -190,7 +190,7 @@ theorem ChurchRosser.normal_eq (cr : ChurchRosser r) (nx : Normal r x) (ny : Nor
 
 /-- Confluence implies that multi-step joinability is an equivalence. -/
 theorem Confluent.equivalence_join_reflTransGen (h : Confluent r) :
-    Equivalence (Join (ReflTransGen r)) := by
+    Std.Equiv (Join (ReflTransGen r)) := by
   apply equivalence_join
   grind
 

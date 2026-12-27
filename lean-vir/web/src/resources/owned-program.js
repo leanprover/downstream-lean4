@@ -4,14 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 
 import { validateIrPackageSetMembers } from "../runtime/ir-package.js";
+import { ProgramCreationError } from "../runtime/errors.js";
 import { resolveProgramExports } from "./program-exports.js";
 
-export function creationError(phase, cause, context = {}, name = "Error", operation = "program creation") {
-  const error = new Error(`${operation} failed during ${phase}`, { cause });
-  error.name = name;
-  error.phase = phase;
-  error.context = Object.freeze({ ...context });
-  return error;
+export function creationError(phase, cause, context = {}, name = undefined, operation = "program creation") {
+  return new ProgramCreationError(`${operation} failed during ${phase}`, { phase, context, cause, name });
 }
 
 export async function runProgramOperation({

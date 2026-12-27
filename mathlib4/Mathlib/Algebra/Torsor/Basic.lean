@@ -135,7 +135,7 @@ variable {G G' P P' : Type*} [Group G] [Group G'] [Torsor G P] [Torsor G' P']
 
 @[to_additive]
 instance instTorsor : Torsor (G × G') (P × P') where
-  smul v p := (v.1 • p.1, v.2 • p.2)
+  sMul v p := (v.1 • p.1, v.2 • p.2)
   one_smul _ := Prod.ext (one_smul _ _) (one_smul _ _)
   mul_smul _ _ _ := Prod.ext (mul_smul _ _ _) (mul_smul _ _ _)
   sdiv p₁ p₂ := (p₁.1 /ₛ p₂.1, p₁.2 /ₛ p₂.2)
@@ -274,7 +274,7 @@ abbrev Function.Injective.torsor {G P Q : Type*}
     (smul : ∀ (c : G) (x : Q), f (c • x) = c • f x)
     (sdiv : ∀ (x y : Q), x /ₛ y = f x /ₛ f y) : Torsor G Q where
   __ := hf.mulAction f smul
-  sdiv_smul' x y := hf <| by simp only [sdiv, smul, sdiv_smul]
+  sdiv_smul' x y := hf <| by simp [sdiv, smul]
   smul_sdiv' c x := by simp [sdiv, smul]
 
 /-- Pushforward of a torsor along a surjective map. -/

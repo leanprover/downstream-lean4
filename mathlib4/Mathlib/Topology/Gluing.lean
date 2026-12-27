@@ -116,11 +116,13 @@ See `TopCat.GlueData.ι_eq_iff_rel`.
 def Rel (a b : Σ i, ((D.U i : TopCat) : Type _)) : Prop :=
   ∃ x : D.V (a.1, b.1), D.f _ _ x = a.2 ∧ D.f _ _ (D.t _ _ x) = b.2
 
-theorem rel_equiv : Equivalence D.Rel :=
-  ⟨fun x => ⟨inv (D.f _ _) x.2, IsIso.inv_hom_id_apply (D.f x.fst x.fst) _,
-    by simp [IsIso.inv_hom_id_apply (D.f x.fst x.fst)]⟩, by
+theorem rel_equiv : Std.Equiv D.Rel where
+  refl x := ⟨inv (D.f _ _) x.2, IsIso.inv_hom_id_apply (D.f x.fst x.fst) _,
+    by simp [IsIso.inv_hom_id_apply (D.f x.fst x.fst)]⟩
+  symm := by
     rintro a b ⟨x, e₁, e₂⟩
-    exact ⟨D.t _ _ x, e₂, by rw [← e₁, D.t_inv_apply]⟩, by
+    exact ⟨D.t _ _ x, e₂, by rw [← e₁, D.t_inv_apply]⟩
+  trans := by
     rintro ⟨i, a⟩ ⟨j, b⟩ ⟨k, c⟩ ⟨x, e₁, e₂⟩
     rintro ⟨y, e₃, e₄⟩
     let z := (pullbackIsoProdSubtype (D.f j i) (D.f j k)).inv ⟨⟨_, _⟩, e₂.trans e₃.symm⟩
@@ -140,7 +142,7 @@ theorem rel_equiv : Equivalence D.Rel :=
       apply @Epi.left_cancellation _ _ _ _ (D.t' k j i)
       rw [𝖣.cocycle_assoc, 𝖣.t_fac_assoc, 𝖣.t_inv_assoc]
       exact pullback.condition.symm
-    exact ⟨congr($h₁ z), congr($h₂ z)⟩⟩
+    exact ⟨congr($h₁ z), congr($h₂ z)⟩
 
 open CategoryTheory.Limits.WalkingParallelPair
 
@@ -179,7 +181,7 @@ theorem ι_eq_iff_rel (i j : D.J) (x : D.U i) (y : D.U j) :
     change InvImage D.Rel (sigmaIsoSigma.{_, u} D.U).hom _ _
     rw [← (InvImage.equivalence _ _ D.rel_equiv).eqvGen_iff]
     refine Relation.EqvGen.mono ?_ _ _ (D.eqvGen_of_π_eq h :)
-    rintro _ _ ⟨x⟩
+    rintro - - ⟨x⟩
     obtain ⟨⟨⟨i, j⟩, y⟩, rfl⟩ :=
       (ConcreteCategory.bijective_of_isIso (sigmaIsoSigma.{u, u} _).inv).2 x
     unfold InvImage MultispanIndex.fstSigmaMap MultispanIndex.sndSigmaMap
@@ -293,7 +295,7 @@ structure MkCore where
 theorem MkCore.t_inv (h : MkCore) (i j : h.J) (x : h.V j i) : h.t i j ((h.t j i) x) = x := by
   have := h.cocycle j i j x ?_
   · rw [h.t_id] at this
-    convert! Subtype.ext this
+    exact Subtype.ext this
   rw [h.V_id]
   trivial
 
@@ -388,7 +390,7 @@ theorem fromOpenSubsetsGlue_isOpenMap : IsOpenMap (fromOpenSubsetsGlue U) := by
   intro s hs
   rw [(ofOpenSubsets U).isOpen_iff] at hs
   rw [isOpen_iff_forall_mem_open]
-  rintro _ ⟨x, hx, rfl⟩
+  rintro - ⟨x, hx, rfl⟩
   obtain ⟨i, ⟨x, hx'⟩, rfl⟩ := (ofOpenSubsets U).ι_jointly_surjective x
   use fromOpenSubsetsGlue U '' s ∩ Set.range (@Opens.inclusion' ↧X (U i))
   use Set.inter_subset_left
@@ -415,7 +417,7 @@ theorem range_fromOpenSubsetsGlue : Set.range (fromOpenSubsetsGlue U) = ⋃ i, (
     obtain ⟨i, ⟨x, hx'⟩, rfl⟩ := (ofOpenSubsets U).ι_jointly_surjective x
     rw [ι_fromOpenSubsetsGlue_apply]
     exact Set.subset_iUnion _ i hx'
-  · rintro ⟨_, ⟨i, rfl⟩, hx⟩
+  · rintro ⟨-, ⟨i, rfl⟩, hx⟩
     rename_i x
     exact ⟨(ofOpenSubsets U).toGlueData.ι i ⟨x, hx⟩, ι_fromOpenSubsetsGlue_apply _ _ _⟩
 

@@ -72,8 +72,10 @@ private def IsometryRel (x : NonemptyCompacts ℓ_infty_ℝ) (y : NonemptyCompac
 
 set_option backward.privateInPublic true in
 /-- This is indeed an equivalence relation -/
-private theorem equivalence_isometryRel : Equivalence IsometryRel :=
-  ⟨fun _ => Nonempty.intro (IsometryEquiv.refl _), fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩⟩
+private theorem equivalence_isometryRel : Std.Equiv IsometryRel :=
+  { refl := fun _ => Nonempty.intro (IsometryEquiv.refl _)
+    symm := fun ⟨e⟩ => ⟨e.symm⟩
+    trans := fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩ }
 
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
@@ -580,7 +582,7 @@ theorem ghDist_le_of_approx_subsets {s : Set X} (Φ : s → Y) {ε₁ ε₂ ε�
   have : hausdorffDist (range Fl) (Fl '' s) ≤ ε₁ := by
     rw [← image_univ, hausdorffDist_image Il]
     have : 0 ≤ ε₁ := le_trans dist_nonneg Dxs
-    refine hausdorffDist_le_of_mem_dist this (fun x _ => hs x) fun x _ =>
+    exact hausdorffDist_le_of_mem_dist this (fun x _ => hs x) fun x _ =>
       ⟨x, mem_univ _, by simpa only [dist_self]⟩
   have : hausdorffDist (Fl '' s) (Fr '' range Φ) ≤ ε₂ / 2 + δ := by
     refine hausdorffDist_le_of_mem_dist (by linarith) ?_ ?_
@@ -1007,7 +1009,7 @@ instance : CompleteSpace GHSpace := by
     rw [Function.comp_apply, NonemptyCompacts.toGHSpace, ← (u n).toGHSpace_rep,
       toGHSpace_eq_toGHSpace_iff_isometryEquiv]
     constructor
-    convert (isom n).isometryEquivOnRange.symm
+    exact (isom n).isometryEquivOnRange.symm
   -- the images of `X3 n` in the Gromov-Hausdorff space converge to the image of `L`
   -- so the images of `u n` converge to the image of `L` as well
   use L.toGHSpace

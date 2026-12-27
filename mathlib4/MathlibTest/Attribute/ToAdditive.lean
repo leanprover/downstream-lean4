@@ -621,7 +621,7 @@ fun {α β} [i : Pow α β] a => i.1 a
 #print myPow
 /--
 info: def myNSMul : {α β : Type} → [i : SMul β α] → α → β → α :=
-fun {α β} [SMul β α] a a_1 => SMul.smul a_1 a
+fun {α β} [SMul β α] a a_1 => SMul.sMul a_1 a
 -/
 #guard_msgs in
 #print myNSMul

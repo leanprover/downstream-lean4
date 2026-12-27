@@ -219,7 +219,7 @@ variable {G A : Type*} [Group G] [MulAction G A] [MeasurableSpace A]
   [MeasurableConstSMul G A] {μ ν : Measure A} {g : G}
 
 noncomputable instance : DistribMulAction Gᵈᵐᵃ (Measure A) where
-  smul g μ := μ.map (DomMulAct.mk.symm g⁻¹ • ·)
+  sMul g μ := μ.map (DomMulAct.mk.symm g⁻¹ • ·)
   one_smul μ := show μ.map _ = _ by simp
   mul_smul g g' μ := show μ.map _ = ((μ.map _).map _) by
     rw [map_map]

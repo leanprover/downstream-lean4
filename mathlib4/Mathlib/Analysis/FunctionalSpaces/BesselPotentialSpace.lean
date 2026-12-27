@@ -174,7 +174,7 @@ variable {R : Type*} {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
   [IsScalarTower R ℂ 𝓢'(E, F)] [IsScalarTower R ℂ (Lp F p (μ := (volume : Measure E)))]
 
 instance : SMul R H^{s, p}(E, F) where
-  smul c f := {
+  sMul c f := {
     toDistr := c • f.toDistr
     toLp := c • f.toLp
     bessel_toDistr_eq_toLp := by

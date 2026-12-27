@@ -237,7 +237,7 @@ instance : IsEquiv X Inseparable :=
 
 /-- A `setoid` version of `Inseparable`, used to define the `SeparationQuotient`. -/
 @[instance_reducible]
-def inseparableSetoid : Setoid X := { Setoid.comap 𝓝 ⊥ with r := Inseparable }
+def inseparableSetoid : Setoid X := { Setoid.comap 𝓝 ⊥ with Rel := Inseparable }
 
 /-- The quotient of a topological space by its `inseparableSetoid`. Also called the Kolmogorov
 quotient. This quotient is guaranteed to be a T₀ space. -/
@@ -331,7 +331,7 @@ if for any continuous map `f : X → Y`, a point `x : X`, and a neighbourhood `s
 there exists a compact neighbourhood `K ∈ 𝓝 x` such that `f` maps `K` to `s`.
 
 This is a technical assumption that appears in several theorems,
-most notably in `ContinuousMap.continuous_comp'` and `ContinuousMap.continuous_eval`.
+most notably in `ContinuousMap.continuous_comp` and `ContinuousMap.continuous_eval`.
 It is satisfied in two cases:
 
 * if `X` is a locally compact topological space, for obvious reasons;

@@ -30,7 +30,7 @@ opaque removeProperty
     (property : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.String)
 
-/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. Leaves out the optional `priority?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
+/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. Leaves out the optional `priority?: string`, so JavaScript applies its default. Throws a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
 @[vir_js "browser.cssStyleDeclaration.setProperty"]
 opaque setProperty
     (declaration : @& CSSStyleDeclaration)
@@ -48,21 +48,6 @@ opaque getBody
     (document : @& Document) :
     DomM (Lean.Vir.Js.Nullable (HTMLElement))
 
-/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
-@[vir_js "browser.document.createElement"]
-opaque createElement
-    (document : @& Document)
-    (tagName : @& Lean.Vir.Js.String) :
-    DomM (Element)
-
-/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
-@[vir_js "browser.document.createElementNS"]
-opaque createElementNS
-    (document : @& Document)
-    (namespaceURI : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
-    (qualifiedName : @& Lean.Vir.Js.String) :
-    DomM (Element)
-
 /-- Specialization policy: Preserves the native root Element and the null result of a document with no root. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12673). -/
 @[vir_js "browser.document.getDocumentElement"]
 opaque getDocumentElement
@@ -75,20 +60,6 @@ opaque getElementById
     (document : @& Document)
     (elementId : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
-
-/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
-@[vir_js "browser.document.querySelector"]
-opaque querySelector
-    (document : @& Document)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.Nullable (Element))
-
-/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
-@[vir_js "browser.document.querySelectorAll"]
-opaque querySelectorAll
-    (document : @& Document)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Native getter `Document.title`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12848). -/
 @[vir_js "browser.document.getTitle"]
@@ -114,6 +85,32 @@ opaque getActiveElement
 opaque current : DomM (Document)
 
 end Document
+
+namespace DOMException
+
+/-- Native getter `DOMException.message`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11328). -/
+@[vir_js "browser.domException.getMessage"]
+opaque getMessage
+    (domException : @& DOMException) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `DOMException.name`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11334). -/
+@[vir_js "browser.domException.getName"]
+opaque getName
+    (domException : @& DOMException) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.domException.hasBrand`. -/
+@[vir_js "browser.domException.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `DOMException` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM DOMException :=
+  Lean.Vir.Js.Cast.ofPredicate "DOMException" hasBrand
+
+end DOMException
 
 namespace DOMNode
 
@@ -223,9 +220,20 @@ opaque getY
 
 end DOMRectReadOnly
 
+namespace DOMStringMap
+
+/-- Native protocol operation `browser.domStringMap.get`. -/
+@[vir_js "browser.domStringMap.get"]
+opaque get
+    (map : @& DOMStringMap)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
+
+end DOMStringMap
+
 namespace DOMTokenList
 
-/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12165). -/
+/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12165). -/
 @[vir_js "browser.domTokenList.add"]
 opaque add
     (tokenList : @& DOMTokenList)
@@ -239,19 +247,12 @@ opaque contains
     (token : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
-/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
+/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
 @[vir_js "browser.domTokenList.remove"]
 opaque remove
     (tokenList : @& DOMTokenList)
     (className : @& Lean.Vir.Js.String) :
     DomM Unit
-
-/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
-@[vir_js "browser.domTokenList.toggle"]
-opaque toggle
-    (tokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js.String) :
-    DomM (Bool)
 
 end DOMTokenList
 
@@ -281,13 +282,6 @@ opaque getClientLeft
 opaque getClientTop
     (element : @& Element) :
     DomM (Float)
-
-/-- Specialization policy: The general string selector returns the exact matching Element or null. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
-@[vir_js "browser.element.closest"]
-opaque closest
-    (element : @& Element)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Native method `Element.getAttribute`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13681). -/
 @[vir_js "browser.element.getAttribute"]
@@ -334,7 +328,7 @@ opaque setInnerHTML
     (innerHTML : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Call policy: The general string selector overload preserves the native boolean result. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797). -/
+/-- Call policy: The general string selector overload preserves the native boolean result. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797). -/
 @[vir_js "browser.element.matches"]
 opaque matchesSelector
     (element : @& Element)
@@ -347,21 +341,7 @@ opaque getOuterHTML
     (element : @& Element) :
     DomM (Lean.Vir.Js.String)
 
-/-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
-@[vir_js "browser.element.querySelector"]
-opaque querySelector
-    (element : @& Element)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.Nullable (Element))
-
-/-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
-@[vir_js "browser.element.querySelectorAll"]
-opaque querySelectorAll
-    (element : @& Element)
-    (selectors : @& Lean.Vir.Js.String) :
-    DomM (Lean.Vir.Js.NodeList (Element))
-
-/-- Native method `Element.releasePointerCapture`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806). -/
+/-- Native method `Element.releasePointerCapture`. Throws a NotFoundError DOMException for a pointer that is not active. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806). -/
 @[vir_js "browser.element.releasePointerCapture"]
 opaque releasePointerCapture
     (element : @& Element)
@@ -393,7 +373,7 @@ opaque getScrollTop
     (element : @& Element) :
     DomM (Float)
 
-/-- Native method `Element.setAttribute`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13869). -/
+/-- Native method `Element.setAttribute`. Throws an InvalidCharacterError DOMException for an invalid attribute name, or a TypeError when Trusted Types enforcement rejects the value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13869). -/
 @[vir_js "browser.element.setAttribute"]
 opaque setAttribute
     (element : @& Element)
@@ -401,7 +381,7 @@ opaque setAttribute
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `Element.setPointerCapture`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899). -/
+/-- Native method `Element.setPointerCapture`. Throws a NotFoundError DOMException for a pointer that is not active, or an InvalidStateError DOMException for an element that is not connected. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899). -/
 @[vir_js "browser.element.setPointerCapture"]
 opaque setPointerCapture
     (element : @& Element)
@@ -440,23 +420,31 @@ opaque cloneNode
     (deep : Bool) :
     DomM (Element)
 
-/-- Native protocol operation `browser.element.replaceChildren`. -/
 @[vir_js "browser.element.replaceChildren"]
-opaque replaceChildren
+private opaque replaceChildrenRaw
     (element : @& Element)
-    (children : @& Lean.Vir.Js.Array (NodeOrText)) :
+    (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     DomM Unit
 
-/-- Native protocol operation `browser.element.cast`. -/
-@[vir_js "browser.element.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.element.replaceChildren`. Throws a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents. -/
+@[inline]
+def replaceChildren
+    {α : Type}
+    [NodeOrText.Item α]
+    (element : @& Element)
+    (children : @& Lean.Vir.Js.Array α) :
+    DomM Unit :=
+  replaceChildrenRaw element (Lean.Vir.JsHandleView.unsafeCast children)
+
+/-- Native protocol operation `browser.element.hasBrand`. -/
+@[vir_js "browser.element.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable Element)
+    DomM (Bool)
 
 /-- Checks the native `Element` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM Element where
-  expected := "Element"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM Element :=
+  Lean.Vir.Js.Cast.ofPredicate "Element" hasBrand
 
 end Element
 
@@ -475,16 +463,15 @@ opaque setStyle
     (style : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native protocol operation `browser.elementCSSInlineStyle.cast`. -/
-@[vir_js "browser.elementCSSInlineStyle.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.elementCSSInlineStyle.hasBrand`. -/
+@[vir_js "browser.elementCSSInlineStyle.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable ElementCSSInlineStyle)
+    DomM (Bool)
 
 /-- Checks the native `ElementCSSInlineStyle` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM ElementCSSInlineStyle where
-  expected := "ElementCSSInlineStyle"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM ElementCSSInlineStyle :=
+  Lean.Vir.Js.Cast.ofPredicate "ElementCSSInlineStyle" hasBrand
 
 end ElementCSSInlineStyle
 
@@ -568,16 +555,15 @@ opaque getSearch
     (anchor : @& HTMLAnchorElement) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native protocol operation `browser.htmlAnchorElement.cast`. -/
-@[vir_js "browser.htmlAnchorElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.htmlAnchorElement.hasBrand`. -/
+@[vir_js "browser.htmlAnchorElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable HTMLAnchorElement)
+    DomM (Bool)
 
 /-- Checks the native `HTMLAnchorElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLAnchorElement where
-  expected := "HTMLAnchorElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLAnchorElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLAnchorElement" hasBrand
 
 end HTMLAnchorElement
 
@@ -596,18 +582,31 @@ opaque setOpen
     («open» : Bool) :
     DomM Unit
 
-/-- Native protocol operation `browser.htmlDetailsElement.cast`. -/
-@[vir_js "browser.htmlDetailsElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.htmlDetailsElement.hasBrand`. -/
+@[vir_js "browser.htmlDetailsElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable HTMLDetailsElement)
+    DomM (Bool)
 
 /-- Checks the native `HTMLDetailsElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLDetailsElement where
-  expected := "HTMLDetailsElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLDetailsElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLDetailsElement" hasBrand
 
 end HTMLDetailsElement
+
+namespace HTMLDivElement
+
+/-- Native protocol operation `browser.htmlDivElement.hasBrand`. -/
+@[vir_js "browser.htmlDivElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLDivElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLDivElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLDivElement" hasBrand
+
+end HTMLDivElement
 
 namespace HTMLElement
 
@@ -623,13 +622,13 @@ opaque focus
     (htmlElement : @& HTMLElement) :
     DomM Unit
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
+/-- Native getter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.getHidden"]
 opaque getHidden
     (htmlElement : @& HTMLElement) :
     DomM (HiddenState)
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
+/-- Native setter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.setHidden"]
 opaque setHidden
     (htmlElement : @& HTMLElement)
@@ -648,18 +647,45 @@ opaque getDataset
     (element : @& HTMLElement) :
     DomM (DOMStringMap)
 
-/-- Native protocol operation `browser.htmlElement.cast`. -/
-@[vir_js "browser.htmlElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.htmlElement.hasBrand`. -/
+@[vir_js "browser.htmlElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable HTMLElement)
+    DomM (Bool)
 
 /-- Checks the native `HTMLElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLElement where
-  expected := "HTMLElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLElement" hasBrand
 
 end HTMLElement
+
+namespace HTMLFormElement
+
+/-- Native protocol operation `browser.htmlFormElement.hasBrand`. -/
+@[vir_js "browser.htmlFormElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLFormElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLFormElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLFormElement" hasBrand
+
+end HTMLFormElement
+
+namespace HTMLImageElement
+
+/-- Native protocol operation `browser.htmlImageElement.hasBrand`. -/
+@[vir_js "browser.htmlImageElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLImageElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLImageElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLImageElement" hasBrand
+
+end HTMLImageElement
 
 namespace HTMLInputElement
 
@@ -676,6 +702,40 @@ opaque setChecked
     (checked : Bool) :
     DomM Unit
 
+/-- Native getter `HTMLInputElement.selectionEnd`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18943). -/
+@[vir_js "browser.htmlInputElement.getSelectionEnd"]
+opaque getSelectionEnd
+    (htmlInputElement : @& HTMLInputElement) :
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Float))
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18943). -/
+@[vir_js "browser.htmlInputElement.setSelectionEnd"]
+opaque setSelectionEnd
+    (htmlInputElement : @& HTMLInputElement)
+    (selectionEnd : Float) :
+    DomM Unit
+
+/-- Native getter `HTMLInputElement.selectionStart`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18949). -/
+@[vir_js "browser.htmlInputElement.getSelectionStart"]
+opaque getSelectionStart
+    (htmlInputElement : @& HTMLInputElement) :
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Float))
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18949). -/
+@[vir_js "browser.htmlInputElement.setSelectionStart"]
+opaque setSelectionStart
+    (htmlInputElement : @& HTMLInputElement)
+    (selectionStart : Float) :
+    DomM Unit
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Leaves out the optional `direction?: SelectionDirection`, so JavaScript applies its default. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L19066). -/
+@[vir_js "browser.htmlInputElement.setSelectionRange"]
+opaque setSelectionRange
+    (htmlInputElement : @& HTMLInputElement)
+    (start : Float)
+    («end» : Float) :
+    DomM Unit
+
 /-- Native getter `HTMLInputElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18993). -/
 @[vir_js "browser.htmlInputElement.getValue"]
 opaque getValue
@@ -689,16 +749,15 @@ opaque setValue
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native protocol operation `browser.htmlInputElement.cast`. -/
-@[vir_js "browser.htmlInputElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.htmlInputElement.hasBrand`. -/
+@[vir_js "browser.htmlInputElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable HTMLInputElement)
+    DomM (Bool)
 
 /-- Checks the native `HTMLInputElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLInputElement where
-  expected := "HTMLInputElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLInputElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLInputElement" hasBrand
 
 end HTMLInputElement
 
@@ -719,29 +778,129 @@ opaque setTabIndex
 
 end HTMLOrSVGElement
 
+namespace HTMLVideoElement
+
+/-- Native protocol operation `browser.htmlVideoElement.hasBrand`. -/
+@[vir_js "browser.htmlVideoElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLVideoElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLVideoElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLVideoElement" hasBrand
+
+end HTMLVideoElement
+
 namespace Internal
 
-/-- Native protocol operation `browser.element.appendChild`. -/
+/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
+@[vir_js "browser.domTokenList.toggle"]
+opaque toggle
+    (tokenList : @& DOMTokenList)
+    (token : @& Lean.Vir.Js.String) :
+    DomM (Bool)
+
+/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError DOMException for an invalid tag name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
+@[vir_js "browser.document.createElement"]
+opaque createElement
+    (document : @& Document)
+    (tagName : @& Lean.Vir.Js.String) :
+    DomM (Element)
+
+/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError or NamespaceError DOMException for an invalid qualified name or namespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
+@[vir_js "browser.document.createElementNS"]
+opaque createElementNS
+    (document : @& Document)
+    (namespaceURI : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+    (qualifiedName : @& Lean.Vir.Js.String) :
+    DomM (Element)
+
+/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
+@[vir_js "browser.document.querySelector"]
+opaque querySelectorInDocument
+    (document : @& Document)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
+@[vir_js "browser.document.querySelectorAll"]
+opaque querySelectorAllInDocument
+    (document : @& Document)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.NodeList (Element))
+
+/-- Specialization policy: The general string selector returns the exact matching Element or null. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13666). -/
+@[vir_js "browser.element.closest"]
+opaque closest
+    (element : @& Element)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Native method `Element.insertAdjacentHTML`. Throws a NoModificationAllowedError DOMException for a position beside an element that has no parent or is the root of a document, a SyntaxError DOMException for invalid markup in an XML document, or a TypeError when Trusted Types enforcement rejects the string. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13785). -/
+@[vir_js "browser.element.insertAdjacentHTML"]
+opaque insertAdjacentHTML
+    (element : @& Element)
+    (position : @& Lean.Vir.Js.String)
+    (string : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
+@[vir_js "browser.element.querySelector"]
+opaque querySelectorInElement
+    (element : @& Element)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable (Element))
+
+/-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. Throws a SyntaxError DOMException for an invalid selector. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
+@[vir_js "browser.element.querySelectorAll"]
+opaque querySelectorAllInElement
+    (element : @& Element)
+    (selectors : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.NodeList (Element))
+
+/-- Native protocol operation `browser.document.typeError`. -/
+@[vir_js "browser.document.typeError"]
+opaque typeError
+    (message : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Error)
+
+/-- Native protocol operation `browser.element.appendChild`. Throws a HierarchyRequestError DOMException for an invalid tree change. -/
 @[vir_js "browser.element.appendChild"]
 opaque appendChild
     (parent : @& DOMNode)
     (child : @& DOMNode) :
     DomM (DOMNode)
 
-/-- Native protocol operation `browser.node.removeChild`. -/
+/-- Native protocol operation `browser.node.removeChild`. Throws a NotFoundError DOMException when the node is not a child. -/
 @[vir_js "browser.node.removeChild"]
 opaque removeChild
     (parent : @& DOMNode)
     (child : @& DOMNode) :
     DomM (DOMNode)
 
-/-- Native protocol operation `browser.node.insertBefore`. -/
+/-- Native protocol operation `browser.node.insertBefore`. Throws a HierarchyRequestError DOMException for an invalid tree change, or a NotFoundError DOMException when the reference node is not a child. -/
 @[vir_js "browser.node.insertBefore"]
 opaque insertBefore
     (parent : @& DOMNode)
     (child : @& DOMNode)
     (before : @& Lean.Vir.Js.Nullable DOMNode) :
     DomM (DOMNode)
+
+/-- Native protocol operation `browser.domTokenList.toggleForce`. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. -/
+@[vir_js "browser.domTokenList.toggleForce"]
+opaque toggleForce
+    (tokenList : @& DOMTokenList)
+    (token : @& Lean.Vir.Js.String)
+    (force : Bool) :
+    DomM (Bool)
+
+/-- Native protocol operation `browser.domStringMap.delete`. -/
+@[vir_js "browser.domStringMap.delete"]
+opaque deleteDatasetEntry
+    (map : @& DOMStringMap)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Bool)
 
 end Internal
 
@@ -757,16 +916,15 @@ end SVGAnimatedRect
 
 namespace SVGElement
 
-/-- Native protocol operation `browser.svgElement.cast`. -/
-@[vir_js "browser.svgElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.svgElement.hasBrand`. -/
+@[vir_js "browser.svgElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable SVGElement)
+    DomM (Bool)
 
 /-- Checks the native `SVGElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGElement where
-  expected := "SVGElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGElement :=
+  Lean.Vir.Js.Cast.ofPredicate "SVGElement" hasBrand
 
 end SVGElement
 
@@ -778,18 +936,31 @@ opaque getBBox
     (svgGraphicsElement : @& SVGGraphicsElement) :
     DomM (SVGRect)
 
-/-- Native protocol operation `browser.svgGraphicsElement.cast`. -/
-@[vir_js "browser.svgGraphicsElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.svgGraphicsElement.hasBrand`. -/
+@[vir_js "browser.svgGraphicsElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable SVGGraphicsElement)
+    DomM (Bool)
 
 /-- Checks the native `SVGGraphicsElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGGraphicsElement where
-  expected := "SVGGraphicsElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGGraphicsElement :=
+  Lean.Vir.Js.Cast.ofPredicate "SVGGraphicsElement" hasBrand
 
 end SVGGraphicsElement
+
+namespace SVGImageElement
+
+/-- Native protocol operation `browser.svgImageElement.hasBrand`. -/
+@[vir_js "browser.svgImageElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `SVGImageElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGImageElement :=
+  Lean.Vir.Js.Cast.ofPredicate "SVGImageElement" hasBrand
+
+end SVGImageElement
 
 namespace SVGRect
 
@@ -827,16 +998,15 @@ opaque getViewBox
     (svgsvgElement : @& SVGSVGElement) :
     DomM (SVGAnimatedRect)
 
-/-- Native protocol operation `browser.svgSvgElement.cast`. -/
-@[vir_js "browser.svgSvgElement.cast"]
-private opaque castRaw
+/-- Native protocol operation `browser.svgSvgElement.hasBrand`. -/
+@[vir_js "browser.svgSvgElement.hasBrand"]
+private opaque hasBrand
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable SVGSVGElement)
+    DomM (Bool)
 
 /-- Checks the native `SVGSVGElement` brand; the result keeps the exact JavaScript value. -/
-@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGSVGElement where
-  expected := "SVGSVGElement"
-  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGSVGElement :=
+  Lean.Vir.Js.Cast.ofPredicate "SVGSVGElement" hasBrand
 
 end SVGSVGElement
 

@@ -170,7 +170,7 @@ variable [∀ i, SMul R (G i)] [SMul R C]
 variable [∀ i j h, MulActionHomClass (T h) R (G i) (G j)] [∀ i, MulActionHomClass (H i) R (G i) C]
 
 @[to_additive] instance : SMul R (DirectLimit G f) where
-  smul r := map _ _ (fun _ ↦ (r • ·)) fun _ _ _ ↦ map_smul _ r
+  sMul r := map _ _ (fun _ ↦ (r • ·)) fun _ _ _ ↦ map_smul _ r
 
 @[to_additive] theorem smul_def (i x) (r : R) : r • ⟦⟨i, x⟩⟧ = (⟦⟨i, r • x⟩⟧ : DirectLimit G f) :=
   rfl

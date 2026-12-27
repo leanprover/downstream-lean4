@@ -1382,7 +1382,7 @@ set_option pp.explicit true in
 section SMul
 /-! Check that we have initialized `simps` correctly for `smul`/`vadd`. -/
 @[simps] instance smul_bool : SMul Bool Bool where
-  smul _ b := b
+  sMul _ b := b
 
 example (b₁ b₂ : Bool) : b₁ • b₂ = b₂ := by simp
 

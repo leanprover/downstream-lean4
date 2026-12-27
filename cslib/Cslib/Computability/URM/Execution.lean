@@ -255,7 +255,7 @@ def ProgramEquiv (p q : Program) : Prop :=
   ∀ inputs : List ℕ, eval p inputs = eval q inputs
 
 /-- Program equivalence is an equivalence relation. -/
-theorem ProgramEquiv.equivalence : Equivalence ProgramEquiv where
+theorem ProgramEquiv.equivalence : Std.Equiv ProgramEquiv where
   refl := fun _ _ => rfl
   symm := fun h inputs => (h inputs).symm
   trans := fun h₁ h₂ inputs => (h₁ inputs).trans (h₂ inputs)

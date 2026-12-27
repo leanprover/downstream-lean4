@@ -611,8 +611,8 @@ alias ordConnected_setOf_eball_subset := ordConnected_setOfPred_eball_subset
 /-- Relation “two points are at a finite edistance” is an equivalence relation. -/
 @[instance_reducible]
 def edistLtTopSetoid : Setoid X where
-  r x y := edist x y < ⊤
-  iseqv :=
+  Rel x y := edist x y < ⊤
+  equiv :=
     { refl x := by rw [edist_self]; exact ENNReal.coe_lt_top
       symm h := by rwa [edist_comm]
       trans hxy hyz := lt_of_le_of_lt (edist_triangle _ _ _) (ENNReal.add_lt_top.2 ⟨hxy, hyz⟩) }

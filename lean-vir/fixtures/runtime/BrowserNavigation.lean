@@ -1,7 +1,7 @@
 /- Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0. -/
 module
 
-public import Vir.Browser
+public import Vir.UI
 public meta import Vir.Attributes
 
 public section
@@ -35,7 +35,7 @@ open scoped Lean.Vir.Js
   let listener ← EventListener.ofLean fun event => do
     let some event ← event.as? PopStateEvent | return
     notify.callVoid (← event.getState)
-  EventTarget.addEventListener (← Window.current) (← js#"popstate") listener
+  (← Window.current).addEventListenerHandle "popstate" listener
   return listener
 
 inductive LocationWrite where
@@ -98,9 +98,100 @@ inductive LocationWrite where
 @[vir_export] def onSettled (promise : Js.Promise Js.Any)
     (fulfilled rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
   DomM.onSettled promise (fun value => fulfilled.callVoid value)
-    (fun reason => rejected.callVoid reason)
+    (fun error => do rejected.callVoid (← error.toJs))
+
+@[vir_export] def onSettledWithSignal (promise : Js.Promise Js.Any)
+    (signal : AbortSignal)
+    (fulfilled rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
+  DomM.onSettled promise (signal := signal)
+    (fun value => fulfilled.callVoid value)
+    (fun error => do rejected.callVoid (← error.toJs))
+
+@[vir_export] def onSettledThrowing (promise : Js.Promise Js.Any)
+    (signal : Option AbortSignal) (throwFromFulfilled : Bool)
+    (thrown : Js.Any) (rejected : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
+  DomM.onSettled promise (signal := signal)
+    (fun _ => if throwFromFulfilled then throw (.js thrown) else pure ())
+    (fun error => do
+      rejected.callVoid (← error.toJs)
+      if !throwFromFulfilled then throw (.js thrown))
 
 @[vir_export] def makeAction (callback : Js.Function0 Unit) : DomM (Js.Function0 Unit) :=
   DomM.domAction (Js.Function.call0Void callback)
+
+@[vir_export] def addEscapeLayer (signal : AbortSignal) (preventDefault : Bool)
+    (allowEscape : Bool) (onDismiss : Js.Function1 Js.String Unit) : DomM (Js.Function0 Unit) := do
+  let doc ← Document.current
+  let layer ← UI.addDismissLayer doc signal (fun
+      | .escape event => do
+        if preventDefault then event.preventDefault
+        onDismiss.callVoid (← js#"escape")
+      | .outside _ => do onDismiss.callVoid (← js#"outside"))
+    (onEscape := fun _ => pure allowEscape)
+  DomM.domAction layer.remove
+
+@[vir_export] def addOutsideLayer (signal : AbortSignal) (container : Element)
+    (focusTarget : Js.Nullable HTMLElement)
+    (onDismiss : Js.Function1 Js.String Unit) : DomM (Js.Function0 Unit) := do
+  let doc ← Document.current
+  let layer ← UI.addDismissLayer doc signal (fun
+      | .escape _ => do
+        if let some target := Js.Nullable.toOption focusTarget then target.focus
+        onDismiss.callVoid (← js#"escape")
+      | .outside _ => do onDismiss.callVoid (← js#"outside"))
+    (onOutside := fun event => do
+      let some target ← (← event.getTarget).as? Element | return false
+      return !(← DOMNode.contains container target))
+  DomM.domAction layer.remove
+
+@[vir_export] def addAbortDuringLayer (controller : AbortController) (onEscapeTrigger : Bool)
+    (onDismiss : Js.Function0 Unit) : DomM (Js.Function0 Unit) := do
+  let doc ← Document.current
+  let layer ← UI.addDismissLayer doc (← controller.getSignal) (fun _ => onDismiss.callVoid)
+    (onEscape := fun _ => do
+      if onEscapeTrigger then controller.abort
+      return onEscapeTrigger)
+    (onOutside := fun _ => do
+      if !onEscapeTrigger then controller.abort
+      return !onEscapeTrigger)
+  DomM.domAction layer.remove
+
+@[vir_export] def addSelfRemoveLayer (signal : AbortSignal) (onEscapeTrigger : Bool)
+    (onDismiss : Js.Function0 Unit) : DomM (Js.Function0 Unit) := do
+  let doc ← Document.current
+  let handleRef ← RuntimeRef.new (none : Option UI.DismissLayer)
+  let layer ← UI.addDismissLayer doc signal (fun _ => onDismiss.callVoid)
+    (onEscape := fun _ => do
+      if onEscapeTrigger then
+        if let some h ← handleRef.get then h.remove
+      return onEscapeTrigger)
+    (onOutside := fun _ => do
+      if !onEscapeTrigger then
+        if let some h ← handleRef.get then h.remove
+      return !onEscapeTrigger)
+  handleRef.set (some layer)
+  DomM.domAction layer.remove
+
+@[vir_export] def addThrowingLayer (signal : AbortSignal) (throwInPredicate : Bool)
+    (focusTarget : Js.Nullable HTMLElement)
+    (onDismiss : Js.Function1 Js.String Unit) : DomM (Js.Function0 Unit) := do
+  let doc ← Document.current
+  let shouldThrow ← RuntimeRef.new true
+  let layer ← UI.addDismissLayer doc signal (fun
+      | .escape _ => do
+        if let some target := Js.Nullable.toOption focusTarget then target.focus
+        if !throwInPredicate && (← shouldThrow.get) then
+          shouldThrow.set false
+          throw (.new "dismiss boom")
+        onDismiss.callVoid (← js#"escape")
+      | .outside _ => do onDismiss.callVoid (← js#"outside"))
+    (onEscape := fun _ => do
+      if throwInPredicate && (← shouldThrow.get) then
+        shouldThrow.set false
+        if let some target := Js.Nullable.toOption focusTarget then target.focus
+        throw (.new "predicate boom")
+      return true)
+    (onOutside := fun _ => pure true)
+  DomM.domAction layer.remove
 
 end Vir.Fixtures.BrowserNavigation

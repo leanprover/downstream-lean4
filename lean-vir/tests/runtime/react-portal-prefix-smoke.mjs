@@ -37,28 +37,31 @@ try {
   const pkg = join(directory, "portal.irpkg");
   const source = fileURLToPath(new URL("../../fixtures/runtime/ReactPortalPrefix.lean", import.meta.url));
   await generateIrPackage("ReactPortalPrefix", source, pkg, "marked");
-  const [packageBytes, bundle] = await Promise.all([
-    readFile(pkg),
-    build({
-      entryPoints: [fileURLToPath(new URL("../browser/react-portal-prefix-entry.js", import.meta.url))],
-      bundle: true, write: false, format: "iife", globalName: "virReactPortal",
-      platform: "browser", target: "chrome120",
-      define: { "process.env.NODE_ENV": JSON.stringify("development") },
-    }),
+  const bundle = (mode, globalName) => build({
+    entryPoints: [fileURLToPath(new URL("../browser/react-portal-prefix-entry.js", import.meta.url))],
+    bundle: true, write: false, format: "iife", globalName,
+    platform: "browser", target: "chrome120",
+    define: { "process.env.NODE_ENV": JSON.stringify(mode) },
+  });
+  const [packageBytes, development, production] = await Promise.all([
+    readFile(pkg), bundle("development", "virReactPortal"), bundle("production", "virProduction"),
   ]);
   chromium = await launchChromium();
   cdp = await openChromiumPage(chromium);
   await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await cdp.send("Runtime.addBinding", { name: "dragSelection" });
-  await evaluate(cdp, bundle.outputFiles[0].text + "\nvoid 0;");
+  for (const build of [development, production]) {
+    await evaluate(cdp, build.outputFiles[0].text + "\nvoid 0;");
+  }
   for (const profile of [wasmPublicFile, wasmDevPublicFile]) {
     const wasm = await readFile(new URL("../../web/public/" + profile, import.meta.url));
     const check = evaluate(cdp, `(async () => {
       const bytes = encoded => Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
       try {
-        await virReactPortal.checkPortalPrefix(
-          bytes("${wasm.toString("base64")}"), bytes("${packageBytes.toString("base64")}")
-        );
+        const wasm = bytes("${wasm.toString("base64")}"), pkg = bytes("${packageBytes.toString("base64")}");
+        await virProduction.checkAttachmentReplay(wasm, pkg);
+        await virReactPortal.checkAttachmentReplay(wasm, pkg);
+        await virReactPortal.checkPortalPrefix(wasm, pkg);
         return { ok: true };
       } catch (error) { return { ok: false, error: error.stack ?? String(error) }; }
     })()`);

@@ -137,7 +137,7 @@ unchanged. This agrees with the Unicode case folding algorithm for ASCII charact
 abbrev caseFoldAsciiOnly := Char.toLower
 
 /--
-Bool-valued comparison of two `Char`s for *ASCII*-case insensitive equality.
+Bool-valued comparison of two `Char`s for _ASCII_-case insensitive equality.
 
 ```
 #eval beqCaseInsensitiveAsciiOnly 'a' 'A' -- true
@@ -151,7 +151,7 @@ Bool-valued comparison of two `Char`s for *ASCII*-case insensitive equality.
 def beqCaseInsensitiveAsciiOnly (c₁ c₂ : Char) : Bool :=
   c₁.caseFoldAsciiOnly == c₂.caseFoldAsciiOnly
 
-theorem beqCaseInsensitiveAsciiOnly.eqv : Equivalence (beqCaseInsensitiveAsciiOnly · ·) := {
+theorem beqCaseInsensitiveAsciiOnly.eqv : Std.Equiv (beqCaseInsensitiveAsciiOnly · ·) := {
   refl _ := BEq.rfl
   trans _ _ := by simp_all [beqCaseInsensitiveAsciiOnly]
   symm := by simp_all [beqCaseInsensitiveAsciiOnly]}

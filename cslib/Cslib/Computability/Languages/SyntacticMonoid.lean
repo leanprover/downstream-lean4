@@ -34,14 +34,14 @@ open Cslib.Language FreeMonoid
 /-- Converting a (two-sided) congruence `c` on finite words to a congruence relation
 on the (multiplicative) free monoid. -/
 def Congruence.toCon [c : Congruence α] : Con (FreeMonoid α) where
-  r x y := c.r x.toList y.toList
-  iseqv.refl _ := c.iseqv.refl _
-  iseqv.symm := c.iseqv.symm
-  iseqv.trans := c.iseqv.trans
+  Rel x y := c.Rel x.toList y.toList
+  equiv.refl _ := c.equiv.refl _
+  equiv.symm := c.equiv.symm
+  equiv.trans := c.equiv.trans
   mul' {w x y z} h_wx h_yz := by
-    have h_wyxy : c.r (w * y).toList (x * y).toList := c.right_cov.elim y.toList h_wx
-    have h_xyxz : c.r (x * y).toList (x * z).toList := c.left_cov.elim x.toList h_yz
-    exact c.iseqv.trans h_wyxy h_xyxz
+    have h_wyxy : c.Rel (w * y).toList (x * y).toList := c.right_cov.elim y.toList h_wx
+    have h_xyxz : c.Rel (x * y).toList (x * z).toList := c.left_cov.elim x.toList h_yz
+    exact c.equiv.trans h_wyxy h_xyxz
 
 /-- The syntactic monoid of a language `l` is the quotient of the free monoid
 by the Myhill congruence of `l`. -/

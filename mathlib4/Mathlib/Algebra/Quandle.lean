@@ -591,12 +591,12 @@ theorem PreEnvelGroupRel.trans {R : Type u} [Rack R] {a b c : PreEnvelGroup R} :
   | ⟨rab⟩, ⟨rbc⟩ => (rab.trans rbc).rel
 
 instance PreEnvelGroup.setoid (R : Type*) [Rack R] : Setoid (PreEnvelGroup R) where
-  r := PreEnvelGroupRel R
-  iseqv := by
-    constructor
-    · apply PreEnvelGroupRel.refl
-    · apply PreEnvelGroupRel.symm
-    · apply PreEnvelGroupRel.trans
+  Rel := PreEnvelGroupRel R
+  equiv :=
+    { refl := fun _ => PreEnvelGroupRel.refl
+      symm := PreEnvelGroupRel.symm
+      trans := PreEnvelGroupRel.trans }
+
 /-- The universal enveloping group for the rack R.
 -/
 def EnvelGroup (R : Type*) [Rack R] :=
@@ -676,7 +676,7 @@ def toEnvelGroup.map {R : Type*} [Rack R] {G : Type*} [Group G] :
           toEnvelGroup.mapAux.well_def f hab
       map_one' := by
         change Quotient.liftOn ⟦Rack.PreEnvelGroup.unit⟧ (toEnvelGroup.mapAux f) _ = 1
-        simp only [Quotient.lift_mk, mapAux]
+        simp [mapAux]
       map_mul' := fun x y =>
         Quotient.inductionOn₂ x y fun x y => by
           change Quotient.liftOn ⟦mul x y⟧ (toEnvelGroup.mapAux f) _ = _

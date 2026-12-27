@@ -105,7 +105,7 @@ theorem Coprime.lcm_eq_mul {m n : ℕ} (h : Coprime m n) : lcm m n = m * n := by
   rw [← one_mul (lcm m n), ← h.gcd_eq_one, gcd_mul_lcm]
 
 instance Coprime.stdSymm : Std.Symm Coprime where
-  symm _ _ := Coprime.symm
+  symm := Coprime.symm
 
 @[deprecated (since := "2026-06-10")] alias Coprime.symmetric := Coprime.stdSymm
 

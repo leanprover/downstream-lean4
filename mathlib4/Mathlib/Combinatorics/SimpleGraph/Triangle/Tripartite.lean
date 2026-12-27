@@ -69,7 +69,7 @@ instance rel_irrefl : Std.Irrefl (Rel t) where
   irrefl _x hx := nomatch hx
 
 instance rel_symm : Std.Symm (Rel t) where
-  symm x y h := by cases h <;> constructor <;> assumption
+  symm h := by cases h <;> constructor <;> assumption
 
 /-- The tripartite-from-triangles graph. Two vertices are related iff there exists a triangle index
 containing them both. -/

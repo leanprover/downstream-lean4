@@ -104,7 +104,7 @@ local notation "∞" => XWithInfinity.infinity
 local notation "SX'" => Equiv.Perm X'
 
 instance : SMul B X' where
-  smul b x :=
+  sMul b x :=
     match x with
     | fromCoset y => fromCoset ⟨b • y, by
           rw [← y.property.choose_spec, leftCoset_assoc]
@@ -116,7 +116,7 @@ theorem mul_smul (b b' : B) (x : X') : (b * b') • x = b • b' • x :=
   match x with
   | fromCoset y => by
     change fromCoset _ = fromCoset _
-    simp only [leftCoset_assoc]
+    simp [leftCoset_assoc]
   | ∞ => rfl
 
 theorem one_smul (x : X') : (1 : B) • x = x :=

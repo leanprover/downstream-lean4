@@ -100,7 +100,7 @@ theorem _root_.Matrix.isAdjMatrix_reindex_iff [Zero α] [One α] {f : V ≃ W} :
 @[simps]
 def toGraph [MulZeroOneClass α] [Nontrivial α] (h : IsAdjMatrix A) : SimpleGraph V where
   Adj i j := A i j = 1
-  symm.symm i j hij := by rwa [h.symm.apply i j]
+  symm.symm {i j} hij := by rwa [h.symm.apply i j]
 
 set_option backward.isDefEq.respectTransparency.types false in
 instance [MulZeroOneClass α] [Nontrivial α] [DecidableEq α] (h : IsAdjMatrix A) :
@@ -409,7 +409,7 @@ theorem adjMatrix_pow_apply_eq_card_walk [DecidableEq V] [Semiring α] (n : ℕ)
       rw [Function.onFun, disjoint_iff_inf_le]
       intro p hp
       simp only [mem_inter, mem_map] at hp
-      obtain ⟨⟨px, _, rfl⟩, ⟨py, hpy, hp⟩⟩ := hp
+      obtain ⟨⟨px, -, rfl⟩, ⟨py, hpy, hp⟩⟩ := hp
       cases hp
       simp at hxy
 

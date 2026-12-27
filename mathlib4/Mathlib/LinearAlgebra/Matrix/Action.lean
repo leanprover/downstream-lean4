@@ -27,7 +27,7 @@ variable [Fintype n] [DecidableEq n] [Semiring R]
 section mulVec
 
 instance : Module (Matrix n n R) (n → R) where
-  smul := mulVec
+  sMul := mulVec
   one_smul := one_mulVec
   mul_smul _ _ _ := (mulVec_mulVec _ _ _).symm
   zero_smul := zero_mulVec
@@ -56,7 +56,7 @@ end mulVec
 section vecMul
 
 instance : Module (Matrix n n R)ᵐᵒᵖ (n → R) where
-  smul A v := v ᵥ* A.unop
+  sMul A v := v ᵥ* A.unop
   one_smul := Matrix.vecMul_one
   mul_smul _ _ _ := (vecMul_vecMul _ _ _).symm
   zero_smul := vecMul_zero

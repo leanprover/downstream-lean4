@@ -64,7 +64,7 @@ theorem inner_eq_zero_symm {x y : E} : ⟪x, y⟫ = 0 ↔ ⟪y, x⟫ = 0 := by
   exact star_eq_zero
 
 instance {ι : Sort*} (v : ι → E) : Std.Symm fun i j => ⟪v i, v j⟫ = 0 where
-  symm _ _ := inner_eq_zero_symm.1
+  symm := inner_eq_zero_symm.1
 
 theorem inner_self_im (x : E) : im ⟪x, x⟫ = 0 := by
   rw [← @ofReal_inj 𝕜, im_eq_conj_sub]; simp
@@ -275,7 +275,7 @@ theorem parallelogram_law {x y : E} : ⟪x + y, x + y⟫ + ⟪x - y, x - y⟫ = 
   simp only [inner_add_add_self, inner_sub_sub_self]
   ring
 
-/-- **Cauchy–Schwarz inequality**. -/
+/-- *Cauchy–Schwarz inequality*. -/
 @[wikidata Q190546]
 theorem inner_mul_inner_self_le (x y : E) : ‖⟪x, y⟫‖ * ‖⟪y, x⟫‖ ≤ re ⟪x, x⟫ * re ⟪y, y⟫ :=
   letI : PreInnerProductSpace.Core 𝕜 E := PreInnerProductSpace.toCore

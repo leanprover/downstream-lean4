@@ -84,7 +84,7 @@ variable [IsStableUnderPrecomp r] [IsStableUnderPostcomp r]
 lemma compClosure_iff_self {X Y : C} (f g : X ⟶ Y) :
     CompClosure r f g ↔ r f g := by
   refine ⟨?_, CompClosure.of⟩
-  rintro ⟨_, _, _, _, _, _, h⟩
+  rintro ⟨_, _, -, _, _, -, h⟩
   exact HomRel.comp_left _ (HomRel.comp_right _ h)
 
 @[simp]
@@ -92,7 +92,7 @@ theorem compClosure_eq_self :
     CompClosure r = r := by
   dsimp [HomRel]
   ext
-  simp only [compClosure_iff_self]
+  simp [compClosure_iff_self]
 
 end
 
@@ -103,7 +103,7 @@ from left and right. -/
 class Congruence : Prop
     extends HomRel.IsStableUnderPrecomp r, HomRel.IsStableUnderPostcomp r where
   /-- `r` is an equivalence on every hom-set. -/
-  equivalence : ∀ {X Y}, _root_.Equivalence (@r X Y)
+  equivalence : ∀ {X Y}, Std.Equiv (@r X Y)
 
 /-- For `F : C ⥤ D`, `F.homRel` is a congruence. -/
 instance Functor.congruence_homRel {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) :
@@ -216,7 +216,7 @@ protected theorem sound {a b : C} {f₁ f₂ : a ⟶ b} (h : r f₁ f₂) :
 theorem functor_map_eq_iff [h : Congruence r] {X Y : C} (f f' : X ⟶ Y) :
     (functor r).map f = (functor r).map f' ↔ r f f' := by
   dsimp [functor]
-  rw [Equivalence.quot_mk_eq_iff, HomRel.compClosure_eq_self r]
+  rw [Std.Equiv.quot_mk_eq_iff, HomRel.compClosure_eq_self r]
   simpa only [HomRel.compClosure_eq_self r] using h.equivalence
 
 theorem functor_homRel_eq_compClosure_eqvGen {X Y : C} (f g : X ⟶ Y) :
@@ -257,7 +257,7 @@ theorem lift_unique (Φ : Quotient r ⥤ D) (hΦ : functor r ⋙ Φ = F) : Φ = 
   · rintro X
     dsimp [lift, Functor]
     congr
-  · rintro _ _ f
+  · rintro - - f
     dsimp [lift, Functor]
     refine Quot.inductionOn f fun _ ↦ ?_
     simp only [heq_eq_eq]

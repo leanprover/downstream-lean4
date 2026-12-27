@@ -9,10 +9,29 @@ import all Vir.Browser.Types
 import all Vir.Js.Types
 import all Vir.React.Types
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
+public meta import Lean.Elab.Command
+import Vir
+import BindingImports
 
 open Lean.Vir
 open Lean.Vir.Browser
 open scoped Lean.Vir.Js
+
+-- Importing the extensions must not add VIR policies to the binding namespaces.
+example : True := by
+  fail_if_success have _ := @React.Hooks.useDismiss
+  fail_if_success have _ := @React.Hooks.useFloating
+  fail_if_success have _ := @React.Hooks.useRovingFocus
+  fail_if_success have _ := @React.Hooks.useLeanRef
+  fail_if_success have _ := @React.Hooks.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Native.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Internal.useBrowserLayoutEffect
+  fail_if_success have _ := @Browser.Internal.addDismissLayer
+  fail_if_success have _ := @Browser.Internal.observeResizeUntilAbort
+  fail_if_success have _ := @Document.addDismissLayer
+  fail_if_success have _ := @Element.observeGeometry
+  trivial
 
 -- JSX literals need no Jsx scope and can be the final do-block action.
 example (label : Js.String) : React.ReactM React.Node := do
@@ -149,6 +168,10 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
+  let count ← UI.React.useLeanRef (0 : Nat)
+  React.Hooks.useEffect do
+    count.modify (· + 1)
+    return none
   jsx%{<div>{← Js.Tuple2.first state}</div>}
 
 -- Host-import proofs are checked in their telescope and excluded from JS args.
@@ -581,7 +604,7 @@ example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Functio
   let flag ← JsValue.ofBool active
   let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
   React.Hooks.useEffect setup (.ofJs deps)
-  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  UI.React.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
   let _ ← React.Hooks.useMemo tick deps
   let _ ← React.Hooks.useCallback tick deps
   pure ()
@@ -612,15 +635,15 @@ example (tick : Js.Function0 Unit) (native : React.EffectCallback)
   React.Hooks.useEffect (deps := ← deps#[tick]) do
     let id ← Timer.setInterval tick.callVoid 1000
     return Timer.clearInterval id
-  React.Hooks.useBrowserLayoutEffect do
+  UI.React.useBrowserLayoutEffect do
     tick.callVoid
     return none
   React.Hooks.useEffect fun signal => do
     unless ← signal.aborted do tick.callVoid
-  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+  Lean.Vir.UI.React.useBrowserLayoutEffect fun signal => do
     if ← signal.aborted then return
     tick.callVoid
-  React.Hooks.useBrowserLayoutEffect native xs
+  UI.React.useBrowserLayoutEffect native xs
   Lean.Vir.React.Hooks.useEffect native xs
 
 example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
@@ -665,6 +688,9 @@ example (s : Js.String) (n : Js Float) (b : Js Bool) : RuntimeM Js.String :=
 
 example (value : Js.Any) : RuntimeM (Option Js.String) := Js.cast? value
 example (value : Js.Any) : RuntimeM (Option (Js Float)) := Js.cast? value
+
+example (value : Js.UndefinedOr Element) : DomM (Option HTMLInputElement) :=
+  value.as? HTMLInputElement
 
 example (value : HTMLCanvasElement) : DOMNode := value
 
@@ -811,6 +837,12 @@ example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains 
 example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child
 example (parent : DOMNode) (child : HTMLElement) : DomM Bool := parent.contains child
 
+example (container : Element) (node : React.Node) (idPrefix : Js.String) : DomM React.Root := do
+  let _ ← React.Root.hydrate container node
+  let _ ← React.Root.hydrate container node (identifierPrefix := idPrefix)
+  React.Root.hydrate container node (identifierPrefix := idPrefix)
+    (onRecoverableError := some fun err => do discard <| err.toJs)
+
 -- Both branches share the native lifetime, including before callback entry.
 example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.String)
     (onReply : Js.Function1 Js.String Unit) (onError : Js.Function1 Js.Any Unit) :
@@ -819,7 +851,390 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   let _ ← Js.Promise.thenVoidWithRejection pending
     (← Js.Function.unlessAborted signal onReply)
     (← Js.Function.unlessAborted signal onError)
+  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ())
+  let _ ← DomM.onSettled pending (signal := signal) (fun _ => pure ()) (fun _ => pure ())
+  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
+
+example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit := do
+  let escOnly ← UI.addDismissLayer doc signal fun _ => pure ()
+  escOnly.remove
+  let popover ← UI.addDismissLayer doc signal (fun
+      | .escape event => event.preventDefault
+      | .outside _ => pure ())
+    (onOutside := fun event => do
+      let some target ← (← event.getTarget).as? Element | return false
+      return !(← DOMNode.contains panel target))
+  popover.remove
+
+example : True := by
+  fail_if_success have _ : UI.DismissLayer := ⟨pure ()⟩
+  trivial
+
+/-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
+
+example (response : Js.Promise Response) (render : Js.Any → DomM Unit) : DomM Unit := do
+  let data ← response.then fun r => do
+    if !(← r.getOk) then throw (.new "Request failed")
+    r.json
+  discard <| (← data.then render).catch fun e => do render (← e.toJs)
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) := p.then fun s => s.trim
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) : React.ReactM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) (el : Element) : DomM (Js.Promise Element) := do
+  let q ← p.then fun _ => return el
+  return q
+example (p : Js.Promise Js.String) (q : Js.Promise (Js.Promise Js.String)) :
+    DomM (Js.Promise Js.String) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (q : Js.UndefinedOr (Js.Promise Js.String)) :
+    DomM (Js.Promise (Js.UndefinedOr Js.String)) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (set : Js.Function1 Js.String Unit) :
+    RuntimeM (Js.Promise Js.Undefined) := p.then set.callVoid
+example [JsHandleView α] (p : Js.Promise α) (value : α) : RuntimeM (Js.Promise α) :=
+  p.catch fun _ => return value
+-- A callback that always throws keeps the promise's type.
+example (p : Js.Promise Js.String) (log : String → DomM Unit) : DomM (Js.Promise Js.String) := do
+  let q ← p.catch fun e => do
+    log (← e.message)
+    throw e
+  q.then fun s => s.trim
+-- So does one that always rejects.
+example (p : Js.Promise Js.String) (reason : Js.Any) : DomM (Js.Promise Js.String) :=
+  p.then fun _ => Js.Promise.reject reason
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) :=
+  p.catch fun e => do Js.Promise.reject (← e.toJs)
+-- And one that returns only `null` or `undefined`.
+example (p : Js.Promise (Js.Nullable Js.String)) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  p.catch fun _ => Js.Nullable.null
+example (p : Js.Promise (Js.UndefinedOr Js.String)) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.catch fun _ => Js.UndefinedOr.undefined
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.null
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.ofOption none
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.then fun _ => Js.UndefinedOr.undefined
+
+example (_p : Js.Promise Js.String) (_el : Element) : True := by
+  -- A Lean value needs a conversion.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.then fun _ => return "text"
+  -- The type names what the promise resolves to.
+  fail_if_success have _ : DomM (Js.Promise (Js Float)) := _p.then fun s => s.trim
+  fail_if_success have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => return _p
+  -- An inferred result cannot hide a nested promise either.
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => Js.Promise.reject _p
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Nullable (Js.Promise (Js.UndefinedOr Js.String)))) := _p.then fun _ => do
+      let job ← _p.then fun _ => Js.UndefinedOr.undefined
+      return Js.Nullable.ofJs job
+  -- `catch` must give a replacement of the promise's type.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.catch fun _ => pure ()
+  -- A `RuntimeM` callback cannot use the DOM, and none can use `IO`.
+  fail_if_success have _ : RuntimeM (Js.Promise Js.String) := _p.then fun _ => _el.getTagName
+  fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
+  trivial
+
+/-! `fetch` takes named options. Each argument accepts the JavaScript types TypeScript lists. -/
+
+example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
+  let headers ← Headers.create
+  headers.append (← js#"Content-Type") (← js#"application/json")
+  headers.set (← js#"Authorization") (← s!"Bearer {token}".toJs)
+  let params ← URLSearchParams.create
+  params.append (← js#"q") (← js#"lean")
+  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
+    (headers := headers) (signal := signal)
+    (credentials := .include) (cache := .noStore)
+  response.then fun r => r.json
+example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := do
+  let _ ← Blob.create (← js#[part])
+  let _ ← Blob.create (← js#[bytes])
+  let _ ← Blob.create (← js#[])
+  let parts : Js.Array BlobPart ← js#[part, bytes, blob]
+  Blob.create parts (type := ← js#"application/octet-stream")
+example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
+  fetch url (body := body) (headers := headers)
+example : DomM (Js.Promise Response) := do
+  let init ← js%{"method" := js#"POST"}
+  Fetch.fetchWithInit (← js#"/api/items") init
+example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
+    DomM (Js.Promise Response) :=
+  fetch url (body := if send then some text else none) (signal := signal)
+example (root : Element) : DomM Unit := do
+  let some form := Js.Nullable.toOption (← root.querySelector "form") | return
+  discard <| fetch (← js#"/upload") (method := .post) (body := ← FormData.ofForm form)
+
+example (_url : URL) (_el : Element) (_text : Js.String) : True := by
+  have _ := fetch _url (method := .post) (body := _text)
+  fail_if_success have _ := fetch _url (metod := .post)
+  fail_if_success have _ := fetch _url (method := _text)
+  fail_if_success have _ := fetch _url (method := .pach)
+  fail_if_success have _ := fetch _url (body := _el)
+  fail_if_success have _ := fetch _url (credentials := "include")
+  fail_if_success have _ := fetch _url (cache := .noSotre)
+  fail_if_success have _ := fetch _url (referrerPolicy := .never)
+  trivial
+
+-- Lean text, bytes and arrays are never copied to JavaScript implicitly, and
+-- ordinary constructors take JavaScript values rather than Lean containers.
+example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String) (_el : Element) : True := by
+  fail_if_success have _ := fetch _text
+  fail_if_success have _ := fetch _url (method := _text)
+  fail_if_success have _ := fetch _url (body := _text)
+  fail_if_success have _ := fetch _url (body := _bytes)
+  fail_if_success have _ := fetch _url (headers := #[(_text, _text)])
+  fail_if_success have _ := fetch _url (headers := [(_text, _text)])
+  fail_if_success have _ := fetch _url (integrity := _text)
+  fail_if_success have _ := fetch _url (referrer := _text)
+  fail_if_success have _ := Headers.create #[(_jsText, _jsText)]
+  fail_if_success have _ := URLSearchParams.create #[(_jsText, _jsText)]
+  fail_if_success have _ := Blob.create #[_jsText]
+  fail_if_success have _ : DomM Blob := do Blob.create (← js#[_text])
+  fail_if_success have _ := Blob.ofString _text (type := _text)
+  fail_if_success have _ := Blob.ofBytes _bytes (type := _text)
+  fail_if_success have _ : RequestTarget := ⟨Js.erase _el⟩
+  fail_if_success have _ : BlobPart := ⟨Js.erase _el⟩
+  fail_if_success have _ : BodyInit := ⟨Js.erase _el⟩
+  trivial
+
+-- Form fields take a string or a `Blob`. Only a `Blob` can have a file name.
+example (form : FormData) (name text : Js.String) (blob : Blob) : DomM Unit := do
+  form.append name text
+  form.set name blob
+  form.appendFile name blob (← js#"report.csv")
+example (_form : FormData) (_name _text : Js.String) (_el : Element) : True := by
+  fail_if_success have _ := _form.append _name _el
+  fail_if_success have _ := _form.appendFile _name _text _name
+  trivial
+
+example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  response.then fun r => do (← r.getHeaders).get (← js#"content-type")
+example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
+  discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
+
+/-! `(as := T)` names the view of a selector, as TypeScript's `querySelector<T>` does. -/
+
+example (doc : Document) (el : Element) (selector : Js.String) : DomM Unit := do
+  let _ : Js.Nullable HTMLInputElement ← doc.querySelector ".new-todo" (as := HTMLInputElement)
+  let _ : Js.Nullable HTMLFormElement ← el.querySelector selector (as := HTMLFormElement)
+  let _ : Js.NodeList HTMLAnchorElement ← el.querySelectorAll "nav a" (as := HTMLAnchorElement)
+  let _ : Js.Nullable HTMLElement ← el.closest "[data-id]" (as := HTMLElement)
+  -- The named view replaces the one of the tag.
+  let _ : Js.Nullable Element ← doc.querySelector "a" (as := Element)
+  let _ : Js.Nullable HTMLVideoElement ← doc.querySelector "#clip" (as := HTMLVideoElement)
+  let _ : Js.Nullable HTMLVideoElement ← doc.querySelector "video"
+  let _ : Js.Nullable SVGImageElement ← doc.querySelector "#logo" (as := SVGImageElement)
+  let _ : Js.Nullable HTMLFormElement ← doc.querySelector ".login" (as := _)
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable Element ← doc.querySelector ".new-todo"
+example (_doc : Document) (_el : Element) : True := by
+  -- Only an element can match, even if another type has a native check.
+  fail_if_success have _ := _doc.querySelector ".x" (as := Window)
+  fail_if_success have _ := _doc.querySelector ".x" (as := Js.String)
+  fail_if_success have _ := _doc.querySelector ".x" (as := MouseEvent)
+  fail_if_success have _ := _doc.querySelectorAll "p" (as := KeyboardEvent)
+  fail_if_success have _ := _el.closest ".x" (as := CustomEvent)
+  -- An array of elements is not itself an element.
+  fail_if_success have _ := _doc.querySelector ".x" (as := Js.NodeList Element)
+  trivial
+
+example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
+  el.insertAdjacentHTML .beforeend html
+  let classes ← el.getClassList
+  let _ ← classes.toggle (← js#"open")
+  classes.toggle (← js#"done") (force := done)
+example (_el : Element) (_html : Js.String) (_text : String) : True := by
+  fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
+  fail_if_success have _ := _el.insertAdjacentHTML .beforeend _text
+  trivial
+
+example (el : HTMLElement) (id : Js.String) : DomM (Option Js.String) := do
+  let dataset ← el.getDataset
+  dataset.set (← js#"itemId") id
+  dataset.delete (← js#"old")
+  (← dataset.get (← js#"itemId")).toOption
+
+example : DomM Unit := do
+  let storage ← (← Window.current).getLocalStorage
+  let some text := (← storage.getItem (← js#"todos")).toOption | return
+  storage.setItem (← js#"todos") (← Js.JSON.stringify (← Js.JSON.parse text))
+example (storage : Storage) (value : Js.Any) : DomM (Option Js.String) := do
+  if (← storage.getLength) == 0 then storage.clear
+  let some key := (← storage.key 0).toOption | return none
+  storage.removeItem key
+  (← Js.JSON.stringify? value).toOption
+example (_storage : Storage) (_key : Js.String) (_text : String) : True := by
+  fail_if_success have _ := _storage.setItem _key _text
+  trivial
+
+example (title : Js.String) (render : Js.String → DomM Unit) : DomM Bool := do
+  let target ← EventTarget.create
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    let some title ← (← ev.getDetail).as? Js.String | return
+    render title
+  let _ ← target.dispatchEvent (← Event.create (← js#"change") (bubbles := true))
+  target.dispatchEvent (← CustomEvent.create (← js#"todo-added") (detail := title))
+example (name : Js.String) (any : Js.Any) (value : Js.Object) (send : Bool) : DomM CustomEvent := do
+  let _ ← CustomEvent.create name
+  let _ ← CustomEvent.create name (detail := any)
+  let _ ← CustomEvent.create name (detail := ← js#"text")
+  CustomEvent.create name (detail := if send then some value else none) (cancelable := true)
+example (_name : Js.String) (_text : String) (_items : Array Js.String) : True := by
+  fail_if_success have _ := CustomEvent.create _name (detail := _text)
+  fail_if_success have _ := CustomEvent.create _name (detail := _items)
+  trivial
+example : RuntimeM Float := Js.Date.now
+
+/-! A TypeScript union accepts each of its arms directly, subclasses included,
+and passes the same JavaScript value. `as?` narrows it back. -/
+
+example (ctx : CanvasRenderingContext2D) (gradient : CanvasGradient) : DomM Unit := ctx.setFillStyle gradient
+example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle (← js#"#0f172a")
+example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) : DomM Unit := ctx.drawImage canvas 0 0
+example (element : HTMLElement) (hidden : Bool) : DomM Unit := do element.setHidden (← JsValue.ofBool hidden)
+example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenState.untilFound)
+example (link : HTMLAnchorElement) : NodeOrText := link
+example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
+
+-- `replaceChildren` takes an array of nodes, of strings, or of both. A mixed
+-- array needs its type, because the first element decides it otherwise.
+example (element : Element) (link : HTMLAnchorElement) : DomM Unit := do
+  element.replaceChildren (← js#[link])
+example (element : Element) (text : Js.String) : DomM Unit := do
+  element.replaceChildren (← js#[text, js#"more"])
+example (element : Element) (text : Js.String) (link : HTMLAnchorElement) : DomM Unit := do
+  let children : Js.Array NodeOrText ← js#[text, link]
+  element.replaceChildren children
+example (element : Element) : DomM Unit := do element.replaceChildren (← js#[])
+example (element : Element) : DomM Unit := do element.replaceChildren (← Js.Array.empty)
+example (element : Element) (nodes : Js.Array DOMNode) : DomM Unit := element.replaceChildren nodes
+
+example (_ctx : CanvasRenderingContext2D) (_canvas : HTMLCanvasElement) (_event : Event) : True := by
+  fail_if_success have _ := _ctx.setFillStyle _canvas
+  fail_if_success have _ := _ctx.drawImage _event 0 0
+  fail_if_success have _ : NodeOrText := _event
+  fail_if_success have _ : Js.Array Js.String → Js.Array CanvasStyle := fun _array => _array
+  trivial
+
+-- A mutable array never changes its element type. Otherwise a string pushed
+-- through the second view would be read back as a link through the first one.
+example (_element : Element) (_events : Js.Array Event) (_any : Js.Array Js.Any) : True := by
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array NodeOrText := fun _links => _links
+  fail_if_success have _ : Js.Array Js.String → Js.Array NodeOrText := fun _texts => _texts
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array Element := fun _links => _links
+  fail_if_success have _ : Js.Array NodeOrText → Js.Array DOMNode := fun _items => _items
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _events
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _any
+  fail_if_success have _ : NodeOrText.Item Event := inferInstance
+  trivial
+
+-- A coercion to a node can return another value, so it does not make an array of
+-- events a list of nodes. Each element of a typed array still goes through it.
+example (element : Element) (target : DOMNode) (_event : Event) (_events : Js.Array Event) : DomM Unit := by
+  letI : CoeOut Event DOMNode := ⟨fun _ => target⟩
+  fail_if_success exact element.replaceChildren _events
+  exact do
+    let children : Js.Array NodeOrText ← js#[_event]
+    element.replaceChildren children
+
+-- A library can declare that its own view extends a bound class.
+example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array Card) : DomM Unit :=
+  have : Js.Extends Card HTMLElement := .unsafeIntro
+  element.replaceChildren cards
+
+/-! A tag name literal gives the element's own view, as TypeScript's tag name maps
+do. Any other string gives an `Element`. -/
+
+abbrev svgNS := "http://www.w3.org/2000/svg"
+
+example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
+  let _ := (← (← doc.createElement "canvas").getContext2D).toOption
+  let _ : HTMLInputElement ← doc.createElement "input"
+  let _ : HTMLElement ← doc.createElement "button"
+  let _ : Element ← doc.createElement "my-widget"
+  let _ : Element ← doc.createElement "svg"
+  let _ : Element ← doc.createElement tag
+  let _ : Element ← doc.createElement name
+  let _ : Element ← doc.createElement (← js#"canvas")
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable SVGSVGElement ← root.querySelector "svg"
+  let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
+  let _ : Js.Nullable Element ← doc.querySelector "#plot"
+  let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+  let _ : Js.NodeList HTMLImageElement ← doc.querySelectorAll "img"
+  let _ : Js.NodeList SVGImageElement ← root.querySelectorAll "image"
+  let _ : Js.NodeList Element ← root.querySelectorAll ".item"
+  let _ : Js.NodeList Element ← root.querySelectorAll name
+  for input in ← root.querySelectorAll "input" do input.setValue name
+  for rect in ← root.getClientRects do discard <| rect.getWidth
+  let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
+  let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
+  let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
+  let _ : Element ← doc.createElementNS tag "svg"
+  let _ : Element ← doc.createElementNS (Js.Nullable.ofJs name) name
+  -- Without an expected type, null and a named namespace still give the right view.
+  let bare ← doc.createElementNS (← Js.Nullable.null) "name"
+  let _ : Element := bare
+  let bareJs ← doc.createElementNS (← Js.Nullable.null) name
+  let _ : Element := bareJs
+  let image ← doc.createElementNS svgNS "image"
+  let _ : SVGImageElement := image
+
+-- A loop also runs under a monad transformer.
+example (root : Element) : StateT Nat DomM Unit := do
+  for input in ← root.querySelectorAll "input" do
+    if ← input.hasAttribute (← js#"checked") then modify (· + 1)
+
+example (_doc : Document) : True := by
+  fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
+  fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
+  fail_if_success have _ := _doc.createElement 3
+  fail_if_success have _ : DomM (Js.NodeList HTMLImageElement) := _doc.querySelectorAll "canvas"
+  fail_if_success have _ : DomM SVGSVGElement := _doc.createElementNS "http://www.w3.org/2000/svg" "g"
+  trivial
+
+-- A library can give its own tag a view with a native check.
+example (Widget : Type) [JsHandleView Widget] [Js.Cast DomM Widget] (doc : Document) : DomM Widget :=
+  have : HTMLTag "my-widget" Widget := ⟨⟩
+  doc.createElement "my-widget"
+
+/-! An event name literal gives the listener's event type, as TypeScript's event
+maps do. A listener may also take a base type. -/
+
+example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal : AbortSignal)
+    (name : String) (general : Event → DomM Unit) (mouse : MouseEvent → DomM Unit)
+    (listener : EventListener) : DomM Unit := do
+  input.addEventListener "keydown" (signal := signal) fun ev => do
+    let _ ← ev.getKey
+    ev.preventDefault
+  input.addEventListener "click" fun ev => do let _ ← ev.getClientX
+  win.addEventListener "popstate" fun ev => do let _ ← ev.getState
+  target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
+  target.addEventListener "wheel" (passive := false) fun ev => ev.preventDefault
+  input.addEventListener "click" (once := true) (signal := signal) fun _ => pure ()
+  input.addEventListener "keydown" general
+  -- A function on `Event` makes an unannotated argument an `Event`.
+  input.addEventListener "keydown" fun ev => general ev
+  input.addEventListener "keydown" fun (ev : KeyboardEvent) => do
+    general ev
+    let _ ← ev.getKey
+  input.addEventListener "pointerup" mouse
+  input.addEventListener "input" fun (ev : Event) => ev.preventDefault
+  input.addEventListener "my-event" fun (ev : Event) => ev.preventDefault
+  input.addEventListener name fun (ev : Event) => ev.preventDefault
+  input.addEventListener (← js#"click") fun (ev : Event) => ev.preventDefault
+  input.addEventListenerHandle "click" listener
+  input.removeEventListener "click" listener
+
+example (_target : EventTarget) (_key : KeyboardEvent → DomM Unit) (_pointer : PointerEvent → DomM Unit)
+    (_listener : EventListener) : True := by
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _key
+  fail_if_success have _ : DomM Unit := _target.addEventListener "input" _key
+  fail_if_success have _ : DomM Unit := _target.addEventListener "keydwn" _key
+  -- Some browsers deliver a click as a MouseEvent.
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _pointer
+  fail_if_success have _ : DomM Unit := _target.addEventListener "click" _listener
+  trivial
 
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
 Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
@@ -852,4 +1267,141 @@ example : True := by
   fail_if_success have _ : React.ReactM Nat := IO.monoMsNow
   fail_if_success have _ : RuntimeM Unit := by unfold RuntimeM; exact IO.println "x"
   fail_if_success have _ : RuntimeM Unit := throw (IO.userError "x")
+  trivial
+
+/-! No coercion copies Lean data to JavaScript implicitly (Rule 1), and
+ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`,
+`Vir.React`, and `Vir.UI` take JavaScript types rather than Lean strings, byte arrays, or
+arrays unless their name states the conversion (Rule 2). See "API changes" in
+`CONTRIBUTING.md`. -/
+
+open Lean Meta in
+/-- Whether a type is (or wraps via `Option`, `Prod`, `Sum`, or `Subtype`) a
+costly Lean type in `deny`, after head reduction (`whnfR`). -/
+meta partial def hasCostlyHead (deny : Array Name) (type : Expr) : MetaM Bool := do
+  let ty ← whnfR type
+  if deny.any ty.getAppFn.isConstOf then return true
+  if ty.isAppOfArity ``Option 1 then
+    return ← hasCostlyHead deny ty.appArg!
+  if ty.isAppOfArity ``Prod 2 || ty.isAppOfArity ``Sum 2 then
+    if ← hasCostlyHead deny ty.appFn!.appArg! then return true
+    return ← hasCostlyHead deny ty.appArg!
+  if ty.isAppOfArity ``Subtype 2 then
+    return ← hasCostlyHead deny ty.appFn!.appArg!
+  return false
+
+open Lean Meta in
+/-- Targeted regression check: `Vir.*` coercions imported here whose source type
+contains a costly Lean head in `deny`. -/
+meta def coercionsFrom (deny : Array Name) : MetaM (Array Name) := do
+  let classes := #[``Coe, ``CoeOut, ``CoeTail, ``CoeHead, ``CoeDep, ``CoeOTC, ``CoeHTC, ``CoeHTCT, ``CoeT]
+  let env ← getEnv
+  let mut found := #[]
+  for (name, _) in (instanceExtension.getState env).instanceNames.toList do
+    let some module := env.getModuleIdxFor? name | continue
+    unless (`Vir).isPrefixOf env.header.moduleNames[module.toNat]! do continue
+    let some info := env.find? name | continue
+    let bad ← forallTelescopeReducing info.type fun _ type => do
+      unless classes.any type.isAppOf do return false
+      hasCostlyHead deny (type.getArg! 0)
+    if bad then found := found.push name
+  return found
+
+open Lean Meta in
+/-- Whether `s` begins with `prefixStr` followed by an uppercase ASCII letter
+(camelCase boundary, so `ofString` matches while `offset` does not). -/
+meta def hasCamelPrefix (s prefixStr : String) : Bool :=
+  match s.dropPrefix? prefixStr with
+  | some rest =>
+      match rest.front? with
+      | some c => c.isUpper
+      | none => false
+  | none => false
+
+open Lean Meta in
+/-- Whether a declaration name's last component explicitly states a Lean↔JS
+conversion (`of*`, `from*`, `toJs`, `decode*`, `encode*`). -/
+meta def hasExplicitConversionName (name : Name) : Bool :=
+  match name with
+  | .str _ s =>
+      hasCamelPrefix s "of" || hasCamelPrefix s "from" || s == "toJs" ||
+      s == "decode" || s == "decode?" || hasCamelPrefix s "decode" ||
+      s == "encode" || hasCamelPrefix s "encode"
+  | _ => false
+
+open Lean Meta in
+/-- Targeted regression check: public non-internal effectful declarations in
+`Vir.Js`, `Vir.Browser`, `Vir.React`, and `Vir.UI` that take an explicit parameter whose
+head (or `Option`/`Prod`/`Sum`/`Subtype` payload) is in `deny`. -/
+meta def effectfulParamsFrom (deny : Array Name) (allowExplicitName : Bool := true) :
+    MetaM (Array Name) := do
+  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React, `Vir.UI]
+  let effects := #[``RuntimeM, ``DomM, ``React.ReactM]
+  let env ← getEnv
+  let mut found := #[]
+  for i in [:env.header.moduleNames.size] do
+    let modName := env.header.moduleNames[i]!
+    unless scopes.any (·.isPrefixOf modName) do continue
+    for name in env.header.moduleData[i]!.constNames do
+      if isPrivateName name || name.isInternal then continue
+      let parts := name.components
+      if parts.any fun c => c == `Internal || c == `Construction || c == `Testing then continue
+      if allowExplicitName && hasExplicitConversionName name then continue
+      let some info := env.find? name | continue
+      if info.isCtor || info.isInductive then continue
+      let bad ← forallTelescope info.type fun args ret => do
+        let ret ← whnfR ret
+        unless effects.any ret.isAppOf do return false
+        for arg in args do
+          let decl ← arg.fvarId!.getDecl
+          if !decl.binderInfo.isExplicit then continue
+          if ← hasCostlyHead deny decl.type then return true
+        return false
+      if bad then found := found.push name
+  return found
+
+run_meta do
+  -- Positive control (Rule 1): verify the scan detects wrap-only `Vir` coercions.
+  let wrapped ← coercionsFrom #[``Js.String]
+  if wrapped.isEmpty then
+    throwError "coercionsFrom positive control matched no Vir coercions from Js.String"
+  let costly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Nat, ``Int, ``Lean.Json]
+  let found ← coercionsFrom costly
+  unless found.isEmpty do
+    throwError "these coercions convert Lean data implicitly (see CONTRIBUTING.md): {found}"
+  -- Positive control (Rule 2): verify camelCase naming and named-converter detection.
+  if hasExplicitConversionName `Lean.Vir.Browser.offsetWidth then
+    throwError "hasExplicitConversionName falsely exempted offsetWidth"
+  let explicitConverters ← effectfulParamsFrom #[``String, ``ByteArray, ``Array] (allowExplicitName := false)
+  for expected in #[``Blob.ofString, ``Blob.ofBytes, ``Js.Array.ofArray, ``Js.Uint8Array.ofBytes, ``Js.Object.Key.fromString] do
+    unless explicitConverters.contains expected do
+      throwError "effectfulParamsFrom positive control missed {expected}: {explicitConverters}"
+  let containerCostly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Lean.Json]
+  let badParams ← effectfulParamsFrom containerCostly (allowExplicitName := true)
+  unless badParams.isEmpty do
+    throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
+
+-- Worker, channel, port and event bindings are available from `Vir.Browser`.
+example (url : Js.String) (worker : Worker) (message : Js.Any)
+    (transfer : TransferList) (channel : MessageChannel) (port : MessagePort)
+    (event : Event) : DomM Unit := do
+  let _ ← Worker.createModule url
+  Worker.postMessage worker message
+  Worker.postMessageWithTransfer worker message transfer
+  Worker.terminate worker
+  let _ ← MessageChannel.getPort1 channel
+  let _ ← MessageChannel.getPort2 channel
+  MessagePort.start port
+  MessagePort.close port
+  match ← event.as? ErrorEvent with
+  | none => pure ()
+  | some error => discard <| ErrorEvent.getMessage error
+
+example (event : MessageEvent) : DomM Js.Any := MessageEvent.getData event
+
+-- Native views do not convert to other worker interfaces.
+example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := by
+  fail_if_success have : MessagePort := worker
+  fail_if_success have : Worker := port
+  fail_if_success have : DomM Unit := MessageEvent.getData event
   trivial

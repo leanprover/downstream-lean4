@@ -131,7 +131,7 @@ lemma not_isLink_of_notMem_edgeSet (he : e ∉ E(G)) : ¬ G.IsLink e x y :=
   mt IsLink.edge_mem he
 
 protected lemma IsLink.symm (h : G.IsLink e x y) : G.IsLink e y x :=
-  G.isLink_symm h.edge_mem |>.symm x y h
+  G.isLink_symm h.edge_mem |>.symm h
 
 @[grind →]
 lemma IsLink.left_mem (h : G.IsLink e x y) : x ∈ V(G) :=
@@ -324,7 +324,7 @@ protected lemma Adj.symm (h : G.Adj x y) : G.Adj y x :=
   ⟨_, h.choose_spec.symm⟩
 
 instance : Std.Symm G.Adj where
-  symm _ _ := Adj.symm
+  symm := Adj.symm
 
 lemma adj_comm (x y) : G.Adj x y ↔ G.Adj y x :=
   ⟨.symm, .symm⟩
@@ -383,7 +383,7 @@ def copy (G : Graph α β) {vertexSet : Set α} {edgeSet : Set β} {IsLink : β 
   IsLink := IsLink
   isLink_symm e he := by
     simp_rw [symm_def, ← hIsLink]
-    exact (G.isLink_symm <| hedgeSet ▸ he).symm
+    exact fun _ _ ↦ (G.isLink_symm <| hedgeSet ▸ he).symm
   eq_or_eq_of_isLink_of_isLink := by
     simp_rw [← hIsLink]
     exact G.eq_or_eq_of_isLink_of_isLink
@@ -451,7 +451,7 @@ lemma Compatible.symm (h : G.Compatible H) : H.Compatible G :=
   fun _ heH heG x y => (h heG heH x y).symm
 
 instance : Std.Symm (Compatible : Graph α β → Graph α β → Prop) where
-  symm _ _ := Compatible.symm
+  symm := Compatible.symm
 
 lemma IsLink.of_compatible (hGH : G.Compatible H) (heH : e ∈ E(H)) (h : G.IsLink e x y) :
     H.IsLink e x y :=

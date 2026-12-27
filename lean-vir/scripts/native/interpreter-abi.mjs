@@ -180,6 +180,50 @@ function reusableCachesFlag(source, declarations) {
   return 1;
 }
 
+function floatLiteralsFlag(source) {
+  const code = stripComments(source);
+  const enumMatches = [...code.matchAll(/\benum\s+class\s+lit_val_kind\s*\{(?<body>[^}]*)\}\s*;/g)];
+  const hasFloatGetter = /\blit_val_float_bits\s*\(/.test(code);
+  const hasFloat32Getter = /\blit_val_float32_bits\s*\(/.test(code);
+  if (enumMatches.length === 0) {
+    if (hasFloatGetter || hasFloat32Getter) {
+      throw new Error("interpreter source defines float literal getters without enum class lit_val_kind");
+    }
+    return 0;
+  }
+  if (enumMatches.length !== 1) {
+    throw new Error(`expected one lit_val_kind enum, found ${enumMatches.length}`);
+  }
+  const members = enumMatches[0].groups.body
+    .split(",")
+    .map(member => member.trim())
+    .filter(Boolean);
+  const legacyMembers = members.length === 2 &&
+    members[0] === "Num" && members[1] === "Str";
+  const byteArrayMembers = members.length === 3 &&
+    members[0] === "Num" && members[1] === "Str" && members[2] === "ByteArray";
+  const floatMembers = members.length === 5 &&
+    members[0] === "Num" && members[1] === "Str" && members[2] === "ByteArray" &&
+    members[3] === "Float" && members[4] === "Float32";
+  if (legacyMembers || byteArrayMembers) {
+    if (hasFloatGetter || hasFloat32Getter) {
+      throw new Error("interpreter source defines float literal getters without Float/Float32 lit_val_kind tags");
+    }
+    return 0;
+  }
+  if (!floatMembers) {
+    throw new Error(`unsupported lit_val_kind layout: ${members.join(", ")}`);
+  }
+  const floatGetterOk =
+    /\buint64_t\s+lit_val_float_bits\s*\(\s*lit_val\s+const\s*&\s*(?<arg>\w+)\s*\)\s*\{[^}]*\bcnstr_get_uint64\s*\(\s*\k<arg>\.raw\s*\(\s*\)\s*,\s*0\s*\)/.test(code);
+  const float32GetterOk =
+    /\buint32_t\s+lit_val_float32_bits\s*\(\s*lit_val\s+const\s*&\s*(?<arg>\w+)\s*\)\s*\{[^}]*\bcnstr_get_uint32\s*\(\s*\k<arg>\.raw\s*\(\s*\)\s*,\s*0\s*\)/.test(code);
+  if (!floatGetterOk || !float32GetterOk) {
+    throw new Error("unsupported lit_val float literal accessor declarations");
+  }
+  return 1;
+}
+
 export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const declarations = parseDeclarations(interpreterSource);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
@@ -196,6 +240,7 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const appModuleLookups = Number(hasModuleLookup);
   const initModArg = initModArgFlag(interpreterSource, declarations, hasModuleLookup, lookupOwnership);
   const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
+  const floatLiterals = floatLiteralsFlag(interpreterSource);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
 
   return [
@@ -205,6 +250,7 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
     `#define VIR_IR_APP_MOD_LOOKUPS ${appModuleLookups}`,
     `#define VIR_IR_INIT_MOD_ARG ${initModArg}`,
     `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
+    `#define VIR_IR_FLOAT_LITERALS ${floatLiterals}`,
     `#define VIR_RUNTIME_EXIT_HOOKS ${runtimeExitHooks}`,
     "",
   ].join("\n");

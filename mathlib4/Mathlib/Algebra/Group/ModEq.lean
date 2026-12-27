@@ -78,7 +78,7 @@ protected theorem ModEq.symm (h : a ≡ b [PMOD p]) : b ≡ a [PMOD p] := by
   rcases h with ⟨m, n, h⟩
   exact ⟨n, m, h.symm⟩
 
-instance : Std.Symm (ModEq p) := ⟨fun _ _ ↦ .symm⟩
+instance : Std.Symm (ModEq p) := ⟨.symm⟩
 
 theorem modEq_comm : a ≡ b [PMOD p] ↔ b ≡ a [PMOD p] := ⟨.symm, .symm⟩
 
@@ -344,7 +344,7 @@ theorem modEq_nsmul_cases (n : ℕ) (hn : n ≠ 0) :
     · refine Int.emod_lt_of_pos _ ?_
       lia
     · rw [hk, Int.ediv_mul_add_emod]
-  · rintro ⟨k, _, j, hj⟩
+  · rintro ⟨k, -, j, hj⟩
     rw [hj]
     exact ⟨_, rfl⟩
 

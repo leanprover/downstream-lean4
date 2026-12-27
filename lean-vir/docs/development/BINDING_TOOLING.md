@@ -165,7 +165,9 @@ Use root `npm run` scripts during routine work rather than invoking files under
 - `binding-config.mjs`: sole schema + cross-field loader for
   `Vir/**/*.bindings.json`.
 - `binding-modalities.mjs`: shared TypeScript-to-Lean policy boundary feeding
-  Lean emission, generated docs, and explorer cards.
+  Lean emission, generated docs, and explorer cards. It also validates
+  `generation.throws`, the known failures repeated in the Lean documentation
+  (see [BINDING_MODALITIES.md](BINDING_MODALITIES.md#documented-throws)).
 - `provider-forwards.mjs`: emits checked-in providers under
   `web/src/host/generated/` for libraries opting in via `generation.providers`:
   exact TS member accesses without a special host marker and reviewed protocol

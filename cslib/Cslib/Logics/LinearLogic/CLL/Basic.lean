@@ -309,11 +309,11 @@ theorem Equiv.dual {a b : Proposition Atom} (h : a ≡ b) : a⫠ ≡ b⫠ := by
 
 /-- The canonical equivalence relation for propositions. -/
 def propositionSetoid : Setoid (Proposition Atom) :=
-  ⟨Equiv, Equiv.refl, Equiv.symm, Equiv.trans⟩
+  ⟨Equiv, { refl := Equiv.refl, symm := Equiv.symm, trans := Equiv.trans }⟩
 
 instance : IsEquiv (Proposition Atom) Proposition.Equiv where
   refl := Equiv.refl
-  symm a b := Equiv.symm (a := a) (b := b)
+  symm {a b} := Equiv.symm (a := a) (b := b)
   trans a b c := Equiv.trans (a := a) (b := b) (c := c)
 
 /-- !⊤ ≡⇓ 1 -/
@@ -573,7 +573,7 @@ def tensorAssoc {a b c : Proposition Atom} : a ⊗ (b ⊗ c) ≡⇓ (a ⊗ b) �
      (.tensor .ax <| .tensor .ax .ax)⟩
 
 instance {Γ : Sequent Atom} : Std.Symm (fun a b => Derivable ((a ⊗ b) ::ₘ Γ)) where
-  symm _ _ h := DerivableIn.fromDerivation (substEqvHead tensorSymm (DerivableIn.toDerivation h))
+  symm h := DerivableIn.fromDerivation (substEqvHead tensorSymm (DerivableIn.toDerivation h))
 
 /-- ⊕ is idempotent. -/
 @[scoped grind ←]

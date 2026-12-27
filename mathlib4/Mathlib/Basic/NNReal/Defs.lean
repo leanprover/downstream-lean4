@@ -107,7 +107,7 @@ noncomputable instance : Div ℝ≥0 where
   div x y := .mk ((x : ℝ) / (y : ℝ)) (div_nonneg x.val_nonneg y.val_nonneg)
 
 noncomputable instance : SMul ℚ≥0 ℝ≥0 where
-  smul x y := .mk (x • (y : ℝ)) <| by
+  sMul x y := .mk (x • (y : ℝ)) <| by
     rw [NNRat.smul_def]; exact mul_nonneg x.cast_nonneg y.val_nonneg
 
 noncomputable instance zpow : Pow ℝ≥0 ℤ where

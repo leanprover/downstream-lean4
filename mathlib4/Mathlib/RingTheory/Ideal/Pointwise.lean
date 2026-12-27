@@ -40,7 +40,7 @@ This is available as an instance in the `Pointwise` locale.
 -/
 @[instance_reducible]
 protected def pointwiseDistribMulAction : DistribMulAction M (Ideal R) where
-  smul a := Ideal.map (MulSemiringAction.toRingHom _ _ a)
+  sMul a := Ideal.map (MulSemiringAction.toRingHom _ _ a)
   one_smul I := congr_arg (I.map ·) (by ext; simp) |>.trans I.map_id
   mul_smul _ _ I :=
     congr_arg (I.map ·) (by ext; simp [mul_smul]) |>.trans (I.map_map _ _).symm

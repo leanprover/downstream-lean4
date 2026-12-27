@@ -186,7 +186,7 @@ theorem coe_zsmulRec : ∀ z, ⇑(zsmulRec (· • ·) z f) = z • ⇑f
   | Int.negSucc n => by rw [zsmulRec, negSucc_zsmul, FunLike.coe_neg, FunLike.coe_smul]
 
 instance instSMulInt : SMul ℤ (X →ᵇ β) where
-  smul n f :=
+  sMul n f :=
     { toContinuousMap := n • f.toContinuousMap
       map_bounded' := by simpa using (zsmulRec (· • ·) n f).map_bounded' }
 
@@ -570,7 +570,7 @@ functions from `X` to `β` is naturally a module over the algebra of bounded con
 functions from `X` to `𝕜`. -/
 
 instance instSMul' : SMul (X →ᵇ 𝕜) (X →ᵇ β) where
-  smul f g :=
+  sMul f g :=
     ofNormedAddCommGroup (fun x => f x • g x) (f.continuous.smul g.continuous) (‖f‖ * ‖g‖) fun x =>
       calc
         ‖f x • g x‖ ≤ ‖f x‖ * ‖g x‖ := norm_smul_le _ _

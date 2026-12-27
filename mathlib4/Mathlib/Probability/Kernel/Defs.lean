@@ -91,7 +91,7 @@ instance instZero : Zero (Kernel α β) where zero := ⟨0, measurable_zero⟩
 noncomputable instance instAdd : Add (Kernel α β) where
   add κ η := ⟨κ + η, κ.measurable'.add η.measurable'⟩
 noncomputable instance instSMulNat : SMul ℕ (Kernel α β) where
-  smul n κ := ⟨n • κ, (measurable_const (a := n)).smul κ.measurable'⟩
+  sMul n κ := ⟨n • κ, (measurable_const (a := n)).smul κ.measurable'⟩
 
 instance : IsZeroApply (Kernel α β) where
 

@@ -79,7 +79,7 @@ set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 instance {S : Type*} [SMulZeroClass S k] :
     SMulZeroClass S (SkewMonoidAlgebra k G) where
-  smul s f := smul s f
+  sMul s f := smul s f
   smul_zero a := congr(ofCoeff $(smul_zero a))
 
 @[simp]
@@ -844,7 +844,7 @@ This is not an instance as it would conflict with the action on the range.
 See the file `MathlibTest/instance_diamonds.lean` for examples of such conflicts.
 -/
 @[instance_reducible]
-def comapSMul : SMul G (SkewMonoidAlgebra M α) where smul g := mapDomain (g • ·)
+def comapSMul : SMul G (SkewMonoidAlgebra M α) where sMul g := mapDomain (g • ·)
 
 attribute [local instance] comapSMul
 
@@ -952,7 +952,6 @@ theorem coeff_mul_single_of_not_exists_mul (r : k) {g g' : G} (x : SkewMonoidAlg
 theorem coeff_single_mul_aux (f : SkewMonoidAlgebra k G) {r : k} {x y z : G}
     (H : ∀ a, x * a = y ↔ a = z) : (single x r * f).coeff y = r * x • f.coeff z := by
   classical
-  have : (f.coeff.sum fun a b ↦ ite (x * a = y) (0 * x • b) 0) = 0 := by simp
   calc
     (single x r * f).coeff y =
         f.coeff.sum fun a b ↦ ite (x * a = y) (r * x • b) 0 := by simp [coeff_mul]

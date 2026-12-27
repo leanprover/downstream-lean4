@@ -51,7 +51,7 @@ variable {C : Type u₁} [Category.{u₂, u₁} C]
 
 @[simps -isSimp]
 instance (F : C ⥤ FintypeCat.{w}) (X : C) : SMul (Aut X) (F.obj X) where
-  smul σ a := F.map σ.asIso.hom a
+  sMul σ a := F.map σ.asIso.hom a
 
 /-- The natural action of `Aut X` on `F.obj X`. -/
 instance autMulFiber (F : C ⥤ FintypeCat.{w}) (X : C) : MulAction (Aut X) (F.obj X) where

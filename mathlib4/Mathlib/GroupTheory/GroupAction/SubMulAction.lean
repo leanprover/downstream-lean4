@@ -138,7 +138,7 @@ open scoped Pointwise in
 @[to_additive]
 theorem smul_subset_self {S R M : Type*} [SetLike S M] [SMul R M] [SMulMemClass S R M]
     (r : R) (s : S) : (r • s : Set M) ⊆ s := by
-  rintro _ ⟨x, hx, rfl⟩
+  rintro - ⟨x, hx, rfl⟩
   simpa using SMulMemClass.smul_mem (r : R) hx
 
 open scoped Pointwise in
@@ -160,7 +160,7 @@ variable {N α : Type*} [SetLike S α] [SMul M N] [SMul M α] [Monoid N]
 /-- A subset closed under the scalar action inherits that action. -/
 @[to_additive /-- A subset closed under the additive action inherits that action. -/]
 instance (priority := 50) smul' : SMul M s where
-  smul r x := ⟨r • x.val, smul_one_smul N r x.val ▸ smul_mem _ x.property⟩
+  sMul r x := ⟨r • x.val, smul_one_smul N r x.val ▸ smul_mem _ x.property⟩
 
 instance (priority := 50) : IsScalarTower M N s where
   smul_assoc m n x := Subtype.ext (smul_assoc m n x.val)
@@ -301,7 +301,7 @@ theorem smul_mem (r : R) (h : x ∈ p) : r • x ∈ p :=
   p.smul_mem' r h
 
 @[to_additive]
-instance : SMul R p where smul c x := ⟨c • x.val, smul_mem _ c x.property⟩
+instance : SMul R p where sMul c x := ⟨c • x.val, smul_mem _ c x.property⟩
 
 variable {p} in
 @[to_additive]
@@ -375,7 +375,7 @@ theorem smul_of_tower_mem (s : S) {x : M} (h : x ∈ p) : s • x ∈ p := by
   exact p.smul_mem _ h
 
 @[to_additive]
-instance smul' : SMul S p where smul c x := ⟨c • x.val, smul_of_tower_mem _ c x.property⟩
+instance smul' : SMul S p where sMul c x := ⟨c • x.val, smul_of_tower_mem _ c x.property⟩
 
 @[to_additive]
 instance isScalarTower : IsScalarTower S R p where

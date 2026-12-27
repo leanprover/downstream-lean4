@@ -9,6 +9,7 @@ Author: Emilio J. Gallego Arias
 #include "package_ir_builders.h"
 #include "package_ir_tags.h"
 #include "package_section_directory.h"
+#include "vir_interpreter_abi.h"
 #include "runtime/utf8.h"
 
 #include <stddef.h>
@@ -142,6 +143,26 @@ public:
         case tags::literal_tag::String: {
             auto str = string_entry();
             return str == nullptr ? mk_lit_num(static_cast<size_t>(0)) : mk_lit_str(str->to_obj_arg());
+        }
+        case tags::literal_tag::Float: {
+            uint64_t bits = u64();
+#if VIR_IR_FLOAT_LITERALS
+            return mk_lit_float(bits);
+#else
+            (void)bits;
+            fail("float IR literals require a Lean interpreter with LitVal.float support");
+            return mk_lit_num(static_cast<size_t>(0));
+#endif
+        }
+        case tags::literal_tag::Float32: {
+            uint32_t bits = u32();
+#if VIR_IR_FLOAT_LITERALS
+            return mk_lit_float32(bits);
+#else
+            (void)bits;
+            fail("float32 IR literals require a Lean interpreter with LitVal.float32 support");
+            return mk_lit_num(static_cast<size_t>(0));
+#endif
         }
         }
         fail("unsupported literal tag " + std::to_string(tag));

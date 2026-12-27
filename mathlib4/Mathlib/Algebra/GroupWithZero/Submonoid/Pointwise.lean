@@ -61,7 +61,7 @@ variable [DistribMulAction M A]
 This is available as an instance in the `Pointwise` locale. -/
 @[instance_reducible]
 protected def pointwiseMulAction : MulAction M (AddSubmonoid A) where
-  smul a S := S.map (DistribMulAction.toAddMonoidEnd _ A a)
+  sMul a S := S.map (DistribMulAction.toAddMonoidEnd _ A a)
   one_smul S :=
     congr(S.map $(map_one _)).trans S.map_id
   mul_smul _ _ S := congr(S.map $(map_mul ..)).trans (S.map_map _ _).symm

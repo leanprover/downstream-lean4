@@ -192,10 +192,10 @@ instance : Mul (X ⟶ (forget₂ TopCommRingCat TopCat).obj R) where
   mul f g := ofHom (f.hom * g.hom)
 
 instance : SMul ℕ (X ⟶ (forget₂ TopCommRingCat TopCat).obj R) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 instance : SMul ℤ (X ⟶ (forget₂ TopCommRingCat TopCat).obj R) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 instance : Pow (X ⟶ (forget₂ TopCommRingCat TopCat).obj R) ℕ where
   pow f n := ofHom (f.hom ^ n)

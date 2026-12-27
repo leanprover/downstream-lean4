@@ -36,7 +36,7 @@ variable [SMul M α] [MeasurableConstSMul M α] [SMulInvariantMeasure M α μ]
 
 @[to_additive]
 instance : SMul Mᵈᵐᵃ (α →ₘ[μ] β) where
-  smul c f := f.compMeasurePreserving (mk.symm c • ·) (measurePreserving_smul _ _)
+  sMul c f := f.compMeasurePreserving (mk.symm c • ·) (measurePreserving_smul _ _)
 
 @[to_additive]
 theorem smul_aeeqFun_aeeq (c : Mᵈᵐᵃ) (f : α →ₘ[μ] β) :

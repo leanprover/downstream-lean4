@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "bench-slice/v1",
+  "id": "illuminate",
+  "variant": "upstream-437-v1",
+  "notFrozenCatalogSet": true,
+  "title": "Illuminate diagram compile & SVG render (upstream-direct v4.37.0)",
+  "sources": {
+    "illuminate": {
+      "kind": "git",
+      "repository": "https://github.com/leanprover/illuminate",
+      "revision": "81c656a1af8a0a50a7c40c8a196f599bf35cdd56",
+      "upstreamLeanToolchain": "leanprover/lean4:v4.37.0"
+    }
+  },
+  "entry": {
+    "upstream": "Illuminate.Diagram.renderDiagram",
+    "virExport": "VirSliceIlluminate.renderSceneSvgExport",
+    "signature": "Nat -> Nat -> String"
+  },
+  "contracts": {
+    "benchmark": "illuminate/diagram-svg/v1",
+    "input": "scene-id-and-count/v1",
+    "output": "svg-document-utf8/v1",
+    "oracle": "native-lean-exact-svg-and-sha256"
+  },
+  "ffiPolicy": {
+    "upstreamCFfiFiles": [],
+    "routes": {
+      "native-oracle": "compiles unmodified upstream leanprover/illuminate via out-of-tree srcDir Lake",
+      "vir": "standard VIR IR package via vir_irpkg (zero C FFI, zero JS host imports)",
+      "fir-native": "future FIR resident Illuminate backend (notes Float.toString + libm requirements)"
+    }
+  },
+  "studies": {
+    "quick": [
+      { "id": "badge-1", "sceneId": 0, "count": 1 },
+      { "id": "grid-12", "sceneId": 1, "count": 12 },
+      { "id": "ring-16", "sceneId": 2, "count": 16 }
+    ],
+    "suite": [
+      { "id": "badge-1", "sceneId": 0, "count": 1 },
+      { "id": "grid-12", "sceneId": 1, "count": 12 },
+      { "id": "grid-48", "sceneId": 1, "count": 48 },
+      { "id": "ring-16", "sceneId": 2, "count": 16 },
+      { "id": "ring-64", "sceneId": 2, "count": 64 }
+    ]
+  }
+}

@@ -686,8 +686,11 @@ def EqOnSource (e e' : PartialEquiv α β) : Prop :=
 /-- `EqOnSource` is an equivalence relation. This instance provides the `≈` notation between two
 `PartialEquiv`s. -/
 instance eqOnSourceSetoid : Setoid (PartialEquiv α β) where
-  r := EqOnSource
-  iseqv := by constructor <;> grind [EqOnSource, EqOn]
+  Rel := EqOnSource
+  equiv :=
+    { refl := by grind [EqOnSource, EqOn]
+      symm := by grind [EqOnSource, EqOn]
+      trans := by grind [EqOnSource, EqOn] }
 
 theorem eqOnSource_refl : e ≈ e :=
   Setoid.refl _

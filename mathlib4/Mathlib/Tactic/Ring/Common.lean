@@ -1313,7 +1313,7 @@ partial def eval {u : Lean.Level}
       let ⟨c, vc, p⟩ ← evalMul rc rcℕ va vb
       pure ⟨c, vc, q(mul_congr $pa $pb $p)⟩
     | _ => els
-  | ``HSMul.hSMul, _, _ | ``SMul.smul, _, _ => match e with
+  | ``HSMul.hSMul, _, _ | ``SMul.sMul, _, _ => match e with
     | ~q(@HSMul.hSMul $R _ _ (@instHSMul _ _ $inst) $r $a) =>
       try
         let sR : Q(CommSemiring $R) ← synthInstanceQ q(CommSemiring $R)

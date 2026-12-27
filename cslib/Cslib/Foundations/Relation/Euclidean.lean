@@ -59,7 +59,7 @@ theorem leftEuclidean_swap : LeftEuclidean (fun a b => r b a) where
   leftEuclidean ca cb := rightEuclidean cb ca
 
 instance [Std.Refl r] : Std.Symm r where
-  symm a _ ab := rightEuclidean ab (refl a)
+  symm {a _} ab := rightEuclidean ab (refl a)
 
 theorem trichotomous_trans [Std.Trichotomous r] : IsTrans α r where
   trans a b c ab bc := by
@@ -141,7 +141,7 @@ theorem rightEuclidean_swap : RightEuclidean (fun a b => r b a) where
   rightEuclidean ab ac := leftEuclidean ac ab
 
 instance [Std.Refl r] : Std.Symm r where
-  symm _ b ab := leftEuclidean (refl b) ab
+  symm {_ b} ab := leftEuclidean (refl b) ab
 
 theorem trichotomous_trans [Std.Trichotomous r] : IsTrans α r where
   trans a b c ab bc := by
@@ -225,13 +225,13 @@ theorem leftEuclidean_rightEuclidean_dom_cod_eq [LeftEuclidean r] [RightEuclidea
 theorem dom_cod_leftEuclidean (eq : dom r = cod r) [equiv_dom : IsEquiv (dom r) r] :
     LeftEuclidean r where
   leftEuclidean {a b c} ac bc := by
-    have cb : r c b := equiv_dom.symm ⟨_, _, bc⟩ ⟨c, by grind⟩ bc
+    have cb : r c b := equiv_dom.symm (a := ⟨_, _, bc⟩) (b := ⟨c, by grind⟩) bc
     exact equiv_dom.trans ⟨_, _, ac⟩ ⟨_, _, cb⟩ ⟨_, by grind⟩ ac cb
 
 lemma dom_cod_rightEuclidean (eq : dom r = cod r) [equiv_dom : IsEquiv (dom r) r] :
     RightEuclidean r where
   rightEuclidean {a b c} ab ac := by
-    have ba : r b a := equiv_dom.symm ⟨a, _, ab⟩ ⟨b, by grind⟩ ab
+    have ba : r b a := equiv_dom.symm (a := ⟨a, _, ab⟩) (b := ⟨b, by grind⟩) ab
     exact equiv_dom.trans ⟨_, _, ba⟩ ⟨_, _, ac⟩ ⟨c, by grind⟩ ba ac
 
 /-- A relation is both left and right Euclidean if and only if the relation is an equivalence on

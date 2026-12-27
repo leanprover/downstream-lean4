@@ -149,7 +149,7 @@ section Smul
 variable {M : Type*} [Zero 𝕜] [LE α] [SMulZeroClass M 𝕜]
 
 instance instSmulZeroClassRight : SMulZeroClass M (IncidenceAlgebra 𝕜 α) where
-  smul c f :=
+  sMul c f :=
     ⟨c • ⇑f, fun a b hab ↦ by simp_rw [Pi.smul_apply, apply_eq_zero_of_not_le hab, smul_zero]⟩
   smul_zero c := by ext; exact smul_zero _
 
@@ -295,7 +295,7 @@ instance algebraRight [PartialOrder α] [LocallyFiniteOrder α] [DecidableEq α]
   algebraMap :=
   { toFun c := algebraMap 𝕜 𝕝 c • (1 : IncidenceAlgebra 𝕝 α)
     map_one' := by
-      ext; simp only [mul_boole, one_apply, smul_eq_mul, constSMul_apply, map_one]
+      ext; simp
     map_mul' c d := by
         ext a b
         obtain rfl | h := eq_or_ne a b

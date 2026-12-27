@@ -78,7 +78,7 @@ theorem colimitSMulAux_eq_of_rel (r : R) (x y : Σ j, F.obj j)
 
 /-- Scalar multiplication in the colimit. See also `colimitSMulAux`. -/
 instance colimitHasSMul : SMul R (M F) where
-  smul r x := by
+  sMul r x := by
     refine Quot.lift (colimitSMulAux F r) ?_ x
     intro x y h
     apply colimitSMulAux_eq_of_rel

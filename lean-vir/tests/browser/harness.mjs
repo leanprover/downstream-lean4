@@ -397,7 +397,8 @@ export async function evaluate(cdp, expression) {
     returnByValue: true,
   });
   if (result.exceptionDetails) {
-    throw new Error(result.exceptionDetails.text);
+    const { exception, text } = result.exceptionDetails;
+    throw new Error(exception?.description ?? text);
   }
   return result.result.value;
 }

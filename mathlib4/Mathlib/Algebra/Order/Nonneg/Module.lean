@@ -38,7 +38,7 @@ when `K` is a free variable, therefore we make it have low priority. A better lo
 would be to remove the `nnqsmul` field from `DivisionRing` and to have the forgetful instance
 `DivisionRing → DivisionSemiring` define `nnqsmul` in terms of `qsmul`, as this instance does. -/
 instance (priority := 100) instSMul : SMul R≥0 S where
-  smul c x := c.val • x
+  sMul c x := c.val • x
 
 @[simp, norm_cast]
 lemma coe_smul (a : R≥0) (x : S) : (a : R) • x = a • x :=
@@ -91,7 +91,7 @@ variable [IsOrderedRing R] [AddCommMonoid M] [Module R M]
 
 /-- A module over an ordered semiring is also a module over just the non-negative scalars. -/
 instance (priority := 100) instModule : Module R≥0 M where
-  smul := instSMul.smul
+  sMul := instSMul.sMul
   __ := Module.compHom M coeRingHom
 
 end Module

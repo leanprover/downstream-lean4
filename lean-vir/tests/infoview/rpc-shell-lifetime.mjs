@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { runRpcBrowserAcceptance } from "./rpc-browser-harness.mjs";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { describeError } from "./rpc-test-support.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -104,6 +105,8 @@ async function main() {
     ]),
     label: "real-server shell lifetime acceptance",
   });
+  const pack = await decodeResourcePack(await readFile(join(root, ".vir-generated/VirResourceRuntime.virres")));
+  assert.equal(result.runtimeContentId, pack.contentId, "RPC serves the selected runtime pack");
   const sources = {};
   for (const path of [
     "fixtures/runtime/ShellLifetime.lean",

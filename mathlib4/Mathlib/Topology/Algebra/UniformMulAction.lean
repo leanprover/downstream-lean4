@@ -216,8 +216,8 @@ instance instIsScalarTower [SMul N X] [SMul M N] [UniformContinuousConstSMul M X
 instance [SMul N X] [SMulCommClass M N X] [UniformContinuousConstSMul M X]
     [UniformContinuousConstSMul N X] : SMulCommClass M N (Completion X) :=
   ⟨fun m n x => by
-    have hmn : m • n • x = (Completion.map (SMul.smul m) ∘ Completion.map (SMul.smul n)) x := rfl
-    have hnm : n • m • x = (Completion.map (SMul.smul n) ∘ Completion.map (SMul.smul m)) x := rfl
+    have hmn : m • n • x = (Completion.map (SMul.sMul m) ∘ Completion.map (SMul.sMul n)) x := rfl
+    have hnm : n • m • x = (Completion.map (SMul.sMul n) ∘ Completion.map (SMul.sMul m)) x := rfl
     rw [hmn, hnm, map_comp, map_comp]
     · exact congr_arg (fun f => Completion.map f x) (funext (smul_comm _ _))
     repeat' exact uniformContinuous_const_smul _⟩
@@ -241,7 +241,7 @@ noncomputable instance [Monoid M] [MulAction M X] [UniformContinuousConstSMul M 
   one_smul := ext' (continuous_const_smul _) continuous_id fun a => by rw [← coe_smul, one_smul]
   mul_smul x y :=
     ext' (continuous_const_smul _) ((continuous_const_smul _).fun_const_smul _) fun a => by
-      simp only [← coe_smul, mul_smul]
+      simp [← coe_smul, mul_smul]
 
 end Completion
 

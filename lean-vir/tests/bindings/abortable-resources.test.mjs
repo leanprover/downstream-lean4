@@ -699,3 +699,202 @@ test("an external signal cleans up through synthetic and stopped abort events", 
   controller.abort();
   assert.deepEqual(observations, []);
 });
+
+test("disposing a provider lifecycle removes external-signal dismiss layers and unblocks underlying layers", () => {
+  const doc = new EventTarget();
+  let listenerCount = 0;
+  const origAdd = doc.addEventListener.bind(doc);
+  const origRemove = doc.removeEventListener.bind(doc);
+  doc.addEventListener = (...args) => { listenerCount++; return origAdd(...args); };
+  doc.removeEventListener = (...args) => { listenerCount--; return origRemove(...args); };
+
+  const liveLifecycle = createHostLifecycle();
+  const liveBindings = createBrowserHostBindings({ lifecycle: liveLifecycle });
+  const deadLifecycle = createHostLifecycle();
+  const deadBindings = createBrowserHostBindings({ lifecycle: deadLifecycle });
+
+  const events = [];
+  const liveCtrl = new AbortController();
+  const deadCtrl = new AbortController();
+  const rmLive = liveBindings["browser.event.addDismissLayer"](
+    liveCtrl.signal, doc,
+    () => { rmLive(); events.push("live-escape"); },
+    () => { rmLive(); events.push("live-outside"); },
+  );
+  deadBindings["browser.event.addDismissLayer"](
+    deadCtrl.signal, doc,
+    () => events.push("dead-escape"),
+    () => events.push("dead-outside"),
+  );
+  assert.equal(listenerCount, 3);
+  assert.equal(deadLifecycle.debugResourceCounts().active, 1);
+
+  // Disposing the top provider removes its layer even before its external AbortController aborts.
+  deadLifecycle.dispose();
+  assert.equal(deadCtrl.signal.aborted, false);
+  assert.equal(deadLifecycle.debugResourceCounts().active, 0);
+  // Registering on the disposed lifecycle with a live external signal must fail closed.
+  assert.throws(() => deadBindings["browser.event.addDismissLayer"](
+    deadCtrl.signal, doc, () => {}, () => {},
+  ), /disposing or disposed/);
+
+  // Escape and pointerdown now reach the underlying live layer immediately.
+  doc.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  assert.deepEqual(events, ["live-escape"]);
+  assert.equal(listenerCount, 0);
+  assert.equal(liveLifecycle.debugResourceCounts().active, 0);
+
+  // Re-test pointerdown unblocking as well.
+  const rmLive2 = liveBindings["browser.event.addDismissLayer"](
+    liveCtrl.signal, doc, () => {}, () => { rmLive2(); events.push("live-outside-2"); },
+  );
+  const deadLifecycle2 = createHostLifecycle();
+  const deadBindings2 = createBrowserHostBindings({ lifecycle: deadLifecycle2 });
+  const deadCtrl2 = new AbortController();
+  deadBindings2["browser.event.addDismissLayer"](
+    deadCtrl2.signal, doc, () => events.push("dead2-escape"), () => events.push("dead2-outside"),
+  );
+  deadLifecycle2.dispose();
+  doc.dispatchEvent(new Event("pointerdown"));
+  assert.deepEqual(events, ["live-escape", "live-outside-2"]);
+  assert.equal(listenerCount, 0);
+
+  // Aborting the already-disposed external controllers afterwards is a safe no-op.
+  deadCtrl.abort();
+  deadCtrl2.abort();
+  liveCtrl.abort();
+  liveLifecycle.dispose();
+});
+
+test("outside dismissal skips removed layers but leaves replacements alone", () => {
+  const lifecycle = createHostLifecycle();
+  const add = createBrowserHostBindings({ lifecycle })["browser.event.addDismissLayer"];
+  const doc = new EventTarget();
+  const ctrl = new AbortController();
+  const events = [];
+  const layer = (name, onDismiss) => {
+    const remove = add(ctrl.signal, doc, () => {}, () => {
+      remove();
+      events.push(name);
+      onDismiss?.();
+    });
+    return remove;
+  };
+
+  layer("base");
+  const removeMiddle = layer("middle");
+  layer("top", removeMiddle);
+  doc.dispatchEvent(new Event("pointerdown"));
+  assert.deepEqual(events, ["top", "base"]);
+
+  layer("parent");
+  const removeChild = layer("child");
+  layer("popup", () => { removeChild(); layer("replacement"); });
+  doc.dispatchEvent(new Event("focusin"));
+  assert.deepEqual(events, ["top", "base", "popup"]);
+  doc.dispatchEvent(new Event("focusin"));
+  assert.deepEqual(events, ["top", "base", "popup", "replacement", "parent"]);
+  ctrl.abort();
+  lifecycle.dispose();
+});
+
+test("dismiss stack guards synchronous focusin during Escape, across throwing handlers and last-layer replacement", () => {
+  const listeners = new Map();
+  let listenerCount = 0;
+  const doc = {
+    addEventListener(type, fn) {
+      let set = listeners.get(type);
+      if (!set) { set = new Set(); listeners.set(type, set); }
+      if (!set.has(fn)) { set.add(fn); listenerCount++; }
+    },
+    removeEventListener(type, fn) {
+      const set = listeners.get(type);
+      if (set?.delete(fn)) listenerCount--;
+    },
+    dispatchEvent(event) {
+      for (const fn of [...(listeners.get(event.type) ?? [])]) fn(event);
+    },
+  };
+
+  const lifecycle = createHostLifecycle();
+  const b = createBrowserHostBindings({ lifecycle });
+  const ctrl = new AbortController();
+  const events = [];
+
+  // 1. Removing the last layer and installing a replacement + firing focusin during Escape
+  //    must keep the replacement open on the same escapeDepth > 0 stack, while later focusin closes it.
+  let rmReplacement;
+  const rmSingle = b["browser.event.addDismissLayer"](
+    ctrl.signal, doc,
+    () => {
+      rmSingle();
+      events.push("single-escape");
+      rmReplacement = b["browser.event.addDismissLayer"](
+        ctrl.signal, doc,
+        () => { rmReplacement(); events.push("replacement-escape"); },
+        () => { rmReplacement(); events.push("replacement-outside"); },
+      );
+      doc.dispatchEvent({ type: "focusin" });
+    },
+    () => { rmSingle(); events.push("single-outside"); },
+  );
+  doc.dispatchEvent({ type: "keydown", key: "Escape", defaultPrevented: false, isComposing: false, repeat: false });
+  assert.deepEqual(events, ["single-escape"]);
+  assert.equal(listenerCount, 3);
+  doc.dispatchEvent({ type: "focusin" });
+  assert.deepEqual(events, ["single-escape", "replacement-outside"]);
+  assert.equal(listenerCount, 0);
+
+  // 2. A throwing Escape handler resets escapeDepth and leaves remaining layer dismissible on later focusin.
+  const boom = new Error("escape boom");
+  const rmThrows = b["browser.event.addDismissLayer"](
+    ctrl.signal, doc,
+    () => {
+      doc.dispatchEvent({ type: "focusin" });
+      throw boom;
+    },
+    () => { rmThrows(); events.push("throws-outside"); },
+  );
+  assert.throws(
+    () => doc.dispatchEvent({ type: "keydown", key: "Escape", defaultPrevented: false, isComposing: false, repeat: false }),
+    err => err === boom,
+  );
+  assert.deepEqual(events, ["single-escape", "replacement-outside"]);
+  doc.dispatchEvent({ type: "focusin" });
+  assert.deepEqual(events, ["single-escape", "replacement-outside", "throws-outside"]);
+  assert.equal(listenerCount, 0);
+
+  // 3. Throwing after popping the last layer still tears down the stack cleanly.
+  const rmPopThrow = b["browser.event.addDismissLayer"](
+    ctrl.signal, doc,
+    () => { rmPopThrow(); throw boom; },
+    () => {},
+  );
+  assert.throws(
+    () => doc.dispatchEvent({ type: "keydown", key: "Escape", defaultPrevented: false, isComposing: false, repeat: false }),
+    err => err === boom,
+  );
+  assert.equal(listenerCount, 0);
+
+  // Preserve even a null throw if removing the last listener also fails.
+  const removeListener = doc.removeEventListener;
+  const teardown = new Error("listener teardown");
+  doc.removeEventListener = (type, fn) => {
+    removeListener(type, fn);
+    if (type === "pointerdown") throw teardown;
+  };
+  const pop = b["browser.event.addDismissLayer"](
+    ctrl.signal, doc, () => { pop(); throw null; }, () => {},
+  );
+  assert.throws(
+    () => doc.dispatchEvent({ type: "keydown", key: "Escape" }),
+    error => {
+      assertAggregateWithErrors(error, [null, teardown]);
+      return true;
+    },
+  );
+  assert.equal(listenerCount, 0);
+
+  ctrl.abort();
+  lifecycle.dispose();
+});

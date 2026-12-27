@@ -83,7 +83,7 @@ lemma trans {A B C : CSA K} (hAB : IsBrauerEquivalent A B) (hBC : IsBrauerEquiva
     reindexAlgEquiv K B (.prodComm (Fin p) (Fin m))|>.trans <| compAlgEquiv _ _ _ _|>.symm.trans <|
     iso2.mapMatrix.trans <| compAlgEquiv _ _ _ _|>.trans <| reindexAlgEquiv _ _ finProdFinEquiv⟩⟩
 
-lemma is_eqv : Equivalence (IsBrauerEquivalent (K := K)) where
+lemma is_eqv : Std.Equiv (IsBrauerEquivalent (K := K)) where
   refl := refl
   symm := symm
   trans := trans
@@ -95,8 +95,8 @@ variable (K)
 /-- `CSA` equipped with Brauer Equivalence is indeed a setoid. -/
 @[instance_reducible]
 def Brauer.CSA_Setoid : Setoid (CSA K) where
-  r := IsBrauerEquivalent
-  iseqv := IsBrauerEquivalent.is_eqv
+  Rel := IsBrauerEquivalent
+  equiv := IsBrauerEquivalent.is_eqv
 
 /-- `BrauerGroup` is the set of all finite-dimensional central simple algebras quotient
   by Brauer Equivalence. -/

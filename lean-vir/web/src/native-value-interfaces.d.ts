@@ -7,7 +7,8 @@ Author: Emilio J. Gallego Arias
 // Type grammar for manifest 17 / resource compatibility 26.
 // Regenerate packages with the matching SDK when upgrading.
 // Normative constraints: docs/reference/IRPKG_FORMAT.md#interface-descriptors.
-// This is neither a runtime module nor a public descriptor-construction API.
+// These types describe manifests and expectedExports. There is no matching
+// JavaScript module: import them with `import type`.
 // NativeType is the core boundary. Compiler metadata feeds optional codecs;
 // ValueInterface chooses a JS encoding without changing that boundary.
 
@@ -273,3 +274,5 @@ export interface ManifestBoundaryTable {
 // disjoint in-range field paths, constructor/mapping coverage and distinct JS
 // spellings, native/view compatibility and closed lexical recursive scopes.
 // Those semantic constraints are normative in the format reference above.
+
+export {};

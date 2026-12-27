@@ -201,7 +201,7 @@ theorem isRightCancelAdd_iff [Add α] : IsRightCancelAdd αᵐᵒᵖ ↔ IsRight
 protected theorem isCancelAdd_iff [Add α] : IsCancelAdd αᵐᵒᵖ ↔ IsCancelAdd α := by
   simp_rw [isCancelAdd_iff, isLeftCancelAdd_iff, isRightCancelAdd_iff]
 
-@[to_additive] instance instSMul [SMul α β] : SMul α βᵐᵒᵖ where smul c x := op (c • unop x)
+@[to_additive] instance instSMul [SMul α β] : SMul α βᵐᵒᵖ where sMul c x := op (c • unop x)
 
 @[simp] lemma op_zero [Zero α] : op (0 : α) = 0 := rfl
 

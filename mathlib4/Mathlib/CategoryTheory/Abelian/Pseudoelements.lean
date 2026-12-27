@@ -109,7 +109,7 @@ instance pseudoEqual_refl {P : C} : Std.Refl (PseudoEqual P) where
   refl f := ⟨f.left, 𝟙 f.left, 𝟙 f.left, inferInstance, inferInstance, by simp⟩
 
 instance pseudoEqual_symm {P : C} : Std.Symm (PseudoEqual P) where
-  symm _ _ := fun ⟨R, p, q, ep, Eq, comm⟩ ↦ ⟨R, q, p, Eq, ep, comm.symm⟩
+  symm := fun ⟨R, p, q, ep, Eq, comm⟩ ↦ ⟨R, q, p, Eq, ep, comm.symm⟩
 
 variable [Abelian.{v} C]
 
@@ -129,7 +129,10 @@ end
 /-- The arrows with codomain `P` equipped with the equivalence relation of being pseudo-equal. -/
 @[instance_reducible]
 def Pseudoelement.setoid (P : C) : Setoid (Over P) :=
-  ⟨_, ⟨pseudoEqual_refl.refl, pseudoEqual_symm.symm _ _, pseudoEqual_trans.trans _ _ _⟩⟩
+  ⟨_,
+    { refl := pseudoEqual_refl.refl
+      symm := pseudoEqual_symm.symm
+      trans := pseudoEqual_trans.trans _ _ _ }⟩
 
 attribute [local instance] Pseudoelement.setoid
 
@@ -266,8 +269,7 @@ theorem pseudo_injective_of_mono {P Q : C} (f : P ⟶ Q) [Mono f] : Function.Inj
   intro abar abar'
   induction abar, abar' using Quotient.inductionOn₂ with | _ a a'
   refine fun ha ↦ Quotient.sound ?_
-  have : (⟦(a.hom ≫ f : Over Q)⟧ : Quotient (setoid Q)) = ⟦↑(a'.hom ≫ f)⟧ := by convert!
-    ha
+  have : (⟦(a.hom ≫ f : Over Q)⟧ : Quotient (setoid Q)) = ⟦↑(a'.hom ≫ f)⟧ := ha
   have ⟨R, p, q, ep, Eq, comm⟩ := Quotient.exact this
   exact ⟨R, p, q, ep, Eq, (cancel_mono f).1 <| by
     simp only [Category.assoc]
@@ -362,11 +364,11 @@ theorem exact_of_pseudo_exact (S : ShortComplex C)
       obtain ⟨a', ha⟩ := hS _ this
       obtain ⟨a, ha'⟩ := Quotient.exists_rep a'
       rw [← ha'] at ha
-      obtain ⟨Z, r, q, _, eq, comm⟩ := Quotient.exact ha
+      obtain ⟨Z, r, q, -, eq, comm⟩ := Quotient.exact ha
       -- Consider the pullback of `kernel.ι (cokernel.π f)` and `kernel.ι g`.
       -- The commutative diagram given by the pseudo-equality `f a = b` induces
       -- a cone over this pullback, so we get a factorization `z`.
-      obtain ⟨z, _, hz₂⟩ := @pullback.lift' _ _ _ _ _ _ (kernel.ι (cokernel.π S.f))
+      obtain ⟨z, -, hz₂⟩ := @pullback.lift' _ _ _ _ _ _ (kernel.ι (cokernel.π S.f))
         (kernel.ι S.g) _ (r ≫ a.hom ≫ Abelian.factorThruImage S.f) q (by
           simp only [Category.assoc, Abelian.image.fac]
           exact comm)
@@ -381,7 +383,7 @@ theorem exact_of_pseudo_exact (S : ShortComplex C)
       -- But then `kernel.ι g` can be expressed using all of the maps of the pullback square, and we
       -- are done.
       rw [(Iso.eq_inv_comp (asIso j)).2 pullback.condition.symm]
-      simp only [Category.assoc, kernel.condition, HasZeroMorphisms.comp_zero])
+      simp)
 
 end
 
@@ -400,7 +402,7 @@ theorem sub_of_eq_image {P Q : C} (f : P ⟶ Q) (x y : P) :
             dsimp at comm
             simp [a'', sub_eq_zero.2 comm],
           fun Z g hh => by
-          obtain ⟨X, p', q', ep', _, comm'⟩ := Quotient.exact hh
+          obtain ⟨X, p', q', ep', -, comm'⟩ := Quotient.exact hh
           have : a'.hom ≫ g = 0 := by
             apply (epi_iff_cancel_zero _).1 ep' _ (a'.hom ≫ g)
             simpa using comm'

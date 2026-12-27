@@ -38,7 +38,7 @@ lemma mem_compactlySupported {f : X →ᵇ γ} :
 lemma exist_norm_eq [c : Nonempty X] {f : X →ᵇ γ} (h : f ∈ C_cb(X, γ)) : ∃ (x : X),
     ‖f x‖ = ‖f‖ := by
   by_cases hs : (tsupport f).Nonempty
-  · obtain ⟨x, _, hmax⟩ := mem_compactlySupported.mp h |>.exists_isMaxOn hs <|
+  · obtain ⟨x, -, hmax⟩ := mem_compactlySupported.mp h |>.exists_isMaxOn hs <|
       (map_continuous f).norm.continuousOn
     refine ⟨x, le_antisymm (norm_coe_le_norm f x) (norm_le (norm_nonneg _) |>.mpr fun y ↦ ?_)⟩
     by_cases hy : y ∈ tsupport f
@@ -97,7 +97,7 @@ lemma ofCompactSupport_mem (g : X → γ) (hg₁ : Continuous g) (hg₂ : HasCom
     ofCompactSupport g hg₁ hg₂ ∈ C_cb(X, γ) := mem_compactlySupported.mpr hg₂
 
 instance : SMul C(X, γ) C_cb(X, γ) where
-  smul := fun (g : C(X, γ)) => (fun (f : C_cb(X, γ)) =>
+  sMul := fun (g : C(X, γ)) => (fun (f : C_cb(X, γ)) =>
     ⟨ofCompactSupport (g * (f : X →ᵇ γ) : X → γ) (by fun_prop)
     (HasCompactSupport.mul_left (mem_compactlySupported.mp f.property)), by
       apply mem_compactlySupported.mpr

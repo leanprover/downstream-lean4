@@ -272,6 +272,20 @@ structure ClassifiedSignature where
   effect : InterfaceEffect
   erasedPrefixArgs : Nat := 0
 
+/-- The typed form of an `expectedExports` entry. Nested types may retain Lean
+display names. Use `sameContract` to compare two expectations or `matches`
+to check a classified export. -/
+structure ExpectedSignature where
+  args : Array InterfaceType
+  result : InterfaceType
+  effect : InterfaceEffect
+  deriving Repr
+
+/-- Drop Lean-facing argument labels and implementation-only slots from an
+analyzed export signature before comparing its JavaScript value contract. -/
+def ClassifiedSignature.toExpectedSignature (signature : ClassifiedSignature) : ExpectedSignature :=
+  { args := signature.args.map (·.type), result := signature.result, effect := signature.effect }
+
 /-- The runtime policy applied to a JavaScript host import. -/
 inductive HostImportBoundary where
   | hostResource

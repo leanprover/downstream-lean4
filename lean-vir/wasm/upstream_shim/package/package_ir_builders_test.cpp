@@ -96,6 +96,26 @@ int main() {
         ok = false;
     }
 
+    uint64_t const f64_bits = UINT64_C(0x8000000000000000);
+    lean::object * f64_expr = mk_lit_float(f64_bits);
+    lean::object * f64_val = lean_ctor_get(f64_expr, 0);
+    bool lit_ok = lean_obj_tag(f64_expr) == 11 && lean_ctor_num_objs(f64_expr) == 1 &&
+        !lean_is_scalar(f64_val) && lean_obj_tag(f64_val) == 3 &&
+        lean_ctor_num_objs(f64_val) == 0 && lean_ctor_get_uint64(f64_val, 0) == f64_bits;
+    lean_dec(f64_expr);
+
+    uint32_t const f32_bits = UINT32_C(0xbf800000);
+    lean::object * f32_expr = mk_lit_float32(f32_bits);
+    lean::object * f32_val = lean_ctor_get(f32_expr, 0);
+    lit_ok = lit_ok && lean_obj_tag(f32_expr) == 11 && lean_ctor_num_objs(f32_expr) == 1 &&
+        !lean_is_scalar(f32_val) && lean_obj_tag(f32_val) == 4 &&
+        lean_ctor_num_objs(f32_val) == 0 && lean_ctor_get_uint32(f32_val, 0) == f32_bits;
+    lean_dec(f32_expr);
+    if (!lit_ok) {
+        fputs("LitVal.float/LitVal.float32 must match the Lean IR scalar constructor layout\n", stderr);
+        ok = false;
+    }
+
     if (!ok) {
         return 1;
     }

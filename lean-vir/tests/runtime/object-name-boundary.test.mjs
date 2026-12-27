@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { VirRuntime } from "../../web/src/runtime/core.js";
+import { takeValueConversionError } from "../../web/src/runtime/primitive-value-normalizers.js";
 
 function mockRuntime(nameResult = "Nat.succ") {
   const runtime = Object.create(VirRuntime.prototype);
@@ -80,7 +81,9 @@ test("lifted Expr Names reject representations that would normalize", () => {
     const runtime = mockRuntime(name);
     assert.throws(
       () => runtime.readObjectName(1),
-      /Name|identifier|numeric|escaped|components/,
+      // A bad result is not a conversion error of the caller's argument.
+      error => /Name|identifier|numeric|escaped|components/.test(error.message) &&
+        !takeValueConversionError(error),
       `expected lifted name ${JSON.stringify(name)} to be rejected`,
     );
   }

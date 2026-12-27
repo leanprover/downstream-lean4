@@ -295,7 +295,7 @@ def inverse (f : X →[M] Y₁) (g : Y₁ → X)
   map_smul' m x :=
     calc
       g (m • x) = g (m • f (g x)) := by rw [h₂]
-      _ = g (f (m • g x)) := by simp only [map_smul]
+      _ = g (f (m • g x)) := by simp
       _ = m • g x := by rw [h₁]
 
 /-- The inverse of a bijective equivariant map is equivariant. -/
@@ -420,7 +420,7 @@ attribute [local simp] map_smulₛₗ smul_sub
 @[to_additive]
 instance [SMul M X] [SMul N Y] [SMul R Y] [SMulCommClass N R Y] :
     SMul R (X →ₑ[σ] Y) where
-  smul h f := ⟨h • f, by simp [smul_comm _ h]⟩
+  sMul h f := ⟨h • f, by simp [smul_comm _ h]⟩
 
 @[to_additive (attr := simp, norm_cast)]
 lemma coe_smul [SMul M X] [SMul N Y] [SMul R Y] [SMulCommClass N R Y] (f : X →ₑ[σ] Y) (r : R) :

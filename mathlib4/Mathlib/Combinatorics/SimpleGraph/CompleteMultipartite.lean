@@ -78,7 +78,10 @@ protected lemma IsCompleteMultipartite.induce (hG : G.IsCompleteMultipartite) :
 /-- The setoid given by non-adjacency -/
 @[instance_reducible]
 def IsCompleteMultipartite.setoid (h : G.IsCompleteMultipartite) : Setoid α :=
-    ⟨(¬ G.Adj · ·), ⟨G.loopless.irrefl, fun h' ↦ by rwa [adj_comm] at h', h.trans _ _ _⟩⟩
+  ⟨(¬ G.Adj · ·),
+    { refl := G.loopless.irrefl
+      symm := fun h' ↦ by rwa [adj_comm] at h'
+      trans := h.trans _ _ _ }⟩
 
 lemma completeMultipartiteGraph.isCompleteMultipartite {ι : Type*} (V : ι → Type*) :
     (completeMultipartiteGraph V).IsCompleteMultipartite :=
@@ -87,7 +90,7 @@ lemma completeMultipartiteGraph.isCompleteMultipartite {ι : Type*} (V : ι → 
 /-- The graph isomorphism from a graph `G` that `IsCompleteMultipartite` to the corresponding
 `completeMultipartiteGraph` (see also `isCompleteMultipartite_iff`) -/
 def IsCompleteMultipartite.iso (h : G.IsCompleteMultipartite) :
-    G ≃g completeMultipartiteGraph (fun (c : Quotient h.setoid) ↦ {x // h.setoid.r c.out x}) where
+    G ≃g completeMultipartiteGraph (fun (c : Quotient h.setoid) ↦ {x // h.setoid.Rel c.out x}) where
   toFun := fun x ↦ ⟨_, ⟨_, Quotient.mk_out x⟩⟩
   invFun := fun ⟨_, x⟩ ↦ x.val
   right_inv := fun ⟨_, x⟩ ↦
@@ -102,7 +105,7 @@ lemma isCompleteMultipartite_iff : G.IsCompleteMultipartite ↔ ∃ (ι : Type u
     (_ : ∀ i, Nonempty (V i)), Nonempty (G ≃g completeMultipartiteGraph V) := by
   constructor <;> intro h
   · exact ⟨_, _, fun _ ↦ ⟨_, h.setoid.refl _⟩, ⟨h.iso⟩⟩
-  · obtain ⟨_, _, _, ⟨e⟩⟩ := h
+  · obtain ⟨_, _, -, ⟨e⟩⟩ := h
     refine ⟨fun _ _ _ h1 h2 ↦ ?_⟩
     rw [← e.map_rel_iff] at *
     exact completeMultipartiteGraph.isCompleteMultipartite _ |>.trans _ _ _ h1 h2
@@ -508,7 +511,6 @@ theorem completeEquipartiteGraph_succ_isContained_iff :
       · simp_rw [mem_cons, forall_eq_or_imp]
         exact ⟨hs, fun p ↦ K.card_mem_parts⟩
       · rw [coe_cons]
-        have : Std.Symm G.IsCompleteBetween := by simp [symm_def, isCompleteBetween_comm]
         exact K.isCompleteBetween.insert_of_symm fun p hp _ ↦ hadj p hp |>.symm
 
 end CompleteEquipartiteSubgraph

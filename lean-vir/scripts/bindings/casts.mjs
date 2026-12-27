@@ -4,11 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Derives one checked downcast per branded view. Each brand becomes a
-// VIR-owned protocol operation whose generated provider returns the value when
-// a native getter of the view (or of one of the classes including a mixin)
-// accepts it, and null otherwise. The generated Lean module wraps the private
-// import in a `Js.Cast` instance, so callers write `x.as? View`.
+// Derive a Boolean predicate per branded view. Js.Cast.ofPredicate reuses
+// the input handle so the candidate never crosses the host result boundary.
 
 function leanViewName(generation, view) {
   const mapping = generation.resources?.[view];
@@ -30,7 +27,7 @@ function castTarget(config, view) {
   if (prefixes.length !== 1) {
     throw new Error(`brand ${view} needs exactly one target pattern named after it in group ${root.id}`);
   }
-  return { group: root.id, target: `${prefixes[0]}.cast` };
+  return { group: root.id, target: `${prefixes[0]}.hasBrand` };
 }
 
 export function castProtocols(config, generation) {
@@ -46,14 +43,14 @@ export function castProtocols(config, generation) {
       id: target,
       group,
       target,
-      lean: `${generation.namespace}.${lean}.castRaw`,
+      lean: `${generation.namespace}.${lean}.hasBrand`,
       visibility: "private",
       marker: "vir_js",
-      reason: `Returns the exact value when ${where} accepts it, and null otherwise. A getter brand also accepts values from other realms.`,
+      reason: `Checks whether ${where} accepts the value, including values from other realms.`,
       upstreamRelation: { kind: "vir-owned" },
       effect: structuredClone(generation.abiProfile.effect),
       arguments: [{ name: "value", type: { lean: "Lean.Vir.Js.Any", representation: "js-resource" } }],
-      result: { type: { lean: `Lean.Vir.Js.Nullable ${lean}`, representation: "js-resource" } },
+      result: { type: { lean: "Bool", representation: "immediate" } },
       access: { kind: "brand", brands: owners.map((owner) => ({ owner, getter: brand.getter })) },
       cast: { view: lean, expected: view },
     };

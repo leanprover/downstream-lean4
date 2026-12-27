@@ -156,7 +156,7 @@ For `g : G` and `x : B`, `g • x` is the unique element of `B` whose image in `
 `g • algebraMap B C x`, see `algebraMap_smulOfNormal`. -/
 @[implicit_reducible]
 noncomputable def smulOfNormal [N.Normal] [IsGaloisGroup N B C] : SMul G B where
-  smul g x := (smul_mem_of_normal G C N g x).choose
+  sMul g x := (smul_mem_of_normal G C N g x).choose
 
 @[simp]
 theorem algebraMap_smulOfNormal [N.Normal] [IsGaloisGroup N B C] (g : G) (x : B) :
@@ -189,7 +189,7 @@ acts on `B` by `(g : G ⧸ N) • x = g • x`. -/
 noncomputable def mulSemiringActionQuotient [IsGaloisGroup N B C] [N.Normal] :
     MulSemiringAction (G ⧸ N) B :=
   letI := mulSemiringActionOfNormal G B C N
-  { smul q x :=
+  { sMul q x :=
       Quotient.liftOn' q (· • x) fun g₁ g₂ h ↦ by
       apply FaithfulSMul.algebraMap_injective B C
       rw [algebraMap.smul', algebraMap.smul', smul_eq_iff_eq_inv_smul, ← smul_assoc, smul_eq_mul,

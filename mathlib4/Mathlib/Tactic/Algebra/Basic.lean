@@ -314,7 +314,7 @@ Note: The match in this definition should be kept up to date with the `Common.ev
 -/
 partial def collectScalarRingsAux (e : Expr) : StateT (List Expr) MetaM Unit  := do
   match_expr e with
-  | SMul.smul R _ _ _ a =>
+  | SMul.sMul R _ _ _ a =>
     modify fun l ↦ R :: l
     collectScalarRingsAux a
   | DFunLike.coe _ _R _A _inst φ _ =>

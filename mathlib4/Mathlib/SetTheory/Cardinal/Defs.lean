@@ -70,11 +70,11 @@ variable {α β : Type u}
   Quotienting by this equivalence relation gives the cardinal numbers.
 -/
 instance Cardinal.isEquivalent : Setoid (Type u) where
-  r α β := Nonempty (α ≃ β)
-  iseqv := ⟨
-    fun α => ⟨Equiv.refl α⟩,
-    fun ⟨e⟩ => ⟨e.symm⟩,
-    fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩⟩
+  Rel α β := Nonempty (α ≃ β)
+  equiv :=
+    { refl := fun α => ⟨Equiv.refl α⟩
+      symm := fun ⟨e⟩ => ⟨e.symm⟩
+      trans := fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩ }
 
 /-- `Cardinal.{u}` is the type of cardinal numbers in `Type u`,
   defined as the quotient of `Type u` by existence of an equivalence

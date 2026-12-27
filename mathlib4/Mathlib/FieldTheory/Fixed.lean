@@ -79,7 +79,7 @@ variable (S : Subfield F)
 
 instance IsInvariantSubfield.toMulSemiringAction [IsInvariantSubfield M S] :
     MulSemiringAction M S where
-  smul m x := ⟨m • x.val, IsInvariantSubfield.smul_mem m x.property⟩
+  sMul m x := ⟨m • x.val, IsInvariantSubfield.smul_mem m x.property⟩
   one_smul s := Subtype.ext <| one_smul M s.val
   mul_smul m₁ m₂ s := Subtype.ext <| mul_smul m₁ m₂ s.val
   smul_add m s₁ s₂ := Subtype.ext <| smul_add m s₁.val s₂.val
@@ -192,7 +192,7 @@ theorem eval₂ :
     Polynomial.eval₂ (Subring.subtype (FixedPoints.subfield G F).toSubring) x (minpoly G F x) =
       0 := by
   rw [← prodXSubSMul.eval G F x, Polynomial.eval₂_eq_eval_map]
-  simp only [minpoly, Polynomial.map_toSubring]
+  simp [minpoly]
 
 theorem eval₂' :
     Polynomial.eval₂ (Subfield.subtype <| FixedPoints.subfield G F) x (minpoly G F x) = 0 :=

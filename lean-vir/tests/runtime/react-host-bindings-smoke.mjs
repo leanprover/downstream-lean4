@@ -8,6 +8,11 @@ import assert from "node:assert/strict";
 import * as React from "react";
 
 import { createHostLifecycle } from "../../web/src/host/vir-active-host-bindings.js";
+import {
+  abortHostCallTransaction,
+  beginHostCallTransaction,
+  VIR_CALLBACK_RETIRED,
+} from "../../web/src/host-boundary.js";
 import { createReactRootHostBindings } from "../../web/src/react/vir-react-root.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
 import { createJsCollectionHostBindings } from "../../web/src/host/vir-js-collection-bindings.js";
@@ -197,5 +202,147 @@ assert.equal(fragment.type, React.Fragment);
   lifecycle.dispose();
   assert.equal(unmounts, 1);
   assert.equal(lifecycle.debugResourceCounts().active, 0);
+}
+
+{
+  // Existing 2-argument callers omit react.root.hydrate without breaking.
+  const twoArgLifecycle = createHostLifecycle();
+  const twoArgBindings = createReactRootHostBindings(twoArgLifecycle, () => ({ render() {}, unmount() {} }));
+  assert.equal(Object.hasOwn(twoArgBindings, "react.root.hydrate"), false);
+  twoArgLifecycle.dispose();
+
+  // 3-argument hydration forwards options, preserves exact JS error objects,
+  // guards callback retirement, and unmounts roots independently.
+  const hydrateLifecycle = createHostLifecycle();
+  const calls = [];
+  let unmountedRoots = [];
+  const bindings = createReactRootHostBindings(
+    hydrateLifecycle,
+    () => ({ render() {}, unmount() {} }),
+    (...args) => {
+      calls.push(args);
+      const id = calls.length;
+      return { render() {}, unmount() { unmountedRoots.push(id); } };
+    },
+  );
+  const containerA = { id: "a" };
+  const containerB = { id: "b" };
+  const initialA = { kind: "nodeA" };
+  const initialB = { kind: "nodeB" };
+  const rootPlain = bindings["react.root.hydrate"](containerA, initialA, undefined, undefined);
+  assert.equal(calls[0].length, 2);
+  assert.equal(calls[0][0], containerA);
+  assert.equal(calls[0][1], initialA);
+
+  const rootPrefixed = bindings["react.root.hydrate"](containerB, initialB, "card-b-", undefined);
+  assert.deepEqual(calls[1], [containerB, initialB, { identifierPrefix: "card-b-" }]);
+
+  const observed = [];
+  let retired = false;
+  const onRecoverable = (...args) => observed.push(args);
+  Object.defineProperty(onRecoverable, VIR_CALLBACK_RETIRED, {
+    get() { return retired; },
+  });
+  const rootGuarded = bindings["react.root.hydrate"](containerA, initialA, "card-a-", onRecoverable);
+  assert.equal(calls[2].length, 3);
+  assert.equal(calls[2][2].identifierPrefix, "card-a-");
+  const wrappedError = calls[2][2].onRecoverableError;
+  const exactError = { marker: "recoverable" };
+  wrappedError(exactError, { componentStack: "ignored" });
+  assert.equal(observed.length, 1);
+  assert.deepEqual(observed[0], [exactError]);
+  assert.equal(observed[0][0], exactError);
+
+  // Retired callback blocks entry even before lifecycle disposal.
+  retired = true;
+  wrappedError({ marker: "after-trap" }, {});
+  assert.equal(observed.length, 1);
+
+  // Unmounting one root leaves the other roots live.
+  bindings["react.root.unmount"](rootPlain);
+  assert.deepEqual(unmountedRoots, [1]);
+  assert.equal(hydrateLifecycle.debugResourceCounts().active, 2);
+
+  // Lifecycle disposal unmounts remaining roots and detaches callbacks.
+  const postDisposeCalls = [];
+  const rootPost = bindings["react.root.hydrate"](containerB, initialB, undefined, e => postDisposeCalls.push(e));
+  assert.ok(rootPost);
+  const wrappedPost = calls[3][2].onRecoverableError;
+  hydrateLifecycle.dispose();
+  assert.deepEqual(unmountedRoots, [1, 2, 3, 4]);
+  wrappedPost({ marker: "after-dispose" }, {});
+  assert.equal(postDisposeCalls.length, 0);
+  assert.ok(rootPrefixed && rootGuarded);
+}
+
+{
+  // Throwing hydrateRoot detaches onRecoverableError and leaves nothing registered.
+  const failingLifecycle = createHostLifecycle();
+  let captured = null;
+  const bindings = createReactRootHostBindings(
+    failingLifecycle,
+    () => ({ render() {}, unmount() {} }),
+    (_container, _node, options) => {
+      captured = options.onRecoverableError;
+      throw new Error("hydrate failed");
+    },
+  );
+  let called = 0;
+  assert.throws(
+    () => bindings["react.root.hydrate"]({}, {}, "x-", () => { called++; }),
+    /hydrate failed/,
+  );
+  assert.equal(failingLifecycle.debugResourceCounts().active, 0);
+  captured({ marker: "late" });
+  assert.equal(called, 0);
+  failingLifecycle.dispose();
+}
+
+{
+  // Aborting a host call transaction unmounts the hydrated root and detaches onRecoverableError.
+  const rollbackLifecycle = createHostLifecycle();
+  let unmounts = 0;
+  let captured = null;
+  let called = 0;
+  const bindings = createReactRootHostBindings(
+    rollbackLifecycle,
+    () => ({ render() {}, unmount() {} }),
+    (_container, _node, options) => {
+      captured = options.onRecoverableError;
+      return { render() {}, unmount() { unmounts++; } };
+    },
+  );
+  const tx = beginHostCallTransaction();
+  bindings["react.root.hydrate"]({}, {}, "rb-", () => { called++; });
+  assert.equal(rollbackLifecycle.debugResourceCounts().active, 1);
+  abortHostCallTransaction(tx);
+  assert.equal(unmounts, 1);
+  assert.equal(rollbackLifecycle.debugResourceCounts().active, 0);
+  captured({ marker: "after-rollback" });
+  assert.equal(called, 0);
+  rollbackLifecycle.dispose();
+}
+
+{
+  // A hydrated root whose first unmount throws stays registered so disposal retries it.
+  const retryHydrateLifecycle = createHostLifecycle();
+  let unmounts = 0;
+  const bindings = createReactRootHostBindings(
+    retryHydrateLifecycle,
+    () => ({ render() {}, unmount() {} }),
+    () => ({
+      render() {},
+      unmount() {
+        unmounts++;
+        if (unmounts === 1) throw new Error("hydrate unmount failed");
+      },
+    }),
+  );
+  const root = bindings["react.root.hydrate"]({}, {}, "retry-", undefined);
+  assert.throws(() => bindings["react.root.unmount"](root), /hydrate unmount failed/);
+  assert.equal(retryHydrateLifecycle.debugResourceCounts().active, 1);
+  retryHydrateLifecycle.dispose();
+  assert.equal(unmounts, 2);
+  assert.equal(retryHydrateLifecycle.debugResourceCounts().active, 0);
 }
 console.log("raw React host binding smoke ok");

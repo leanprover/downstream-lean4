@@ -13,3 +13,4 @@ public meta import Vir.Infoview.Package
 public import Vir.Infoview.Client
 public import Vir.Infoview.Widget
 public meta import Vir.Infoview.Widget
+public import Vir.Infoview.Runtime

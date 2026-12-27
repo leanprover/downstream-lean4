@@ -38,15 +38,28 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
 ```
 
 - `e.name?` is the thrown value's string `name`, such as `"SyntaxError"` or
-  `"TypeError"`, and `"Error"` for a Lean error.
-- `e.message` is the string `message`, or `String(value)` for a thrown value
-  without one.
-- `e.as? View` narrows a thrown value, as `instanceof` does: `e.as? Js.Error`
-  for any `Error` from any realm, or a browser view. A Lean error gives `none`.
+  `"TypeError"`, and `"Error"` for a Lean error. A Lean error that leaves a
+  callback or export and comes back through JavaScript is a `.js` value named
+  `"LeanError"`.
+- `e.message` is the string `message` when available, otherwise a string
+  description of the value (falling back to the `Object.prototype.toString` tag
+  when `String(value)` fails, such as for `Object.create(null)`).
+- `e.as? View` narrows a JavaScript value and gives `none` for a Lean error.
+  Native browser checks work across frames, where `instanceof` can fail.
+  `e.as? Js.Error` uses `Error.isError` when available. On older engines,
+  a custom `Symbol.toStringTag` can fool the fallback check.
 - `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
   a new `Error` with a Lean error's message.
 
-Reading `name?` and `message` never throws, even for a value whose getters do.
+For a JavaScript value, `e.name?` and `e.message` need the `js.error.nameOf`
+and `js.error.messageOf` bindings respectively; missing bindings or custom
+overrides can throw. Under VIR's
+[cooperative-JS assumptions](../development/REVIEW_ASSUMPTIONS.md#cooperative-javascript),
+the default provider handles ordinary JS values (including `Error`,
+`DOMException`, primitives, `null`, `undefined`, and objects without a string
+`name`/`message`) and falls back to `none`, `String(value)`, or the
+`Object.prototype.toString` tag for values `String` rejects (such as
+`Object.create(null)`). Rethrowing with `throw e` needs neither binding.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -60,9 +73,41 @@ Reading `name?` and `message` never throws, even for a value whose getters do.
 | fall back on failure | `a <|> b` |
 | keep the outcome as a value | `observing a : RuntimeM (Except Error α)` |
 
+### DOM exceptions
+
+Browser APIs usually throw a `DOMException`. A binding's documentation names
+the failures VIR knows about, for example "Throws a SyntaxError DOMException
+for an invalid selector". Check `e.name?`, as in TypeScript, or narrow the
+value with `e.as? DOMException` when only a DOM failure will do. Rethrow the
+rest.
+
+```lean
+open Lean.Vir Lean.Vir.Browser
+
+/-- Returns `none` for a native SyntaxError DOMException and rethrows other values. -/
+def queryAll? (root : Element) (selector : Js.String) :
+    DomM (Option (Js.NodeList Element)) := do
+  try
+    return some (← root.querySelectorAll selector)
+  catch e =>
+    let some _ ← e.as? DOMException | throw e
+    if (← e.name?) == some "SyntaxError" then return none
+    throw e
+```
+
+Keep the two checks separate. In a Lean `do` block, `(← e.name?)` on the
+right of `&&` can run even when the left side is false. The early rethrow
+avoids reading `name` on unrelated values. A custom provider that throws a
+genuine `SyntaxError` `DOMException` also matches.
+
+Catching a throw does not undo what the browser already did. For example,
+`replaceChildren` with several children can move them before it throws.
+
+### Scope of a handler
+
 `try`/`catch` covers **synchronous** throws only (just like a TypeScript `try`
 around an un-awaited Promise). Handle Promise rejections on the Promise
-(`DomM.onSettled`, `DomM.catchPromise`).
+with `promise.catch fun e => ...`, where `e` is the same `Error`.
 
 After catching a throw, the handler and any `finally` block may call JavaScript
 again. Nested finalizers run inside-out before the enclosing handler; if
@@ -116,11 +161,13 @@ or application mutations, so recovery alone never guarantees a safe retry.
   `finally` blocks can perform JS cleanup safely. Matching SDK copies in one
   realm share the rollback transaction stack.
 - Uncaught `.js` values leave exports, callbacks, and startup hooks as the
-  **exact thrown JavaScript value** (`Object.is` identity, including primitives,
-  `null`, `undefined`, cross-realm `Error`s, and Proxies without invoking any
-  trap), even when default host bindings are disabled.
+  **exact thrown JavaScript value** (`Object.is` identity, uninspected—whatever
+  value was thrown, including `Error`, cross-realm `Error`, `DOMException`,
+  primitives, `null`, `undefined`, ordinary `Proxy` objects, and values React
+  throws to suspend), even when default host bindings are disabled.
 - Uncaught `.lean message` errors leave exports, callbacks, and startup hooks
-  as `new Error(message)`.
+  as a [`LeanError`](../reference/JS_RUNTIME_API.md#errors-and-recovery) with
+  that message.
 - Terminal faults (failed rollback, resource-root exhaustion, pure-import
   throws, Wasm traps, and failed module initializers) latch `runtime.failure`
   permanently and cannot be swallowed by an enclosing Lean handler or JS

@@ -248,8 +248,8 @@ nonrec theorem symm (H : Homotopic f g) : Homotopic g f :=
 nonrec theorem trans (H0 : Homotopic f g) (H1 : Homotopic g h) : Homotopic f h :=
   H0.trans H1
 
-theorem equiv : Equivalence (@Homotopic N X _ x) :=
-  ⟨Homotopic.refl, Homotopic.symm, Homotopic.trans⟩
+theorem equiv : Std.Equiv (@Homotopic N X _ x) :=
+  { refl := Homotopic.refl, symm := Homotopic.symm, trans := Homotopic.trans }
 
 instance setoid (N) (x : X) : Setoid (Ω^ N X x) :=
   ⟨Homotopic, equiv⟩

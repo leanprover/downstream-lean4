@@ -4,18 +4,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// A recoverable check records the lowering operation that performed it.
-// WeakMap lookup does not inspect a thrown value's prototype or properties.
+// Every conversion error is recorded, with the lowering operation that performed
+// a recoverable check. WeakMap lookup does not inspect a thrown value's prototype
+// or properties.
 const errorScopes = new WeakMap();
 export class ValueConversionError extends TypeError {
-  constructor(message, scope) {
-    super(message);
-    if (scope !== undefined) errorScopes.set(this, scope);
+  constructor(message, scope, options) {
+    super(message, options);
+    errorScopes.set(this, scope);
   }
 }
 
 export function isValueConversionError(error, scope) {
   return scope !== undefined && errorScopes.get(error) === scope;
+}
+
+// Forget a conversion error when it leaves the conversion that raised it, so an
+// enclosing conversion cannot mistake it for its own. Returns whether it was one.
+export function takeValueConversionError(error) {
+  return errorScopes.delete(error);
 }
 
 export function normalizeDecimal(value, label, { signed }) {
@@ -65,7 +72,7 @@ function requireUnsignedBound(value, label, max, typeName, scope) {
 
 export function normalizeFloat(value, label) {
   if (typeof value !== "number") {
-    throw new TypeError(`${label} must be a number`);
+    throw new ValueConversionError(`${label} must be a number`);
   }
   return value;
 }
@@ -92,12 +99,13 @@ export function typedArrayBytes(value) {
 
 export function requireTypedArrayBytes(value, brand, label, captured) {
   if (typedArrayAccessors[Symbol.toStringTag].get.call(value) !== brand)
-    throw new TypeError(`${label} must be a ${brand}`);
+    throw new ValueConversionError(`${label} must be a ${brand}`);
   const snapshot = captured?.get(value);
   if (snapshot !== undefined) return snapshot;
   try {
     return typedArrayBytes(value);
   } catch (cause) {
-    throw new TypeError(`${label} must be an in-bounds ${brand} with an attached buffer`, { cause });
+    throw new ValueConversionError(
+      `${label} must be an in-bounds ${brand} with an attached buffer`, undefined, { cause });
   }
 }

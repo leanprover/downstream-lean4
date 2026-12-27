@@ -415,7 +415,7 @@ instance instIrrefl [Std.Irrefl r] {f : β → α} : Std.Irrefl (f ⁻¹'o r) :=
   ⟨fun _ => irrefl_of r _⟩
 
 instance instIsSymm [Std.Symm r] {f : β → α} : Std.Symm (f ⁻¹'o r) :=
-  ⟨fun _ _ ↦ symm_of r⟩
+  ⟨symm_of r⟩
 
 instance instAsymm [Std.Asymm r] {f : β → α} : Std.Asymm (f ⁻¹'o r) :=
   ⟨fun _ _ ↦ asymm_of r⟩

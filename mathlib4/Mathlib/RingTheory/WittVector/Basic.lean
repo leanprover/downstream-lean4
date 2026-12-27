@@ -68,7 +68,7 @@ theorem injective (f : R → S) (hf : Injective f) : Injective (mapFun f : 𝕎 
 
 theorem surjective (f : R → S) (hf : Surjective f) : Surjective (mapFun f : 𝕎 R → 𝕎 S) := fun x =>
   ⟨mk _ fun n => Classical.choose <| hf <| x.coeff n,
-    by ext n; simp only [mapFun, coeff_mk, comp_apply, Classical.choose_spec (hf (x.coeff n))]⟩
+    by ext n; simp [mapFun, Classical.choose_spec (hf (x.coeff n))]⟩
 
 /-- Auxiliary tactic for showing that `mapFun` respects the ring operations. -/
 local macro "map_fun_tac" : tactic => `(tactic| (
@@ -138,7 +138,7 @@ elab "ghost_fun_tac " φ:term ", " fn:term : tactic => do
   have := congr_fun (congr_arg (@peval R _ _) (wittStructureInt_prop p $φ n)) $fn
   simp only [wittZero, OfNat.ofNat, Zero.zero, wittOne, One.one,
     HAdd.hAdd, Add.add, HSub.hSub, Sub.sub, Neg.neg, HMul.hMul, Mul.mul, HPow.hPow, Pow.pow,
-    wittNSMul, wittZSMul, HSMul.hSMul, SMul.smul]
+    wittNSMul, wittZSMul, HSMul.hSMul, SMul.sMul]
   simpa +unfoldPartialApp [WittVector.ghostFun, aeval_rename, comp_aeval_apply _ (aeval _),
     comp, uncurry, peval, eval] using! this
   )))
@@ -152,7 +152,7 @@ section GhostFun
 @[local simp]
 theorem matrix_vecEmpty_coeff {R} [CommRing R] (i j) :
     @coeff p _ R _ (Matrix.vecEmpty i) j = (Matrix.vecEmpty i : ℕ → R) j := by
-  rcases i with ⟨_ | _ | _ | _ | i_val, ⟨⟩⟩
+  rcases i with ⟨- | - | - | - | i_val, ⟨⟩⟩
 
 variable (x y : WittVector p R)
 

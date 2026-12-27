@@ -17,7 +17,7 @@ public import Batteries.Data.Float.Scale
 
 ## References
 
-* [Borges2020] C. F. Borges, *Algorithm 1014: An Improved Algorithm for `hypot(x, y)`*, ACM
+* \[Borges2020\] C. F. Borges, _Algorithm 1014: An Improved Algorithm for `hypot(x, y)`_, ACM
   Transactions on Mathematical Software 47 (2020), no. 1, Article 9, doi:10.1145/3428446.
 -/
 
@@ -25,7 +25,7 @@ namespace Float
 
 /--
 `sqrt (a * a + b * b)` for `a ≥ b ≥ 0` in a range where the squares neither overflow nor
-underflow, with the fused multiply-add correction step of [Borges2020], which makes the result
+underflow, with the fused multiply-add correction step of \[Borges2020\], which makes the result
 correctly rounded in almost all cases.
 -/
 @[expose] public def hypotCore (a b : Float) : Float :=

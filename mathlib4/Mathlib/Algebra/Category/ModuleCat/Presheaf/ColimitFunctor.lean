@@ -85,7 +85,7 @@ noncomputable def coconeSMul :
     exact congr(cM.ι.app U $((M.map_smul f r m).symm)).trans congr($(cM.w f) _)
 
 noncomputable instance : SMul cR.pt (ModuleColimit hcR hcM) where
-  smul :=
+  sMul :=
     (((isColimitOfPreserves (forget _) hcR).tensor
       (isColimitOfPreserves (forget _) hcM)).desc (coconeSMul hcR hcM) : _ → _).curry
 

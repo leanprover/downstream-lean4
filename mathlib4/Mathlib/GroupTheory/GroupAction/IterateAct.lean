@@ -53,7 +53,7 @@ instance instCommMonoid : CommMonoid (IterateMulAct f) where
 
 @[to_additive]
 instance instMulAction : MulAction (IterateMulAct f) α where
-  smul n x := f^[n.val] x
+  sMul n x := f^[n.val] x
   one_smul _ := rfl
   mul_smul _ _ := Function.iterate_add_apply f _ _
 

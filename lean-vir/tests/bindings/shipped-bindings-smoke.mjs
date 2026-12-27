@@ -74,6 +74,12 @@ assert.equal(
 assert.equal(report.summary.targetsReachedByPublicEntries, report.summary.totalTargets);
 
 const publicEntries = new Map(report.publicEntries.map((entry) => [entry.declaration, entry]));
+// The opt-in UI modules must stay visible in the shipped inventory even
+// though the ordinary binding umbrella does not import them.
+for (const name of ["addDismissLayer", "React.useDismiss"]) {
+  const entry = publicEntries.get("Lean.Vir.UI." + name);
+  assert.ok(entry?.targets.some(({ target }) => target === "browser.event.addDismissLayer"), name);
+}
 assert.equal(publicEntries.has("Lean.Vir.Browser.Document.getTitleString"), false);
 assert.equal(publicEntries.has("Lean.Vir.Browser.Document.setTitleString"), false);
 assert.deepEqual(publicEntries.get("Lean.Vir.Browser.Document.getTitle")?.interface, {

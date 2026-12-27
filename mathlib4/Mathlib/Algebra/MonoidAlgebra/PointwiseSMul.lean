@@ -39,7 +39,7 @@ monoid algebra on the set of formal functions. -/]
 scoped instance [SMul G P] [IsLeftCancelSMul G P] [Semiring R] [AddCommMonoid V]
     [SMulWithZero R V] :
     SMul (R[G]) (P → V) where
-  smul f x p := ∑ gh ∈ Finset.SMulAntidiagonal p
+  sMul f x p := ∑ gh ∈ Finset.SMulAntidiagonal p
     (Set.SMulAntidiagonal.finite_of_finite_fst f.coeff.support.finite_toSet x.support p),
       f.coeff gh.1 • x gh.2
 

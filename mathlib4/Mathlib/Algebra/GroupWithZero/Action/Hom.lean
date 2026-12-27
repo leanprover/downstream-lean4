@@ -23,7 +23,7 @@ section Zero
 variable [Zero A] [Zero B] [Zero C]
 
 instance [SMulZeroClass M B] : SMul M (ZeroHom A B) where
-  smul r f :=
+  sMul r f :=
     { toFun a := r • f a
       map_zero' := by simp only [map_zero, smul_zero] }
 
@@ -98,7 +98,7 @@ section
 variable [AddZeroClass A] [AddZeroClass B] [AddZeroClass C]
 
 instance [DistribSMul M B] : SMulZeroClass M (A →+ B) where
-  smul r f :=
+  sMul r f :=
     { toFun a := r • f a
       map_zero' := by simp only [map_zero, smul_zero]
       map_add' _ _ := by simp only [map_add, smul_add] }

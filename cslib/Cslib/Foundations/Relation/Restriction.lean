@@ -35,8 +35,8 @@ theorem refl_iff_reflOn : Std.Refl (α := s) r ↔ s.ReflOn r := by
 @[simp, grind .]
 theorem symm_iff_symmOn : Std.Symm (α := s) r ↔ s.SymmOn r := by
   constructor
-  · exact fun ⟨h⟩ a ha b hb ab ↦ h ⟨a, ha⟩ ⟨b, hb⟩ ab
-  · exact fun h ↦ ⟨fun ⟨a, ha⟩ ⟨b, hb⟩ ab ↦ h a ha b hb ab⟩
+  · exact fun ⟨h⟩ a ha b hb ab ↦ h (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) ab
+  · exact fun h ↦ ⟨fun {x y} ab ↦ h x.val x.property y.val y.property ab⟩
 
 -- for special cases of (co)domain, we provide constructive shortcut lemmas
 

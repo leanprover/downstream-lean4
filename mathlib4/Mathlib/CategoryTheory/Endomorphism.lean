@@ -75,10 +75,10 @@ section MulAction
 variable {C : Type u} [Category.{v} C]
 
 instance {X Y : C} : SMul (End Y) (X ⟶ Y) where
-  smul r f := f ≫ r.asHom
+  sMul r f := f ≫ r.asHom
 
 instance {X Y : C} : SMul (End X)ᵐᵒᵖ (X ⟶ Y) where
-  smul r f := r.unop.asHom ≫ f
+  sMul r f := r.unop.asHom ≫ f
 
 @[local simp]
 theorem smul_right {X Y : C} {r : End Y} {f : X ⟶ Y} : r • f = f ≫ r.asHom :=

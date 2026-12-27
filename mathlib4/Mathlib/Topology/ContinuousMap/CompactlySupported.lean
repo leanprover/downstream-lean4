@@ -225,7 +225,7 @@ theorem mul_apply [MulZeroClass β] [ContinuousMul β] (f g : C_c(α, β)) : (f 
 `g : C_c(α, β)` is in `C_c(α, β)` -/
 instance [Zero β] [TopologicalSpace γ] [SMulZeroClass γ β] [ContinuousSMul γ β]
     {F : Type*} [FunLike F α γ] [ContinuousMapClass F α γ] : SMul F C_c(α, β) where
-  smul f g :=
+  sMul f g :=
     ⟨⟨fun x ↦ f x • g x, (map_continuous f).smul (map_continuous g)⟩, g.hasCompactSupport.smul_left⟩
 
 @[simp]
@@ -419,7 +419,7 @@ instance : Star C_c(α, β) where
         rw [HasCompactSupport, tsupport]
         have support_star : (Function.support fun (x : α) => star (f x)) = Function.support f := by
           ext x
-          simp only [Function.mem_support, ne_eq, star_eq_zero]
+          simp
         rw [support_star]
         exact f.hasCompactSupport' }
 

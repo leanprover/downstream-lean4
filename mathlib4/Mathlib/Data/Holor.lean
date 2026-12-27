@@ -174,7 +174,7 @@ nonrec theorem mul_zero {α : Type} [MulZeroClass α] (x : Holor α ds₁) : x �
 set_option backward.isDefEq.respectTransparency false in
 theorem mul_scalar_mul [Mul α] (x : Holor α []) (y : Holor α ds) :
     x ⊗ y = x ⟨[], Forall₂.nil⟩ • y := by
-  simp +unfoldPartialApp [mul, SMul.smul, HolorIndex.take, HolorIndex.drop,
+  simp +unfoldPartialApp [mul, SMul.sMul, HolorIndex.take, HolorIndex.drop,
     HSMul.hSMul]
 
 -- holor slices
@@ -275,7 +275,7 @@ theorem cprankMax_add [Mul α] [AddMonoid α] :
       CPRankMax m x → CPRankMax n y → CPRankMax (m + n) (x + y)
   | 0, n, x, y, hx, hy => by
     match hx with
-    | CPRankMax.zero => simp only [zero_add, hy]
+    | CPRankMax.zero => simp [hy]
   | m + 1, n, _, y, CPRankMax.succ _ x₁ x₂ hx₁ hx₂, hy => by
     suffices CPRankMax (m + n + 1) (x₁ + (x₂ + y)) by
       simpa only [add_comm, add_assoc, add_left_comm] using this

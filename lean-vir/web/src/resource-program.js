@@ -16,6 +16,8 @@ import {
 import { snapshotExpectedExports } from "./resources/program-exports.js";
 import { assertResourceCompatibility } from "./resources/compatibility.js";
 
+export { LeanArgumentError, LeanError, ProgramCreationError } from "./runtime/errors.js";
+
 const manifestLimit = 4 * 1024 * 1024 + 1024;
 const acquisitionTimeoutMs = 120000;
 const preparedAssets = new WeakMap();
@@ -252,7 +254,7 @@ function programUrls(options, operation) {
     try {
       return requireResourceUrl(options[key]);
     } catch (cause) {
-      throw creationError(phase, cause, {}, "Error", operation);
+      throw creationError(phase, cause, {}, undefined, operation);
     }
   }
   return [read("runtimeManifestUrl", "runtime-manifest"), read("programPackUrl", "program-pack")];
@@ -260,7 +262,7 @@ function programUrls(options, operation) {
 
 const urlOptions = ["runtimeManifestUrl", "programPackUrl"];
 const progressOptions = ["signal", "onProgress"];
-const hostKeys = ["hostBindings", "defaultHostBindings", "imports"];
+const hostKeys = ["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"];
 
 function requireOptions(options, allowed, message) {
   if (!options || typeof options !== "object" || Array.isArray(options) ||

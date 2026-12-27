@@ -273,7 +273,7 @@ theorem uniformContinuousOn_of_uniform_approx_of_uniformContinuousOn
   obtain ⟨F, hF, hFv⟩ := h v hv
   filter_upwards [hF v hv] with x hx
   exact hvu <| prodMk_mem_comp (prodMk_mem_comp (hFv _ x.1.prop) hx)
-      <| hvsymm.symm (f x.2) (F x.2) <| hFv _ x.2.prop
+      <| hvsymm.symm <| hFv _ x.2.prop
 
 /-- A function which can be uniformly approximated by uniformly continuous functions is uniformly
 continuous. -/

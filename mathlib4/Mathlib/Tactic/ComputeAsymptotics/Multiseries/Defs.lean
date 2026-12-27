@@ -890,7 +890,7 @@ theorem replaceFun {ms : MultiseriesExpansion (basis_hd :: basis_tl)} {f : ℝ �
       ∃ (ms' : MultiseriesExpansion (basis_hd :: basis_tl)) (f' : ℝ → ℝ),
       ms = ms'.replaceFun f' ∧ ms'.Approximates ∧ ms'.toFun =ᶠ[atTop] f'
   apply Approximates.coind motive ⟨ms, f, by grind⟩
-  rintro _ ⟨ms, f, rfl, h_approx, h_eq⟩
+  rintro - ⟨ms, f, rfl, h_approx, h_eq⟩
   cases ms with
   | nil g =>
     simp only [nil_iff, mk_toFun, mk_replaceFun, mk_seq, true_and,
@@ -926,8 +926,11 @@ end Approximates
 
 instance (basis_hd : ℝ → ℝ) (basis_tl : Basis) :
     Setoid (MultiseriesExpansion (basis_hd :: basis_tl)) where
-  r x y := x.seq = y.seq ∧ x.toFun =ᶠ[atTop] y.toFun
-  iseqv := ⟨by simp, by grind [EventuallyEq.symm], by grind [EventuallyEq.trans]⟩
+  Rel x y := x.seq = y.seq ∧ x.toFun =ᶠ[atTop] y.toFun
+  equiv :=
+    { refl := by simp
+      symm := by grind [EventuallyEq.symm]
+      trans := by grind [EventuallyEq.trans] }
 
 @[simp]
 theorem equiv_def {x y : MultiseriesExpansion (basis_hd :: basis_tl)} :

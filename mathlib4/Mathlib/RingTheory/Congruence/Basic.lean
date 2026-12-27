@@ -151,10 +151,11 @@ theorem comap_mono
 addition. -/
 instance : InfSet (RingCon R) where
   sInf S :=
-    { r := fun x y => ∀ c : RingCon R, c ∈ S → c x y
-      iseqv :=
-        ⟨fun x c _hc => c.refl x, fun h c hc => c.symm <| h c hc, fun h1 h2 c hc =>
-          c.trans (h1 c hc) <| h2 c hc⟩
+    { Rel := fun x y => ∀ c : RingCon R, c ∈ S → c x y
+      equiv :=
+        { refl := fun x c _hc => c.refl x
+          symm := fun h c hc => c.symm <| h c hc
+          trans := fun h1 h2 c hc => c.trans (h1 c hc) <| h2 c hc }
       add' := fun h1 h2 c hc => c.add (h1 c hc) <| h2 c hc
       mul' := fun h1 h2 c hc => c.mul (h1 c hc) <| h2 c hc }
 

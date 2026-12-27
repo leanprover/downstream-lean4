@@ -19,6 +19,7 @@ import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { packFixture } from "./pack-fixture.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
 import { buildInfoviewWidget } from "../../scripts/build-infoview-widget.mjs";
+import { checkLeanWorkers } from "./lean-workers.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
   descriptorContentId,
@@ -196,6 +197,23 @@ inventory.set("owned-program-worker.js", {
   bytes: worker.outputFiles[0].contents,
   mediaType: "text/javascript",
 });
+const sdk = await build({
+  absWorkingDir: root,
+  entryPoints: ["web/src/vir-runtime.js"],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  target: "es2022",
+  write: false,
+});
+inventory.set("sdk/vir-runtime.js", {
+  bytes: sdk.outputFiles[0].contents,
+  mediaType: "text/javascript",
+});
+inventory.set("mandelbrot-worker.js", {
+  bytes: await readFile(join(root, "tests/resources/mandelbrot-worker.js")),
+  mediaType: "text/javascript",
+});
 for (const [path, { bytes }] of inventory) {
   const destination = join(output, "site", path);
   await mkdir(resolve(destination, ".."), { recursive: true });
@@ -239,6 +257,28 @@ inventory.get("program.virres").bytes = nativeProgram;
 const requests = [];
 let override = null;
 const server = createServer((req, res) => {
+  const echo = new URL(req.url, "http://localhost").pathname;
+  if (echo === "/echo") {
+    // Everything the page chose about a request, with a stable multipart boundary.
+    const chunks = [];
+    req.on("data", chunk => chunks.push(chunk)).on("end", () => {
+      const { "content-type": type, "x-a": a, cookie, "cache-control": cache, "sec-fetch-mode": mode, priority, referer } = req.headers;
+      const stable = text => text?.replace(/-{4,}\w+/g, "BOUNDARY");
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ url: req.url, method: req.method, type: stable(type), a, cookie, cache, mode, priority, referer,
+        body: stable(Buffer.concat(chunks).toString("latin1")) }));
+    });
+    return;
+  }
+  if (echo === "/echo/reply") {
+    res.writeHead(302, { location: "/echo/final" }).end();
+    return;
+  }
+  if (echo === "/echo/final") {
+    res.writeHead(203, "Changed", { "content-type": "text/x", "x-reply": "yes" }).end(Buffer.from([104, 195, 169]));
+    return;
+  }
+  if (echo === "/echo/slow") return; // Answers only by being aborted.
   requests.push(req.url);
   let path = new URL(req.url, "http://localhost").pathname;
   if (path.startsWith("/talk/nested/"))
@@ -398,6 +438,99 @@ try {
   });
   outcomes.push("URL loader: custom host imports, disabled defaults, precedence, failure and ownership PASS");
   inventory.set("priority.json", { bytes: Buffer.from('{"label":"VIR"}'), mediaType: "application/json" });
+  const typedFetch = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const nativeFetch = globalThis.fetch;
+    try {
+      document.cookie = 'who=lean; path=/';
+      const address = new URL('/echo', location.href).href;
+      // JavaScript converts a URL with its own toString.
+      const url = new class extends URL {
+        toString() { return super.toString() + '&page=2'; }
+      }('/echo?from=url', location.href);
+      const form = document.createElement('form');
+      form.innerHTML = '<input name="title" value="é"><input name="off" type="checkbox"><textarea name="t">x</textarea>';
+      const file = document.createElement('input');
+      file.type = 'file'; file.name = 'upload';
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(['file text'], 'a.txt', { type: 'text/plain' }));
+      file.files = transfer.files;
+      form.append(file);
+      const headers = new Headers({ 'X-A': 'h' });
+      const bytes = new Uint8Array([9, 0, 255, 10, 9]);
+      const view = bytes.subarray(1, 4);
+      const pairs = [['Content-Type', 'application/json'], ['X-A', '1'], ['X-A', '2']];
+      const data = () => { const d = new FormData(); d.append('k', 'v'); return d; };
+      const files = () => {
+        const d = new FormData(), csv = new Blob(['a,b'], { type: 'text/csv' });
+        d.append('k', 'old'); d.set('k', csv); d.append('k', csv); d.append('k', csv, 'é.csv');
+        d.append('other', 'old'); d.set('other', csv, 'b.csv');
+        return d;
+      };
+      // Records the options each side passes, then makes the real request.
+      const record = async run => {
+        const options = [], slow = new AbortController();
+        globalThis.fetch = (target, init) => {
+          options.push(Object.fromEntries(Object.entries(init ?? {}).filter(([key]) => !['body', 'headers', 'signal'].includes(key))));
+          return nativeFetch(target, init);
+        };
+        const pending = run(new AbortController().signal, slow.signal);
+        globalThis.fetch = nativeFetch;
+        setTimeout(() => slow.abort(), 200);
+        const results = (await Promise.allSettled(pending)).map(({ status, value, reason }) =>
+          status === 'fulfilled' ? value : reason.message.startsWith('HTTP ') ? reason.message : reason.name + ': ' + reason.message);
+        return { options, results };
+      };
+      const lean = await record((signal, slow) =>
+        [...program.call('Vir.Resources.Test.fetchRequests', address, url, form, headers, bytes.buffer, view, signal, slow)]);
+      const post = (body, rest) => [url, { method: 'POST', body, ...rest }];
+      const js = await record((signal, slow) => [
+        [address], [address, { integrity: '' }], [address, { method: 'DELETE' }],
+        post('{"é":1}', { headers: pairs, signal }),
+        post(new FormData(form)), post(data(), { headers }),
+        [url, { method: 'PUT', body: new URLSearchParams([['q', 'a b&c'], ['q', 'é']]), headers: new Headers(pairs.slice(1)) }],
+        post(new Blob(['é'], { type: 'text/csv' })), post(new Blob([new Uint8Array([1, 200])])),
+        post(new Uint8Array([0, 255, 10])), post(address), post(bytes.buffer), post(view, { headers: { 'X-A': 'list' } }),
+        [url, { credentials: 'omit', cache: 'no-store', priority: 'low' }],
+        [url, { credentials: 'include', mode: 'same-origin', cache: 'reload', redirect: 'error', keepalive: true, priority: 'high', integrity: 'sha256-AAAA' }],
+        post(files()), [url, { referrer: '' }],
+        [url, { referrer: address + '/from', referrerPolicy: 'unsafe-url' }], [url, { referrerPolicy: 'no-referrer' }],
+        [url, { body: 'x' }], [url, { method: 'not valid' }],
+        [address + '/missing'], [address + '/slow', { signal: slow }],
+      ].map(args => fetch(...args).then(response => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })));
+      const objects = await Promise.all(program.call('Vir.Resources.Test.requestObjects', new Blob(['hé'], { type: 'text/x' })));
+      const replied = await fetch('/echo/reply');
+      const list = async read => { const b = new Uint8Array(await read); return b.length + ' [' + [...b].join(', ') + ']'; };
+      const native = replied.clone(), used = replied.clone();
+      used.text();
+      const message = run => { try { run(); return 'done'; } catch (error) { return error.message; } };
+      const failed = message(() => used.clone()), fixed = message(() => native.headers.set('x-a', '1'));
+      const response = {
+        js: [native.headers.get('x-reply'), native.headers.get('x-none'), native.url, native.redirected, native.statusText, native.type,
+          await list(native.clone().arrayBuffer()), await list(native.clone().bytes()), (await native.clone().blob()).type, await native.text(), failed, fixed],
+        lean: await Promise.all(program.call('Vir.Resources.Test.readResponse', replied)),
+      };
+      return { lean, js, objects, response };
+    } finally { globalThis.fetch = nativeFetch; program.dispose(); }
+  })()`);
+  assert.equal(typedFetch.js.results.length, 23);
+  assert.deepEqual(typedFetch.lean.results, typedFetch.js.results);
+  assert.deepEqual(typedFetch.lean.options, typedFetch.js.options);
+  const failures = typedFetch.js.results.filter(result => typeof result === "string").map(result => result.split(":")[0]);
+  assert.deepEqual(failures, ["TypeError", "TypeError", "TypeError", "HTTP 404", "AbortError"]);
+  assert.match(typedFetch.js.results[4].body, /filename="a\.txt"/u);
+  assert.deepEqual(typedFetch.objects, ["1, 2", "b, c", null, true, "a=1&a=3&b=2&c=%C3%A9+", ["1", "3"], null, 4,
+    true, "text/x", 3, "hé", true, 0, "", "!hé"]);
+  assert.match(typedFetch.js.results[15].body, /filename="blob"[^]*filename="\u00c3\u00a9\.csv"[^]*filename="b\.csv"/u);
+  assert.deepEqual(typedFetch.js.results.slice(16, 19).map(({ referer }) => referer?.replace(/^.*\//u, "/")), [undefined, "/from", undefined]);
+  assert.deepEqual(typedFetch.response.lean, typedFetch.response.js);
+  assert.deepEqual(typedFetch.response.js.slice(3, 10), [true, "Changed", "basic", "3 [104, 195, 169]", "3 [104, 195, 169]", "text/x", "hé"]);
+  assert.equal(typedFetch.response.js[0], "yes");
+  assert.ok(!typedFetch.response.js.slice(10).includes("done"));
+  outcomes.push("fetch options, headers, bodies, responses and failures match JavaScript PASS");
   const browserBindings = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
@@ -441,7 +574,168 @@ try {
         call('narrowInputElement', Object.create(HTMLInputElement.prototype)) === null &&
         call('narrowInputElement', parent) === null;
       call('replaceContent', parent, child);
-      const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
+      const byType = document.createElement('div');
+      const nodes = ['a', 'b'].map((text) => Object.assign(document.createElement('b'), { textContent: text }));
+      const texts = ['<i>', 'x'];
+      const contents = call('replaceContentByType', byType, nodes, texts);
+      const replacement = parent.textContent === 'VIR' && parent.lastChild === child &&
+        contents.join('|') === 'ab|<i>x|' && byType.childNodes.length === 0 &&
+        nodes.length === 2 && nodes.every((node) => node instanceof HTMLElement) && texts.join() === '<i>,x';
+
+      const typedRoot = document.createElement('section');
+      typedRoot.innerHTML = '<svg><a></a></svg><canvas></canvas>';
+      const xml = new DOMParser().parseFromString('<x/>', 'application/xml');
+      const [canvas, custom, foundCanvas, svg, missing, closestSection, link, foreign, untyped] =
+        call('typedElements', typedRoot, xml);
+      const typedElements = canvas instanceof HTMLCanvasElement && canvas.width === 7 &&
+        custom.localName === 'vir-custom' && foundCanvas === typedRoot.lastChild &&
+        svg === typedRoot.firstChild && missing === null && closestSection === typedRoot &&
+        link instanceof TypeError && link.message === 'the "a" element is not of type HTMLAnchorElement' &&
+        foreign instanceof TypeError && foreign.message === 'the "canvas" element is not of type HTMLCanvasElement' &&
+        untyped.constructor === Element;
+
+      const listRoot = document.createElement('section');
+      listRoot.innerHTML = '<img><img><a></a><svg><a></a></svg>';
+      const before = performance.now();
+      const [images, plainLinks, every, last, wrongLink, badSelector, svgImage, svgOther, paragraph, bare, math, badName, now] =
+        call('typedQueries', listRoot);
+      const typedQueries = images instanceof NodeList && images.length === 2 && images[1] === listRoot.children[1] &&
+        plainLinks.length === 2 && every.length === document.querySelectorAll('canvas').length && last === images[1] &&
+        wrongLink instanceof TypeError && wrongLink.message === 'the "a" element is not of type HTMLAnchorElement' &&
+        badSelector.name === 'SyntaxError' && svgImage instanceof SVGImageElement &&
+        svgOther.constructor === SVGElement && svgOther.localName === 'vir-other' && paragraph instanceof HTMLParagraphElement &&
+        bare.namespaceURI === null && bare.localName === 'plain' && math instanceof MathMLElement &&
+        badName.name === 'InvalidCharacterError' && now >= before && now <= performance.now();
+
+      const loops = run => {
+        const root = document.createElement('section');
+        root.innerHTML = '<img><img skip><img>';
+        document.body.append(root);
+        const values = [1, , null, 'x', root, 'after'];
+        const seen = [...run(root, root.childNodes, values)];
+        root.remove();
+        // Nodes differ between the two runs, so compare their places.
+        return JSON.stringify([seen.map(value => value instanceof Node ? 'node ' + [...root.childNodes].indexOf(value) : String(value)),
+          root.childNodes.length, values.length]);
+      };
+      const nativeLoops = loops((root, live, values) => {
+        const seen = [];
+        for (const image of root.querySelectorAll('img')) { if (image.hasAttribute('skip')) continue; seen.push(image); }
+        for (const node of live) { seen.push(node); if (live.length < 6) root.append(document.createElement('i')); }
+        for (const value of values) { if (value === root) break; seen.push(value); if (values.length < 6) values.push(value); }
+        for (const value of values) { seen.push(value); if (values.length < 8) values.push(value); }
+        for (const rect of root.getClientRects()) seen.push(rect.width);
+        return seen;
+      });
+      const drain = run => {
+        const root = document.createElement('p');
+        root.innerHTML = '<b></b><i></i><u></u><s></s><q></q>';
+        return [...run(root, root.childNodes)].map(node => node.localName).join();
+      };
+      const nativeDrain = drain((root, live) => {
+        const seen = [];
+        for (const node of live) { seen.push(node); node.remove(); }
+        return seen;
+      });
+      const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops).slice(1).join() === '6,8' &&
+        loops((...args) => call('loopLists', ...args)) === nativeLoops &&
+        nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
+
+      const appRoot = document.createElement('main');
+      appRoot.innerHTML = '<p data-item-id="7" data-old="1"></p><input class="field">' +
+        '<div class="mixed"><input><b></b></div>';
+      const [appItem, appField] = appRoot.children;
+      const {field, noField, items, wrongField, wrongList, nativeField, plainItems} =
+        call('appSelectors', appRoot);
+      const appSelectors = field === appField && noField === null && items instanceof NodeList &&
+        items.length === 1 && items[0] === appItem && wrongField instanceof TypeError &&
+        wrongField.message === 'the ".field" element is not of type HTMLAnchorElement' &&
+        wrongList instanceof TypeError && wrongList.message === 'the ".mixed *" element is not of type HTMLInputElement' &&
+        nativeField === appField && plainItems[0] === appItem;
+
+      const markupResult = call('appMarkup', appRoot);
+      const {opened, forcedOn, forcedOff, stillOff, itemId, inherited, ownEntry, badEntry} = markupResult;
+      const appMarkup = appRoot.firstChild.outerHTML === '<i>first</i>' &&
+        appRoot.lastChild.outerHTML === '<i>last</i>' &&
+        opened === true && forcedOn === true && forcedOff === false && stillOff === false &&
+        itemId === '7' && Object.hasOwn(markupResult, 'inherited') && inherited === undefined &&
+        ownEntry === 'own' && badEntry.name === 'SyntaxError' &&
+        appItem.outerHTML === '<p data-item-id="8" class="" data-new-name="x"></p>';
+
+      const storageKey = 'vir-app-bindings';
+      localStorage.removeItem(storageKey);
+      sessionStorage.setItem('vir-app-existing', 'x');
+      const dateBefore = Date.now();
+      const {emptyItem, savedItem, removedItem, sessionLength, firstKey, secondKey, clock} =
+        call('appStorage', storageKey);
+      const appStorage = emptyItem === null && savedItem === JSON.stringify({ at: 'é', list: [storageKey] }) &&
+        sessionLength === 1 && firstKey === storageKey && secondKey === null && removedItem === null &&
+        localStorage.getItem(storageKey) === null && sessionStorage.getItem(storageKey) === storageKey &&
+        clock >= dateBefore && clock <= Date.now();
+      sessionStorage.clear();
+
+      const cycle = {};
+      cycle.self = cycle;
+      const jsonResult = call('appJson', cycle, { toJSON: () => undefined });
+      const {undefinedJson, noJson, cyclic, exactNoJson, exactCyclic} = jsonResult;
+      const appJson = [undefinedJson, noJson].every(error => error.message === 'JSON.stringify: the value has no JSON text') &&
+        cyclic instanceof TypeError && Object.hasOwn(jsonResult, 'exactNoJson') &&
+        exactNoJson === undefined && exactCyclic instanceof TypeError;
+
+      const eventChild = document.createElement('b');
+      appRoot.append(eventChild);
+      const bubbled = [], eventReports = [];
+      for (const name of ['vir-plain', 'vir-custom']) appRoot.addEventListener(name, event => bubbled.push(event));
+      call('customEvents', eventChild, cycle, value => { eventReports.push(value); });
+      const [plainEvent, customEvent] = bubbled;
+      const customEvents = eventReports.length === 6 && eventReports[0] === cycle &&
+        eventReports[1] === true && eventReports[2] === null && eventReports[3] === false && eventReports[4] === true && eventReports[5] === customEvent &&
+        bubbled.length === 2 && plainEvent.constructor === Event && !plainEvent.cancelable && !plainEvent.composed &&
+        customEvent instanceof CustomEvent && customEvent.detail === null && customEvent.composed;
+
+      const optionTarget = new EventTarget();
+      const optionLog = [], optionReports = [];
+      const nativeAdd = optionTarget.addEventListener;
+      optionTarget.addEventListener = function (type, handler, options) {
+        optionLog.push([type, Object.entries(options).map(([key, value]) => key + '=' + (value instanceof AbortSignal ? 'signal' : value)).join()]);
+        return nativeAdd.call(this, type, handler, options);
+      };
+      let clicks = 0;
+      const optionController = new AbortController();
+      call('listenOptions', optionTarget, optionController.signal, () => { clicks++; }, value => { optionReports.push(value); });
+      for (const key of ['a', 'b']) optionTarget.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      const turn = () => !optionTarget.dispatchEvent(new WheelEvent('wheel', { cancelable: true }));
+      const prevented = turn();
+      optionController.abort();
+      // Only the passive listener is left, and it cannot prevent the default.
+      const preventedAfter = turn();
+      optionTarget.dispatchEvent(new KeyboardEvent('keyup', { key: 'c' }));
+      for (let i = 0; i < 2; i++) optionTarget.dispatchEvent(new MouseEvent('click'));
+      // Repeating a listener does not change its options, so it keeps running.
+      const listenerOptions = optionReports.join() === 'a' && prevented && !preventedAfter && clicks === 2 &&
+        JSON.stringify(optionLog) === JSON.stringify([
+          ['keydown', 'capture=false,once=true'], ['wheel', 'capture=false,passive=true'],
+          ['wheel', 'capture=true,signal=signal,passive=false'],
+          ['keyup', 'capture=false,signal=signal,once=true'], ['click', 'capture=false'],
+          ['click', 'capture=false,once=true,passive=true']]);
+
+      const typedTarget = new EventTarget();
+      const typedController = new AbortController();
+      const reported = [];
+      const uncaught = [];
+      const onError = event => { uncaught.push(event.error); event.preventDefault(); };
+      window.addEventListener('error', onError);
+      call('listenTyped', typedTarget, typedController.signal, value => { reported.push(value); });
+      const plainPointer = new Event('pointerdown');
+      const typedEvents = [new KeyboardEvent('keydown', { key: 'a' }), new MouseEvent('click', { clientX: 5 }),
+        new PointerEvent('click', { clientX: 6 }), plainPointer, new Event('click')];
+      for (const event of typedEvents) typedTarget.dispatchEvent(event);
+      typedController.abort();
+      for (const event of typedEvents) typedTarget.dispatchEvent(event);
+      window.removeEventListener('error', onError);
+      const typedListeners = reported.length === 4 && reported.slice(0, 3).join() === 'a,5,6' &&
+        reported[3] === plainPointer && uncaught.length === 1 && uncaught[0] instanceof TypeError &&
+        uncaught[0].message === 'the "click" event is not of type MouseEvent';
 
       call('addPriorityListeners', listener);
       window.dispatchEvent(new Event('vir-priority'));
@@ -509,7 +803,7 @@ try {
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
       const urlFields = call('inspectURL', relative, originalUrl);
-      const fetchPromise = call('fetchPriority', url.href, undefined);
+      const fetchPromise = call('fetchPriority', url.href, {});
       const response = await fetchPromise;
       const [ok, status] = call('inspectResponse', response);
       const jsonPromise = call('jsonResponse', response);
@@ -527,7 +821,8 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries,
+        appSelectors, appMarkup, appStorage, appJson, customEvents, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -550,7 +845,8 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedQueries: true,
+    appSelectors: true, appMarkup: true, appStorage: true, appJson: true, customEvents: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
@@ -593,6 +889,58 @@ try {
   })()`);
   assert.deepEqual(standardBindings, { parser: true, fields: true, console: true, promise: true });
   outcomes.push("VIR-2b DOMParser, markup, URL, Console and DomM Promise composition PASS");
+
+  const promiseCallbacks = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    try {
+      const reason = new RangeError('no');
+      const settle = async promises => (await Promise.allSettled(promises)).map(({ status, value, reason: why }) =>
+        status === 'fulfilled' ? ['value', value] : why === reason ? ['same reason'] : ['error', why.message]);
+      const leanSeen = [];
+      const lean = program.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, leanSeen);
+      const native = lean.every(promise => promise instanceof Promise) && leanSeen.length === 0;
+      const actual = await settle(lean);
+      const seen = [];
+      const promise = Promise.resolve('Ab'), rejected = Promise.reject(reason);
+      const expected = await settle([
+        promise.then(s => s.toUpperCase()),
+        promise.then(() => Promise.resolve('Ab')),
+        promise.then(() => Promise.resolve('Ab').then(s => s.concat(s))),
+        promise.then(() => promise),
+        promise.then(() => null),
+        promise.then(() => { seen.push('nothing'); }),
+        rejected.then(() => { seen.push('not reached'); }),
+        rejected.catch(e => { seen.push(e.message); throw e; }),
+        rejected.catch(() => 'Ab'),
+        rejected.catch(() => Promise.resolve('Ab')),
+        promise.catch(() => { seen.push('not reached'); return 'Ab'; }),
+        promise.then(() => { throw new Error('from then'); }),
+        promise.then(() => { throw new Error('caught'); }).catch(e => e.message),
+        promise.then(() => { throw new Error('logged'); }).catch(e => { seen.push(e.message); }),
+      ]);
+      const undefinedIsKept = actual[5].length === 2 && actual[5][1] === undefined;
+      // After disposal a handler that would enter Lean rejects, and a skipped one still passes the result on.
+      const retired = await openResourceProgram();
+      const lateSeen = [];
+      const pending = retired.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, lateSeen);
+      retired.dispose();
+      const late = await settle(pending);
+      return { native, undefinedIsKept, actual, expected, leanSeen, seen, late, lateSeen };
+    } finally { program.dispose(); }
+  })()`);
+  assert.equal(promiseCallbacks.native, true);
+  assert.equal(promiseCallbacks.undefinedIsKept, true);
+  assert.equal(promiseCallbacks.expected.length, 14);
+  assert.deepEqual(promiseCallbacks.lateSeen, []);
+  assert.deepEqual([promiseCallbacks.late[6], promiseCallbacks.late[10]], [["same reason"], ["value", "Ab"]]);
+  for (const index of [0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13]) {
+    assert.equal(promiseCallbacks.late[index][0], "error", `callback ${index} ran after disposal`);
+    assert.match(promiseCallbacks.late[index][1], /disposed/u);
+  }
+  assert.deepEqual(promiseCallbacks.actual, promiseCallbacks.expected);
+  assert.deepEqual(promiseCallbacks.seen, ["nothing", "no", "logged"]);
+  assert.deepEqual(promiseCallbacks.leanSeen, promiseCallbacks.seen);
+  outcomes.push("Promise then and catch match JavaScript for values, promises, nothing and errors PASS");
 
   const drawingInputs = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
@@ -641,6 +989,8 @@ try {
     try {
       const [pixels, blue, dataUrl, curves] = call('canvasDrawing', canvas);
       const imageOverloads = call('canvasImageOverloads', destination, stamp);
+      const [gradient, sameStyle, noText, color, literalNotBoolean, hiddenIsBoolean] =
+        call('unionNarrowing', canvas);
       const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
       return {
         canvas: pixels instanceof Uint8ClampedArray &&
@@ -648,6 +998,8 @@ try {
         image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
           dataUrl.startsWith('data:image/png;base64,') &&
           imageOverloads.join() === [1,2,3,255, 1,2,3,255, 1,2,3,255, 1,2,3,255].join(),
+        unions: gradient instanceof CanvasGradient && gradient === sameStyle && noText &&
+          color === '#ff0000' && literalNotBoolean && hiddenIsBoolean,
         curves: curves[0] === 255 && curves[1] === 0 && curves[4] === 255 && curves[5] > 0,
         svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
           svg === mount.firstChild && rect === svg.firstChild &&
@@ -656,7 +1008,7 @@ try {
       };
     } finally { mount.remove(); program.dispose(); }
   })()`);
-  assert.deepEqual(drawing2D, { canvas: true, image: true, curves: true, svg: true, liveViewBox: true });
+  assert.deepEqual(drawing2D, { canvas: true, image: true, unions: true, curves: true, svg: true, liveViewBox: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
@@ -773,6 +1125,8 @@ try {
     bothDisposed: true, hostReferencesCleared: true,
   });
   outcomes.push("module worker: prepared public byte API, exact calls, independent instances, post-handoff abort and disposal PASS");
+  await checkLeanWorkers(cdp);
+  outcomes.push("Lean worker: Mandelbrot pixels, stale result, termination, restart and port transfers PASS");
   const sharedStart = requests.length;
   const sharedWorkers = await evaluate(cdp, `(async () => {
     const { prepareProgramAssets } = await import('./runtime/runtime.js');
@@ -807,6 +1161,63 @@ try {
   for (const suffix of ["/runtime/bundle.json", "/program.virres", "/runtime/runtime.wasm"])
     assert.equal(sharedRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
   outcomes.push("shared prepared assets: one download, two real worker calls and disposal without fetching, hashing or compiling PASS");
+  const preparedRuntimeStart = requests.length;
+  const preparedRuntimeWorkers = await evaluate(cdp, `(async () => {
+    const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const setUrl = new URL('worker-input/set.json', location.href);
+    const [runtimeManifest, wasmBytes, packageSet] = await Promise.all([
+      fetch('runtime/bundle.json').then(response => response.json()),
+      readBytes('runtime/runtime.wasm'),
+      fetch(setUrl).then(response => response.json()),
+    ]);
+    const irPackageSet = await Promise.all(packageSet.packages.map(member =>
+      readBytes(new URL(member.path, setUrl))));
+    const { prepareRuntime } = await import('./sdk/vir-runtime.js');
+    const originalCompile = WebAssembly.compile;
+    let compileCalls = 0;
+    WebAssembly.compile = (...args) => { compileCalls++; return originalCompile(...args); };
+    let prepared;
+    try {
+      prepared = await prepareRuntime({
+        wasmBytes, runtimeManifest,
+        expectedRuntimeContentId: ${JSON.stringify(runtime.contentId)},
+      });
+    } finally {
+      WebAssembly.compile = originalCompile;
+    }
+    async function runWorker() {
+      const worker = new Worker(new URL('owned-program-worker.js', location.href), {type: 'module'});
+      const snapshot = prepared.share();
+      let timeout;
+      try {
+        return await new Promise((resolve, reject) => {
+          timeout = setTimeout(() => reject(new Error('prepared runtime worker timeout')), 30000);
+          worker.onerror = event => reject(new Error(event.message));
+          worker.onmessageerror = () => reject(new Error('prepared runtime worker message error'));
+          worker.onmessage = ({data}) => data.ok ? resolve(data.result) : reject(new Error(JSON.stringify(data.error)));
+          worker.postMessage({
+            preparedRuntime: snapshot,
+            expectedRuntimeContentId: ${JSON.stringify(runtime.contentId)},
+            irPackageSet,
+          });
+        });
+      } finally {
+        clearTimeout(timeout);
+        worker.terminate();
+      }
+    }
+    const results = await Promise.all([runWorker(), runWorker()]);
+    return { compileCalls, results };
+  })()`);
+  assert.deepEqual(preparedRuntimeWorkers, {
+    compileCalls: 1,
+    // Both workers must match the independent byte-based preparation above.
+    results: [ownedWorker, ownedWorker],
+  });
+  const preparedRuntimeRequests = requests.slice(preparedRuntimeStart);
+  for (const suffix of ["/runtime/bundle.json", "/runtime/runtime.wasm"])
+    assert.equal(preparedRuntimeRequests.filter(path => path.endsWith(suffix)).length, 1, suffix);
+  outcomes.push("prepared runtime handoff: one verified compile, two real workers with isolated Lean instances, worker-side compile/fetch/hash disabled PASS");
   const localPreparedStart = requests.length;
   const localPreparedPrograms = await evaluate(cdp, `(async () => {
     const { prepareProgramAssets, createProgram } = await import('./runtime/runtime.js');

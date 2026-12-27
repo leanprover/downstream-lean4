@@ -90,8 +90,10 @@ variable (β)
 measurable functions. -/
 @[instance_reducible]
 def Measure.aeEqSetoid (μ : Measure α) : Setoid { f : α → β // AEStronglyMeasurable f μ } :=
-  ⟨fun f g => (f : α → β) =ᵐ[μ] g, fun {f} => ae_eq_refl f.val, fun {_ _} => ae_eq_symm,
-    fun {_ _ _} => ae_eq_trans⟩
+  ⟨fun f g => (f : α → β) =ᵐ[μ] g,
+    { refl := fun f => ae_eq_refl f.val
+      symm := fun {_ _} => ae_eq_symm
+      trans := fun {_ _ _} => ae_eq_trans }⟩
 
 variable (α)
 
@@ -156,7 +158,7 @@ protected theorem aemeasurable [PseudoMetrizableSpace β] [MeasurableSpace β] [
 
 @[simp]
 theorem quot_mk_eq_mk (f : α → β) (hf) :
-    (Quot.mk (@Setoid.r _ <| μ.aeEqSetoid β) ⟨f, hf⟩ : α →ₘ[μ] β) = mk f hf :=
+    (Quot.mk (@Setoid.Rel _ <| μ.aeEqSetoid β) ⟨f, hf⟩ : α →ₘ[μ] β) = mk f hf :=
   rfl
 
 @[simp]
@@ -401,7 +403,7 @@ theorem pair_mk_mk (f : α → β) (hf) (g : α → γ) (hg) :
 theorem pair_eq_mk (f : α →ₘ[μ] β) (g : α →ₘ[μ] γ) :
     f.pair g =
       mk (fun x => (f x, g x)) (f.aestronglyMeasurable.prodMk g.aestronglyMeasurable) := by
-  simp only [← pair_mk_mk, mk_coeFn, f.aestronglyMeasurable, g.aestronglyMeasurable]
+  simp [← pair_mk_mk, f.aestronglyMeasurable, g.aestronglyMeasurable]
 
 theorem coeFn_pair (f : α →ₘ[μ] β) (g : α →ₘ[μ] γ) : f.pair g =ᵐ[μ] fun x => (f x, g x) := by
   rw [pair_eq_mk]

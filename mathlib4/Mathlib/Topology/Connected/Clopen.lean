@@ -492,7 +492,9 @@ section connectedComponentSetoid
 @[instance_reducible]
 def connectedComponentSetoid (X : Type*) [TopologicalSpace X] : Setoid X :=
   ⟨fun x y => connectedComponent x = connectedComponent y,
-    ⟨fun x => by trivial, fun h1 => h1.symm, fun h1 h2 => h1.trans h2⟩⟩
+    { refl := fun x => by trivial
+      symm := fun h1 => h1.symm
+      trans := fun h1 h2 => h1.trans h2 }⟩
 
 /-- The quotient of a space by its connected components -/
 def ConnectedComponents (X : Type u) [TopologicalSpace X] :=
@@ -620,7 +622,7 @@ lemma exists_fun_isClopen_of_infinite [Infinite (ConnectedComponents X)] (n : �
       Pairwise (Function.onFun Disjoint U) ∧ ⋃ i, U i = Set.univ := by
   cases isEmpty_or_nonempty X
   · exact (not_finite (ConnectedComponents X)).elim
-  obtain (_ | n) := n
+  obtain (- | n) := n
   · simp at hn
   clear hn
   induction n with
