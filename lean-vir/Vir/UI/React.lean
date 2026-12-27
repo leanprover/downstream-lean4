@@ -66,6 +66,125 @@ export Lean.Vir.UI.React.Native (useBrowserLayoutEffect)
 export Dom (useBrowserLayoutEffect)
 export Cleanup (useBrowserLayoutEffect)
 
+/-- Run an async-capable Lean DOM effect whose committed attempt identity is
+tracked in React's insertion phase (native ref-only) while setup and abort run
+passively.
+
+Hidden `<Suspense>` trees keep their attempt alive and can deliver replies when
+revealed; replacement or unmount retires attempt identity during
+`useInsertionEffect` before any new layout effect can deliver an old reply,
+even when `deps` or an external `signal` stay identical.
+
+Each setup invocation receives:
+- `attemptSignal`: a fresh per-setup `Browser.AbortSignal` linked to the
+  optional external `signal` (aborted passively on cleanup, setup failure, or
+  runtime disposal; pass it to `DomM.onSettled` to guard both promise branches
+  before Lean entry), and
+- `isCurrent : Browser.DomM Bool`: a predicate safe to escape into async
+  callbacks and queued React state updaters; it returns `false` once the
+  attempt is replaced, unmounted, cleaned up, or aborted (StrictMode replays
+  can never make an earlier setup current again).
+
+Ordinary synchronous exceptions thrown by `setup` invoke `onSetupError` (when
+provided) only while the attempt is still current and the runtime is healthy;
+fatal runtime retirement is never converted into a recoverable error. -/
+@[noinline] def useCommittedEffect
+    (setup : Browser.AbortSignal → Browser.DomM Bool → Browser.DomM Unit)
+    (deps : Option DependencyList := none)
+    (signal : Option Browser.AbortSignal := none)
+    (onSetupError : Option (Lean.Vir.Error → Browser.DomM Unit) := none) :
+    ReactM Unit := do
+  let setupCb ← Js.Function.ofLean2Void fun attemptSignal checkCurrent =>
+    (setup attemptSignal (Hooks.Native.committedAttemptIsCurrent checkCurrent)).toRuntime
+  let depsArg ← Hooks.effectDeps deps
+  let signalArg ← match signal with
+    | none => Js.UndefinedOr.undefined
+    | some s => pure (.ofJs s)
+  let errorArg ← match onSetupError with
+    | none => Js.UndefinedOr.undefined
+    | some handler =>
+        pure (.ofJs (← Js.Function.ofLeanVoid fun err => (handler (.js err)).toRuntime))
+  Hooks.Native.useCommittedEffect setupCb depsArg signalArg errorArg
+
+/-- Read the `Browser.AbortSignal` of the nearest enclosing
+`UI.React.errorBoundary`, or `none` when called outside a boundary. The signal
+aborts synchronously when the enclosing boundary catches an error, rotates
+`resetKey`, or when the owning host lifecycle disposes. Removal closes VIR
+delivery guards during commit and aborts during passive cleanup (in the next
+microtask for an already-hidden Activity). The signal survives Strict Mode
+replay and Suspense or Activity hide/reveal. Native JavaScript React children calling
+`useBoundarySignal()` from `lean-vir/react-host-bindings` observe the exact
+same signal. -/
+@[noinline] def useBoundarySignal : ReactM (Option Browser.AbortSignal) := do
+  return Js.Nullable.toOption (← Hooks.Native.useBoundarySignal)
+
+-- Monomorphic @[noinline] wrapper keeps the private host import out of
+-- specialized client calls to `UI.React.errorBoundary`.
+@[noinline] def Internal.errorBoundaryNode
+    (children : Node)
+    (fallback : Lean.Vir.Error → Browser.DomM Unit → ReactM Node)
+    (resetKey : Option Js.Any)
+    (onError : Option (Lean.Vir.Error → Js.String → Browser.DomM Unit))
+    (staticFallback : Option (ReactM Node)) :
+    ReactM Node := do
+  let fallbackCb ← Js.Function.ofLean2 fun (err : Js.Any) (retry : Js.Function0 Unit) =>
+    fallback (.js err) (monadLift (Js.Function.call0Void retry))
+  let resetKeyArg ← match resetKey with
+    | some key => pure (Js.UndefinedOr.ofJs key)
+    | none => Js.UndefinedOr.undefined
+  let onErrorArg ← match onError with
+    | some handler =>
+        pure (Js.UndefinedOr.ofJs
+          (← Js.Function.ofLean2Void fun (err : Js.Any) (stack : Js.String) =>
+            (handler (.js err) stack).toRuntime))
+    | none => Js.UndefinedOr.undefined
+  let staticFallbackArg ← match staticFallback with
+    | some renderStatic =>
+        pure (Js.UndefinedOr.ofJs (← Js.Function.ofLean0 renderStatic))
+    | none => Js.UndefinedOr.undefined
+  Node.Internal.errorBoundary children fallbackCb resetKeyArg onErrorArg staticFallbackArg
+
+/-- Render `children` inside a React error boundary that provides a per-mount
+`Browser.AbortSignal` (readable via `UI.React.useBoundarySignal` and from
+native JavaScript React children via `useBoundarySignal` in
+`lean-vir/react-host-bindings`).
+
+The boundary catches descendant failures. Constructing `children` eagerly in
+the parent is outside its protection. Both fallback renderers run as separate
+function components and follow React's Rules of Hooks.
+
+- `fallback`: renders recovery UI with the caught `Lean.Vir.Error` (preserving
+  exact JavaScript identity via `error.toJs`, including non-`Error` values such
+  as `null` or `undefined`) and a failure-scoped `retry : Browser.DomM Unit`
+  action. A stale `retry` from an earlier failure never clears a newer failure.
+- `resetKey`: when `Object.is` changes from the previous render, clears any
+  caught error, allocates a fresh boundary `AbortSignal`, and aborts the
+  previous signal synchronously on commit.
+- `onError`: optional reporter receiving the caught `Lean.Vir.Error` and React's
+  `componentStack` (`Js.String`, empty when unavailable) after the boundary
+  signal aborts. Ordinary exceptions from `onError` are logged and do not crash
+  the fallback UI.
+- `staticFallback`: when `none` (default), `children` render directly on both
+  server and client with no hydration gate. When `some renderStatic`, activates
+  a React 19 `useSyncExternalStore` SSR/hydration gate that renders
+  `renderStatic` during SSR and hydration (including deferred `<Suspense>`
+  hydration) before switching to `children` on the client — even when
+  `renderStatic` returns an empty node such as
+  `Node.ofJs <$> Js.Nullable.null (α := React.Node)` or
+  `Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)`.
+
+Fatal runtime retirement (a Wasm trap or disposed host lifecycle) is never
+converted into a recoverable boundary fallback: `onError` is skipped and the
+error is rethrown during render so an outer host boundary can handle it. -/
+def errorBoundary [Node.Shape α] [JsHandleView α]
+    (children : α)
+    (fallback : Lean.Vir.Error → Browser.DomM Unit → ReactM Node)
+    (resetKey : Option Js.Any := none)
+    (onError : Option (Lean.Vir.Error → Js.String → Browser.DomM Unit) := none)
+    (staticFallback : Option (ReactM Node) := none) :
+    ReactM Node :=
+  Internal.errorBoundaryNode (Node.ofJs children) fallback resetKey onError staticFallback
+
 -- The owner chooses the lifetime. Read nodes after all sibling refs commit,
 -- even when a stable ref points at a replacement node.
 private def useAttachment {α : Type}

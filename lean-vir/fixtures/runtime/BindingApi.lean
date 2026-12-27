@@ -27,6 +27,9 @@ example : True := by
   fail_if_success have _ := @React.Hooks.useBrowserLayoutEffect
   fail_if_success have _ := @React.Hooks.Native.useBrowserLayoutEffect
   fail_if_success have _ := @React.Hooks.Internal.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.useCommittedEffect
+  fail_if_success have _ := @React.Hooks.Native.useCommittedEffect
+  fail_if_success have _ := @React.Hooks.Native.committedAttemptIsCurrent
   fail_if_success have _ := @Browser.Internal.addDismissLayer
   fail_if_success have _ := @Browser.Internal.observeResizeUntilAbort
   fail_if_success have _ := @Document.addDismissLayer
@@ -729,6 +732,25 @@ example (tick : Js.Function0 Unit) (native : React.EffectCallback)
     tick.callVoid
   UI.React.useBrowserLayoutEffect native xs
   Lean.Vir.React.Hooks.useEffect native xs
+
+open scoped Lean.Vir.React in
+example (selection : Js.Any) (selectionSignal : AbortSignal)
+    (fetchPage : AbortSignal → DomM (Js.Promise Js.Any))
+    (onReply : Js.Any → DomM Unit) (onError : Lean.Vir.Error → DomM Unit) :
+    React.ReactM Unit := do
+  UI.React.useCommittedEffect
+    (deps := ← deps#[selection])
+    (signal := some selectionSignal)
+    (onSetupError := some onError)
+    fun signal isCurrent => do
+      let promise ← fetchPage signal
+      let _ ← DomM.onSettled promise
+        (fun reply => do if ← isCurrent then onReply reply)
+        (fun err => do if ← isCurrent then onError err)
+        (signal := some signal)
+  UI.React.useCommittedEffect fun signal isCurrent => do
+    if ← isCurrent then
+      unless ← signal.aborted do pure ()
 
 example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
   React.Hooks.useEffect setup xs
@@ -1497,4 +1519,28 @@ example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := 
   fail_if_success have : MessagePort := worker
   fail_if_success have : Worker := port
   fail_if_success have : DomM Unit := MessageEvent.getData event
+  trivial
+
+-- Error boundary and shared boundary signal live in `Vir.UI.React`; private
+-- protocol targets remain inaccessible to clients.
+example : React.ReactM (Option AbortSignal) := UI.React.useBoundarySignal
+
+example (child : React.Node) (key : Js.Any)
+    (fallback : Lean.Vir.Error → DomM Unit → React.ReactM React.Node)
+    (onError : Lean.Vir.Error → Js.String → DomM Unit)
+    (staticFallback : React.ReactM React.Node) : React.ReactM React.Node :=
+  UI.React.errorBoundary child fallback
+    (resetKey := some key)
+    (onError := some onError)
+    (staticFallback := some staticFallback)
+
+example (text : Js.String)
+    (fallback : Lean.Vir.Error → DomM Unit → React.ReactM React.Node) :
+    React.ReactM React.Node :=
+  UI.React.errorBoundary text fallback
+    (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
+
+example : True := by
+  fail_if_success have _ := React.Node.Internal.errorBoundary
+  fail_if_success have _ := React.Hooks.Native.useBoundarySignal
   trivial

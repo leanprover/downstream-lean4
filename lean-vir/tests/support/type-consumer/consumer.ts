@@ -15,7 +15,7 @@ import {
 } from "SDK/vir-runtime.js";
 import { createVirRuntime as createNodeRuntime } from "SDK/vir-runtime-node.js";
 import { createBrowserHostBindings, createHostLifecycle } from "SDK/vir-host-bindings.js";
-import { createBrowserReactHostBindings } from "SDK/vir-react-host-bindings.js";
+import { createBrowserReactHostBindings, useBoundarySignal } from "SDK/vir-react-host-bindings.js";
 import type { CreateProgramOptions } from "SDK/resource-program.js";
 import type { CallableInterface } from "SDK/native-value-interfaces.js";
 
@@ -114,6 +114,8 @@ export async function factories(wasmModule: WebAssembly.Module) {
   // @ts-expect-error map values are functions
   createVirRuntimeFactory({ hostBindings: new Map([["app.flip", true]]) });
   const owned: HostBindings = { ...createBrowserHostBindings(), [VIR_HOST_DISPOSE]: () => {} };
+  const boundarySignal = useBoundarySignal();
+  same<typeof boundarySignal, AbortSignal | null>(true);
   same<typeof PACKAGE_TARGET_MODE.ALL, "all">(true);
   return [bad, owned];
 }

@@ -84,7 +84,9 @@ const SDK_PAYLOADS = [
     "web/src/host/vir-js-collection-bindings.js",
   ],
   ["js/host/vir-js-value-bindings.js", "web/src/host/vir-js-value-bindings.js"],
+  ["js/react/vir-committed-effect.js", "web/src/react/vir-committed-effect.js"],
   ["js/react/vir-react-root.js", "web/src/react/vir-react-root.js"],
+  ["js/react/vir-error-boundary.js", "web/src/react/vir-error-boundary.js"],
 ];
 
 const SDK_METADATA_ENTRIES = [
