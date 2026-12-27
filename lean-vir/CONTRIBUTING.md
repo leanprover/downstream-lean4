@@ -22,6 +22,14 @@ together. A previously documented API alone is not a reason to retain it.
 Applications must refresh their build and deployed assets together; see
 [matching runtime assets](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
 
+Keep public names traceable to their upstream APIs. `Vir.React` and
+`Vir.Browser` expose React, React DOM and browser bindings, including Lean
+adapters for native values, callbacks and overloads. Put VIR-specific UI
+behavior in `Vir.UI` or, for hooks built on React, `Vir.UI.React`. For example,
+`React.Hooks.useEffect` invokes React's hook, while
+`UI.React.useBrowserLayoutEffect` chooses a hook based on the host environment.
+Keep both UI modules opt-in and avoid re-exporting their helpers as bindings.
+
 Follow three rules for Lean↔JavaScript conversions in `Vir`:
 
 1. **No implicit O(n) conversions.** Do not add coercions (`Coe*`) whose cost
@@ -45,7 +53,7 @@ Follow three rules for Lean↔JavaScript conversions in `Vir`:
    future runtime/codegen optimization once core infrastructure stabilizes.
 
 `BindingApi.lean` carries targeted regression tripwires scanning imported
-`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`
+`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`/`Vir.UI`
 parameters (Rule 2) for costly Lean source heads (these are targeted regression
 checks, not a general cost analyzer, and do not scan separate Infoview or
 resource libraries). Element, selector and event names still take a Lean

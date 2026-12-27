@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { throughputMiBps } from "../lib/stats.mjs";
-import { openLeanZipBackend } from "./backends/index.mjs";
+import { LEAN_ZIP_TIMING_PHASES, openLeanZipBackend } from "./backends/index.mjs";
 import {
   makeBenchmarkInput,
   sha256Bytes,
@@ -44,16 +44,19 @@ export function createLeanZipDriver() {
     defaultKind: "structured",
     defaultStudy: "suite",
     validKinds: ["repeated", "random", "structured"],
-    supportedTimingPhases: ["total"],
+    supportedTimingPhases: [...LEAN_ZIP_TIMING_PHASES],
     defaultSizes: [1024, 4096, 16384, 65536],
     defaultParams: [6],
     getParams: (opts) => opts.levels,
     paramFlagName: "--levels",
-    async openBackend(spec, opts, extra) {
-      const raw = await openLeanZipBackend(spec, opts, extra);
+    async openBackend(spec, opts, extra = {}) {
+      const raw = await openLeanZipBackend(spec, opts, {
+        ...extra,
+        timingPhase: opts.timingPhase ?? "total",
+      });
       return {
         ...raw,
-        runOnceCase: (c) => raw.runOnce(c.inputBytes, c.level),
+        runOnceCase: (c, o) => raw.runOnce(c.inputBytes, c.level, o),
         runSteadyCase: (c, o) => raw.runSteady(c.inputBytes, c.level, o),
         prepareNativeProfileCase: (c, o) =>
           raw.prepareNativeProfileCommand(c.inputBytes, c.level, o),
@@ -124,10 +127,15 @@ export function createLeanZipDriver() {
     throughput(c, medianMs) {
       return throughputMiBps(c.bytes, medianMs);
     },
-    timingBoundaryNote(crossBackend) {
-      return crossBackend
-        ? "Timing boundary note: `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output ByteArray copy + call overhead. All outputs passed cross-backend byte-exact parity and independent `zlib.inflateRawSync`."
-        : "Timing boundary note: single-implementation sweep; outputs passed independent `zlib.inflateRawSync` only (cross-backend byte-exact parity requires >= 2 distinct implementations). `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends include JS<->Wasm copy + call overhead.";
+    timingBoundaryNote(crossBackend, timingPhase = "total") {
+      const phaseNote =
+        timingPhase === "execute"
+          ? "Timing boundary note (`--timing-phase execute`): `native` (`IO.monoNanosNow`), `vir-*` (`VirRuntime.callTimed` `vir_call_resolved_objects`), and `fir-native` (`timings.executeMs`) time pure `deflateRaw` compute excluding JS<->Wasm `ByteArray` copy; `emscripten` (`fir_lean_zip_c_compress`) excludes JS `HEAPU8` copy/release but is a bridge-inclusive Wasm call that still includes C-bridge `ByteArray` allocation and `memcpy` around `deflateRaw`."
+          : "Timing boundary note (`--timing-phase total`): `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output `ByteArray` copy + call overhead. Use `--timing-phase execute` to isolate compute.";
+      const oracleNote = crossBackend
+        ? "All outputs passed cross-backend byte-exact parity and independent `zlib.inflateRawSync`."
+        : "Single-implementation sweep; outputs passed independent `zlib.inflateRawSync` only (cross-backend byte-exact parity requires >= 2 distinct implementations).";
+      return `${phaseNote} ${oracleNote}`;
     },
     correctnessLabel(c) {
       return `hillclimb compare --slice lean-zip --case ${c.id} (byte-exact + zlib.inflateRawSync)`;

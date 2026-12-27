@@ -11,6 +11,8 @@ import {
   bytesEqual,
   createHrtimeMsClock,
   hashTrackedFiles,
+  inspectEmscriptenPrettyMPackage,
+  inspectFirPrettyMPackage,
   makeIdentityVerifier,
   parseBackendSpecFor,
   registerJsTree,
@@ -226,7 +228,7 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
       (forProfile
         ? cfg.virDevWasm ??
           (cfg.virWasm
-            ? existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
+            ? existsSync(cfg.virWasm) && existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
               ? cfg.virWasm.replace(/\.wasm$/, ".dev.wasm")
               : cfg.virWasm
             : join(virRoot, "web/public/vir-upstream.dev.wasm"))
@@ -441,16 +443,13 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
   if (!existsSync(pkgDir)) {
     throw new Error(`fir-native: package directory not found at "${pkgDir}"`);
   }
-  const wasmPath = join(pkgDir, "prettyM.wasm");
-  const manifestPath = join(pkgDir, "prettyM.wasm.json");
-  const buildPath = join(pkgDir, "BUILD.json");
-  const adapterPath = join(pkgDir, "prettyM-browser-adapter.mjs");
-  const sidecarPath = join(pkgDir, "prettyM.wasm.functions.json");
-
-  for (const p of [wasmPath, manifestPath, buildPath, adapterPath]) {
-    if (!existsSync(p)) throw new Error(`fir-native prettyM: missing required file ${p}`);
+  const pkg = inspectFirPrettyMPackage(pkgDir);
+  if (!pkg.valid) {
+    throw new Error(
+      `fir-native prettyM: package at "${pkgDir}" is missing required file(s): ${pkg.missing.join(", ")}`,
+    );
   }
-  const hasSidecar = existsSync(sidecarPath);
+  const { wasmPath, manifestPath, buildPath, adapterPath, sidecarPath, hasSidecar } = pkg;
   const tracked = {
     wasm: wasmPath,
     manifest: manifestPath,
@@ -662,17 +661,13 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false, timingPh
   if (!existsSync(pkgDir)) {
     throw new Error(`emscripten prettyM: package directory not found at "${pkgDir}"`);
   }
-  const manifestPath = join(pkgDir, "prettyM.manifest.json");
-  const adapterPath = join(pkgDir, "prettyM-emscripten-adapter.mjs");
-  for (const p of [manifestPath, adapterPath]) {
-    if (!existsSync(p)) throw new Error(`emscripten prettyM: missing required file ${p}`);
+  const pkg = inspectEmscriptenPrettyMPackage(pkgDir);
+  if (!pkg.valid) {
+    throw new Error(
+      `emscripten prettyM: package at "${pkgDir}" is missing required file(s): ${pkg.missing.join(", ")}`,
+    );
   }
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const wasmPath = join(pkgDir, manifest.artifacts?.wasm?.file ?? "prettyM.wasm");
-  const moduleJsPath = join(pkgDir, manifest.artifacts?.module?.file ?? "prettyM.mjs");
-  for (const p of [wasmPath, moduleJsPath]) {
-    if (!existsSync(p)) throw new Error(`emscripten prettyM: missing required file ${p}`);
-  }
+  const { manifestPath, adapterPath, manifest, wasmPath, moduleJsPath } = pkg;
 
   const [wasmBytes, moduleJsBytes] = await Promise.all([
     readFile(wasmPath),

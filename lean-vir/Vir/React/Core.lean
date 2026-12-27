@@ -65,22 +65,6 @@ gets a new signal. Cleanup, failed setup and provider disposal abort it. -/
 
 namespace Hooks
 
-/-- Persist a mutable Lean `RuntimeRef` across renders of one mounted React
-component instance. Unlike `RuntimeRef.new` (which allocates a fresh cell on
-each render), `useLeanRef` keeps one stable cell per mounted instance across
-re-renders, Strict Mode replay, and `<Suspense>` hide/reveal. Read and write
-the ref inside event handlers or effects rather than during render; use
-`Hooks.useState` for values that affect rendered output. -/
-def useLeanRef {α : Type} (initial : α) : ReactM (Lean.Vir.RuntimeRef α) := do
-  let box ← Hooks.useRef
-    (← Lean.Vir.Js.Nullable.null (α := Lean.Vir.JSL (Lean.Vir.RuntimeRef α)))
-  match Lean.Vir.Js.Nullable.toOption (← Ref.get box) with
-  | some handle => Lean.Vir.LeanRef.fromJSL handle
-  | none =>
-      let cell ← Lean.Vir.RuntimeRef.new initial
-      Ref.set box (Lean.Vir.Js.Nullable.ofJs (← Lean.Vir.LeanRef.toJSL cell))
-      return cell
-
 @[inline] private def effectDeps (deps : Option DependencyList) : ReactM (Js.UndefinedOr DependencyList) :=
   match deps with
   | none => Js.UndefinedOr.undefined
@@ -103,12 +87,6 @@ Omit `deps` for every commit. Use `deps#[]` for no reactive inputs. -/
     (deps : Option DependencyList := none) : ReactM Unit := do
   Native.useEffect (← toCallback setup) (← effectDeps deps)
 
-/-- Like `useEffect` with a returned Lean cleanup, before paint in a browser
-and as a passive effect without a document. -/
-@[inline] def useBrowserLayoutEffect (setup : Browser.DomM (Option (Browser.DomM Unit)))
-    (deps : Option DependencyList := none) : ReactM Unit := do
-  Native.useBrowserLayoutEffect (← toCallback setup) (← effectDeps deps)
-
 end Cleanup
 
 namespace Dom
@@ -122,22 +100,13 @@ A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
     (deps : Option DependencyList := none) : ReactM Unit := do
   Native.useEffect (← EffectCallback.ofLean setup) (← effectDeps deps)
 
-/-- Run Lean DOM work before paint, falling back to a passive effect without a document.
-Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[target]) fun signal => do ...`.
-Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
-Cleanup, failed setup and host disposal abort the signal as in `Hooks.useEffect`.
-A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
-@[inline] def useBrowserLayoutEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
-    (deps : Option DependencyList := none) : ReactM Unit := do
-  Native.useBrowserLayoutEffect (← EffectCallback.ofLean setup) (← effectDeps deps)
-
 end Dom
 
 -- Each overload gives a do block or lambda a concrete expected type.
 -- Native callbacks pass straight through, preserving function identity.
-export Native (useEffect useBrowserLayoutEffect)
-export Dom (useEffect useBrowserLayoutEffect)
-export Cleanup (useEffect useBrowserLayoutEffect)
+export Native (useEffect)
+export Dom (useEffect)
+export Cleanup (useEffect)
 
 end Hooks
 

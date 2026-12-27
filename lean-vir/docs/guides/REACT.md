@@ -9,6 +9,19 @@ component authoring; see [Infoview](INFOVIEW.md) for editor mounting and RPC,
 and [HOST_BINDINGS.md](../reference/HOST_BINDINGS.md) for foreign-value
 lifetime rules.
 
+After `open Lean.Vir`, use `React.Hooks.useState` for React state and
+`UI.React.useDismiss` for VIR's popup behavior. Import `Vir.React` for the
+bindings alone. Import `Vir.UI.React` for the bindings and the UI helpers,
+including [`Vir.UI`](BROWSER.md#opt-in-ui-helpers).
+
+### Migrating existing hooks
+
+Replace `import Vir.React.Interactions` with `import Vir.UI.React`. If you
+previously relied on `import Vir` or `import Vir.React`, add `import Vir.UI.React`.
+Change the prefix from `Hooks` to `UI.React` for `useDismiss`, `useFloating`,
+`useRovingFocus`, `useLeanRef` and `useBrowserLayoutEffect`. Calls to React
+hooks such as `React.Hooks.useEffect` stay the same.
+
 ## Values and construction
 
 `Node` is an actual React node, `ElementType` a native tag or component,
@@ -121,7 +134,27 @@ def labels (values : Js.Array Js.String) : ReactM Node := do
   jsx%{<div>{values.map render}</div>}
 ```
 
-Each `jsx%{...}` has one root element and can end a `do` block directly. See
+### JSX text and tags
+
+Each `jsx%{...}` has one root element and can end a `do` block directly.
+Only literal whitespace and HTML comments may surround the root. Character
+references such as `&#32;` belong inside the element.
+JSX uses [Lean's HTML grammar](https://github.com/leanprover/lean4/blob/v4.37.1/src/Lean/Data/Html/Syntax.lean)
+and builds React nodes directly. Tag names must match exactly, including case.
+Use `<input disabled/>` for a void element. A bare attribute passes JavaScript
+`true`. A component such as `<Input>label</Input>` may take children.
+
+- Text keeps spaces and tabs on a line. In `<b>x</b> <i>y</i>`, the space
+  is a separate React child. Indentation around line breaks disappears and
+  nonempty lines of text join with one space. HTML comments add no child.
+- Text and quoted attributes decode HTML references once. Write `A &amp; B`
+  for `A & B`. For a literal `&amp;`, use an expression such as
+  `jsx%{<span title={js#"&amp;"}>{Html.text "&amp;"}</span>}` with
+  `open Lean.Vir.ProofWidgets`.
+- The same rules apply inside `<pre>`. To preserve exact whitespace, pass a
+  string as a child, for example `jsx%{<pre>{Html.text "\n\tline  one"}</pre>}`.
+
+See
 [ProofWidgetsHtml.lean](../../fixtures/ProofWidgetsHtml.lean) and
 [ProofWidgetsJsxSubset.lean](../../fixtures/ProofWidgetsJsxSubset.lean). This
 native facade is distinct from upstream's
@@ -199,9 +232,17 @@ completeness, and Strict Mode replay safety remain application responsibilities.
   `Tuple2.first`/`second` projection without allocating a Lean pair or invoking
   JS iterators. Use `SetStateAction.ofValue` / `ofUpdater` and
   `Js.Function.callVoid` to invoke setters.
-- Pass a Lean `do` block to `Hooks.useEffect` or `Hooks.useBrowserLayoutEffect`.
+- Pass a Lean `do` block to `React.Hooks.useEffect` or
+  `UI.React.useBrowserLayoutEffect`.
   Return [cleanup](#effect-cleanup) and choose [dependencies](#hook-dependencies)
   to control when setup repeats.
+  `React.Hooks.useEffect` retains the native `EffectCallback` form and the Lean
+  cleanup form. Its `AbortSignal → DomM Unit` overload is a VIR adapter to the
+  same official React hook, and React receives a native cleanup function or
+  `undefined`.
+  `UI.React.useBrowserLayoutEffect` is a VIR helper over the existing effect
+  protocol. It chooses React's `useLayoutEffect` in a browser and `useEffect`
+  without a document. It adds no upstream hook binding.
 - **Refs & events:** Refs are native `{ current }` objects (`Ref.get`/`Ref.set`).
   Event handlers receive `React.SyntheticEvent` (`nativeEvent`,
   `nativeEventInDom`, `target`, `currentTarget`, `defaultPrevented`,
@@ -218,12 +259,13 @@ types. For example, restart a timer when its callback changes.
 ```lean
 import Vir.React
 
-open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+open Lean.Vir
+open scoped Lean.Vir.React
 
-def useTicker (tick : Js.Function0 Unit) : ReactM Unit := do
-  Hooks.useEffect (deps := ← deps#[tick]) do
-    let id ← Timer.setInterval tick.callVoid 1000
-    return Timer.clearInterval id
+def useTicker (tick : Js.Function0 Unit) : React.ReactM Unit := do
+  React.Hooks.useEffect (deps := ← deps#[tick]) do
+    let id ← Browser.Timer.setInterval tick.callVoid 1000
+    return Browser.Timer.clearInterval id
 ```
 
 | Intent | Lean setup (either form) | Native setup `EffectCallback` |
@@ -235,17 +277,19 @@ def useTicker (tick : Js.Function0 Unit) : ReactM Unit := do
 Lean selects the hook by the setup type. A Lean body can take an optional
 array. A native setup receives the usual React call with no arguments and
 returns `undefined` or a cleanup function. Pass its dependencies explicitly,
-as in `Hooks.useEffect setup (.ofJs (← deps#[x, y]))`. All forms pass the
-exact array to React. `Hooks.useMemo calculate (← deps#[x, y])` and
-`Hooks.useCallback callback (← deps#[x, y])` require an array.
+as in `React.Hooks.useEffect setup (.ofJs (← deps#[x, y]))`. All forms pass the
+exact array to React. `React.Hooks.useMemo calculate (← deps#[x, y])` and
+`React.Hooks.useCallback callback (← deps#[x, y])` require an array.
 
-Use `open Lean.Vir.React` and call `Hooks.useEffect` as above. Selectively
+Use `open Lean.Vir` for qualified names and `open scoped Lean.Vir.React` for
+`deps#[...]`. Opening `Lean.Vir.React` also enables this notation. Selectively
 opening an overloaded name with `open Lean.Vir.React.Hooks (useEffect)` is
-ambiguous. For a selective import or a more focused diagnostic, choose
-`Hooks.Cleanup` for returned cleanup, `Hooks.Dom` for a signal or
-`Hooks.Native` for a native callback. If Lean lists several overloads for a
-`do` block ending in a `DomM Unit` action, add `return none` after the action
-when there is nothing to release.
+ambiguous. To select an overload explicitly, use `React.Hooks.Cleanup.useEffect`
+for returned cleanup, `React.Hooks.Dom.useEffect` for a signal, or
+`React.Hooks.Native.useEffect` for a native callback. The same three namespaces
+under `UI.React` provide `useBrowserLayoutEffect` after `import Vir.UI.React`.
+If Lean lists several overloads for a `do` block ending in a `DomM Unit` action,
+add `return none` when there is nothing to release.
 
 Each time you build the array, Lean evaluates each entry once from left
 to right. Objects and functions keep their JS identity. Convert Lean data
@@ -258,27 +302,30 @@ setup even with an empty array.
 
 ### Keyboard and popup interactions
 
-Import `Vir.React` and call the interaction hooks unconditionally in the same
-order on every render. These hooks use the current window and document for
-focus, dismissal and positioning. Keep the anchor and popup in that document.
+Import `Vir.UI.React`, then call the interaction helpers
+unconditionally in the same order on every render. These helpers use the
+current window and document for focus, dismissal and positioning. Keep the
+anchor and popup in that document.
 Use `React.createPortal` to render into an unclipped container such as `document.body`.
 
 ```lean
+import Vir.UI.React
+
 open Lean.Vir Lean.Vir.React
 open scoped Lean.Vir.Js
 
 def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
     (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
-  Hooks.useRovingFocus group (← js#":scope > [data-item]")
-  let popupPressed ← Hooks.useRef (← JsValue.ofBool false)
-  Hooks.useDismiss anchor popup active close (pressState := some popupPressed)
-  Hooks.useFloating anchor popup active close
+  UI.React.useRovingFocus group (← js#":scope > [data-item]")
+  let popupPressed ← React.Hooks.useRef (← JsValue.ofBool false)
+  UI.React.useDismiss anchor popup active close (pressState := some popupPressed)
+  UI.React.useFloating anchor popup active close
 ```
 
-- **`useRovingFocus`:** Manages one Tab stop across matching direct children
+- **`UI.React.useRovingFocus`** manages one Tab stop across matching direct children
   (Left/Right/Home/End; skips modified keys and nested controls). Let the hook
   own `tabindex` while mounted; re-render the owner when the item set changes.
-- **`useDismiss`:** Handles Escape, outside presses, and outside focus changes
+- **`UI.React.useDismiss`** handles Escape, outside presses, and outside focus changes
   (installed in the layout phase so Tab-opened popups immediately catch Escape).
   Only the most recently activated layer handles Escape; outside press/focus
   dismisses layers top-down until a containing layer is reached. Pass
@@ -286,14 +333,14 @@ def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
   moving focus; pass a per-popup `pressState` ref so parent blur handlers do not
   close during popup text selection. Set `active` to `false` on close and `true`
   on reopen to re-register layer order.
-- **`useFloating`:** Positions, flips, and clamps the popup within the viewport
+- **`UI.React.useFloating`** positions, flips, and clamps the popup within the viewport
   on scroll/resize with pointer-gap grace. Pass `(pointerOpened := true)` for
   pointer previews (checks early exit and ignores trigger focus; keyboard mode
   keeps trigger focus holding the popup open). Drags ending outside preserve
   selected text. The hook owns inline positioning, size limits, and overflow
   while active—set size limits before opening.
-  When Suspense hides the component calling `useFloating`, the hook cancels
-  pending pointer leave and stops watching geometry. Your component keeps
+  When Suspense hides the component calling `UI.React.useFloating`, the helper
+  cancels pending pointer leave and stops watching geometry. Your component keeps
   the open state. On reveal, the hook reads the current refs after commit
   and resumes tracking if the popup is still active.
 
@@ -307,7 +354,7 @@ See [ReactPortalPrefix.lean](../../fixtures/runtime/ReactPortalPrefix.lean) and 
 
 Return an action from the setup block as in [the timer example](#hook-dependencies).
 React runs it before setting up changed dependencies and when it removes
-the effect. For work before paint, use `Hooks.useBrowserLayoutEffect`.
+the effect. For work before paint, use `UI.React.useBrowserLayoutEffect`.
 
 The block has type `DomM (Option (DomM Unit))`. Lean wraps an action in
 `some` when you return it. For a nested cleanup block, write `return some do ...`
@@ -322,17 +369,17 @@ callback could outlive the effect. Each invocation receives a fresh native
 `AbortSignal`, including during Strict Mode replay.
 
 ```lean
-import Vir.React
+import Vir.UI.React
 
 open Lean.Vir Lean.Vir.Browser Lean.Vir.React
 
 def usePlacement (anchor popup : Element) (position : DomM Unit) : ReactM Unit :=
-  Hooks.useBrowserLayoutEffect fun signal => do
+  UI.React.useBrowserLayoutEffect fun signal => do
     position
-    anchor.observeGeometry popup position signal
+    UI.observeGeometry anchor popup position signal
 ```
 
-`observeGeometry` watches both elements and listens for resize and captured
+`UI.observeGeometry` watches both elements and listens for resize and captured
 scroll events in the anchor's window. Use elements in the same window. If
 you have refs, read the current nodes inside setup, as in
 [Hover.lean](../../examples/VirNativeInfoview/Hover.lean).
@@ -357,7 +404,7 @@ without the signal keeps its own lifetime. With a
 [shared binding map](../reference/HOST_BINDINGS.md#active-resources), the
 application owns provider disposal. Unmount each UI before retiring its runtime.
 
-### Per-component Lean state (`Hooks.useLeanRef`)
+### Per-component Lean state (`UI.React.useLeanRef`)
 
 `RuntimeRef.new` allocates a fresh mutable Lean cell every time it runs. Inside
 a React component or custom hook, calling `RuntimeRef.new` at render time gives
@@ -366,22 +413,24 @@ scratch state.
 
 When you need mutable Lean state that persists across renders of one mounted
 component instance (such as a click counter, cached Lean structure, or
-latest-commit flag), use `Hooks.useLeanRef initial : ReactM (RuntimeRef α)`
-instead of wiring `Hooks.useRef` and `LeanRef.toJSL`/`fromJSL` by hand. Read
+latest-commit flag), use `UI.React.useLeanRef initial : ReactM (RuntimeRef α)`
+instead of wiring `React.Hooks.useRef` and `LeanRef.toJSL`/`fromJSL` by hand. Read
 and write the ref inside event handlers or effects, not during render — use
-`Hooks.useState` for values that affect rendered output:
+`React.Hooks.useState` for values that affect rendered output:
 
 ```lean
-open Lean.Vir Lean.Vir.React
+import Vir.UI.React
 
-def useClicks (initial : Nat) : ReactM (Unit → RuntimeM Nat) := do
-  let count ← Hooks.useLeanRef initial
+open Lean.Vir
+
+def useClicks (initial : Nat) : React.ReactM (Unit → RuntimeM Nat) := do
+  let count ← UI.React.useLeanRef initial
   return fun _ => do
     count.modify (· + 1)
     count.get
 ```
 
-`Hooks.useLeanRef` keeps one stable `RuntimeRef` per mounted component instance
+`UI.React.useLeanRef` keeps one stable `RuntimeRef` per mounted component instance
 across re-renders, Strict Mode replay, and `<Suspense>` hide/reveal (initially
 suspended render attempts that React discards before committing may reallocate
 cleanly), and starts fresh if the component unmounts and remounts.
@@ -389,26 +438,28 @@ cleanly), and starts fresh if the component unmounts and remounts.
 ### Layout vs. passive effects under Suspense
 
 In React 19, hiding a subtree under `<Suspense>` tears down **layout effects**
-(`Hooks.useBrowserLayoutEffect`) immediately while leaving **passive effects**
-(`Hooks.useEffect`) mounted until unmount (rerunning whenever their dependencies
+(`UI.React.useBrowserLayoutEffect`) immediately while leaving **passive effects**
+(`React.Hooks.useEffect`) mounted until unmount (rerunning whenever their dependencies
 change):
 
-- Use `Hooks.useBrowserLayoutEffect` as the lifetime owner for resources that
+- Use `UI.React.useBrowserLayoutEffect` as the lifetime owner for resources that
   must stop while the component is hidden — especially timers, viewport or
   resize observers, and inline positioning on portaled elements outside the
   hidden subtree.
-- Use `Hooks.useEffect` for state that should survive a hide/reveal without
+- Use `React.Hooks.useEffect` for state that should survive a hide/reveal without
   rebuilding (such as roving `tabindex` stops).
 - React attaches DOM `ref`s during the layout pass in tree order. A component
   that renders *before* a sibling holding a target `ref` cannot observe that
-  sibling's `ref.current` inside `useBrowserLayoutEffect` on initial mount;
+  sibling's `ref.current` inside `UI.React.useBrowserLayoutEffect` on initial mount;
   read cross-sibling refs in a passive `useEffect` (after layout refs commit).
 
 ## Implemented calls and gaps
 
-Exact signatures live in [Vir/React/Generated.lean](../../Vir/React/Generated.lean)
-and [Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
-[React 19.2](https://react.dev/reference/react)).
+Exact upstream React signatures live in
+[Vir/React/Generated.lean](../../Vir/React/Generated.lean) and
+[Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
+[React 19.2](https://react.dev/reference/react)). VIR-specific UI helpers are
+provided by the opt-in `Vir.UI` modules.
 
 | React API | Lean surface |
 | --- | --- |
@@ -416,13 +467,14 @@ and [Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
 | Function component | `FunctionComponent.ofLean` (construct once); external components via `ElementType` |
 | `createRoot` / `hydrateRoot` / `render` / `unmount` | `Root.create`, `Root.createWithPrefix` (`identifierPrefix`), `Root.hydrate` (`identifierPrefix`, guarded `onRecoverableError`), `Root.render`, `Root.unmount` |
 | `createPortal` | `createPortal children container` (default key; keeps React parent & lifetime) |
-| `useState` | `Hooks.useState` (initializer-first inference; no-arg overload omitted) |
-| `useReducer` / `dispatch` | `Hooks.useReducer`, `Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |
-| `useRef` | `Hooks.useRef`, `Hooks.useLeanRef`, `Ref.get`, `Ref.set` |
-| `useEffect` / `useLayoutEffect` | `Hooks.useEffect`, `Hooks.useBrowserLayoutEffect` (falls back to passive effect without `document`) |
-| `useMemo` / `useCallback` | `Hooks.useMemo`, `Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
-| `useContext` | `Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
-| `useId` | `Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |
+| `useState` | `React.Hooks.useState` (initializer-first inference; no-arg overload omitted) |
+| `useReducer` / `dispatch` | `React.Hooks.useReducer`, `React.Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |
+| `useRef` | `React.Hooks.useRef`, `Ref.get`, `Ref.set` |
+| `useEffect` | `React.Hooks.useEffect` |
+| `useLayoutEffect` | No direct binding. `UI.React.useBrowserLayoutEffect` uses it in browsers and falls back to `useEffect` without a document. |
+| `useMemo` / `useCallback` | `React.Hooks.useMemo`, `React.Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
+| `useContext` | `React.Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
+| `useId` | `React.Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |
 
 ## Cancellation
 
@@ -432,7 +484,7 @@ native setup separately. For an existing JavaScript function `start` that
 takes a signal, use the underlying adapter with native dependencies:
 
 ```lean
-Hooks.useEffect (← Browser.AbortSignal.setup start) deps
+React.Hooks.useEffect (← Browser.AbortSignal.setup start) deps
 ```
 
 Each invocation (including Strict Mode replays) passes a fresh native
@@ -465,7 +517,7 @@ request cancellation.
 - **React timing:** A new view can commit before passive cleanup runs. Tag
   results with an immutable request identity and reject mismatches inside pure
   state updaters; recheck freshness after calls that can reenter React. Beware
-  tracking identity via `useBrowserLayoutEffect`: Suspense can run layout
+  tracking identity via `UI.React.useBrowserLayoutEffect`. Suspense can run layout
   cleanup while leaving the request alive, so clearing identity there can drop a
   reply delivered while hidden (and starting requests in layout effects blocks
   paint). Combine document-level invalidation signals via

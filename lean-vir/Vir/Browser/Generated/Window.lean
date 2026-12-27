@@ -331,7 +331,7 @@ opaque delayUntilAbort
 
 /-- Native protocol operation `browser.abortSignal.observeResize`. -/
 @[vir_js "browser.abortSignal.observeResize"]
-opaque observeResizeUntilAbort
+private opaque observeResizeUntilAbort
     (signal : @& AbortSignal)
     (elements : @& Lean.Vir.Js.Array Element)
     (callback : DomM Unit) :
@@ -561,6 +561,51 @@ opaque getUrl
     DomM (Lean.Vir.Js.String)
 
 end Response
+
+namespace Storage
+
+/-- Native method `Storage.clear`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35934). -/
+@[vir_js "browser.storage.clear"]
+opaque clear
+    (storage : @& Storage) :
+    DomM Unit
+
+/-- Native method `Storage.getItem`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35940). -/
+@[vir_js "browser.storage.getItem"]
+opaque getItem
+    (storage : @& Storage)
+    (key : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
+/-- Native method `Storage.key`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35946). -/
+@[vir_js "browser.storage.key"]
+opaque key
+    (storage : @& Storage)
+    (index : Float) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
+/-- Native getter `Storage.length`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35928). -/
+@[vir_js "browser.storage.getLength"]
+opaque getLength
+    (storage : @& Storage) :
+    DomM (Float)
+
+/-- Native method `Storage.removeItem`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35952). -/
+@[vir_js "browser.storage.removeItem"]
+opaque removeItem
+    (storage : @& Storage)
+    (key : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native method `Storage.setItem`. Throws a QuotaExceededError when the storage is full. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35958). -/
+@[vir_js "browser.storage.setItem"]
+opaque setItem
+    (storage : @& Storage)
+    (key : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+end Storage
 
 namespace Timer
 
@@ -796,6 +841,18 @@ opaque getScrollX
 opaque getScrollY
     (window : @& Window) :
     DomM (Float)
+
+/-- Specialization policy: Selects the Window receiver of the WindowLocalStorage mixin. Throws a SecurityError DOMException when the browser blocks storage for the page, as in a sandboxed frame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41703). -/
+@[vir_js "browser.window.getLocalStorage"]
+opaque getLocalStorage
+    (window : @& Window) :
+    DomM (Storage)
+
+/-- Specialization policy: Selects the Window receiver of the WindowSessionStorage mixin. Throws a SecurityError DOMException when the browser blocks storage for the page, as in a sandboxed frame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41754). -/
+@[vir_js "browser.window.getSessionStorage"]
+opaque getSessionStorage
+    (window : @& Window) :
+    DomM (Storage)
 
 /-- Native protocol operation `browser.window.current`. -/
 @[vir_js "browser.window.current"]

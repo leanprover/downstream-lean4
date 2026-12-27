@@ -235,6 +235,27 @@
         "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}
       },
       {
+        "id": "js.json.stringify", "group": "json", "target": "js.json.stringify",
+        "lean": "Lean.Vir.Js.Internal.stringify", "marker": "vir_js",
+        "reason": "Calls native JSON.stringify without a replacer or indentation. JavaScript returns undefined for undefined, a function or a symbol, although TypeScript declares a string.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "JSON.stringify", "semantics": "preserving"},
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "α", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.date.now", "group": "date", "target": "js.date.now",
+        "lean": "Lean.Vir.Js.Date.now", "marker": "vir_js",
+        "reason": "Returns the milliseconds since 1970 (UTC). The system clock can change, so measure durations with Performance.now.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "DateConstructor.now", "semantics": "preserving"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [],
+        "result": {"type": {"lean": "Float", "representation": "immediate"}}
+      },
+      {
         "id": "js.array.isArray", "group": "array", "target": "js.array.isArray",
         "lean": "Lean.Vir.Js.Array.isArray", "marker": "vir_js",
         "reason": "Tests the native array brand across realms; the boolean result does not assert an element view.",
@@ -581,6 +602,15 @@
         "id": "javascript.boolean.is-boolean", "group": "boolean", "target": "js.boolean.isBoolean",
         "lean": "Lean.Vir.Js.Boolean.isBoolean", "marker": "vir_js",
         "reason": "Native typeof boolean test, preserving false and rejecting boxed Boolean values without coercion.",
+        "upstreamRelation": {"kind":"vir-owned"},
+        "effect": {"id":"runtime","lean":"RuntimeM"},
+        "arguments": [{"name":"value","type":{"lean":"Lean.Vir.Js.Any","representation":"js-resource"}}],
+        "result": {"type":{ "lean": "Bool", "representation": "immediate" }}
+      },
+      {
+        "id": "javascript.function.is-function", "group": "function", "target": "js.function.isFunction",
+        "lean": "Lean.Vir.Js.Function.isFunction", "marker": "vir_js",
+        "reason": "Native typeof function test, as for an optional callback that a host passes as false. Accepts classes and functions from any realm. Does not call the value or read its properties, and says nothing about its arguments.",
         "upstreamRelation": {"kind":"vir-owned"},
         "effect": {"id":"runtime","lean":"RuntimeM"},
         "arguments": [{"name":"value","type":{"lean":"Lean.Vir.Js.Any","representation":"js-resource"}}],
@@ -1532,9 +1562,15 @@
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["Error", "ErrorConstructor"] }
     },
     {
-      "id": "json", "title": "JavaScript JSON parsing",
+      "id": "date", "title": "JavaScript Date",
+      "targets": ["js.date.*"],
+      "lean": { "public": ["Lean.Vir.Js.Date.now"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["DateConstructor"] }
+    },
+    {
+      "id": "json", "title": "JavaScript JSON",
       "targets": ["js.json.*"],
-      "lean": { "public": ["Lean.Vir.Js.JSON.parse"] },
+      "lean": { "public": ["Lean.Vir.Js.JSON.parse", "Lean.Vir.Js.JSON.stringify", "Lean.Vir.Js.JSON.stringify?"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["JSON"] }
     },
     {

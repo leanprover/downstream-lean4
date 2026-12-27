@@ -116,6 +116,11 @@ All `JsValue` pairs run in `RuntimeM`:
   `Js.String.fromAny`, `Js.Number.fromAny`, and `Js.Boolean.fromAny` check
   primitive kinds without coercing boxed primitives (throwing `TypeError` on
   mismatch; `isString`/`isNumber`/`isBoolean` return `Bool`).
+- **Optional callbacks:** `Js.Function.isFunction` tests `typeof value === "function"`.
+  Use it for a React prop such as `retry={failed && onRetry}`, which is `false`
+  when there is no callback. A class also passes, and the arguments are not checked.
+- **Printing a number:** a JavaScript number is a `Float`, so `s!"HTTP {status}"` gives
+  `HTTP 404.000000`. Convert a whole number first: `s!"HTTP {status.toUInt16}"`.
 - **Nullable / UndefinedOr** — `Js.Nullable α` (`isNull`, `toOption`, `get`,
   `ofOption`) checks for `null` in Wasm. `Js.UndefinedOr α` checks for
   `undefined` in the host, so its `as?` needs a monad that can lift `RuntimeM`,

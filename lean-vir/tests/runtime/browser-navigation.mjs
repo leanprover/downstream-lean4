@@ -209,6 +209,227 @@ async function checkNavigation(runtime) {
   let actions = 0;
   const action = call("makeAction", () => { actions++; });
   check(action() === undefined && actions === 1, "DOM zero-argument action");
+
+  // Public UI.addDismissLayer: nested Escape, outside press/focusin,
+  // synchronous unregister, veto, preventDefault, remove, and abort edges.
+  const dispatchEscape = (opts = {}) => {
+    const ev = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true, ...opts });
+    document.dispatchEvent(ev);
+    return ev;
+  };
+  const dispatchOutside = (target, type = "pointerdown") => {
+    const ev = type === "focusin"
+      ? new FocusEvent("focusin", { bubbles: true })
+      : new PointerEvent("pointerdown", { bubbles: true });
+    target.dispatchEvent(ev);
+    return ev;
+  };
+
+  // 1. Nested Escape LIFO + repeat/composing/defaultPrevented filtering + preventDefault + DismissReason.
+  const escEvents = [];
+  const cBottom = new AbortController(), cTop = new AbortController();
+  const rmBottom = call("addEscapeLayer", cBottom.signal, false, true, reason => escEvents.push("bottom:" + reason));
+  const rmTop = call("addEscapeLayer", cTop.signal, true, true, reason => escEvents.push("top:" + reason));
+  // Repeat and composing Escape are ignored by the shared stack.
+  dispatchEscape({ repeat: true });
+  dispatchEscape({ isComposing: true });
+  same(escEvents, [], "repeat and composing Escape do not dismiss");
+  // Already defaultPrevented Escape is ignored.
+  const prePrevented = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true });
+  prePrevented.preventDefault();
+  document.dispatchEvent(prePrevented);
+  same(escEvents, [], "pre-prevented Escape does not dismiss");
+  // First Escape closes only top and calls preventDefault inside onDismiss (.escape).
+  const ev1 = dispatchEscape();
+  check(ev1.defaultPrevented, "top onDismiss (.escape) preventDefault is observed");
+  same(escEvents, ["top:escape"], "first Escape dismisses only topmost layer with escape reason");
+  // Second Escape closes bottom and leaves defaultPrevented false.
+  const ev2 = dispatchEscape();
+  check(!ev2.defaultPrevented, "bottom onDismiss (.escape) does not preventDefault");
+  same(escEvents, ["top:escape", "bottom:escape"], "second Escape dismisses next layer");
+  // Extra Escape and idempotent remove are no-ops.
+  dispatchEscape();
+  rmTop();
+  rmBottom();
+  same(escEvents, ["top:escape", "bottom:escape"], "removed layers do not refire");
+
+  // 2. onEscape returning false vetoes dismissal and keeps layer on top.
+  const vetoEvents = [];
+  const cUnder = new AbortController(), cVeto = new AbortController();
+  call("addEscapeLayer", cUnder.signal, false, true, reason => vetoEvents.push("under:" + reason));
+  const rmVeto = call("addEscapeLayer", cVeto.signal, false, false, reason => vetoEvents.push("veto:" + reason));
+  dispatchEscape();
+  same(vetoEvents, [], "onEscape returning false keeps layer open and blocks parent");
+  rmVeto();
+  dispatchEscape();
+  same(vetoEvents, ["under:escape"], "after manual remove, parent receives Escape");
+  cUnder.abort();
+  cVeto.abort();
+
+  // 3. Nested outside pointerdown + focusin, DismissReason provenance, synchronous focusin
+  //    isolation during Escape (both parent protection and last-layer replacement), and reentrancy.
+  const host = document.createElement("div");
+  const outerBox = document.createElement("div");
+  const innerBox = document.createElement("div");
+  const outsideTarget = document.createElement("button");
+  host.append(outerBox, innerBox, outsideTarget);
+  document.body.append(host);
+  try {
+    const outsideLog = [];
+    const cPanel = new AbortController(), cOuter = new AbortController(), cInner = new AbortController();
+    call("addEscapeLayer", cPanel.signal, false, true, reason => outsideLog.push("panel:" + reason));
+    call("addOutsideLayer", cOuter.signal, outerBox, null, reason => outsideLog.push("outer:" + reason));
+    call("addOutsideLayer", cInner.signal, innerBox, null, reason => outsideLog.push("inner:" + reason));
+
+    // Click inside innerBox: neither inner nor outer closes.
+    dispatchOutside(innerBox, "pointerdown");
+    same(outsideLog, [], "click inside inner closes nothing");
+
+    // Click inside outerBox (outside innerBox): inner closes with outside reason, outer stays open.
+    dispatchOutside(outerBox, "pointerdown");
+    dispatchOutside(outerBox, "focusin");
+    same(outsideLog, ["inner:outside"], "click inside outer closes inner once and stops at outer");
+
+    // Reopen inner, then click completely outside: inner pops synchronously so the SAME
+    // pointerdown also dismisses outer, stops at Escape-only panel, and focusin does not double-fire.
+    const cInner2 = new AbortController();
+    call("addOutsideLayer", cInner2.signal, innerBox, null, reason => outsideLog.push("inner2:" + reason));
+    dispatchOutside(outsideTarget, "pointerdown");
+    dispatchOutside(outsideTarget, "focusin");
+    same(outsideLog, ["inner:outside", "inner2:outside", "outer:outside"],
+      "outside click cascades synchronously across popovers, stops at Escape-only panel, no focusin double-fire");
+
+    // Escape now dismisses the remaining Escape-only panel.
+    dispatchEscape();
+    same(outsideLog, ["inner:outside", "inner2:outside", "outer:outside", "panel:escape"],
+      "Escape dismisses remaining panel");
+
+    // Synchronous focusin inside onDismiss (.escape) focusing outsideTarget (outside BOTH child and parent)
+    // must NOT dismiss the parent during Escape, while a later focusin DOES dismiss the parent.
+    const focusLog = [];
+    const cParentF = new AbortController(), cChildF = new AbortController();
+    call("addOutsideLayer", cParentF.signal, outerBox, null, reason => focusLog.push("parent:" + reason));
+    call("addOutsideLayer", cChildF.signal, innerBox, outsideTarget, reason => focusLog.push("child:" + reason));
+    dispatchEscape();
+    check(document.activeElement === outsideTarget, "Escape focus restoration moved focus to outsideTarget");
+    same(focusLog, ["child:escape"], "synchronous focusin during Escape must not cascade to parent");
+    dispatchOutside(outsideTarget, "focusin");
+    same(focusLog, ["child:escape", "parent:outside"], "parent remains dismissible on later focusin");
+    cParentF.abort(); cChildF.abort();
+
+    // Last-layer Escape replacement: popping the last layer, registering a replacement, and focusing
+    // outsideTarget during Escape must keep the replacement open, then a later focusin dismisses it.
+    const replEscLog = [];
+    const cLast = new AbortController(), cReplEsc = new AbortController();
+    call("addOutsideLayer", cLast.signal, innerBox, null, reason => {
+      replEscLog.push("last:" + reason);
+      call("addOutsideLayer", cReplEsc.signal, innerBox, null, r => replEscLog.push("repl:" + r));
+      outsideTarget.focus();
+      dispatchOutside(outsideTarget, "focusin");
+    });
+    dispatchEscape();
+    same(replEscLog, ["last:escape"], "replacement opened during last-layer Escape stays open across synchronous focusin");
+    dispatchOutside(outsideTarget, "focusin");
+    same(replEscLog, ["last:escape", "repl:outside"], "replacement closes on subsequent focusin");
+    cLast.abort(); cReplEsc.abort();
+
+    // Closing a group can abort another layer in the original event path.
+    for (const type of ["pointerdown", "focusin"]) {
+      const closed = [];
+      const base = new AbortController(), group = new AbortController();
+      call("addOutsideLayer", base.signal, outerBox, null, () => closed.push("base"));
+      call("addOutsideLayer", group.signal, innerBox, null, () => closed.push("middle"));
+      call("addOutsideLayer", group.signal, innerBox, null, () => {
+        closed.push("top");
+        group.abort();
+      });
+      dispatchOutside(outsideTarget, type);
+      same(closed, ["top", "base"], type + " skips the cancelled middle layer");
+      base.abort();
+    }
+
+    // Reentrant layer opened during onDismiss (.outside) is NOT dismissed by the same outside click
+    // and protects the layer beneath it.
+    const reentrantLog = [];
+    const cBase = new AbortController(), cChild = new AbortController(), cRepl = new AbortController();
+    call("addOutsideLayer", cBase.signal, outerBox, null, reason => reentrantLog.push("base:" + reason));
+    call("addOutsideLayer", cChild.signal, innerBox, null, reason => {
+      reentrantLog.push("child:" + reason);
+      call("addOutsideLayer", cRepl.signal, innerBox, null, r => reentrantLog.push("replacement:" + r));
+    });
+    dispatchOutside(outsideTarget, "pointerdown");
+    same(reentrantLog, ["child:outside"], "newly opened layer during onDismiss stops cascade and is not dismissed");
+    dispatchEscape();
+    same(reentrantLog, ["child:outside", "replacement:escape"], "replacement layer receives next Escape");
+    cBase.abort(); cChild.abort(); cRepl.abort(); cPanel.abort(); cOuter.abort(); cInner.abort(); cInner2.abort();
+
+    // Throwing in onEscape leaves layer registered and resets escapeDepth so later focusin dismisses it;
+    // throwing in onDismiss leaves layer already unregistered and resets escapeDepth.
+    const throwLog = [];
+    const cThrowPred = new AbortController(), cThrowDismiss = new AbortController();
+    const uncaught = [];
+    const onError = ev => { ev.preventDefault(); uncaught.push(ev.error?.message ?? ev.message); };
+    window.addEventListener("error", onError);
+    try {
+      call("addThrowingLayer", cThrowPred.signal, true, outsideTarget, r => throwLog.push("pred:" + r));
+      dispatchEscape();
+      same(throwLog, [], "throwing onEscape leaves layer open without calling onDismiss");
+      dispatchOutside(outsideTarget, "focusin");
+      same(throwLog, ["pred:outside"], "after throwing onEscape, escapeDepth resets and later focusin dismisses layer");
+
+      call("addThrowingLayer", cThrowDismiss.signal, false, outsideTarget, r => throwLog.push("dismiss:" + r));
+      dispatchEscape();
+      dispatchEscape();
+      dispatchOutside(outsideTarget, "focusin");
+      same(throwLog, ["pred:outside"], "throwing onDismiss already unregistered layer so it never refires");
+      check(uncaught.length >= 2, "expected thrown predicate and dismiss errors to surface");
+    } finally {
+      window.removeEventListener("error", onError);
+      cThrowPred.abort(); cThrowDismiss.abort();
+    }
+  } finally {
+    host.remove();
+  }
+
+  // 4. Already-aborted signal, abort before event, abort/remove during onEscape and during onOutside.
+  const edgeLog = [];
+  const abortedNow = new AbortController();
+  abortedNow.abort();
+  const rmAborted = call("addEscapeLayer", abortedNow.signal, false, true, r => edgeLog.push("already-aborted:" + r));
+  rmAborted();
+  dispatchEscape();
+  same(edgeLog, [], "already aborted signal skips dismiss layer registration");
+
+  const abortBefore = new AbortController();
+  const rmAbortBefore = call("addEscapeLayer", abortBefore.signal, false, true, r => edgeLog.push("abort-before:" + r));
+  abortBefore.abort();
+  rmAbortBefore();
+  dispatchEscape();
+  same(edgeLog, [], "abort before Escape suppresses onDismiss and remove is safe after abort");
+
+  const abortDuringEsc = new AbortController();
+  call("addAbortDuringLayer", abortDuringEsc, true, () => edgeLog.push("abort-during-esc"));
+  dispatchEscape();
+  check(abortDuringEsc.signal.aborted, "abort during onEscape aborted controller");
+  same(edgeLog, [], "abort during onEscape suppresses onDismiss");
+
+  const abortDuringOut = new AbortController();
+  call("addAbortDuringLayer", abortDuringOut, false, () => edgeLog.push("abort-during-out"));
+  dispatchOutside(document.body, "pointerdown");
+  check(abortDuringOut.signal.aborted, "abort during onOutside aborted controller");
+  same(edgeLog, [], "abort during onOutside suppresses onDismiss");
+
+  const selfRemoveEsc = new AbortController();
+  call("addSelfRemoveLayer", selfRemoveEsc.signal, true, () => edgeLog.push("self-remove-esc"));
+  dispatchEscape();
+  same(edgeLog, [], "DismissLayer.remove during onEscape suppresses onDismiss");
+  selfRemoveEsc.abort();
+
+  const selfRemoveOut = new AbortController();
+  call("addSelfRemoveLayer", selfRemoveOut.signal, false, () => edgeLog.push("self-remove-out"));
+  dispatchOutside(document.body, "pointerdown");
+  same(edgeLog, [], "DismissLayer.remove during onOutside suppresses onDismiss");
+  selfRemoveOut.abort();
 }
 
 async function checkRetiredOnSettled(createRuntime) {
@@ -283,6 +504,51 @@ async function checkRetiredOnSettled(createRuntime) {
   check(retiredOnlyResults.every(result => result === undefined),
     "disposed-without-abort onSettled chains fulfill with undefined");
   check(calls === 0, "disposed-without-abort onSettled never enters Lean callbacks");
+
+  // Disposing a runtime with an external-AbortController dismiss layer detaches it
+  // immediately and unblocks live layers underneath BEFORE the external controller aborts.
+  const liveUnder = await createRuntime();
+  const retiredDismiss = await createRuntime();
+  const liveCtrl = new AbortController();
+  const dismissCtrl = new AbortController();
+  const liveEvents = [];
+  let retiredDismissCalls = 0;
+  try {
+    const box = document.createElement("div");
+    document.body.append(box);
+    try {
+      liveUnder.call("Vir.Fixtures.BrowserNavigation.addOutsideLayer",
+        liveCtrl.signal, box, null, r => liveEvents.push("live1:" + r));
+      retiredDismiss.call("Vir.Fixtures.BrowserNavigation.addEscapeLayer",
+        dismissCtrl.signal, false, true, () => { retiredDismissCalls++; });
+      retiredDismiss.dispose();
+      check(!dismissCtrl.signal.aborted, "external controller stayed unaborted on runtime dispose");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true }));
+      check(retiredDismissCalls === 0, "disposed runtime dismiss layer never enters Lean");
+      check(JSON.stringify(liveEvents) === JSON.stringify(["live1:escape"]),
+        "disposing top external-signal runtime unblocks underlying live layer for Escape: " + JSON.stringify(liveEvents));
+
+      // Also verify pointerdown unblocking on a second disposed top runtime.
+      const retiredDismiss2 = await createRuntime();
+      const dismissCtrl2 = new AbortController();
+      liveUnder.call("Vir.Fixtures.BrowserNavigation.addOutsideLayer",
+        liveCtrl.signal, box, null, r => liveEvents.push("live2:" + r));
+      retiredDismiss2.call("Vir.Fixtures.BrowserNavigation.addEscapeLayer",
+        dismissCtrl2.signal, false, true, () => { retiredDismissCalls++; });
+      retiredDismiss2.dispose();
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      check(retiredDismissCalls === 0, "second disposed runtime dismiss layer never enters Lean");
+      check(JSON.stringify(liveEvents) === JSON.stringify(["live1:escape", "live2:outside"]),
+        "disposing top external-signal runtime unblocks underlying live layer for pointerdown: " + JSON.stringify(liveEvents));
+      dismissCtrl2.abort();
+    } finally {
+      box.remove();
+    }
+  } finally {
+    dismissCtrl.abort();
+    liveCtrl.abort();
+    liveUnder.dispose();
+  }
 }
 
 const directory = await mkdtemp(join(tmpdir(), "vir-browser-navigation-"));

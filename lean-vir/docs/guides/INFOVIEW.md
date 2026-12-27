@@ -166,6 +166,13 @@ widgets, with no live environment, task, or RPC references).
   bytes (no stat/timestamp/MIME metadata). Rebuild the Lean provider and
   generated Infoview JS bundle together on protocol changes.
 
+Meta tooling that prepares a live widget directly can call
+`prepareWidgetPackage` for typed admission diagnostics. Its failure
+contains the existing Markdown `report` and an array of blockers such as a
+non-module snapshot, missing IR declaration, unresolved native extern,
+unsupported initializer, or package diagnostic. Use the blocker constructors
+for decisions and the report for human-facing details.
+
 ### Publication and recovery
 
 The loader owns each fresh runtime while running the factory and publishes it in

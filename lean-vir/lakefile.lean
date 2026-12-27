@@ -31,7 +31,7 @@ lean_lib VirRuntime where
 lean_lib Vir where
   roots := #[]
   globs := #[.one `Vir, .andSubmodules `Vir.Js,
-    .andSubmodules `Vir.Browser, .andSubmodules `Vir.React,
+    .andSubmodules `Vir.Browser, .andSubmodules `Vir.React, .andSubmodules `Vir.UI,
     .andSubmodules `Vir.ProofWidgets, .submodules `Vir.Examples]
 
 /-- Pure format, JSON, Name and hashing utilities shared by native libraries. -/
@@ -93,10 +93,12 @@ lean_lib VirExamples where
     `Tamagotchi, `InfoviewRequest, `VirNativeInfoview, `ReactTamagotchiWidget, `tutorials.ReactProofWidgetHello,
     `tutorials.RpcReferenceWidget]
 
-/-- Shared tutorial source, also used by the loose-package developer example. -/
+/-- Shared tutorial source, also used by the loose-package developer example. Claims one
+module, so an app started from the tutorial can add its own `QuickstartApp.Program.*`. -/
 lean_lib QuickstartProgram where
   srcDir := "examples/tutorials/quickstart"
-  roots := #[`QuickstartApp.Program]
+  roots := #[]
+  globs := #[.one `QuickstartApp.Program]
 
 /-- Authored browser fixtures; paths are preserved for source navigation. -/
 lean_lib VirBrowserFixtures where
@@ -127,8 +129,8 @@ lean_lib VirInfoviewFixtures where
 lean_lib VirRuntimeFixtures where
   srcDir := "fixtures/runtime"
   roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber, `ReusableProps,
-    `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi, `OptionalProps,
-    `HostErrorPropagation]
+    `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingImports, `BindingApi,
+    `OptionalProps, `HostErrorPropagation]
 
 /-- Standalone descriptor-forcing fixture, not a shipped binding authority. -/
 lean_lib VirTypeAnchorFixtures where

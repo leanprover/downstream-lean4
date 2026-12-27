@@ -605,6 +605,51 @@ export async function checkInteractions(wasmBytes, packageBytes) {
           "child layout focus change must invoke the previous committed callback once");
 
         await show(nested(false, false));
+
+        // A DOM UI.addDismissLayer underneath a UI.React.useDismiss popup
+        // shares the exact same per-document stack (VBP panel + Cast popup pattern).
+        const panelCtrl = new AbortController();
+        const crossLog = [];
+        const rmPanel = runtime.call("Vir.Fixtures.ReactPortalPrefix.addEscapeDismissLayer",
+          panelCtrl.signal, () => crossLog.push("dom-panel"));
+        const beforeCross = dismissed.length;
+        await show(nested(true, false));
+        // Outside press closes the React popup and stops at the Escape-only DOM panel.
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        check(dismissed.slice(beforeCross).join() === "outer" && crossLog.length === 0,
+          "outside press should dismiss React popup and leave Escape-only DOM panel open");
+        await show(nested(false, false));
+        // Reopen React popup on top of DOM panel: first Escape closes only React popup,
+        // second Escape closes DOM panel.
+        const beforeCrossEsc = dismissed.length;
+        await show(nested(true, false));
+        key(outside, "Escape");
+        check(dismissed.slice(beforeCrossEsc).join() === "outer" && crossLog.length === 0,
+          "first Escape should dismiss topmost React popup, not DOM panel beneath");
+        await show(nested(false, false));
+        key(outside, "Escape");
+        check(crossLog.join() === "dom-panel",
+          "second Escape should dismiss underlying DOM panel");
+        rmPanel();
+        panelCtrl.abort();
+
+        // Symmetric cross-stack: DOM Escape layer opened ON TOP of a React useDismiss popup.
+        const topPanelCtrl = new AbortController();
+        const topLog = [];
+        const beforeTop = dismissed.length;
+        await show(nested(true, false));
+        const rmTopPanel = runtime.call("Vir.Fixtures.ReactPortalPrefix.addEscapeDismissLayer",
+          topPanelCtrl.signal, () => topLog.push("top-dom"));
+        key(outside, "Escape");
+        check(topLog.join() === "top-dom" && dismissed.length === beforeTop,
+          "first Escape should dismiss topmost DOM layer, leaving React popup beneath open");
+        key(outside, "Escape");
+        check(dismissed.slice(beforeTop).join() === "outer",
+          "second Escape should dismiss underlying React popup");
+        rmTopPanel();
+        topPanelCtrl.abort();
+        await show(nested(false, false));
+
         await show(nested(true, false));
         testRoot.unmount();
         testRoot = null;

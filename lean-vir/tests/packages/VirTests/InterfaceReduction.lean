@@ -12,6 +12,7 @@ public import Vir.React.Types
 public meta import Vir.Attributes
 public meta import Vir.Compiler.HostValidation
 public meta import Vir.Compiler.Interface.Encode
+public meta import Vir.Compiler.Interface.ToExpr
 -- Policy controls intentionally inspect private traversal without exporting it.
 meta import all Vir.Compiler.Interface.Classify.Core
 meta import Vir.Compiler.Interface.Classify.Reduce
@@ -19,6 +20,77 @@ meta import Vir.Compiler.Interface.Classify.Reduce
 public section
 
 namespace InterfaceReduction
+
+private def expectedStringCall : Vir.Interface.ExpectedSignature := {
+  args := #[.string]
+  result := .string
+  effect := .pure
+}
+
+private def actualStringCall (argName : String) : Vir.Interface.ClassifiedSignature := {
+  args := #[{ name := argName, type := .string }]
+  result := .string
+  effect := .pure
+}
+
+private def callbackContract (argumentName : String) : Vir.Interface.InterfaceType :=
+  .function #[{ name := argumentName, type := .string }] (.string) .pure
+
+private def packetDescriptor : Vir.Interface.StructureDescriptor := {
+  constructorName := `InterfaceReduction.Packet.mk
+  trivialField? := none
+  storage := { objectFieldCount := 1, usizeFieldCount := 0, scalarByteSize := 0 }
+  fields := #[{
+    name := "value"
+    type := .string
+    layout := .object 0
+    isSubobject := false
+  }]
+}
+
+-- Expected exports are compared as typed value contracts. Lean parameter names
+-- are documentation details and must not change the JavaScript call contract.
+#eval show IO Unit from do
+  unless expectedStringCall.matches (actualStringCall "input") do
+    throw <| IO.userError "typed expected signature rejected its matching export"
+  unless expectedStringCall.matches (actualStringCall "value") do
+    throw <| IO.userError "typed expected signature compared Lean binder names"
+  let expectedCallback : Vir.Interface.ExpectedSignature := {
+    args := #[callbackContract "left"]
+    result := .unit
+    effect := .pure
+  }
+  let actualCallback : Vir.Interface.ClassifiedSignature := {
+    args := #[{ name := "callback", type := callbackContract "renamed" }]
+    result := .unit
+    effect := .pure
+    erasedPrefixArgs := 2
+  }
+  unless expectedCallback.matches actualCallback do
+    throw <| IO.userError "typed expected signature compared nested labels, callback names, or erased slots"
+  let expectedPacket : Vir.Interface.ExpectedSignature := {
+    args := #[.structure `InterfaceReduction.Packet "Packet" packetDescriptor]
+    result := .unit
+    effect := .pure
+  }
+  let actualPacket : Vir.Interface.ClassifiedSignature := {
+    args := #[{
+      name := "packet"
+      type := .structure `InterfaceReduction.Packet "display label changed" packetDescriptor
+    }]
+    result := .unit
+    effect := .pure
+  }
+  unless expectedPacket.matches actualPacket do
+    throw <| IO.userError "typed expected signature compared omitted structure display labels"
+  unless !(expectedStringCall.matches {
+      args := #[{ name := "input", type := .string }]
+      result := .nat
+      effect := .pure
+    }) do
+    throw <| IO.userError "typed expected signature accepted a different result"
+  unless !expectedStringCall.matches { (actualStringCall "input") with effect := .runtime } do
+    throw <| IO.userError "typed expected signature accepted a different effect"
 
 structure Carrier where
   type : Type
@@ -35,6 +107,34 @@ abbrev ProjectedPhantom := phantomCarrier.type
 example : Text = String := rfl
 
 def direct (x : String) : String := x
+
+-- Exercise the emitted expression in a real declaration, as a compiler
+-- client storing a typed contract for later admission would.
+local elab "expected_signature% " entry:ident : term => do
+  let info ← Lean.getConstInfo (← Lean.Elab.realizeGlobalConstNoOverloadWithInfo entry)
+  let .ok signature ← Vir.Interface.analyzeExportInterface info.type
+    | Lean.throwError "cannot classify {entry}"
+  return Lean.toExpr signature.toExpectedSignature
+
+private def embedded : Vir.Interface.ExpectedSignature :=
+  expected_signature% InterfaceReduction.direct
+
+#guard embedded.sameContract expectedStringCall
+#guard !(embedded.sameContract { expectedStringCall with args := #[] })
+#guard !(embedded.sameContract { expectedStringCall with args := #[.nat] })
+
+structure CallbackPacket where
+  text : String
+  ok : Bool
+
+def inspectPacket (x : CallbackPacket) (_f : (left : Nat) → String) := x
+def renamedPacket (x : CallbackPacket) (_f : (right : Nat) → String) := x
+def changedPacket (x : CallbackPacket) (_f : (right : Nat) → Bool) := x
+
+private def contract := expected_signature% inspectPacket
+#guard contract.sameContract (expected_signature% renamedPacket)
+#guard !(contract.sameContract (expected_signature% changedPacket))
+
 @[vir_export] def projected (x : Text) : Text := x
 @[vir_export] def parameterized (x : (carrierOf String).type) : String := x
 

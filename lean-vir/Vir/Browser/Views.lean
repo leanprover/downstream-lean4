@@ -557,6 +557,38 @@ structure Console extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : CoeOut Console Lean.Vir.Js.ObjectRef where
   coe := Console.toObjectRef
 
+/-- Exact native `Event` view. -/
+@[vir_js_interface "Event"]
+structure Event extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def Event.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Event :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Event where
+  toHandle value := value.handle
+  unsafeFromHandle := Event.unsafeFromHandle
+
+@[inline] instance : CoeOut Event Lean.Vir.Js.ObjectRef where
+  coe := Event.toObjectRef
+
+/-- Exact native `CustomEvent` view. -/
+@[vir_js_interface "CustomEvent"]
+structure CustomEvent extends Event where
+  private mk ::
+
+@[inline] def CustomEvent.unsafeFromHandle (handle : Lean.Vir.JsHandle) : CustomEvent :=
+  ⟨Event.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView CustomEvent where
+  toHandle value := value.handle
+  unsafeFromHandle := CustomEvent.unsafeFromHandle
+
+@[inline] instance : CoeOut CustomEvent Event where
+  coe := CustomEvent.toEvent
+
+instance : Lean.Vir.Js.Extends CustomEvent Event := .unsafeIntro
+
 /-- Exact native `DOMRectReadOnly` view. -/
 @[vir_js_interface "DOMRectReadOnly"]
 structure DOMRectReadOnly extends Lean.Vir.Js.ObjectRef where
@@ -884,20 +916,22 @@ structure ElementCSSInlineStyle extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : CoeOut ElementCSSInlineStyle Lean.Vir.Js.ObjectRef where
   coe := ElementCSSInlineStyle.toObjectRef
 
-/-- Exact native `Event` view. -/
-@[vir_js_interface "Event"]
-structure Event extends Lean.Vir.Js.ObjectRef where
+/-- Exact native `ErrorEvent` view. -/
+@[vir_js_interface "ErrorEvent"]
+structure ErrorEvent extends Event where
   private mk ::
 
-@[inline] def Event.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Event :=
-  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+@[inline] def ErrorEvent.unsafeFromHandle (handle : Lean.Vir.JsHandle) : ErrorEvent :=
+  ⟨Event.unsafeFromHandle handle⟩
 
-@[inline] instance : Lean.Vir.JsHandleView Event where
+@[inline] instance : Lean.Vir.JsHandleView ErrorEvent where
   toHandle value := value.handle
-  unsafeFromHandle := Event.unsafeFromHandle
+  unsafeFromHandle := ErrorEvent.unsafeFromHandle
 
-@[inline] instance : CoeOut Event Lean.Vir.Js.ObjectRef where
-  coe := Event.toObjectRef
+@[inline] instance : CoeOut ErrorEvent Event where
+  coe := ErrorEvent.toEvent
+
+instance : Lean.Vir.Js.Extends ErrorEvent Event := .unsafeIntro
 
 /-- Exact native `EventListener` view. -/
 @[vir_js_interface "EventListener"]
@@ -1285,6 +1319,55 @@ structure Location extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : CoeOut Location Lean.Vir.Js.ObjectRef where
   coe := Location.toObjectRef
 
+/-- Exact native `MessageChannel` view. -/
+@[vir_js_interface "MessageChannel"]
+structure MessageChannel extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def MessageChannel.unsafeFromHandle (handle : Lean.Vir.JsHandle) : MessageChannel :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView MessageChannel where
+  toHandle value := value.handle
+  unsafeFromHandle := MessageChannel.unsafeFromHandle
+
+@[inline] instance : CoeOut MessageChannel Lean.Vir.Js.ObjectRef where
+  coe := MessageChannel.toObjectRef
+
+/-- Exact native `MessageEvent` view. -/
+@[vir_js_interface "MessageEvent"]
+structure MessageEvent extends Event where
+  private mk ::
+
+@[inline] def MessageEvent.unsafeFromHandle (handle : Lean.Vir.JsHandle) : MessageEvent :=
+  ⟨Event.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView MessageEvent where
+  toHandle value := value.handle
+  unsafeFromHandle := MessageEvent.unsafeFromHandle
+
+@[inline] instance : CoeOut MessageEvent Event where
+  coe := MessageEvent.toEvent
+
+instance : Lean.Vir.Js.Extends MessageEvent Event := .unsafeIntro
+
+/-- Exact native `MessagePort` view. -/
+@[vir_js_interface "MessagePort"]
+structure MessagePort extends EventTarget where
+  private mk ::
+
+@[inline] def MessagePort.unsafeFromHandle (handle : Lean.Vir.JsHandle) : MessagePort :=
+  ⟨EventTarget.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView MessagePort where
+  toHandle value := value.handle
+  unsafeFromHandle := MessagePort.unsafeFromHandle
+
+@[inline] instance : CoeOut MessagePort EventTarget where
+  coe := MessagePort.toEventTarget
+
+instance : Lean.Vir.Js.Extends MessagePort EventTarget := .unsafeIntro
+
 /-- Exact native `MouseEvent` view. -/
 @[vir_js_interface "MouseEvent"]
 structure MouseEvent extends UIEvent where
@@ -1603,6 +1686,21 @@ structure SVGSVGElement extends SVGGraphicsElement, SVGFitToViewBox, WindowEvent
 
 instance : Lean.Vir.Js.Extends SVGSVGElement SVGGraphicsElement := .unsafeIntro
 
+/-- Exact native `Storage` view. -/
+@[vir_js_interface "Storage"]
+structure Storage extends Lean.Vir.Js.ObjectRef where
+  private mk ::
+
+@[inline] def Storage.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Storage :=
+  ⟨Lean.Vir.Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Storage where
+  toHandle value := value.handle
+  unsafeFromHandle := Storage.unsafeFromHandle
+
+@[inline] instance : CoeOut Storage Lean.Vir.Js.ObjectRef where
+  coe := Storage.toObjectRef
+
 /-- Exact native `TextMetrics` view. -/
 @[vir_js_interface "TextMetrics"]
 structure TextMetrics extends Lean.Vir.Js.ObjectRef where
@@ -1892,6 +1990,23 @@ structure Window extends EventTarget, AnimationFrameProvider, GlobalEventHandler
 
 instance : Lean.Vir.Js.Extends Window EventTarget := .unsafeIntro
 
+/-- Exact native `Worker` view. -/
+@[vir_js_interface "Worker"]
+structure Worker extends EventTarget where
+  private mk ::
+
+@[inline] def Worker.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Worker :=
+  ⟨EventTarget.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Worker where
+  toHandle value := value.handle
+  unsafeFromHandle := Worker.unsafeFromHandle
+
+@[inline] instance : CoeOut Worker EventTarget where
+  coe := Worker.toEventTarget
+
+instance : Lean.Vir.Js.Extends Worker EventTarget := .unsafeIntro
+
 @[inline] instance : Coe HTMLImageElement CanvasImageSource where
   coe := Lean.Vir.JsHandleView.unsafeCast
 
@@ -1965,6 +2080,27 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
 @[inline] def NodeOrText.as? (self : NodeOrText) (target : Type) [Lean.Vir.JsHandleView target]
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+/-- TypeScript's `InsertPosition`: `"afterbegin" | "afterend" | "beforebegin" | "beforeend"`. -/
+inductive «InsertPosition» where
+  /-- `"afterbegin"` -/
+  | «afterbegin»
+  /-- `"afterend"` -/
+  | «afterend»
+  /-- `"beforebegin"` -/
+  | «beforebegin»
+  /-- `"beforeend"` -/
+  | «beforeend»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «InsertPosition».toString : «InsertPosition» → _root_.String
+  | .«afterbegin» => "afterbegin"
+  | .«afterend» => "afterend"
+  | .«beforebegin» => "beforebegin"
+  | .«beforeend» => "beforeend"
+
+instance : _root_.ToString «InsertPosition» := ⟨«InsertPosition».toString⟩
 
 /-- TypeScript's `RequestCache`: `"default" | "force-cache" | "no-cache" | "no-store" | "only-if-cached" | "reload"`. -/
 inductive «RequestCache» where
@@ -2330,6 +2466,8 @@ instance : EventMap "pointerout" PointerEvent := ⟨⟩
 instance : EventMap "pointerover" PointerEvent := ⟨⟩
 instance : EventMap "pointerup" PointerEvent := ⟨⟩
 instance : EventMap "wheel" WheelEvent := ⟨⟩
+instance : EventMap "message" MessageEvent := ⟨⟩
+instance : EventMap "messageerror" MessageEvent := ⟨⟩
 instance : EventMap "popstate" PopStateEvent := ⟨⟩
 
 end Lean.Vir.Browser

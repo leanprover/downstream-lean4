@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
 
 public section
 
@@ -160,7 +161,7 @@ def dependencyProbe (every fixed keyed : EffectCallback)
     Hooks.useEffect fixed (.ofJs (← deps#[]))
     let deps ← deps#[← target.call, ← handler.call]
     Hooks.useEffect keyed (.ofJs deps)
-    Hooks.useBrowserLayoutEffect (deps := deps) fun signal => do
+    UI.React.useBrowserLayoutEffect (deps := deps) fun signal => do
       observe.callVoid signal
     staticTree
 

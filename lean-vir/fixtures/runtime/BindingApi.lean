@@ -9,12 +9,29 @@ import all Vir.Browser.Types
 import all Vir.Js.Types
 import all Vir.React.Types
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
 public meta import Lean.Elab.Command
 import Vir
+import BindingImports
 
 open Lean.Vir
 open Lean.Vir.Browser
 open scoped Lean.Vir.Js
+
+-- Importing the extensions must not add VIR policies to the binding namespaces.
+example : True := by
+  fail_if_success have _ := @React.Hooks.useDismiss
+  fail_if_success have _ := @React.Hooks.useFloating
+  fail_if_success have _ := @React.Hooks.useRovingFocus
+  fail_if_success have _ := @React.Hooks.useLeanRef
+  fail_if_success have _ := @React.Hooks.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Native.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Internal.useBrowserLayoutEffect
+  fail_if_success have _ := @Browser.Internal.addDismissLayer
+  fail_if_success have _ := @Browser.Internal.observeResizeUntilAbort
+  fail_if_success have _ := @Document.addDismissLayer
+  fail_if_success have _ := @Element.observeGeometry
+  trivial
 
 -- JSX literals need no Jsx scope and can be the final do-block action.
 example (label : Js.String) : React.ReactM React.Node := do
@@ -151,7 +168,7 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
-  let count ← React.Hooks.useLeanRef (0 : Nat)
+  let count ← UI.React.useLeanRef (0 : Nat)
   React.Hooks.useEffect do
     count.modify (· + 1)
     return none
@@ -429,7 +446,87 @@ example (Component : React.FunctionComponent React.Props)
 -- Exact props are not object spread, and cannot be mixed with field writes.
 example (_props : React.Props) : True := by
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span {..._props}/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span {_props}/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span @props={_props} id="mixed"/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span id="mixed" @props={_props}/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span @props="raw"/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span @props/>}
+  trivial
+
+-- Upstream HTML syntax: character references, comments, whitespace normalization,
+-- boolean attributes, void elements, case-sensitive end tags, and single-root checks.
+example :
+    (jsx%{<span title="a &amp; &quot;b&quot;">hello &lt;world&gt; $1</span>} :
+      React.ReactM React.Node) =
+    (show React.ReactM React.Node from do
+      let props ← Js.Construction.objectFromFields
+        #[("title", Js.erase (← JsValue.ofString "a & \"b\""))]
+      let children ← Js.Construction.arrayFromValues
+        #[← React.Node.text (← JsValue.ofString "hello <world> $1")]
+      React.Node.createElement (← React.ElementType.tag (← JsValue.ofString "span"))
+        props children) := rfl
+
+example :
+    (jsx%{
+      <!-- leading comment -->
+      <span>
+        <!-- inner -->hello<!-- mid -->   world
+      </span>
+      <!-- trailing comment -->
+    } : React.ReactM React.Node) =
+    jsx%{<span>hello   world</span>} := rfl
+
+-- The parser leaves the whitespace following an interpolation for the text run.
+example (a b : Js.String) :
+    (jsx%{<span>{a} {b} c</span>} : React.ReactM React.Node) =
+    jsx%{<span>{a}&#32;{b}&#32;c</span>} := rfl
+
+-- A quoted attribute is still a Lean string literal before reference decoding.
+example :
+    (jsx%{<span className="a\nb"/>} : React.ReactM React.Node) =
+    jsx%{<span className="a&#10;b"/>} := rfl
+
+example :
+    (jsx%{<input disabled/>} : React.ReactM React.Node) =
+    jsx%{<input disabled={(← JsValue.ofBool true)}/>} := rfl
+
+structure FlagProps where
+  disabled : Js Bool
+
+example (Toggle : React.FunctionComponent (Js FlagProps)) :
+    (jsx%{<Toggle disabled/>} : React.ReactM React.Node) =
+    jsx%{<Toggle disabled={(← JsValue.ofBool true)}/>} := rfl
+
+-- Uppercase components matching HTML void tag names may still have children.
+example (Input : React.FunctionComponent React.Props) : React.ReactM React.Node :=
+  jsx%{<Input>child</Input>}
+
+-- Only source whitespace and comments may surround the root.
+/-- error: `jsx%{...}` must contain a single root element, not text -/
+#guard_msgs in
+example : React.ReactM React.Node := jsx%{ &#32; <span/> }
+
+/-- error: `jsx%{...}` must contain a single root element, not text -/
+#guard_msgs in
+example : React.ReactM React.Node := jsx%{<span/><!-- trailing -->&#9;}
+
+example (_text : Js.String) : True := by
+  fail_if_success have _ : React.ReactM React.Node := jsx%{}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<!-- comment only -->}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{plain text}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{{_text}}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span/><span/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<div></span>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<div></DIV>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<br></br>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<input>x</input>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<div __proto__/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<div __proto__="x"/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span title="a &bogus;"/>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span>a &bogus;</span>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span>a & b</span>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span>a &</span>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<My-Component/>}
   trivial
 
 -- A schema describes native properties, not an allocated Lean record.
@@ -461,6 +558,10 @@ example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
     jsx%{<Component key={_any} title="x" values={(← Js.Array.empty)} ref={ref}/>}
   fail_if_success have _ : React.ReactM React.Node :=
     jsx%{<Component key="a" key="b" title="x" values={(← Js.Array.empty)} ref={ref}/>}
+  fail_if_success have _ : React.ReactM React.Node :=
+    jsx%{<Component key title="x" values={(← Js.Array.empty)} ref={ref}/>}
+  fail_if_success have _ : React.ReactM React.Node :=
+    jsx%{<Component title values={(← Js.Array.empty)} ref={ref}/>}
   trivial
 
 example (_text : Js.String) (_number : Js Float) : True := by
@@ -587,7 +688,7 @@ example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Functio
   let flag ← JsValue.ofBool active
   let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
   React.Hooks.useEffect setup (.ofJs deps)
-  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  UI.React.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
   let _ ← React.Hooks.useMemo tick deps
   let _ ← React.Hooks.useCallback tick deps
   pure ()
@@ -618,15 +719,15 @@ example (tick : Js.Function0 Unit) (native : React.EffectCallback)
   React.Hooks.useEffect (deps := ← deps#[tick]) do
     let id ← Timer.setInterval tick.callVoid 1000
     return Timer.clearInterval id
-  React.Hooks.useBrowserLayoutEffect do
+  UI.React.useBrowserLayoutEffect do
     tick.callVoid
     return none
   React.Hooks.useEffect fun signal => do
     unless ← signal.aborted do tick.callVoid
-  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+  Lean.Vir.UI.React.useBrowserLayoutEffect fun signal => do
     if ← signal.aborted then return
     tick.callVoid
-  React.Hooks.useBrowserLayoutEffect native xs
+  UI.React.useBrowserLayoutEffect native xs
   Lean.Vir.React.Hooks.useEffect native xs
 
 example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
@@ -839,6 +940,21 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
 
+example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit := do
+  let escOnly ← UI.addDismissLayer doc signal fun _ => pure ()
+  escOnly.remove
+  let popover ← UI.addDismissLayer doc signal (fun
+      | .escape event => event.preventDefault
+      | .outside _ => pure ())
+    (onOutside := fun event => do
+      let some target ← (← event.getTarget).as? Element | return false
+      return !(← DOMNode.contains panel target))
+  popover.remove
+
+example : True := by
+  fail_if_success have _ : UI.DismissLayer := ⟨pure ()⟩
+  trivial
+
 /-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
 
 example (response : Js.Promise Response) (render : Js.Any → DomM Unit) : DomM Unit := do
@@ -978,6 +1094,80 @@ example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.Stri
   response.then fun r => do (← r.getHeaders).get (← js#"content-type")
 example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
   discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
+
+/-! `(as := T)` names the view of a selector, as TypeScript's `querySelector<T>` does. -/
+
+example (doc : Document) (el : Element) (selector : Js.String) : DomM Unit := do
+  let _ : Js.Nullable HTMLInputElement ← doc.querySelector ".new-todo" (as := HTMLInputElement)
+  let _ : Js.Nullable HTMLFormElement ← el.querySelector selector (as := HTMLFormElement)
+  let _ : Js.NodeList HTMLAnchorElement ← el.querySelectorAll "nav a" (as := HTMLAnchorElement)
+  let _ : Js.Nullable HTMLElement ← el.closest "[data-id]" (as := HTMLElement)
+  -- The named view replaces the one of the tag.
+  let _ : Js.Nullable Element ← doc.querySelector "a" (as := Element)
+  let _ : Js.Nullable HTMLVideoElement ← doc.querySelector "#clip" (as := HTMLVideoElement)
+  let _ : Js.Nullable HTMLVideoElement ← doc.querySelector "video"
+  let _ : Js.Nullable SVGImageElement ← doc.querySelector "#logo" (as := SVGImageElement)
+  let _ : Js.Nullable HTMLFormElement ← doc.querySelector ".login" (as := _)
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable Element ← doc.querySelector ".new-todo"
+example (_doc : Document) (_el : Element) : True := by
+  -- Only an element can match, even if another type has a native check.
+  fail_if_success have _ := _doc.querySelector ".x" (as := Window)
+  fail_if_success have _ := _doc.querySelector ".x" (as := Js.String)
+  fail_if_success have _ := _doc.querySelector ".x" (as := MouseEvent)
+  fail_if_success have _ := _doc.querySelectorAll "p" (as := KeyboardEvent)
+  fail_if_success have _ := _el.closest ".x" (as := CustomEvent)
+  -- An array of elements is not itself an element.
+  fail_if_success have _ := _doc.querySelector ".x" (as := Js.NodeList Element)
+  trivial
+
+example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
+  el.insertAdjacentHTML .beforeend html
+  let classes ← el.getClassList
+  let _ ← classes.toggle (← js#"open")
+  classes.toggle (← js#"done") (force := done)
+example (_el : Element) (_html : Js.String) (_text : String) : True := by
+  fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
+  fail_if_success have _ := _el.insertAdjacentHTML .beforeend _text
+  trivial
+
+example (el : HTMLElement) (id : Js.String) : DomM (Option Js.String) := do
+  let dataset ← el.getDataset
+  dataset.set (← js#"itemId") id
+  dataset.delete (← js#"old")
+  (← dataset.get (← js#"itemId")).toOption
+
+example : DomM Unit := do
+  let storage ← (← Window.current).getLocalStorage
+  let some text := (← storage.getItem (← js#"todos")).toOption | return
+  storage.setItem (← js#"todos") (← Js.JSON.stringify (← Js.JSON.parse text))
+example (storage : Storage) (value : Js.Any) : DomM (Option Js.String) := do
+  if (← storage.getLength) == 0 then storage.clear
+  let some key := (← storage.key 0).toOption | return none
+  storage.removeItem key
+  (← Js.JSON.stringify? value).toOption
+example (_storage : Storage) (_key : Js.String) (_text : String) : True := by
+  fail_if_success have _ := _storage.setItem _key _text
+  trivial
+
+example (title : Js.String) (render : Js.String → DomM Unit) : DomM Bool := do
+  let target ← EventTarget.create
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    let some title ← (← ev.getDetail).as? Js.String | return
+    render title
+  let _ ← target.dispatchEvent (← Event.create (← js#"change") (bubbles := true))
+  target.dispatchEvent (← CustomEvent.create (← js#"todo-added") (detail := title))
+example (name : Js.String) (any : Js.Any) (value : Js.Object) (send : Bool) : DomM CustomEvent := do
+  let _ ← CustomEvent.create name
+  let _ ← CustomEvent.create name (detail := any)
+  let _ ← CustomEvent.create name (detail := ← js#"text")
+  CustomEvent.create name (detail := if send then some value else none) (cancelable := true)
+example (_name : Js.String) (_text : String) (_items : Array Js.String) : True := by
+  fail_if_success have _ := CustomEvent.create _name (detail := _text)
+  fail_if_success have _ := CustomEvent.create _name (detail := _items)
+  trivial
+example : RuntimeM Float := Js.Date.now
 
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
@@ -1120,6 +1310,15 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListenerHandle "click" listener
   input.removeEventListener "click" listener
 
+/-- A helper of your own, as in docs/guides/BROWSER.md. -/
+def onEach {σ event : Type} (elements : Array HTMLElement) (name : σ) [EventName name event]
+    (listener : event → DomM Unit) : DomM Unit := do
+  for element in elements do element.addEventListener name listener
+
+example (buttons : Array HTMLElement) (general : Event → DomM Unit) : DomM Unit := do
+  onEach buttons "keydown" fun ev => do discard <| ev.getKey
+  onEach buttons "my-event" general
+
 example (_target : EventTarget) (_key : KeyboardEvent → DomM Unit) (_pointer : PointerEvent → DomM Unit)
     (_listener : EventListener) : True := by
   fail_if_success have _ : DomM Unit := _target.addEventListener "click" _key
@@ -1164,8 +1363,8 @@ example : True := by
   trivial
 
 /-! No coercion copies Lean data to JavaScript implicitly (Rule 1), and
-ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`, and
-`Vir.React` take JavaScript types rather than Lean strings, byte arrays, or
+ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`,
+`Vir.React`, and `Vir.UI` take JavaScript types rather than Lean strings, byte arrays, or
 arrays unless their name states the conversion (Rule 2). See "API changes" in
 `CONTRIBUTING.md`. -/
 
@@ -1225,11 +1424,11 @@ meta def hasExplicitConversionName (name : Name) : Bool :=
 
 open Lean Meta in
 /-- Targeted regression check: public non-internal effectful declarations in
-`Vir.Js`, `Vir.Browser`, and `Vir.React` that take an explicit parameter whose
+`Vir.Js`, `Vir.Browser`, `Vir.React`, and `Vir.UI` that take an explicit parameter whose
 head (or `Option`/`Prod`/`Sum`/`Subtype` payload) is in `deny`. -/
 meta def effectfulParamsFrom (deny : Array Name) (allowExplicitName : Bool := true) :
     MetaM (Array Name) := do
-  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React]
+  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React, `Vir.UI]
   let effects := #[``RuntimeM, ``DomM, ``React.ReactM]
   let env ← getEnv
   let mut found := #[]
@@ -1274,3 +1473,28 @@ run_meta do
   let badParams ← effectfulParamsFrom containerCostly (allowExplicitName := true)
   unless badParams.isEmpty do
     throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
+
+-- Worker, channel, port and event bindings are available from `Vir.Browser`.
+example (url : Js.String) (worker : Worker) (message : Js.Any)
+    (transfer : TransferList) (channel : MessageChannel) (port : MessagePort)
+    (event : Event) : DomM Unit := do
+  let _ ← Worker.createModule url
+  Worker.postMessage worker message
+  Worker.postMessageWithTransfer worker message transfer
+  Worker.terminate worker
+  let _ ← MessageChannel.getPort1 channel
+  let _ ← MessageChannel.getPort2 channel
+  MessagePort.start port
+  MessagePort.close port
+  match ← event.as? ErrorEvent with
+  | none => pure ()
+  | some error => discard <| ErrorEvent.getMessage error
+
+example (event : MessageEvent) : DomM Js.Any := MessageEvent.getData event
+
+-- Native views do not convert to other worker interfaces.
+example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := by
+  fail_if_success have : MessagePort := worker
+  fail_if_success have : Worker := port
+  fail_if_success have : DomM Unit := MessageEvent.getData event
+  trivial

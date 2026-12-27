@@ -5,6 +5,9 @@
 supplies environment-neutral `Vir.Js` and console operations only). For core
 `Vir.Js` / `RuntimeM` interop, see [LEAN_VIR_LIBRARY.md](LEAN_VIR_LIBRARY.md).
 
+Import [`Vir.UI`](#opt-in-ui-helpers) separately for popup dismissal and
+geometry tracking.
+
 ## `DomM` and minimal example
 
 DOM operations run in `DomM` (`RuntimeM` lifts automatically into `DomM`, and
@@ -35,6 +38,17 @@ def mountCanvas : DomM Unit := do
 See [examples/SlidesCanvas.lean](../../examples/SlidesCanvas.lean) for a full
 animation loop example.
 
+## Opt-in UI helpers
+
+Add `import Vir.UI` and `open Lean.Vir` when you need dismiss-layer or paired
+geometry helpers. Register a layer with `UI.addDismissLayer doc signal ...`.
+For geometry tracking, replace
+`anchor.observeGeometry popup update signal` with
+`UI.observeGeometry anchor popup update signal`. Match dismiss reasons through
+`UI.DismissReason` and remove a layer with `UI.DismissLayer.remove layer`.
+The React popup hook is `UI.React.useDismiss` from `Vir.UI.React`, which imports
+both `Vir.React` and `Vir.UI`.
+
 ## DOM receivers, casts, and events
 
 Browser operations take explicit JS receivers (`Document.current`,
@@ -57,17 +71,22 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `HTMLCanvasElement`, as TypeScript's `HTMLElementTagNameMap` does. A tag
   without its own view gives `HTMLElement`, and an unknown tag gives `Element`.
   `querySelector`, `querySelectorAll` and `closest` type a bare tag name in the same
-  way, including SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  way, including SVG tags. For any other selector, name the
+  type: `doc.querySelector ".new-todo" (as := HTMLInputElement)` is TypeScript's
+  `querySelector<HTMLInputElement>(".new-todo")`. Without a name it gives an `Element`.
   `doc.createElementNS "http://www.w3.org/2000/svg" "image"` gives an
   `SVGImageElement`, and a name without its own view gives an `SVGElement`. To name
   the namespace, use `abbrev svgNS := "http://www.w3.org/2000/svg"`. With `def`, Lean
   does not see the literal and gives an `Element`.
   All of them take a Lean `String`, or a `Js.String` that you want to reuse.
-  A `Js.String` always gives an `Element`.
-  Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`.
-  VIR checks the element, where TypeScript trusts the name. An element of another
-  type throws a `TypeError`, for example when `querySelector "a"` finds an SVG
-  link. Use `(← root.querySelector (← js#"a")).as? HTMLAnchorElement` to handle both.
+  A `Js.String` gives an `Element` unless you name the type. The type must be an element.
+  Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`. `for` also
+  works on a `Js.Array` and on the `DOMRectList` from `getClientRects`.
+  VIR checks the requested type at runtime. For example, `querySelector "a"` throws
+  a `TypeError` on an SVG link. To handle either kind of link, use
+  `(← root.querySelector "a" (as := Element)).as? HTMLAnchorElement`.
+  A typed `querySelectorAll` checks every match before returning the list.
+  Use `(as := Element)` to skip that traversal when you only need the count.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
   with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
@@ -117,12 +136,56 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
     logEvent ev  -- logEvent : Event → DomM Unit
     let _ ← ev.getKey
   ```
+- **Your own listener helpers:** Ask for `EventName name event`, and a listener passed to
+  your helper gets the type that belongs to the name, as `K extends keyof HTMLElementEventMap`
+  gives in TypeScript:
+  ```lean
+  def onEach {σ event : Type} (elements : Array HTMLElement) (name : σ) [EventName name event]
+      (listener : event → DomM Unit) : DomM Unit := do
+    for element in elements do element.addEventListener name listener
+
+  onEach buttons "keydown" fun ev => do
+    discard <| ev.getKey  -- ev : KeyboardEvent
+  ```
+  With `(name : String)` and no `EventName`, `ev` is only an `Event`.
 - **Listener objects:** To remove a listener without a signal, create it with
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
   `removeEventListener` with the same target, event name and capture flag
   (default `false`). Native duplicate registration rules apply.
+- **Your own events:** Create a target with `EventTarget.create`, or use an element.
+  A `CustomEvent` carries a JavaScript value:
+  ```lean
+  let event ← CustomEvent.create (← js#"todo-added") (detail := title)
+  discard <| target.dispatchEvent event
+  ```
+  Its listener receives an `Event`. Narrow it to read the value. For a listener owned
+  by a component, pass its abort signal so unmounting removes the listener.
+  ```lean
+  target.addEventListener "todo-added" (signal := signal) fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    let some title ← (← ev.getDetail).as? Js.String | return
+    render title
+  ```
+  `Event.create` makes a plain event, such as `Event.create (← js#"change") (bubbles := true)`.
+- **Classes, dataset and markup:** `classList.toggle name (force := isDone)` adds or
+  removes a class. `(← element.getDataset).get (← js#"itemId")` reads the `data-item-id`
+  attribute, and `set` and `delete` change it.
+  `list.insertAdjacentHTML .beforeend html` parses HTML, so escape any text that comes
+  from a user or a server.
+- **Storage:** `(← Window.current).getLocalStorage` and `getSessionStorage` hold strings.
+  `Js.JSON.stringify` and `Js.JSON.parse` convert JavaScript values:
+  ```lean
+  let storage ← (← Window.current).getLocalStorage
+  storage.setItem (← js#"todos") (← Js.JSON.stringify todos)
+  let some text := (← storage.getItem (← js#"todos")).toOption | return
+  ```
+  `setItem` throws a `QuotaExceededError` when the storage is full, and
+  `getLocalStorage` throws a `SecurityError` if the browser blocks storage.
+  `Js.JSON.stringify` throws an `Error` for a value without JSON text, such as `undefined`
+  or a function. `Js.JSON.stringify?` returns `undefined` there, as JavaScript does.
 - **Clock:** `(← Performance.current).now` gives the milliseconds since the page
-  started, for measuring durations.
+  started, for measuring durations. `Js.Date.now` gives the milliseconds since 1970, for
+  time stamps.
 - **Timers** take a callback and a delay in milliseconds. Keep the handle
   from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
   and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a
@@ -131,8 +194,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   It returns `none` if already aborted. Otherwise it returns `some timer`
   and cancels the timeout on abort. Use `Timer.clearTimeout timer` to cancel
   just that timer while keeping the signal live.
-- **Observers** can share a signal with event listeners. Use
-  `anchor.observeGeometry popup update signal` to follow two elements.
+- **Observers** can share a signal with event listeners. With `import Vir.UI`,
+  use `UI.observeGeometry anchor popup update signal` to follow two elements.
   With `DomM.observeResize`, retain the returned observer and
   call `disconnect` yourself. `Animation.requestAnimationFrame` passes the
   browser timestamp as `Float`. Cancel the returned handle with
@@ -140,10 +203,28 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Cancellation** follows the signal's owner. For a controller you create with
   `AbortController.create`, use `getSignal` and call `abort` yourself. Dropping
   its handle or disposing VIR leaves that controller active. For
-  [React effects](REACT.md#effect-cleanup), `Hooks.useEffect fun signal => do ...`
+  [React effects](REACT.md#effect-cleanup), `React.Hooks.useEffect fun signal => do ...`
   ties the signal to React cleanup and provider disposal. Standalone mounts can
   use `Browser.AbortSignal.setup`. Combine signals with `AbortSignal.any` and
   [guard queued callbacks](REACT.md#cancellation).
+- **Dismiss layers:** With `import Vir.UI`,
+  `UI.addDismissLayer doc signal fun reason => ...` registers
+  a layer on the document's shared dismiss stack (the same per-document stack
+  used by `UI.React.useDismiss` and portals, so modals, panels, and popovers
+  compose without duplicate document listeners or DOM attribute probing).
+  Unhandled, non-repeat, non-composing `Escape` events go only to the topmost
+  active layer through `onEscape` (default `fun _ => pure true`); `focusin` and
+  `pointerdown` events walk from the topmost layer downward through `onOutside`
+  (default `fun _ => pure false`). The walk skips layers removed by a callback
+  and stops when a layer stays open or a new one opens on top. Keep `onEscape`
+  and `onOutside` as decision predicates. Returning `true` removes the layer
+  synchronously before invoking `onDismiss` with `UI.DismissReason.escape event`
+  or `UI.DismissReason.outside event` (at most once, skipped if `signal` aborted
+  or `UI.DismissLayer.remove layer` ran during the predicate). The stack ignores
+  synchronous `focusin` during Escape focus restoration. Moving focus during
+  outside dismissal can dismiss another layer in a separate `focusin` event.
+  Call `layer.remove` or abort `signal` to unregister without invoking `onDismiss`.
+  An already aborted `signal` skips registration.
 - **Requests:** `fetch` takes its options by name:
   ```lean
   let headers ← Headers.create

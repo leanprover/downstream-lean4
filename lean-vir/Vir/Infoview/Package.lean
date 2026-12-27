@@ -46,6 +46,13 @@ meta structure IRPackageResponse where
   dataBase64 : String
   deriving Server.RpcEncodable
 
+/-- A package-preparation failure with both stable typed blockers and the
+existing human-readable report. Input failures have a single
+`snapshotPreparationError`; analyzed packages retain all blocking diagnostics. -/
+meta structure WidgetPackagePreparationError where
+  report : String
+  diagnostics : Array Vir.GeneratePackage.PackageBlockingDiagnostic
+
 meta def hashArray (seed : UInt64) (items : Array α) (hashItem : α → UInt64) : UInt64 :=
   items.foldl (fun h item => mixHash h (hashItem item)) (mixHash seed (hash items.size))
 
@@ -274,22 +281,34 @@ meta def widgetPackageFingerprint (package : Vir.GeneratePackage.AnalyzedPackage
   h := mixHash h (hash package.manifest.toJson)
   return s!"vir-widget:{h}"
 
-private meta unsafe def prepareWidgetPackageImpl (source : String) (env : Environment) (root : Name) :
-    IO (Except String (String × Vir.GeneratePackage.AnalyzedPackage)) := do
+private meta unsafe def prepareWidgetPackageImpl
+    (source : String) (env : Environment) (root : Name) :
+    IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage)) := do
   let input ← match Vir.GeneratePackage.prepareSnapshotInput source env #[root] with
     | .ok input => pure input
-    | .error message => return .error message
+    | .error message =>
+        return .error {
+          report := message
+          diagnostics := #[.snapshotPreparationError message]
+        }
   -- Batch compilation need not load runtime IR for ordinary imports. Complete
   -- only imported owners; the current module always stays in the live snapshot.
   let index ← Vir.GeneratePackage.resolveInterfaceModuleClosure #[input.target] input.index
   let package ← Vir.GeneratePackage.analyzePackage "widget elaboration" #[input.target] index
   if Vir.GeneratePackage.hasBlockingDiagnostics package.closure package.manifest then
-    return .error package.report
+    return .error {
+      report := package.report
+      diagnostics := Vir.GeneratePackage.packageBlockingDiagnostics package.closure package.manifest
+    }
   return .ok (widgetPackageFingerprint package, package)
 
+/-- Prepare a live widget package while retaining typed blockers for callers
+that need machine-readable admission failures. `report` remains the original
+Markdown package report for humans. -/
 @[implemented_by prepareWidgetPackageImpl]
-meta opaque prepareWidgetPackage (source : String) (env : Environment) (root : Name) :
-    IO (Except String (String × Vir.GeneratePackage.AnalyzedPackage))
+meta opaque prepareWidgetPackage
+    (source : String) (env : Environment) (root : Name) :
+    IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage))
 
 private meta def retainedWidgetPackage (env : Environment) (entry : Name)
     (fingerprint : String) : Except RequestError Vir.GeneratePackage.AnalyzedPackage := do

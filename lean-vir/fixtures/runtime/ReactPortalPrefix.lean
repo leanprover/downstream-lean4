@@ -2,7 +2,7 @@
 module
 
 public import Vir.ProofWidgets.Jsx
-public import Vir.React
+public import Vir.UI.React
 public import Vir.Examples.Tamagotchi
 public meta import Vir.Attributes
 
@@ -25,7 +25,7 @@ open scoped Lean.Vir.Js
   Js.Nullable.ofOption (← ElementType.fromComponent? value)
 
 @[vir_export] def observeGeometry (anchor : Element) (signal : AbortSignal) : DomM Unit :=
-  anchor.observeGeometry anchor (pure ()) signal
+  UI.observeGeometry anchor anchor (pure ()) signal
 
 @[vir_export] def delay (signal : AbortSignal) (report : Js.Function0 Unit)
     (cancel : Bool) : DomM Bool := do
@@ -38,18 +38,25 @@ open scoped Lean.Vir.Js
     (group anchor popup : Ref (Js.Nullable Browser.Element))
     (pressState : Ref (Js Bool)) (active : Bool) (close : Js.Function0 Unit) : ReactM Unit := do
   let dismiss : Browser.DomM Unit := Js.Function.call0Void close
-  Hooks.useRovingFocus group (← js#":scope > [data-item]")
-  Hooks.useDismiss anchor popup active dismiss (pressState := some pressState)
-  Hooks.useFloating anchor popup active dismiss
+  UI.React.useRovingFocus group (← js#":scope > [data-item]")
+  UI.React.useDismiss anchor popup active dismiss (pressState := some pressState)
+  UI.React.useFloating anchor popup active dismiss
 
 @[vir_export] def usePortalInteractions
     (anchor popup : Ref (Js.Nullable Browser.Element))
     (pressState : Ref (Js Bool)) (active pointerOpened consumeEscape : Bool)
     (close : Js.Function0 Unit) : ReactM Unit := do
   let dismiss : Browser.DomM Unit := Js.Function.call0Void close
-  Hooks.useDismiss anchor popup active dismiss (consumeEscape := consumeEscape)
+  UI.React.useDismiss anchor popup active dismiss (consumeEscape := consumeEscape)
     (pressState := some pressState)
-  Hooks.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
+  UI.React.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
+
+@[vir_export] def addEscapeDismissLayer
+    (signal : Browser.AbortSignal) (close : Js.Function0 Unit) :
+    Browser.DomM (Js.Function0 Unit) := do
+  let doc ← Browser.Document.current
+  let layer ← UI.addDismissLayer doc signal fun _ => Js.Function.call0Void close
+  Browser.DomM.domAction layer.remove
 
 /-- The native source can send its first value before returning unsubscribe. -/
 @[vir_export] def useSubscription (source : Subscribe Js.Object)
@@ -60,7 +67,7 @@ open scoped Lean.Vir.Js
 /-- Return cleanup only on enabled commits. Both phases run in Lean. -/
 @[vir_export] def useCleanup (enabled : Bool) (report : Js.Function1 Js.String Unit) : ReactM Unit := do
   let deps ← deps#[← JsValue.ofBool enabled, report]
-  Hooks.useBrowserLayoutEffect (deps := deps) do
+  UI.React.useBrowserLayoutEffect (deps := deps) do
     unless enabled do return none
     report.callVoid (← js#"layout")
     return some do report.callVoid (← js#"release layout")

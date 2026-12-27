@@ -6,8 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { interfaceSignatureKey } from "../../web/src/runtime/interface-manifest.js";
@@ -24,9 +23,15 @@ import {
 } from "../support/interface-fixtures.mjs";
 
 // Independent producer and cold native-precompiled consumer: a developer's
-// dependency cache could conceal accidental umbrella imports. Retain evidence.
+// dependency cache could conceal accidental umbrella imports. Stage under
+// ignored build/ (never /tmp) and remove on success unless VIR_KEEP_EVIDENCE=1.
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const evidence = mkdtempSync(join(tmpdir(), "vir-native-client-"));
+const keepEvidence = process.env.VIR_KEEP_EVIDENCE === "1";
+const evidenceBase = join(root, "build");
+mkdirSync(evidenceBase, { recursive: true });
+const evidence = mkdtempSync(join(evidenceBase, "native-client-"));
+let passed = false;
+try {
 const producer = join(evidence, "producer");
 const client = join(evidence, "client");
 mkdirSync(producer);
@@ -285,3 +290,9 @@ for (const [declaration, changed] of [
     snapshotExpectedExports({ [declaration]: changed })), /does not match expected callable signature/);
 }
 console.log("PASS cold native-precompiled client: markers, classifier, resource imports, native calls and generator");
+passed = true;
+} finally {
+  if (passed && !keepEvidence) {
+    rmSync(evidence, { recursive: true, force: true });
+  }
+}

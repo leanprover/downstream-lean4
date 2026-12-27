@@ -250,8 +250,8 @@
       },
       {
         "id": "react.hooks.use-browser-layout-effect", "group": "hooks", "target": "react.useBrowserLayoutEffect",
-        "lean": "Lean.Vir.React.Hooks.Native.useBrowserLayoutEffect", "marker": "vir_js",
-        "reason": "Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.",
+        "lean": "Lean.Vir.React.Hooks.Native.useBrowserLayoutEffect", "marker": "vir_js", "visibility": "private",
+        "reason": "Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Import `Vir.UI.React` and use `UI.React.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [

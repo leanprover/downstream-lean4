@@ -90,6 +90,10 @@ const PASSIVE_BROWSER_HOST_BINDINGS = Object.freeze({
   ...FETCH_BINDINGS,
   ...CANVAS_BINDINGS,
   ...WEBGL2_BINDINGS,
+  ...browserForwards(
+    "browser.worker", "browser.messagePort", "browser.messageChannel",
+    "browser.messageEvent", "browser.errorEvent",
+  ),
 });
 
 export function createBrowserHostBindings({
@@ -112,7 +116,7 @@ export function createBrowserHostBindings({
     ...PASSIVE_BROWSER_HOST_BINDINGS,
     "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
-    ...createDismissHostBindings(),
+    ...createDismissHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
       useClientNotificationEffect: infoviewUseClientNotificationEffect,

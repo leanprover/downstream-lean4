@@ -8,6 +8,7 @@ module
 
 meta import Vir.Attributes
 public import Vir.Browser
+public import Vir.Browser.Workers
 public import fixtures.FormatPretty
 
 open Lean.Vir Lean.Vir.Browser
@@ -31,6 +32,105 @@ public def Vir.Resources.Test.prettyScore : Nat :=
 @[vir_export]
 public def Vir.Resources.Test.leanError : RuntimeM Unit :=
   throw (.new "resource recoverable error")
+
+private def mandelbrotShade (cx cy : Float) (maxIterations : Nat) : UInt8 := Id.run do
+  let mut zx := 0.0
+  let mut zy := 0.0
+  let mut iterations := 0
+  for _ in [:maxIterations] do
+    if zx * zx + zy * zy > 4.0 then break
+    let nextX := zx * zx - zy * zy + cx
+    zy := 2.0 * zx * zy + cy
+    zx := nextX
+    iterations := iterations + 1
+  return ((iterations * 255) / maxIterations).toUInt8
+
+private def mandelbrotBytes (width height maxIterations : Nat) : ByteArray := Id.run do
+  let mut pixels := ByteArray.emptyWithCapacity (width * height * 4)
+  for y in [:height] do
+    for x in [:width] do
+      let cx := (x.toFloat / width.toFloat) * 3.2 - 2.2
+      let cy := (y.toFloat / height.toFloat) * 2.2 - 1.1
+      let shade := mandelbrotShade cx cy maxIterations
+      pixels := pixels.push shade
+      pixels := pixels.push (shade * 2)
+      pixels := pixels.push (255 - shade)
+      pixels := pixels.push 255
+  return pixels
+
+@[vir_export]
+public def Vir.Resources.Test.mandelbrotTile : DomM Js.ArrayBuffer := do
+  Js.ArrayBuffer.ofBytes (mandelbrotBytes 24 16 48)
+
+@[vir_export]
+public def Vir.Resources.Test.mandelbrotTileLarge : DomM Js.ArrayBuffer := do
+  Js.ArrayBuffer.ofBytes (mandelbrotBytes 256 192 256)
+
+/-- Starts a module worker with a prepared-program port. The worker computes the
+Mandelbrot tile in Lean and transfers its pixel buffer back. -/
+@[vir_export]
+public def Vir.Resources.Test.startPreparedMandelbrotWorker (url : @& Js.String)
+    (prepared : @& MessagePort) (jobId : Float) (hold large : Bool) : DomM Worker := do
+  let worker ← Worker.createModule url
+  let payload ← js%{
+    "kind" := js#"prepared",
+    "jobId" := ← JsValue.ofFloat jobId,
+    "hold" := ← JsValue.ofBool hold,
+    "large" := ← JsValue.ofBool large,
+    "prepared" := prepared
+  }
+  let transfer : TransferList ← js#[Js.erase prepared]
+  Worker.postMessageWithTransfer worker (Js.erase payload) transfer
+  return worker
+
+@[vir_export]
+public def Vir.Resources.Test.releaseTile (worker : @& Worker) : DomM Unit := do
+  Worker.postMessage worker (Js.erase (← js#"release"))
+
+@[vir_export]
+public def Vir.Resources.Test.stopWorker (worker : @& Worker) : DomM Unit :=
+  Worker.terminate worker
+
+@[vir_export]
+public def Vir.Resources.Test.captureMessageData (target : @& EventTarget)
+    (capture : @& Js.Object) : DomM Unit := do
+  target.addEventListener "message" fun (event : MessageEvent) => do
+    capture.set (← js#"last") (← MessageEvent.getData event)
+
+@[vir_export]
+public def Vir.Resources.Test.closePort (port : @& MessagePort) : DomM Unit :=
+  MessagePort.close port
+
+@[vir_export]
+public def Vir.Resources.Test.workerErrorMessage (event : @& Event) : DomM (Js.Nullable Js.String) := do
+  let some error ← event.as? ErrorEvent | Js.Nullable.null
+  return Js.Nullable.ofJs (← ErrorEvent.getMessage error)
+
+@[vir_export]
+public def Vir.Resources.Test.postDuplicateTransfer (port : @& MessagePort)
+    (buffer : @& Js.ArrayBuffer) : DomM Unit := do
+  let transfer : TransferList ← js#[Js.erase buffer, Js.erase buffer]
+  MessagePort.postMessageWithTransfer port (Js.erase buffer) transfer
+
+@[vir_export]
+public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffer) :
+    DomM Js.Object := do
+  let channel ← MessageChannel.create
+  let port1 ← MessageChannel.getPort1 channel
+  let port2 ← MessageChannel.getPort2 channel
+  let capture ← Js.Object.empty
+  captureMessageData port2 capture
+  MessagePort.start port2
+  MessagePort.postMessage port1 (Js.erase (← js#"plain-message"))
+  let payload ← js%{ "pixels" := buffer }
+  let transfer : TransferList ← js#[Js.erase buffer]
+  MessagePort.postMessageWithTransfer port1 (Js.erase payload) transfer
+  js%{
+    "port1" := port1,
+    "port2" := port2,
+    "sourceBuffer" := buffer,
+    "capture" := capture
+  }
 
 -- Startup markers remain callable exports, not an automatic creation action.
 @[vir_startup]
@@ -193,6 +293,105 @@ public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js
     discard <| seen.push node
     discard <| root.removeChild node
   return seen
+
+/-- Gives the caught JavaScript error, or null. -/
+def thrownBy (action : DomM Unit) : DomM Js.Any := do
+  try action catch e => return ← e.toJs
+  return Js.erase (← (Js.Nullable.null : RuntimeM (Js.Nullable Js.Any)))
+
+/-- Check explicit views on a single element and on every member of a list. -/
+@[vir_export]
+public def appSelectors (root : Element) : DomM Js.Object := do
+  js%{
+    "field" := ← root.querySelector ".field" (as := HTMLInputElement),
+    "noField" := ← root.querySelector (← js#".none") (as := HTMLInputElement),
+    "items" := ← root.querySelectorAll "[data-item-id]" (as := HTMLElement),
+    "wrongField" := ← thrownBy (do discard <| root.querySelector ".field" (as := HTMLAnchorElement)),
+    "wrongList" := ← thrownBy (do discard <| root.querySelectorAll ".mixed *" (as := HTMLInputElement)),
+    "nativeField" := ← root.querySelector (← js#".field") (as := HTMLInputElement),
+    "plainItems" := ← root.querySelectorAll "p" (as := Element)
+  }
+
+@[vir_export]
+public def appMarkup (root : Element) : DomM Js.Object := do
+  root.insertAdjacentHTML .afterbegin (← js#"<i>first</i>")
+  root.insertAdjacentHTML .beforeend (← js#"<i>last</i>")
+  let some item := (← root.querySelector "p").toOption | throw (.new "missing test paragraph")
+  let classes ← item.getClassList
+  let opened ← classes.toggle (← js#"open")
+  let forcedOn ← classes.toggle (← js#"open") (force := true)
+  let forcedOff ← classes.toggle (← js#"open") (force := false)
+  let stillOff ← classes.toggle (← js#"done") (force := false)
+  let dataset ← item.getDataset
+  let itemId ← dataset.get (← js#"itemId")
+  let inherited ← dataset.get (← js#"toString")
+  dataset.set (← js#"toString") (← js#"own")
+  let ownEntry ← dataset.get (← js#"toString")
+  dataset.delete (← js#"toString")
+  dataset.set (← js#"itemId") (← js#"8")
+  dataset.set (← js#"newName") (← js#"x")
+  dataset.delete (← js#"old")
+  js%{
+    "opened" := ← JsValue.ofBool opened,
+    "forcedOn" := ← JsValue.ofBool forcedOn,
+    "forcedOff" := ← JsValue.ofBool forcedOff,
+    "stillOff" := ← JsValue.ofBool stillOff,
+    "itemId" := itemId,
+    "inherited" := inherited,
+    "ownEntry" := ownEntry,
+    "badEntry" := ← thrownBy (do dataset.set (← js#"item-id") (← js#"invalid"))
+  }
+
+@[vir_export]
+public def appStorage (key : Js.String) : DomM Js.Object := do
+  let storage ← (← Window.current).getLocalStorage
+  let emptyItem ← storage.getItem key
+  storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
+  let savedItem ← storage.getItem key
+  storage.removeItem key
+  let session ← (← Window.current).getSessionStorage
+  session.clear
+  session.setItem key key
+  js%{
+    "emptyItem" := emptyItem,
+    "savedItem" := savedItem,
+    "removedItem" := ← storage.getItem key,
+    "sessionLength" := ← JsValue.ofFloat (← session.getLength),
+    "firstKey" := ← session.key 0,
+    "secondKey" := ← session.key 1,
+    "clock" := ← JsValue.ofFloat (← Js.Date.now)
+  }
+
+@[vir_export]
+public def appJson (cycle noText : Js.Any) : DomM Js.Object := do
+  let missing ← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any))
+  js%{
+    "undefinedJson" := ← thrownBy (do discard <| Js.JSON.stringify missing),
+    "noJson" := ← thrownBy (do discard <| Js.JSON.stringify noText),
+    "cyclic" := ← thrownBy (do discard <| Js.JSON.stringify cycle),
+    "exactNoJson" := ← Js.JSON.stringify? noText,
+    "exactCyclic" := ← thrownBy (do discard <| Js.JSON.stringify? cycle)
+  }
+
+/-- Dispatches its own events, and reports what the listeners got. -/
+@[vir_export]
+public def customEvents (element : HTMLElement) (detail : Js.Any)
+    (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  let target ← EventTarget.create
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    report.callVoid (← ev.getDetail)
+    ev.preventDefault
+  let send (event : Event) : DomM Unit := do
+    report.callVoid (Js.erase (← JsValue.ofBool (← target.dispatchEvent event)))
+  send (← CustomEvent.create (← js#"todo-added") (detail := detail))
+  send (← CustomEvent.create (← js#"todo-added") (cancelable := true))
+  -- A plain event does not pass the cast.
+  send (← Event.create (← js#"todo-added"))
+  discard <| element.dispatchEvent (← Event.create (← js#"vir-plain") (bubbles := true))
+  let event ← CustomEvent.create (← js#"vir-custom") (bubbles := true) (composed := true)
+  discard <| element.dispatchEvent event
+  report.callVoid (Js.erase event)
 
 /-- Listens with each option. -/
 @[vir_export]

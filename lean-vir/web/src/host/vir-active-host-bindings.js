@@ -180,31 +180,61 @@ export function createAbortableSetup(lifecycle) {
 
 // Portals can live in unrelated DOM subtrees or React roots. Dispatch once
 // per document so a synchronous close cannot pass the same key to its parent.
-export function createDismissHostBindings() {
+export function createDismissHostBindings(lifecycle = null) {
   return {
     "browser.event.addDismissLayer": (signal, doc, escape, outside) => {
+      lifecycle?.requireActive();
       const group = resourcesFor(signal);
       return addDismissLayer(group, doc, {
-        escape: group.guard(escape),
-        outside: group.guard(outside),
-      });
+        escape: guardDismissCallback(group, lifecycle, escape),
+        outside: guardDismissCallback(group, lifecycle, outside),
+      }, lifecycle);
     },
   };
 }
 
+function guardDismissCallback(group, lifecycle, callback) {
+  const guarded = group.guard(callback);
+  if (!lifecycle || lifecycle === group) return guarded;
+  const dispatch = (...args) => {
+    if (lifecycle.phase !== "active") return;
+    return guarded(...args);
+  };
+  dispatch.detach = () => guarded.detach();
+  return dispatch;
+}
+
 function createDismissStack(doc, dismissLayers) {
   const layers = [];
-  const keydown = event => {
-    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat)
-      layers.at(-1)?.escape(event);
+  let escapeDepth = 0;
+  // Keep the stack through focus restoration, even if its last layer closes.
+  const releaseIfEmpty = () => {
+    if (layers.length || escapeDepth) return;
+    dismissLayers.delete(doc);
+    remove();
   };
-  // A child portal can be outside its parent's DOM subtree. Each outside
-  // handler unregisters synchronously on dismissal. Stop at the first layer
-  // that stays open, and never deliver the event to a newly opened layer.
+  const finishEscape = () => {
+    escapeDepth--;
+    releaseIfEmpty();
+  };
+  const keydown = event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat) return;
+    const top = layers.at(-1);
+    if (!top) return;
+    escapeDepth++;
+    try {
+      top.escape(event);
+    } catch (error) {
+      throwWithCleanup(error, finishEscape, "dismiss listener removal failed");
+    }
+    finishEscape();
+  };
+  // Visit only the current top from the original snapshot. A handler may
+  // remove several layers. A surviving or new top shields everything below it.
   const outside = event => {
+    if (escapeDepth && event.type === "focusin") return;
     for (const layer of layers.slice().reverse()) {
-      if (layers.at(-1) !== layer) break;
-      layer.outside(event);
+      if (layers.at(-1) === layer) layer.outside(event);
     }
   };
   const listeners = [["keydown", keydown], ["focusin", outside], ["pointerdown", outside]];
@@ -220,13 +250,12 @@ function createDismissStack(doc, dismissLayers) {
   } catch (error) {
     throwWithCleanup(error, remove, "dismiss listener setup failed");
   }
-  const stack = { layers, remove };
+  const stack = { layers, releaseIfEmpty };
   dismissLayers.set(doc, stack);
   return stack;
 }
 
-function addDismissLayer(lifecycle, doc, layer) {
-  lifecycle.requireActive();
+function addDismissLayer(group, doc, layer, lifecycle = null) {
   const { dismissLayers } = hostContext();
   const stack = dismissLayers.get(doc) ?? createDismissStack(doc, dismissLayers);
   stack.layers.push(layer);
@@ -235,14 +264,14 @@ function addDismissLayer(lifecycle, doc, layer) {
     if (index < 0) return;
     layer.escape.detach();
     layer.outside.detach();
-    lifecycle.removeDisposable(layer);
+    group.removeDisposable(layer);
+    if (lifecycle && lifecycle !== group) lifecycle.removeDisposable(layer);
     stack.layers.splice(index, 1);
-    if (stack.layers.length === 0) {
-      dismissLayers.delete(doc);
-      stack.remove();
-    }
+    stack.releaseIfEmpty();
   };
-  lifecycle.addDisposable(layer, remove);
+  // addDisposable rolls back the registration if either owner has retired.
+  group.addDisposable(layer, remove);
+  if (lifecycle && lifecycle !== group) lifecycle.addDisposable(layer, remove);
   registerHostCallRollback(remove);
   return remove;
 }

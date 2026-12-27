@@ -32,6 +32,8 @@ itself.
 
 - [Browser, DOM, Canvas, and WebGL2](guides/BROWSER.md): DOM receivers, checked
   casts (`x.as? View`), events, navigation, SVG, Canvas 2D, and WebGL2.
+- [Web Workers](guides/WORKERS.md): Lean-created browser workers, typed
+  messages, transferable native buffers, hard stop, and restart ownership.
 - [React and JSX](guides/REACT.md): native values, components, hooks, JSX
   builders, and cancellation/callback-guard patterns.
 - [Infoview widgets and RPC](guides/INFOVIEW.md): live editor widgets, sessions,

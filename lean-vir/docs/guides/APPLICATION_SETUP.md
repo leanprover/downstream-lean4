@@ -103,6 +103,16 @@ lean_lib QuickstartResources where
   needs := #[`+QuickstartApp.Program:virResourcePack]
 ```
 
+In your own app, replace `QuickstartApp` with the app's name. When the program grows, name
+its other modules under the program module, such as `MyApp.Program.Store`. Lake then finds
+them without another entry. A module with any other name, such as `MyApp.Store`, must be
+added to the `roots` of the program's library. Otherwise Lean reports that its `.olean`
+object file does not exist. A program that calls the module from `#eval` needs
+`meta import MyApp.Program.Store` as well as its ordinary `import`.
+
+Do not add modules under the name `QuickstartApp.Program` itself. VIR versions before #426,
+such as the one this tutorial pins, claim that name, so Lake looks for your module in VIR.
+
 Keep the `needs` entry (it triggers preparation before compiling the resource
 module), and ensure the program module never imports the resource module that
 embeds it. For a dependency-owned program, qualify only the Lake key

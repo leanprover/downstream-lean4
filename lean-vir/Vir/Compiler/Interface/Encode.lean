@@ -304,14 +304,29 @@ end
 def InterfaceEffect.toJson (effect : InterfaceEffect) : String :=
   jsonString effect.label
 
-/-- Independent callable expectation for createProgram's expectedExports.
-Only argument types, result and effect participate: parameter display names and
-erased implementation slots are not the caller's JavaScript value interface. -/
-def ClassifiedSignature.toExpectedSignatureJson (signature : ClassifiedSignature) : String :=
+/-- Encode an independent callable expectation for `expectedExports`. -/
+def ExpectedSignature.toJson (signature : ExpectedSignature) : String :=
   jsonObject #[
-    ("args", jsonArray (signature.args.map (·.type.toJson))),
+    ("args", jsonArray (signature.args.map InterfaceType.toJson)),
     ("result", signature.result.toJson),
     ("effect", signature.effect.toJson)
   ]
+
+/-- Compare the exact independent JavaScript value contracts. Comparison uses
+the same canonical wire projection as `ExpectedSignature.toJson`, so Lean
+display labels and nested callback argument names omitted by the wire schema
+cannot create false mismatches. -/
+def ExpectedSignature.sameContract (a b : ExpectedSignature) : Bool :=
+  a.effect == b.effect && a.args.size == b.args.size &&
+    ((a.args == b.args && a.result == b.result) || a.toJson == b.toJson)
+
+/-- Check that an analyzed export has the expected JavaScript value contract. -/
+def ExpectedSignature.matches (expected : ExpectedSignature) (actual : ClassifiedSignature) : Bool :=
+  expected.sameContract actual.toExpectedSignature
+
+/-- Independent callable expectation for `expectedExports`. Argument display
+names and erased implementation slots do not cross the JavaScript boundary. -/
+def ClassifiedSignature.toExpectedSignatureJson (signature : ClassifiedSignature) : String :=
+  signature.toExpectedSignature.toJson
 
 end Vir.Interface

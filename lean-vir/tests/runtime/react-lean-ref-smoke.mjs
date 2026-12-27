@@ -21,16 +21,16 @@ try {
   const sourcePath = join(directory, "ReactLeanRef.lean");
   await writeFile(sourcePath, `module
 public meta import Vir.Attributes
-public import Vir.React
+public import Vir.UI.React
 public section
 open Lean.Vir Lean.Vir.React
 namespace ReactLeanRef
 
 @[vir_export] def useTracker (initial : Nat) :
     ReactM ((Unit → RuntimeM Nat) × (Unit → RuntimeM Nat)) := do
-  let clicks ← Hooks.useLeanRef initial
-  let effects ← Hooks.useLeanRef (0 : Nat)
-  Hooks.useBrowserLayoutEffect (deps := ← deps#[]) do
+  let clicks ← UI.React.useLeanRef initial
+  let effects ← UI.React.useLeanRef (0 : Nat)
+  UI.React.useBrowserLayoutEffect (deps := ← deps#[]) do
     effects.modify (· + 1)
     return none
   let bump : Unit → RuntimeM Nat := fun _ => do
@@ -92,7 +92,7 @@ end ReactLeanRef
       } catch (error) { return { ok: false, error: error.stack ?? String(error) }; }
     })()`);
     assert.equal(check.ok, true, `${profile}: ${check.error ?? "failed"}`);
-    console.log(`Hooks.useLeanRef (dev+prod React, ${profile}) PASS`);
+    console.log(`UI.React.useLeanRef (dev+prod React, ${profile}) PASS`);
   }
 } finally {
   cdp?.close();

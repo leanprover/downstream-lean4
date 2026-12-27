@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 import { loadBindingConfig } from "../../scripts/bindings/binding-config.mjs";
 import { renderLeanBindings } from "../../scripts/bindings/typescript-to-lean.mjs";
 import { createJsValueHostBindings } from "../../web/src/host/vir-js-value-bindings.js";
@@ -13,7 +14,7 @@ import { createJsValueHostBindings } from "../../web/src/host/vir-js-value-bindi
 const bindings = createJsValueHostBindings();
 const config = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
 const targets = [
-  "js.string.isString", "js.number.isNumber", "js.boolean.isBoolean",
+  "js.string.isString", "js.number.isNumber", "js.boolean.isBoolean", "js.function.isFunction",
   "js.string.fromAny", "js.number.fromAny", "js.boolean.fromAny",
 ];
 const generation = {
@@ -34,6 +35,19 @@ test("primitive narrowing predicates accept only primitive exact kinds", () => {
     assert.equal(bindings["js.number.isNumber"](value), false);
     assert.equal(bindings["js.boolean.isBoolean"](value), false);
   }
+});
+
+test("the function predicate accepts every callable and never calls or reads the value", () => {
+  const isFunction = bindings["js.function.isFunction"];
+  let calls = 0;
+  const callback = () => { calls++; };
+  const trap = () => { throw new Error("the predicate must not read or call the value"); };
+  const guarded = new Proxy(callback, { get: trap, apply: trap, has: trap, getPrototypeOf: trap });
+  for (const value of [callback, callback.bind(null), class {}, async () => {}, function* () {},
+    runInNewContext("() => 1"), guarded]) assert.equal(isFunction(value), true);
+  for (const value of [false, true, 0, "", "call", null, undefined, {}, [], { call: callback },
+    Object.create(Function.prototype), new Proxy({}, { get: trap })]) assert.equal(isFunction(value), false);
+  assert.equal(calls, 0);
 });
 
 test("primitive narrowings return exact values and reject without coercion or proxy traps", () => {
