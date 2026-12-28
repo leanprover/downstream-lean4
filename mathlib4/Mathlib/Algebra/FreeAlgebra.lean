@@ -38,6 +38,7 @@ Given a commutative semiring `R`, and a type `X`, we construct the free unital, 
 
 We construct the free algebra on `X` as a quotient of an inductive type `FreeAlgebra.Pre` by an
 inductively defined relation `FreeAlgebra.Rel`. Explicitly, the construction involves three steps:
+
 1. We construct an inductive type `FreeAlgebra.Pre R X`, the terms of which should be thought
    of as representatives for the elements of `FreeAlgebra R X`.
    It is the free type with maps from `R` and `X`, and with two binary operations `add` and `mul`.
@@ -175,7 +176,7 @@ attribute [local instance] Pre.hasCoeGenerator Pre.hasCoeSemiring Pre.hasMul Pre
 /-! Define the basic operations -/
 
 instance instSMul {A} [CommSemiring A] [Algebra R A] : SMul R (FreeAlgebra A X) where
-  smul r := Quot.map (HMul.hMul (algebraMap R A r : Pre A X)) fun _ _ ↦ Rel.mul_compat_right
+  sMul r := Quot.map (HMul.hMul (algebraMap R A r : Pre A X)) fun _ _ ↦ Rel.mul_compat_right
 
 instance instZero : Zero (FreeAlgebra R X) where zero := Quot.mk _ 0
 
@@ -243,7 +244,7 @@ instance instAddCommMonoid : AddCommMonoid (FreeAlgebra R X) where
     exact Quot.sound Rel.zero_mul
   nsmul_succ n := by
     rintro ⟨a⟩
-    dsimp only [HSMul.hSMul, SMul.smul, NSMul.nsmul, Quot.map]
+    dsimp only [HSMul.hSMul, SMul.sMul, NSMul.nsmul, Quot.map]
     rw [map_add, map_one, mk_mul, mk_mul, ← add_one_mul (_ : FreeAlgebra R X)]
     congr 1
     exact Quot.sound Rel.add_scalar
@@ -435,7 +436,7 @@ theorem lift_comp_ι (g : FreeAlgebra R X →ₐ[R] A) :
   rw [← lift_symm_apply]
   exact (lift R).apply_symm_apply g
 
-/-- See note [partially-applied ext lemmas]. -/
+/-- See {library_note}`partially-applied ext lemmas`. -/
 @[ext high]
 theorem hom_ext {f g : FreeAlgebra R X →ₐ[R] A}
     (w : (f : FreeAlgebra R X → A) ∘ ι R = (g : FreeAlgebra R X → A) ∘ ι R) : f = g := by
@@ -528,7 +529,8 @@ end FreeAlgebra
 `CoeSort` below. Closing it and reopening it fixes it... -/
 namespace FreeAlgebra
 
-/-- An induction principle for the free algebra.
+/--
+An induction principle for the free algebra.
 
 If `C` holds for the `algebraMap` of `r : R` into `FreeAlgebra R X`, the `ι` of `x : X`, and is
 preserved under addition and multiplication, then it holds for all of `FreeAlgebra R X`.

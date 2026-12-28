@@ -19,7 +19,7 @@ in `C`, and we define a cofibrant resolution functor
 
 ## References
 
-* [Daniel G. Quillen, Homotopical algebra][Quillen1967]
+* {cite "Quillen1967"}[Daniel G. Quillen, Homotopical algebra]
 -/
 
 @[expose] public section
@@ -47,7 +47,7 @@ instance : HomRel.IsStableUnderPrecomp (homRel C) where
   comp_left _ _ _ h := h.precomp _
 
 lemma homRel_equivalence_of_isFibrant_tgt {X Y : CofibrantObject C} [IsFibrant Y.obj] :
-    Equivalence (homRel C (X := X) (Y := Y) · ·) :=
+    Std.Equiv (homRel C (X := X) (Y := Y) · ·) :=
   (RightHomotopyRel.equivalence _ _).comap (fun (f : X ⟶ Y) ↦ f.hom)
 
 variable (C) in

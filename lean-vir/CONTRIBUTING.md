@@ -1,185 +1,196 @@
 # Contributing
 
 Lean VIR is a proof of concept with a defined [support scope](docs/SUPPORT.md)
-and experimental integrations. The review workflow should stay predictable:
-small branches, clear public PR text, and the smallest relevant local check
+and experimental integrations. Keep reviews predictable: small branches, clear
+PR descriptions, and the [smallest useful local check](docs/HARNESS.md#smallest-useful-check)
 before asking CI to do the rest.
 
-Review against the [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md):
-cooperative users following documented workflows, trusted generated artifacts,
-and explicit producer/consumer contracts. Do not infer an adversarial admission
-or Lean kernel-soundness guarantee from artifact validation.
+Review against [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md)
+and [support scope](docs/SUPPORT.md): cooperative users and JavaScript host
+code following documented workflows, trusted generated artifacts, and explicit
+producer/consumer contracts. Prefer simplicity and Lean-side ergonomics over
+expanding JS/TS-SDK surface (while fixing bugs in the shipped SDK and its
+declarations), and do not infer protection against adversarial JavaScript or
+artifacts, or Lean kernel-soundness guarantees, from runtime or artifact checks.
 
 ## API changes
 
-Maintain the current API and artifact contracts without legacy or backward
-compatibility layers. When replacing an interface, remove the retired code,
-aliases and fallback paths; update repository callers, documentation and tests
+Maintain current API and artifact contracts without legacy or backward
+compatibility layers. When replacing an interface, remove retired code, aliases,
+and fallback paths; update repository callers, documentation, and tests
 together. A previously documented API alone is not a reason to retain it.
-Keep checks that enforce the current contract and implementations required by
-current supported hosts. Applications must refresh their build and deployed
-assets together; see [matching runtime assets](docs/guides/JS_API.md#matching-runtime-assets).
+Applications must refresh their build and deployed assets together; see
+[matching runtime assets](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
 
-For each new required input, explain who produces it, how a public caller obtains
-it, and where ownership transfers. Examples should work through that producer's
-ordinary workflow. Derive test expectations from the documented contract or an
-independent oracle; a round trip or agreement with the same implementation only
-checks internal consistency. Distinguish modeled boundaries from real execution.
+Keep public names traceable to their upstream APIs. `Vir.React` and
+`Vir.Browser` expose React, React DOM and browser bindings, including Lean
+adapters for native values, callbacks and overloads. Put VIR-specific UI
+behavior in `Vir.UI` or, for hooks built on React, `Vir.UI.React`. For example,
+`React.Hooks.useEffect` invokes React's hook, while
+`UI.React.useBrowserLayoutEffect` chooses a hook based on the host environment.
+Keep both UI modules opt-in and avoid re-exporting their helpers as bindings.
+
+Follow three rules for Lean↔JavaScript conversions in `Vir`:
+
+1. **No implicit O(n) conversions.** Do not add coercions (`Coe*`) whose cost
+   grows with the value, such as from `String`, `ByteArray`, `Array`, or `List`.
+   Coercions that only wrap an existing JavaScript handle (such as `BodyInit`,
+   `BlobPart`, or `RequestTarget`) are fine. Callers write conversions
+   explicitly (`← text.toJs`, `← js#[foo, bar]`, `← Js.Uint8Array.ofBytes`).
+2. **Ordinary constructors and operations stay close to native JS.** Functions
+   such as `Headers.create`, `URLSearchParams.create`, `FormData.create`,
+   `Blob.create`, and `fetch` take JavaScript types (or zero arguments paired
+   with `.append`/`.set`), never Lean `String`, `ByteArray`, or `Array`
+   containers. Helpers that copy or iterate Lean data must state the conversion
+   in their name (`Blob.ofString`, `Blob.ofBytes`, `Js.Array.ofArray`,
+   `Js.Uint8Array.ofBytes`) and must not allocate nested throwaway `Js.Array`s
+   when direct `.append` or `js#[...]` avoids them. Auxiliary options on
+   explicit converters still take JavaScript types (such as `Blob.ofString`'s
+   optional MIME `type : Option Js.String`).
+3. **Bounded constant keys and enum tags are separate from caller conversions.**
+   Small O(1) internal key/enum string conversions in wrappers such as `fetch`
+   and `addEventListener` are kept simple for now and tracked separately as a
+   future runtime/codegen optimization once core infrastructure stabilizes.
+
+`BindingApi.lean` carries targeted regression tripwires scanning imported
+`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`/`Vir.UI`
+parameters (Rule 2) for costly Lean source heads (these are targeted regression
+checks, not a general cost analyzer, and do not scan separate Infoview or
+resource libraries). Element, selector and event names still take a Lean
+`String` because a literal selects the result type (computed `String` selectors
+and event names remain a known gap under that exception).
+
+For each new required input, explain who produces it, how a public caller
+obtains it, and where ownership transfers. Examples should work through that
+producer's ordinary workflow. Derive test expectations from the documented
+contract or an independent oracle (a round trip against the same implementation
+only checks internal consistency), and distinguish modeled boundaries from real
+execution.
 
 ## Branches
 
-- Use `feat/<slug>` for user-facing or architectural changes.
-- Use `fix/<slug>` for bug fixes.
-- Use `docs/<slug>` for documentation-only work.
-- Use `chore/<slug>` for maintenance and cleanup.
-- Use `wip/<slug>` only for local exploratory branches that are not ready for
-  review.
+- `feat/<slug>` — user-facing or architectural changes.
+- `fix/<slug>` — bug fixes.
+- `docs/<slug>` — documentation-only work.
+- `chore/<slug>` — maintenance and cleanup.
+- `wip/<slug>` — local exploratory branches not ready for review.
 
 Prefer short, descriptive slugs. The repository has no tracked branch-policy
-registry; see [backports](docs/HARNESS.md#backports) for the maintenance target
-and workflow.
+registry; see [backports](docs/HARNESS.md#backports) for maintenance-branch
+rules.
 
 ## Worktrees
 
-For multi-step implementation work, prefer one linked worktree per task:
+For multi-step work, use one linked worktree per task:
 
 ```bash
-git worktree add -b feat/<slug> .worktrees/<slug> main
+git worktree add -b feat/browser-events .worktrees/browser-events main
 ```
 
-Use the root checkout as a stable base for syncing branches, seeding
-worktrees, and inspecting shared generated artifacts. Keep local worktree state
-under `.worktrees/`; it is ignored by Git.
+Keep the primary checkout stable for syncing branches, seeding worktrees, and
+inspecting shared artifacts. Local worktrees live under `.worktrees/` (ignored
+by Git).
 
-By default, clean up only worktrees and branches created for the current task.
-Do not delete unrelated local worktrees unless the maintainer explicitly asks.
+Worktree removal and branch deletion require explicit maintainer approval.
+“Merge and clean up #N” covers that PR's worktree and branch once merged;
+“Merge #N” leaves both in place. Before cleanup, verify there is no dirty work,
+unreachable commits, or open remote/PR work.
 
 ## Agent Coordination
 
-Agents in the root checkout and linked worktrees share the primary checkout's
-local `.agents/mailbox/`. Read that mailbox and `git worktree list` before
-claiming a lane. Cross-project requests live with the project that owns the
-requested code change. See [docs/development/MAILBOX_PROTOCOL.md](docs/development/MAILBOX_PROTOCOL.md)
-for the minimal message envelope and optional ownership, handoff, and archival
-conventions.
+Agent workflows, workboard rules, and multi-agent handoffs are owned by
+[AGENTS.md](AGENTS.md#agent-coordination) and the
+[mailbox protocol](docs/development/MAILBOX_PROTOCOL.md).
 
 ## Commits
 
-Record user-visible changes in [CHANGES.md](CHANGES.md), under `unreleased`,
-using a short bullet with a component tag and PR reference. At release time,
-move those entries under the matching Lean version heading.
+Record user-visible changes under `unreleased` in [CHANGES.md](CHANGES.md)
+with a component and PR reference, and update the owning guide. At release time,
+reconcile entries under the matching Lean version heading (the
+[release script](scripts/publish-sdk-release.sh) also requests generated notes).
 
-Prefer concise imperative subjects in the form:
-
-```text
-type: summary
-```
-
-Examples:
+Use concise imperative subjects in the form `type: summary` without a `(scope)`
+parenthetical:
 
 - `feat: add host callback fixture package`
 - `fix: preserve callback cleanup on package reload`
 - `docs: document browser smoke setup`
 
-Keep the first line tight enough for `git log --oneline`. Avoid generic
-subjects such as `update files` or `misc cleanup`.
+Keep the first line tight enough for `git log --oneline` (target `<= 72`
+characters) and avoid generic subjects like `update files` or `misc cleanup`.
 
 ## Pull Requests
 
-Development targets `main`. Selected fixes may also target the single
-maintenance line; see [backports](docs/HARNESS.md#backports) for the current
-target, provenance, PR links and validation workflow.
+Development targets `main` (see [backports](docs/HARNESS.md#backports) for
+selected maintenance fixes).
 
 ### Landing and completion
 
-Land repository changes through a PR, including documentation-only changes and
-maintenance fixes. For an authorized landing, requests to "wrap up", "land" or
-"merge" use this workflow. Direct pushes to `main` or a maintenance branch require
-an explicit maintainer request to bypass the PR workflow for that change.
+Every repository change—including documentation and maintenance fixes—uses a PR.
+Direct pushes to `main` or a maintenance branch require an explicit maintainer
+exception.
 
-A request to prepare a PR authorizes branch publication and PR creation for
-review; merging requires landing authorization. Within an authorized landing,
-publish the task branch and open its PR if needed, complete the selected review,
-and verify that the applicable PR checks pass on the actual head being merged.
+1. Assigned writers may push feature branches and open or update draft PRs
+   for review and CI without per-PR approval; keep merges, direct pushes to
+   `main`, releases, and asset publications gated on explicit maintainer
+   approval.
+2. Verify the current base, head, selected review, and applicable CI checks on
+   that head; recheck after any rebase or integration-order change.
+3. Wait for explicit maintainer approval in conversation or on the PR before
+   merging or publishing any release or asset. Green CI, review sign-off, or
+   account access do not confer merge or release authority.
+4. Before reporting a change as landed, verify GitHub's merged PR state and
+   record the PR URL, validated head, and merge commit (or remote ref for an
+   explicitly approved direct push).
 
-Before reporting source changes as landed, verify GitHub's merged PR state and
-record the PR URL, validated head and merge commit in the task's completion
-evidence. A local review checkpoint or green CI establishes readiness while the
-PR is still open. For an explicitly requested direct push, record the maintainer
-instruction, target branch and landed commit instead, and verify the remote ref.
-Investigation and local preparation tasks can finish without claiming a landing.
-
-Maintainers configure [repository protection](docs/HARNESS.md#repository-protection)
-separately to enforce this workflow on GitHub.
+Maintainers enforce these rules with
+[repository protection](docs/HARNESS.md#repository-protection).
 
 ### PR metadata
 
-Before opening or editing a PR, run:
+Run `scripts/pr-message.sh` before opening or editing a PR and use its emitted
+scaffold:
 
-```bash
-scripts/pr-message.sh
-```
-
-Use the emitted title/body scaffold as the public PR metadata.
-
-Guidelines:
-
-- Use the commit convention for the PR title: `<type>: <subject>`.
-- Start the PR body with a short paragraph beginning `This PR ...`.
-- Summarize the problem and useful outcome in the body itself; issue links are
-  not a substitute.
-- Add a few bullets only for behavior, compatibility, review risk, or
-  maintainer-visible workflow changes.
-- Keep local worktree names, write-scope notes, command transcripts, and
-  routine validation logs out of the public body.
-- Do not add generator or tool prefixes such as `[codex]` to the title.
-- Treat CI as the validation record. Mention local checks only when they cover
-  something CI cannot show or when skipped checks change review risk.
-- Put questions and extra coordination in PR comments rather than the PR
-  description.
+- Title: `<type>: <summary>` (no `(scope)` parenthetical, no tool or generator
+  prefixes, target `<= 72` characters).
+- Body: pass only the text after `## PR Body` as the GitHub PR body, starting
+  with a short paragraph beginning `This PR ...` that summarizes the problem
+  and outcome without relying on issue links.
+- Add brief bullets only for behavior, compatibility, review risk, or
+  maintainer-visible workflow changes (avoid module-by-module implementation or
+  test inventories).
+- Keep local worktree names, write-scope notes, command transcripts, and routine
+  validation logs out of the public body. Treat CI as the validation record,
+  noting local checks only when they cover something CI cannot or when skipped
+  checks change review risk.
+- Put questions and extra coordination in PR comments rather than the body.
 
 ## Documentation
 
 Write for someone using or changing the system, not following its development
 diary. Developer-facing guides are documentation too.
 
-- Describe current behavior, contracts, workflows and limitations. Label planned
-  work and historical measurements explicitly; do not present them as guarantees.
-- Use the [documentation map](docs/README.md) to find a contract's owning guide.
-  Link to that guide elsewhere rather than duplicating its explanation; prefer
-  updating it to adding a PR-specific document.
-- Prefer one main file per topic, with sections for usage, contracts and gaps.
-  An audit, implementation note or roadmap is not by itself a separate topic.
-  Split only for an independent reading task or useful dated evidence; do not
-  turn consolidation into an enormous manual.
+- Describe current behavior, contracts, workflows, and limitations. Label
+  planned work and historical measurements explicitly; never present them as
+  guarantees.
+- Use [docs/README.md](docs/README.md) to find a contract's owning guide. Link
+  to it rather than duplicating explanations; prefer updating an existing guide
+  over adding a PR-specific document.
+- Prefer one main file per topic, with sections for usage, contracts, and gaps.
+  Split only for an independent reading task or useful dated evidence; avoid
+  both sprawl and enormous monoliths.
 - Keep concise rationale and reproducible evidence that inform future decisions,
-  including relevant versions and provenance. Omit the sequence of attempts when
-  it adds no lasting explanation.
-- Leave routine checkpoints, command transcripts and test logs in commit/PR
-  history or CI; use the local mailbox for agent coordination. Promote durable
-  decisions into the owning guide rather than leaving them only in local notes.
-- When behavior changes, update that guide and its links, and remove obsolete
-  explanations. Shortening must not erase safety constraints or known limitations.
+  including relevant versions and provenance. Omit trial-and-error history.
+- Leave routine checkpoints, transcripts, and logs in commit/PR history or CI;
+  promote durable decisions into the owning guide.
+- When behavior changes, update the owning guide and links, and remove obsolete
+  explanations. Shortening must not erase safety constraints or known
+  limitations.
 
 ## Local Validation
 
-Use the smallest relevant suite first. See [docs/HARNESS.md](docs/HARNESS.md)
-for the full command map.
-
-Common checks:
-
-```bash
-npm run build:demo
-npm run doctor
-npm run test:upstream
-npm run test:runtime
-VIR_FIXTURE_FILTER=fib12 npm run test:fixtures
-VIR_FIXTURE_FILTER=fib12 npm run test:fixtures:no-build
-npm run test:site
-CHROMIUM=/path/to/chromium npm run test:pages:browser
-npm test
-```
-
-Generated outputs under `build/`, `web/dist/`, and `web/public/*.wasm` /
-`web/public/*.irpkg` are local artifacts and should stay out of commits unless
-the maintainer explicitly asks for an artifact-policy change.
+Start with the [smallest useful check](docs/HARNESS.md#smallest-useful-check),
+run `npm run check:docs` after documentation edits, and use
+[browser checks](docs/HARNESS.md#browser-smoke) for UI changes. Keep
+[generated outputs](docs/HARNESS.md#generated-artifacts) out of commits unless
+explicitly requested.

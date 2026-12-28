@@ -807,7 +807,7 @@ function renderTypeTransformation(operation, { showHeading = true } = {}) {
       if (omitted.has(argument.name)) {
         rows.push(renderTransformationRow(
           formatTypeScriptParameter(argument),
-          "omitted by reviewed policy",
+          argument.optional ? "omitted by default" : "omitted by reviewed policy",
           argument.optional ? "optional upstream parameter" : "reviewed specialization",
           "omitted",
         ));

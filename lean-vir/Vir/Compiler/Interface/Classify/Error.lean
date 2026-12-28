@@ -59,6 +59,7 @@ public inductive InterfaceClassifierContext where
 /-- A semantic failure from interface type or signature classification. -/
 public inductive InterfaceClassifierError where
   | unsupportedType (type : Lean.Expr)
+  | leanIO
   | inContext (context : InterfaceClassifierContext) (cause : InterfaceClassifierError)
   | polymorphicCallbackParameter (name : Lean.Name)
   | implicitCallbackArgument (name : Lean.Name)
@@ -111,6 +112,8 @@ private def InterfaceClassifierContext.wrap
 /-- Preserve a typed classifier failure for Lean's user-facing pretty printer. -/
 public def InterfaceClassifierError.toMessageData : InterfaceClassifierError → Lean.MessageData
   | .unsupportedType type => m!"unsupported type {quotedExpr type}"
+  | .leanIO =>
+      m!"Lean's `IO` does not run in the browser; use `RuntimeM`, `DomM`, or `ReactM` instead"
   | .inContext context cause => context.wrap cause.toMessageData
   | .polymorphicCallbackParameter name =>
       m!"unsupported polymorphic callback type parameter `{name}`"

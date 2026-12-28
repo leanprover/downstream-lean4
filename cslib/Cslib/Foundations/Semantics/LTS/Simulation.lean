@@ -180,7 +180,7 @@ theorem SimulationEquiv.trans (h1 : s₁ ≤≥[lts₁,lts₂] s2) (h2 : s2 ≤�
   grind [SimulationEquiv, Similarity.trans]
 
 /-- Homogeneous simulation equivalence is an equivalence relation. -/
-theorem HomSimulationEquiv.eqv : Equivalence (· ≤≥[lts] ·) where
+theorem HomSimulationEquiv.eqv : Std.Equiv (· ≤≥[lts] ·) where
   refl := HomSimulationEquiv.refl
   symm := SimulationEquiv.symm
   trans := SimulationEquiv.trans

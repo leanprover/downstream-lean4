@@ -16,8 +16,11 @@ jobs:
         name: Build and test
         runs-on: nscloud-ubuntu-22.04-amd64-8x16
         permissions:
-            contents: write
+            contents: read
             checks: write
+        outputs:
+            # The subject of the commit, shown in the Netlify interface for the deploy from `main`
+            deploy-message: ${{ steps.deploy-info.outputs.message }}
         env:
             # Used for browser tests. Placing them here allows caching to work right.
             PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright-browsers
@@ -57,7 +60,7 @@ jobs:
 
             - name: Install uv
               id: uv
-              uses: astral-sh/setup-uv@v10.4.0
+              uses: astral-sh/setup-uv@v10.4.2
               with:
                   enable-cache: true
                   cache-dependency-glob: "browser-tests/pyproject.toml"
@@ -71,7 +74,7 @@ jobs:
                   key: playwright-${{ runner.os }}-${{ hashFiles('browser-tests/uv.lock') }}
               background: true
 
-            - uses: actions/setup-node@v7.1.0
+            - uses: actions/setup-node@v7.2.0
               id: node
               with:
                   node-version: "lts/*"
@@ -167,6 +170,14 @@ jobs:
               run: npm ci
               background: true
 
+            - name: Build the reuse benchmark
+              run: |
+                  lake build verso-internal-reuse-bench verso-internal-edit-scripts
+
+            - name: Build the fuzzer
+              run: |
+                  lake build verso-internal-fuzz
+
             - name: Check for orphaned modules
               run: |
                   # These are all the library modules plus the Errata self-tests, whose modules
@@ -175,7 +186,8 @@ jobs:
                   out="$(lake query VersoUtil:orphanMods Verso:orphanMods MultiVerso:orphanMods \
                     VersoSearch:orphanMods VersoBlog:orphanMods VersoManual:orphanMods \
                     VersoIlluminate:orphanMods VersoTutorial:orphanMods VersoLiterate:orphanMods \
-                    VersoLiterateCode:orphanMods Errata:orphanMods ErrataTests:orphanMods)"
+                    VersoLiterateCode:orphanMods VersoGen:orphanMods Errata:orphanMods \
+                    ErrataTests:orphanMods)"
                   if [ -n "$(printf '%s' "$out" | tr -d '[:space:]')" ]; then
                     echo "Found orphaned modules:"
                     echo "$out"
@@ -194,9 +206,9 @@ jobs:
             - name: Lint the libraries
               run: |
                   failed=0
-                  for root in VersoUtil Verso MultiVerso VersoSearch VersoBlog VersoManual \
-                      VersoIlluminate VersoTutorial VersoServe VersoLiterate VersoLiterateCode \
-                      UsersGuide Errata; do
+                  for root in VersoUtil Verso MultiVerso VersoSearch VersoStem VersoBlog \
+                      VersoManual VersoIlluminate VersoTutorial VersoServe VersoLiterate \
+                      VersoLiterateCode VersoGen UsersGuide Errata; do
                       echo "::group::lake lint $root"
                       lake lint --builtin-lint --builtin-only "$root" || failed=1
                       echo "::endgroup::"
@@ -318,6 +330,12 @@ jobs:
                   # Fail if the generated about page doesn't have the expected base tag and blog link
                   grep -qF '<a href="blog/">blog</a> genre' _out/demosite/about/index.html
                   grep -qF '<base href=".././"/>' _out/demosite/about/index.html
+                  # Fail if a post's featured image and its alt text are missing from the post list or the post
+                  grep -qF '<img src="static/A.svg" alt="Example featured image"/>' _out/demosite/blog/index.html
+                  grep -qF '<img src="static/A.svg" alt="Example featured image"/>' _out/demosite/blog/2024-3-5-anchorbased-examples-from-subprojects/index.html
+                  # Fail if a post's subtitle is missing from the post list or the post
+                  grep -qF '<div class="subtitle">Drop the Anchor</div>' _out/demosite/blog/index.html
+                  grep -qF '<div class="subtitle">Drop the Anchor</div>' _out/demosite/blog/2024-3-5-anchorbased-examples-from-subprojects/index.html
 
             # The sites are copied to `_out/literate-sites`, which is where the browser tests
             # read them.
@@ -349,6 +367,12 @@ jobs:
               run: |
                   lake run versoMain test-projects/package-manual/PackageManualMain.lean --output _out/package-manual
 
+            - name: Build the article example for browser tests
+              id: article-site
+              continue-on-error: true
+              run: |
+                  lake run versoMain test-projects/article/ArticleExampleMain.lean --output _out/article
+
             # The widget builds this executable in the root workspace when it runs a test. It is
             # built here so that the widget's browser tests find it up to date.
             - name: Build the widget's test runner
@@ -369,7 +393,7 @@ jobs:
             - parallel:
                   - name: Run tests
                     run: |
-                        lake test -- --test-options --verbose --wfail --junit=errata-report.xml --markdown=errata-summary.md -- --check-tex
+                        lake test -- --test-options --verbose --wfail --junit=errata-report.xml --markdown=errata-summary.md -- --check-tex --check-bibtex
 
                   # These tests show the widget in the real InfoView, which `npm ci` installs.
                   # pytest runs them only when `-m errata_widget` selects them.
@@ -392,6 +416,7 @@ jobs:
                           browser-tests/test_search_page.py \
                           browser-tests/test_search_highlight.py \
                           browser-tests/test_search_path_prefix.py \
+                          browser-tests/test_permalink.py \
                           browser-tests/test_toc_resize.py \
                           browser-tests/test_redirect.py \
                           browser-tests/test_katex.py \
@@ -409,6 +434,28 @@ jobs:
                         uv run --project browser-tests --extra test pytest \
                           browser-tests/package-manual -v \
                           --site-dir "$(pwd)/_out/package-manual/html-multi" --port 8105
+
+                  - name: Run article browser tests
+                    run: |
+                        uv run --project browser-tests --extra test pytest \
+                          browser-tests/article -v \
+                          --site-dir "$(pwd)/_out/article/html" --port 8107
+
+                  # Each edition's directory has a `latexmkrc` that chooses its engine. The
+                  # editions are compiled in a copy, so that `_out` stays unchanged.
+                  - name: Compile the article example's TeX editions
+                    run: |
+                        cp -r _out/article "$RUNNER_TEMP/article-tex"
+                        status=0
+                        for tex in "$RUNNER_TEMP"/article-tex/*/main.tex; do
+                          dir="$(dirname "$tex")"
+                          if ! (cd "$dir" && latexmk -interaction=nonstopmode -halt-on-error main.tex > build.log 2>&1); then
+                            echo "::error::The article example's $(basename "$dir") edition doesn't compile"
+                            tail -n 40 "$dir/build.log"
+                            status=1
+                          fi
+                        done
+                        exit "$status"
 
                   - name: Run blog browser tests
                     run: |
@@ -470,7 +517,7 @@ jobs:
                   always() && hashFiles('errata-report.xml') != '' && (github.event_name !=
                   'pull_request' || github.event.pull_request.head.repo.full_name ==
                   github.repository)
-              uses: dorny/test-reporter@v3.2.0
+              uses: dorny/test-reporter@v3.3.1
               with:
                   name: Errata tests
                   path: errata-report.xml
@@ -511,25 +558,6 @@ jobs:
                   fi
                   echo "Every site was generated."
 
-            - name: Upload docs to artifact storage
-              if: github.ref != 'refs/heads/main'
-              uses: actions/upload-artifact@v7.0.2
-              with:
-                  name: "Verso manual (PDF and HTML)"
-                  path: |
-                      manual.pdf
-                      html-manual.zip
-
-            - uses: "marvinpinto/action-automatic-releases@v1.2.1"
-              if: github.ref == 'refs/heads/main'
-              with:
-                  repo_token: "${{ secrets.GITHUB_TOKEN }}"
-                  automatic_release_tag: "latest"
-                  title: "Verso manual (PDF and HTML)"
-                  files: |
-                      manual.pdf
-                      html-manual.zip
-
               # deploy-info computes metadata that's shown in the Netlify interface
               # about the deployment (for non-PR deploys)
             - id: deploy-info
@@ -547,19 +575,41 @@ jobs:
                   path: _out/html-multi
                   retention-days: 1
 
+            - name: Upload HTML manual for the deploy from main
+              if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+              uses: actions/upload-artifact@v7.0.2
+              with:
+                  name: site-for-main
+                  path: _out/html-multi
+                  retention-days: 1
+
+    publish-main:
+        name: Publish the manual from main
+        needs: build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - name: Download the HTML manual
+              uses: actions/download-artifact@v8.0.2
+              with:
+                  name: site-for-main
+                  path: _out/html-multi
+
             - name: Deploy Verso manual
               id: deploy-lang
               uses: nwtgck/actions-netlify@v4.0.0
-              if: github.event_name == 'push' && github.ref_name == 'main'
               with:
                   publish-dir: _out/html-multi
                   production-branch: main
                   github-token: ${{ secrets.GITHUB_TOKEN }}
                   alias: ref-${{ github.ref_name }}
                   deploy-message:
-                      "ref/${{ github.ref_name }}: ${{ steps.deploy-info.outputs.message }}"
+                      "ref/${{ github.ref_name }}: ${{ needs.build.outputs.deploy-message }}"
                   enable-commit-comment: false
-                  github-deployment-environment: verso-main
+                  enable-github-deployment: false
+                  enable-commit-status: false
                   fails-without-credentials: true
               env:
                   NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}

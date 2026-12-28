@@ -71,7 +71,7 @@ test("a JavaScript host exception still explains the trap it caused", () => {
   const hostError = new Error("host binding failed");
   const { runtime, setFail } = trappingRuntime("unrelated text", hostState);
   setFail(() => {
-    hostState.recordCallError(hostError);
+    hostState.retireWithFault(hostError);
     throw new WebAssembly.RuntimeError("unreachable");
   });
   assert.throws(() => runtime.allocBytes(new Uint8Array(1)), error => error === hostError);

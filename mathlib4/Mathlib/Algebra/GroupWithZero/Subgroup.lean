@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Submonoid.Pointwise
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Subgroups in a group with zero
 -/
@@ -60,7 +57,7 @@ variable [Monoid M] [AddGroup A] [DistribMulAction M A] {a : M}
 This is available as an instance in the `Pointwise` locale. -/
 @[instance_reducible]
 protected def pointwiseMulAction : MulAction M (AddSubgroup A) where
-  smul a S := S.map (DistribMulAction.toAddMonoidEnd _ A a)
+  sMul a S := S.map (DistribMulAction.toAddMonoidEnd _ A a)
   one_smul S :=
     (congr_arg (fun f : AddMonoid.End A => S.map f) (map_one _)).trans S.map_id
   mul_smul _ _ S :=

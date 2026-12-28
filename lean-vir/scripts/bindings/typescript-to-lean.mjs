@@ -14,6 +14,7 @@ import {
 } from "./binding-modalities.mjs";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 import { checkAncestorMethods, planNominalViews, renderNominalViews } from "./nominal-views.mjs";
+import { renderProviderForwards } from "./provider-forwards.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -213,6 +214,59 @@ function semanticDocumentation(operation, operationLabel) {
   return null;
 }
 
+// TypeScript text for a declaration shape, or null for a kind not printed here.
+function typeScriptText(shape) {
+  switch (shape?.kind) {
+    case "primitive":
+    case "opaque":
+      return shape.name;
+    case "literal":
+      return JSON.stringify(shape.value);
+    case "ref": {
+      const args = (shape.args ?? []).map(typeScriptText);
+      if (args.includes(null)) return null;
+      return args.length === 0 ? shape.id : `${shape.id}<${args.join(", ")}>`;
+    }
+    case "array": {
+      const element = typeScriptText(shape.element);
+      if (element === null) return null;
+      return shape.element.kind === "union" ? `(${element})[]` : `${element}[]`;
+    }
+    case "option": {
+      const element = typeScriptText(shape.element);
+      const absence = { null: "null", undefined: "undefined", nullish: "null | undefined" }[shape.absence ?? "null"];
+      return element === null || absence === undefined ? null : `${element} | ${absence}`;
+    }
+    case "union": {
+      const options = shape.options.map(typeScriptText);
+      return options.includes(null) ? null : options.join(" | ");
+    }
+  }
+  return null;
+}
+
+// Names the optional parameters the call leaves out, so a reader of the Lean
+// declaration sees what the JavaScript member also accepts.
+function omissionNote(operation) {
+  const omitted = operation.typescript.signaturePolicy?.omittedOptionalParameters ?? [];
+  if (omitted.length === 0) return "";
+  const parameters = omitted.map((name) => {
+    const type = typeScriptText(operation.typescript.shape?.args?.find((argument) => argument.name === name)?.type);
+    return type === null ? `\`${name}?\`` : `\`${name}?: ${leanDocText(type)}\``;
+  });
+  const list = parameters.length === 1
+    ? parameters[0]
+    : `${parameters.slice(0, -1).join(", ")} and ${parameters.at(-1)}`;
+  return parameters.length === 1
+    ? `Leaves out the optional ${list}, so JavaScript applies its default.`
+    : `Leaves out the optional ${list}, so JavaScript applies their defaults.`;
+}
+
+// Names the failures that `generation.throws` documents.
+function throwsNote(operation) {
+  return operation.throws === undefined ? "" : `Throws ${leanDocText(operation.throws.failure)}.`;
+}
+
 function renderOperation(operation, profile, compact) {
   const args = [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
@@ -243,6 +297,8 @@ function renderOperation(operation, profile, compact) {
         : `Faithful generated ${operationLabel} binding for TypeScript \`${operation.typescript.member}\`.`),
     distinctUpstreamDocumentation,
     semanticDoc?.note,
+    omissionNote(operation),
+    throwsNote(operation),
     operation.typescript.kind === "protocol"
       ? "Binding contract: `generation.protocolOperations`."
       : `Upstream declaration: ${source}`,
@@ -254,15 +310,30 @@ function renderOperation(operation, profile, compact) {
   const declaration = operation.viewParameters?.length
     ? viewBridge(operation, args, marker)
     : { raw: "", declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}` };
-  const summary = semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`;
+  const summary = [
+    semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
+    omissionNote(operation),
+    throwsNote(operation),
+  ].filter(Boolean).join(" ");
   const link = operation.typescript.kind === "protocol" ? "" : ` [TypeScript](${source}).`;
   const documentation = compact
     ? `/-- ${summary}${link} -/`
     : `/--\n${publicDocumentation}\n\n${operationModalities(operation, profile)}\n\nThis declaration is generated; edit ${operation.typescript.kind === "protocol" ? "the binding configuration" : "the TypeScript source or binding configuration"}.\n-/`;
   return {
     namespace: operation.lean.namespace,
-    text: `${declaration.raw}${documentation}\n${declaration.declaration}`,
+    text: `${declaration.raw}${documentation}\n${declaration.declaration}${castInstance(operation)}`,
   };
+}
+
+// A branded view's checked downcast, reached by `x.as? View` or `Js.cast? v`.
+function castInstance(operation) {
+  if (operation.cast === undefined) return "";
+  const { view, expected } = operation.cast;
+  return `
+
+/-- Checks the native \`${expected}\` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast ${operation.effect.lean} ${view} :=
+  Lean.Vir.Js.Cast.ofPredicate "${expected}" ${operation.lean.name}`;
 }
 
 function renderNumericConstants(config, generation, descriptorsByRoot) {
@@ -363,9 +434,20 @@ function generatedPath(path, extension, label) {
   return output;
 }
 
-export async function generateLeanBindings(configPath) {
+// Loads a configuration and builds its generated operation records.
+export async function loadGeneratedOperations(configPath) {
   const config = await loadBindingConfig(configPath);
   const generation = validateGenerationConfig(config, configPath);
+  const descriptorsByRoot = await loadDescriptors(config, generation);
+  return {
+    config,
+    generation,
+    descriptorsByRoot,
+    operations: buildGeneratedOperations(config, generation, descriptorsByRoot),
+  };
+}
+
+async function loadDescriptors(config, generation) {
   const requested = new Set(generation.members);
   const descriptorsByRoot = new Map();
   for (const root of config.roots) {
@@ -394,18 +476,29 @@ export async function generateLeanBindings(configPath) {
       dependencyPolicyData: upstream.dependencyPolicy ?? null,
     }));
   }
-  const operations = buildGeneratedOperations(config, generation, descriptorsByRoot);
+  return descriptorsByRoot;
+}
+
+export async function generateLeanBindings(configPath) {
+  const { config, generation, descriptorsByRoot, operations } =
+    await loadGeneratedOperations(configPath);
   const constants = renderNumericConstants(config, generation, descriptorsByRoot);
   const { text, parts } = generation.families
     ? renderFamilies(generation, operations, constants)
     : { text: renderLeanOperations(generation, operations, constants), parts: [] };
   if (generation.views) {
-    const views = await planNominalViews(config);
-    checkAncestorMethods(views, operations);
+    const plan = await planNominalViews(config);
+    checkAncestorMethods(plan.views, operations);
     parts.push({
       output: generatedPath(generation.views.output, ".lean", "nominal views"),
       text: renderLeanModule(generation.views.imports, generation.views.namespace ?? generation.namespace,
-        renderNominalViews(views)),
+        renderNominalViews(plan)),
+    });
+  }
+  if (generation.providers) {
+    parts.push({
+      output: generatedPath(generation.providers.output, ".js", "generated providers"),
+      text: renderProviderForwards(generation.providers, operations),
     });
   }
   return {

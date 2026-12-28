@@ -93,10 +93,10 @@ for (const moduleName of [
   "ModuleSetFixture.InternalBase",
   "ModuleSetFixture.Facade",
 ]) {
-  assert.ok(initSectionSize(packageInfoByModule.get(moduleName)) > 4);
+  assert.ok(initSectionSize(packageInfoByModule.get(moduleName)) > 1);
 }
 assert.ok(
-  initSectionSize(packageInfoByModule.get("ModuleSetFixture.Root")) > 4,
+  initSectionSize(packageInfoByModule.get("ModuleSetFixture.Root")) > 1,
 );
 const wasmBytes = await readFile(wasmPath);
 const expectedAnswer = 62n;

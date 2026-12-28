@@ -9,9 +9,6 @@ public import Mathlib.Algebra.GroupWithZero.Action.Basic
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Aut
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # If a group acts multiplicatively on a semiring, each group element acts by a ring automorphism.
 
@@ -40,7 +37,7 @@ MulSemiringAction.toRingEquiv_apply_apply
 MulSemiringAction.toRingEquiv_apply_symm_apply
 
 instance : MulSemiringAction (R ≃+* R) R where
-  smul := (· ·)
+  sMul := (· ·)
   mul_smul _ _ _ := rfl
   one_smul _ := rfl
   smul_zero := map_zero

@@ -27,7 +27,8 @@ extern "C" uint32_t vir_obj_decimal_size(void);
 extern "C" lean_object * vir_obj_array(lean_object ** values, uint32_t len);
 extern "C" void vir_obj_dec(lean_object * value);
 
-extern "C" lean_object * vir_js_call_objects(uint32_t slot, lean_object ** argv, uint32_t argc) {
+extern "C" void vir_js_uncaught(lean_object *) { abort(); }
+extern "C" lean_object * vir_js_call_objects(uint32_t slot, lean_object ** argv, uint32_t argc, lean_object **) {
     (void) argv;
     (void) argc;
     fprintf(stderr, "unexpected JavaScript host import call in engine benchmark: slot %u\n", slot);

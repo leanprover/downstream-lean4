@@ -15,6 +15,7 @@ We do this construction knowing nothing about monoids.
 In particular, I want to claim that this file could be produced by a python script
 that just looks at what Lean 3's `#print monoid` printed a long time ago (it no longer looks like
 this due to the addition of `npow` fields):
+
 ```
 structure monoid : Type u → Type u
 fields:
@@ -32,6 +33,7 @@ A slightly bolder claim is that we could do this with tactics, as well.
 
 Note: `Monoid` and `CommRing` are no longer flat structures in Mathlib4, and so `#print Monoid`
 gives the less clear
+
 ```
 inductive Monoid.{u} : Type u → Type u
 number of parameters: 1
@@ -107,8 +109,8 @@ inductive Relation : Prequotient F → Prequotient F → Prop -- Make it an equi
 /-- The setoid corresponding to monoid expressions modulo monoid relations and identifications.
 -/
 instance colimitSetoid : Setoid (Prequotient F) where
-  r := Relation F
-  iseqv := ⟨Relation.refl, Relation.symm _ _, Relation.trans _ _ _⟩
+  Rel := Relation F
+  equiv := { refl := Relation.refl, symm := Relation.symm _ _, trans := Relation.trans _ _ _ }
 
 /-- The underlying type of the colimit of a diagram in `MonCat`.
 -/
@@ -126,13 +128,13 @@ instance monoidColimitType : Monoid (ColimitType F) where
     Quotient.sound <| Relation.mul_assoc _ _ _
 
 @[simp]
-theorem quot_one : Quot.mk Setoid.r one = (1 : ColimitType F) :=
+theorem quot_one : Quot.mk Setoid.Rel one = (1 : ColimitType F) :=
   rfl
 
 @[simp]
-theorem quot_mul (x y : Prequotient F) : Quot.mk Setoid.r (mul x y) =
+theorem quot_mul (x y : Prequotient F) : Quot.mk Setoid.Rel (mul x y) =
     @HMul.hMul (ColimitType F) (ColimitType F) (ColimitType F) _
-      (Quot.mk Setoid.r x) (Quot.mk Setoid.r y) :=
+      (Quot.mk Setoid.Rel x) (Quot.mk Setoid.Rel y) :=
   rfl
 
 /-- The bundled monoid giving the colimit of a diagram. -/

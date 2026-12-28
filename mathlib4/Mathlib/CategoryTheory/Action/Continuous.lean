@@ -10,9 +10,6 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Category.TopCat.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Topological subcategories of `Action V G`
 
@@ -42,7 +39,7 @@ instance : HasForget₂ (Action V G) TopCat :=
   HasForget₂.trans (Action V G) V TopCat
 
 instance (X : Action V G) : MulAction G ((CategoryTheory.forget₂ _ TopCat).obj X) where
-  smul g x := ((CategoryTheory.forget₂ _ TopCat).map (X.ρ g).asHom) x
+  sMul g x := ((CategoryTheory.forget₂ _ TopCat).map (X.ρ g).asHom) x
   one_smul x := by
     change ((CategoryTheory.forget₂ _ TopCat).map (X.ρ 1).asHom) x = x
     simp

@@ -12,17 +12,17 @@ public import Mathlib.Data.Sym.Sym2
 
 A multigraph is a set of vertices and a set of edges,
 together with incidence data that associates each edge `e`
-with an unordered pair `s(x,y)` of vertices called the *ends* of `e`.
-The pair of `e` and `s(x,y)` is called a *link*.
-The vertices `x` and `y` may be equal, in which case `e` is a *loop*.
+with an unordered pair `s(x,y)` of vertices called the _ends_ of `e`.
+The pair of `e` and `s(x,y)` is called a _link_.
+The vertices `x` and `y` may be equal, in which case `e` is a _loop_.
 There may be more than one edge with the same ends.
 
-If a multigraph has no loops and has at most one edge for every given ends, it is called *simple*,
+If a multigraph has no loops and has at most one edge for every given ends, it is called _simple_,
 and these objects are also formalized as `SimpleGraph`.
 
 This module defines `Graph α β` for a vertex type `α` and an edge type `β`,
 and gives basic API for incidence, adjacency and extensionality.
-The design broadly follows [Chou1994].
+The design broadly follows {cite "Chou1994"}[Chou 1994].
 
 ## Main definitions
 
@@ -67,6 +67,10 @@ the vertex or edge set. This is an issue, but is likely amenable to automation.
 Reflecting written mathematics, we use the compact notations `V(G)` and `E(G)` to
 refer to the `vertexSet` and `edgeSet` of `G : Graph α β`.
 If `G.IsLink e x y` then we refer to `e` as `edge` and `x` and `y` as `left` and `right` in names.
+
+## References
+
+* {cite "Chou1994"}[C.-T. Chou, _A formal theory of undirected graphs in higher-order logic_]
 -/
 
 @[expose] public section
@@ -75,7 +79,8 @@ variable {α β : Type*} {x y z u v w : α} {e f : β}
 
 open Set
 
-/-- A multigraph with vertices of type `α` and edges of type `β`,
+/--
+A multigraph with vertices of type `α` and edges of type `β`,
 as described by vertex and edge sets `vertexSet : Set α` and `edgeSet : Set β`,
 and a predicate `IsLink` describing whether an edge `e : β` has vertices `x y : α` as its ends.
 
@@ -126,7 +131,7 @@ lemma not_isLink_of_notMem_edgeSet (he : e ∉ E(G)) : ¬ G.IsLink e x y :=
   mt IsLink.edge_mem he
 
 protected lemma IsLink.symm (h : G.IsLink e x y) : G.IsLink e y x :=
-  G.isLink_symm h.edge_mem |>.symm x y h
+  G.isLink_symm h.edge_mem |>.symm h
 
 @[grind →]
 lemma IsLink.left_mem (h : G.IsLink e x y) : x ∈ V(G) :=
@@ -319,7 +324,7 @@ protected lemma Adj.symm (h : G.Adj x y) : G.Adj y x :=
   ⟨_, h.choose_spec.symm⟩
 
 instance : Std.Symm G.Adj where
-  symm _ _ := Adj.symm
+  symm := Adj.symm
 
 lemma adj_comm (x y) : G.Adj x y ↔ G.Adj y x :=
   ⟨.symm, .symm⟩
@@ -378,7 +383,7 @@ def copy (G : Graph α β) {vertexSet : Set α} {edgeSet : Set β} {IsLink : β 
   IsLink := IsLink
   isLink_symm e he := by
     simp_rw [symm_def, ← hIsLink]
-    exact (G.isLink_symm <| hedgeSet ▸ he).symm
+    exact fun _ _ ↦ (G.isLink_symm <| hedgeSet ▸ he).symm
   eq_or_eq_of_isLink_of_isLink := by
     simp_rw [← hIsLink]
     exact G.eq_or_eq_of_isLink_of_isLink
@@ -446,7 +451,7 @@ lemma Compatible.symm (h : G.Compatible H) : H.Compatible G :=
   fun _ heH heG x y => (h heG heH x y).symm
 
 instance : Std.Symm (Compatible : Graph α β → Graph α β → Prop) where
-  symm _ _ := Compatible.symm
+  symm := Compatible.symm
 
 lemma IsLink.of_compatible (hGH : G.Compatible H) (heH : e ∈ E(H)) (h : G.IsLink e x y) :
     H.IsLink e x y :=

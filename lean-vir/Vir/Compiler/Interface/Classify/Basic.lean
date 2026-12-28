@@ -23,7 +23,6 @@ open Vir.InterfaceValidation
 
 def InterfaceEffect.ofEffectKind : Vir.InterfaceValidation.EffectKind → InterfaceEffect
   | .runtime => .runtime
-  | .io => .io
   | .dom => .dom
   | .react => .react
 
@@ -48,11 +47,13 @@ private def primitiveInterfaceType? : Name → Option InterfaceType
   | `UInt64 => some .uint64
   | `USize => some .usize
   | `ByteArray => some .byteArray
+  | `FloatArray => some .floatArray
   | `Lean.Expr => some .expr
+  | `Lean.Json => some .json
   | _ => none
 
 def preserveInterfaceHead (env : Environment) (name : Name) : Bool :=
-  if (effectHead? name).isSome || (primitiveInterfaceType? name).isSome ||
+  if (effectHead? name).isSome || isLeanIO name || (primitiveInterfaceType? name).isSome ||
       (jsInterfaceInfo? env name).isSome then
     true
   else

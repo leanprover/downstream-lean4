@@ -23,7 +23,6 @@ before runtime-layout and JavaScript-interface classification.
 /-- Module-safe identity of an accepted exported effect constructor. -/
 public inductive EffectKind where
   | runtime
-  | io
   | dom
   | react
   deriving BEq, Repr
@@ -31,7 +30,6 @@ public inductive EffectKind where
 /-- User-facing name of an accepted VIR effect. -/
 public def EffectKind.label : EffectKind → String
   | .runtime => "RuntimeM"
-  | .io => "IO"
   | .dom => "DomM"
   | .react => "ReactM"
 
@@ -84,13 +82,17 @@ public inductive StartupSignatureError where
 /-- Classify a type constructor as one of VIR's accepted exported effects. -/
 public def effectKind? : Lean.Name → Option EffectKind
   | `Lean.Vir.RuntimeM => some .runtime
-  | `IO => some .io
   | `Lean.Vir.Browser.DomM => some .dom
   | `Lean.Vir.React.ReactM => some .react
   | _ => none
 
 private def isEffectHead (name : Lean.Name) : Bool :=
   (effectKind? name).isSome
+
+/-- Lean's own `IO` monads. They do not run in the browser, so VIR interfaces
+reject them. Keep these heads folded so that diagnostics can name them. -/
+public def isLeanIO (name : Lean.Name) : Bool :=
+  name == `IO || name == `EIO || name == `BaseIO
 
 /-- Preserve a startup preflight failure for Lean's user-facing pretty printer. -/
 public def StartupSignatureError.toMessageData : StartupSignatureError → Lean.MessageData
@@ -102,13 +104,13 @@ public def StartupSignatureError.toMessageData : StartupSignatureError → Lean.
   | .nonUnitResult (some effect) result =>
       m!"VIR startup hooks using `{effect.label}` must return `Unit`; got `{result}`"
   | .unsupportedEffect head =>
-      m!"`{head}` is not an accepted VIR startup effect; use `RuntimeM`, `IO`, `DomM`, \
-        or `ReactM`, each returning `Unit`"
+      m!"`{head}` is not an accepted VIR startup effect; use `RuntimeM`, `DomM`, or \
+        `ReactM`, each returning `Unit`"
   | .malformedEffect effect argumentCount =>
       m!"VIR startup effect `{effect.label}` expects one result type, got {argumentCount}"
 
-private def unfoldAbbrevHead?
-    (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Lean.CoreM (Option Lean.Expr) := do
+private def unfoldAbbrevHead? (env : Lean.Environment)
+    (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Option Lean.Expr := Id.run do
   let e := e.consumeMData
   let (_, args) := e.getAppFnArgs
   match e.getAppFn with
@@ -116,7 +118,6 @@ private def unfoldAbbrevHead?
       if preserveHead name then
         return none
       else
-        let env ← Lean.getEnv
         match env.find? name with
         | some (.defnInfo info) =>
             if info.hints.isAbbrev then
@@ -131,16 +132,28 @@ private def unfoldAbbrevHead?
 /--
 Unfold reducible abbreviation heads until reaching one the caller preserves or
 a non-abbreviation. Preserving interface constructors prevents effects such as
-`IO` from reducing through their runtime implementation.
+`RuntimeM` from reducing through their runtime implementation.
 -/
 public partial def reduceTypeAliases
     (preserveHead : Lean.Name → Bool) (e : Lean.Expr) : Lean.CoreM Lean.Expr := do
-  match ← unfoldAbbrevHead? preserveHead e with
+  match unfoldAbbrevHead? (← Lean.getEnv) preserveHead e with
   | some unfolded => reduceTypeAliases preserveHead unfolded
   | none => return e.consumeMData
 
+/-- Recover a native declaration's source effect before IR erases its error
+type. Native signatures may include implicit, erased or borrowed arguments. -/
+public partial def nativeResultEffect? (env : Lean.Environment) (type : Lean.Expr) :
+    Option EffectKind :=
+  let type := type.consumeMData
+  match type with
+  | .forallE _ _ body _ => nativeResultEffect? env body
+  | _ =>
+    match unfoldAbbrevHead? env isEffectHead type with
+    | some unfolded => nativeResultEffect? env unfolded
+    | none => effectKind? type.getAppFn.constName
+
 private def preserveMarkerTypeHead (name : Lean.Name) : Bool :=
-  name == `Unit || isEffectHead name
+  name == `Unit || isEffectHead name || isLeanIO name
 
 private def isUnitType (type : Lean.Expr) : Lean.CoreM Bool := do
   let type ← reduceTypeAliases preserveMarkerTypeHead type

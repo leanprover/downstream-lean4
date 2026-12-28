@@ -13,7 +13,9 @@ import {
   registerHostCallRollback,
 } from "../../web/src/host-boundary.js";
 import {
+  createAbortableSetup,
   createAnimationHostBindings,
+  createDismissHostBindings,
   createHostLifecycle,
   createTimerHostBindings,
 } from "../../web/src/host/vir-active-host-bindings.js";
@@ -28,6 +30,42 @@ import {
   objectBoundary,
   resourceBoundary,
 } from "../support/interface-fixtures.mjs";
+
+{
+  // Independent hosts in the same document share ordering, not lifetimes.
+  const first = createHostLifecycle(), second = createHostLifecycle();
+  const add = lifecycle => (doc, listener) => {
+    let remove;
+    createAbortableSetup(lifecycle)(signal => {
+      remove = createDismissHostBindings()["browser.event.addDismissLayer"](signal, doc, listener, listener);
+    })();
+    return remove;
+  };
+  const doc = new EventTarget(), otherDoc = new EventTarget();
+  const press = target => target.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+  const seen = [];
+  const remove = add(first)(doc, () => seen.push("first"));
+  add(first)(otherDoc, () => seen.push("other"));
+  const pop = add(second)(doc, () => { seen.push("second"); pop(); });
+  press(otherDoc);
+  press(doc);
+  pop();
+  const transaction = beginHostCallTransaction();
+  add(second)(doc, () => seen.push("rolled back"));
+  abortHostCallTransaction(transaction);
+  press(doc);
+  add(second)(doc, event => seen.push(event.type));
+  doc.dispatchEvent(new Event("focusin"));
+  doc.dispatchEvent(new Event("pointerdown"));
+  remove();
+  first.dispose();
+  press(doc);
+  press(otherDoc);
+  second.dispose();
+  press(doc);
+  doc.dispatchEvent(new Event("focusin"));
+  assert.deepEqual(seen, ["other", "second", "first", "focusin", "pointerdown", "keydown"]);
+}
 
 {
   const events = [];

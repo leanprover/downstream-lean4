@@ -12,9 +12,9 @@ public import Mathlib.Algebra.Jordan.Basic
 
 A commutative multiplication on a real or complex space can be constructed from any multiplication
 by "symmetrization" i.e.
-$$
+$$`
 a \circ b = \frac{1}{2}(ab + ba)
-$$
+`
 
 We provide the symmetrized version of a type `α` as `SymAlg α`, with notation `αˢʸᵐ`.
 
@@ -29,7 +29,7 @@ See `SymmetricAlgebra` instead if you are looking for the symmetric algebra of a
 
 ## References
 
-* [Hanche-Olsen and Størmer, Jordan Operator Algebras][hancheolsenstormer1984]
+* {cite "hancheolsenstormer1984"}[H. Hanche-Olsen, E. Størmer, _Jordan Operator Algebras_]
 -/
 
 @[expose] public section
@@ -135,7 +135,7 @@ instance [Add α] [Mul α] [One α] [OfNat α 2] [Invertible (2 : α)] : Mul α�
 @[to_additive]
 instance [Inv α] : Inv αˢʸᵐ where inv a := sym (unsym a)⁻¹
 
-instance (R : Type*) [SMul R α] : SMul R αˢʸᵐ where smul r a := sym (r • unsym a)
+instance (R : Type*) [SMul R α] : SMul R αˢʸᵐ where sMul r a := sym (r • unsym a)
 
 @[to_additive (attr := simp)]
 theorem sym_one [One α] : sym (1 : α) = 1 :=

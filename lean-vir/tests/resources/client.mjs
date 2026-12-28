@@ -151,14 +151,16 @@ try {
   chromium = await launchChromium();
   cdp = await openChromiumPage(chromium);
   const runtimeUrl = `${siteServer.origin}/${runtimeContentId}/bundle.json`;
-  const programUrl = `${siteServer.origin}/${packId(directProgram)}/bundle.json`;
+  const programPath = `${packId(directProgram)}.virres`;
+  assert.deepEqual(readFileSync(join(evidence, "site", programPath)), directProgram);
+  const programUrl = `${siteServer.origin}/${programPath}`;
   const emittedRuntime = JSON.parse(readFileSync(join(evidence, "site", runtimeContentId, "bundle.json")));
   const modulePath = emittedRuntime.descriptor.fileEntries.find(entry => entry.role === "runtimeModule").path;
   await navigate(cdp, runtimeUrl);
   const observed = await evaluate(cdp, `(async () => {
     const {createProgram} = await import(${JSON.stringify(new URL(modulePath, runtimeUrl).href)});
     const program = await createProgram({runtimeManifestUrl: new URL(${JSON.stringify(runtimeUrl)}),
-      programManifestUrl: new URL(${JSON.stringify(programUrl)})});
+      programPackUrl: new URL(${JSON.stringify(programUrl)})});
     let result;
     try { result = program.call('Client.Program.greet', 'world'); }
     finally { program.dispose(); }
@@ -317,9 +319,9 @@ run(
 );
 assertEmittedRuntime(destination, expectedRuntime);
 assert.equal(readdirSync(destination).length, 2);
-for (const id of readdirSync(destination)) {
-  assert.ok(existsSync(join(destination, id, "bundle.json")));
-}
+assert.ok(existsSync(join(destination, runtimeContentId, "bundle.json")));
+const restoredProgram = readFileSync(`${programStage}.retained`);
+assert.deepEqual(readFileSync(join(destination, `${packId(restoredProgram)}.virres`)), restoredProgram);
 console.log(
   `resource client (${published ? "anonymous published" : "supplied"}): independent staged/embedded/emitted identity + real acquired call/disposal, ordinary cold/warm build, program edit, stage repair, cycle, relocated native execution PASS (${evidence})`,
 );

@@ -28,7 +28,7 @@ const buildSearchBox = () => {
     input.id = "cb1-input";
     input.className = "cb_edit";
     input.setAttribute("contenteditable", "true");
-    input.setAttribute("role", "searchbox");
+    input.setAttribute("role", "combobox");
     input.setAttribute("placeholder", hasSearchIndex ? "Search..." : "Jump to...");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-expanded", "false");
@@ -62,6 +62,9 @@ const buildSearchBox = () => {
 
 // Initialize search box
 const dataPromise = fetch("xref.json").then((response) => response.json());
+// Leaving the page before `load` aborts the fetch. The rejection is handled here because the
+// handler that reports failures is attached only on `load`.
+dataPromise.catch(() => {});
 window.addEventListener("load", () => {
     // Pages that render their own search UI (e.g. the full-page search results view,
     // which has a plain input next to live-updating results) opt out of the header
@@ -69,7 +72,8 @@ window.addEventListener("load", () => {
     // get access to the index data: they import `search-box.js`'s pure helpers
     // directly.
     if (document.querySelector("[data-search-host]")) return;
-    const mount = document.querySelector("header");
+    // Each page marks the element that the search box goes in.
+    const mount = document.querySelector("[data-verso-search-mount]");
     if (!mount) return;
     mount.append(buildSearchBox());
     const searchWrapper = document.querySelector(".combobox-list");

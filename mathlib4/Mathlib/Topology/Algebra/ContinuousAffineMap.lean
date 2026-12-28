@@ -8,9 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Continuous affine maps.
 
@@ -269,7 +266,7 @@ variable [Monoid S] [DistribMulAction S W] [SMulCommClass R S W]
 variable [ContinuousConstSMul S W]
 
 instance : SMul S (P →ᴬ[R] W) where
-  smul t f := { t • (f : P →ᵃ[R] W) with cont := f.continuous.const_smul t }
+  sMul t f := { t • (f : P →ᵃ[R] W) with cont := f.continuous.const_smul t }
 
 @[norm_cast, simp]
 theorem coe_smul (t : S) (f : P →ᴬ[R] W) : ⇑(t • f) = t • ⇑f := rfl

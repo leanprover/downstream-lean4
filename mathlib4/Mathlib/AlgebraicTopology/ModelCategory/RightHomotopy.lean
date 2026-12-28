@@ -24,7 +24,7 @@ relation on `X ⟶ Y`.
 
 ## References
 
-* [Daniel G. Quillen, Homotopical algebra, section I.1][Quillen1967]
+* {cite "Quillen1967"}[Daniel G. Quillen, Homotopical algebra, section I.1]
 -/
 
 @[expose] public section
@@ -261,7 +261,7 @@ lemma trans [ModelCategory C]
   exact (h.trans h').rightHomotopyRel
 
 lemma equivalence [ModelCategory C] (X Y : C) [IsFibrant Y] :
-    _root_.Equivalence (RightHomotopyRel (X := X) (Y := Y)) where
+    Std.Equiv (RightHomotopyRel (X := X) (Y := Y)) where
   refl := .refl
   symm h := h.symm
   trans h h' := h.trans h'

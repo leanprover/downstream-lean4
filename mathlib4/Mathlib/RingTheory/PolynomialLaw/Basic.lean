@@ -41,7 +41,6 @@ or establish appropriate generalizations.
 ## Main definitions/lemmas
 
 * Instance : `Module R (M →ₚₗ[R] N)` shows that polynomial laws form an `R`-module.
-
 * `PolynomialLaw.ground f` is the map `M → N` corresponding to `PolynomialLaw.toFun' f R` under
   the isomorphisms `R ⊗[R] M ≃ₗ[R] M`, and similarly for `N`.
 
@@ -55,8 +54,8 @@ only assumes `R` is a commutative semiring.
 
 ## References
 
-* [Roby, Norbert. 1963. «Lois polynomes et lois formelles en théorie des modules».
-  Annales scientifiques de l’École Normale Supérieure 80 (3): 213‑348][Roby-1963]
+* {cite "Roby-1963"}[Roby, Norbert. 1963. «Lois polynomes et lois formelles en théorie des modules».
+  Annales scientifiques de l’École Normale Supérieure 80 (3): 213‑348]
 -/
 
 open scoped Finset
@@ -71,10 +70,12 @@ open scoped TensorProduct
 
 open LinearMap TensorProduct AlgHom RingCon
 
-/-- A polynomial law `M →ₚₗ[R] N` between `R`-modules is a functorial family of maps
+/--
+A polynomial law `M →ₚₗ[R] N` between `R`-modules is a functorial family of maps
 `S ⊗[R] M → S ⊗[R] N`, for all `R`-algebras `S`.
 
-For universe reasons, `S` has to be restricted to the same universe as `R`. -/
+For universe reasons, `S` has to be restricted to the same universe as `R`.
+-/
 @[ext]
 structure PolynomialLaw (R : Type u) [CommSemiring R]
     (M : Type*) [AddCommMonoid M] [Module R M] (N : Type*) [AddCommMonoid N] [Module R N] where
@@ -167,9 +168,9 @@ instance : AddCommMonoid (M →ₚₗ[R] N) where
   zero_add f := by ext; simp only [add_def, zero_add, zero_def]
   add_zero f := by ext; simp only [add_def, add_zero, zero_def]
   nsmul n f := (n : R) • f
-  nsmul_zero f := by simp_rw [HSMul.hSMul, SMul.smul]; simp only [Nat.cast_zero, zero_smul f]
+  nsmul_zero f := by simp_rw [HSMul.hSMul, SMul.sMul]; simp only [Nat.cast_zero, zero_smul f]
   nsmul_succ n f := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     simp only [Nat.cast_add, Nat.cast_one, add_smul, one_smul]
   add_comm f g := by ext; simp only [add_def, add_comm]
 
@@ -199,12 +200,12 @@ theorem neg_def (S : Type u) [CommSemiring S] [Algebra R S] :
 
 instance : AddCommGroup (M →ₚₗ[R] N) where
   zsmul n f := (n : R) • f
-  zsmul_zero' f := by simp_rw [HSMul.hSMul, SMul.smul]; simp only [Int.cast_zero, zero_smul]
+  zsmul_zero' f := by simp_rw [HSMul.hSMul, SMul.sMul]; simp only [Int.cast_zero, zero_smul]
   zsmul_succ' n f := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     simp only [Nat.cast_succ, Int.cast_add, Int.cast_natCast, Int.cast_one, add_smul, one_smul]
   zsmul_neg' n f := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     ext S _ _ m
     rw [neg_def]
     simp only [Int.cast_negSucc, Nat.cast_add, Nat.cast_one, neg_add_rev, add_smul,
@@ -238,12 +239,15 @@ theorem ground_apply (m : M) : f.ground m = TensorProduct.lid R N (f.toFun' R (1
 instance : CoeFun (M →ₚₗ[R] N) (fun _ ↦ M → N) where
   coe := ground
 
-theorem one_tmul_ground_apply' {S : Type u} [CommSemiring S] [Algebra R S] (x : M) :
+theorem one_tmul_ground_apply {S : Type u} [CommSemiring S] [Algebra R S] (x : M) :
     1 ⊗ₜ (f.ground x) = (f.toFun' S) (1 ⊗ₜ x) := by
   rw [ground_apply]
   convert f.isCompat_apply' (Algebra.algHom R R S) (1 ⊗ₜ[R] x)
   · simp only [includeRight_lid]
   · rw [rTensor_tmul, toLinearMap_apply, map_one]
+
+@[deprecated (since := "2026-11-23")]
+alias one_tmul_ground_apply' := PolynomialLaw.one_tmul_ground_apply
 
 /-- The map ground assigning a function `M → N` to a polynomial map `f : M →ₚₗ[R] N` as a
   linear map. -/

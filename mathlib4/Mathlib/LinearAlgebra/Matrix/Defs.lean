@@ -6,9 +6,6 @@ Authors: Ellen Arlt, Blair Shi, Sean Leather, Mario Carneiro, Johan Commelin, Lu
 module
 
 public import Mathlib.Algebra.Module.Pi
-public import Mathlib.Tactic.Attr.Core
-
-import Mathlib.Basic.Nontrivial.Basic
 
 /-!
 # Matrices
@@ -74,7 +71,8 @@ theorem ext : (∀ i j, M i j = N i j) → M = N :=
 
 end Ext
 
-/-- Cast a function into a matrix.
+/--
+Cast a function into a matrix.
 
 The two sides of the equivalence are definitionally equal types. We want to use an explicit cast
 to distinguish the types because `Matrix` has different instances to pi types (such as `Pi.mul`,
@@ -171,7 +169,7 @@ instance add [Add α] : Add (Matrix m n α) :=
   inferInstanceAs <| Add (m → n → α)
 
 instance smul [SMul R α] : SMul R (Matrix m n α) where
-  smul a b := fun i ↦ a • b i
+  sMul a b := fun i ↦ a • b i
 
 instance addSemigroup [AddSemigroup α] : AddSemigroup (Matrix m n α) :=
   inferInstanceAs <| AddSemigroup (m → n → α)
@@ -596,7 +594,8 @@ abbrev subDownLeft {d u l r : Nat} (A : Matrix (Fin (u + d)) (Fin (l + r)) α) :
 
 section RowCol
 
-/-- For an `m × n` `α`-matrix `A`, `A.row i` is the `i`th row of `A` as a vector in `n → α`.
+/--
+For an `m × n` `α`-matrix `A`, `A.row i` is the `i`th row of `A` as a vector in `n → α`.
 `A.row` is defeq to `A`, but explicitly refers to the 'row function' of `A`
 while avoiding defeq abuse and noisy eta-expansions,
 such as in expressions like `Set.Injective A.row` and `Set.range A.row`.

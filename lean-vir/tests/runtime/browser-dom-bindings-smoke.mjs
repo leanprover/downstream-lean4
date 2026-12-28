@@ -159,6 +159,32 @@ const tokenBindings = createDOMTokenListHostBindings();
 const listener = () => undefined;
 
 {
+  const reads = [];
+  const keyboard = {
+    get key() { reads.push("key"); return " "; },
+    get isComposing() { reads.push("isComposing"); return false; },
+    get altKey() { reads.push("altKey"); return true; },
+    get ctrlKey() { reads.push("ctrlKey"); return false; },
+    get metaKey() { reads.push("metaKey"); return true; },
+    get shiftKey() { reads.push("shiftKey"); return false; },
+    get repeat() { reads.push("repeat"); return true; },
+  };
+  for (const [member, expected] of [
+    ["getKey", " "], ["getIsComposing", false], ["getAltKey", true],
+    ["getCtrlKey", false], ["getMetaKey", true], ["getShiftKey", false],
+    ["getRepeat", true],
+  ]) {
+    assert.equal(eventBindings[`browser.keyboardEvent.${member}`](keyboard), expected);
+  }
+  assert.deepEqual(reads,
+    ["key", "isComposing", "altKey", "ctrlKey", "metaKey", "shiftKey", "repeat"]);
+}
+
+{
+  const event = new Event("keydown", { cancelable: true });
+  assert.equal(eventBindings["browser.event.defaultPrevented"](event), false);
+  event.preventDefault();
+  assert.equal(eventBindings["browser.event.defaultPrevented"](event), true);
   const elementTarget = {};
   const nonElementTarget = {};
   assert.equal(
@@ -171,19 +197,10 @@ const listener = () => undefined;
     }),
     nonElementTarget,
   );
-  // Node has no native Element brand. Success and cross-realm cases run in Chromium.
-  assert.equal(
-    eventBindings["browser.eventTarget.asElement"](nonElementTarget),
-    null,
-  );
-  assert.equal(
-    elementBindings["browser.element.fromAny"](elementTarget),
-    null,
-  );
-  assert.equal(
-    elementBindings["browser.element.fromAny"]("not an element"),
-    null,
-  );
+  // Node has no native Element brand. Success and cross-realm cases run in browsers.
+  assert.equal(elementBindings["browser.element.hasBrand"](nonElementTarget), false);
+  assert.equal(elementBindings["browser.element.hasBrand"](elementTarget), false);
+  assert.equal(elementBindings["browser.element.hasBrand"]("not an element"), false);
   const hostileValue = new Proxy(
     {},
     {
@@ -192,7 +209,7 @@ const listener = () => undefined;
       },
     },
   );
-  assert.equal(elementBindings["browser.element.fromAny"](hostileValue), null);
+  assert.equal(elementBindings["browser.element.hasBrand"](hostileValue), false);
 }
 
 assert.equal(
@@ -215,14 +232,10 @@ assert.equal(
   true,
 );
 elementBindings["browser.element.setClassList"](element, "ready selected");
-assert.equal(
-  elementBindings["browser.elementCSSInlineStyle.fromElement"](element),
-  element,
-);
-assert.equal(
-  elementBindings["browser.elementCSSInlineStyle.fromElement"]({}),
-  null,
-);
+// The mixin brand is the native `style` getter of HTML, SVG and MathML
+// elements, so an object that only has a style declaration is rejected.
+assert.equal(elementBindings["browser.elementCSSInlineStyle.hasBrand"](element), false);
+assert.equal(elementBindings["browser.elementCSSInlineStyle.hasBrand"]({}), false);
 const declaration =
   elementBindings["browser.elementCSSInlineStyle.getStyle"](element);
 assert.equal(declaration, element.style);

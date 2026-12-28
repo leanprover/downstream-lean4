@@ -14,6 +14,7 @@ Author: Emilio J. Gallego Arias
 #include "kernel/expr.h"
 #include "resource_abi.h"
 #include "runtime/object.h"
+#include "util/nat.h"
 
 static std::string g_obj_decimal_result;
 
@@ -42,12 +43,12 @@ static lean::object * mk_nat_from_decimal(char const * text, uint32_t len) {
         return nullptr;
     }
     std::string decimal(text, len);
-    lean::mpz value(decimal.c_str());
-    return lean::mk_nat_obj(value);
+    return lean_cstr_to_nat(decimal.c_str());
 }
 
+// Callers pass TextEncoder output, which is always valid UTF-8.
 extern "C" lean::object * vir_obj_string(char const * text, uint32_t len) {
-    return lean_mk_string_from_bytes(text, len);
+    return lean_mk_string_from_bytes_unchecked(text, len);
 }
 
 extern "C" char const * vir_obj_string_data(lean::object * value) {
@@ -220,7 +221,7 @@ extern "C" lean::object * vir_obj_nat(char const * text, uint32_t len) {
 extern "C" char const * vir_obj_nat_decimal(lean::object * value) {
     g_obj_decimal_result = lean_is_scalar(value)
         ? std::to_string(lean_unbox(value))
-        : lean::mpz_value(value).to_string();
+        : lean::nat(value, true).to_std_string();
     return g_obj_decimal_result.c_str();
 }
 
@@ -233,9 +234,14 @@ extern "C" lean::object * vir_obj_int(char const * text, uint32_t len) {
 }
 
 extern "C" char const * vir_obj_int_decimal(lean::object * value) {
-    g_obj_decimal_result = lean_is_scalar(value)
-        ? std::to_string(lean_scalar_to_int(value))
-        : lean::mpz_value(value).to_string();
+    if (lean_is_scalar(value)) {
+        g_obj_decimal_result = std::to_string(lean_scalar_to_int(value));
+    } else {
+        g_obj_decimal_result = lean::nat(lean_nat_abs(value)).to_std_string();
+        if (lean_int_dec_lt(value, lean_box(0))) {
+            g_obj_decimal_result.insert(g_obj_decimal_result.begin(), '-');
+        }
+    }
     return g_obj_decimal_result.c_str();
 }
 

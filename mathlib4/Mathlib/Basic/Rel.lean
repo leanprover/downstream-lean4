@@ -15,7 +15,7 @@ public import Mathlib.Order.SetNotation
 This file provides API to regard relations between `α` and `β` as sets of pairs `Set (α × β)`.
 
 This is in particular useful in the study of uniform spaces, which are topological spaces equipped
-with a *uniformity*, namely a filter of pairs `α × α` whose elements can be viewed as "proximity"
+with a _uniformity_, namely a filter of pairs `α × α` whose elements can be viewed as "proximity"
 relations.
 
 ## Main declarations
@@ -59,15 +59,19 @@ additional expressive power. `SetRel` also provides dedicated relational operati
 notation `○` for composition. (Note that `○` is _not_ function composition `∘`.)
 
 Previously, `SetRel` suffered from the leakage of its definition as
+
 ```
 def SetRel (α β : Type*) := α → β → Prop
 ```
+
 The fact that `SetRel` wasn't an `abbrev` confuses automation.
 But simply making it an `abbrev` would have killed the point of having a separate less see-through
 type to perform relation operations on, so we instead redefined
+
 ```
 abbrev SetRel (α β : Type*) := Set (α × β)
 ```
+
 This extra level of indirection guides automation correctly and prevents (some kinds of) leakage.
 
 Simultaneously, uniform spaces need a theory of relations on a type `α` as elements of
@@ -95,7 +99,7 @@ be considered an implementation detail. -/
 scoped notation:50 a:50 " ~[" R "] " b:50 => (a, b) ∈ R
 
 variable (R) in
-/-- The inverse relation : `R.inv x y ↔ R y x`. Note that this is *not* a groupoid inverse. -/
+/-- The inverse relation : `R.inv x y ↔ R y x`. Note that this is _not_ a groupoid inverse. -/
 def inv (R : SetRel α β) : SetRel β α := Prod.swap ⁻¹' R
 
 @[simp, grind =] lemma mem_inv : b ~[R.inv] a ↔ a ~[R] b := .rfl
@@ -145,9 +149,11 @@ protected def id : SetRel α α := {(a₁, a₂) | a₁ = a₂}
 -- Not simp because `SetRel.inv_eq_self` already proves it
 lemma inv_id : (.id : SetRel α α).inv = .id := by grind
 
-/-- Composition of relation.
+/--
+Composition of relation.
 
-Note that this follows the `CategoryTheory` order of arguments. -/
+Note that this follows the `CategoryTheory` order of arguments.
+-/
 def comp (R : SetRel α β) (S : SetRel β γ) : SetRel α γ := {(a, c) | ∃ b, a ~[R] b ∧ b ~[S] c}
 
 @[inherit_doc] scoped infixl:62 " ○ " => comp
@@ -172,6 +178,12 @@ lemma comp_assoc (R : SetRel α β) (S : SetRel β γ) (t : SetRel γ δ) :
 
 @[simp] lemma univ_comp (S : SetRel β γ) :
     (.univ : SetRel α β) ○ S = {(_b, c) : α × γ | c ∈ S.cod} := by grind
+
+lemma comp_union (R : SetRel α β) (S S' : SetRel β γ) : R ○ (S ∪ S') = (R ○ S) ∪ (R ○ S') := by
+  grind
+
+lemma union_comp (R R' : SetRel α β) (S : SetRel β γ) : (R ∪ R') ○ S = (R ○ S) ∪ (R' ○ S) := by
+  grind
 
 lemma comp_iUnion (R : SetRel α β) (S : ι → SetRel β γ) : R ○ ⋃ i, S i = ⋃ i, R ○ S i := by
   grind [Set.mem_iUnion]
@@ -321,7 +333,7 @@ lemma image_eq_biUnion : R.image s = ⋃ x ∈ s, {y | x ~[R] y} := by grind [Se
 lemma preimage_eq_biUnion : R.preimage t = ⋃ y ∈ t, {x | x ~[R] y} := by grind [Set.mem_iUnion]
 
 variable (R t) in
-/-- Core of a set `S : Set β` w.R.t `R : SetRel α β` is the set of `x : α` that are related *only*
+/-- Core of a set `S : Set β` w.R.t `R : SetRel α β` is the set of `x : α` that are related _only_
 to elements of `S`. Other generalization of `Function.preimage`. -/
 def core : Set α := {a | ∀ ⦃b⦄, a ~[R] b → b ∈ t}
 
@@ -387,7 +399,7 @@ protected lemma refl [R.IsRefl] (a : α) : a ~[R] a := refl_of (· ~[R] ·) a
 variable (R) in
 protected lemma rfl [R.IsRefl] : a ~[R] a := R.refl a
 
-lemma id_subset [R.IsRefl] : .id ⊆ R := by rintro ⟨_, _⟩ rfl; exact R.rfl
+lemma id_subset [R.IsRefl] : .id ⊆ R := by rintro ⟨-, -⟩ rfl; exact R.rfl
 
 lemma id_subset_iff : .id ⊆ R ↔ R.IsRefl where
   mp h := ⟨fun _ ↦ h rfl⟩
@@ -456,28 +468,28 @@ variable (R) in
 @[simp] lemma inv_eq_self [R.IsSymm] : R.inv = R := by ext; exact R.comm
 
 lemma inv_eq_self_iff : R.inv = R ↔ R.IsSymm where
-  mp hR := ⟨fun a b hab ↦ by rwa [← hR]⟩
+  mp hR := ⟨fun {a b} hab ↦ by rwa [← hR]⟩
   mpr _ := inv_eq_self _
 
 instance [R.IsSymm] : R.inv.IsSymm := by simpa
 
-instance isSymm_empty : (∅ : SetRel α α).IsSymm where symm _ _ := by simp
-instance isSymm_univ : SetRel.IsSymm (Set.univ : SetRel α α) where symm _ _ := by simp
+instance isSymm_empty : (∅ : SetRel α α).IsSymm where symm := by simp
+instance isSymm_univ : SetRel.IsSymm (Set.univ : SetRel α α) where symm := by simp
 
 instance isSymm_inter [R₁.IsSymm] [R₂.IsSymm] : (R₁ ∩ R₂).IsSymm where
-  symm _ _ := .imp R₁.symm R₂.symm
+  symm := .imp R₁.symm R₂.symm
 
 protected lemma IsSymm.sInter {ℛ : Set <| SetRel α α} (hℛ : ∀ R ∈ ℛ, R.IsSymm) :
     SetRel.IsSymm (⋂₀ ℛ) where
-  symm _a _b hab R hR := (hℛ R hR).symm _ _ <| hab R hR
+  symm hab R hR := (hℛ R hR).symm <| hab R hR
 
 instance isSymm_iInter {R : ι → SetRel α α} [∀ i, (R i).IsSymm] :
     SetRel.IsSymm (⋂ i, R i) := .sInter <| by simpa
 
-instance isSymm_id : (SetRel.id : SetRel α α).IsSymm where symm _ _ := .symm
+instance isSymm_id : (SetRel.id : SetRel α α).IsSymm where symm := .symm
 
 instance isSymm_preimage {f : β → α} [R.IsSymm] : SetRel.IsSymm (Prod.map f f ⁻¹' R) where
-  symm _ _ := R.symm
+  symm := R.symm
 
 instance isSymm_image {f : α → β} [R.IsSymm] : SetRel.IsSymm (Prod.map f f '' R) where
   symm := by
@@ -487,7 +499,7 @@ instance isSymm_image {f : α → β} [R.IsSymm] : SetRel.IsSymm (Prod.map f f '
     exact ⟨_, _, R.symm ha, rfl, rfl⟩
 
 instance isSymm_comp_inv : (R ○ R.inv).IsSymm where
-  symm a c := by rintro ⟨b, hab, hbc⟩; exact ⟨b, hbc, hab⟩
+  symm {a c} := by rintro ⟨b, hab, hbc⟩; exact ⟨b, hbc, hab⟩
 
 instance isSymm_inv_comp : (R.inv ○ R).IsSymm := isSymm_comp_inv
 
@@ -508,7 +520,7 @@ variable (R) in
 /-- The maximal symmetric relation contained in a given relation. -/
 def symmetrize : SetRel α α := R ∩ R.inv
 
-instance isSymm_symmetrize : R.symmetrize.IsSymm where symm _ _ := .symm
+instance isSymm_symmetrize : R.symmetrize.IsSymm where symm := .symm
 
 lemma symmetrize_subset_self : R.symmetrize ⊆ R := Set.inter_subset_left
 lemma symmetrize_subset_inv : R.symmetrize ⊆ R.inv := Set.inter_subset_right
@@ -630,7 +642,9 @@ theorem preimage_eq_core (f : α → β) (s : Set β) : f ⁻¹' s = (Function.g
 
 end Set
 
-/-- A shorthand for `α → β → Prop`.
+/--
+A shorthand for `α → β → Prop`.
 
-Consider using `SetRel` instead if you want extra API for relations. -/
+Consider using `SetRel` instead if you want extra API for relations.
+-/
 abbrev Rel (α β : Sort*) : Sort _ := α → β → Prop

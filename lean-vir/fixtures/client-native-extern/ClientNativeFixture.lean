@@ -21,6 +21,21 @@ def café (value : UInt32) : UInt32 := value + 30
 @[extern "vir_client_native_increment"]
 def incompatibleIncrement (value extra : UInt32) : UInt32 := value + extra
 
+-- These externs all have the same object-shaped result at the IR level.
+abbrev AppM := Lean.Vir.RuntimeM
+
+@[extern "vir_client_native_action"]
+def runtimeAction (n : UInt32) : AppM UInt32 := pure n
+
+@[extern "vir_client_native_action"]
+def domAction (n : UInt32) : Lean.Vir.Browser.DomM UInt32 := pure n
+
+@[extern "vir_client_native_action"]
+def reactAction (n : UInt32) : Lean.Vir.React.ReactM UInt32 := pure n
+
+@[extern "vir_client_native_action"]
+def ioAction (n : UInt32) : IO UInt32 := pure n
+
 vir_extern_fallback ClientNativeFixture.increment
 vir_extern_fallback ClientNativeFixture.«quoted.dot»
 vir_extern_fallback ClientNativeFixture.«1»

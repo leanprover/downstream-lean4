@@ -24,11 +24,11 @@ once the `Field` class has been defined.
 
 ## Main Definitions
 
-- `Rat.divInt n d` constructs a rational number `q = n / d` from `n d : ℤ`.
+* `Rat.divInt n d` constructs a rational number `q = n / d` from `n d : ℤ`.
 
 ## Notation
 
-- `/.` is infix notation for `Rat.divInt`.
+* `/.` is infix notation for `Rat.divInt`.
 -/
 
 @[expose] public section
@@ -161,9 +161,9 @@ instance addCommGroup : AddCommGroup ℚ where
     rw [Rat.intCast_add, Rat.add_mul, Rat.intCast_one, Rat.one_mul]
     rfl
   zsmul_zero' := Rat.zero_mul
-  zsmul_succ' _ _ := by simp_rw [HSMul.hSMul, SMul.smul]; simp [Rat.add_mul]
+  zsmul_succ' _ _ := by simp_rw [HSMul.hSMul, SMul.sMul]; simp [Rat.add_mul]
   zsmul_neg' _ _ := by
-    simp_rw [HSMul.hSMul, SMul.smul]
+    simp_rw [HSMul.hSMul, SMul.sMul]
     rw [Int.negSucc_eq, Rat.intCast_neg, Rat.neg_mul]; rfl
 
 instance addGroup : AddGroup ℚ := by infer_instance
@@ -274,7 +274,7 @@ end Casts
 
 /--
 A version of `Rat.casesOn` that uses `/` instead of `Rat.mk'`. Use as
-```lean
+```code lean
 cases r with
 | div p q nonzero coprime =>
 ```

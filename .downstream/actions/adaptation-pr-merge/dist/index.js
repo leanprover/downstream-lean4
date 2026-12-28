@@ -25324,19 +25324,21 @@ async function mergeForPr(aPr) {
   await addMergeLabel(aPr);
   return "failed";
 }
-function renderZulipPrList(prs) {
-  return prs.map((pr) => `- PR **${pr.number}**: *[${pr.title}](${pr.html_url})*`).join("\n");
+function renderZulipPrList(prs, icon) {
+  return prs.map(
+    (pr) => `- ${icon} PR **${pr.number}**: *[${pr.title}](${pr.html_url})*`
+  ).join("\n");
 }
 function renderZulipReport(mergedPrs, failedPrs) {
   const sections = [];
   if (mergedPrs.length > 0) {
     sections.push(
-      "The following adaptation PRs were merged automatically:\n\n" + renderZulipPrList(mergedPrs)
+      "The following adaptation PRs were merged automatically:\n\n" + renderZulipPrList(mergedPrs, "\u2705")
     );
   }
   if (failedPrs.length > 0) {
     sections.push(
-      "The following adaptation PRs could not be merged automatically:\n\n" + renderZulipPrList(failedPrs)
+      "The following adaptation PRs could not be merged automatically:\n\n" + renderZulipPrList(failedPrs, "\u{1F7E5}")
     );
   }
   if (sections.length === 0) return "";

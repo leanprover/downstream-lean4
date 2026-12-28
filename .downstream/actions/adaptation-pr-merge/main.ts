@@ -258,9 +258,11 @@ async function mergeForPr(aPr: ListPr): Promise<Outcome> {
   return "failed";
 }
 
-function renderZulipPrList(prs: ListPr[]): string {
+function renderZulipPrList(prs: ListPr[], icon: string): string {
   return prs
-    .map((pr) => `- PR **${pr.number}**: *[${pr.title}](${pr.html_url})*`)
+    .map(
+      (pr) => `- ${icon} PR **${pr.number}**: *[${pr.title}](${pr.html_url})*`,
+    )
     .join("\n");
 }
 
@@ -270,14 +272,14 @@ function renderZulipReport(mergedPrs: ListPr[], failedPrs: ListPr[]): string {
   if (mergedPrs.length > 0) {
     sections.push(
       "The following adaptation PRs were merged automatically:\n\n" +
-        renderZulipPrList(mergedPrs),
+        renderZulipPrList(mergedPrs, "✅"),
     );
   }
 
   if (failedPrs.length > 0) {
     sections.push(
       "The following adaptation PRs could not be merged automatically:\n\n" +
-        renderZulipPrList(failedPrs),
+        renderZulipPrList(failedPrs, "🟥"),
     );
   }
 

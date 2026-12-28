@@ -9,6 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
+import { decodeResourcePack, descriptorContentId } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -23,6 +24,8 @@ await writeFile(
     "export function InteractiveCode() { throw new Error('unexpected smoke component render'); }",
     "export function TaggedText_stripTags() { throw new Error('unexpected smoke tagged text call'); }",
     "export function useClientNotificationEffect() { throw new Error('unexpected smoke notification hook'); }",
+    "export function useServerNotificationEffect() { throw new Error('unexpected smoke server notification hook'); }",
+    "export function useEvent() { throw new Error('unexpected smoke event hook'); }",
     "",
     "export function useRpcSession() {",
     "  return { call() { throw new Error('unexpected smoke RPC call through React hook'); } };",
@@ -30,32 +33,31 @@ await writeFile(
     "",
   ].join("\n"),
 );
-await writeFile(
-  new URL("infoview-react-dom-stub.mjs", buildDir),
-  "export { createRoot } from 'react-dom/client';\n" +
-    "export function createPortal() { throw new Error('unexpected smoke portal render'); }\n",
-);
-const widgetSource = await readFile(
-  new URL("build/generated/infoview/vir-infoview-widget.js", repoRoot),
-  "utf8",
-);
-const smokeWidgetSource =
-  widgetSource
-    .replace('from "@leanprover/infoview"', 'from "./infoview-api-stub.mjs"')
-    .replaceAll('from "react-dom"', 'from "./infoview-react-dom-stub.mjs"');
-await writeFile(
-  new URL("vir-infoview-widget-smoke.mjs", buildDir),
-  smokeWidgetSource,
-);
+const pack = await decodeResourcePack(await readFile(
+  new URL(".vir-generated/VirResourceRuntime.virres", repoRoot),
+));
+const widgetEntry = pack.descriptor.fileEntries.find(({ role }) => role === "infoviewWidget");
+assert.ok(widgetEntry, "runtime pack is missing role infoviewWidget");
+const widgetSource = new TextDecoder("utf-8", { fatal: true }).decode(pack.files.get(widgetEntry.path));
+// Keep React and ReactDOM real. A client stub observes root options without a DOM.
+await writeFile(new URL("client.mjs", buildDir),
+  "export function createRoot(container, options) { return { container, options, unmount() {} }; }");
+const widget = new URL("widget.mjs", buildDir);
+await writeFile(widget, widgetSource
+  .replace('from "@leanprover/infoview"', 'from "./infoview-api-stub.mjs"')
+  .replaceAll('"react-dom/client"', '"./client.mjs"'));
 const {
   default: infoviewWidgetComponent,
+  acquireRuntimeWasm,
   decodeBase64Bytes,
   buildIRPackage,
   loadAssetBytes,
   loadRuntimeService,
   loadWasmModule,
+  prepareRuntime,
+  ProgramCreationError,
   validateWidgetComponentEntry,
-} = await import(new URL("vir-infoview-widget-smoke.mjs", buildDir));
+} = await import(widget);
 
 const wasmBytes = await readFile(
   new URL("web/public/vir-upstream.wasm", repoRoot),
@@ -180,12 +182,21 @@ assert.equal(
   irPackageFirstService,
   "identical artifacts reuse a live Infoview runtime",
 );
-assert.equal(
-  typeof irPackageFirstService.runtime.hostState.defaultBindings[
-    "react.root.create"
-  ],
-  "function",
-);
+function checkRoots(service) {
+  const bindings = service.runtime.hostState.defaultBindings;
+  const container = {};
+  const plain = bindings["react.root.create"](container);
+  const prefixed = bindings["react.root.createWithPrefix"](container, "widget-");
+  assert.equal(plain.container, container);
+  assert.equal(plain.options, undefined);
+  assert.equal(prefixed.container, container);
+  assert.deepEqual(prefixed.options, { identifierPrefix: "widget-" });
+  // Minimal react-dom/client stubs that export only createRoot omit react.root.hydrate.
+  assert.equal(Object.hasOwn(bindings, "react.root.hydrate"), false);
+  bindings["react.root.unmount"](plain);
+  bindings["react.root.unmount"](prefixed);
+}
+checkRoots(irPackageFirstService);
 assert.equal(
   Object.hasOwn(
     irPackageFirstService.runtime.hostState.defaultBindings,
@@ -227,6 +238,61 @@ assert.equal(await loadWasmModule(rpcSession, irPackageServiceConfig.wasmPath), 
 assert.equal(assetReadCount, readsBeforeCacheHit + 1, "acquisition identifies the bytes it reads");
 assert.equal(await loadWasmModule(rpcSession, irPackageServiceConfig.wasmPath), firstWasmModule,
   "equal bytes reuse compilation without metadata");
+
+// A custom widget may omit the path. Lean's WidgetProps encodes the default as "".
+const wasmFile = pack.descriptor.fileEntries.find(({ role }) => role === "wasm").path;
+const packedBytes = Buffer.from(pack.files.get(wasmFile));
+const embedded = {
+  contentId: pack.contentId,
+  descriptor: pack.descriptor,
+  wasmBase64: packedBytes.toString("base64"),
+};
+function runtimeSession(reply = embedded) {
+  return { async call(method, params) {
+    assert.equal(method, "Lean.Vir.Infoview.readRuntime");
+    assert.deepEqual(params, {});
+    return reply;
+  } };
+}
+const fromRuntime = await loadWasmModule(runtimeSession());
+assert.equal(await loadWasmModule(runtimeSession(), ""), fromRuntime);
+assert.equal(await loadWasmModule(assetSource(packedBytes), "same.wasm"), fromRuntime);
+for (const value of [false, null]) {
+  await assert.rejects(loadWasmModule(runtimeSession(), value), /wasmPath must be a string/);
+}
+const missingMethod = new Error("method not found");
+const attemptedMethods = [];
+await assert.rejects(loadWasmModule({
+  async call(method) {
+    attemptedMethods.push(method);
+    throw missingMethod;
+  },
+}), {
+  cause: missingMethod,
+  message: /readRuntime failed.*Import Vir\.Infoview and restart the Lean server, or set wasmPath/,
+});
+assert.deepEqual(attemptedMethods, ["Lean.Vir.Infoview.readRuntime"]);
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, contentId: "0".repeat(64) })),
+  /CONTENT_ID_MISMATCH/);
+const damaged = Buffer.from(packedBytes);
+damaged[damaged.length - 1] ^= 1;
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") })),
+  /resource integrity mismatch/, "cached modules must not mask corrupt replies");
+async function rejectManifest(change, expected) {
+  const descriptor = structuredClone(pack.descriptor);
+  change(descriptor);
+  await assert.rejects(loadWasmModule(runtimeSession({
+    ...embedded, descriptor, contentId: await descriptorContentId(descriptor),
+  })), expected);
+}
+await rejectManifest(d => { d.compatibility.virVersion++; }, /unsupported resource runtime compatibility/);
+await rejectManifest(d => {
+  d.kind = "program";
+  d.fileEntries = [{ role: "programSet", path: wasmFile }];
+}, /Expected VIR runtime bundle/);
+await rejectManifest(d => {
+  d.files.find(file => file.path === wasmFile).mediaType = "text/plain";
+}, /Expected VIR Wasm payload/);
 
 function wasmReturning(value) {
   return Uint8Array.of(
@@ -356,6 +422,35 @@ assert.equal(
   true,
   "runtime disposal must be idempotent",
 );
+
+// Another widget module can acquire the verified Wasm and open its own program
+// with this module's loader without duplicating readRuntime/readAsset logic.
+const acquired = await acquireRuntimeWasm({
+  rpcSession: runtimeSession(),
+  expectedRuntimeContentId: pack.contentId,
+});
+assert.equal(acquired.source, "runtime");
+assert.equal(acquired.contentId, pack.contentId);
+assert.equal(Buffer.compare(acquired.wasmBytes, packedBytes), 0);
+const preparation = {
+  wasmBytes: acquired.wasmBytes,
+  runtimeManifest: acquired.runtimeManifest,
+  expectedRuntimeContentId: pack.contentId,
+};
+await assert.rejects(
+  prepareRuntime({ ...preparation, expectedRuntimeContentId: "0".repeat(64) }),
+  (error) => error instanceof ProgramCreationError && error.phase === "integrity",
+);
+const prepared = await prepareRuntime(preparation);
+const hostPackage = await readFile(new URL("web/public/demo-host.irpkg", repoRoot));
+const program = await prepared.createProgram({ irPackageSet: [hostPackage] });
+const displayedService = await loadRuntimeService({ rpcSession, config: irPackageServiceConfig });
+const [addThree] = program.call("HostInterop.callbackResults", 3n);
+assert.equal(addThree(4n), 7n);
+displayedService.runtime.dispose();
+assert.equal(addThree(4n), 7n, "a separate program outlives the displayed widget's runtime");
+program.dispose();
+assert.equal(program.status, "disposed");
 
 runtime.dispose();
 console.log("vir infoview widget smoke ok");

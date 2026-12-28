@@ -174,13 +174,13 @@ test("retirement detaches cells while preserving cleanup failures and finalizer 
     }
     unregister() {}
   };
-  let ObjectRuntime;
+  let objectCoreMethods;
   try {
-    ({ ObjectRuntime } = await import("../../web/src/runtime/object-core.js?finalizer-test"));
+    ({ objectCoreMethods } = await import("../../web/src/runtime/object-core.js?finalizer-test"));
   } finally {
     globalThis.FinalizationRegistry = OriginalRegistry;
   }
-  const runtime = new ObjectRuntime();
+  const runtime = Object.create(objectCoreMethods);
   const state = new VirHostState();
   state.attachRuntime(runtime);
   const native = new Error("native sentinel");
@@ -202,6 +202,61 @@ test("retirement detaches cells while preserving cleanup failures and finalizer 
   assert.throws(() => runtime.makeLeanObjectHandleResource(300, "registration failure"), error =>
     error instanceof AggregateError && error.errors[0].message === "registration sentinel" && error.errors[1] === native);
   assert.equal(state.leanObjectHandleCells.size, 0);
+});
+
+test("fatal provider retirement keeps diagnostics for arbitrary cleanup throws", async () => {
+  const hostileMessage = new Error("message getter ran");
+  const hostileName = new Error("name getter ran");
+  const instanceCheck = new Error("instanceof trap ran");
+  const proxyReads = [];
+  const proxyError = new Proxy(new Error("proxy diagnostic"), {
+    getPrototypeOf() { throw instanceCheck; },
+    get(target, property, receiver) {
+      proxyReads.push(property);
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  const badMessage = new Error("hidden message");
+  Object.defineProperty(badMessage, "message", { get() { throw hostileMessage; } });
+  const badName = new Error("readable message");
+  Object.defineProperty(badName, "name", { get() { throw hostileName; } });
+  const failures = [
+    [Object.create(null), "Error: <unprintable finalizer error>"],
+    [badMessage, "Error: <unprintable finalizer error>"],
+    [badName, "Error: <unprintable finalizer error>"],
+    [proxyError, "Error: proxy diagnostic"],
+  ];
+
+  for (const [cleanupError, expectedMessage] of failures) {
+    let disposals = 0;
+    const hostState = new VirHostState({
+      defaultHostBindings: {
+        [VIR_HOST_DISPOSE]() {
+          disposals++;
+          throw cleanupError;
+        },
+      },
+      ownsDefaultHostBindings: true,
+    });
+    const runtime = new VirRuntime({
+      memory: new WebAssembly.Memory({ initial: 1 }),
+      vir_resource_roots_clear() {},
+    }, { hostState });
+    const primary = new Error("primary runtime fault");
+
+    assert.equal(hostState.retireWithFault(primary), primary);
+    assert.equal(runtime.failure, primary);
+    await Promise.resolve();
+    assert.equal(disposals, 1, "owned bindings retire after the terminal fault");
+
+    assert.throws(() => runtime.dispose(), error => {
+      assert.equal(error.message, expectedMessage);
+      return true;
+    });
+    assert.equal(runtime.failure, primary, "diagnostic recording preserves the first fault");
+    assert.equal(disposals, 1, "the owned provider is disposed once");
+  }
+  assert.deepEqual(proxyReads, ["name", "message"], "formatting avoids instanceof traps");
 });
 
 test("untransferred callback arguments are released even when argv cleanup throws", () => {

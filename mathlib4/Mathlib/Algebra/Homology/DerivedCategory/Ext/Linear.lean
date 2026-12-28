@@ -8,12 +8,6 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 
-import Mathlib.Algebra.Category.ModuleCat.Basic
-import Mathlib.LinearAlgebra.BilinearMap
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Ext-modules in linear categories
 
@@ -37,7 +31,7 @@ section End
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {A G : C} {n : ℕ}
 
 noncomputable instance smulEndRight : SMul (End G) (Ext A G n) where
-  smul r x := x.comp (mk₀ r.asHom) (add_zero n)
+  sMul r x := x.comp (mk₀ r.asHom) (add_zero n)
 
 lemma smul_end_def (r : End G) (x : Ext A G n) : r • x = x.comp (mk₀ r.asHom) (add_zero n) := rfl
 

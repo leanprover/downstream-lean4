@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { runRpcBrowserAcceptance } from "./rpc-browser-harness.mjs";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { describeError } from "./rpc-test-support.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -66,7 +67,7 @@ async function main() {
             namespace: "rpc-shell-test",
           }));
           builder.onLoad({ filter: /.*/, namespace: "rpc-shell-test" }, () => ({
-            contents: `export { DocumentPosition, EditorConnection, EditorContext, InteractiveCode, TaggedText_stripTags, useClientNotificationEffect }
+            contents: `export { DocumentPosition, EditorConnection, EditorContext, InteractiveCode, TaggedText_stripTags, useClientNotificationEffect, useEvent, useServerNotificationEffect }
               from ${JSON.stringify(fileURLToPath(import.meta.resolve("@leanprover/infoview")))};
             export function useRpcSession() { return globalThis.__rpcShell.session; }`,
             loader: "js",
@@ -104,12 +105,15 @@ async function main() {
     ]),
     label: "real-server shell lifetime acceptance",
   });
+  const pack = await decodeResourcePack(await readFile(join(root, ".vir-generated/VirResourceRuntime.virres")));
+  assert.equal(result.runtimeContentId, pack.contentId, "RPC serves the selected runtime pack");
   const sources = {};
   for (const path of [
     "fixtures/runtime/ShellLifetime.lean",
     "fixtures/infoview/RpcBrowserServer.lean",
     "fixtures/infoview/RpcShellLifetimeServer.lean",
     "web/app/vir-infoview-widget.js",
+    "web/app/vir-infoview-wasm.js",
     "web/app/vir-widget-errors.js",
     "tests/infoview/rpc-shell-lifetime-entry.js",
   ])

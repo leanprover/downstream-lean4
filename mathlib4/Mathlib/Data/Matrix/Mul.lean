@@ -78,7 +78,7 @@ This is available in bundled forms as:
 def dotProduct [Mul α] [AddCommMonoid α] (v w : m → α) : α :=
   ∑ i, v i * w i
 
-/- The precedence of 72 comes immediately after ` • ` for `SMul.smul`,
+/- The precedence of 72 comes immediately after ` • ` for `SMul.sMul`,
 so that `r₁ • a ⬝ᵥ r₂ • b` is parsed as `(r₁ • a) ⬝ᵥ (r₂ • b)` here. -/
 @[inherit_doc]
 infixl:72 " ⬝ᵥ " => dotProduct
@@ -639,11 +639,13 @@ open Matrix
 
 namespace Matrix
 
-/-- For two vectors `w` and `v`, `vecMulVec w v i j` is defined to be `w i * v j`.
+/--
+For two vectors `w` and `v`, `vecMulVec w v i j` is defined to be `w i * v j`.
 Put another way, `vecMulVec w v` is exactly `replicateCol ι w * replicateRow ι v` for
 `Unique ι`; see `vecMulVec_eq`.
 
-This is available in a bundled form as `vecMulVecBilin`. -/
+This is available in a bundled form as `vecMulVecBilin`.
+-/
 def vecMulVec [Mul α] (w : m → α) (v : n → α) : Matrix m n α :=
   of fun x y => w x * v y
 

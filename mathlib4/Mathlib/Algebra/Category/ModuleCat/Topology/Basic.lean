@@ -19,11 +19,11 @@ it has all limits and colimits.
 
 We also provide various adjunctions:
 
-- `TopModuleCat.withModuleTopologyAdj`:
+* `TopModuleCat.withModuleTopologyAdj`:
   equipping the module topology is left adjoint to the forgetful functor into `ModuleCat R`.
-- `TopModuleCat.indiscreteAdj`:
+* `TopModuleCat.indiscreteAdj`:
   equipping the indiscrete topology is right adjoint to the forgetful functor into `ModuleCat R`.
-- `TopModuleCat.freeAdj`:
+* `TopModuleCat.freeAdj`:
   the free-forgetful adjunction between `TopModuleCat R` and `TopCat`.
 
 ## TODO
@@ -164,7 +164,7 @@ section CommRing
 variable {S : Type*} [CommRing S] [TopologicalSpace S]
 
 instance {X Y : TopModuleCat S} : SMul S (X ⟶ Y) where
-  smul r f := ofHom (r • f.hom)
+  sMul r f := ofHom (r • f.hom)
 
 instance {X Y : TopModuleCat S} : Module S (X ⟶ Y) := fast_instance%
   { homEquiv (Y := Y) with map_add' _ _ := rfl : (X ⟶ Y) ≃+ (X →L[S] Y) }.module S

@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import { requireInterfaceEffect, formatInterfaceEffectPrefix } from "./interface-effects.js";
 
-const primitiveTags = new Set(["nat", "int", "string", "byteArray", "unsigned", "float"]);
+const primitiveTags = new Set(["nat", "int", "string", "byteArray", "floatArray", "unsigned", "float"]);
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const fail = (label, message) => { throw new Error(`${label} ${message}`); };
 const uint = (value, label) => {
@@ -52,14 +52,23 @@ function validateNative(native, owners, label) {
   if (tag === "resource" && !["value", "promise", "leanRef", "any"].includes(metadata?.jsKind))
     fail(`${label}.metadata.jsKind`, "must be value, promise, leanRef, or any");
   if (metadata === undefined) return;
-  object(metadata, ["declaration", "jsKind", "constructors", "arrayElement", "signature", "adapter"], `${label}.metadata`);
+  object(metadata, ["declaration", "jsKind", "constructors", "arrayElement", "signature", "adapter", "jsonOperations"], `${label}.metadata`);
   if (tag !== "resource" && metadata.jsKind !== undefined)
     fail(`${label}.metadata.jsKind`, "requires a JavaScript resource type");
   if (metadata.declaration !== undefined) string(metadata.declaration, `${label}.metadata.declaration`);
-  if (tag !== "leanObject" && ["constructors", "arrayElement", "signature", "adapter"].some(key => metadata[key] !== undefined))
+  const storageForms = ["constructors", "arrayElement", "signature", "adapter", "jsonOperations"].filter(key => metadata[key] !== undefined);
+  if (tag !== "leanObject" && storageForms.length !== 0)
     fail(`${label}.metadata`, "requires a Lean-object type");
-  const storageForms = ["constructors", "arrayElement", "signature", "adapter"].filter(key => metadata[key] !== undefined);
   if (storageForms.length > 1) fail(`${label}.metadata`, "has conflicting storage facts");
+  if (metadata.jsonOperations !== undefined) {
+    const at = `${label}.metadata.jsonOperations`;
+    const keys = ["object", "entries"];
+    object(metadata.jsonOperations, keys, at);
+    if (metadata.declaration !== "Lean.Json") fail(at, "requires Lean.Json metadata");
+    for (const key of keys) string(metadata.jsonOperations[key], `${at}.${key}`);
+    if (new Set(Object.values(metadata.jsonOperations)).size !== keys.length)
+      fail(at, "requires distinct codec operations");
+  }
   if (metadata.arrayElement !== undefined) validateNative(metadata.arrayElement, owners, `${label}.metadata.arrayElement`);
   if (metadata.adapter !== undefined) {
     const adapter = metadata.adapter, at = `${label}.metadata.adapter`;
@@ -161,7 +170,7 @@ function validateView(native, view, label) {
     object(view, ["tag"], label);
     if (tag === "nat" || tag === "int") requireTag(["bigint"]);
     else if (tag === "unsigned") requireTag(native.type.width === 64 ? ["bigint"] : ["number"]);
-    else requireTag([{ string: "string", byteArray: "bytes", float: "number" }[tag]]);
+    else requireTag([{ string: "string", byteArray: "bytes", floatArray: "float64Array", float: "number" }[tag]]);
     return;
   }
   if (tag === "resource") { object(view, ["tag"], label); requireTag(["jsReference"]); return; }
@@ -176,6 +185,10 @@ function validateView(native, view, label) {
     case "expr":
       object(view, ["tag"], label);
       if (metadata?.declaration !== "Lean.Expr") fail(label, "requires Lean.Expr metadata");
+      return;
+    case "json":
+      object(view, ["tag"], label);
+      if (metadata?.jsonOperations === undefined) fail(label, "requires Lean.Json codec operations");
       return;
     case "function": {
       object(view, ["tag", "args", "result"], label);
@@ -319,5 +332,5 @@ export function formatBoundaryInterface({ native, value }) {
   const type = native.type;
   return type.tag === "unsigned" ? (type.width === "usize" ? "USize" : `UInt${type.width}`)
     : type.tag === "float" ? (type.width === 32 ? "Float32" : "Float")
-    : ({ nat: "Nat", int: "Int", string: "String", byteArray: "ByteArray", leanObject: "LeanObject", resource: "Resource" }[type.tag]);
+    : ({ nat: "Nat", int: "Int", string: "String", byteArray: "ByteArray", floatArray: "FloatArray", leanObject: "LeanObject", resource: "Resource" }[type.tag]);
 }

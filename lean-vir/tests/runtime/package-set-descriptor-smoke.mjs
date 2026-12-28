@@ -21,6 +21,7 @@ import {
   packageTargetModeLabel,
   validatePackageTargets,
 } from "../../web/src/runtime/package-targets.js";
+import { validateIrPackageSetMembers } from "../../web/src/runtime/ir-package.js";
 import { readRuntimeArtifacts } from "./shared.mjs";
 
 const encoder = new TextEncoder();
@@ -393,8 +394,8 @@ for (const inputKind of ["fetched", "bytes"]) {
   }
 }
 
-// One member validation plus the effective manifest returned by the backend.
-// Counting actual JSON parses catches duplicate decoding across those layers.
+// An owned snapshot should parse each manifest just once. The backend still
+// has to agree byte for byte and independently check the binary call tables.
 const parse = JSON.parse;
 let manifestParses = 0;
 let countedRuntime;
@@ -411,7 +412,37 @@ try {
   JSON.parse = parse;
   countedRuntime?.dispose();
 }
-assert.equal(manifestParses, 2);
+assert.equal(manifestParses, 1);
+
+// Simulate the backend returning different bytes after preparation. In
+// particular, equal lengths must not suffice to skip installed validation.
+const deferred = await createVirRuntimeFactory({ wasmBytes }).createRuntime();
+try {
+  const { bytes, root } = validateIrPackageSetMembers([defaultPackageBytes]);
+  const api = deferred.exports;
+  const manifestPtr = api.vir_package_interface_manifest;
+  const validate = api.vir_validate_package_contract;
+  let contracts = 0;
+  api.vir_validate_package_contract = (...args) => { contracts++; return validate(...args); };
+  api.vir_package_interface_manifest = () => {
+    const ptr = manifestPtr();
+    new Uint8Array(api.memory.buffer)[(ptr >>> 0) + root.length - 1] ^= 1;
+    return ptr;
+  };
+  assert.throws(() => deferred.installIrPackageSetBytes(bytes, null, root),
+    /installed IR package manifest does not match preflight/);
+  assert.equal(contracts, 0);
+  assert.equal(deferred.packageDeclCount(), 0);
+  assert.equal(deferred.hostState.manifest, null);
+  api.vir_package_interface_manifest = manifestPtr;
+  deferred.installIrPackageSetBytes(bytes, null, root);
+  assert.equal(contracts, 1);
+  assert.equal(deferred.interfaceManifest, root.manifest);
+  assert.ok(Object.isFrozen(root.manifest.exports[0]));
+  assert.equal(deferred.call("fib", 12), 144n);
+} finally {
+  deferred.dispose();
+}
 
 console.log("IR package-set descriptor smoke ok");
 

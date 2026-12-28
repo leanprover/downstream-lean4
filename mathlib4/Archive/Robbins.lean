@@ -73,7 +73,7 @@ def smul : ℕ → α → α
   | 1, a => a
   | k + 2, a => smul (k + 1) a + a
 
-instance : SMul ℕ α where smul := smul
+instance : SMul ℕ α where sMul := smul
 
 private lemma smul1 : 1 • a = a := rfl
 private lemma smul2 : 2 • a = a + a := rfl
@@ -177,7 +177,7 @@ lemma mann_54 : -(-(q a + -(3 • a) + b) + -(a + b)) = b := by
   conv_rhs => rw [← robbins b (q a + -(3 • a)), mann_53]
   ac_rfl
 
-/-- **Winker's first condition**,
+/-- *Winker's first condition*,
 proved in 1997 by the automated theorem prover EQP to be derivable in Robbins algebras. -/
 theorem winker : ∃ x y : α, x + y = y := by
   refine ⟨q default, 2 • default, ?_⟩

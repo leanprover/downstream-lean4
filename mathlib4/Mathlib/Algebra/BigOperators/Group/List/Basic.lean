@@ -16,10 +16,6 @@ public import Mathlib.Data.List.TakeDrop
 public import Mathlib.Order.Basic
 
 import Mathlib.Algebra.Divisibility.Basic
-import Mathlib.Algebra.Group.Commute.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Sums and products from lists
@@ -80,10 +76,7 @@ theorem prod_map_hom (L : List ι) (f : ι → M) {G : Type*} [FunLike G M N] [M
     (g : G) :
     (L.map (g ∘ f)).prod = g (L.map f).prod := by rw [← prod_hom, map_map]
 
-@[to_additive (attr := simp)]
-theorem prod_take_mul_prod_drop (L : List M) (i : ℕ) :
-    (L.take i).prod * (L.drop i).prod = L.prod := by
-  simp [← prod_append]
+attribute [to_additive existing] prod_take_mul_prod_drop
 
 @[to_additive (attr := simp)]
 theorem prod_take_succ (L : List M) (i : ℕ) (p : i < L.length) :
@@ -304,7 +297,7 @@ lemma eq_of_prod_take_eq [LeftCancelMonoid M] {L L' : List M} (h : L.length = L'
   refine ext_get h fun i h₁ h₂ => ?_
   have : (L.take (i + 1)).prod = (L'.take (i + 1)).prod := h' _ (Nat.succ_le_of_lt h₁)
   rw [prod_take_succ L i h₁, prod_take_succ L' i h₂, h' i (Nat.le_of_lt h₁)] at this
-  convert mul_left_cancel this
+  exact mul_left_cancel this
 
 section Group
 
@@ -400,7 +393,7 @@ theorem headI_add_tail_sum (L : List ℕ) : L.headI + L.tail.sum = L.sum := by
 
 /-- This relies on `default ℕ = 0`. -/
 theorem headI_le_sum (L : List ℕ) : L.headI ≤ L.sum :=
-  Nat.le.intro (headI_add_tail_sum L)
+  Nat.le_of_add_eq (headI_add_tail_sum L)
 
 /-- This relies on `default ℕ = 0`. -/
 theorem tail_sum (L : List ℕ) : L.tail.sum = L.sum - L.headI := by

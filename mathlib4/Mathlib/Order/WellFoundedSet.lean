@@ -45,8 +45,8 @@ This file introduces versions of `WellFounded` and `WellQuasiOrdered` for sets.
 
 ## References
 
-* [Higman, *Ordering by Divisibility in Abstract Algebras*][Higman52]
-* [Nash-Williams, *On Well-Quasi-Ordering Finite Trees*][Nash-Williams63]
+* {cite "Higman52"}[Higman, _Ordering by Divisibility in Abstract Algebras_]
+* {cite "Nash-Williams63"}[Nash-Williams, _On Well-Quasi-Ordering Finite Trees_]
 -/
 
 @[expose] public section
@@ -78,35 +78,19 @@ section AnyRel
 variable {f : β → α} {s t : Set α} {x y : α}
 
 theorem wellFoundedOn_iff :
-    s.WellFoundedOn r ↔ WellFounded fun a b : α => r a b ∧ a ∈ s ∧ b ∈ s := by
-  have f : RelEmbedding (Subrel r (· ∈ s)) fun a b : α => r a b ∧ a ∈ s ∧ b ∈ s :=
-    ⟨⟨(↑), Subtype.coe_injective⟩, by simp⟩
-  refine ⟨fun h => ?_, f.wellFounded⟩
-  rw [WellFounded.wellFounded_iff_has_min]
-  intro t ht
-  by_cases hst : (s ∩ t).Nonempty
-  · rw [← Subtype.preimage_coe_nonempty] at hst
-    rcases h.has_min (Subtype.val ⁻¹' t) hst with ⟨⟨m, ms⟩, mt, hm⟩
-    exact ⟨m, mt, fun x xt ⟨xm, xs, _⟩ => hm ⟨x, xs⟩ xt xm⟩
-  · rcases ht with ⟨m, mt⟩
-    exact ⟨m, mt, fun x _ ⟨_, _, ms⟩ => hst ⟨m, ⟨ms, mt⟩⟩⟩
+    s.WellFoundedOn r ↔ WellFounded fun a b : α => r a b ∧ a ∈ s ∧ b ∈ s :=
+  WellFounded.subtype_iff
 
 @[simp]
 theorem wellFoundedOn_univ : (univ : Set α).WellFoundedOn r ↔ WellFounded r := by
   simp [wellFoundedOn_iff]
 
 theorem _root_.WellFounded.wellFoundedOn : WellFounded r → s.WellFoundedOn r :=
-  InvImage.wf _
+  WellFounded.invImage _
 
 @[simp]
-theorem wellFoundedOn_range : (range f).WellFoundedOn r ↔ WellFounded (r on f) := by
-  let f' : β → range f := fun c => ⟨f c, c, rfl⟩
-  refine ⟨fun h => (InvImage.wf f' h).mono fun c c' => id, fun h => ⟨?_⟩⟩
-  rintro ⟨_, c, rfl⟩
-  refine Acc.of_downward_closed f' ?_ _ ?_
-  · rintro _ ⟨_, c', rfl⟩ -
-    exact ⟨c', rfl⟩
-  · exact h.apply _
+theorem wellFoundedOn_range : (range f).WellFoundedOn r ↔ WellFounded (r on f) :=
+  (Set.rangeFactorization_surjective.wellFounded_iff (by simp)).symm
 
 @[simp]
 theorem wellFoundedOn_image {s : Set β} : (f '' s).WellFoundedOn r ↔ s.WellFoundedOn (r on f) := by
@@ -124,11 +108,11 @@ protected theorem induction (hs : s.WellFoundedOn r) (hx : x ∈ s) {P : α → 
 protected theorem mono (h : t.WellFoundedOn r') (hle : r ≤ r') (hst : s ⊆ t) :
     s.WellFoundedOn r := by
   rw [wellFoundedOn_iff] at *
-  exact Subrelation.wf (fun xy => ⟨hle _ _ xy.1, hst xy.2.1, hst xy.2.2⟩) h
+  exact WellFounded.subrelation (fun xy => ⟨hle _ _ xy.1, hst xy.2.1, hst xy.2.2⟩) h
 
 theorem mono' (h : ∀ (a) (_ : a ∈ s) (b) (_ : b ∈ s), r' a b → r a b) :
     s.WellFoundedOn r → s.WellFoundedOn r' :=
-  Subrelation.wf @fun a b => h _ a.property _ b.property
+  WellFounded.subrelation @fun a b => h _ a.property _ b.property
 
 theorem subset (h : t.WellFoundedOn r) (hst : s ⊆ t) : s.WellFoundedOn r :=
   h.mono le_rfl hst
@@ -143,14 +127,14 @@ theorem acc_iff_wellFoundedOn {α} {r : α → α → Prop} {a : α} :
       WellFoundedOn { b | ReflTransGen r b a } r,
       WellFoundedOn { b | TransGen r b a } r] := by
   tfae_have 1 → 2 := by
-    refine fun h => ⟨fun b => InvImage.accessible Subtype.val ?_⟩
+    refine fun h => ⟨fun b => Acc.invImage Subtype.val ?_⟩
     rw [← acc_transGen_iff] at h ⊢
     obtain h' | h' := reflTransGen_iff_eq_or_transGen.1 b.property
     · rwa [h'] at h
     · exact h.inv h'
   tfae_have 2 → 3 := fun h => h.subset fun _ => TransGen.to_reflTransGen
   tfae_have 3 → 1 := by
-    refine fun h => Acc.intro _ (fun b hb => (h.apply ⟨b, .single hb⟩).of_fibration Subtype.val ?_)
+    refine fun h => Acc.intro _ (fun b hb => (h.acc ⟨b, .single hb⟩).of_fibration Subtype.val ?_)
     exact fun ⟨c, hc⟩ d h => ⟨⟨d, .head h hc⟩, h, rfl⟩
   tfae_finish
 
@@ -354,7 +338,7 @@ theorem partiallyWellOrderedOn_iff_finite_antichains [Std.Symm r] :
     · refine (H _ _ h ?_).elim
       rw [hmn]
       exact refl _
-  rintro _ ⟨m, hm, rfl⟩ _ ⟨n, hn, rfl⟩ hmn
+  rintro - ⟨m, hm, rfl⟩ - ⟨n, hn, rfl⟩ hmn
   obtain h | h := (ne_of_apply_ne _ hmn).lt_or_gt
   · exact H _ _ h
   · exact mt symm (H _ _ h)
@@ -384,7 +368,7 @@ protected theorem PartiallyWellOrderedOn.prod {t : Set β} (hs : PartiallyWellOr
   obtain ⟨m, n, hlt, hle⟩ := ht.exists_lt fun n => (hf _).2
   exact ⟨g₁ m, g₁ n, g₁.strictMono hlt, h₁ _ _ hlt.le, hle⟩
 
-/-- A version of **Dickson's lemma** on finite product of well-quasi-ordered sets. See
+/-- A version of *Dickson's lemma* on finite product of well-quasi-ordered sets. See
 `WellQuasiOrdered.pi` when the type `α i` is well-quasi-ordered. -/
 protected theorem PartiallyWellOrderedOn.pi {α : ι → Type*} [Finite ι] {r : ∀ i, α i → α i → Prop}
     [∀ i, IsPreorder (α i) (r i)] {s : ∀ i, Set (α i)}
@@ -449,7 +433,7 @@ protected theorem IsPWO.isWF (h : s.IsPWO) : s.IsWF := by
 nonrec theorem IsPWO.prod {t : Set β} (hs : s.IsPWO) (ht : t.IsPWO) : IsPWO (s ×ˢ t) :=
   hs.prod ht
 
-/-- A version of **Dickson's lemma** on finite product of well-quasi-ordered sets.
+/-- A version of *Dickson's lemma* on finite product of well-quasi-ordered sets.
 See `Pi.wellQuasiOrderedLE` when the type `α i` is `WellQuasiOrderedLE`. -/
 theorem IsPWO.pi {α : ι → Type*} [Finite ι] [∀ i, Preorder (α i)] {s : ∀ i, Set (α i)}
     (hs : ∀ i, (s i).IsPWO) : (Set.univ.pi s).IsPWO :=
@@ -512,7 +496,7 @@ theorem IsPWO.exists_le_minimal {a} (hs : s.IsPWO) (ha : a ∈ s) :
 theorem IsPWO.exists_minimal (h : s.IsPWO) (hs : s.Nonempty) :
     ∃ a, Minimal (· ∈ s) a := by
   rcases hs with ⟨a, ha⟩
-  obtain ⟨b, _, hb⟩ := h.exists_le_minimal ha
+  obtain ⟨b, -, hb⟩ := h.exists_le_minimal ha
   exact ⟨b, hb⟩
 
 theorem IsPWO.exists_minimalFor (f : ι → α) (s : Set ι) (h : (f '' s).IsPWO) (hs : s.Nonempty) :
@@ -558,7 +542,7 @@ protected theorem WellFoundedOn.sdiff_singleton (h : WellFoundedOn s r) (a : α)
 lemma WellFoundedOn.mapsTo {α β : Type*} {r : α → α → Prop} (f : β → α)
     {s : Set α} {t : Set β} (h : MapsTo f t s) (hw : s.WellFoundedOn r) :
     t.WellFoundedOn (r on f) := by
-  exact InvImage.wf (fun x : t ↦ ⟨f x, h x.prop⟩) hw
+  exact WellFounded.invImage (fun x : t ↦ ⟨f x, h x.prop⟩) hw
 
 @[to_dual]
 theorem WellFoundedOn.exists_minimal {α : Type*} [Preorder α] {s : Set α}
@@ -795,7 +779,7 @@ noncomputable def minBadSeqOfBadSeq (r : α → α → Prop) (rk : α → ℕ) (
     have h : ∃ (k : ℕ) (g : ℕ → α), (∀ m, m < n → f m = g m) ∧ IsBadSeq r s g ∧ rk (g n) = k :=
       ⟨_, f, fun _ _ => rfl, hf, rfl⟩
     obtain ⟨h1, h2, h3⟩ := Classical.choose_spec (Nat.find_spec h)
-    refine ⟨Classical.choose (Nat.find_spec h), h1, by convert h2, fun g hg1 hg2 con => ?_⟩
+    refine ⟨Classical.choose (Nat.find_spec h), h1, h2, fun g hg1 hg2 con => ?_⟩
     refine Nat.find_min h ?_ ⟨g, fun m mn => (h1 m mn).trans (hg1 m mn), con, rfl⟩
     rwa [← h3]
 

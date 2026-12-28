@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Tactic.ContinuousFunctionalCalculus
 
-import Mathlib.Algebra.Group.FunLike
-
 /-! # Positive linear maps
 
 This file defines positive linear maps as a linear map that is also an order homomorphism.
@@ -176,7 +174,7 @@ instance : IsAddApply (E₁ →ₚ[R] E₂) where
 protected lemma add_apply (f g : E₁ →ₚ[R] E₂) (x : E₁) : (f + g) x = f x + g x := rfl
 
 instance : SMul ℕ (E₁ →ₚ[R] E₂) where
-  smul n f := .mk (n • f.toLinearMap) fun x y h ↦ by
+  sMul n f := .mk (n • f.toLinearMap) fun x y h ↦ by
     induction n with
     | zero => simp
     | succ n ih => simpa [add_nsmul] using add_le_add ih (OrderHomClass.mono f h)

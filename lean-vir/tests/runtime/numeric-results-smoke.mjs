@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
-import { createPrimitiveRuntimeFactory } from "../../web/src/runtime/primitive-factory.js";
+import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import { assert, manifestEntry, readFile, readRuntimeArtifacts } from "./shared.mjs";
 import { arrayBoundary, primitiveBoundary } from "../support/interface-fixtures.mjs";
 
@@ -28,42 +27,33 @@ const expected = (type, value) =>
     ? Number(value)
     : value;
 
-for (const create of [
-  () => createVirRuntime({ wasmBytes, irPackageSet: [defaultPackageBytes] }),
-  () => createPrimitiveRuntimeFactory({ wasmBytes }).createRuntime({ irPackageSet: [defaultPackageBytes] }),
-]) {
-  const runtime = await create();
-  try {
-    for (const [type, values] of cases) {
-      for (const value of values) {
-        const inputs = [value, value.toString()];
-        if (value >= BigInt(Number.MIN_SAFE_INTEGER) && value <= BigInt(Number.MAX_SAFE_INTEGER))
-          inputs.push(Number(value));
-        for (const input of inputs) {
-          const object = runtime.makeObjectValue(type, input, "number");
-          try {
-            assert.equal(runtime.liftObjectValue(type, object, "number"), expected(type, value));
-          } finally {
-            runtime.exports.vir_obj_dec(object);
-          }
+const runtime = await createVirRuntimeFactory({ wasmBytes }).createRuntime({
+  irPackageSet: [defaultPackageBytes],
+});
+try {
+  for (const [type, values] of cases) {
+    for (const value of values) {
+      const inputs = [value, value.toString()];
+      if (value >= BigInt(Number.MIN_SAFE_INTEGER) && value <= BigInt(Number.MAX_SAFE_INTEGER))
+        inputs.push(Number(value));
+      for (const input of inputs) {
+        const object = runtime.makeObjectValue(type, input, "number");
+        try {
+          assert.equal(runtime.liftObjectValue(type, object, "number"), expected(type, value));
+        } finally {
+          runtime.exports.vir_obj_dec(object);
         }
       }
     }
-    for (const value of cases[0][1])
-      assert.equal(runtime.call("Vir.Fixtures.InterfaceShapes.baseNatBump", value), value + 1n);
-    for (const invalid of [-1n, -1, Number.MAX_SAFE_INTEGER + 1, 1.5, NaN, Infinity])
-      assert.throws(() => runtime.call("Vir.Fixtures.InterfaceShapes.baseNatBump", invalid),
-        /non-negative|safe integer|decimal/);
-    assert.equal(runtime.call("Vir.Fixtures.InterfaceShapes.baseIntNegate", -huge), huge);
-    assert.equal(runtime.call("Vir.Fixtures.InterfaceShapes.baseNatBump", 0), 1n);
-    assert.equal(runtime.failure, null);
-  } finally {
-    runtime.dispose();
   }
-}
-
-const runtime = await createVirRuntime({ wasmBytes, irPackageSet: [defaultPackageBytes] });
-try {
+  for (const value of cases[0][1])
+    assert.equal(runtime.call("Vir.Fixtures.InterfaceShapes.baseNatBump", value), value + 1n);
+  for (const invalid of [-1n, -1, Number.MAX_SAFE_INTEGER + 1, 1.5, NaN, Infinity])
+    assert.throws(() => runtime.call("Vir.Fixtures.InterfaceShapes.baseNatBump", invalid),
+      /non-negative|safe integer|decimal/);
+  assert.equal(runtime.call("Vir.Fixtures.InterfaceShapes.baseIntNegate", -huge), huge);
+  assert.equal(runtime.call("Vir.Fixtures.InterfaceShapes.baseNatBump", 0), 1n);
+  assert.equal(runtime.failure, null);
   const listTemplate = manifestEntry(runtime.interfaceManifest, "Vir.Fixtures.InterfaceShapes.listUInt32Sum").args[0].type;
   for (const [type, values] of cases) {
     for (const sequence of [

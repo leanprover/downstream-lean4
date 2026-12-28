@@ -12,6 +12,7 @@ Author: Emilio J. Gallego Arias
 #include "package_ir_builders.h"
 #include "runtime/name_identity.h"
 #include "runtime/name_utils.h"
+#include "runtime/exception.h"
 #include "runtime/io_error.h"
 #include "runtime/native_symbol_lookup.h"
 
@@ -35,6 +36,8 @@ using host_dispatch_decls = std::array<object_ref, max_host_import_arity + 1>;
 enum class package_phase { idle, appending, prepared, initializing, ready, failed, retired };
 
 struct package_state {
+    // Declaration slices borrow this storage until the interpreter is reset.
+    std::vector<std::unique_ptr<package_ir_storage>> members;
     // Reuse the decoder's owned records and cleanup for the aggregate package.
     decoded_ir_package records;
     std::unique_ptr<name_hash_map<uint32_t>> decl_index;
@@ -43,7 +46,6 @@ struct package_state {
     std::vector<uint32_t> call_decl_indices;
     host_dispatch_decls dispatchers;
     package_phase phase = package_phase::idle;
-    size_t member_count = 0;
     std::string last_error;
 
     void clear() {
@@ -56,7 +58,7 @@ struct package_state {
         call_decl_indices.clear();
         dispatchers = {};
         records.clear();
-        member_count = 0;
+        members.clear();
         phase = package_phase::idle;
     }
 };
@@ -116,6 +118,15 @@ static decl_entry const * find_indexed_decl(
     return &g_package.records.entries[found->second];
 }
 
+static object * lookup_ir_decl(decl_entry const * entry) {
+    if (entry == nullptr) return nullptr;
+    std::string error;
+    if (auto decl = materialize_ir_decl(*entry, error)) return decl;
+    // Do not turn malformed IR into a miss that can reach the native resolver.
+    // The existing interpreter exception path retires a Wasm instance.
+    throw exception("invalid IR declaration `" + lean_name_string(entry->name.raw()) + "`: " + error);
+}
+
 static bool build_call_table() {
     std::vector<uint32_t> indices;
     indices.reserve(g_package.records.export_summaries.size());
@@ -140,14 +151,33 @@ static bool build_call_table() {
     return true;
 }
 
-static bool install_host_import_wrappers() {
+static nat select_host_dispatch_base() {
+    // Find a free block without narrowing any package Name numeral. After a
+    // collision, the next possible start is immediately after that name.
+    nat base(1ULL << 32);
+    for (size_t arity = 0; arity <= max_host_import_arity;) {
+        nat candidate = base + nat(arity);
+        name n(name(), candidate);
+        if (g_package.decl_index->find(n) != g_package.decl_index->end() ||
+            g_package.boxed_decl_index->find(n) != g_package.boxed_decl_index->end()) {
+            base = candidate + nat(1);
+            arity = 0;
+        } else {
+            ++arity;
+        }
+    }
+    return base;
+}
+
+static bool install_host_import_wrappers(host_dispatch_decls & dispatchers) {
     using namespace package_ir;
-    host_dispatch_decls dispatchers;
+    if (g_package.records.host_imports.empty()) return true;
+    nat base = select_host_dispatch_base();
     std::vector<std::pair<uint32_t, object_ref>> wrappers;
     wrappers.reserve(g_package.records.host_imports.size());
     for (size_t slot = 0; slot < g_package.records.host_imports.size(); ++slot) {
         host_import_entry const & host = g_package.records.host_imports[slot];
-        uint32_t world_args = host.is_io ? 1 : 0;
+        uint32_t world_args = host.effect != call_effect::pure ? 1 : 0;
         if (host.erased_prefix_args > host.arity || host.arity - host.erased_prefix_args < world_args) {
             g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has invalid erased-prefix/world argument counts";
@@ -173,7 +203,7 @@ static bool install_host_import_wrappers() {
         }
         auto & dispatcher = dispatchers[arity];
         if (lean_is_scalar(dispatcher.raw())) {
-            dispatcher = mk_host_dispatch_decl(mk_host_dispatch_name(arity), arity);
+            dispatcher = mk_host_dispatch_decl(name(name(), base + nat(arity)), arity);
         }
         auto const & decl = g_package.records.entries[found->second];
         if (lean_array_size(lean_ctor_get(decl.decl.raw(), 1)) != host.arity) {
@@ -182,7 +212,7 @@ static bool install_host_import_wrappers() {
             return false;
         }
         object_ref wrapper = mk_host_import_wrapper(decl.decl, dispatcher, static_cast<uint32_t>(slot),
-            host.erased_prefix_args, arity, host.is_io);
+            host.erased_prefix_args, arity, host.effect != call_effect::pure);
         if (lean_is_scalar(wrapper.raw())) {
             g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has unsupported external IR types";
@@ -195,7 +225,6 @@ static bool install_host_import_wrappers() {
         decl.decl = std::move(wrapper);
         decl.is_extern = false;
     }
-    g_package.dispatchers = std::move(dispatchers);
     return true;
 }
 
@@ -223,13 +252,6 @@ static bool validate_named_entries(
 }
 
 static bool validate_decoded_package(decoded_ir_package const & decoded) {
-    if (g_package.member_count != 0 && decoded.format_version != g_package.records.format_version) {
-        g_package.last_error =
-            "IR package set mixes format versions " + std::to_string(g_package.records.format_version) +
-            " and " + std::to_string(decoded.format_version);
-        return false;
-    }
-
     if (!validate_named_entries(g_package.records.entries, decoded.entries, "IR declaration") ||
         !validate_named_entries(g_package.records.init_entries, decoded.init_entries, "initializer global") ||
         !validate_named_entries(g_package.records.host_imports, decoded.host_imports, "JavaScript host import") ||
@@ -258,12 +280,12 @@ static bool append_decoded_package(decoded_ir_package & decoded) {
         return false;
     }
 
+    g_package.members.push_back(std::move(decoded.storage));
     append_owned_entries(g_package.records.entries, decoded.entries);
     append_owned_entries(g_package.records.init_entries, decoded.init_entries);
     append_owned_entries(g_package.records.host_imports, decoded.host_imports);
     append_owned_entries(g_package.records.export_summaries, decoded.export_summaries);
     g_package.records.interface_manifest = std::move(decoded.interface_manifest);
-    ++g_package.member_count;
     g_package.records.format_version = decoded.format_version;
     return true;
 }
@@ -300,7 +322,7 @@ static bool run_init_global(init_global_entry const & entry) {
 
     name global_name(entry.name.raw(), true);
     name init_name(entry.init_name.raw(), true);
-    std::string detail = io_result_error_message(result);
+    std::string detail = io_result_error_message(result, call_effect::io);
     g_package.last_error =
         "initializer failed for `" + lean::name_to_string(global_name) +
         "` via `" + lean::name_to_string(init_name) + "`";
@@ -389,15 +411,17 @@ bool prepare_package_set() {
         g_package.last_error = "IR package set is not open";
         return false;
     }
-    if (g_package.member_count == 0) {
+    if (g_package.members.empty()) {
         g_package.last_error = "IR package set contains no packages";
         return false;
     }
     g_package.phase = package_phase::failed;
-    if (!build_decl_indices() || !install_host_import_wrappers() ||
+    host_dispatch_decls dispatchers;
+    if (!build_decl_indices() || !install_host_import_wrappers(dispatchers) ||
         !validate_extern_implementations() || !build_call_table()) {
         return false;
     }
+    g_package.dispatchers = std::move(dispatchers);
     g_package.phase = package_phase::prepared;
     return true;
 }
@@ -450,11 +474,11 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
         std::string field = "export " + std::to_string(i) + " ";
         std::string entry = r.string();
         uint32_t arg_count = r.u32();
-        bool is_io = r.boolean();
+        auto effect = r.effect();
         bool boxed = r.boolean();
         if (!matches(entry == name_key(lean::name(actual.name.raw(), true)), field + "entry") ||
             !matches(arg_count == actual.arg_count, field + "argument count") ||
-            !matches(is_io == actual.is_io, field + "effect") ||
+            !matches(effect == actual.effect, field + "effect") ||
             !matches(boxed == actual.needs_boxed_wasm32_boundary, field + "boxed boundary")) {
             return false;
         }
@@ -471,12 +495,12 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
         std::string target = r.string();
         uint32_t arity = r.u32();
         uint32_t erased_prefix_args = r.u32();
-        bool is_io = r.boolean();
+        auto effect = r.effect();
         if (!matches(name == name_key(lean::name(actual.name.raw(), true)), field + "name") ||
             !matches(target == actual.target, field + "target") ||
             !matches(arity == actual.arity, field + "arity") ||
             !matches(erased_prefix_args == actual.erased_prefix_args, field + "erased prefix arguments") ||
-            !matches(is_io == actual.is_io, field + "effect")) {
+            !matches(effect == actual.effect, field + "effect")) {
             return false;
         }
     }
@@ -487,18 +511,25 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
     return true;
 }
 
-b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
-    if (auto arity = host_dispatch_arity(name(n, true))) {
-        object * dispatcher = g_package.dispatchers[*arity].raw();
-        return lean_is_scalar(dispatcher) ? nullptr : dispatcher;
+std::optional<size_t> host_dispatch_arity(name const & n) {
+    if (!n.is_numeral() || !n.is_atomic()) return std::nullopt;
+    for (size_t arity = 0; arity < g_package.dispatchers.size(); ++arity) {
+        b_lean_obj_arg dispatcher = g_package.dispatchers[arity].raw();
+        if (!lean_is_scalar(dispatcher) && lean_name_eq(n.raw(), lean_ctor_get(dispatcher, 0))) {
+            return arity;
+        }
     }
-    decl_entry const * entry = find_indexed_decl(g_package.decl_index.get(), n);
-    return entry == nullptr ? nullptr : entry->decl.raw();
+    return std::nullopt;
+}
+
+b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
+    if (auto entry = find_indexed_decl(g_package.decl_index.get(), n)) return lookup_ir_decl(entry);
+    if (auto arity = host_dispatch_arity(name(n, true))) return g_package.dispatchers[*arity].raw();
+    return nullptr;
 }
 
 b_lean_obj_res find_package_boxed_decl(b_lean_obj_arg n) {
-    decl_entry const * entry = find_indexed_decl(g_package.boxed_decl_index.get(), n);
-    return entry == nullptr ? nullptr : entry->decl.raw();
+    return lookup_ir_decl(find_indexed_decl(g_package.boxed_decl_index.get(), n));
 }
 
 b_lean_obj_res find_package_init_name(b_lean_obj_arg n) {
@@ -531,21 +562,18 @@ bool package_call_summary(uint32_t slot, package_call_runtime_summary & out) {
         return false;
     }
     out.arg_count = summary->arg_count;
-    out.is_io = summary->is_io;
+    out.effect = summary->effect;
     return true;
 }
 
-uint32_t host_import_value_arity(uint32_t slot) {
-    if (slot >= g_package.records.host_imports.size()) return UINT32_MAX;
+call_effect host_import_effect(uint32_t slot, size_t value_arity) {
+    // The wrapper was constructed from this record. A different arity has no
+    // valid return layout and indicates a broken interpreter invariant.
+    if (slot >= g_package.records.host_imports.size()) __builtin_trap();
     auto const & host = g_package.records.host_imports[slot];
-    return host.arity - host.erased_prefix_args - (host.is_io ? 1 : 0);
-}
-
-bool host_import_is_io(uint32_t slot) {
-    if (slot >= g_package.records.host_imports.size()) {
-        return false;
-    }
-    return g_package.records.host_imports[slot].is_io;
+    auto world = host.effect == call_effect::pure ? 0u : 1u;
+    if (host.arity - host.erased_prefix_args - world != value_arity) __builtin_trap();
+    return host.effect;
 }
 
 uint32_t package_decl_count() {

@@ -7,9 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Swap
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Elementary row operations
 
@@ -136,8 +133,11 @@ namespace RowEquivalent
 
 /-- The row-equivalence relation as a scoped setoid instance. -/
 scoped instance setoid : Setoid (Matrix m n R) where
-  r := Matrix.RowEquivalent
-  iseqv := ⟨Matrix.RowEquivalent.refl, Matrix.RowEquivalent.symm, Matrix.RowEquivalent.trans⟩
+  Rel := Matrix.RowEquivalent
+  equiv :=
+    { refl := Matrix.RowEquivalent.refl
+      symm := Matrix.RowEquivalent.symm
+      trans := Matrix.RowEquivalent.trans }
 
 end RowEquivalent
 

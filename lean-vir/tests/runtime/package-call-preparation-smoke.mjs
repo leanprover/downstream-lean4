@@ -13,6 +13,7 @@ import {
   readIrPackageInfo,
   replaceIrPackageManifest,
 } from "../../scripts/packages/irpkg-format.mjs";
+import { declarationRecords, editPackageTables, readUleb, replaceSection, sectionBytes, uleb } from "./irpkg-fixture.mjs";
 import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs";
 
 const directory = await mkdtemp(join(tmpdir(), "vir-call-preparation-"));
@@ -44,10 +45,25 @@ public def CallPreparation.wide (value : UInt64) : UInt64 := value
     "CallPreparation.bad";
   renamedManifest.exports.find(entry => entry.entry === "CallPreparation.bad").nameKey =
     "s43616c6c5072657061726174696f6e/s626164/";
+  const names = editPackageTables(bytes);
+  const oldExport = readUleb(names.name("CallPreparation.nat")).value;
+  const newExport = names.name("CallPreparation.bad");
+  const summaries = Uint8Array.from(sectionBytes(bytes, SECTION.EXPORT_SUMMARIES));
+  const summaryCount = readUleb(summaries);
+  let replaced = false;
+  let offset = summaryCount.offset;
+  for (let i = 0; i < summaryCount.value; i++) {
+    const ref = readUleb(summaries, offset);
+    if (ref.value === oldExport) {
+      assert.equal(newExport.length, ref.offset - offset);
+      summaries.set(newExport, offset);
+      replaced = true;
+    }
+    offset = readUleb(summaries, ref.offset + 1).offset + 1;
+  }
+  assert.ok(replaced);
   const missingExport = replaceIrPackageManifest(
-    replaceSectionBytes(bytes, SECTION.EXPORT_SUMMARIES,
-      encodeName("CallPreparation.nat"), encodeName("CallPreparation.bad")),
-    renamedManifest,
+    names.finish(replaceSection(bytes, SECTION.EXPORT_SUMMARIES, summaries)), renamedManifest,
   );
   await test("unbound exports are rejected before finalization", () =>
     assertRejectedBeforeFinish(missingExport,
@@ -55,16 +71,16 @@ public def CallPreparation.wide (value : UInt64) : UInt64 := value
 
   // Keep the 64-bit base and wrapper body intact, but remove the wrapper's
   // association with this export. A base cannot satisfy a boxed boundary.
-  const boxedHeader = Uint8Array.from([
-    ...encodeName("CallPreparation.wide._boxed"), 1,
-    ...encodeName("CallPreparation.wide"),
-  ]);
-  const unrelatedBoxedHeader = Uint8Array.from([
-    ...encodeName("CallPreparation.wide._boxed"), 1,
-    ...encodeName("CallPreparation.lost"),
-  ]);
-  const missingBoxed = replaceSectionBytes(bytes, SECTION.DECLARATIONS,
-    boxedHeader, unrelatedBoxedHeader);
+  const boxedNames = editPackageTables(bytes);
+  const boxedName = readUleb(boxedNames.name("CallPreparation.wide._boxed")).value;
+  const boxedEntry = declarationRecords(bytes).find(entry => entry.name === boxedName);
+  assert.ok(boxedEntry?.boxed);
+  const boxBase = boxedNames.name("CallPreparation.wide");
+  const lostBase = boxedNames.name("CallPreparation.lost");
+  assert.equal(lostBase.length, boxBase.length);
+  const boxedDecls = Uint8Array.from(sectionBytes(bytes, SECTION.DECLARATIONS));
+  boxedDecls.set(lostBase, boxedEntry.boxed.offset - boxBase.length);
+  const missingBoxed = boxedNames.finish(replaceSection(bytes, SECTION.DECLARATIONS, boxedDecls));
   await test("64-bit exports require their boxed declaration before finalization", () =>
     assertRejectedBeforeFinish(missingBoxed,
       /interface export `CallPreparation.wide` requires a boxed IR declaration/));
@@ -99,6 +115,27 @@ public def CallPreparation.wide (value : UInt64) : UInt64 := value
       assertCallable(splitRuntime);
     } finally {
       splitRuntime.dispose();
+    }
+  });
+
+  await test("unused malformed bodies are deferred until an interpreter lookup", async () => {
+    const decls = Uint8Array.from(sectionBytes(bytes, SECTION.DECLARATIONS));
+    const params = readUleb(decls, boxedEntry.payloadOffset);
+    let pos = params.offset;
+    for (let i = 0; i < params.value; i++) pos = readUleb(decls, pos).offset + 2;
+    const bodyStart = pos + 1; // result type precedes body
+    assert.ok(bodyStart < boxedEntry.payloadOffset + boxedEntry.payloadLength);
+    decls[bodyStart] = 0xff;
+    const malformed = replaceSection(bytes, SECTION.DECLARATIONS, decls);
+    const runtime = await factory.createRuntime({ irPackageSet: [malformed] });
+    try {
+      assert.equal(runtime.call("CallPreparation.nat", 42n), 42n);
+      assert.throws(() => runtime.call("CallPreparation.wide", 42n),
+        /invalid IR declaration .*CallPreparation.wide._boxed.*unsupported function body tag 255/);
+      assert.ok(runtime.failure instanceof Error);
+      assert.throws(() => runtime.call("CallPreparation.nat", 42n), /fresh runtime/);
+    } finally {
+      runtime.dispose();
     }
   });
 
@@ -137,41 +174,6 @@ function assertCallable(runtime) {
   assert.equal(runtime.call("CallPreparation.wide", "18446744073709551615"), 18446744073709551615n);
 }
 
-// This fixture uses only string-component names; these helpers edit selected
-// record headers/sections without duplicating the IR body decoder.
-function encodeName(value) {
-  let name = Uint8Array.of(0);
-  for (const part of value.split(".")) {
-    const text = new TextEncoder().encode(part);
-    const length = new Uint8Array(4);
-    new DataView(length.buffer).setUint32(0, text.length, true);
-    name = Uint8Array.from([1, ...name, ...length, ...text]);
-  }
-  return name;
-}
-
-function replaceSectionBytes(input, kind, before, after) {
-  assert.equal(before.length, after.length);
-  const section = readIrPackageInfo(input).package.sections.find(s => s.kind === kind);
-  const bytes = Buffer.from(input);
-  const contents = bytes.subarray(section.offset, section.offset + section.byteLength);
-  const offset = contents.indexOf(before);
-  assert.ok(offset >= 0, "fixture record header must exist");
-  assert.equal(contents.indexOf(before, offset + 1), -1, "fixture record header must be unique");
-  contents.set(after, offset);
-  return bytes;
-}
-
 function emptySection(input, kind) {
-  const bytes = Uint8Array.from(input);
-  const view = new DataView(bytes.buffer);
-  const sections = readIrPackageInfo(bytes).package.sections;
-  const index = sections.findIndex(section => section.kind === kind);
-  const section = sections[index];
-  const declarationCountOffset = 4 + view.getUint32(0, true) + 4;
-  const directoryEntry = declarationCountOffset + 8 + 12 * index;
-  assert.equal(view.getUint32(directoryEntry, true), kind);
-  view.setUint32(directoryEntry + 8, kind === SECTION.DECLARATIONS ? 0 : 4, true);
-  view.setUint32(kind === SECTION.DECLARATIONS ? declarationCountOffset : section.offset, 0, true);
-  return bytes;
+  return replaceSection(input, kind, kind === SECTION.DECLARATIONS ? [] : uleb(0));
 }

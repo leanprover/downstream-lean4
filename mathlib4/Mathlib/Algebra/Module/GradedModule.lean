@@ -9,9 +9,6 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Graded Module
 
@@ -85,7 +82,7 @@ open GradedMonoid DirectSum
 
 instance [DecidableEq ιA] [DecidableEq ιB] [GMonoid A] [Gmodule A M] :
     SMul (⨁ i, A i) (⨁ i, M i) where
-  smul x y := smulAddMonoidHom A M x y
+  sMul x y := smulAddMonoidHom A M x y
 
 @[simp]
 theorem smul_def [DecidableEq ιA] [DecidableEq ιB] [GMonoid A] [Gmodule A M]
@@ -143,8 +140,8 @@ instance module [DecidableEq ιA] [DecidableEq ιB] [GSemiring A] [Gmodule A M] 
   mul_smul := by exact mul_smul' _ _
   smul_add r := (smulAddMonoidHom A M r).map_add
   smul_zero r := (smulAddMonoidHom A M r).map_zero
-  add_smul r s x := by simp only [smul_def, map_add, AddMonoidHom.add_apply]
-  zero_smul x := by simp only [smul_def, map_zero, AddMonoidHom.zero_apply]
+  add_smul r s x := by simp
+  zero_smul x := by simp
 
 end
 
@@ -202,7 +199,7 @@ turns `⨁ i, 𝓜 i` into an `A`-module
 @[instance_reducible]
 def isModule : Module A (⨁ i, 𝓜 i) :=
   { Module.compHom _ (DirectSum.decomposeRingEquiv 𝓐 : A ≃+* ⨁ i, 𝓐 i).toRingHom with
-    smul := fun a b => DirectSum.decompose 𝓐 a • b }
+    sMul := fun a b => DirectSum.decompose 𝓐 a • b }
 
 /-- `⨁ i, 𝓜 i` and `M` are isomorphic as `A`-modules.
 "The internal version" and "the external version" are isomorphism as `A`-modules.

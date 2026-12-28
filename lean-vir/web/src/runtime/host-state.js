@@ -9,6 +9,8 @@ import {
   beginHostCallTransaction,
   commitHostCallTransaction,
   disposeHostBindings,
+  isPromiseLike,
+  observeUnexpectedPromise,
 } from "../host-boundary.js";
 import {
   asError,
@@ -17,10 +19,29 @@ import {
   throwWithCleanup,
 } from "./cleanup.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
+import { isValueConversionError, takeValueConversionError } from "./primitive-value-normalizers.js";
 import { formatBoundaryInterface, isImmediateHostScalar } from "./value-interfaces.js";
 
 const MAX_FINALIZER_ERRORS = 16;
 const MAX_FINALIZER_ERROR_MESSAGE_LENGTH = 2048;
+const UNPRINTABLE_FINALIZER_ERROR = "Error: <unprintable finalizer error>";
+
+function formatFinalizerError(error) {
+  let name = "Error";
+  let message;
+  try {
+    if (error !== null && (typeof error === "object" || typeof error === "function")) {
+      const candidateName = error.name;
+      if (typeof candidateName === "string" && candidateName !== "") name = candidateName;
+      const candidateMessage = error.message;
+      if (typeof candidateMessage === "string") message = candidateMessage;
+    }
+    if (message === undefined) message = String(error);
+    return `${name}: ${message}`.slice(0, MAX_FINALIZER_ERROR_MESSAGE_LENGTH);
+  } catch {
+    return UNPRINTABLE_FINALIZER_ERROR;
+  }
+}
 
 /** Host targets implemented directly by the object-handle dispatcher. */
 export const RUNTIME_INTRINSIC_HOST_TARGETS = Object.freeze({
@@ -28,11 +49,15 @@ export const RUNTIME_INTRINSIC_HOST_TARGETS = Object.freeze({
   leanRefValue: "js.leanRef.value",
 });
 
+// Each use is emitted for a closed type by the compiler.
+const JSON_SAFE_DECODER = "js.jsonSafeV1.decode";
+
 export class VirHostState {
   constructor({
     hostBindings = null,
     defaultHostBindings = null,
     ownsDefaultHostBindings = false,
+    requireHostBindings = false,
   } = {}) {
     this.exports = null;
     this.manifest = null;
@@ -40,11 +65,14 @@ export class VirHostState {
     this.userBindings = hostBindings;
     this.defaultBindings = defaultHostBindings;
     this.ownsDefaultHostBindings = ownsDefaultHostBindings;
+    this.requireHostBindings = requireHostBindings;
     this.ownedHostBindingsDisposed = false;
     this.runtime = null;
+    this.retireRuntime = null;
     this.leanObjectHandleCells = new Set();
     this.leanObjectHandleTrackingClosed = false;
-    this.callError = null;
+    this.pendingFault = null;
+    this.callFrames = [];
     this.callTimings = [];
     this.finalizerErrorMessages = [];
     this.droppedFinalizerErrors = 0;
@@ -56,8 +84,9 @@ export class VirHostState {
     this.exports = exports;
   }
 
-  attachRuntime(runtime) {
+  attachRuntime(runtime, retireRuntime = null) {
     this.runtime = runtime;
+    this.retireRuntime = retireRuntime;
   }
 
   setManifest(manifest) {
@@ -74,8 +103,58 @@ export class VirHostState {
     this.manifest = manifest;
   }
 
-  clearCallError() {
-    this.callError = null;
+  // Lookup happens at each call, so this can only report what is absent now.
+  checkRequiredHostBindings() {
+    if (!this.requireHostBindings) return;
+    const missing = new Set();
+    for (const { entry } of this.hostImportPlans) {
+      if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE ||
+          entry.target === JSON_SAFE_DECODER) continue;
+      const binding = lookupHostBinding(entry.target, this.userBindings, this.defaultBindings);
+      // A getter or Map method of the application can retire this runtime.
+      this.requireActiveCall();
+      if (typeof binding !== "function") missing.add(entry.target);
+    }
+    if (missing.size !== 0) {
+      throw new TypeError(
+        `Vir host import binding${missing.size === 1 ? "" : "s"} not found: ${[...missing].join(", ")}`,
+      );
+    }
+  }
+
+  beginCallFrame() {
+    const frame = { uncaught: null };
+    this.callFrames.push(frame);
+    return frame;
+  }
+
+  endCallFrame(frame) {
+    if (this.callFrames.pop() !== frame) {
+      throw new Error("Vir host call frame stack is inconsistent");
+    }
+  }
+
+  recordUncaughtValue(value) {
+    const frame = this.callFrames.at(-1);
+    if (frame !== undefined && frame.uncaught === null) {
+      frame.uncaught = { value };
+    }
+  }
+
+  retireWithFault(error) {
+    if (this.pendingFault === null) {
+      this.pendingFault = { value: error };
+    }
+    if (typeof this.retireRuntime === "function") {
+      return this.retireRuntime(this.pendingFault.value);
+    }
+    return asError(this.pendingFault.value, "Wasm invocation failed");
+  }
+
+  takePendingFault() {
+    const fault = this.pendingFault;
+    this.pendingFault = null;
+    return fault;
   }
 
   beginCallTiming(timing) {
@@ -86,20 +165,6 @@ export class VirHostState {
     if (this.callTimings.pop() !== timing) {
       throw new Error("Vir host call timing stack is inconsistent");
     }
-  }
-
-  recordCallError(error) {
-    if (this.callError === null) {
-      // Quarantine before inspecting an arbitrary thrown value.
-      this.callError = new Error("JavaScript host exception", { cause: error });
-      this.callError = asError(error, "JavaScript host exception");
-    }
-  }
-
-  takeCallError() {
-    const error = this.callError;
-    this.callError = null;
-    return error;
   }
 
   resourceRootCounts() {
@@ -116,11 +181,7 @@ export class VirHostState {
       this.droppedFinalizerErrors++;
       return;
     }
-    const name = error instanceof Error && error.name ? error.name : "Error";
-    const message = error instanceof Error ? error.message : String(error);
-    this.finalizerErrorMessages.push(
-      `${name}: ${message}`.slice(0, MAX_FINALIZER_ERROR_MESSAGE_LENGTH),
-    );
+    this.finalizerErrorMessages.push(formatFinalizerError(error));
   }
 
   takeFinalizerErrors() {
@@ -148,12 +209,12 @@ export class VirHostState {
     this.exports?.vir_resource_roots_clear?.();
   }
 
-  callObjects(slot, argvPtr, argc) {
+  callObjects(slot, argvPtr, argc, exceptionPtr) {
     const timing = this.callTimings[this.callTimings.length - 1] ?? null;
-    if (timing === null) return this.callObjectsImpl(slot, argvPtr, argc);
+    if (timing === null) return this.callObjectsImpl(slot, argvPtr, argc, exceptionPtr);
     const started = timing.beginHost();
     try {
-      return this.callObjectsImpl(slot, argvPtr, argc);
+      return this.callObjectsImpl(slot, argvPtr, argc, exceptionPtr);
     } finally {
       timing.endHost(started);
     }
@@ -165,11 +226,8 @@ export class VirHostState {
     if (failure != null) throw failure;
   }
 
-  callObjectsImpl(slot, argvPtr, argc) {
+  callObjectsImpl(slot, argvPtr, argc, exceptionPtr) {
     this.requireActiveCall();
-    // A recorded exception belongs to the active JS call. Even if Lean catches
-    // the IO error used for propagation, it must not dispatch further host work.
-    if (this.callError !== null) throw this.callError;
     if (this.exports === null) {
       throw new Error(
         "Vir host import called before WASM exports were attached",
@@ -186,34 +244,69 @@ export class VirHostState {
       throw new Error(`Vir host import slot ${index} is not registered`);
     }
     const { entry, liftWithObject, lowerWithObject, allowsPromise } = plan;
+    const deliverException = (error) => {
+      // A host result that does not convert is the binding's error, even when
+      // this call runs inside the conversion of a caller's argument.
+      takeValueConversionError(error);
+      // Pure imports (no exception slot), disposed runtimes, and failed
+      // runtimes cannot deliver a catchable value back to Lean.
+      if (!exceptionPtr || this.disposed) throw error;
+      this.requireActiveCall();
+      const handle = runtime.rootResourceObject(
+        error,
+        "Vir resource root table exhausted while rooting JavaScript exception",
+        { cause: error },
+      );
+      new DataView(this.exports.memory.buffer).setUint32(exceptionPtr >>> 0, handle, true);
+      return 0;
+    };
+
     if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE) {
-      return this.callObjectHandle(entry, argvPtr, argc);
+      try {
+        return this.callObjectHandle(entry, argvPtr, argc);
+      } catch (error) {
+        return deliverException(error);
+      }
     }
-    const binding = lookupHostBinding(
-      entry.target,
-      this.userBindings,
-      this.defaultBindings,
-    );
-    if (typeof binding !== "function") {
-      throw new Error(`Vir host import binding not found: ${entry.target}`);
+    if (entry.target === JSON_SAFE_DECODER) {
+      try {
+        return this.callJsonSafeDecoder(entry, argvPtr, argc);
+      } catch (error) {
+        return deliverException(error);
+      }
     }
 
-    const args = this.readObjectArgv(argvPtr, argc);
-    if (args.length !== entry.args.length) {
-      throw new Error(
-        `Vir host import ${entry.target} expects ${entry.args.length} arguments, got ${args.length}`,
+    let binding;
+    let args;
+    try {
+      binding = lookupHostBinding(
+        entry.target,
+        this.userBindings,
+        this.defaultBindings,
       );
+      if (typeof binding !== "function") {
+        throw new TypeError(`Vir host import binding not found: ${entry.target}`);
+      }
+      args = this.readObjectArgv(argvPtr, argc);
+      if (args.length !== entry.args.length) {
+        throw new TypeError(
+          `Vir host import ${entry.target} expects ${entry.args.length} arguments, got ${args.length}`,
+        );
+      }
+      // Lifted callbacks own their closure roots through JS reachability, even if
+      // this call fails. Explicit host effects still use transactional rollback.
+      for (let i = 0; i < args.length; i++) {
+        const { name, type } = entry.args[i];
+        const label = `${entry.target} argument ${name}`;
+        args[i] = liftWithObject[i]
+          ? runtime.liftObjectValue(type, args[i], label)
+          : runtime.liftJsObjectValue(type, args[i], label);
+      }
+      this.requireActiveCall();
+    } catch (error) {
+      return deliverException(error);
     }
-    // Lifted callbacks own their closure roots through JS reachability, even if
-    // this call fails. Explicit host effects still use transactional rollback.
-    for (let i = 0; i < args.length; i++) {
-      const { name, type } = entry.args[i];
-      const label = `${entry.target} argument ${name}`;
-      args[i] = liftWithObject[i]
-        ? runtime.liftObjectValue(type, args[i], label)
-        : runtime.liftJsObjectValue(type, args[i], label);
-    }
-    this.requireActiveCall();
+
     const transaction = beginHostCallTransaction();
     try {
       const value = binding(...args);
@@ -222,13 +315,8 @@ export class VirHostState {
       // Looking up a thenable's `then` can itself enter application code.
       this.requireActiveCall();
       if (unexpectedPromise) {
-        try {
-          // The intrinsic checks the Promise brand across realms.
-          void Promise.prototype.then.call(value, undefined, () => {});
-        } catch {
-          // Preserve the synchronous boundary error if observation fails.
-        }
-        throw new Error(
+        observeUnexpectedPromise(value);
+        throw new TypeError(
           `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );
       }
@@ -240,12 +328,55 @@ export class VirHostState {
       commitHostCallTransaction(transaction);
       return resultObject;
     } catch (error) {
-      throwWithCleanup(
-        error,
-        () => abortHostCallTransaction(transaction),
-        `Vir host import ${entry.target} failed during transactional rollback`,
-      );
+      const errors = [error];
+      collectCleanupError(errors, () => abortHostCallTransaction(transaction));
+      if (errors.length > 1) {
+        const fault = new AggregateError(
+          errors,
+          `Vir host import ${entry.target} failed during transactional rollback`,
+        );
+        throw this.retireWithFault(fault);
+      }
+      return deliverException(error);
     }
+  }
+
+  callJsonSafeDecoder(entry, argvPtr, argc) {
+    const runtime = this.runtime;
+    const requireLive = () => {
+      this.requireActiveCall();
+      runtime.requireLiveRuntime();
+    };
+    requireLive();
+    if (argc !== 1) throw new Error("invalid generated JSON-safe decoder signature");
+    const options = { representation: "json-safe-v1-decode" };
+    this.validatedJsonSafeDecoders ??= new WeakSet();
+    if (!this.validatedJsonSafeDecoders.has(entry)) {
+      requireJsonSafeDecoderSignature(entry);
+      runtime.nativeValueCodec(entry.result, options);
+      this.validatedJsonSafeDecoders.add(entry);
+    }
+    const [arg] = this.readObjectArgv(argvPtr, argc);
+    const value = runtime.liftJsObjectValue(entry.args[0].type, arg, "JSON-safe decoder input");
+    // A reply getter can start another conversion. Its errors belong to that call.
+    const mismatchScope = {};
+    const lower = (outcome, loweringOptions = options) =>
+      runtime.makeObjectValue(entry.result, outcome, "JSON-safe decoder result", loweringOptions);
+    requireLive();
+    let result;
+    try {
+      result = lower({ kind: "ok", value }, { ...options, mismatchScope });
+    } catch (error) {
+      requireLive();
+      if (!isValueConversionError(error, mismatchScope)) throw error;
+      result = lower({ kind: "error", value: error.message });
+    }
+    try {
+      requireLive();
+    } catch (error) {
+      throwWithCleanup(error, () => runtime.releaseOwnedObjects([result]), "JSON-safe decoder result release failed");
+    }
+    return result;
   }
 
   callObjectHandle(entry, argvPtr, argc) {
@@ -338,7 +469,7 @@ export class VirHostState {
     this.disposing = true;
     const errors = [];
     try {
-      this.clearCallError();
+      this.pendingFault = null;
 
       collectCleanupError(errors, () => this.disposeOwnedHostBindings());
 
@@ -349,6 +480,7 @@ export class VirHostState {
       this.disposed = true;
       this.disposing = false;
       this.runtime = null;
+      this.retireRuntime = null;
       this.exports = null;
       this.userBindings = null;
       this.defaultBindings = null;
@@ -369,6 +501,21 @@ export class VirHostState {
     this.leanObjectHandleCells.clear();
     throwCollectedErrors(errors, "Lean object handle release failed");
   }
+}
+
+// The admitted result plans construct both outcomes and own the ABI layout.
+function requireJsonSafeDecoderSignature(entry) {
+  const input = entry.args[0]?.type;
+  const outcome = entry.result.value;
+  const cases = outcome.tag === "variant" ? outcome.cases : [];
+  const error = cases.find(candidate => candidate.kind === "error");
+  const ok = cases.find(candidate => candidate.kind === "ok");
+  if (entry.boundary !== HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION || entry.effect !== "runtime" ||
+      entry.args.length !== 1 || input.native.type.tag !== "resource" ||
+      input.native.metadata.jsKind !== "any" || input.value.tag !== "jsReference" ||
+      cases.length !== 2 || ok?.payload !== "value" ||
+      error?.payload !== "value" || error.value.tag !== "string")
+    throw new Error("invalid generated JSON-safe decoder signature");
 }
 
 function isLeanObjectDescriptor(type) {
@@ -401,12 +548,4 @@ function lookupHostBindingIn(target, bindings) {
     return bindings[target];
   }
   return undefined;
-}
-
-function isPromiseLike(value) {
-  return (
-    value !== null &&
-    (typeof value === "object" || typeof value === "function") &&
-    typeof value.then === "function"
-  );
 }

@@ -15,10 +15,24 @@ try {
   const project = await createTestModuleProject({ directory, modules: {
     JsonSafeWriterValues: await readFile(
       new URL("../../fixtures/runtime/JsonSafeWriterValues.lean", import.meta.url), "utf8"),
+    // Read the complete writer fixture in a separate native module. This also
+    // covers closed dependent fields, recursive lists and the TreeMap adapter.
+    JsonSafeReaderValues: `
+import JsonSafeWriterValues
+import Vir.Compiler.Interface.JsonSafeReader
+import Lean.Data.Json.Parser
+
+open JsonSafeWriterValues
+run_elab Vir.Interface.JsonSafeReader.generate \`readDocument (Lean.mkConst \`\`Document)
+
+#guard match Lean.Json.parse fixtureText >>= readDocument with
+  | .ok doc => agrees doc && encode doc == fixtureText
+  | .error _ => false
+`,
   } });
   const result = project.build();
   assert.equal(result.status, 0, `${result.error ?? ""}\n${result.stdout}\n${result.stderr}`);
-  console.log("JSON-safe writer native contracts passed");
+  console.log("JSON-safe native writer and reader contracts passed");
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

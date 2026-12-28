@@ -14,6 +14,26 @@ public section
 
 namespace Lean.Vir.Browser
 
+namespace CustomEvent
+
+/-- Specialization policy: Returns the exact value given to the constructor, or null if it was missing or undefined. TypeScript takes its type from an unchecked type argument. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11281). -/
+@[vir_js "browser.customEvent.getDetail"]
+opaque getDetail
+    (event : @& CustomEvent) :
+    DomM (Lean.Vir.Js.Any)
+
+/-- Native protocol operation `browser.customEvent.hasBrand`. -/
+@[vir_js "browser.customEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `CustomEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM CustomEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "CustomEvent" hasBrand
+
+end CustomEvent
+
 namespace Event
 
 /-- Native getter `Event.currentTarget`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14189). -/
@@ -21,6 +41,12 @@ namespace Event
 opaque getCurrentTarget
     (event : @& Event) :
     DomM (Lean.Vir.Js.Nullable EventTarget)
+
+/-- Native getter `Event.defaultPrevented`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14195). -/
+@[vir_js "browser.event.defaultPrevented"]
+opaque getDefaultPrevented
+    (event : @& Event) :
+    DomM (Bool)
 
 /-- Native method `Event.preventDefault`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14258). -/
 @[vir_js "browser.event.preventDefault"]
@@ -50,11 +76,16 @@ end Event
 
 namespace EventTarget
 
-/-- Native protocol operation `browser.event-target.as-element`. -/
-@[vir_js "browser.eventTarget.asElement"]
-opaque asElementNullable
-    (target : @& EventTarget) :
-    DomM (Lean.Vir.Js.Nullable (Element))
+/-- Native method `EventTarget.dispatchEvent`. Throws an InvalidStateError DOMException for an event that is already being dispatched or was never initialized. An error in a listener is reported and does not reach the caller. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14386). -/
+@[vir_js "browser.eventTarget.dispatchEvent"]
+opaque dispatchEvent
+    (eventTarget : @& EventTarget)
+    (event : @& Event) :
+    DomM (Bool)
+
+/-- Native protocol operation `browser.eventTarget.create`. -/
+@[vir_js "browser.eventTarget.create"]
+opaque create : DomM (EventTarget)
 
 end EventTarget
 
@@ -66,15 +97,28 @@ opaque getRelatedTarget
     (focusEvent : @& FocusEvent) :
     DomM (Lean.Vir.Js.Nullable EventTarget)
 
-/-- Native protocol operation `browser.focusEvent.fromEvent`. -/
-@[vir_js "browser.focusEvent.fromEvent"]
-opaque fromEventNullable
-    (event : @& Event) :
-    DomM (Lean.Vir.Js.Nullable FocusEvent)
+/-- Native protocol operation `browser.focusEvent.hasBrand`. -/
+@[vir_js "browser.focusEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `FocusEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM FocusEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "FocusEvent" hasBrand
 
 end FocusEvent
 
 namespace Internal
+
+/-- Native protocol operation `browser.event.addDismissLayer`. -/
+@[vir_js "browser.event.addDismissLayer"]
+private opaque addDismissLayer
+    (signal : @& AbortSignal)
+    (doc : @& Document)
+    (escape : @& EventListener)
+    (outside : @& EventListener) :
+    DomM (Lean.Vir.Js.Function0 Unit)
 
 /-- Native protocol operation `browser.eventTarget.addEventListener`. -/
 @[vir_js "browser.eventTarget.addEventListener"]
@@ -82,7 +126,7 @@ opaque addEventListener
     (target : @& EventTarget)
     (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener)
-    (capture : Bool) :
+    (options : @& Lean.Vir.Js.Any) :
     DomM Unit
 
 /-- Native protocol operation `browser.eventTarget.removeEventListener`. -/
@@ -94,9 +138,41 @@ opaque removeEventListener
     (capture : Bool) :
     DomM Unit
 
+/-- Native protocol operation `browser.event.create`. -/
+@[vir_js "browser.event.create"]
+opaque createEvent
+    (type : @& Lean.Vir.Js.String)
+    (options : @& Lean.Vir.Js.Object) :
+    DomM (Event)
+
+/-- Native protocol operation `browser.customEvent.create`. -/
+@[vir_js "browser.customEvent.create"]
+opaque createCustomEvent
+    (type : @& Lean.Vir.Js.String)
+    (options : @& Lean.Vir.Js.Object) :
+    DomM (CustomEvent)
+
 end Internal
 
 namespace KeyboardEvent
+
+/-- Native getter `KeyboardEvent.altKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23160). -/
+@[vir_js "browser.keyboardEvent.getAltKey"]
+opaque getAltKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.ctrlKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23179). -/
+@[vir_js "browser.keyboardEvent.getCtrlKey"]
+opaque getCtrlKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.isComposing`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23185). -/
+@[vir_js "browser.keyboardEvent.getIsComposing"]
+opaque getIsComposing
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
 
 /-- Native getter `KeyboardEvent.key`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23191). -/
 @[vir_js "browser.keyboardEvent.getKey"]
@@ -104,11 +180,33 @@ opaque getKey
     (keyboardEvent : @& KeyboardEvent) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native protocol operation `browser.keyboard-event.from-event`. -/
-@[vir_js "browser.keyboardEvent.fromEvent"]
-opaque fromEventNullable
-    (event : @& Event) :
-    DomM (Lean.Vir.Js.Nullable (KeyboardEvent))
+/-- Native getter `KeyboardEvent.metaKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23210). -/
+@[vir_js "browser.keyboardEvent.getMetaKey"]
+opaque getMetaKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.repeat`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23216). -/
+@[vir_js "browser.keyboardEvent.getRepeat"]
+opaque getRepeat
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.shiftKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23222). -/
+@[vir_js "browser.keyboardEvent.getShiftKey"]
+opaque getShiftKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native protocol operation `browser.keyboardEvent.hasBrand`. -/
+@[vir_js "browser.keyboardEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `KeyboardEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM KeyboardEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "KeyboardEvent" hasBrand
 
 end KeyboardEvent
 
@@ -132,11 +230,15 @@ opaque getRelatedTarget
     (mouseEvent : @& MouseEvent) :
     DomM (Lean.Vir.Js.Nullable EventTarget)
 
-/-- Native protocol operation `browser.mouseEvent.fromEvent`. -/
-@[vir_js "browser.mouseEvent.fromEvent"]
-opaque fromEventNullable
-    (event : @& Event) :
-    DomM (Lean.Vir.Js.Nullable MouseEvent)
+/-- Native protocol operation `browser.mouseEvent.hasBrand`. -/
+@[vir_js "browser.mouseEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `MouseEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM MouseEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "MouseEvent" hasBrand
 
 end MouseEvent
 
@@ -154,13 +256,37 @@ opaque getPointerId
     (pointerEvent : @& PointerEvent) :
     DomM (Float)
 
-/-- Native protocol operation `browser.pointerEvent.fromEvent`. -/
-@[vir_js "browser.pointerEvent.fromEvent"]
-opaque fromEventNullable
-    (event : @& Event) :
-    DomM (Lean.Vir.Js.Nullable (PointerEvent))
+/-- Native protocol operation `browser.pointerEvent.hasBrand`. -/
+@[vir_js "browser.pointerEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `PointerEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM PointerEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "PointerEvent" hasBrand
 
 end PointerEvent
+
+namespace PopStateEvent
+
+/-- Specialization policy: Returns the exact state value produced by the browser. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L28539). -/
+@[vir_js "browser.popStateEvent.getState"]
+opaque getState
+    (popStateEvent : @& PopStateEvent) :
+    DomM (Lean.Vir.Js.Any)
+
+/-- Native protocol operation `browser.popStateEvent.hasBrand`. -/
+@[vir_js "browser.popStateEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `PopStateEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM PopStateEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "PopStateEvent" hasBrand
+
+end PopStateEvent
 
 namespace ResizeObserver
 
@@ -170,7 +296,7 @@ opaque disconnect
     (resizeObserver : @& ResizeObserver) :
     DomM Unit
 
-/-- Call policy: Omitting options selects the native default content-box observation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30613). -/
+/-- Call policy: Omitting options selects the native default content-box observation. Leaves out the optional `options?: ResizeObserverOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30613). -/
 @[vir_js "browser.resizeObserver.observe"]
 opaque observe
     (resizeObserver : @& ResizeObserver)
@@ -213,7 +339,7 @@ namespace UIEvent
 /-- Native getter `UIEvent.detail`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37281). -/
 @[vir_js "browser.uiEvent.getDetail"]
 opaque getDetail
-    (uIEvent : @& UIEvent) :
+    (uiEvent : @& UIEvent) :
     DomM (Float)
 
 end UIEvent
@@ -238,11 +364,15 @@ opaque getDeltaY
     (wheelEvent : @& WheelEvent) :
     DomM (Float)
 
-/-- Native protocol operation `browser.wheelEvent.fromEvent`. -/
-@[vir_js "browser.wheelEvent.fromEvent"]
-opaque fromEventNullable
-    (event : @& Event) :
-    DomM (Lean.Vir.Js.Nullable (WheelEvent))
+/-- Native protocol operation `browser.wheelEvent.hasBrand`. -/
+@[vir_js "browser.wheelEvent.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `WheelEvent` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM WheelEvent :=
+  Lean.Vir.Js.Cast.ofPredicate "WheelEvent" hasBrand
 
 end WheelEvent
 

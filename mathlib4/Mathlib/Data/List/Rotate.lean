@@ -407,18 +407,18 @@ theorem IsRotated.trans : ∀ {l l' l'' : List α}, l ~r l' → l' ~r l'' → l 
 
 instance : IsEquiv (List α) IsRotated where
   refl := .refl
-  symm _ _ := .symm
+  symm := .symm
   trans _ _ _ := .trans
 
-@[deprecated Equivalence.of_isEquiv +typeChanged (since := "2026-09-09")]
-theorem IsRotated.eqv : Equivalence (@IsRotated α) :=
+@[deprecated Std.Equiv.of_isEquiv +typeChanged (since := "2026-09-09")]
+theorem IsRotated.eqv : Std.Equiv (@IsRotated α) :=
   .of_isEquiv IsRotated
 
 /-- The relation `List.IsRotated l l'` forms a `Setoid` of cycles. -/
 @[instance_reducible]
 def IsRotated.setoid (α : Type*) : Setoid (List α) where
-  r := IsRotated
-  iseqv := .of_isEquiv IsRotated
+  Rel := IsRotated
+  equiv := .of_isEquiv IsRotated
 
 theorem IsRotated.perm (h : l ~r l') : l ~ l' :=
   Exists.elim h fun _ hl => hl ▸ (rotate_perm _ _).symm
@@ -521,7 +521,8 @@ theorem comp_isRotated_sublist :
     refine ⟨lR ++ lL, isRotated_append.symm, ?_⟩
     simpa [rotate_eq_drop_append_take hn] using hR.append hL
 
-/-- List of all cyclic permutations of `l`.
+/--
+List of all cyclic permutations of `l`.
 The `cyclicPermutations` of a nonempty list `l` will always contain `List.length l` elements.
 This implies that under certain conditions, there are duplicates in `List.cyclicPermutations l`.
 The `n`th entry is equal to `l.rotate n`, proven in `List.get_cyclicPermutations`.
@@ -531,7 +532,8 @@ The proof that every cyclic permutant of `l` is in the list is `List.mem_cyclicP
      cyclicPermutations [1, 2, 3, 2, 4] =
        [[1, 2, 3, 2, 4], [2, 3, 2, 4, 1], [3, 2, 4, 1, 2],
         [2, 4, 1, 2, 3], [4, 1, 2, 3, 2]]
-``` -/
+```
+-/
 def cyclicPermutations : List α → List (List α)
   | [] => [[]]
   | l@(_ :: _) => dropLast (zipWith (· ++ ·) (tails l) (inits l))
@@ -648,7 +650,7 @@ protected theorem IsRotated.cyclicPermutations {l l' : List α} (h : l ~r l') :
 @[simp]
 theorem isRotated_cyclicPermutations_iff {l l' : List α} :
     l.cyclicPermutations ~r l'.cyclicPermutations ↔ l ~r l' := by
-  simp only [IsRotated, ← cyclicPermutations_rotate, cyclicPermutations_inj]
+  simp [IsRotated, ← cyclicPermutations_rotate]
 
 section Decidable
 

@@ -8,6 +8,7 @@ import VersoManual
 import VersoBlog
 
 open Verso Genre Manual
+open Verso.Stem
 
 open InlineLean
 open Verso.Doc
@@ -34,7 +35,7 @@ In the document, they consist of instances of {name}`Manual.Block` and {name}`Ma
 
 {docstring Manual.Inline}
 
-The fields {name}`Block.name` and {name Manual.Inline.name}`Inline.name` are used to look up concrete implementations of traversal and output generation in run-time tables that contain descriptions:
+The fields {name}`Block.name` and {name Stem.Inline.name}`Inline.name` are used to look up concrete implementations of traversal and output generation in run-time tables that contain descriptions:
 
 {docstring Manual.BlockDescr}
 
@@ -44,14 +45,14 @@ Typically, the `inline_extension` and `block_extension` commands are used to sim
 
 :::paragraph
 The type {name}`HtmlAssets` contains CSS and JavaScript code.
-{name}`Manual.TraverseState`, {name}`Manual.BlockDescr`, and {name}`Manual.InlineDescr` all inherit from this structure.
+{name}`TraverseState`, {name}`Manual.BlockDescr`, and {name}`Manual.InlineDescr` all inherit from this structure.
 During traversal, HTML assets are collected; they are all included in the final rendered document.
 
-{docstring Manual.HtmlAssets}
+{docstring HtmlAssets}
 
 Use {name}`HtmlAssets.combine` to combine multiple assets.
 
-{docstring Manual.HtmlAssets.combine}
+{docstring HtmlAssets.combine}
 
 :::
 
@@ -253,7 +254,7 @@ tag := "oss-licenses"
 
 To facilitate providing appropriate credit to the authors of open-source JavaScript, CSS, and HTML libraries used to render a Verso document, inline and block elements can specify the licenses of components that they include in their rendered output.
 This is done using the {name HtmlAssets.licenseInfo}`licenseInfo` field that {name}`BlockDescr` and {name}`InlineDescr` inherit from {name}`HtmlAssets`.
-The licenses of bundled features, such as KaTeX, are included whenever the feature is enabled, either by the configuration or by an element.
+The licenses of bundled features, such as the math renderer, are included whenever the feature is enabled, either by the configuration or by an element.
 These contain a {name}`LicenseInfo`:
 
 {docstring LicenseInfo}
@@ -273,7 +274,7 @@ Diagrams can be defined using the `illuminate` library and added to documents us
 :::paragraph
 For example, a diagram with a connected circle and rectangle can be rendered using the following code:
 ````
-```diagram (cssWidth := "50%") (texWidth := "0.5\\textwidth")
+```diagram (alt := "A circle and a rectangle, joined by a curved line") (cssWidth := "50%") (texWidth := "0.5\\textwidth")
 open Illuminate Diagram in
 let c := circle 50 (name := `c)
 let r := rect 80 90 (name := `r)
@@ -286,7 +287,7 @@ hsep 10 [c, r]
 
 It results in the following output:
 
-```diagram (cssWidth := "50%") (texWidth := "0.5\\textwidth")
+```diagram (alt := "A circle and a rectangle, joined by a curved line") (cssWidth := "50%") (texWidth := "0.5\\textwidth")
 open Illuminate Diagram in
 let c := circle 50 (name := `c)
 let r := rect 80 90 (name := `r)
@@ -311,6 +312,12 @@ The {name}`diagram` code block accepts an `inline` flag that marks it for inline
 
   The `width` parameter passed verbatim to `\includesvg` in TeX output.
 
+: `unit`
+
+  The length of one diagram unit, either as a length in a string constant (such as `"0.5mm"`) or as the name of a Lean definition of type {name}`Length`.
+  The diagram's width is its width in diagram units multiplied by this length, in both HTML and TeX.
+  Diagrams with the same unit are drawn at the same scale.
+  Diagram with the `unit` option can't also use `cssWidth`, `cssScale` or `texWidth`.
 
 :::
 

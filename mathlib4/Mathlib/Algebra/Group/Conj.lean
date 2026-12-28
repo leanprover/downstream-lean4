@@ -120,8 +120,8 @@ where possible, try to keep them in sync -/
 @[to_additive (attr := instance_reducible) /-- The setoid of the relation `IsAddConj` iff there
 is an additive unit `u` such that `u + x = y + u` -/]
 protected def setoid (α : Type*) [Monoid α] : Setoid α where
-  r := IsConj
-  iseqv := ⟨IsConj.refl, IsConj.symm, IsConj.trans⟩
+  Rel := IsConj
+  equiv := { refl := IsConj.refl, symm := IsConj.symm, trans := IsConj.trans }
 
 end IsConj
 
@@ -156,7 +156,7 @@ theorem quotient_mk_eq_mk (a : α) : ⟦a⟧ = ConjClasses.mk a :=
   rfl
 
 @[to_additive]
-theorem quot_mk_eq_mk (a : α) : Quot.mk Setoid.r a = ConjClasses.mk a :=
+theorem quot_mk_eq_mk (a : α) : Quot.mk Setoid.Rel a = ConjClasses.mk a :=
   rfl
 
 @[to_additive]
@@ -210,7 +210,7 @@ Note that there is no issue unless `T` and `T'` are reducibly equal to `S`, Othe
 discrimination tree can distinguish them, and the note does not apply.
 
 If the type involved is a free variable (rather than an instantiation of some type `S`),
-the instance priority should be even lower, see Note [lower instance priority].
+the instance priority should be even lower, see {library_note}`lower instance priority`.
 -/
 
 @[to_additive]

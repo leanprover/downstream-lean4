@@ -15,10 +15,10 @@ This file defines two type classes for graphs `Graph α β`: `Loopless` and `Sim
 
 ## Main definitions
 
-- `Loopless`: a graph is loopless if it has no loops
-- `Simple`: a graph is simple if it has no multiple edges between the same pair of vertices
-- `toSimpleGraph`: a function that constructs a `SimpleGraph V(G)` from a Graph `G`
-- `ofSimpleGraph`: a function that constructs a `Graph α (Sym2 α)` from a `SimpleGraph α`
+* `Loopless`: a graph is loopless if it has no loops
+* `Simple`: a graph is simple if it has no multiple edges between the same pair of vertices
+* `toSimpleGraph`: a function that constructs a `SimpleGraph V(G)` from a Graph `G`
+* `ofSimpleGraph`: a function that constructs a `Graph α (Sym2 α)` from a `SimpleGraph α`
 
 TODO: Show `ofSimpleGraph (toSimpleGraph G)` is isomorphic to `G` when isomorphism on `Graph` is
 defined.
@@ -100,7 +100,7 @@ section toSimpleGraph
 @[expose, simps (attr := grind =)]
 def toSimpleGraph (G : Graph α β) : SimpleGraph V(G) where
   Adj u v := u ≠ v ∧ G.Adj u v
-  symm := ⟨fun u v ↦ by grind [adj_comm]⟩
+  symm := ⟨fun {u v} ↦ by grind [adj_comm]⟩
 
 lemma toSimpleGraph_adj_iff [G.Loopless] (u v : V(G)) : G.toSimpleGraph.Adj u v ↔ G.Adj u v := by
   grind [Adj.ne]
@@ -121,7 +121,7 @@ def ofSimpleGraph (G : SimpleGraph α) : Graph α (Sym2 α) where
   vertexSet := Set.univ
   edgeSet := G.edgeSet
   IsLink e x y := e = s(x, y) ∧ e ∈ G.edgeSet
-  isLink_symm e he := ⟨fun u v ↦ by simp [Sym2.eq_swap]⟩
+  isLink_symm e he := ⟨fun {u v} ↦ by simp [Sym2.eq_swap]⟩
   eq_or_eq_of_isLink_of_isLink e u v x y he hf := by grind
   edge_mem_iff_exists_isLink e := by induction e with | mk u v => grind
 

@@ -25,8 +25,8 @@ non-commutative monoids.
 
 This file declares the notations:
 
-- `M₀⁰` for the submonoid of non-zero-divisors of `M₀`, in the scope `nonZeroDivisors`.
-- `M₀⁰[M]` for the submonoid of non-zero smul-divisors of `M₀` with respect to `M`, in the locale
+* `M₀⁰` for the submonoid of non-zero-divisors of `M₀`, in the scope `nonZeroDivisors`.
+* `M₀⁰[M]` for the submonoid of non-zero smul-divisors of `M₀` with respect to `M`, in the locale
   `nonZeroSMulDivisors`
 
 Use the statement `open scoped nonZeroDivisors nonZeroSMulDivisors` to access this notation in
@@ -104,10 +104,12 @@ def nonZeroDivisors (M₀ : Type*) [MonoidWithZero M₀] : Submonoid M₀ :=
 /-- The notation for the submonoid of non-zero divisors. -/
 scoped[nonZeroDivisors] notation:9000 M₀ "⁰" => nonZeroDivisors M₀
 
-/-- Let `M₀` be a monoid with zero and `M` an additive monoid with an `M₀`-action, then the
+/--
+Let `M₀` be a monoid with zero and `M` an additive monoid with an `M₀`-action, then the
 collection of non-zero smul-divisors forms a submonoid.
 
-These elements are also called `M`-regular. -/
+These elements are also called `M`-regular.
+-/
 def nonZeroSMulDivisors (M₀ : Type*) [MonoidWithZero M₀] (M : Type*) [Zero M] [MulAction M₀ M] :
     Submonoid M₀ where
   carrier := { r | ∀ m : M, r • m = 0 → m = 0}
@@ -449,7 +451,7 @@ theorem smul_mem_nonZeroDivisors (g : G) {m : M} (hm : m ∈ nonZeroDivisors M) 
   ⟨smul_mem_nonZeroDivisorsLeft g hm.1, smul_mem_nonZeroDivisorsRight g hm.2⟩
 
 instance : SMul G M⁰ where
-  smul g m := ⟨g • m, smul_mem_nonZeroDivisors g m.prop⟩
+  sMul g m := ⟨g • m, smul_mem_nonZeroDivisors g m.prop⟩
 
 @[simp]
 theorem nonZeroDivisors.val_smul (g : G) (m : M⁰) :

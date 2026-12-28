@@ -76,7 +76,7 @@ theorem nonempty_orbit (a : α) : Set.Nonempty (orbit M a) :=
 
 @[to_additive]
 theorem mapsTo_smul_orbit (m : M) (a : α) : Set.MapsTo (m • ·) (orbit M a) (orbit M a) :=
-  Set.mapsTo_iff_subset_preimage.mpr <| Set.range_subset_iff.mpr fun m' => ⟨m * m', mul_smul _ _ _⟩
+  .of_subset_preimage <| Set.range_subset_iff.mpr fun m' => ⟨m * m', mul_smul _ _ _⟩
 
 @[to_additive]
 theorem smul_orbit_subset (m : M) (a : α) : m • orbit M a ⊆ orbit M a :=
@@ -88,7 +88,7 @@ theorem orbit_smul_subset (m : M) (a : α) : orbit M (m • a) ⊆ orbit M a :=
 
 @[to_additive]
 instance {a : α} : MulAction M (orbit M a) where
-  smul m := (mapsTo_smul_orbit m a).restrict _ _ _
+  sMul m := (mapsTo_smul_orbit m a).restrict _ _ _
   one_smul m := Subtype.ext (one_smul M (m : α))
   mul_smul m m' a' := Subtype.ext (mul_smul m m' (a' : α))
 
@@ -236,11 +236,11 @@ theorem orbit_eq_iff {a b : α} : orbit G a = orbit G b ↔ a ∈ orbit G b :=
 
 @[to_additive]
 theorem mem_orbit_smul (g : G) (a : α) : a ∈ orbit G (g • a) := by
-  simp only [orbit_smul, mem_orbit_self]
+  simp
 
 @[to_additive]
 theorem smul_mem_orbit_smul (g h : G) (a : α) : g • a ∈ orbit G (h • a) := by
-  simp only [orbit_smul, mem_orbit]
+  simp
 
 @[to_additive]
 lemma subgroup_smul_def {H : Subgroup G} (a : H) (b : α) : a • b = (a : G) • b := rfl
@@ -284,8 +284,8 @@ variable (G α)
 /-- The relation 'in the same orbit'. -/
 @[to_additive /-- The relation 'in the same orbit'. -/]
 def orbitRel : Setoid α where
-  r a b := a ∈ orbit G b
-  iseqv := ⟨mem_orbit_self, mem_orbit_symm.mp, by grind [orbit_eq_iff]⟩
+  Rel a b := a ∈ orbit G b
+  equiv := { refl := mem_orbit_self, symm := mem_orbit_symm.mp, trans := by grind [orbit_eq_iff] }
 
 variable {G α}
 
@@ -316,7 +316,7 @@ theorem quotient_preimage_image_eq_union_mul (U : Set α) :
     refine ⟨g⁻¹ • a, ?_, by simp +instances [f, orbitRel, Quotient.eq']⟩
     rw [← hu₂]
     convert hu₁
-    simp only [inv_smul_smul]
+    simp
 
 @[to_additive]
 theorem disjoint_image_image_iff {U V : Set α} :
@@ -417,7 +417,7 @@ nonrec lemma orbitRel.Quotient.mapsTo_smul_orbit (g : G) (x : orbitRel.Quotient 
 
 @[to_additive]
 instance (x : orbitRel.Quotient G α) : MulAction G x.orbit where
-  smul g := (orbitRel.Quotient.mapsTo_smul_orbit g x).restrict _ _ _
+  sMul g := (orbitRel.Quotient.mapsTo_smul_orbit g x).restrict _ _ _
   one_smul a := Subtype.ext (one_smul G (a : α))
   mul_smul g g' a' := Subtype.ext (mul_smul g g' (a' : α))
 

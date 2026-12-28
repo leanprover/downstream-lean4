@@ -43,7 +43,7 @@ that `A` is a possibly infinite tree.
 ## References
 
 * Jeremy Avigad, Mario M. Carneiro and Simon Hudon.
-  [*Data Types as Quotients of Polynomial Functors*][avigad-carneiro-hudon2019]
+  {cite "avigad-carneiro-hudon2019"}[_Data Types as Quotients of Polynomial Functors_]
 -/
 
 @[expose] public section
@@ -227,10 +227,10 @@ theorem M.bisim {α : TypeVec n} (R : P.M α → P.M α → Prop)
     refine
       PFunctor.M.bisim (fun a₁ a₂ => ∃ x y, R x y ∧ x.1 = a₁ ∧ y.1 = a₂) ?_ _ _
         ⟨⟨a₁, f₁⟩, ⟨a₂, f₂⟩, r, rfl, rfl⟩
-    rintro _ _ ⟨⟨a₁, f₁⟩, ⟨a₂, f₂⟩, r, rfl, rfl⟩
+    rintro - - ⟨⟨a₁, f₁⟩, ⟨a₂, f₂⟩, r, rfl, rfl⟩
     rcases h _ _ r with ⟨a', f', f₁', f₂', e₁, e₂, h'⟩
     rcases M.bisim_lemma P e₁ with ⟨g₁', e₁', rfl, rfl⟩
-    rcases M.bisim_lemma P e₂ with ⟨g₂', e₂', _, rfl⟩
+    rcases M.bisim_lemma P e₂ with ⟨g₂', e₂', -, rfl⟩
     rw [e₁', e₂']
     exact ⟨_, _, _, rfl, rfl, fun b => ⟨_, _, h' b, rfl, rfl⟩⟩
   subst this
@@ -247,7 +247,7 @@ theorem M.bisim {α : TypeVec n} (R : P.M α → P.M α → Prop)
     exact IH _ _ (h'' _)
 
 set_option backward.isDefEq.respectTransparency false in
-theorem M.bisim₀ {α : TypeVec n} (R : P.M α → P.M α → Prop) (h₀ : Equivalence R)
+theorem M.bisim₀ {α : TypeVec n} (R : P.M α → P.M α → Prop) (h₀ : Std.Equiv R)
     (h : ∀ x y, R x y → (id ::: Quot.mk R) <$$> M.dest _ x = (id ::: Quot.mk R) <$$> M.dest _ y)
     (x y) (r : R x y) : x = y := by
   apply M.bisim P R _ _ _ r

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PrincipalIdealDomain
 
 import Mathlib.Algebra.EuclideanDomain.Int
 
-/-! # ℤ[√d]
+/-! # `ℤ[√d]`
 
 The ring of integers adjoined with a square root of `d : ℤ`.
 
@@ -301,7 +301,7 @@ protected theorem eq_of_smul_eq_smul_left {a : ℤ} {b c : ℤ√d} (ha : a ≠ 
 section Gcd
 
 theorem gcd_eq_zero_iff (a : ℤ√d) : Int.gcd a.re a.im = 0 ↔ a = 0 := by
-  simp only [Int.gcd_eq_zero_iff, Zsqrtd.ext_iff, im_zero, re_zero]
+  simp [Zsqrtd.ext_iff]
 
 theorem gcd_pos_iff (a : ℤ√d) : 0 < Int.gcd a.re a.im ↔ a ≠ 0 :=
   pos_iff_ne_zero.trans <| not_congr a.gcd_eq_zero_iff
@@ -496,7 +496,7 @@ theorem norm_eq_zero_iff {d : ℤ} (hd : d < 0) (z : ℤ√d) : z.norm = 0 ↔ z
     rw [norm_def, sub_eq_add_neg, mul_assoc] at h
     have left := mul_self_nonneg z.re
     have right := neg_nonneg.mpr (mul_nonpos_of_nonpos_of_nonneg hd.le (mul_self_nonneg z.im))
-    obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg left right).mp h
+    obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg_left left right).mp h
     ext <;> apply eq_zero_of_mul_self_eq_zero
     · exact ha
     · rw [neg_eq_zero, mul_eq_zero] at hb
@@ -573,15 +573,15 @@ theorem Nonneg.add {a b : ℤ√d} (ha : Nonneg a) (hb : Nonneg b) : Nonneg (a +
   · trivial
   · refine nonnegg_cases_right fun i h => sqLe_of_le ?_ ?_ (nonnegg_pos_neg.1 hb)
     · dsimp only [add_def] at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro y (by simp [add_comm, *])))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq y (by simp [add_comm, *])))
     · apply Nat.le_add_left
   · refine nonnegg_cases_left fun i h => sqLe_of_le ?_ ?_ (nonnegg_neg_pos.1 hb)
     · dsimp only [add_def] at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro x (by simp [add_comm, *])))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq x (by simp [add_comm, *])))
     · apply Nat.le_add_left
   · refine nonnegg_cases_right fun i h => sqLe_of_le ?_ ?_ (nonnegg_pos_neg.1 ha)
     · dsimp only [add_def] at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro w (by simp [*])))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq w (by simp [*])))
     · apply Nat.le_add_right
   · have : Nonneg ⟨_, _⟩ :=
       nonnegg_pos_neg.2 (sqLe_add (nonnegg_pos_neg.1 ha) (nonnegg_pos_neg.1 hb))
@@ -590,7 +590,7 @@ theorem Nonneg.add {a b : ℤ√d} (ha : Nonneg a) (hb : Nonneg b) : Nonneg (a +
   · exact nonneg_add_lem ha hb
   · refine nonnegg_cases_left fun i h => sqLe_of_le ?_ ?_ (nonnegg_neg_pos.1 ha)
     · dsimp only [add_def]  at h
-      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le.intro _ h))
+      exact Int.ofNat_le.1 (le_of_neg_le_neg (Int.le_of_add_eq _ h))
     · apply Nat.le_add_right
   · dsimp
     rw [add_comm, add_comm (y : ℤ)]
@@ -605,7 +605,7 @@ theorem nonneg_iff_zero_le {a : ℤ√d} : Nonneg a ↔ 0 ≤ a :=
 
 theorem le_of_le_le {x y z w : ℤ} (xz : x ≤ z) (yw : y ≤ w) : (⟨x, y⟩ : ℤ√d) ≤ ⟨z, w⟩ :=
   show Nonneg ⟨z - x, w - y⟩ from
-    match z - x, w - y, Int.le.dest_sub xz, Int.le.dest_sub yw with
+    match z - x, w - y, Int.exists_sub_eq_of_le xz, Int.exists_sub_eq_of_le yw with
     | _, _, ⟨_, rfl⟩, ⟨_, rfl⟩ => trivial
 
 open Int in

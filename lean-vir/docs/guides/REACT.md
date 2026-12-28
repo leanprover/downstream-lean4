@@ -1,50 +1,63 @@
 # Experimental React and JSX
 
-React, DOM mounting, hooks and ProofWidgets HTML/JSX are experimental conveniences
-outside VIR's official [support scope](../SUPPORT.md). This guide describes their
-current implementation and limits.
+React, DOM mounting, hooks, and ProofWidgets HTML/JSX are experimental
+conveniences outside VIR's official [support scope](../SUPPORT.md).
 
-VIR binds native React values and operations for Lean-authored components.
-Start here for component authoring; use [Infoview](INFOVIEW.md) to mount a
-widget in the editor or call its Lean server. The [host contract](../reference/HOST_BINDINGS.md)
-owns shared JavaScript identity and foreign-heap lifetime rules.
+VIR targets **React 19** (tested against React 19.2, including `Activity` and
+`Suspense`; use matching `react` and `react-dom` versions). Start here for
+component authoring; see [Infoview](INFOVIEW.md) for editor mounting and RPC,
+and [HOST_BINDINGS.md](../reference/HOST_BINDINGS.md) for foreign-value
+lifetime rules.
+
+After `open Lean.Vir`, use `React.Hooks.useState` for React state and
+`UI.React.useDismiss` for VIR's popup behavior. Import `Vir.React` for the
+bindings alone. Import `Vir.UI.React` for the bindings and the UI helpers,
+including [`Vir.UI`](BROWSER.md#opt-in-ui-helpers).
+
+### Migrating existing hooks
+
+Replace `import Vir.React.Interactions` with `import Vir.UI.React`. If you
+previously relied on `import Vir` or `import Vir.React`, add `import Vir.UI.React`.
+Change the prefix from `Hooks` to `UI.React` for `useDismiss`, `useFloating`,
+`useRovingFocus`, `useLeanRef` and `useBrowserLayoutEffect`. Calls to React
+hooks such as `React.Hooks.useEffect` stay the same.
 
 ## Values and construction
 
-`Node` is an actual React node, `ElementType` a native tag/component/type,
-`Props` an ordinary object, and `Js.Array Node` an actual JavaScript array.
-The binding receives those values unchanged; `React.createElement` decides
-what to copy or retain. There is no VIR node graph or props protocol.
+`Node` is an actual React node, `ElementType` a native tag or component,
+`Props` an ordinary JS object, and `Js.Array Node` a native JS array. There is
+no VIR node graph or props protocol; `React.createElement` receives those values
+directly.
 
 ```lean
-import Vir.React.Core
+import Vir.React
 
 open Lean.Vir.React
+open scoped Lean.Vir.Js
 
-def greeting (name : String) : ReactM Node :=
-  do
-    let props ← Lean.Vir.Js.Object.empty
-    Lean.Vir.Js.Object.set props
-      (← Lean.Vir.JsValue.ofString "className")
-      (← Lean.Vir.JsValue.ofString "greeting")
-    let text ← Lean.Vir.JsValue.ofString s!"Hello, {name}"
-    let children ← Lean.Vir.Js.Array.empty
-    let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
-    let tag ← ElementType.tag (← Lean.Vir.JsValue.ofString "section")
-    Node.createElement tag props children
+def greeting (name : String) : ReactM Node := do
+  let props ← Lean.Vir.Js.Object.empty
+  Lean.Vir.Js.Object.set props (← js#"className") (← js#"greeting")
+  let text ← (s!"Hello, {name}").toJs
+  let children ← Lean.Vir.Js.Array.empty
+  let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
+  Node.createElement (← ElementType.tag (← js#"section")) props children
 ```
 
-`Node.createElement` accepts the exact element type, props object and JS child
-array; the host spreads that array into React's variadic child arguments.
-`ElementType.tag` and `Node.text` take exact JavaScript strings; convert Lean
-strings explicitly with `JsValue.ofString`. `Node.fragment props children`
-constructs a `React.Fragment` element with exact props and a JavaScript child
-array, including an optional key in the props object.
+- `Node.createElement` and `Node.fragment` take exact props and a native child
+  array (spread into React's variadic child arguments).
+- `ElementType.tag` and `Node.text` reuse exact `Js.String` handles without
+  decoding. Use `js#"text"` for literals and `← text.toJs` for computed Lean
+  strings. `value.length` returns UTF-16 code units as `Float` (test emptiness
+  with `(← value.length) == 0`).
+- `ElementType.fromComponent?` preserves function components and React's `memo`,
+  `forwardRef`, and `lazy` wrappers; it returns `none` for tags, elements, or
+  other values.
 
 ### Lean HTML and JSX
 
-Importing `Vir.ProofWidgets.Jsx` makes the `jsx%{...}` literal available for
-native construction; `js%{...}` and `js#...` need `open scoped Lean.Vir.Js`:
+Importing `Vir.ProofWidgets.Jsx` enables `jsx%{...}` for native construction;
+`js%{...}`, `js#[...]`, and `js#"..."` require `open scoped Lean.Vir.Js`:
 
 ```lean
 import Vir.ProofWidgets.Jsx
@@ -54,48 +67,30 @@ open scoped Lean.Vir.Js
 def greeting (name : Js.String) : ReactM Node := do
   let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
+
+def item (key text : String) : ReactM Node := do
+  let label ← text.toJs
+  jsx%{<span key={← key.toJs} title={label}>{label}</span>}
 ```
 
-Attributes accept exact JS values; literal strings are converted once. Use
-native names such as `aria-label` and `data-testid`. Events take native
-functions, so convert a Lean closure explicitly with `Js.Function.ofLeanVoid`.
-There are no per-attribute or per-tag helper catalogues.
-
-JSX batches construction: it evaluates all attribute actions before defining
-props, then all child actions before filling the native child array. Effects
-remain in source order, but a property-definition failure can occur after more
-actions than with per-field construction. See the
-[host binding contract](../reference/HOST_BINDINGS.md#semantic-fidelity).
-
-In native object fields, native arrays and JSX attributes, `js#"text"` inserts
-its conversion at that position: `js%{ "title" := js#"Hello" }`,
-`js#[js#"Hello"]` and `jsx%{<span title={js#"Hello"}/>}` need no extra arrow.
-Parentheses do not change this rule. Elsewhere it remains a `RuntimeM Js.String`
-action. Named property/array actions still require explicit `←`; only literal
-syntax receives this treatment.
-
-`js%{ "field" := value }` creates a fresh ordinary object and defines own data
-properties in source order (last duplicate wins). Array literals and JSX use the
-same own-property construction semantics, without invoking inherited setters.
-Ordinary `Js.Object.set` and `Js.Array.push` remain native assignment/push operations.
-Literal `__proto__` keys are rejected in objects and JSX because assignment
-would invoke the inherited prototype setter. Explicit `Object.set` retains
-ordinary JavaScript assignment semantics, including setters.
-`js#[a, b]` pushes exact values into a fresh native array. Neither constructs
-an intermediate Lean property record or array. Values require explicit
-conversion; these notations do not inspect or encode arbitrary Lean data.
-
-Uppercase JSX takes a native function component. Supply an already-typed
-props object with `jsx%{<Component @props={props}/>}`; this must be the sole attribute.
-`@props` is VIR's exact-object argument, not a field named `props` or JavaScript
-object spread. It performs no copying or merging before calling React. React
-still applies its normal props construction. Both attribute `{...props}` and
-child `{...items}` spreads are rejected; insert native child arrays with `{items}`.
-With an untyped `FunctionComponent Props`, attributes construct ordinary native
-props. For a typed component, declare a flat structure with JavaScript value
-fields and use it as the shape in `Js MyProps`. Declare nominal fields directly,
-for example `content : React.Node`. The same import makes
-`js_field%` available for reading declared fields:
+- **Evaluation & own-property semantics:** `js%{ ... }`, `js#[ ... ]`, and
+  `jsx%{ ... }` define own data properties in source order (last duplicate wins)
+  without invoking inherited setters. Literal `__proto__` keys are rejected
+  (explicit `Js.Object.set` keeps ordinary JS assignment). JSX batches
+  construction—evaluating all attribute actions before defining props, then all
+  child actions before filling the child array—so a property-definition failure
+  can occur after more actions than per-field construction
+  ([semantic fidelity](../reference/HOST_BINDINGS.md#semantic-fidelity)).
+- **Explicit conversion:** `js#"..."` inserts its conversion automatically in
+  object fields, array literals, and JSX attributes, whereas `key.toJs` needs an
+  explicit `←`. Bare Lean strings are never converted implicitly (use `Html.text`
+  or `.toJs`). Events take native functions (`Js.Function.ofLeanVoid`).
+- **Components, `@props`, and typed schemas:** Pass an already-typed props
+  object as the sole attribute with `<Component @props={props}/>` (exact-object
+  passing, not copy/spread). `{...props}` and `{...items}` spreads are rejected.
+  For compile-time prop checks, declare a flat structure of JS value fields
+  (nominal views directly, e.g. `content : React.Node`) and read fields with
+  `js_field%`:
 
 ```lean
 structure LabelProps where
@@ -106,65 +101,30 @@ def Label : RuntimeM (FunctionComponent (Js LabelProps)) :=
     Node.text (← js_field% props "title")
 ```
 
-Given `let Label ← Label`, `jsx%{<Label title="Hello"/>}` checks field names, required
-fields and value types at compile time. No `LabelProps` record is allocated:
-JSX still writes a fresh native object. Fields must be supplied unless their
-projection is tagged `attribute [js_optional] LabelProps.title`. Such a field
-may be omitted entirely (no property is written); if supplied, it must match
-the declared type. Its `js_field%` read returns `Js.UndefinedOr Js.String`.
-A field declared `Js.UndefinedOr Js.String` without the tag remains required;
-explicit `undefined` and omission are distinct. Generic,
-dependent and inherited schemas are outside this bounded surface. The special
-`key` and `children` fields and `__proto__` are not supported schema fields.
-Supply `key` separately, for example `jsx%{<Label key={id} title="Hello"/>}`: it accepts
-native string/number/bigint keys, optionally null or undefined. React consumes it
-as element metadata; it is not readable through the component's props schema.
-`js_field% props "title"` uses that declaration for one native property read;
-it does not validate an external response, require an own property, or intercept
-getters. As with typed JavaScript, untrusted inputs need an explicit check.
-
-Only declared component schemas receive these field/type checks. Lowercase
-DOM tags and `FunctionComponent Props` accept untyped native properties, not
-TypeScript's per-element attribute types. A schema is a static contract, not
-validation of an RPC reply or other external object.
-
-JSX does not merge arbitrary typed props or box a Lean record.
-Application-owned data uses explicit `Props.WithData.make (← LeanRef.toJSL data)`.
-
-Native strings need not be decoded for display: use `Node.text value`.
-`Node.text` and `ElementType.tag` reuse the native string handle.
-`value.length` returns a `Float` counting UTF-16 code units. Use
-`(← value.length) == 0` to test for an empty string. This differs
-from counting Lean string characters.
-
-`Html` is a deferred `ReactM Node`, not a serialized tree. Attributes
-are evaluated before children. `{node}`, `{text}` and `{nodes}` insert an
-existing native value unchanged. Supported shapes are `Node`, `Js.String`,
-`Js Float` (number), `Js Nat` (bigint), `Js Bool`, `Js.Undefined`, and recursively
-native arrays/nullable/undefined-or unions of these. Native `null`, `undefined`
-and booleans render nothing; optional children need no empty/singleton arrays.
-Arbitrary objects and `Js.Any` are not implicitly narrowed to nodes. A native array
-occupies one child slot; JSX does not flatten it or add a fragment. Existing
-child actions still run left-to-right and may return any supported native shape.
-Lean arrays (including arrays of actions) are not JSX children.
-Ordinary node-taking calls use the same closed membership rule:
-
-```lean
-def renderLabels (root : Root) (values : Js.Array Js.String) : DomM Unit :=
-  Root.render root values
-```
-
-`Root.render` accepts `Js α` with `[Node.Shape α]`; `Node.createElement`,
-`Node.fragment` and `Node.functionComponent` accept native child arrays with that
-element constraint. Otherwise unconstrained empty child arrays default to `Node`.
-`Node.ofJs` remains an explicit inline identity when a `Node` value is needed.
-The evidence is erased; casts make no host call and never copy or traverse arrays.
-JSX uses the same rule. No global coercion is introduced.
-This checks declared shapes, not foreign payloads
-or later mutations through aliases. Promises and arbitrary iterables from the
-broader TypeScript `ReactNode` union are not included in this subset.
-
-Use native mapping directly:
+  Tag optional fields with `attribute [js_optional] LabelProps.title` (omission
+  writes no property; `js_field%` returns `Js.UndefinedOr Js.String`; a field
+  typed `Js.UndefinedOr` without `[js_optional]` remains required). Generic,
+  dependent, and inherited schemas—and schema fields named `key`, `children`, or
+  `__proto__`—are unsupported. Pass `key={id}` separately (native
+  string/number/bigint, optionally null/undefined; consumed by React as element
+  metadata and not readable via `js_field%`). **Schemas are static contracts
+  only:** `js_field%` performs one native property read and does not validate
+  untrusted external/RPC data. Lowercase tags and `FunctionComponent Props`
+  accept untyped native properties.
+- **Valid child & render shapes (`Node.Shape`):** `Html` is a deferred
+  `ReactM Node`. Supported shapes are `Node`, `Js.String`, `Js Float`, `Js Nat`,
+  `Js Bool`, `Js.Undefined`, and recursively `Js.Array` / `Js.Nullable` /
+  `Js.UndefinedOr` of these (`null`/`undefined`/booleans render nothing; native
+  arrays occupy one child slot without flattening; Lean arrays, `Js.Any`,
+  Promises, and arbitrary iterables are excluded). `Root.render` accepts any
+  `[JsHandleView α] [Node.Shape α]` (no extra `Js` wrapper), and
+  `Node.createElement`/`fragment`/`functionComponent` accept `Js.Array α` with
+  `[Node.Shape α]` (erased zero-cost casts; use `Node.ofJs` when an explicit
+  `Node` is needed).
+- **Native list rendering:** Map native arrays directly with `Js.Array.map` and
+  `Js.Function.ofLean3` (or unary callbacks via the `Array.map`-specific
+  coercion; specify `(β := Node)` if inference needs it). `Array.map` skips
+  sparse holes, propagates exceptions, and does not construct a Lean array:
 
 ```lean
 def labels (values : Js.Array Js.String) : ReactM Node := do
@@ -174,206 +134,530 @@ def labels (values : Js.Array Js.String) : ReactM Node := do
   jsx%{<div>{values.map render}</div>}
 ```
 
-`Js.Array.map` calls native `array.map(callback)` with an explicitly created
-JavaScript function. `Js.Function.ofLean3` exposes `(value, index, source)`;
-the index is `Js Float` and source is the original `Js.Array`. Unary callbacks
-also work through an `Array.map`-specific type-only coercion, preserving the
-original function. When the result type is not known from context, supply it:
-`values.map (β := Node) render`. No general function-subtyping layer is implied.
-The native operation skips holes and propagates callback exceptions; `thisArg`
-is not exposed. No Lean array is constructed.
-The mapping expression runs once at its child position. Keys and component
-identity follow React's ordinary rules. For a fixed native array, use
-`js#[first, second]`; execute construction actions explicitly inside it, such
-as `js#[← jsx%{<span key="first">First</span>}, ← jsx%{<span key="second">Second</span>}]`.
+### JSX text and tags
 
-`Html.text` explicitly converts Lean text.
+Each `jsx%{...}` has one root element and can end a `do` block directly.
+Only literal whitespace and HTML comments may surround the root. Character
+references such as `&#32;` belong inside the element.
+JSX uses [Lean's HTML grammar](https://github.com/leanprover/lean4/blob/v4.37.1/src/Lean/Data/Html/Syntax.lean)
+and builds React nodes directly. Tag names must match exactly, including case.
+Use `<input disabled/>` for a void element. A bare attribute passes JavaScript
+`true`. A component such as `<Input>label</Input>` may take children.
 
-Each `jsx%{...}` literal has one root element; nested tags need no extra
-delimiter. It can be the final action in a `do` block without `return ←`.
-This notation adopts part of [PR197](https://github.com/leanprover/lean-vir/pull/197).
-VIR retains its own parser; adopting Lean 4.36's upstream HTML parser
-is separate work.
+- Text keeps spaces and tabs on a line. In `<b>x</b> <i>y</i>`, the space
+  is a separate React child. Indentation around line breaks disappears and
+  nonempty lines of text join with one space. HTML comments add no child.
+- Text and quoted attributes decode HTML references once. Write `A &amp; B`
+  for `A & B`. For a literal `&amp;`, use an expression such as
+  `jsx%{<span title={js#"&amp;"}>{Html.text "&amp;"}</span>}` with
+  `open Lean.Vir.ProofWidgets`.
+- The same rules apply inside `<pre>`. To preserve exact whitespace, pass a
+  string as a child, for example `jsx%{<pre>{Html.text "\n\tline  one"}</pre>}`.
 
-The [HTML fixture](../../fixtures/ProofWidgetsHtml.lean) and
-[JSX fixture](../../fixtures/ProofWidgetsJsxSubset.lean) exercise tags, string and
-interpolated attributes, native child arrays, uppercase components, typed props,
-keys and handlers. This native authoring facade is distinct from upstream's
+See
+[ProofWidgetsHtml.lean](../../fixtures/ProofWidgetsHtml.lean) and
+[ProofWidgetsJsxSubset.lean](../../fixtures/ProofWidgetsJsxSubset.lean). This
+native facade is distinct from upstream's
 [serialized `ProofWidgets.Html` protocol](INFOVIEW.md#optional-serialized-html).
 
 ## Components and roots
 
-`ReactM` is a transparent alias for `RuntimeM`, not a render-purity boundary.
-Generic `Js.Function.ofLean` can therefore create JSX-returning callbacks.
-`FunctionComponent.ofLean` remains an equivalent, component-specific spelling;
-neither enforces hooks, purity or replay safety beyond what React enforces.
+`ReactM` is a transparent alias for `RuntimeM`, not a purity boundary.
+`FunctionComponent.ofLean` converts a Lean render function directly into a
+native JS function component—**construct it once and reuse it** to preserve
+React component identity (creating a new function remounts the subtree).
 
-`FunctionComponent.ofLean` converts a Lean render function into one ordinary JavaScript
-function. That returned function is the React component type: reuse it to
-preserve identity; creating a new function asks React to mount a different type.
-Its callback receives the native props view. `Node.functionComponent` takes that
-function, a matching native props object, and native child array. There is no
-second component function wrapping the Lean callback. React owns invocation,
-hook state, replay and keys.
+To attach Lean-owned state to component props, box it explicitly with
+`LeanRef.toJSL`, wrap with `Props.WithData.make`, and read via
+`Props.WithData.data` + `LeanRef.fromJSL` (`WithData.children` returns the exact
+React `Node`). Native panel props and ordinary components need no `WithData`.
 
-For application-owned Lean data, explicitly box it with `LeanRef.toJSL`, then
-construct `Props.WithData.make box`. Read `Props.WithData.data props` and use
-`LeanRef.fromJSL` inside the component. React may copy the outer props object;
-the nested box retains its exact identity. `WithData.children` returns the exact
-React node (undefined, one child or an array), not an assumed child array.
-Native panel props and ordinary native components need no `WithData` object.
+`Root.create` / `Root.createWithPrefix` wrap `ReactDOMClient.createRoot`, and
+`Root.hydrate` wraps `ReactDOMClient.hydrateRoot` with optional
+`identifierPrefix` and `onRecoverableError : Lean.Vir.Error → DomM Unit`
+(preserving the original JavaScript error value via `error.toJs`, omitting
+React's `errorInfo`, and suppressing callback entry once the callback or
+lifecycle retires). All three register the root for runtime teardown (with
+rollback on publication failure; rollback or disposal calls `root.unmount()`,
+which clears server-rendered markup). Calling `Root.hydrate` requires a host
+whose `react-dom/client` exports `hydrateRoot` (existing hosts without
+`hydrateRoot` keep working when hydration is unused), and unmounting a root
+before hydration completes can deliver React's early-update error to
+`onRecoverableError`. Retain and reuse the returned root for updates.
+`Root.unmount` invokes the native unmount before removing registration so a
+failed unmount remains eligible for runtime cleanup
+([active resources](../reference/HOST_BINDINGS.md#active-resources)).
 
-`Root.create` returns the native `ReactDOMClient.createRoot` object.
-`Root.render` calls its `render` method with the actual node. Construct that
-node explicitly before submitting it.
-Direct submissions need no VIR commit acknowledgement: React's JS graph keeps
-callbacks and JSL values reachable, and superseded graphs can be collected.
+### Closing a program
 
-Resolve and check the container explicitly before calling `Root.create`;
-retain and reuse the returned root for updates. Root registration supports explicit
-runtime teardown; failed publication of a newly created root rolls it back.
-`Root.unmount` calls the native method before removing that registration, so a
-failed unmount remains available for runtime cleanup. See
-[active resources](../reference/HOST_BINDINGS.md#active-resources) for the lifecycle contract.
+If your page owns the React root and the VIR program, **unmount React while
+Lean and the browser services are still live**. React can run a pending setup
+during unmount, as well as the cleanup functions. Stop new work first. Close
+all roots using this program before disposing it. For one root, outside a
+React commit or Lean call, the order is
 
-## Hooks, refs and events
-
-Hooks receive exact JavaScript inputs and return React's chosen values.
-`Hooks.useState value` checks the closed `Initial.Accepts input state` relation.
-Explicit `(α := S)` and contextual state types take precedence. Otherwise state
-is inferred only from `Initial.ofValue value`, an existing `Initial S`, or
-a supported `Js.Function0 S` initializer. Only one function layer is removed.
-For a plain value use `Hooks.useState (α := Js.String) text` or
-`Hooks.useState (Initial.ofValue text)`; generic `Js T` values follow the same rule.
-There is no universal value fallback: it would silently misclassify unsupported
-functions as stored state. Void-returning or argument-taking functions therefore
-need an explicit state choice or a supported initializer returning the function.
-This is deliberately less automatic than TypeScript inference.
-For example, initialize Lean-backed state only when React calls the initializer:
-
-```lean
-let initializer ← Js.Function.ofLean0 (LeanRef.toJSL initialState)
-let state ← Hooks.useState initializer
+```js
+try {
+  root.unmount()
+} finally {
+  program.dispose()
+}
 ```
 
-React can replay initializers in development Strict Mode. To store a native
-function `handler`, pass an initializer returning it, such as
-`Js.Function.ofLean0 (pure handler)`. `Initial.ofValue handler` does not protect
-a function from React's initializer semantics. Nor does explicitly requesting
-function-valued state: annotations change types, not React's callable test.
-`Initial.ofValue` and `Initial.ofInitializer` remain explicit identity widenings
-for generic code. There is no automatic thunk insertion or input conversion.
+If a ref, effect or Lean callback requests shutdown, let the owner perform
+both steps after that call returns. For instance, schedule the block above
+in a microtask and wait for it before reusing the container. A call to
+`root.render(null)` only schedules a render. A delay alone cannot tell you
+when that render has committed. See [the browser demo](../../web/app/react-tamagotchi.js).
 
-Generated inline wrappers check these relations in Lean and call monomorphic
-resource imports. The raw host signature has no view dictionaries.
+A child component owns only its effects. React may replay them or disconnect
+and reconnect a hidden subtree. Leave the program with its owner, including
+in [Infoview](INFOVIEW.md#publication-and-recovery). A fatal interpreter
+failure ends the ability to run Lean cleanup. See
+[host ownership](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
-Bind native state/reducer tuple entries with `js#let` (in scope `Lean.Vir.Js`):
+## Hooks, refs, and events
+
+Hooks forward exact JS values to React. Purity, hook ordering, dependency
+completeness, and Strict Mode replay safety remain application responsibilities.
+
+- **`Hooks.useState`:** Uses initializer-first inference (`Initial.Accepts`):
+  explicit `(α := S)` or contextual types win; otherwise state is inferred only
+  from `Initial.ofValue`, `Initial S`, or `Js.Function0 S`. **To store a
+  function**, return it from an initializer or updater (`Js.Function.ofLean0
+  (pure handler)`): `Initial.ofValue handler` and type annotations do **not**
+  stop React from calling a function as an initializer or updater.
+- **Tuple binding:** Use `js#let (value, setter) ← Hooks.useState ...` (or `:=`
+  for an existing tuple) in `open scoped Lean.Vir.Js` for direct indexed
+  `Tuple2.first`/`second` projection without allocating a Lean pair or invoking
+  JS iterators. Use `SetStateAction.ofValue` / `ofUpdater` and
+  `Js.Function.callVoid` to invoke setters.
+- Pass a Lean `do` block to `React.Hooks.useEffect` or
+  `UI.React.useBrowserLayoutEffect`.
+  Return [cleanup](#effect-cleanup) and choose [dependencies](#hook-dependencies)
+  to control when setup repeats.
+  `React.Hooks.useEffect` retains the native `EffectCallback` form and the Lean
+  cleanup form. Its `AbortSignal → DomM Unit` overload is a VIR adapter to the
+  same official React hook, and React receives a native cleanup function or
+  `undefined`.
+  `UI.React.useBrowserLayoutEffect` is a VIR helper over the existing effect
+  protocol. It chooses React's `useLayoutEffect` in a browser and `useEffect`
+  without a document. It adds no upstream hook binding.
+- **Refs & events:** Refs are native `{ current }` objects (`Ref.get`/`Ref.set`).
+  Event handlers receive `React.SyntheticEvent` (`nativeEvent`,
+  `nativeEventInDom`, `target`, `currentTarget`, `defaultPrevented`,
+  `preventDefault`, `stopPropagation`, `getKey : Js.UndefinedOr Js.String`).
+  Read `currentTarget` synchronously during dispatch—React may clear it after
+  the handler returns. Narrow `target` explicitly before element access; use
+  `Browser.KeyboardEvent` for `isComposing`, modifiers, and `repeat`.
+
+### Hook dependencies
+
+Use `deps#[...]` to build a native `DependencyList` from JS values of different
+types. For example, restart a timer when its callback changes.
 
 ```lean
-js#let (value, setter) ← Hooks.useState (α := Js Nat) initial
+import Vir.React
+
+open Lean.Vir
+open scoped Lean.Vir.React
+
+def useTicker (tick : Js.Function0 Unit) : React.ReactM Unit := do
+  React.Hooks.useEffect (deps := ← deps#[tick]) do
+    let id ← Browser.Timer.setInterval tick.callVoid 1000
+    return Browser.Timer.clearInterval id
 ```
 
-`js#let (value, setter) := tuple` also accepts an existing native tuple. Both
-forms evaluate the source once, then call `Js.Tuple2.first` and `second` in
-order, without constructing a Lean pair. This is indexed projection, not JS
-iterator destructuring; custom iterators are not consulted.
-Native bigint counters can use `Js.Nat.add` and interpolate the resulting
-`Js Nat` directly in JSX, without decoding and re-encoding the count. This
-preserves arbitrary precision; it does not produce a JSON number.
-Invoke native functions with
-`Js.Function.callVoid`. A state setter accepts `SetStateAction.ofValue value`
-or `SetStateAction.ofUpdater update`: both are identity widenings of the native
-value or function. Passing a function as a value still follows React's updater
-semantics; to store a function, return it from an updater.
+| Intent | Lean setup (either form) | Native setup `EffectCallback` |
+| --- | --- | --- |
+| Run after every commit | Omit `deps` | `(← Js.UndefinedOr.undefined)` |
+| No reactive inputs | `(deps := ← deps#[])` | `(.ofJs (← deps#[]))` |
+| Follow an existing array `xs` | `(deps := xs)` | `(.ofJs xs)` |
 
-Convert Lean functions with the generic `Js.Function.ofLean0`, `ofLean2` and
-`ofLeanVoid` operations for calculations, reducers and event callbacks.
-An effect setup is a zero-argument function returning native `undefined` or a
-zero-argument cleanup function. Construct the latter with `ofLean0Void`, close
-over setup locals directly, and widen it with `Js.UndefinedOr.ofJs`; there is no
-split setup/cleanup record or intermediate JSL payload. Native functions need
-no conversion. The `Hooks.useEffect` dependency argument is
-`Js.UndefinedOr React.DependencyList`, the native `DependencyList | undefined`
-union, not a Lean `Option`. Pass `(← Js.UndefinedOr.undefined)` to run after
-each commit, or `Js.UndefinedOr.ofJs deps` for the exact array. An empty array
-does not request reruns on updates; development Strict Mode can replay setup.
-`DependencyList` corresponds to TypeScript's `readonly unknown[]`; VIR uses the
-native JS array shape, so callers must not mutate it while React retains it.
-Construct dependency arrays directly with `js#[Js.erase value, ...]`, without
-an intermediate Lean array.
+Lean selects the hook by the setup type. A Lean body can take an optional
+array. A native setup receives the usual React call with no arguments and
+returns `undefined` or a cleanup function. Pass its dependencies explicitly,
+as in `React.Hooks.useEffect setup (.ofJs (← deps#[x, y]))`. All forms pass the
+exact array to React. `React.Hooks.useMemo calculate (← deps#[x, y])` and
+`React.Hooks.useCallback callback (← deps#[x, y])` require an array.
 
-For callback bodies using the opaque browser effect, `DomM.toRuntime` explicitly
-views the browser action as a generic runtime action. It is an inline identity;
-it does not schedule, wrap or execute the callback.
+Use `open Lean.Vir` for qualified names and `open scoped Lean.Vir.React` for
+`deps#[...]`. Opening `Lean.Vir.React` also enables this notation. Selectively
+opening an overloaded name with `open Lean.Vir.React.Hooks (useEffect)` is
+ambiguous. To select an overload explicitly, use `React.Hooks.Cleanup.useEffect`
+for returned cleanup, `React.Hooks.Dom.useEffect` for a signal, or
+`React.Hooks.Native.useEffect` for a native callback. The same three namespaces
+under `UI.React` provide `useBrowserLayoutEffect` after `import Vir.UI.React`.
+If Lean lists several overloads for a `do` block ending in a `DomM Unit` action,
+add `return none` when there is nothing to release.
 
-Refs are the actual callback or `{ current }` object; React can write a DOM node
-or `null` to `current`. Event props store the exact handler function and receive
-the React event unchanged, typed as `React.SyntheticEvent`, not
-`Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
-event explicitly. `target`, `currentTarget`, `defaultPrevented`,
-`preventDefault` and `stopPropagation` access the native React object directly.
-The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;
-narrow an event target explicitly before accessing element-specific members.
-As in TypeScript, read `currentTarget` during dispatch: React can clear it after
-the handler returns. VIR does not extend event validity or retain a copy.
+Each time you build the array, Lean evaluates each entry once from left
+to right. Objects and functions keep their JS identity. Convert Lean data
+explicitly, as in `deps#[anchor, ← JsValue.ofBool active]`. A Lean action has
+no JS identity. Use its reactive inputs as dependencies. Wrapping the same
+Lean value with `LeanRef.toJSL` on each render creates a new JS identity.
+Using it as a dependency repeats the effect. Keep the array length constant
+and leave the array unchanged while React retains it. Strict Mode can replay
+setup even with an empty array.
 
-Purity, hook order, dependency completeness, effect discipline and replay-safe
-reducers remain programmer responsibilities, just as in TypeScript React.
-VIR keeps no speculative hook slots, action queues or dependency leases.
+### Keyboard and popup interactions
+
+Import `Vir.UI.React`, then call the interaction helpers
+unconditionally in the same order on every render. These helpers use the
+current window and document for focus, dismissal and positioning. Keep the
+anchor and popup in that document.
+Use `React.createPortal` to render into an unclipped container such as `document.body`.
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir Lean.Vir.React
+open scoped Lean.Vir.Js
+
+def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
+    (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
+  UI.React.useRovingFocus group (← js#":scope > [data-item]")
+  let popupPressed ← React.Hooks.useRef (← JsValue.ofBool false)
+  UI.React.useDismiss anchor popup active close (pressState := some popupPressed)
+  UI.React.useFloating anchor popup active close
+```
+
+- **`UI.React.useRovingFocus`** manages one Tab stop across matching direct children
+  (Left/Right/Home/End; skips modified keys and nested controls). Let the hook
+  own `tabindex` while mounted; re-render the owner when the item set changes.
+- **`UI.React.useDismiss`** handles Escape, outside presses, and outside focus changes
+  (installed in the layout phase so Tab-opened popups immediately catch Escape).
+  Only the most recently activated layer handles Escape; outside press/focus
+  dismisses layers top-down until a containing layer is reached. Pass
+  `(consumeEscape := true)` when a pointer preview should claim Escape without
+  moving focus; pass a per-popup `pressState` ref so parent blur handlers do not
+  close during popup text selection. Set `active` to `false` on close and `true`
+  on reopen to re-register layer order.
+- **`UI.React.useFloating`** positions, flips, and clamps the popup within the viewport
+  on scroll/resize with pointer-gap grace. Pass `(pointerOpened := true)` for
+  pointer previews (checks early exit and ignores trigger focus; keyboard mode
+  keeps trigger focus holding the popup open). Drags ending outside preserve
+  selected text. The hook owns inline positioning, size limits, and overflow
+  while active—set size limits before opening.
+  When Suspense hides the component calling `UI.React.useFloating`, the helper
+  cancels pending pointer leave and stops watching geometry. Your component keeps
+  the open state. On reveal, the hook reads the current refs after commit
+  and resumes tracking if the popup is still active.
+
+All three hooks skip DOM work during SSR. Replaceable attachments require
+[native `AbortSignal.any`](../reference/HOST_BINDINGS.md#active-resources).
+Unmounting or disposing the owning browser provider releases the hooks'
+listeners, observers, and timers.
+See [ReactPortalPrefix.lean](../../fixtures/runtime/ReactPortalPrefix.lean) and [react-interactions-entry.js](../../tests/browser/react-interactions-entry.js).
+
+### Effect cleanup
+
+Return an action from the setup block as in [the timer example](#hook-dependencies).
+React runs it before setting up changed dependencies and when it removes
+the effect. For work before paint, use `UI.React.useBrowserLayoutEffect`.
+
+The block has type `DomM (Option (DomM Unit))`. Lean wraps an action in
+`some` when you return it. For a nested cleanup block, write `return some do ...`
+so Lean can infer the inner monad. Write `return none` when there is nothing
+to release. Each setup must finish synchronously. If it throws before returning,
+React never receives a cleanup. Release partial work where it was acquired.
+See [which failures are catchable](JS_EXCEPTIONS.md#which-failures-are-catchable)
+before relying on `finally` to make further browser calls.
+
+Use `fun signal => do ...` when resources support cancellation or a queued
+callback could outlive the effect. Each invocation receives a fresh native
+`AbortSignal`, including during Strict Mode replay.
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def usePlacement (anchor popup : Element) (position : DomM Unit) : ReactM Unit :=
+  UI.React.useBrowserLayoutEffect fun signal => do
+    position
+    UI.observeGeometry anchor popup position signal
+```
+
+`UI.observeGeometry` watches both elements and listens for resize and captured
+scroll events in the anchor's window. Use elements in the same window. If
+you have refs, read the current nodes inside setup, as in
+[Hover.lean](../../examples/VirNativeInfoview/Hover.lean).
+
+Pass the same signal to each resource that should stop together.
+
+- `target.addEventListener "click" (signal := signal) fun ev => ...` lets the
+  browser remove the listener on abort. To remove one yourself, use a
+  [listener object](BROWSER.md).
+- For a [native subscription](BROWSER.md#native-subscriptions) that returns
+  an unsubscribe function, use `signal.subscribe source fun value => ...`.
+  Include the source and the listener's reactive inputs in the dependencies.
+- For a [one-shot timer](BROWSER.md), `signal.delay? action ms` cancels the
+  pending action on abort. It returns `none` if already aborted.
+- For [async work](#cancellation), pass the signal to the request and guard
+  queued continuations. Use `AbortSignal.any` to combine lifetimes, for
+  example when replacing a popup without unmounting its owner.
+
+React cleanup, a setup exception or disposal of the owning provider aborts the
+signal once. Cleanup runs in JavaScript even if Lean has retired. Work started
+without the signal keeps its own lifetime. With a
+[shared binding map](../reference/HOST_BINDINGS.md#active-resources), the
+application owns provider disposal. Unmount each UI before retiring its runtime.
+
+### Per-component Lean state (`UI.React.useLeanRef`)
+
+`RuntimeRef.new` allocates a fresh mutable Lean cell every time it runs. Inside
+a React component or custom hook, calling `RuntimeRef.new` at render time gives
+each render an independent cell — useful only for single-render or single-effect
+scratch state.
+
+When you need mutable Lean state that persists across renders of one mounted
+component instance (such as a click counter, cached Lean structure, or
+latest-commit flag), use `UI.React.useLeanRef initial : ReactM (RuntimeRef α)`
+instead of wiring `React.Hooks.useRef` and `LeanRef.toJSL`/`fromJSL` by hand. Read
+and write the ref inside event handlers or effects, not during render — use
+`React.Hooks.useState` for values that affect rendered output:
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir
+
+def useClicks (initial : Nat) : React.ReactM (Unit → RuntimeM Nat) := do
+  let count ← UI.React.useLeanRef initial
+  return fun _ => do
+    count.modify (· + 1)
+    count.get
+```
+
+`UI.React.useLeanRef` keeps one stable `RuntimeRef` per mounted component instance
+across re-renders, Strict Mode replay, and `<Suspense>` hide/reveal (initially
+suspended render attempts that React discards before committing may reallocate
+cleanly), and starts fresh if the component unmounts and remounts.
+
+### Error boundaries and shared boundary signal (`UI.React.errorBoundary`)
+
+Use `UI.React.errorBoundary` to catch subtree render errors with recovery UI,
+failure-scoped retry, `Object.is` `resetKey` rotation, a per-mount
+`Browser.AbortSignal`, and an optional SSR/hydration gate:
+
+```lean
+import Vir.UI.React
+import Vir.ProofWidgets.Jsx
+
+open Lean.Vir Lean.Vir.React
+
+def viewWithBoundary (content : React.Node) (pageKey : Js.Any) : ReactM React.Node :=
+  UI.React.errorBoundary content
+    (resetKey := some pageKey)
+    (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
+    fun _err retry => do
+      let onRetry ← Js.Function.ofLeanVoid fun (_ : SyntheticEvent) => retry.toRuntime
+      jsx%{<div role="alert"><button onClick={onRetry}>Retry</button></div>}
+```
+
+React catches failures in descendants. Build a child component if its render
+can throw. Work that the parent performs while constructing `content` runs
+before this boundary exists. The recovery and static renderers each run in a
+separate function component. Follow the Rules of Hooks in each, and return a
+distinct component when switching between layouts with different hooks.
+
+- **Read the shared signal** in Lean with
+  `UI.React.useBoundarySignal : ReactM (Option Browser.AbortSignal)` or from
+  native JavaScript React children with `useBoundarySignal()` exported by
+  `lean-vir/react-host-bindings`. Both observe the exact same signal (`none` /
+  `null` outside a boundary). Strict Mode replay, Suspense and Activity
+  hide/reveal preserve the signal. Pass it to `UI.React.useCommittedEffect`
+  to stop an individual request on Activity hide and restart it on reveal.
+- **Removal and replacement** close VIR delivery guards on the boundary signal
+  during commit, before replacement layout effects. A caught error, committed
+  key change or host disposal aborts the signal synchronously. Ordinary
+  removal aborts during passive cleanup. An already-hidden Activity has no
+  passive cleanup left, so native abort listeners run in the next microtask.
+  For queued Lean work use `DomM.onSettled` with the signal. A native check
+  of `signal.aborted` alone misses the interval before abort.
+- **Retry** resets the boundary only while the same failure is current. A
+  stale `retry` cannot clear a newer failure.
+- **`onError`** is an optional handler of type `Lean.Vir.Error → Js.String → Browser.DomM Unit`
+  receiving the thrown value (preserving exact JS identity via `err.toJs`) and
+  React's `componentStack` after the boundary signal aborts. Ordinary
+  exceptions thrown by `onError` are logged without crashing the fallback UI.
+- **For SSR and hydration**, omit `staticFallback`
+  (`none`) to render `children` directly on both server and client. Pass
+  `some renderStatic` (including an empty node such as
+  `Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)`) to render `renderStatic` during SSR
+  and React 19 hydration (including deferred `<Suspense>` hydration) before
+  switching to `children` on the client.
+- **Fatal runtime errors** bypass recovery. If a Wasm trap retires the runtime
+  or the host lifecycle has ended, the boundary skips `onError` and rethrows
+  the original error to the outer host.
+
+Native React children need **one cleanup per effect**. Strict Mode can run
+setup twice with the same boundary signal. Using only that signal leaves
+both tasks live. For a task that accepts an abort signal, combine the two
+lifetimes inside the effect.
+
+```js
+const parent = useBoundarySignal();
+React.useEffect(() => {
+  const local = new AbortController();
+  const signal = parent ? AbortSignal.any([parent, local.signal]) : local.signal;
+  if (!signal.aborted) startTask(signal);
+  return () => local.abort();
+}, [parent, startTask]);
+```
+
+This cancels the task when React cleans up the effect. Code that needs to
+reject a reply during replacement layout must also check attempt identity
+at publication time. In Lean, use the `isCurrent` predicate above.
+
+### Layout vs. passive effects under Suspense
+
+In React 19, hiding a subtree under `<Suspense>` tears down **layout effects**
+(`UI.React.useBrowserLayoutEffect`) immediately while leaving **passive effects**
+(`React.Hooks.useEffect`) mounted until unmount (rerunning whenever their dependencies
+change):
+
+- Use `UI.React.useBrowserLayoutEffect` as the lifetime owner for resources that
+  must stop while the component is hidden — especially timers, viewport or
+  resize observers, and inline positioning on portaled elements outside the
+  hidden subtree.
+- Use `React.Hooks.useEffect` for state that should survive a hide/reveal without
+  rebuilding (such as roving `tabindex` stops).
+- React attaches DOM `ref`s during the layout pass in tree order. A component
+  that renders *before* a sibling holding a target `ref` cannot observe that
+  sibling's `ref.current` inside `UI.React.useBrowserLayoutEffect` on initial mount;
+  read cross-sibling refs in a passive `useEffect` (after layout refs commit).
+
+### Committed-attempt async effects (`UI.React.useCommittedEffect`)
+
+When an async effect must survive `<Suspense>` hide/reveal **and** retire its
+identity before any replacement component's layout effect can observe a stale
+reply (even when selection or dependencies stay identical), use
+`UI.React.useCommittedEffect`:
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def usePreviewRequest (selection : Js.Any) (selectionSignal : AbortSignal)
+    (fetchPage : AbortSignal → DomM (Js.Promise Js.Any))
+    (onReply : Js.Any → DomM Unit) (onError : Lean.Vir.Error → DomM Unit) :
+    ReactM Unit := do
+  UI.React.useCommittedEffect
+    (deps := ← deps#[selection])
+    (signal := some selectionSignal)
+    (onSetupError := some onError)
+    fun signal isCurrent => do
+      let promise ← fetchPage signal
+      let _ ← DomM.onSettled promise
+        (fun reply => do if ← isCurrent then onReply reply)
+        (fun err => do if ← isCurrent then onError err)
+        (signal := some signal)
+```
+
+Include every input that changes the request in `deps`. A re-render of the
+same instance with unchanged dependencies and external signal keeps its
+attempt. Check `isCurrent` where a result is published, including inside
+a delayed state updater. A reply can be stale before passive cleanup aborts
+the signal.
+
+- **Insertion-phase identity, passive abort:** VIR tracks the committed attempt
+  token in a native `React.useInsertionEffect` ref (never entering Wasm or
+  aborting during insertion) and starts/aborts the per-setup `AbortSignal` in
+  `React.useEffect` (skipped on SSR).
+- **Escaping `isCurrent` & StrictMode safety:** `isCurrent : DomM Bool` can
+  escape into async callbacks and queued React state updaters. Each setup
+  invocation owns its own `live` flag and `AbortController`, so a Strict Mode
+  replay can never make an earlier setup current again. Pass the per-setup
+  `signal` to `DomM.onSettled` to guard both promise branches before Lean entry.
+- **Synchronous setup errors vs. fatal retirement:** Ordinary synchronous
+  exceptions thrown by `setup` release partial resources and call `onSetupError`
+  only if the attempt is still current and the runtime is healthy; fatal runtime
+  retirement errors always propagate and are never converted into recoverable
+  errors. Passive cleanup stays safe after runtime retirement.
 
 ## Implemented calls and gaps
 
-This table describes selected call shapes, not full React coverage. The
-[generated declarations](../../Vir/React/Generated.lean) and
-[native Lean composition](../../Vir/React/Core.lean) own exact signatures. The comparison
-baseline is the [React 19.2 public reference](https://react.dev/reference/react).
+Exact upstream React signatures live in
+[Vir/React/Generated.lean](../../Vir/React/Generated.lean) and
+[Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
+[React 19.2](https://react.dev/reference/react)). VIR-specific UI helpers are
+provided by the opt-in `Vir.UI` modules.
 
-| React operation | Lean surface and boundary |
+| React API | Lean surface |
 | --- | --- |
-| `createElement(type, props, ...children)` | `Node.createElement` takes exact type/props and a JS child array. Tag/text/JSX helpers perform explicit construction above it. |
-| Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `ElementType`. |
-| `Fragment` | `Node.fragment props children` takes exact props and a JS child array. |
-| `createRoot(container, options?)` | `Root.create` selects an `Element` container and default options; other container types and root options are not exposed. |
-| `root.render(node)` / `root.unmount()` | `Root.render` / `Root.unmount` call the native methods. |
-| `useState(initial)` | Closed membership with initializer-first default inference; explicit/contextual state types are preserved. The no-argument overload is not exposed. |
-| `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
-| `dispatch(action)` | `Js.Function.callVoid` passes the exact action to the native dispatch function. |
-| `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
-| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
-| `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
-| `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
-| `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
-| `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
+| `createElement` / `Fragment` | `Node.createElement` / `Node.fragment` (exact type, props, `Js.Array` children) |
+| Function component | `FunctionComponent.ofLean` (construct once); external components via `ElementType` |
+| `createRoot` / `hydrateRoot` / `render` / `unmount` | `Root.create`, `Root.createWithPrefix` (`identifierPrefix`), `Root.hydrate` (`identifierPrefix`, guarded `onRecoverableError`), `Root.render`, `Root.unmount` |
+| `createPortal` | `createPortal children container` (default key; keeps React parent & lifetime) |
+| `useState` | `React.Hooks.useState` (initializer-first inference; no-arg overload omitted) |
+| `useReducer` / `dispatch` | `React.Hooks.useReducer`, `React.Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |
+| `useRef` | `React.Hooks.useRef`, `Ref.get`, `Ref.set` |
+| `useEffect` | `React.Hooks.useEffect` |
+| `useLayoutEffect` | No direct binding. `UI.React.useBrowserLayoutEffect` uses it in browsers and falls back to `useEffect` without a document. |
+| `useInsertionEffect` | No direct binding. `UI.React.useCommittedEffect` uses it internally (pure JS ref identity only) paired with a passive per-setup `AbortSignal`. Error boundaries use it to close delivery before cleanup. |
+| `useMemo` / `useCallback` | `React.Hooks.useMemo`, `React.Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
+| `useContext` | `React.Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
+| `useId` | `React.Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |
 
-Dependencies are native arrays of arbitrary `Js` values, constructed with
-`js#[...]`. React compares their entries as usual.
-Root options, reducer initialization and broader context/external-library
-bindings are not exposed. External components use the host's React instance.
+## Cancellation
 
-Use `useId` inside components for accessibility relationships, not list keys or
-persistent application identities. The binding does not add hydration or root
-options such as `identifierPrefix`.
+Start requests in a passive effect. Signal-taking Lean setups use
+`EffectCallback.ofLean` internally. You can also call it to construct a
+native setup separately. For an existing JavaScript function `start` that
+takes a signal, use the underlying adapter with native dependencies:
+
+```lean
+React.Hooks.useEffect (← Browser.AbortSignal.setup start) deps
+```
+
+Each invocation (including Strict Mode replays) passes a fresh native
+`AbortSignal` to `start` and returns native cleanup that aborts on replacement,
+unmount, or setup failure (no work runs during SSR).
+
+**Guard queued unary void callbacks with `Js.Function.unlessAborted` before
+adding any JS wrapper or decorator.** Wrapping first hides the synchronous
+runtime-retirement check (needed for callbacks already queued ahead of a fatal
+Wasm trap). Never copy private callback metadata.
+
+Use the two-step Promise chain (as in [InfoviewRequest.lean](../../examples/InfoviewRequest.lean))
+so `onError` catches both transport rejections and exceptions thrown by `onReply`:
+
+```lean
+let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal onReply)
+Js.Promise.thenVoidWithRejection handled
+  (← Js.Function.unlessAborted signal ignore)
+  (← Js.Function.unlessAborted signal onError)
+```
+
+Passing `onError` alongside `onReply` in a single `then` catches only input
+Promise rejections (appropriate when only transport failure should trigger the
+error path, such as clipboard writes); `Browser.DomM.onSettled` accepts
+`(signal := signal)` for that single-`then` pattern directly. After abort, a
+guarded callback drops its Lean reference and returns `undefined` (fulfilling a
+skipped rejection branch). Pass the `AbortSignal` to the transport separately to
+request cancellation.
+
+- **React timing:** A new view can commit before passive cleanup runs. Tag
+  results with an immutable request identity and reject mismatches inside pure
+  state updaters; recheck freshness after calls that can reenter React. Beware
+  tracking identity via `UI.React.useBrowserLayoutEffect`. Suspense can run layout
+  cleanup while leaving the request alive, so clearing identity there can drop a
+  reply delivered while hidden (and starting requests in layout effects blocks
+  paint). Combine document-level invalidation signals via
+  `Browser.AbortSignal.any` where supported.
+- **Runtime lifetime:** A retained Lean callback keeps a healthy runtime alive,
+  but disposal or a fatal Wasm trap blocks entry. Direct `unlessAborted` guards
+  skip synchronously on trap; native cleanup and host-binding disposal still
+  abort outstanding setups without entering Lean.
 
 ## Host implementation and validation
 
-`lean-vir/react-host-bindings` installs the official browser React/ReactDOM
-providers separately from the generic runtime. The code in
-[`web/src/react/`](../../web/src/react) calls public React APIs; it contains no
-copied reconciler or hook implementation. Additional providers implement
-application-data property access and browser-root lifecycle. Lean closure
-conversion belongs to the generic function bridge, not a React effect adapter.
-The [object ABI](../reference/OBJECT_ABI.md#externref-and-foreign-values) explains the Wasm
-transport; it is not another React API.
-
-Official React 19, ReactDOM and Chromium are the semantic oracle. The Node
-wrapper installs no React or DOM implementation. Unit tests may inject a fake
-root for registration/rollback tests, but do not establish React semantics.
-
-The browser matrix checks exact value/ref identity, ref assignment and clearing,
-Strict Mode effects, same-result memo updates, interleaved lanes, Suspense,
-render/unmount and reused versus replaced component functions. The Lean/Wasm
-`useId` fixture checks committed rerender stability, distinct IDs and accessible
-label/input/description links across instances and roots, with and without
-Strict Mode. Use the
-[browser checks](../HARNESS.md#browser-smoke); editor/RPC behavior has
-[separate real-server acceptance](../HARNESS.md#infoview-rpc-and-lifetime-checks).
+`lean-vir/react-host-bindings` (`web/src/react/`) delegates directly to official
+React 19 and ReactDOM (no custom reconciler; Node installs no DOM/React). See
+[OBJECT_ABI.md](../reference/OBJECT_ABI.md#externref-and-foreign-values) for
+Wasm transport, [browser smoke checks](../HARNESS.md#browser-smoke) for React
+matrix validation, and [Infoview RPC checks](../HARNESS.md#infoview-rpc-and-lifetime-checks)
+for real-server acceptance.

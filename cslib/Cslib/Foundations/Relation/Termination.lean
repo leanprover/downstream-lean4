@@ -6,7 +6,9 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 
 module
 
-public import Cslib.Foundations.Relation.Basic
+public import Cslib.Foundations.Relation.Basic -- shake: keep
+
+import Mathlib.Order.WellFounded
 
 /-! # Termination (well-foundedness) properties of relations -/
 
@@ -45,7 +47,7 @@ lemma SN.transGen (hx : SN r x) : SN (TransGen r) x := by
   simpa [eq] using Acc.transGen hx
 
 lemma SN.of_le {r' : α → α → Prop} (hx : SN r x) (h : r' ≤ r) : SN r' x := by
-  refine Subrelation.accessible ?_ hx
+  refine Acc.subrelation ?_ hx
   exact subrelation_iff_le.mpr fun {x y} => h y x
 
 @[simp]
@@ -59,7 +61,7 @@ theorem SN.iff_isEmpty_chain :
   acc_iff_isEmpty_descending_chain
 
 lemma SN.onFun_of_image {r : β → β → Prop} {f : α → β} (hx : SN r (f x)) :
-    SN (Function.onFun r f) x := InvImage.accessible f hx
+    SN (Function.onFun r f) x := Acc.invImage f hx
 
 lemma SN.of_normal (hx : Normal r x) : SN r x := SN.intro fun y hy => (hx ⟨y, hy⟩).elim
 
@@ -71,10 +73,10 @@ theorem SN.normalizable (hx : SN r x) : Normalizable r x := by
     exact ⟨z, .head hy hz, hnormal⟩
   · exists x
 
-lemma Terminating.apply (hr : Terminating r) (x : α) : SN r x := WellFounded.apply hr x
+lemma Terminating.apply (hr : Terminating r) (x : α) : SN r x := WellFounded.acc hr x
 
 lemma Terminating.iff_forall_sn : Terminating r ↔ ∀ x, SN r x :=
-  ⟨WellFounded.apply, WellFounded.intro⟩
+  ⟨WellFounded.acc, WellFounded.intro⟩
 
 theorem Terminating.to_transGen (ht : Terminating r) : Terminating (TransGen r) := by
   simp_rw [iff_forall_sn, SN.iff_transGen] at ht ⊢
@@ -114,5 +116,11 @@ theorem Terminating.to_normalizing (hr : Terminating r) : Normalizing r :=
   fun x => (hr.apply x).normalizable
 
 @[deprecated (since := "2026-09-03")] alias Terminating.isNormalizing := Terminating.to_normalizing
+
+theorem Reducible.sup_iff (x : α) : Reducible (r₁ ⊔ r₂) x ↔ Reducible r₁ x ∨ Reducible r₂ x :=
+  exists_or
+
+theorem Normal.sup_iff (x : α) : Normal (r₁ ⊔ r₂) x ↔ Normal r₁ x ∧ Normal r₂ x :=
+  (not_iff_not.mpr <| Reducible.sup_iff x).trans not_or
 
 end Relation

@@ -1,6 +1,7 @@
 // @ts-check
 /* global katex */
 /// <reference path="../vendored-js/katex/katex.d.ts" />
+/// <reference path="mathjax-globals.d.ts" />
 
 /**
  * Typesets the math elements inside `root` with KaTeX.
@@ -20,4 +21,8 @@ function versoRenderMath(root) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => versoRenderMath(document));
+window.versoMath = { render: versoRenderMath };
+
+document.addEventListener("DOMContentLoaded", () => {
+    versoRenderMath(document);
+});

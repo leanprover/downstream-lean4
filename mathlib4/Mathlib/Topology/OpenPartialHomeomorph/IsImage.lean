@@ -59,7 +59,8 @@ In this section we transfer API about `PartialEquiv.IsImage` to open partial hom
 add a few `OpenPartialHomeomorph`-specific lemmas like `OpenPartialHomeomorph.IsImage.closure`.
 -/
 
-/-- We say that `t : Set Y` is an image of `s : Set X` under an open partial homeomorphism `e`
+/--
+We say that `t : Set Y` is an image of `s : Set X` under an open partial homeomorphism `e`
 if any of the following equivalent conditions hold:
 
 * `e '' (e.source ∩ s) = e.target ∩ t`;
@@ -315,7 +316,7 @@ theorem eqOnSource_iff (e e' : OpenPartialHomeomorph X Y) :
 /-- `EqOnSource` is an equivalence relation. -/
 instance eqOnSourceSetoid : Setoid (OpenPartialHomeomorph X Y) :=
   { PartialEquiv.eqOnSourceSetoid.comap
-    (fun x ↦ (toPartialHomeomorph x).toPartialEquiv) with r := EqOnSource }
+    (fun x ↦ (toPartialHomeomorph x).toPartialEquiv) with Rel := EqOnSource }
 
 theorem eqOnSource_refl : e ≈ e := Setoid.refl _
 

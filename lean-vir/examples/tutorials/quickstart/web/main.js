@@ -8,12 +8,15 @@ try {
   const { createProgram } = await import(new URL(config.runtimeModule, configUrl).href);
   program = await createProgram({
     runtimeManifestUrl: new URL(config.runtimeManifest, configUrl),
-    programManifestUrl: new URL(config.programManifest, configUrl),
+    programPackUrl: new URL(config.programPack, configUrl),
   });
   result.textContent = program.call("QuickstartApp.Program.greet", "world");
 } catch (error) {
   console.error("Lean initialization or call failed", error);
-  result.textContent = `Lean failed: ${error instanceof Error ? error.message : String(error)}`;
+  const message = error instanceof Error ? error.message : String(error);
+  const cause = error instanceof Error ? error.cause : undefined;
+  const detail = cause instanceof Error ? cause.message : cause;
+  result.textContent = `Lean failed: ${message}${detail == null ? "" : `: ${String(detail)}`}`;
 } finally {
   // This finite demonstration does not retain an interactive program instance.
   try { program?.dispose(); }

@@ -216,6 +216,7 @@ function copyProducer(source, destination) {
     "Vir",
     "Vir.lean",
     "tools",
+    "wasm/upstream_shim/abi/resource_null_host.c",
   ]) {
     const input = path.join(source, relative);
     if (!existsSync(input)) continue;

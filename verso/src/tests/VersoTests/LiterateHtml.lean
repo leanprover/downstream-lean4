@@ -305,7 +305,7 @@ private def testUnknownExtensionFallback : Test := do
 /--
 The doc comment on a `#guard_msgs` command is not documentation. Instead, it is a specification of
 the expected messages from the wrapped command. It must not be attributed to the declaration in that
-command as a second docstring.
+command as a second docstring. It stays in the code as written, so its Markdown isn't rendered.
 -/
 private def testGuardMsgsDocstring (data : TestData) : Test := withTestDir data fun jsonDir htmlDir _ _ => do
   runLiterateHtml jsonDir htmlDir
@@ -315,8 +315,11 @@ private def testGuardMsgsDocstring (data : TestData) : Test := withTestDir data 
   assertTrue (occurrences == 1)
     s!"Expected the docstring of `guarded` once in the HTML, found it {occurrences} times. \
       The expected-messages comment of `#guard_msgs` was attributed to `guarded` as a docstring."
-  assertContains "declaration uses" html
-    "The expected-messages comment of `#guard_msgs` is missing from the HTML."
+  let expected := "/-- warning: declaration uses `sorry` -/"
+  let expectedCount := (html.splitOn expected).length - 1
+  assertTrue (expectedCount == 2)
+    s!"Expected both expected-messages comments of `#guard_msgs` in the HTML's code as written, \
+      including the one that a comment follows, found {expectedCount}."
 
 /--
 Declarations with dotted names (`structure A.B.C`) keep their own docstrings, as do their fields and
@@ -562,6 +565,14 @@ private def testHideCommands (data : TestData) : Test := withTestDir data fun js
     "hide_commands: LitConfig page should not contain 'set_option' text"
   assertContains "hello" litConfigHtml
     "hide_commands: LitConfig page should still contain 'hello'"
+
+/-- `hide_commands` hides a `#guard_msgs` command that starts with its expected messages. -/
+private def testHideGuardMsgs (data : TestData) : Test := withTestDir data fun jsonDir htmlDir _ tomlFile => do
+  IO.FS.writeFile tomlFile "hide_commands = [\"#guard_msgs\"]\n"
+  runLiterateHtml jsonDir htmlDir (configFile := some tomlFile)
+  let html ← IO.FS.readFile (htmlDir / "LitConfig" / "GuardMsgs" / "index.html")
+  assertNotContains "declaration uses" html
+    "hide_commands: the GuardMsgs page should not contain the hidden command's expected messages"
 
 /-- The metadata title appears in the landing page and module page `<title>` tags. -/
 private def testMetadataTitle (data : TestData) : Test := withTestDir data fun jsonDir htmlDir _ tomlFile => do
@@ -1236,6 +1247,7 @@ private def htmlTests (data : TestData) (projectDir : System.FilePath) : List (S
   ("targets library nonexistent", testTargetsLibraryNonexistent data),
   ("targets library + module", testTargetsLibraryAndModule data),
   ("hide_commands", testHideCommands data),
+  ("hide_commands with #guard_msgs", testHideGuardMsgs data),
   ("metadata title", testMetadataTitle data),
   ("extra CSS", testExtraCss data),
   ("show_docstrings = false", testShowDocstringsFalse data),
@@ -1364,25 +1376,33 @@ private def testWeakLeanOptions (data : TestData) : Test := do
     "LibB.Utils JSON has an unused variable warning, so `weak.linter.unusedVariables` had no effect"
 
 /--
-A module system root that imports a module from the same package is highlighted with the imported
-constant's docstring.
+Module-system imports supply docstrings and the IR of private transitive imports.
 -/
-private def testModuleSystemImports (data : TestData) : Test := do
+private def testModuleSystemImports (data : TestData) (projectDir : System.FilePath) : Test := do
   let libC ← IO.FS.readFile (jsonPath data.jsonDir "LibC")
   assertContains "\"content\":\"doubleC\",\"kind\":{\"const\":{\"docs\":\"Doubles a number." libC
     "LibC JSON has no docs on the `doubleC` token, so the import of LibC.Core was not loaded at the server level"
+  let libCCore ← IO.FS.readFile (jsonPath data.jsonDir "LibC.Core")
+  assertContains "\"content\":\"helperC\",\"kind\":{\"const\":{\"docs\":\"Private implementation helper." libCCore
+    "LibC.Core JSON has no docs on the `helperC` token, so the private import of LibC.Private was not loaded at the server level"
+  -- Lean can find missing imports on disk, masking an incomplete setup until the artifact cache is used.
+  let setup ← Lean.ModuleSetup.load (projectDir / ".lake/build/literate-setup/LibC.json")
+  assertTrue ((setup.importArts.find? `LibC.Core).bind (·.oleanServer?)).isSome
+    "LibC's literate setup is missing the server olean of LibC.Core"
+  assertTrue ((setup.importArts.find? `LibC.Private).bind (·.ir?)).isSome
+    "LibC's literate setup is missing the IR of its private transitive import LibC.Private"
 
-private def multiRootHtmlTests (data : TestData) : List (String × Test) := [
+private def multiRootHtmlTests (data : TestData) (projectDir : System.FilePath) : List (String × Test) := [
   ("multi-root nav tree", testMultiRootNavTree data),
   ("weak lean options", testWeakLeanOptions data),
-  ("module system imports", testModuleSystemImports data)
+  ("module system imports", testModuleSystemImports data projectDir)
 ]
 
 /-- The literate HTML generator produces the expected output for the multi-root test project. -/
 @[test]
 def literateHtmlMultiRoot : Test := do
   let projectDir := "test-projects/literate-multi-root"
-  let modules := #["LibA", "LibA.Core", "LibB", "LibB.Utils", "LibC", "LibC.Core"]
+  let modules := #["LibA", "LibA.Core", "LibB", "LibB.Utils", "LibC", "LibC.Core", "LibC.Private"]
 
   let rootToolchain := (← IO.FS.readFile "lean-toolchain").trimAscii
   let testToolchain := (← IO.FS.readFile (projectDir / "lean-toolchain")).trimAscii
@@ -1411,7 +1431,7 @@ def literateHtmlMultiRoot : Test := do
 
     let data : TestData := { jsonDir, modules, moduleListFile }
 
-    for (name, test) in multiRootHtmlTests data do
+    for (name, test) in multiRootHtmlTests data projectDir do
       result name test
 
 /--

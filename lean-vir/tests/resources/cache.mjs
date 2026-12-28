@@ -47,6 +47,7 @@ for (const name of [
   "lake-manifest.json",
   "lean-toolchain",
   "vir-resources",
+  "wasm/upstream_shim/abi/resource_null_host.c",
 ])
   cpSync(join(root, name), join(producer, name), { recursive: true });
 cpSync(join(root, "fixtures/resources/client"), client, { recursive: true });

@@ -10,9 +10,6 @@ public import Mathlib.Data.Set.Basic
 public import Mathlib.Order.SetNotation
 public import Mathlib.Tactic.ToAdditive
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Pre-sets
 
@@ -109,7 +106,7 @@ protected theorem equiv_of_isEmpty (x y : PSet) [IsEmpty x.Type] [IsEmpty y.Type
   equiv_iff.2 <| by simp
 
 instance setoid : Setoid PSet :=
-  ⟨PSet.Equiv, Equiv.refl, Equiv.symm, Equiv.trans⟩
+  ⟨PSet.Equiv, { refl := Equiv.refl, symm := Equiv.symm, trans := Equiv.trans }⟩
 
 /-- A pre-set is a subset of another pre-set if every element of the first family is extensionally
 equivalent to some element of the second family. -/

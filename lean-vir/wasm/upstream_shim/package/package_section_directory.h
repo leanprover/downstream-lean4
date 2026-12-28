@@ -22,6 +22,8 @@ enum package_section_kind : uint32_t {
     package_section_host_imports = 3,
     package_section_export_summaries = 4,
     package_section_interface_manifest = 5,
+    package_section_strings = 6,
+    package_section_names = 7,
 };
 
 struct package_section_span {
@@ -37,6 +39,8 @@ struct package_section_directory {
     package_section_span host_imports{};
     package_section_span export_summaries{};
     package_section_span interface_manifest{};
+    package_section_span strings{};
+    package_section_span names{};
 };
 
 char const * package_section_label(uint32_t kind);

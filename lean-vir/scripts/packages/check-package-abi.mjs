@@ -178,7 +178,7 @@ assertEqual(
   IR_PACKAGE_MAGIC,
   "package magic mismatch in Lean",
 );
-if (!/emitString\s+packageMagic\b/.test(emitSource)) {
+if (!/emitRawString\s+emitFixedU32\s+packageMagic\b/.test(emitSource)) {
   throw new Error("Lean IR package emitter does not use packageMagic");
 }
 if (!/\("artifact",\s*jsonString\s+packageMagic\)/.test(manifestEncodeSource)) {
@@ -202,6 +202,8 @@ const packageSections = [
   ["packageSectionHostImports", "package_section_host_imports", "HOST_IMPORTS"],
   ["packageSectionExportSummaries", "package_section_export_summaries", "EXPORT_SUMMARIES"],
   ["packageSectionInterfaceManifest", "package_section_interface_manifest", "INTERFACE_MANIFEST"],
+  ["packageSectionStrings", "package_section_strings", "STRINGS"],
+  ["packageSectionNames", "package_section_names", "NAMES"],
 ];
 for (const [leanName, cppName, jsName] of packageSections) {
   const leanValue = leanNatConstant(packageFormat, leanName);

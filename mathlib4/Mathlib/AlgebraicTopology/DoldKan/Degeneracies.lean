@@ -8,9 +8,6 @@ module
 public import Mathlib.AlgebraicTopology.DoldKan.Decomposition
 public import Mathlib.Tactic.Linarith
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Behaviour of `P_infty` with respect to degeneracies
 
@@ -65,7 +62,7 @@ theorem σ_comp_P_eq_zero (X : SimplicialObject C) {n q : ℕ} (i : Fin (n + 1))
     by_cases h : n + 1 ≤ (i : ℕ) + q
     · rw [P_succ, HomologicalComplex.comp_f, ← assoc, hq i h, zero_comp]
     · replace hi : n = i + q := by lia
-      rcases n with _ | n
+      rcases n with - | n
       · fin_cases i
         dsimp at h hi
         rw [show q = 0 by lia]
@@ -103,7 +100,7 @@ theorem σ_comp_P_eq_zero (X : SimplicialObject C) {n q : ℕ} (i : Fin (n + 1))
           add_neg_eq_zero]
         intro j hj
         simp only [Finset.mem_univ, Finset.mem_filter] at hj
-        obtain ⟨k, hk⟩ := Nat.le.dest (Nat.lt_succ_iff.mp (Fin.is_lt j))
+        obtain ⟨k, hk⟩ := Nat.exists_add_eq_of_le (Nat.lt_succ_iff.mp (Fin.is_lt j))
         rw [add_comm] at hk
         have hi' : i = Fin.castSucc ⟨i, by lia⟩ := by
           ext
@@ -166,20 +163,20 @@ variable {f} in
 lemma DegeneraciesVanish.comp
     {f : X _⦋n⦌ ⟶ T} (hf : DegeneraciesVanish f) {U : C} (g : T ⟶ U) :
     DegeneraciesVanish (f ≫ g) := by
-  obtain _ | n := n
+  obtain - | n := n
   · simp
   · simp [degeneraciesVanish_succ_iff, hf.σ_comp_assoc]
 
 variable (X) in
 lemma degeneraciesVanishPInfty_f (n : ℕ) :
     DegeneraciesVanish ((PInfty (X := X)).f n) := by
-  obtain _ | n := n
+  obtain - | n := n
   · simp
   · simp [degeneraciesVanish_succ_iff]
 
 lemma degeneraciesVanish_iff_QInfty_f_comp (f : X _⦋n⦌ ⟶ T) :
     DegeneraciesVanish f ↔ QInfty.f n ≫ f = 0 := by
-  obtain _ | n := n
+  obtain - | n := n
   · simp
   · refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
     · simp [QInfty_f, decomposition_Q, Preadditive.sum_comp, hf.σ_comp]

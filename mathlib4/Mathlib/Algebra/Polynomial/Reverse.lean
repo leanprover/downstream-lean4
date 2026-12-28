@@ -70,20 +70,22 @@ lemma revAt_eq_self_of_lt {N i : ℕ} (h : N < i) : revAt N i = i := by simp [re
 
 theorem revAt_add {N O n o : ℕ} (hn : n ≤ N) (ho : o ≤ O) :
     revAt (N + O) (n + o) = revAt N n + revAt O o := by
-  rcases Nat.le.dest hn with ⟨n', rfl⟩
-  rcases Nat.le.dest ho with ⟨o', rfl⟩
+  rcases Nat.exists_add_eq_of_le hn with ⟨n', rfl⟩
+  rcases Nat.exists_add_eq_of_le ho with ⟨o', rfl⟩
   repeat' rw [revAt_le (le_add_right rfl.le)]
   rw [add_assoc, add_left_comm n' o, ← add_assoc, revAt_le (le_add_right rfl.le)]
   repeat' rw [add_tsub_cancel_left]
 
 theorem revAt_zero (N : ℕ) : revAt N 0 = N := by simp
 
-/-- `reflect N f` is the polynomial such that `(reflect N f).coeff i = f.coeff (revAt N i)`.
+/--
+`reflect N f` is the polynomial such that `(reflect N f).coeff i = f.coeff (revAt N i)`.
 In other words, the terms with exponent `[0, ..., N]` now have exponent `[N, ..., 0]`.
 
 In practice, `reflect` is only used when `N` is at least as large as the degree of `f`.
 
-Eventually, it will be used with `N` exactly equal to the degree of `f`. -/
+Eventually, it will be used with `N` exactly equal to the degree of `f`.
+-/
 noncomputable def reflect (N : ℕ) : R[X] → R[X]
   | ⟨f⟩ => .ofCoeff <| f.embDomain (revAt N)
 

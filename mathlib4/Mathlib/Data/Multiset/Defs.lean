@@ -24,12 +24,10 @@ importing `Multiset.Defs`.
 ## Main definitions
 
 * `Multiset`: the type of finite sets with duplicates allowed.
-
 * `Coe (List α) (Multiset α)`: turn a list into a multiset by forgetting the order.
 * `Multiset.pmap`: map a partial function defined on a superset of the multiset's elements.
 * `Multiset.attach`: add a proof of membership to the elements of the multiset.
 * `Multiset.card`: number of elements of a multiset (counted with repetition).
-
 * `Membership α (Multiset α)` instance: `x ∈ s` if `x` has multiplicity at least one in `s`.
 * `Subset (Multiset α)` instance: `s ⊆ t` if every `x ∈ s` also enjoys `x ∈ t`.
 * `PartialOrder (Multiset α)` instance: `s ≤ t` if all `x` have multiplicity in
@@ -88,7 +86,7 @@ theorem quot_mk_to_coe' (l : List α) : @Eq (Multiset α) (Quot.mk (· ≈ ·) l
   rfl
 
 @[deprecated quot_mk_to_coe' (since := "2026-11-26")]
-theorem quot_mk_to_coe'' (l : List α) : @Eq (Multiset α) (Quot.mk Setoid.r l) l :=
+theorem quot_mk_to_coe'' (l : List α) : @Eq (Multiset α) (Quot.mk Setoid.Rel l) l :=
   rfl
 
 @[simp]
@@ -238,7 +236,7 @@ lemma card_strictMono : StrictMono (@card α) := fun _ _ ↦ card_lt_card
 
 /-- Another way of expressing `strongInductionOn`: the `(<)` relation is well-founded. -/
 instance instWellFoundedLT : WellFoundedLT (Multiset α) :=
-  Subrelation.wf Multiset.card_lt_card (measure Multiset.card).wf
+  WellFounded.subrelation Multiset.card_lt_card (WellFounded.invImage Multiset.card wellFounded_lt)
 
 @[simp]
 theorem coe_reverse (l : List α) : (reverse l : Multiset α) = l :=
@@ -367,7 +365,8 @@ end Nodup
 
 section SizeOf
 
-/-- Defines a size for a multiset by referring to the size of the underlying list.
+/--
+Defines a size for a multiset by referring to the size of the underlying list.
 
 This has to be defined before the definition of `Finset`, otherwise its automatically generated
 `SizeOf` instance will be wrong.

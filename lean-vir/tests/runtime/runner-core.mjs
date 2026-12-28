@@ -67,6 +67,7 @@ export const runtimeTests = Object.freeze(
     { id: "float-math", file: "float-math-smoke.mjs", group: "lean" },
     { id: "float-minmax", file: "float-minmax-smoke.mjs", group: "lean" },
     { id: "float-conversions", file: "float-conversions-smoke.mjs", group: "lean" },
+    { id: "float-array", file: "float-array-smoke.mjs", group: "lean" },
     { id: "mono-clock", file: "mono-clock-smoke.mjs", group: "lean" },
     { id: "primitives", file: "primitives-smoke.mjs", group: "lean" },
     {
@@ -157,9 +158,12 @@ export const runtimeTests = Object.freeze(
       group: "lean",
     },
     { id: "host-error-propagation", file: "host-error-propagation-smoke.mjs", group: "lean" },
+    { id: "error-classes", file: "error-classes-smoke.mjs", group: "lean" },
+    { id: "typed-catch", file: "typed-catch-smoke.mjs", group: "lean" },
     { id: "fatal-generation", file: "fatal-generation-smoke.mjs", group: "lean" },
     { id: "trap-diagnostics", file: "trap-diagnostics-smoke.mjs", group: "lean" },
     { id: "js-nat-number", file: "js-nat-number-smoke.mjs", group: "lean" },
+    { id: "reusable-props", file: "reusable-props-smoke.mjs", group: "lean" },
     { id: "js-interface-views", file: "js-interface-views-smoke.mjs", group: "lean" },
     {
       id: "package-generation",
@@ -171,10 +175,12 @@ export const runtimeTests = Object.freeze(
     { id: "option-values", file: "option-values-smoke.mjs", group: "lean" },
     { id: "native-value-codecs", file: "native-value-codecs-smoke.mjs", group: "lean" },
     { id: "json-safe-values", file: "json-safe-values-smoke.mjs", group: "lean" },
+    { id: "object-codec-scaling", file: "object-codec-scaling-smoke.mjs", group: "lean" },
     { id: "descriptor-regressions", file: "descriptor-regressions-smoke.mjs", group: "lean" },
     { id: "adapter-values", file: "adapter-values-smoke.mjs", group: "lean" },
     { id: "library-adapter-imports", file: "library-adapter-imports-smoke.mjs", group: "lean" },
     { id: "json-safe-writer", file: "json-safe-writer-smoke.mjs", group: "lean" },
+    { id: "cast-typed-rpc", file: "cast-typed-rpc-smoke.mjs", group: "lean" },
     { id: "owned-program", file: "owned-program-smoke.mjs", group: "lean" },
     { id: "manifest-sharing", file: "manifest-sharing-smoke.mjs", group: "lean" },
     { id: "json-codecs", file: "json-codecs-smoke.mjs", group: "lean" },
@@ -182,6 +188,11 @@ export const runtimeTests = Object.freeze(
     { id: "sdk-import", file: "sdk-import-smoke.mjs", group: "lean" },
     { id: "managed-core", file: "managed-core-smoke.mjs", group: "lean", nodeArgs: ["--expose-gc"] },
     { id: "shared-lean-ownership", file: "shared-lean-ownership-smoke.mjs", group: "lean" },
+    { id: "browser-navigation", file: "browser-navigation.mjs", group: "browser" },
+    { id: "abortable-effects", file: "abortable-effects-smoke.mjs", group: "browser" },
+    { id: "react-portal-prefix", file: "react-portal-prefix-smoke.mjs", group: "browser" },
+    { id: "react-lean-ref", file: "react-lean-ref-smoke.mjs", group: "browser" },
+    { id: "react-hydrate-root", file: "react-hydrate-root-smoke.mjs", group: "browser" },
   ].map(freezeRuntimeTest),
 );
 
@@ -189,7 +200,7 @@ export const runtimeGroupNames = Object.freeze(
   [...new Set(runtimeTests.map((test) => test.group))].sort(),
 );
 
-const serialRuntimeGroups = Object.freeze(["lean"]);
+const serialRuntimeGroups = Object.freeze(["lean", "browser"]);
 
 function parseRuntimeArgs(argv) {
   const positionalFilters = [];

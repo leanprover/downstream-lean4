@@ -47,9 +47,9 @@ variable {C : Type*} [Category* C] [Preadditive C] {X X' : SimplicialObject C}
 /-- In each positive degree, this lemma decomposes the idempotent endomorphism
 `Q q` as a sum of morphisms which are postcompositions with suitable degeneracies.
 As `Q q` is the complement projection to `P q`, this implies that in the case of
-simplicial abelian groups, any $(n+1)$-simplex $x$ can be decomposed as
-$x = x' + \sum (i=0}^{q-1} σ_{n-i}(y_i)$ where $x'$ is in the image of `P q` and
-the $y_i$ are in degree $n$. -/
+simplicial abelian groups, any `(n+1)`-simplex `x` can be decomposed as
+$`x = x' + \sum {i=0}^{q-1} σ_{n-i}(y_i)` where `x'` is in the image of `P q` and
+the $`y_i` are in degree `n`. -/
 theorem decomposition_Q (n q : ℕ) :
     ((Q q).f (n + 1) : X _⦋n + 1⦌ ⟶ X _⦋n + 1⦌) =
       ∑ i : Fin (n + 1) with i.val < q, (P i).f (n + 1) ≫ X.δ i.rev.succ ≫ X.σ (Fin.rev i) := by
@@ -64,7 +64,7 @@ theorem decomposition_Q (n q : ℕ) :
       ext ⟨x, hx⟩
       simp_rw [Finset.mem_filter_univ]
       lia
-    · obtain ⟨a, ha⟩ := Nat.le.dest hqn
+    · obtain ⟨a, ha⟩ := Nat.exists_add_eq_of_le hqn
       rw [Q_succ, HomologicalComplex.sub_f_apply, HomologicalComplex.comp_f, hq]
       symm
       conv_rhs => rw [sub_eq_add_neg, add_comm]

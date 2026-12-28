@@ -9,9 +9,7 @@ public import Mathlib.Basic.Rel
 public import Mathlib.Combinatorics.SimpleGraph.Init
 public import Mathlib.Data.Sym.Sym2.Card
 
-import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Order.CompleteBooleanAlgebra
 
 /-!
 # Simple graphs
@@ -21,13 +19,9 @@ This module defines simple graphs on a vertex type `V` as an irreflexive symmetr
 ## Main definitions
 
 * `SimpleGraph` is a structure for symmetric, irreflexive relations.
-
 * `SimpleGraph.neighborSet` is the `Set` of vertices adjacent to a given vertex.
-
 * `SimpleGraph.commonNeighbors` is the intersection of the neighbor sets of two given vertices.
-
 * `SimpleGraph.incidenceSet` is the `Set` of edges containing a given vertex.
-
 * `CompleteAtomicBooleanAlgebra` instance: Under the subgraph relation, `SimpleGraph` forms a
   `CompleteAtomicBooleanAlgebra`. In other words, this is the complete lattice of spanning subgraphs
   of the complete graph.
@@ -50,9 +44,9 @@ attribute [aesop norm (rule_sets := [SimpleGraph])] irrefl_def
 A variant of the `aesop` tactic for use in the graph library. Changes relative
 to standard `aesop`:
 
-- We use the `SimpleGraph` rule set in addition to the default rule sets.
-- We instruct Aesop's `intro` rule to unfold with `default` transparency.
-- We instruct Aesop to fail if it can't fully solve the goal. This allows us to
+* We use the `SimpleGraph` rule set in addition to the default rule sets.
+* We instruct Aesop's `intro` rule to unfold with `default` transparency.
+* We instruct Aesop to fail if it can't fully solve the goal. This allows us to
   use `aesop_graph` for auto-params.
 -/
 macro (name := aesop_graph) "aesop_graph" c:Aesop.tactic_clause* : tactic =>
@@ -99,12 +93,13 @@ structure SimpleGraph (V : Type u) where
 initialize_simps_projections SimpleGraph (Adj → adj)
 
 attribute [grind ext] SimpleGraph.ext
+attribute [instance] SimpleGraph.symm SimpleGraph.loopless
 
 /-- Constructor for simple graphs using a symmetric irreflexive Boolean function. -/
 @[simps]
 def SimpleGraph.mk' {V : Type u} :
     {adj : V → V → Bool // (∀ x y, adj x y = adj y x) ∧ (∀ x, ¬ adj x x)} ↪ SimpleGraph V where
-  toFun x := ⟨fun v w ↦ x.val v w, ⟨fun v w ↦ by simp [x.property.1]⟩,
+  toFun x := ⟨fun v w ↦ x.val v w, ⟨fun {v w} ↦ by simp [x.property.1]⟩,
     ⟨fun v ↦ by simp [x.property.2]⟩⟩
   inj' := by
     rintro ⟨adj, _⟩ ⟨adj', _⟩
@@ -170,7 +165,7 @@ theorem adj_comm (u v : V) : G.Adj u v ↔ G.Adj v u :=
 
 @[symm]
 theorem adj_symm (h : G.Adj u v) : G.Adj v u :=
-  G.symm.symm u v h
+  G.symm.symm h
 
 theorem Adj.symm {G : SimpleGraph V} {u v : V} (h : G.Adj u v) : G.Adj v u :=
   G.adj_symm h
@@ -202,7 +197,7 @@ theorem adj_congr_of_sym2 {u v w x : V} (h : s(u, v) = s(w, x)) : G.Adj u v ↔ 
   · rw [hl.1, hl.2]
   · rw [hr.1, hr.2, adj_comm]
 
-instance symm_adj (f : ι → V) : Std.Symm fun i j ↦ G.Adj (f i) (f j) where symm _ _ := .symm
+instance symm_adj (f : ι → V) : Std.Symm fun i j ↦ G.Adj (f i) (f j) where symm := .symm
 
 instance [Infinite V] : Infinite (SimpleGraph V) := by
   let f := Infinite.natEmbedding V
@@ -221,7 +216,7 @@ lemma le_iff_adj {G H : SimpleGraph V} : G ≤ H ↔ ∀ v w, G.Adj v w → H.Ad
 instance : Max (SimpleGraph V) where
   max x y :=
     { Adj := x.Adj ⊔ y.Adj
-      symm.symm v w h := by rwa [Pi.sup_apply, Pi.sup_apply, x.adj_comm, y.adj_comm] }
+      symm.symm {v w} h := by rwa [Pi.sup_apply, Pi.sup_apply, x.adj_comm, y.adj_comm] }
 
 @[simp, grind =]
 theorem sup_adj (x y : SimpleGraph V) (v w : V) : (x ⊔ y).Adj v w ↔ x.Adj v w ∨ y.Adj v w :=
@@ -231,7 +226,7 @@ theorem sup_adj (x y : SimpleGraph V) (v w : V) : (x ⊔ y).Adj v w ↔ x.Adj v 
 instance : Min (SimpleGraph V) where
   min x y :=
     { Adj := x.Adj ⊓ y.Adj
-      symm.symm v w h := by rwa [Pi.inf_apply, Pi.inf_apply, x.adj_comm, y.adj_comm] }
+      symm.symm {v w} h := by rwa [Pi.inf_apply, Pi.inf_apply, x.adj_comm, y.adj_comm] }
 
 @[simp]
 theorem inf_adj (x y : SimpleGraph V) (v w : V) : (x ⊓ y).Adj v w ↔ x.Adj v w ∧ y.Adj v w :=
@@ -243,7 +238,7 @@ are adjacent in the complement, and every nonadjacent pair of vertices is adjace
 instance : Compl (SimpleGraph V) where
   compl G :=
     { Adj v w := v ≠ w ∧ ¬G.Adj v w
-      symm.symm v w := fun ⟨hne, _⟩ ↦ ⟨hne.symm, by rwa [adj_comm]⟩ }
+      symm.symm {v w} := fun ⟨hne, _⟩ ↦ ⟨hne.symm, by rwa [adj_comm]⟩ }
 
 @[simp]
 theorem compl_adj (G : SimpleGraph V) (v w : V) : Gᶜ.Adj v w ↔ v ≠ w ∧ ¬G.Adj v w :=
@@ -253,7 +248,7 @@ theorem compl_adj (G : SimpleGraph V) (v w : V) : Gᶜ.Adj v w ↔ v ≠ w ∧ �
 instance sdiff : SDiff (SimpleGraph V) where
   sdiff x y :=
     { Adj := x.Adj \ y.Adj
-      symm.symm v w h := by change x.Adj w v ∧ ¬y.Adj w v; rwa [x.adj_comm, y.adj_comm] }
+      symm.symm {v w} h := by change x.Adj w v ∧ ¬y.Adj w v; rwa [x.adj_comm, y.adj_comm] }
 
 @[simp]
 theorem sdiff_adj (x y : SimpleGraph V) (v w : V) : (x \ y).Adj v w ↔ x.Adj v w ∧ ¬y.Adj v w :=
@@ -262,12 +257,12 @@ theorem sdiff_adj (x y : SimpleGraph V) (v w : V) : (x \ y).Adj v w ↔ x.Adj v 
 instance supSet : SupSet (SimpleGraph V) where
   sSup s :=
     { Adj a b := ∃ G ∈ s, Adj G a b
-      symm.symm _ _ := Exists.imp fun _ ↦ And.imp_right Adj.symm }
+      symm.symm := Exists.imp fun _ ↦ And.imp_right Adj.symm }
 
 instance infSet : InfSet (SimpleGraph V) where
   sInf s :=
     { Adj a b := (∀ ⦃G⦄, G ∈ s → Adj G a b) ∧ a ≠ b
-      symm.symm _ _  := And.imp (forall₂_imp fun _ _ ↦ Adj.symm) Ne.symm }
+      symm.symm := And.imp (forall₂_imp fun _ _ ↦ Adj.symm) Ne.symm }
 
 @[simp]
 theorem sSup_adj {s : Set (SimpleGraph V)} {a b : V} : (sSup s).Adj a b ↔ ∃ G ∈ s, Adj G a b :=
@@ -459,7 +454,8 @@ section EdgeSet
 
 variable {G₁ G₂ : SimpleGraph V}
 
-/-- The edges of G consist of the unordered pairs of vertices related by
+/--
+The edges of G consist of the unordered pairs of vertices related by
 `G.Adj`. This is the order embedding; for the edge set of a particular graph, see
 `SimpleGraph.edgeSet`.
 
@@ -663,7 +659,7 @@ variable (s : Set (Sym2 V))
 /-- `fromEdgeSet` constructs a `SimpleGraph` from a set of edges, without loops. -/
 def fromEdgeSet : SimpleGraph V where
   Adj := Sym2.ToRel s ⊓ Ne
-  symm.symm u v h := ⟨Sym2.toRel_symm s |>.symm u v h.left, h.right.symm⟩
+  symm.symm {u v} h := ⟨Sym2.toRel_symm s |>.symm h.left, h.right.symm⟩
 
 instance [DecidablePred (· ∈ s)] [DecidableEq V] : DecidableRel (fromEdgeSet s).Adj :=
   inferInstanceAs <| DecidableRel fun v w ↦ s(v, w) ∈ s ∧ v ≠ w
@@ -805,7 +801,7 @@ theorem incidenceSet_inter_incidenceSet_subset (h : a ≠ b) :
 theorem incidenceSet_inter_incidenceSet_of_adj (h : G.Adj a b) :
     G.incidenceSet a ∩ G.incidenceSet b = {s(a, b)} := by
   refine (G.incidenceSet_inter_incidenceSet_subset h.ne).antisymm ?_
-  rintro _ (rfl : _ = s(a, b))
+  rintro - (rfl : _ = s(a, b))
   exact ⟨G.mk'_mem_incidenceSet_left_iff.2 h, G.mk'_mem_incidenceSet_right_iff.2 h⟩
 
 theorem adj_of_mem_incidenceSet (h : a ≠ b) (ha : e ∈ G.incidenceSet a)
@@ -1032,6 +1028,9 @@ theorem isCompleteBetween_comm : G.IsCompleteBetween s t ↔ G.IsCompleteBetween
   mpr h _ h₁ _ h₂ := (h h₂ h₁).symm
 
 alias ⟨IsCompleteBetween.symm, _⟩ := isCompleteBetween_comm
+
+instance : Std.Symm G.IsCompleteBetween where
+  symm := .symm G
 
 theorem IsCompleteBetween.completeBipartiteGraph (V W : Type*) :
     (completeBipartiteGraph V W).IsCompleteBetween (.range .inl) (.range .inr) := by

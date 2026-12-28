@@ -140,21 +140,20 @@ TeX-style mathematical notation (written `` $`f(x)` `` or `` $$`f(x)` ``, and re
 The element's text content is the TeX code, which is not processed while generating HTML.
 For example, `` $`\frac{1}{2}` `` is represented in HTML as `<code class="math inline">\frac{1}{2}</code>`.
 
-Math is typeset in the browser using the bundled KaTeX library.
-When a page has loaded, the script in {name}`Html.math.js` renders every element with these classes.
-Pages that contain mathematical notation should include this script together with KaTeX itself: its stylesheet ({name}`Html.katex.css`), its code ({name}`Html.katex.js`), and its fonts ({name}`Html.katexFonts`).
-The stylesheet refers to the fonts by relative paths, so the file layout described in their docstrings should be preserved.
-The helper function {name}`Html.writeKaTeX` writes all of these files to a directory with that layout and should be called by the code that writes a genre's HTML.
-
-{docstring Html.katex.css}
-
-{docstring Html.katex.js}
-
-{docstring Html.katexFonts}
-
-{docstring Html.math.js}
+Math is typeset in the browser using either KaTeX or MathJax.
+Verso bundles both libraries.
+Once a page has loaded, Verso's script `math.js` renders every element with the math classes with KaTeX.
+The script `verso-mathjax.js` renders them with MathJax instead.
+The helper functions {name}`Html.writeKaTeX` and {name}`Html.writeMathJax` write each respective library along with Verso's script for it to a directory.
+They should be called by the code that writes a genre's HTML.
+Both libraries are located in the {ref "data-files"}[Verso data directory].
+Pages that use MathJax can select its font with the script returned by {name}`Html.MathJax.fontScript`.
 
 {docstring Html.writeKaTeX}
+
+{docstring Html.writeMathJax}
+
+{docstring Html.MathJax.fontScript}
 
 # Page Finalization
 %%%

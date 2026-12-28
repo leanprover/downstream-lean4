@@ -17,7 +17,7 @@ public import Lean.Meta.Reduce
 public import Std.Data.HashSet
 
 public import VersoManual.Basic
-public import VersoManual.HighlightedCode
+public import VersoStem.HighlightedCode
 public import Verso.Output.Html.Hoist
 public import VersoManual.Index
 public import VersoManual.Markdown
@@ -58,6 +58,7 @@ open Verso.ArgParse
 open Verso.Code.Highlighted.WebAssets
 open Verso.Output.Html (Hoist.barrier)
 open Lean.Doc (CodeView)
+open Verso.Stem
 
 open SubVerso.Highlighting
 
@@ -98,8 +99,9 @@ meta def ValDesc.documentableName : ValDesc m (Ident × Name) where
 end Verso.ArgParse
 
 open Verso.Code in
-private meta def renderTaggedInMeta (code : Lean.Widget.CodeWithInfos) : MetaM Highlighted := do
-  highlightCodeWithInfos (← mkHighlightingContext) code
+private meta def renderTaggedInMeta (decl : Name) (code : Lean.Widget.CodeWithInfos) :
+    MetaM Highlighted := do
+  highlightCodeWithInfos decl (← mkHighlightingContext) code
 
 namespace Verso.Genre.Manual.Block.Docstring
 
@@ -263,9 +265,9 @@ meta def DeclType.ofName (c : Name)
                 let type ← inferType proj >>= instantiateMVars
                 let projType ← withOptions (·.set `format.width (40 : Int) |>.setBool `pp.tagAppFns true) <| Widget.ppExprTagged type
                 if let .const parentName _  := type.getAppFn then
-                  pure ⟨parentProj, parentName, ← renderTaggedInMeta projType, i⟩
+                  pure ⟨parentProj, parentName, ← renderTaggedInMeta c projType, i⟩
                 else
-                  pure ⟨parentProj, .anonymous, ← renderTaggedInMeta projType, i⟩
+                  pure ⟨parentProj, .anonymous, ← renderTaggedInMeta c projType, i⟩
         let ancestors ← getAllParentStructures c
         let allFields := if hideFields then #[] else getStructureFieldsFlattened env c (includeSubobjectFields := true)
         let fieldInfo ←
@@ -296,10 +298,10 @@ meta def DeclType.ofName (c : Name)
                     let visibility := Visibility.of env projFn
                     let fieldName' := Highlighted.token ⟨.const projFn projType.pretty docString? true none, fieldName.toString⟩
 
-                    pure <| some { fieldName := fieldName', fieldFrom, type := ← renderTaggedInMeta type', subobject?,  projFn, binderInfo, autoParam, docString?, visibility}
+                    pure <| some { fieldName := fieldName', fieldFrom, type := ← renderTaggedInMeta c type', subobject?,  projFn, binderInfo, autoParam, docString?, visibility}
                 else
                   let fieldName' := Highlighted.token ⟨.unknown, fieldName.toString⟩
-                  pure <| some { fieldName := fieldName', fieldFrom, type := ← renderTaggedInMeta type' , subobject?,  projFn := .anonymous, binderInfo, autoParam, docString? := none, visibility := .public}
+                  pure <| some { fieldName := fieldName', fieldFrom, type := ← renderTaggedInMeta c type' , subobject?,  projFn := .anonymous, binderInfo, autoParam, docString? := none, visibility := .public}
 
         let ctor? ←
           if hideStructureConstructor || isPrivateName ctor.name then pure none
@@ -379,8 +381,8 @@ meta def Signature.forName [Monad m] [MonadWithOptions m] [MonadEnv m] [MonadMCt
   let sigWide ← Lean.Widget.tagCodeInfos ctx infos ttWide
 
   return {
-    wide := ← renderTaggedInMeta sigWide
-    narrow := ← renderTaggedInMeta sigNarrow
+    wide := ← renderTaggedInMeta name sigWide
+    narrow := ← renderTaggedInMeta name sigNarrow
   }
 
 
@@ -415,7 +417,8 @@ def docstringStyle := r#"
   border-top: 1px solid #98B2C0;
 }
 
-.namedocs .text > pre {
+.namedocs .text > pre,
+.namedocs .text > .verso-code-block > pre {
   overflow-x: auto;
 }
 
@@ -752,7 +755,7 @@ def Signature.toHtml  : Signature → HighlightHtmlM Manual Html
     return html%{<div class="wide-only">{← wide.toHtml}</div><div class="narrow-only">{← narrow.toHtml}</div>}
 
 open Verso.Output TeX in
-def Signature.toTeX [Monad m] [Doc.TeX.GenreTeX g m] : Signature → Doc.TeX.TeXT g m TeX
+def Signature.toTeX [Monad m] : Signature → Doc.TeX.TeXT g m TeX
   | { wide, .. } =>
     wide.toTeX
 
@@ -794,10 +797,12 @@ open Verso.Genre.Manual.Markdown in
 Renders a documentation box with a permalink, a label, a signature, and body text. The box is a
 barrier for margin content, which is placed before it.
 -/
-def namedocsBox (id : InternalId) (xref : TraverseState) (label sig text : Html) : Html :=
-  Hoist.barrier "margin" true html%{
+def namedocsBox [Monad m] (id : InternalId) (label sig text : Html) :
+    Doc.Html.HtmlT AnyStem m Html := do
+  let xref : TraverseState ← Doc.Html.HtmlT.state
+  return Hoist.barrier "margin" true html%{
     <div class="namedocs" {... xref.htmlId id}>
-      {permalink id xref false}
+      {← permalink id (inline := false)}
       <span class="label">{label}</span>
       <pre class="signature hl lean block">{sig}</pre>
       <div class="text">{text}</div>
@@ -877,7 +882,7 @@ def docstring.descr : BlockDescr := withHighlighting {
       if label == "" then
         reportError s!"Missing label for '{name}': supply one with 'label := \"LABEL\"'"
 
-      return namedocsBox id (← state) label sig (← contents.mapM goB)
+      namedocsBox id label sig (← contents.mapM goB)
 
   localContentItem := fun _id info _contents => open Verso.Output.Html in do
     let  (name, _declType, _signature, _customLabel, _altNames) ←
@@ -905,7 +910,7 @@ where
       (showName : Option String := none) :
       ReaderT TraverseContext (StateT TraverseState (BuildLogT IO)) Unit := do
     let path ← (·.path) <$> read
-    let _ ← Verso.Genre.Manual.externalTag id path name.toString
+    let _ ← externalTag id path name.toString
     Index.addEntry id {
       term := Doc.Inline.code (showName.getD name.toString),
       subterm := subterm
@@ -957,7 +962,7 @@ def leanFromMarkdown.blockdescr : BlockDescr := withHighlighting {
         reportError <| "Couldn't deserialize Lean code while rendering inline HTML: " ++ err
         pure .empty
       | .ok (hl : Highlighted) =>
-        hl.blockHtml (g := Manual) "docstring-examples"
+        codeBlock .lean <$> hl.blockHtml (g := Manual) "docstring-examples"
 }
 
 open Lean Elab Term in
@@ -1612,7 +1617,7 @@ def optionDocs.descr : BlockDescr := withHighlighting {
       | do reportError "Failed to deserialize docstring data while traversing an option"; pure none
 
     let path ← (·.path) <$> read
-    let _ ← Verso.Genre.Manual.externalTag id path name.toString
+    let _ ← externalTag id path name.toString
     Index.addEntry id {term := Doc.Inline.code name.toString}
     if name.getPrefix != .anonymous then
       Index.addEntry id {term := Doc.Inline.code name.getString!, subterm := some <| Doc.Inline.code name.toString}
@@ -1627,7 +1632,7 @@ def optionDocs.descr : BlockDescr := withHighlighting {
         | do reportError "Failed to deserialize docstring data while generating HTML for an option"; pure .empty
       let x : Html := Html.text <| Name.toString name
 
-      return namedocsBox id (← HtmlT.state) "option" x html%{
+      namedocsBox id "option" x html%{
         <p>Default value: <code class="hl lean inline">{← defaultValue.toHtml (g := Manual)}</code></p>
         {← contents.mapM goB}
       }
@@ -1715,7 +1720,7 @@ private meta def getTactic? (name : String ⊕ Name) : TermElabM (Option TacticD
   return none
 
 @[directive]
-meta def tactic : DirectiveExpanderOf TacticDocsOptions
+meta def tactic : IncrementalDirectiveExpanderOf TacticDocsOptions
   | opts, more => do
     let tactics ← getTacticOverloads opts.name
     let blame : Syntax := opts.name.elim TSyntax.raw TSyntax.raw
@@ -1738,8 +1743,10 @@ meta def tactic : DirectiveExpanderOf TacticDocsOptions
         let some mdAst := MD4Lean.parse str
           | throwError m!"Failed to parse docstring as Markdown. Docstring contents:\n{repr str}"
         mdAst.blocks.mapM (blockFromMarkdownWithLean [])
-    let userContents ← more.mapM elabBlock
-    ``(Verso.Doc.Block.other (Block.tactic $(quote tactic) $(quote opts.show)) #[$(contents ++ userContents),*])
+    -- The docstring's Lean fragments are elaborated before the children, which can observe them.
+    return Incremental.elabChildrenThen more fun xs =>
+      ``(Verso.Doc.Block.other (Block.tactic $(quote tactic) $(quote opts.show))
+          (#[$contents,*] ++ $xs))
 
 def Inline.tactic : Inline where
   name := `Verso.Genre.Manual.tacticInline
@@ -1772,7 +1779,7 @@ def tactic.descr : BlockDescr := withHighlighting {
     let .ok (tactic, «show») := FromJson.fromJson? (α := TacticDoc × Option String) info
       | do reportError "Failed to deserialize docstring data while traversing a tactic"; pure none
     let path ← (·.path) <$> read
-    let _ ← Verso.Genre.Manual.externalTag id path <| show.getD tactic.userName
+    let _ ← externalTag id path <| show.getD tactic.userName
     Index.addEntry id {term := Doc.Inline.code <| show.getD tactic.userName}
 
     modify fun st =>
@@ -1788,7 +1795,7 @@ def tactic.descr : BlockDescr := withHighlighting {
         | do reportError "Failed to deserialize tactic data while generating HTML for a tactic"; pure .empty
       let x : Highlighted := .token ⟨.keyword tactic.internalName none tactic.docString, show.getD tactic.userName⟩
 
-      return namedocsBox id (← HtmlT.state) "tactic" (← x.toHtml (g := Manual)) (← contents.mapM goB)
+      namedocsBox id "tactic" (← x.toHtml (g := Manual)) (← contents.mapM goB)
   localContentItem := fun _id info _contents => open Verso.Output.Html in do
     let (tactic, «show») ← FromJson.fromJson? (α := TacticDoc × Option String) info
     let str := show.getD tactic.userName
@@ -1873,7 +1880,7 @@ meta def getConvTactic (name : StrLit ⊕ Ident) (allowMissing : Option Bool) : 
     throwError m!"Conv tactic not found: {kind}"
 
 @[directive]
-meta def conv : DirectiveExpanderOf TacticDocsOptions
+meta def conv : IncrementalDirectiveExpanderOf TacticDocsOptions
   | opts, more => do
     let tactic ← getConvTactic opts.name opts.allowMissing
     Doc.PointOfInterest.save (← getRef) tactic.name.toString
@@ -1882,10 +1889,14 @@ meta def conv : DirectiveExpanderOf TacticDocsOptions
           | throwError "Failed to parse docstring as Markdown"
         mdAst.blocks.mapM (blockFromMarkdownWithLean [])
       else pure #[]
-    let userContents ← more.mapM elabBlock
     let some toShow := opts.show
-      | throwError "An explicit 'show' is mandatory for conv docs (for now)"
-    ``(Verso.Doc.Block.other (Block.conv $(quote tactic.name) $(quote toShow) $(quote tactic.docs?)) #[$(contents ++ userContents),*])
+      | -- The children are elaborated for their messages.
+        discard <| more.mapM elabBlock
+        throwError "An explicit 'show' is mandatory for conv docs (for now)"
+    -- The docstring's Lean fragments are elaborated before the children, which can observe them.
+    return Incremental.elabChildrenThen more fun xs =>
+      ``(Verso.Doc.Block.other (Block.conv $(quote tactic.name) $(quote toShow) $(quote tactic.docs?))
+          (#[$contents,*] ++ $xs))
 
 open Verso.Search in
 def convDomainMapper : DomainMapper := {
@@ -1914,7 +1925,7 @@ def conv.descr : BlockDescr := withHighlighting {
     let .ok (name, «show», _docs?) := FromJson.fromJson? (α := Name × String × Option String) info
       | do reportError "Failed to deserialize conv docstring data"; pure none
     let path ← (·.path) <$> read
-    let _ ← Verso.Genre.Manual.externalTag id path <| name.toString
+    let _ ← externalTag id path <| name.toString
     Index.addEntry id {term := Doc.Inline.code <| «show»}
 
     modify fun st => st.saveDomainObject convDomain name.toString id
@@ -1928,7 +1939,7 @@ def conv.descr : BlockDescr := withHighlighting {
         | do reportError "Failed to deserialize conv tactic data"; pure .empty
       let x : Highlighted := .token ⟨.keyword (some name) none docs?, «show»⟩
 
-      return namedocsBox id (← HtmlT.state) "conv tactic" (← x.toHtml (g := Manual)) (← contents.mapM goB)
+      namedocsBox id "conv tactic" (← x.toHtml (g := Manual)) (← contents.mapM goB)
   localContentItem := fun _id info _contents => open Verso.Output.Html in do
     let (_name, «show», _docs?) ← FromJson.fromJson? (α := Name × String × Option String) info
     pure #[(«show», html%{<code class="tactic-name">{«show»}</code>})]

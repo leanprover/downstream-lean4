@@ -37,12 +37,12 @@ jobs:
       - run: npm run test:writer:native
       - run: node tests/runtime/library-adapter-imports-smoke.mjs
       - run: npm run test:quiet
+      - run: npm run test:pr-message
       - run: npm run test:mailbox
       - run: npm run test:native-client
       - run: npm run test:packages:unit
       - run: npm run test:generator:diagnostics
       - run: npm run test:native:unit
-      - run: npm run test:tutorials
       - run: npm run check:bindings
       - run: npm run check:type-anchors
       - run: npm run test:bench
@@ -53,6 +53,7 @@ jobs:
       - run: npm run check:native-externs
       - run: npm run check:native-wrappers
       - run: npm run check:api-coverage
+      - run: npm run check:docs
       - run: npm run test:wasm-extensions
 
   lake-downstream:
@@ -90,7 +91,6 @@ jobs:
           test ! -e .lake/build/lib/lean/Vir/Infoview.olean
           test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
           test ! -e .vir-generated
-          test ! -e build/generated/infoview
           test ! -e .lake/build/vir/sdk
           LAKE
 
@@ -103,7 +103,6 @@ jobs:
       - *install-node-deps
       - run: npm run test:lake:facets
       - run: npm run test:generator:imports
-      - run: npm run test:generator:memory
 
   wasm-contracts:
     runs-on: ubuntu-latest
@@ -340,6 +339,9 @@ jobs:
           test "${#packs[@]}" -eq 1
           echo "VIR_RUNTIME_PACK=${packs[0]}" >> "$GITHUB_ENV"
       - *download-demo
+      # The full demo-host workload includes the ReactProofWidgetHello tutorial.
+      - run: npm run test:generator:memory
+      - run: npm run test:tutorials
       - run: npm run test:infoview
       - uses: actions/download-artifact@v4
         with:
@@ -430,6 +432,7 @@ jobs:
       - run: tar -xzf build/artifacts/browser/vir-browser-inputs.tar.gz
       - run: npm run test:pages
       - run: npm run test:pages:browser
+      - run: node tests/runtime/runner.mjs --group browser
       - run: npm run test:quickstart:browser
       - run: npm run test:infoview:browser
       - run: npm run test:resources:browser

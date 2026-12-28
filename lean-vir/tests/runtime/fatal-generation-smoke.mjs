@@ -9,7 +9,7 @@ import test from "node:test";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/vir-runtime.js";
 import { registerHostCallRollback } from "../../web/src/host-boundary.js";
-import { IR_PACKAGE_SECTION, readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
+import { appendInitializerRecords } from "./irpkg-fixture.mjs";
 import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs";
 const dir = await mkdtemp(join(tmpdir(), "vir-fatal-"));
 try {
@@ -32,8 +32,11 @@ namespace Fatal
 @[vir_export] def invoke (fn : Js.Function1 Js.Any Unit) : RuntimeM Unit := invokeHost fn
 @[vir_export] def identity (x : Js.Any) : Js.Any := x
 @[vir_js "fatal.init"] opaque initFailure (x : Unit) : Unit := x
-@[vir_export] def initPure : IO Unit := pure (initFailure ())
-@[vir_export] def leanError : IO Unit := throw (IO.userError "recoverable")
+def initPure : IO Unit := pure (initFailure ())
+-- Keep the initializer action in the package. Exports cannot return \`IO\`.
+@[noinline] def initializers : Array (IO Unit) := #[initPure]
+@[vir_export] def initializerCount : Nat := initializers.size
+@[vir_export] def leanError : RuntimeM Unit := throw (.new "recoverable")
 end Fatal`,
   });
   const built = project.build();
@@ -44,17 +47,7 @@ end Fatal`,
   const bytes = await readFile(path);
   // Exercise the real initializer entry using compiler-produced IO IR, without
   // executing the JS-only host import during native package generation.
-  const sectionIndex = readIrPackageInfo(bytes).package.sections.findIndex(s => s.kind === IR_PACKAGE_SECTION.INIT_GLOBALS);
-  const section = readIrPackageInfo(bytes).package.sections[sectionIndex];
-  const old = bytes.subarray(section.offset, section.offset + section.byteLength);
-  const count = new DataView(old.buffer, old.byteOffset).getUint32(0, true);
-  const contents = Uint8Array.from([...u32(count + 1), ...old.subarray(4),
-    ...encodeName("Fatal.initialized"), ...encodeName("Fatal.initPure")]);
-  const initBytes = Uint8Array.from([...bytes, ...contents]);
-  const directory = new DataView(initBytes.buffer);
-  const entryOffset = 4 + directory.getUint32(0, true) + 4 + 8 + 12 * sectionIndex;
-  directory.setUint32(entryOffset + 4, bytes.length, true);
-  directory.setUint32(entryOffset + 8, contents.length, true);
+  const initBytes = appendInitializerRecords(bytes, [["Fatal.initialized", "Fatal.initPure"]]);
   const wasmBytes = await readFile(process.argv[2] ?? new URL("../../web/public/vir-upstream.wasm", import.meta.url));
   let failure = new Error("fatal original host error");
   let pureCalls = 0;
@@ -127,7 +120,7 @@ end Fatal`,
       }
     } finally { failure = originalFailure; }
   });
-  await test("ordinary IO failure remains reusable and other instances stay usable", async () => {
+  await test("ordinary Lean failure remains reusable and other instances stay usable", async () => {
     const good = await fresh();
     const bad = await fresh();
     const value = { marker: true };
@@ -165,17 +158,3 @@ end Fatal`,
   sharedBindings[VIR_HOST_DISPOSE]();
   assert.equal(releases, 1, "the application disposes its shared services");
 } finally { await rm(dir, { recursive: true, force: true }); }
-
-function u32(n) {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, n, true);
-  return bytes;
-}
-function encodeName(name) {
-  let encoded = [0];
-  for (const part of name.split(".")) {
-    const text = new TextEncoder().encode(part);
-    encoded = [1, ...encoded, ...u32(text.length), ...text];
-  }
-  return encoded;
-}

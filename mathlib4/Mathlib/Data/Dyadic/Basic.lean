@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Dyadic rationals form an ordered ring
 
@@ -70,8 +67,8 @@ instance : CommRing Dyadic where
   zero_add := Dyadic.zero_add
   add_zero := Dyadic.add_zero
   nsmul n x := n * x
-  nsmul_zero := by simp [· • ·, SMul.smul]
-  nsmul_succ := by simp [· • ·, SMul.smul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.natCast_add]
+  nsmul_zero := by simp [· • ·, SMul.sMul]
+  nsmul_succ := by simp [· • ·, SMul.sMul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.natCast_add]
   add_comm := Dyadic.add_comm
   mul_assoc := Dyadic.mul_assoc
   one_mul := Dyadic.one_mul
@@ -86,8 +83,8 @@ instance : CommRing Dyadic where
   natCast_succ := by simp [Dyadic.natCast_add]
   zsmul n x := n * x
   sub_eq_add_neg _ _ := rfl
-  zsmul_zero' := by simp [· • ·, SMul.smul]
-  zsmul_succ' := by simp [· • ·, SMul.smul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.intCast_add]
+  zsmul_zero' := by simp [· • ·, SMul.sMul]
+  zsmul_succ' := by simp [· • ·, SMul.sMul, Dyadic.add_mul, Dyadic.one_mul, Dyadic.intCast_add]
   zsmul_neg' := by
     intro n a
     change (Int.negSucc n : ℤ) * a = -(n.succ * a)
@@ -115,5 +112,124 @@ instance : IsStrictOrderedRing Dyadic where
   exists_pair_ne := ⟨0, 1, by decide⟩
 
 end Instances
+
+section Shift
+
+variable (d x y : Dyadic) (a b : ℤ) (m n : ℕ)
+
+@[simp] theorem zero_shiftLeft : (0 : Dyadic) <<< a = 0 := rfl
+
+@[simp] theorem zero_shiftRight : (0 : Dyadic) >>> a = 0 := rfl
+
+@[simp] theorem ofOdd_shiftLeft {k e : ℤ} {hk : k % 2 = 1} {a : ℤ} :
+    ofOdd k e hk <<< a = ofOdd k (e - a) hk := rfl
+
+@[simp] theorem ofOdd_shiftRight {k e : ℤ} {hk : k % 2 = 1} {a : ℤ} :
+    ofOdd k e hk >>> a = ofOdd k (e + a) hk := rfl
+
+@[simp, norm_cast]
+theorem shiftLeft_natCast : d <<< (m : ℤ) = d <<< m := rfl
+
+@[simp, norm_cast]
+theorem shiftRight_natCast : d >>> (m : ℤ) = d >>> m := rfl
+
+theorem shiftLeft_add_int : d <<< (a + b) = d <<< a <<< b := by
+  induction d <;> simp [Int.sub_sub]
+
+theorem shiftLeft_add_nat : d <<< (m + n) = d <<< m <<< n := by
+  simp [← shiftLeft_natCast, shiftLeft_add_int]
+
+theorem shiftRight_add_int : d >>> (a + b) = d >>> a >>> b := by
+  induction d <;> simp [Int.add_assoc]
+
+theorem shiftRight_add_nat : d >>> (m + n) = d >>> m >>> n := by
+  simp [← shiftRight_natCast, shiftRight_add_int]
+
+@[simp] theorem shiftLeft_neg : d <<< (-a) = d >>> a := by
+  induction d <;> simp
+
+@[simp] theorem shiftRight_neg : d >>> (-a) = d <<< a := by
+  induction d <;> simp [Int.sub_eq_add_neg]
+
+theorem shiftLeft_shiftRight : d <<< a >>> b = d <<< (a - b) := by
+  rw [Int.sub_eq_add_neg, shiftLeft_add_int, shiftLeft_neg]
+
+theorem shiftRight_shiftLeft : d >>> a <<< b = d >>> (a - b) := by
+  rw [Int.sub_eq_add_neg, shiftRight_add_int, shiftRight_neg]
+
+theorem shiftLeft_shiftRight' : d <<< a >>> b = d >>> (b - a) := by
+  rw [← Int.neg_sub, shiftRight_neg, shiftLeft_shiftRight]
+
+theorem shiftRight_shiftLeft' : d >>> a <<< b = d <<< (b - a) := by
+  rw [← Int.neg_sub, shiftLeft_neg, shiftRight_shiftLeft]
+
+section toRat
+
+@[simp]
+theorem toRat_shiftLeft : (d <<< a).toRat = d.toRat * 2 ^ a := by
+  cases d with
+  | zero => simp
+  | ofOdd d k hd =>
+    simp_rw [ofOdd_shiftLeft, toRat_ofOdd_eq_mul_two_pow, neg_sub, sub_eq_add_neg]
+    rw [Int.add_comm, Rat.mul_assoc, Rat.zpow_add (by decide)]
+
+theorem toRat_shiftRight : (d >>> a).toRat = d.toRat * 2 ^ (-a) := by
+  rw [← shiftLeft_neg, toRat_shiftLeft]
+
+@[simp]
+theorem toRat_shiftRight' : (d >>> a).toRat = d.toRat / 2 ^ a := by
+  rw [toRat_shiftRight, Rat.zpow_neg, Rat.div_def]
+
+theorem toRat_shiftLeft_nat : (d <<< n).toRat = d.toRat * 2 ^ n :=
+  toRat_shiftLeft d n
+
+theorem toRat_shiftRight_nat : (d >>> n).toRat = d.toRat / 2 ^ n :=
+  toRat_shiftRight' d n
+
+end toRat
+
+@[simp] theorem shiftLeft_inj : x <<< a = y <<< a ↔ x = y := by
+  cases x <;> cases y <;> simp
+
+@[simp] theorem shiftRight_inj : x >>> a = y >>> a ↔ x = y := by
+  cases x <;> cases y <;> simp
+
+@[simp] theorem shiftLeft_eq_zero : d <<< a = 0 ↔ d = 0 := by
+  simpa using shiftLeft_inj d 0 a
+
+@[simp] theorem shiftRight_eq_zero : d >>> a = 0 ↔ d = 0 := by
+  simpa using shiftRight_inj d 0 a
+
+@[simp] theorem neg_shiftLeft : (-d) <<< a = -(d <<< a) := by
+  induction d <;> simp
+
+@[simp] theorem neg_shiftRight : (-d) >>> a = -(d >>> a) := by
+  induction d <;> simp
+
+theorem add_shiftLeft_int : (x + y) <<< a = x <<< a + y <<< a := by
+  simp [← toRat_inj, Rat.add_mul]
+
+theorem add_shiftLeft_nat : (x + y) <<< m = x <<< m + y <<< m :=
+  add_shiftLeft_int x y m
+
+theorem add_shiftRight_int : (x + y) >>> a = x >>> a + y >>> a := by
+  simp [← toRat_inj, Rat.div_def, Rat.add_mul]
+
+theorem add_shiftRight_nat : (x + y) >>> m = x >>> m + y >>> m :=
+  add_shiftRight_int x y m
+
+theorem sub_shiftLeft_int : (x - y) <<< a = x <<< a - y <<< a := by
+  simp [sub_eq_add_neg, add_shiftLeft_int, neg_shiftLeft]
+
+theorem sub_shiftLeft_nat : (x - y) <<< m = x <<< m - y <<< m :=
+  sub_shiftLeft_int x y m
+
+theorem sub_shiftRight_int : (x - y) >>> a = x >>> a - y >>> a := by
+  simp [sub_eq_add_neg, add_shiftRight_int, neg_shiftRight]
+
+theorem sub_shiftRight_nat : (x - y) >>> m = x >>> m - y >>> m :=
+  sub_shiftRight_int x y m
+
+end Shift
 
 end Dyadic

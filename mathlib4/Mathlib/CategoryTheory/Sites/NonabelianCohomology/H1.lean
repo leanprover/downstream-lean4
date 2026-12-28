@@ -38,7 +38,7 @@ case, it would be a particular case of Čech cohomology (TODO).
 
 ## References
 
-* [J. Frenkel, *Cohomologie non abélienne et espaces fibrés*][frenkel1957]
+* {cite "frenkel1957"}[J. Frenkel, _Cohomologie non abélienne et espaces fibrés_]
 -/
 
 @[expose] public section
@@ -179,7 +179,7 @@ def IsCohomologous (γ₁ γ₂ : OneCocycle G U) : Prop :=
 variable (G U)
 
 lemma equivalence_isCohomologous :
-    _root_.Equivalence (IsCohomologous (G := G) (U := U)) where
+    Std.Equiv (IsCohomologous (G := G) (U := U)) where
   refl γ := ⟨_, OneCohomologyRelation.refl γ.toOneCochain⟩
   symm := by
     rintro γ₁ γ₂ ⟨α, h⟩

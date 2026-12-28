@@ -45,4 +45,19 @@ example (value : Js.Any) : True := by
     have arbitraryNarrowing : RuntimeM (Option (JSL Nat)) := Js.cast? value
   trivial
 
+/-! Client code cannot build the evidence that a list holds nodes. Only
+`Js.Extends.unsafeIntro` can claim it. This file has no `import all`. -/
+
+open Lean.Vir.Browser in
+example : True := by
+  fail_if_success have : Js.Extends Event DOMNode := by constructor
+  fail_if_success have : Js.Extends Event DOMNode := by trivial
+  fail_if_success have : Js.Extends Event DOMNode := by unfold Js.Extends; trivial
+  fail_if_success have : NodeOrText.Item Event := by constructor
+  fail_if_success have : NodeOrText.Item Event := by trivial
+  fail_if_success have : NodeOrText.Item Event := by unfold NodeOrText.Item; trivial
+  have : Js.Extends Event DOMNode := .unsafeIntro
+  have : NodeOrText.Item Event := inferInstance
+  trivial
+
 end Vir.Fixtures.ObjectTypeFidelity

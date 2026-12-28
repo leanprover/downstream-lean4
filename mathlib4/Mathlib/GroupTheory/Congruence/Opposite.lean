@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Opposites
 public import Mathlib.GroupTheory.Congruence.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Congruences on the opposite of a group
 
@@ -29,8 +26,8 @@ multiplicative congruence on `Mᵐᵒᵖ`. -/
 @[to_additive /-- If `c` is an additive congruence on `M`, then `(a, b) ↦ c b.unop a.unop` is an
 additive congruence on `Mᵃᵒᵖ` -/]
 def op (c : Con M) : Con Mᵐᵒᵖ where
-  r a b := c b.unop a.unop
-  iseqv :=
+  Rel a b := c b.unop a.unop
+  equiv :=
   { refl := fun a ↦ c.refl a.unop
     symm := c.symm
     trans := fun h1 h2 ↦ c.trans h2 h1 }
@@ -41,8 +38,8 @@ congruence on `M`. -/
 @[to_additive /-- If `c` is an additive congruence on `Mᵃᵒᵖ`, then `(a, b) ↦ c bᵒᵖ aᵒᵖ` is an
 additive congruence on `M`. -/]
 def unop (c : Con Mᵐᵒᵖ) : Con M where
-  r a b := c (.op b) (.op a)
-  iseqv :=
+  Rel a b := c (.op b) (.op a)
+  equiv :=
   { refl := fun a ↦ c.refl (.op a)
     symm := c.symm
     trans := fun h1 h2 ↦ c.trans h2 h1 }

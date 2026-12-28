@@ -44,12 +44,14 @@ universe v u
 
 variable (R : Type u) [Semiring R]
 
-/-- The category of R-semimodules and their morphisms.
+/--
+The category of R-semimodules and their morphisms.
 
 Note that in the case of `R = ℕ`, we can not
 impose here that the `ℕ`-multiplication field from the module structure is defeq to the one coming
 from the `isAddCommMonoid` structure (contrary to what we do for all module structures in
-mathlib), which creates some difficulties down the road. -/
+mathlib), which creates some difficulties down the road.
+-/
 structure SemimoduleCat where
   _mkInternal ::
   /-- the underlying type of an object in `SemimoduleCat R` -/
@@ -292,7 +294,7 @@ instance : Zero (M ⟶ N) where
 @[simp] lemma hom_zero : (0 : M ⟶ N).hom = 0 := rfl
 
 instance : SMul ℕ (M ⟶ N) where
-  smul n f := ⟨n • f.hom⟩
+  sMul n f := ⟨n • f.hom⟩
 
 lemma hom_nsmul (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 
@@ -319,7 +321,7 @@ def homAddEquiv : (M ⟶ N) ≃+ (M →ₗ[R] N) :=
 theorem subsingleton_of_isZero (h : IsZero M) : Subsingleton M := by
   refine subsingleton_of_forall_eq 0 (fun x ↦ ?_)
   rw [← LinearMap.id_apply (R := R) x, ← SemimoduleCat.hom_id]
-  simp only [(CategoryTheory.Limits.IsZero.iff_id_eq_zero M).mp h, hom_zero, LinearMap.zero_apply]
+  simp [(CategoryTheory.Limits.IsZero.iff_id_eq_zero M).mp h]
 
 lemma isZero_iff_subsingleton : IsZero M ↔ Subsingleton M where
   mp := subsingleton_of_isZero
@@ -337,7 +339,7 @@ variable {M N : SemimoduleCat.{v} R}
 variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
 
 instance : SMul S (M ⟶ N) where
-  smul c f := ⟨c • f.hom⟩
+  sMul c f := ⟨c • f.hom⟩
 
 @[simp] lemma hom_smul (s : S) (f : M ⟶ N) : (s • f).hom = s • f.hom := rfl
 

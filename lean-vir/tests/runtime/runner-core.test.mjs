@@ -23,7 +23,7 @@ import {
 test("runtime catalog is immutable and has unique ids and files", () => {
   assert.equal(Object.isFrozen(runtimeTests), true);
   assert.equal(runtimeTests.every(Object.isFrozen), true);
-  assert.deepEqual(runtimeGroupNames, ["lean", "pure"]);
+  assert.deepEqual(runtimeGroupNames, ["browser", "lean", "pure"]);
   assert.equal(new Set(runtimeTests.map((entry) => entry.id)).size, runtimeTests.length);
   assert.equal(new Set(runtimeTests.map((entry) => entry.file)).size, runtimeTests.length);
   assert.equal(runtimeTestPath(runtimeTests[0]), "tests/runtime/manifest-smoke.mjs");
@@ -33,8 +33,9 @@ test("runtime catalog is immutable and has unique ids and files", () => {
 
 test("runtime catalog covers every smoke entrypoint", async () => {
   const runtimeFiles = await readdir(new URL(".", import.meta.url));
-  const smokeFiles = runtimeFiles.filter((file) => file.endsWith("-smoke.mjs")).sort();
   const catalogFiles = runtimeTests.map((entry) => entry.file).sort();
+  const smokeFiles = runtimeFiles.filter((file) =>
+    file.endsWith("-smoke.mjs") || catalogFiles.includes(file)).sort();
   assert.deepEqual(catalogFiles, smokeFiles);
 });
 
@@ -108,7 +109,7 @@ test("runtime groups normalize names and reject unknown groups", () => {
   assert.equal(parseRuntimeRunnerConfig({ argv: ["--group", "LEAN"] }).group, "lean");
   assert.throws(
     () => parseRuntimeRunnerConfig({ argv: ["--group", "missing"] }),
-    /available groups: lean, pure/,
+    /available groups: browser, lean, pure/,
   );
 });
 
@@ -145,7 +146,7 @@ test("runtime batch plans preserve order across parallel and serial boundaries",
     { id: "parallel-b", group: "pure" },
     { id: "serial-a", group: "lean" },
     { id: "parallel-c", group: "pure" },
-    { id: "serial-b", group: "lean" },
+    { id: "serial-b", group: "browser" },
   ];
   const batches = planRuntimeTestBatches(tests);
   assert.equal(Object.isFrozen(batches), true);

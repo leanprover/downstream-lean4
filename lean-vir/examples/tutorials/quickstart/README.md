@@ -1,52 +1,54 @@
-# Call Lean from JavaScript
+# VIR Quickstart
 
-This application calls a Lean greeting from a plain browser page. Its integration
-has three parts:
+This minimal standalone Lake project packages a Lean greeting for the browser
+and invokes it from a small bootstrap script. Lean-authored browser and React
+apps build on the same three-part Lake setup; see the guides below for their
+host bindings and lifecycle setup:
 
-1. [Program.lean](QuickstartApp/Program.lean) marks the greeting with `@[vir_export]`.
+1. [Program.lean](QuickstartApp/Program.lean) marks the entry point with `@[vir_export]`.
 2. [Resources.lean](QuickstartApp/Resources.lean) includes that program's assets
    in a resource library with `include_vir_assets`.
-3. [lakefile.lean](lakefile.lean) registers those libraries and adds `needs` so
+3. [lakefile.lean](lakefile.lean) registers both libraries and adds `needs` so
    Lake prepares the program before compiling the resource module.
 
-The [application guide](../../../docs/guides/EMBEDDED_RESOURCES.md) shows these
-three changes in detail. This directory supplies all the files to run them.
+See the [application setup guide](../../../docs/guides/APPLICATION_SETUP.md)
+for how these three pieces work, and the experimental
+[Browser](../../../docs/guides/BROWSER.md) and
+[React](../../../docs/guides/REACT.md) guides for authoring UIs in Lean.
 
 ## Run it
 
-With Lean/Elan, Git and `curl` installed, run from this directory:
+With Lean/Elan, Git, and `curl` installed, run from this directory:
 
 ```bash
 lake exe publish _site
 python3 -m http.server --directory _site 8000
 ```
 
-Open <http://localhost:8000/>. The result is **Hello, world** from
-`QuickstartApp.Program.greet`, not a JavaScript implementation of that function.
-Python is just an example HTTP server; any server with JavaScript, JSON and Wasm
-content types can serve `_site`.
+Open <http://localhost:8000/> to see **Hello, world** computed by
+`QuickstartApp.Program.greet`. Any static HTTP server serving JavaScript, JSON,
+and Wasm content types works.
 
-No npm installation, WASI SDK, supplied runtime pack or VIR website build is
-needed. The ordinary Lake build acquires the runtime selected by the pinned VIR
-dependency. Missing acquisition is an error, not an implicit Wasm source build.
-You can copy this whole directory out of the repository and use the same command.
+No npm installation, WASI SDK, local runtime pack, or VIR website build is
+needed. `lakefile.lean` pins a published VIR commit for Lean 4.37.1
+(`f40862f2cfb6352280bdbee272dadaeb213c310f`, compatibility 26) and its matching
+`lean-toolchain`, so Lake downloads the matching prebuilt runtime
+automatically. You can copy this directory out of the repository and run the
+same command unchanged.
 
 ## Publish and call
 
-[Main.lean](Main.lean) calls `forSite`, writes its files and derives every browser
-URL from the returned paths. It also writes the page and JavaScript embedded
-through Lean's standard `include_str`; Lake's web-source dependency tracks edits.
-[main.js](web/main.js) initializes once, calls `QuickstartApp.Program.greet`,
-displays the result or original failure, and disposes the finite program.
-There is no retry, recreation or alternate backend.
+[Main.lean](Main.lean) calls `forSite`, writes the returned runtime directory
+and `.virres` program file, and derives every browser URL from those paths. It
+also writes the page and script embedded via Lean's `include_str` (tracked by
+Lake's `webSources` input). [main.js](web/main.js) initializes once, calls
+`QuickstartApp.Program.greet`, displays the result or failure diagnostic (the
+console retains the full error object), and disposes the program.
 
-Edit the Lean greeting or the page/JavaScript, rerun `lake exe publish _site`,
-and reload the page. The whole output can move or be hosted under a nested URL;
-it does not need the Lean checkout or build directory. The simple writer retains
-stale files and is not a transactional website publisher.
+Edit the Lean greeting or web files, rerun `lake exe publish _site`, and reload
+the page. The `_site` directory is self-contained and relocatable (including
+under a nested URL). Note that this example publisher is non-transactional and
+does not prune stale files.
 
-The other five declarations in Program.lean are secondary examples reused by
-VIR's loose-package developer tests; only the greeting is marked for this application.
-The repository smoke test copies this same authored project and substitutes the
-candidate checkout for its immutable dependency pin. That tests current changes;
-the copy-out configuration above does not silently follow a development branch.
+Only `greet` is marked `@[vir_export]`; the other declarations in `Program.lean`
+are extra fixtures reused by VIR's repository tests.

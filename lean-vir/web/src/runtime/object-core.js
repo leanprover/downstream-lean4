@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { VIR_CALLBACK_RETIRED } from "../host-boundary.js";
+import { ValueConversionError } from "./primitive-value-normalizers.js";
+
 import {
   directJsArgumentSupported,
   directJsResultSupported,
@@ -75,11 +78,25 @@ function releaseLeanObjectHandleCell(cell, fromFinalizer = false) {
   return true;
 }
 
+// A single shared getter avoids a second closure or owner per callback.
+// Failure is synchronous even when host cleanup is queued for a later microtask.
+const callbackRetirement = {
+  get() {
+    const cell = leanObjectHandleStates.get(this);
+    if (!cell) return false;
+    return !cell.live || cell.runtime.disposing || cell.runtime.disposed ||
+      cell.runtime.failure != null;
+  },
+};
+
 function attachLeanObjectHandle(cell, target) {
   if (cell?.live !== true) {
     throw new Error("cannot create a released Lean object handle");
   }
   leanObjectHandleStates.set(target, cell);
+  if (typeof target === "function") {
+    Object.defineProperty(target, VIR_CALLBACK_RETIRED, callbackRetirement);
+  }
   // Weakening the entire cleanup record also avoids rooting the generation
   // through cell.onRelease. The live target and host tracking set still own it.
   leanObjectHandleFinalizer?.register(target, new WeakRef(cell), cell);
@@ -96,32 +113,32 @@ function requireLiveLeanObjectCell(cell, runtime, label) {
 
 function requireLeanObjectHandle(resource, runtime, label) {
   const cell = leanObjectHandleStates.get(resource);
-  if (cell?.callType !== null) {
-    throw new Error(`${label} must be a live Lean object handle resource`);
+  if (cell?.callType !== null || cell.runtime !== runtime || !cell.live) {
+    throw new ValueConversionError(`${label} must be a live Lean object handle resource`);
   }
   return requireLiveLeanObjectCell(cell, runtime, label);
 }
 
-export function requireString(value, label) {
+export function requireString(value, label, scope) {
   if (typeof value !== "string") {
-    throw new Error(`${label} must be a string`);
+    throw new ValueConversionError(`${label} must be a string`, scope);
   }
   return value;
 }
 
-export class ObjectRuntime {
+export const objectCoreMethods = {
   hasObjectValueExports() {
     return ["vir_call_resolved_objects", ...OBJECT_VALUE_EXPORTS].every(
       (name) => typeof this.exports[name] === "function",
     );
-  }
+  },
 
   makeJsObjectValue(type, value, label) {
     if (!directJsResultSupported(type)) {
       throw new Error(`${label} has unsupported direct JavaScript result type`);
     }
     return this.makeObjectValue(type, value, label);
-  }
+  },
 
   makeObjectScalar(value, label) {
     const argObj = this.exports.vir_obj_scalar(value);
@@ -129,41 +146,39 @@ export class ObjectRuntime {
       throw new Error(`${label} could not be lowered to a Lean scalar object`);
     }
     return argObj;
-  }
+  },
 
-  makeObjectDecimal(constructorName, decimal, label) {
-    const bytes = textEncoder.encode(decimal);
-    const inputPtr = this.allocBytes(bytes);
-    try {
-      const argObj = this.exports[constructorName](inputPtr, bytes.byteLength);
+  makeObjectDecimal(constructorName, decimal, label, scratch) {
+    return this.withWasmUtf8(decimal, (inputPtr, inputLen) => {
+      const argObj = this.exports[constructorName](inputPtr, inputLen);
       if (argObj === 0) {
         throw new Error(`${label} could not be lowered to a Lean object`);
       }
       return argObj;
-    } finally {
-      this.freeBytes(inputPtr);
-    }
-  }
+    }, scratch);
+  },
 
-  withWasmString(value, label, callback) {
-    const bytes = textEncoder.encode(requireString(value, label));
+  withWasmString(value, label, callback, scratch) {
+    return this.withWasmUtf8(requireString(value, label, scratch?.mismatchScope), callback, scratch);
+  },
+
+  withWasmUtf8(text, callback, scratch) {
+    if (scratch !== undefined) return scratch.withUtf8(text, callback);
+    const bytes = textEncoder.encode(text);
     const inputPtr = this.allocBytes(bytes);
     try {
       return callback(inputPtr, bytes.byteLength);
     } finally {
       this.freeBytes(inputPtr);
     }
-  }
+  },
 
   makeObjectResource(value, label) {
-    const argObj = this.exports.vir_obj_resource(value);
-    if (argObj === 0) {
-      throw new Error(
-        `${label} could not be lowered to a Lean host resource object`,
-      );
-    }
-    return argObj;
-  }
+    return this.rootResourceObject(
+      value,
+      `${label} could not be lowered to a Lean host resource object`,
+    );
+  },
 
   makeLeanObjectHandleTarget(obj, label, callType, makeTarget) {
     const object = normalizeObjectPointer(obj, label);
@@ -181,15 +196,15 @@ export class ObjectRuntime {
         "Lean object handle creation failed",
       );
     }
-  }
+  },
 
   makeLeanObjectHandleResource(obj, label) {
     return this.makeLeanObjectHandleTarget(obj, label, null, () => ({}));
-  }
+  },
 
   requireLiveLeanObjectCell(cell, label) {
     return requireLiveLeanObjectCell(cell, this, label);
-  }
+  },
 
   leanCallbackCell(callback, label) {
     const cell = leanObjectHandleStates.get(callback);
@@ -197,15 +212,15 @@ export class ObjectRuntime {
       throw new Error(`${label} must be a live Lean callback`);
     }
     return requireLiveLeanObjectCell(cell, this, label);
-  }
+  },
 
   leanObjectHandleCell(resource, label) {
     return requireLeanObjectHandle(resource, this, label);
-  }
+  },
 
   releaseLeanObjectHandleCell(cell) {
     return releaseLeanObjectHandleCell(cell);
-  }
+  },
 
   releaseOwnedObjects(objects) {
     for (const obj of objects) {
@@ -215,107 +230,27 @@ export class ObjectRuntime {
       }
     }
     objects.length = 0;
-  }
-
-  callResolvedObjects(entry, cache, argObjs, liftResult, timing = null) {
-    // Argument conversion can run a getter that disposes the runtime.
-    this.requireLiveRuntime();
-    const callSlot = this.resolveCallSlot(entry, cache);
-    const hostState = this.hostState;
-    let argvPtr = 0;
-    let resultObj = 0;
-    let decodeStarted;
-    try {
-      if (hostState?.callError) throw hostState.callError;
-      if (argObjs.length !== 0) {
-        const marshalStarted = timing?.beginPhase();
-        try {
-          argvPtr = this.allocByteLength(
-            argObjs.length * 4,
-            `${entry.entry} argv pointer array`,
-          );
-          this.writePointerArray(argvPtr, argObjs);
-        } finally {
-          if (timing !== null) timing.endMarshal(marshalStarted);
-        }
-      }
-
-      try {
-        const argc = argObjs.length;
-        // Wasm consumes these references even when execution traps.
-        argObjs.length = 0;
-        if (timing === null) {
-          resultObj = this.exports.vir_call_resolved_objects(
-            callSlot,
-            argvPtr,
-            argc,
-          );
-        } else {
-          hostState?.beginCallTiming(timing);
-          const executeStarted = timing.beginPhase();
-          try {
-            resultObj = this.exports.vir_call_resolved_objects(
-              callSlot,
-              argvPtr,
-              argc,
-            );
-          } finally {
-            try {
-              timing.endExecute(executeStarted);
-            } finally {
-              hostState?.endCallTiming(timing);
-            }
-          }
-        }
-      } catch (error) {
-        throw hostState?.takeCallError() ?? error;
-      }
-
-      decodeStarted = timing?.beginPhase();
-      const hostError = hostState?.takeCallError();
-      if (hostError) {
-        throw hostError;
-      }
-      this.requireLiveRuntime();
-      if (resultObj === 0) {
-        // A caught reentrant call can leave its diagnostic behind even when
-        // this call succeeds. The ABI signals failure with a null result.
-        const error = this.lastCallError();
-        throw new Error(error || `object call failed: ${entry.entry}`);
-      }
-      return liftResult(resultObj);
-    } finally {
-      if (!this.disposed && argvPtr !== 0) {
-        this.freeBytes(argvPtr);
-      }
-      if (!this.disposed && resultObj !== 0) {
-        this.exports.vir_obj_dec(resultObj);
-      }
-      if (timing !== null && decodeStarted !== undefined) {
-        timing.endDecode(decodeStarted);
-      }
-    }
-  }
+  },
 
   readObjectString(obj) {
     return this.readWasmString(
       this.exports.vir_obj_string_data(obj),
       this.exports.vir_obj_string_size(obj),
     );
-  }
+  },
 
   readObjectDecimal(obj, decimalName) {
     const data = this.exports[decimalName](obj);
     const len = this.exports.vir_obj_decimal_size();
     return this.readWasmString(data, len);
-  }
+  },
 
   readObjectScalar(obj, label) {
     if (this.exports.vir_obj_is_scalar(obj) === 0) {
       throw new Error(`${label} is not a Lean scalar object`);
     }
     return this.exports.vir_obj_scalar_value(obj) >>> 0;
-  }
+  },
 
   liftJsObjectValue(type, obj, label) {
     if (!directJsArgumentSupported(type)) {
@@ -324,19 +259,19 @@ export class ObjectRuntime {
       );
     }
     return this.liftObjectValue(type, obj, label);
-  }
+  },
 
   liftObjectResource(obj, label) {
     if (this.exports.vir_obj_resource_is_valid(obj) !== 0) {
       return this.exports.vir_obj_resource_externref(obj);
     }
     throw new Error(`${label} did not lift to a live host resource`);
-  }
+  },
 
   retainLeanObjectHandleValue(resource, label) {
     const cell = requireLeanObjectHandle(resource, this, label);
     const object = normalizeObjectPointer(cell.object, label);
     this.exports.vir_obj_inc(object);
     return object;
-  }
-}
+  },
+};

@@ -35,7 +35,7 @@ run_meta do
       Lean.throwError "identical rules changed their helper"
   | _ => Lean.throwError "expected a library adapter"
 `;
-  const guide = await readFile(new URL("../../docs/design/JSON_SAFE_VALUE_CODEC.md", import.meta.url), "utf8");
+  const guide = await readFile(new URL("../../docs/guides/JSON_SAFE_CODECS.md", import.meta.url), "utf8");
   const blocks = [...guide.matchAll(/```lean\n([\s\S]*?)\n```/g)].map(match => match[1]);
   const project = await createTestModuleProject({ directory, modules: {
     AdapterImportDomain: `module

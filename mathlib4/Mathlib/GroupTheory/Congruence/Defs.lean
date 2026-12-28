@@ -60,14 +60,14 @@ open Function Setoid
 preserves addition. -/
 structure AddCon [Add M] extends Setoid M where
   /-- Additive congruence relations are closed under addition -/
-  add' : ∀ {w x y z}, r w x → r y z → r (w + y) (x + z)
+  add' : ∀ {w x y z}, Rel w x → Rel y z → Rel (w + y) (x + z)
 
 /-- A congruence relation on a type with a multiplication is an equivalence relation which
 preserves multiplication. -/
 @[to_additive AddCon]
 structure Con [Mul M] extends Setoid M where
   /-- Congruence relations are closed under multiplication -/
-  mul' : ∀ {w x y z}, r w x → r y z → r (w * y) (x * z)
+  mul' : ∀ {w x y z}, Rel w x → Rel y z → Rel (w * y) (x * z)
 
 /-- The equivalence relation underlying an additive congruence relation. -/
 add_decl_doc AddCon.toSetoid
@@ -101,7 +101,10 @@ relation. -/
 @[to_additive /-- The inductively defined smallest additive congruence relation containing
 a given binary relation. -/]
 def conGen [Mul M] (r : M → M → Prop) : Con M :=
-  ⟨⟨ConGen.Rel r, ⟨ConGen.Rel.refl, ConGen.Rel.symm, ConGen.Rel.trans⟩⟩, ConGen.Rel.mul⟩
+  ⟨⟨ConGen.Rel r,
+    { refl := ConGen.Rel.refl
+      symm := ConGen.Rel.symm
+      trans := ConGen.Rel.trans }⟩, ConGen.Rel.mul⟩
 
 namespace Con
 
@@ -123,7 +126,7 @@ instance : Inhabited (Con M) :=
 @[to_additive (attr := macro_inline)
 /-- A coercion from an additive congruence relation to its underlying binary relation. -/]
 instance : FunLike (Con M) M (M → Prop) where
-  coe c := c.r
+  coe c := c.Rel
   coe_injective x y h := by
     rcases x with ⟨⟨x, _⟩, _⟩
     rcases y with ⟨⟨y, _⟩, _⟩
@@ -133,7 +136,7 @@ instance : FunLike (Con M) M (M → Prop) where
 variable (c)
 
 @[to_additive (attr := simp)]
-theorem rel_eq_coe (c : Con M) : c.r = c :=
+theorem rel_eq_coe (c : Con M) : c.Rel = c :=
   rfl
 
 /-- Congruence relations are reflexive. -/
@@ -154,7 +157,7 @@ protected theorem trans {x y z} : c x y → c y z → c x z := c.toSetoid.trans'
 protected theorem mul {w x y z} : c w x → c y z → c (w * y) (x * z) := c.mul'
 
 @[to_additive (attr := simp)]
-theorem rel_mk {s : Setoid M} {h a b} : Con.mk s h a b ↔ r a b :=
+theorem rel_mk {s : Setoid M} {h a b} : Con.mk s h a b ↔ Rel a b :=
   Iff.rfl
 
 /-- Given a type `M` with a multiplication, a congruence relation `c` on `M`, and elements of `M`
@@ -201,9 +204,7 @@ def toQuotient : M → c.Quotient :=
 
 variable (c)
 
-/-- Coercion from a type with a multiplication to its quotient by a congruence relation.
-
-See Note [use has_coe_t]. -/
+/-- Coercion from a type with a multiplication to its quotient by a congruence relation. -/
 @[to_additive /-- Coercion from a type with an addition to its quotient by an additive congruence
 relation -/]
 instance (priority := 10) : CoeTC M c.Quotient :=
@@ -319,9 +320,11 @@ theorem le_def {c d : Con M} : c ≤ d ↔ ∀ {x y}, c x y → d x y :=
 an addition. -/]
 instance : InfSet (Con M) where
   sInf S :=
-    { r := fun x y => ∀ c : Con M, c ∈ S → c x y
-      iseqv := ⟨fun x c _ => c.refl x, fun h c hc => c.symm <| h c hc,
-        fun h1 h2 c hc => c.trans (h1 c hc) <| h2 c hc⟩
+    { Rel := fun x y => ∀ c : Con M, c ∈ S → c x y
+      equiv :=
+        { refl := fun x c _ => c.refl x
+          symm := fun h c hc => c.symm <| h c hc
+          trans := fun h1 h2 c hc => c.trans (h1 c hc) <| h2 c hc }
       mul' := fun h1 h2 c hc => c.mul (h1 c hc) <| h2 c hc }
 
 /-- The infimum of a set of congruence relations is the same as the infimum of the set's image
@@ -652,7 +655,7 @@ variable [Group M] (c : Con M)
 /-- Multiplicative congruence relations preserve inversion. -/
 @[to_additive /-- Additive congruence relations preserve negation. -/]
 protected theorem inv {x y} (h : c x y) : c x⁻¹ y⁻¹ :=
-  c.map_of_mul_left_rel_one Inv.inv (fun x => by simp only [inv_mul_cancel, c.refl 1]) h
+  c.map_of_mul_left_rel_one Inv.inv (fun x => by simp [c.refl 1]) h
 
 /-- Multiplicative congruence relations preserve division. -/
 @[to_additive /-- Additive congruence relations preserve subtraction. -/]
@@ -710,7 +713,11 @@ variable {α : Type*} [Monoid M] {c : Con M}
 where `c : Con M` is a multiplicative congruence on a monoid, it suffices to define a function `f`
 that takes elements `x y : M` with proofs of `c (x * y) 1` and `c (y * x) 1`, and returns an element
 of `α` provided that `f x y _ _ = f x' y' _ _` whenever `c x x'` and `c y y'`. -/
-@[to_additive]
+@[to_additive
+/-- In order to define a function `(Con.Quotient c)ˣ → α` on the units of `Con.Quotient c`,
+where `c : Con M` is a multiplicative congruence on a monoid, it suffices to define a function `f`
+that takes elements `x y : M` with proofs of `c (x * y) 1` and `c (y * x) 1`, and returns an element
+of `α` provided that `f x y _ _ = f x' y' _ _` whenever `c x x'` and `c y y'`. -/]
 def liftOnUnits (u : Units c.Quotient) (f : ∀ x y : M, c (x * y) 1 → c (y * x) 1 → α)
     (Hf : ∀ x y hxy hyx x' y' hxy' hyx',
       c x x' → c y y' → f x y hxy hyx = f x' y' hxy' hyx') : α := by
@@ -727,12 +734,6 @@ def liftOnUnits (u : Units c.Quotient) (f : ∀ x y : M, c (x * y) 1 → c (y * 
     · rw [c.eq.2 hx, c.eq.2 hy]
     · rintro Hyx Hyx' -
       exact heq_of_eq (Hf _ _ _ _ _ _ _ _ hx hy)
-
-/-- In order to define a function `(Con.Quotient c)ˣ → α` on the units of `Con.Quotient c`,
-where `c : Con M` is a multiplicative congruence on a monoid, it suffices to define a function `f`
-that takes elements `x y : M` with proofs of `c (x * y) 1` and `c (y * x) 1`, and returns an element
-of `α` provided that `f x y _ _ = f x' y' _ _` whenever `c x x'` and `c y y'`. -/
-add_decl_doc AddCon.liftOnAddUnits
 
 @[to_additive (attr := simp)]
 theorem liftOnUnits_mk (f : ∀ x y : M, c (x * y) 1 → c (y * x) 1 → α)

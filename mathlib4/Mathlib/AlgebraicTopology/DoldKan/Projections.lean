@@ -7,9 +7,6 @@ module
 
 public import Mathlib.AlgebraicTopology.DoldKan.Faces
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Construction of projections for the Dold-Kan correspondence
 
@@ -108,7 +105,7 @@ theorem comp_P_eq_self {Y : C} {n q : ℕ} {φ : Y ⟶ X _⦋n + 1⦌} (v : High
       comp_id, ← assoc, hq v.of_succ, add_eq_left]
     by_cases! hqn : n < q
     · exact v.of_succ.comp_Hσ_eq_zero hqn
-    · obtain ⟨a, ha⟩ := Nat.le.dest hqn
+    · obtain ⟨a, ha⟩ := Nat.exists_add_eq_of_le hqn
       have hnaq : n = a + q := by lia
       simp only [v.of_succ.comp_Hσ_eq hnaq, neg_eq_zero, ← assoc]
       have eq := v ⟨a, by lia⟩ (by
@@ -130,7 +127,7 @@ theorem comp_P_eq_self_iff {Y : C} {n q : ℕ} {φ : Y ⟶ X _⦋n + 1⦌} :
 
 @[reassoc (attr := simp)]
 theorem P_f_idem (q n : ℕ) : ((P q).f n : X _⦋n⦌ ⟶ _) ≫ (P q).f n = (P q).f n := by
-  rcases n with (_ | n)
+  rcases n with (- | n)
   · rw [P_f_0_eq q, comp_id]
   · exact (HigherFacesVanish.of_P q n).comp_P_eq_self
 

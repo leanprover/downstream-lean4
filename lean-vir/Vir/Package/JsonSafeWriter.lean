@@ -45,4 +45,28 @@ def bytes (values : ByteArray) (out : String) : String := Id.run do
     out := unsigned values[index]!.toNat out
   return out ++ "]"
 
+/-- Emit a JSON array from a linked list in order. -/
+def jsonList (write : α → Lean.Json) (values : List α) : Lean.Json :=
+  .arr (values.foldl (fun out value => out.push (write value)) #[])
+
+/-- Emit bytes as JSON numbers in order. -/
+def jsonBytes (values : ByteArray) : Lean.Json := Id.run do
+  let mut out := Array.mkEmpty values.size
+  for index in [:values.size] do
+    out := out.push (.num (.fromNat values[index]!.toNat))
+  return .arr out
+
+namespace Internal
+
+/-- Private package codec operations keeping `Std.TreeMap.Raw` storage in Lean. -/
+def jsonObject (entries : Array (String × Lean.Json)) : Lean.Json :=
+  .obj (Std.TreeMap.Raw.ofArray entries)
+
+def jsonObjectEntries (value : Lean.Json) : Array (String × Lean.Json) :=
+  match value with
+  | .obj entries => entries.toArray
+  | _ => #[]
+
+end Internal
+
 end Vir.JsonSafeWriter

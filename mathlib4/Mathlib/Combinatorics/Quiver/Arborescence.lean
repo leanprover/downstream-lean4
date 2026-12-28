@@ -17,13 +17,13 @@ that for every `b : V` there is a unique path from `root` to `b`.
 
 ## Main definitions
 
-- `Quiver.Arborescence V`: a typeclass asserting that `V` is an arborescence
-- `arborescenceMk`: a convenient way of proving that a quiver is an arborescence
-- `RootedConnected r`: a typeclass asserting that there is at least one path from `r` to `b` for
+* `Quiver.Arborescence V`: a typeclass asserting that `V` is an arborescence
+* `arborescenceMk`: a convenient way of proving that a quiver is an arborescence
+* `RootedConnected r`: a typeclass asserting that there is at least one path from `r` to `b` for
   every `b`.
-- `geodesicSubtree r`: given `[RootedConnected r]`, this is a subquiver of `V` which contains
+* `geodesicSubtree r`: given `[RootedConnected r]`, this is a subquiver of `V` which contains
   just enough edges to include a shortest path from `r` to `b` for every `b`.
-- `geodesicArborescence : Arborescence (geodesicSubtree r)`: an instance saying that the geodesic
+* `geodesicArborescence : Arborescence (geodesicSubtree r)`: an instance saying that the geodesic
   subtree is an arborescence. This proves the directed analogue of 'every connected graph has a
   spanning tree'. This proof avoids the use of Zorn's lemma.
 -/
@@ -50,10 +50,10 @@ instance {V : Type u} [Quiver V] [Arborescence V] (b : V) : Unique (Path (root V
   Arborescence.uniquePath b
 
 /-- To show that `[Quiver V]` is an arborescence with root `r : V`, it suffices to
-  - provide a height function `V → ℕ` such that every arrow goes from a
-    lower vertex to a higher vertex,
-  - show that every vertex has at most one arrow to it, and
-  - show that every vertex other than `r` has an arrow to it. -/
+* provide a height function `V → ℕ` such that every arrow goes from a
+  lower vertex to a higher vertex,
+* show that every vertex has at most one arrow to it, and
+* show that every vertex other than `r` has an arrow to it. -/
 @[instance_reducible]
 noncomputable def arborescenceMk {V : Type u} [Quiver V] (r : V) (height : V → ℕ)
     (height_lt : ∀ ⦃a b⦄, (a ⟶ b) → height a < height b)
@@ -103,11 +103,11 @@ variable {V : Type u} [Quiver.{v} V] (r : V) [RootedConnected r]
 
 /-- A path from `r` of minimal length. -/
 noncomputable def shortestPath (b : V) : Path r b :=
-  WellFounded.min (measure Path.length).wf Set.univ Set.univ_nonempty
+  WellFounded.min (WellFoundedRelation.measure Path.length).wellFounded Set.univ Set.univ_nonempty
 
 /-- The length of a path is at least the length of the shortest path -/
 theorem shortest_path_spec {a : V} (p : Path r a) : (shortestPath r a).length ≤ p.length :=
-  not_lt.mp (WellFounded.not_lt_min (measure _).wf Set.univ trivial)
+  not_lt.mp (WellFounded.not_lt_min (WellFoundedRelation.measure _).wellFounded Set.univ trivial)
 
 /-- A subquiver which by construction is an arborescence. -/
 def geodesicSubtree : WideSubquiver V := fun a b =>

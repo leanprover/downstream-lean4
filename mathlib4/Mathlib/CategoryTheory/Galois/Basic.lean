@@ -42,7 +42,7 @@ as this is not needed for the proof of the fundamental theorem on Galois categor
 
 ## References
 
-* [lenstraGSchemes]: H. W. Lenstra. Galois theory for schemes.
+* {cite "lenstraGSchemes"}[H. W. Lenstra, _Galois theory for schemes_]
 -/
 
 @[expose] public section
@@ -191,7 +191,7 @@ variable {C : Type u₁} [Category.{u₂, u₁} C]
 
 /-- The canonical action of `Aut F` on the fiber of each object. -/
 instance (X : C) : MulAction (Aut F) (F.obj X) where
-  smul σ x := σ.asIso.hom.app X x
+  sMul σ x := σ.asIso.hom.app X x
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 

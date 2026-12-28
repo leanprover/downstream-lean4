@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Lean.Data.Name
+import Vir.Package.JsonSafeWriter
 
 public section
 
@@ -27,7 +28,6 @@ inductive FieldLayout where
 inductive InterfaceEffect where
   | pure
   | runtime
-  | io
   | dom
   | react
   deriving BEq, Repr
@@ -35,7 +35,6 @@ inductive InterfaceEffect where
 def InterfaceEffect.label : InterfaceEffect → String
   | .pure => "pure"
   | .runtime => "runtime"
-  | .io => "io"
   | .dom => "dom"
   | .react => "react"
 
@@ -46,7 +45,6 @@ def InterfaceEffect.isEffectful : InterfaceEffect → Bool
 def InterfaceEffect.display : InterfaceEffect → String
   | .pure => ""
   | .runtime => "RuntimeM"
-  | .io => "IO"
   | .dom => "DomM"
   | .react => "ReactM"
 
@@ -94,6 +92,7 @@ inductive InterfaceType where
   | uint64
   | usize
   | byteArray
+  | floatArray
   | array (element : InterfaceType)
   | simpleEnum (name : Name) (constructors : Array Name)
   | recursiveRef (name : Name) (label : String) (depth : Nat)
@@ -104,6 +103,7 @@ inductive InterfaceType where
   | resource (name : Name) (label : String) (jsKind : JsKind)
   | function (args : Array InterfaceArg) (result : InterfaceType) (effect : InterfaceEffect)
   | expr
+  | json
   | leanObject
   deriving BEq, Repr
 
@@ -164,6 +164,14 @@ structure CodecOperation where
   args : Array InterfaceType
   result : InterfaceType
 
+/-- The private calls used by the Json leaf codec to keep `Std.TreeMap.Raw`
+construction and iteration in Lean. All parameters use the boxed object ABI. -/
+def jsonCodecOperations : Array (String × CodecOperation) :=
+  #[
+    ("object", ⟨``Vir.JsonSafeWriter.Internal.jsonObject, #[.leanObject], .leanObject⟩),
+    ("entries", ⟨``Vir.JsonSafeWriter.Internal.jsonObjectEntries, #[.leanObject], .leanObject⟩)
+  ]
+
 /-- Required closed codec operations, deduplicated by declaration identity.
 Recursive references already name an enclosing description and need no traversal. -/
 partial def InterfaceType.codecOperations : InterfaceType → Array CodecOperation
@@ -180,7 +188,23 @@ partial def InterfaceType.codecOperations : InterfaceType → Array CodecOperati
       { name := descriptor.decode, args := #[.leanObject], result := descriptor.outcome },
       { name := descriptor.encode, args := #[.leanObject], result := .leanObject }
     ] ++ descriptor.wire.codecOperations
+  | .json => jsonCodecOperations.map (·.2)
   | _ => #[]
+
+/-- The first unsupported type in a JSON-safe decoder domain, if any.
+Packed conversion capabilities are checked by the runtime. -/
+partial def InterfaceType.unsupportedJsonSafeDecoderType? : InterfaceType → Option InterfaceType
+  | .unit | .nat | .int | .string | .bool | .uint8 | .uint16 | .uint32
+  | .uint64 | .usize | .byteArray | .json
+  | .simpleEnum .. | .recursiveRef .. => none
+  | type@(.resource name _ .any) =>
+      if name == `Lean.Vir.Js.Any || name == `Lean.Vir.Js.Lazy then none else some type
+  | .array element => element.unsupportedJsonSafeDecoderType?
+  | .structure _ _ descriptor => descriptor.fields.findSome? (·.type.unsupportedJsonSafeDecoderType?)
+  | .customInductive _ _ constructors =>
+      constructors.findSome? fun ctor => ctor.fields.findSome? (·.type.unsupportedJsonSafeDecoderType?)
+  | .libraryAdapter _ _ descriptor => descriptor.wire.unsupportedJsonSafeDecoderType?
+  | type => some type
 
 def InterfaceType.label : InterfaceType → String
   | .unit => "Unit"
@@ -196,6 +220,7 @@ def InterfaceType.label : InterfaceType → String
   | .uint64 => "UInt64"
   | .usize => "USize"
   | .byteArray => "ByteArray"
+  | .floatArray => "FloatArray"
   | .array element => s!"Array {element.label}"
   | .simpleEnum name _ => name.toString
   | .recursiveRef _ label _ => label
@@ -205,6 +230,7 @@ def InterfaceType.label : InterfaceType → String
   | .resource _ label _ => label
   | .function .. => "Function"
   | .expr => "Lean.Expr"
+  | .json => "Lean.Json"
   | .leanObject => "LeanObject"
 
 /-- The JavaScript-facing constructor name relative to its inductive type. -/
@@ -245,6 +271,20 @@ structure ClassifiedSignature where
   result : InterfaceType
   effect : InterfaceEffect
   erasedPrefixArgs : Nat := 0
+
+/-- The typed form of an `expectedExports` entry. Nested types may retain Lean
+display names. Use `sameContract` to compare two expectations or `matches`
+to check a classified export. -/
+structure ExpectedSignature where
+  args : Array InterfaceType
+  result : InterfaceType
+  effect : InterfaceEffect
+  deriving Repr
+
+/-- Drop Lean-facing argument labels and implementation-only slots from an
+analyzed export signature before comparing its JavaScript value contract. -/
+def ClassifiedSignature.toExpectedSignature (signature : ClassifiedSignature) : ExpectedSignature :=
+  { args := signature.args.map (·.type), result := signature.result, effect := signature.effect }
 
 /-- The runtime policy applied to a JavaScript host import. -/
 inductive HostImportBoundary where

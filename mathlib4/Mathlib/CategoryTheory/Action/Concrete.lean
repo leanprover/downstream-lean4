@@ -10,9 +10,6 @@ public import Mathlib.CategoryTheory.Action.Basic
 public import Mathlib.CategoryTheory.FintypeCat
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Constructors for `Action V G` for some concrete categories
 
@@ -216,7 +213,7 @@ instance instMulAction {FV : V → V → Type*} {CV : V → Type*}
     {_ : ∀ X Y, FunLike (FV X Y) (CV X) (CV Y)} [ConcreteCategory V FV]
     {G : Type*} [Monoid G] (X : Action V G) :
     MulAction G (ToType X) where
-  smul g x := (X.ρ g).asHom x
+  sMul g x := (X.ρ g).asHom x
   one_smul x := by
     change (X.ρ 1).asHom x = x
     simp

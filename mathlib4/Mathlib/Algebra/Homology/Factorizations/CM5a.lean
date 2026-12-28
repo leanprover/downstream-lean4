@@ -13,9 +13,6 @@ import Mathlib.Algebra.Homology.SingleHomology
 import Mathlib.CategoryTheory.Category.Factorisation
 import Mathlib.CategoryTheory.Functor.OfSequence
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Factorization lemma
 
@@ -505,7 +502,7 @@ lemma isIso_functor_map_hom_h_f {q₁ q₂ : ℕ} (hq : q₁ ≤ q₂) (i : ℤ)
     IsIso (((functor f n₀).map (homOfLE hq).op).hom.h.f i) := by
   wlog hq' : q₁ + 1 = q₂ generalizing q₁ q₂
   · clear hq'
-    obtain ⟨k, hk⟩ := Nat.le.dest hq
+    obtain ⟨k, hk⟩ := Nat.exists_add_eq_of_le hq
     induction k generalizing q₁ q₂ with
     | zero =>
       obtain rfl : q₁ = q₂ := by simpa using hk
@@ -645,7 +642,7 @@ public lemma cm5a (n : ℤ) [K.IsStrictlyGE (n + 1)] [L.IsStrictlyGE n] :
     ∃ (K' : CochainComplex C ℤ) (_hK' : K'.IsStrictlyGE n) (ι : K ⟶ K') (π : K' ⟶ L),
       Mono ι ∧ QuasiIso ι ∧ degreewiseEpiWithInjectiveKernel π ∧ ι ≫ π = f := by
   have : K.IsStrictlyGE n := K.isStrictlyGE_of_ge n (n + 1) (by lia)
-  obtain ⟨L', _, i, p, _, hp, _, rfl⟩ := cm5b f n
+  obtain ⟨L', _, i, p, _, hp, -, rfl⟩ := cm5b f n
   obtain ⟨K', _, ι, π, _, _, hπ, rfl⟩ := cm5a_cof i n
   exact ⟨K', inferInstance, ι, π ≫ p, inferInstance, inferInstance,
     MorphismProperty.comp_mem _ _ _ hπ hp, by simp⟩
@@ -659,7 +656,7 @@ public lemma exists_mono_quasiIso_injective (n₀ n₁ : ℤ) (h : n₀ + 1 = n�
     ∃ (L : CochainComplex C ℤ) (i : K ⟶ L) (_hi : Mono i) (_hi' : QuasiIso i)
       (_ : ∀ (n : ℤ), Injective (L.X n)), L.IsStrictlyGE n₀ := by
   have : K.IsStrictlyGE (n₀ + 1) := by rw [h]; infer_instance
-  obtain ⟨L, hL, i, p, hi, hi', hp, _⟩ := cm5a (0 : K ⟶ 0) n₀
+  obtain ⟨L, hL, i, p, hi, hi', hp, -⟩ := cm5a (0 : K ⟶ 0) n₀
   exact ⟨L, i, hi, hi', (degreewiseEpiWithInjectiveKernel_iff_of_isZero p
     (Limits.isZero_zero _)).1 hp, hL⟩
 
@@ -674,12 +671,11 @@ public lemma exists_quasiIso_injective (n : ℤ) [K.IsStrictlyGE n] :
   In order to conclude, one needs to show that `(L.truncGE n).X n` is injective,
   i.e. that `L.opcycles n` is injective. -/
   have : HasDerivedCategory C := MorphismProperty.HasLocalization.standard _
-  obtain ⟨L, i, _, _, hL, _⟩ := exists_mono_quasiIso_injective K (n - 1) n (by simp)
+  obtain ⟨L, i, -, _, hL, _⟩ := exists_mono_quasiIso_injective K (n - 1) n (by simp)
   have : L.IsGE n := by
     have hK : K.IsGE n := inferInstance
     rw [← DerivedCategory.isGE_Q_obj_iff] at hK ⊢
     exact DerivedCategory.TStructure.t.isGE_of_iso (asIso (DerivedCategory.Q.map i)) n
-  have : QuasiIso (L.πTruncGE n) := (L.quasiIso_πTruncGE_iff n).mpr inferInstance
   have : Injective (L.opcycles n) :=
     L.injective_opcycles (n - 1) n (L.exactAt_of_isGE n (n - 1))
   -- note: this `i ≫ L.πTruncGE n` is a mono in degrees > n, but it may not be in degree n

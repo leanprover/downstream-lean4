@@ -4,10 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { interfaceEffectRuntimeTag } from "./interface-effects.js";
 import { BinaryWriter } from "./vir-codec.js";
 import { objectTypeNeedsBoxedBoundary } from "./object-boundary.js";
-
-const encoder = new TextEncoder();
 
 /**
  * Project a validated manifest onto the fields independently stored in the
@@ -16,17 +15,12 @@ const encoder = new TextEncoder();
  */
 export function encodePackageContract(manifest) {
   const writer = new BinaryWriter();
-  const string = (value) => {
-    const bytes = encoder.encode(value);
-    writer.u32(bytes.length);
-    for (const byte of bytes) writer.u8(byte);
-  };
   const calls = [...manifest.exports, ...(manifest.codecOperations ?? [])];
   writer.u32(calls.length);
   for (const entry of calls) {
-    string(entry.nameKey);
+    writer.string(entry.nameKey);
     writer.u32(entry.args.length);
-    writer.u8(entry.effect !== "pure" ? 1 : 0);
+    writer.u8(interfaceEffectRuntimeTag(entry.effect));
     writer.u8(
       entry.args.some((arg) => objectTypeNeedsBoxedBoundary(arg.type)) ||
         objectTypeNeedsBoxedBoundary(entry.result)
@@ -37,11 +31,11 @@ export function encodePackageContract(manifest) {
   const imports = manifest.hostImports ?? [];
   writer.u32(imports.length);
   for (const entry of imports) {
-    string(entry.nameKey);
-    string(entry.target);
+    writer.string(entry.nameKey);
+    writer.string(entry.target);
     writer.u32(entry.arity);
     writer.u32(entry.erasedPrefixArgs);
-    writer.u8(entry.effect !== "pure" ? 1 : 0);
+    writer.u8(interfaceEffectRuntimeTag(entry.effect));
   }
   return writer.take();
 }

@@ -32,7 +32,7 @@ theorem eq_empty_relation (r : α → α → Prop) [Std.Irrefl r] [Subsingleton 
 
 /-- Construct a partial order from an `isStrictOrder` relation.
 
-See note [reducible non-instances]. -/
+See {library_note}`reducible non-instances`. -/
 abbrev partialOrderOfSO (r) [IsStrictOrder α r] : PartialOrder α where
   le x y := x = y ∨ r x y
   lt := r
@@ -53,7 +53,7 @@ abbrev partialOrderOfSO (r) [IsStrictOrder α r] : PartialOrder α where
 
 /-- Construct a linear order from an `IsStrictTotalOrder` relation.
 
-See note [reducible non-instances]. -/
+See {library_note}`reducible non-instances`. -/
 abbrev linearOrderOfSTO (r) [IsStrictTotalOrder α r] [DecidableRel r] : LinearOrder α :=
   let hD : DecidableRel (fun x y => x = y ∨ r x y) := fun x y => decidable_of_iff (¬r y x)
     ⟨fun h => ((trichotomous_of r y x).resolve_left h).imp Eq.symm id, fun h =>
@@ -68,7 +68,7 @@ abbrev linearOrderOfSTO (r) [IsStrictTotalOrder α r] [DecidableRel r] : LinearO
     toMax := maxOfLe,
     toDecidableLE := hD }
 
-/-! ### Order connection -/
+/-! ## Order connection -/
 
 /-- A connected order is one satisfying the condition `a < c → a < b ∨ b < c`.
   This is recognizable as an intuitionistic substitute for `a ≤ b ∨ b ≤ a` on
@@ -95,7 +95,7 @@ instance (priority := 100) isStrictOrderConnected_of_isStrictTotalOrder [IsStric
   ⟨fun _ _ _ h ↦ (trichotomous _ _).imp_right
     fun o ↦ o.elim (fun e ↦ e ▸ h) fun h' ↦ _root_.trans h' h⟩
 
-/-! ### Inverse Image -/
+/-! ## Inverse Image -/
 
 namespace InvImage
 
@@ -148,7 +148,7 @@ theorem isStrictTotalOrder [IsStrictTotalOrder α r] (hf : Function.Injective f)
 
 end InvImage
 
-/-! ### Well-order -/
+/-! ## Well-order -/
 
 -- TODO: upstream this attribute to core?
 attribute [class] WellFounded
@@ -162,22 +162,22 @@ class IsWellFounded (α : Type u) (r : α → α → Prop) : Prop where
 attribute [deprecated "simply use `WellFounded`" (since := "2026-09-07")] isWellFounded_iff
 
 instance WellFoundedRelation.isWellFounded [h : WellFoundedRelation α] :
-    @WellFounded α WellFoundedRelation.rel :=
-  h.wf
+    @WellFounded α WellFoundedRelation.Rel :=
+  h.wellFounded
 
 theorem WellFoundedRelation.asymmetric {α : Sort*} [WellFoundedRelation α] {a b : α} :
-    WellFoundedRelation.rel a b → ¬ WellFoundedRelation.rel b a :=
+    WellFoundedRelation.Rel a b → ¬ WellFoundedRelation.Rel b a :=
   fun hab hba => WellFoundedRelation.asymmetric hba hab
 termination_by a
 
 theorem WellFoundedRelation.asymmetric₃ {α : Sort*} [WellFoundedRelation α] {a b c : α} :
-    WellFoundedRelation.rel a b → WellFoundedRelation.rel b c → ¬ WellFoundedRelation.rel c a :=
+    WellFoundedRelation.Rel a b → WellFoundedRelation.Rel b c → ¬ WellFoundedRelation.Rel c a :=
   fun hab hbc hca => WellFoundedRelation.asymmetric₃ hca hab hbc
 termination_by a
 
 lemma WellFounded.prod_lex {ra : α → α → Prop} {rb : β → β → Prop} (ha : WellFounded ra)
     (hb : WellFounded rb) : WellFounded (Prod.Lex ra rb) :=
-  (Prod.lex ⟨_, ha⟩ ⟨_, hb⟩).wf
+  Prod.wellFounded_lex ha hb
 
 section PSigma
 
@@ -187,16 +187,16 @@ open PSigma
 theorem WellFounded.psigma_lex
     {α : Sort*} {β : α → Sort*} {r : α → α → Prop} {s : ∀ a : α, β a → β a → Prop}
     (ha : WellFounded r) (hb : ∀ x, WellFounded (s x)) : WellFounded (Lex r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => lexAccessible (WellFounded.apply ha a) hb b
+  PSigma.wellFounded_lex ha hb
 
 theorem WellFounded.psigma_revLex
     {α : Sort*} {β : Sort*} {r : α → α → Prop} {s : β → β → Prop}
     (ha : WellFounded r) (hb : WellFounded s) : WellFounded (RevLex r s) :=
-  WellFounded.intro fun ⟨a, b⟩ => revLexAccessible (apply hb b) (WellFounded.apply ha) a
+  PSigma.wellFounded_revLex ha hb
 
 theorem WellFounded.psigma_skipLeft (α : Type u) {β : Type v} {s : β → β → Prop}
     (hb : WellFounded s) : WellFounded (SkipLeft α s) :=
-  psigma_revLex emptyWf.wf hb
+  psigma_revLex WellFoundedRelation.empty.wellFounded hb
 
 end PSigma
 
@@ -214,7 +214,7 @@ theorem induction' {motive : α → Prop} (a : α) (ind : ∀ x, (∀ y, r y x �
 
 /-- All values are accessible under the well-founded relation. -/
 theorem apply' : ∀ a, Acc r a :=
-  i.apply
+  i.acc
 
 /-- Creates data, given a way to generate a value from all that compare as less under a well-founded
 relation. See also `WellFounded.fix_eq`. -/
@@ -333,8 +333,8 @@ noncomputable def IsWellOrder.linearOrder (r : α → α → Prop) [IsWellOrder 
 /-- Derive a `WellFoundedRelation` instance from an `IsWellOrder` instance. -/
 @[instance_reducible]
 def IsWellOrder.toHasWellFounded [LT α] [hwo : IsWellOrder α (· < ·)] : WellFoundedRelation α where
-  rel := (· < ·)
-  wf := hwo.wf
+  Rel := (· < ·)
+  wellFounded := hwo.wf
 
 -- This isn't made into an instance as it loops with `Std.Irrefl r`.
 theorem Subsingleton.isWellOrder [Subsingleton α] (r : α → α → Prop) [Std.Irrefl r] :
@@ -362,14 +362,14 @@ instance [IsWellOrder α r] [IsWellOrder β s] : IsWellOrder (α × β) (Prod.Le
     rfl
 
 instance (r : α → α → Prop) [i : WellFounded r] (f : β → α) : WellFounded (InvImage r f) :=
-  InvImage.wf f i
+  WellFounded.invImage f i
 
 instance (f : α → ℕ) : WellFounded (InvImage (· < ·) f) :=
-  (measure f).wf
+  (WellFoundedRelation.measure f).wellFounded
 
 theorem Subrelation.isWellFounded (r : α → α → Prop) [i : WellFounded r] {s : α → α → Prop}
     (h : Subrelation s r) : WellFounded s :=
-  h.wf i
+  i.subrelation h
 
 @[to_dual]
 instance Prod.wellFoundedLT [Preorder α] [WellFoundedLT α] [Preorder β] [WellFoundedLT β] :
@@ -415,7 +415,7 @@ instance instIrrefl [Std.Irrefl r] {f : β → α} : Std.Irrefl (f ⁻¹'o r) :=
   ⟨fun _ => irrefl_of r _⟩
 
 instance instIsSymm [Std.Symm r] {f : β → α} : Std.Symm (f ⁻¹'o r) :=
-  ⟨fun _ _ ↦ symm_of r⟩
+  ⟨symm_of r⟩
 
 instance instAsymm [Std.Asymm r] {f : β → α} : Std.Asymm (f ⁻¹'o r) :=
   ⟨fun _ _ ↦ asymm_of r⟩
@@ -457,7 +457,7 @@ theorem isStrictTotalOrder [IsStrictTotalOrder α r] {f : β → α} (hf : f.Inj
 
 end Order.Preimage
 
-/-! ### Strict-non strict relations -/
+/-! ## Strict-non strict relations -/
 
 /-- An unbundled relation class stating that `r` is the nonstrict relation corresponding to the
 strict relation `s`. Compare `lt_iff_le_not_ge`. This is mostly meant to provide dot
@@ -479,7 +479,7 @@ theorem right_iff_left_not_left_of (r s : α → α → Prop) [IsNonstrictStrict
 instance {s : α → α → Prop} [IsNonstrictStrictOrder α r s] : Std.Irrefl s :=
   ⟨fun _ h => ((right_iff_left_not_left_of r s).1 h).2 ((right_iff_left_not_left_of r s).1 h).1⟩
 
-/-! #### `⊆` and `⊂` -/
+/-! ### `⊆` and `⊂` -/
 
 section Subset
 
@@ -527,7 +527,7 @@ alias ssubset_iff_subset_ne := ssubset_iff_subset_and_ne
 
 end SubsetSSubset
 
-/-! ### Conversion of bundled order typeclasses to unbundled relation typeclasses -/
+/-! ## Conversion of bundled order typeclasses to unbundled relation typeclasses -/
 
 @[to_dual instReflGe]
 instance instReflLe [Preorder α] : @Std.Refl α (· ≤ ·) :=
@@ -586,7 +586,7 @@ instance [LinearOrder α] : IsStrictTotalOrder α (· < ·) where
 instance OrderDual.total_le [LE α] [h : @Std.Total α (· ≤ ·)] : @Std.Total αᵒᵈ (· ≤ ·) :=
   inferInstanceAs <| @Std.Total α <| swap (· ≤ ·)
 
-instance : WellFoundedLT ℕ := Nat.lt_wfRel.wf
+instance : WellFoundedLT ℕ := Nat.wellFoundedRelation.wellFounded
 
 @[to_dual isWellOrder_gt]
 instance (priority := 100) isWellOrder_lt [LinearOrder α] [WellFoundedLT α] :

@@ -32,10 +32,21 @@ const ctx = {
   translate: (...args) => canvasCalls.push(["translate", ...args]),
   rotate: (...args) => canvasCalls.push(["rotate", ...args]),
 };
+// The private field makes `width` a brand: its getter throws for any other
+// object, as a native accessor does.
 class FakeHTMLCanvasElement {
+  #width = 300;
+
   constructor() {
-    this.width = 300;
     this.height = 150;
+  }
+
+  get width() {
+    return this.#width;
+  }
+
+  set width(value) {
+    this.#width = value;
   }
 
   getContext(kind) {
@@ -54,18 +65,16 @@ Object.defineProperty(globalThis, "HTMLCanvasElement", {
 });
 const canvas = new FakeHTMLCanvasElement();
 const canvasBindings = createBrowserCanvasHostBindings();
+assert.equal(canvasBindings["browser.htmlCanvasElement.hasBrand"](canvas), true);
+assert.equal(canvasBindings["browser.htmlCanvasElement.hasBrand"]({}), false);
 assert.equal(
-  canvasBindings["browser.htmlCanvasElement.fromElement"](canvas),
-  canvas,
+  canvasBindings["browser.htmlCanvasElement.hasBrand"](
+    Object.create(FakeHTMLCanvasElement.prototype),
+  ),
+  false,
 );
-assert.equal(canvasBindings["browser.htmlCanvasElement.fromElement"]({}), null);
 delete globalThis.HTMLCanvasElement;
-assert.equal(
-  canvasBindings["browser.htmlCanvasElement.fromElement"]({
-    getContext: () => ctx,
-  }),
-  null,
-);
+assert.equal(canvasBindings["browser.htmlCanvasElement.hasBrand"](canvas), false);
 globalThis.HTMLCanvasElement = FakeHTMLCanvasElement;
 assert.equal(canvasBindings["browser.htmlCanvasElement.getWidth"](canvas), 300);
 assert.equal(
@@ -95,13 +104,8 @@ canvasBindings["browser.canvas2d.arc"](ctx, 5, 6, 7, 0, 3.14);
 canvasBindings["browser.canvas2d.closePath"](ctx);
 canvasBindings["browser.canvas2d.fill"](ctx);
 canvasBindings["browser.canvas2d.stroke"](ctx);
-const fillStyle = canvasBindings["js.value.browser.canvasStyle.string"]("#f80");
-const strokeStyle =
-  canvasBindings["js.value.browser.canvasStyle.string"]("black");
-assert.equal(fillStyle, "#f80");
-assert.equal(strokeStyle, "black");
-canvasBindings["browser.canvas2d.setFillStyleValue"](ctx, fillStyle);
-canvasBindings["browser.canvas2d.setStrokeStyleValue"](ctx, strokeStyle);
+canvasBindings["browser.canvas2d.setFillStyleValue"](ctx, "#f80");
+canvasBindings["browser.canvas2d.setStrokeStyleValue"](ctx, "black");
 canvasBindings["browser.canvas2d.setLineWidth"](ctx, 2.25);
 assert.equal(canvasBindings["browser.canvas2d.getFillStyle"](ctx), "#f80");
 assert.equal(canvasBindings["browser.canvas2d.getStrokeStyle"](ctx), "black");

@@ -62,13 +62,15 @@ universe u
 
 open Set RelSeries
 
-/-- A `JordanHolderLattice` is the class for which the Jordan Hölder theorem is proved. A
+/--
+A `JordanHolderLattice` is the class for which the Jordan Hölder theorem is proved. A
 Jordan Hölder lattice is a lattice equipped with a notion of maximality, `IsMaximal`.
 
 Examples include `Subgroup G` if `G` is a group, and `Submodule R M` if `M` is an `R`-module.
 
 In the example of subgroups, `IsMaximal H K` means that `H` is a maximal normal subgroup of `K`.
-In the example of submodules, `IsMaximal M N` means that `M` is a maximal submodule of `N`. -/
+In the example of submodules, `IsMaximal M N` means that `M` is a maximal submodule of `N`.
+-/
 class JordanHolderLattice (X : Type u) [Lattice X] where
   IsMaximal : X → X → Prop
   lt_of_isMaximal : ∀ {x y}, IsMaximal x y → x < y
@@ -114,7 +116,7 @@ theorem Iso.rel
     (h_trans : ∀ {x y z}, e x y → e y z → e x z)
     (h_rel : ∀ {x y}, IsMaximal x (x ⊔ y) → e (x, x ⊔ y) (x ⊓ y, y))
     {x y : X × X} (h_iso : Iso x y) : e x y := by
-  have : IsEquiv (X × X) e := { refl _ := h_refl, symm _ _ := h_symm, trans _ _ _ := h_trans }
+  have : IsEquiv (X × X) e := { refl _ := h_refl, symm := h_symm, trans _ _ _ := h_trans }
   refine Relation.eqvGen_le ?_ _ _ h_iso
   rintro ⟨a, b⟩ ⟨c, d⟩ ⟨h, rfl : b = a ⊔ d, rfl : c = a ⊓ d⟩
   exact h_rel h
@@ -443,14 +445,14 @@ theorem exists_last_eq_snoc_equivalent (s : CompositionSeries X) (x : X) (hm : I
           (by simpa using isMaximal_eraseLast_last h0s)) := by
         conv_lhs => rw [eq_snoc_eraseLast h0s]
         exact Equivalent.snoc hteqv (by simpa using iso_refl)
-      refine this.trans <| Equivalent.snoc_snoc_swap
+      exact this.trans <| Equivalent.snoc_snoc_swap
         (iso_symm
             (second_iso_of_eq hm
               (sup_eq_of_isMaximal hm (isMaximal_eraseLast_last h0s) (Ne.symm hetx)) htt.symm))
         (second_iso_of_eq (isMaximal_eraseLast_last h0s)
             (sup_eq_of_isMaximal (isMaximal_eraseLast_last h0s) hm hetx) (by rw [inf_comm, htt]))
 
-/-- The **Jordan-Hölder** theorem, stated for any `JordanHolderLattice`.
+/-- The *Jordan-Hölder* theorem, stated for any `JordanHolderLattice`.
 If two composition series start and finish at the same place, they are equivalent. -/
 theorem jordan_holder (s₁ s₂ : CompositionSeries X)
     (hb : s₁.head = s₂.head) (ht : s₁.last = s₂.last) :

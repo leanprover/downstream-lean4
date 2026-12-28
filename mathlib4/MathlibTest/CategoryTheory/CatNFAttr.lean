@@ -50,7 +50,7 @@ variable (R : D ⥤ C) (η : 𝟭 C ⟶ F ⋙ R) in
 -- If `cat_nf%` normalizes to a tautology it will normalize to `True`, let’s say it’s a feature.
 /-- info: True : Prop -/
 #guard_msgs in
-#check type_of% (cat_nf% ((𝟙 (𝟭 C) : _ ⟶ _) |>.naturality f1))
+#check type_of% (cat_nf% (NatTrans.naturality (𝟙 (𝟭 C)) f1))
 
 example : ((F ⋙ G).map (𝟙 _ ≫ f5 ≫ 𝟙 _ ≫ 𝟙 _ ≫
     (𝟙 (𝟭 _ |>.obj c6) ≫ 𝟙 (((Functor.const C).obj _).obj c6)) ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫ h7) ≫ h8 =
@@ -66,7 +66,7 @@ def const : C ⥤ C ⥤ C where
   map {X Y} f := { app := fun _ => f }
 
 -- Adding extra `simps` config options
-@[expose, cat_nfs (attr := grind =) -isSimp, implicit_reducible]
+@[expose, cat_nfs (attr := grind =) -isSimp obj, implicit_reducible]
 def const' : C ⥤ C ⥤ C where
   obj X :=
     { obj := fun _ => X
@@ -100,5 +100,19 @@ def const'' : C ⥤ C ⥤ C where
     { obj := fun _ => X
       map := fun _ => 𝟙 X }
   map {X Y} f := { app := fun _ => f }
+
+/--
+trace: [simps] Adding `const''''_obj` :
+      ∀ {C : Type u₁} [inst : Category.{v₁, u₁} C] (X : C),
+        const''''.obj X = { obj := fun x => X, map := fun {X_1 Y} x => 𝟙 X, map_id := ⋯, map_comp := ⋯ }
+-/
+#guard_msgs in
+@[expose, cat_nfs? obj, implicit_reducible]
+def const'''' : C ⥤ C ⥤ C where
+  obj X :=
+    { obj := fun _ => X
+      map := fun _ => 𝟙 X }
+  map {X Y} f := { app := fun _ => f }
+
 
 end MathlibTest.CategoryTheory

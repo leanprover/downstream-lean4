@@ -26,7 +26,7 @@ This file defines admissible linear change of variables of Weierstrass curves.
 
 ## References
 
-* [J Silverman, *The Arithmetic of Elliptic Curves*][silverman2009]
+* {cite "silverman2009"}[J. Silverman, _The Arithmetic of Elliptic Curves_]
 
 ## Tags
 
@@ -50,7 +50,7 @@ section VariableChange
 
 /-- An admissible linear change of variables of Weierstrass curves defined over a ring `R` given by
 a tuple `(u, r, s, t)` for some `u` in `Rˣ` and some `r, s, t` in `R`. As a matrix, it is
-$$\begin{pmatrix} u^2 & 0 & r \cr u^2s & u^3 & t \cr 0 & 0 & 1 \end{pmatrix}.$$
+$$`\begin{pmatrix} u^2 & 0 & r \cr u^2s & u^3 & t \cr 0 & 0 & 1 \end{pmatrix}.`
 In other words, this is the change of variables `(X, Y) ↦ (u²X + r, u³Y + u²sX + t)`.
 When `R` is a field, any two isomorphic Weierstrass equations are related by this. -/
 @[ext]
@@ -123,7 +123,7 @@ end VariableChange
 variable (C : VariableChange R)
 
 instance : SMul (VariableChange R) (WeierstrassCurve R) where
-  smul C W := {
+  sMul C W := {
     a₁ := C.u⁻¹ * (W.a₁ + 2 * C.s)
     a₂ := C.u⁻¹ ^ 2 * (W.a₂ - C.s * W.a₁ + 3 * C.r - C.s ^ 2)
     a₃ := C.u⁻¹ ^ 3 * (W.a₃ + C.r * W.a₁ + 2 * C.t)

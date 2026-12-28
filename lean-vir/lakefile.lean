@@ -4,34 +4,6 @@ open Lake DSL
 package lean_vir where
   releaseRepo := "https://github.com/leanprover/lean-vir"
 
-private def npmCmd : String :=
-  if System.Platform.isWindows then "npm.cmd" else "npm"
-
-private def runNpmScript (cwd : System.FilePath) (scriptName : String) : LogIO Unit :=
-  proc {
-    cmd := npmCmd
-    args := #["run", "--silent", scriptName]
-    cwd := some cwd
-  }
-
-input_dir infoviewBundleSources where
-  path := "web/src"
-  filter := .extension <| .mem #["js"]
-  text := true
-
-target infoviewBundle (pkg) : System.FilePath := do
-  let sources ← infoviewBundleSources.fetch
-  let root := pkg.dir
-  let output := root / "build/generated/infoview/vir-infoview-widget.js"
-  buildFileAfterDep (text := true) output sources (extraDepTrace := do
-    let entryTrace ← computeTrace (root / "web/app/vir-infoview-widget.js")
-    let errorsTrace ← computeTrace (root / "web/app/vir-widget-errors.js")
-    let scriptTrace ← computeTrace (root / "scripts/build-infoview-widget.mjs")
-    let packageTrace ← computeTrace (root / "package.json")
-    let lockTrace ← computeTrace (root / "package-lock.json")
-    return mixTrace entryTrace (mixTrace errorsTrace (mixTrace scriptTrace (mixTrace packageTrace lockTrace)))) fun _ =>
-    runNpmScript root "build:infoview"
-
 -- Library ownership
 
 -- Default targets exercise the Lean code without preparing browser assets.
@@ -46,13 +18,20 @@ target virResourceNullHost (pkg) : System.FilePath := do
 /- Lake roots claim all descendants, even when globs build only the root.
 Use explicit owners so native imports never load the browser library by accident.
 The cold native-client regression checks one owner for every Vir module. -/
+/-- `RuntimeM` without browser bindings, so that clients with precompiled
+modules can use it in exports. -/
+@[default_target]
+lean_lib VirRuntime where
+  moreLinkObjs := #[virResourceNullHost]
+  roots := #[]
+  globs := #[.one `Vir.Runtime]
+
 /-- Browser bindings and example support; native APIs have separate owners. -/
 @[default_target]
 lean_lib Vir where
-  moreLinkObjs := #[virResourceNullHost]
   roots := #[]
-  globs := #[.one `Vir, .one `Vir.Runtime, .andSubmodules `Vir.Js,
-    .andSubmodules `Vir.Browser, .andSubmodules `Vir.React,
+  globs := #[.one `Vir, .andSubmodules `Vir.Js,
+    .andSubmodules `Vir.Browser, .andSubmodules `Vir.React, .andSubmodules `Vir.UI,
     .andSubmodules `Vir.ProofWidgets, .submodules `Vir.Examples]
 
 /-- Pure format, JSON, Name and hashing utilities shared by native libraries. -/
@@ -82,8 +61,8 @@ lean_lib VirResourceCore where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral, .one `Vir.Resources, .one `Vir.Resources.Types,
     .one `Vir.Resources.Validate, .one `Vir.Resources.Site, .one `Vir.Resources.Pack,
-    .one `Vir.Resources.Build, .one `Vir.Resources.Program, .one `Vir.NativePayload,
-    .one `Vir.Release]
+    .one `Vir.Resources.Members, .one `Vir.Resources.Build, .one `Vir.Resources.Program,
+    .one `Vir.NativePayload, .one `Vir.Release]
 
 @[default_target]
 lean_lib VirResourceEmbed where
@@ -93,22 +72,33 @@ lean_lib VirResourceEmbed where
 lean_lib VirResourceBrowserFixture where
   roots := #[`tests.resources.BrowserProgram, `tests.resources.BrowserCompat10Program]
 
-/-- Optional Lean infoview integration and its generated JavaScript shell. -/
-lean_lib VirInfoview where
-  roots := #[`Vir.Infoview]
-  needs := #[infoviewBundle]
+/-- Infoview server helpers and handle types without browser bindings. -/
+@[default_target]
+lean_lib VirInfoviewCore where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Assets, .one `Vir.Infoview.Package,
+    .one `Vir.Infoview.Client.Types, .one `Vir.Infoview.Panel.Types]
+
+/-- Infoview client and panel bindings without the widget shell. -/
+@[default_target]
+lean_lib VirInfoviewBindings where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Client, .one `Vir.Infoview.Client.Generated,
+    .one `Vir.Infoview.Panel, .one `Vir.Infoview.Panel.Generated]
 
 /-- Non-default, buildable sources used by the public VIR examples. -/
 lean_lib VirExamples where
   srcDir := "examples"
   roots := #[`SlidesCanvas, `Fib, `MergeSort, `HostInterop,
-    `Tamagotchi, `VirNativeInfoview, `ReactTamagotchiWidget, `tutorials.ReactProofWidgetHello,
+    `Tamagotchi, `InfoviewRequest, `VirNativeInfoview, `ReactTamagotchiWidget, `tutorials.ReactProofWidgetHello,
     `tutorials.RpcReferenceWidget]
 
-/-- Shared tutorial source, also used by the loose-package developer example. -/
+/-- Shared tutorial source, also used by the loose-package developer example. Claims one
+module, so an app started from the tutorial can add its own `QuickstartApp.Program.*`. -/
 lean_lib QuickstartProgram where
   srcDir := "examples/tutorials/quickstart"
-  roots := #[`QuickstartApp.Program]
+  roots := #[]
+  globs := #[.one `QuickstartApp.Program]
 
 /-- Authored browser fixtures; paths are preserved for source navigation. -/
 lean_lib VirBrowserFixtures where
@@ -138,9 +128,9 @@ lean_lib VirInfoviewFixtures where
 /-- Non-default runtime fixtures acquired through complete compiled modules. -/
 lean_lib VirRuntimeFixtures where
   srcDir := "fixtures/runtime"
-  roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber,
-    `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi, `OptionalProps,
-    `HostErrorPropagation]
+  roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber, `ReusableProps,
+    `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingImports, `BindingApi,
+    `OptionalProps, `HostErrorPropagation]
 
 /-- Standalone descriptor-forcing fixture, not a shipped binding authority. -/
 lean_lib VirTypeAnchorFixtures where
@@ -396,7 +386,9 @@ private def checkQuickstartEmbedding (compiled wrapper : System.FilePath) : Scri
 script test do
   let (compiled, wrapper) ← runBuild do
     let interfaces ← VirInterfaceReductionTests.fetch
-    let fixtures ← #[`ModuleSetFixture.InputSelection, `fixtures.HostInterop,
+    -- JsonSafeDeriving.lean is evaluated directly below, so build its reader import first.
+    let fixtures ← #[`Vir.Compiler.Interface.JsonSafeReader,
+      `ModuleSetFixture.InputSelection, `fixtures.HostInterop,
       `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi].mapM fun name => do
       let some mod ← findModule? name | error s!"VIR test module `{name}` not found"
       mod.irArts.fetch
@@ -410,7 +402,8 @@ script test do
   let status ← checkQuickstartEmbedding compiled wrapper
   if status != 0 then return status
   let ws ← getWorkspace
-  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
+  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean",
+      "tests/packages/JsonSafeDeriving.lean"] do
     let status ← ws.evalLeanFile (ws.root.dir / file)
     if status != 0 then return status
   let importCache := (ws.root.dir / "tests/packages/ImportCache.lean").toString
@@ -567,7 +560,18 @@ target virRuntimePack (pkg) : System.FilePath := do
     addTrace (← computeTrace stage)
     return stage
 
-/-- Optional carrier: no other VIR library or native tool imports it. -/
+/-- The standalone widget shell and the umbrella that also supplies the runtime RPC. -/
+lean_lib VirInfoview where
+  roots := #[]
+  globs := #[.one `Vir.Infoview, .one `Vir.Infoview.Shell, .one `Vir.Infoview.Widget]
+  needs := #[virRuntimePack]
+
+/-- Optional server RPC for widgets backed by the embedded runtime. -/
+lean_lib VirInfoviewRuntime where
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Runtime]
+
+/-- Optional carrier shared by resource applications and the Infoview runtime RPC. -/
 lean_lib VirResourceRuntime where
   roots := #[]
   globs := #[.one `Vir.Resources.Runtime, .one `Vir.Resources.Assets]

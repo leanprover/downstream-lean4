@@ -7,7 +7,8 @@ Author: Emilio J. Gallego Arias
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import test from "node:test";
-import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
+import { appendInitializerRecords, editPackageTables, replaceHostRecords, replaceSection, uleb } from "./irpkg-fixture.mjs";
+import { createVirRuntimeFactory, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime-node.js";
 import {
   IR_PACKAGE_SECTION as SECTION, readIrPackageInfo, replaceIrPackageManifest,
 } from "../../scripts/packages/irpkg-format.mjs";
@@ -19,18 +20,36 @@ try {
     Lifecycle: `module
 meta import Vir.Attributes
 public import Vir.Js
-public initialize Lifecycle.counter : IO.Ref Nat ← IO.mkRef 0
-public initialize Lifecycle.value : Nat ← do
+open Lean.Vir
+public initialize Lifecycle.counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
+public initialize Lifecycle.value : Nat ← RuntimeM.run do
   Lifecycle.counter.modify (· + 1)
   Lifecycle.counter.get
-@[vir_export] public def Lifecycle.read : IO Nat := Lifecycle.counter.get
+@[vir_export] public def Lifecycle.read : RuntimeM Nat := Lifecycle.counter.get
 @[vir_export] public def Lifecycle.answer : Nat := Lifecycle.value
-@[vir_export] public def Lifecycle.failure : IO Nat := throw (IO.userError "lifecycle failure")
-@[vir_js "test.lifecycle.a"] public opaque Lifecycle.hostA : Lean.Vir.RuntimeM Unit
-@[vir_js "test.lifecycle.b"] public opaque Lifecycle.hostB : Lean.Vir.RuntimeM Unit
+@[vir_export] public def Lifecycle.failure : RuntimeM Nat := throw (.new "lifecycle failure")
+@[vir_js "test.lifecycle.a"] public opaque Lifecycle.hostA : RuntimeM Unit
+@[vir_js "test.lifecycle.b"] public opaque Lifecycle.hostB : RuntimeM Unit
 @[vir_export] public def Lifecycle.hostValue : Unit := ()
-@[vir_export] public def Lifecycle.readA : IO Unit := Lifecycle.hostA.run
-@[vir_export] public def Lifecycle.readB : IO Unit := Lifecycle.hostB.run
+@[vir_export] public def Lifecycle.readA : RuntimeM Unit := Lifecycle.hostA
+@[vir_export] public def Lifecycle.readB : RuntimeM Unit := Lifecycle.hostB
+public def Lifecycle.initHost : IO Unit := Lifecycle.hostA.run
+public def Lifecycle.initFailure : IO Unit := throw (IO.userError "lifecycle failure")
+-- Keep the initializer actions in the package. Exports cannot return \`IO\`.
+@[noinline] public def Lifecycle.initializers : Array (IO Unit) := #[Lifecycle.initHost, Lifecycle.initFailure]
+@[vir_export] public def Lifecycle.initializerCount : Nat := Lifecycle.initializers.size
+`,
+    // The counter from docs/guides/JS_EXCEPTIONS.md. `Vir.Runtime` is its only
+    // runtime import, so the generator must supply `RuntimeM.run` itself.
+    RuntimeOnly: `module
+meta import Vir.Attributes
+public import Vir.Runtime
+public section
+open Lean.Vir
+initialize RuntimeOnly.counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
+@[vir_export] def RuntimeOnly.next : RuntimeM Nat := do
+  RuntimeOnly.counter.modify (· + 1)
+  RuntimeOnly.counter.get
 `,
   });
   const built = project.build();
@@ -60,7 +79,7 @@ public initialize Lifecycle.value : Nat ← do
   for (const kind of [SECTION.DECLARATIONS, SECTION.INIT_GLOBALS,
     SECTION.HOST_IMPORTS, SECTION.EXPORT_SUMMARIES]) {
     empty = replaceSection(empty, kind,
-      kind === SECTION.DECLARATIONS ? new Uint8Array() : u32(0));
+      kind === SECTION.DECLARATIONS ? new Uint8Array() : uleb(0));
   }
   empty = replaceIrPackageManifest(empty, emptyManifest);
 
@@ -90,8 +109,8 @@ public initialize Lifecycle.value : Nat ← do
       assert.equal(runtime.packageInfo.packageCount, 2);
       assert.equal(runtime.call("Lifecycle.answer"), 1n);
       assert.equal(runtime.call("Lifecycle.read"), 1n);
-      assert.throws(() => runtime.call("Lifecycle.failure"), /IO action failed:.*lifecycle failure/);
-      assert.equal(runtime.call("Lifecycle.read"), 1n, "ordinary IO failure must preserve initialized globals");
+      assert.throws(() => runtime.call("Lifecycle.failure"), { name: "LeanError", message: "lifecycle failure" });
+      assert.equal(runtime.call("Lifecycle.read"), 1n, "ordinary Lean failure must preserve initialized globals");
       assert.equal(runtime.exports.vir_finish_ir_package_set(), 0);
       assert.match(runtime.lastPackageError(), /not prepared/);
       assert.equal(runtime.call("Lifecycle.read"), 1n, "invalid finish must neither rerun nor retire initializers");
@@ -139,8 +158,9 @@ public initialize Lifecycle.value : Nat ← do
       assert.equal(e.vir_package_interface_manifest_size(), 0);
       assert.equal(e.vir_package_format_version(), 0);
       assert.equal(e.vir_begin_ir_package_set(), 1);
-      const missingExport = replaceSection(bytes, SECTION.EXPORT_SUMMARIES,
-        Uint8Array.from([...u32(1), ...encodeName("Lifecycle.missing"), 0, ...u32(0), 0]));
+      const table = editPackageTables(bytes);
+      const missingExport = table.finish(replaceSection(bytes, SECTION.EXPORT_SUMMARIES,
+        Uint8Array.from([1, ...table.name("Lifecycle.missing"), 0, 0, 0])));
       assert.equal(append(missingExport), 1);
       assert.equal(e.vir_prepare_ir_package_set(), 0);
       assert.match(runtime.lastPackageError(), /has no IR declaration/);
@@ -157,15 +177,10 @@ public initialize Lifecycle.value : Nat ← do
   });
 
   await test("initializer failure retires the instance and recovery uses a fresh installation", async () => {
-    const section = info.package.sections.find(section => section.kind === SECTION.INIT_GLOBALS);
-    const original = bytes.subarray(section.offset, section.offset + section.byteLength);
-    const count = new DataView(original.buffer, original.byteOffset).getUint32(0, true);
-    assert.ok(count >= 2);
-    const failing = replaceSection(bytes, SECTION.INIT_GLOBALS, Uint8Array.from([
-      ...u32(count + 2), ...original.subarray(4),
-      ...encodeName("Lifecycle.hostValue"), ...encodeName("Lifecycle.readA"),
-      ...encodeName("Lifecycle.failed"), ...encodeName("Lifecycle.failure"),
-    ]));
+    const failing = appendInitializerRecords(bytes, [
+      ["Lifecycle.hostValue", "Lifecycle.initHost"],
+      ["Lifecycle.failed", "Lifecycle.initFailure"],
+    ]);
     // The native primitive also refuses to reopen the failed initializer's
     // generation, independently of the JavaScript installer's failure latch.
     const raw = await factory.createRuntime();
@@ -184,7 +199,7 @@ public initialize Lifecycle.value : Nat ← do
     const runtime = await factory.createRuntime();
     try {
       assert.throws(() => runtime.loadIrPackageSetBytes([failing]),
-        /initializer failed for `Lifecycle.failed` via `Lifecycle.failure`:.*lifecycle failure/);
+        /initializer failed for `Lifecycle.failed` via `Lifecycle.initFailure`:.*lifecycle failure/);
       assert.ok(runtime.failure instanceof Error);
       assert.throws(() => runtime.packageDeclCount(), /fresh runtime/);
       assert.throws(() => runtime.loadIrPackageSetBytes([bytes]), /fresh runtime/);
@@ -195,12 +210,7 @@ public initialize Lifecycle.value : Nat ← do
       const retryManifest = structuredClone(info.manifest);
       assert.equal(retryManifest.hostImports.length, 2);
       retryManifest.hostImports.reverse().forEach((entry, slot) => { entry.slot = slot; });
-      const hostRecords = retryManifest.hostImports.flatMap(entry => [
-        ...encodeName(entry.name), ...encodeString(entry.target),
-        ...u32(entry.arity), ...u32(entry.erasedPrefixArgs), entry.effect === "pure" ? 0 : 1,
-      ]);
-      const retry = replaceIrPackageManifest(replaceSection(bytes, SECTION.HOST_IMPORTS,
-        Uint8Array.from([...u32(2), ...hostRecords])), retryManifest);
+      const retry = replaceIrPackageManifest(replaceHostRecords(bytes, retryManifest.hostImports), retryManifest);
       const recovered = await factory.createRuntime({ irPackageSet: [retry] });
       try {
         assert.equal(recovered.call("Lifecycle.answer"), 1n);
@@ -213,6 +223,71 @@ public initialize Lifecycle.value : Nat ← do
       } finally { recovered.dispose(); }
     } finally { runtime.dispose(); }
   });
+
+  await test("required host bindings fail before initializers and leave the instance reusable", async () => {
+    const calls = [];
+    let disposals = 0;
+    const hostA = () => { calls.push("A"); };
+    const options = {
+      wasmModule: await factory.module(),
+      hostBindings: { "test.lifecycle.a": hostA },
+      defaultHostBindings: () => ({ [VIR_HOST_DISPOSE]() { disposals++; } }),
+    };
+    // One initializer calls host A, so a late check would leave a trace.
+    const program = appendInitializerRecords(bytes, [["Lifecycle.hostValue", "Lifecycle.initHost"]]);
+
+    const lazy = await createVirRuntimeFactory(options).createRuntime({ irPackageSet: [program] });
+    try {
+      assert.deepEqual(calls.splice(0), ["A"]);
+      assert.throws(() => lazy.call("Lifecycle.readB"), /binding not found: test\.lifecycle\.b/);
+      assert.equal(lazy.failure, null);
+    } finally { lazy.dispose(); }
+    assert.equal(disposals, 1);
+
+    await assert.rejects(
+      createVirRuntimeFactory({ ...options, requireHostBindings: true }).createRuntime({ irPackageSet: [program] }),
+      { name: "TypeError", message: "Vir host import binding not found: test.lifecycle.b" });
+    assert.deepEqual(calls, []);
+    assert.equal(disposals, 2, "failed creation disposes the bindings that VIR owns");
+
+    await assert.rejects(
+      createVirRuntimeFactory({ ...options, hostBindings: null, requireHostBindings: true })
+        .createRuntime({ irPackageSet: [program] }),
+      /bindings not found: (?=.*test\.lifecycle\.a)(?=.*test\.lifecycle\.b)/);
+
+    // Nothing ran, so the same instance accepts the program once the map is complete.
+    const hostBindings = new Map([["test.lifecycle.a", hostA]]);
+    const runtime = await createVirRuntimeFactory({ ...options, hostBindings, requireHostBindings: true }).createRuntime();
+    try {
+      assert.throws(() => runtime.loadIrPackageSetBytes([program]), /binding not found: test\.lifecycle\.b/);
+      assert.equal(runtime.failure, null);
+      assert.equal(runtime.interfaceManifest, null);
+      assert.equal(runtime.packageDeclCount(), 0);
+      assert.deepEqual(calls, []);
+      hostBindings.set("test.lifecycle.b", () => { calls.push("B"); });
+      runtime.loadIrPackageSetBytes([program]);
+      runtime.call("Lifecycle.readB");
+      assert.deepEqual(calls, ["A", "B"]);
+    } finally { runtime.dispose(); }
+  });
+
+  await test("exports share state created by a module that imports only Vir.Runtime", async () => {
+    const counterPath = join(directory, "runtime-only.irpkg");
+    const counter = project.runVirIrpkg([
+      counterPath, join(directory, "runtime-only.report.md"), "--target-marked-module", "RuntimeOnly",
+    ]);
+    assert.equal(counter.status, 0, `${counter.stderr}\n${counter.stdout}`);
+    const irPackageSet = [await readFile(counterPath)];
+    const first = await factory.createRuntime({ irPackageSet });
+    const second = await factory.createRuntime({ irPackageSet });
+    try {
+      assert.deepEqual([first, second, first, second, first].map(runtime => runtime.call("RuntimeOnly.next")),
+        [1n, 1n, 2n, 2n, 3n], "each runtime owns its state");
+    } finally {
+      first.dispose();
+      second.dispose();
+    }
+  });
 } finally {
   await rm(directory, { recursive: true, force: true });
 }
@@ -221,39 +296,4 @@ function withBytes(runtime, bytes, action) {
   const ptr = runtime.allocBytes(bytes);
   try { return action(ptr, bytes.length); }
   finally { runtime.freeBytes(ptr); }
-}
-
-function u32(value) {
-  const bytes = new Uint8Array(4);
-  new DataView(bytes.buffer).setUint32(0, value, true);
-  return bytes;
-}
-
-function encodeString(value) {
-  const text = new TextEncoder().encode(value);
-  return Uint8Array.from([...u32(text.length), ...text]);
-}
-
-function encodeName(value) {
-  let name = Uint8Array.of(0);
-  for (const part of value.split(".")) {
-    const text = new TextEncoder().encode(part);
-    name = Uint8Array.from([1, ...name, ...u32(text.length), ...text]);
-  }
-  return name;
-}
-
-// Relocate only the selected section; keep the actual compiler-produced IR.
-function replaceSection(input, kind, contents) {
-  const sections = readIrPackageInfo(input).package.sections;
-  const bytes = Uint8Array.from([...input, ...contents]);
-  const view = new DataView(bytes.buffer);
-  const declarationCountOffset = 4 + view.getUint32(0, true) + 4;
-  const directoryEntry = declarationCountOffset + 8 + 12 * sections.findIndex(s => s.kind === kind);
-  view.setUint32(directoryEntry + 4, input.length, true);
-  view.setUint32(directoryEntry + 8, contents.length, true);
-  if (kind === SECTION.DECLARATIONS && contents.length === 0) {
-    view.setUint32(declarationCountOffset, 0, true);
-  }
-  return bytes;
 }

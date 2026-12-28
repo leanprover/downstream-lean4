@@ -7,7 +7,7 @@ import { countLiveCallbacks } from "../support/lean-ownership.js";
 
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { RpcSessions, Widget_getWidgets } from "@leanprover/infoview-api";
+import { RpcSessions, Widget_getWidgetSource, Widget_getWidgets } from "@leanprover/infoview-api";
 import { EditorConnection, EditorContext } from "@leanprover/infoview";
 import VirInfoviewWidget from "../../web/app/vir-infoview-widget.js";
 import { describeError, until, withCleanup } from "./rpc-test-support.js";
@@ -34,7 +34,10 @@ async function post(path, body) {
 globalThis.__rpcShell = {
   session: null,
   observe(options) {
-    const state = { label: `G${states.length + 1}`, events: [], contexts: [] };
+    const state = {
+      label: `G${states.length + 1}`, events: [], contexts: [],
+      packageBytes: options.irPackageSet[0],
+    };
     states.push(state);
     return {
       state,
@@ -110,7 +113,7 @@ async function run() {
   let nextId = 0,
     sessions,
     root;
-  let packageReplyDelayMs = 0;
+  let holdNextPackage = null;
   let failNextPackageTransport = null;
   let invalidEntryCall;
   const expectedLivePackageFailures = new Set();
@@ -145,9 +148,9 @@ async function run() {
         const id = ++nextId,
           call = { id, params, startedAt: performance.now() };
         calls.push(call);
-        const replyDelay = params.method === "Lean.Vir.Infoview.buildIRPackage"
-          ? packageReplyDelayMs
-          : 0;
+        const isPackage = params.method === "Lean.Vir.Infoview.buildIRPackage";
+        const hold = isPackage ? holdNextPackage : null;
+        if (hold) holdNextPackage = null;
         const signal = options?.abortSignal;
         const cancel = () => {
           call.cancelled = true;
@@ -164,12 +167,11 @@ async function run() {
             throw error;
           }
           call.value = await post("/call", { id, params });
-          // Delay delivery of a genuine server reply, not package generation or
+          // Hold delivery of a genuine server reply, not package generation or
           // its contents. The official RpcSessions client still receives it.
-          if (replyDelay > 0) {
-            const started = performance.now();
-            await new Promise((resolve) => setTimeout(resolve, replyDelay));
-            call.replyDelayMs = performance.now() - started;
+          if (hold) {
+            hold.call = call;
+            await hold.promise;
           }
           return call.value;
         } catch (error) {
@@ -199,6 +201,8 @@ async function run() {
     const baseDescriptor = await generatedProps(a, config.a, "Vir.Fixtures.RegisteredLifetime.createComponent");
     const entry = baseDescriptor.irPackage.entry;
     function renderWidget(session, position, entryName = entry, {
+      Component = VirInfoviewWidget,
+      wasmPath,
       setupHint = "",
       editorConnection = editor,
       irPackage = { ...baseDescriptor.irPackage, entry: entryName },
@@ -207,11 +211,9 @@ async function run() {
       return React.act(async () =>
         root.render(
           React.createElement(inheritedContext.Provider, { value: inheritedContextValue },
-          React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(VirInfoviewWidget, {
-            wasmPath: "web/public/vir-upstream.wasm",
-            irPackage,
+          React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(Component, {
             pos: { uri: config.uri, ...position },
-            setupHint,
+            ...(Component === VirInfoviewWidget ? { wasmPath, irPackage, setupHint } : {}),
           }))),
         ),
       );
@@ -219,19 +221,32 @@ async function run() {
     async function mount(session, position, entryName = entry, options = {}) {
       const count = states.length;
       await renderWidget(session, position, entryName, options);
+      return waitForMount(count);
+    }
+    async function withHeldPackage(label, start, whileHeld) {
+      const reply = Promise.withResolvers();
+      holdNextPackage = reply;
+      try {
+        await start();
+        await waitFor(label, () => reply.call?.value && !reply.call.settled);
+        await whileHeld(reply.call);
+        return reply.call;
+      } finally {
+        reply.resolve();
+      }
+    }
+    async function waitForMount(count) {
       await waitFor("real-server shell ready", () => {
         if (unexpected.length !== 0) throw unexpected[0];
         const error = container.querySelector(
           '[data-vir-infoview-state="error"]',
         );
         if (error) throw new Error(error.textContent);
-        const ready = (
+        return (
           states.length === count + 1 &&
           states.at(-1).events.includes(`setup:${states.at(-1).label}`) &&
           container.querySelector('[data-vir-infoview-state="ready"]')
         );
-        if (!ready) options.checkLoading?.();
-        return ready;
       });
       return states.at(-1);
     }
@@ -252,7 +267,7 @@ async function run() {
     }
     async function generatedProps(session, position, entry) {
       const result = await Widget_getWidgets(session, position);
-      const props = result.widgets.find((widget) => widget.props.irPackage.entry === entry)?.props;
+      const props = result.widgets.find((widget) => widget.props.irPackage?.entry === entry)?.props;
       check(typeof props?.irPackage.fingerprint === "string", `generated fingerprint for ${entry}: ${JSON.stringify(result)}`);
       return props;
     }
@@ -364,7 +379,35 @@ async function run() {
       ];
     }
 
-    const first = await mount(a, config.a);
+    const reads = method => calls.filter(call => call.params.method === "Lean.Vir.Infoview." + method);
+    // Resolve the two imports as the Infoview does, keeping React and the
+    // instrumented shell shared with the rest of this test.
+    const { widgets } = await Widget_getWidgets(a, config.a);
+    const bare = widgets.find(w => w.id === "Vir.Fixtures.RegisteredLifetime.widget");
+    const shell = widgets.find(w => w.props.irPackage?.entry === entry);
+    check(bare && shell && !bare.props.irPackage, `bare panel registration: ${JSON.stringify(widgets)}`);
+    const { sourcetext } = await Widget_getWidgetSource(a, config.a, bare.javascriptHash);
+    const shellSpecifier = `widget_module:hash,${shell.javascriptHash}`;
+    check(sourcetext.includes(shellSpecifier), "generated panel imports the shared shell");
+    globalThis.__rpcShell.modules = { React, VirInfoviewWidget };
+    const map = document.createElement("script");
+    map.type = "importmap";
+    map.textContent = JSON.stringify({ imports: {
+      react: "data:text/javascript,export const {createElement} = globalThis.__rpcShell.modules.React",
+      [shellSpecifier]: "data:text/javascript,export default globalThis.__rpcShell.modules.VirInfoviewWidget",
+    } });
+    document.head.append(map);
+    const url = URL.createObjectURL(new Blob([sourcetext], { type: "text/javascript" }));
+    let Component;
+    try {
+      ({ default: Component } = await import(url));
+    } finally {
+      URL.revokeObjectURL(url);
+      delete globalThis.__rpcShell.modules;
+    }
+    const first = await mount(a, config.a, entry, { Component });
+    check(reads("readRuntime").length === 1 && reads("readAsset").length === 0,
+      "the bare panel uses only the embedded runtime RPC");
     check(first.contexts.length > 0 && first.contexts.every((value) => value === inheritedContextValue),
       "Lean render inherits an arbitrary outer context without a shell bridge");
     const unmounted = await pendingPair(first, a, "unmount");
@@ -384,14 +427,19 @@ async function run() {
       "exact server reference remains usable after original UI cleanup",
     );
 
-    const previous = await mount(a, config.a);
+    const previous = await mount(a, config.a, entry, baseDescriptor);
+    check(reads("readAsset").length === 1 && reads("readRuntime").length === 1,
+      "an explicit disk path reads only the project asset");
     const refreshed = await pendingPair(
       previous,
       a,
       "configuration-replacement",
     );
     const alternate = await generatedProps(b, config.b, "Vir.Fixtures.AlternateLifetime.createComponent");
+    check(alternate.wasmPath === "", "Lean encodes the default wasmPath as an empty string");
     const current = await mount(b, config.b, alternate.irPackage.entry, alternate);
+    check(reads("readRuntime").length === 2 && reads("readAsset").length === 1,
+      "the Lean default uses only the embedded runtime RPC");
     check(
       previous.runtime !== current.runtime &&
         !previous.runtime.disposed &&
@@ -426,22 +474,16 @@ async function run() {
       ).length === 3,
       "all three packages came from actual server snapshots",
     );
-    check(
-      calls.some(
-        (call) => call.params.method === "Lean.Vir.Infoview.readAsset",
-      ),
-      "actual server supplies Wasm asset",
-    );
 
+    const packageBytes = call => Uint8Array.from(atob(call.value.dataBase64),
+      (char) => char.charCodeAt(0));
     const packages = await Promise.all(
       calls
         .filter(
           (call) => call.params.method === "Lean.Vir.Infoview.buildIRPackage",
         )
         .map(async (call) => {
-          const bytes = Uint8Array.from(atob(call.value.dataBase64), (char) =>
-            char.charCodeAt(0),
-          );
+          const bytes = packageBytes(call);
           const digest = await crypto.subtle.digest("SHA-256", bytes);
           return {
             fingerprint: call.value.fingerprint,
@@ -497,46 +539,42 @@ async function run() {
       const phaseCalls = (method) => calls.slice(firstCall).filter((call) =>
         call.params.method === `Lean.Vir.Infoview.${method}`,
       );
-      packageReplyDelayMs = 2250;
-      const state = await mount(a, config.a, entry);
-      packageReplyDelayMs = 0;
-      const packageCall = phaseCalls("buildIRPackage")[0];
-      check(packageCall?.replyDelayMs >= 2200, "genuine package reply delayed at least 2.2s");
+      const beforeStartup = states.length;
+      const packageCall = await withHeldPackage("initial package reply",
+        () => renderWidget(a, config.a, entry), () => {
+          check(states.length === beforeStartup, "runtime waits for its package");
+          check(container.querySelector('[data-vir-infoview-state="loading"]'),
+            "widget stays loading until its package arrives");
+        });
+      const state = await waitForMount(beforeStartup);
+      check(packageCall.settled, "initial package reply delivered");
       await renderWidget(a, config.a, entry);
       await tick();
       check(phaseCalls("statIRPackage").length === 0, "shell never polls package revisions");
       check(phaseCalls("buildIRPackage").length === 1, "stable props request one package");
       check(states.at(-1) === state, "stable props preserve the runtime");
-      startup.push({ replyDelayMs: packageCall.replyDelayMs,
-        builds: phaseCalls("buildIRPackage").length, stats: phaseCalls("statIRPackage").length });
+      startup.push({ builds: phaseCalls("buildIRPackage").length,
+        stats: phaseCalls("statIRPackage").length });
       await unmountUI();
       check(!state.runtime.disposed && state.events.includes(`cleanup:${state.label}`),
         "startup control preserves normal UI cleanup policy");
     }
     // A result abandoned by the UI is never published and must be disposed.
     const beforeAbandon = states.length;
-    const abandonedCallStart = calls.length;
-    packageReplyDelayMs = 2250;
-    await renderWidget(a, config.a, entry);
-    let abandonedCall;
-    await waitFor("obsolete initial package reply held", () => {
-      abandonedCall = calls.slice(abandonedCallStart).find((call) =>
-        call.params.method === "Lean.Vir.Infoview.buildIRPackage",
-      );
-      return abandonedCall?.value && !abandonedCall.settled;
-    });
-    await unmountUI();
+    const abandonedCall = await withHeldPackage("obsolete initial package reply",
+      () => renderWidget(a, config.a, entry), async () => {
+        await unmountUI();
+        check(states.length === beforeAbandon, "unmount precedes runtime creation");
+      });
     await waitFor("obsolete initial candidate disposed", () =>
-      states.length === beforeAbandon + 1 && states.at(-1).runtime?.disposed,
+      abandonedCall.settled && states.length === beforeAbandon + 1 && states.at(-1).runtime?.disposed,
     );
-    check(abandonedCall.replyDelayMs >= 2200, "obsolete reply was genuinely delayed");
     check(states.at(-1).events.length === 0, "obsolete candidate never enters Lean setup");
     check(!container.querySelector("[data-vir-infoview-state]"), "obsolete result cannot reinstall UI");
     const obsoleteState = states.at(-1);
 
     // Exercise inherited upstream context with the all-Lean tutorial in the
     // actual shell, not a second root with a manually forwarded provider.
-    packageReplyDelayMs = 0;
     const tutorialEntry = "RpcReferenceWidget.createComponent";
     const tutorialOptions = await generatedProps(a, config.a, tutorialEntry);
     await renderWidget(a, config.a, tutorialEntry, tutorialOptions);
@@ -613,23 +651,29 @@ async function run() {
     await waitForLiveText("first unsaved implementation edit", "implementation-v2");
     check(states.at(-1) !== liveInitial, "an implementation edit installs a fresh generation");
 
-    // Hold the older build response, publish a newer generation, then release it.
-    packageReplyDelayMs = 2250;
-    const heldBuildStart = calls.length;
-    await editGenerated('"implementation-v2"', '"implementation-v3"');
-    await waitFor("held implementation package reply", () =>
-      calls.slice(heldBuildStart).some((call) =>
-        call.params.method === "Lean.Vir.Infoview.buildIRPackage" &&
-        call.value && !call.settled));
-    packageReplyDelayMs = 0;
-    await editGenerated('"implementation-v3"', '"implementation-v4"');
-    await waitForLiveText("latest rapid implementation edit", "implementation-v4");
-    const heldBuild = calls.slice(heldBuildStart).find((call) =>
-      call.params.method === "Lean.Vir.Infoview.buildIRPackage");
-    await waitFor("older implementation reply settles", () => heldBuild?.settled);
-    check(heldBuild?.replyDelayMs >= 2200, "the older implementation reply was held");
-    check(liveText() === "implementation-v4", "rapid edits converge to the latest valid implementation");
-    check(states.at(-1).runtime.disposed, "late obsolete candidate is disposed");
+    // Hold v3 until v4 is visible. Server elaboration time cannot determine
+    // the order, and RPC settlement alone does not finish runtime creation.
+    let published, beforeRelease;
+    const heldBuild = await withHeldPackage("held implementation package reply",
+      () => editGenerated('"implementation-v2"', '"implementation-v3"'), async (call) => {
+        await editGenerated('"implementation-v3"', '"implementation-v4"');
+        await waitForLiveText("latest rapid implementation edit", "implementation-v4");
+        check(!call.settled, "newer edit is visible before the older reply arrives");
+        published = states.at(-1);
+        beforeRelease = states.length;
+      });
+    await waitFor("late obsolete candidate is disposed", () =>
+      states[beforeRelease]?.runtime?.disposed);
+    const stale = states[beforeRelease];
+    const heldBytes = packageBytes(heldBuild);
+    const sameBytes = (left, right) => left.length === right.length &&
+      left.every((byte, index) => byte === right[index]);
+    check(sameBytes(stale.packageBytes, heldBytes),
+      "the discarded runtime bytes exactly match the held package");
+    check(!sameBytes(published.packageBytes, heldBytes),
+      "the visible runtime came from a different, newer package");
+    check(!published.runtime.disposed && liveText() === "implementation-v4",
+      "the newer widget stays live after the obsolete runtime is disposed");
     await editGenerated('"implementation-v4"', '"implementation-v5"');
     await waitForLiveText("next implementation edit", "implementation-v5");
 
@@ -653,7 +697,7 @@ async function run() {
     const generatedNode = container.querySelector("#rpc-live-edit");
     const generationCount = states.length;
     const packageCalls = () => calls.filter((call) =>
-      ["Lean.Vir.Infoview.buildIRPackage", "Lean.Vir.Infoview.readAsset"].includes(call.params.method));
+      ["Lean.Vir.Infoview.buildIRPackage", "Lean.Vir.Infoview.readAsset", "Lean.Vir.Infoview.readRuntime"].includes(call.params.method));
     const beforeProofEdits = packageCalls().length;
     for (let i = 0; i < 3; i++) {
       await editText(i === 0 ? "  exact h" : `  exact (h) -- edit ${i - 1}`, `  exact (h) -- edit ${i}`);
@@ -819,6 +863,7 @@ async function run() {
       "shell UI cleanup unsubscribes without hard runtime disposal");
 
     return {
+      runtimeContentId: reads("readRuntime")[0].value.contentId,
       generations: lifetimeStates.map((state) => ({
         label: state.label,
         events: state.events,
@@ -833,7 +878,6 @@ async function run() {
       invalidPackage: { error: invalidEntryCall.error, rendered: errorText },
       startup,
       obsoleteInitial: {
-        replyDelayMs: abandonedCall.replyDelayMs,
         disposed: obsoleteState.runtime.disposed,
         events: obsoleteState.events,
       },
@@ -843,7 +887,6 @@ async function run() {
         final: "implementation-v7",
         proofEditPackageRequests,
         whitespacePackageRequests,
-        heldReplyDelayMs: heldBuild?.replyDelayMs ?? null,
       },
       generatedInvalidRepair: true,
       generatedInitialRecovery: true,

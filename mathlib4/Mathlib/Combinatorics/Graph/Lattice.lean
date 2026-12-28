@@ -14,17 +14,17 @@ This file defines the lattice-like structures on graphs.
 
 ## Main results
 
-- `SemilatticeInf (Graph α β)`
+* `SemilatticeInf (Graph α β)`
 
 ## Implementation notes
 
 Intersections are defined here as the maximal mutual subgraph of the given graphs.
 This has the effect of, when taking the intersection of non-compatible graphs,
-**any non-compatible edges are removed**.
+*any non-compatible edges are removed*.
 
 ## TODO
 
-+ Add `ConditionallyCompleteCompleteLatticeInf (Graph α β)` after splitting
+* Add `ConditionallyCompleteCompleteLatticeInf (Graph α β)` after splitting
   `ConditionallyCompleteCompleteLattice`.
 -/
 
@@ -43,7 +43,7 @@ instance : SemilatticeInf (Graph α β) where
     vertexSet := V(G) ∩ V(H)
     edgeSet := {e ∈ E(G) ∩ E(H) | ∀ x y, G.IsLink e x y ↔ H.IsLink e x y}
     IsLink e x y := G.IsLink e x y ∧ H.IsLink e x y
-    isLink_symm _ _ := { symm _ _ h := ⟨h.1.symm, h.2.symm⟩ }
+    isLink_symm _ _ := { symm h := ⟨h.1.symm, h.2.symm⟩ }
     eq_or_eq_of_isLink_of_isLink _ _ _ _ _ h h' := h.1.left_eq_or_eq h'.1
     edge_mem_iff_exists_isLink e := by
       simp only [edgeSet_eq_setOfPred_exists_isLink, mem_inter_iff, mem_ofPred_eq]

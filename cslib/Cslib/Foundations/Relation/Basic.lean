@@ -7,7 +7,8 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 module
 
 public import Cslib.Foundations.Relation.Defs
-public import Mathlib.Order.WellFounded
+
+import Mathlib.Order.WellFounded
 
 /-! # Basic properties of relations
 
@@ -33,19 +34,16 @@ namespace Relation
 open Function
 
 /-- A pair of subrelations lifts to transitivity on the relation. -/
-@[implicit_reducible]
-def transLeftRight (s s' r : α → α → Prop) [IsTrans α r] (h : s ≤ r) (h' : s' ≤ r) :
+theorem transLeftRight (s s' r : α → α → Prop) [IsTrans α r] (h : s ≤ r) (h' : s' ≤ r) :
     Trans s s' r where
   trans hab hbc := _root_.trans (h _ _ hab) (h' _ _ hbc)
 
 /-- A subrelation lifts to transitivity on the left of the relation. -/
-@[implicit_reducible]
-def transLeft (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans s r r where
+theorem transLeft (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans s r r where
   trans hab hbc := _root_.trans (h _ _ hab) hbc
 
 /-- A subrelation lifts to transitivity on the right of the relation. -/
-@[implicit_reducible]
-def transRight (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans r s r where
+theorem transRight (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans r s r where
   trans hab hbc := _root_.trans hab (h _ _ hbc)
 
 @[scoped grind .]
@@ -86,7 +84,7 @@ theorem SymmGen.to_eqvGen (h : SymmGen r a b) : EqvGen r a b :=
 @[scoped grind .]
 theorem EqvGen.le_eqvGen : r ≤ EqvGen r := EqvGen.rel
 
-theorem _root_.Equivalence.eqvGen_le (h : Equivalence r₂) (hle : r₁ ≤ r₂) : EqvGen r₁ ≤ r₂ :=
+theorem _root_.Std.Equiv.eqvGen_le (h : Std.Equiv r₂) (hle : r₁ ≤ r₂) : EqvGen r₁ ≤ r₂ :=
   have := h.isEquiv
   Relation.eqvGen_le hle
 
@@ -120,7 +118,7 @@ theorem MJoin.refl (a : α) : MJoin r a a := _root_.refl a
 @[deprecated Join.single +typeChanged (since := "2026-09-07")]
 theorem MJoin.single (h : ReflTransGen r a b) : MJoin r a b := Join.single h
 
-theorem _root_.Equivalence.join_reflTransGen_le (h : Equivalence r₂) (hle : r₁ ≤ r₂) :
+theorem _root_.Std.Equiv.join_reflTransGen_le (h : Std.Equiv r₂) (hle : r₁ ≤ r₂) :
     Join (ReflTransGen r₁) ≤ r₂ :=
   have := h.isEquiv
   join_le_of_equivalence_of_le h <| reflTransGen_le_of_le hle
@@ -137,7 +135,7 @@ theorem join₂_reflTransGen_le_of_isEquiv [IsEquiv α r] (h₁ : r₁ ≤ r) (h
     Join₂ (ReflTransGen r₁) (ReflTransGen r₂) ≤ r :=
   join₂_reflTransGen_le h₁ (by rwa [swap_le_iff_le_swap, Std.Symm.swap_eq])
 
-theorem _root_.Equivalence.join₂_reflTransGen_le (h : Equivalence r) (h₁ : r₁ ≤ r) (h₂ : r₂ ≤ r) :
+theorem _root_.Std.Equiv.join₂_reflTransGen_le (h : Std.Equiv r) (h₁ : r₁ ≤ r) (h₂ : r₂ ≤ r) :
     Join₂ (ReflTransGen r₁) (ReflTransGen r₂) ≤ r :=
   have := h.isEquiv
   join₂_reflTransGen_le_of_isEquiv h₁ h₂
@@ -156,7 +154,7 @@ theorem reflTransGen_mono_closed (h₁ : r₁ ≤ r₂) (h₂ : r₂ ≤ ReflTra
 
 @[deprecated Relation.ReflGen.stdSymm +typeChanged (since := "2026-09-03")]
 lemma ReflGen.symmGen_symm : ReflGen (SymmGen r) a b → ReflGen (SymmGen r) b a :=
-  Std.Symm.symm a b
+  Std.Symm.symm
 
 attribute [simp, scoped grind =] reflTransGen_symmGen
 

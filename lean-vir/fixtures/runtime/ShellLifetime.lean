@@ -60,7 +60,7 @@ def createComponent : RuntimeM (FunctionComponent Lean.Vir.Infoview.PanelWidgetP
         stale.set true
         record ("cleanup:" ++ owner)
       pure (Js.UndefinedOr.ofJs cleanup)
-    Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[]))
+    Hooks.useEffect effect (.ofJs (← deps#[]))
     Node.createElement (← ElementType.tag (← JsValue.ofString "span"))
       (← Js.Object.empty) (← Js.Array.ofArray #[← Node.text (← JsValue.ofString owner)])
 

@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 #include "package_ir_builders.h"
+#include "vir_interpreter_abi.h"
 
 #include <initializer_list>
 
@@ -30,10 +31,6 @@ static object * mk_nat(size_t n) {
     return lean_usize_to_nat(n);
 }
 
-static object * mk_lean_string(std::string const & value) {
-    return lean_mk_string_from_bytes(value.data(), value.size());
-}
-
 static void set_bool_scalar(object * obj, size_t object_fields, size_t scalar_index, bool value) {
     lean_ctor_set_uint8(
         obj,
@@ -56,14 +53,12 @@ static object * mk_refcount_body(
 
 }
 
-object * mk_name_str(object * prefix, std::string const & part) {
-    object * suffix = mk_lean_string(part);
-    return lean_name_mk_string(prefix, suffix);
+object * mk_name_str(object * prefix, object * part) {
+    return lean_name_mk_string(prefix, part);
 }
 
-object * mk_name_num(object * prefix, size_t value) {
-    object * suffix = mk_nat(value);
-    return lean_name_mk_numeral(prefix, suffix);
+object * mk_name_num(object * prefix, object * value) {
+    return lean_name_mk_numeral(prefix, value);
 }
 
 object * mk_array(std::vector<object *> const & fields) {
@@ -93,9 +88,20 @@ object * mk_lit_num(size_t value) {
     return mk_lit_num(mk_nat(value));
 }
 
-object * mk_lit_str(std::string const & value) {
-    object * str = mk_lean_string(value);
-    object * lit_val = mk_ctor(1, { str });
+object * mk_lit_str(object * value) {
+    object * lit_val = mk_ctor(1, { value });
+    return mk_ctor(11, { lit_val });
+}
+
+object * mk_lit_float(uint64_t bits) {
+    object * lit_val = lean_alloc_ctor(3, 0, sizeof(uint64_t));
+    lean_ctor_set_uint64(lit_val, 0, bits);
+    return mk_ctor(11, { lit_val });
+}
+
+object * mk_lit_float32(uint32_t bits) {
+    object * lit_val = lean_alloc_ctor(4, 0, sizeof(uint32_t));
+    lean_ctor_set_uint32(lit_val, 0, bits);
     return mk_ctor(11, { lit_val });
 }
 
@@ -130,11 +136,19 @@ object * mk_sproj(size_t idx, size_t offset, size_t var) {
 }
 
 object * mk_fap(object * fn, object * args) {
+#if VIR_IR_APP_MOD_LOOKUPS
+    return mk_ctor(6, { fn, args, lean_box(0) });
+#else
     return mk_ctor(6, { fn, args });
+#endif
 }
 
 object * mk_pap(object * fn, object * args) {
+#if VIR_IR_APP_MOD_LOOKUPS
+    return mk_ctor(7, { fn, args, lean_box(0) });
+#else
     return mk_ctor(7, { fn, args });
+#endif
 }
 
 object * mk_ap(size_t var, object * args) {

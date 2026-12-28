@@ -23,6 +23,7 @@ export {
   formatPackageTarget,
   packageTargetModeLabel,
 } from "./runtime/factory.js";
+export { LeanArgumentError, LeanError, ProgramCreationError } from "./runtime/errors.js";
 
 export class VirRuntimeFactory extends RuntimeFactory {
   constructor(options = {}) {

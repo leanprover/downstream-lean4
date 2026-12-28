@@ -12,7 +12,7 @@ class name;
 
 namespace lean::vir {
 
-// Whether the interpreter can resolve a registered native or synthetic dispatch extern.
+// Whether the native registry provides an implementation for this package extern.
 bool has_native_implementation(lean::name const & declaration);
 
 }

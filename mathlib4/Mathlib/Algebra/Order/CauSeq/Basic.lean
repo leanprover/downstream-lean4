@@ -12,11 +12,7 @@ public import Mathlib.Algebra.Ring.FunLike
 public import Mathlib.GroupTheory.GroupAction.Ring
 public import Mathlib.Order.Setoid.Basic
 
-import Mathlib.Algebra.Group.Action.Pi
-import Mathlib.Algebra.Ring.Pi
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+import Mathlib.Tactic.Positivity.Basic
 
 /-!
 # Cauchy sequences
@@ -422,11 +418,12 @@ theorem const_limZero {x : β} : LimZero (const x) ↔ x = 0 :=
         le_of_lt <| hi _ le_rfl,
     fun e => e.symm ▸ zero_limZero⟩
 
-instance equiv : Setoid (CauSeq β abv) :=
-  ⟨fun f g => LimZero (f - g),
-    ⟨fun f => by simp [zero_limZero],
-    fun f ε hε => by simpa using neg_limZero f ε hε,
-    fun fg gh => by simpa using add_limZero fg gh⟩⟩
+instance equiv : Setoid (CauSeq β abv) where
+  Rel f g := LimZero (f - g)
+  equiv :=
+    { refl := fun f => by simp [zero_limZero]
+      symm := fun f ε hε => by simpa using neg_limZero f ε hε
+      trans := fun fg gh => by simpa using add_limZero fg gh }
 
 theorem add_equiv_add {f1 f2 g1 g2 : CauSeq β abv} (hf : f1 ≈ f2) (hg : g1 ≈ g2) :
     f1 + g1 ≈ f2 + g2 := by simpa only [← add_sub_add_comm] using! add_limZero hf hg
@@ -516,7 +513,7 @@ theorem smul_equiv_smul {G : Type*} [SMul G β] [IsScalarTower G β β] {f1 f2 :
 
 theorem pow_equiv_pow {f1 f2 : CauSeq β abv} (hf : f1 ≈ f2) (n : ℕ) : f1 ^ n ≈ f2 ^ n := by
   induction n with
-  | zero => simp only [pow_zero, Setoid.refl]
+  | zero => simp
   | succ n ih => simpa only [pow_succ'] using mul_equiv_mul hf ih
 
 end Ring

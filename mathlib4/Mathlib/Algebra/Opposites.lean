@@ -52,7 +52,8 @@ same way that it is convenient to have `Additive α = α`; this means that we al
 `AddOpposite (Additive α) = MulOpposite α`, which is convenient when working with quotients.
 
 This is a compromise between making `MulOpposite α = AddOpposite α = α` (what we had in Lean 3) and
-having no defeqs within those three types (which we had as of https://github.com/leanprover-community/mathlib4/pull/1036). -/
+having no defeqs within those three types (which we had as of
+[#1036](https://github.com/leanprover-community/mathlib4/pull/1036). -/
 structure PreOpposite (α : Type*) : Type _ where
   /-- The element of `PreOpposite α` that represents `x : α`. -/ op' ::
   /-- The element of `α` represented by `x : PreOpposite α`. -/ unop' : α
@@ -200,7 +201,7 @@ theorem isRightCancelAdd_iff [Add α] : IsRightCancelAdd αᵐᵒᵖ ↔ IsRight
 protected theorem isCancelAdd_iff [Add α] : IsCancelAdd αᵐᵒᵖ ↔ IsCancelAdd α := by
   simp_rw [isCancelAdd_iff, isLeftCancelAdd_iff, isRightCancelAdd_iff]
 
-@[to_additive] instance instSMul [SMul α β] : SMul α βᵐᵒᵖ where smul c x := op (c • unop x)
+@[to_additive] instance instSMul [SMul α β] : SMul α βᵐᵒᵖ where sMul c x := op (c • unop x)
 
 @[simp] lemma op_zero [Zero α] : op (0 : α) = 0 := rfl
 

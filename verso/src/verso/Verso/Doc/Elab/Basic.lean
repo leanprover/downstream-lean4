@@ -31,22 +31,26 @@ public inductive FinishedPart where
 deriving Repr, BEq
 
 /--
-From a finished part, constructs syntax that denotes its {lean}`Part` value.
+From a finished part, constructs syntax that denotes its {lean}`Part` value. The term of each part's
+array of blocks is that of {name}`blocksTerm`, which by default is the array literal of the blocks.
 -/
 public partial def FinishedPart.toSyntax [Monad m] [MonadQuotation m]
     (genre : TSyntax `term)
+    (blocksTerm : Array (TSyntax `term) → m Term := fun blocks => do
+      -- Adding type annotations works around a limitation in list and array elaboration, where
+      -- intermediate let bindings introduced by "chunking" the elaboration may fail to infer types
+      let typedBlocks ← blocks.mapM fun b => `(($b : Block $genre))
+      `(#[$typedBlocks,*]))
     : FinishedPart → m Term
   | .mk _rangeStx _selectionStx titleInlines titleString metadata blocks subParts _endPos => do
-    let subStx ← subParts.mapM (toSyntax genre)
+    let subStx ← subParts.mapM (toSyntax genre blocksTerm)
     let metaStx ←
       match metadata with
       | none => ``(none)
       | some stx => ``(some $stx)
     let metaStx ← ``(($metaStx : Option (Verso.Doc.Genre.PartMetadata $genre)))
-    -- Adding type annotations works around a limitation in list and array elaboration, where intermediate
-    -- let bindings introduced by "chunking" the elaboration may fail to infer types
-    let typedBlocks ← blocks.mapM fun b => `(($b : Block $genre))
-    ``(Part.mk #[$titleInlines,*] $(quote titleString) $metaStx #[$typedBlocks,*] #[$subStx,*])
+    ``(Part.mk #[$titleInlines,*] $(quote titleString) $metaStx $(← blocksTerm blocks)
+      #[$subStx,*])
   | .included name => ``(VersoDoc.toPart $name)
 
 /-- Replace a finished part's metadata, preserving its source-range anchors and contents. -/
@@ -79,6 +83,10 @@ public partial def FinishedPart.toTOC : FinishedPart → TOC
   | .included name => .included name
 
 
+/-- Shows a persistent array as the array of its elements. -/
+private local instance [Repr α] : Repr (PersistentArray α) where
+  reprPrec a n := reprPrec a.toArray n
+
 /--
 Information describing a part still under construction.
 
@@ -95,18 +103,23 @@ public structure PartFrame where
   selectionSyntax : Syntax
   expandedTitle : Option (String × Array (TSyntax `term)) := none
   metadata : Option (TSyntax `term)
-  blocks : Array (TSyntax `term)
+  /--
+  The blocks of the part represented by this frame, in document order. Frames that are saved at
+  different points of the part share the blocks that they have in common.
+  -/
+  blocks : PersistentArray (TSyntax `term)
   /--
   The sibling parts at the same nesting level as the part represented by this frame. These siblings
   are earlier in the document and have the same parent.
   -/
-  priorParts : Array FinishedPart
+  priorParts : PersistentArray FinishedPart
 deriving Repr, Inhabited
 
 /-- Turn an previously active {name}`PartFrame` into a {name}`FinishedPart`. -/
 public def PartFrame.close (fr : PartFrame) (endPos : String.Pos.Raw) : FinishedPart :=
   let (titlePreview, titleInlines) := fr.expandedTitle.getD ("<anonymous>", #[])
-  .mk fr.rangeSyntax fr.selectionSyntax titleInlines titlePreview fr.metadata fr.blocks fr.priorParts endPos
+  .mk fr.rangeSyntax fr.selectionSyntax titleInlines titlePreview fr.metadata fr.blocks.toArray
+    fr.priorParts.toArray endPos
 
 
 /-- A link or footnote definition in a document. -/
@@ -121,8 +134,13 @@ public structure DocDef (α : Type) where
   position : Position
 deriving Repr
 
+/-- The uses of a link or footnote label in a document. -/
 public structure DocUses where
-  useSites : Array Syntax := {}
+  /--
+  The syntax of each use of the label, in order of elaboration. States that are saved at different
+  points of the document share the uses that they have in common.
+  -/
+  useSites : PersistentArray Syntax := {}
 deriving Repr
 
 public def DocUses.add (uses : DocUses) (loc : Syntax) : DocUses := {uses with useSites := uses.useSites.push loc}

@@ -1,4 +1,5 @@
 import Vir.Infoview
+import Vir.Resources.Pack
 import Vir.React
 import ReactTamagotchiWidget
 
@@ -77,16 +78,19 @@ unsafe def widgetFingerprints : IO Unit := do
   let headerText := "module\npublic import Vir.Infoview\npublic section\n"
   let body := "structure Packet where\n  first : Nat\ndef echo (p : Packet) : Packet := p\n"
   let originalEnv ← snapshotEnvironment source (headerText ++ body)
-  let (original, before) ← IO.ofExcept <| ← Lean.Vir.Infoview.prepareWidgetPackage source originalEnv `echo
+  let (original, before) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source originalEnv `echo).mapError (·.report)
   expect "retained export preserves defining document provenance" <|
     before.manifest.exports.any fun entry => entry.entry == `echo && entry.source == source
   let laterEnv ← snapshotEnvironment source
     (headerText ++ "-- whitespace and source position are not code identity\n" ++ body ++
       "example (n : Nat) : n = n := by rfl\n")
-  let (later, _) ← IO.ofExcept <| ← Lean.Vir.Infoview.prepareWidgetPackage source laterEnv `echo
+  let (later, _) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source laterEnv `echo).mapError (·.report)
   expect "proof edits and source movement preserve fingerprint" (original == later)
   let renamedEnv ← snapshotEnvironment source (headerText ++ body.replace "first" "other")
-  let (renamed, after) ← IO.ofExcept <| ← Lean.Vir.Infoview.prepareWidgetPackage source renamedEnv `echo
+  let (renamed, after) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source renamedEnv `echo).mapError (·.report)
   expect "field rename leaves executable closure unchanged" <|
     (before.closure.decls.map (fun d => Lean.Vir.Infoview.irDeclHash d.decl)) ==
       (after.closure.decls.map (fun d => Lean.Vir.Infoview.irDeclHash d.decl))
@@ -187,11 +191,11 @@ unsafe def snapshotPackage (suffix : String) : IO (String × ByteArray) := do
       entries.all fun entry =>
         closure.decls.any fun loaded =>
           loaded.decl.name == entry.name && loaded.module? == some moduleName
-  let (fingerprint, analyzed) ← IO.ofExcept <| ←
-    Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue
+  let (fingerprint, analyzed) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue).mapError (·.report)
   let bytes ← IO.ofExcept <| Vir.GeneratePackage.emitPackage analyzed.closure analyzed.manifest
-  let (repeatedFingerprint, repeated) ← IO.ofExcept <| ←
-    Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue
+  let (repeatedFingerprint, repeated) ← IO.ofExcept <|
+    (← Lean.Vir.Infoview.prepareWidgetPackage source env `snapshotValue).mapError (·.report)
   let repeatedBytes ← IO.ofExcept <| Vir.GeneratePackage.emitPackage repeated.closure repeated.manifest
   expect "same snapshot emits identical fingerprint and bytes" <|
     fingerprint == repeatedFingerprint && bytes == repeatedBytes
@@ -241,31 +245,38 @@ unsafe def rejectNonModuleSnapshot : IO Unit := do
   let env ← snapshotEnvironment source
     "import InfoviewFixtures.ImportedHelper\ndef localValue : String := \"plain\"\n"
   for roots in #[#[`localValue], #[`InfoviewFixtures.ImportedHelper.labelBefore]] do
+    let expected :=
+      "VIR live packages require a `module` header; add `module` to the document (no save is required)"
     match ← Lean.Vir.Infoview.prepareWidgetPackage source env roots[0]! with
     | .ok _ => throw <| IO.userError "non-module widget definition was accepted"
-    | .error message =>
+    | .error error =>
         expect "non-module definition explains required header and no-save policy" <|
-          message == "VIR live packages require a `module` header; add `module` to the document (no save is required)"
+          error.report == expected
+        match error.diagnostics.toList with
+        | [.snapshotPreparationError message] =>
+            expect "non-module input has a structured input blocker" (message == expected)
+        | _ => throw <| IO.userError "non-module widget definition lost its structured input blocker"
 
 #eval do
-  let generatedWidget ←
-    IO.FS.readFile "build/generated/infoview/vir-infoview-widget.js"
-  expect "embedded widget bundle matches generated output" <|
-    Lean.Vir.Infoview.widget.javascript == generatedWidget
+  let bytes ← IO.FS.readBinFile ".vir-generated/VirResourceRuntime.virres"
+  let pack ← IO.ofExcept ((Vir.Resources.Pack.decode bytes).mapError reprStr)
+  let some member := (pack.entryPath? "infoviewWidget").bind pack.file?
+    | throw (IO.userError "runtime pack is missing role infoviewWidget")
+  expect "embedded widget bundle matches runtime pack member" <|
+    Lean.Vir.Infoview.widget.javascript.toUTF8 == member.bytes
   expect "base64 vir" (Lean.Vir.Infoview.base64Encode "vir".toUTF8 == "dmly")
   expect "base64 Lean" (Lean.Vir.Infoview.base64Encode "Lean".toUTF8 == "TGVhbg==")
   expect "embedded widget bundle does not normalize panel props" <|
     (Lean.Vir.Infoview.widget.javascript.splitOn "surfaceFromInfoviewProps").length == 1
-  expect "embedded widget bundle uses infoview react-dom external" <|
-    1 < (Lean.Vir.Infoview.widget.javascript.splitOn "from \"react-dom\"").length
-  expect "embedded widget bundle avoids react-dom/client" <|
-    (Lean.Vir.Infoview.widget.javascript.splitOn "react-dom/client").length == 1
+  for specifier in ["react", "react-dom", "react-dom/client", "@leanprover/infoview"] do
+    expect s!"embedded widget imports {specifier} from the host" <|
+      Lean.Vir.Infoview.widget.javascript.contains s!"from \"{specifier}\""
   expectPathOk "web/public/demo-host.irpkg" "web/public/demo-host.irpkg"
   expectPathError ""
   expectPathError "/tmp/demo-host.irpkg"
   expectPathError "web/../lakefile.lean"
   expect "authoring widget has an elaborated fingerprint" (!widgetProps.irPackage.fingerprint.isEmpty)
-  expect "authoring widget wasm path" (widgetProps.wasmPath == Lean.Vir.Infoview.WidgetProps.defaultWasmPath)
+  expect "authoring widget uses the embedded runtime" (widgetProps.wasmPath.isEmpty && widgetProps.setupHint.isEmpty)
   expectAuthoringPackage widgetProps.irPackage
   expect "IR decl hash tracks body literals" <|
     Lean.Vir.Infoview.irDeclHash (smokeDecl "before") !=

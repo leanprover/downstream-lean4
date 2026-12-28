@@ -44,7 +44,7 @@ We define cardinal numbers as a quotient of types under the equivalence relation
 
 ## References
 
-* <https://en.wikipedia.org/wiki/Cardinal_number>
+* {url}`https://en.wikipedia.org/wiki/Cardinal_number`
 
 ## Tags
 
@@ -70,11 +70,11 @@ variable {α β : Type u}
   Quotienting by this equivalence relation gives the cardinal numbers.
 -/
 instance Cardinal.isEquivalent : Setoid (Type u) where
-  r α β := Nonempty (α ≃ β)
-  iseqv := ⟨
-    fun α => ⟨Equiv.refl α⟩,
-    fun ⟨e⟩ => ⟨e.symm⟩,
-    fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩⟩
+  Rel α β := Nonempty (α ≃ β)
+  equiv :=
+    { refl := fun α => ⟨Equiv.refl α⟩
+      symm := fun ⟨e⟩ => ⟨e.symm⟩
+      trans := fun ⟨e₁⟩ ⟨e₂⟩ => ⟨e₁.trans e₂⟩ }
 
 /-- `Cardinal.{u}` is the type of cardinal numbers in `Type u`,
   defined as the quotient of `Type u` by existence of an equivalence
@@ -155,15 +155,19 @@ def lift (c : Cardinal.{v}) : Cardinal.{max v u} :=
 theorem mk_uLift (α) : #(ULift.{v, u} α) = lift.{v} #α :=
   rfl
 
-/-- `lift.{max u v, u}` equals `lift.{v, u}`.
+/--
+`lift.{max u v, u}` equals `lift.{v, u}`.
 
-Unfortunately, the simp lemma doesn't work. -/
+Unfortunately, the simp lemma doesn't work.
+-/
 theorem lift_umax : lift.{max u v, u} = lift.{v, u} :=
   funext fun a => inductionOn a fun _ => (Equiv.ulift.trans Equiv.ulift.symm).cardinal_eq
 
-/-- A cardinal lifted to a lower or equal universe equals itself.
+/--
+A cardinal lifted to a lower or equal universe equals itself.
 
-Unfortunately, the simp lemma doesn't work. -/
+Unfortunately, the simp lemma doesn't work.
+-/
 theorem lift_id' (a : Cardinal.{max u v}) : lift.{u} a = a :=
   inductionOn a fun _ => mk_congr Equiv.ulift
 

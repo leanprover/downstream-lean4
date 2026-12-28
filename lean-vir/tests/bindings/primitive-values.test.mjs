@@ -36,9 +36,24 @@ test("string bindings preserve native UTF-16 operations and default positions", 
   assert.equal(bindings["js.string.includes"]("abc", "a"), true);
   assert.equal(bindings["js.string.startsWith"]("abc", "a"), true);
   assert.equal(bindings["js.string.endsWith"]("abc", "c"), true);
+  assert.equal(bindings["js.string.indexOf"]("🦀/x/", "/"), 2);
+  assert.equal(bindings["js.string.lastIndexOf"]("🦀/x/", "/"), 4);
+  assert.equal(bindings["js.string.indexOf"]("abc", "/"), -1);
+  assert.deepEqual(bindings["js.string.split"]("a//b/", "/"), ["a", "", "b", ""]);
+  assert.equal(bindings["js.string.replace"]("a a", "a", "[$&]"), "[a] a");
+  assert.equal(bindings["js.string.replaceAll"]("a a", "a", "[$&]"), "[a] [a]");
   assert.equal(bindings["js.string.trim"]("\u00a0 x \u00a0"), "x");
   assert.equal(bindings["js.string.toLowerCase"]("İ"), "i\u0307");
   assert.equal(bindings["js.string.toUpperCase"]("ß"), "SS");
+});
+
+test("URI component bindings preserve native strings and URIError", () => {
+  const encode = bindings["js.encodeURIComponent"];
+  const decode = bindings["js.decodeURIComponent"];
+  assert.equal(encode("🦀/a b"), "%F0%9F%A6%80%2Fa%20b");
+  assert.equal(decode(encode("🦀/a b")), "🦀/a b");
+  assert.throws(() => encode("\ud800"), URIError);
+  assert.throws(() => decode("%E0%A4%A"), URIError);
 });
 
 test("primitive bindings retain native IEEE-754 and bigint behavior", () => {

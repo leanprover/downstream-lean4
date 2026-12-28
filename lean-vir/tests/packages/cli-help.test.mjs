@@ -114,3 +114,14 @@ test("module package CLIs reject invalid inputs before invoking build tools", ()
     rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+test("invalid package worker counts fail before invoking Lake", () => {
+  for (const jobs of ["0", "-1", "1.5", "9007199254740992"]) {
+    const result = spawnSync(process.execPath, ["scripts/packages/generate-browser-package.mjs"], {
+      cwd: repositoryRoot, encoding: "utf8",
+      env: { ...process.env, PATH: "", VIR_PACKAGE_JOBS: jobs },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /VIR_PACKAGE_JOBS must be a positive integer/);
+  }
+});

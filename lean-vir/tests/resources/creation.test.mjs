@@ -7,8 +7,10 @@ import { gzipSync } from "node:zlib";
 import {
   descriptorContentId,
   sha256Hex,
+  RESOURCE_PACK_LIMIT,
 } from "../../web/src/resources/descriptor.js";
-import { VIR_COMPATIBILITY_VERSION } from "../../web/src/runtime/versions.js";
+import { packFixture } from "./pack-fixture.mjs";
+import { PACKAGE_FORMAT_VERSION, VIR_COMPATIBILITY_VERSION } from "../../web/src/runtime/versions.js";
 import { primitiveBoundary } from "../support/interface-fixtures.mjs";
 
 // Exercise the real loader, envelope integrity and export resolver. Substitute
@@ -34,13 +36,17 @@ const compiled = await build({
         }));
         builder.onLoad({ filter: /\/runtime\/ir-package\.js$/ }, () => ({
           contents:
-            "export const IR_PACKAGE_VERSION = 11; export const validateIrPackageSetMembers = () => ({manifests: [globalThis.resourceCreationTest.manifest]});",
+            `export const IR_PACKAGE_VERSION = ${PACKAGE_FORMAT_VERSION};
+             export function validateIrPackageSetMembers() {
+               const { manifest } = globalThis.resourceCreationTest;
+               return { manifests: [manifest], root: { manifest } };
+             }`,
         }));
       },
     },
   ],
 });
-const { createProgram } = await import(
+const { createProgram, prepareProgramAssets, ProgramCreationError } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].contents).toString("base64")}`
 );
 const nat = primitiveBoundary("nat", "bigint");
@@ -63,21 +69,23 @@ const runtimeWasm = Uint8Array.of(
   5, 3, 1, 0, 1,
   7, 10, 1, 6, 109, 101, 109, 111, 114, 121, 2, 0,
 );
+const encodeSet = (packages) => new TextEncoder().encode(JSON.stringify({
+  format: "lean-vir-ir-package-set", version: 2, packages,
+}));
 
 test("the documented independent contract creates a program through the public loader", async () =>
   fixture(async (s) => {
-    const guide = readFileSync(new URL("../../docs/guides/RESOURCE_LIFETIME.md", import.meta.url), "utf8");
+    const guide = readFileSync(new URL("../../docs/reference/RESOURCE_LIFETIME.md", import.meta.url), "utf8");
     const source = guide.match(/<!-- resource-contract-example -->\s*```js\n([\s\S]*?)\n```/)[1];
     const string = primitiveBoundary("string", "string");
     s.manifest.exports = [{
       entry: "Client.Program.greet", args: [{ name: "name", type: string }],
       result: string, effect: "pure",
     }];
-    s.runtime.interfaceManifest = s.manifest;
     s.creation.resolve(s.runtime);
     const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-    const runExample = new AsyncFunction("createProgram", "runtimeManifestUrl", "programManifestUrl", `${source}\nreturn program;`);
-    const program = await runExample(createProgram, s.options.runtimeManifestUrl, s.options.programManifestUrl);
+    const runExample = new AsyncFunction("createProgram", "runtimeManifestUrl", "programPackUrl", `${source}\nreturn program;`);
+    const program = await runExample(createProgram, s.options.runtimeManifestUrl, s.options.programPackUrl);
     try {
       assert.equal(s.instances, 1);
       assert.ok(s.requests.length > 0, "the example proceeds past signature validation to acquisition");
@@ -97,8 +105,10 @@ test("runtime distribution notices do not require startup retrieval", async () =
     const program = await createProgram(s.options);
     try {
       assert.equal(program.call("Root.run"), 42n);
-      for (const path of ["/runtime/runtime.js", "/runtime/runtime.wasm", "/program/set.json"])
-        assert.ok(s.requests.some((request) => request.path === path));
+      assert.deepEqual(s.requests.map(({ path }) => path).sort(),
+        ["/program.virres", "/runtime/bundle.json", "/runtime/runtime.js", "/runtime/runtime.wasm"]);
+      for (const { cache, credentials, redirect } of s.requests)
+        assert.deepEqual({ cache, credentials, redirect }, { cache: "default", credentials: "omit", redirect: "error" });
       assert.equal(s.requests.some((request) =>
         runtimeNotices.some((name) => request.path === `/runtime/${name}`)), false);
       // The descriptor and distribution still contain every notice.
@@ -116,21 +126,20 @@ test("URL loading snapshots host options and forwards their original values to t
     const hostBindings = { "test.label": () => "user" };
     const defaultHostBindings = null;
     const imports = () => ({});
-    const options = { ...s.options, hostBindings, defaultHostBindings, imports };
+    const options = { ...s.options, hostBindings, defaultHostBindings, requireHostBindings: true, imports };
     s.creation.resolve(s.runtime);
     const pending = createProgram(options);
     options.hostBindings = {};
     options.defaultHostBindings = () => ({});
+    options.requireHostBindings = false;
     options.imports = {};
     const program = await pending;
     try {
       assert.equal(s.factoryOptions.hostBindings, hostBindings);
       assert.equal(s.factoryOptions.defaultHostBindings, null);
       assert.equal(s.factoryOptions.imports, imports);
-      await assert.rejects(
-        s.factoryOptions.fetchBytes(new URL("http://vir.test/unverified")),
-        /outside verified inventory/,
-      );
+      assert.equal(s.factoryOptions.requireHostBindings, true);
+      assert.ok(s.factoryOptions.wasmModule instanceof WebAssembly.Module);
     } finally { program.dispose(); }
     assert.equal(s.disposed, 1);
   }));
@@ -155,7 +164,7 @@ test("URL loading forwards non-enumerable own host options", async () =>
 
 test("URL loading leaves omitted host options absent from the factory configuration", async () =>
   fixture(async (s) => {
-    const inherited = { hostBindings: {}, defaultHostBindings: null, imports: () => ({}) };
+    const inherited = { hostBindings: {}, defaultHostBindings: null, requireHostBindings: true, imports: () => ({}) };
     const options = Object.assign(Object.create(inherited), s.options);
     s.creation.resolve(s.runtime);
     const program = await createProgram(options);
@@ -167,7 +176,7 @@ test("URL loading leaves omitted host options absent from the factory configurat
 
 for (const [field, phase] of [
   ["runtimeManifestUrl", "runtime-manifest"],
-  ["programManifestUrl", "program-manifest"],
+  ["programPackUrl", "program-pack"],
   ["expectedExports", "program-validation"],
 ]) {
   test(`URL loading reports ${phase} when reading ${field} throws`, async () =>
@@ -193,6 +202,312 @@ test("URL host configuration leaves unrelated options rejected before acquisitio
     assert.equal(s.requests.length, 0);
     assert.equal(s.instances, 0);
   }));
+
+test("the verified pack supplies each program member after exactly one SHA-256", async () =>
+  fixture(async (s) => {
+    const members = ["dependency.irpkg", "root.irpkg"].map(path => s.programFiles.get(path));
+    const counts = members.map(() => 0);
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    mock.method(crypto.subtle, "digest", (algorithm, bytes) => {
+      for (const [index, member] of members.entries()) {
+        if (Buffer.compare(bytes, member) === 0) counts[index]++;
+      }
+      return digest(algorithm, bytes);
+    });
+    s.creation.resolve(s.runtime);
+    const program = await createProgram(s.options);
+    try { assert.equal(program.call("Root.run"), 42n); }
+    finally { program.dispose(); }
+    assert.deepEqual(counts, [1, 1]);
+  }));
+
+for (const fault of ["sha256", "byteLength", "missing"]) {
+  test(`a fully verified pack rejects a package-set ${fault} mismatch`, async () =>
+    fixture(async (s) => {
+      const { packages } = JSON.parse(new TextDecoder().decode(s.programFiles.get("set.json")));
+      const descriptor = structuredClone(s.programDescriptor);
+      const files = new Map(s.programFiles);
+      if (fault === "sha256") packages[1].sha256 = "0".repeat(64);
+      if (fault === "byteLength") packages[1].byteLength++;
+      if (fault === "missing") packages[1].path = "absent.irpkg";
+      const bytes = encodeSet(packages);
+      files.set("set.json", bytes);
+      Object.assign(descriptor.files.find(file => file.path === "set.json"),
+        { byteLength: bytes.length, sha256: await sha256Hex(bytes) });
+      s.fetchOverride = (url) => new URL(url).pathname === "/program.virres"
+        ? new Response(packFixture(descriptor, files))
+        : s.respond(url);
+      await assert.rejects(createProgram(s.options), (error) =>
+        error.phase === "program-validation" && /verified inventory/.test(error.cause.message));
+      assert.equal(s.instances, 0);
+    }));
+}
+
+for (const presentLength of [true, false]) {
+  test(`progress reports streamed bytes with ${presentLength ? "known" : "unknown"} length`, async () =>
+    fixture(async (s) => {
+      const firstChunkReported = deferred(), release = deferred();
+      const bytes = new Uint8Array(await s.respond(s.options.programPackUrl).arrayBuffer());
+      const events = [];
+      s.fetchOverride = (url) => {
+        const path = new URL(url).pathname;
+        if (path === "/program.virres") {
+          const stream = new ReadableStream({
+            async start(controller) {
+              controller.enqueue(bytes.subarray(0, 7));
+              await release.promise;
+              controller.enqueue(bytes.subarray(7));
+              controller.close();
+            },
+          });
+          return new Response(stream, {
+            headers: presentLength ? { "content-length": String(bytes.length) } : {},
+          });
+        }
+        const response = s.respond(url);
+        // A body-less platform response uses the arrayBuffer fallback.
+        return path === "/runtime/runtime.js" ? {
+          ok: true, headers: response.headers, arrayBuffer: () => response.arrayBuffer(),
+        } : response;
+      };
+      s.creation.resolve(s.runtime);
+      const pending = createProgram({ ...s.options, onProgress(event) {
+        events.push(event);
+        if (event.phase === "program-pack" && event.loaded === 7) {
+          firstChunkReported.resolve();
+          throw new Error("progress observers may throw");
+        }
+        if (event.phase === "instantiate") return Promise.reject(new Error("asynchronous observer error"));
+      } });
+      await firstChunkReported.promise;
+      release.resolve();
+      const program = await pending;
+      program.dispose();
+      const pack = events.filter(({phase}) => phase === "program-pack");
+      assert.deepEqual(pack.map(({loaded}) => loaded), [0, 7, bytes.length]);
+      assert.ok(pack.every(({total}) => total === (presentLength ? bytes.length : null)));
+      const payload = events.filter(({phase}) => phase === "runtime-payloads");
+      const payloadSize = runtimeWasm.length + s.runtimeFiles.get("runtime.js").length;
+      assert.equal(payload[0].loaded, 0);
+      assert.equal(payload.at(-1).loaded, payloadSize);
+      assert.ok(payload.every(({total, loaded}, index) =>
+        total === payloadSize && (index === 0 || loaded > payload[index - 1].loaded)));
+      assert.deepEqual(events.filter(({loaded}) => loaded === null), [
+        { phase: "program-validation", loaded: null, total: null },
+        { phase: "compile", loaded: null, total: null },
+        { phase: "instantiate", loaded: null, total: null },
+      ]);
+    }));
+}
+
+test("prepared assets reuse validation and compilation across local and cloned-port instances", async () =>
+  fixture(async (s) => {
+    const progress = [];
+    const compile = mock.method(WebAssembly, "compile");
+    const digest = mock.method(crypto.subtle, "digest");
+    const assets = await prepareProgramAssets({ ...s.options, onProgress: (event) => progress.push(event.phase) });
+    assert.ok(Object.isFrozen(assets));
+    assert.equal(s.instances, 0);
+    assert.equal(compile.mock.callCount(), 1);
+    assert.deepEqual(progress.slice(-2), ["program-validation", "compile"]);
+    const numDigests = digest.mock.callCount();
+    const requests = s.requests.length;
+    const modules = [], disposed = [];
+    s.factory = ({ wasmModule }) => ({
+      instantiate() {
+        const i = modules.push(wasmModule) - 1;
+        return {
+          ...s.runtime,
+          dispose() { disposed.push(i); },
+          callEntry() { return BigInt(i + 1); },
+        };
+      },
+    });
+    const handoff = assets.share();
+    const cloned = structuredClone(handoff, { transfer: [handoff] });
+    const first = await createProgram({ prepared: assets });
+    const second = await createProgram({ prepared: cloned });
+    const third = await createProgram({ prepared: assets });
+    try {
+      assert.equal(modules[0], modules[2]);
+      assert.ok(modules[1] instanceof WebAssembly.Module);
+      assert.notEqual(modules[0], modules[1], "the port clones the compiled module object");
+      first.dispose();
+      assert.deepEqual(disposed, [0]);
+      assert.equal(second.call("Root.run"), 2n);
+      assert.equal(third.call("Root.run"), 3n);
+      assert.equal(s.requests.length, requests);
+      assert.equal(digest.mock.callCount(), numDigests);
+      assert.equal(compile.mock.callCount(), 1);
+      await assert.rejects(createProgram({ prepared: cloned }), /program-validation/);
+      await assert.rejects(createProgram({ prepared: { wasmModule: modules[0] } }), TypeError);
+      await assert.rejects(createProgram({ ...s.options, prepared: assets }), TypeError);
+    } finally { first.dispose(); second.dispose(); third.dispose(); }
+    assert.deepEqual(disposed, [0, 1, 2]);
+  }));
+
+test("asset preparation rejects corrupted Wasm before compiling", async () =>
+  fixture(async (s) => {
+    const compile = mock.method(WebAssembly, "compile");
+    const otherWasm = Uint8Array.from(runtimeWasm);
+    otherWasm[12] = 2;
+    assert.ok(WebAssembly.validate(otherWasm));
+    withResponseType(s, "/runtime/runtime.wasm", "application/wasm", otherWasm);
+    await assert.rejects(prepareProgramAssets(s.options), (error) =>
+      error.phase === "integrity" && /integrity mismatch/.test(error.cause.message));
+    assert.equal(compile.mock.callCount(), 0);
+    assert.equal(s.instances, 0);
+  }));
+
+test("an aborted prepared-port wait settles without instantiating", async () =>
+  fixture(async (s) => {
+    const { port1, port2 } = new MessageChannel();
+    const controller = new AbortController();
+    try {
+      const pending = createProgram({ prepared: port1, signal: controller.signal });
+      const reason = new Error("worker no longer needs the program");
+      controller.abort(reason);
+      await assert.rejects(pending, error =>
+        error.name === "AbortError" && error.phase === "program-validation" && error.cause === reason);
+      assert.equal(s.instances, 0);
+    } finally { port1.close(); port2.close(); }
+  }));
+
+for (const timing of ["before creation", "from progress"]) {
+  test(`aborting ${timing} consumes an accepted prepared port`, async () =>
+    fixture(async (s) => {
+      const assets = await prepareProgramAssets(s.options);
+      const port = assets.share();
+      const close = mock.method(port, "close");
+      const controller = new AbortController();
+      const reason = new Error("cancel prepared program");
+      try {
+        if (timing === "before creation") controller.abort(reason);
+        await assert.rejects(createProgram({
+          prepared: port,
+          signal: controller.signal,
+          onProgress: () => controller.abort(reason),
+        }), (error) =>
+          error.name === "AbortError" && error.phase === "program-validation" && error.cause === reason);
+        assert.equal(close.mock.callCount(), 1);
+        await assert.rejects(createProgram({ prepared: port }), (error) =>
+          error.phase === "program-validation" && /port has already been consumed/.test(error.cause.message));
+        assert.equal(close.mock.callCount(), 1);
+        assert.equal(s.instances, 0);
+      } finally {
+        if (close.mock.callCount() === 0) port.close();
+      }
+    }));
+}
+
+test("sharing compacts verified package bytes once and keeps direct URL slices zero-copy", async () =>
+  fixture(async (s) => {
+    const descriptor = structuredClone(s.programDescriptor);
+    const files = new Map(s.programFiles);
+    const report = new Uint8Array(1024 * 1024);
+    files.set("report.txt", report);
+    descriptor.files.push({
+      path: "report.txt", mediaType: "text/plain", byteLength: report.length,
+      sha256: await sha256Hex(report),
+    });
+    const pack = packFixture(descriptor, files);
+    s.fetchOverride = (url) => new URL(url).pathname === "/program.virres"
+      ? new Response(pack) : s.respond(url);
+    const members = ["dependency.irpkg", "root.irpkg"].map(path => files.get(path));
+    const backingSize = (packages) =>
+      [...new Set(packages.map(bytes => bytes.buffer))].reduce((size, buffer) => size + buffer.byteLength, 0);
+    let direct;
+    const install = s.runtime.installIrPackageSetBytes;
+    s.runtime.installIrPackageSetBytes = function (packages, info, root) {
+      direct = packages;
+      install.call(this, packages, info, root);
+    };
+    s.creation.resolve(s.runtime);
+    const program = await createProgram(s.options);
+    program.dispose();
+    assert.equal(backingSize(direct), pack.length);
+    assert.equal(direct[0].buffer, direct[1].buffer);
+
+    const assets = await prepareProgramAssets(s.options);
+    const posts = mock.method(MessagePort.prototype, "postMessage");
+    const ports = [assets.share(), assets.share()];
+    try {
+      const packets = await Promise.all(ports.map(port => new Promise((resolve, reject) => {
+        port.onmessage = ({ data }) => resolve(data);
+        port.onmessageerror = reject;
+      })));
+      const memberSize = members.reduce((size, bytes) => size + bytes.length, 0);
+      for (const { packages } of packets) {
+        assert.deepEqual(packages, members);
+        assert.equal(backingSize(packages), memberSize);
+      }
+      assert.equal(posts.mock.calls[0].arguments[0].packages, posts.mock.calls[1].arguments[0].packages);
+    } finally {
+      for (const port of ports) port.close();
+    }
+  }));
+
+for (const href of ["https://other.test/program.virres", "http://user@vir.test/program.virres",
+  "http://vir.test/program.virres?", "http://vir.test/program.virres#"]) {
+  test(`program URL rejects ${href} before acquisition`, async () => fixture(async s => {
+    await assert.rejects(createProgram({ ...s.options, programPackUrl: new URL(href) }), error =>
+      error.phase === "program-pack" && /same-origin/.test(error.cause.message));
+    assert.equal(s.requests.length, 0);
+  }));
+}
+
+test("the program URL rejects a runtime pack", async () => fixture(async s => {
+  const { descriptor } = await s.respond(s.options.runtimeManifestUrl).json();
+  s.fetchOverride = (url) => new URL(url).pathname === "/program.virres"
+    ? new Response(packFixture(descriptor, s.runtimeFiles))
+    : s.respond(url);
+  await assert.rejects(createProgram(s.options), error =>
+    error.phase === "program-pack" && /incorrect resource bundle kind/.test(error.cause.message));
+  assert.equal(s.instances, 0);
+}));
+
+for (const fault of ["compatibility", "logicalId", "payload digest"]) {
+  test(`program pack rejects ${fault} before instantiation`, async () => fixture(async s => {
+    const { descriptor: runtime } = await s.respond(s.options.runtimeManifestUrl).json();
+    const descriptor = structuredClone(s.programDescriptor);
+    const files = new Map(s.programFiles);
+    if (fault === "compatibility") descriptor.compatibility.virVersion--;
+    if (fault === "logicalId") descriptor.logicalId = runtime.logicalId;
+    if (fault === "payload digest") {
+      const root = Uint8Array.from(files.get("root.irpkg"));
+      root[0] ^= 1;
+      files.set("root.irpkg", root);
+    }
+    const pack = packFixture(descriptor, files);
+    s.fetchOverride = url => new URL(url).pathname === "/program.virres"
+      ? new Response(pack) : s.respond(url);
+    await assert.rejects(createProgram(s.options), error =>
+      fault === "payload digest"
+        ? error.phase === "integrity" && /resource integrity mismatch: root.irpkg/.test(error.cause.message)
+        : error.phase === "compatibility" && /incompatible|logical identities conflict/.test(error.cause.message));
+    assert.equal(s.instances, 0);
+    assert.ok(!s.requests.some(({ path }) => path === "/runtime/runtime.wasm"));
+  }));
+}
+
+for (const source of ["length header", "body stream"]) {
+  test(`program pack bounds the ${source}`, async () => fixture(async s => {
+    let cancelled = false;
+    const chunk = new Uint8Array(8 * 1024 * 1024);
+    const body = new ReadableStream({
+      pull(controller) { controller.enqueue(chunk); },
+      cancel() { cancelled = true; },
+    });
+    const headers = source === "length header"
+      ? { "content-length": String(RESOURCE_PACK_LIMIT + 1) } : {};
+    s.fetchOverride = url => new URL(url).pathname === "/program.virres"
+      ? new Response(body, { headers }) : s.respond(url);
+    await assert.rejects(createProgram(s.options), error =>
+      error.phase === "program-pack" && /length exceeds/.test(error.cause.message));
+    assert.equal(cancelled, true);
+    assert.equal(s.instances, 0);
+  }));
+}
 
 function withResponseType(s, pathname, type, body = undefined) {
   s.fetchOverride = async (url) => {
@@ -298,7 +613,10 @@ async function fixture(body) {
   const inventory = new Map(),
     requests = [];
   const compatibility = { leanRevision: "test-revision", virVersion: VIR_COMPATIBILITY_VERSION };
+  const runtimeFiles = new Map(), programFiles = new Map();
+  let programDescriptor;
   for (const kind of ["runtime", "program"]) {
+    const contents = kind === "runtime" ? runtimeFiles : programFiles;
     const files =
       kind === "runtime"
         ? [
@@ -306,7 +624,10 @@ async function fixture(body) {
             ["runtime.wasm", runtimeWasm, "application/wasm"],
             ...runtimeNotices.map((path) => [path, `notice for ${path}`, "text/plain"]),
           ]
-        : [["set.json", "{}", "application/json"]];
+        : [
+            ["dependency.irpkg", "dependency bytes", "application/octet-stream"],
+            ["root.irpkg", "root bytes", "application/octet-stream"],
+          ];
     const descriptor = {
       schemaVersion: 2,
       logicalId: `test/${kind}`,
@@ -315,7 +636,8 @@ async function fixture(body) {
       files: await Promise.all(
         files.map(async ([path, text, mediaType]) => {
           const bytes = typeof text === "string" ? new TextEncoder().encode(text) : text;
-          inventory.set(`/${kind}/${path}`, { bytes, mediaType });
+          contents.set(path, bytes);
+          if (kind === "runtime") inventory.set(`/runtime/${path}`, { bytes, mediaType });
           return {
             path,
             mediaType,
@@ -332,7 +654,24 @@ async function fixture(body) {
             ]
           : [{ role: "programSet", path: "set.json" }],
     };
-    inventory.set(`/${kind}/bundle.json`, {
+    if (kind === "program") {
+      const bytes = encodeSet(descriptor.files.map((file, index) => ({
+        path: file.path, byteLength: file.byteLength, sha256: file.sha256,
+        module: index === 0 ? "Dependency" : "Root",
+        role: index === 0 ? "dependency" : "root",
+      })));
+      programFiles.set("set.json", bytes);
+      descriptor.files.push({
+        path: "set.json", byteLength: bytes.length, sha256: await sha256Hex(bytes),
+        mediaType: "application/json",
+      });
+      programDescriptor = descriptor;
+      inventory.set("/program.virres", {
+        bytes: packFixture(descriptor, contents), mediaType: "application/octet-stream",
+      });
+      continue;
+    }
+    inventory.set("/runtime/bundle.json", {
       mediaType: "application/json",
       bytes: new TextEncoder().encode(
         JSON.stringify({
@@ -346,6 +685,9 @@ async function fixture(body) {
     creation = deferred();
   const state = {
     requests,
+    runtimeFiles,
+    programFiles,
+    programDescriptor,
     started,
     creation,
     timers,
@@ -362,9 +704,6 @@ async function fixture(body) {
     factory(options) {
       state.factoryOptions = options;
       return {
-        async fetchIrPackageSet() {
-          return { members: [{ bytes: new Uint8Array() }] };
-        },
         async instantiate() {
           state.instances++;
           started.resolve();
@@ -374,16 +713,8 @@ async function fixture(body) {
     },
     runtime: {
       failure: null,
-      installIrPackageSetBytes() {},
-      interfaceManifest: {
-        exports: [
-          structuredClone(entry),
-          { ...entry, entry: "Root.extra" },
-          {
-            ...entry,
-            entry: "Dependency.hidden",
-          },
-        ],
+      installIrPackageSetBytes(_packages, _info, root) {
+        this.interfaceManifest = root.manifest;
       },
       callEntry() {
         state.calls++;
@@ -395,7 +726,7 @@ async function fixture(body) {
     },
     options: {
       runtimeManifestUrl: new URL("http://vir.test/runtime/bundle.json"),
-      programManifestUrl: new URL("http://vir.test/program/bundle.json"),
+      programPackUrl: new URL("http://vir.test/program.virres"),
     },
   };
   globalThis.resourceCreationTest = state;
@@ -406,7 +737,7 @@ async function fixture(body) {
     });
   };
   globalThis.fetch = async (url, options) => {
-    requests.push({ path: new URL(url).pathname, signal: options.signal });
+    requests.push({ path: new URL(url).pathname, ...options });
     if (state.fetchOverride) return state.fetchOverride(url, options);
     return state.respond(url);
   };
@@ -452,7 +783,7 @@ for (const route of ["url", "bytes"]) {
   for (const contract of errorContract) {
     test(`${route} public error contract: ${contract.fault}`, async () => fixture(async s => {
       const runtime = await s.respond("http://vir.test/runtime/bundle.json").json();
-      const program = await s.respond("http://vir.test/program/bundle.json").json();
+      const program = structuredClone(s.programDescriptor);
       let expectedRuntimeContentId = runtime.contentId;
       let wasm = Uint8Array.from(runtimeWasm);
       const primary = new Error("private dependency failure");
@@ -466,10 +797,9 @@ for (const route of ["url", "bytes"]) {
           assert.ok(WebAssembly.validate(wasm), "integrity refusal must not rely on compilation failure");
           break;
         case "profile":
-          for (const envelope of [runtime, program]) {
-            envelope.descriptor.compatibility.virVersion += 1;
-            envelope.contentId = await descriptorContentId(envelope.descriptor);
-          }
+          runtime.descriptor.compatibility.virVersion += 1;
+          runtime.contentId = await descriptorContentId(runtime.descriptor);
+          program.compatibility.virVersion += 1;
           expectedRuntimeContentId = runtime.contentId;
           break;
         case "hash-failure": mock.method(crypto.subtle, "digest", async () => { throw primary; }); break;
@@ -480,10 +810,11 @@ for (const route of ["url", "bytes"]) {
         const path = new URL(url).pathname;
         if (path === "/runtime/runtime.wasm")
           return new Response(wasm, { headers: { "content-type": "application/wasm" } });
-        const envelope = path === "/runtime/bundle.json" ? runtime
-          : path === "/program/bundle.json" ? program : null;
-        return envelope ? new Response(JSON.stringify(envelope), { headers: { "content-type": "application/json" } })
-          : s.respond(url);
+        if (path === "/runtime/bundle.json")
+          return new Response(JSON.stringify(runtime), { headers: { "content-type": "application/json" } });
+        if (path === "/program.virres")
+          return new Response(packFixture(program, s.programFiles), { headers: { "content-type": "application/octet-stream" } });
+        return s.respond(url);
       };
       let providers = 0;
       const pending = route === "url"
@@ -492,7 +823,7 @@ for (const route of ["url", "bytes"]) {
           signal: controller.signal, defaultHostBindings: () => { providers++; return {}; } });
       await assert.rejects(pending, error => {
         const phase = contract.phases?.[route] ?? contract.phase;
-        assert.equal(error.name, contract.name ?? "Error");
+        assert.equal(error.name, contract.name ?? "ProgramCreationError");
         assert.equal(error.phase, phase);
         assert.equal(error.message, `${route === "url" ? "program creation" : "runtime preparation"} failed during ${phase}`);
         assert.ok(error.cause instanceof Error);
@@ -570,7 +901,7 @@ for (const [name, change] of [
   [
     "effect",
     (e) => {
-      e["Root.run"].effect = "io";
+      e["Root.run"].effect = "runtime";
     },
   ],
 ])
@@ -584,7 +915,7 @@ for (const [name, change] of [
       );
       assert.equal(s.instances, 0);
       assert.equal(s.calls, 0);
-      assert.ok(s.requests.some((r) => r.path === "/program/set.json"));
+      assert.ok(s.requests.some((r) => r.path === "/program.virres"));
     }));
 
 test("selected calls keep the program export boundary and disposal checks", async () =>
@@ -614,9 +945,6 @@ test("expected full name and signature snapshot survive caller mutation", async 
     const exports = expected(),
       saved = structuredClone(exports);
     s.manifest.exports[0].args = [{ name: "display parameter", type: nat }];
-    s.runtime.interfaceManifest.exports[0].args = [
-      { name: "other display name", type: nat },
-    ];
     exports["Root.run"].args = [structuredClone(nat)];
     const pending = createProgram({ ...s.options, expectedExports: exports });
     exports["Root.run"].args[0].native.type.tag = "string";
@@ -672,9 +1000,8 @@ test("already aborted request performs no I/O/allocation or listener registratio
 
 for (const path of [
   "/runtime/bundle.json",
-  "/program/bundle.json",
+  "/program.virres",
   "/runtime/runtime.wasm",
-  "/program/set.json",
 ])
   test(`abort while fetching ${path} cancels acquired request and detaches`, async () =>
     fixture(async (s) => {
@@ -705,6 +1032,76 @@ for (const path of [
       assert.equal(listeners.size, 0);
       assert.equal(s.instances, 0);
     }));
+
+for (const [heldPath, phase] of [
+  ["/runtime/bundle.json", "runtime-manifest"],
+  ["/program.virres", "program-pack"],
+]) {
+  test(`abort reports the still-pending ${phase}`, async () => fixture(async s => {
+    const { controller, listeners } = trackedController();
+    const siblingHashed = deferred();
+    const decoder = new TextDecoder();
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    mock.method(crypto.subtle, "digest", async (algorithm, bytes) => {
+      const result = await digest(algorithm, bytes);
+      if (decoder.decode(bytes).startsWith("vir-resource-bundle-v2\n"))
+        siblingHashed.resolve();
+      return result;
+    });
+    s.fetchOverride = (url, { signal }) => new URL(url).pathname === heldPath
+      ? new Promise((_, reject) => signal.addEventListener("abort",
+        () => reject(signal.reason), { once: true }))
+      : s.respond(url);
+    const reason = new Error("cancel remaining fetch");
+    const pending = createProgram({ ...s.options, signal: controller.signal });
+    const rejected = assert.rejects(pending, error =>
+      error.name === "AbortError" && error.phase === phase && error.cause === reason);
+    await siblingHashed.promise;
+    // Let the sibling finish its post-digest manifest or pack validation.
+    await new Promise(resolve => setImmediate(resolve));
+    controller.abort(reason);
+    await rejected;
+    assert.equal(s.instances, 0);
+    assert.equal(listeners.size, 0);
+  }));
+}
+
+for (const [file, cancellation] of [
+  ["dependency.irpkg", "abort"],
+  ["set.json", "timeout"],
+]) {
+  test(`${cancellation} during the ${file} digest starts no further digests`, async () => fixture(async s => {
+    const { controller, listeners } = trackedController();
+    const target = s.programFiles.get(file);
+    const entered = deferred(), release = deferred();
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    let stopped = false, lateDigests = 0;
+    mock.method(crypto.subtle, "digest", async (algorithm, bytes) => {
+      if (stopped) lateDigests++;
+      const result = digest(algorithm, bytes);
+      if (bytes.length === target.length && target.every((byte, index) => byte === bytes[index])) {
+        entered.resolve();
+        await release.promise;
+      }
+      return result;
+    });
+    const reason = new Error("cancel pack digest");
+    const pending = createProgram({ ...s.options, signal: controller.signal });
+    const rejected = assert.rejects(pending, error => error.phase === "integrity" &&
+      (cancellation === "abort"
+        ? error.name === "AbortError" && error.cause === reason
+        : error.name === "TimeoutError" && /resource acquisition timeout/.test(error.cause.message)));
+    await entered.promise;
+    stopped = true;
+    if (cancellation === "abort") controller.abort(reason);
+    else [...s.timers.values()][0].callback();
+    release.resolve();
+    await rejected;
+    assert.equal(lateDigests, 0);
+    assert.equal(s.instances, 0);
+    assert.equal(listeners.size, 0);
+  }));
+}
 
 for (const cleanup of [
   new Error("cleanup"),
@@ -807,6 +1204,7 @@ test("non-cancellation error preserves raw primary cause and secondary cleanup, 
           },
         },
       );
+    s.runtime.installIrPackageSetBytes = () => {};
     s.runtime.interfaceManifest = {
       get exports() {
         throw raw;
@@ -821,7 +1219,7 @@ test("non-cancellation error preserves raw primary cause and secondary cleanup, 
     await assert.rejects(
       createProgram({ ...s.options, signal: controller.signal }),
       (e) =>
-        e.name === "Error" &&
+        e instanceof ProgramCreationError && e.name === "ProgramCreationError" &&
         e.phase === "program-validation" &&
         e.cause === raw &&
         Object.hasOwn(e, "cleanupError") &&
@@ -841,9 +1239,6 @@ for (const order of [
       const disposed = [0, 0];
       let next = 0;
       s.factory = () => ({
-        async fetchIrPackageSet() {
-          return { members: [{ bytes: new Uint8Array() }] };
-        },
         async instantiate() {
           const i = next++;
           starts[i].resolve();
@@ -912,22 +1307,17 @@ test("same arity with wrong argument type rejects at admission", async () =>
     assert.equal(s.instances, 0);
   }));
 
-test("installed interface is checked again and rejected instances are disposed", async () =>
+test("a replacement export list cannot supply the validated root's call slots", async () =>
   fixture(async (s) => {
     s.creation.resolve({
       ...s.runtime,
-      interfaceManifest: {
-        exports: [
-          {
-            ...entry,
-            result: primitiveBoundary("string", "string"),
-          },
-        ],
-      },
+      installIrPackageSetBytes() {},
+      interfaceManifest: structuredClone(s.manifest),
     });
     await assert.rejects(
       createProgram({ ...s.options, expectedExports: expected() }),
-      (error) => error.phase === "program-validation",
+      (error) => error.phase === "program-validation" &&
+        /installed program exports differ/.test(error.cause.message),
     );
     assert.equal(s.instances, 1);
     assert.equal(s.disposed, 1);
@@ -936,7 +1326,8 @@ test("installed interface is checked again and rejected instances are disposed",
 test("abort at the final installed-interface boundary cannot race a successful handoff", async () =>
   fixture(async (s) => {
     const controller = new AbortController();
-    const entries = s.runtime.interfaceManifest.exports;
+    const entries = s.manifest.exports;
+    s.runtime.installIrPackageSetBytes = () => {};
     s.runtime.interfaceManifest = {
       get exports() {
         controller.abort("at handoff");

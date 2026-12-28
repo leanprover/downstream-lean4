@@ -17,7 +17,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplex
 
 In simplicial homotopy theory, in order to prove that the connected components
 of a simplicial set `X` are contractible, it suffices to construct an extra
-degeneracy as it is defined in *Simplicial Homotopy Theory* by Goerss-Jardine p. 190.
+degeneracy as it is defined in _Simplicial Homotopy Theory_ by Goerss-Jardine p. 190.
 It consists of a series of maps `π₀ X → X _⦋0⦌` and `X _⦋n⦌ → X _⦋n+1⦌` which
 behave formally like an extra degeneracy `σ (-1)`. It can be thought as a datum
 associated to the augmented simplicial set `X → π₀ X`.
@@ -27,26 +27,26 @@ simplicial objects in any category.
 
 ## Main definitions
 
-- the structure `ExtraDegeneracy X` for any `X : SimplicialObject.Augmented C`
-- `ExtraDegeneracy.map`: extra degeneracies are preserved by the application of any
+* the structure `ExtraDegeneracy X` for any `X : SimplicialObject.Augmented C`
+* `ExtraDegeneracy.map`: extra degeneracies are preserved by the application of any
   functor `C ⥤ D`
-- `SSet.Augmented.StandardSimplex.extraDegeneracy`: the standard `n`-simplex has
+* `SSet.Augmented.StandardSimplex.extraDegeneracy`: the standard `n`-simplex has
   an extra degeneracy
-- `Arrow.AugmentedCechNerve.extraDegeneracy`: the Čech nerve of a split
+* `Arrow.AugmentedCechNerve.extraDegeneracy`: the Čech nerve of a split
   epimorphism has an extra degeneracy
-- `ExtraDegeneracy.homotopyEquiv`: in the case the category `C` is preadditive,
+* `ExtraDegeneracy.homotopyEquiv`: in the case the category `C` is preadditive,
   if we have an extra degeneracy on `X : SimplicialObject.Augmented C`, then
   the augmentation on the alternating face map complex of `X` is a homotopy
   equivalence.
-- `ExtraDegeneracy.homotopy`: if we have an extra degeneracy `ed` on
+* `ExtraDegeneracy.homotopy`: if we have an extra degeneracy `ed` on
   `X : SimplicialObject.Augmented C` (for any category `C`), then
   the morphism `X.hom ≫ ed.section_` is homotopic to `𝟙 X.left`.
 
 ## References
 
-* [Paul G. Goerss, John F. Jardine, *Simplicial Homotopy Theory*][goerss-jardine-2009]
-* [M. Barr, J. Kennison, J. and R. Robert,
-  *Contractible simplicial objects*][barr-kennison-robert-2019]
+* {cite "goerss-jardine-2009"}[Paul G. Goerss, John F. Jardine, _Simplicial Homotopy Theory_]
+* {cite "barr-kennison-robert-2019"}[M. Barr, J. Kennison, J. and R. Robert,
+  _Contractible simplicial objects_]
 -/
 
 set_option backward.defeqAttrib.useBackward true
@@ -187,7 +187,7 @@ def homotopy : SimplicialObject.Homotopy (X.hom ≫ ed.section_) (𝟙 X.left) w
     generalize hk : j.rev = k
     obtain ⟨l, hl⟩ : ∃ l, i.val = j + 1 + l := by
       rw [Fin.castSucc_lt_iff_succ_le, Fin.le_def] at hij
-      obtain ⟨l, hl⟩ := Nat.le.dest hij
+      obtain ⟨l, hl⟩ := Nat.exists_add_eq_of_le hij
       exact ⟨l, by grind⟩
     have := ed.s_comp_δ k ⟨l + 1, by grind⟩
     dsimp at this ⊢
@@ -212,7 +212,7 @@ def homotopy : SimplicialObject.Homotopy (X.hom ≫ ed.section_) (𝟙 X.left) w
     rw [X.left.σ_δ₀Iter_assoc _ _ (by grind), X.left.σ₀Iter_σ _ _ (by grind)]
   h_comp_σ_succ_of_lt {n} i j hij := by
     generalize hk : j.rev = k
-    obtain ⟨l, hl⟩ := Nat.le.dest (Fin.le_def.1 hij)
+    obtain ⟨l, hl⟩ := Nat.exists_add_eq_of_le (Fin.le_def.1 hij)
     dsimp
     rw [h_eq_assoc _ _ k, h_eq _ _ (k + 1),
       X.left.σ_δ₀Iter'_assoc _ _ ⟨l, by grind⟩
@@ -258,7 +258,7 @@ def shift {n : ℕ} {Δ : SimplexCategory} (f : ⦋n⦌ ⟶ Δ) : ⦋n + 1⦌ �
       monotone' := fun i₁ i₂ hi => by
         by_cases h₁ : i₁ = 0
         · subst h₁
-          simp only [shiftFun_zero, Fin.zero_le]
+          simp
         · have h₂ : i₂ ≠ 0 := by
             rintro rfl
             exact h₁ (le_antisymm hi (Fin.zero_le _))

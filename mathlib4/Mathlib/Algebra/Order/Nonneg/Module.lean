@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Algebra.Order.Nonneg.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Modules over nonnegative elements
 
@@ -36,8 +33,12 @@ section SMul
 
 variable [SMul R S]
 
-instance instSMul : SMul R≥0 S where
-  smul c x := c.val • x
+/-- This instance creates a diamond for the `ℚ≥0`-action on a division ring `K`
+when `K` is a free variable, therefore we make it have low priority. A better long term solution
+would be to remove the `nnqsmul` field from `DivisionRing` and to have the forgetful instance
+`DivisionRing → DivisionSemiring` define `nnqsmul` in terms of `qsmul`, as this instance does. -/
+instance (priority := 100) instSMul : SMul R≥0 S where
+  sMul c x := c.val • x
 
 @[simp, norm_cast]
 lemma coe_smul (a : R≥0) (x : S) : (a : R) • x = a • x :=
@@ -53,7 +54,7 @@ section IsScalarTower
 
 variable [IsOrderedRing R] [SMul R S] [SMul R M] [SMul S M] [IsScalarTower R S M]
 
-instance instIsScalarTower : IsScalarTower R≥0 S M :=
+instance (priority := 100) instIsScalarTower : IsScalarTower R≥0 S M :=
   SMul.comp.isScalarTower ↑Nonneg.coeRingHom
 
 end IsScalarTower
@@ -62,7 +63,7 @@ section SMulWithZero
 
 variable [Zero S] [SMulWithZero R S]
 
-instance instSMulWithZero : SMulWithZero R≥0 S where
+instance (priority := 100) instSMulWithZero : SMulWithZero R≥0 S where
   smul_zero _ := smul_zero _
   zero_smul _ := zero_smul _ _
 
@@ -89,8 +90,8 @@ section Module
 variable [IsOrderedRing R] [AddCommMonoid M] [Module R M]
 
 /-- A module over an ordered semiring is also a module over just the non-negative scalars. -/
-instance instModule : Module R≥0 M where
-  smul := instSMul.smul
+instance (priority := 100) instModule : Module R≥0 M where
+  sMul := instSMul.sMul
   __ := Module.compHom M coeRingHom
 
 end Module

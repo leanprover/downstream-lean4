@@ -5,16 +5,12 @@ Authors: Junyan Xu
 -/
 module
 
-public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Star.StarRingHom
 public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.Order.DirectedInverseSystem
 
 import Mathlib.Tactic.SuppressCompilation
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Direct limit of algebraic structures
@@ -174,7 +170,7 @@ variable [∀ i, SMul R (G i)] [SMul R C]
 variable [∀ i j h, MulActionHomClass (T h) R (G i) (G j)] [∀ i, MulActionHomClass (H i) R (G i) C]
 
 @[to_additive] instance : SMul R (DirectLimit G f) where
-  smul r := map _ _ (fun _ ↦ (r • ·)) fun _ _ _ ↦ map_smul _ r
+  sMul r := map _ _ (fun _ ↦ (r • ·)) fun _ _ _ ↦ map_smul _ r
 
 @[to_additive] theorem smul_def (i x) (r : R) : r • ⟦⟨i, x⟩⟧ = (⟦⟨i, r • x⟩⟧ : DirectLimit G f) :=
   rfl

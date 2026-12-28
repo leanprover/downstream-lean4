@@ -86,7 +86,7 @@ end AddCommGroup
 variable (R) in
 /-- An `AddCommMonoid` that is a `Module` over a `Ring` carries a natural `AddCommGroup`
 structure.
-See note [reducible non-instances]. -/
+See {library_note}`reducible non-instances`. -/
 abbrev Module.addCommMonoidToAddCommGroup
     [Ring R] [AddCommMonoid M] [Module R M] : AddCommGroup M where
   neg := fun a => (-1 : R) • a
@@ -95,8 +95,8 @@ abbrev Module.addCommMonoidToAddCommGroup
       nth_rw 2 [← one_smul R a]
       rw [← add_smul, neg_add_cancel, zero_smul]
   zsmul z a := (z : R) • a
-  zsmul_zero' a := by simp_rw [HSMul.hSMul, SMul.smul, Int.cast_zero]; exact zero_smul R a
-  zsmul_succ' z a := by simp_rw [HSMul.hSMul, SMul.smul]; simp [add_comm, add_smul]
+  zsmul_zero' a := by simp_rw [HSMul.hSMul, SMul.sMul, Int.cast_zero]; exact zero_smul R a
+  zsmul_succ' z a := by simp_rw [HSMul.hSMul, SMul.sMul]; simp [add_comm, add_smul]
   zsmul_neg' z a := by
     change (Int.negSucc z : R) • a = -1 • ((z.succ : ℤ) : R) • a
     simp [← smul_assoc]
@@ -125,7 +125,7 @@ end
 /-- Convert back any exotic `ℕ`-smul to the canonical instance. This should not be needed since in
 mathlib all `AddCommMonoid`s should normally have exactly one `ℕ`-module structure by design.
 -/
-theorem nat_smul_eq_nsmul (h : Module ℕ M) (n : ℕ) (x : M) : h.smul n x = n • x :=
+theorem nat_smul_eq_nsmul (h : Module ℕ M) (n : ℕ) (x : M) : h.sMul n x = n • x :=
   Nat.cast_smul_eq_nsmul ..
 
 /-- All `ℕ`-module structures are equal. Not an instance since in mathlib all `AddCommMonoid`
@@ -133,7 +133,7 @@ should normally have exactly one `ℕ`-module structure by design. -/
 @[instance_reducible]
 def AddCommMonoid.uniqueNatModule : Unique (Module ℕ M) where
   default := inferInstance
-  uniq P := (Module.ext' P _) fun n => by convert nat_smul_eq_nsmul P n
+  uniq P := (Module.ext' P _) fun n => nat_smul_eq_nsmul P n
 
 /-- All `ℕ`-module structures are equal. See also `AddCommMonoid.uniqueNatModule`. -/
 instance AddCommMonoid.subsingletonNatModule : Subsingleton (Module ℕ M) :=
@@ -177,7 +177,7 @@ end
 
 /-- Convert back any exotic `ℤ`-smul to the canonical instance. This should not be needed since in
 mathlib all `AddCommGroup`s should normally have exactly one `ℤ`-module structure by design. -/
-theorem int_smul_eq_zsmul (h : Module ℤ M) (n : ℤ) (x : M) : h.smul n x = n • x :=
+theorem int_smul_eq_zsmul (h : Module ℤ M) (n : ℤ) (x : M) : h.sMul n x = n • x :=
   Int.cast_smul_eq_zsmul ..
 
 /-- All `ℤ`-module structures are equal. Not an instance since in mathlib all `AddCommGroup`
@@ -185,7 +185,7 @@ should normally have exactly one `ℤ`-module structure by design. -/
 @[instance_reducible]
 def AddCommGroup.uniqueIntModule : Unique (Module ℤ M) where
   default := inferInstance
-  uniq P := (Module.ext' P _) fun n => by convert int_smul_eq_zsmul P n
+  uniq P := (Module.ext' P _) fun n => int_smul_eq_zsmul P n
 
 end AddCommGroup
 

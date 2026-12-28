@@ -93,7 +93,8 @@ lemma toSetoid_inj {S T : DiscreteQuotient X} : S.toSetoid = T.toSetoid ↔ S = 
 
 /-- Construct a discrete quotient from a clopen set. -/
 def ofIsClopen {A : Set X} (h : IsClopen A) : DiscreteQuotient X where
-  toSetoid := ⟨fun x y => x ∈ A ↔ y ∈ A, fun _ => Iff.rfl, Iff.symm, Iff.trans⟩
+  toSetoid := ⟨fun x y => x ∈ A ↔ y ∈ A,
+    { refl := fun _ => Iff.rfl, symm := Iff.symm, trans := Iff.trans }⟩
   isOpen_setOfPred_rel x := by by_cases hx : x ∈ A <;> simp [hx, h.1, h.2, ← compl_ofPred]
 
 theorem refl : ∀ x, S.toSetoid x x := S.refl'

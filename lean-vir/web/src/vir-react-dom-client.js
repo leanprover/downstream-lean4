@@ -4,4 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-export { createRoot } from "react-dom/client";
+import * as ReactDOMClient from "react-dom/client";
+
+export const createRoot = ReactDOMClient.createRoot;
+export const hydrateRoot = ReactDOMClient.hydrateRoot;

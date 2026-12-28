@@ -37,7 +37,7 @@ static bool find_required_section(
 }
 
 static bool supported_section_kind(uint32_t kind) {
-    return kind >= package_section_declarations && kind <= package_section_interface_manifest;
+    return kind >= package_section_declarations && kind <= package_section_names;
 }
 
 static bool validate_section_layout(
@@ -75,6 +75,8 @@ char const * package_section_label(uint32_t kind) {
     case package_section_host_imports: return "host imports";
     case package_section_export_summaries: return "export summaries";
     case package_section_interface_manifest: return "interface manifest";
+    case package_section_strings: return "strings";
+    case package_section_names: return "names";
     default: return "unknown";
     }
 }
@@ -119,7 +121,9 @@ bool read_package_section_directory(
         find_required_section(out.sections, package_section_init_globals, out.init_globals, error) &&
         find_required_section(out.sections, package_section_host_imports, out.host_imports, error) &&
         find_required_section(out.sections, package_section_export_summaries, out.export_summaries, error) &&
-        find_required_section(out.sections, package_section_interface_manifest, out.interface_manifest, error);
+        find_required_section(out.sections, package_section_interface_manifest, out.interface_manifest, error) &&
+        find_required_section(out.sections, package_section_strings, out.strings, error) &&
+        find_required_section(out.sections, package_section_names, out.names, error);
 }
 
 } // namespace lean::vir

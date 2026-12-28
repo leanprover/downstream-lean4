@@ -104,10 +104,12 @@ variable [MulZeroOneClass M₀]
 theorem eq_zero_of_zero_eq_one (h : (0 : M₀) = 1) (a : M₀) : a = 0 := by
   rw [← mul_one a, ← h, mul_zero]
 
-/-- In a monoid with zero, if zero equals one, then zero is the unique element.
+/--
+In a monoid with zero, if zero equals one, then zero is the unique element.
 
 Somewhat arbitrarily, we define the default element to be `0`.
-All other elements will be provably equal to it, but not necessarily definitionally equal. -/
+All other elements will be provably equal to it, but not necessarily definitionally equal.
+-/
 @[instance_reducible]
 def uniqueOfZeroEqOne (h : (0 : M₀) = 1) : Unique M₀ where
   default := 0
@@ -145,11 +147,13 @@ section Nilpotent
 
 variable {R S : Type*} {x : R}
 
-/-- An element is said to be nilpotent if some natural-number-power of it equals zero.
+/--
+An element is said to be nilpotent if some natural-number-power of it equals zero.
 
 Note that we require only the bare minimum assumptions for the definition to make sense. Even
 `MonoidWithZero` is too strong since nilpotency is important in the study of rings that are only
-power-associative. -/
+power-associative.
+-/
 def IsNilpotent [Zero R] [Pow R ℕ] (x : R) : Prop :=
   ∃ n : ℕ, x ^ n = 0
 
@@ -227,8 +231,8 @@ lemma zero_pow_eq_one₀ [Nontrivial M₀] : (0 : M₀) ^ n = 1 ↔ n = 0 := by
   rw [zero_pow_eq, one_ne_zero.ite_eq_left_iff]
 
 lemma pow_eq_zero_of_le : ∀ {m n}, m ≤ n → a ^ m = 0 → a ^ n = 0
-  | _, _, Nat.le.refl, ha => ha
-  | _, _, Nat.le.step hmn, ha => by rw [pow_succ, pow_eq_zero_of_le hmn ha, zero_mul]
+  | _, _, Nat.LE.refl, ha => ha
+  | _, _, Nat.LE.step hmn, ha => by rw [pow_succ, pow_eq_zero_of_le hmn ha, zero_mul]
 
 lemma ne_zero_pow (hn : n ≠ 0) (ha : a ^ n ≠ 0) : a ≠ 0 := by rintro rfl; exact ha <| zero_pow hn
 

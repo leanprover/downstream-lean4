@@ -16,10 +16,19 @@ const SDK_PAYLOADS = [
   ["js/vir-host-bindings.js", "web/src/vir-host-bindings.js"],
   ["js/vir-react-host-bindings.js", "web/src/vir-react-host-bindings.js"],
   ["js/vir-react-dom-client.js", "web/src/vir-react-dom-client.js"],
+  // Type declarations for strict TypeScript hosts. They need no installed types.
+  ["js/vir-runtime.d.ts", "web/src/vir-runtime.d.ts"],
+  ["js/vir-runtime-node.d.ts", "web/src/vir-runtime-node.d.ts"],
+  ["js/vir-host-bindings.d.ts", "web/src/vir-host-bindings.d.ts"],
+  ["js/vir-react-host-bindings.d.ts", "web/src/vir-react-host-bindings.d.ts"],
+  ["js/native-value-interfaces.d.ts", "web/src/native-value-interfaces.d.ts"],
+  // Describes a resource bundle's runtime.js, which this archive does not ship.
+  ["js/resource-program.d.ts", "web/src/resource-program.d.ts"],
   ["js/host-boundary.js", "web/src/host-boundary.js"],
   ["js/runtime/call-timing.js", "web/src/runtime/call-timing.js"],
   ["js/runtime/cleanup.js", "web/src/runtime/cleanup.js"],
   ["js/runtime/core.js", "web/src/runtime/core.js"],
+  ["js/runtime/errors.js", "web/src/runtime/errors.js"],
   ["js/runtime/factory.js", "web/src/runtime/factory.js"],
   ["js/runtime/factory-core.js", "web/src/runtime/factory-core.js"],
   ["js/resources/owned-program.js", "web/src/resources/owned-program.js"],
@@ -28,7 +37,6 @@ const SDK_PAYLOADS = [
   ["js/resources/compatibility.js", "web/src/resources/compatibility.js"],
   ["js/resources/program-exports.js", "web/src/resources/program-exports.js"],
   ["js/runtime/versions.js", "web/src/runtime/versions.js"],
-  ["js/runtime/managed-core.js", "web/src/runtime/managed-core.js"],
   ["js/runtime/object-core.js", "web/src/runtime/object-core.js"],
   ["js/runtime/primitive-values.js", "web/src/runtime/primitive-values.js"],
   [
@@ -39,6 +47,7 @@ const SDK_PAYLOADS = [
   ["js/runtime/js-value-support.js", "web/src/runtime/js-value-support.js"],
   ["js/runtime/package-contract.js", "web/src/runtime/package-contract.js"],
   ["js/runtime/object-values.js", "web/src/runtime/object-values.js"],
+  ["js/runtime/expr-values.js", "web/src/runtime/expr-values.js"],
   ["js/runtime/native-value-codecs.js", "web/src/runtime/native-value-codecs.js"],
   ["js/runtime/constructor-scratch.js", "web/src/runtime/constructor-scratch.js"],
   ["js/runtime/vir-codec.js", "web/src/runtime/vir-codec.js"],
@@ -57,6 +66,10 @@ const SDK_PAYLOADS = [
     "web/src/host/vir-active-host-bindings.js",
   ],
   ["js/host/vir-dom-host-bindings.js", "web/src/host/vir-dom-host-bindings.js"],
+  [
+    "js/host/generated/browser-forwards.js",
+    "web/src/host/generated/browser-forwards.js",
+  ],
   ["js/host/vir-common-host-bindings.js", "web/src/host/vir-common-host-bindings.js"],
   [
     "js/host/vir-infoview-host-bindings.js",
@@ -71,7 +84,9 @@ const SDK_PAYLOADS = [
     "web/src/host/vir-js-collection-bindings.js",
   ],
   ["js/host/vir-js-value-bindings.js", "web/src/host/vir-js-value-bindings.js"],
+  ["js/react/vir-committed-effect.js", "web/src/react/vir-committed-effect.js"],
   ["js/react/vir-react-root.js", "web/src/react/vir-react-root.js"],
+  ["js/react/vir-error-boundary.js", "web/src/react/vir-error-boundary.js"],
 ];
 
 const SDK_METADATA_ENTRIES = [
@@ -92,7 +107,7 @@ export function sdkPayloads(repositoryRoot, env = process.env) {
 }
 
 export const SDK_JS_MODULES = SDK_PAYLOADS.map(([dest]) => dest)
-  .filter((dest) => dest.startsWith("js/"))
+  .filter((dest) => dest.startsWith("js/") && dest.endsWith(".js"))
   .map((dest) => dest.slice("js/".length));
 
 export function sdkArchiveEntries(root = "lean-vir-sdk") {

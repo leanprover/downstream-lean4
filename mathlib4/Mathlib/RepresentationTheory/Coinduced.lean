@@ -12,14 +12,14 @@ public import Mathlib.RepresentationTheory.Rep.Res
 # Coinduced representations
 
 Given a commutative ring `k`, a monoid homomorphism `φ : G →* H`, and a `k`-linear
-`G`-representation `A`, this file introduces the coinduced representation $Coind_G^H(A)$ of `A` as
+`G`-representation `A`, this file introduces the coinduced representation $`Coind_G^H(A)` of `A` as
 an `H`-representation.
 
 By `coind φ A` we mean the submodule of functions `H → A` such that for all `g : G`, `h : H`,
 `f (φ g * h) = ρ g (f h)`. We define a representation of `H` on this submodule by sending `h : H`
 and `f : coind φ A` to the function `H → A` sending `h₁` to `f (h₁ * h)`.
 
-Alternatively, we could define $Coind_G^H(A)$ as the morphisms $Hom(k[H], A)$ in the category
+Alternatively, we could define $`Coind_G^H(A)` as the morphisms `Hom(k[H], A)` in the category
 `Rep k G`, which we equip with the `H`-representation sending `h : H` and `f : k[H] ⟶ A` to the
 representation morphism sending `r · h₁` to `r • f (h₁ * h)`. We include this definition as
 `coind' φ A` and prove the two representations are isomorphic.
@@ -295,7 +295,7 @@ def resCoindHomEquiv (B : Rep.{max w t} k H) (A : Rep.{max w t} k G) :
   left_inv x := by ext; simp
   right_inv z := by ext; simp [resCoindToHom, hom_comm_apply z]
 
-#adaptation_note /-- After https://github.com/leanprover/lean4/pull/12179
+#adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/12179`
 the simpNF linter complains about `@[simps! counit_app_hom_hom unit_app_hom_hom]`,
 but removing it seems to be harmless. -/
 variable (k) in

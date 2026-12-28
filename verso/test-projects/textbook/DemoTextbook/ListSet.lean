@@ -64,8 +64,8 @@ theorem SameContents.trans :
 {name}`SameContents` and {lean}`List α` form a setoid.
 -/
 def SameContents.setoid : Setoid (List α) where
-  r := SameContents
-  iseqv := ⟨SameContents.refl, SameContents.symm, SameContents.trans⟩
+  Rel := SameContents
+  equiv := { refl := SameContents.refl, symm := SameContents.symm, trans := SameContents.trans }
 
 /-!
 # List Operators and {name}`SameContents`

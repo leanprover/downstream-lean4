@@ -58,7 +58,7 @@ async function run() {
     const [wasmBytes, irPackage] = await Promise.all(["/runtime.wasm", "/rpc.irpkg"].map(async path =>
       new Uint8Array(await (await fetch(path)).arrayBuffer())));
     runtime = await createVirRuntime({ wasmBytes, irPackageSet: [irPackage],
-      hostBindings: createBrowserHostBindings({
+      defaultHostBindings: () => createBrowserHostBindings({
         reactHostBindings: createBrowserReactHostBindings,
         infoviewEditorContext: EditorContext,
         infoviewStripTags: TaggedText_stripTags,

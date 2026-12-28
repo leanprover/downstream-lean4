@@ -32,12 +32,19 @@ static void cleanup_object_args(uint32_t argc, object ** args) {
 // like the other object operations, trusts that object/type provenance; it does
 // not accept arbitrary integers as validated native handles.
 extern "C" object * vir_closure_apply_objects(
-    object * fn, uint8_t is_io, object ** argv, uint32_t argc) {
+    object * fn, uint32_t effect_tag, object ** argv, uint32_t argc) {
     g_closure_call_error.clear();
     if (argv == nullptr && argc != 0) {
         g_closure_call_error = "closure object argv pointer is null";
         return nullptr;
     }
+    if (!vir::valid_call_effect(effect_tag)) {
+        cleanup_object_args(argc, argv);
+        g_closure_call_error = "invalid closure call effect";
+        return nullptr;
+    }
+    auto const effect = static_cast<vir::call_effect>(effect_tag);
+    bool const is_io = effect != vir::call_effect::pure;
     if (fn == nullptr) {
         cleanup_object_args(argc, argv);
         g_closure_call_error = "closure object is null";
@@ -57,18 +64,15 @@ extern "C" object * vir_closure_apply_objects(
     lean_inc(fn);
     object * result = vir::apply_package_closure(fn, static_cast<unsigned>(args.size()), args.data());
     if (result == nullptr) {
-        g_closure_call_error = vir::package_interpreter_entry_error();
+        std::string err = vir::package_interpreter_entry_error();
+        g_closure_call_error = err.empty() ? "closure call failed" : std::move(err);
         return nullptr;
     }
     if (is_io) {
         if (!lean_io_result_is_ok(result)) {
-            std::string detail = vir::io_result_error_message(result);
+            std::string detail = vir::io_result_error_message(result, effect);
             lean_dec(result);
-            g_closure_call_error = "IO callback failed";
-            if (!detail.empty()) {
-                g_closure_call_error += ": ";
-                g_closure_call_error += detail;
-            }
+            g_closure_call_error = std::move(detail);
             return nullptr;
         }
         result = lean_io_result_take_value(result);

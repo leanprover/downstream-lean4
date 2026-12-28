@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The associated sheaf of a presheaf of modules
 
@@ -296,7 +293,7 @@ variable (X)
 presheaf of abelian groups of a presheaf of modules. -/
 @[instance_reducible]
 noncomputable def module : Module (R.obj.obj X) (A.obj.obj X) where
-  smul r m := smul α φ r m
+  sMul r m := smul α φ r m
   one_smul := Sheafify.one_smul α φ
   zero_smul := Sheafify.zero_smul α φ
   smul_zero := Sheafify.smul_zero α φ

@@ -25,7 +25,7 @@ conditions, see the file `Mathlib/Topology/Separation/Hausdorff.lean`.
   `hasSeparatingCovers_iff_separatedNhds` to witness when two `Set`s have `SeparatedNhds`.
 * `T0Space`: A T₀/Kolmogorov space is a space where, for every two points `x ≠ y`,
   there is an open set that contains one, but not the other.
-* `R0Space`: An R₀ space (sometimes called a *symmetric space*) is a topological space
+* `R0Space`: An R₀ space (sometimes called a _symmetric space_) is a topological space
   such that the `Specializes` relation is symmetric.
 * `T1Space`: A T₁/Fréchet space is a space where every singleton set is closed.
   This is equivalent to, for every pair `x ≠ y`, there existing an open set containing `x`
@@ -53,8 +53,8 @@ occasionally the literature swaps definitions for e.g. T₃ and regular.
 
 ## References
 
-* <https://en.wikipedia.org/wiki/Separation_axiom>
-* [Willard's *General Topology*][zbMATH02107988]
+* {url}`https://en.wikipedia.org/wiki/Separation_axiom`
+* {cite "willard2004"}[S. Willard, _General Topology_]
 -/
 
 @[expose] public section
@@ -70,7 +70,7 @@ section Separation
 /-- A T₀ space, also known as a Kolmogorov space, is a topological space such that for every pair
 `x ≠ y`, there is an open set containing one but not the other. We formulate the definition in terms
 of the `Inseparable` relation. -/
-@[stacks 004X "(2)"]
+@[stacks 004X "(2)", pibase topology P000001]
 class T0Space (X : Type u) [TopologicalSpace X] : Prop where
   /-- Two inseparable points in a T₀ space are equal. -/
   t0 : ∀ ⦃x y : X⦄, Inseparable x y → x = y
@@ -171,7 +171,7 @@ theorem IsClosed.exists_closed_singleton [T0Space X] [CompactSpace X] {S : Set X
     (hS : IsClosed S) (hne : S.Nonempty) : ∃ x : X, x ∈ S ∧ IsClosed ({x} : Set X) := by
   obtain ⟨V, Vsub, Vne, Vcls, hV⟩ := hS.exists_minimal_nonempty_closed_subset hne
   rcases minimal_nonempty_closed_eq_singleton Vcls Vne hV with ⟨x, rfl⟩
-  exact ⟨x, Vsub (mem_singleton x), Vcls⟩
+  exact ⟨x, Vsub (mem_singleton_self x), Vcls⟩
 
 theorem minimal_nonempty_open_subsingleton [T0Space X] {s : Set X} (hs : IsOpen s)
     (hmin : ∀ t, t ⊆ s → t.Nonempty → IsOpen t → t = s) : s.Subsingleton := by
@@ -271,11 +271,13 @@ theorem nontrivial_iff_nontrivialTopology [T0Space X] : Nontrivial X ↔ Nontriv
   rw [← not_subsingleton_iff_nontrivial, ← not_indiscrete_iff, not_iff_not]
   exact subsingleton_iff_indiscreteTopology
 
-/-- A topological space is called an R₀ space, if `Specializes` relation is symmetric.
+/--
+A topological space is called an R₀ space, if `Specializes` relation is symmetric.
 
 In other words, given two points `x y : X`,
-if every neighborhood of `y` contains `x`, then every neighborhood of `x` contains `y`. -/
-@[mk_iff]
+if every neighborhood of `y` contains `x`, then every neighborhood of `x` contains `y`.
+-/
+@[mk_iff, pibase topology P000135]
 class R0Space (X : Type u) [TopologicalSpace X] : Prop where
   /-- In an R₀ space, the `Specializes` relation is symmetric. -/
   specializes_symm : Std.Symm (Specializes : X → X → Prop)
@@ -293,7 +295,7 @@ variable [R0Space X] {x y : X}
 
 /-- In an R₀ space, the `Specializes` relation is symmetric, dot notation version. -/
 theorem Specializes.symm (h : x ⤳ y) : y ⤳ x :=
-  specializes_symm.symm x y h
+  specializes_symm.symm h
 
 /-- In an R₀ space, the `Specializes` relation is symmetric, `Iff` version. -/
 theorem specializes_comm : x ⤳ y ↔ y ⤳ x := ⟨Specializes.symm, Specializes.symm⟩
@@ -310,17 +312,18 @@ alias ⟨Specializes.inseparable, _⟩ := specializes_iff_inseparable
 
 theorem Topology.IsInducing.r0Space [TopologicalSpace Y] {f : Y → X} (hf : IsInducing f) :
     R0Space Y where
-  specializes_symm.symm a b := by
-    simpa only [← hf.specializes_iff] using Specializes.symm
+  specializes_symm.symm {x y} h := by
+    rw [← hf.specializes_iff] at h ⊢
+    exact h.symm
 
 instance {p : X → Prop} : R0Space {x // p x} := IsInducing.subtypeVal.r0Space
 
 instance [TopologicalSpace Y] [R0Space Y] : R0Space (X × Y) where
-  specializes_symm.symm _ _ h := h.fst.symm.prod h.snd.symm
+  specializes_symm.symm h := h.fst.symm.prod h.snd.symm
 
 instance {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)] [∀ i, R0Space (X i)] :
     R0Space (∀ i, X i) where
-  specializes_symm.symm _ _ h := specializes_pi.2 fun i ↦ (specializes_pi.1 h i).symm
+  specializes_symm.symm h := specializes_pi.2 fun i ↦ (specializes_pi.1 h i).symm
 
 lemma R0Space.closure_singleton (x : X) : closure {x} = (𝓝 x).ker := by
   ext; simp [ker_nhds_eq_specializes, ← specializes_iff_mem_closure, specializes_comm]
@@ -360,6 +363,7 @@ end R0Space
 /-- A T₁ space, also known as a Fréchet space, is a topological space
   where every singleton set is closed. Equivalently, for every pair
   `x ≠ y`, there is an open set containing `x` and not `y`. -/
+@[pibase topology P000002]
 class T1Space (X : Type u) [TopologicalSpace X] : Prop where
   /-- A singleton in a T₁ space is a closed set. -/
   t1 : ∀ x, IsClosed ({x} : Set X)
@@ -469,7 +473,7 @@ theorem t1Space_tfae (X : Type u) [TopologicalSpace X] :
     simp only [← closure_subset_iff_isClosed, specializes_iff_mem_closure, subset_def,
       mem_singleton_iff, eq_comm]
   tfae_have 10 ↔ 11 :=
-    ⟨fun h => ⟨⟨fun _ _ h₂ => h h₂.specializes⟩, ⟨⟨fun _ _ h₂ => specializes_of_eq (h h₂).symm⟩⟩⟩,
+    ⟨fun h => ⟨⟨fun _ _ h₂ => h h₂.specializes⟩, ⟨⟨fun h₂ => specializes_of_eq (h h₂).symm⟩⟩⟩,
       fun ⟨_, _⟩ _ _ h => (h.antisymm h.symm).eq⟩
   tfae_finish
 
@@ -631,7 +635,7 @@ theorem nhdsWithin_insert_of_ne [T1Space X] {x y : X} {s : Set X} (hxy : x ≠ y
   refine le_antisymm (Filter.le_def.2 fun t ht => ?_) (nhdsWithin_mono x <| subset_insert y s)
   obtain ⟨o, ho, hxo, host⟩ := mem_nhdsWithin.mp ht
   refine mem_nhdsWithin.mpr ⟨o \ {y}, ho.sdiff isClosed_singleton, ⟨hxo, hxy⟩, ?_⟩
-  rw [inter_insert_of_notMem <| notMem_sdiff_of_mem (mem_singleton y)]
+  rw [inter_insert_of_notMem <| notMem_sdiff_of_mem (mem_singleton_self y)]
   exact (inter_subset_inter sdiff_subset Subset.rfl).trans host
 
 /-- If `t` is a subset of `s`, except for one point,
@@ -814,7 +818,7 @@ theorem ContinuousWithinAt.eqOn_const_closure [TopologicalSpace Y] [T1Space Y]
   apply ContinuousWithinAt.eq_const_of_mem_closure (h x hx) hx ht
 
 /-- To prove a function to a `T1Space` is continuous at some point `x`, it suffices to prove that
-`f` admits *some* limit at `x`. -/
+`f` admits _some_ limit at `x`. -/
 theorem continuousAt_of_tendsto_nhds [TopologicalSpace Y] [T1Space Y] {f : X → Y} {x : X} {y : Y}
     (h : Tendsto f (𝓝 x) (𝓝 y)) : ContinuousAt f x := by
   rwa [ContinuousAt, eq_of_tendsto_nhds h]
@@ -860,7 +864,7 @@ theorem Set.Finite.continuousOn [T1Space X] [TopologicalSpace Y] {s : Set X} (hs
 
 theorem SeparationQuotient.t1Space_iff : T1Space (SeparationQuotient X) ↔ R0Space X := by
   rw [r0Space_iff, ((t1Space_tfae (SeparationQuotient X)).out 1 10 :)]
-  refine ⟨fun h ↦ ⟨fun x y xspecy ↦ ?_⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨fun {x y} xspecy ↦ ?_⟩, ?_⟩
   · rw [← IsInducing.specializes_iff isInducing_mk, h xspecy] at *
   · -- TODO is there are better way to do this,
     -- so the case split produces `SeparationQuotient.mk` directly, rather than `Quot.mk`?
@@ -868,7 +872,7 @@ theorem SeparationQuotient.t1Space_iff : T1Space (SeparationQuotient X) ↔ R0Sp
     rintro h ⟨x⟩ ⟨y⟩ sxspecsy
     change mk _ = mk _
     have xspecy : x ⤳ y := isInducing_mk.specializes_iff.mp sxspecsy
-    have yspecx : y ⤳ x := h.symm x y xspecy
+    have yspecx : y ⤳ x := h.symm xspecy
     rw [mk_eq_mk, inseparable_iff_specializes_and]
     exact ⟨xspecy, yspecx⟩
 
@@ -933,14 +937,14 @@ theorem isClosedEmbedding_update {ι : Type*} {β : ι → Type*}
   apply isClosed_set_pi
   simp [forall_update_iff, hs]
 
-lemma nhdsNE_le_cofinite {α : Type*} [TopologicalSpace α] [T1Space α] (a : α) :
+lemma nhdsNE_le_cofinite {X : Type*} [TopologicalSpace X] [T1Space X] (a : X) :
     𝓝[≠] a ≤ cofinite := by
   refine le_cofinite_iff_compl_singleton_mem.mpr fun x ↦ ?_
   rcases eq_or_ne a x with rfl | hx
   exacts [self_mem_nhdsWithin, eventually_ne_nhdsWithin hx]
 
 lemma Function.update_eventuallyEq_nhdsNE
-    {α β : Type*} [TopologicalSpace α] [T1Space α] [DecidableEq α] (f : α → β) (a a' : α) (b : β) :
+    {X β : Type*} [TopologicalSpace X] [T1Space X] [DecidableEq X] (f : X → β) (a a' : X) (b : β) :
     Function.update f a b =ᶠ[𝓝[≠] a'] f :=
   (Function.update_eventuallyEq_cofinite f a b).filter_mono (nhdsNE_le_cofinite a')
 
@@ -948,9 +952,9 @@ lemma Function.update_eventuallyEq_nhdsNE
 
 section R1Space
 
-/-- A topological space is called a *preregular* (a.k.a. R₁) space,
+/-- A topological space is called a _preregular_ (a.k.a. R₁) space,
 if any two topologically distinguishable points have disjoint neighbourhoods. -/
-@[mk_iff r1Space_iff_specializes_or_disjoint_nhds]
+@[mk_iff r1Space_iff_specializes_or_disjoint_nhds, pibase topology P000134]
 class R1Space (X : Type*) [TopologicalSpace X] : Prop where
   specializes_or_disjoint_nhds (x y : X) : Specializes x y ∨ Disjoint (𝓝 x) (𝓝 y)
 
@@ -959,7 +963,7 @@ export R1Space (specializes_or_disjoint_nhds)
 variable [R1Space X] {x y : X}
 
 instance (priority := 100) : R0Space X where
-  specializes_symm.symm _ _ h := (specializes_or_disjoint_nhds _ _).resolve_right <| fun hd ↦
+  specializes_symm.symm h := (specializes_or_disjoint_nhds _ _).resolve_right <| fun hd ↦
     h.not_disjoint hd.symm
 
 theorem disjoint_nhds_nhds_iff_not_specializes : Disjoint (𝓝 x) (𝓝 y) ↔ ¬x ⤳ y :=
@@ -987,9 +991,11 @@ theorem r1_separation {x y : X} (h : ¬Inseparable x y) :
   obtain ⟨u, ⟨hxu, hu⟩, v, ⟨hyv, hv⟩, huv⟩ := h
   exact ⟨u, v, hu, hv, hxu, hyv, huv⟩
 
-/-- Limits are unique up to separability.
+/--
+Limits are unique up to separability.
 
-A weaker version of `tendsto_nhds_unique` for `R1Space`. -/
+A weaker version of `tendsto_nhds_unique` for `R1Space`.
+-/
 theorem tendsto_nhds_unique_inseparable {f : Y → X} {l : Filter Y} {a b : X} [NeBot l]
     (ha : Tendsto f l (𝓝 a)) (hb : Tendsto f l (𝓝 b)) : Inseparable a b :=
   .of_nhds_neBot <| neBot_of_le <| le_inf ha hb

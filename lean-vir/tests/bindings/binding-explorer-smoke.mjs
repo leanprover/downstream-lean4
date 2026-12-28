@@ -187,6 +187,10 @@ assert.equal(
 );
 assert.equal(report.summary.generation.semanticRelations.unreviewed, 0);
 assert.equal(report.summary.generation.semanticRelations.changing, 0);
+const browserLayoutEffect = generatedOperations.find(op => op.host.target === "react.useBrowserLayoutEffect");
+const passiveEffect = generatedOperations.find(op => op.host.target === "react.useEffect");
+assert.equal(browserLayoutEffect.semantics.relation, "vir-owned");
+assert.deepEqual(browserLayoutEffect.arguments.map(arg => arg.type), passiveEffect.arguments.map(arg => arg.type));
 assert.ok(Object.values(report.summary.generation.activeEffects)
   .every((count) => count > 0));
 assert.equal(
@@ -210,14 +214,17 @@ assert.equal(
   report.summary.generation.semanticRelations.unreviewed,
 );
 const expectedReadOnlyMembers = [
-  "Document.body", "Element.scrollLeft", "Element.scrollTop",
-  "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
-  "Window.location",
+  "Document.body", "Element.outerHTML", "Element.scrollLeft", "Element.scrollTop",
+  ...["HTMLHyperlinkElementUtils", "Location", "URL"].flatMap((owner) =>
+    ["host", "hostname", "pathname", "port", "protocol", "search"].map(
+      (member) => `${owner}.${member}`,
+    )),
+  "URL.href", "Window.location",
 ];
 assert.deepEqual(
   report.workItems.map(({ library, code, member, accessor }) =>
     `${library}/${code}/${member}/${accessor}`).sort(),
-  expectedReadOnlyMembers.map((member) => `browser/upstream-accessor-missing/${member}/set`),
+  expectedReadOnlyMembers.map((member) => `browser/upstream-accessor-missing/${member}/set`).sort(),
 );
 assert.ok(report.workItems.every((item) => item.disposition !== "unsupported"));
 assert.equal(publicEntries.has("Lean.Vir.Browser.Document.getTitleString"), false);
@@ -278,7 +285,7 @@ assert.deepEqual(documentRoot?.coverage.summary, {
   mappedTargets: 10,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
-  noParityTargets: 1,
+  noParityTargets: 2,
 });
 const documentTitle = documentRoot?.coverage.members.find((member) => member.id === "Document.title");
 assert.equal(documentTitle?.status, "derived");
@@ -339,20 +346,35 @@ assert.equal(documentQuerySelector?.generation.disposition, "generated");
 assert.equal(documentQuerySelector?.generation.provenance, "generator");
 assert.equal(documentQuerySelector?.generation.semanticCoverage.status, "preserving");
 
+const parserRoot = roots.find((root) => root.library === "browser" && root.id === "dom-parser");
+const parsedDocument = parserRoot?.generatedOperations.find(
+  (operation) => operation.host.target === "browser.domParser.parseFromString",
+);
+assert.equal(parsedDocument?.typescript.member, "DOMParser.parseFromString");
+assert.equal(parsedDocument?.receiver.argument.type, "DOMParser");
+assert.equal(parsedDocument?.result.lean, "Document");
+
 const elementRoot = roots.find((root) => root.library === "browser" && root.id === "element");
+const baseUriGetters = generatedOperations.filter((operation) =>
+  operation.typescript?.member === "Node.baseURI" ||
+  operation.typescript?.member === "Document.baseURI");
+assert.deepEqual(baseUriGetters.map((operation) =>
+  [operation.typescript.member, operation.host.target, operation.receiver.argument.type]), [
+  ["Node.baseURI", "browser.node.getBaseURI", "DOMNode"],
+]);
 assert.deepEqual(elementRoot?.analysis, {
   status: "complete",
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 30,
+  derived: 33,
   "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 819,
-  mappedTargets: 41,
+  missing: 816,
+  mappedTargets: 46,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -388,7 +410,13 @@ for (const name of ["addEventListener", "removeEventListener"]) {
   assert.equal(operation?.protocol.upstreamRelation.member, `EventTarget.${name}`);
   assert.equal(operation?.arguments[2].type, "EventListener");
   assert.equal(operation?.arguments[2].modalities.passing, "borrowed");
-  assert.equal(operation?.arguments[3].type, "Bool");
+  const options = operation?.arguments[3];
+  if (name === "addEventListener") {
+    assert.equal(options.type, "Lean.Vir.Js.Any");
+    assert.equal(options.modalities.passing, "borrowed");
+  } else {
+    assert.equal(options.type, "Bool");
+  }
   assert.equal(operation?.result.lean, "Unit");
 }
 assert.match(app, /function highlightCode/u);
@@ -417,7 +445,7 @@ assert.equal(
 );
 assert.equal(generatedFillStyleGetter?.receiver.argument.name, "ctx");
 assert.equal(generatedFillStyleGetter?.result.lean, "CanvasStyle");
-assert.match(generatedFillStyleGetter?.exception.reason, /full string, CanvasGradient, and CanvasPattern union/u);
+assert.equal(generatedFillStyleGetter?.exception ?? null, null);
 assert.equal(generatedFillStyleGetter?.semantics.relation, "preserving");
 assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
   status: "preserving",
@@ -425,9 +453,6 @@ assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
 });
 assert.equal(generatedFillStyleSetter?.arguments[0].name, "style");
 assert.equal(generatedFillStyleSetter?.arguments[0].type, "CanvasStyle");
-assert.ok(canvasRoot?.generatedOperations.some((operation) =>
-  operation.host.target === "js.value.browser.canvasStyle.string" &&
-  operation.protocol?.upstreamRelation.kind === "vir-owned"));
 
 const canvasLineWidth = canvasRoot?.coverage.members.find((member) =>
   member.id === "CanvasRenderingContext2D.lineWidth");
@@ -561,7 +586,7 @@ assert.ok(canvasElement?.generatedOperations.some((operation) =>
   operation.id === "browser.htmlCanvasElement.getContext2D" &&
   operation.typescript.kind === "method"));
 assert.ok(canvasElement?.generatedOperations.some((operation) =>
-  operation.id === "browser.canvas.fromElement" &&
+  operation.id === "browser.htmlCanvasElement.hasBrand" &&
   operation.typescript.kind === "protocol"));
 
 const editor = roots.find((root) =>
@@ -573,9 +598,19 @@ assert.deepEqual(editor?.analysis, {
 assert.ok(editor?.bindings.some((binding) =>
   binding.target === "infoview.editorApi.insertText"));
 assert.equal(editor?.coverage.summary["contract-linked"], 0);
-assert.equal(editor?.coverage.summary["protocol-linked"], 6);
-// The position fields are provided separately by the native panel-position group.
-assert.equal(editor?.coverage.summary.missing, 3);
+assert.equal(editor?.coverage.summary["protocol-linked"], 7);
+assert.ok(editor?.bindings.some(binding => binding.target === "infoview.editorConnection.revealLocation"));
+// Positions have a dedicated group. The event hooks subscribe through useEvent
+// without exposing the raw events object as a standalone getter.
+assert.deepEqual(editor?.coverage.members.filter(m => m.status === "missing").map(m => m.id).sort(), [
+  "DocumentPosition.character", "DocumentPosition.line", "DocumentPosition.uri", "EditorConnection.events",
+]);
+const lifecycle = roots.find(root => root.library === "infoview-panel" && root.id === "document-lifecycle");
+assert.equal(lifecycle?.coverage.summary.unmatchedTargets, 0);
+for (const target of [
+  "infoview.useFileProgressEffect", "infoview.fileProgressProcessingInfo.isFatal",
+  "infoview.editorConnection.useServerStoppedEffect", "infoview.editorConnection.useServerRestartedEffect",
+]) assert.ok(lifecycle.bindings.some(binding => binding.target === target), target);
 assert.equal(editor?.workItems.length, 0);
 assert.ok(editor?.generatedOperations.every((operation) =>
   operation.id === "infoview.editorContext"
@@ -588,7 +623,31 @@ assert.deepEqual(reactDomRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(reactDomRoot?.findingStatus, "none");
-assert.equal(reactDomRoot?.summary.roadmap, 3);
+assert.equal(reactDomRoot?.summary.roadmap, 6);
+const dismissLayer = generatedOperations.find(op => op.host.target === "browser.event.addDismissLayer");
+assert.equal(dismissLayer?.activeEffect, "register");
+assert.equal(dismissLayer?.semantics.relation, "vir-owned");
+const reactRootPrefix = reactDomRoot?.generatedOperations.find((operation) =>
+  operation.host.target === "react.root.createWithPrefix");
+assert.equal(reactRootPrefix?.protocol.upstreamRelation.member, "RootOptions.identifierPrefix");
+assert.equal(reactRootPrefix?.protocol.upstreamRelation.accessor, undefined);
+assert.equal(reactRootPrefix?.activeEffect, "register");
+assert.deepEqual(reactRootPrefix?.arguments.map((argument) => argument.type), [
+  "Lean.Vir.Browser.Element", "Lean.Vir.Js.String",
+]);
+const reactRootHydrate = reactDomRoot?.generatedOperations.find((operation) =>
+  operation.host.target === "react.root.hydrate");
+assert.equal(reactRootHydrate?.protocol.upstreamRelation.member, "hydrateRoot");
+assert.equal(reactRootHydrate?.activeEffect, "register");
+assert.deepEqual(reactRootHydrate?.arguments.map((argument) => argument.type), [
+  "Lean.Vir.Browser.Element",
+  "Lean.Vir.React.Node",
+  "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String",
+  "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)",
+]);
+const reactPortal = roots.find((root) => root.library === "react" && root.id === "react-dom-portal");
+assert.equal(reactPortal?.generatedOperations[0]?.typescript.member, "createPortal");
+assert.equal(reactPortal?.generatedOperations[0]?.host.target, "react.portal.create");
 const reactRootRender = reactDomRoot?.generatedOperations.find((operation) =>
   operation.host.target === "react.root.renderNode");
 const reactRootRenderCoverage = reactDomRoot?.coverage.members.find((member) =>
@@ -598,15 +657,23 @@ assert.equal(reactRootRenderCoverage?.status, "preserving");
 assert.deepEqual(reactRootRenderCoverage?.relations, ["preserving"]);
 assert.ok(!(reactDomRoot?.generatedOperations ?? []).some((operation) =>
   operation.host.target === "react.root.render"));
-assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "hydrateRoot"));
 assert.equal(
-  reactDomRoot?.roadmap.find((entry) => entry.typescript === "hydrateRoot")?.scope,
-  "symbol",
+  reactDomRoot?.coverage.members.find((member) => member.id === "hydrateRoot")?.status,
+  "protocol-linked",
 );
-const inheritedUnsupported = reactDomRoot?.coverage.members.find((member) =>
-  member.id !== "RootOptions" && member.generation.unsupported?.source === "RootOptions");
-assert.equal(inheritedUnsupported?.generation.unsupported.scope, "surface");
-assert.equal(inheritedUnsupported?.generation.unsupported.inherited, true);
+assert.deepEqual(
+  reactDomRoot?.coverage.members.find((member) => member.id === "hydrateRoot")?.generation.targets,
+  ["react.root.hydrate"],
+);
+assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "HydrationOptions.formState"));
+assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "RootOptions.onCaughtError"));
+const prefixOption = reactDomRoot.coverage.members.find((member) =>
+  member.id === "RootOptions.identifierPrefix");
+assert.equal(prefixOption?.status, "protocol-linked");
+assert.equal(prefixOption.generation.disposition, "adapted");
+assert.deepEqual(prefixOption.generation.targets, ["react.root.createWithPrefix"]);
+assert.deepEqual(reactDomRoot.coverage.members.find((member) =>
+  member.id === "createRoot")?.generation.targets, ["react.root.create"]);
 assert.equal(
   reactDomRoot?.workItems.filter((item) =>
     item.code === "semantic-fidelity-review-required").length,

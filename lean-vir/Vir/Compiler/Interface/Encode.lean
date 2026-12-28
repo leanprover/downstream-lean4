@@ -52,6 +52,7 @@ private def nativeTypeJson (type : InterfaceType) : String :=
   | .int => jsonObject #[("tag", jsonString "int")]
   | .string => jsonObject #[("tag", jsonString "string")]
   | .byteArray => jsonObject #[("tag", jsonString "byteArray")]
+  | .floatArray => jsonObject #[("tag", jsonString "floatArray")]
   | .uint8 => jsonObject #[("tag", jsonString "unsigned"), ("width", jsonNat 8)]
   | .uint16 => jsonObject #[("tag", jsonString "unsigned"), ("width", jsonNat 16)]
   | .uint32 => jsonObject #[("tag", jsonString "unsigned"), ("width", jsonNat 32)]
@@ -129,6 +130,11 @@ private partial def nativeMetadataFields (type : InterfaceType) : Array (String 
       ]
       #[("signature", signature)]
   | .expr => #[("declaration", jsonName `Lean.Expr)]
+  | .json => #[
+      ("declaration", jsonName `Lean.Json),
+      ("jsonOperations", jsonObject (jsonCodecOperations.map fun (role, operation) =>
+        (role, jsonString (Vir.nameKey operation.name))))
+    ]
   | _ => #[]
 
 private partial def storedFieldJson
@@ -252,6 +258,7 @@ private partial def valueInterfaceJson (type : InterfaceType) : String :=
       jsonObject #[("tag", jsonString "number")]
   | .string => jsonObject #[("tag", jsonString "string")]
   | .byteArray => jsonObject #[("tag", jsonString "bytes")]
+  | .floatArray => jsonObject #[("tag", jsonString "float64Array")]
   | .bool => jsonObject #[
       ("tag", jsonString "boolean"),
       ("false", jsonNat 0),
@@ -282,6 +289,7 @@ private partial def valueInterfaceJson (type : InterfaceType) : String :=
         ("result", valueInterfaceJson result)
       ]
   | .expr => jsonObject #[("tag", jsonString "expr")]
+  | .json => jsonObject #[("tag", jsonString "json")]
   | .leanObject => jsonObject #[("tag", jsonString "leanReference")]
 
 partial def InterfaceType.toJson (ty : InterfaceType) : String :=
@@ -296,14 +304,29 @@ end
 def InterfaceEffect.toJson (effect : InterfaceEffect) : String :=
   jsonString effect.label
 
-/-- Independent callable expectation for createProgram's expectedExports.
-Only argument types, result and effect participate: parameter display names and
-erased implementation slots are not the caller's JavaScript value interface. -/
-def ClassifiedSignature.toExpectedSignatureJson (signature : ClassifiedSignature) : String :=
+/-- Encode an independent callable expectation for `expectedExports`. -/
+def ExpectedSignature.toJson (signature : ExpectedSignature) : String :=
   jsonObject #[
-    ("args", jsonArray (signature.args.map (·.type.toJson))),
+    ("args", jsonArray (signature.args.map InterfaceType.toJson)),
     ("result", signature.result.toJson),
     ("effect", signature.effect.toJson)
   ]
+
+/-- Compare the exact independent JavaScript value contracts. Comparison uses
+the same canonical wire projection as `ExpectedSignature.toJson`, so Lean
+display labels and nested callback argument names omitted by the wire schema
+cannot create false mismatches. -/
+def ExpectedSignature.sameContract (a b : ExpectedSignature) : Bool :=
+  a.effect == b.effect && a.args.size == b.args.size &&
+    ((a.args == b.args && a.result == b.result) || a.toJson == b.toJson)
+
+/-- Check that an analyzed export has the expected JavaScript value contract. -/
+def ExpectedSignature.matches (expected : ExpectedSignature) (actual : ClassifiedSignature) : Bool :=
+  expected.sameContract actual.toExpectedSignature
+
+/-- Independent callable expectation for `expectedExports`. Argument display
+names and erased implementation slots do not cross the JavaScript boundary. -/
+def ClassifiedSignature.toExpectedSignatureJson (signature : ClassifiedSignature) : String :=
+  signature.toExpectedSignature.toJson
 
 end Vir.Interface

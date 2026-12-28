@@ -5,7 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import {
-  interfaceEffectRuntimeTag,
+  isEffectfulInterfaceEffect,
   requireInterfaceEffect,
 } from "./interface-effects.js";
 import { validateBoundaryInterface, boundaryInterfaceShape, formatBoundaryInterface } from "./value-interfaces.js";
@@ -13,7 +13,7 @@ import { validatePackageTargets } from "./package-targets.js";
 import { requireModuleIdentity } from "./module-name.js";
 
 export const INTERFACE_MANIFEST_ARTIFACT = "lean-vir-ir-package";
-export const INTERFACE_MANIFEST_VERSION = 15;
+export const INTERFACE_MANIFEST_VERSION = 17;
 export const HOST_IMPORT_BOUNDARY = Object.freeze({
   HOST_RESOURCE: "hostResource",
   EXPLICIT_CONVERSION: "explicitConversion",
@@ -40,18 +40,21 @@ function requireOptionalString(value, label) {
   }
 }
 
+const nameKeyDecoder = new TextDecoder("utf-8", { fatal: true });
+
 // Machine identity is independent of the public entry text and host display names.
 function requireNameKey(value, label) {
   if (typeof value !== "string" || !/^(?:s(?:[0-9a-f]{2})*\/|n(?:0|[1-9][0-9]*)\/)*$/.test(value)) {
     throw new Error(`${label} must be a canonical structural Lean name key`);
   }
+  // The grammar checked both hex digits. Skip splitting the common case
+  // where every string byte has an ASCII high nibble.
+  if (/^(?:s(?:[0-7].)*\/|n[0-9]+\/)*$/.test(value)) return;
   try {
-    const decoder = new TextDecoder("utf-8", { fatal: true });
     for (const part of value.split("/")) {
-      if (part.startsWith("s")) {
-        const bytes = Uint8Array.from(part.slice(1).match(/../g) ?? [], byte => parseInt(byte, 16));
-        decoder.decode(bytes);
-      }
+      if (!part.startsWith("s") || /^s(?:[0-7].)*$/.test(part)) continue;
+      const bytes = Uint8Array.from(part.slice(1).match(/../g), byte => parseInt(byte, 16));
+      nameKeyDecoder.decode(bytes);
     }
   } catch {
     throw new Error(`${label} contains invalid UTF-8 in a structural Lean name key`);
@@ -138,6 +141,17 @@ function validateConstructorOperations(native, operations) {
   if (metadata.signature !== undefined) {
     metadata.signature.args.forEach(arg => validateConstructorOperations(arg, operations));
     validateConstructorOperations(metadata.signature.result, operations);
+  }
+  if (metadata.jsonOperations !== undefined) {
+    for (const [role, key] of Object.entries(metadata.jsonOperations)) {
+      const entry = operations.get(key);
+      // Admitted operation identities are already canonical. A missing entry
+      // still distinguishes malformed keys from well-formed unresolved keys.
+      if (entry === undefined) requireNameKey(key, `JSON codec ${role} reference`);
+      if (entry?.args.length !== 1 ||
+          !opaqueInterface(entry.args[0].type) || !opaqueInterface(entry.result))
+        throw new Error(`Lean.Json requires its matching ${role} operation`);
+    }
   }
   if (metadata.adapter !== undefined) {
     const adapter = metadata.adapter;
@@ -312,7 +326,7 @@ function validateManifestHostImports(hostImports, interfaces) {
     const expectedArity =
       entry.erasedPrefixArgs +
       entry.args.length +
-      interfaceEffectRuntimeTag(entry.effect);
+      Number(isEffectfulInterfaceEffect(entry.effect));
     if (entry.arity !== expectedArity) {
       throw new Error(
         `${label}.arity does not match erased arguments, value arguments, and effect (${expectedArity})`,

@@ -6,9 +6,11 @@ Author: David Thrane Christiansen
 
 module
 public import Manual.Meta.ModuleExample
-import VersoManual.InlineLean -- shake: keep
+import VersoStem.InlineLean -- shake: keep
+import VersoManual.Basic -- shake: keep
 public meta import Manual.Meta.ExpectString
 public meta import Manual.Meta.LakeToml.Toml
+public meta import Manual.Meta.LakeManifest
 
 public section
 
@@ -33,7 +35,11 @@ A `lakeSession` directive may contain:
    no output). Output is normalized before comparison unless `+exact` is set. To run a command
    without checking its output, mark it `+ignoreOutput`; this requires an empty body. A command
    marked `-show` is run and checked but not rendered. A command may be a pipeline of stages
-   separated by ` | `, which are run without a shell.
+   separated by ` | `, which are run without a shell. With `(display := "…")`, the given command
+   line is rendered in place of the one that is run. Each `(hide := "…")` argument removes the
+   output lines that contain the given text before the comparison.
+ * Any number of `json (file := "rel/path.json")` code blocks, written as project files and
+   rendered with syntax highlighting. Each must contain valid JSON.
 
 Other blocks (prose, ordinary `lean` examples, …) are otherwise rendered as-is.
 
@@ -46,7 +52,7 @@ open Verso.Doc.Elab
 open Verso.Log
 open Lean Elab
 open SubVerso.Highlighting (Highlighted)
-open Lean.Doc (CodeBlockView VersoBlock VersoCodeBlock)
+open Lean.Doc (ArgView CodeBlockView VersoBlock VersoCodeBlock)
 
 namespace Manual
 
@@ -76,6 +82,10 @@ structure LakeCmdConfig where
   ignoreOutput : Bool := false
   /-- Whether to render the command and its output, or only run and check it. -/
   «show» : Bool := true
+  /-- The command line to render in place of `command`. -/
+  display : Option String := none
+  /-- Output lines that contain any of these strings are removed before the comparison. -/
+  hide : List String := []
 
 section
 variable [Monad m] [MonadInfoTree m] [MonadLiftT CoreM m] [MonadEnv m] [MonadError m]
@@ -90,7 +100,8 @@ private meta def leanBlockArgs : ArgParse m (Option String × Bool × Bool) :=
 
 meta def LakeCmdConfig.parse : ArgParse m LakeCmdConfig :=
   LakeCmdConfig.mk <$> .positional `command .string <*>
-    .flag `error false <*> .flag `exact false <*> .flag `ignoreOutput false <*> .flag `show true
+    .flag `error false <*> .flag `exact false <*> .flag `ignoreOutput false <*> .flag `show true <*>
+    .named `display .string true <*> .many (.named `hide .string false)
 end
 
 private meta def isBlank (s : String) : Bool := s.all Char.isWhitespace
@@ -106,6 +117,8 @@ private inductive SessionItem where
   | leanConfig (contents : VersoCodeBlock) (block : Syntax)
   /-- A `lean (file := …)` source-file block. -/
   | source (cfg : SourceFileConfig) (contents : VersoCodeBlock)
+  /-- A `json (file := …)` block, written to the project and rendered as code. -/
+  | dataFile (file : String) (contents : VersoCodeBlock)
   /-- A `lakeCmd "…"` block, with its expected output and the block syntax (for error reporting). -/
   | command (cfg : LakeCmdConfig) (output : VersoCodeBlock) (blame : Syntax)
   /-- Any other block, rendered unchanged. -/
@@ -122,6 +135,9 @@ private meta def classifySessionBlock (block : VersoBlock) : DocElabM SessionIte
   | `lakeCmd =>
     let cfg ← LakeCmdConfig.parse.run (← parseArgs args)
     return .command cfg content block
+  | `json =>
+    let file ← (ArgParse.named `file .string false).run (← parseArgs args)
+    return .dataFile file content
   | `lean =>
     -- A `lean` block is the Lean-format configuration when marked `+lakefile`, a project source
     -- file when it carries a `file` argument, and otherwise an ordinary rendered example.
@@ -290,11 +306,73 @@ private def extractLakefileHighlighting (exe dir : System.FilePath) :
   | .ok mod => return some (mod.items.foldl (init := .empty) fun hl v => hl ++ v.code)
   | .error _ => return none
 
+/--
+The selected blocks of a `lakeSession` and, after its run, its source files' highlighted code.
+-/
+private structure SessionState where
+  /-- The configuration files, source files, data files and commands in source order. -/
+  items : Array SessionItem := #[]
+  /-- The highlighted code of all the source files, which the `{name}` roles refer to. -/
+  code : Highlighted := .empty
+deriving TypeName
+
 @[directive_expander lakeSession]
-def lakeSession : DirectiveExpander
+def lakeSession : IncrementalDirectiveExpander
   | args, contents => do
     let cfg ← LakeSessionConfig.parse.run args
-    let items ← contents.mapM classifySessionBlock
+    return Incremental.extractThen contents (select cfg) {} elabExtracted
+      (steps := #[{ priority := 1, run := run cfg }])
+      fun _ blocks =>
+        return if cfg.show then
+          Incremental.elabChildrenThen blocks fun xs => ``(Verso.Doc.Block.concat $xs)
+        else Incremental.elabChildrenThen #[] fun _ => ``(Verso.Doc.Block.empty)
+
+where
+  /--
+  Selects the configuration files, the source files, the data files and the commands, which come
+  before the session's run, and, when the session is shown, the `{name}` roles, which come after
+  it. A `lean` block is selected when it has the flag `+lakefile` or the argument `file`.
+  -/
+  select (cfg : LakeSessionConfig) : Incremental.ContentView → CallbackM (Option Nat)
+    | .block (.codeblock v) => do
+      let some name := v.name? | return none
+      match name.getId with
+      | `toml | `lakeCmd | `json => return some 1
+      | `lean => return if v.args.any isProjectFileArg then some 1 else none
+      | _ => return none
+    | .inline (.role v) => return if cfg.show && (← isNameRole v) then some 0 else none
+    | _ => return none
+
+  /-- Whether the argument `arg` is the flag `+lakefile` or the named argument `file`. -/
+  isProjectFileArg (arg : TSyntax ``Lean.Doc.Parser.arg) : Bool :=
+    match ArgView.of arg with
+    | some (.flag (name := x) (isOn := true) ..) => x.getId == `lakefile
+    | some (.named (name := x) ..) => x.getId == `file
+    | _ => false
+
+  /--
+  Records a configuration file, a source file, a data file or a command in the state and returns
+  its block, which is in the result of the session's run, the first of `results`. A `{name}` role
+  refers to the source files' highlighted code in the state.
+  -/
+  elabExtracted (results : Array Ident) :
+      Incremental.ContentView → StateT SessionState DocElabM Term
+    | v@(.block _) => do
+      let some session := (results[0]? : Option Ident)
+        | throwError "A `lakeSession` has the step that runs its session"
+      let item ← classifySessionBlock ⟨v.stx⟩
+      let k := (← get).items.size
+      modify fun s => { s with items := s.items.push item }
+      ``(Array.getD $session $(quote k) Verso.Doc.Block.empty)
+    | .inline (.role v) => do elabNameRole (← get).code v
+    | _ => throwUnsupportedSyntax
+
+  /--
+  Writes the project, runs the commands in order and checks them, extracts the source files'
+  highlighted code, and returns the array of the selected blocks in source order.
+  -/
+  run (cfg : LakeSessionConfig) : StateT SessionState DocElabM Term := do
+    let items := (← get).items
 
     let configs := items.filter fun | .tomlConfig .. | .leanConfig .. => true | _ => false
     if configs.size > 1 then
@@ -306,7 +384,7 @@ def lakeSession : DirectiveExpander
     let subverso? ← if hasSources then some <$> findSubverso else pure none
     let extractLakefile? ← if cfg.show && hasLeanConfig then some <$> findExtractLakefile else pure none
 
-    let rendered ← IO.FS.withTempDir fun dir => do
+    let (highlights, leanConfigHl) ← IO.FS.withTempDir fun dir => do
       let dir := dir / toString (← IO.monoMsNow)
       IO.FS.createDirAll dir
 
@@ -324,6 +402,10 @@ def lakeSession : DirectiveExpander
           -- Source files are written verbatim, so command output refers to them as shown. Their
           -- elaboration messages are reported at the corresponding lines of this document below.
           let path := dir / (cfg.file : System.FilePath)
+          path.parent.forM (IO.FS.createDirAll ·)
+          IO.FS.writeFile path contents.getVersoCodeBlock
+        | .dataFile file contents =>
+          let path := dir / (file : System.FilePath)
           path.parent.forM (IO.FS.createDirAll ·)
           IO.FS.writeFile path contents.getVersoCodeBlock
         | _ => pure ()
@@ -357,33 +439,16 @@ def lakeSession : DirectiveExpander
       let mut leanConfigHl : Option Highlighted := none
       if let some exe := extractLakefile? then
         leanConfigHl := (← extractLakefileHighlighting exe dir).map dropBlanks
+      pure (highlights, leanConfigHl)
 
-      -- Render, preserving document order.
-      if cfg.show then
-        -- `{name}` roles in the surrounding prose refer to names defined in the source files.
-        let allHl : Highlighted := highlights.fold (init := .empty) fun acc _ hl => acc ++ hl
-        let prose := items.filterMap fun | .passthrough block => some block | _ => none
-        let (prose, wrapNames) ← resolveNameRoles prose allHl
-        let mut next := 0
-        let mut resolved : Array SessionItem := #[]
-        for item in items do
-          if let .passthrough _ := item then
-            resolved := resolved.push (.passthrough prose[next]!)
-            next := next + 1
-          else
-            resolved := resolved.push item
-        let items := resolved
-        let body ← items.mapM (renderItem highlights leanConfigHl)
-        pure #[← wrapNames (← `(Verso.Doc.Block.concat #[$body,*]))]
-      else
-        pure #[]
-
+    -- Render, preserving document order.
+    let mut blocks := #[]
     if cfg.show then
-      return rendered
-    else
-      return #[← ``(Verso.Doc.Block.empty)]
+      -- `{name}` roles in the surrounding prose refer to names defined in the source files.
+      modify ({ · with code := highlights.fold (init := .empty) fun acc _ hl => acc ++ hl })
+      blocks ← items.mapM (liftM <| renderItem highlights leanConfigHl ·)
+    ``((#[$blocks,*] : Array (Verso.Doc.Block Verso.Genre.Manual)))
 
-where
   /--
   Report the messages from elaborating a source file at the lines of the code block `block` that
   they belong to. Errors are reported as errors unless the file is marked `+error`, in which case
@@ -449,7 +514,8 @@ where
       -- The output is normalized before comparison, rather than only within it, so that the diff
       -- and the suggested replacement in a mismatch report are in terms of `⟨project⟩`.
       let combined := "\n".intercalate <| (out.stdout ++ out.stderr).splitOn "\n" |>.map preEq
-      let useLine := if cfg.exact then (fun _ => true) else (fun l => !isBlank l && !isSetupNoise l)
+      let hidden := fun l => cfg.hide.any (containsStr l ·)
+      let useLine := fun l => !hidden l && (cfg.exact || (!isBlank l && !isSetupNoise l))
       discard <| expectString s!"output of '{cfg.command}'" output combined
         (preEq := preEq) (useLine := useLine)
 
@@ -476,7 +542,13 @@ where
     | .command cfg output _ =>
       unless cfg.show do return ← ``(Verso.Doc.Block.empty)
       let body := output.getVersoCodeBlock
-      let text := "$ " ++ cfg.command ++ (if isBlank body then "" else "\n" ++ body)
+      let text := "$ " ++ cfg.display.getD cfg.command ++ (if isBlank body then "" else "\n" ++ body)
       ``(Verso.Doc.Block.code $(quote text))
+    | .dataFile _ contents =>
+      let text := contents.getVersoCodeBlock
+      if let .error e := Json.parse text then
+        throwErrorAt contents m!"Block contains invalid JSON: {e}"
+      let toks ← LexedText.highlight jsonHl text
+      ``(Verso.Doc.Block.other (Block.json $(quote toks)) #[Verso.Doc.Block.code $(quote text)])
     | .passthrough block =>
       elabBlock ⟨block⟩

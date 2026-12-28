@@ -9,9 +9,6 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Conjugation action of a group on itself
 
@@ -128,7 +125,7 @@ theorem ofConjAct_mul (x y : ConjAct G) : ofConjAct (x * y) = ofConjAct x * ofCo
 theorem toConjAct_mul (x y : G) : toConjAct (x * y) = toConjAct x * toConjAct y :=
   rfl
 
-instance : SMul (ConjAct G) G where smul g h := ofConjAct g * h * (ofConjAct g)⁻¹
+instance : SMul (ConjAct G) G where sMul g h := ofConjAct g * h * (ofConjAct g)⁻¹
 
 theorem smul_def (g : ConjAct G) (h : G) : g • h = ofConjAct g * h * (ofConjAct g)⁻¹ :=
   rfl
@@ -144,7 +141,7 @@ section Monoid
 
 variable [Monoid M]
 
-instance unitsScalar : SMul (ConjAct Mˣ) M where smul g h := ofConjAct g * h * ↑(ofConjAct g)⁻¹
+instance unitsScalar : SMul (ConjAct Mˣ) M where sMul g h := ofConjAct g * h * ↑(ofConjAct g)⁻¹
 
 theorem units_smul_def (g : ConjAct Mˣ) (h : M) : g • h = ofConjAct g * h * ↑(ofConjAct g)⁻¹ :=
   rfl
@@ -299,7 +296,7 @@ def unitsCentralizerEquiv (x : Mˣ) :
       ⟨ConjAct.toConjAct (Units.map (Submonoid.centralizer ({↑x} : Set M)).subtype u), by
       change _ • _ = _
       simp only [ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, mul_inv_eq_iff_eq_mul]
-      exact Units.ext (u.val.property x <| Set.mem_singleton _).symm⟩
+      exact Units.ext (u.val.property x <| Set.mem_singleton_self _).symm⟩
     map_mul' := map_mul _ }
 
 end Units

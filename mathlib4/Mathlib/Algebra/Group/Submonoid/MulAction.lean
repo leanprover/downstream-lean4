@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.Submonoid.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Actions by `Submonoid`s
 
@@ -35,7 +32,7 @@ variable {S' : Type*} [SetLike S' M'] (s : S')
 
 @[to_additive]
 instance (priority := low) [SMul M' α] : SMul s α where
-  smul m a := (m : M') • a
+  sMul m a := (m : M') • a
 
 @[to_additive]
 instance (priority := low) [SMul M' α] [IsLeftCancelSMul M' α] : IsLeftCancelSMul s α where

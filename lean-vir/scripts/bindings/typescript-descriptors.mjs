@@ -845,7 +845,6 @@ function effectResultShape(node, sourceFile, prefix) {
 
 function effectName(name) {
   if (name === "LeanVir.RuntimeEffect" || name === "RuntimeEffect" || name.endsWith(".RuntimeEffect")) return "runtime";
-  if (name === "LeanVir.IOEffect" || name === "IOEffect" || name.endsWith(".IOEffect")) return "io";
   if (name === "LeanVir.DomEffect" || name === "DomEffect" || name.endsWith(".DomEffect")) return "dom";
   if (name === "LeanVir.ReactEffect" || name === "ReactEffect" || name.endsWith(".ReactEffect")) return "react";
   return null;

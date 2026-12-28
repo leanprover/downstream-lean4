@@ -15,16 +15,12 @@ In this file we prove simple properties of `Nat.iterate f n` a.k.a. `f^[n]`:
 
 * `iterate_zero`, `iterate_succ`, `iterate_succ'`, `iterate_add`, `iterate_mul`:
   formulas for `f^[0]`, `f^[n+1]` (two versions), `f^[n+m]`, and `f^[n*m]`;
-
 * `iterate_id` : `id^[n]=id`;
-
 * `Injective.iterate`, `Surjective.iterate`, `Bijective.iterate` :
   iterates of an injective/surjective/bijective function belong to the same class;
-
 * `LeftInverse.iterate`, `RightInverse.iterate`, `Commute.iterate_left`, `Commute.iterate_right`,
   `Commute.iterate_iterate`:
   some properties of pairs of functions survive under iterations
-
 * `iterate_fixed`, `Function.Semiconj.iterate_*`, `Function.Semiconj₂.iterate`:
   if `f` fixes a point (resp., semiconjugates unary/binary operations), then so does `f^[n]`.
 -/
@@ -78,8 +74,8 @@ theorem iterate_one : f^[1] = f :=
   funext fun _ ↦ rfl
 
 theorem iterate_mul (m : ℕ) : ∀ n, f^[m * n] = f^[m]^[n]
-  | 0 => by simp only [Nat.mul_zero, iterate_zero]
-  | n + 1 => by simp only [Nat.mul_succ, iterate_one, iterate_add, iterate_mul m n]
+  | 0 => by simp
+  | n + 1 => by simp [Nat.mul_succ, iterate_add, iterate_mul m n]
 
 variable {f}
 
@@ -135,14 +131,14 @@ theorem iterate_iterate (h : Commute f g) (m n : ℕ) : Commute f^[m] g^[n] :=
 theorem iterate_eq_of_map_eq (h : Commute f g) (n : ℕ) {x} (hx : f x = g x) :
     f^[n] x = g^[n] x :=
   Nat.recOn n rfl fun n ihn ↦ by
-    simp only [iterate_succ_apply, hx, (h.iterate_left n).eq, ihn, ((refl g).iterate_right n).eq]
+    simp [iterate_succ_apply, hx, (h.iterate_left n).eq, ihn, ((refl g).iterate_right n).eq]
 
 theorem comp_iterate (h : Commute f g) (n : ℕ) : (f ∘ g)^[n] = f^[n] ∘ g^[n] := by
   induction n with
   | zero => rfl
   | succ n ihn =>
     funext x
-    simp only [ihn, (h.iterate_right n).eq, iterate_succ, comp_apply]
+    simp [ihn, (h.iterate_right n).eq]
 
 variable (f)
 
@@ -186,6 +182,11 @@ def Iterate.rec (motive : α → Sort*) {a : α} (arg : motive a)
 theorem Iterate.rec_zero (motive : α → Sort*) {f : α → α} (app : ∀ a, motive a → motive (f a))
     {a : α} (arg : motive a) : Iterate.rec motive arg app 0 = arg :=
   rfl
+
+/-- The `Iff` version of `Function.Iterate.rec`. -/
+theorem iterate_iff {f : α → α} {P : α → Prop} (hf : ∀ x, P (f x) ↔ P x) (n : ℕ) (x : α) :
+    P (f^[n] x) ↔ P x :=
+  Iterate.rec _ .rfl (fun a ↦ (hf a).trans) _
 
 variable {f} {m n : ℕ} {a : α}
 

@@ -1,332 +1,389 @@
 # Experimental Infoview widgets and RPC
 
-Editor widgets, ProofWidgets and RPC integration are experimental and outside the
-official [support scope](../SUPPORT.md) and first-release
-[application workflow](EMBEDDED_RESOURCES.md). They retain live editor inputs
-rather than rebuilding the saved application program.
+Editor widgets, ProofWidgets, and RPC integration are experimental and outside
+VIR's official [support scope](../SUPPORT.md) and
+[application workflow](APPLICATION_SETUP.md). Unlike static application builds,
+editor widgets retain live editor inputs without rebuilding a saved bundle.
 
-VIR aims to let Lean-authored browser components use the same React values,
-infoview contexts and libraries as TypeScript-authored ProofWidgets components.
-RPC is one dependency a widget may use, not a separate widget execution model.
-
-Use [React](REACT.md) for component authoring and the
-[RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) for an executable
-client and `@[server_rpc_method]` example. This guide owns editor integration;
-[HOST_BINDINGS.md](../reference/HOST_BINDINGS.md) owns foreign-value lifetime and
-[HARNESS.md](../HARNESS.md#infoview-rpc-and-lifetime-checks) owns validation commands.
+Use [React](REACT.md) for component authoring, the
+[RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) for a minimal
+client + `@[server_rpc_method]` widget, and the
+[Native Infoview example](../../examples/VirNativeInfoview/README.md) for a
+larger interactive-goals panel port. Lifetime rules live in
+[HOST_BINDINGS.md](../reference/HOST_BINDINGS.md); validation commands live in
+[HARNESS.md](../HARNESS.md#infoview-rpc-and-lifetime-checks).
 
 ## Widget activation
 
-Import `Vir.Infoview`. The [hello widget](../../examples/tutorials/ReactProofWidgetHello.lean)
-supplies a `RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)` factory
-and uses `vir_proof_widget View` inside its namespace. The command generates
-`createComponent`, `irPackage` and `widgetProps`. The package description contains
-exactly one factory `entry` and its required `fingerprint`. `show_panel_widgets` activates the bundled
-`Lean.Vir.Infoview.widget` with those props. This path needs no
-application-authored JavaScript file.
+**Host requirement:** Use a React 19 Infoview host (such as vscode-lean4
+extension `0.0.246+`) that maps `react`, `react-dom`, `react-dom/client`, and
+`@leanprover/infoview`. Older extensions (such as `0.0.244`) lack the
+`react-dom/client` mapping and fail to load the widget module.
 
-Use the generated [WidgetProps](../../Vir/Infoview/Widget.lean) when embedding a
-widget yourself; its package description carries the required fingerprint. The factory returns:
+In a Lean module with VIR as a Lake dependency, write a component factory
+and register it in its own namespace. Use a published revision with a matching
+runtime pack. Lake acquires the pack, so the application needs no JavaScript
+file, npm install or Wasm copy.
 
 ```lean
-RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)
+module
+public import Vir.Infoview
+
+public section
+open Lean.Vir Lean.Vir.React Lean.Vir.Infoview
+
+namespace MyWidget
+
+def View : RuntimeM (FunctionComponent PanelWidgetProps) :=
+  FunctionComponent.ofLean fun _ => do Node.text (← JsValue.ofString "Hello")
+
+vir_proof_widget View
+end MyWidget
+
+show_panel_widgets [local MyWidget.widget]
 ```
 
-`WidgetProps` identifies the Wasm asset and `IRPackage`; the shell calls
-`irPackage.entry` to obtain the component. There is no separate component-entry field.
-For each package generation, the default shell loads a fresh runtime with its
-own browser bindings and calls the Lean factory to obtain a native function
-component. React renders that component in the infoview's existing tree and
-passes its native `PanelWidgetProps` without a VIR clone or decode. The binding preserves nested field values; it does not
-promise a stable top-level props-object identity across React renders. All
-surrounding contexts are inherited without a provider bridge. Prop updates reuse
-the component; configuration or changed package bytes replace the component and
-remount its subtree. Rendering follows ordinary React render rules and error
-boundaries.
+[ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)
+uses the same pattern to display the first goal.
+[`vir_proof_widget`](../../Vir/Infoview/Widget.lean) generates `createComponent`,
+`irPackage` (the factory entry and fingerprint), `widgetProps` and `widget`.
+Reserve those names in the namespace. If you already declare a custom
+`@[widget_module] def widget` there, rename it and update its activations.
+The generated module imports the shared shell by hash and supplies the package
+identity. Its source changes with the fingerprint, so the editor may remount
+the panel after a code change. Use the shared shell with explicit props below
+when the shell itself must keep its identity across factory changes.
+For each package generation, the shell creates a fresh runtime with its own
+browser bindings, invokes `irPackage.entry`, and renders the returned component
+inside the Infoview tree so all surrounding React contexts are inherited
+directly. `PanelWidgetProps` crosses as a native object (nested fields preserve
+identity; top-level object identity is not promised across renders). Prop
+updates reuse the component; configuration or package-byte changes remount it.
 
-The [cleanup contract](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal)
-distinguishes normal UI release from hard disposal and failed setup.
+### Building `VirInfoview`
+
+- Import `Vir.Infoview.Client.Types` or `Vir.Infoview.Panel.Types` for
+  bundle-free handle types (owned by `VirInfoviewCore` alongside
+  `Vir.Infoview.Assets` and `Vir.Infoview.Package`, with no widget shell or
+  `virRuntimePack` acquisition).
+- `Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
+  without building the widget shell.
+- `Vir.Infoview` provides the widget shell and the embedded runtime RPC.
+  Use `Vir.Infoview.Widget` alone for a shell with an explicit Wasm path.
+  Both imports acquire the matching pack and embed its `infoviewWidget` JS
+  bundle without Node. `Vir.Infoview.Runtime` alone supplies the RPC without
+  the shell. If you used that import for widgets, switch to `Vir.Infoview`.
+
+  Inside `lean-vir`, build with `lake build VirInfoview` (for an unpublished
+  revision, set `VIR_RUNTIME_PACK=build/upstream-probe/runtime.virres` after
+  `npm run build:demo`). Restart the Lean server or reopen open files after
+  rebuilding.
+
+### Serving Wasm from the runtime pack
+
+`Vir.Infoview` includes `Vir.Infoview.Runtime`, which registers
+`Lean.Vir.Infoview.readRuntime` and embeds the selected pack in the Lean
+server. The first request encodes the Wasm payload. Subsequent sessions in
+that server reuse the encoded response while the module stays loaded.
+The generated `MyWidget.widgetProps` leaves `wasmPath` empty.
+Existing activations with the shared shell and those props also use the RPC.
+
+For a project-relative Wasm file from the same build, pass explicit props to
+the shared shell. This also supports projects that import only
+`Vir.Infoview.Widget` to avoid embedding the full runtime.
+
+```lean
+def projectProps : Lean.Vir.Infoview.WidgetProps :=
+  { MyWidget.widgetProps with wasmPath := "web/public/vir-upstream.wasm" }
+
+show_panel_widgets [local Lean.Vir.Infoview.widget with projectProps]
+```
+
+A nonempty path uses `readAsset`. An omitted path or `""` selects
+`readRuntime`. The shell never falls back between sources. If the runtime RPC
+is missing, import `Vir.Infoview` and restart the Lean server.
+
+### Opening other programs from a custom widget module
+
+Use the loader shipped with the widget to open a program outside the displayed
+widget. Get `expectedRuntimeContentId` from your build, independently of the
+RPC reply. For a project file, your build must also supply the matching runtime
+manifest.
+
+```js
+import VirInfoviewWidget, {
+  acquireRuntimeWasm,
+  prepareRuntime,
+} from "__VIR_WIDGET__";
+
+async function openRuntime(rpcSession, props, build, signal) {
+  const { expectedRuntimeContentId } = build;
+  const { wasmBytes, runtimeManifest } = await acquireRuntimeWasm({
+    rpcSession,
+    signal,
+    ...(props.wasmPath ? { wasmPath: props.wasmPath } : { expectedRuntimeContentId }),
+  });
+  return prepareRuntime({
+    wasmBytes,
+    runtimeManifest: runtimeManifest ?? build.runtimeManifest,
+    expectedRuntimeContentId,
+    signal,
+  });
+}
+```
+
+- **Embedded runtime** (omitted or empty `wasmPath`). The helper checks the
+  envelope, compatibility and Wasm payload. Supply `expectedRuntimeContentId`
+  to require a specific pack (64 lowercase hexadecimal digits). Without a pin
+  the Lean server selects the pack. The result has `source: "runtime"`,
+  `runtimeManifest` containing `contentId` and `descriptor`, and convenience
+  fields `contentId` and `compatibility`. Its `wasmPath` is `null`.
+- **Project asset** (nonempty `wasmPath`). The helper checks the returned
+  path and decodes the bytes. The result has `source: "asset"` and the path.
+  Its `runtimeManifest`, `contentId` and `compatibility` are `null`. The RPC
+  supplies no inventory to verify against, so pass the expected ID only to
+  `prepareRuntime`, which verifies the bytes against your build's manifest.
+- **Ownership and reuse.** Both results include `wasmSha256` and a standalone
+  `wasmBytes` Uint8Array. Transferring its buffer to a worker detaches only
+  that caller's bytes. Concurrent reads with the same RPC session and the same
+  explicit content ID share one request. Unpinned and asset reads always start
+  fresh, including during a refresh. The helper retains no completed bytes.
+  Keep a prepared runtime to open several programs.
+- **Cancellation and retries.** Each caller sets its own deadline by passing
+  an `AbortSignal`, for example `AbortSignal.timeout(10_000)` for ten seconds.
+  Cancellation rejects that caller with `AbortError`. A retry with a fresh
+  signal, the same session and the same pin rejoins the pending request if
+  another caller is still waiting. When the last caller cancels, the helper
+  signals the transport and the next retry starts a new request immediately.
+  A caller that omits the signal can keep a stalled request open indefinitely.
+
+Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
+module that the Infoview already loads:
+
+```lean
+@[widget_module]
+def widget : Lean.Widget.Module where
+  javascript := (include_str "widget.js").replace "__VIR_WIDGET__"
+    s!"widget_module:hash,{Lean.Vir.Infoview.widget.javascriptHash.val}"
+```
+
+`prepareRuntime` is the SDK function described in
+[Owned programs from in-memory bytes](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes),
+with the same checks, cancellation and host defaults. Dispose each program
+you create independently of the displayed widget. A worker can reuse the
+compiled module by adopting a
+[shared snapshot](../reference/RESOURCE_LIFETIME.md#share-verified-runtime-preparation-with-workers)
+with its own expected runtime content ID.
+The module also exports `LeanError`, `LeanArgumentError` and
+`ProgramCreationError`. A Web Worker cannot import widget modules, so its script
+still needs its own copy of the SDK. Treat other named exports as internal.
 
 ### Package identity and live editing
 
-`vir_proof_widget` analyzes its factory and dependencies at elaboration time. It
-stores a fingerprint in the generated `irPackage` and retains the analyzed IR,
-initializers and complete interface manifest in Lean's environment extension.
-Imported widgets carry those inputs in their compiled module data. The inputs
-contain no live environment, task or RPC reference.
+`vir_proof_widget` analyzes its factory and closure once at elaboration time,
+storing a fingerprint and the analyzed IR, initializers, and manifest in Lean's
+environment extension (carried in compiled `.olean`/`.ir` data for imported
+widgets, with no live environment, task, or RPC references).
 
-The shell requests code on mount and when its package fingerprint or configuration
-changes. Ordinary proof edits, goals, cursor positions and position-specific RPC
-session changes update a healthy component without package or asset requests.
-There is no edit subscription or polling in the shell. The obsolete
-`statIRPackage` RPC has been removed; consumers request bytes with
-`buildIRPackage` when their code identity changes. An edit affecting the
-widget definition re-elaborates its description; upstream `getWidgets` supplies
-the updated props. Identical package inputs produce the same fingerprint even if
-source text or declaration positions change.
+- **On-demand emission:** Ordinary proof edits, goals, cursor moves, and
+  position-specific RPC session changes update a healthy widget with zero
+  package/asset fetches. When code identity changes, the shell calls
+  `buildIRPackage` (returning `{ entry, fingerprint, dataBase64 }`) and rejects
+  any mismatched entry/fingerprint. Put package-affecting annotations **before**
+  `vir_proof_widget`; later declarations never alter the retained program.
+- **Fingerprint & Wasm cache:** The fingerprint covers emitted IR, native extern
+  signatures, initializers, and full manifest metadata using Lean's
+  non-cryptographic hash (a local change detector, not an authenticity check).
+  The browser also compares full package SHA-256 and compiled Wasm module
+  identity to avoid redundant remounts. Wasm compilations are cached by Wasm
+  SHA-256 for the page lifetime (repeated Wasm rebuilds grow the cache; relative
+  paths/timestamps are never cache keys).
+- **Asset protocol:** `readAsset` returns only the requested path and base64
+  bytes (no stat/timestamp/MIME metadata). Rebuild the Lean provider and
+  generated Infoview JS bundle together on protocol changes.
 
-Package bytes are emitted on demand in the existing server request task from
-exactly the retained inputs. Later declarations or annotations at the display
-position do not alter a generated widget's program. Put package-affecting
-annotations before `vir_proof_widget`. Missing/stale fingerprints fail explicitly;
-they never silently select different code from the cursor snapshot. The browser
-also rejects a build response whose entry or fingerprint differs from the request. The response
-contains only `entry`, `fingerprint`, and `dataBase64`. Defining-file provenance
-remains in the package manifest, including for imported widgets; the requesting
-document is not presented as the package source.
+Meta tooling that prepares a live widget directly can call
+`prepareWidgetPackage` for typed admission diagnostics. Its failure
+contains the existing Markdown `report` and an array of blockers such as a
+non-module snapshot, missing IR declaration, unresolved native extern,
+unsupported initializer, or package diagnostic. Use the blocker constructors
+for decisions and the report for human-facing details.
 
-The fingerprint covers the emitted IR, native extern signatures, initializer
-selection and the full manifest, including interface field names and host binding
-metadata. It uses Lean's non-cryptographic hashing as a local change detector,
-like native widget module hashes; collisions are possible and it is not an
-authenticity check. At acquisition,
-the browser also compares the complete package SHA-256 and compiled Wasm module
-against the installed runtime to avoid an unnecessary remount. Each acquisition
-reads the selected Wasm bytes and reuses compilation by their SHA-256. Relative
-paths and file timestamps/sizes are not cache identities. Identical bytes can share
-compilation across projects; different bytes at the same path cannot. This costs a
-Wasm transfer on actual code acquisition, including recovery attempts, but healthy
-proof/context updates still perform no asset requests. Successful compilations
-remain cached for the page lifetime, one entry per distinct Wasm content; repeated
-Wasm rebuilds can therefore grow the cache. Concurrent acquisitions share
-compilation but each reads and hashes its bytes.
+### Publication and recovery
 
-The `readAsset` RPC returns only the requested path and base64-encoded bytes.
-There is no separate asset-stat request or timestamp, size, MIME, or revision
-metadata in this protocol. Rebuild the Lean provider and generated Infoview
-JavaScript bundle together when changing this response shape; no legacy metadata
-aliases are accepted.
+The loader owns each fresh runtime while running the factory and publishes it in
+a React layout effect only if the request is still current and both runtimes are
+healthy; abandoned components never render. A refresh reusing the displayed
+runtime borrows it and never disposes it.
 
-`IRPackage.fingerprint` is required. The roots-only build mode, `updateToken`,
-`autoReloadMs`, and `statIRPackage` are removed. The old roots array and separate
-`componentEntry` are replaced by `irPackage.entry`. Integrations should use the
-`irPackage` and `widgetProps` generated by `vir_proof_widget`; arbitrary roots at
-the display position are no longer a widget package request. Package-affecting
-metadata belongs before the widget command. General snapshot preparation remains
-available through [the package generator](../reference/GENERATE_PACKAGE.md).
+| Event | Shell behavior |
+| --- | --- |
+| Suspense hides a load | Keeps the prepared result (and unpublished runtime) until reveal or removal; reveal resumes without repeating the request. |
+| `Activity` disconnects passive effects | Discards prepared or in-flight results; reactivation can re-acquire. |
+| Load or factory fails | Shows the error and keeps the last healthy widget for this configuration; a newer RPC context permits one retry. |
+| Displayed runtime traps | **Terminal:** shows the original failure (checked via `useSyncExternalStore` before rendering) and cancels pending replacements. An RPC context change alone cannot restart it—reload the panel or change widget code. |
 
-New code requests supersede pending older ones. Obsolete unpublished runtimes are
-disposed; a failed acquisition keeps the last working component and presents its
-error. After a failed attempt, a new upstream RPC context permits one new attempt
-with the same fingerprint. Contexts are position-specific, so cursor movement
-can also supply that opportunity. Healthy or pending requests are left alone. If
-the context changes while a request is pending and that request subsequently fails,
-the shell tries the newer context once. Re-rendering with the same context does
-not repeat a failed request. Loading-status updates do not rerun upstream session
-lookup; a broken connection therefore cannot create its own retry loop.
-
-Compilation/fingerprint failures are Lean elaboration diagnostics. No
-fingerprint is published for an invalid package; its display/removal follows the
-upstream widget registration behavior. A later valid code description can load
-normally. In the generated-widget regression, invalid helper elaboration removes
-the widget description and UI; repair restores it with a fresh component mount,
-even when the fingerprint matches the earlier valid program. Escaped continuations
-still retain their original runtime and execute their cleanup guards. There is no
-periodic retry or Retry button.
-
-The shell subscribes to the runtime's first-failure notification. A mounted
-callback that traps is reported even when application code catches the exception
-or handles a rejected Promise. The shell shows the failure, unmounts the component,
-and disposes the failed runtime. A local React error boundary contains errors from
-its now-invalid Lean cleanup callbacks while keeping the original failure visible.
-An aggregate is contained only when every member is an expected retirement
-error; mixed aggregates propagate intact to the upstream boundary.
-It does not call the component factory or replay the failed action. Reload the
-Infoview panel or change the widget code to create a fresh runtime.
-
-Fingerprint generation performs package analysis once per elaboration of the
-widget command. This can increase definition/build time and compiled module size;
-Lean can reuse an unchanged command's elaboration after later proof edits. An
-edit that causes the command to re-elaborate runs analysis again, but an unchanged
-fingerprint still suppresses browser code requests. Binary emission and transfer
-remain deferred until the widget is requested.
-
-Build the optional widget module with `lake build VirInfoview`; see
-[setup](../HARNESS.md#setup) for prerequisites. Restart the Lean server or reopen
-an already-open example after rebuilding that module. The shell bundle leaves
-`react`, `react-dom` and `@leanprover/infoview` external to reuse the infoview's
-dependencies.
+Elaboration/fingerprint errors surface as Lean diagnostics and remove the widget
+until repaired. Failure invalidates hidden widgets too (`Activity` deactivation
+disposes immediately; `Suspense` may wait until reveal or removal). While
+mounted, the shell error boundary contains cleanup errors attributable to that
+failure; unrelated/mixed aggregates and full shell unmount errors propagate to
+React. See [UI cleanup versus runtime disposal](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
 ## Sessions and calls
 
-`Infoview.useRpcSession` calls the actual upstream `useRpcSession()` hook and
-returns the exact position-specific `RpcSessionAtPos` as `Infoview.RpcSession`.
-It obtains its
-position from the surrounding infoview context, which may differ from
-`PanelWidgetProps.pos`; use each value for the contract that supplied it.
+`Infoview.useRpcSession` calls upstream `useRpcSession()` and returns the
+position-specific `Infoview.RpcSession` (its context position may differ from
+`PanelWidgetProps.pos`).
 
-| Lean operation or value | Native behavior |
-| --- | --- |
-| `RpcSession.call session method params` | `session.call(method, params)` |
-| `RpcSession.callWithOptions session method params options` | `session.call(method, params, options)` |
-| `Js.Promise Response` | The exact returned Promise |
-| `Response` | The exact response graph, including registered server references |
+- `RpcSession.call session method params` and
+  `RpcSession.callWithOptions session method params options` invoke the native
+  methods and return `Js.Promise Response` with exact JS values.
+- Build options with `Infoview.ClientRequestOptions.empty` (omits `abortSignal`)
+  and `ClientRequestOptions.setAbortSignal` (assigns the exact native
+  `AbortSignal`).
 
-Pass the JavaScript wire value expected by the server as request data.
-`ClientRequestOptions.empty` constructs an ordinary empty JavaScript options
-object and omits `abortSignal`. `ClientRequestOptions.setAbortSignal` assigns an
-`AbortController`'s exact native signal to that object without wrapping either
-value or changing cancellation behavior.
-JSL stores browser-local Lean values; it is not an RPC wire representation.
+### Structured typed replies
 
-`call` and `callWithOptions` both accept request data through its
-`JsHandleView` instance and return a Promise with the selected response view.
-For example,
-`Infoview.InteractiveGoals` names the upstream RPC result object, and its
-`goals` method reads the exact native array. `PanelWidgetProps.goals` reads
-the corresponding array from panel props.
+For closed Lean response types, keep shared types in a native-safe `Protocol`
+module (`deriving Vir.ToJsonSafe`), return `Vir.toJsonSafe value` from
+`@[server_rpc_method]`, and decode `Js.Any` replies in the browser widget with
+`deriving instance Js.FromJsonSafe for T` + `Js.decode?` (handling
+`Except.error` for wire mismatches):
+
+```lean
+-- Protocol.lean (native-safe: no Vir.Js.* imports)
+module
+public import Vir.Package.JsonSafe
+meta import Vir.Compiler.Interface.JsonSafeDeriving
+
+public structure Preview.Page where
+  title : String
+  count : Nat
+  deriving Vir.ToJsonSafe
+```
+
+```lean
+-- Client.lean (browser widget)
+module
+public import Protocol
+public import Vir.Js
+
+open Lean.Vir
+deriving instance Js.FromJsonSafe for Preview.Page
+```
+
+- Use `Js.Lazy α` / `Array (Js.Lazy α)` on a client projection to defer decoding
+  large subtrees, and `Lean.Json` fields for application-defined JSON subtrees
+  ([deferred client fields](JSON_SAFE_CODECS.md#deferred-client-fields)).
+- Use `Js.Nullable (JSL Snapshot)` or `Js.UndefinedOr (JSL Snapshot)` for
+  browser-local typed props (`JSL` is never an RPC wire format).
+- See [Data boundaries](DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
+  for the full 3-layer `Protocol`/`Server`/`Client` split.
 
 ## Promise continuations
 
-Host imports execute synchronously. A native Promise crosses as an exact `Js`
-result without awaiting, polling or translating it.
-
-`Js.Promise.thenValue`, `thenPromise`, `thenVoid` and `catchValue` delegate to
-native Promise methods over exact `Js.Function1` values. They select
-value-return, native-Promise-return and `undefined` subsets of TypeScript's
-generic signatures. Native resolution still assimilates thenables recursively;
-VIR does not compute `Awaited` or reproduce full overload inference. Rejection
-inputs are `Js.Any`; `catchValue` recovery retains the input Promise's result
-type. See [Selected Promise Relationships](../reference/BINDING_MODALITIES.md#selected-promise-relationships)
-for the checked relationships and their limits.
-
-Convert a Lean closure explicitly with `Js.Function.ofLean` or `ofLeanVoid`.
-Native functions, including React state setters passed to `thenVoid`, need no
-conversion and acquire no VIR-specific lifetime.
-
-`thenValueWithRejection` and `thenVoidWithRejection` forward both functions to
-`promise.then(onFulfilled, onRejected)`. The value form selects a common generic
-result type; the void form selects `undefined`. This is not
-`then(onFulfilled).catch(onRejected)`: an exception in the fulfillment handler
-rejects the chained Promise without invoking the sibling rejection handler.
+Host calls are synchronous; Promises cross unawaited as `Js.Promise α`.
+Use `promise.then fun value => ...` and `promise.catch fun e => ...` with
+[ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises). For native functions,
+`thenValue`, `thenPromise`, `thenVoid`, `catchValue`, `thenValueWithRejection`,
+and `thenVoidWithRejection` forward exact `Js.Function1` callbacks to native
+`Promise.prototype.then`/`catch` (convert Lean closures with
+`Js.Function.ofLean`/`ofLeanVoid`; native functions and React setters need no
+conversion). Native resolution still assimilates thenables recursively (VIR does
+not compute `Awaited`). For guarded two-step chains and cancellation, see
+[React cancellation](REACT.md#cancellation).
 
 ## Editor notifications
 
-`Infoview.useClientNotificationEffect method callback dependencies` forwards to
-the upstream infoview hook. The dependency argument is
-`Js.UndefinedOr React.DependencyList`: `Js.UndefinedOr.undefined` produces native
-`undefined` (the upstream omitted-argument behavior), while `Js.UndefinedOr.ofJs deps`
-passes the exact JavaScript array, including `[]`.
-The upstream `EditorContext` owns subscription and cleanup. VIR does not queue,
-filter or schedule notifications.
+`Infoview.useClientNotificationEffect method callback deps` forwards directly to
+the upstream hook (`EditorContext` owns subscription; VIR does not queue or
+filter). Its `deps : Js.UndefinedOr React.DependencyList` preserves the
+distinction between `undefined` (re-subscribes on render, tracking editor
+connection replacement) and an explicit array such as `[]` (**must explicitly
+include the editor connection** when it can change). See
+[hook dependencies](REACT.md#hook-dependencies) for the Lean arguments.
 
-The tutorial listens for `textDocument/didChange`, accepts only notifications
-whose document URI equals its `PanelWidgetProps.pos` URI, and increments an
-application revision used by its request effect. The URI filter and decision to
-rerun RPC are application policy, not behavior imposed by the binding. Other
-applications may choose different methods, filters and dependencies while
-following React's hook rules. The example passes `undefined` to follow editor
-connection replacement too: upstream uses an explicit array exactly as supplied,
-without adding the editor identity to it.
+**Keyed replacement and notification lifetime:** Replacing a mounted widget by
+changing its React key or runtime generation resets page hooks and tears down
+notification subscriptions. If edit notifications during replacement matter,
+observe edits above the shell, pass current document facts via native props,
+reacquire state on host remount, and keep sessions, callbacks, and `JSL`
+handles local to one generation.
+
+| Lean API | Upstream value |
+| --- | --- |
+| `Infoview.useFileProgressEffect callback deps` | `$/lean/fileProgress` payload (`textDocument.uri`, optional `version`, native `processing` ranges). |
+| `Infoview.FileProgressProcessingInfo.isFatal info` | `true` iff optional kind is `LeanFileProgressKind.FatalError` (`2`). |
+| `Infoview.EditorConnection.useServerStoppedEffect conn callback deps` | `ServerStoppedReason` or `undefined` when cleared (e.g. Restart File). |
+| `Infoview.EditorConnection.useServerRestartedEffect conn callback deps` | Exact `serverRestarted` initialization result. |
+| `Infoview.EditorConnection.revealLocation conn uri range` | Calls `revealLocation({ uri, range })` with native LSP ranges (`processing` returns `EditorRange`; `InteractiveTermGoal.range` returns `Js.UndefinedOr Infoview.EditorRange`). |
 
 ## Server references and response types
 
-Keep responses containing server references as exact JavaScript graphs. The
-official RPC client registers the reference objects it receives; copying a token
-into a Lean record or JSON string would not keep that registered object alive.
+Keep responses containing `Server.WithRpcRef` (`RpcPtr`) as exact JS object
+graphs—`@leanprover/infoview`'s RPC client tracks liveness by the registered JS
+object identity, so copying tokens into a Lean record or JSON string breaks
+liveness. Passive fields may be projected into Lean as long as server references
+stay rooted in their original JS objects.
 
-```text
-Response → externref root → exact response → exact nested RpcPtr objects
-```
-
-Property access must preserve the exact nested reference. Passive fields can be
-copied explicitly into a Lean snapshot, provided any server reference remains
-rooted through its original JS object. Reference resolution uses the server's
-`Server.WithRpcRef` protocol, not a VIR resolver or retention store.
-
-A phantom response type describes an expected wire shape; it does not validate
-a reply. Shared server/client declarations, runtime checks and decoding are
-separate choices. `Js.Object.get` returns `Js.Any`; the tutorial's message
-reader applies `Js.String.fromAny`, rejecting malformed fields without coercion.
-Its reference reader returns the exact value. Neither is validation of the
-whole response schema. See [Lean boundary types](../reference/HOST_BINDINGS.md#lean-boundary-types).
+Phantom response types do not validate untrusted replies; narrow untyped fields
+explicitly (e.g. `Js.Object.get` + `Js.String.fromAny`) or use `Js.decode?`.
 
 ## Cancellation and UI cleanup
 
-Cancellation does not guarantee rejection or prevent an already-completed
-response from arriving. Guard publication against obsolete requests independently
-of aborting them, as the tutorial's effect does with its `active` flag.
-Aborting also does not remove attached Promise handlers.
+Aborting a request can still leave a Promise handler queued. In
+[RpcReferenceWidget.lean](../../examples/tutorials/RpcReferenceWidget.lean),
+`Hooks.useEffect` gives each setup a fresh signal. The widget passes it to
+the request and uses `Js.Function.unlessAborted` on both reply paths.
+A pure state updater checks the immutable request key again before publishing
+a result. See [React cancellation](REACT.md#cancellation).
 
-Normal infoview UI unmount leaves retained Lean continuations callable in their
-original runtime, so they can run application stale guards. Explicit runtime
-disposal instead rejects a later callback invocation before its Lean body runs.
-For the complete cleanup, replacement and failure rules, see
-[UI cleanup versus runtime disposal](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
-
-React purity, hook ordering, effect dependencies and request policy remain
-programmer responsibilities, just as in TypeScript. VIR supplies neither a
-request scheduler nor additional Lean proofs of these rules.
+Normal Infoview UI unmount runs React cleanup while keeping the VIR runtime
+alive (so surviving callbacks still run stale guards); explicit runtime disposal
+rejects entry before Lean runs
+([UI cleanup versus runtime disposal](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal)).
 
 ## Optional serialized HTML
 
-Upstream `mk_rpc_widget%` calls a server method returning serialized
-`ProofWidgets.Html` and renders it with `HtmlDisplay`. It is an optional
-server-rendered authoring path, not the definition of a ProofWidgets component.
-Its serialized component nodes carry a component identifier/export, encoded
-props and children.
+Upstream `mk_rpc_widget%` renders serialized `ProofWidgets.Html` via upstream
+`HtmlDisplay`. VIR's `Lean.Vir.ProofWidgets.Html` is a native `ReactM Node`
+action, not that wire type; for wire compatibility, pass upstream serialized
+values directly to upstream `HtmlDisplay`.
 
-VIR's similarly named `Lean.Vir.ProofWidgets.Html` is a native
-`ReactM React.Node` action, not that wire datatype. For upstream wire
-compatibility, pass the existing upstream value to upstream `HtmlDisplay`.
-The [component coverage](#component-coverage-and-gaps) below distinguishes
-interoperability from a Lean implementation of the same component.
+## Coverage and remaining gaps
 
-## Current authoring coverage
+- [RpcReferenceWidget.lean](../../examples/tutorials/RpcReferenceWidget.lean)
+  demonstrates all-Lean async RPC with genuine `Server.WithRpcRef`, cancellation,
+  and same-position edits.
+- [ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)
+  is a minimal hello demo projecting `CodeWithInfos` to plain text via
+  `CodeWithInfos.stripTags`.
+- [examples/VirNativeInfoview](../../examples/VirNativeInfoview/README.md) is a
+  richer Lean port that traverses tagged `CodeWithInfos`, calls
+  `Lean.Widget.InteractiveDiagnostics.infoToInteractive`, renders interactive
+  type popups and `InteractiveTermGoal`, and handles clipboard feedback.
 
-The tutorial is an all-Lean async application: its Lean effect owns Promise
-continuations, abort setup, stale-result suppression, request status and child
-state. It uses genuine `Server.WithRpcRef` values and contains a same-position
-edit policy, but it is not full ProofWidgets component parity. The goal demo
-uses upstream `TaggedText_stripTags` to project `CodeWithInfos` to plain text;
-it does not claim parity with upstream interactive-code components or an
-elaborator-owned expression/context viewer.
+Remaining gaps relative to full upstream ProofWidgets / Infoview parity:
 
-The real-server shell test separately exercises Lean continuations after UI
-cleanup and hard disposal. Neither test proves GC timing or arbitrary response
-schemas. The [harness guide](../HARNESS.md#infoview-rpc-and-lifetime-checks) distinguishes
-these tests from standalone lifetime and upstream async-hook probes.
-
-### Component coverage and gaps
-
-Upstream `Component Props` names a React export in a widget module; its props
-cross through `RpcEncodable`. The static
-HTML/JSX fixtures and VIR goals/hypotheses panel establish native authoring;
-they do not establish completed ports of these upstream components:
-
-| Target | Behavior still to validate in a Lean-authored port |
+| Target | Remaining gaps |
 | --- | --- |
-| `InteractiveExpr` | Genuine elaborator-owned `ExprWithCtx`, tagged pretty-printing RPC and upstream `InteractiveCode`; a string goal snapshot is insufficient. |
-| `HtmlDisplay` | The existing serialized Html format, component exports, props/children and upstream module resolution. Using upstream HtmlDisplay directly is interoperability, not a completed Lean port. |
-| `MakeEditLink` | The supplied editor edit/selection and native child/event behavior. |
-| `GoalTypePanel` / `SelectionPanel` | Interactive-code rendering, goal locations and selected-expression behavior; raw panel props retain `selectedLocations`, but VIR has no typed getter yet. |
-| `FilterDetails` / `Maximizable` / `InteractiveSvg` | Stateful filtering/layout, SVG events and server updates. |
+| `InteractiveExpr` / `GoalTypePanel` / `SelectionPanel` | Expression selection, typed `selectedLocations` getter on panel props, modifier-click navigation, and Markdown/math rendering in doc popups. |
+| `HtmlDisplay` | Native Lean port of the serialized `ProofWidgets.Html` format and upstream module resolution (using upstream `HtmlDisplay` directly is interop only). |
+| `MakeEditLink` | Editor edit/selection behavior and native child/event wrapper. |
+| `FilterDetails` / `Maximizable` / `InteractiveSvg` | Stateful filtering/layout, SVG events, and server updates. |
 
 ### Pinned upstream hook limitations
 
-The [manual Chromium probe](../../tests/infoview/upstream-async-probe.mjs) runs
-the published hooks unchanged against React. With `@leanprover/infoview` 0.13.0:
+In `@leanprover/infoview` `0.13.0` (verified by
+[upstream-async-probe.mjs](../../tests/infoview/upstream-async-probe.mjs); see
+[HARNESS.md](../HARNESS.md#upstream-async-hook-probe)): Strict Mode replay
+aborts the initial request in both `useAsync` and `useAsyncPersistent`, a
+cancelled request's late success can populate `useAsyncPersistent`'s cache, and
+`useAsyncPersistent` drops the previous value on rejection. These are upstream
+hook behaviors, not VIR Promise-binding bugs.
 
-- Strict Mode effect replay aborts the initial request without replacement in
-  both `useAsync` and `useAsyncPersistent`.
-- A cancelled request's late success can enter `useAsyncPersistent`'s cache
-  and appear when the next request starts; `useAsync` has no such cache.
-- The persistent hook drops the previous value on rejection, unlike the
-  tutorial's UI policy.
-
-These observations are specific to the published upstream hooks, not VIR's
-Promise bindings. [HARNESS.md](../HARNESS.md#upstream-async-hook-probe) gives the
-reproduction command and prerequisites.
-
-## Upstream reference points
-
-The compatibility reference is ProofWidgets4
+Compatibility reference commits: ProofWidgets4
 [`a8acbfd`](https://github.com/leanprover-community/ProofWidgets4/tree/a8acbfd87375ff4abe14ce09db5b7664d383bc7f)
-(`ProofWidgets/Component/Basic.lean`, `ProofWidgets/Component/OfRpcMethod.lean`,
-`widget/src/ofRpcMethod.tsx`)
 and vscode-lean4
-[`5a25e6a`](https://github.com/leanprover/vscode-lean4/tree/5a25e6abb2e973b4c89a053acc74c479c0bb2e9f)
-(`lean4-infoview/src/infoview/rpcSessions.tsx`,
-`lean4-infoview-api/src/rpcSessions.ts`). Browser tests use the published
-`@leanprover/infoview-api` version pinned in `package-lock.json`, with the pinned
-Lean server and official React.
+[`5a25e6a`](https://github.com/leanprover/vscode-lean4/tree/5a25e6abb2e973b4c89a053acc74c479c0bb2e9f).

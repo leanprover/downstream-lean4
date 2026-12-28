@@ -7,11 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Linear.Basic
 
-import Mathlib.CategoryTheory.Preadditive.FunctorCategory
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Linear structure on functor categories
 
@@ -30,7 +25,7 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive D] [Linear R D]
 
 instance functorCategoryLinear : Linear R (C ⥤ D) where
   homModule F G :=
-    { smul := fun r α =>
+    { sMul := fun r α =>
         { app := fun X => r • α.app X
           naturality := by
             intros

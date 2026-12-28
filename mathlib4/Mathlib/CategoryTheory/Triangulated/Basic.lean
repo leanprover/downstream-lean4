@@ -15,7 +15,7 @@ public import Mathlib.CategoryTheory.Shift.Basic
 This file contains the definition of triangles in an additive category with an additive shift.
 It also defines morphisms between these triangles.
 
-TODO: generalise this to n-angles in n-angulated categories as in https://arxiv.org/abs/1006.4592
+TODO: generalise this to n-angles in n-angulated categories as in {url}`https://arxiv.org/abs/1006.4592`
 -/
 
 @[expose] public section
@@ -270,7 +270,7 @@ variable {R : Type*} [Semiring R] [Linear R C]
 
 @[simps (attr := grind =)]
 instance : SMul R (T₁ ⟶ T₂) where
-  smul n f :=
+  sMul n f :=
     { hom₁ := n • f.hom₁
       hom₂ := n • f.hom₂
       hom₃ := n • f.hom₃ }

@@ -6,14 +6,10 @@ Authors: Kenny Lau, Ken Lee, Chris Hughes
 module
 
 public import Mathlib.Algebra.Group.Action.Units
-public import Mathlib.Algebra.GroupWithZero.Associated
 public import Mathlib.Tactic.Ring
 
 import Mathlib.Algebra.Group.Nat.Units
 import Mathlib.Algebra.Ring.Divisibility.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Coprime elements of a ring or monoid
@@ -56,7 +52,7 @@ theorem isCoprime_comm : IsCoprime x y ↔ IsCoprime y x :=
   ⟨IsCoprime.symm, IsCoprime.symm⟩
 
 instance : @Std.Symm R IsCoprime where
-  symm _ _ := .symm
+  symm := .symm
 
 theorem isCoprime_self : IsCoprime x x ↔ IsUnit x :=
   ⟨fun ⟨a, b, h⟩ => .of_mul_eq_one (a + b) <| by rwa [mul_comm, add_mul], fun h =>
@@ -466,7 +462,7 @@ theorem sq_add_sq_ne_zero {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrde
     {a b : R} (h : IsCoprime a b) :
     a ^ 2 + b ^ 2 ≠ 0 := by
   intro h'
-  obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).mp h'
+  obtain ⟨ha, hb⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).mp h'
   obtain rfl := eq_zero_of_pow_eq_zero ha
   obtain rfl := eq_zero_of_pow_eq_zero hb
   exact not_isCoprime_zero_zero h

@@ -13,9 +13,6 @@ public import Mathlib.NumberTheory.ModularForms.SlashInvariantForms
 
 import Mathlib.Analysis.Calculus.FDeriv.Star
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Modular forms
 
@@ -244,7 +241,7 @@ local instance : IsScalarTower α ℂ ℂ where
   smul_assoc a y z := by simpa using smul_assoc (a • (1 : ℝ)) y z
 
 instance instSMulℝ : SMul α (ModularForm Γ k) where
-  smul c f :=
+  sMul c f :=
   { toSlashInvariantForm := c • f.toSlashInvariantForm
     holo' := by simpa using f.holo'.const_smul (c • (1 : ℂ))
     bdd_at_cusps' hc g hg := by
@@ -265,7 +262,7 @@ section
 variable {α : Type*} [SMul α ℂ] [IsScalarTower α ℂ ℂ] [Γ.HasDetOne]
 
 instance instSMulℂ : SMul α (ModularForm Γ k) where
-  smul c f :=
+  sMul c f :=
   { toSlashInvariantForm := c • f.toSlashInvariantForm
     holo' := by simpa using f.holo'.const_smul (c • (1 : ℂ))
     bdd_at_cusps' hc g hg := by
@@ -411,7 +408,7 @@ variable {α : Type*} [SMul α ℝ] [SMul α ℂ] [IsScalarTower α ℝ ℂ]
 local instance : IsScalarTower α ℂ ℂ where
   smul_assoc a y z := by simpa using smul_assoc (a • (1 : ℝ)) y z
 
-instance instSMul : SMul α (CuspForm Γ k) where smul c f :=
+instance instSMul : SMul α (CuspForm Γ k) where sMul c f :=
   { toSlashInvariantForm := c • f.toSlashInvariantForm
     holo' := by simpa using f.holo'.const_smul (c • (1 : ℂ))
     zero_at_cusps' hc g hg := by
@@ -432,7 +429,7 @@ section
 
 variable {α : Type*} [SMul α ℂ] [IsScalarTower α ℂ ℂ] [Γ.HasDetOne]
 
-instance IsGLPos.instSMul : SMul α (CuspForm Γ k) where smul c f :=
+instance IsGLPos.instSMul : SMul α (CuspForm Γ k) where sMul c f :=
   { toSlashInvariantForm := c • f.toSlashInvariantForm
     holo' := by simpa using f.holo'.const_smul (c • (1 : ℂ))
     zero_at_cusps' hc g hg := by

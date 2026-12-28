@@ -171,6 +171,31 @@ try {
     join(fixtureRoot, "client_native_fixture.c"),
     join(tempRoot, "client_native_fixture.c"),
   );
+  // Ordinary IO keeps its native ABI. Runtime effects use a different
+  // error type even though the generated boxed signatures look identical.
+  const ioManifest = join(tempRoot, "io-action.json");
+  await writeFile(ioManifest, JSON.stringify({
+    ...baseManifest, externs: ["ClientNativeFixture.ioAction"],
+  }));
+  const io = runManifest(ioManifest, [wrapperPath, registryPath, sourcesPath, symbolsPath]);
+  assert.equal(io.status, 0, io.stderr || io.stdout);
+  for (const action of ["runtimeAction", "domAction", "reactAction"]) {
+    await expectManifestFailure(
+      tempRoot, action,
+      { ...baseManifest, externs: [`ClientNativeFixture.${action}`] },
+      /native extern .* returns (RuntimeM|DomM|ReactM)/,
+    );
+  }
+  const rejectedPackage = spawnSync("lake", [
+    "env", virIrpkgPath, join(tempRoot, "invalid.irpkg"), join(tempRoot, "invalid.md"),
+    "--target-module", "ClientNativeFixture", "ClientNativeFixture.runtimeAction",
+  ], {
+    cwd: fixtureRoot, encoding: "utf8",
+    env: { ...profileEnv, VIR_NATIVE_EXTERN_MANIFEST: join(tempRoot, "runtimeAction.json") },
+  });
+  assert.notEqual(rejectedPackage.status, 0);
+  assert.match(rejectedPackage.stderr + rejectedPackage.stdout,
+    /native extern .*runtimeAction. returns RuntimeM/);
   await expectManifestFailure(
     tempRoot,
     "duplicate-extern",

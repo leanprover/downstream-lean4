@@ -12,9 +12,6 @@ public import Mathlib.Tactic.Bound.Init
 import Mathlib.Algebra.Order.Group.Nat
 import Mathlib.Data.ENat.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Basic results on unique factorization monoids
 
@@ -57,7 +54,7 @@ instance wfDvdMonoid_associates : WfDvdMonoid (Associates α) :=
   (mk_surjective.wellFounded_iff mk_dvdNotUnit_mk_iff.symm).1 wellFounded_dvdNotUnit
 
 theorem wellFoundedLT_associates : WellFoundedLT (Associates α) :=
-  Subrelation.wf dvdNotUnit_of_lt wellFounded_dvdNotUnit
+  WellFounded.subrelation dvdNotUnit_of_lt wellFounded_dvdNotUnit
 
 end WfDvdMonoid
 
@@ -84,7 +81,7 @@ theorem prime_factors_unique [CommMonoidWithZero α] [IsCancelMulZero α] :
       (∀ x ∈ f, Prime x) → (∀ x ∈ g, Prime x) → f.prod ~ᵤ g.prod → Multiset.Rel Associated f g := by
   intro f
   induction f using Multiset.induction_on with
-  | empty =>
+  | zero =>
     intro g _ hg h
     exact Multiset.rel_zero_left.2 <|
       Multiset.eq_zero_of_forall_notMem fun x hx =>
@@ -130,16 +127,18 @@ end UniqueFactorizationMonoid
   then it is an associate of one of its prime factors. -/
 theorem prime_factors_irreducible [CommMonoidWithZero α] {a : α} {f : Multiset α}
     (ha : Irreducible a) (pfa : (∀ b ∈ f, Prime b) ∧ f.prod ~ᵤ a) : ∃ p, a ~ᵤ p ∧ f = {p} := by
-  have := Classical.decEq α
-  refine @Multiset.induction_on _
-    (fun g => (g.prod ~ᵤ a) → (∀ b ∈ g, Prime b) → ∃ p, a ~ᵤ p ∧ g = {p}) f ?_ ?_ pfa.2 pfa.1
-  · intro h; exact (ha.not_isUnit (associated_one_iff_isUnit.1 (Associated.symm h))).elim
-  · rintro p s _ ⟨u, hu⟩ hs
+  classical
+  induction f using Multiset.induction_on with
+  | zero =>
+    absurd ha.not_isUnit
+    simpa using pfa.right.symm
+  | cons p s _ =>
+    rcases pfa with ⟨hs, ⟨u, hu⟩⟩
     use p
     have hs0 : s = 0 := by
       by_contra hs0
       obtain ⟨q, hq⟩ := Multiset.exists_mem_of_ne_zero hs0
-      apply (hs q (by simp [hq])).2.1
+      apply (hs q (by simp [hq])).not_isUnit
       refine (ha.isUnit_or_isUnit (?_ : _ = p * ↑u * (s.erase q).prod * _)).resolve_left ?_
       · rw [mul_right_comm _ _ q, mul_assoc, ← Multiset.prod_cons, Multiset.cons_erase hq, ← hu,
           mul_comm, mul_comm p _, mul_assoc]
@@ -220,7 +219,7 @@ theorem exists_mem_factors_of_dvd {a p : α} (ha0 : a ≠ 0) (hp : Irreducible p
 
 theorem exists_mem_factors {x : α} (hx : x ≠ 0) (h : ¬IsUnit x) : ∃ p, p ∈ factors x := by
   obtain ⟨p', hp', hp'x⟩ := WfDvdMonoid.exists_irreducible_factor h hx
-  obtain ⟨p, hp, _⟩ := exists_mem_factors_of_dvd hx hp' hp'x
+  obtain ⟨p, hp, -⟩ := exists_mem_factors_of_dvd hx hp' hp'x
   exact ⟨p, hp⟩
 
 theorem factors_eq_singleton_of_irreducible {a : α} (ha : Irreducible a) :
@@ -298,7 +297,7 @@ theorem unique' {p q : Multiset (Associates α)} :
   refine Multiset.map_mk_eq_map_mk_of_rel (UniqueFactorizationMonoid.factors_unique ?_ ?_ ?_)
   · exact fun a ha => irreducible_mk.1 <| hs _ <| Multiset.mem_map_of_mem _ ha
   · exact fun a ha => irreducible_mk.1 <| ht _ <| Multiset.mem_map_of_mem _ ha
-  have eq' : (Quot.mk Setoid.r : α → Associates α) = Associates.mk := funext quot_mk_eq_mk
+  have eq' : (Quot.mk Setoid.Rel : α → Associates α) = Associates.mk := funext quot_mk_eq_mk
   rwa [eq', prod_mk, prod_mk, mk_eq_mk_iff_associated] at eq
 
 theorem prod_le_prod_iff_le [Nontrivial α] {p q : Multiset (Associates α)}

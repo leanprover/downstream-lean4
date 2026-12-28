@@ -60,7 +60,7 @@ that a normal Lean-authored React component can be mounted through the
 ProofWidgets-style infoview shell without duplicating the application code.
 -/
 
-show_panel_widgets [local Lean.Vir.Infoview.widget with ReactTamagotchiWidget.widgetProps]
+show_panel_widgets [local ReactTamagotchiWidget.widget]
 
 section Playground
 

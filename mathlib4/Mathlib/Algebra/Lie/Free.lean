@@ -18,18 +18,18 @@ coefficients in `R` together with its universal property.
 
 ## Main definitions
 
-  * `FreeLieAlgebra`
-  * `FreeLieAlgebra.lift`
-  * `FreeLieAlgebra.of`
-  * `FreeLieAlgebra.universalEnvelopingEquivFreeAlgebra`
+* `FreeLieAlgebra`
+* `FreeLieAlgebra.lift`
+* `FreeLieAlgebra.of`
+* `FreeLieAlgebra.universalEnvelopingEquivFreeAlgebra`
 
 ## Implementation notes
 
 ### Quotient of free non-unital, non-associative algebra
 
-We follow [N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 1--3*][bourbaki1975] and construct
-the free Lie algebra as a quotient of the free non-unital, non-associative algebra. Since we do not
-currently have definitions of ideals, lattices of ideals, and quotients for
+We follow {cite "bourbaki1975"}[N. Bourbaki, _Lie Groups and Lie Algebras, Chapters 1--3_] and
+construct the free Lie algebra as a quotient of the free non-unital, non-associative algebra. Since
+we do not currently have definitions of ideals, lattices of ideals, and quotients for
 `NonUnitalNonAssocSemiring`, we construct our quotient using the low-level `Quot` function on
 an inductively-defined relation.
 
@@ -125,7 +125,7 @@ instance : Inhabited (FreeLieAlgebra R X) := by rw [FreeLieAlgebra]; infer_insta
 namespace FreeLieAlgebra
 
 instance {S : Type*} [SMulZeroClass S R] [IsScalarTower S R R] :
-    SMul S (FreeLieAlgebra R X) where smul t := Quot.map (t • ·) (Rel.smulOfTower t)
+    SMul S (FreeLieAlgebra R X) where sMul t := Quot.map (t • ·) (Rel.smulOfTower t)
 
 instance {S : Type*} [SMulZeroClass S R] [SMulZeroClass Sᵐᵒᵖ R]
     [IsScalarTower S R R] [IsCentralScalar S R] : IsCentralScalar S (FreeLieAlgebra R X) where

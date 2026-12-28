@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { buildGeneratedOperations } from "../../scripts/bindings/binding-modalities.mjs";
+import { buildGeneratedOperations, receiverBinderName } from "../../scripts/bindings/binding-modalities.mjs";
+import { forwardIneligibility, renderForward } from "../../scripts/bindings/provider-forwards.mjs";
 import { generateDescriptorFile } from "../../scripts/bindings/typescript-descriptors.mjs";
 import {
   leanType,
@@ -182,6 +183,49 @@ test("protocol visibility defaults public, preserves its boundary, and rejects i
     /visibility must be public or private/u);
 });
 
+test("protocol access declarations generate exact providers and fail closed", () => {
+  const changed = structuredClone(generation);
+  const protocol = {
+    id: "demo.widget.attribute", group: "widget", target: "demo.widget.attribute",
+    lean: "Lean.Vir.Demo.Widget.attribute", marker: "vir_js",
+    reason: "Reads one attribute through the native method.",
+    upstreamRelation: { kind: "upstream-adapter", member: "Widget.getAttribute", semantics: "preserving" },
+    access: { kind: "method", member: "getAttribute", leadingArguments: ["data-x"] },
+    effect: { id: "dom", lean: "DomM" },
+    arguments: [{ name: "widget", type: { lean: "Lean.Vir.Js Widget", representation: "js-resource" } }],
+    result: { type: { lean: "Lean.Vir.Js.Nullable Lean.Vir.Js.String", representation: "js-resource" } },
+  };
+  changed.protocolOperations = [protocol];
+  const build = () => buildGeneratedOperations(config, changed, descriptors).at(-1);
+  const operation = build();
+  assert.deepEqual(operation.access, protocol.access);
+  assert.equal(forwardIneligibility(operation), null);
+  assert.equal(renderForward(operation), '(widget) => widget.getAttribute("data-x")');
+
+  protocol.access = { kind: "method", member: "setAttribute" };
+  assert.throws(build, /names setAttribute, not upstream member Widget.getAttribute/u);
+  protocol.access = { kind: "method", member: "getAttribute" };
+  protocol.activeEffect = "register";
+  assert.throws(build, /access cannot have an active effect/u);
+  delete protocol.activeEffect;
+  Object.assign(protocol.arguments[0], { passing: "owned", retention: "until-release" });
+  assert.throws(build, /cannot forward widget with retention until-release/u);
+  delete protocol.arguments[0].passing;
+  delete protocol.arguments[0].retention;
+  protocol.upstreamRelation = { kind: "upstream-adapter", member: "Widget.getAttribute", semantics: "changing" };
+  assert.throws(build, /requires a preserving upstream adapter/u);
+
+  protocol.upstreamRelation = { kind: "vir-owned" };
+  protocol.access = { kind: "get", member: "label" };
+  assert.equal(renderForward(build()), "widget => widget.label");
+  protocol.access = { kind: "global", name: "widget" };
+  assert.throws(build, /global read takes no arguments/u);
+  protocol.arguments = [];
+  assert.equal(renderForward(build()), '() => requireGlobal("demo.widget.attribute", "widget")');
+  delete protocol.access;
+  assert.equal(forwardIneligibility(build()), "protocol without a declared access");
+});
+
 test("generation requires complete descriptors and rejects stale exceptions", () => {
   assert.throws(
     () => buildGeneratedOperations(config, generation, new Map()),
@@ -309,6 +353,26 @@ test("undefined and nullish options fail closed instead of using Js.Nullable", (
     () => leanType({ kind: "option", element: stringShape }, generation),
     /option is missing TypeScript absence provenance/u,
   );
+});
+
+test("nullable numbers and booleans keep the JavaScript value", () => {
+  const profile = structuredClone(generation);
+  profile.abiProfile.resource.undefinedOrConstructor = "Lean.Vir.Js.UndefinedOr";
+  Object.assign(profile.abiProfile.types, {
+    number: { lean: "Float", representation: "immediate" },
+    boolean: { lean: "Bool", representation: "immediate" },
+  });
+  const option = (absence, name) => ({ kind: "option", absence, element: { kind: "primitive", name } });
+  const number = leanType(option("null", "number"), profile);
+  assert.equal(number.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js Float)");
+  assert.equal(number.representation, "js-resource");
+  assert.equal(leanType(option("null", "boolean"), profile).lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js Bool)");
+  assert.equal(leanType(option("undefined", "number"), profile).lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)");
+  assert.equal(leanType(option("undefined", "boolean"), profile).lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)");
+  assert.equal(leanType({ kind: "primitive", name: "number" }, profile).lean, "Float");
+  assert.equal(leanType({ kind: "primitive", name: "boolean" }, profile).lean, "Bool");
+  assert.throws(() => leanType(option("null", "void"), profile),
+    /nullable values require a JavaScript resource, number or boolean/u);
 });
 
 test("optional properties fail closed before accessor generation", () => {
@@ -649,16 +713,24 @@ test("method semantics have exactly one policy authority", () => {
   );
 });
 
+test("receiver binders lower-case a leading acronym as one word", () => {
+  assert.deepEqual(
+    ["URL", "HTMLElement", "UIEvent", "DOMRectReadOnly", "Element", "WebGL2RenderingContext", "Path2D"]
+      .map(receiverBinderName),
+    ["url", "htmlElement", "uiEvent", "domRectReadOnly", "element", "webGL2RenderingContext", "path2D"],
+  );
+});
+
 test("TypeScript parameter names that are Lean keywords are escaped", () => {
   const keywordDescriptors = structuredClone(descriptors);
   const method = keywordDescriptors.get("widget").symbols.find((symbol) =>
     symbol.id === "Widget.getAttribute");
-  method.shape.args[0].name = "namespace";
-
-  const output = renderLeanBindings(config, generation, keywordDescriptors);
-
-  assert.match(output, /\(«namespace» : @& Lean\.Vir\.Js\.String\)/u);
-  assert.match(output, /opaque getAttribute/u);
+  for (const name of ["namespace", "include", "omit"]) {
+    method.shape.args[0].name = name;
+    const output = renderLeanBindings(config, generation, keywordDescriptors);
+    assert.match(output, new RegExp(`\\(«${name}» : @& Lean\\.Vir\\.Js\\.String\\)`, "u"));
+    assert.match(output, /opaque getAttribute/u);
+  }
 });
 
 test("method generation defaults only unique signatures and fails closed on overloads", () => {
@@ -713,25 +785,19 @@ test("optional parameters can explicitly forward the native undefined union", ()
   assert.throws(operation, /cannot both omit\/forward and fix/u);
   delete native.methodPolicies["Widget.getAttribute"].fixedArguments;
   shape.args[1].type = stringShape;
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = ["mode"];
-  assert.throws(operation, /invalid forwarded optional/u);
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = [];
   shape.args[1].optional = false;
   assert.throws(operation, /must forward an optional/u);
   shape.args[1].optional = true;
-  shape.args.unshift({ name: "earlier", optional: true, type: stringShape });
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = ["earlier"];
-  assert.throws(operation, /cannot omit an optional parameter before/u);
-  shape.args.shift();
-  native.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = [];
+  // An unforwarded optional is omitted, so a later forwarded one cannot follow it.
+  shape.args.splice(1, 0, { name: "earlier", optional: true, type: stringShape });
+  assert.throws(operation, /cannot omit an optional parameter before mode; forward the earlier/u);
+  shape.args.splice(1, 1);
   delete native.abiProfile.resource.undefinedOrConstructor;
   assert.throws(operation, /undefined absence without/u);
 });
 
-test("optional method parameters require an explicit trailing omission", () => {
+test("trailing optional method parameters are omitted by default", () => {
   const optionalGeneration = structuredClone(generation);
-  optionalGeneration.methodPolicies["Widget.getAttribute"] = {};
-  optionalGeneration.methodPolicies["Widget.getAttribute"].omittedOptionalParameters = ["mode"];
   const optionalDescriptors = structuredClone(descriptors);
   const method = optionalDescriptors.get("widget").symbols.find((symbol) =>
     symbol.id === "Widget.getAttribute");
@@ -742,11 +808,27 @@ test("optional method parameters require an explicit trailing omission", () => {
   assert.deepEqual(operation.typescript.signaturePolicy.omittedOptionalParameters, ["mode"]);
   assert.deepEqual(operation.arguments.map((argument) => argument.name), ["name"]);
   assert.deepEqual(operation.semantics, {
-    relation: "unreviewed",
-    evidence: "method-policy",
-    detail: "The method policy changes overload selection or the exposed call surface without a semantic classification.",
+    relation: "preserving",
+    evidence: "typescript-derived",
+    detail: "The generated operation is derived from the TypeScript declaration and ABI profile without an operation exception.",
   });
+  assert.equal(renderForward(operation), "(receiver, name) => receiver.getAttribute(name)");
+  // The documentation names what the call leaves out.
+  assert.match(renderLeanBindings(config, optionalGeneration, optionalDescriptors),
+    /Leaves out the optional `mode\?: string`, so JavaScript applies its default\./u);
+  method.shape.args.push({ name: "flags", optional: true, type: { kind: "array", element: stringShape } });
+  assert.match(renderLeanBindings(config, optionalGeneration, optionalDescriptors),
+    /Leaves out the optional `mode\?: string` and `flags\?: string\[\]`, so JavaScript applies their defaults\./u);
+  method.shape.args.pop();
 
+  optionalGeneration.methodPolicies["Widget.getAttribute"] = {
+    omittedOptionalParameters: ["mode"],
+  };
+  assert.throws(
+    () => buildGeneratedOperations(config, optionalGeneration, optionalDescriptors),
+    /omittedOptionalParameters/u,
+  );
+  optionalGeneration.methodPolicies["Widget.getAttribute"] = {};
   optionalGeneration.methodPolicies["Widget.getAttribute"].semantics = "preserving";
   optionalGeneration.methodPolicies["Widget.getAttribute"].reason =
     "Omitting mode preserves the declaration's default behavior.";
@@ -766,6 +848,72 @@ test("optional method parameters require an explicit trailing omission", () => {
     () => buildGeneratedOperations(config, optionalGeneration, optionalDescriptors),
     /cannot omit an optional parameter before requiredAfter/u,
   );
+});
+
+test("nothing is passed after a default-omitted optional parameter", () => {
+  const inputs = structuredClone(descriptors);
+  const method = inputs.get("widget").symbols.find((symbol) => symbol.id === "Widget.getAttribute");
+  const build = (policy, exception) => {
+    const positional = structuredClone(generation);
+    positional.abiProfile.resource.undefinedOrConstructor = "Lean.Vir.Js.UndefinedOr";
+    positional.methodPolicies["Widget.getAttribute"] = policy;
+    if (exception !== undefined) positional.exceptions["demo.widget.getAttribute"] = exception;
+    return buildGeneratedOperations(config, positional, inputs)
+      .find((candidate) => candidate.id === "demo.widget.getAttribute");
+  };
+  const fixedException = {
+    reason: "The demo host always supplies the v1 tag.",
+    receiver: { name: "self" },
+  };
+  const omittedNames = (operation) => operation.typescript.signaturePolicy.omittedOptionalParameters;
+  const argumentNames = (operation) => operation.arguments.map((argument) => argument.name);
+
+  // Console.timeLog(label?, ...data) shape: a fixed-arity rest cannot follow
+  // the omitted label, but omitting the rest too is a shorter call.
+  method.shape.args.push(
+    { name: "label", optional: true, type: stringShape },
+    { name: "data", rest: true, type: { kind: "array", element: stringShape } },
+  );
+  assert.throws(
+    () => build({ fixedRestParameters: { data: ["message"] } }),
+    /cannot omit an optional parameter before data; forward the earlier/u,
+  );
+  const omittedRest = build({ omittedRestParameters: ["data"] });
+  assert.deepEqual(argumentNames(omittedRest), ["name"]);
+  assert.deepEqual(omittedNames(omittedRest), ["label"]);
+  const forwardedRest = build({
+    forwardedOptionalParameters: ["label"],
+    fixedRestParameters: { data: ["message"] },
+  });
+  assert.deepEqual(argumentNames(forwardedRest), ["name", "label", "message"]);
+
+  // A fixed literal cannot follow an omitted optional parameter either.
+  method.shape.args.splice(1, 2,
+    { name: "label", optional: true, type: stringShape },
+    { name: "tag", optional: true, type: { kind: "literal", value: "v1" } },
+  );
+  assert.throws(
+    () => build({ fixedArguments: { tag: "v1" } }, fixedException),
+    /cannot omit an optional parameter before tag; forward the earlier/u,
+  );
+  // Fixed before omitted is valid, and a fixed optional is not reported as omitted.
+  method.shape.args.splice(1, 2,
+    { name: "tag", optional: true, type: { kind: "literal", value: "v1" } },
+    { name: "label", optional: true, type: stringShape },
+  );
+  const fixedFirst = build({ fixedArguments: { tag: "v1" } }, fixedException);
+  assert.deepEqual(argumentNames(fixedFirst), ["name"]);
+  assert.deepEqual(omittedNames(fixedFirst), ["label"]);
+  assert.deepEqual(fixedFirst.typescript.signaturePolicy.fixedArguments, { tag: "v1" });
+
+  // Forwarding a prefix of the optional parameters omits the rest.
+  method.shape.args.splice(1, 2,
+    { name: "first", optional: true, type: stringShape },
+    { name: "second", optional: true, type: stringShape },
+  );
+  const prefix = build({ forwardedOptionalParameters: ["first"] });
+  assert.deepEqual(argumentNames(prefix), ["name", "first"]);
+  assert.deepEqual(omittedNames(prefix), ["second"]);
 });
 
 test("rest parameters require an explicit fixed-arity specialization", () => {
@@ -808,7 +956,6 @@ test("rest parameters require an explicit fixed-arity specialization", () => {
 test("reviewed method specializations can project a disposer signature", () => {
   const disposerGeneration = structuredClone(generation);
   disposerGeneration.methodPolicies["Widget.getAttribute"] = {
-    omittedOptionalParameters: ["options"],
     omittedRequiredParameters: ["type"],
     parameterRenames: { listener: "subscription" },
   };

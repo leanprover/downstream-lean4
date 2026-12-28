@@ -206,7 +206,7 @@ tag := "nat-api-pow2"
 %%%
 
 
-{docstring Nat.isPowerOfTwo}
+{docstring Nat.IsPowerOfTwo}
 
 {docstring Nat.nextPowerOfTwo}
 
@@ -244,9 +244,9 @@ tag := "nat-api-deceq"
 tag := "nat-api-predicates"
 %%%
 
-{docstring Nat.le}
+{docstring Nat.LE}
 
-{docstring Nat.lt}
+{docstring Nat.LT}
 
 ## Iteration
 %%%
@@ -315,7 +315,7 @@ tag := "nat-api-conversion"
 
 {docstring Nat.toFloat32}
 
-{docstring Nat.isValidChar}
+{docstring Nat.IsValidChar}
 
 {docstring Nat.repr}
 

@@ -21,13 +21,13 @@ and Hanna Neumann.
 
 ## Main definitions
 
-- `HNNExtension G A B φ` : The HNN Extension of a group `G`, where `A` and `B` are subgroups and `φ`
+* `HNNExtension G A B φ` : The HNN Extension of a group `G`, where `A` and `B` are subgroups and `φ`
   is an isomorphism between `A` and `B`.
-- `HNNExtension.of` : The canonical embedding of `G` into `HNNExtension G A B φ`.
-- `HNNExtension.t` : The stable letter of the HNN extension.
-- `HNNExtension.lift` : Define a function `HNNExtension G A B φ →* H`, by defining it on `G` and `t`
-- `HNNExtension.of_injective` : The canonical embedding `G →* HNNExtension G A B φ` is injective.
-- `HNNExtension.ReducedWord.toList_eq_nil_of_mem_of_range` : Britton's Lemma. If an element of
+* `HNNExtension.of` : The canonical embedding of `G` into `HNNExtension G A B φ`.
+* `HNNExtension.t` : The stable letter of the HNN extension.
+* `HNNExtension.lift` : Define a function `HNNExtension G A B φ →* H`, by defining it on `G` and `t`
+* `HNNExtension.of_injective` : The canonical embedding `G →* HNNExtension G A B φ` is injective.
+* `HNNExtension.ReducedWord.toList_eq_nil_of_mem_of_range` : Britton's Lemma. If an element of
   `G` is represented by a reduced word, then this reduced word does not contain `t`.
 -/
 
@@ -253,7 +253,7 @@ def ofGroup (g : G) : NormalWord d :=
 instance : Inhabited (NormalWord d) := ⟨empty⟩
 
 instance : MulAction G (NormalWord d) :=
-  { smul := fun g w => { w with head := g * w.head }
+  { sMul := fun g w => { w with head := g * w.head }
     one_smul := by simp +instances [instHSMul]
     mul_smul := by simp +instances [instHSMul, mul_assoc] }
 
@@ -405,7 +405,7 @@ theorem unitsSMul_cancels_iff (u : ℤˣ) (w : NormalWord d) :
   by_cases h : Cancels u w
   · simp only [unitsSMul, h, dite_true, not_true_eq_false, iff_false]
     induction w using consRecOn with
-    | ofGroup => simp [Cancels, unitsSMulWithCancel]
+    | ofGroup => simp [Cancels] at h
     | cons g u' w h1 h2 _ =>
       intro hc
       apply not_cancels_of_cons_hyp _ _ h2
@@ -458,7 +458,7 @@ theorem unitsSMul_one_group_smul (g : A) (w : NormalWord d) :
   have : Cancels 1 ((g : G) • w) ↔ Cancels 1 w := by
     simp [Cancels, Subgroup.mul_mem_cancel_left]
   by_cases hcan : Cancels 1 w
-  · simp only [unitsSMulWithCancel, toSubgroup_one, id_eq, toSubgroup_neg_one, toSubgroupEquiv_one,
+  · simp only [unitsSMulWithCancel, toSubgroup_one, toSubgroup_neg_one, toSubgroupEquiv_one,
       group_smul_head, mul_inv_rev, dite_eq_left (this.2 hcan), dite_eq_left hcan]
     cases w using consRecOn
     · simp [Cancels] at hcan
@@ -494,18 +494,18 @@ theorem prod_group_smul (g : G) (w : NormalWord d) :
 set_option backward.isDefEq.respectTransparency false in
 theorem of_smul_eq_smul (g : G) (w : NormalWord d) :
     (of g : HNNExtension G A B φ) • w = g • w := by
-  simp +instances [instHSMul, SMul.smul, MulAction.toEndHom]
+  simp +instances [instHSMul, SMul.sMul, MulAction.toEndHom]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem t_smul_eq_unitsSMul (w : NormalWord d) :
     (t : HNNExtension G A B φ) • w = unitsSMul φ 1 w := by
-  simp +instances [instHSMul, SMul.smul, MulAction.toEndHom]
+  simp +instances [instHSMul, SMul.sMul, MulAction.toEndHom]
 
 set_option backward.isDefEq.respectTransparency false in
 theorem t_pow_smul_eq_unitsSMul (u : ℤˣ) (w : NormalWord d) :
     (t ^ (u : ℤ) : HNNExtension G A B φ) • w = unitsSMul φ u w := by
   rcases Int.units_eq_one_or u with (rfl | rfl) <;>
-    simp +instances [instHSMul, SMul.smul, MulAction.toEndHom, Equiv.Perm.inv_def]
+    simp +instances [instHSMul, SMul.sMul, MulAction.toEndHom, Equiv.Perm.inv_def]
 
 @[simp]
 theorem prod_cons (g : G) (u : ℤˣ) (w : NormalWord d) (h1 : w.head ∈ d.set u)
@@ -522,7 +522,7 @@ theorem prod_unitsSMul (u : ℤˣ) (w : NormalWord d) :
   · cases w using consRecOn
     · simp [Cancels] at hcan
     · cases hcan.2
-      simp only [unitsSMulWithCancel, id_eq, consRecOn_cons, prod_group_smul, prod_cons, zpow_neg]
+      simp only [unitsSMulWithCancel, consRecOn_cons, prod_group_smul, prod_cons, zpow_neg]
       rcases Int.units_eq_one_or u with (rfl | rfl)
       · simp [equiv_eq_conj, mul_assoc]
       · -- Before https://github.com/leanprover/lean4/pull/2644, this proof was just
@@ -678,7 +678,7 @@ theorem map_fst_eq_and_of_prod_eq {w₁ w₂ : ReducedWord G A B}
   rw [← hw₁'3 _ hu, ← hw₂'3 _]
   rwa [← List.head?_map, ← hw₂'2, hw₁'2, List.head?_map]
 
-/-- **Britton's Lemma**. Any reduced word whose product is an element of `G`, has no
+/-- *Britton's Lemma*. Any reduced word whose product is an element of `G`, has no
 occurrences of `t`. -/
 theorem toList_eq_nil_of_mem_of_range (w : ReducedWord G A B)
     (hw : w.prod φ ∈ (of.range : Subgroup (HNNExtension G A B φ))) :

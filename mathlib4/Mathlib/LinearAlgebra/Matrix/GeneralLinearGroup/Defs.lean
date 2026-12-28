@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
 /-!
-# The General Linear group $GL(n, R)$
+# The General Linear group `GL(n, R)`
 
 This file defines the elements of the General Linear group `Matrix.GeneralLinearGroup n R`,
 consisting of all invertible `n` by `n` `R`-matrices.
@@ -96,12 +96,12 @@ section DistribMulAction
 variable {m : Type*}
 
 instance : SMul (GL n R) (Matrix n m R) where
-  smul g A := (g : Matrix n n R) * A
+  sMul g A := (g : Matrix n n R) * A
 
 @[simp] lemma smul_def (g : GL n R) (A : Matrix n m R) : g • A = (g : Matrix n n R) * A := rfl
 
 instance {m : Type*} : DistribMulAction (GL n R) (Matrix n m R) where
-  smul g A := (g : Matrix n n R) * A
+  sMul g A := (g : Matrix n n R) * A
   mul_smul g g' A := by simp [Matrix.mul_assoc]
   one_smul A := by simp
   smul_zero g := by simp
@@ -246,7 +246,7 @@ def mapEquiv : GL n R ≃* GL n S :=
     .trans (mapEquiv n f) (mapEquiv n g) = mapEquiv n (f.trans g) := rfl
 
 @[simp] lemma toMonoidHom_mapEquiv :
-    (mapEquiv n f : GL n R →* GL n S) = map (f : R →+* S) := rfl
+    (mapEquiv n f : GL n R →* GL n S) = map f.toRingHom := rfl
 
 end Equiv
 

@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { planBrowserPackageOutputs } from "../../scripts/packages/browser-package-plan.mjs";
 import test from "node:test";
 
 import { validateFixtureManifest } from "../../fixtures/fixture-manifest.mjs";
@@ -51,6 +52,30 @@ test("checked-in fixture sources have exactly one browser package", async () => 
   for (const source of sources) {
     assert.match(config.packageFileForFixtureSource(source), /\.irpkg$/);
   }
+});
+
+test("concurrent browser generators have disjoint package and report paths", async () => {
+  const { packageSpecs } = await import("../../scripts/packages/browser-package-config.mjs");
+  assert.equal(planBrowserPackageOutputs(packageSpecs).length, packageSpecs.length);
+});
+
+test("browser generation rejects normalized report collisions before scheduling", () => {
+  const a = { id: "a", file: "a.irpkg" };
+  const b = { id: "b", file: "b.irpkg" };
+  for (const report of [
+    "build/generated/./a.irpkg",
+    "build/tmp/../generated/a.report.md",
+    "web/public/a.irpkg",
+  ]) {
+    assert.throws(
+      () => planBrowserPackageOutputs([a, { ...b, report }]),
+      /browser package output collision .*a conflicts with b/,
+    );
+  }
+  assert.throws(
+    () => planBrowserPackageOutputs([{ ...b, report: "build/generated/b.irpkg" }]),
+    /browser package output collision/,
+  );
 });
 
 test("browser package configs reject malformed containers and versions", () => {

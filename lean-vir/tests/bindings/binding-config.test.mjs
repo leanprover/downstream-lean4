@@ -203,6 +203,13 @@ test("method policies are selected and schema checked", async () => {
     /methodPolicies\/CanvasRenderingContext2D\.arc\/signature.*must/u,
   );
 
+  const retired = structuredClone(browser);
+  retired.generation.methodPolicies["CanvasRenderingContext2D.arc"].omittedOptionalParameters = ["counterclockwise"];
+  await assert.rejects(
+    validateBindingConfig(retired, browserPath),
+    /methodPolicies\/CanvasRenderingContext2D\.arc.*must NOT have additional properties/u,
+  );
+
   const constrained = structuredClone(browser);
   constrained.generation.methodPolicies["CanvasRenderingContext2D.arc"].typeParameters = ["α"];
   constrained.generation.methodPolicies["CanvasRenderingContext2D.arc"].proofParameters = ["Lean.Vir.Browser.Canvas.Shape α"];

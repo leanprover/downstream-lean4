@@ -158,12 +158,12 @@ lemma zsmul_mem {x} (n : ℤ) (hx : x ∈ I) : n • x ∈ I := _root_.zsmul_mem
 /--
 The "set-theoretic-way" of constructing a two-sided ideal by providing:
 
-- the underlying set `S`;
-- a proof that `0 ∈ S`;
-- a proof that `x + y ∈ S` if `x ∈ S` and `y ∈ S`;
-- a proof that `-x ∈ S` if `x ∈ S`;
-- a proof that `x * y ∈ S` if `y ∈ S`;
-- a proof that `x * y ∈ S` if `x ∈ S`.
+* the underlying set `S`;
+* a proof that `0 ∈ S`;
+* a proof that `x + y ∈ S` if `x ∈ S` and `y ∈ S`;
+* a proof that `-x ∈ S` if `x ∈ S`;
+* a proof that `x * y ∈ S` if `y ∈ S`;
+* a proof that `x * y ∈ S` if `x ∈ S`.
 -/
 def mk' (carrier : Set R)
     (zero_mem : 0 ∈ carrier)
@@ -172,8 +172,8 @@ def mk' (carrier : Set R)
     (mul_mem_left : ∀ {x y}, y ∈ carrier → x * y ∈ carrier)
     (mul_mem_right : ∀ {x y}, x ∈ carrier → x * y ∈ carrier) : TwoSidedIdeal R where
   ringCon :=
-    { r := fun x y ↦ x - y ∈ carrier
-      iseqv :=
+    { Rel := fun x y ↦ x - y ∈ carrier
+      equiv :=
       { refl := fun x ↦ by simpa using zero_mem
         symm := fun h ↦ by simpa using neg_mem h
         trans := fun {x y z} h1 h2 ↦ by
@@ -212,13 +212,13 @@ instance : Add I where add x y := ⟨x.val + y.val, I.add_mem x.property y.prope
 
 instance : Zero I where zero := ⟨0, I.zero_mem⟩
 
-instance : SMul ℕ I where smul n x := ⟨n • x.val, I.nsmul_mem n x.property⟩
+instance : SMul ℕ I where sMul n x := ⟨n • x.val, I.nsmul_mem n x.property⟩
 
 instance : Neg I where neg x := ⟨-x.val, I.neg_mem x.property⟩
 
 instance : Sub I where sub x y := ⟨x.val - y.val, I.sub_mem x.property y.property⟩
 
-instance : SMul ℤ I where smul n x := ⟨n • x.val, I.zsmul_mem n x.property⟩
+instance : SMul ℤ I where sMul n x := ⟨n • x.val, I.zsmul_mem n x.property⟩
 
 instance addCommGroup : AddCommGroup I :=
   Function.Injective.addCommGroup _ Subtype.coe_injective

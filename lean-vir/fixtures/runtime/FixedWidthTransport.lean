@@ -14,19 +14,19 @@ public section
 open Lean.Vir
 
 @[vir_export]
-def wideCallback (offset : UInt64) : IO (UInt64 → IO UInt64) :=
+def wideCallback (offset : UInt64) : RuntimeM (UInt64 → RuntimeM UInt64) :=
   pure (fun value => pure (value + offset))
 
 @[vir_export]
-def indexCallback (offset : USize) : IO (USize → IO USize) :=
+def indexCallback (offset : USize) : RuntimeM (USize → RuntimeM USize) :=
   pure (fun value => pure (value + offset))
 
 @[vir_export]
-def natCallback (offset : Nat) : IO (Nat → IO Nat) :=
+def natCallback (offset : Nat) : RuntimeM (Nat → RuntimeM Nat) :=
   pure (fun value => pure (value + offset))
 
 @[vir_export]
-def intCallback (offset : Int) : IO (Int → IO Int) :=
+def intCallback (offset : Int) : RuntimeM (Int → RuntimeM Int) :=
   pure (fun value => pure (value + offset))
 
 structure FixedWidthPayload where

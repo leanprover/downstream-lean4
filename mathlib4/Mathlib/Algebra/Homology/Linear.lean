@@ -16,7 +16,7 @@ category `C` is `R`-linear.
 
 ## TODO
 
-- show lemmas like `HomologicalComplex.homologyMap_smul` (after doing the same
+* show lemmas like `HomologicalComplex.homologyMap_smul` (after doing the same
   for short complexes in `Mathlib/Algebra/Homology/ShortComplex/Linear.lean`)
 -/
 
@@ -33,7 +33,7 @@ namespace HomologicalComplex
 variable {X Y : HomologicalComplex C c}
 
 instance : SMul R (X ⟶ Y) where
-  smul r f := { f := fun n => r • f.f n }
+  sMul r f := { f := fun n => r • f.f n }
 
 @[simp]
 lemma smul_f_apply (r : R) (f : X ⟶ Y) (n : ι) : (r • f).f n = r • f.f n := rfl

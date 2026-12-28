@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+#include "interpreter/lookup_args.h"
 #include "package/decl_provider.h"
 
 #include <stddef.h>
@@ -56,10 +57,7 @@ static NativeSymbol const g_native_symbols[] = {
 };
 #undef VIR_NATIVE_SYMBOLS
 
-static char const * known_symbol_stem(lean::name const & n) {
-    if (char const * symbol = lean::vir::host_dispatch_stem_for_name(n)) {
-        return symbol;
-    }
+static char const * registered_symbol_stem(lean::name const & n) {
     std::string key = lean::vir::name_key(n);
     for (NativeSymbol const & entry : g_native_symbols) {
         if (key == entry.name_key) {
@@ -83,7 +81,7 @@ static NativeSymbol const * find_native_symbol(char const * symbol) {
 #undef VIR_NATIVE_SYMBOLS
 
 bool lean::vir::has_native_implementation(lean::name const & declaration) {
-    return known_symbol_stem(declaration) != nullptr;
+    return registered_symbol_stem(declaration) != nullptr;
 }
 
 extern "C" void * dlsym(void *, char const * sym) {
@@ -91,15 +89,31 @@ extern "C" void * dlsym(void *, char const * sym) {
     return lean::vir::find_host_dispatch_symbol(sym);
 }
 
-extern "C" lean::obj_res lean_get_symbol_stem(lean::obj_arg env, lean::obj_arg fn) {
-    lean_dec(env);
-    lean::name n(fn);
-    if (char const * stem = known_symbol_stem(n)) {
+static lean::obj_res symbol_stem_for_name(lean::name const & n) {
+    if (char const * stem = lean::vir::host_dispatch_stem_for_name(n)) {
+        return lean_mk_string(stem);
+    }
+    if (char const * stem = registered_symbol_stem(n)) {
         return lean_mk_string(stem);
     }
     std::string fallback = lean::name_to_string(n);
     return lean_mk_string(fallback.c_str());
 }
+
+#if VIR_IR_APP_MOD_LOOKUPS
+extern "C" lean::obj_res lean_ir_get_symbol_stem_at(lean::obj_arg env, lean::obj_arg mod, lean::obj_arg fn) {
+    lean::vir::release_lookup_arg(env);
+    lean::vir::release_lookup_arg(mod);
+    lean::name n(lean::vir::own_lookup_arg(fn));
+    return symbol_stem_for_name(n);
+}
+#else
+extern "C" lean::obj_res lean_get_symbol_stem(lean::obj_arg env, lean::obj_arg fn) {
+    lean::vir::release_lookup_arg(env);
+    lean::name n(lean::vir::own_lookup_arg(fn));
+    return symbol_stem_for_name(n);
+}
+#endif
 
 extern "C" lean::obj_res lean_mk_mangled_boxed_name(lean::obj_arg str) {
     lean::string_ref stem(str);

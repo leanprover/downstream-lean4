@@ -15,17 +15,17 @@ to deduce formulae for `iteratedDerivWithin k (g ∘ f) s x` for `k = 2` and `k 
 
 We use
 
-- `vcomp` for lemmas about the composition of `g : E → F` with `f : 𝕜 → E`;
-- `scomp` for lemmas about the composition of `g : 𝕜 → E` with `f : 𝕜 → 𝕜`;
-- `comp` for lemmas about the composition of `g : 𝕜 → 𝕜` with `f : 𝕜 → 𝕜`.
+* `vcomp` for lemmas about the composition of `g : E → F` with `f : 𝕜 → E`;
+* `scomp` for lemmas about the composition of `g : 𝕜 → E` with `f : 𝕜 → 𝕜`;
+* `comp` for lemmas about the composition of `g : 𝕜 → 𝕜` with `f : 𝕜 → 𝕜`.
 
 ## TODO
 
-- What `UniqueDiffOn` assumptions can be discarded?
-- In case of dimension 1 (and, more generally, in case of symmetric iterated derivatives),
+* What `UniqueDiffOn` assumptions can be discarded?
+* In case of dimension 1 (and, more generally, in case of symmetric iterated derivatives),
   some terms are equal.
   Add versions of Faà di Bruno's formula that take the symmetries into account.
-- Can we generalize `scomp`/`comp` to `f : 𝕜 → 𝕜'`,
+* Can we generalize `scomp`/`comp` to `f : 𝕜 → 𝕜'`,
   where `𝕜'` is a normed algebra over `𝕜`? E.g., `𝕜 = ℝ`, `𝕜' = ℂ`.
 
 Before starting to work on these TODOs, please contact Yury Kudryashov
@@ -108,7 +108,7 @@ theorem iteratedDerivWithin_vcomp_three
       OrderedFinpartition.atomic_length, Nat.reduceAdd, OrderedFinpartition.atomic_partSize,
       Fin.isValue, OrderedFinpartition.extendMiddle_partSize, Fin.cons_zero, Fin.update_cons_zero,
       Fin.cons_one, Fin.default_eq_zero, OrderedFinpartition.extendMiddle_length, Fin.cons_update,
-      Fin.succ_zero_eq_one, update_self, update_idem,
+      Fin.succ_zero_eq_one', update_self, update_idem,
       iteratedFDerivWithin_one_apply (ht _ <| hst hx), add_assoc, two_smul]
   have (j : _) : (Fin.cons 1 (Fin.cons 1 fun _ ↦ 1) : Fin 3 → ℕ) j = 1 := by
     fin_cases j <;> rfl

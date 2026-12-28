@@ -1,15 +1,12 @@
 /-
-Copyright (c) 2020 Markus Himmel. All rights reserved.
+Copyright (c) 2020 Julia Himmel. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Markus Himmel
+Authors: Julia Himmel
 -/
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The category of additive commutative groups is preadditive.
@@ -40,7 +37,7 @@ instance : Zero (M ⟶ N) where
 @[simp] lemma hom_zero : (0 : M ⟶ N).hom = 0 := rfl
 
 instance : SMul ℕ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp] lemma hom_nsmul (n : ℕ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 
@@ -55,7 +52,7 @@ instance : Sub (M ⟶ N) where
 @[simp] lemma hom_sub (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := rfl
 
 instance : SMul ℤ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp] lemma hom_zsmul (n : ℤ) (f : M ⟶ N) : (n • f).hom = n • f.hom := rfl
 

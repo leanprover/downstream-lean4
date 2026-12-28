@@ -111,27 +111,27 @@ test("callback bridge preserves the String check error as a Promise rejection", 
   for (const trap of [false, true]) {
     const hostState = new VirHostState({ defaultHostBindings: {} });
     let hostError;
-    const runtime = Object.create(VirRuntime.prototype);
-    Object.assign(runtime, {
-      hostState,
-      exports: {
-        vir_closure_apply_objects() {
-          try {
-            requireString(undefined);
-            assert.fail("a missing message must not pass the String check");
-          } catch (error) {
-            hostError = error;
-            hostState.recordCallError(error);
-          }
-          if (trap) throw new WebAssembly.RuntimeError("interpreter stopped");
-          return 0;
-        },
+    const runtime = new VirRuntime({
+      memory: new WebAssembly.Memory({ initial: 1 }),
+      vir_closure_apply_objects() {
+        try {
+          requireString(undefined);
+          assert.fail("a missing message must not pass the String check");
+        } catch (error) {
+          hostError = error;
+          if (trap) hostState.retireWithFault(error);
+          else hostState.recordUncaughtValue(error);
+        }
+        if (trap) throw new WebAssembly.RuntimeError("interpreter stopped");
+        return 0;
       },
-    });
+    }, { hostState });
     const project = () => runtime.callClosure({ runtime, object: 1, live: true,
       callType: functionBoundary([], unitBoundary()) }, []);
     await assert.rejects(objects["js.promise.thenValue"](Promise.resolve({}), project),
       (error) => error === hostError && error instanceof TypeError);
-    assert.equal(hostState.takeCallError(), null);
+    assert.deepEqual(hostState.callFrames, []);
+    assert.equal(hostState.takePendingFault(), null);
+    runtime.dispose();
   }
 });

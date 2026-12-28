@@ -13,7 +13,7 @@ namespace Vir.GeneratePackage
 namespace PackageIRTags
 
 /-!
-These constants are the source of truth for the format-12 wire tags. The C++
+These constants are the source of truth for the package wire tags. The C++
 enum names and reserved slots are mapped in
 `scripts/native/ir-codec-tags.mjs`; the codec check validates both consumers
 and generates the ignored C++ header.
@@ -43,6 +43,9 @@ def argErased : Nat := 1
 
 def litNum : Nat := 0
 def litString : Nat := 1
+-- Tag 2 is reserved: Lean.IR.LitVal.byteArray is not supported by the package codec.
+def litFloat : Nat := 3
+def litFloat32 : Nat := 4
 
 def exprCtor : Nat := 0
 def exprReset : Nat := 1

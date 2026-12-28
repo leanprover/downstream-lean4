@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.PUnit
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Instances on PUnit
 
@@ -76,7 +73,7 @@ instance module [Semiring R] : Module R PUnit where
   zero_smul := by subsingleton
 
 @[to_additive]
-instance : SMul PUnit R where smul _ x := x
+instance : SMul PUnit R where sMul _ x := x
 
 /-- The one-element type acts trivially on every element. -/
 @[to_additive (attr := simp)]

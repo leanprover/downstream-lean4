@@ -9,9 +9,6 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 
 import Mathlib.Tactic.SuppressCompilation
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Symmetric tensor power of a semimodule over a commutative semiring
 
@@ -100,7 +97,7 @@ def smul' (r : R) : Sym[R] ι M →+ Sym[R] ι M :=
     (fun x y h ↦ Quotient.sound (smul r x y h))
 
 instance module : Module R (Sym[R] ι M) where
-  smul r x := smul' ι M r x
+  sMul r x := smul' ι M r x
   one_smul x := AddCon.induction_on x <| fun x ↦ congr_arg _ <| one_smul R x
   mul_smul r s x := AddCon.induction_on x <| fun x ↦ congr_arg _ <| mul_smul r s x
   smul_zero r := congr_arg _ <| smul_zero r

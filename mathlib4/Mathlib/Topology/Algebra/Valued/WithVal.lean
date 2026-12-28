@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
 import Mathlib.Algebra.Order.Hom.Units
-import Mathlib.Topology.Algebra.ValuativeRel.ValuativeTopology
 
 /-!
 # Ring topologised by a valuation
@@ -29,9 +28,9 @@ fractions of a Dedekind domain with respect to a height-one prime ideal of the d
 
 ## Main definitions
 
-- `WithVal` : type synonym for a ring equipped with the topology coming from a valuation.
-- `WithVal.equiv` : the canonical ring equivalence between `WithValuation v` and `R`.
-- `Valuation.Completion` : the uniform space completion of a field `K` according to the
+* `WithVal` : type synonym for a ring equipped with the topology coming from a valuation.
+* `WithVal.equiv` : the canonical ring equivalence between `WithValuation v` and `R`.
+* `Valuation.Completion` : the uniform space completion of a field `K` according to the
   uniform structure defined by the specified valuation.
 -/
 
@@ -91,7 +90,7 @@ instance : Add (WithVal v) where add x y := toVal _ (x.ofVal + y.ofVal)
 instance : Sub (WithVal v) where sub x y := toVal _ (x.ofVal - y.ofVal)
 instance : Neg (WithVal v) where neg x := toVal _ (-x.ofVal)
 instance : Mul (WithVal v) where mul x y := toVal _ (x.ofVal * y.ofVal)
-instance {S} [SMul S R] : SMul S (WithVal v) where smul s x := toVal _ (s • x.ofVal)
+instance {S} [SMul S R] : SMul S (WithVal v) where sMul s x := toVal _ (s • x.ofVal)
 instance : Pow (WithVal v) ℕ where pow x n := toVal _ (x.ofVal ^ n)
 instance : NatCast (WithVal v) where natCast n := toVal _ n
 instance : IntCast (WithVal v) where intCast z := toVal _ z
@@ -163,7 +162,8 @@ def equiv : WithVal v ≃+* R where
 variable {S : Type*} [Ring S] {Λ₀ : Type*} [LinearOrderedCommGroupWithZero Λ₀] (w : Valuation S Λ₀)
 
 /-- Lift a ring hom to `WithVal`. -/
-def map (f : R →+* S) : WithVal v →+* WithVal w := (equiv w).symm.toRingHom.comp (f.comp (equiv v))
+def map (f : R →+* S) : WithVal v →+* WithVal w :=
+  (equiv w).symm.toRingHom.comp (f.comp (equiv v).toRingHom)
 
 @[simp] theorem map_id : map v v (.id R) = .id (WithVal v) := rfl
 
@@ -194,7 +194,7 @@ theorem congr_trans {T : Type*} [Ring T] (u : Valuation T Γ₀) (f : R ≃+* S)
     (congr v w f).symm x = toVal v (f.symm x.ofVal) := rfl
 
 /-- Canonical valuation on the `WithVal v` type synonym. -/
-def valuation : Valuation (WithVal v) Γ₀ := v.comap (equiv v)
+def valuation : Valuation (WithVal v) Γ₀ := v.comap (equiv v).toRingHom
 
 lemma valuation_toVal (x : R) : valuation v (toVal v x) = v x := rfl
 
@@ -239,7 +239,7 @@ section Module
 variable [Ring R] (v : Valuation R Γ₀) {S : Type*}
 
 instance [SMul R S] : SMul (WithVal v) S where
-  smul x s := ofVal x • s
+  sMul x s := ofVal x • s
 
 theorem smul_left_def [SMul R S] (x : WithVal v) (s : S) : x • s = ofVal x • s := rfl
 

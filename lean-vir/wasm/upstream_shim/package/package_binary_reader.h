@@ -6,14 +6,18 @@ Author: Emilio J. Gallego Arias
 
 #pragma once
 
+#include "runtime/call_effect.h"
+
 #include <stddef.h>
 #include <stdint.h>
 
 #include <string>
+#include <string_view>
+#include <type_traits>
 
 namespace lean::vir {
 
-inline constexpr uint32_t supported_package_format_version = 12;
+inline constexpr uint32_t supported_package_format_version = 14;
 
 class package_binary_reader {
     uint8_t const * m_data;
@@ -88,6 +92,15 @@ public:
         return m_data[m_pos++];
     }
 
+    call_effect effect() {
+        auto tag = u8();
+        if (!valid_call_effect(tag)) {
+            fail("invalid call effect tag " + std::to_string(tag));
+            return call_effect::pure;
+        }
+        return static_cast<call_effect>(tag);
+    }
+
     bool boolean() {
         uint8_t value = u8();
         if (value == 0) {
@@ -108,19 +121,52 @@ public:
         return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
     }
 
-    std::string string() {
-        uint32_t len = u32();
-        if (!ok) {
-            return std::string();
+    uint64_t u64() {
+        uint64_t lo = u32();
+        uint64_t hi = u32();
+        return lo | (hi << 32);
+    }
+
+    template <typename T>
+    T uleb() {
+        static_assert(std::is_unsigned_v<T>);
+        constexpr unsigned bits = sizeof(T) * 8;
+        T value = 0;
+        for (unsigned shift = 0; shift < bits; shift += 7) {
+            uint8_t byte = u8();
+            if (!ok) return 0;
+            T payload = byte & 0x7f;
+            if (payload > (static_cast<T>(-1) >> shift)) {
+                fail("ULEB128 integer overflow");
+                return 0;
+            }
+            value |= payload << shift;
+            if ((byte & 0x80) == 0) {
+                if (shift != 0 && payload == 0) {
+                    fail("non-canonical ULEB128 integer");
+                    return 0;
+                }
+                return value;
+            }
         }
+        fail("ULEB128 integer overflow");
+        return 0;
+    }
+
+    uint32_t uleb32() { return uleb<uint32_t>(); }
+
+    std::string_view take(size_t len) {
+        if (!ok) return {};
         if (len > m_size - m_pos) {
-            fail("string length " + std::to_string(len) + " exceeds remaining package bytes");
-            return std::string();
+            fail("length " + std::to_string(len) + " exceeds remaining section bytes");
+            return {};
         }
-        std::string out(reinterpret_cast<char const *>(m_data + m_pos), len);
+        std::string_view out(reinterpret_cast<char const *>(m_data + m_pos), len);
         m_pos += len;
         return out;
     }
+
+    std::string string() { return std::string(take(u32())); }
 };
 
 }

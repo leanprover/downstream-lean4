@@ -13,8 +13,8 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 
 ## Main results
 
-- `degree_mul` : The degree of the product is the sum of degrees
-- `leadingCoeff_add_of_degree_eq` and `leadingCoeff_add_of_degree_lt` :
+* `degree_mul` : The degree of the product is the sum of degrees
+* `leadingCoeff_add_of_degree_eq` and `leadingCoeff_add_of_degree_lt` :
     The leading coefficient of a sum is determined by the leading coefficients and degrees
 -/
 
@@ -40,7 +40,7 @@ theorem supDegree_eq_degree (p : R[X]) : p.supDegree WithBot.some = p.degree :=
   max_eq_sup_coe
 
 theorem degree_lt_wf : WellFounded fun p q : R[X] => degree p < degree q :=
-  InvImage.wf degree wellFounded_lt
+  WellFounded.invImage degree wellFounded_lt
 
 instance : WellFoundedRelation R[X] :=
   ⟨_, degree_lt_wf⟩

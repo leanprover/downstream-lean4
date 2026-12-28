@@ -42,6 +42,31 @@ def selectedNested (p : Js.Promise Js.String)
     (f : Js.Function1 Js.String (Js.Promise Js.String)) :
     RuntimeM (Js.Promise (Js.Promise Js.String)) := Js.Promise.thenValue p f
 
+def resolveString (value : Js.String) : RuntimeM (Js.Promise Js.String) :=
+  Js.Promise.resolve value
+
+abbrev PendingString := Js.Promise Js.String
+
+def resolveKnown (value : PendingString) : RuntimeM (Js.Promise Js.String) :=
+  Js.Promise.resolve value
+
+def resolveNested (value : Js.Promise (Js.Promise Js.String)) : RuntimeM (Js.Promise Js.String) :=
+  Js.Promise.resolve value
+
+def resolveOptional (value : Js.Nullable (Js.UndefinedOr (Js.Promise Js.String))) :
+    RuntimeM (Js.Promise (Js.Nullable (Js.UndefinedOr Js.String))) :=
+  Js.Promise.resolve value
+
+def resolveWith [JsHandleView α] [Js.Promise.Awaited α β] (value : α) : RuntimeM (Js.Promise β) :=
+  Js.Promise.resolve value
+
+example [JsHandleView α] (value : α) (promise : Js.Promise Js.String) : True := by
+  fail_if_success
+    have bad : RuntimeM (Js.Promise (Js.Promise Js.String)) := Js.Promise.resolve promise
+  fail_if_success
+    have bad : RuntimeM (Js.Promise α) := Js.Promise.resolve value
+  trivial
+
 example (p : Js.Promise Js.String) (typedError : Js.Function1 Js.String Js.String)
     (forgedError : Js.Function1 (JSL Nat) Js.String)
     (differentResult : Js.Function1 Js.Any (Js Float)) : True := by

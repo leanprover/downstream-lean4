@@ -10,8 +10,6 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
-import { createPrimitiveRuntimeFactory } from "../../web/src/runtime/primitive-factory.js";
-import { createCommonHostBindings } from "../../web/src/host/vir-common-host-bindings.js";
 import { generateIrPackage } from "./shared.mjs";
 
 const huge = 900719925474099312345678901234567890n;
@@ -70,15 +68,6 @@ try {
   const sourceWasm = new URL("../../web/public/", import.meta.url);
   const factories = [
     ["public source", createVirRuntimeFactory, sourceWasm],
-    [
-      "managed core",
-      (options) =>
-        createPrimitiveRuntimeFactory({
-          ...options,
-          defaultHostBindings: createCommonHostBindings,
-        }),
-      sourceWasm,
-    ],
   ];
   if (process.env.VIR_JSON_CODECS_SDK) {
     const sdk = pathToFileURL(`${process.env.VIR_JSON_CODECS_SDK}/`);

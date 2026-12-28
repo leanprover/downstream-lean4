@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 #include "interpreter_bridge.h"
+#include "vir_interpreter_abi.h"
 
 // The upstream interpreter keeps its nullary-value and declaration caches in
 // an implementation-private class. Include the pinned implementation unchanged
@@ -48,7 +49,13 @@ public:
 
     object * initialize(name const & decl, name const & init) {
         flet<ir::interpreter *> interpreter_scope(ir::g_interpreter, &m_interpreter);
+#if VIR_IR_INIT_MOD_ARG
+        // VIR packages have no Lean module-index provenance; lean_box(0) is
+        // borrowed Name.anonymous, matching upstream's default lookup module.
+        return m_interpreter.run_init(decl, init, lean_box(0));
+#else
         return m_interpreter.run_init(decl, init);
+#endif
     }
 };
 

@@ -5,8 +5,13 @@ Authors: Jireh Loreaux, Kim Morrison, Oliver Nash
 -/
 module
 
+public meta import Lean.Elab.Tactic.Try  -- shake: keep (`register_try?_tactic` command dependency)
+public meta import Lean.Meta.Sym.Arith.Module
+public meta import Lean.Meta.Sym.Canon
+public meta import Lean.Meta.Sym.Simp.Main
 public import Mathlib.Algebra.Group.Action.Defs  -- shake: keep (metaprogram output dependency)
-public import Mathlib.Tactic.Abel
+public import Mathlib.Data.Nat.Cast.Basic
+public import Mathlib.Tactic.Hint
 
 /-! # The `noncomm_ring` tactic
 
@@ -16,8 +21,9 @@ This tactic is rudimentary, but useful for solving simple goals in noncommutativ
 glaring flaw is that numeric powers are unfolded entirely with `pow_succ` and can easily exceed the
 maximum recursion depth.
 
-`noncomm_ring` is just a `simp only [some lemmas]` followed by `abel`. It automatically uses `abel1`
-to close the goal, and if that doesn't succeed, defaults to `abel_nf`.
+`noncomm_ring` distributes products using `simp only` and collects additive terms using
+Lean's shared arithmetic certificates. It closes additive equalities when possible and otherwise
+normalizes additive expressions in the goal.
 -/
 
 public meta section
@@ -28,21 +34,55 @@ section nat_lit_mul
 variable {R : Type*} [NonAssocSemiring R] (r : R) (n : ℕ)
 
 lemma nat_lit_mul_eq_nsmul [n.AtLeastTwo] : ofNat(n) * r = OfNat.ofNat n • r := by
-  simp only [nsmul_eq_mul, Nat.cast_ofNat]
+  simp
 lemma mul_nat_lit_eq_nsmul [n.AtLeastTwo] : r * ofNat(n) = OfNat.ofNat n • r := by
   simp only [nsmul_eq_mul', Nat.cast_ofNat]
 
 end nat_lit_mul
 
+open Lean Meta Elab Tactic Sym
+
+/-- Simplify the children of the atom `e`, so that additive terms inside atoms are collected. -/
+private def simpAtom (e : Expr) : Sym.Simp.SimpM Sym.Simp.Result := do
+  let methods ← Sym.Simp.getMethods
+  -- Revisit only the children: an unsupported operation is also an atom.
+  let methods := { methods with pre := fun x => do
+      if Sym.isSameExpr x e then pure .rfl else methods.pre x }
+  withReader (fun (_ : Sym.Simp.MethodsRef) => methods.toMethodsRef) <| Sym.Simp.simp e
+
+private def methods : Sym.Simp.Methods :=
+  { pre := fun e => Arith.normalizeAdd? e simpAtom }
+
+/-- Close an additive equality, or otherwise collect the additive terms in the goal. -/
+elab "noncomm_ring_nf" : tactic => liftMetaTactic1 fun g => do
+  let type ← instantiateMVars (← g.getType)
+  let r ← withNewMCtxDepth <| SymM.run do
+    withReader (fun (ctx : Sym.Context) =>
+        { ctx with config := { ctx.config with enforceUnfoldReducible := false } }) do
+      -- The `Sym.Arith` normalizers require a canonicalised, maximally shared input.
+      let target ← shareCommon (← canon type)
+      Sym.Simp.SimpM.run' (methods := methods) do
+        if let some proof ← Arith.proveAddEq? target simpAtom then
+          return Sum.inl proof
+        return Sum.inr (← Sym.Simp.simp target)
+  match r with
+  | .inl proof =>
+    g.assign (mkExpectedPropHint proof type)
+    return none
+  | .inr (.step e proof ..) => return ← g.replaceTargetEq e proof
+  | .inr (.rfl ..) => throwError "no additive expression changed"
+
 open Lean.Parser.Tactic
+-- TODO: the example in the following docstring fails with only this file imported: it needs
+-- `Mathlib.GroupTheory.GroupAction.Ring` (for `IsScalarTower ℕ R R`). This should be looked at.
 /-- `noncomm_ring` simplifies expressions in not-necessarily-commutative rings in the main goal
 then tries closing it by "cheap" (reducible) `rfl`.
 This tactic supports the operators `+`, `*`, `-`, `^` and `•` (for scalar multiplication by
 natural numbers or integers).
 
 If the ring is commutative, prefer the `ring` tactic instead, which is more powerful and efficient.
-The tactic is implemented as a combination of `simp only [...]` and `abel`. The precise invocation
-of `simp only` can be customized using the options listed below.
+The tactic distributes products and collects additive terms. The simplification step can be
+customized using the options listed below.
 
 Limitation: numeric powers are unfolded entirely with `pow_succ` and can easily exceed the
 maximum recursion depth.
@@ -58,7 +98,7 @@ maximum recursion depth.
   used by `noncomm_ring` do not require a discharger.
 
 Example:
-```lean
+```code lean
 example {R : Type*} [Ring R] (a b c : R) : a * (b + c + c - b) = 2 * a * c := by
   noncomm_ring
 ```
@@ -80,16 +120,16 @@ macro_rules
           -- Replace multiplication by numerals with `zsmul`.
           one_mul, mul_one, zero_mul, mul_zero,
           nat_lit_mul_eq_nsmul, mul_nat_lit_eq_nsmul,
-          -- Pull `zsmul n` out the front so `abel` can see them.
+          -- Pull scalar multiplication out of products.
           mul_smul_comm, smul_mul_assoc,
           -- Pull out negations.
           neg_mul, mul_neg,
           -- user-specified simp lemmas
           $rules',*] |
         fail "`noncomm_ring` simp lemmas don't apply; try `abel` instead") <;>
-      first | abel1 | abel_nf)
+      noncomm_ring_nf <;> try rfl)
     -- if a manual rewrite rule is provided, we repeat the tactic
-    -- (since abel might simplify and allow the rewrite to apply again)
+    -- (since collecting terms might allow the rewrite to apply again)
     if rules.isSome then `(tactic| repeat1 ($tac;)) else `(tactic| $tac)
 
 end Mathlib.Tactic.NoncommRing

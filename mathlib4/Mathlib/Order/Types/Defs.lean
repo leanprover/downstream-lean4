@@ -29,11 +29,9 @@ The following are notations in the `OrderType` namespace:
 
 ## References
 
-* <https://en.wikipedia.org/wiki/Order_type>
-* [Dauben, J. W., Georg Cantor: His Mathematics and Philosophy of the Infinite. Princeton,
-  NJ: Princeton University Press, 1990.][dauben_1990]
-* [Enderton, Herbert B., Elements of Set Theory. United Kingdom: Academic Press,
-  1977.][enderton_1977]
+* {url}`https://en.wikipedia.org/wiki/Order_type`
+* {cite "dauben_1990"}[J. W. Dauben, _Georg Cantor: His Mathematics and Philosophy of the Infinite_]
+* {cite "enderton_1977"}[H. B. Enderton, _Elements of Set Theory_]
 
 ## Tags
 
@@ -51,8 +49,11 @@ variable {α β : Type u} [LinearOrder α] [LinearOrder β] {δ : Sort v}
 isomorphism. -/
 @[instance_reducible]
 def OrderType.instSetoid : Setoid LinOrd where
-  r := fun lin_ord₁ lin_ord₂ ↦ Nonempty (lin_ord₁ ≃o lin_ord₂)
-  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
+  Rel := fun lin_ord₁ lin_ord₂ ↦ Nonempty (lin_ord₁ ≃o lin_ord₂)
+  equiv :=
+    { refl := fun _ ↦ ⟨.refl _⟩
+      symm := fun ⟨e⟩ ↦ ⟨e.symm⟩
+      trans := fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩ }
 
 /-- `OrderType.{u}` is the type of linear orders in `Type u`, up to order isomorphism. -/
 @[pp_with_univ]
@@ -285,6 +286,6 @@ recommended_spelling "omega0" for "ω" in [omega0, «termω»]
 
 @[simp]
 theorem type_nat : type ℕ = omega0 := type_congr ⟨Equiv.ulift.symm, @fun _ _ ↦ by
-  simp only [ulift_symm_apply, ULift.up_le]⟩
+  simp⟩
 
 end OrderType

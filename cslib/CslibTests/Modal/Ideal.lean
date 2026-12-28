@@ -26,7 +26,7 @@ Ideals are invariant under this action, while radical membership corresponds to 
 /-- Positive naturals act on a monoid by exponentiation. -/
 @[instance_reducible]
 def posPowAction [Monoid α] : MulAction ℕ+ α where
-  smul n x := x ^ (n : ℕ)
+  sMul n x := x ^ (n : ℕ)
   one_smul x := pow_one x
   mul_smul m n x := by
     simp [HSMul.hSMul, ←pow_mul, mul_comm]
@@ -35,7 +35,7 @@ local instance [Monoid α] : MulAction ℕ+ α := posPowAction
 
 /-- Ideals are invariant under positive exponentiation. -/
 theorem Ideal.posPowSMulMemClass [Semiring R] : SMulMemClass (Ideal R) ℕ+ R where
-  smul_mem n _ hx := Ideal.pow_mem_of_mem _ hx n n.prop
+  smul_mem n _ hx := Ideal.pow_mem_of_mem _ hx n n.val_pos
 
 local instance [Semiring R] : SMulMemClass (Ideal R) ℕ+ R := Ideal.posPowSMulMemClass
 

@@ -37,9 +37,12 @@ variable (V : Type*) [Quiver.{u} V]
 /-- Two vertices are related in the zigzag setoid if there is a
 zigzag of arrows from one to the other. -/
 @[instance_reducible]
-def zigzagSetoid : Setoid V :=
-  ⟨fun a b ↦ Nonempty (@Path (Symmetrify V) _ a b), fun _ ↦ ⟨Path.nil⟩, fun ⟨p⟩ ↦
-    ⟨p.reverse⟩, fun ⟨p⟩ ⟨q⟩ ↦ ⟨p.comp q⟩⟩
+def zigzagSetoid : Setoid V where
+  Rel a b := Nonempty (@Path (Symmetrify V) _ a b)
+  equiv :=
+    { refl := fun _ ↦ ⟨Path.nil⟩
+      symm := fun ⟨p⟩ ↦ ⟨p.reverse⟩
+      trans := fun ⟨p⟩ ⟨q⟩ ↦ ⟨p.comp q⟩ }
 
 /-- The type of weakly connected components of a directed graph. Two vertices are
 in the same weakly connected component if there is a zigzag of arrows from one
@@ -112,14 +115,17 @@ lemma IsSStronglyConnected.exists_pos_cycle
 
 lemma IsSStronglyConnected.isStronglyConnected
     (h : IsSStronglyConnected V) : IsStronglyConnected V := by
-  intro i j; obtain ⟨p, _⟩ := h i j; exact ⟨p⟩
+  intro i j; obtain ⟨p, -⟩ := h i j; exact ⟨p⟩
 
 /-- Equivalence relation identifying vertices connected by directed paths in both directions. -/
 @[instance_reducible]
-def stronglyConnectedSetoid : Setoid V :=
-  ⟨fun a b => (Nonempty (Path a b)) ∧ (Nonempty (Path b a)),
-   fun _ => ⟨⟨Path.nil⟩, ⟨Path.nil⟩⟩, fun ⟨hab, hba⟩ => ⟨hba, hab⟩, fun ⟨hab, hba⟩ ⟨hbc, hcb⟩ =>
-     ⟨⟨hab.some.comp hbc.some⟩, ⟨hcb.some.comp hba.some⟩⟩⟩
+def stronglyConnectedSetoid : Setoid V where
+  Rel a b := (Nonempty (Path a b)) ∧ (Nonempty (Path b a))
+  equiv :=
+    { refl := fun _ => ⟨⟨Path.nil⟩, ⟨Path.nil⟩⟩
+      symm := fun ⟨hab, hba⟩ => ⟨hba, hab⟩
+      trans := fun ⟨hab, hba⟩ ⟨hbc, hcb⟩ =>
+        ⟨⟨hab.some.comp hbc.some⟩, ⟨hcb.some.comp hba.some⟩⟩ }
 
 /-- The type of strongly connected components (bidirectional reachability classes). -/
 def StronglyConnectedComponent : Type _ :=

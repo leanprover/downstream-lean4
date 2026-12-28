@@ -15,13 +15,15 @@ jobs:
               with:
                   persist-credentials: false
 
-            - uses: actions/setup-node@v7.1.0
+            - uses: actions/setup-node@v7.2.0
               with:
                   node-version: "lts/*"
                   cache: npm
 
             - run: npm ci
 
+            # Vendored packages bring their own TypeScript configurations, which describe how they
+            # were built upstream, so they aren't checked here.
             - name: Type check every jsconfig.json and tsconfig*.json
               run: |
                   status=0
@@ -29,5 +31,6 @@ jobs:
                       echo "::group::$config"
                       npx --no-install tsc --noEmit -p "$config" || status=1
                       echo "::endgroup::"
-                  done < <(git ls-files -z -- ':(glob)**/jsconfig.json' ':(glob)**/tsconfig*.json')
+                  done < <(git ls-files -z -- ':(glob)**/jsconfig.json' ':(glob)**/tsconfig*.json' \
+                      ':(exclude)vendored-js/**')
                   exit "$status"

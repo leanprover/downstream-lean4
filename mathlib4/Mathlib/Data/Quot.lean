@@ -25,15 +25,15 @@ variable {α : Sort*} {β : Sort*}
 
 namespace Setoid
 
--- Pretty print `@Setoid.r _ s a b` as `s a b`.
+-- Pretty print `@Setoid.Rel _ s a b` as `s a b`.
 run_cmd Lean.Elab.Command.liftTermElabM do
-  Lean.Meta.registerCoercion ``Setoid.r
+  Lean.Meta.registerCoercion ``Setoid.Rel
     (some { numArgs := 2, coercee := 1, type := .coeFun })
 
 /-- When writing a lemma about `someSetoid x y` (which uses this instance),
 call it `someSetoid_apply` not `someSetoid_r`. -/
 instance : CoeFun (Setoid α) (fun _ ↦ α → α → Prop) where
-  coe := @Setoid.r _
+  coe := @Setoid.Rel _
 
 theorem ext {α : Sort*} : ∀ {s t : Setoid α}, (∀ a b, s a b ↔ t a b) → s = t
   | ⟨r, _⟩, ⟨p, _⟩, Eq => by
@@ -217,7 +217,7 @@ instance instUniqueQuotient (s : Setoid α) [Unique α] : Unique (Quotient s) :=
 
 instance {α : Type*} [Setoid α] : IsEquiv α (· ≈ ·) where
   refl := Setoid.refl
-  symm _ _ := Setoid.symm
+  symm := Setoid.symm
   trans _ _ _ := Setoid.trans
 
 /-- Induction on two `Quotient` arguments `a` and `b`, result type depends on `⟦a⟧` and `⟦b⟧`. -/
@@ -404,10 +404,11 @@ theorem Quotient.out_inj {s : Setoid α} {x y : Quotient s} : x.out = y.out ↔ 
 section Pi
 
 instance piSetoid {ι : Sort*} {α : ι → Sort*} [∀ i, Setoid (α i)] : Setoid (∀ i, α i) where
-  r a b := ∀ i, a i ≈ b i
-  iseqv := ⟨fun _ _ ↦ Setoid.refl _,
-            fun h _ ↦ Setoid.symm (h _),
-            fun h₁ h₂ _ ↦ Setoid.trans (h₁ _) (h₂ _)⟩
+  Rel a b := ∀ i, a i ≈ b i
+  equiv :=
+    { refl := fun _ _ ↦ Setoid.refl _
+      symm := fun h _ ↦ Setoid.symm (h _)
+      trans := fun h₁ h₂ _ ↦ Setoid.trans (h₁ _) (h₂ _) }
 
 /-- Given a class of functions `q : @Quotient (∀ i, α i) _`, returns the class of `i`-th projection
 `Quotient (S i)`. -/
@@ -446,8 +447,8 @@ theorem nonempty_quotient_iff (s : Setoid α) : Nonempty (Quotient s) ↔ Nonemp
 
 /-! ### Truncation -/
 
-theorem true_equivalence : @Equivalence α fun _ _ ↦ True :=
-  ⟨fun _ ↦ trivial, fun _ ↦ trivial, fun _ _ ↦ trivial⟩
+theorem true_equivalence : @Std.Equiv α fun _ _ ↦ True :=
+  { refl := fun _ ↦ trivial, symm := fun _ ↦ trivial, trans := fun _ _ ↦ trivial }
 
 /-- Always-true relation as a `Setoid`.
 
@@ -692,8 +693,8 @@ theorem hrecOn₂'_mk'' {φ : Quotient s₁ → Quotient s₂ → Sort*}
 
 /-- Map a function `f : α → β` that sends equivalent elements to equivalent elements
 to a function `Quotient sa → Quotient sb`. Useful to define unary operations on quotients.
-This is a version of `Quotient.map` using `Setoid.r` instead of `≈`. -/
-protected def map' (f : α → β) (h : ∀ a b, s₁.r a b → s₂.r (f a) (f b)) :
+This is a version of `Quotient.map` using `Setoid.Rel` instead of `≈`. -/
+protected def map' (f : α → β) (h : ∀ a b, s₁.Rel a b → s₂.Rel (f a) (f b)) :
     Quotient s₁ → Quotient s₂ :=
   Quot.map f h
 
@@ -704,9 +705,9 @@ theorem map'_mk'' (f : α → β) (h) (x : α) :
 
 /-- Map a function `f : α → β → γ` that sends equivalent elements to equivalent elements
 to a function `f : Quotient sa → Quotient sb → Quotient sc`. Useful to define binary operations
-on quotients. This is a version of `Quotient.map₂` using `Setoid.r` instead of `≈`. -/
+on quotients. This is a version of `Quotient.map₂` using `Setoid.Rel` instead of `≈`. -/
 protected def map₂' (f : α → β → γ)
-    (h : ∀ ⦃a₁ a₂ : α⦄, s₁.r a₁ a₂ → ∀ ⦃b₁ b₂ : β⦄, s₂.r b₁ b₂ → s₃.r (f a₁ b₁) (f a₂ b₂)) :
+    (h : ∀ ⦃a₁ a₂ : α⦄, s₁.Rel a₁ a₂ → ∀ ⦃b₁ b₂ : β⦄, s₂.Rel b₁ b₂ → s₃.Rel (f a₁ b₁) (f a₂ b₂)) :
     Quotient s₁ → Quotient s₂ → Quotient s₃ :=
   Quotient.map₂ f h
 
@@ -771,6 +772,8 @@ instance (q₁ : Quotient s₁) (q₂ : Quotient s₂) (f : α → β → Prop)
 end Quotient
 
 @[simp]
-lemma Equivalence.quot_mk_eq_iff {α : Type*} {r : α → α → Prop} (h : Equivalence r) (x y : α) :
+lemma Std.Equiv.quot_mk_eq_iff {α : Type*} {r : α → α → Prop} (h : Std.Equiv r) (x y : α) :
     Quot.mk r x = Quot.mk r y ↔ r x y :=
   Quotient.eq (r := ⟨r, h⟩)
+
+@[deprecated (since := "2026-12-22")] alias Equivalence.quot_mk_eq_iff := Std.Equiv.quot_mk_eq_iff

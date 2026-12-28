@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.Order.Partition.Equipartition
 
 import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.SetTheory.Cardinal.Order
 
 /-!
 # Graph uniformity and uniform partitions
@@ -39,7 +38,7 @@ greater than `(1 - ε)`.
 
 ## References
 
-[Yaël Dillies, Bhavik Mehta, *Formalising Szemerédi’s Regularity Lemma in Lean*][srl_itp]
+{cite "srl_itp"}[Yaël Dillies, Bhavik Mehta, _Formalising Szemerédi’s Regularity Lemma in Lean_]
 -/
 
 @[expose] public section
@@ -70,7 +69,7 @@ theorem IsUniform.mono {ε' : 𝕜} (h : ε ≤ ε') (hε : IsUniform G ε s t) 
 
 omit [IsStrictOrderedRing 𝕜] in
 instance : Std.Symm (IsUniform G ε) where
-  symm s t h t' ht' s' hs' ht hs := by
+  symm {s t} h t' ht' s' hs' ht hs := by
     rw [edgeDensity_comm _ t', edgeDensity_comm _ t]
     exact h hs' ht' hs ht
 
@@ -227,7 +226,7 @@ theorem nonUniforms_bot (hε : 0 < ε) : (⊥ : Finpartition A).nonUniforms G ε
   rintro ⟨u, v⟩
   simp only [mk_mem_nonUniforms, parts_bot, mem_map, not_and,
     Classical.not_not, exists_imp]; dsimp
-  rintro x ⟨_, rfl⟩ y ⟨_, rfl⟩ _
+  rintro x ⟨-, rfl⟩ y ⟨-, rfl⟩ -
   rwa [SimpleGraph.isUniform_singleton]
 
 /-- A finpartition of a graph's vertex set is `ε`-uniform (aka `ε`-regular) iff the proportion of
@@ -347,7 +346,7 @@ lemma IsEquipartition.card_biUnion_offDiag_le (hε : 0 < ε) (hP : P.IsEquiparti
   rw [div_le_iff₀ (Nat.cast_pos.2 (P.parts_nonempty hA.ne_empty).card_pos)]
   have : (#A : 𝕜) + #P.parts ≤ 2 * #A := by
     rw [two_mul]; gcongr; exact P.card_parts_le_card
-  refine (mul_le_mul_of_nonneg_left this <| by positivity).trans ?_
+  grw [this]
   suffices 1 ≤ ε / 4 * #P.parts by
     rw [mul_left_comm, ← sq]
     convert mul_le_mul_of_nonneg_left this (mul_nonneg zero_le_two <| sq_nonneg (#A : 𝕜)) using 1
@@ -395,7 +394,7 @@ that have edge density at least `δ`. -/
 @[simps] def regularityReduced (ε δ : 𝕜) : SimpleGraph α where
   Adj a b := G.Adj a b ∧
     ∃ U ∈ P.parts, ∃ V ∈ P.parts, a ∈ U ∧ b ∈ V ∧ U ≠ V ∧ G.IsUniform ε U V ∧ δ ≤ G.edgeDensity U V
-  symm.symm a b := by
+  symm.symm {a b} := by
     rintro ⟨ab, U, UP, V, VP, xU, yV, UV, GUV, εUV⟩
     refine ⟨ab.symm, V, VP, U, UP, yV, xU, UV.symm, GUV.symm, ?_⟩
     rwa [edgeDensity_comm]

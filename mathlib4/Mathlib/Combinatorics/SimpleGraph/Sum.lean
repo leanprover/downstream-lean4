@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Disjoint sum of graphs
 
@@ -39,9 +36,10 @@ protected def sum (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V ⊕ W
     | Sum.inl u, Sum.inl v => G.Adj u v
     | Sum.inr u, Sum.inr v => H.Adj u v
     | _, _ => false
-  symm.symm
-    | Sum.inl u, Sum.inl v => G.adj_symm
-    | Sum.inr u, Sum.inr v => H.adj_symm
+  symm.symm {u v} :=
+    match u, v with
+    | Sum.inl _, Sum.inl _ => G.adj_symm
+    | Sum.inr _, Sum.inr _ => H.adj_symm
     | Sum.inl _, Sum.inr _ | Sum.inr _, Sum.inl _ => id
 
 @[inherit_doc] infixl:60 " ⊕g " => SimpleGraph.sum
@@ -171,7 +169,7 @@ lemma not_adj_sum_inl_inr (v w) : ¬(G ⊕g H).Adj (.inl v) (.inr w) := by simp
 lemma not_reachable_sum_inl_inr (v w) : ¬(G ⊕g H).Reachable (.inl v) (.inr w) := by
   rintro ⟨p⟩
   have hs : ∀ x : V ⊕ W, x ∉ Set.range .inl ↔ x ∈ Set.range .inr := by simp
-  obtain ⟨⟨d, hadj⟩, _, hd1, hd2⟩ := p.exists_boundary_dart (Set.range .inl) (by simp) (by simp)
+  obtain ⟨⟨d, hadj⟩, -, hd1, hd2⟩ := p.exists_boundary_dart (Set.range .inl) (by simp) (by simp)
   simp only [hs] at hadj hd1 hd2
   obtain ⟨v', hv'⟩ := hd1
   obtain ⟨w', hw'⟩ := hd2

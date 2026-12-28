@@ -6,7 +6,8 @@ Author: Joachim Breitner
 
 module
 public meta import Manual.Meta.Instances
-public import VersoManual.InlineLean
+public import VersoStem.InlineLean
+public import VersoManual.Basic
 import VersoManual.Table
 import Manual.Meta.CustomStyle -- shake: keep
 
@@ -148,7 +149,7 @@ meta def mkMonotonicityLemmas : TermElabM Name := do
 
             let hlCall ← withOptions (·.setBool `pp.tagAppFns true) do
               let fmt ← Lean.Widget.ppExprTagged call'
-              highlightCodeWithInfos (← mkHighlightingContext) fmt
+              highlightCodeWithInfos (`monotonicityTable ++ name) (← mkHighlightingContext) fmt
             let n ← mkFreshUserName `monotonicity.hl
 
             -- This used to be a call to quote in the next quasiquotation, but that led to stack overflows in CI (but not locally)

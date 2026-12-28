@@ -13,8 +13,8 @@ import { virIrpkgLakeBuildArgs, resolveVirIrpkgPathSync } from "../../scripts/pa
 import { repositoryPath, repositoryRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 
-// This check builds a client-specific reactor. CI runs the ordinary build
-// after it, before uploading the runtime, SDK, and browser artifacts.
+// This check builds a client-specific reactor. CI builds the generic
+// artifacts separately in the build-demo job.
 const fixture = repositoryPath("fixtures", "client-native-extern");
 const buildRoot = repositoryPath("build");
 await mkdir(buildRoot, { recursive: true });
@@ -40,7 +40,7 @@ await select("lane/provider.c");
 const env = { ...process.env, VIR_NATIVE_EXTERN_MANIFEST: manifestPath,
   VIR_SKIP_PACKAGES: "1", VIR_WASM_PROFILE: "release" };
 delete env.VIR_NATIVE_EXTERN_EXTRAS_FILE;
-async function run(label, command, args, cwd = repositoryRoot) {
+async function run(label, command, args, cwd = repositoryRoot, expectedStatus = 0) {
   const result = spawnSync(command, args, {
     cwd, env, encoding: "utf8", timeout: 300_000, maxBuffer: 8 * 1024 * 1024,
   });
@@ -48,7 +48,7 @@ async function run(label, command, args, cwd = repositoryRoot) {
   const log = join(client, `${label}.log`);
   await writeFile(log, output);
   assert.ifError(result.error);
-  assert.equal(result.status, 0, `${label} failed. See ${log}\n${output.slice(-1600)}`);
+  assert.equal(result.status, expectedStatus, `${label} failed. See ${log}\n${output.slice(-1600)}`);
   return output;
 }
 
@@ -58,12 +58,13 @@ const packagePath = join(client, "native.irpkg");
 await run("client-package", "lake", ["env", resolveVirIrpkgPathSync(), packagePath,
   join(client, "package.md"), "--target-marked-module", "ClientNativeFixture"], client);
 const packageBytes = await readFile(packagePath);
+const wasmPath = repositoryPath("web/public/vir-upstream.wasm");
 
 async function check(label, expected, timing) {
   const output = await run(label, "npm", ["run", "probe:upstream"]);
   assert.match(output, /strict unresolved symbols: 0/);
   if (timing) assert.match(output, timing);
-  const wasmBytes = await readFile(repositoryPath("web/public/vir-upstream.wasm"));
+  const wasmBytes = await readFile(wasmPath);
   const runtime = await createVirRuntimeFactory({ wasmBytes }).createRuntime({
     irPackageSet: [packageBytes],
   });
@@ -87,5 +88,24 @@ await select("lane_provider.c");
 await check("switched-provider", 3, /compiled_objects=1 link_reused=no/);
 await writeHeader(".", 3);
 await check("header-only", 4, /compiled_objects=1 link_reused=no/);
+
+// A mismatched call can become a trapping stub at the first link that sees
+// both signatures. Exercise the relocatable bundle and final reactor separately.
+const lastGoodWasm = await readFile(wasmPath);
+async function rejectMismatch(label, contents, symbol) {
+  await writeFile(join(client, `${label}.c`), contents);
+  await select(`${label}.c`);
+  const output = await run(label, "npm", ["run", "probe:upstream"], repositoryRoot, 1);
+  assert.ok(output.includes(`error: function signature mismatch: ${symbol}`), output);
+  assert.ok(lastGoodWasm.equals(await readFile(wasmPath)), `${label} replaced the working reactor`);
+}
+await rejectMismatch("bad-provider",
+  source.replace("uint32_t vir_client_native_increment", "float vir_client_native_increment"),
+  "vir_client_native_increment");
+await rejectMismatch("bad-runtime-call",
+  "extern double lean_float32_of_nat(void *);\n" +
+    source.replace("value + 1;", "(uint32_t)lean_float32_of_nat(lean_box(value));"),
+  "lean_float32_of_nat");
+
 await select("lane/provider.c");
 await check("return-to-first-provider", 2, /compiled_objects=0 link_reused=no/);

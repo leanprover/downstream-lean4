@@ -1,0 +1,22 @@
+minimal-1.json
+edit 1 changeMetadata garbage
+  9:8-9:8 "%%%"
+  9:11-9:21 "porta-44404"
+  9:8-9:11 ""
+edit 2 changeFootnoteDef garbage
+  33:20-33:20 "{"
+  33:21-33:44 "Ante nisl"
+  33:20-33:21 ""
+  33:40-33:40 "[^"
+  33:42-33:71 "nibh lectus nibh ante elementum"
+  33:40-33:42 ""
+edit 3 deleteSibling typo
+  40:212-40:212 " {x}"
+  40:212-40:216 ""
+  40:0-42:0 ""
+edit 4 insertInline typo
+  44:0-44:0 "*"
+  44:0-44:1 ""
+  44:0-44:0 "![lacus](https://example.com/lacus.png) "
+edit 5 insertSibling wholeHunks
+  60:0-60:0 ":::topic \"Integer\"\nOrci elementum ac mi est dictum aliquam ![integer](https://example.com/proin.png) porttitor feugiat diam est augue. Felis maecenas elementum egestas vestibulum massa *mi enim.*\n\nConvallis iaculis pharetra iaculis fusce integer est egestas pellentesque pharetra quisque. Faucibus dictum mauris faucibus viverra suscipit.\n\n```defines\nyew\nyew\nelm\n```\n:::\n\n"

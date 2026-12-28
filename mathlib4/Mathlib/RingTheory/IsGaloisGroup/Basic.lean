@@ -9,9 +9,6 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Invariant.Basic
 public import Mathlib.RingTheory.IsGaloisGroup.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Galois Groups of Rings
 
@@ -147,15 +144,6 @@ attribute [local instance] FractionRing.liftAlgebra in
 
 end IsDomain
 
-variable (H : Subgroup G)
-
-instance (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
-    [MulSemiringAction G S] [hGKL : IsGaloisGroup G R S] :
-    IsGaloisGroup H (FixedPoints.subalgebra R S H) S where
-  faithful := have := hGKL.faithful; inferInstance
-  commutes := inferInstance
-  isInvariant := inferInstance
-
 section Quotient
 
 section Semiring
@@ -168,7 +156,7 @@ For `g : G` and `x : B`, `g • x` is the unique element of `B` whose image in `
 `g • algebraMap B C x`, see `algebraMap_smulOfNormal`. -/
 @[implicit_reducible]
 noncomputable def smulOfNormal [N.Normal] [IsGaloisGroup N B C] : SMul G B where
-  smul g x := (smul_mem_of_normal G C N g x).choose
+  sMul g x := (smul_mem_of_normal G C N g x).choose
 
 @[simp]
 theorem algebraMap_smulOfNormal [N.Normal] [IsGaloisGroup N B C] (g : G) (x : B) :
@@ -201,7 +189,7 @@ acts on `B` by `(g : G ⧸ N) • x = g • x`. -/
 noncomputable def mulSemiringActionQuotient [IsGaloisGroup N B C] [N.Normal] :
     MulSemiringAction (G ⧸ N) B :=
   letI := mulSemiringActionOfNormal G B C N
-  { smul q x :=
+  { sMul q x :=
       Quotient.liftOn' q (· • x) fun g₁ g₂ h ↦ by
       apply FaithfulSMul.algebraMap_injective B C
       rw [algebraMap.smul', algebraMap.smul', smul_eq_iff_eq_inv_smul, ← smul_assoc, smul_eq_mul,
@@ -239,6 +227,18 @@ theorem smulCommClassQuotient [N.Normal] [Algebra A B] [IsScalarTower A B C] [SM
       simp [algebraMap.smul, algebraMap.smul', smul_comm])⟩
 
 end Semiring
+
+section FixedPoints
+
+variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+  [MulSemiringAction G S] [IsGaloisGroup G R S] (N : Subgroup G)
+
+instance : IsGaloisGroup N (FixedPoints.subalgebra R S N) S where
+  faithful := have := ‹IsGaloisGroup G R S›.faithful; inferInstance
+  commutes := inferInstance
+  isInvariant := inferInstance
+
+end FixedPoints
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [MulSemiringAction G L]
 

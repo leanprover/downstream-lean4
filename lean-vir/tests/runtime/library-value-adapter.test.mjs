@@ -188,7 +188,7 @@ test("adapter admission rejects missing/mismatched helper contracts and open wir
   for (const mutate of [
     m => { m.codecOperations.pop(); },
     m => { m.codecOperations[0].args = []; },
-    m => { m.codecOperations[1].effect = "io"; },
+    m => { m.codecOperations[1].effect = "runtime"; },
     m => { m.interfaces[m.codecOperations[1].result] = string; },
     m => { m.codecOperations[0].result = m.codecOperations[0].args[0].type; },
     m => { m.interfaces.at(-1).native.metadata.adapter.wire = { ref: 0 }; },

@@ -10,9 +10,6 @@ public import Mathlib.Analysis.Normed.Group.Hom
 public import Mathlib.CategoryTheory.ConcreteCategory.Forget
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The category of seminormed groups
 
@@ -153,7 +150,7 @@ instance : Limits.HasZeroMorphisms.{u, u + 1} SemiNormedGrp where
 
 theorem isZero_of_subsingleton (V : SemiNormedGrp) [Subsingleton V] : Limits.IsZero V := by
   refine ⟨fun X => ⟨⟨⟨0⟩, fun f => ?_⟩⟩, fun X => ⟨⟨⟨0⟩, fun f => ?_⟩⟩⟩
-  · ext x; have : x = 0 := Subsingleton.elim _ _; simp only [this, map_zero]
+  · ext x; have : x = 0 := Subsingleton.elim _ _; simp [this]
   · ext; apply Subsingleton.elim
 
 instance hasZeroObject : Limits.HasZeroObject SemiNormedGrp.{u} :=
@@ -190,14 +187,14 @@ theorem hom_sub {V W : SemiNormedGrp} (f g : V ⟶ W) : (f - g).hom = f.hom - g.
   rfl
 
 instance Hom.nsmul {M N : SemiNormedGrp} : SMul ℕ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp]
 theorem hom_nsum {V W : SemiNormedGrp} (n : ℕ) (f : V ⟶ W) : (n • f).hom = n • f.hom :=
   rfl
 
 instance Hom.zsmul {M N : SemiNormedGrp} : SMul ℤ (M ⟶ N) where
-  smul n f := ofHom (n • f.hom)
+  sMul n f := ofHom (n • f.hom)
 
 @[simp]
 theorem hom_zsum {V W : SemiNormedGrp} (n : ℤ) (f : V ⟶ W) : (n • f).hom = n • f.hom :=
@@ -372,7 +369,7 @@ instance : Limits.HasZeroMorphisms.{u, u + 1} SemiNormedGrp₁ where
 
 theorem isZero_of_subsingleton (V : SemiNormedGrp₁) [Subsingleton V] : Limits.IsZero V := by
   refine ⟨fun X => ⟨⟨⟨0⟩, fun f => ?_⟩⟩, fun X => ⟨⟨⟨0⟩, fun f => ?_⟩⟩⟩
-  · ext x; have : x = 0 := Subsingleton.elim _ _; simp only [this, map_zero]
+  · ext x; have : x = 0 := Subsingleton.elim _ _; simp [this]
   · ext; apply Subsingleton.elim
 
 instance hasZeroObject : Limits.HasZeroObject SemiNormedGrp₁.{u} :=

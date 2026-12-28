@@ -45,6 +45,44 @@ toolchain they support. Nerodia aims to be generally forward-compatible in
 its API, and an old version of Nerodia is often compatible with multiple newer
 toolchains.
 
+# Nerodia for Lean 4.37
+%%%
+tag := "lean-v4.37"
+shortTitle := "lean-v4.37"
+%%%
+
+:::leanSection
+```lean -show
+open PyList
+```
+
+- Basic {lean}`PyDict` and {lean}`PyByteArray` API.
+
+- {lean}`PyEllipsis` and {lean}`PyNotImplemented` types and constants.
+
+- {lean}`List`, {lean}`Array`, and {lean}`Vector` {ref "type-conversions"}[type conversions].
+
+- Basic iterator API: {lean}`PyIterator`, {lean}`PyAsyncIterator`, {lean}`PyObject.iter`,
+{lean}`PyObject.aiter`, and {lean}`PyIterator.next?`.
+
+- More {lean}`PyList` API: {lean}`new`, {lean}`getListItem`, {lean}`setListItem`,
+{lean}`append`, {lean}`insert`, {lean}`sort`, and {lean}`reverse`.
+
+- Pure indexing (e.g., `xs[i]`) for {lean}`PyBytes` and {lean}`PyTuple`.
+
+- {lean}`PyObject.call` using a tuple and dictionary.
+
+- {lean}`PyBytes` and {lean}`PyByteArray` now have their own `decode` and `decodeUTF8`,
+which replace those inherited from {lean}`PyBuffer`.
+
+- {lean}`PyStr.decode`, {lean}`PyStr.decodeUTF8`, and {lean}`PyObject.getBufferAsByteArray`
+are now generic replacements for the inherited {lean}`PyBuffer` functions, whose inheritance has been
+deprecated.
+
+- Removed API deprecated in Nerodia for Lean 4.36.
+
+:::
+
 # Nerodia for Lean 4.36
 %%%
 tag := "lean-v4.36"

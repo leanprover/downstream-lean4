@@ -21,7 +21,9 @@ In general, kernel pairs in any category are internal equivalence relations.
 
 ## References
 
-* <https://ncatlab.org/nlab/show/congruence>
+* {cite "sga-4-tome-1"}[M. Artin, A. Grothendieck, J.-L. Verdier,
+  _Théorie des topos et cohomologie étale des schémas_], SGA 4, tome 1
+* {url}`https://ncatlab.org/nlab/show/congruence`
 -/
 
 @[expose] public section
@@ -190,14 +192,14 @@ def TransitiveRelation.ofIsTrans {X : Type w} {φ : X → X → Prop} (hφ : IsT
   t := ↾(fun ⟨⟨⟨⟨x₁, _⟩, h⟩, ⟨⟨_, x₂'⟩, h'⟩⟩, h₁₂⟩ => by
     dsimp at h₁₂
     rw [← h₁₂] at h'
-    refine ⟨⟨x₁, x₂'⟩, hφ.trans _ _ _ h h'⟩)
+    exact ⟨⟨x₁, x₂'⟩, hφ.trans _ _ _ h h'⟩)
 
 /-- Standard equivalence relations on types are internal equivalence relations in the category of
 types. -/
-def EquivalenceRelation.ofEquivalence {X : Type w} {φ : X → X → Prop} (hφ : Equivalence φ) :
+def EquivalenceRelation.ofEquivalence {X : Type w} {φ : X → X → Prop} (hφ : Std.Equiv φ) :
     EquivalenceRelation (p₁OfRel φ) (p₂OfRel φ) where
-  __ := ReflexiveRelation.ofRefl hφ.stdRefl
-  __ := let := hφ.stdSymm; SymmetricRelation.ofSymmetric
+  __ := ReflexiveRelation.ofRefl hφ.toRefl
+  __ := let := hφ.toSymm; SymmetricRelation.ofSymmetric
   __ := TransitiveRelation.ofIsTrans hφ.isTrans
 
 variable {R : Type w} (p₁ p₂ : R ⟶ X)
@@ -216,7 +218,7 @@ lemma refl_of_reflexiveRelation (e : ReflexiveRelation p₁ p₂) :
 /-- An internal symmetric relation in the category of types gives rise to a standard symmetric
 relation. -/
 lemma symm_of_symmetricRelation (e : SymmetricRelation p₁ p₂) : Std.Symm (Rel.ofPair p₁ p₂) where
-  symm x₁ x₂ := fun ⟨r, hr₁, hr₂⟩ ↦ ⟨e.s r, by simpa, by simpa⟩
+  symm := fun ⟨r, hr₁, hr₂⟩ ↦ ⟨e.s r, by simpa, by simpa⟩
 
 @[deprecated (since := "2026-06-10")]
 alias symmetric_of_symmetricRelation := symm_of_symmetricRelation
@@ -234,9 +236,9 @@ lemma isTrans_of_transitiveRelation (e : TransitiveRelation p₁ p₂) :
 /-- An internal equivalence relation in the category of types gives rise to a standard equivalence
 relation. -/
 lemma equivalence_of_equivalenceRelation (e : EquivalenceRelation p₁ p₂) :
-    Equivalence (Rel.ofPair p₁ p₂) where
+    Std.Equiv (Rel.ofPair p₁ p₂) where
   refl := (refl_of_reflexiveRelation e.toReflexiveRelation).refl
-  symm := symm_of_symmetricRelation e.toSymmetricRelation |>.symm _ _
+  symm := symm_of_symmetricRelation e.toSymmetricRelation |>.symm
   trans := (isTrans_of_transitiveRelation e.toTransitiveRelation).trans _ _ _
 
 end TypeCat
@@ -292,7 +294,8 @@ class IsUniversallyEffectiveEquivalenceRelation {R A : C} (p₁ p₂ : R ⟶ A) 
 
 variable (C) in
 /-- A category in which every equivalence relation is universally effective. This is condition (c)
-in Giraud's characterisation of Grothendieck toposes, [SGA4, IV, 1.1.2][sga-4-tome-1]. -/
+in Giraud's characterisation of Grothendieck toposes,
+{cite "sga-4-tome-1"}[SGA 4], Exposé IV, 1.1.2. -/
 class IsUniversallyEffectiveEquivalenceRelationCategory : Prop where
   /-- Every equivalence relation `p₁, p₂ : R ⟶ A` is universally effective. -/
   isUniversallyEffectiveEquivalenceRelation {R A : C} (p₁ p₂ : R ⟶ A)

@@ -72,7 +72,7 @@ theorem coe_pow {G : Type*} [Monoid G] [TopologicalSpace G] [ChartedSpace H' G]
 section GroupStructure
 
 /-!
-### Group structure
+## Group structure
 
 In this section we show that `C^n` functions valued in a Lie group inherit a group structure
 under pointwise multiplication.
@@ -161,7 +161,7 @@ end GroupStructure
 section RingStructure
 
 /-!
-### Ring structure
+## Ring structure
 
 In this section we show that `C^n` functions valued in a `C^n` ring `R` inherit a ring structure
 under pointwise multiplication.
@@ -225,7 +225,7 @@ end RingStructure
 section ModuleStructure
 
 /-!
-### Semimodule structure
+## Semimodule structure
 
 In this section we show that `C^n` functions valued in a vector space `M` over a normed
 field `𝕜` inherit a vector space structure.
@@ -262,7 +262,7 @@ end ModuleStructure
 section AlgebraStructure
 
 /-!
-### Algebra structure
+## Algebra structure
 
 In this section we show that `C^n` functions valued in a normed algebra `A` over a normed field `𝕜`
 inherit an algebra structure.
@@ -279,7 +279,7 @@ def C : 𝕜 →+* C^n⟮I, N; 𝓘(𝕜, A), A⟯ where
   map_add' c₁ c₂ := by ext; exact (algebraMap 𝕜 A).map_add _ _
 
 instance algebra : Algebra 𝕜 C^n⟮I, N; 𝓘(𝕜, A), A⟯ where
-  smul := fun r f ↦ ⟨r • f, contMDiff_const.smul (I := 𝓘(𝕜)) f.contMDiff⟩
+  sMul := fun r f ↦ ⟨r • f, contMDiff_const.smul (I := 𝓘(𝕜)) f.contMDiff⟩
   algebraMap := ContMDiffMap.C
   commutes' := fun c f => by ext x; exact Algebra.commutes' _ _
   smul_def' := fun c f => by ext x; exact Algebra.smul_def' _ _
@@ -300,7 +300,7 @@ end AlgebraStructure
 section ModuleOverContinuousFunctions
 
 /-!
-### Structure as module over scalar functions
+## Structure as module over scalar functions
 
 If `V` is a module over `𝕜`, then we show that the space of `C^n` functions from `N` to `V`
 is naturally a vector space over the ring of `C^n` functions from `N` to `𝕜`. -/

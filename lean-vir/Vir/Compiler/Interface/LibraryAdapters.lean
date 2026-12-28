@@ -51,10 +51,14 @@ def hasLibraryAdapterForDeclaration (name : Name) : MetaM Bool := do
     return source.getAppFn.constName? == some name
 
 /-- Validate real helper types before registering a construction rule.
-Rules support closed Type-0 domains and monomorphic safe helpers;
-unsupported instantiations fail rather than acquiring erased ABI parameters. -/
+Rules persist across imports and require public, monomorphic, safe helpers
+for closed Type-0 domains. -/
 def registerClosedLibraryAdapter (sourceType wireType : Expr) (decode encode : Name) : MetaM Unit := do
   let source ← Meta.whnf sourceType
+  match source.getAppFn.constName with
+  | `Array | `List | `Option | `Prod | `Except | `Char | `Fin | `Lean.Json =>
+      throwError "library adapters cannot override the fixed codec for built-in VIR domain {source}"
+  | _ => pure ()
   let resource ← (resourceInterfaceType? (← getEnv) source).run
   let isResource := match resource with
     | .ok none => false
@@ -70,7 +74,10 @@ def registerClosedLibraryAdapter (sourceType wireType : Expr) (decode encode : N
     unless physical == Lean.Compiler.LCNF.ImpureType.object || physical == Lean.Compiler.LCNF.ImpureType.tobject do
       throwError "library adapter requires object-backed source and wire domains"
   let outcome := mkApp2 (mkConst ``Except [.zero, .zero]) (mkConst ``String) sourceType
+  let exported := (← getEnv).setExporting true
   for (name, domain, result) in #[(decode, wireType, outcome), (encode, sourceType, wireType)] do
+    if isPrivateName name || !exported.contains name then
+      throwError "persistent library adapter helper `{privateToUserName name}` must be public and visible to importing modules; register a public definition or wrapper"
     let .defnInfo info ← getConstInfo name
       | throwError "library adapter helper {name} must be a compiled definition"
     unless info.levelParams.isEmpty && info.safety == .safe do

@@ -70,7 +70,7 @@ variable {s₁ : State₁} {s₂ : State₂}
 -- Bisimilarity as a relation can be written as a section of the infix notation.
 example : IsBisimulation lts₁ lts₂ (· ~[lts₁,lts₂] ·) := Bisimilarity.isBisimulation ..
 
-example : Equivalence (· ~[lts₁] ·) := HomBisimilarity.eqv
+example : Std.Equiv (· ~[lts₁] ·) := HomBisimilarity.eqv
 
 example : (· ~[lts₁,lts₂] ·) = Bisimilarity lts₁ lts₂ := rfl
 
@@ -78,7 +78,7 @@ example : (· ~[lts₁,lts₂] ·) = Bisimilarity lts₁ lts₂ := rfl
 example : IsEquiv State₁ (HomBisimilarity lts₁) := inferInstance
 
 -- Approximations as relations are written as sections, like bisimilarity.
-example : Equivalence (· ~[lts₁;o] ·) := HomBisimilarityApprox.eqv o
+example : Std.Equiv (· ~[lts₁;o] ·) := HomBisimilarityApprox.eqv o
 
 example : (· ~[lts₁,lts₂;o] ·) = BisimilarityApprox lts₁ lts₂ o := rfl
 

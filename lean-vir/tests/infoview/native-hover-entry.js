@@ -41,7 +41,7 @@ globalThis.setupNativeHoverPanel = async (wasm, pkg) => {
   const editorContext = React.createContext({ api: { copyToClipboard: async () => {} } });
   const runtime = await createVirRuntime({
     wasmModule: new WebAssembly.Module(new Uint8Array(wasm)), irPackageSet: [new Uint8Array(pkg)],
-    hostBindings: createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings,
+    defaultHostBindings: () => createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings,
       infoviewStripTags: TaggedText_stripTags, infoviewEditorContext: editorContext,
       infoviewUseRpcSession: () => session }),
   });
@@ -78,6 +78,12 @@ globalThis.setupNativeHoverPanel = async (wasm, pkg) => {
     }
     return null;
   };
+  // A snapshot alone can miss a transient pointer transfer during placement.
+  let popupEntries = 0;
+  const trackEntry = event => {
+    if (event.target.closest(".vir-native-infoview-type-popup")) popupEntries++;
+  };
+  document.addEventListener("pointerover", trackEntry, true);
   const instances = new WeakMap();
   let nextInstance = 0;
   const instance = node => {
@@ -125,7 +131,7 @@ globalThis.setupNativeHoverPanel = async (wasm, pkg) => {
         id: node.getAttribute("aria-controls"), instance: instance(node), text: node.textContent,
         highlighted: node.classList.contains("highlight"), rect: rect(node),
       }));
-      return { requests: requests.length, refs: requests.map(request => request.ref), warnings, popup: Boolean(tip),
+      return { popupEntries, requests: requests.length, refs: requests.map(request => request.ref), warnings, popup: Boolean(tip),
         popupVisibility: tipStyle?.visibility,
         highlighted: tags.filter(value => value.highlighted).map(value => value.id), tags,
         prefixRect: textRect("prefix"), suffixRect: textRect("suffix"), tag: rect(element),
@@ -146,6 +152,7 @@ globalThis.setupNativeHoverPanel = async (wasm, pkg) => {
         popupPosition: tip && getComputedStyle(tip).position, portal: tip?.parentElement === document.body };
     },
     dispose: async () => {
+      document.removeEventListener("pointerover", trackEntry, true);
       await act(async () => root.unmount());
       await act(async () => runtime.dispose());
       container.remove();

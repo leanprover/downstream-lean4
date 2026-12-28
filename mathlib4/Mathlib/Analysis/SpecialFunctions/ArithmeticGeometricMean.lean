@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 
 import Mathlib.Analysis.SpecificLimits.Basic
 
+
 /-!
 # The arithmetic-geometric mean
 
@@ -21,7 +22,7 @@ This file defines the AGM in the `NNReal` namespace and proves some of its basic
 
 ## References
 
-* https://en.wikipedia.org/wiki/Arithmetic–geometric_mean
+* {url}`https://en.wikipedia.org/wiki/Arithmetic–geometric_mean`
 -/
 
 @[expose] public section
@@ -262,7 +263,7 @@ lemma agmSequences_fst_lt_agm_of_pos_of_ne (hx : 0 < x) (hy : 0 < y) (hn : x ≠
   set q := (agmSequences x y n).2
   apply (?_ : p < sqrt (p * q)).trans_le (agmSequences_fst_le_agm 0)
   have ppos : 0 < p :=
-    (show 0 < sqrt (x * y) by positivity).trans_le (agmSequences_fst_monotone zero_le)
+    (show 0 < sqrt (x * y) by positivity).trans_le (agmSequences_fst_monotone (a := 0) zero_le)
   have plq : p < q := agmSequences_fst_lt_snd_of_ne hn ..
   nth_rw 1 [← mul_self_sqrt p, sqrt_mul]
   gcongr

@@ -21,6 +21,7 @@ set_option pp.rawOnError true
 
 %%%
 authors := ["Fictional Author", "Another Fictional Author"]
+featuredImage := some { src := "static/B.svg", alt := "" }
 date := {year := 2024, month := 1, day := 15}
 categories := [examples, other]
 %%%
@@ -49,7 +50,7 @@ example : 2 < 5 := by
 Here's the error:
 ```leanOutput fst
 unsolved goals
-⊢ (Nat.succ 2).le 3
+⊢ (Nat.succ 2).LE 3
 ```
 
 ```lean demo

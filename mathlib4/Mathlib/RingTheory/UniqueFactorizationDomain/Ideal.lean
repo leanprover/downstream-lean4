@@ -8,9 +8,6 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Unique factorization and ascending chain condition on ideals
 
@@ -61,7 +58,7 @@ lemma WfDvdMonoid.of_setOfPred_isPrincipal_wellFoundedOn_gt [CommSemiring α] [I
     (h : {I : Ideal α | I.IsPrincipal}.WellFoundedOn (· > ·)) :
     WfDvdMonoid α := by
   have : WellFoundedGT {I : Ideal α // I.IsPrincipal} := h
-  convert InvImage.wf (fun a => ⟨Ideal.span ({a} : Set α), _, rfl⟩) this
+  convert WellFounded.invImage (fun a => ⟨Ideal.span ({a} : Set α), _, rfl⟩) this
   ext
   exact Ideal.span_singleton_lt_span_singleton.symm
 

@@ -46,6 +46,13 @@ meta structure IRPackageResponse where
   dataBase64 : String
   deriving Server.RpcEncodable
 
+/-- A package-preparation failure with both stable typed blockers and the
+existing human-readable report. Input failures have a single
+`snapshotPreparationError`; analyzed packages retain all blocking diagnostics. -/
+meta structure WidgetPackagePreparationError where
+  report : String
+  diagnostics : Array Vir.GeneratePackage.PackageBlockingDiagnostic
+
 meta def hashArray (seed : UInt64) (items : Array α) (hashItem : α → UInt64) : UInt64 :=
   items.foldl (fun h item => mixHash h (hashItem item)) (mixHash seed (hash items.size))
 
@@ -97,9 +104,35 @@ meta def ctorInfoHash (info : CtorInfo) : UInt64 :=
       (hash info.size))
     (mixHash (hash info.usize) (hash info.ssize))
 
-meta def litValHash : LitVal → UInt64
-  | .num value => mixHash (hash "LitVal.num") (hash value)
-  | .str value => mixHash (hash "LitVal.str") (hash value)
+local elab "vir_hash_float_lit% " lit:term : term <= expectedType? => do
+  let env ← Lean.getEnv
+  let hasFloat := env.contains `Lean.IR.LitVal.float
+  let hasFloat32 := env.contains `Lean.IR.LitVal.float32
+  if hasFloat != hasFloat32 then
+    throwError "unexpected partial Lean.IR.LitVal float literal support"
+  let stx ←
+    if hasFloat then
+      let floatCtor := Lean.mkIdent `Lean.IR.LitVal.float
+      let float32Ctor := Lean.mkIdent `Lean.IR.LitVal.float32
+      `(if let $floatCtor bits := $lit then
+          mixHash (hash "LitVal.float") (hash bits)
+        else if let $float32Ctor bits := $lit then
+          mixHash (hash "LitVal.float32") (hash bits)
+        else
+          mixHash (hash "LitVal.other") (hash (format $lit).pretty))
+    else
+      `(mixHash (hash "LitVal.other") (hash (format $lit).pretty))
+  Lean.Elab.Term.elabTerm stx expectedType?
+
+meta def litValHash (lit : LitVal) : UInt64 :=
+  if let .num value := lit then
+    mixHash (hash "LitVal.num") (hash value)
+  else if let .str value := lit then
+    mixHash (hash "LitVal.str") (hash value)
+  else
+    -- Fingerprinting precedes emission. Hash exact IEEE-754 bits for float
+    -- literals when supported by Lean, and keep newer literals distinct.
+    vir_hash_float_lit% lit
 
 meta def exprHash : IR.Expr → UInt64
   | .ctor info args =>
@@ -117,9 +150,9 @@ meta def exprHash : IR.Expr → UInt64
       mixHash (mixHash (hash "Expr.uproj") (hash i)) (varHash x)
   | .sproj n offset x =>
       mixHash (mixHash (mixHash (hash "Expr.sproj") (hash n)) (hash offset)) (varHash x)
-  | .fap f args =>
+  | .fap f args .. =>
       hashArray (mixHash (hash "Expr.fap") (hash f)) args argHash
-  | .pap f args =>
+  | .pap f args .. =>
       hashArray (mixHash (hash "Expr.pap") (hash f)) args argHash
   | .ap x args =>
       hashArray (mixHash (hash "Expr.ap") (varHash x)) args argHash
@@ -248,22 +281,34 @@ meta def widgetPackageFingerprint (package : Vir.GeneratePackage.AnalyzedPackage
   h := mixHash h (hash package.manifest.toJson)
   return s!"vir-widget:{h}"
 
-private meta unsafe def prepareWidgetPackageImpl (source : String) (env : Environment) (root : Name) :
-    IO (Except String (String × Vir.GeneratePackage.AnalyzedPackage)) := do
+private meta unsafe def prepareWidgetPackageImpl
+    (source : String) (env : Environment) (root : Name) :
+    IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage)) := do
   let input ← match Vir.GeneratePackage.prepareSnapshotInput source env #[root] with
     | .ok input => pure input
-    | .error message => return .error message
+    | .error message =>
+        return .error {
+          report := message
+          diagnostics := #[.snapshotPreparationError message]
+        }
   -- Batch compilation need not load runtime IR for ordinary imports. Complete
   -- only imported owners; the current module always stays in the live snapshot.
   let index ← Vir.GeneratePackage.resolveInterfaceModuleClosure #[input.target] input.index
   let package ← Vir.GeneratePackage.analyzePackage "widget elaboration" #[input.target] index
   if Vir.GeneratePackage.hasBlockingDiagnostics package.closure package.manifest then
-    return .error package.report
+    return .error {
+      report := package.report
+      diagnostics := Vir.GeneratePackage.packageBlockingDiagnostics package.closure package.manifest
+    }
   return .ok (widgetPackageFingerprint package, package)
 
+/-- Prepare a live widget package while retaining typed blockers for callers
+that need machine-readable admission failures. `report` remains the original
+Markdown package report for humans. -/
 @[implemented_by prepareWidgetPackageImpl]
-meta opaque prepareWidgetPackage (source : String) (env : Environment) (root : Name) :
-    IO (Except String (String × Vir.GeneratePackage.AnalyzedPackage))
+meta opaque prepareWidgetPackage
+    (source : String) (env : Environment) (root : Name) :
+    IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage))
 
 private meta def retainedWidgetPackage (env : Environment) (entry : Name)
     (fingerprint : String) : Except RequestError Vir.GeneratePackage.AnalyzedPackage := do

@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Algebra.Order.Group.End
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Tautological action by relation automorphisms
 -/
@@ -24,7 +21,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- The tautological action by `r →r r` on `α`. -/
 instance applyMulAction : MulAction (r →r r) α where
-  smul := (⇑)
+  sMul := (⇑)
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
@@ -39,7 +36,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- The tautological action by `r ↪r r` on `α`. -/
 instance applyMulAction : MulAction (r ↪r r) α where
-  smul := (⇑)
+  sMul := (⇑)
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
@@ -54,7 +51,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- The tautological action by `r ≃r r` on `α`. -/
 instance applyMulAction : MulAction (r ≃r r) α where
-  smul := (⇑)
+  sMul := (⇑)
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 

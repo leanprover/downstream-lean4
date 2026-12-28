@@ -53,10 +53,10 @@ private def decodeState (json : Json) : Except String Tamagotchi.PetState := do
     care := ← decodeNat (← json.getObjVal? "care")
   }
 
-private def orThrow (result : Except String α) : IO α :=
+private def orThrow (result : Except String α) : RuntimeM α :=
   match result with
   | .ok value => pure value
-  | .error message => throw (IO.userError message)
+  | .error message => throw (.new message)
 
 private def decodeAction (text : String) : Except String Tamagotchi.Action :=
   match ReactTamagotchi.actions.find? (fun action => action.label == text) with
@@ -64,12 +64,12 @@ private def decodeAction (text : String) : Except String Tamagotchi.Action :=
   | none => .error s!"unknown action {text}"
 
 @[vir_export]
-def fromJsonText (text : String) : IO (JSL Tamagotchi.PetState) := do
+def fromJsonText (text : String) : RuntimeM (JSL Tamagotchi.PetState) := do
   let state ← orThrow (Json.parse text >>= decodeState)
-  RuntimeM.run (LeanRef.toJSL state)
+  LeanRef.toJSL state
 
 @[vir_export]
-def toJsonText (value : JSL Tamagotchi.PetState) : IO String := RuntimeM.run do
+def toJsonText (value : JSL Tamagotchi.PetState) : RuntimeM String := do
   return (encodeState (← LeanRef.fromJSL value)).compress
 
 @[vir_export]
@@ -77,11 +77,10 @@ def create (name artwork : String) : RuntimeM (JSL Tamagotchi.PetState) :=
   LeanRef.toJSL (Tamagotchi.initialState name artwork)
 
 @[vir_export]
-def act (value : JSL Tamagotchi.PetState) (text : String) : IO (JSL Tamagotchi.PetState) := do
+def act (value : JSL Tamagotchi.PetState) (text : String) : RuntimeM (JSL Tamagotchi.PetState) := do
   let action ← orThrow (decodeAction text)
-  RuntimeM.run do
-    let state ← LeanRef.fromJSL value
-    LeanRef.toJSL (Tamagotchi.nextState state action)
+  let state ← LeanRef.fromJSL value
+  LeanRef.toJSL (Tamagotchi.nextState state action)
 
 -- Independent observations do not use the encoder or a parallel wire model.
 @[vir_export]

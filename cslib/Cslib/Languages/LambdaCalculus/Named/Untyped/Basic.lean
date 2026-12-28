@@ -9,6 +9,7 @@ module
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Syntax.HasAlphaEquiv
 public import Cslib.Foundations.Syntax.HasSubstitution
+public import Aesop
 
 /-! # λ-calculus
 
@@ -48,7 +49,7 @@ omit [DecidableEq Var] in
 theorem induction_by_sizeOf {C : Term Var → Prop}
     (step : ∀ m : Term Var, (∀ m1 : Term Var, sizeOf m1 < sizeOf m → C m1) → C m) :
     ∀ m : Term Var, C m :=
-  WellFounded.fix (r := sizeOfWFRel.rel) sizeOfWFRel.wf step
+  WellFoundedRelation.sizeOf.wellFounded.fix step
 
 /-- Free variables. -/
 @[simp, scoped grind =]

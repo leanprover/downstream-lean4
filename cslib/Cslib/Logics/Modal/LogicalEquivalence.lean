@@ -115,7 +115,7 @@ open scoped Proposition Proposition.Context
 /-- Logical equivalence is an equivalence relation. -/
 instance (m : Model World τ Atom) : IsEquiv (Proposition τ Atom) (Proposition.Equiv m) := by
   rw [← equivalence_iff_isEquiv]
-  constructor
+  refine { refl := ?refl, symm := ?symm, trans := ?trans }
   case refl => grind [Proposition.Equiv]
   case symm =>
     grind
@@ -127,7 +127,7 @@ instance {World Atom} (S : ModelClass World τ Atom) :
     IsEquiv (Proposition τ Atom) (Proposition.EquivWithin S) := by
   rw [← equivalence_iff_isEquiv]
   unfold Proposition.EquivWithin
-  constructor
+  refine { refl := ?refl, symm := ?symm, trans := ?trans }
   case refl =>
     grind [Proposition.Equiv]
   case symm =>

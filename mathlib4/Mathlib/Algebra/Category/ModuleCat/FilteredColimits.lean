@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The forgetful functor from `R`-modules preserves filtered colimits.
 
@@ -81,7 +78,7 @@ theorem colimitSMulAux_eq_of_rel (r : R) (x y : Σ j, F.obj j)
 
 /-- Scalar multiplication in the colimit. See also `colimitSMulAux`. -/
 instance colimitHasSMul : SMul R (M F) where
-  smul r x := by
+  sMul r x := by
     refine Quot.lift (colimitSMulAux F r) ?_ x
     intro x y h
     apply colimitSMulAux_eq_of_rel

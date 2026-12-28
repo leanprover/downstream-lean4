@@ -113,7 +113,6 @@ lemma le₀₁' (r : ℤ) (hr : r₀ ≤ r) (pq' : κ) {i₀ i₁ : ι}
     (hi₀ : i₀ = data.i₀ r pq')
     (hi₁ : i₁ = data.i₁ pq') :
     i₀ ≤ i₁ := by
-  have := data.le₀₁ r pq'
   simpa only [hi₀, hi₁] using data.le₀₁ r pq'
 
 lemma le₁₂' (pq' : κ) {i₁ i₂ : ι} (hi₁ : i₁ = data.i₁ pq') (hi₂ : i₂ = data.i₂ pq') :
@@ -157,13 +156,13 @@ def coreE₂Cohomological :
   i₀_prev := by
     rintro r r' hr pq rfl _ _
     dsimp
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   i₃_next := by
     rintro r r' hr pq rfl _ _
     dsimp
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
 
@@ -186,24 +185,24 @@ def coreE₂CohomologicalNat :
   hc r pq pq' hpq hr := by simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq; lia
   hc₀₂ r pq pq' hpq hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   hc₁₃ r pq pq' hpq hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   antitone_i₀ r r' pq hr hrr' := by simp; lia
   monotone_i₃ r r' pq hr hrr' := by simp; lia
   i₀_prev r r' pq pq' hpq hrr' hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   i₃_next r r' pq pq' hpq hrr' hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
 
@@ -272,24 +271,24 @@ def coreE₂HomologicalNat :
     lia
   hc₀₂ r pq pq' hpq hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   hc₁₃ r pq pq' hpq hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   antitone_i₀ r r' pq hr hrr' := by simp; lia
   monotone_i₃ r r' pq hr hrr' := by simp; lia
   i₀_prev r r' pq pq' hpq hrr' hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
   i₃_next r r' pq pq' hpq hrr' hr := by
     simp only [ComplexShape.spectralSequenceNat_rel_iff] at hpq
-    #adaptation_note /-- After https://github.com/leanprover/lean4/pull/13593
+    #adaptation_note /-- After {url}`https://github.com/leanprover/lean4/pull/13593`
     we need to re-enable model-based theory combination in `lia` for this to go through. -/
     lia +mbtc -filterFacts
 
@@ -357,15 +356,15 @@ instance {l : ℕ} (E : SpectralObject C (Fin (l + 1))) :
     have : (coreE₂CohomologicalFin l).i₀ r' pq =
         (coreE₂CohomologicalFin l).i₀ r pq := by
       subst hrr'
-      obtain ⟨k, rfl⟩ := Int.le.dest hr
+      obtain ⟨k, rfl⟩ := Int.exists_add_eq_of_le hr
       obtain ⟨p, q, hq⟩ := pq
       ext
       have h : q ≤ k := by
         by_contra!
         simp only [ComplexShape.spectralSequenceFin_rel_iff, not_and, Prod.forall] at hpq
-        obtain ⟨t, rfl⟩ := Nat.le.dest (Nat.add_one_le_of_lt this)
+        obtain ⟨t, rfl⟩ := Nat.exists_add_eq_of_le (Nat.add_one_le_of_lt this)
         exact hpq _ ⟨t, by lia⟩ rfl (by simp; lia)
-      simp_all
+      simp
       lia
     have := isIso_homOfLE this
     apply E.isZero_H_map_mk₁_of_isIso
@@ -375,7 +374,7 @@ instance {l : ℕ} (E : SpectralObject C (Fin (l + 1))) :
       obtain ⟨p, q, hq⟩ := pq
       have h : l < q + r := by
         by_contra!
-        obtain ⟨t, ht⟩ := Int.le.dest this
+        obtain ⟨t, ht⟩ := Int.exists_add_eq_of_le this
         simp only [ComplexShape.spectralSequenceFin_rel_iff, not_and, Prod.forall] at hpq
         exact hpq (p - r) ⟨l - 1 - t, by lia⟩ (by lia) (by lia)
       dsimp
@@ -431,7 +430,7 @@ variable (Y : SpectralObject C EInt)
 
 /-- The conditions on a spectral object indexed by `EInt` which allow
 to obtain a (convergent) third quadrant `E₂` cohomological spectral sequence,
-or a (convergent) first quadrant `E₂` *homological* spectral sequence -/
+or a (convergent) first quadrant `E₂` _homological_ spectral sequence -/
 class IsThirdQuadrant where
   isZero₁ (i j : EInt) (hij : i ≤ j) (hi : (0 : ℤ) < i) (n : ℤ) :
     IsZero ((Y.H n).obj (mk₁ (homOfLE hij)))

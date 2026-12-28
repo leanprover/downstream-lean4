@@ -8,6 +8,10 @@ module
 
 public import Lean.Compiler.IR.CompilerM
 public import Vir.Package.Name
+import Vir.Compiler.InterfaceValidation
+meta import Lean.Elab.Tactic.ElabTerm
+meta import all Init.Data.Array.QSort.Basic
+meta import all Init.Data.Repr
 
 public section
 
@@ -47,6 +51,12 @@ def nativeIRTypeLabel : IRType → String
 def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Except String NativeExtern := do
   let some decl := findEnvDecl env spec.name |
     throw s!"{spec.name}: no Lean IR declaration found"
+  -- Raw C providers cannot build the `Lean.Vir.Error` runtime error layout.
+  -- Apply the same check to package selection and native wrapper generation.
+  if let some info := env.find? spec.name then
+    if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
+      throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
+        error layout. Return an ordinary value, such as `Except String α`, and handle it in Lean."
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
   return {
@@ -66,6 +76,22 @@ private def boxedExternSpecs (baseName : Name) (members : Array String) : Array 
     name := .str baseName member
     generateBoxedWrapper := true
   }
+
+-- Register these primitives only when the active compiler declares a C extern.
+-- Private declarations need the corresponding `meta import all` above.
+private def compilerDependentExternNames : Array Name := by
+  run_tac
+    let env ← getEnv
+    let candidates := #[
+      -- Lean 4.38 BigRuntime decimal formatting and parsing.
+      mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?,
+      -- Lean 4.39 CoalesceRC exclusive-array primitives.
+      `Array.ensureExclusive, `Array.setExclusiveNoDec, `Array.usetExclusiveNoDec,
+      -- Lean 4.39 quicksort swaps elements using USize indices.
+      mkPrivateNameCore `Init.Data.Array.QSort.Basic `Array.uswap
+    ]
+    let names := candidates.filter fun name => (getExternNameFor env `c name).isSome
+    Lean.Elab.Tactic.closeMainGoal `compilerDependentExternNames (toExpr names)
 
 private def stringCompletionExternSpecs : Array NativeExternSpec :=
   -- String.data has no IR in this compiler; String.toList uses csimp/ordinary
@@ -134,6 +160,10 @@ Wasm link and dynamically checked before becoming runtime policy.
 private def floatCoreExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `Float #["add", "beq", "decLt", "toModel"] ++
   boxedExternSpecs `Float32 #["decLe", "ofBits", "toModel"]
+
+/-- The `Float` conversions to integers that are not registered one by one below. -/
+private def floatToIntegerExternSpecs : Array NativeExternSpec :=
+  boxedExternSpecs `Float #["toISize", "toInt16", "toInt32", "toInt8", "toUInt16", "toUSize"]
 
 /--
 Binary64 conversions use VIR's boxed WASI providers. Lean exposes
@@ -231,6 +261,10 @@ private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
   }]
 
 def nativeExternSpecs : Array NativeExternSpec := #[
+  {
+    name := `Lean.Vir.RuntimeM.rethrowNative,
+    generateBoxedWrapper := true
+  },
   {
     name := `Lean.Vir.Js.Nullable.isNullNative,
     generateBoxedWrapper := true
@@ -550,6 +584,10 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   },
   {
     name := `Thunk.mk,
+    generateBoxedWrapper := true
+  },
+  {
+    name := `Thunk.pure,
     generateBoxedWrapper := true
   },
   {
@@ -1191,13 +1229,15 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := mkPrivateNameCore `Lean.ConstMap `Lean.ImportedConsts.findConstEntryCachedImpl,
     generateBoxedWrapper := true
   }
-] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++ floatConversionExternSpecs ++
+] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++
+  floatToIntegerExternSpecs ++ floatConversionExternSpecs ++
   monoClockExternSpecs ++ floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
   floatGeometryMathExternSpecs ++ floatLogExternSpecs ++ floatMathCompletionExternSpecs ++
   stringByteAccessorExternSpecs ++
   boxedExternSpecs `FloatArray #["mk", "data", "size", "usize", "get!", "uget", "set!",
     "uset", "push", "emptyWithCapacity"] ++
-  byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs
+  byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs ++
+  compilerDependentExternNames.map (fun name => { name, generateBoxedWrapper := true })
 
 def resolveNativeExterns (env : Environment) : Except String (Array NativeExtern) :=
   nativeExternSpecs.mapM (·.resolve env)

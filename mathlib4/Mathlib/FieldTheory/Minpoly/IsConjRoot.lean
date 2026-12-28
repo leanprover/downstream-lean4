@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.Extension
 /-!
 # Conjugate roots
 
-Given two elements `x` and `y` of some `K`-algebra, these two elements are *conjugate roots*
+Given two elements `x` and `y` of some `K`-algebra, these two elements are _conjugate roots_
 over `K` if they have the same minimal polynomial over `K`.
 
 ## Main definitions
@@ -29,7 +29,6 @@ over `K` if they have the same minimal polynomial over `K`.
 ## TODO
 
 * Move `IsConjRoot` to earlier files and refactor the theorems in field theory using `IsConjRoot`.
-
 * Prove `IsConjRoot.smul`, if `x` and `y` are conjugate roots, then so are `r • x` and `r • y`.
 
 ## Tags
@@ -82,8 +81,8 @@ The setoid structure on `A` defined by the equivalence relation of `IsConjRoot R
 -/
 @[instance_reducible]
 def setoid : Setoid A where
-  r := IsConjRoot R
-  iseqv := ⟨fun _ => refl, symm, trans⟩
+  Rel := IsConjRoot R
+  equiv := { refl := fun _ => refl, symm := symm, trans := trans }
 
 theorem comm {x y : A} : IsConjRoot R x y ↔ IsConjRoot R y x :=
   ⟨symm, symm⟩

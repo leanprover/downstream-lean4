@@ -37,7 +37,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCom
   [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (G : Type*)
   [TopologicalSpace G] [ChartedSpace H G] [Monoid G] [ContMDiffMul I ∞ G] (g h : G)
 
-/-- Left-invariant global derivations.
+/--
+Left-invariant global derivations.
 
 A global derivation is left-invariant if it is equal to its pullback along left multiplication by
 an arbitrary element of `G`.
@@ -107,7 +108,7 @@ theorem leibniz : X (f * f') = f • X f' + f' • X f :=
   X.leibniz' _ _
 
 instance : Zero (LeftInvariantDerivation I G) :=
-  ⟨⟨0, fun g => by simp only [map_zero]⟩⟩
+  ⟨⟨0, fun g => by simp⟩⟩
 
 instance : Inhabited (LeftInvariantDerivation I G) :=
   ⟨0⟩
@@ -115,7 +116,7 @@ instance : Inhabited (LeftInvariantDerivation I G) :=
 instance : Add (LeftInvariantDerivation I G) where
   add X Y :=
     ⟨X + Y, fun g => by
-      simp only [map_add, left_invariant']⟩
+      simp [left_invariant']⟩
 
 instance : Neg (LeftInvariantDerivation I G) where
   neg X := ⟨-X, fun g => by simp [left_invariant']⟩
@@ -149,18 +150,18 @@ theorem lift_zero :
   rfl
 
 instance hasNatScalar : SMul ℕ (LeftInvariantDerivation I G) where
-  smul r X := ⟨r • X.toDerivation, fun g => by
+  sMul r X := ⟨r • X.toDerivation, fun g => by
     simp_rw [LinearMap.map_smul_of_tower _ r, left_invariant']⟩
 
 instance hasIntScalar : SMul ℤ (LeftInvariantDerivation I G) where
-  smul r X := ⟨r • X.toDerivation, fun g => by
+  sMul r X := ⟨r • X.toDerivation, fun g => by
     simp_rw [LinearMap.map_smul_of_tower _ r, left_invariant']⟩
 
 instance : AddCommGroup (LeftInvariantDerivation I G) :=
   coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub (fun _ _ => rfl) fun _ _ => rfl
 
 instance : SMul 𝕜 (LeftInvariantDerivation I G) where
-  smul r X := ⟨r • X.toDerivation, fun g => by
+  sMul r X := ⟨r • X.toDerivation, fun g => by
     simp only [LinearMap.map_smul_of_tower, map_smul]; rw [left_invariant']⟩
 
 variable (r)

@@ -81,8 +81,10 @@ def exprKindScore : Expr → Nat
   | .lam .. => 70
   | .forallE .. => 80
   | .letE .. => 90
-  | .lit (.natVal n) => n + 100
-  | .lit (.strVal _) => 200
+  | .lit lit =>
+      if let .natVal n := lit then n + 100
+      else if let .strVal _ := lit then 200
+      else 201
   | .mdata _ e => exprKindScore e + 300
   | .proj _ idx _ => idx + 400
 
@@ -202,8 +204,10 @@ private partial def renderExpr : Expr -> String
       "(forall " ++ renderName n ++ " : " ++ renderExpr t ++ ", " ++ renderExpr b ++ ")"
   | .letE n t v b _ =>
       "(let " ++ renderName n ++ " : " ++ renderExpr t ++ " := " ++ renderExpr v ++ "; " ++ renderExpr b ++ ")"
-  | .lit (.natVal n) => toString n
-  | .lit (.strVal s) => "\"" ++ s ++ "\""
+  | .lit lit =>
+      if let .natVal n := lit then toString n
+      else if let .strVal s := lit then "\"" ++ s ++ "\""
+      else "<unsupported literal>"
   | .mdata _ e => renderExpr e
   | .proj typeName idx e => "(" ++ renderExpr e ++ ")." ++ renderName typeName ++ "." ++ toString idx
 

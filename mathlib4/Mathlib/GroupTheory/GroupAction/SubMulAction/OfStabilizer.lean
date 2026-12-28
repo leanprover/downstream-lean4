@@ -27,7 +27,6 @@ We define equivariant maps that relate various of these `SubMulAction`s
 and permit to manipulate them in a relatively smooth way.
 
 * `SubMulAction.ofStabilizer a` : the action of `stabilizer G a` on `{a}ᶜ`
-
 * `SubMulAction.ENat_card_ofStabilizer_add_one_eq` and `SubMulAction.nat_card_ofStabilizer_eq`
   compute the cardinality of the `carrier` of that action.
 
@@ -211,7 +210,7 @@ variable (G : Type*) [Group G] (α : Type*) [MulAction G α]
 @[to_additive /-- The stabilizer of a set acts on that set. -/]
 instance _root_.SMul.ofStabilizer (s : Set α) :
     SMul (stabilizer G s) s where
-  smul g x := ⟨g • ↑x, by
+  sMul g x := ⟨g • ↑x, by
     convert Set.smul_mem_smul_set x.prop
     exact (mem_stabilizer_iff.mp g.prop).symm⟩
 

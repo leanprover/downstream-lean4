@@ -44,7 +44,7 @@ vir_proof_widget View
 
 end ReactProofWidgetHello
 
-show_panel_widgets [local Lean.Vir.Infoview.widget with ReactProofWidgetHello.widgetProps]
+show_panel_widgets [local ReactProofWidgetHello.widget]
 
 theorem proofWidgetHello_and_comm (p q : Prop) : p ∧ q → q ∧ p := by
   intro h

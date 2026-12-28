@@ -6,7 +6,6 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Foundations.Semantics.LTS.Basic
 public import Cslib.Foundations.Semantics.LTS.Simulation
 
 /-!
@@ -25,7 +24,7 @@ Definitions and results on trace equivalence for `LTS`s.
 
 ## Main statements
 
-- `HomTraceEq.eqv`: homogeneous trace equivalence is an equivalence relation (see `Equivalence`).
+- `HomTraceEq.eqv`: homogeneous trace equivalence is an equivalence relation (see `Std.Equiv`).
 - `Deterministic.isSimulation_traceEq`: in any deterministic `LTS`, trace equivalence is a
   simulation.
 
@@ -78,7 +77,7 @@ theorem TraceEq.trans (h1 : s₁ ~tr[lts₁,lts₂] s₂) (h2 : s₂ ~tr[lts₂,
     s₁ ~tr[lts₁,lts₃] s₃ := Eq.trans h1 h2
 
 /-- Homogeneous trace equivalence is an equivalence relation. -/
-theorem HomTraceEq.eqv : Equivalence (· ~tr[lts] ·) where
+theorem HomTraceEq.eqv : Std.Equiv (· ~tr[lts] ·) where
   refl := HomTraceEq.refl
   symm := TraceEq.symm
   trans := TraceEq.trans

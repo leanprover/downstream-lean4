@@ -45,10 +45,10 @@ def invoke (callback : Js.Function1 Js.Any Unit) : RuntimeM Unit :=
 def invocationCallback (callback : Js.Function1 Js.Any Unit) : RuntimeM (Js.Function1 Js.Any Unit) :=
   Js.Function.ofLeanVoid fun (_ : Js.Any) => invokeHost callback
 
-def failLean : IO Unit :=
-  throw (IO.userError "Lean IO failure")
+def failLean : RuntimeM Unit :=
+  throw (.new "Lean failure")
 
-def makeIoFailureCallback : IO (Nat → IO Nat) :=
-  pure (fun _ => throw (IO.userError "Lean IO callback failure"))
+def makeFailureCallback : RuntimeM (Nat → RuntimeM Nat) :=
+  pure (fun _ => throw (.new "Lean callback failure"))
 
 end Vir.Fixtures.HostErrorPropagation

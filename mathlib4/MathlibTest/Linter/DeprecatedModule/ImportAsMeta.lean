@@ -4,6 +4,9 @@ module -- deprecated_module: ignore
 
 meta import MathlibTest.Linter.DeprecatedModule.ImportBase
 
+set_option doc.verso true
+set_option doc.verso.suggestions false
+
 /-!
 This file imports a deprecated module with `meta import`.
 -/
@@ -11,7 +14,7 @@ This file imports a deprecated module with `meta import`.
 /--
 info: Deprecated modules
 
-'MathlibTest.Linter.DeprecatedModule.ImportBase' deprecates to
+`MathlibTest.Linter.DeprecatedModule.ImportBase` deprecates to
 #[Mathlib.Tactic.Linter.DocPrime, Mathlib.Tactic.Linter.DocString]
 with message 'Testing public import deprecation'
 -/

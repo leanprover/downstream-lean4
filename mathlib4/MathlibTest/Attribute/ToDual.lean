@@ -4,6 +4,9 @@ public import Mathlib.Order.Defs.LinearOrder
 public import Mathlib.Order.Notation
 public import Mathlib.Tactic.ToAdditive
 
+set_option doc.verso true
+set_option doc.verso.suggestions false
+
 @[expose] public section
 
 variable {α : Type} [PartialOrder α] (a b c : α)
@@ -178,7 +181,7 @@ theorem le_refl': ∀ a : α, a ≤ a := by
 /--
 info: fun {α} [PartialOrder α] a b c h₁ h₂ => lt_le_trans._proof_1_1 a b c h₁ h₂
 ---
-info: fun {α} [PartialOrder α] => of_eq_true (Eq.trans (forall_congr fun a => Std.le_refl._simp_1 a) (implies_true α))
+info: fun {α} [PartialOrder α] => of_eq_true (Eq.trans (pi_congr fun a => Std.le_refl._simp_1 a) (implies_true α))
 -/
 #guard_msgs in
 run_meta
@@ -281,10 +284,10 @@ run_meta
   lambdaTelescope (← getConstInfo ``lt_sum_eq_of_le).value! fun _ => (logInfo m!"{·.setPPExplicit true}")
   lambdaTelescope (← getConstInfo ``lt_sum_eq_of_le').value! fun _ => (logInfo m!"{·.setPPExplicit true}")
 
-/-- `Ico a b` is the left-closed right-open interval $[a, b)$. -/
+/-- `Ico a b` is the left-closed right-open interval `[a, b)`. -/
 def Cov.Ico (a b : α) := fun x ↦ a ⩿ x ∧ x ⋖ b
 
-/-- `Ioc a b` is the left-open right-closed interval $(a, b]$. -/
+/-- `Ioc a b` is the left-open right-closed interval `(a, b]`. -/
 @[to_dual existing (reorder := a b)]
 def Cov.Ioc (a b : α) := fun x ↦ a ⋖ x ∧ x ⩿ b
 
@@ -301,11 +304,11 @@ info: theorem Cov.Ioc_def : ∀ {α : Type} [inst : PartialOrder α] {a b x : α
     ((x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c) ∧ b < x ∧ ∀ ⦃c : α⦄, c < x → ¬b < c) ↔
       (x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c) ∧ b < x ∧ ∀ ⦃c : α⦄, c < x → ¬b < c)
   (id
-    (forall_congr fun {α} =>
-      forall_congr fun [PartialOrder α] =>
-        forall_congr fun {a} =>
-          forall_congr fun {b} =>
-            forall_congr fun {x} =>
+    (pi_congr fun {α} =>
+      pi_congr fun [PartialOrder α] =>
+        pi_congr fun {a} =>
+          pi_congr fun {b} =>
+            pi_congr fun {x} =>
               congr (congrArg Iff (congrArg (And (x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c)) (CovBy._to_dual_cast_4 x b)))
                 (Eq.trans (Cov.Ico._to_dual_cast_4 a b x)
                   (congr (congrArg And (WCovBy._to_dual_cast_4 a x)) (CovBy._to_dual_cast_4 x b)))))
@@ -315,11 +318,11 @@ info: theorem Cov.Ioc_def : ∀ {α : Type} [inst : PartialOrder α] {a b x : α
     (∀ {α : Type} [inst : PartialOrder α] {a b x : α},
       ((x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c) ∧ b < x ∧ ∀ ⦃c : α⦄, c < x → ¬b < c) ↔
         (x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c) ∧ b < x ∧ ∀ ⦃c : α⦄, c < x → ¬b < c)
-    (forall_congr fun {α} =>
-      forall_congr fun [PartialOrder α] =>
-        forall_congr fun {a} =>
-          forall_congr fun {b} =>
-            forall_congr fun {x} =>
+    (pi_congr fun {α} =>
+      pi_congr fun [PartialOrder α] =>
+        pi_congr fun {a} =>
+          pi_congr fun {b} =>
+            pi_congr fun {x} =>
               congr (congrArg Iff (congrArg (And (x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c)) (CovBy._to_dual_cast_4 x b)))
                 (congrArg (And (x ≤ a ∧ ∀ ⦃c : α⦄, c < a → ¬x < c)) (CovBy._to_dual_cast_4 x b)))
     fun {α} [PartialOrder α] {a b x} => Iff.rfl)

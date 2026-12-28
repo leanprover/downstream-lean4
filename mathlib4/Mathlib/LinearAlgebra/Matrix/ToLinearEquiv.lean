@@ -67,7 +67,8 @@ section ToLinearEquiv'
 
 variable [DecidableEq n]
 
-/-- An invertible matrix yields a linear equivalence from the free module to itself.
+/--
+An invertible matrix yields a linear equivalence from the free module to itself.
 
 See `Matrix.toLinearEquiv` for the same map on arbitrary modules.
 -/
@@ -91,7 +92,8 @@ section ToLinearEquiv
 
 variable (b : Basis n R M)
 
-/-- Given `hA : IsUnit A.det` and `b : Basis R b`, `A.toLinearEquiv b hA` is
+/--
+Given `hA : IsUnit A.det` and `b : Basis R b`, `A.toLinearEquiv b hA` is
 the `LinearEquiv` arising from `toLin b b A`.
 
 See `Matrix.toLinearEquiv'` for this result on `n → R`.
@@ -234,7 +236,8 @@ theorem Nondegenerate.mul_iff_right {l m : Type*} [Finite l] [Fintype m] [Finite
     {M : Matrix l m R} {N : Matrix m n R} (h : N.Nondegenerate) :
     (M * N).Nondegenerate ↔ M.Nondegenerate := by
   by_cases! Subsingleton R
-  · simp [nondegenerate_iff, SeparatingLeft, SeparatingRight, Subsingleton.eq_zero]
+  · simp [nondegenerate_iff, SeparatingLeft, SeparatingRight, Subsingleton.eq_zero (α := l → R),
+      Subsingleton.eq_zero (α := m → R), Subsingleton.eq_zero (α := n → R)]
   obtain ⟨e₂⟩ := h.nonempty_equiv
   by_cases hlm : Nonempty (l ≃ m)
   · obtain ⟨e₁⟩ := hlm
