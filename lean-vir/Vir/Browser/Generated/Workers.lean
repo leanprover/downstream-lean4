@@ -98,20 +98,29 @@ opaque start
     (messagePort : @& MessagePort) :
     DomM Unit
 
-/-- Native protocol operation `browser.messagePort.postMessage`. -/
 @[vir_js "browser.messagePort.postMessage"]
-opaque postMessage
+private opaque postMessageRaw
     (port : @& MessagePort)
     (message : @& Lean.Vir.Js.Any) :
     DomM Unit
 
-/-- Native protocol operation `browser.messagePort.postMessageWithTransfer`. -/
 @[vir_js "browser.messagePort.postMessageWithTransfer"]
-opaque postMessageWithTransfer
+private opaque postMessageWithTransferRaw
     (port : @& MessagePort)
     (message : @& Lean.Vir.Js.Any)
     (transfer : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     DomM Unit
+
+/-- Posts a structured clone of the message, and moves the objects in transfer instead of cloning them. -/
+@[inline]
+def postMessage
+    (port : @& MessagePort)
+    (message : @& Lean.Vir.Js.Any)
+    (transfer : Option (Lean.Vir.Js.Array Lean.Vir.Js.Any) := _root_.Option.none) :
+    DomM Unit := do
+  if let .some transfer := transfer then
+    postMessageWithTransferRaw port message transfer
+  else postMessageRaw port message
 
 end MessagePort
 
@@ -123,33 +132,50 @@ opaque terminate
     (worker : @& Worker) :
     DomM Unit
 
-/-- Native protocol operation `browser.worker.create`. -/
 @[vir_js "browser.worker.create"]
-opaque create
+private opaque createRaw
     (url : @& Lean.Vir.Js.String) :
     DomM (Worker)
 
-/-- Native protocol operation `browser.worker.createWithOptions`. -/
 @[vir_js "browser.worker.createWithOptions"]
-opaque createWithOptions
+private opaque createWithOptionsRaw
     (url : @& Lean.Vir.Js.String)
     (options : @& Lean.Vir.Js.Object) :
     DomM (Worker)
 
-/-- Native protocol operation `browser.worker.postMessage`. -/
+/-- Constructs a native classic Worker from a browser URL string. -/
+@[inline]
+def create
+    (url : @& Lean.Vir.Js.String)
+    (options : Option Lean.Vir.Js.Object := _root_.Option.none) :
+    DomM (Worker) := do
+  if let .some options := options then
+    createWithOptionsRaw url options
+  else createRaw url
+
 @[vir_js "browser.worker.postMessage"]
-opaque postMessage
+private opaque postMessageRaw
     (worker : @& Worker)
     (message : @& Lean.Vir.Js.Any) :
     DomM Unit
 
-/-- Native protocol operation `browser.worker.postMessageWithTransfer`. -/
 @[vir_js "browser.worker.postMessageWithTransfer"]
-opaque postMessageWithTransfer
+private opaque postMessageWithTransferRaw
     (worker : @& Worker)
     (message : @& Lean.Vir.Js.Any)
     (transfer : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     DomM Unit
+
+/-- Posts a structured clone of the message, and moves the objects in transfer instead of cloning them. -/
+@[inline]
+def postMessage
+    (worker : @& Worker)
+    (message : @& Lean.Vir.Js.Any)
+    (transfer : Option (Lean.Vir.Js.Array Lean.Vir.Js.Any) := _root_.Option.none) :
+    DomM Unit := do
+  if let .some transfer := transfer then
+    postMessageWithTransferRaw worker message transfer
+  else postMessageRaw worker message
 
 end Worker
 

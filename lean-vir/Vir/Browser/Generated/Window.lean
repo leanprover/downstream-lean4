@@ -16,11 +16,26 @@ namespace Lean.Vir.Browser
 
 namespace AbortController
 
-/-- Call policy: Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap. Leaves out the optional `reason?: any`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3364). -/
 @[vir_js "browser.abortController.abort"]
-opaque abort
+private opaque abortRaw
     (controller : @& AbortController) :
     DomM Unit
+
+@[vir_js "browser.abortController.abortWithReason"]
+private opaque abortWithReasonRaw
+    (controller : @& AbortController)
+    (reason : @& Lean.Vir.Js.Any) :
+    DomM Unit
+
+/-- Specialization policy: Aborts with any JavaScript value as the reason, by default an AbortError DOMException. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3364). -/
+@[inline]
+def abort
+    (controller : @& AbortController)
+    (reason : Option Lean.Vir.Js.Any := _root_.Option.none) :
+    DomM Unit := do
+  if let .some reason := reason then
+    abortWithReasonRaw controller reason
+  else abortRaw controller
 
 /-- Native getter `AbortController.signal`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3358). -/
 @[vir_js "browser.abortController.getSignal"]
@@ -259,12 +274,26 @@ opaque forward
     (history : @& History) :
     DomM Unit
 
-/-- Specialization policy: Passes an explicit signed numeric offset. Zero reloads the current entry. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21950). -/
+@[vir_js "browser.history.goWithoutDelta"]
+private opaque goWithoutDeltaRaw
+    (history : @& History) :
+    DomM Unit
+
 @[vir_js "browser.history.go"]
-opaque go
+private opaque goRaw
     (history : @& History)
     (delta : Float) :
     DomM Unit
+
+/-- Specialization policy: Moves by a signed number of entries. Zero, the default, reloads the current entry. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21950). -/
+@[inline]
+def go
+    (history : @& History)
+    (delta : Option Float := _root_.Option.none) :
+    DomM Unit := do
+  if let .some delta := delta then
+    goRaw history delta
+  else goWithoutDeltaRaw history
 
 /-- Native getter `History.length`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21920). -/
 @[vir_js "browser.history.getLength"]
@@ -272,23 +301,59 @@ opaque getLength
     (history : @& History) :
     DomM (Float)
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
-@[vir_js "browser.history.pushState"]
-opaque pushState
+@[vir_js "browser.history.pushStateWithoutUrl"]
+private opaque pushStateWithoutUrlRaw
     (history : @& History)
     (data : @& Lean.Vir.Js.Any)
-    (unused : @& Lean.Vir.Js.String)
-    (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    (unused : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
-@[vir_js "browser.history.replaceState"]
-opaque replaceState
+@[vir_js "browser.history.pushState"]
+private opaque pushStateRaw
     (history : @& History)
     (data : @& Lean.Vir.Js.Any)
     (unused : @& Lean.Vir.Js.String)
-    (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    (url : @& Lean.Vir.Js.String) :
     DomM Unit
+
+/-- Specialization policy: Takes the URL as a string, by default the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
+@[inline]
+def pushState
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM Unit := do
+  if let .some url := url then
+    pushStateRaw history data unused url
+  else pushStateWithoutUrlRaw history data unused
+
+@[vir_js "browser.history.replaceStateWithoutUrl"]
+private opaque replaceStateWithoutUrlRaw
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+@[vir_js "browser.history.replaceState"]
+private opaque replaceStateRaw
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: Takes the URL as a string, by default the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
+@[inline]
+def replaceState
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM Unit := do
+  if let .some url := url then
+    replaceStateRaw history data unused url
+  else replaceStateWithoutUrlRaw history data unused
 
 /-- Specialization policy: Returns the exact state value produced by the browser. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21932). -/
 @[vir_js "browser.history.getState"]
@@ -725,12 +790,29 @@ opaque append
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Call policy: Omitting the value removes every entry with the name. Leaves out the optional `value?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37531). -/
 @[vir_js "browser.urlSearchParams.delete"]
-opaque delete
+private opaque deleteRaw
     (urlSearchParams : @& URLSearchParams)
     (name : @& Lean.Vir.Js.String) :
     DomM Unit
+
+@[vir_js "browser.urlSearchParams.deleteWithValue"]
+private opaque deleteWithValueRaw
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Call policy: Removes every entry with the name, or only those that also have the value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37531). -/
+@[inline]
+def delete
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String)
+    (value : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM Unit := do
+  if let .some value := value then
+    deleteWithValueRaw urlSearchParams name value
+  else deleteRaw urlSearchParams name
 
 /-- Native method `URLSearchParams.get`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37537). -/
 @[vir_js "browser.urlSearchParams.get"]
@@ -746,12 +828,29 @@ opaque getAll
     (name : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Array Lean.Vir.Js.String)
 
-/-- Call policy: Omitting the value tests for any entry with the name. Leaves out the optional `value?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37549). -/
 @[vir_js "browser.urlSearchParams.has"]
-opaque has
+private opaque hasRaw
     (urlSearchParams : @& URLSearchParams)
     (name : @& Lean.Vir.Js.String) :
     DomM (Bool)
+
+@[vir_js "browser.urlSearchParams.hasWithValue"]
+private opaque hasWithValueRaw
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
+    DomM (Bool)
+
+/-- Call policy: Tests for an entry with the name, or with both the name and the value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37549). -/
+@[inline]
+def has
+    (urlSearchParams : @& URLSearchParams)
+    (name : @& Lean.Vir.Js.String)
+    (value : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM (Bool) := do
+  if let .some value := value then
+    hasWithValueRaw urlSearchParams name value
+  else hasRaw urlSearchParams name
 
 /-- Native method `URLSearchParams.set`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37555). -/
 @[vir_js "browser.urlSearchParams.set"]
@@ -799,12 +898,29 @@ opaque getDevicePixelRatio
     (window : @& Window) :
     DomM (Float)
 
-/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. Leaves out the optional `pseudoElt?: string | null`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
 @[vir_js "browser.window.getComputedStyle"]
-opaque getComputedStyle
+private opaque getComputedStyleRaw
     (window : @& Window)
     (elt : @& Element) :
     DomM (CSSStyleDeclaration)
+
+@[vir_js "browser.window.getComputedStyleWithPseudoElt"]
+private opaque getComputedStyleWithPseudoEltRaw
+    (window : @& Window)
+    (elt : @& Element)
+    (pseudoElt : @& Lean.Vir.Js.String) :
+    DomM (CSSStyleDeclaration)
+
+/-- Specialization policy: Gives the style of the element, or of a pseudo-element such as ::before. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
+@[inline]
+def getComputedStyle
+    (window : @& Window)
+    (elt : @& Element)
+    (pseudoElt : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM (CSSStyleDeclaration) := do
+  if let .some pseudoElt := pseudoElt then
+    getComputedStyleWithPseudoEltRaw window elt pseudoElt
+  else getComputedStyleRaw window elt
 
 /-- Native getter `Window.history`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41240). -/
 @[vir_js "browser.window.getHistory"]

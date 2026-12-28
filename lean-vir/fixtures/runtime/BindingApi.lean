@@ -16,6 +16,12 @@ import BindingImports
 
 open Lean.Vir
 open Lean.Vir.Browser
+
+-- A JavaScript value widens to `Js.Any` only where the scope below is open.
+example (_text : Js.String) : True := by
+  fail_if_success have _ : Js.Any := _text
+  trivial
+
 open scoped Lean.Vir.Js
 
 -- Importing the extensions must not add VIR policies to the binding namespaces.
@@ -1496,13 +1502,60 @@ run_meta do
   unless badParams.isEmpty do
     throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
 
+-- One function takes its optional arguments by name, by position or not at all.
+example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) (controller : AbortController)
+    (rule : Option CanvasFillRule) (type : Js.String) (quality : Float) (reason : Js.Any) : DomM Unit := do
+  ctx.fill
+  ctx.fill .evenodd
+  ctx.fill (if quality > 1 then .evenodd else .nonzero)
+  ctx.fill (fillRule := CanvasFillRule.evenodd)
+  ctx.fill (fillRule := rule)
+  discard canvas.toDataURL
+  discard <| canvas.toDataURL type quality
+  discard <| canvas.toDataURL (quality := some 0.8)
+  #[controller].forM (·.abort)
+  controller.abort (reason := reason)
+
+-- Any JavaScript value widens to `Js.Any`, and stays the same value.
+example (element : HTMLElement) : (element : Js.Any) = Js.erase element := rfl
+example {α : Type} [JsHandleView α] (value : α) : (value : Js.Any) = Js.erase value := rfl
+example (controller : AbortController) (error : Js.Error) (port sent : MessagePort)
+    (buffer : Js.ArrayBuffer) (text : Js.String) (value : Js.Nullable Js.String)
+    (reason : Option Js.Error) : DomM Unit := do
+  controller.abort error
+  controller.abort (reason := reason)
+  port.postMessage text
+  port.postMessage value
+  let transfer : TransferList ← js#[sent, buffer]
+  port.postMessage (← js%{ "port" := sent, "bytes" := buffer, "text" := text })
+    (transfer := transfer)
+
+-- A typed local gives a mixed argument list its element type.
+example (selection : Js.Any) (element : Element) : DomM Js.Any := do
+  let args : Js.Array Js.Any ← js#[element, (← JsValue.ofBool true)]
+  Js.Object.callMethod selection (← js#"containsNode") args
+
+-- Lean values are never converted, a mutable array keeps its element type, and
+-- `Js.Any` does not narrow back by itself.
+example (_port : MessagePort) (_text : String) (_bytes : ByteArray) (_values : Array Js.Any)
+    (_ports : Js.Array MessagePort) (_any : Js.Any) : True := by
+  fail_if_success have _ : MessagePort := _any
+  fail_if_success have _ : DomM Unit := _port.postMessage _text
+  fail_if_success have _ : DomM Unit := _port.postMessage "text"
+  fail_if_success have _ : DomM Unit := _port.postMessage (1.5 : Float)
+  fail_if_success have _ : DomM Unit := _port.postMessage true
+  fail_if_success have _ : DomM Unit := _port.postMessage _bytes
+  fail_if_success have _ : DomM Unit := _port.postMessage _values
+  fail_if_success have _ : Js.Array Js.Any := _ports
+  trivial
+
 -- Worker, channel, port and event bindings are available from `Vir.Browser`.
 example (url : Js.String) (worker : Worker) (message : Js.Any)
     (transfer : TransferList) (channel : MessageChannel) (port : MessagePort)
     (event : Event) : DomM Unit := do
   let _ ← Worker.createModule url
   Worker.postMessage worker message
-  Worker.postMessageWithTransfer worker message transfer
+  Worker.postMessage worker message (transfer := transfer)
   Worker.terminate worker
   let _ ← MessageChannel.getPort1 channel
   let _ ← MessageChannel.getPort2 channel

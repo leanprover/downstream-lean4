@@ -166,7 +166,8 @@ export function planStringEnums(generation, sources, views) {
 }
 
 // Quoted names and `_root_` types keep any alias valid, such as `Type` or `String`.
-export function renderStringEnums(enums) {
+// `optional` names the enums that an optional argument takes.
+export function renderStringEnums(enums, optional = new Set()) {
   return enums.flatMap(({ name, literals }) => [
     `/-- TypeScript's \`${name}\`: \`${literals.map(({ value }) => JSON.stringify(value)).join(" | ")}\`. -/
 inductive «${name}» where
@@ -178,7 +179,22 @@ def «${name}».toString : «${name}» → _root_.String
 ${literals.map(({ value, lean }) => `  | .«${lean}» => ${JSON.stringify(value)}`).join("\n")}
 
 instance : _root_.ToString «${name}» := ⟨«${name}».toString⟩`,
+    ...(optional.has(name) ? [renderOptionalEnum(name, literals)] : []),
   ]);
+}
+
+// Lean looks up `.evenodd` in the namespace of the expected type, so an optional
+// argument needs a type whose namespace has the choices.
+function renderOptionalEnum(name, literals) {
+  const clash = literals.find(({ lean }) => ["none", "some", "Arg"].includes(lean));
+  if (clash !== undefined) {
+    throw new Error(`string enum ${name} cannot be an optional argument: .${clash.lean} is ambiguous`);
+  }
+  return `/-- An optional \`${name}\` argument: a choice such as \`.${literals[0].lean}\`, or \`none\`. -/
+abbrev «${name}».Arg := _root_.Option «${name}»
+
+${literals.map(({ value, lean }) => `/-- \`${JSON.stringify(value)}\` -/
+abbrev «${name}».Arg.«${lean}» : «${name}».Arg := _root_.Option.some .«${lean}»`).join("\n")}`;
 }
 
 // Each union must list exactly the arms TypeScript declares, so an upgrade of

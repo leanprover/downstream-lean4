@@ -30,13 +30,32 @@ opaque removeProperty
     (property : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.String)
 
-/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. Leaves out the optional `priority?: string`, so JavaScript applies its default. Throws a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
 @[vir_js "browser.cssStyleDeclaration.setProperty"]
-opaque setProperty
+private opaque setPropertyRaw
     (declaration : @& CSSStyleDeclaration)
     (property : @& Lean.Vir.Js.String)
     (value : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
+
+@[vir_js "browser.cssStyleDeclaration.setPropertyWithPriority"]
+private opaque setPropertyWithPriorityRaw
+    (declaration : @& CSSStyleDeclaration)
+    (property : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+    (priority : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Call policy: Sets a property. The priority is the string important or empty, which is the default. Throws a NoModificationAllowedError DOMException for a read-only declaration, such as a computed style. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
+@[inline]
+def setProperty
+    (declaration : @& CSSStyleDeclaration)
+    (property : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+    (priority : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM Unit := do
+  if let .some priority := priority then
+    setPropertyWithPriorityRaw declaration property value priority
+  else setPropertyRaw declaration property value
 
 end CSSStyleDeclaration
 
@@ -253,6 +272,30 @@ opaque remove
     (tokenList : @& DOMTokenList)
     (className : @& Lean.Vir.Js.String) :
     DomM Unit
+
+@[vir_js "browser.domTokenList.toggle"]
+private opaque toggleRaw
+    (tokenList : @& DOMTokenList)
+    (token : @& Lean.Vir.Js.String) :
+    DomM (Bool)
+
+@[vir_js "browser.domTokenList.toggleForce"]
+private opaque toggleForceRaw
+    (tokenList : @& DOMTokenList)
+    (token : @& Lean.Vir.Js.String)
+    (force : Bool) :
+    DomM (Bool)
+
+/-- Call policy: Adds the class if the list does not have it, or else removes it, and returns whether the list has it now. With `(force := true)` it only adds, and with `(force := false)` it only removes: `classList.toggle done (force := isDone)`. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
+@[inline]
+def toggle
+    (tokenList : @& DOMTokenList)
+    (token : @& Lean.Vir.Js.String)
+    (force : Option Bool := _root_.Option.none) :
+    DomM (Bool) := do
+  if let .some force := force then
+    toggleForceRaw tokenList token force
+  else toggleRaw tokenList token
 
 end DOMTokenList
 
@@ -728,13 +771,32 @@ opaque setSelectionStart
     (selectionStart : Float) :
     DomM Unit
 
-/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Leaves out the optional `direction?: SelectionDirection`, so JavaScript applies its default. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L19066). -/
 @[vir_js "browser.htmlInputElement.setSelectionRange"]
-opaque setSelectionRange
+private opaque setSelectionRangeRaw
     (htmlInputElement : @& HTMLInputElement)
     (start : Float)
     («end» : Float) :
     DomM Unit
+
+@[vir_js "browser.htmlInputElement.setSelectionRangeWithDirection"]
+private opaque setSelectionRangeWithDirectionRaw
+    (htmlInputElement : @& HTMLInputElement)
+    (start : Float)
+    («end» : Float)
+    (direction : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Specialization policy: Takes plain numbers, because passing null is the same as passing 0. The direction is the string forward, backward or none, which is the default. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L19066). -/
+@[inline]
+def setSelectionRange
+    (htmlInputElement : @& HTMLInputElement)
+    (start : Float)
+    («end» : Float)
+    (direction : Option Lean.Vir.Js.String := _root_.Option.none) :
+    DomM Unit := do
+  if let .some direction := direction then
+    setSelectionRangeWithDirectionRaw htmlInputElement start «end» direction
+  else setSelectionRangeRaw htmlInputElement start «end»
 
 /-- Native getter `HTMLInputElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18993). -/
 @[vir_js "browser.htmlInputElement.getValue"]
@@ -793,13 +855,6 @@ private opaque hasBrand
 end HTMLVideoElement
 
 namespace Internal
-
-/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
-@[vir_js "browser.domTokenList.toggle"]
-opaque toggle
-    (tokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js.String) :
-    DomM (Bool)
 
 /-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. Throws an InvalidCharacterError DOMException for an invalid tag name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
 @[vir_js "browser.document.createElement"]
@@ -886,14 +941,6 @@ opaque insertBefore
     (child : @& DOMNode)
     (before : @& Lean.Vir.Js.Nullable DOMNode) :
     DomM (DOMNode)
-
-/-- Native protocol operation `browser.domTokenList.toggleForce`. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. -/
-@[vir_js "browser.domTokenList.toggleForce"]
-opaque toggleForce
-    (tokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js.String)
-    (force : Bool) :
-    DomM (Bool)
 
 /-- Native protocol operation `browser.domStringMap.delete`. -/
 @[vir_js "browser.domStringMap.delete"]

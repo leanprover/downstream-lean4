@@ -258,7 +258,6 @@ const throwCases = `{
   "browser.domTokenList.add": ({ div }) => [div.classList, ""],
   "browser.domTokenList.remove": ({ div }) => [div.classList, "a b"],
   "browser.domTokenList.toggle": ({ div }) => [div.classList, ""],
-  "browser.domTokenList.toggleForce": ({ div }) => [div.classList, "a b", true],
   "browser.element.insertAdjacentHTML": ({ div }) => [div, "beforebegin", "<b></b>"],
   // An event that was never initialized fails the same check as one being dispatched.
   "browser.eventTarget.dispatchEvent": () => [new EventTarget(), document.createEvent("Event")],
@@ -294,6 +293,25 @@ const throwCases = `{
     return [getComputedStyle(div), "color", "red"];
   },
 }`;
+
+// The other host calls of a documented function, which has one for each number
+// of arguments. Each fails with the given name, which its function documents.
+const otherThrowCases = `[
+  ["browser.domTokenList.toggle", "browser.domTokenList.toggleForce", "InvalidCharacterError",
+    ({ div }) => [div.classList, "a b", true]],
+  ["browser.htmlCanvasElement.toDataURL", "browser.htmlCanvasElement.toDataURLWithType", "SecurityError",
+    ({ taintedCanvas }) => [taintedCanvas, "image/png"]],
+  ["browser.htmlCanvasElement.toDataURL", "browser.htmlCanvasElement.toDataURLWithQuality", "SecurityError",
+    ({ taintedCanvas }) => [taintedCanvas, undefined, 0.5]],
+  ["browser.htmlInputElement.setSelectionRange", "browser.htmlInputElement.setSelectionRangeWithDirection", "InvalidStateError",
+    () => [checkbox(), 1, 3, "backward"]],
+  ["browser.cssStyleDeclaration.setProperty", "browser.cssStyleDeclaration.setPropertyWithPriority", "NoModificationAllowedError",
+    ({ div }) => { document.body.append(div); return [getComputedStyle(div), "color", "red", "important"]; }],
+  ["browser.history.pushState", "browser.history.pushStateWithoutUrl", "DataCloneError",
+    ({ frame }) => [frame.history, () => {}, ""]],
+  ["browser.history.replaceState", "browser.history.replaceStateWithoutUrl", "DataCloneError",
+    ({ frame }) => [frame.history, () => {}, ""]],
+]`;
 
 export async function smokeBrowserDocumentedThrows(cdp) {
   const { generation } = JSON.parse(await readFile(new URL("../../Vir/Browser.bindings.json", import.meta.url), "utf8"));
@@ -353,8 +371,12 @@ export async function smokeBrowserDocumentedThrows(cdp) {
       const taintedCanvas = document.createElement("canvas");
       taintedCanvas.getContext("2d").drawImage(image, 0, 0);
       let checked = 0;
-      for (const [target, make] of Object.entries(cases)) {
-        if (!(target in documented)) throw new Error(target + " has a case but no documented failure");
+      const allCases = [
+        ...Object.entries(cases).map(([target, make]) => [target, target, undefined, make]),
+        ...${otherThrowCases},
+      ];
+      for (const [owner, target, expected, make] of allCases) {
+        if (!(owner in documented)) throw new Error(owner + " has a case but no documented failure");
         const iframe = document.createElement("iframe");
         document.body.append(iframe);
         const div = document.createElement("div");
@@ -367,13 +389,14 @@ export async function smokeBrowserDocumentedThrows(cdp) {
           let name;
           if (make === inSandbox) name = sandboxNames[target];
           else try { forwards[target](...args); } catch (error) { name = error?.name; }
-          if (!documented[target].names.includes(name)) {
-            throw new Error(target + " expected " + documented[target].names.join(", ") + ", got " + name);
+          const names = documented[owner].names;
+          if (!names.includes(name) || (expected !== undefined && name !== expected)) {
+            throw new Error(target + " expected " + (expected ?? names.join(", ")) + ", got " + name);
           }
           if (target === "browser.element.replaceChildren" && child.parentNode === home) {
             throw new Error("replaceChildren no longer moves its children before validating; update its entry");
           }
-          checked++;
+          if (owner === target) checked++;
         } finally {
           div.remove();
           iframe.remove();

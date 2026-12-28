@@ -35,7 +35,7 @@ Follow three rules for Lean↔JavaScript conversions in `Vir`:
 1. **No implicit O(n) conversions.** Do not add coercions (`Coe*`) whose cost
    grows with the value, such as from `String`, `ByteArray`, `Array`, or `List`.
    Coercions that only wrap an existing JavaScript handle (such as `BodyInit`,
-   `BlobPart`, or `RequestTarget`) are fine. Callers write conversions
+   `BlobPart`, `RequestTarget`, or `Js.Any`) are fine. Callers write conversions
    explicitly (`← text.toJs`, `← js#[foo, bar]`, `← Js.Uint8Array.ofBytes`).
 2. **Ordinary constructors and operations stay close to native JS.** Functions
    such as `Headers.create`, `URLSearchParams.create`, `FormData.create`,

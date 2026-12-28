@@ -10,6 +10,7 @@ import {
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
+import { finishOptionalParameters } from "./optional-parameters.mjs";
 import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
@@ -279,6 +280,8 @@ export function validateGenerationProfile(generation, context = "generation") {
       [
         "signature",
         "forwardedOptionalParameters",
+        "optionalParameters",
+        "hostTargets",
         "omittedRequiredParameters",
         "omittedRestParameters",
         "fixedRestParameters",
@@ -310,6 +313,10 @@ export function validateGenerationProfile(generation, context = "generation") {
     }
     const omittedRequired = policy.omittedRequiredParameters ?? [];
     const forwarded = policy.forwardedOptionalParameters ?? [];
+    const optional = policy.optionalParameters ?? [];
+    if (!Array.isArray(optional) || !optional.every(nonemptyString) || new Set(optional).size !== optional.length) {
+      throw new Error(`${context} method policy ${member} has invalid optional parameters`);
+    }
     if (!Array.isArray(forwarded) || !forwarded.every(nonemptyString) ||
         new Set(forwarded).size !== forwarded.length) {
       throw new Error(`${context} method policy ${member} has invalid forwarded optional parameters`);
@@ -506,6 +513,7 @@ function exceptionFor(generation, operationId) {
 function methodPolicyChangesCall(policy) {
   return policy.signature !== undefined ||
     (policy.forwardedOptionalParameters?.length ?? 0) !== 0 ||
+    (policy.optionalParameters?.length ?? 0) !== 0 ||
     (policy.omittedRequiredParameters?.length ?? 0) !== 0 ||
     (policy.omittedRestParameters?.length ?? 0) !== 0 ||
     Object.keys(policy.fixedRestParameters ?? {}).length !== 0 ||
@@ -942,6 +950,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
   const signatureSource = signature === undefined ? "generation.methodPolicies.signature" : "roots.mappings.signatures";
   const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, selectedSignature, signatureSource);
   const forwarded = new Set(policy.forwardedOptionalParameters ?? []);
+  const offered = new Set(policy.optionalParameters ?? []);
   const omittedRequired = new Set(policy.omittedRequiredParameters ?? []);
   const omittedRest = new Set(policy.omittedRestParameters ?? []);
   const fixedRest = policy.fixedRestParameters ?? {};
@@ -968,13 +977,21 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
   // in JavaScript would.
   const omitted = new Set(shape.args
     .filter((argument) => argument.optional === true && argument.rest !== true &&
-      !forwarded.has(argument.name) && !Object.hasOwn(fixedArguments, argument.name))
+      !forwarded.has(argument.name) && !offered.has(argument.name) && !Object.hasOwn(fixedArguments, argument.name))
     .map((argument) => argument.name));
   for (const name of forwarded) {
     const argument = shape.args.find((candidate) => candidate.name === name);
     if (argument === undefined) throw new Error(`${member} policy forwards missing parameter ${name}`);
     if (argument.optional !== true || argument.rest === true) {
       throw new Error(`${member} policy must forward an optional non-rest parameter ${name}`);
+    }
+  }
+  for (const name of offered) {
+    const argument = shape.args.find((candidate) => candidate.name === name);
+    if (argument === undefined) throw new Error(`${member} policy offers missing parameter ${name}`);
+    if (argument.optional !== true || argument.rest === true || forwarded.has(name) ||
+        Object.hasOwn(fixedArguments, name) || Object.hasOwn(parameterRenames, name)) {
+      throw new Error(`${member} policy must offer a plain optional parameter ${name}`);
     }
   }
   for (const name of omittedRest) {
@@ -1033,7 +1050,11 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
   }
   const arguments_ = [];
   const knownParameters = new Set();
-  function addArgument(name, typeShape) {
+  const enumNames = new Set(generation.views?.stringEnums ?? []);
+  function addArgument(name, typeShape, optional) {
+    // A fixed set of strings is a Lean enum in the public function only.
+    const choice = optional && typeShape.kind === "ref" && enumNames.has(typeShape.id) ? typeShape.id : undefined;
+    if (choice !== undefined) typeShape = { kind: "primitive", name: "string" };
     if (knownParameters.has(name)) {
       throw new Error(`${member} generates duplicate parameter ${name}`);
     }
@@ -1051,6 +1072,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       "generation.abiProfile.resource.argument",
       exception?.arguments?.[name] ?? null,
     ));
+    if (optional) arguments_.at(-1).optional = choice === undefined ? {} : { enum: choice };
   }
   // JavaScript arguments are positional: nothing may be passed after an
   // omitted optional parameter, whether forwarded, fixed or a fixed-arity rest.
@@ -1087,7 +1109,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
         ? { ...argumentType, absence: argumentType.absence === "undefined" ? "undefined" : "nullish" }
         : { kind: "option", absence: "undefined", element: argumentType };
     }
-    addArgument(parameterRenames[argument.name] ?? argument.name, argumentType);
+    addArgument(parameterRenames[argument.name] ?? argument.name, argumentType, offered.has(argument.name));
   }
   for (const name of Object.keys(exception?.arguments ?? {})) {
     if (!knownParameters.has(name)) {
@@ -1124,8 +1146,12 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       typePolicyFacts(argument.type, generation, `${member} argument ${argument.name}`)),
     ...typePolicyFacts(shape.result, generation, `${member} result`),
   ];
+  if (policy.hostTargets !== undefined && offered.size === 0) {
+    throw new Error(`${member} policy names host targets without optional parameters`);
+  }
   return {
     id: operationId,
+    ...(policy.hostTargets === undefined ? {} : { hostTargets: [...policy.hostTargets] }),
     library: config.id,
     group: root.id,
     typescript: {
@@ -1366,7 +1392,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         `${protocol.id} argument ${argument.name}`,
         "generation.protocolOperations",
       );
-      return modalityArgument(
+      const modal = modalityArgument(
         leanBinderIdentifier(argument.name, `${protocol.id} argument`),
         argument.role ?? "argument",
         type,
@@ -1380,7 +1406,21 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
           },
         "generation.protocolOperations",
       );
+      if (argument.optional === undefined) return modal;
+      const choice = argument.optional.enum;
+      if (choice !== undefined && (!generation.views?.stringEnums?.includes(choice) || modal.type !== "Lean.Vir.Js.String")) {
+        throw new Error(`${protocol.id} argument ${argument.name} needs a string enum and the type Js.String`);
+      }
+      return { ...modal, optional: choice === undefined ? {} : { enum: choice } };
     });
+    if (args.some((argument) => argument.optional !== undefined)) {
+      if (protocol.access?.spreadLast === true) throw new Error(`${protocol.id} cannot spread an optional argument`);
+      if (["method", "get", "brand"].includes(protocol.access?.kind) && args[0].optional !== undefined) {
+        throw new Error(`${protocol.id} cannot have an optional receiver`);
+      }
+    } else if (protocol.hostTargets !== undefined) {
+      throw new Error(`${protocol.id} names host targets without optional parameters`);
+    }
     if (protocol.access !== undefined) validateProtocolAccess(protocol, args);
     const resultType = overriddenType(
       protocol.result.type,
@@ -1398,6 +1438,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     const leanName = operationName({ lean: protocol.lean }, generation.namespace);
     operations.push({
       id: protocol.id,
+      ...(protocol.hostTargets === undefined ? {} : { hostTargets: [...protocol.hostTargets] }),
       library: config.id,
       group: protocol.group,
       typescript: {
@@ -1441,6 +1482,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
+  finishOptionalParameters(operations);
   attachThrows(operations, generation);
   return operations;
 }

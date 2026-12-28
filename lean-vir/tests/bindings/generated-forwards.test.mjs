@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import test from "node:test";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
+import { hostCalls } from "../../scripts/bindings/optional-parameters.mjs";
 import { forwardIneligibility } from "../../scripts/bindings/provider-forwards.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
 import { BROWSER_FORWARDS } from "../../web/src/host/generated/browser-forwards.js";
@@ -14,7 +15,9 @@ import { browserForwards } from "../../web/src/host/vir-common-host-bindings.js"
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 
-const { operations } = await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
+const generated = await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
+// An operation with optional parameters has a host call for each argument count.
+const operations = generated.operations.flatMap(hostCalls);
 const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
 
 // Records every property read, write and call on a receiver. Each read returns
@@ -168,6 +171,55 @@ test("each generated forward performs exactly its declared access", () => {
     } else {
       checkGlobalForward(target, forward, operation);
     }
+  }
+});
+
+// Programs that are already built use these names, so each must keep its exact
+// call. The list is written out here so that it does not depend on the generator,
+// which could give a function's shorter and longer calls each other's names.
+const publishedCalls = {
+  "browser.abortController.abort": ["abort"],
+  "browser.canvas2d.arc": ["arc", 1, 2, 3, 4, 5],
+  "browser.canvas2d.clip": ["clip"],
+  "browser.canvas2d.clipPath": ["clip", 1, 2],
+  "browser.canvas2d.ellipse": ["ellipse", 1, 2, 3, 4, 5, 6, 7, 8],
+  "browser.canvas2d.fill": ["fill"],
+  "browser.canvas2d.fillPath": ["fill", 1, 2],
+  "browser.canvas2d.roundRect": ["roundRect", 1, 2, 3, 4, 5],
+  "browser.canvas2d.strokeText": ["strokeText", 1, 2, 3],
+  "browser.cssStyleDeclaration.setProperty": ["setProperty", 1, 2],
+  "browser.domTokenList.toggle": ["toggle", 1],
+  "browser.domTokenList.toggleForce": ["toggle", 1, 2],
+  "browser.history.go": ["go", 1],
+  "browser.history.pushState": ["pushState", 1, 2, 3],
+  "browser.history.replaceState": ["replaceState", 1, 2, 3],
+  "browser.htmlCanvasElement.toDataURL": ["toDataURL"],
+  "browser.htmlInputElement.setSelectionRange": ["setSelectionRange", 1, 2],
+  "browser.messagePort.postMessage": ["postMessage", 1],
+  "browser.messagePort.postMessageWithTransfer": ["postMessage", 1, 2],
+  "browser.urlSearchParams.delete": ["delete", 1],
+  "browser.urlSearchParams.has": ["has", 1],
+  "browser.window.getComputedStyle": ["getComputedStyle", 1],
+  "browser.worker.create": ["Worker", 1],
+  "browser.worker.createWithOptions": ["Worker", 1, 2],
+  "browser.worker.postMessage": ["postMessage", 1],
+  "browser.worker.postMessageWithTransfer": ["postMessage", 1, 2],
+};
+
+test("published host names keep their exact JavaScript call", () => {
+  // More arguments than any call takes, so that an extra parameter shows up.
+  const supplied = Array.from({ length: 10 }, (_, index) => index + 1);
+  for (const [target, expected] of Object.entries(publishedCalls)) {
+    const forward = BROWSER_FORWARDS[target];
+    const { proxy, events } = recordingReceiver();
+    if (expected[0] === "Worker") {
+      class Recorder { constructor(...args) { events.push({ key: "Worker", args }); } }
+      withGlobal("Worker", Recorder, () => forward(...supplied));
+    } else {
+      forward(proxy, ...supplied);
+    }
+    const { key, args } = events.at(-1);
+    assert.deepEqual([key, ...args], expected, target);
   }
 });
 

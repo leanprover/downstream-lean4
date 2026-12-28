@@ -79,13 +79,13 @@ public def Vir.Resources.Test.startPreparedMandelbrotWorker (url : @& Js.String)
     "large" := ← JsValue.ofBool large,
     "prepared" := prepared
   }
-  let transfer : TransferList ← js#[Js.erase prepared]
-  Worker.postMessageWithTransfer worker (Js.erase payload) transfer
+  let transfer : TransferList ← js#[prepared]
+  Worker.postMessage worker payload (transfer := transfer)
   return worker
 
 @[vir_export]
 public def Vir.Resources.Test.releaseTile (worker : @& Worker) : DomM Unit := do
-  Worker.postMessage worker (Js.erase (← js#"release"))
+  Worker.postMessage worker (← js#"release")
 
 @[vir_export]
 public def Vir.Resources.Test.stopWorker (worker : @& Worker) : DomM Unit :=
@@ -109,8 +109,8 @@ public def Vir.Resources.Test.workerErrorMessage (event : @& Event) : DomM (Js.N
 @[vir_export]
 public def Vir.Resources.Test.postDuplicateTransfer (port : @& MessagePort)
     (buffer : @& Js.ArrayBuffer) : DomM Unit := do
-  let transfer : TransferList ← js#[Js.erase buffer, Js.erase buffer]
-  MessagePort.postMessageWithTransfer port (Js.erase buffer) transfer
+  let transfer : TransferList ← js#[buffer, buffer]
+  MessagePort.postMessage port buffer (transfer := transfer)
 
 @[vir_export]
 public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffer) :
@@ -121,10 +121,10 @@ public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffe
   let capture ← Js.Object.empty
   captureMessageData port2 capture
   MessagePort.start port2
-  MessagePort.postMessage port1 (Js.erase (← js#"plain-message"))
+  MessagePort.postMessage port1 (← js#"plain-message")
   let payload ← js%{ "pixels" := buffer }
-  let transfer : TransferList ← js#[Js.erase buffer]
-  MessagePort.postMessageWithTransfer port1 (Js.erase payload) transfer
+  let transfer : TransferList ← js#[buffer]
+  MessagePort.postMessage port1 payload (transfer := transfer)
   js%{
     "port1" := port1,
     "port2" := port2,
@@ -213,7 +213,7 @@ public def replaceContentByType (element : @& Element) (nodes : @& Js.Array HTML
   element.replaceChildren texts
   let second ← element.getTextContent
   element.replaceChildren (← js#[])
-  js#[Js.erase first, Js.erase second, Js.erase (← element.getTextContent)]
+  js#[first, second, (← element.getTextContent)]
 
 /-- Reads typed elements by tag, and reports the error for each wrong element. -/
 @[vir_export]
@@ -228,22 +228,22 @@ public def typedElements (root : @& Element) (xml : @& Document) : DomM (Js.Arra
   let some inner := found.toOption | throw (.new "no canvas")
   let closest : Js.Nullable HTMLElement ← inner.closest "section"
   let failure (action : DomM Unit) : DomM Js.Any := do
-    try action; return Js.erase (← "no error".toJs)
+    try action; return (← "no error".toJs)
     catch e =>
       let .js value := e | throw e
       return value
   let link ← failure (discard <| root.querySelector "a")
   let foreign ← failure (discard <| xml.createElement "canvas")
   let untyped ← xml.createElement (← "canvas".toJs)
-  js#[Js.erase canvas, Js.erase custom, Js.erase found, Js.erase svg, Js.erase missing,
-    Js.erase closest, link, foreign, Js.erase untyped]
+  js#[canvas, custom, found, svg, missing,
+    closest, link, foreign, untyped]
 
 /-- Reads typed lists, creates typed elements in a namespace and reads the clock. -/
 @[vir_export]
 public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
   let doc ← Document.current
   let failure {α} (action : DomM α) : DomM Js.Any := do
-    try discard action; return Js.erase (← "no error".toJs)
+    try discard action; return (← "no error".toJs)
     catch e => return ← e.toJs
   let images : Js.NodeList HTMLImageElement ← root.querySelectorAll "img"
   let plain : Js.NodeList Element ← root.querySelectorAll (← js#"a")
@@ -255,11 +255,11 @@ public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
   let paragraph : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "p"
   let none : Element ← doc.createElementNS (← Js.Nullable.null) "plain"
   let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" (← js#"mi")
-  js#[Js.erase images, Js.erase plain, Js.erase every, Js.erase html,
+  js#[images, plain, every, html,
     ← failure (root.querySelectorAll "a"), ← failure (root.querySelectorAll "a["),
-    Js.erase image, Js.erase svgOther, Js.erase paragraph, Js.erase none, Js.erase math,
+    image, svgOther, paragraph, none, math,
     ← failure (doc.createElementNS "http://www.w3.org/2000/svg" "a b"),
-    Js.erase (← JsValue.ofFloat (← (← Performance.current).now))]
+    (← JsValue.ofFloat (← (← Performance.current).now))]
 
 /-- Loops over JavaScript lists, for comparison with `for...of`. -/
 @[vir_export]
@@ -268,9 +268,9 @@ public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : 
   let seen : Js.Array Js.Any ← Js.Array.empty
   for image in ← root.querySelectorAll "img" do
     if ← image.hasAttribute (← js#"skip") then continue
-    discard <| seen.push (Js.erase image)
+    discard <| seen.push image
   for node in live do
-    discard <| seen.push (Js.erase node)
+    discard <| seen.push node
     if (← live.length) < 6 then
       discard <| root.appendChild (← (← Document.current).createElement "i")
   for value in values do
@@ -282,7 +282,7 @@ public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : 
     discard <| seen.push value
     if (← values.length) < 8 then discard <| values.push value
   for rect in ← root.getClientRects do
-    discard <| seen.push (Js.erase (← JsValue.ofFloat (← rect.getWidth)))
+    discard <| seen.push (← JsValue.ofFloat (← rect.getWidth))
   return seen
 
 /-- Removes nodes from a live list during the loop, which skips every other node. -/
@@ -297,7 +297,7 @@ public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js
 /-- Gives the caught JavaScript error, or null. -/
 def thrownBy (action : DomM Unit) : DomM Js.Any := do
   try action catch e => return ← e.toJs
-  return Js.erase (← (Js.Nullable.null : RuntimeM (Js.Nullable Js.Any)))
+  return (← (Js.Nullable.null : RuntimeM (Js.Nullable Js.Any)))
 
 /-- Check explicit views on a single element and on every member of a list. -/
 @[vir_export]
@@ -383,7 +383,7 @@ public def customEvents (element : HTMLElement) (detail : Js.Any)
     report.callVoid (← ev.getDetail)
     ev.preventDefault
   let send (event : Event) : DomM Unit := do
-    report.callVoid (Js.erase (← JsValue.ofBool (← target.dispatchEvent event)))
+    report.callVoid (← JsValue.ofBool (← target.dispatchEvent event))
   send (← CustomEvent.create (← js#"todo-added") (detail := detail))
   send (← CustomEvent.create (← js#"todo-added") (cancelable := true))
   -- A plain event does not pass the cast.
@@ -391,18 +391,18 @@ public def customEvents (element : HTMLElement) (detail : Js.Any)
   discard <| element.dispatchEvent (← Event.create (← js#"vir-plain") (bubbles := true))
   let event ← CustomEvent.create (← js#"vir-custom") (bubbles := true) (composed := true)
   discard <| element.dispatchEvent event
-  report.callVoid (Js.erase event)
+  report.callVoid event
 
 /-- Listens with each option. -/
 @[vir_export]
 public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
     (listener : @& EventListener) (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
   target.addEventListener "keydown" (once := true) fun ev => do
-    Js.Function.callVoid report (Js.erase (← ev.getKey))
+    Js.Function.callVoid report (← ev.getKey)
   target.addEventListener "wheel" (passive := true) fun ev => ev.preventDefault
   target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun ev => ev.preventDefault
   target.addEventListener "keyup" (once := true) (signal := signal) fun ev => do
-    Js.Function.callVoid report (Js.erase (← ev.getKey))
+    Js.Function.callVoid report (← ev.getKey)
   target.addEventListenerHandle "click" listener
   target.addEventListenerHandle "click" listener (once := true) (passive := true)
 
@@ -411,11 +411,11 @@ public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
 public def listenTyped (target : @& EventTarget) (signal : AbortSignal)
     (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
   target.addEventListener "keydown" (signal := signal) fun ev => do
-    Js.Function.callVoid report (Js.erase (← ev.getKey))
+    Js.Function.callVoid report (← ev.getKey)
   target.addEventListener "click" (signal := signal) fun ev => do
-    Js.Function.callVoid report (Js.erase (← JsValue.ofFloat (← ev.getClientX)))
+    Js.Function.callVoid report (← JsValue.ofFloat (← ev.getClientX))
   target.addEventListener "pointerdown" (signal := signal) fun (ev : Event) => do
-    Js.Function.callVoid report (Js.erase ev)
+    Js.Function.callVoid report ev
 
 @[vir_export]
 public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
@@ -542,7 +542,7 @@ public def promiseCallbacks (text : Js.String) (reason : Js.Any)
   let optional : Js.Nullable (Js.Promise Js.String) := Js.Nullable.ofJs promise
   let absent : Js.Nullable (Js.Promise Js.String) ← Js.Nullable.ofOption none
   let record (label : String) : DomM Unit := do discard <| seen.push (← label.toJs)
-  let entry {α} (promise : Js.Promise α) : Js.Any := Js.erase promise
+  let entry {α} (promise : Js.Promise α) : Js.Any := promise
   Js.Array.ofArray #[
     -- A value, a promise, a chained promise, an optional promise and nothing.
     entry (← promise.then fun s => s.toUpperCase),
@@ -656,14 +656,14 @@ public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
     headers.append (← js#"not valid") (← js#"1")
     pure false
   catch _ => pure true
-  js#[Js.erase (← headers.get (← js#"X-A")), Js.erase (← headers.get (← js#"X-B")),
-    Js.erase (← headers.get (← js#"X-C")), Js.erase (← JsValue.ofBool (← headers.has (← js#"x-b"))),
-    Js.erase (← params.toString), Js.erase (← params.getAll (← js#"a")),
-    Js.erase (← params.get (← js#"none")), Js.erase (← JsValue.ofFloat (← params.getSize)),
-    Js.erase (← JsValue.ofBool (← data.has (← js#"k"))), Js.erase (← blob.getType),
-    Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed),
-    Js.erase (← JsValue.ofFloat (← emptyParams.getSize)), Js.erase (← nativeBlob.getType),
-    Js.erase (← nativeBlob.text)]
+  js#[(← headers.get (← js#"X-A")), (← headers.get (← js#"X-B")),
+    (← headers.get (← js#"X-C")), (← JsValue.ofBool (← headers.has (← js#"x-b"))),
+    (← params.toString), (← params.getAll (← js#"a")),
+    (← params.get (← js#"none")), (← JsValue.ofFloat (← params.getSize)),
+    (← JsValue.ofBool (← data.has (← js#"k"))), (← blob.getType),
+    (← JsValue.ofFloat (← blob.getSize)), (← blob.text), (← JsValue.ofBool failed),
+    (← JsValue.ofFloat (← emptyParams.getSize)), (← nativeBlob.getType),
+    (← nativeBlob.text)]
 
 /-- Reads one response in every way, for comparison with JavaScript. -/
 @[vir_export]
@@ -674,14 +674,14 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
   discard <| used.text
   let failed ← try discard <| used.clone; pure "done" catch e => e.message
   let fixed ← try (← response.getHeaders).set (← js#"x-a") (← js#"1"); pure "done" catch e => e.message
-  js#[Js.erase (← (← response.getHeaders).get (← js#"x-reply")),
-    Js.erase (← (← response.getHeaders).get (← js#"x-none")),
-    Js.erase (← response.getUrl), Js.erase (← JsValue.ofBool (← response.getRedirected)),
-    Js.erase (← response.getStatusText), Js.erase (← response.getType),
-    Js.erase (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),
-    Js.erase (← (← (← response.clone).bytes).then fun b => do size (← b.toBytes)),
-    Js.erase (← (← (← response.clone).blob).then fun b => b.getType),
-    Js.erase (← (← response.text).then fun _ => copy.text), Js.erase (← failed.toJs),
+  js#[(← (← response.getHeaders).get (← js#"x-reply")),
+    (← (← response.getHeaders).get (← js#"x-none")),
+    (← response.getUrl), (← JsValue.ofBool (← response.getRedirected)),
+    (← response.getStatusText), (← response.getType),
+    (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),
+    (← (← (← response.clone).bytes).then fun b => do size (← b.toBytes)),
+    (← (← (← response.clone).blob).then fun b => b.getType),
+    (← (← response.text).then fun _ => copy.text), (← failed.toJs),
     Js.erase (← fixed.toJs)]
 
 @[vir_export]
@@ -715,8 +715,8 @@ public def numericBuffers (bytes : @& ByteArray) : RuntimeM (Js.Array Js.Any) :=
   let copiedU16 ← Js.Uint16Array.ofArray (← Js.Uint16Array.toArray u16)
   let copiedU32 ← Js.Uint32Array.ofArray (← Js.Uint32Array.toArray u32)
   Js.Array.ofArray #[
-    Js.erase copiedFloats, Js.erase copiedU16, Js.erase copiedU32,
-    Js.erase data, Js.erase clamped, Js.erase buffer, Js.erase restored, Js.erase allocated
+    copiedFloats, copiedU16, copiedU32,
+    data, clamped, buffer, restored, allocated
   ]
 
 @[vir_export]
@@ -753,7 +753,7 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   CanvasRenderingContext2D.scale ctx two one
   let path ← Path2D.create
   Path2D.rect path zero zero one one
-  CanvasRenderingContext2D.clipPath ctx path (← JsValue.ofString "nonzero")
+  CanvasRenderingContext2D.clipPath ctx path .nonzero
   CanvasRenderingContext2D.setFillStyle ctx gradient
   CanvasRenderingContext2D.fillRect ctx zero zero two one
   CanvasRenderingContext2D.restore ctx
@@ -791,6 +791,68 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   let curves ← ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 2 1)
   Js.Array.ofArray #[Js.erase bytes, Js.erase sourcePixels, Js.erase encoded, Js.erase curves]
 
+/-- Calls functions with and without their optional arguments. -/
+@[vir_export]
+public def optionalArguments (ctx : @& CanvasRenderingContext2D) (canvas : @& HTMLCanvasElement)
+    (plain custom : @& AbortController) (port : @& MessagePort) (buffer : @& Js.ArrayBuffer)
+    (rule : Bool) : DomM Unit := do
+  ctx.fill
+  ctx.fill .evenodd
+  ctx.fill (fillRule := if rule then .nonzero else none)
+  let jpeg ← js#"image/jpeg"
+  discard canvas.toDataURL
+  discard <| canvas.toDataURL jpeg
+  discard <| canvas.toDataURL jpeg (some 0.5)
+  discard <| canvas.toDataURL (quality := some 0.5)
+  plain.abort
+  custom.abort (reason := jpeg)
+  port.postMessage jpeg
+  let transfer : TransferList ← js#[buffer]
+  port.postMessage buffer (transfer := transfer)
+
+/-- As `optionalArguments`, for the path, text, history, style and query functions. -/
+@[vir_export]
+public def moreOptionalArguments (ctx : @& CanvasRenderingContext2D) (path : @& Path2D)
+    (history : @& History) (style : @& CSSStyleDeclaration) (params : @& URLSearchParams)
+    (tokens : @& DOMTokenList) (input : @& HTMLInputElement) (window : @& Window)
+    (element : @& Element) : DomM Unit := do
+  ctx.arc 1 1 1 0 3
+  ctx.arc 1 1 1 0 3 true
+  ctx.ellipse 1 1 1 1 0 0 3
+  ctx.ellipse 1 1 1 1 0 0 3 true
+  ctx.roundRect 0 0 2 2
+  ctx.roundRect 0 0 2 2 (some 0.5)
+  ctx.clip
+  ctx.clip .evenodd
+  ctx.fillPath path
+  ctx.fillPath path .evenodd
+  ctx.clipPath path
+  ctx.clipPath path .nonzero
+  let a ← js#"a"
+  ctx.strokeText a 0 1
+  ctx.strokeText a 0 1 (maxWidth := some 9)
+  let state := a
+  history.pushState state a
+  history.pushState state a (← js#"#pushed")
+  history.replaceState state a
+  history.replaceState state a (← js#"#replaced")
+  history.go
+  history.go (some (-1))
+  let color ← js#"color"
+  style.setProperty color (.ofJs (← js#"red"))
+  style.setProperty color (.ofJs (← js#"blue")) (priority := ← js#"important")
+  discard <| params.has a
+  discard <| params.has a (← js#"2")
+  params.delete a (← js#"2")
+  params.delete a
+  discard <| tokens.toggle a
+  discard <| tokens.toggle a (force := true)
+  discard <| tokens.toggle a (force := false)
+  input.setSelectionRange 1 2
+  input.setSelectionRange 1 2 (direction := ← js#"backward")
+  discard <| window.getComputedStyle element
+  discard <| window.getComputedStyle element (← js#"::before")
+
 /-- Narrows a union back to an arm, for a string, a gradient, a boolean and a literal. -/
 @[vir_export]
 public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
@@ -803,8 +865,8 @@ public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.An
   let some color ← (← ctx.getFillStyle).as? Js.String | return ← Js.Array.empty
   let literal ← (← HiddenState.untilFound).as? (Js Bool)
   let hidden ← (← canvas.getHidden).as? (Js Bool)
-  js#[Js.erase gradient, Js.erase same, Js.erase (← JsValue.ofBool gradientText.isNone), Js.erase color,
-    Js.erase (← JsValue.ofBool literal.isNone), Js.erase (← JsValue.ofBool hidden.isSome)]
+  js#[gradient, same, (← JsValue.ofBool gradientText.isNone), color,
+    (← JsValue.ofBool literal.isNone), (← JsValue.ofBool hidden.isSome)]
 
 @[vir_export]
 public def canvasImageOverloads (canvas stamp : @& HTMLCanvasElement) :

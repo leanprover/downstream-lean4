@@ -16,6 +16,7 @@ import {
   unsupportedEntryCoversSymbol,
 } from "./binding-config.mjs";
 import { buildGeneratedOperations } from "./binding-modalities.mjs";
+import { hostCalls } from "./optional-parameters.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -871,10 +872,14 @@ function reviewedPublicIssues(config, bindingRoot, surfaceCoverage, bindings, pu
   if (surfaceCoverage?.mode !== "reviewed") return [];
   const selectors = bindingRoot.lean?.public ?? [];
   const issues = [];
-  for (const mapping of surfaceCoverage.targetMappings) {
-    const callers = publicByTarget.get(mapping.target) ?? [];
+  // A public function must reach every host call of its optional parameters.
+  const mappings = surfaceCoverage.targetMappings.flatMap((mapping) => {
     const generated = generatedOperations.find((operation) =>
       operation.host.target === mapping.target && mapping.lean?.includes(operation.lean.declaration));
+    return (generated?.hostTargets ?? [mapping.target]).map((target) => ({ mapping: { ...mapping, target }, generated }));
+  });
+  for (const { mapping, generated } of mappings) {
+    const callers = publicByTarget.get(mapping.target) ?? [];
     for (const declaration of mapping.lean ?? []) {
       if (generated?.lean.visibility === "private") {
         const outputs = generatedBindingPaths(config.generation);
@@ -1019,13 +1024,17 @@ export function buildBindingExplorerReport(coverage, configs, typeScriptSurfaces
     for (const bindingRoot of config.roots) {
       const bindings = assigned.get(config.id).get(bindingRoot.id).sort((left, right) => left.target.localeCompare(right.target));
       const typescript = typeScriptSurfaces.get(`${config.id}/${bindingRoot.id}`) ?? null;
+      // The longer calls of a function with optional parameters belong to it.
+      const longerCalls = new Set((generatedByGroup.get(bindingRoot.id) ?? [])
+        .flatMap((operation) => hostCalls(operation).map((call) => call.host.target)
+          .filter((target) => target !== operation.host.target)));
       const rawSurfaceCoverage = typescript === null
         ? null
         : buildSurfaceCoverage(
           config,
           bindingRoot,
           typescript,
-          bindings,
+          bindings.filter((binding) => !longerCalls.has(binding.target)),
           generatedByGroup.get(bindingRoot.id) ?? [],
         );
       const surfaceCoverage = rawSurfaceCoverage === null
@@ -1115,7 +1124,7 @@ export function buildBindingExplorerReport(coverage, configs, typeScriptSurfaces
   const generationGroups = apiGroups.filter((entry) => entry.coverage !== undefined);
   const workItems = apiGroups.flatMap((entry) => entry.workItems);
   const generatedOperations = apiGroups.flatMap((entry) => entry.generatedOperations ?? []);
-  const generatedTargets = new Set(generatedOperations.map((operation) => operation.host.target));
+  const generatedTargets = new Set(generatedOperations.flatMap(hostCalls).map((call) => call.host.target));
   const typescriptDerivedOperations = generatedOperations.filter((operation) =>
     operation.typescript.kind !== "protocol");
   const reviewedProtocolOperations = generatedOperations.filter((operation) =>

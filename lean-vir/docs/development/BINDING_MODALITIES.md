@@ -309,7 +309,8 @@ records only choices not inferable from the declaration:
   "CanvasRenderingContext2D.fill": {
     "signature": 0,
     "semantics": "preserving",
-    "reason": "The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default."
+    "optionalParameters": ["fillRule"],
+    "reason": "Fills the current path, with the nonzero rule by default."
   },
   "Element.querySelector": {
     "signature": 4
@@ -325,8 +326,17 @@ Rules for method policies:
 
 - **Overloads:** an integer `signature` selects a zero-based overload. Missing
   overload policies or changed overload layouts fail generation.
-- **Optional parameters:** optional parameters that are neither forwarded nor
-  fixed are omitted by default—the generated call stops before the first of
+- **Offered optionals:** parameters in `optionalParameters` (or a protocol
+  argument with `"optional": true`) become Lean arguments of type `Option T`
+  that default to `none`. JavaScript receives exactly the arguments given:
+  `ctx.fill` calls `fill()`, and `ctx.fill .evenodd` calls `fill("evenodd")`.
+  Each argument count has its own private host function, such as
+  `browser.canvas2d.fillWithFillRule`. `hostTargets` lists their names when one
+  must keep a name that a published runtime already gives to that exact call.
+  Passing only a later argument passes `undefined` for the earlier ones, so an
+  optional number or Boolean cannot come before another optional parameter.
+- **Omitted optionals:** optional parameters that are neither offered, forwarded
+  nor fixed are omitted by default—the generated call stops before the first of
   them, exactly like a shorter JS call so the host applies its default.
   Omission requires no policy, counts as faithful, and emits docstrings naming
   each omitted parameter and its TypeScript type. Because arguments are

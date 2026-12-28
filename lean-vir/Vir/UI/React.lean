@@ -451,8 +451,8 @@ private structure Floating where
 
 -- A drag ending outside the popup can still leave text selected for copying.
 private def hasSelection (surface : Element) : DomM Bool := do
-  let selection ← Js.Object.callMethod (Js.erase (← Window.current)) (← js#"getSelection") (← js#[])
-  if ← Js.strictEqual selection (Js.erase (← Js.Nullable.null (α := Js.Object))) then return false
+  let selection ← Js.Object.callMethod (← Window.current) (← js#"getSelection") (← js#[])
+  if ← Js.strictEqual selection (← Js.Nullable.null (α := Js.Object)) then return false
   let some collapsed ← Js.cast? (target := Js Bool) (← Js.Object.get selection (← js#"isCollapsed"))
     | return false
   if ← JsValue.toBool collapsed then return false

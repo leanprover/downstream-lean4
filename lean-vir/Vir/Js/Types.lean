@@ -274,6 +274,11 @@ instance {first second third result : Type} : JsHandleView (Function3 first seco
 @[inline] def erase [JsHandleView α] (value : α) : Any :=
   JsHandleView.unsafeCast value
 
+/-- Any JavaScript value fits where `Js.Any` is expected. It is the same value, so nothing
+is converted. A `Js.Any` never becomes another type by itself, as with `unknown` in
+TypeScript, and a Lean value such as a `String` still needs an explicit conversion. Active under `open scoped Lean.Vir.Js`. -/
+scoped instance {α : Type} [JsHandleView α] : CoeHead α Any := ⟨erase⟩
+
 /-- Decodes a parsed `json-safe-v1` value. Instances can be derived or built from element decoders. -/
 class FromJsonSafe (α : Type) where
   decode : (value : @& Any) → RuntimeM (Except _root_.String α)

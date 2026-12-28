@@ -21,7 +21,7 @@ open scoped Lean.Vir.Js
 
 @[vir_export] def decode (text : Js.String) : RuntimeM Js.Any := do
   try
-    return Js.erase (← Js.decodeURIComponent text)
+    return (← Js.decodeURIComponent text)
   catch
     | .js value => return value
     | e => throw e
@@ -112,7 +112,7 @@ open scoped Lean.Vir.Js
 @[vir_export] def thrownToJs (x : Js.Any) : RuntimeM Js.Any := do
   try
     throwValue x
-    return Js.erase (← js#"no throw")
+    return (← js#"no throw")
   catch e => e.toJs
 
 @[vir_export] def nullOnSyntaxError (text : Js.String) : RuntimeM (Js.Nullable Js.Any) := do
@@ -132,7 +132,7 @@ open scoped Lean.Vir.Js
 /-- Catches the TypeError of a constructor. -/
 @[vir_export] def parseURL (text : Js.String) : DomM Js.Any := do
   try
-    return Js.erase (← URL.createAbsolute text)
+    return (← URL.createAbsolute text)
   catch e => e.toJs
 
 /-- Catches a missing browser global. -/

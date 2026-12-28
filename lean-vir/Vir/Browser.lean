@@ -282,16 +282,6 @@ def Element.insertAdjacentHTML (element : Element) (position : InsertPosition)
     (html : Js.String) : DomM Unit := do
   Internal.insertAdjacentHTML element (← position.toString.toJs) html
 
-/-- Adds the class if the list does not have it, or else removes it, and returns whether the
-list has it now. With `(force := true)` it only adds, and with `(force := false)` it only
-removes: `classList.toggle done (force := isDone)`. Throws a SyntaxError DOMException for an
-empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. -/
-@[inline] def DOMTokenList.toggle (tokenList : @& DOMTokenList) (token : @& Js.String)
-    (force : Option Bool := none) : DomM Bool :=
-  match force with
-  | none => Internal.toggle tokenList token
-  | some force => Internal.toggleForce tokenList token force
-
 /-- Writes an entry, as `element.dataset.itemId = value` does. Throws a SyntaxError
 DOMException for a name with a hyphen before a lowercase letter, such as `item-id`, or an
 InvalidCharacterError DOMException for a name that is not valid in an attribute. -/

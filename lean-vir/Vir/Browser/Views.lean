@@ -2081,6 +2081,29 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
+/-- TypeScript's `CanvasFillRule`: `"evenodd" | "nonzero"`. -/
+inductive «CanvasFillRule» where
+  /-- `"evenodd"` -/
+  | «evenodd»
+  /-- `"nonzero"` -/
+  | «nonzero»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «CanvasFillRule».toString : «CanvasFillRule» → _root_.String
+  | .«evenodd» => "evenodd"
+  | .«nonzero» => "nonzero"
+
+instance : _root_.ToString «CanvasFillRule» := ⟨«CanvasFillRule».toString⟩
+
+/-- An optional `CanvasFillRule` argument: a choice such as `.evenodd`, or `none`. -/
+abbrev «CanvasFillRule».Arg := _root_.Option «CanvasFillRule»
+
+/-- `"evenodd"` -/
+abbrev «CanvasFillRule».Arg.«evenodd» : «CanvasFillRule».Arg := _root_.Option.some .«evenodd»
+/-- `"nonzero"` -/
+abbrev «CanvasFillRule».Arg.«nonzero» : «CanvasFillRule».Arg := _root_.Option.some .«nonzero»
+
 /-- TypeScript's `InsertPosition`: `"afterbegin" | "afterend" | "beforebegin" | "beforeend"`. -/
 inductive «InsertPosition» where
   /-- `"afterbegin"` -/

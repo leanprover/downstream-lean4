@@ -1010,6 +1010,103 @@ try {
   })()`);
   assert.deepEqual(drawing2D, { canvas: true, image: true, unions: true, curves: true, svg: true, liveViewBox: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
+  // Records the arguments of each native call, then makes the call. The history
+  // functions are not called, because they would navigate the test page.
+  const more = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const calls = [];
+    const record = (object, names, call = true) => {
+      for (const name of names) {
+        const native = object[name];
+        object[name] = function (...args) {
+          calls.push([name, ...args.map(arg => typeof arg === 'object' ? '<object>' : arg === undefined ? '<undefined>' : arg)]);
+          return call ? native.apply(this, args) : undefined;
+        };
+      }
+      return object;
+    };
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const mount = document.body.appendChild(document.createElement('div'));
+    try {
+      const context = record(document.createElement('canvas').getContext('2d'),
+        ['arc', 'ellipse', 'roundRect', 'clip', 'fill', 'strokeText']);
+      const history = record({}, ['pushState', 'replaceState', 'go'], false);
+      const style = record(mount.style, ['setProperty']);
+      const params = record(new URLSearchParams('a=1&a=2'), ['has', 'delete']);
+      const tokens = record(mount.classList, ['toggle']);
+      const input = record(Object.assign(document.createElement('input'), { value: 'abc' }), ['setSelectionRange']);
+      const view = record({ getComputedStyle: (...args) => window.getComputedStyle(...args) }, ['getComputedStyle']);
+      program.call('Vir.Resources.Test.moreOptionalArguments', context, new Path2D(), history, style, params,
+        tokens, input, view, mount);
+      // Leaving out the URL keeps it, exactly as null does.
+      const native = frame.contentWindow.history;
+      const url = () => frame.contentWindow.location.href;
+      const before = url();
+      native.replaceState(1, '');
+      const omitted = url();
+      native.replaceState(1, '', null);
+      return { calls, priority: mount.style.getPropertyPriority('color'), params: params.toString(),
+        token: mount.classList.contains('a'), direction: input.selectionDirection,
+        sameUrl: omitted === before && url() === before };
+    } finally { frame.remove(); mount.remove(); program.dispose(); }
+  })()`);
+  assert.deepEqual(more, {
+    calls: [
+      ["arc", 1, 1, 1, 0, 3], ["arc", 1, 1, 1, 0, 3, true],
+      ["ellipse", 1, 1, 1, 1, 0, 0, 3], ["ellipse", 1, 1, 1, 1, 0, 0, 3, true],
+      ["roundRect", 0, 0, 2, 2], ["roundRect", 0, 0, 2, 2, 0.5],
+      ["clip"], ["clip", "evenodd"],
+      ["fill", "<object>"], ["fill", "<object>", "evenodd"],
+      ["clip", "<object>"], ["clip", "<object>", "nonzero"],
+      ["strokeText", "a", 0, 1], ["strokeText", "a", 0, 1, 9],
+      ["pushState", "a", "a"], ["pushState", "a", "a", "#pushed"],
+      ["replaceState", "a", "a"], ["replaceState", "a", "a", "#replaced"],
+      ["go"], ["go", -1],
+      ["setProperty", "color", "red"], ["setProperty", "color", "blue", "important"],
+      ["has", "a"], ["has", "a", "2"], ["delete", "a", "2"], ["delete", "a"],
+      ["toggle", "a"], ["toggle", "a", true], ["toggle", "a", false],
+      ["setSelectionRange", 1, 2], ["setSelectionRange", 1, 2, "backward"],
+      ["getComputedStyle", "<object>"], ["getComputedStyle", "<object>", "::before"],
+    ],
+    priority: "important", params: "", token: false, direction: "backward", sameUrl: true,
+  });
+  const optional = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const { port1, port2 } = new MessageChannel();
+    const calls = [];
+    const record = (object, name) => {
+      const native = object[name];
+      object[name] = function (...args) {
+        calls.push([name, ...args.map(arg => arg === undefined ? '<undefined>' : arg instanceof ArrayBuffer ? '<buffer>' :
+          Array.isArray(arg) ? arg.map(() => '<buffer>') : arg)]);
+        return native.apply(this, args);
+      };
+      return object;
+    };
+    try {
+      const canvas = record(document.createElement('canvas'), 'toDataURL');
+      const context = record(canvas.getContext('2d'), 'fill');
+      const controllers = [record(new AbortController(), 'abort'), record(new AbortController(), 'abort')];
+      record(port1, 'postMessage');
+      const buffer = new ArrayBuffer(8);
+      for (const rule of [true, false]) {
+        program.call('Vir.Resources.Test.optionalArguments', context, canvas, ...controllers, port1,
+          rule ? new ArrayBuffer(8) : buffer, rule);
+      }
+      return { calls, reasons: controllers.map(({ signal }) => signal.reason?.name ?? signal.reason), moved: buffer.byteLength === 0 };
+    } finally { port1.close(); port2.close(); program.dispose(); }
+  })()`);
+  const optionalCalls = (...ruled) => [
+    ["fill"], ["fill", "evenodd"], ["fill", ...ruled],
+    ["toDataURL"], ["toDataURL", "image/jpeg"], ["toDataURL", "image/jpeg", 0.5], ["toDataURL", "<undefined>", 0.5],
+    ["abort"], ["abort", "image/jpeg"],
+    ["postMessage", "image/jpeg"], ["postMessage", "<buffer>", ["<buffer>"]],
+  ];
+  assert.deepEqual(optional, {
+    calls: [...optionalCalls("nonzero"), ...optionalCalls()],
+    reasons: ["AbortError", "image/jpeg"], moved: true,
+  });
+  outcomes.push("optional arguments: a call passes exactly the arguments given PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const canvas = document.createElement('canvas');

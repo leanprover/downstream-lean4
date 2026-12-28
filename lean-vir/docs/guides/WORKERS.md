@@ -11,6 +11,12 @@ transfer detaches the sender's `ArrayBuffer`; it does not copy its bytes.
 Converting a Lean `ByteArray` to a native buffer with
 `Js.ArrayBuffer.ofBytes` makes one owned copy before the browser transfer.
 
+A `TransferList` accepts any JavaScript value, so Lean does not check that a value
+can be transferred. The browser does: `postMessage` throws a `TypeError` for a string
+in the transfer list, and a `DataCloneError` DOMException for a port sent through
+itself. Include a transferred buffer in the message, so that the receiver can read it
+through `event.data`. Transferred ports are also available through `event.ports`.
+
 ```lean
 import Vir.Browser
 
@@ -18,18 +24,25 @@ open Lean.Vir Lean.Vir.Browser
 open scoped Lean.Vir.Js
 
 def startTileWorker (url : Js.String) (pixels : ByteArray) : DomM Worker := do
-  let worker ← Worker.createModule url
   let buffer ← Js.ArrayBuffer.ofBytes pixels
   let payload ← Js.Object.empty
   payload.set (← js#"kind") (← js#"render")
   payload.set (← js#"pixels") buffer
-  let transfer : TransferList ← js#[Js.erase buffer]
-  Worker.postMessageWithTransfer worker (Js.erase payload) transfer
-  return worker
+  let transfer : TransferList ← js#[buffer]
+  let worker ← Worker.createModule url
+  try
+    Worker.postMessage worker payload (transfer := transfer)
+    return worker
+  catch error =>
+    Worker.terminate worker
+    throw error
 
 def stopTileWorker (worker : Worker) : DomM Unit :=
   Worker.terminate worker
 ```
+
+The function creates the worker last and stops it if the message cannot be sent. The
+caller owns the worker only after a successful start.
 
 Use the native `addEventListener` API for worker events. The generated event
 map gives `message` and `messageerror` callbacks a `MessageEvent`. Inside an

@@ -1,6 +1,19 @@
 # unreleased
 ------------------------------
 
+ - [js] Under `open scoped Lean.Vir.Js`, pass any JavaScript value where `Js.Any`
+   is expected: `port.postMessage payload` needs no `Js.erase`. Lean values still
+   need an explicit conversion (#432).
+ - [browser] Pass optional JavaScript parameters as optional Lean arguments, as
+   in `ctx.fill .evenodd`, `canvas.toDataURL type (quality := some 0.8)` and
+   `controller.abort (reason := why)`. Replace `postMessageWithTransfer` with
+   `postMessage message (transfer := buffers)` and `Worker.createWithOptions`
+   with `Worker.create url (options := options)`. `History.pushState` and
+   `replaceState` take an optional `Js.String` URL in place of a nullable one:
+   leave it out instead of passing `null`. `fillPath` and `clipPath` take a
+   `CanvasFillRule` in place of a string. A number passed to `History.go` or
+   `roundRect` now needs `some`: `history.go (some (-1))`,
+   `ctx.roundRect x y w h (some 4)` (#428).
  - [ui] Use `UI.React.useCommittedEffect` from `Vir.UI.React` for async effects
    that must survive `<Suspense>` hide/reveal while retiring attempt identity
    in React's insertion phase before replacement layout effects can observe a
@@ -63,7 +76,7 @@
    keep working when hydration is unused (#408).
  - [browser] `Vir.Browser` now includes `Vir.Browser.Workers`. Create and
    terminate Web Workers, send native messages through workers and ports, and
-   transfer buffers with `postMessageWithTransfer` (#418). See the
+   transfer buffers with `postMessage message (transfer := buffers)` (#418). See the
    [Worker guide](docs/guides/WORKERS.md).
  - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
    skips both callbacks once the signal aborts or the runtime is disposed,
