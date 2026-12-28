@@ -14,7 +14,7 @@ import {
 } from "./binding-modalities.mjs";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 import { checkAncestorMethods, planNominalViews, renderNominalViews } from "./nominal-views.mjs";
-import { hasOptionalArguments, optionalWrapper } from "./optional-parameters.mjs";
+import { optionalWrapper } from "./optional-parameters.mjs";
 import { renderProviderForwards } from "./provider-forwards.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
@@ -160,13 +160,13 @@ function viewBridge(operation, args, marker) {
 // One public function over a raw import for each number of arguments.
 function optionalBridge(operation, args, marker) {
   if (operation.viewParameters?.length) throw new Error(`${operation.id} cannot have both view and optional parameters`);
-  const { calls, binders, body } = optionalWrapper(operation, args);
+  const { binders, body } = optionalWrapper(operation, args);
   const signature = (name, callArgs, prefix) => renderSignature(name, operation.typeParameters ?? [],
     operation.proofParameters ?? [], callArgs, operation.effect.lean, operation.result.lean, prefix);
   const receiver = args.slice(0, args.length - operation.arguments.length);
   return {
-    raw: calls.map((call) => `@[${marker} "${call.host.target}"]\n` +
-      `${signature(call.lean.name, [...receiver, ...call.arguments], "private opaque ")}\n\n`).join(""),
+    raw: operation.calls.map((call) => `@[${marker} "${call.target}"]\n` +
+      `${signature(call.rawName, [...receiver, ...call.arguments], "private opaque ")}\n\n`).join(""),
     declaration: `@[inline]\n${signature(operation.lean.name, binders,
       operation.lean.visibility === "private" ? "private def " : "def ")} := ${body}`,
   };
@@ -323,13 +323,13 @@ function renderOperation(operation, profile, compact) {
   const typeParameters = operation.typeParameters ?? [];
   const proofParameters = operation.proofParameters ?? [];
   const declarationPrefix = operation.lean.visibility === "private" ? "private opaque " : "opaque ";
-  const declaration = hasOptionalArguments(operation)
+  const declaration = operation.calls !== undefined
     ? optionalBridge(operation, args, marker)
     : operation.viewParameters?.length
     ? viewBridge(operation, args, marker)
     : { raw: "", declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}` };
   const summary = [
-    semanticDoc?.note ?? (operation.protocol !== undefined && hasOptionalArguments(operation) ? leanDocText(operation.protocol.reason) : undefined) ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
+    semanticDoc?.note ?? (operation.protocol !== undefined && operation.calls !== undefined ? leanDocText(operation.protocol.reason) : undefined) ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
     omissionNote(operation),
     throwsNote(operation),
   ].filter(Boolean).join(" ");

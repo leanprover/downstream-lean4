@@ -1107,6 +1107,41 @@ try {
     reasons: ["AbortError", "image/jpeg"], moved: true,
   });
   outcomes.push("optional arguments: a call passes exactly the arguments given PASS");
+  const scrolling = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const box = document.body.appendChild(document.createElement('div'));
+    try {
+      box.style.cssText = 'height:100px;width:200px;overflow:auto;position:relative';
+      box.innerHTML = '<div style="height:300px"></div><div style="height:20px;width:50px;transform:scale(2)"></div><div style="height:300px"></div>';
+      const item = box.children[1];
+      const options = [];
+      const native = item.scrollIntoView;
+      item.scrollIntoView = function (...args) { options.push(args); return native.apply(this, args); };
+      const run = (step) => {
+        program.call('Vir.Resources.Test.scrollBindings', step, item);
+        return Math.round(box.scrollTop);
+      };
+      const size = () => ['offsetHeight', 'offsetWidth'].map(name => program.call('Vir.Resources.Test.' + name, item));
+      const first = run(1);
+      const again = run(1);
+      const start = run(0);
+      const end = run(2);
+      const shown = size();
+      item.style.display = 'none';
+      return { first, again, start, end, shown, hidden: size(), options };
+    } finally { box.remove(); program.dispose(); }
+  })()`);
+  // The box is 100px high and the item starts at 300px. A transform changes where
+  // the item is scrolled to, but not its layout size of 20 by 50.
+  assert.deepEqual(scrolling.options, [[{ block: "nearest" }], [{ block: "nearest" }], [{}],
+    [{ block: "end", inline: "center", behavior: "instant" }]]);
+  assert.deepEqual(scrolling.shown, [20, 50]);
+  assert.deepEqual(scrolling.hidden, [0, 0]);
+  assert.equal(scrolling.first, 230);
+  assert.equal(scrolling.again, scrolling.first, "an element in view does not move");
+  assert.equal(scrolling.start, 290);
+  assert.equal(scrolling.end, 230);
+  outcomes.push("scrollIntoView options and layout sizes PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const canvas = document.createElement('canvas');

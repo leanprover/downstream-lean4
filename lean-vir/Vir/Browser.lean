@@ -282,6 +282,24 @@ def Element.insertAdjacentHTML (element : Element) (position : InsertPosition)
     (html : Js.String) : DomM Unit := do
   Internal.insertAdjacentHTML element (← position.toString.toJs) html
 
+/-- Starts scrolling the element's scrollable ancestors to bring it into view, and does not
+wait for a smooth scroll to finish. The defaults are the browser's, so
+`element.scrollIntoView` aligns the start of the element in the block direction, which is
+its top edge in horizontal text. `(block := .nearest)` scrolls only as far as needed, and
+not at all if the element is already in view. JavaScript receives only the options that
+differ from the defaults. -/
+def Element.scrollIntoView (element : Element) (block : ScrollLogicalPosition := .start)
+    (inline : ScrollLogicalPosition := .nearest) (behavior : ScrollBehavior := .auto) :
+    DomM Unit := do
+  let options ← Js.Object.empty
+  if block != .start then
+    options.set (← JsValue.ofString "block") (← block.toString.toJs)
+  if inline != .nearest then
+    options.set (← JsValue.ofString "inline") (← inline.toString.toJs)
+  if behavior != .auto then
+    options.set (← JsValue.ofString "behavior") (← behavior.toString.toJs)
+  Internal.scrollIntoView element options
+
 /-- Writes an entry, as `element.dataset.itemId = value` does. Throws a SyntaxError
 DOMException for a name with a hyphen before a lowercase letter, such as `item-id`, or an
 InvalidCharacterError DOMException for a name that is not valid in an attribute. -/

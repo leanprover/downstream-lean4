@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import test from "node:test";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
+import { buildGeneratedOperations } from "../../scripts/bindings/binding-modalities.mjs";
 import { hostCalls } from "../../scripts/bindings/optional-parameters.mjs";
 import { forwardIneligibility } from "../../scripts/bindings/provider-forwards.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
@@ -17,8 +18,8 @@ import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 
 const generated = await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
 // An operation with optional parameters has a host call for each argument count.
-const operations = generated.operations.flatMap(hostCalls);
-const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
+const byTarget = new Map(generated.operations.flatMap((operation) =>
+  hostCalls(operation).map((call) => [call.target, { operation, call }])));
 
 // Records every property read, write and call on a receiver. Each read returns
 // a recording method, so a provider's member access and call are both visible.
@@ -62,9 +63,9 @@ function memberOf(operation) {
 
 // Checks a receiver-based forward: one read of the declared member, then
 // either nothing (getter), a write (setter) or a call on the same receiver.
-function checkReceiverForward(target, forward, operation) {
+function checkReceiverForward(target, forward, operation, callArgs) {
   const { proxy, events, result } = recordingReceiver();
-  const args = Array.from({ length: operation.arguments.length - (operation.access ? 1 : 0) }, (_, index) => ({ index }));
+  const args = Array.from({ length: callArgs.length - (operation.access ? 1 : 0) }, (_, index) => ({ index }));
   const passed = operation.access?.spreadLast ? [...args.slice(0, -1), [args.at(-1)]] : args;
   const returned = forward(proxy, ...passed);
   const [access, call] = events;
@@ -82,14 +83,15 @@ function checkReceiverForward(target, forward, operation) {
     assert.equal(call.receiver, true, target);
     // Lean arguments keep their order; literals are the only additions.
     assert.deepEqual(call.args.filter((value) => typeof value === "object"), args, target);
-    assert.equal(returned, result, target);
+    const discards = operation.typescript.signaturePolicy?.discardResult === true;
+    assert.equal(returned, discards ? undefined : result, target);
   }
 }
 
 // Checks a forward that names a host global rather than a receiver member.
-function checkGlobalForward(target, forward, operation) {
+function checkGlobalForward(target, forward, operation, callArgs) {
   const access = operation.access;
-  const args = operation.arguments.map((_, index) => ({ index }));
+  const args = callArgs.map((_, index) => ({ index }));
   const seen = [];
   const result = {};
   switch (access.kind) {
@@ -142,8 +144,8 @@ function checkGlobalForward(target, forward, operation) {
 }
 
 test("generated forwards are exactly the eligible browser operations", () => {
-  const eligible = operations.filter((operation) => forwardIneligibility(operation) === null)
-    .map((operation) => operation.host.target).sort();
+  const eligible = generated.operations.filter((operation) => forwardIneligibility(operation) === null)
+    .flatMap(hostCalls).map((call) => call.target).sort();
   assert.deepEqual(Object.keys(BROWSER_FORWARDS).sort(), eligible);
 });
 
@@ -156,7 +158,7 @@ test("the browser map ships the generated forwards and hand-writes only the rest
   const handWritten = Object.keys(browser)
     .filter((key) => key.startsWith("browser.") && !Object.hasOwn(BROWSER_FORWARDS, key));
   for (const target of handWritten) {
-    const operation = byTarget.get(target);
+    const operation = byTarget.get(target)?.operation;
     if (operation === undefined) continue;
     assert.notEqual(forwardIneligibility(operation), null, `${target} could be generated`);
   }
@@ -164,12 +166,12 @@ test("the browser map ships the generated forwards and hand-writes only the rest
 
 test("each generated forward performs exactly its declared access", () => {
   for (const [target, forward] of Object.entries(BROWSER_FORWARDS)) {
-    const operation = byTarget.get(target);
+    const { operation, call } = byTarget.get(target);
     const kind = operation.access?.kind;
     if (kind === undefined || kind === "method" || kind === "get") {
-      checkReceiverForward(target, forward, operation);
+      checkReceiverForward(target, forward, operation, call.arguments);
     } else {
-      checkGlobalForward(target, forward, operation);
+      checkGlobalForward(target, forward, operation, call.arguments);
     }
   }
 });
@@ -242,4 +244,42 @@ test("browserForwards selects whole interfaces by exact target prefix", () => {
   assert.equal(canvas["browser.canvas2d.fillRect"], BROWSER_FORWARDS["browser.canvas2d.fillRect"]);
   assert.deepEqual(Object.keys(browserForwards("browser")), ["browser.fetch"]);
   assert.deepEqual(Object.keys(browserForwards("browser.noSuchInterface")), []);
+});
+
+test("only a result that TypeScript declares void can be discarded", () => {
+  const { config, generation, descriptorsByRoot } = generated;
+  const changed = structuredClone(generation);
+  changed.methodPolicies["Element.hasAttribute"] = { discardResult: true };
+  assert.throws(() => buildGeneratedOperations(config, changed, descriptorsByRoot),
+    /Element\.hasAttribute can only discard a result that TypeScript declares void/u);
+});
+
+test("a discarded result must be an immediate Unit in Lean", () => {
+  const { config, generation, descriptorsByRoot } = generated;
+  for (const type of [
+    { lean: "Bool", representation: "immediate" },
+    { lean: "Lean.Vir.Js.String", representation: "js-resource" },
+    { lean: "Unit", representation: "js-resource" },
+  ]) {
+    const changed = structuredClone(generation);
+    changed.exceptions["browser.element.scrollIntoView"].result = { type };
+    assert.throws(() => buildGeneratedOperations(config, changed, descriptorsByRoot),
+      /Element\.scrollIntoView discards its result, so its Lean result must be an immediate Unit/u);
+  }
+});
+
+test("scrollIntoView drops a promise but not an exception", () => {
+  const scrollIntoView = BROWSER_FORWARDS["browser.element.scrollIntoView"];
+  const options = {};
+  const calls = [];
+  const promise = Promise.resolve({ interrupted: false });
+  assert.equal(scrollIntoView({
+    scrollIntoView(...args) { calls.push(args); return promise; },
+  }, options), undefined);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].length, 1);
+  assert.equal(calls[0][0], options);
+  const failure = new Error("native failure");
+  assert.throws(() => scrollIntoView({ scrollIntoView() { throw failure; } }, options),
+    (error) => error === failure);
 });

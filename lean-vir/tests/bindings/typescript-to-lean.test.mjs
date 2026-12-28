@@ -850,7 +850,7 @@ test("trailing optional method parameters are omitted by default", () => {
   );
 });
 
-test("nothing is passed after a default-omitted optional parameter", () => {
+test("nothing is passed after an omitted optional parameter", () => {
   const inputs = structuredClone(descriptors);
   const method = inputs.get("widget").symbols.find((symbol) => symbol.id === "Widget.getAttribute");
   const build = (policy, exception) => {
@@ -896,6 +896,12 @@ test("nothing is passed after a default-omitted optional parameter", () => {
     () => build({ fixedArguments: { tag: "v1" } }, fixedException),
     /cannot omit an optional parameter before tag; forward the earlier/u,
   );
+  // Even a hand-written provider must support the shorter call without label.
+  assert.throws(
+    () => build({ optionalParameters: ["label"], fixedArguments: { tag: "v1" } },
+      { ...fixedException, semantics: "changing" }),
+    /cannot omit an optional parameter before tag/u,
+  );
   // Fixed before omitted is valid, and a fixed optional is not reported as omitted.
   method.shape.args.splice(1, 2,
     { name: "tag", optional: true, type: { kind: "literal", value: "v1" } },
@@ -905,6 +911,9 @@ test("nothing is passed after a default-omitted optional parameter", () => {
   assert.deepEqual(argumentNames(fixedFirst), ["name"]);
   assert.deepEqual(omittedNames(fixedFirst), ["label"]);
   assert.deepEqual(fixedFirst.typescript.signaturePolicy.fixedArguments, { tag: "v1" });
+
+  const offeredLast = build({ optionalParameters: ["label"], fixedArguments: { tag: "v1" } }, fixedException);
+  assert.deepEqual(offeredLast.calls.map((call) => call.omittedOptionalParameters), [["label"], []]);
 
   // Forwarding a prefix of the optional parameters omits the rest.
   method.shape.args.splice(1, 2,

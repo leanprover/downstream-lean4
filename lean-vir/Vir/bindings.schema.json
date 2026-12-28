@@ -369,6 +369,7 @@
         "signature": { "type": "integer", "minimum": 0 },
         "hostTargets": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "optionalParameters": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "discardResult": { "const": true },
         "forwardedOptionalParameters": {
           "type": "array",
           "uniqueItems": true,

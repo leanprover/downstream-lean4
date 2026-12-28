@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [browser] Scroll an element into view with `element.scrollIntoView`, or only as
+   far as needed with `(block := .nearest)`. Read an element's layout size with
+   `getOffsetHeight` and `getOffsetWidth` (#433).
  - [js] Under `open scoped Lean.Vir.Js`, pass any JavaScript value where `Js.Any`
    is expected: `port.postMessage payload` needs no `Js.erase`. Lean values still
    need an explicit conversion (#432).

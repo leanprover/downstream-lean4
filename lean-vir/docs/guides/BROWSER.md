@@ -172,6 +172,12 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   attribute, and `set` and `delete` change it.
   `list.insertAdjacentHTML .beforeend html` parses HTML, so escape any text that comes
   from a user or a server.
+- **Scrolling and layout size:** `element.scrollIntoView (block := .nearest)` scrolls
+  only as far as needed. `inline` and `behavior` are optional too. It starts the scroll
+  and does not wait for a smooth one to finish. For an `HTMLElement`,
+  `getOffsetHeight` and `getOffsetWidth` give the layout size in whole CSS pixels,
+  borders included. It ignores transforms, unlike `getBoundingClientRect`, and is 0
+  when the element is not displayed.
 - **Storage:** `(← Window.current).getLocalStorage` and `getSessionStorage` hold strings.
   `Js.JSON.stringify` and `Js.JSON.parse` convert JavaScript values:
   ```lean

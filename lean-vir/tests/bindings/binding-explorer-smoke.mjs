@@ -128,7 +128,7 @@ assert.deepEqual(report.summary.generation, {
   boundaries: {
     operations: roots.reduce((sum, root) => sum + (root.generatedOperations?.length ?? 0), 0),
     targets: new Set(roots.flatMap((root) =>
-      (root.generatedOperations ?? []).flatMap(hostCalls).map((call) => call.host.target))).size,
+      (root.generatedOperations ?? []).flatMap(hostCalls).map((call) => call.target))).size,
     typescriptDerived: roots.reduce((sum, root) =>
       sum + (root.generatedOperations ?? []).filter((operation) =>
         operation.typescript.kind !== "protocol").length, 0),
@@ -371,14 +371,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 33,
+  derived: 34,
   "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 816,
-  mappedTargets: 45,
+  missing: 815,
+  mappedTargets: 46,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -761,11 +761,23 @@ Function(app);
 // Each host call of an optional parameter belongs to its operation, and its
 // public function must reach it.
 const operationTargets = new Set(roots.flatMap((root) =>
-  (root.generatedOperations ?? []).flatMap((operation) => operation.hostTargets ?? [operation.host.target])));
+  (root.generatedOperations ?? []).flatMap(hostCalls).map((call) => call.target)));
 assert.deepEqual(targets.filter((target) => target.startsWith("browser.") && !operationTargets.has(target)), []);
-const fill = roots.flatMap((root) => root.generatedOperations ?? [])
-  .find((operation) => operation.host.target === "browser.canvas2d.fill");
+const operationFor = (target) => roots.flatMap((root) => root.generatedOperations ?? [])
+  .find((operation) => operation.host.target === target);
+const fill = operationFor("browser.canvas2d.fill");
 assert.deepEqual(fill.arguments.map((argument) => argument.publicType), ["CanvasFillRule.Arg"]);
+const historyGo = operationFor("browser.history.go");
+assert.deepEqual(historyGo.calls.map((call) => [call.target, call.arguments.map((arg) => arg.name)]), [
+  ["browser.history.goWithoutDelta", []],
+  ["browser.history.go", ["delta"]],
+]);
+const dataURL = operationFor("browser.htmlCanvasElement.toDataURL");
+assert.deepEqual(dataURL.calls.map((call) => [call.target, call.arguments.map((arg) => arg.type)]), [
+  ["browser.htmlCanvasElement.toDataURL", []],
+  ["browser.htmlCanvasElement.toDataURLWithType", ["Lean.Vir.Js.String"]],
+  ["browser.htmlCanvasElement.toDataURLWithQuality", ["Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "Float"]],
+]);
 const swapped = JSON.parse(await readFile("build/bindings/shipped-v1.coverage.json", "utf8"));
 const edges = ["fill", "clip"].map((name) => {
   const { targets: reached } = swapped.publicEntries.find((entry) =>

@@ -331,8 +331,16 @@ Rules for method policies:
   that default to `none`. JavaScript receives exactly the arguments given:
   `ctx.fill` calls `fill()`, and `ctx.fill .evenodd` calls `fill("evenodd")`.
   Each argument count has its own private host function, such as
-  `browser.canvas2d.fillWithFillRule`. `hostTargets` lists their names when one
-  must keep a name that a published runtime already gives to that exact call.
+  `browser.canvas2d.fillWithFillRule`. To preserve published names, list
+  `hostTargets` from shortest to longest. For example, `History.go` lists
+  `goWithoutDelta` first because `go` already takes a delta. Each target must
+  share the primary prefix and end in one Lean identifier. The generator
+  resolves these names once into immutable `calls` on the public operation.
+  Lean declarations, JavaScript forwards and the explorer use the same
+  argument lists. Method receivers stay on the operation.
+  An offered parameter can be absent, so fixed literals must come before it.
+  For an offered string enum, the wrapper converts the selected value to a
+  `Js.String`. A type override must preserve this raw string handle.
   Passing only a later argument passes `undefined` for the earlier ones, so an
   optional number or Boolean cannot come before another optional parameter.
 - **Omitted optionals:** optional parameters that are neither offered, forwarded
@@ -347,6 +355,12 @@ Rules for method policies:
   value-or-undefined type (`?` includes `undefined`). Use it only when the API
   treats explicit `undefined` like omission (such as React's dependency array);
   it does not preserve `arguments.length`.
+- **Discarded results:** set `discardResult` for a method that TypeScript declares
+  `void` but that some browsers answer with a promise, such as
+  `Element.scrollIntoView`. The host call then returns nothing. Without it, VIR
+  rejects the promise, because a `Unit` result must be ready at once. The Lean
+  result must be an immediate `Unit`. An exception thrown by the call still
+  reaches Lean.
 - **Required parameters, rest parameters, and literals:** omitting a required
   parameter requires `omittedRequiredParameters` plus a justified exception.
   Rest parameters must be omitted explicitly or projected via

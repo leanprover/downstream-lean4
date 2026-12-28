@@ -678,11 +678,23 @@ opaque setHidden
     (hidden : @& HiddenState) :
     DomM Unit
 
+/-- Native getter `HTMLElement.offsetHeight`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17795). -/
+@[vir_js "browser.htmlElement.getOffsetHeight"]
+opaque getOffsetHeight
+    (htmlElement : @& HTMLElement) :
+    DomM (Float)
+
 /-- Native getter `HTMLElement.offsetParent`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17807). -/
 @[vir_js "browser.htmlElement.getOffsetParent"]
 opaque getOffsetParent
     (htmlElement : @& HTMLElement) :
     DomM (Lean.Vir.Js.Nullable Element)
+
+/-- Native getter `HTMLElement.offsetWidth`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17819). -/
+@[vir_js "browser.htmlElement.getOffsetWidth"]
+opaque getOffsetWidth
+    (htmlElement : @& HTMLElement) :
+    DomM (Float)
 
 /-- Specialization policy: Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20124). -/
 @[vir_js "browser.htmlElement.getDataset"]
@@ -913,6 +925,13 @@ opaque querySelectorAllInElement
     (element : @& Element)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.NodeList (Element))
+
+/-- Specialization policy: Takes the options object. The public function builds it from named arguments. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13856). -/
+@[vir_js "browser.element.scrollIntoView"]
+opaque scrollIntoView
+    (element : @& Element)
+    (options : @& Lean.Vir.Js.Object) :
+    DomM Unit
 
 /-- Native protocol operation `browser.document.typeError`. -/
 @[vir_js "browser.document.typeError"]
