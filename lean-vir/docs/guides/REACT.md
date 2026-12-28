@@ -492,24 +492,42 @@ distinct component when switching between layouts with different hooks.
   or the host lifecycle has ended, the boundary skips `onError` and rethrows
   the original error to the outer host.
 
-Native React children need **one cleanup per effect**. Strict Mode can run
-setup twice with the same boundary signal. Using only that signal leaves
-both tasks live. For a task that accepts an abort signal, combine the two
-lifetimes inside the effect.
+Native React children can use VIR's `useCommittedEffect` from the same
+module as `useBoundarySignal`. Pass the boundary signal explicitly to link
+the task to its parent. Outside a boundary the parent is `null` and React
+still owns the task. Pass stable functions as `publish` and `report`, for
+example state setters or callbacks created with `useCallback`. An inline
+callback that updates state can restart the request on every render.
 
 ```js
-const parent = useBoundarySignal();
-React.useEffect(() => {
-  const local = new AbortController();
-  const signal = parent ? AbortSignal.any([parent, local.signal]) : local.signal;
-  if (!signal.aborted) startTask(signal);
-  return () => local.abort();
-}, [parent, startTask]);
+import { useBoundarySignal, useCommittedEffect } from "lean-vir/react-host-bindings";
+
+function usePreview(url, publish, report) {
+  const parent = useBoundarySignal();
+  useCommittedEffect((signal, isCurrent) => {
+    async function request() {
+      const response = await fetch(url, { signal });
+      if (!response.ok) throw new Error(response.statusText);
+      return response.text();
+    }
+    void request().then(
+      text => { if (isCurrent()) publish(text); },
+      error => { if (isCurrent()) report(error); },
+    );
+  }, [url, publish, report], parent);
+}
 ```
 
-This cancels the task when React cleans up the effect. Code that needs to
-reject a reply during replacement layout must also check attempt identity
-at publication time. In Lean, use the `isCurrent` predicate above.
+Setup runs synchronously during React's passive effect. Start async work
+inside it and use the signal for cleanup. Setup returns neither a promise
+nor a cleanup function. A setup exception aborts its signal and propagates
+to React. Changing the parent or any dependency starts a fresh task.
+Omitting the dependency list restarts the task on every commit.
+
+Strict Mode can run setup twice with the same parent. Each setup receives
+a fresh signal. The signal cancels work, while `isCurrent()` checks whether
+the result still belongs to this task. If publication queues more work,
+check again where that work applies the result.
 
 ### Layout vs. passive effects under Suspense
 
@@ -548,9 +566,12 @@ def usePreviewRequest (selection : Js.Any) (selectionSignal : AbortSignal)
   UI.React.useCommittedEffect
     (deps := ← deps#[selection])
     (signal := some selectionSignal)
-    (onSetupError := some onError)
     fun signal isCurrent => do
-      let promise ← fetchPage signal
+      let promise ←
+        try fetchPage signal
+        catch
+          | .js reason => Js.Promise.reject reason
+          | err => throw err
       let _ ← DomM.onSettled promise
         (fun reply => do if ← isCurrent then onReply reply)
         (fun err => do if ← isCurrent then onError err)
@@ -569,14 +590,23 @@ the signal.
   `React.useEffect` (skipped on SSR).
 - **Escaping `isCurrent` & StrictMode safety:** `isCurrent : DomM Bool` can
   escape into async callbacks and queued React state updaters. Each setup
-  invocation owns its own `live` flag and `AbortController`, so a Strict Mode
-  replay can never make an earlier setup current again. Pass the per-setup
+  owns its own `AbortController`, so a Strict Mode replay can never make an
+  earlier setup current again. Pass the per-setup
   `signal` to `DomM.onSettled` to guard both promise branches before Lean entry.
-- **Synchronous setup errors vs. fatal retirement:** Ordinary synchronous
-  exceptions thrown by `setup` release partial resources and call `onSetupError`
-  only if the attempt is still current and the runtime is healthy; fatal runtime
-  retirement errors always propagate and are never converted into recoverable
-  errors. Passive cleanup stays safe after runtime retirement.
+
+If a request can throw before returning its promise, catch the JS value
+at the request call as above. Returning a rejected promise lets the same
+signal guard both failure paths. Leave unexpected setup errors to React.
+
+When migrating from resource compatibility 26, remove `onSetupError`.
+Reporting an error during setup could queue an update for an already
+superseded request. Keep expected failures in the guarded request path.
+For unexpected failures, React receives the original exception after
+cleanup, including when a parent cancelled the task during setup. If cleanup
+triggered by the throw also fails, an `AggregateError` preserves both errors
+with the setup error first. Errors from an earlier abort listener are reported
+separately by the host. Use an error boundary to contain a failure within a
+subtree. Without one, an uncaught error can unmount the root.
 
 ## Implemented calls and gaps
 

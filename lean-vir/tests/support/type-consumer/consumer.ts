@@ -15,7 +15,7 @@ import {
 } from "SDK/vir-runtime.js";
 import { createVirRuntime as createNodeRuntime } from "SDK/vir-runtime-node.js";
 import { createBrowserHostBindings, createHostLifecycle } from "SDK/vir-host-bindings.js";
-import { createBrowserReactHostBindings, useBoundarySignal } from "SDK/vir-react-host-bindings.js";
+import { createBrowserReactHostBindings, useBoundarySignal, useCommittedEffect } from "SDK/vir-react-host-bindings.js";
 import type { CreateProgramOptions } from "SDK/resource-program.js";
 import type { CallableInterface } from "SDK/native-value-interfaces.js";
 
@@ -116,6 +116,16 @@ export async function factories(wasmModule: WebAssembly.Module) {
   const owned: HostBindings = { ...createBrowserHostBindings(), [VIR_HOST_DISPOSE]: () => {} };
   const boundarySignal = useBoundarySignal();
   same<typeof boundarySignal, AbortSignal | null>(true);
+  useCommittedEffect((signal, isCurrent) => {
+    same<typeof signal, AbortSignal>(true);
+    same<typeof isCurrent, () => boolean>(true);
+  }, [] as const, boundarySignal);
+  const startTask = (signal: AbortSignal): void => { signal.throwIfAborted(); };
+  useCommittedEffect(signal => startTask(signal), [startTask], boundarySignal);
+  // @ts-expect-error start the task synchronously, with signal-based cleanup
+  useCommittedEffect(async () => {});
+  // @ts-expect-error a returned cleanup function would be ignored
+  useCommittedEffect(() => () => {});
   same<typeof PACKAGE_TARGET_MODE.ALL, "all">(true);
   return [bad, owned];
 }

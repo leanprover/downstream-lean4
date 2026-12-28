@@ -131,6 +131,11 @@ const factory = createVirRuntimeFactory({
 });
 ```
 
+Native children of a VIR error boundary can import `useBoundarySignal` and
+`useCommittedEffect` from `lean-vir/react-host-bindings`. See the
+[React guide](../guides/REACT.md#error-boundaries-and-shared-boundary-signal-uireacterrorboundary)
+for per-setup cancellation and stale reply checks.
+
 Signal-taking Lean effects also need `browser.abortSignal.setup`, supplied by
 `createBrowserHostBindings` above. Combining only React and event bindings
 omits setup and timers. [Unmount owned roots](../guides/REACT.md#closing-a-program)

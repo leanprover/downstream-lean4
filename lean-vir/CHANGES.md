@@ -17,13 +17,13 @@
    `CanvasFillRule` in place of a string. A number passed to `History.go` or
    `roundRect` now needs `some`: `history.go (some (-1))`,
    `ctx.roundRect x y w h (some 4)` (#428).
- - [ui] Use `UI.React.useCommittedEffect` from `Vir.UI.React` for async effects
-   that must survive `<Suspense>` hide/reveal while retiring attempt identity
-   in React's insertion phase before replacement layout effects can observe a
-   stale reply. Each setup receives a per-setup `AbortSignal` and an escaping
-   `isCurrent : DomM Bool` predicate, routes ordinary synchronous setup throws
-   to `onSetupError` only while current, and keeps passive cleanup and fatal
-   runtime retirement safe.
+ - [ui] Start abortable tasks with `UI.React.useCommittedEffect` in Lean or
+   `useCommittedEffect` from `lean-vir/react-host-bindings` in native React.
+   Each setup receives a fresh signal and an `isCurrent` check for publishing
+   results. The task survives Suspense and retires before replacement layout.
+   Remove the Lean `onSetupError` argument. Uncaught setup errors propagate to
+   React after cleanup. For a request that throws before returning a promise,
+   [handle the thrown value as a rejection](docs/guides/REACT.md#committed-attempt-async-effects-uireactusecommittedeffect).
  - [ui] Isolate subtree render errors with `UI.React.errorBoundary` and read
    the enclosing boundary's per-mount `AbortSignal` via
    `UI.React.useBoundarySignal` (or `useBoundarySignal()` from
@@ -249,10 +249,10 @@
    and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool` (#385).
  - [lean] `js#[…]` converts its elements to the expected element type, so
    `let children : Js.Array NodeOrText ← js#[text, link]` type-checks (#385).
- - [packages] Resource compatibility advances from 24 to 26 for the browser
-   bindings and the new error layout. Wasm reads the message directly from
-   `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
-   from the same VIR revision (#356, #361, #370).
+ - [packages] Resource compatibility advances from 24 to 27 for the browser
+   bindings, committed effect signature and new error layout. Wasm reads
+   the message directly from `Lean.Vir.Error.lean`. Rebuild programs and
+   deploy JavaScript and Wasm from the same VIR revision (#356, #361, #370).
 
 # VIR v4.37.1
 ------------------------------

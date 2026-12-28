@@ -747,9 +747,12 @@ example (selection : Js.Any) (selectionSignal : AbortSignal)
   UI.React.useCommittedEffect
     (deps := ← deps#[selection])
     (signal := some selectionSignal)
-    (onSetupError := some onError)
     fun signal isCurrent => do
-      let promise ← fetchPage signal
+      let promise ←
+        try fetchPage signal
+        catch
+          | .js reason => Js.Promise.reject reason
+          | err => throw err
       let _ ← DomM.onSettled promise
         (fun reply => do if ← isCurrent then onReply reply)
         (fun err => do if ← isCurrent then onError err)
