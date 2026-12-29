@@ -120,6 +120,6 @@ theorem recOn_succ (n : ℕ+) {p : ℕ+ → Sort*} (one succ) :
   | succ n => rfl
 
 instance : WellFoundedRelation ℕ+ :=
-  measure (fun (a : ℕ+) => (a : ℕ))
+  WellFoundedRelation.measure (fun (a : ℕ+) => (a : ℕ))
 
 end PNat
