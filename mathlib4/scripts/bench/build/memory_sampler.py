@@ -51,12 +51,17 @@ def in_use(path: Path) -> int:
         except OSError:
             continue  # the process is gone, or it is a kernel thread
         anon = lazy = 0
+        pss = None
         for line in rollup.splitlines():
             if line.startswith("Anonymous:"):
                 anon = int(line.split()[1])
+            elif line.startswith("Pss_Anon:"):
+                pss = int(line.split()[1])
             elif line.startswith("LazyFree:"):
                 lazy = int(line.split()[1])
-        total += (anon - lazy) * 1024
+        # `Pss_Anon` counts a page that several processes share once in total, such as the pages
+        # that workers forked from one template have in common
+        total += max((anon if pss is None else pss) - lazy, 0) * 1024
     return total
 
 
