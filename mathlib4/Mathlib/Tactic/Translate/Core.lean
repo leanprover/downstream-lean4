@@ -990,7 +990,8 @@ partial def applyAttributes (t : TranslateData) (cfg : Config) (src tgt : Name) 
       | .afterTypeChecking => attrs₂ := attrs₂.push attr
       | .afterCompilation => attrs₃ := attrs₃.push attr
   for attr in attrs₁ ++ attrs₂ ++ attrs₃ do
-    if let some impl := (← generatingAttrs.get).find? attr.name then
+    if let some (_, impl) :=
+        (← generatingAttrs.get (← getEnv)).findRev? (·.1 == attr.name) then
       withRef attr.stx do withLogging do
         translateLemmas t allDecls "simps lemmas" cfg
           (impl · attr.stx attr.kind)

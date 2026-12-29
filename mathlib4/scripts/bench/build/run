@@ -17,6 +17,19 @@ for entry in "$REAL_PREFIX"/bin/*; do
   [[ "$(basename "$entry")" == lean ]] || ln -sfn "$entry" "$FAKE_ROOT/bin/"
 done
 
+# Build workers (lean4#17644): one worker per CPU, each of which serves one module at a time
+# Temporarily off, to bench the same toolchain without workers:
+# export LAKE_LEAN_WORKER="$(nproc)"
+
+# Total memory of the build, sampled while it runs
+SAMPLER_STOP="$(mktemp -u)"
+"$BENCH_DIR/build/memory_sampler.py" "$OUTPUT_FILE" "$SAMPLER_STOP" &
+SAMPLER=$!
+
+# What the build workers hold at the end of the build, if there are any
+WORKER_STATS="$(mktemp)"
+export LAKE_LEAN_WORKER_STATS="$WORKER_STATS"
+
 # Run build
 LAKE_OVERRIDE_LEAN=true \
   LEAN="$BENCH_DIR/build/fake-root/bin/lean" \
@@ -24,6 +37,21 @@ LAKE_OVERRIDE_LEAN=true \
   WRAPPER_PREFIX="$BENCH_DIR/build/fake-root" \
   "$BENCH_DIR/measure.py" -t build -d -a -o "$OUTPUT_FILE" -- \
   lakeprof record lake build --no-cache
+
+touch "$SAMPLER_STOP"
+wait "$SAMPLER"
+rm -f "$SAMPLER_STOP"
+
+if [[ -s "$WORKER_STATS" ]]; then
+  python3 - "$WORKER_STATS" "$OUTPUT_FILE" <<'PY'
+import json, sys
+stats = json.load(open(sys.argv[1]))
+with open(sys.argv[2], "a") as f:
+    for metric, key in [("build//worker-held-sum", "heldSumKB"), ("build//worker-held-max", "heldMaxKB")]:
+        f.write(json.dumps({"metric": metric, "value": stats[key] * 1024, "unit": "B"}) + "\n")
+PY
+fi
+rm -f "$WORKER_STATS"
 
 # Analyze lakeprof data
 "$BENCH_DIR/build/lakeprof_measurements.py" "$OUTPUT_FILE"

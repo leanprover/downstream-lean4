@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # Global paths
@@ -45,7 +46,32 @@ def count_lines(module: str, path: Path) -> None:
     save_measurement(f"{BENCHMARK}/module/{module}//lines", lines)
 
 
+def run_lean_in_session(module: str) -> None:
+    """
+    In a build session (lean4#17644), this `lean` process is only the client of a build worker.
+    The worker does not take `--profile` requests, and it reports the instructions of the request
+    through `LEAN_BUILD_REQUEST_STATS`.
+    """
+    with tempfile.NamedTemporaryFile() as stats:
+        os.environ["LEAN_BUILD_REQUEST_STATS"] = stats.name
+        measured = measure.measure_perf(
+            ["lean", *sys.argv[1:]], {measure.PERF_METRICS["instructions"].event}, capture=True
+        )
+        try:
+            instructions = float(json.load(open(stats.name))["instructions"])
+        except (OSError, ValueError, KeyError):
+            instructions = 0.0
+    if instructions == 0.0:
+        # a worker that does not report its instructions: fall back to those of the client
+        instructions = measure.get_perf_result(measured.perf, "instructions").value
+    save_measurement(f"{BENCHMARK}/module/{module}//instructions", instructions)
+
+
 def run_lean(module: str) -> None:
+    if os.environ.get("LEAN_BUILD_SESSION"):
+        run_lean_in_session(module)
+        return
+
     _, stderr = measure.main(
         cmd=["lean", "--profile", "-Dprofiler.threshold=9999999", *sys.argv[1:]],
         output=WRAPPER_OUT,

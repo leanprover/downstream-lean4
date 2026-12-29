@@ -548,7 +548,13 @@ This is a routine which is used to clean up the unsolved subgoal
 of a failed `ring1` application. It is overridden in `Mathlib/Tactic/Ring/RingNF.lean`
 to apply the `ring_nf` simp set to the goal.
 -/
-initialize ringCleanupRef : IO.Ref (Expr → MetaM Expr) ← IO.mkRef pure
+initialize ringCleanupRef : InitRegistry (Expr → MetaM Expr) ← InitRegistry.new
+
+/-- Applies the cleanup routine that was registered last by an imported module, if any. -/
+def ringCleanup (e : Expr) : MetaM Expr := do
+  match (← ringCleanupRef.get (← getEnv)).back? with
+  | some f => f e
+  | none => pure e
 
 /-- Frontend of `ring1`: attempt to close a goal `g`, assuming it is an equation of semirings. -/
 def proveEq (g : MVarId) : AtomM Unit := do
@@ -586,7 +592,7 @@ where
       let ⟨a, va, pa⟩ ← Common.eval rcℕ (ringCompute c) c e₁
       let ⟨b, vb, pb⟩ ← Common.eval rcℕ (ringCompute c) c e₂
       unless va.eq rcℕ (ringCompute c) vb do
-        let g ← mkFreshExprMVar (← (← ringCleanupRef.get) q($a = $b))
+        let g ← mkFreshExprMVar (← ringCleanup q($a = $b))
         throwError "ring failed, ring expressions not equal\n{g.mvarId!}"
       have : $a =Q $b := ⟨⟩
       return q(of_eq $pa $pb)
