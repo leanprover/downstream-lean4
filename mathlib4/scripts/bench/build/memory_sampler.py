@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """
-Samples the anonymous memory of this process's control group while a build runs and reports its
-peak above the value at the start, as the metric `build//peak-anon`.
+Samples the anonymous memory in use by the processes of this process's control group while a
+build runs and reports its peak above the value at the start, as the metric `build//peak-anon`.
 
 The largest resident size of a single process (`build//maxrss`) does not say how much memory a
 build needs in total, and it means little for long-lived build workers (lean4#17644). This metric
-is the sum over all processes. It reads the anonymous pages on the kernel's active and inactive
-lists, which leaves out pages that a process gave up with `MADV_FREE`: the kernel takes those
-when it needs memory, but they still count as resident.
+is the sum over all processes.
+
+It reads `Anonymous` minus `LazyFree` from `/proc/<pid>/smaps_rollup`. `LazyFree` is memory that a
+process gave up with `MADV_FREE` and did not write to again: the kernel takes it when it needs
+memory, but it still counts as resident. The counters of the control group cannot be used for
+this: they keep counting a page as given up after the process wrote to it again, until the
+kernel next scans the page.
+
+Reading `smaps_rollup` walks the page tables of a process, which takes milliseconds for a process
+with many mappings. The sampler therefore waits between two sweeps at least five times as long as
+the last sweep took, and at least one second.
 
 The peak depends on which build steps overlap, so it varies more between runs than `maxrss`.
 The control group may contain other processes; their memory at the start is subtracted.
@@ -22,43 +30,58 @@ import sys
 import time
 from pathlib import Path
 
-INTERVAL = 0.1
+MIN_INTERVAL = 1.0
 
 
-def stat_file() -> Path | None:
+def procs_file() -> Path | None:
     # cgroup v2: a single line `0::<path>`
     for line in Path("/proc/self/cgroup").read_text().splitlines():
         if line.startswith("0::"):
-            path = Path("/sys/fs/cgroup") / line[3:].lstrip("/") / "memory.stat"
+            path = Path("/sys/fs/cgroup") / line[3:].lstrip("/") / "cgroup.procs"
             if path.exists():
                 return path
     return None
 
 
-def anon(path: Path) -> int:
+def in_use(path: Path) -> int:
     total = 0
-    for line in path.read_text().splitlines():
-        key, _, value = line.partition(" ")
-        if key in ("active_anon", "inactive_anon"):
-            total += int(value)
+    for pid in path.read_text().split():
+        try:
+            rollup = Path(f"/proc/{pid}/smaps_rollup").read_text()
+        except OSError:
+            continue  # the process is gone, or it is a kernel thread
+        anon = lazy = 0
+        for line in rollup.splitlines():
+            if line.startswith("Anonymous:"):
+                anon = int(line.split()[1])
+            elif line.startswith("LazyFree:"):
+                lazy = int(line.split()[1])
+        total += (anon - lazy) * 1024
     return total
 
 
 def main() -> None:
     output, stop = Path(sys.argv[1]), Path(sys.argv[2])
     parent = os.getppid()
-    path = stat_file()
+    path = procs_file()
     if path is None:
         return
-    start = anon(path)
+    start = in_use(path)
     peak = start
+    sweeps = 0
+    slowest = 0.0
     while not stop.exists():
         if os.getppid() != parent:
             return  # the build script died; report nothing
-        peak = max(peak, anon(path))
-        time.sleep(INTERVAL)
+        t0 = time.monotonic()
+        peak = max(peak, in_use(path))
+        took = time.monotonic() - t0
+        sweeps += 1
+        slowest = max(slowest, took)
+        time.sleep(max(MIN_INTERVAL, 5 * took))
     with open(output, "a") as f:
         f.write(json.dumps({"metric": "build//peak-anon", "value": peak - start, "unit": "B"}) + "\n")
+    print(f"memory sampler: {sweeps} sweeps, slowest {slowest * 1000:.0f} ms", file=sys.stderr)
 
 
 if __name__ == "__main__":
