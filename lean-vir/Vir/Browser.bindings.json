@@ -21,7 +21,7 @@
         "HiddenState": {"declaration": "HTMLElement.hidden", "arms": ["boolean", "'until-found'"]},
         "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
       },
-      "stringEnums": ["CanvasFillRule", "InsertPosition", "RequestCache", "RequestCredentials", "RequestMode", "RequestPriority", "RequestRedirect", "ReferrerPolicy"],
+      "stringEnums": ["CanvasFillRule", "InsertPosition", "RequestCache", "RequestCredentials", "RequestMode", "RequestPriority", "RequestRedirect", "ReferrerPolicy", "ScrollBehavior", "ScrollLogicalPosition"],
       "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
       "eventNames": {
         "name": "EventMap",
@@ -39,7 +39,7 @@
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["delete", "set", "toObject"],
         "Document": ["createElement", "createElementNS", "querySelector", "querySelectorAll"],
-        "Element": ["querySelector", "querySelectorAll", "closest", "insertAdjacentHTML"],
+        "Element": ["querySelector", "querySelectorAll", "closest", "insertAdjacentHTML", "scrollIntoView"],
         "Event": ["inputElement?"],
         "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
@@ -195,6 +195,7 @@
       "TextMetrics": {"lean": "TextMetrics", "representation": "view", "semantics": "preserving", "reason": "Preserves the native TextMetrics value."}
     },
     "methodPolicies": {
+      "Element.scrollIntoView": {"forwardedOptionalParameters": ["arg"], "parameterRenames": {"arg": "options"}, "discardResult": true},
       "History.pushState": {"optionalParameters": ["url"], "hostTargets": ["browser.history.pushStateWithoutUrl", "browser.history.pushState"]},
       "History.replaceState": {"optionalParameters": ["url"], "hostTargets": ["browser.history.replaceStateWithoutUrl", "browser.history.replaceState"]},
       "History.go": {"optionalParameters": ["delta"], "hostTargets": ["browser.history.goWithoutDelta", "browser.history.go"]},
@@ -273,6 +274,7 @@
     "exceptions": {
       "browser.abortController.abort": {"reason": "Aborts with any JavaScript value as the reason, by default an AbortError DOMException.", "semantics": "preserving", "arguments": {"reason": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}}},
       "browser.window.getComputedStyle": {"reason": "Gives the style of the element, or of a pseudo-element such as ::before.", "semantics": "preserving", "arguments": {"pseudoElt": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.element.scrollIntoView": {"reason": "Takes the options object. The public function builds it from named arguments.", "semantics": "preserving", "arguments": {"options": {"type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}}},
       "browser.popStateEvent.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
       "browser.history.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
       "browser.location.assign": {"reason": "Selects the string URL arm and lets the browser perform navigation.", "semantics": "preserving", "arguments": {"url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
@@ -1397,6 +1399,8 @@
       "lean": {"public": ["Lean.Vir.Browser.HTMLElement", "Lean.Vir.Browser.HiddenState", "Lean.Vir.Browser.DOMStringMap"]},
       "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLFormElement", "HTMLImageElement", "HTMLVideoElement"]},
       "mappings": [
+        {"typescript": "HTMLElement.offsetHeight", "accessors": {"get": {"target": "browser.htmlElement.getOffsetHeight", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetHeight"}}},
+        {"typescript": "HTMLElement.offsetWidth", "accessors": {"get": {"target": "browser.htmlElement.getOffsetWidth", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetWidth"}}},
         {"typescript": "HTMLElement.offsetParent", "accessors": {"get": {"target": "browser.htmlElement.getOffsetParent", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetParent"}}},
         {"typescript": "HTMLOrSVGElement.tabIndex", "accessors": {"get": {"target": "browser.htmlOrSvgElement.getTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.getTabIndex"}, "set": {"target": "browser.htmlOrSvgElement.setTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.setTabIndex"}}},
         {"typescript": "HTMLDetailsElement.open", "accessors": {"get": {"target": "browser.htmlDetailsElement.getOpen", "lean": "Lean.Vir.Browser.HTMLDetailsElement.getOpen"}, "set": {"target": "browser.htmlDetailsElement.setOpen", "lean": "Lean.Vir.Browser.HTMLDetailsElement.setOpen"}}},
@@ -1760,6 +1764,7 @@
         {"typescript": "Element.removeAttribute", "targets": ["browser.element.removeAttribute"], "lean": ["Lean.Vir.Browser.Element.removeAttribute"]},
         {"typescript": "Element.getAttributeNames", "targets": ["browser.element.getAttributeNames"], "lean": ["Lean.Vir.Browser.Element.getAttributeNames"]},
         {"typescript": "Element.hasAttribute", "targets": ["browser.element.hasAttribute"], "lean": ["Lean.Vir.Browser.Element.hasAttribute"]},
+        {"typescript": "Element.scrollIntoView", "targets": ["browser.element.scrollIntoView"], "lean": ["Lean.Vir.Browser.Internal.scrollIntoView"]},
         {"typescript": "Element.insertAdjacentHTML", "targets": ["browser.element.insertAdjacentHTML"], "lean": ["Lean.Vir.Browser.Internal.insertAdjacentHTML"]},
         {"typescript": "Element.matches", "targets": ["browser.element.matches"], "lean": ["Lean.Vir.Browser.Element.matchesSelector"]},
         {"typescript": "Element.closest", "targets": ["browser.element.closest"], "lean": ["Lean.Vir.Browser.Internal.closest"]},

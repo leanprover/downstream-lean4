@@ -747,9 +747,12 @@ example (selection : Js.Any) (selectionSignal : AbortSignal)
   UI.React.useCommittedEffect
     (deps := ← deps#[selection])
     (signal := some selectionSignal)
-    (onSetupError := some onError)
     fun signal isCurrent => do
-      let promise ← fetchPage signal
+      let promise ←
+        try fetchPage signal
+        catch
+          | .js reason => Js.Promise.reject reason
+          | err => throw err
       let _ ← DomM.onSettled promise
         (fun reply => do if ← isCurrent then onReply reply)
         (fun err => do if ← isCurrent then onError err)
@@ -1156,6 +1159,7 @@ example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
   classes.toggle (← js#"done") (force := done)
 example (_el : Element) (_html : Js.String) (_text : String) : True := by
   fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
+  fail_if_success have _ := _el.scrollIntoView (block := .top)
   fail_if_success have _ := _el.insertAdjacentHTML .beforeend _text
   trivial
 

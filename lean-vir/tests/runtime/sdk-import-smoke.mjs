@@ -356,6 +356,7 @@ try {
   assert.equal(typeof bindings["react.node.errorBoundary"], "function");
   assert.equal(typeof bindings["react.useBoundarySignal"], "function");
   assert.equal(typeof reactHostBindings.useBoundarySignal, "function");
+  assert.equal(typeof reactHostBindings.useCommittedEffect, "function");
   lifecycle.dispose();
 } finally {
   await rm(tempDir, { recursive: true, force: true });

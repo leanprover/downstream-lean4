@@ -32,9 +32,9 @@ function memberAccess(object, member) {
     : `${object}[${JSON.stringify(member)}]`;
 }
 
-function parameterNames(operation) {
+function parameterNames(operation, args) {
   const used = new Set([RECEIVER]);
-  return operation.arguments.map((argument, index) => {
+  return args.map((argument, index) => {
     // Lean escapes keyword binders as «name»; JavaScript may not need to.
     const leanName = argument.name.replace(/^«(.*)»$/u, "$1");
     const name = isPlainIdentifier(leanName) && !used.has(leanName) ? leanName : `arg${index}`;
@@ -75,8 +75,9 @@ export function forwardIneligibility(operation) {
 }
 
 // The JavaScript argument expressions of a method forward, in call order.
-function methodArguments(operation, names) {
+function methodArguments(operation, names, call) {
   const policy = operation.typescript.signaturePolicy;
+  const omittedOptional = call.omittedOptionalParameters ?? policy.omittedOptionalParameters;
   const expressions = [];
   let next = 0;
   let omitted = null;
@@ -109,7 +110,7 @@ function methodArguments(operation, names) {
       continue;
     }
     if (policy.omittedRequiredParameters.includes(name) ||
-        (parameter.optional && policy.omittedOptionalParameters.includes(name))) {
+        (parameter.optional && omittedOptional.includes(name))) {
       omitted ??= name;
       continue;
     }
@@ -128,9 +129,8 @@ function memberName(operation) {
 
 // Renders a protocol operation's declared access. Constructors and statics
 // name the host global directly, exactly as hand-written providers did.
-function renderAccess(operation) {
+function renderAccess(operation, names) {
   const access = operation.access;
-  const names = parameterNames(operation);
   const params = `(${names.join(", ")})`;
   const [first, ...rest] = names;
   switch (access.kind) {
@@ -192,13 +192,14 @@ export function hasNativeGetterBrand(value, constructorName, getterName) {
 }
 `;
 
-// Returns the provider source text for an eligible operation.
-export function renderForward(operation) {
+// Render the primary target by default. It need not be the shortest call.
+export function renderForward(operation, call) {
   const reason = forwardIneligibility(operation);
   if (reason !== null) throw new Error(`${operation.id} is not a forward: ${reason}`);
-  if (operation.typescript.kind === "protocol") return renderAccess(operation);
+  call ??= hostCalls(operation).find(({ target }) => target === operation.host.target);
+  const names = parameterNames(operation, call.arguments);
+  if (operation.typescript.kind === "protocol") return renderAccess(operation, names);
   const member = memberName(operation);
-  const names = parameterNames(operation);
   const target = memberAccess(RECEIVER, member);
   const params = [RECEIVER, ...names].join(", ");
   if (operation.typescript.kind === "property") {
@@ -212,7 +213,8 @@ export function renderForward(operation) {
     }
     throw new Error(`${operation.id} has accessor ${operation.typescript.accessor}`);
   }
-  return `(${params}) => ${target}(${methodArguments(operation, names).join(", ")})`;
+  const invocation = `${target}(${methodArguments(operation, names, call).join(", ")})`;
+  return `(${params}) => ${operation.typescript.signaturePolicy.discardResult ? `{ ${invocation}; }` : invocation}`;
 }
 
 export function forwardOperations(operations) {
@@ -220,8 +222,8 @@ export function forwardOperations(operations) {
 }
 
 export function renderProviderForwards(providers, operations) {
-  const entries = forwardOperations(operations).flatMap(hostCalls)
-    .map((operation) => [operation.host.target, renderForward(operation)])
+  const entries = forwardOperations(operations).flatMap((operation) =>
+    hostCalls(operation).map((call) => [call.target, renderForward(operation, call)]))
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
   const seen = new Set();
   for (const [target] of entries) {

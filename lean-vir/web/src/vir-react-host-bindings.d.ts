@@ -13,3 +13,13 @@ export declare function createBrowserReactHostBindings(lifecycle: HostLifecycle)
 /** Current `AbortSignal` of the nearest enclosing `UI.React.errorBoundary`, or `null` outside one.
  * Survives Activity hide. Removal of an already hidden Activity aborts in the next microtask. */
 export declare function useBoundarySignal(): AbortSignal | null;
+
+/** VIR helper for a synchronous setup that starts abortable work.
+ * Check isCurrent() when publishing a result, including in deferred updates.
+ * The signal aborts on cleanup or parent cancellation. Pass useBoundarySignal()
+ * explicitly to link the task to a boundary. Setup errors propagate to React. */
+export declare function useCommittedEffect(
+  setup: (signal: AbortSignal, isCurrent: () => boolean) => void | undefined,
+  deps?: readonly unknown[],
+  parent?: AbortSignal | null,
+): void;

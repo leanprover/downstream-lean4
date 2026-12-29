@@ -263,14 +263,13 @@
       {
         "id": "react.hooks.use-committed-effect", "group": "hooks", "target": "react.useCommittedEffect",
         "lean": "Lean.Vir.React.Hooks.Native.useCommittedEffect", "marker": "vir_js", "visibility": "private",
-        "reason": "Track committed attempt identity in React.useInsertionEffect (ref-only) and run passive setup with a per-setup AbortSignal, escaping isCurrent predicate, optional external signal, and optional synchronous setup-error handler. Import `Vir.UI.React` and use `UI.React.useCommittedEffect`.",
+        "reason": "Track committed attempt identity in React.useInsertionEffect (ref-only) and run passive setup with a fresh AbortSignal, an escaping isCurrent predicate and an optional parent signal. Setup errors propagate to React after cleanup. Import `Vir.UI.React` and use `UI.React.useCommittedEffect`.",
         "upstreamRelation": { "kind": "vir-owned" }, "activeEffect": "register",
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
           { "name": "setup", "type": { "lean": "Lean.Vir.Js.Function2 Lean.Vir.Browser.AbortSignal Lean.Vir.Js.Any Unit", "representation": "js-resource" } },
           { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList", "representation": "js-resource" } },
-          { "name": "externalSignal", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Browser.AbortSignal", "representation": "js-resource" } },
-          { "name": "onSetupError", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)", "representation": "js-resource" } }
+          { "name": "externalSignal", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Browser.AbortSignal", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },

@@ -244,7 +244,7 @@ for (const entry of report.publicEntries) {
 // A function with optional parameters has a host target for each argument count.
 const targets = groups.flatMap((group) => group.bindings.map((binding) => {
   const operation = group.generatedOperations?.find((entry) =>
-    (entry.hostTargets ?? [entry.host.target]).includes(binding.target)) ?? null;
+    entry.host.target === binding.target || entry.calls?.some((call) => call.target === binding.target)) ?? null;
   const mapped = operation?.host.target ?? binding.target;
   return {
     ...binding,
@@ -927,11 +927,9 @@ function modalityText(argument) {
 
 // One line for each host call of a function with optional parameters.
 function hostCallTexts(operation) {
-  const targets = operation.hostTargets ?? [];
-  const required = operation.arguments.length - targets.length + 1;
-  return targets.map((target, count) => "host call: " + target + "(" + [
+  return (operation.calls ?? []).map((call) => "host call: " + call.target + "(" + [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
-    ...operation.arguments.slice(0, required + count),
+    ...call.arguments,
   ].map((argument) => argument.name).join(", ") + ")");
 }
 

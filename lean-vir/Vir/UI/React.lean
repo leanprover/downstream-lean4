@@ -85,14 +85,14 @@ Each setup invocation receives:
   attempt is replaced, unmounted, cleaned up, or aborted (StrictMode replays
   can never make an earlier setup current again).
 
-Ordinary synchronous exceptions thrown by `setup` invoke `onSetupError` (when
-provided) only while the attempt is still current and the runtime is healthy;
-fatal runtime retirement is never converted into a recoverable error. -/
+A synchronous setup failure releases partial resources and propagates to
+React. For a request that may throw before returning a promise, catch the JS
+value at the call and use `Js.Promise.reject` to route it through the same
+guarded settlement as other request failures. -/
 @[noinline] def useCommittedEffect
     (setup : Browser.AbortSignal → Browser.DomM Bool → Browser.DomM Unit)
     (deps : Option DependencyList := none)
-    (signal : Option Browser.AbortSignal := none)
-    (onSetupError : Option (Lean.Vir.Error → Browser.DomM Unit) := none) :
+    (signal : Option Browser.AbortSignal := none) :
     ReactM Unit := do
   let setupCb ← Js.Function.ofLean2Void fun attemptSignal checkCurrent =>
     (setup attemptSignal (Hooks.Native.committedAttemptIsCurrent checkCurrent)).toRuntime
@@ -100,11 +100,7 @@ fatal runtime retirement is never converted into a recoverable error. -/
   let signalArg ← match signal with
     | none => Js.UndefinedOr.undefined
     | some s => pure (.ofJs s)
-  let errorArg ← match onSetupError with
-    | none => Js.UndefinedOr.undefined
-    | some handler =>
-        pure (.ofJs (← Js.Function.ofLeanVoid fun err => (handler (.js err)).toRuntime))
-  Hooks.Native.useCommittedEffect setupCb depsArg signalArg errorArg
+  Hooks.Native.useCommittedEffect setupCb depsArg signalArg
 
 /-- Read the `Browser.AbortSignal` of the nearest enclosing
 `UI.React.errorBoundary`, or `none` when called outside a boundary. The signal

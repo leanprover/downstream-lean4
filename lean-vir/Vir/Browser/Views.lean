@@ -2263,6 +2263,45 @@ def «ReferrerPolicy».toString : «ReferrerPolicy» → _root_.String
 
 instance : _root_.ToString «ReferrerPolicy» := ⟨«ReferrerPolicy».toString⟩
 
+/-- TypeScript's `ScrollBehavior`: `"auto" | "instant" | "smooth"`. -/
+inductive «ScrollBehavior» where
+  /-- `"auto"` -/
+  | «auto»
+  /-- `"instant"` -/
+  | «instant»
+  /-- `"smooth"` -/
+  | «smooth»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «ScrollBehavior».toString : «ScrollBehavior» → _root_.String
+  | .«auto» => "auto"
+  | .«instant» => "instant"
+  | .«smooth» => "smooth"
+
+instance : _root_.ToString «ScrollBehavior» := ⟨«ScrollBehavior».toString⟩
+
+/-- TypeScript's `ScrollLogicalPosition`: `"center" | "end" | "nearest" | "start"`. -/
+inductive «ScrollLogicalPosition» where
+  /-- `"center"` -/
+  | «center»
+  /-- `"end"` -/
+  | «end»
+  /-- `"nearest"` -/
+  | «nearest»
+  /-- `"start"` -/
+  | «start»
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+
+/-- The string JavaScript uses for this value. -/
+def «ScrollLogicalPosition».toString : «ScrollLogicalPosition» → _root_.String
+  | .«center» => "center"
+  | .«end» => "end"
+  | .«nearest» => "nearest"
+  | .«start» => "start"
+
+instance : _root_.ToString «ScrollLogicalPosition» := ⟨«ScrollLogicalPosition».toString⟩
+
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/
 class HTMLTag (tag : _root_.String) (view : outParam Type)

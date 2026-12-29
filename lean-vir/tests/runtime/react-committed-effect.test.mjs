@@ -131,7 +131,7 @@ test("SSR renderToString runs no effects and acquires no lifecycle resources", (
   const bindings = createCommittedEffectHostBindings(lifecycle, React);
   let setups = 0;
   function Component() {
-    bindings["react.useCommittedEffect"](() => { setups++; }, [], undefined, undefined);
+    bindings["react.useCommittedEffect"](() => { setups++; }, [], undefined);
     return React.createElement("span", null, "ssr-ok");
   }
   const html = renderToString(React.createElement(Component));
@@ -160,7 +160,6 @@ test("replacement/unmount retires identity in insertion phase before new layout 
       },
       [selection],
       external.signal,
-      undefined,
     );
   });
   driver.commitAll();
@@ -198,7 +197,6 @@ test("StrictMode replay never makes an earlier setup current again", () => {
         attempts.push({ signal, predicate });
       },
       [selection],
-      undefined,
       undefined,
     );
   });
@@ -239,7 +237,6 @@ test("external signal pre-abort skips setup, mid-flight abort disposes resources
       () => { setups++; },
       ["k1"],
       abortedExternal.signal,
-      undefined,
     );
   });
   driver.commitAll();
@@ -252,7 +249,6 @@ test("external signal pre-abort skips setup, mid-flight abort disposes resources
     bindings["react.useCommittedEffect"](
       (signal, predicate) => { setups++; active = { signal, predicate }; },
       ["k1"],
-      undefined,
       undefined,
     );
   });
@@ -271,7 +267,6 @@ test("external signal pre-abort skips setup, mid-flight abort disposes resources
       },
       ["k1"],
       liveExternal.signal,
-      undefined,
     );
   });
   driver.commitAll();
@@ -310,7 +305,6 @@ test("external signal aborting synchronously inside setup without throwing clean
       },
       ["sync"],
       ext.signal,
-      undefined,
     );
   });
   driver.commitAll();
@@ -329,7 +323,7 @@ test("pre-aborted lifecycle.signal skips setup cleanly", () => {
 
   let setups = 0;
   driver.render(() => {
-    bindings["react.useCommittedEffect"](() => { setups++; }, ["k"], undefined, undefined);
+    bindings["react.useCommittedEffect"](() => { setups++; }, ["k"], undefined);
   });
   driver.commitAll();
   assert.equal(setups, 0);
@@ -349,7 +343,6 @@ test("deps === undefined re-runs every commit, while unchanged deps keep current
       (signal, pred) => runs.push({ signal, pred }),
       undefined,
       undefined,
-      undefined,
     );
   });
   driver.commitAll();
@@ -359,7 +352,6 @@ test("deps === undefined re-runs every commit, while unchanged deps keep current
   driver.render(() => {
     bindings["react.useCommittedEffect"](
       (signal, pred) => runs.push({ signal, pred }),
-      undefined,
       undefined,
       undefined,
     );
@@ -380,7 +372,6 @@ test("deps === undefined re-runs every commit, while unchanged deps keep current
       (signal, pred) => { count++; captured = { signal, pred }; },
       ["stable"],
       undefined,
-      undefined,
     );
   });
   driver2.commitAll();
@@ -390,7 +381,6 @@ test("deps === undefined re-runs every commit, while unchanged deps keep current
     bindings2["react.useCommittedEffect"](
       () => { count++; },
       ["stable"],
-      undefined,
       undefined,
     );
   });
@@ -425,7 +415,6 @@ test("both promise branches are guarded before Lean entry via per-setup signal",
       },
       ["req"],
       undefined,
-      undefined,
     );
   });
   driver.commitAll();
@@ -443,117 +432,78 @@ test("both promise branches are guarded before Lean entry via per-setup signal",
   lifecycle.dispose();
 });
 
-test("ordinary synchronous setup throws reach onSetupError only while current; cleanup errors and fatal retirement propagate", () => {
+test("a setup throw revokes delivery and releases partial work before propagating", () => {
   const driver = createHookDriver();
   const lifecycle = createHostLifecycle();
-  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
-
-  // 1. Ordinary throw while current: partial resources released, onSetupError called with exact error.
-  const ordinary = new Error("ordinary-setup-failure");
-  const reported = [];
-  let partialReleased = 0;
-  const setup1 = retireable((signal) => {
-    resourcesFor(signal).defer(() => { partialReleased++; });
-    throw ordinary;
-  });
-  const onErr1 = retireable((err) => reported.push(err));
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](setup1, ["c1"], undefined, onErr1);
-  });
-  driver.commitAll();
-  assert.equal(partialReleased, 1, "partial resources released before reporting setup error");
-  assert.deepEqual(reported, [ordinary]);
+  const useEffect = createCommittedEffectHostBindings(lifecycle, driver.react)["react.useCommittedEffect"];
+  const failure = new Error("setup");
+  const events = [];
+  driver.render(() => useEffect((signal, isCurrent) => {
+    signal.addEventListener("abort", () => events.push(["abort", isCurrent()]));
+    resourcesFor(signal).defer(() => events.push(["release", isCurrent()]));
+    throw failure;
+  }, []));
+  assert.throws(() => driver.commitAll(), error => error === failure);
+  assert.deepEqual(events, [["abort", false], ["release", false]]);
   assert.equal(lifecycle.debugResourceCounts().active, 0);
+  lifecycle.dispose();
+});
 
-  // 2. Ordinary throw after external signal aborts inside setup: not current -> onSetupError NOT called.
-  const ext = new AbortController();
-  const reported2 = [];
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](
-      () => {
-        ext.abort("cancelled-during-setup");
-        throw new Error("superseded-error");
-      },
-      ["c2"],
-      ext.signal,
-      (err) => reported2.push(err),
-    );
-  });
-  driver.commitAll();
-  assert.deepEqual(reported2, [], "stale setup error must not call onSetupError");
+test("a setup throw still propagates if the parent aborts during setup", () => {
+  const driver = createHookDriver();
+  const lifecycle = createHostLifecycle();
+  const parent = new AbortController();
+  const failure = new Error("after abort");
+  const useEffect = createCommittedEffectHostBindings(lifecycle, driver.react)["react.useCommittedEffect"];
+  let releases = 0;
+  driver.render(() => useEffect(signal => {
+    resourcesFor(signal).defer(() => { releases++; });
+    parent.abort();
+    throw failure;
+  }, [], parent.signal));
+  assert.throws(() => driver.commitAll(), error => error === failure);
+  assert.equal(releases, 1);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+  lifecycle.dispose();
+});
 
-  // 3. Cleanup aborting externalSignal during setup failure suppresses onSetupError.
-  const ext3 = new AbortController();
-  const reported3 = [];
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](
-      (signal) => {
-        resourcesFor(signal).defer(() => ext3.abort("aborted-in-cleanup"));
-        throw new Error("boom-before-cleanup-abort");
-      },
-      ["c2b"],
-      ext3.signal,
-      (err) => reported3.push(err),
-    );
-  });
-  driver.commitAll();
-  assert.deepEqual(reported3, [], "post-cleanup recheck must skip onSetupError");
+test("cleanup failure preserves the original setup exception first", () => {
+  const driver = createHookDriver();
+  const lifecycle = createHostLifecycle();
+  const useEffect = createCommittedEffectHostBindings(lifecycle, driver.react)["react.useCommittedEffect"];
+  const setupError = new Error("setup");
+  const cleanupError = new Error("cleanup");
+  driver.render(() => useEffect(signal => {
+    resourcesFor(signal).defer(() => { throw cleanupError; });
+    throw setupError;
+  }, []));
+  assert.throws(() => driver.commitAll(), error =>
+    error instanceof AggregateError && error.errors.length === 2 &&
+    error.errors[0] === setupError && error.errors[1] === cleanupError);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+  lifecycle.dispose();
+});
 
-  // 4. Cleanup error + onSetupError throw produces AggregateError preserving both.
-  const cleanupErr = new Error("cleanup-boom");
-  const handlerErr = new Error("handler-boom");
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](
-      (signal) => {
-        resourcesFor(signal).defer(() => { throw cleanupErr; });
-        throw new Error("setup-boom");
-      },
-      ["c2c"],
-      undefined,
-      () => { throw handlerErr; },
-    );
-  });
-  driver.commitInsertion();
-  assert.throws(
-    () => driver.commitPassive(),
-    (err) =>
-      err instanceof AggregateError &&
-      err.errors[0] === handlerErr &&
-      err.errors[1] === cleanupErr,
-  );
-
-  // 5. Ordinary throw without onSetupError rethrows exact error.
-  const uncaught = new Error("no-handler");
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](() => { throw uncaught; }, ["c3"], undefined, undefined);
-  });
-  driver.commitInsertion();
-  assert.throws(() => driver.commitPassive(), (err) => err === uncaught);
-
-  // 6. Fatal runtime retirement during setup NEVER calls onSetupError and propagates the error.
+test("runtime retirement preserves the original trap and passive cleanup is idempotent", () => {
+  const driver = createHookDriver();
+  const lifecycle = createHostLifecycle();
+  const useEffect = createCommittedEffectHostBindings(lifecycle, driver.react)["react.useCommittedEffect"];
   const fatal = new WebAssembly.RuntimeError("wasm trap");
-  const fatalReported = [];
-  const fatalSetup = retireable(() => {
-    fatalSetup.retire();
+  const setup = retireable(() => {
+    setup.retire();
     throw fatal;
   });
-  const fatalOnErr = retireable((err) => fatalReported.push(err));
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](fatalSetup, ["c4"], undefined, fatalOnErr);
-  });
-  driver.commitInsertion();
-  assert.throws(() => driver.commitPassive(), (err) => err === fatal);
-  assert.deepEqual(fatalReported, [], "fatal runtime retirement must never be turned into a recoverable error");
+  driver.render(() => useEffect(setup, [1]));
+  assert.throws(() => driver.commitAll(), error => error === fatal);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
 
-  // 7. Passive cleanup after runtime disposal stays safe and idempotent.
-  const liveSetup = retireable(() => {});
-  driver.render(() => {
-    bindings["react.useCommittedEffect"](liveSetup, ["c5"], undefined, undefined);
-  });
+  let releases = 0;
+  driver.render(() => useEffect(signal => {
+    resourcesFor(signal).defer(() => { releases++; });
+  }, [2]));
   driver.commitAll();
   lifecycle.dispose();
-  assert.doesNotThrow(() => {
-    driver.unmountInsertion();
-    driver.unmountPassive();
-  });
+  driver.unmountInsertion();
+  driver.unmountPassive();
+  assert.equal(releases, 1);
 });

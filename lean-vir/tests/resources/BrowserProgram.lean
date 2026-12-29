@@ -853,6 +853,19 @@ public def moreOptionalArguments (ctx : @& CanvasRenderingContext2D) (path : @& 
   discard <| window.getComputedStyle element
   discard <| window.getComputedStyle element (← js#"::before")
 
+/-- Scrolls an element into view in each way that a program can ask for. -/
+@[vir_export]
+public def scrollBindings (step : Float) (element : @& HTMLElement) : DomM Unit := do
+  if step == 0 then element.scrollIntoView
+  else if step == 1 then element.scrollIntoView (block := .nearest)
+  else if step == 2 then element.scrollIntoView (block := .end) (inline := .center) (behavior := .instant)
+
+@[vir_export]
+public def offsetHeight (element : @& HTMLElement) : DomM Float := element.getOffsetHeight
+
+@[vir_export]
+public def offsetWidth (element : @& HTMLElement) : DomM Float := element.getOffsetWidth
+
 /-- Narrows a union back to an arm, for a string, a gradient, a boolean and a literal. -/
 @[vir_export]
 public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do

@@ -25,6 +25,7 @@ import {
 import {
   createBrowserReactHostBindings,
   useBoundarySignal,
+  useCommittedEffect,
 } from "../../web/src/vir-react-host-bindings.js";
 
 // Minimal in-memory DOM so tests drive real React 19.2 (`createRoot`,
@@ -206,6 +207,7 @@ test("useBoundarySignal returns null outside a boundary and shares one signal ac
   function OutsideProbe() {
     outsideLean = bindings["react.useBoundarySignal"]();
     outsideJs = useBoundarySignal();
+    useCommittedEffect(() => assert.fail("SSR must skip setup"), [], outsideJs);
     return React.createElement("span", null, "outside");
   }
   assert.equal(renderToString(React.createElement(OutsideProbe)), "<span>outside</span>");
@@ -255,6 +257,117 @@ test("duplicate SDK bundle shares the same realm BoundarySignalContext symbol", 
     copy.getBoundarySignalContext(React),
     getBoundarySignalContext(React),
   );
+});
+
+test("native committed effects retire before replacement layout, even on a same-input remount", () => {
+  const parent = new AbortController();
+  const root = createRoot(domDoc.createElement("div"));
+  const attempts = [];
+  const layout = [];
+  function Child({ id }) {
+    useCommittedEffect((signal, isCurrent) => {
+      attempts.push({ signal, isCurrent });
+    }, [id], parent.signal);
+    return null;
+  }
+  function Observer({ previous }) {
+    React.useLayoutEffect(() => {
+      if (previous) layout.push([previous.isCurrent(), previous.signal.aborted]);
+    });
+    return null;
+  }
+  const render = (key, id) => flushSync(() => root.render(React.createElement(
+    React.StrictMode, null,
+    React.createElement(Child, { key, id }),
+    React.createElement(Observer, { previous: attempts.at(-1) }),
+  )));
+
+  render("a", 1);
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[0].signal.aborted, true);
+  assert.equal(attempts[0].isCurrent(), false);
+  assert.equal(attempts[1].isCurrent(), true);
+  render("a", 1);
+  assert.equal(attempts.length, 2);
+  render("a", 2);
+  assert.equal(attempts[1].signal.aborted, true);
+  render("b", 2);
+  assert.deepEqual(layout, [[true, false], [false, false], [false, false]]);
+  assert.equal(attempts.filter(a => a.isCurrent()).length, 1);
+  assert.equal(parent.signal.aborted, false);
+  parent.abort();
+  assert.ok(attempts.every(a => a.signal.aborted && !a.isCurrent()));
+  const count = attempts.length;
+  render("b", 3);
+  assert.equal(attempts.length, count, "skip setup under an aborted parent");
+  root.unmount();
+});
+
+test("only the live setup reports a rejected request across replay and parent changes", async () => {
+  const root = createRoot(domDoc.createElement("div"));
+  const parent = new AbortController();
+  const started = [], reported = [];
+  function Child({ source }) {
+    useCommittedEffect((signal, isCurrent) => {
+      started.push(signal);
+      Promise.reject(signal).catch(reason => {
+        if (isCurrent()) reported.push(reason);
+      });
+    }, [], source);
+    return null;
+  }
+  const render = source => flushSync(() => root.render(React.createElement(
+    React.StrictMode, null, React.createElement(Child, { source }),
+  )));
+  render(null);
+  await Promise.resolve();
+  assert.equal(started.length, 2);
+  assert.deepEqual(reported, [started[1]], "the replay supersedes the first rejection");
+  render(parent.signal);
+  render(null);
+  await Promise.resolve();
+  assert.equal(started.length, 4);
+  assert.equal(started[2].aborted, true);
+  assert.deepEqual(reported, [started[1], started[3]]);
+  root.unmount();
+});
+
+test("native committed effects without deps restart on each commit", () => {
+  const root = createRoot(domDoc.createElement("div"));
+  const signals = [];
+  function Child() {
+    useCommittedEffect(signal => { signals.push(signal); });
+    return null;
+  }
+  flushSync(() => root.render(React.createElement(Child)));
+  flushSync(() => root.render(React.createElement(Child)));
+  assert.deepEqual(signals.map(signal => signal.aborted), [true, false]);
+  root.unmount();
+  assert.equal(signals[1].aborted, true);
+});
+
+test("native setup failure releases its signal and reaches the enclosing React boundary", () => {
+  const lifecycle = createHostLifecycle();
+  const boundary = createErrorBoundaryHostBindings(lifecycle, React)["react.node.errorBoundary"];
+  const root = createRoot(domDoc.createElement("div"), { onCaughtError() {} });
+  const failure = Error("setup");
+  let attempt, caught;
+  function Child() {
+    useCommittedEffect((signal, isCurrent) => {
+      attempt = { signal, isCurrent };
+      throw failure;
+    }, []);
+    return null;
+  }
+  flushSync(() => root.render(boundary(React.createElement(Child), error => {
+    caught = error;
+    return null;
+  })));
+  assert.equal(caught, failure);
+  assert.equal(attempt.signal.aborted, true);
+  assert.equal(attempt.isCurrent(), false);
+  root.unmount();
+  lifecycle.dispose();
 });
 
 test("real React 19 StrictMode keeps boundary signal live across double-invoke and releases on real unmount", async () => {
@@ -336,12 +449,16 @@ test("real React 19 Suspense hide/reveal keeps boundary signal live without Abor
     return React.createElement("span", null, "ready");
   }
 
+  const tasks = [];
   let latestSignal = null;
   let fallbackCount = 0;
   let layoutMounts = 0;
   function BoundaryChild() {
     const signal = bindings["react.useBoundarySignal"]();
     latestSignal = signal;
+    useCommittedEffect((taskSignal, isCurrent) => {
+      tasks.push({ signal: taskSignal, isCurrent });
+    }, [], signal);
     React.useLayoutEffect(() => {
       layoutMounts++;
       const forget = resourcesFor(signal).defer(() => {});
@@ -400,7 +517,11 @@ test("real React 19 Suspense hide/reveal keeps boundary signal live without Abor
   gate = Promise.withResolvers();
   flushSync(() => root.render(React.createElement(App, { suspend: true })));
   await settlePassive();
+  assert.equal(tasks.length, 1, "Suspense reveal keeps the same passive setup");
+  assert.equal(tasks[0].isCurrent(), true);
   lifecycle.dispose();
+  assert.equal(tasks[0].signal.aborted, true);
+  assert.equal(tasks[0].isCurrent(), false);
   assert.equal(sigBeforeHide.aborted, true);
   assert.deepEqual(disposed, ["hidden-disposed"]);
 

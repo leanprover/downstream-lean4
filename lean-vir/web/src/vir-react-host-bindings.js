@@ -9,7 +9,7 @@ import { resourcesFor } from "./host/vir-active-host-bindings.js";
 import { createPortal } from "react-dom";
 import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-value-bindings.js";
 import * as ReactDOMClient from "./vir-react-dom-client.js";
-import { createCommittedEffectHostBindings } from "./react/vir-committed-effect.js";
+import { createCommittedEffectHostBindings, useCommittedEffectFor } from "./react/vir-committed-effect.js";
 import { createReactRootHostBindings } from "./react/vir-react-root.js";
 import {
   createErrorBoundaryHostBindings,
@@ -70,6 +70,10 @@ const REACT_BINDINGS = Object.freeze({
 
 export function useBoundarySignal() {
   return useBoundarySignalFor(React);
+}
+
+export function useCommittedEffect(setup, deps, parent = null) {
+  useCommittedEffectFor(React, setup, deps, parent);
 }
 
 export function createBrowserReactHostBindings(lifecycle) {
