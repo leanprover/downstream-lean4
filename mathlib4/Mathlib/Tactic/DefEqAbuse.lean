@@ -119,7 +119,7 @@ where
     | .compose a b => return combine (← go a) (← go b)
     | .nest _ m | .group m | .tagged _ m | .withContext _ m | .withNamingContext _ m
     | .ofOriginatingSyntax _ m => go m
-    | .ofLazy _ _ | .ofWidget _ _ | .ofGoal _ | .ofFormatWithInfos _ => return empty
+    | .ofLazy _ _ | .ofWidget _ _ | .ofGoal _ | .ofFormat _ | .ofFormatWithInfos _ => return empty
 
 /-- Convenience wrapper which accumulates the results of `visitM` across `arr`, attempting to
 produce `empty` and `combine` from `{}` and `(· ++ ·)` or `(· ∪ ·)`. -/
@@ -154,6 +154,7 @@ partial def withPPOptions (msg : MessageData) (modify : Options → Options) : M
     .trace td (withPPOptions header modify) (children.map (withPPOptions · modify))
   | .ofWidget w m => .ofWidget w (withPPOptions m modify)
   | other@(.ofLazy _ _)
+  | other@(.ofFormat _)
   | other@(.ofFormatWithInfos _)
   | other@(.ofGoal _) => other
 
