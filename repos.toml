@@ -120,6 +120,11 @@ source_url = "https://github.com/leanprover-community/repl"
 source_rev = "master"
 critical = false
 
+[riemann-hypothesis]
+source_url = "https://github.com/leanprover-community/riemann-hypothesis"
+source_rev = "main"
+critical = false
+
 [verso]
 source_url = "https://github.com/leanprover/verso"
 source_rev = "main"
