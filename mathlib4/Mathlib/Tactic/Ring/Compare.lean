@@ -228,7 +228,7 @@ def proveLE (g : MVarId) : MetaM Unit := do
   match ← evalLE ics ipo sα va vb with
   | .ok p => g.assign q(le_congr $pa $p $pb)
   | .error e =>
-    let g' ← mkFreshExprMVar (← (← ringCleanupRef.get) q($a ≤ $b))
+    let g' ← mkFreshExprMVar (← ringCleanup q($a ≤ $b))
     match e with
     | notComparable =>
       throwError "ring failed, ring expressions not equal up to an additive constant\n{g'.mvarId!}"
@@ -256,7 +256,7 @@ def proveLT (g : MVarId) : MetaM Unit := do
   match ← evalLT ics ipo sα va vb with
   | .ok p => g.assign q(lt_congr $pa $p $pb)
   | .error e =>
-    let g' ← mkFreshExprMVar (← (← ringCleanupRef.get) q($a < $b))
+    let g' ← mkFreshExprMVar (← ringCleanup q($a < $b))
     match e with
     | notComparable =>
       throwError "ring failed, ring expressions not equal up to an additive constant\n{g'.mvarId!}"

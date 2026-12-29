@@ -17,6 +17,9 @@ for entry in "$REAL_PREFIX"/bin/*; do
   [[ "$(basename "$entry")" == lean ]] || ln -sfn "$entry" "$FAKE_ROOT/bin/"
 done
 
+# Build workers (lean4#17644): one worker per parallel build step, each request in its own heap
+export LAKE_LEAN_WORKER="$(nproc)" LEAN_BUILD_WORKER_HEAPS=1 LEAN_BUILD_WORKERS_EXCLUSIVE=1
+
 # Run build
 LAKE_OVERRIDE_LEAN=true \
   LEAN="$BENCH_DIR/build/fake-root/bin/lean" \

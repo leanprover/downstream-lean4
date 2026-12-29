@@ -220,7 +220,7 @@ def isInLibraryRoot (rootPath : System.FilePath) (modName : Name) : IO Bool := d
 * `some false` if the `header` linter has already discovered that the current file
   is _not_ imported in the library root file.
 -/
-initialize inLibraryRootMutex : Std.Mutex (Option Bool) ← Std.Mutex.new none
+initialize inLibraryRootMutex : Std.Mutex (Option (Name × Bool)) ← Std.Mutex.new none
 
 /--
 The "header" style linter checks that a file starts with
@@ -395,15 +395,16 @@ def headerLinter (stx : Syntax) : CommandElabM Unit := do
         {.hint' m!"Type `m(odule docstring) + [tab]` to insert a template via snippet."}"
   let some rootPath := modPathToRootPath (← getFileName) mainModule | return
   let inLibraryRoot? ← inLibraryRootMutex.atomically do
-    match ← get with
-    | some d => return d
-    | none =>
-      let val ← isInLibraryRoot rootPath mainModule
-      -- We cache the answer to avoid recomputing it on every command. The fill runs under the mutex
-      -- so that concurrent (async) linter runs don't all miss the cache and each redundantly parse
-      -- the library root file; `mainModule` is fixed for the duration of the elaboration.
-      set (some val)
-      return val
+    if let some (mod, d) := (← get) then
+      if mod == mainModule then
+        return d
+    let val ← isInLibraryRoot rootPath mainModule
+    -- We cache the answer to avoid recomputing it on every command. The fill runs under the mutex
+    -- so that concurrent (async) linter runs don't all miss the cache and each redundantly parse
+    -- the library root file. The cache is keyed by the module, as one process may elaborate
+    -- several files.
+    set (some (mainModule, val))
+    return val
   -- The linter skips files not imported in their library root (e.g. `Mathlib.lean`), to avoid
   -- linting "scratch files". It is however active in the test files for the linter itself.
   unless inLibraryRoot? || headerTestFiles.contains mainModule do return

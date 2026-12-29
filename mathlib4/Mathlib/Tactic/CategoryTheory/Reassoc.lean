@@ -100,8 +100,8 @@ with additional handlers. Handlers take a proof of the equation.
 The default handler is `reassocExprHom` for morphism reassociation.
 This will be extended in `Tactic.CategoryTheory.IsoReassoc` for isomorphism reassociation.
 -/
-private initialize reassocImplRef : IO.Ref (Array (Expr → MetaM (Expr × Array MVarId))) ←
-  IO.mkRef #[reassocExprHom]
+private initialize reassocImplRef : InitRegistry (Expr → MetaM (Expr × Array MVarId)) ←
+  InitRegistry.new
 
 /--
 Registers a handler for `reassocExpr`. The handler takes a proof of an equation
@@ -109,8 +109,8 @@ and returns a proof of the reassociation lemma.
 Handlers are considered in order of registration.
 They are applied directly to the equation in the body of the forall.
 -/
-def registerReassocExpr (f : Expr → MetaM (Expr × Array MVarId)) : BaseIO Unit := do
-  reassocImplRef.modify (·.push f)
+def registerReassocExpr (f : Expr → MetaM (Expr × Array MVarId)) : IO Unit := do
+  reassocImplRef.add f
 
 /--
 Reassociates the morphisms in the type of `pf` using the registered handlers,
@@ -121,7 +121,7 @@ Returns the proof of the lemma along with instance metavariables that need synth
 def reassocExpr (pf : Expr) : MetaM (Expr × Array MVarId) := do
   forallTelescopeReducing (← inferType pf) fun xs _ => do
     let pf := mkAppN pf xs
-    let handlers ← reassocImplRef.get
+    let handlers := #[reassocExprHom] ++ (← reassocImplRef.get (← getEnv))
     let (pf, insts) ← handlers.firstM (fun h => h pf) <|> do
       throwError "`reassoc` can only be used on terms about equality of (iso)morphisms"
     return (← mkLambdaFVars xs pf, insts)
