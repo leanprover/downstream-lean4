@@ -60,7 +60,7 @@ def mkToRealNonnegProof? (e : Expr) : MetaM (Option Expr) :=
     return none
 
 -- Nonnegativity facts are tagged with every hypothesis their coercion occurs in, as in `natToInt`.
-initialize nnrealToRealTransform.add fun l => do
+initialize nnrealToRealTransform.set fun l => do
   let l : List TaggedProof ← l.mapM fun ⟨e, o⟩ => do
     let t ← whnfR (← instantiateMVars (← inferType e))
     if ← isNNRealProp t then return ⟨(← Rify.rifyProof e t).1, o⟩ else return ⟨e, o⟩

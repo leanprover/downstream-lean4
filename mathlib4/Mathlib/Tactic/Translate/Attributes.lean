@@ -21,15 +21,14 @@ namespace Mathlib.Tactic
 open Lean
 
 /-- Attributes that generate new declarations when applied. -/
-initialize generatingAttrs :
-    InitRegistry (Name × (Name → Syntax → AttributeKind → AttrM (Array Name))) ←
-  InitRegistry.new
+initialize generatingAttrs : IO.Ref (NameMap (Name → Syntax → AttributeKind → AttrM (Array Name))) ←
+  IO.mkRef {}
 
 /-- For an attribute that generates new declarations,
 register the implementation that returns the generated declarations.
 This will be used by translation attributes for translating between generated declarations. -/
 def registerGeneratingAttr (attr : Name)
-    (impl : Name → Syntax → AttributeKind → AttrM (Array Name)) : IO Unit :=
-  generatingAttrs.add (attr, impl)
+    (impl : Name → Syntax → AttributeKind → AttrM (Array Name)) : BaseIO Unit :=
+  generatingAttrs.modify (·.insert attr impl)
 
 end Mathlib.Tactic

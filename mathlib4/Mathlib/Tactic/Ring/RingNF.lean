@@ -117,7 +117,7 @@ def cleanup (cfg : RingNF.Config) (r : Simp.Result) : MetaM Simp.Result := do
       r.mkEqTrans (← Simp.main r.expr ctx (methods := Lean.Meta.Simp.mkDefaultMethodsCore {})).1
 
 /-- Overrides the default error message in `ring1` to use a prettified version of the goal. -/
-initialize ringCleanupRef.add fun e => do
+initialize ringCleanupRef.set fun e => do
   return (← cleanup {} { expr := e }).expr
 
 open Elab.Tactic Parser.Tactic

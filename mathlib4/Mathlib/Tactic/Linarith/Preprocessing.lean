@@ -370,8 +370,8 @@ def removeNe : GlobalBranchingPreprocessor where
 end removeNe
 
 /-- Definition overridden in `Mathlib.Tactic.Linarith.NNRealPreprocessor`. -/
-initialize nnrealToRealTransform : InitRegistry (List TaggedProof → MetaM (List TaggedProof)) ←
-  InitRegistry.new
+initialize nnrealToRealTransform : IO.Ref (List TaggedProof → MetaM (List TaggedProof)) ←
+  IO.mkRef pure
 
 /--
 If `h` is an equality or inequality between NNReals, `nnrealToReal` lifts this inequality to the
@@ -380,10 +380,7 @@ nonnegativity facts many times, it is a global preprocessor. This preprocessor d
 `Mathlib.Tactic.Linarith.NNRealPreprocessor` is imported. -/
 def nnrealToReal : GlobalPreprocessor where
   description := "move nnreals to reals"
-  transform l := do
-    match (← nnrealToRealTransform.get (← getEnv)).back? with
-    | some f => f l
-    | none => pure l
+  transform l := do (← nnrealToRealTransform.get) l
 
 /--
 The default list of preprocessors, in the order they should typically run.

@@ -413,7 +413,7 @@ where
       let ⟨a, va, pa⟩ ← Common.eval rcℕ (ringCompute sAlg cR cA) cA.toCache e₁
       let ⟨b, vb, pb⟩ ← Common.eval rcℕ (ringCompute sAlg cR cA) cA.toCache e₂
       unless va.eq rcℕ (ringCompute sAlg cR cA) vb do
-        let g ← mkFreshExprMVar (← Ring.ringCleanup q($a = $b))
+        let g ← mkFreshExprMVar (← (← Ring.ringCleanupRef.get) q($a = $b))
         throwError "algebra failed, algebra expressions not equal\n{g.mvarId!}"
       have : $a =Q $b := ⟨⟩
       return q($pb ▸ $pa)
