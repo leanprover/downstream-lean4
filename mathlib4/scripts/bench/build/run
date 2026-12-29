@@ -18,8 +18,7 @@ for entry in "$REAL_PREFIX"/bin/*; do
 done
 
 # Build workers (lean4#17644): one worker per CPU, each of which serves one module at a time
-# Temporarily off, to bench the same toolchain without workers:
-# export LAKE_LEAN_WORKER="$(nproc)"
+export LAKE_LEAN_WORKER="$(nproc)"
 
 # Total memory of the build, sampled while it runs
 SAMPLER_STOP="$(mktemp -u)"
