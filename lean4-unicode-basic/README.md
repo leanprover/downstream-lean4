@@ -5,6 +5,7 @@ Basic Unicode support for Lean 4.
 Unicode properties that are currently supported by `UnicodeBasic` include:
 
 * `Alphabetic`
+* `ASCII_Hex_Digit`
 * `Bidi_Class`
 * `Bidi_Control`
 * `Bidi_Mirrored`
@@ -12,30 +13,53 @@ Unicode properties that are currently supported by `UnicodeBasic` include:
 * `Case_Folding`
 * `Case_Ignorable`
 * `Cased`
+* `Dash`
 * `Decomposition_Mapping`
 * `Decomposition_Type`
 * `Default_Ignorable_Code_Point`
+* `Deprecated`
+* `Diacritic`
+* `Extender`
 * `General_Category`
+* `Grapheme_Base`
+* `Grapheme_Extend`
 * `Hex_Digit`
+* `Hyphen`
 * `ID_Compat_Math_Continue`
 * `ID_Compat_Math_Start`
 * `ID_Continue`
 * `ID_Start`
+* `Ideographic`
+* `IDS_Binary_Operator`
+* `IDS_Trinary_Operator`
+* `IDS_Unary_Operator`
+* `Join_Control`
+* `Logical_Order_Exception`
 * `Lowercase`
 * `Math`
+* `Modifier_Combining_Mark`
 * `Name`
 * `Noncharacter_Code_Point`
 * `Numeric_Type`
 * `Numeric_Value`
 * `Pattern_Syntax`
 * `Pattern_White_Space`
+* `Prepended_Concatenation_Mark`
+* `Quotation_Mark`
+* `Radical`
+* `Regional_Indicator`
 * `Script`
 * `Script_Extensions`
+* `Sentence_Terminal`
 * `Simple_Case_Folding`
 * `Simple_Lowercase_Mapping`
 * `Simple_Titlecase_Mapping`
 * `Simple_Uppercase_Mapping`
+* `Soft_Dotted`
+* `Terminal_Punctuation`
+* `Unified_Ideograph`
 * `Uppercase`
+* `Variation_Selector`
 * `White_Space`
 * `XID_Continue`
 * `XID_Start`
@@ -80,6 +104,16 @@ Then add `import UnicodeBasic` at the top of any Lean file where you plan to use
 The main entry point is the root file `UnicodeBasic`. This file contains a description of the main API as well as all primary library functions. The file `UnicodeBasic.Types` contains all the primary data types used in the library.
 
 The remaining files are implementation details. Some of these may be of interest for developers. For example `UnicodeBasic.CharacterDatabase` defines a stream type for parsing files from the [Unicode Character Database](https://www.unicode.org/Public/UCD/latest/ucd/).
+
+## Lookup tool
+
+The `util` package has a command line tool that shows the properties of characters, which is handy for checking what the library returns:
+
+```sh
+cd util && lake exe lookup é U+1F600 A..Z
+```
+
+Arguments can be code points (`U+00E9`, `0xE9` or `233`), ranges (`U+0041..U+005A` or `A..Z`) or text. Use `--all` to show every property, `--short` for one line per character, `--json` for one JSON object per line, and `--name` to search character names, as in `lake exe lookup --name greek small alpha`. Run `lake exe lookup --help` for all options.
 
 ## Documentation
 
