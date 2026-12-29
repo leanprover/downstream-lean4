@@ -375,7 +375,7 @@ on the fractional ideals of a fraction ring `K` of `R`, by extension of fraction
 This is available as an instance scoped to the `Pointwise` namespace. -/
 @[instance_reducible]
 protected def pointwiseMulSemiringAction : MulSemiringAction G (FractionalIdeal R⁰ K) where
-  smul g I := I.extended K (nonZeroDivisors_le_comap_toRingHom g)
+  sMul g I := I.extended K (nonZeroDivisors_le_comap_toRingHom g)
   smul_one _ := extended_one _ _
   one_smul I := (extended_congr K _ I _ (RingHom.ext <| one_smul G)).trans (extended_id K I)
   smul_mul _ _ _ := extended_mul _ _ _ _
