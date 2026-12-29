@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.math.mcgill.ca/darmon/pub/Articles/Expository/05.DDT/paper.pdf",
+    "sha256": "254f6e29957f95219eff046c29478f5ee584615bee12c8aa8357f499c8cbe8b3",
+    "citation": {
+      "id": "darmon-diamond-taylor1995",
+      "type": "article-journal"
+    }
+  }
+}

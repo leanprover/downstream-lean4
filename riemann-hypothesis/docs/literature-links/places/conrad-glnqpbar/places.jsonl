@@ -1,0 +1,1 @@
+{"subject": [{"title": "Theorem 1", "location": {"page": 1, "quote": {"exact": "For each compact subgroup K of GLn"}}}], "object": [], "extensions": {"org.leanprover-community.riemann-hypothesis.cite": {"transcription": "Theorem 1. For each compact subgroup K of GL_n(\\overline{Q}_p), there is a finite extension F/Q_p such that K \\subset GL_n(F)."}}}

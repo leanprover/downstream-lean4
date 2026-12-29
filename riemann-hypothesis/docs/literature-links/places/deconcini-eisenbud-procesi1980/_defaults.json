@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0056/LOG_0016.pdf",
+    "sha256": "6ecd9711f988cc67ccbbe68a0c81c69727d98f5551825854cce91abcdf14f749",
+    "citation": {
+      "id": "deconcini-eisenbud-procesi1980",
+      "type": "article-journal"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.numdam.org/article/SB_1962-1964__8__201_0.pdf",
+    "sha256": "b0a531469f376c1a56a7816f0fa579cd301c4162fb1c1aa8909c886e303c722d",
+    "citation": {
+      "id": "godement1964",
+      "type": "chapter"
+    }
+  }
+}

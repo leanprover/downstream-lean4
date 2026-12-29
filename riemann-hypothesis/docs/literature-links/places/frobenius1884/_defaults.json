@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN243919689_0097/LOG_0007.pdf",
+    "sha256": "162ecef82193b43542b043249a8b05a0d49a5e1393c930fcf6cfa2cc8be61bcf",
+    "citation": {
+      "id": "frobenius1884",
+      "type": "article-journal"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1003.2451v2",
+    "sha256": "0ac9fe8c8145e3d58f2cec19d3d026c1c77d8a05530225135bedffb04fcdd877",
+    "citation": {
+      "id": "scholze2013",
+      "type": "article-journal"
+    }
+  }
+}

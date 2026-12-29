@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN235181684_0296/LOG_0038.pdf",
+    "sha256": "f00ed8cc0177e85c4864336dd858d6d6fb1bfc44c7d6e7821733563c15498468",
+    "citation": {
+      "id": "banaszczyk1993",
+      "type": "article-journal"
+    }
+  }
+}

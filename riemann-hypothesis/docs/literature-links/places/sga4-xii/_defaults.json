@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.normalesup.org/~forgogozo/SGA4/12/12.pdf",
+    "sha256": "4a77ca1fd46f294ff511907f27c6728833718f8305b64b0861c4fdb41dcf6f4d",
+    "citation": {
+      "id": "sga4-xii",
+      "type": "chapter"
+    }
+  }
+}

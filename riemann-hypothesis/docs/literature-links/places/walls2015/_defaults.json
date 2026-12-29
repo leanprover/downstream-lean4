@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1501.01565v1",
+    "sha256": "16f477c36a9f12f2c903c9b774687df8ea680d0b252270779feb3e902f5f7005",
+    "citation": {
+      "id": "walls2015",
+      "type": "article"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://mathweb.tifr.res.in/Documents/Publications/Lectures/tifr23.pdf",
+    "sha256": "97db8ec4f8477bea009f9264d17dfd4b76e9d6bd529c31316df4a07499f88643",
+    "citation": {
+      "id": "siegel1961",
+      "type": "book"
+    }
+  }
+}

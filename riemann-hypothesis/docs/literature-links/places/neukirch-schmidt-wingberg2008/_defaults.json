@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.mathi.uni-heidelberg.de/~schmidt/NSW2e/NSW2.3.pdf",
+    "sha256": "abbb7cdefc9ecb3350286c3cba36fe36a90c103257ff8f64173e09a50afdcb91",
+    "citation": {
+      "id": "neukirch-schmidt-wingberg2008",
+      "type": "book"
+    }
+  }
+}

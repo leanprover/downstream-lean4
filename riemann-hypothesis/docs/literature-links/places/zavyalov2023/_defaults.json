@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2301.03821v3",
+    "sha256": "b157f562e87cbd9d7b4b1c0896defae7a4f08e01a758061b05760882e83c2a8a",
+    "citation": {
+      "id": "zavyalov2023",
+      "type": "article"
+    }
+  }
+}

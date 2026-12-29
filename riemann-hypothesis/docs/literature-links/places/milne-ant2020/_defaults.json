@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.jmilne.org/math/CourseNotes/ANT.pdf",
+    "sha256": "24b83c789a89f25aebffb3cbe4ae5ca29edd0075acc072de093d140770630847",
+    "citation": {
+      "id": "milne-ant2020",
+      "type": "document"
+    }
+  }
+}

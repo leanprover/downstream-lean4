@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.math.ru.nl/~bmoonen/BookAV/Isogs.pdf",
+    "sha256": "e28877734a7f0e3f4a2851d89bf63b3a3cc3ee54fe305a4d7accf73f24add0f1",
+    "citation": {
+      "id": "edixhoven-vandergeer-moonen",
+      "type": "manuscript"
+    }
+  }
+}

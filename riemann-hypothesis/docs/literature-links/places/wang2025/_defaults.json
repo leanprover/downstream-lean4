@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2311.14234v1",
+    "sha256": "084b02b522f4f4d520a84e41ef8fce6c22df46265c952d5c29666dcfd0e4bf3f",
+    "citation": {
+      "id": "wang2025",
+      "type": "article-journal"
+    }
+  }
+}

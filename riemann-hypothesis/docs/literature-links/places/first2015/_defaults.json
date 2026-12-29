@@ -1,0 +1,12 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1408.0522v4",
+    "version": "v4",
+    "sha256": "7488c8ef3f4d03d5961f87ca1d5e7a7debe511fe14975025e76ec29157f5da8b",
+    "citation": {
+      "id": "first2015",
+      "type": "article-journal"
+    }
+  }
+}

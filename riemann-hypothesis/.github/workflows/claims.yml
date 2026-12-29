@@ -1,0 +1,72 @@
+name: Coordinate task claims
+
+# Reconciles open `Claim T0001` issues against the curated task list in `tasks/tasks.tsv`.
+# Preserves existing valid grants first, resolves new claims in issue-number order, prevents
+# overlapping file scopes from being granted simultaneously, closes claims whose task
+# tasks.tsv marks done, and expires granted claims that have no linked open or landed pull
+# request and no activity for 48 hours.
+#
+# Nothing from any pull request or issue body is executed: the workflow always checks out
+# trusted `main` and reads issue metadata from GitHub's GraphQL API.
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened]
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'tasks/**'
+      - 'scripts/tasks.py'
+      - 'scripts/claim-grants.py'
+      - 'scripts/claims-graphql.py'
+      - '.github/workflows/claims.yml'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log planned changes without mutating any issues
+        type: boolean
+        default: false
+      stale_hours:
+        description: Hours without a linked open PR or activity before expiring a grant (0 disables)
+        type: number
+        default: 48
+
+permissions: {}
+
+concurrency:
+  group: task-claim-ledger
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    if: ${{ github.repository == 'leanprover-community/riemann-hypothesis' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out trusted main task registry and scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            tasks
+            scripts
+      - name: Reconcile all open task claims
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          STALE_HOURS: ${{ inputs.stale_hours }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ -n "$STALE_HOURS" ]; then
+            args+=(--stale-hours "$STALE_HOURS")
+          fi
+          python3 scripts/claim-grants.py "${args[@]}"

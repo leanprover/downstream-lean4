@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/math/9708215",
+    "sha256": "2210bf68a09749dc44f2e1b9e1c160c09d867ab2dcc89e2e0acad18005e2f662",
+    "citation": {
+      "id": "bluher1998",
+      "type": "paper-conference"
+    }
+  }
+}

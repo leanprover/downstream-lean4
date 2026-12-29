@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://swc-math.github.io/notes/files/99RubinES.pdf",
+    "sha256": "de47655dc35066fd01f2e76a37076ad03dee62e816130586c7674e520be73d50",
+    "citation": {
+      "id": "rubin1999",
+      "type": "document"
+    }
+  }
+}

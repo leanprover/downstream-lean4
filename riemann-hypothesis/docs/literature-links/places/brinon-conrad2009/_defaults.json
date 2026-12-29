@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://math.stanford.edu/~conrad/papers/notes.pdf",
+    "sha256": "f27d508bc64b3c9e2e9de5041429b2cb6a909b2cd72ff8096c20493f27b5a187",
+    "citation": {
+      "id": "brinon-conrad2009",
+      "type": "document"
+    }
+  }
+}

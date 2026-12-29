@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/0901.0827v5",
+    "sha256": "30325e113dcd5d9d6153cb257e1dfca8f44df19ce8d0c3019df63563ac1e0a3c",
+    "citation": {
+      "id": "etingof-et-al2011",
+      "type": "article"
+    }
+  }
+}

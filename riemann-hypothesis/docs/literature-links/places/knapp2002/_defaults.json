@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.math.stonybrook.edu/~aknapp/download/Beyond2-clickable.pdf",
+    "sha256": "bd7e983a2389349ba5b5e95fdd8b46789b8bc26f9602b3efa20e9c0f80762332",
+    "citation": {
+      "id": "knapp2002",
+      "type": "book"
+    }
+  }
+}

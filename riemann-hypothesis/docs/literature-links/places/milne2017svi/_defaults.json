@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.jmilne.org/math/xnotes/svi.pdf",
+    "sha256": "f637e61735ff9cf9730c43d978d8f05185685a37d5e1920fc3347061c83d7c7e",
+    "citation": {
+      "id": "milne2017svi",
+      "type": "document"
+    }
+  }
+}

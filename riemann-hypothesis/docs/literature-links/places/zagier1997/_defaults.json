@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://people.mpim-bonn.mpg.de/zagier/files/doi/10.2307/2975232/fulltext.pdf",
+    "sha256": "a2cdbbcc38b9f21cd68903bcd0262be2c211677cbda7ae903b9e124bd0d12561",
+    "citation": {
+      "id": "zagier1997",
+      "type": "article-journal"
+    }
+  }
+}

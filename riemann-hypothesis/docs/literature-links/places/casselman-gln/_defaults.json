@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://personal.math.ubc.ca/~cass/research/pdf/GLN.pdf",
+    "sha256": "223675dc11a09a341836ed28d09a664d0abc85c7c72de1a819e6e948430ee474",
+    "citation": {
+      "id": "casselman-gln",
+      "type": "document"
+    }
+  }
+}

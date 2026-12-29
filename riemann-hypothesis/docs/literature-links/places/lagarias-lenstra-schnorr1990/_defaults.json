@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://scholarlypublications.universiteitleiden.nl/download/1887/3832/1?col=81522199340002711",
+    "sha256": "67e91cfa5a712e2d723fa6cfd5e4736b34197b5a282ebcb8c452aaae9bfd73c0",
+    "citation": {
+      "id": "lagarias-lenstra-schnorr1990",
+      "type": "article-journal"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://web.archive.org/web/20210717054830id_/https://projecteuclid.org/journals/illinois-journal-of-mathematics/volume-27/issue-3/Tensor-induction-of-generalized-characters-and-permutation-characters/10.1215/ijm/1256046375.pdf",
+    "sha256": "6132dbda06bf50953c7ddbcc2c9de5aa0c941e4127db79412d50eef35a356671",
+    "citation": {
+      "id": "gluck-isaacs1983",
+      "type": "article-journal"
+    }
+  }
+}

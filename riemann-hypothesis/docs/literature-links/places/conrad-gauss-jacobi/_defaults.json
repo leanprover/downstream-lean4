@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://kconrad.math.uconn.edu/blurbs/gradnumthy/Gauss-Jacobi-sums.pdf",
+    "sha256": "546796c67f82b251c416dcfd10a20602e77efe3c63f0df8749d1e22831d163b7",
+    "citation": {
+      "id": "conrad-gauss-jacobi",
+      "type": "document"
+    }
+  }
+}

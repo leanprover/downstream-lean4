@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.math.ias.edu/~bhatt/teaching/mat549f22/lectures.pdf",
+    "sha256": "a9f526ced2fc5e08e849a77ad2818689b4254129698695c9cbfbab95927cca6a",
+    "citation": {
+      "id": "bhatt2022",
+      "type": "document"
+    }
+  }
+}

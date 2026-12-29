@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://assets.cambridge.org/97805218/46158/excerpt/9780521846158_excerpt.pdf",
+    "sha256": "9d0d6c56a21ec5ce2e1cbd3ff1be140aafe40f6d23cf9acb8c90fac15b3b6386",
+    "citation": {
+      "id": "bombieri-gubler2006",
+      "type": "book"
+    }
+  }
+}

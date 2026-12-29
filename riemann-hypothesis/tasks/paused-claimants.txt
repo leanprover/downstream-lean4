@@ -1,0 +1,3 @@
+# GitHub logins whose NEW claims receive no grant.
+# Existing grants are kept so open pull requests can be finished or fixed.
+# Add one GitHub login per line; '#' starts a comment. Remove a line to resume normal grants.

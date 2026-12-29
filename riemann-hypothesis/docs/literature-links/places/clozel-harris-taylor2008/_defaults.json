@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.numdam.org/item/10.1007/s10240-008-0016-1.pdf",
+    "sha256": "9d3b7079440d8cd3167812bb11c25ae4b51ada973b2e98f0928624254a60156c",
+    "citation": {
+      "id": "clozel-harris-taylor2008",
+      "type": "article-journal"
+    }
+  }
+}

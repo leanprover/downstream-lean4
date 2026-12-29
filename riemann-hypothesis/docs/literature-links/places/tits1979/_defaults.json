@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://web.archive.org/web/20061011070408id_/http://www.ams.org:80/online_bks/pspum331/pspum331-ptI-2.pdf",
+    "sha256": "d017e62ce332162c9d791c196233dc462bc50ca938d3d3bcb5a00dc273855357",
+    "citation": {
+      "id": "tits1979",
+      "type": "chapter"
+    }
+  }
+}

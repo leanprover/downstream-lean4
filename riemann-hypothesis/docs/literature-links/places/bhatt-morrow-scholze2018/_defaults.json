@@ -1,0 +1,12 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1602.03148v3",
+    "version": "v3",
+    "sha256": "285f7d2088607688365ca92222dcf44c0acd6c4788dd872fe6a6191b9c4e072a",
+    "citation": {
+      "id": "bhatt-morrow-scholze2018",
+      "type": "article-journal"
+    }
+  }
+}

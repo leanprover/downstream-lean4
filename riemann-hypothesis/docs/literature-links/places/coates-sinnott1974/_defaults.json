@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0024/LOG_0014.pdf",
+    "sha256": "a86d4bc65d11bb7c996f0b127d75da72a0c6cf0d03ac4000590dd3793a0c0a1f",
+    "citation": {
+      "id": "coates-sinnott1974",
+      "type": "article-journal"
+    }
+  }
+}

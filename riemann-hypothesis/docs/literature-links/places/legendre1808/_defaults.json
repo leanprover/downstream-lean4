@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://archive.org/download/bub_gb_BwcxjGuIohMC/bub_gb_BwcxjGuIohMC.pdf",
+    "sha256": "c115280fe6120064e7ef57fef99bf566465d244eb75ac9ddb1cd82341029802d",
+    "citation": {
+      "id": "legendre1808",
+      "type": "book"
+    }
+  }
+}

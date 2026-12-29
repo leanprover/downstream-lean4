@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://faculty.fordham.edu/poor/files/Semihull00.pdf",
+    "sha256": "41fed8a264ea53ea45d2eaf1b89be0e436df21b814a9655f4ee1ccf753598345",
+    "citation": {
+      "id": "poor-yuen2000",
+      "type": "article-journal"
+    }
+  }
+}

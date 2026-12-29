@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://people.brandeis.edu/~jbellaic/BKHawaii5.pdf",
+    "sha256": "d861688d3f110bf0ea8ee5d48eadcf37f94cae2a200937287f8efbc6c8f2dba6",
+    "citation": {
+      "id": "bellaiche2009",
+      "type": "document"
+    }
+  }
+}

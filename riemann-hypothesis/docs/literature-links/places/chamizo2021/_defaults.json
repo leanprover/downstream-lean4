@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2107.07245v2",
+    "sha256": "90be9689db52f196a90f7903c1e09333c122e619d9afb7ca2c7f12585d8832bd",
+    "citation": {
+      "id": "chamizo2021",
+      "type": "article"
+    }
+  }
+}

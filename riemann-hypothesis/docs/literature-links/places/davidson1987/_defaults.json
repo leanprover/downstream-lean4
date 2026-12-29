@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://msp.org/pjm/1987/129-1/pjm-v129-n1-p02-s.pdf",
+    "sha256": "e214e5821a5a00b649e3973c0c74d82580d396ee9f222574bd694cf3c55b9d7e",
+    "citation": {
+      "id": "davidson1987",
+      "type": "article-journal"
+    }
+  }
+}

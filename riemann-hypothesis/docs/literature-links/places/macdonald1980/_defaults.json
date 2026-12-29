@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0056/LOG_0010.pdf",
+    "sha256": "2bad5627196d0119f1e1845e0a6b0565667dc8554ab8c3f99616da1ecd038c86",
+    "citation": {
+      "id": "macdonald1980",
+      "type": "article-journal"
+    }
+  }
+}

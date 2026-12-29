@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "html",
+    "uri": "https://dlmf.nist.gov/23.10",
+    "sha256": "fc0415443ae2ce062b649fe72f32155b159334e27ad591ef605df59b66af8b90",
+    "citation": {
+      "id": "dlmf",
+      "type": "document"
+    }
+  }
+}

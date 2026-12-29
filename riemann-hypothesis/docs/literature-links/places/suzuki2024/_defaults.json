@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2411.07436v3",
+    "sha256": "ccd4d8f2909e05a97ce0c110d47aa09abe49bcb2909389f786159c7af0f3fd8a",
+    "citation": {
+      "id": "suzuki2024",
+      "type": "article"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.math.leidenuniv.nl/~hwl/papers/cheb.pdf",
+    "sha256": "920f01429bd7220f25a1d57705a593b7c3d41f17eaa17a76f77ee0b93c2cbc84",
+    "citation": {
+      "id": "stevenhagen-lenstra1996",
+      "type": "article-journal"
+    }
+  }
+}

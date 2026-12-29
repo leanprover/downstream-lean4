@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1311.5454",
+    "sha256": "4f7906f1f5a519985a701a0c3a1c8fb693dc87e65b3e7a99bbd935268d7a800d",
+    "citation": {
+      "id": "blake2014",
+      "type": "article-journal"
+    }
+  }
+}

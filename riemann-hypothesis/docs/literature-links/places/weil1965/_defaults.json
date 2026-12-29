@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://web.archive.org/web/20240917145547id_/https://projecteuclid.org/journalArticle/Download?urlId=10.1007%2FBF02391774&isResultClick=False",
+    "sha256": "7032fe6053fbd7236c4b2aeb933b5d7f744925b83d5904b92b518e3f68cc0476",
+    "citation": {
+      "id": "weil1965",
+      "type": "article-journal"
+    }
+  }
+}

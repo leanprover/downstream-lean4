@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2403.05656v2",
+    "sha256": "534352b5bc1dd0783eb216a5b2361731b4e0bb4e655ccbfcccfb356df8bab5ff",
+    "citation": {
+      "id": "krasula2024",
+      "type": "article"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0001/LOG_0036.pdf",
+    "sha256": "144ae79bcb2bb18d6b7a01d5618d974edcb16d926617dde9599ad840bee04040",
+    "citation": {
+      "id": "mumford1966",
+      "type": "article-journal"
+    }
+  }
+}

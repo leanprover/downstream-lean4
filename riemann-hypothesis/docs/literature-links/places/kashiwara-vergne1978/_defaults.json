@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0044/LOG_0008.pdf",
+    "sha256": "094721bc42af6b317ae97798ee147e8f7edc3a832a8f77698de1ff6974d3e469",
+    "citation": {
+      "id": "kashiwara-vergne1978",
+      "type": "article-journal"
+    }
+  }
+}

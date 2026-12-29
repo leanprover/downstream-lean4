@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.jmilne.org/math/CourseNotes/CM.pdf",
+    "sha256": "0ac337a885d72f6938f15724b897f568fe350d0d754d0b52370b8f3a01d2e2b5",
+    "citation": {
+      "id": "milne2020",
+      "type": "document"
+    }
+  }
+}

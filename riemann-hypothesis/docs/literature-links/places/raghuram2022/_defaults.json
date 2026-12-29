@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2207.03399v1",
+    "sha256": "8219a95047066f9bf2bf96e116b9be9fd790025311138a3fddbeb3e5d8df4de0",
+    "citation": {
+      "id": "raghuram2022",
+      "type": "article"
+    }
+  }
+}

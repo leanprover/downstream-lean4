@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.imo.universite-paris-saclay.fr/~fontaine/galoisrep.pdf",
+    "sha256": "56590ae4bc10cc274491a37c1ab65af2eb1f712227bc295fe986d66c3204059f",
+    "citation": {
+      "id": "fontaine-ouyang",
+      "type": "document"
+    }
+  }
+}

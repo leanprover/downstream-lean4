@@ -1,0 +1,44 @@
+name: Validate task list
+
+# Validates `tasks/tasks.tsv` and `tasks/paused-claimants.txt` and runs the claim system
+# unit tests on pull requests and pushes that touch the task registry or claim scripts.
+
+on:
+  pull_request:
+    paths:
+      - 'tasks/**'
+      - 'scripts/tasks.py'
+      - 'scripts/claim-grants.py'
+      - 'scripts/claims-graphql.py'
+      - 'scripts/validate-tasks.py'
+      - 'scripts/tests/test_claims.py'
+      - '.github/workflows/claims.yml'
+      - '.github/workflows/validate-tasks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tasks/**'
+      - 'scripts/tasks.py'
+      - 'scripts/claim-grants.py'
+      - 'scripts/claims-graphql.py'
+      - 'scripts/validate-tasks.py'
+      - 'scripts/tests/test_claims.py'
+      - '.github/workflows/claims.yml'
+      - '.github/workflows/validate-tasks.yml'
+
+permissions: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Validate tasks/tasks.tsv and paused-claimants.txt
+        run: python3 scripts/validate-tasks.py
+      - name: Run claim system unit tests
+        run: python3 -m unittest scripts/tests/test_claims.py -v

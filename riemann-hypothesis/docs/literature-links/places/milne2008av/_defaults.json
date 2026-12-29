@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.jmilne.org/math/CourseNotes/AV.pdf",
+    "sha256": "f5ca4e63e5092a4b102daad1470e4cbed5fe8f82115e3a28c8881e3f67f6aaef",
+    "citation": {
+      "id": "milne2008av",
+      "type": "document"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN243919689_0140/LOG_0004.pdf",
+    "sha256": "e225ba5eecd84d57d603449f00f1e8fbf74d399c82f30c0d4ce1b2342bea490d",
+    "citation": {
+      "id": "schur1911",
+      "type": "article-journal"
+    }
+  }
+}

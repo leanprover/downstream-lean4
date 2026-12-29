@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://web.archive.org/web/20220121235748id_/https://projecteuclid.org/journals/journal-of-the-mathematical-society-of-japan/volume-28/issue-2/Two-remarks-on-irreducible-characters-of-finite-general-linear-groups/10.2969/jmsj/02820396.pdf",
+    "sha256": "58cecb5f1cc7e9786f1202dc86d6accdf7b6c5a3b283b27ad8e14003f25212b7",
+    "citation": {
+      "id": "shintani1976",
+      "type": "article-journal"
+    }
+  }
+}

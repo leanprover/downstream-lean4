@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0123/LOG_0009.pdf",
+    "sha256": "e38cdaac0944905cabf0891d2b58b408b89cb7833675da26cea4ca6fd9dd80e1",
+    "citation": {
+      "id": "suslin-voevodsky1996",
+      "type": "article-journal"
+    }
+  }
+}

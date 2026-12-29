@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1709.07343v4",
+    "sha256": "78ca42bba46f1d43c894b0dbfdfb41105efab4959ba5ba6e32e1e5cf7ef33efc",
+    "citation": {
+      "id": "scholze2017diamonds",
+      "type": "article"
+    }
+  }
+}

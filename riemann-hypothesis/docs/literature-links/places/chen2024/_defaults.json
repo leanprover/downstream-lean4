@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2408.06191v2",
+    "sha256": "0d44ea7bc58df7b7881589a42ce2897c2b5ea5329e391683e5f0551a97074a2a",
+    "citation": {
+      "id": "chen2024",
+      "type": "article"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://mathweb.tifr.res.in/Documents/Publications/Lectures/tifr47.pdf",
+    "sha256": "55309defa8ea7b311d5d6959832029ee6a0245330b7d0e45b2524e62283809a0",
+    "citation": {
+      "id": "kneser1969",
+      "type": "book"
+    }
+  }
+}

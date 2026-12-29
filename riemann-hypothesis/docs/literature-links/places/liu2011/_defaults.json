@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://msp.org/ant/2011/5-7/ant-v5-n7-p01-s.pdf",
+    "sha256": "574b13e2672e4cb6620214c7df8bf037039f09ea976dbc1d4d5f10ffc3d7e611",
+    "citation": {
+      "id": "liu2011",
+      "type": "article-journal"
+    }
+  }
+}

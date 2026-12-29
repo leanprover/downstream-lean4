@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/067CC33C0E6A7CA220B464E50B7A65AA/S0008414X0000729Xa.pdf/first-occurrence-for-the-dual-pairs-up-q-ur-s.pdf",
+    "sha256": "2806fe75044eeecd757b36239877c9d44703bfd4e1260f4eec00b7d7ab0ecff6",
+    "citation": {
+      "id": "paul1999",
+      "type": "article-journal"
+    }
+  }
+}

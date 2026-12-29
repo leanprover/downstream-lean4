@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://web.archive.org/web/20220126045214id_/https://projecteuclid.org/journals/acta-mathematica/volume-111/issue-none/Sur-certains-groupes-dop%c3%a9rateurs-unitaires/10.1007/BF02391012.pdf",
+    "sha256": "22df47cb98307aa77c46028cf5575eeb1d3524950dbdadb9c0c21890966039d2",
+    "citation": {
+      "id": "weil1964",
+      "type": "article-journal"
+    }
+  }
+}

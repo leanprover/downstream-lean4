@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.jmilne.org/math/Books/ADTnot.pdf",
+    "sha256": "2c6195ec76a974f3f336c77cb71cc3845b018aad2d43136716b3477a3bc5fb31",
+    "citation": {
+      "id": "milne2006",
+      "type": "book"
+    }
+  }
+}

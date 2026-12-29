@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://archive.math.arizona.edu/swc/aws/2017/2017BhattNotes.pdf",
+    "sha256": "bace3382d052cf4cb15e2848014029520a226098acfd59647d67bb4bfb1861fa",
+    "citation": {
+      "id": "bhatt2017",
+      "type": "document"
+    }
+  }
+}

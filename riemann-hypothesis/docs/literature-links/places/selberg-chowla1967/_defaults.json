@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN243919689_0227/LOG_0008.pdf",
+    "sha256": "1dbb7d9872eec7b685f1e198ad821fb1b7adf732ca8e92093754b5a2b88917a9",
+    "citation": {
+      "id": "selberg-chowla1967",
+      "type": "article-journal"
+    }
+  }
+}

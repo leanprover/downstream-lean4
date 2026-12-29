@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://math.mit.edu/classes/18.783/2023/LectureNotes15.pdf",
+    "sha256": "32ae4d0e70bec69b749ab6086549a24c403391d295c8f32f5e33ee2afae5e525",
+    "citation": {
+      "id": "sutherland2023",
+      "type": "document"
+    }
+  }
+}

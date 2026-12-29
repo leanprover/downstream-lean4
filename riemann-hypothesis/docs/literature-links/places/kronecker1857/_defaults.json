@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN243919689_0053/LOG_0012.pdf",
+    "sha256": "514d56dc47d7f0b3d56ff40b62030435cf3dc55918f88d7933d859bd8613325c",
+    "citation": {
+      "id": "kronecker1857",
+      "type": "article-journal"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1209.2460v1",
+    "sha256": "e8c1fc436a751f1413d1eb18993beede7599333961c5f880a314cfd82d51f272",
+    "citation": {
+      "id": "greenberg-voight2014",
+      "type": "chapter"
+    }
+  }
+}

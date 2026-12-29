@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://kconrad.math.uconn.edu/blurbs/gradnumthy/GLnQpbar.pdf",
+    "sha256": "712fe4e326bca541f2def0ed2b91f9a406ec34eb1264209020c52c29d4d7fd90",
+    "citation": {
+      "id": "conrad-glnqpbar",
+      "type": "document"
+    }
+  }
+}

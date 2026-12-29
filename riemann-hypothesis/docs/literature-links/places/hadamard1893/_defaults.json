@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://zenodo.org/records/18674602/files/Hadamard_1893_aux_determinaux.pdf",
+    "sha256": "56b7b5ab2c231f7b7134728ba22f7589ba4bb38e49e9119ed712a1620c7df6cd",
+    "citation": {
+      "id": "hadamard1893",
+      "type": "article-journal"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://pi.math.cornell.edu/~hatcher/AT/AT.pdf",
+    "sha256": "bebb3032bf9021b956da3bd070eb6c67dc662cf849be9cdf6679f677560e5618",
+    "citation": {
+      "id": "hatcher2002",
+      "type": "book"
+    }
+  }
+}

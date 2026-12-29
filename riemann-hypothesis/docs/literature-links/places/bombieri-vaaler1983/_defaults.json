@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://gdz.sub.uni-goettingen.de/download/pdf/PPN356556735_0073/LOG_0008.pdf",
+    "sha256": "1c35ab7edfe18d6f552ccc1abd395e327e3589346bdc930662e506d2a24e993e",
+    "citation": {
+      "id": "bombieri-vaaler1983",
+      "type": "article-journal"
+    }
+  }
+}

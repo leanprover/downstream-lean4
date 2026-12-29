@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www.math.uni-bielefeld.de/~mkirschm/papers/herm.pdf",
+    "sha256": "c5577c73f126c8bd1e31976d893af9e7afb4d7f1747f509b328e6f6167dabbf2",
+    "citation": {
+      "id": "kirschmer2016",
+      "type": "document"
+    }
+  }
+}

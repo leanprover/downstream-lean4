@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://math.univ-cotedazur.fr/u/beauvill/pubs/thetaon.pdf",
+    "sha256": "bd12308a6405df166e5495ae788920ed2ab587f7e70dcea8ddecd2c7c3cf53ac",
+    "citation": {
+      "id": "beauville2013",
+      "type": "chapter"
+    }
+  }
+}

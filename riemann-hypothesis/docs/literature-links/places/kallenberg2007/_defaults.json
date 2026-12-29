@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://rd.springer.com/content/pdf/10.1007/s00440-006-0053-y.pdf",
+    "sha256": "9c65370a0b2452c693638f254ab4f4afa330b7adf85710b673f01536511a1903",
+    "citation": {
+      "id": "kallenberg2007",
+      "type": "article-journal"
+    }
+  }
+}

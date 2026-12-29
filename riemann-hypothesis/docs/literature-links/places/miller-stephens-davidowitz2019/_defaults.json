@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/1802.05708v2",
+    "sha256": "91177cafa5262ac2379b146b1f6bbdc04cf6a87f6041bb942ea812047548b67d",
+    "citation": {
+      "id": "miller-stephens-davidowitz2019",
+      "type": "article-journal"
+    }
+  }
+}

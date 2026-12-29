@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://webusers.imj-prg.fr/~pierre.colmez/iwasawa-deRham.pdf",
+    "sha256": "8a454d9e6969a4c2e1b259d276af06ecf7445ef0fe066aa25bd7d8d698893f3e",
+    "citation": {
+      "id": "colmez1998",
+      "type": "article-journal"
+    }
+  }
+}

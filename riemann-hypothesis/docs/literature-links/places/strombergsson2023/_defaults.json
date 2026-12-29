@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://www2.math.uu.se/~ast10761/analtalt23/lecture_notes.pdf",
+    "sha256": "86b9f762d4e4801722ba43bdbafe12429c791bd6b7a597ee3a9826dcdc35c565",
+    "citation": {
+      "id": "strombergsson2023",
+      "type": "document"
+    }
+  }
+}

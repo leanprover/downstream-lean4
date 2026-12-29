@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://matwbn.icm.edu.pl/ksiazki/aa/aa72/aa7234.pdf",
+    "sha256": "50e42d8ec3a7a57f60e6d2d68f4a9af2e4576d25a4bf22bab281f9ca88d2e590",
+    "citation": {
+      "id": "heath-brown1995",
+      "type": "article-journal"
+    }
+  }
+}

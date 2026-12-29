@@ -1,0 +1,82 @@
+name: comparator
+
+# Compiles the four Lean files of the second Comparator setup, in comparator/, which `lake build`
+# does not: the challenge, and the solution side against a placeholder for src/Main.lean. It does
+# not run Comparator and is not a verdict on the proof.
+# Whether a pull request changes a Comparator challenge file is checked in challenge-files.yml.
+#
+# The job reads only the files listed under `paths`, so it runs when one of those changes. Keep
+# the two lists the same, and the job's sparse checkout within them.
+on:
+  push:
+    branches: [main]
+    paths:
+      - comparator/**
+      - src/Statements.lean
+      - lakefile.toml
+      - lake-manifest.json
+      - lean-toolchain
+      - .github/workflows/comparator.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - comparator/**
+      - src/Statements.lean
+      - lakefile.toml
+      - lake-manifest.json
+      - lean-toolchain
+      - .github/workflows/comparator.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comparator-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compile:
+    name: The files in comparator/ compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4   # as in build.yml
+    steps:
+      # Of the proof's source, only Statements.lean, which the bridge imports.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /lakefile.toml
+            /lake-manifest.json
+            /lean-toolchain
+            /comparator/
+            /src/Statements.lean
+          sparse-checkout-cone-mode: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib's official build cache
+        run: lake exe mathlib/cache get
+      - name: Compile the challenge
+        run: |
+          mkdir -p .lake/comparator
+          lake env lean --root=comparator \
+            -o .lake/comparator/FormalConjecturesChallenge.olean comparator/FormalConjecturesChallenge.lean
+      # `Main.lean` is replaced by a placeholder: a module, as the real one is, that assumes the
+      # two theorems the solution uses.
+      - name: Compile the solution against a placeholder Main
+        run: |
+          out=.lake/comparator
+          lake build +Statements
+          printf '%s\n' 'module' '' 'public import Statements' '' '@[expose] public section' '' \
+            'theorem riemannHypothesis : RiemannHypothesis := sorry' \
+            'theorem LFunction_eq_zero_re_of_isPrimitive : PrimitiveDirichletLZerosOnLine := sorry' > "$RUNNER_TEMP/Main.lean"
+          lake env lean --root="$RUNNER_TEMP" -o "$out/Main.olean" "$RUNNER_TEMP/Main.lean"
+          for m in FormalConjecturesStatement FormalConjecturesBridge FormalConjecturesSolution; do
+            LEAN_PATH="$PWD/$out" lake env lean -DwarningAsError=true --root=comparator \
+              -o "$out/$m.olean" "comparator/$m.lean"
+          done

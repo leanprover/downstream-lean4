@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://math.stanford.edu/~conrad/papers/locchar.pdf",
+    "sha256": "782fe71a3c7f26ccd67943d468f73540d384e2de5d474bf8369475b8b631d9bd",
+    "citation": {
+      "id": "conrad2011",
+      "type": "document"
+    }
+  }
+}

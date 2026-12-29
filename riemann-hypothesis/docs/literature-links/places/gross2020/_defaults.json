@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2005.04194",
+    "sha256": "4b51e28e8cbbf20c49721de5e3276a6ac5f1da607f63ca967d90a3ca56b1b727",
+    "citation": {
+      "id": "gross2020",
+      "type": "article"
+    }
+  }
+}

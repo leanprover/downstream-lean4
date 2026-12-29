@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://arxiv.org/pdf/2506.00738v2",
+    "sha256": "9deef6e6d37810cf7c21133fece0c54c9fb1dcbebf05ebfa594f1b726376b468",
+    "citation": {
+      "id": "grinberg2025",
+      "type": "article"
+    }
+  }
+}

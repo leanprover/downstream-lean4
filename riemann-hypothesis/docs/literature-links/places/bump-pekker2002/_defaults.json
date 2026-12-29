@@ -1,0 +1,11 @@
+{
+  "subject": {
+    "type": "pdf",
+    "uri": "https://web.archive.org/web/20231120072928id_/https://www.ams.org/journals/proc/2002-130-12/S0002-9939-02-06570-X/S0002-9939-02-06570-X.pdf",
+    "sha256": "633b06024987ef31912726511dfb92bbfcb6a86419576c51b2f4fc80ab5687df",
+    "citation": {
+      "id": "bump-pekker2002",
+      "type": "article-journal"
+    }
+  }
+}
