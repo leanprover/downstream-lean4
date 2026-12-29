@@ -28,9 +28,8 @@ end CanvasGradient
 
 namespace CanvasRenderingContext2D
 
-/-- Call policy: Omitting counterclockwise preserves the TypeScript default value false. Leaves out the optional `counterclockwise?: boolean`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10365). -/
 @[vir_js "browser.canvas2d.arc"]
-opaque arc
+private opaque arcRaw
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (x : Float)
     (y : Float)
@@ -38,6 +37,32 @@ opaque arc
     (startAngle : Float)
     (endAngle : Float) :
     DomM Unit
+
+@[vir_js "browser.canvas2d.arcWithCounterclockwise"]
+private opaque arcWithCounterclockwiseRaw
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (radius : Float)
+    (startAngle : Float)
+    (endAngle : Float)
+    (counterclockwise : Bool) :
+    DomM Unit
+
+/-- Call policy: Draws clockwise by default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10365). -/
+@[inline]
+def arc
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (radius : Float)
+    (startAngle : Float)
+    (endAngle : Float)
+    (counterclockwise : Option Bool := _root_.Option.none) :
+    DomM Unit := do
+  if let .some counterclockwise := counterclockwise then
+    arcWithCounterclockwiseRaw canvasRenderingContext2D x y radius startAngle endAngle counterclockwise
+  else arcRaw canvasRenderingContext2D x y radius startAngle endAngle
 
 /-- Native method `CanvasRenderingContext2D.beginPath`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10288). -/
 @[vir_js "browser.canvas2d.beginPath"]
@@ -67,11 +92,26 @@ opaque clearRect
     (h : Float) :
     DomM Unit
 
-/-- Call policy: Uses the current path with the default nonzero fill rule. Leaves out the optional `fillRule?: CanvasFillRule`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10290). -/
 @[vir_js "browser.canvas2d.clip"]
-opaque clip
+private opaque clipRaw
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
+
+@[vir_js "browser.canvas2d.clipWithFillRule"]
+private opaque clipWithFillRuleRaw
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (fillRule : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Call policy: Clips to the current path, with the nonzero rule by default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10290). -/
+@[inline]
+def clip
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
+    DomM Unit := do
+  if let .some fillRule := fillRule then
+    clipWithFillRuleRaw canvasRenderingContext2D (← Lean.Vir.JsValue.ofString fillRule.toString)
+  else clipRaw canvasRenderingContext2D
 
 /-- Native method `CanvasRenderingContext2D.closePath`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10371). -/
 @[vir_js "browser.canvas2d.closePath"]
@@ -144,9 +184,20 @@ opaque drawImageRegion
     (dh : Float) :
     DomM Unit
 
-/-- Specialization policy: Passes an explicit counterclockwise flag directly to the browser. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10373). -/
+@[vir_js "browser.canvas2d.ellipseWithoutCounterclockwise"]
+private opaque ellipseWithoutCounterclockwiseRaw
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (radiusX : Float)
+    (radiusY : Float)
+    (rotation : Float)
+    (startAngle : Float)
+    (endAngle : Float) :
+    DomM Unit
+
 @[vir_js "browser.canvas2d.ellipse"]
-opaque ellipse
+private opaque ellipseRaw
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (x : Float)
     (y : Float)
@@ -158,11 +209,43 @@ opaque ellipse
     (counterclockwise : Bool) :
     DomM Unit
 
-/-- Call policy: The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default. Leaves out the optional `fillRule?: CanvasFillRule`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10293). -/
+/-- Specialization policy: Draws clockwise by default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10373). -/
+@[inline]
+def ellipse
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (radiusX : Float)
+    (radiusY : Float)
+    (rotation : Float)
+    (startAngle : Float)
+    (endAngle : Float)
+    (counterclockwise : Option Bool := _root_.Option.none) :
+    DomM Unit := do
+  if let .some counterclockwise := counterclockwise then
+    ellipseRaw canvasRenderingContext2D x y radiusX radiusY rotation startAngle endAngle counterclockwise
+  else ellipseWithoutCounterclockwiseRaw canvasRenderingContext2D x y radiusX radiusY rotation startAngle endAngle
+
 @[vir_js "browser.canvas2d.fill"]
-opaque fill
+private opaque fillRaw
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
+
+@[vir_js "browser.canvas2d.fillWithFillRule"]
+private opaque fillWithFillRuleRaw
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (fillRule : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Call policy: Fills the current path, with the nonzero rule by default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10293). -/
+@[inline]
+def fill
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
+    DomM Unit := do
+  if let .some fillRule := fillRule then
+    fillWithFillRuleRaw canvasRenderingContext2D (← Lean.Vir.JsValue.ofString fillRule.toString)
+  else fillRaw canvasRenderingContext2D
 
 /-- Native method `CanvasRenderingContext2D.fillRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10426). -/
 @[vir_js "browser.canvas2d.fillRect"]
@@ -333,9 +416,17 @@ opaque rotate
     (angle : Float) :
     DomM Unit
 
-/-- Specialization policy: Selects the overload with an explicit scalar radius. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10383). -/
+@[vir_js "browser.canvas2d.roundRectWithoutRadii"]
+private opaque roundRectWithoutRadiiRaw
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
+    DomM Unit
+
 @[vir_js "browser.canvas2d.roundRect"]
-opaque roundRect
+private opaque roundRectRaw
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (x : Float)
     (y : Float)
@@ -343,6 +434,20 @@ opaque roundRect
     (h : Float)
     (radii : Float) :
     DomM Unit
+
+/-- Specialization policy: Takes one radius for every corner, by default 0. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10383). -/
+@[inline]
+def roundRect
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float)
+    (radii : Option Float := _root_.Option.none) :
+    DomM Unit := do
+  if let .some radii := radii then
+    roundRectRaw canvasRenderingContext2D x y w h radii
+  else roundRectWithoutRadiiRaw canvasRenderingContext2D x y w h
 
 /-- Native method `CanvasRenderingContext2D.save`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10474). -/
 @[vir_js "browser.canvas2d.save"]
@@ -451,14 +556,35 @@ opaque setStrokeStyle
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Uses the native implicit text width. Leaves out the optional `maxWidth?: number`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10483). -/
 @[vir_js "browser.canvas2d.strokeText"]
-opaque strokeText
+private opaque strokeTextRaw
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (text : @& Lean.Vir.Js.String)
     (x : Float)
     (y : Float) :
     DomM Unit
+
+@[vir_js "browser.canvas2d.strokeTextWithMaxWidth"]
+private opaque strokeTextWithMaxWidthRaw
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (text : @& Lean.Vir.Js.String)
+    (x : Float)
+    (y : Float)
+    (maxWidth : Float) :
+    DomM Unit
+
+/-- Call policy: Squeezes the text to fit maxWidth, if given. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10483). -/
+@[inline]
+def strokeText
+    (canvasRenderingContext2D : @& CanvasRenderingContext2D)
+    (text : @& Lean.Vir.Js.String)
+    (x : Float)
+    (y : Float)
+    (maxWidth : Option Float := _root_.Option.none) :
+    DomM Unit := do
+  if let .some maxWidth := maxWidth then
+    strokeTextWithMaxWidthRaw canvasRenderingContext2D text x y maxWidth
+  else strokeTextRaw canvasRenderingContext2D text x y
 
 /-- Native getter `CanvasRenderingContext2D.textAlign`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10500). -/
 @[vir_js "browser.canvas2d.getTextAlign"]
@@ -494,13 +620,29 @@ opaque translate
     (y : Float) :
     DomM Unit
 
-/-- Native protocol operation `browser.canvas2d.fillPath`. -/
+@[vir_js "browser.canvas2d.fillPathWithoutFillRule"]
+private opaque fillPathWithoutFillRuleRaw
+    (context : @& CanvasRenderingContext2D)
+    (path : @& Path2D) :
+    DomM Unit
+
 @[vir_js "browser.canvas2d.fillPath"]
-opaque fillPath
+private opaque fillPathRaw
     (context : @& CanvasRenderingContext2D)
     (path : @& Path2D)
-    (rule : @& Lean.Vir.Js.String) :
+    (fillRule : @& Lean.Vir.Js.String) :
     DomM Unit
+
+/-- Fills a Path2D, with the nonzero rule by default. -/
+@[inline]
+def fillPath
+    (context : @& CanvasRenderingContext2D)
+    (path : @& Path2D)
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
+    DomM Unit := do
+  if let .some fillRule := fillRule then
+    fillPathRaw context path (← Lean.Vir.JsValue.ofString fillRule.toString)
+  else fillPathWithoutFillRuleRaw context path
 
 /-- Native protocol operation `browser.canvas2d.setLineDash`. -/
 @[vir_js "browser.canvas2d.setLineDash"]
@@ -516,13 +658,29 @@ opaque strokePath
     (path : @& Path2D) :
     DomM Unit
 
-/-- Native protocol operation `browser.canvas2d.clipPath`. -/
+@[vir_js "browser.canvas2d.clipPathWithoutFillRule"]
+private opaque clipPathWithoutFillRuleRaw
+    (context : @& CanvasRenderingContext2D)
+    (path : @& Path2D) :
+    DomM Unit
+
 @[vir_js "browser.canvas2d.clipPath"]
-opaque clipPath
+private opaque clipPathRaw
     (context : @& CanvasRenderingContext2D)
     (path : @& Path2D)
-    (rule : @& Lean.Vir.Js.String) :
+    (fillRule : @& Lean.Vir.Js.String) :
     DomM Unit
+
+/-- Clips to a Path2D, with the nonzero rule by default. -/
+@[inline]
+def clipPath
+    (context : @& CanvasRenderingContext2D)
+    (path : @& Path2D)
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
+    DomM Unit := do
+  if let .some fillRule := fillRule then
+    clipPathRaw context path (← Lean.Vir.JsValue.ofString fillRule.toString)
+  else clipPathWithoutFillRuleRaw context path
 
 end CanvasRenderingContext2D
 
@@ -547,11 +705,36 @@ opaque setHeight
     (height : Float) :
     DomM Unit
 
-/-- Call policy: Uses the native default PNG encoding. Leaves out the optional `type?: string` and `quality?: number`, so JavaScript applies their defaults. Throws a SecurityError DOMException for a canvas tainted by cross-origin data. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
-opaque toDataURL
+private opaque toDataURLRaw
     (htmlCanvasElement : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.String)
+
+@[vir_js "browser.htmlCanvasElement.toDataURLWithType"]
+private opaque toDataURLWithTypeRaw
+    (htmlCanvasElement : @& HTMLCanvasElement)
+    (type : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.String)
+
+@[vir_js "browser.htmlCanvasElement.toDataURLWithQuality"]
+private opaque toDataURLWithQualityRaw
+    (htmlCanvasElement : @& HTMLCanvasElement)
+    (type : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
+    (quality : Float) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Call policy: Encodes the canvas, as a PNG by default. Throws a SecurityError DOMException for a canvas tainted by cross-origin data. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
+@[inline]
+def toDataURL
+    (htmlCanvasElement : @& HTMLCanvasElement)
+    (type : Option Lean.Vir.Js.String := _root_.Option.none)
+    (quality : Option Float := _root_.Option.none) :
+    DomM (Lean.Vir.Js.String) := do
+  if let .some quality := quality then
+    toDataURLWithQualityRaw htmlCanvasElement (← Lean.Vir.Js.UndefinedOr.ofOption type) quality
+  else if let .some type := type then
+    toDataURLWithTypeRaw htmlCanvasElement type
+  else toDataURLRaw htmlCanvasElement
 
 /-- Native getter `HTMLCanvasElement.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17428). -/
 @[vir_js "browser.htmlCanvasElement.getWidth"]

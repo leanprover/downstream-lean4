@@ -10,6 +10,7 @@ public import Lean.Compiler.IR.CompilerM
 public import Vir.Package.Name
 import Vir.Compiler.InterfaceValidation
 meta import Lean.Elab.Tactic.ElabTerm
+meta import all Init.Data.Array.QSort.Basic
 meta import all Init.Data.Repr
 
 public section
@@ -76,23 +77,21 @@ private def boxedExternSpecs (baseName : Name) (members : Array String) : Array 
     generateBoxedWrapper := true
   }
 
--- Lean 4.38 moves decimal formatting and parsing into BigRuntime. Register
--- each provider only when the compiler declares the corresponding C extern.
-private def bignumExternNames : Array Name := by
+-- Register these primitives only when the active compiler declares a C extern.
+-- Private declarations need the corresponding `meta import all` above.
+private def compilerDependentExternNames : Array Name := by
   run_tac
     let env ← getEnv
-    let candidates := #[mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?]
+    let candidates := #[
+      -- Lean 4.38 BigRuntime decimal formatting and parsing.
+      mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?,
+      -- Lean 4.39 CoalesceRC exclusive-array primitives.
+      `Array.ensureExclusive, `Array.setExclusiveNoDec, `Array.usetExclusiveNoDec,
+      -- Lean 4.39 quicksort swaps elements using USize indices.
+      mkPrivateNameCore `Init.Data.Array.QSort.Basic `Array.uswap
+    ]
     let names := candidates.filter fun name => (getExternNameFor env `c name).isSome
-    Lean.Elab.Tactic.closeMainGoal `bignumExternNames (toExpr names)
-
--- Lean 4.39 CoalesceRC adds exclusive-array compiler primitives. Register each
--- provider only when the compiler declares the corresponding C extern.
-private def arrayCoalesceRCExternNames : Array Name := by
-  run_tac
-    let env ← getEnv
-    let candidates := #[`Array.ensureExclusive, `Array.setExclusiveNoDec, `Array.usetExclusiveNoDec]
-    let names := candidates.filter fun name => (getExternNameFor env `c name).isSome
-    Lean.Elab.Tactic.closeMainGoal `arrayCoalesceRCExternNames (toExpr names)
+    Lean.Elab.Tactic.closeMainGoal `compilerDependentExternNames (toExpr names)
 
 private def stringCompletionExternSpecs : Array NativeExternSpec :=
   -- String.data has no IR in this compiler; String.toList uses csimp/ordinary
@@ -1238,8 +1237,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   boxedExternSpecs `FloatArray #["mk", "data", "size", "usize", "get!", "uget", "set!",
     "uset", "push", "emptyWithCapacity"] ++
   byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs ++
-  bignumExternNames.map (fun name => { name, generateBoxedWrapper := true }) ++
-  arrayCoalesceRCExternNames.map (fun name => { name, generateBoxedWrapper := true })
+  compilerDependentExternNames.map (fun name => { name, generateBoxedWrapper := true })
 
 def resolveNativeExterns (env : Environment) : Except String (Array NativeExtern) :=
   nativeExternSpecs.mapM (·.resolve env)

@@ -192,7 +192,7 @@ export function checkAncestorMethods(views, operations) {
   }
 }
 
-export function renderNominalViews({ views, stringEnums = [], tagNames = [], eventNames }) {
+export function renderNominalViews({ views, stringEnums = [], tagNames = [], eventNames }, optionalEnums) {
   const declarations = views.map(({ name, standalone, direct, coercionParent, union }) => {
     const bases = direct.length === 0 ? ["Lean.Vir.Js.ObjectRef"] : direct.map(view => view.name);
     const primary = bases[0];
@@ -226,5 +226,5 @@ structure ${name}${inheritance} where
   });
   // Union arms, tag names and event names refer to views, so they follow every declaration.
   return [...declarations, ...renderUnions(views.flatMap(({ union }) => union ?? [])),
-    ...renderStringEnums(stringEnums), ...renderTagNames(tagNames), ...renderEventNames(eventNames)].join("\n\n");
+    ...renderStringEnums(stringEnums, optionalEnums), ...renderTagNames(tagNames), ...renderEventNames(eventNames)].join("\n\n");
 }

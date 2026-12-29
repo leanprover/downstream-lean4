@@ -58,7 +58,8 @@ test("each generated Lean declaration documents its own failures", async () => {
     const position = source.indexOf(marker);
     assert.notEqual(position, -1, `${target} has a generated Lean declaration`);
     assert.equal(source.indexOf(marker, position + marker.length), -1, `${target} appears once in its generated family`);
-    // A generic binding has a private import, then the public wrapper that calls it.
+    // A generic binding, or one with optional parameters, has private imports,
+    // then the public wrapper that calls them.
     const { name } = operation.lean;
     const generic = source.startsWith(`${marker}\nprivate opaque ${name}Raw\n`, position);
     const declaration = generic ? source.indexOf(`@[inline]\ndef ${name}\n`, position) : position;
@@ -70,7 +71,7 @@ test("each generated Lean declaration documents its own failures", async () => {
     assert.equal(source.slice(commentEnd + 2, declaration).trim(), "", `${target} follows its comment`);
     if (generic) {
       assert.ok(commentStart > position, `${target} documents its public wrapper`);
-      assert.match(source.slice(declaration).split("\n\n", 1)[0], new RegExp(`:=\\n {2}${name}Raw `, "u"),
+      assert.match(source.slice(declaration).split("\n\n", 1)[0], new RegExp(`:=(?:\\n| do\\n[^]*\\n) +(?:else )?${name}Raw `, "u"),
         `${target} wrapper calls its import`);
     }
     const comment = source.slice(commentStart, commentEnd).replace(/\s+/gu, " ");

@@ -292,6 +292,12 @@ end Nullable
 
 namespace UndefinedOr
 
+/-- `undefined` for `none`, and otherwise the value itself. -/
+@[inline] def ofOption [JsHandleView α] (value : Option α) : RuntimeM (Lean.Vir.Js.UndefinedOr α) :=
+  match value with
+  | none => undefined
+  | some value => pure (ofJs value)
+
 /-- Inspects native absence without decoding or copying a present value. -/
 def toOption [JsHandleView α] (value : @& Lean.Vir.Js.UndefinedOr α) : RuntimeM (Option α) := do
   if ← isUndefined value then

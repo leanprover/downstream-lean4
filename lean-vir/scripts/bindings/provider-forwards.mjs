@@ -9,6 +9,8 @@ Author: Emilio J. Gallego Arias
 // on the receiver argument. Each provider is a literal member access in
 // generated source, so no member name is looked up dynamically at runtime.
 
+import { hostCalls } from "./optional-parameters.mjs";
+
 const RESERVED = new Set([
   "arguments", "await", "break", "case", "catch", "class", "const", "continue",
   "debugger", "default", "delete", "do", "else", "enum", "eval", "export", "extends",
@@ -218,7 +220,7 @@ export function forwardOperations(operations) {
 }
 
 export function renderProviderForwards(providers, operations) {
-  const entries = forwardOperations(operations)
+  const entries = forwardOperations(operations).flatMap(hostCalls)
     .map((operation) => [operation.host.target, renderForward(operation)])
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
   const seen = new Set();

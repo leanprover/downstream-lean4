@@ -167,6 +167,14 @@ export function parseJson(bytes, label, limit) {
   return JSON.parse(text);
 }
 
+// A normalized runtime descriptor has exactly one Wasm role with an existing file.
+export function runtimeWasmFile(descriptor) {
+  const role = descriptor.fileEntries.find(entry => entry.role === "wasm");
+  const file = descriptor.files.find(file => file.path === role.path);
+  if (file.mediaType !== "application/wasm") throw new Error("Expected VIR Wasm payload");
+  return file;
+}
+
 export async function verifyResourceFile(bytes, info) {
   if (bytes.length !== info.byteLength || (await sha256Hex(bytes)) !== info.sha256)
     throw new Error(`resource integrity mismatch: ${info.path}`);

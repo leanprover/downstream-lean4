@@ -1,6 +1,33 @@
 # unreleased
 ------------------------------
 
+ - [js] Under `open scoped Lean.Vir.Js`, pass any JavaScript value where `Js.Any`
+   is expected: `port.postMessage payload` needs no `Js.erase`. Lean values still
+   need an explicit conversion (#432).
+ - [browser] Pass optional JavaScript parameters as optional Lean arguments, as
+   in `ctx.fill .evenodd`, `canvas.toDataURL type (quality := some 0.8)` and
+   `controller.abort (reason := why)`. Replace `postMessageWithTransfer` with
+   `postMessage message (transfer := buffers)` and `Worker.createWithOptions`
+   with `Worker.create url (options := options)`. `History.pushState` and
+   `replaceState` take an optional `Js.String` URL in place of a nullable one:
+   leave it out instead of passing `null`. `fillPath` and `clipPath` take a
+   `CanvasFillRule` in place of a string. A number passed to `History.go` or
+   `roundRect` now needs `some`: `history.go (some (-1))`,
+   `ctx.roundRect x y w h (some 4)` (#428).
+ - [ui] Use `UI.React.useCommittedEffect` from `Vir.UI.React` for async effects
+   that must survive `<Suspense>` hide/reveal while retiring attempt identity
+   in React's insertion phase before replacement layout effects can observe a
+   stale reply. Each setup receives a per-setup `AbortSignal` and an escaping
+   `isCurrent : DomM Bool` predicate, routes ordinary synchronous setup throws
+   to `onSetupError` only while current, and keeps passive cleanup and fatal
+   runtime retirement safe.
+ - [ui] Isolate subtree render errors with `UI.React.errorBoundary` and read
+   the enclosing boundary's per-mount `AbortSignal` via
+   `UI.React.useBoundarySignal` (or `useBoundarySignal()` from
+   `lean-vir/react-host-bindings` in native JavaScript React children). Supports
+   failure-scoped `retry`, `Object.is` `resetKey` resets, guarded `onError`,
+   fatal runtime retirement rethrow, and an optional `staticFallback`
+   SSR/hydration gate.
  - [jsx] Use Lean's HTML grammar for `jsx%{...}`. Inline spaces now
    produce text children, multiline text joins with spaces, and text and
    quoted attributes decode character references. Escape literal ampersands
@@ -8,6 +35,10 @@
    `{Html.text s}`. Bare attributes pass `true`. For macros, replace the
    retired `virProofWidgetsJsx*` categories, the `jsxTag` and `jsxText`
    parsers, and their helpers with `Lean.Html.Syntax` views (#197, #424).
+ - [infoview] Import `acquireRuntimeWasm` from VIR's widget module to read
+   verified embedded Wasm or raw bytes from a project path. Concurrent reads
+   with the same session and expected runtime ID share one RPC. Each caller
+   can cancel independently or transfer its bytes to a worker (#427).
  - [ui] Import `Vir.UI` to share dismissal across DOM panels and React
    popups. With `UI.addDismissLayer doc signal ...`, Escape goes to the newest
    layer. An outside press or focus change can close several layers. Use
@@ -45,7 +76,7 @@
    keep working when hydration is unused (#408).
  - [browser] `Vir.Browser` now includes `Vir.Browser.Workers`. Create and
    terminate Web Workers, send native messages through workers and ports, and
-   transfer buffers with `postMessageWithTransfer` (#418). See the
+   transfer buffers with `postMessage message (transfer := buffers)` (#418). See the
    [Worker guide](docs/guides/WORKERS.md).
  - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
    skips both callbacks once the signal aborts or the runtime is disposed,

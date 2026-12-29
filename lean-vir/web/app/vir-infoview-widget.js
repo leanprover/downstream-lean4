@@ -11,11 +11,12 @@ import { createBrowserReactHostBindings } from "../src/vir-react-host-bindings.j
 import { createVirRuntime as createBundledVirRuntime } from "../src/vir-runtime.js";
 import { widgetErrorMessage as errorMessage } from "./vir-widget-errors.js";
 import { isEffectfulInterfaceEffect } from "../src/runtime/interface-effects.js";
-import { assertResourceCompatibility } from "../src/resources/compatibility.js";
-import { sha256Hex, validateEnvelope, verifyResourceFile } from "../src/resources/descriptor.js";
+import { sha256Hex } from "../src/resources/descriptor.js";
+import { decodeBase64Bytes, loadWasmModule } from "./vir-infoview-wasm.js";
 import { collectCleanupError } from "../src/runtime/cleanup.js";
 
 // A widget module that imports this one opens its own programs with these.
+export { acquireRuntimeWasm, decodeBase64Bytes, loadAssetBytes, loadWasmModule } from "./vir-infoview-wasm.js";
 export {
   LeanArgumentError,
   LeanError,
@@ -24,7 +25,6 @@ export {
 } from "../src/vir-runtime.js";
 
 const e = React.createElement;
-const wasmModuleCache = new Map();
 
 const shellStyle = {
   display: "grid",
@@ -505,63 +505,6 @@ export async function loadRuntimeService({ rpcSession, config, previous = null }
   return { runtime, packageDigest };
 }
 
-async function loadWasmSource(rpcSession, path) {
-  if (path !== undefined && path !== "") {
-    if (typeof path !== "string") {
-      throw new Error("VIR widget wasmPath must be a string. Omit it to use the embedded runtime.");
-    }
-    const bytes = await loadAssetBytes(rpcSession, path);
-    return { bytes, digest: await sha256Hex(bytes) };
-  }
-
-  // The imported Lean module selects the pack. Check the reply before cache
-  // lookup, even when this page has already compiled the advertised digest.
-  let reply;
-  try {
-    reply = await rpcSession.call("Lean.Vir.Infoview.readRuntime", {});
-  } catch (cause) {
-    throw new Error(
-      "VIR widget has no wasmPath and Lean.Vir.Infoview.readRuntime failed. " +
-      "Import Vir.Infoview and restart the Lean server, or set wasmPath.",
-      { cause },
-    );
-  }
-  const { contentId, descriptor, wasmBase64 } = reply;
-  const { descriptor: manifest } = await validateEnvelope({ contentId, descriptor });
-  if (manifest.kind !== "runtime") throw new Error("Expected VIR runtime bundle");
-  assertResourceCompatibility(manifest.compatibility);
-  const role = manifest.fileEntries.find(entry => entry.role === "wasm");
-  const file = manifest.files.find(file => file.path === role.path);
-  if (file.mediaType !== "application/wasm") throw new Error("Expected VIR Wasm payload");
-  const bytes = decodeBase64Bytes(requiredString(wasmBase64, "wasmBase64"));
-  await verifyResourceFile(bytes, file);
-  return { bytes, digest: file.sha256 };
-}
-
-export async function loadWasmModule(rpcSession, path) {
-  // Relative paths and file metadata cannot identify bytes across projects.
-  // Read only on acquisition; ordinary proof/context updates never get here.
-  const { bytes, digest } = await loadWasmSource(rpcSession, path);
-  let module = wasmModuleCache.get(digest);
-  if (module === undefined) {
-    module = WebAssembly.compile(bytes);
-    wasmModuleCache.set(digest, module);
-    module.catch(() => {
-      if (wasmModuleCache.get(digest) === module) {
-        wasmModuleCache.delete(digest);
-      }
-    });
-  }
-  return module;
-}
-
-export async function loadAssetBytes(rpcSession, path) {
-  const response = await rpcSession.call("Lean.Vir.Infoview.readAsset", {
-    path,
-  });
-  return decodeBase64Bytes(assetDataBase64(response, path));
-}
-
 export async function buildIRPackage(rpcSession, irPackage, position) {
   const { entry, fingerprint } = requiredIRPackage(irPackage, "irPackage");
   const response = await rpcSession.call("Lean.Vir.Infoview.buildIRPackage", {
@@ -578,23 +521,4 @@ export async function buildIRPackage(rpcSession, irPackage, position) {
   }
   return { entry, fingerprint,
     dataBase64: requiredString(response?.dataBase64, "IR package dataBase64") };
-}
-
-function assetDataBase64(response, path) {
-  const responsePath = requiredString(response?.path, `asset ${path} path`);
-  if (responsePath !== path) {
-    throw new Error(
-      `VIR asset response path mismatch: expected ${path}, got ${responsePath}`,
-    );
-  }
-  return requiredString(response?.dataBase64, `asset ${path} dataBase64`);
-}
-
-export function decodeBase64Bytes(base64) {
-  const binary = globalThis.atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
 }

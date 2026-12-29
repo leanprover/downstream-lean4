@@ -23,7 +23,7 @@ namespace Worker
 /-- Creates a module worker with native default options. -/
 @[inline] def createModule (url : @& Lean.Vir.Js.String) : DomM Worker := do
   let options ← js%{ "type" := js#"module" }
-  Worker.createWithOptions url options
+  Worker.create url (options := options)
 
 end Worker
 

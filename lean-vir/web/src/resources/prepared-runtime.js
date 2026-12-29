@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 
 import { createVirRuntimeFactory } from "../runtime/factory.js";
-import { asBytes, requireSha256, sha256Hex } from "../runtime/vir-codec.js";
-import { validateEnvelope } from "./descriptor.js";
+import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
+import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
 import { creationError, openOwnedProgram, readOwnedProgramRoot } from "./owned-program.js";
@@ -191,18 +191,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     phase = "compatibility";
     assertResourceCompatibility(envelope.descriptor.compatibility);
     phase = "integrity";
-    const role = envelope.descriptor.fileEntries.find(
-      (entry) => entry.role === "wasm",
-    );
-    const file = envelope.descriptor.files.find(
-      (file) => file.path === role.path,
-    );
-    if (
-      file.mediaType !== "application/wasm" ||
-      file.byteLength !== bytes.byteLength ||
-      (await sha256Hex(bytes)) !== file.sha256
-    )
-      throw new Error("runtime Wasm does not match its verified inventory");
+    await verifyResourceFile(bytes, runtimeWasmFile(envelope.descriptor));
     checkAborted();
     phase = "runtime-creation";
     const module = await WebAssembly.compile(bytes);

@@ -109,7 +109,14 @@ All `JsValue` pairs run in `RuntimeM`:
   `JSON.stringify`). For safe-integer JS numbers (`0..9007199254740991`), use
   `JsValue.ofNatNumber? : Nat → RuntimeM (Option (Js Float))` (returns `none`
   above `MAX_SAFE_INTEGER`).
-- **Erasing & narrowing:** `Js.erase` widens any handle to `Js.Any`. Narrow
+- **Widening & narrowing:** under `open scoped Lean.Vir.Js`, any JavaScript value
+  fits where `Js.Any` is expected: `port.postMessage payload`. It is the same
+  value, so this costs nothing. Lean values still need a conversion. It works in
+  one direction only, like TypeScript's `unknown` and not like `any`: a `Js.Any`
+  never becomes another type by itself. A promise or a value that may be `null`
+  also fits, so take its value first. Give a mixed list its type, as in
+  `let list : Js.Array Js.Any ← js#[port, buffer]`. `Js.erase` widens a value
+  where Lean cannot tell that `Js.Any` is expected. Narrow
   `Js.ObjectRef` views with `x.as? View`, or narrow `Js.Any` with `Js.cast?` /
   `Js.cast` (returning `Option` / `Except Js.TypeConvError` using a `Js.Cast`
   instance, preserving identity).

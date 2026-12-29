@@ -15,8 +15,8 @@ open scoped Lean.Vir.Js
     DomM Js.Any := do
   let history ← (← Window.current).getHistory
   let unused ← js#""
-  if push then history.pushState state unused url
-  else history.replaceState state unused url
+  if push then history.pushState state unused url.toOption
+  else history.replaceState state unused url.toOption
   history.getState
 
 @[vir_export] def historyLength : DomM Float := do

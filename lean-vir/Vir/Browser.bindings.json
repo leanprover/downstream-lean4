@@ -21,7 +21,7 @@
         "HiddenState": {"declaration": "HTMLElement.hidden", "arms": ["boolean", "'until-found'"]},
         "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
       },
-      "stringEnums": ["InsertPosition", "RequestCache", "RequestCredentials", "RequestMode", "RequestPriority", "RequestRedirect", "ReferrerPolicy"],
+      "stringEnums": ["CanvasFillRule", "InsertPosition", "RequestCache", "RequestCredentials", "RequestMode", "RequestPriority", "RequestRedirect", "ReferrerPolicy"],
       "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
       "eventNames": {
         "name": "EventMap",
@@ -39,7 +39,6 @@
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["delete", "set", "toObject"],
         "Document": ["createElement", "createElementNS", "querySelector", "querySelectorAll"],
-        "DOMTokenList": ["toggle"],
         "Element": ["querySelector", "querySelectorAll", "closest", "insertAdjacentHTML"],
         "Event": ["inputElement?"],
         "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
@@ -196,24 +195,24 @@
       "TextMetrics": {"lean": "TextMetrics", "representation": "view", "semantics": "preserving", "reason": "Preserves the native TextMetrics value."}
     },
     "methodPolicies": {
-      "History.pushState": {"forwardedOptionalParameters": ["url"]},
-      "History.replaceState": {"forwardedOptionalParameters": ["url"]},
-      "History.go": {"forwardedOptionalParameters": ["delta"]},
+      "History.pushState": {"optionalParameters": ["url"], "hostTargets": ["browser.history.pushStateWithoutUrl", "browser.history.pushState"]},
+      "History.replaceState": {"optionalParameters": ["url"], "hostTargets": ["browser.history.replaceStateWithoutUrl", "browser.history.replaceState"]},
+      "History.go": {"optionalParameters": ["delta"], "hostTargets": ["browser.history.goWithoutDelta", "browser.history.go"]},
       "DOMParser.parseFromString": {"parameterRenames": {"string": "source", "type": "mimeType"}},
       "Console.error": {"fixedRestParameters": {"data": ["message"]}},
-      "CanvasRenderingContext2D.ellipse": {"forwardedOptionalParameters": ["counterclockwise"]},
-      "CanvasRenderingContext2D.roundRect": {"signature": 0, "forwardedOptionalParameters": ["radii"]},
+      "CanvasRenderingContext2D.ellipse": {"optionalParameters": ["counterclockwise"], "hostTargets": ["browser.canvas2d.ellipseWithoutCounterclockwise", "browser.canvas2d.ellipse"]},
+      "CanvasRenderingContext2D.roundRect": {"signature": 0, "optionalParameters": ["radii"], "hostTargets": ["browser.canvas2d.roundRectWithoutRadii", "browser.canvas2d.roundRect"]},
       "CanvasRenderingContext2D.setTransform": {"signature": 0, "semantics": "preserving", "reason": "Passes the six affine matrix coefficients directly to the numeric overload."},
       "WebGL2RenderingContext.readPixels": {"signature": 0, "parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.vertexAttribPointer": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.createShader": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.drawElements": {"parameterRenames": {"type": "kind"}},
-      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0},
-      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width."},
+      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Clips to the current path, with the nonzero rule by default.", "signature": 0, "optionalParameters": ["fillRule"]},
+      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Squeezes the text to fit maxWidth, if given.", "optionalParameters": ["maxWidth"]},
       "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0},
       "CanvasRenderingContext2D.getImageData": {"semantics": "preserving", "reason": "Reads RGBA8 pixels with the native default settings."},
       "CanvasRenderingContext2D.putImageData": {"semantics": "preserving", "reason": "Writes the full ImageData without a dirty rectangle.", "signature": 0},
-      "HTMLCanvasElement.toDataURL": {"semantics": "preserving", "reason": "Uses the native default PNG encoding."},
+      "HTMLCanvasElement.toDataURL": {"optionalParameters": ["type", "quality"], "semantics": "preserving", "reason": "Encodes the canvas, as a PNG by default."},
       "Document.createElementNS": {"signature": 5, "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
       "Element.closest": { "signature": 3 },
       "Element.matches": {
@@ -221,27 +220,23 @@
         "semantics": "preserving",
         "reason": "The general string selector overload preserves the native boolean result."
       },
-      "Window.getComputedStyle": {"semantics": "preserving", "reason": "Omitting the optional pseudo-element selects style for the element itself."},
+      "Window.getComputedStyle": {"optionalParameters": ["pseudoElt"]},
       "ResizeObserver.observe": {"semantics": "preserving", "reason": "Omitting options selects the native default content-box observation."},
       "FormData.append": {"signature": 0, "semantics": "preserving", "reason": "Takes a string or a Blob. `appendFile` also takes a file name."},
       "FormData.set": {"signature": 0, "semantics": "preserving", "reason": "Takes a string or a Blob. `setFile` also takes a file name."},
-      "URLSearchParams.delete": {"semantics": "preserving", "reason": "Omitting the value removes every entry with the name."},
-      "URLSearchParams.has": {"semantics": "preserving", "reason": "Omitting the value tests for any entry with the name."},
+      "URLSearchParams.delete": {"semantics": "preserving", "reason": "Removes every entry with the name, or only those that also have the value.", "optionalParameters": ["value"]},
+      "HTMLInputElement.setSelectionRange": {"optionalParameters": ["direction"]},
+      "URLSearchParams.has": {"semantics": "preserving", "reason": "Tests for an entry with the name, or with both the name and the value.", "optionalParameters": ["value"]},
       "HTMLElement.focus": {"semantics": "preserving", "reason": "The zero-option call preserves native focus behavior."},
       "clearInterval": { "parameterRenames": { "id": "interval" } },
       "clearTimeout": { "parameterRenames": { "id": "timeout" } },
-      "AbortController.abort": {
-        "semantics": "preserving",
-        "reason": "Omitting the optional reason selects native AbortController.abort() and its default AbortError; custom reasons remain a coverage gap."
-      },
-      "CanvasRenderingContext2D.arc": {
-        "semantics": "preserving",
-        "reason": "Omitting counterclockwise preserves the TypeScript default value false."
-      },
+      "AbortController.abort": {"optionalParameters": ["reason"]},
+      "CanvasRenderingContext2D.arc": {"semantics": "preserving", "reason": "Draws clockwise by default.", "optionalParameters": ["counterclockwise"]},
       "CanvasRenderingContext2D.fill": {
         "signature": 0,
         "semantics": "preserving",
-        "reason": "The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default."
+        "optionalParameters": ["fillRule"],
+        "reason": "Fills the current path, with the nonzero rule by default."
       },
       "CanvasRenderingContext2D.stroke": {
         "signature": 0,
@@ -251,10 +246,7 @@
       "Console.log": {
         "fixedRestParameters": { "data": ["message"] }
       },
-      "CSSStyleDeclaration.setProperty": {
-        "semantics": "preserving",
-        "reason": "Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged."
-      },
+      "CSSStyleDeclaration.setProperty": {"semantics": "preserving", "reason": "Sets a property. The priority is the string important or empty, which is the default.", "optionalParameters": ["priority"]},
       "Document.createElement": {
         "signature": 2
       },
@@ -270,10 +262,7 @@
         "semantics": "preserving",
         "reason": "The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap."
       },
-      "DOMTokenList.toggle": {
-        "semantics": "preserving",
-        "reason": "Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result."
-      },
+      "DOMTokenList.toggle": {"semantics": "preserving", "reason": "Adds the class if the list does not have it, or else removes it, and returns whether the list has it now. With `(force := true)` it only adds, and with `(force := false)` it only removes: `classList.toggle done (force := isDone)`.", "optionalParameters": ["force"], "hostTargets": ["browser.domTokenList.toggle", "browser.domTokenList.toggleForce"]},
       "Element.querySelector": { "signature": 4 },
       "Element.querySelectorAll": { "signature": 4 },
       "HTMLCanvasElement.getContext": {
@@ -282,16 +271,18 @@
       }
     },
     "exceptions": {
+      "browser.abortController.abort": {"reason": "Aborts with any JavaScript value as the reason, by default an AbortError DOMException.", "semantics": "preserving", "arguments": {"reason": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}}},
+      "browser.window.getComputedStyle": {"reason": "Gives the style of the element, or of a pseudo-element such as ::before.", "semantics": "preserving", "arguments": {"pseudoElt": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.popStateEvent.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
       "browser.history.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
       "browser.location.assign": {"reason": "Selects the string URL arm and lets the browser perform navigation.", "semantics": "preserving", "arguments": {"url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.location.replace": {"reason": "Selects the string URL arm and lets the browser perform navigation.", "semantics": "preserving", "arguments": {"url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
-      "browser.history.pushState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
-      "browser.history.replaceState": {"reason": "Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}}},
-      "browser.history.go": {"reason": "Passes an explicit signed numeric offset. Zero reloads the current entry.", "semantics": "preserving", "arguments": {"delta": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.history.pushState": {"reason": "Takes the URL as a string, by default the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.history.replaceState": {"reason": "Takes the URL as a string, by default the current URL. The browser clones state and validates the URL.", "semantics": "preserving", "arguments": {"data": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}, "url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
+      "browser.history.go": {"reason": "Moves by a signed number of entries. Zero, the default, reloads the current entry.", "semantics": "preserving", "arguments": {"delta": {"type": {"lean": "Float", "representation": "immediate"}}}},
       "browser.htmlInputElement.setSelectionStart": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"selectionStart": {"type": {"lean": "Float", "representation": "immediate"}}}},
       "browser.htmlInputElement.setSelectionEnd": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"selectionEnd": {"type": {"lean": "Float", "representation": "immediate"}}}},
-      "browser.htmlInputElement.setSelectionRange": {"reason": "Takes a plain number, because passing null is the same as passing 0.", "semantics": "preserving", "arguments": {"start": {"type": {"lean": "Float", "representation": "immediate"}}, "end": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.htmlInputElement.setSelectionRange": {"reason": "Takes plain numbers, because passing null is the same as passing 0. The direction is the string forward, backward or none, which is the default.", "semantics": "preserving", "arguments": {"start": {"type": {"lean": "Float", "representation": "immediate"}}, "end": {"type": {"lean": "Float", "representation": "immediate"}}, "direction": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.htmlAnchorElement.getHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.htmlAnchorElement.setHref": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.htmlAnchorElement.getHash": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
@@ -305,8 +296,8 @@
       "browser.htmlAnchorElement.getPort": {"reason": "Uses the HTMLAnchorElement receiver for the hyperlink accessor.", "semantics": "preserving", "receiver": {"type": {"lean": "HTMLAnchorElement", "representation": "js-resource"}, "name": "anchor"}},
       "browser.domParser.parseFromString": {"reason": "Passes the source and MIME strings unchanged. Platform MIME validation and parse behavior remain native.", "semantics": "preserving", "arguments": {"mimeType": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
       "browser.console.error": {"reason": "Selects one exact message like Console.log.", "semantics": "preserving", "arguments": {"message": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}, "effect": {"id": "runtime", "lean": "Lean.Vir.RuntimeM"}},
-      "browser.canvas2d.ellipse": {"reason": "Passes an explicit counterclockwise flag directly to the browser.", "semantics": "preserving", "arguments": {"counterclockwise": {"type": {"lean": "Bool", "representation": "immediate"}}}},
-      "browser.canvas2d.roundRect": {"reason": "Selects the overload with an explicit scalar radius.", "semantics": "preserving", "arguments": {"radii": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.canvas2d.ellipse": {"reason": "Draws clockwise by default.", "semantics": "preserving", "arguments": {"counterclockwise": {"type": {"lean": "Bool", "representation": "immediate"}}}},
+      "browser.canvas2d.roundRect": {"reason": "Takes one radius for every corner, by default 0.", "semantics": "preserving", "arguments": {"radii": {"type": {"lean": "Float", "representation": "immediate"}}}},
       "browser.webgl2.readPixels": {"reason": "Passes a native ArrayBufferView destination for the selected overload.", "semantics": "preserving", "arguments": {"dstData": {"type": {"lean": "Lean.Vir.Js.ArrayBufferView", "representation": "js-resource"}}}},
       "browser.svgAnimatedRect.getBaseVal": {"reason": "Preserves the live native SVG rectangle, whose portable surface is x, y, width and height.", "semantics": "preserving", "result": {"type": {"lean": "SVGRect", "representation": "js-resource"}}},
       "browser.svgGraphicsElement.getBBox": {"reason": "Returns the native SVG rectangle with the default fill bounding box options.", "semantics": "preserving", "result": {"type": {"lean": "SVGRect", "representation": "js-resource"}}},
@@ -479,7 +470,6 @@
       "browser.domTokenList.add": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
       "browser.domTokenList.remove": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
       "browser.domTokenList.toggle": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
-      "browser.domTokenList.toggleForce": {"failure": "a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace", "names": ["SyntaxError", "InvalidCharacterError"]},
       "browser.element.insertAdjacentHTML": {"failure": "a NoModificationAllowedError DOMException for a position beside an element that has no parent or is the root of a document, a SyntaxError DOMException for invalid markup in an XML document, or a TypeError when Trusted Types enforcement rejects the string", "names": ["NoModificationAllowedError", "SyntaxError", "TypeError"]},
       "browser.eventTarget.dispatchEvent": {"failure": "an InvalidStateError DOMException for an event that is already being dispatched or was never initialized. An error in a listener is reported and does not reach the caller", "names": ["InvalidStateError"]},
       "browser.storage.setItem": {"failure": "a QuotaExceededError when the storage is full", "names": ["QuotaExceededError"]},
@@ -648,14 +638,15 @@
       {
         "id": "browser.canvas2d.fillPath", "group": "canvas-2d", "target": "browser.canvas2d.fillPath",
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.fillPath", "marker": "vir_js",
-        "reason": "Fills a native Path2D with an explicit fill rule.",
+        "reason": "Fills a Path2D, with the nonzero rule by default.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.fill", "semantics": "preserving"},
         "access": {"kind": "method", "member": "fill"},
+        "hostTargets": ["browser.canvas2d.fillPathWithoutFillRule", "browser.canvas2d.fillPath"],
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "CanvasRenderingContext2D", "representation": "js-resource"}},
           {"name": "path", "type": {"lean": "Path2D", "representation": "js-resource"}},
-          {"name": "rule", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+          {"name": "fillRule", "optional": {"enum": "CanvasFillRule"}, "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -735,14 +726,15 @@
       {
         "id": "browser.canvas2d.clipPath", "group": "canvas-2d", "target": "browser.canvas2d.clipPath",
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.clipPath", "marker": "vir_js",
-        "reason": "Clips to a native Path2D with an explicit fill rule.",
+        "reason": "Clips to a Path2D, with the nonzero rule by default.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.clip", "semantics": "preserving"},
         "access": {"kind": "method", "member": "clip"},
+        "hostTargets": ["browser.canvas2d.clipPathWithoutFillRule", "browser.canvas2d.clipPath"],
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "CanvasRenderingContext2D", "representation": "js-resource"}},
           {"name": "path", "type": {"lean": "Path2D", "representation": "js-resource"}},
-          {"name": "rule", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+          {"name": "fillRule", "optional": {"enum": "CanvasFillRule"}, "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -887,7 +879,6 @@
       {"id": "browser.event.create", "group": "event", "target": "browser.event.create", "lean": "Lean.Vir.Browser.Internal.createEvent", "marker": "vir_js", "reason": "Constructs an Event with a native options object.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Event", "semantics": "preserving"}, "access": {"kind": "new", "constructor": "Event"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "type", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}], "result": {"type": {"lean": "Event", "representation": "js-resource"}}},
       {"id": "browser.customEvent.create", "group": "event", "target": "browser.customEvent.create", "lean": "Lean.Vir.Browser.Internal.createCustomEvent", "marker": "vir_js", "reason": "Constructs a CustomEvent with a native options object.", "upstreamRelation": {"kind": "upstream-adapter", "member": "CustomEvent", "semantics": "preserving"}, "access": {"kind": "new", "constructor": "CustomEvent"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "type", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "options", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}], "result": {"type": {"lean": "CustomEvent", "representation": "js-resource"}}},
       {"id": "browser.eventTarget.create", "group": "event", "target": "browser.eventTarget.create", "lean": "Lean.Vir.Browser.EventTarget.create", "marker": "vir_js", "reason": "Constructs an EventTarget.", "upstreamRelation": {"kind": "upstream-adapter", "member": "EventTarget", "semantics": "preserving"}, "access": {"kind": "new", "constructor": "EventTarget"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [], "result": {"type": {"lean": "EventTarget", "representation": "js-resource"}}},
-      {"id": "browser.domTokenList.toggleForce", "group": "element", "target": "browser.domTokenList.toggleForce", "lean": "Lean.Vir.Browser.Internal.toggleForce", "marker": "vir_js", "reason": "Calls `toggle` with an explicit force flag.", "upstreamRelation": {"kind": "upstream-adapter", "member": "DOMTokenList.toggle", "semantics": "preserving"}, "access": {"kind": "method", "member": "toggle"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "tokenList", "type": {"lean": "DOMTokenList", "representation": "js-resource"}}, {"name": "token", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}, {"name": "force", "type": {"lean": "Bool", "representation": "immediate"}}], "result": {"type": {"lean": "Bool", "representation": "immediate"}}},
       {"id": "browser.domStringMap.get", "group": "html-element", "target": "browser.domStringMap.get", "lean": "Lean.Vir.Browser.DOMStringMap.get", "marker": "vir_js", "reason": "Reads an entry, as `element.dataset.itemId` does for a `data-item-id` attribute, or gives undefined if there is none. A name that every JavaScript object inherits, such as `toString`, also gives undefined unless the element has that entry, where plain JavaScript gives a function.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "map", "type": {"lean": "DOMStringMap", "representation": "js-resource"}}, {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource"}}},
       {"id": "browser.domStringMap.delete", "group": "html-element", "target": "browser.domStringMap.delete", "lean": "Lean.Vir.Browser.Internal.deleteDatasetEntry", "marker": "vir_js", "reason": "Deletes a dataset entry, as `delete element.dataset.name` does.", "upstreamRelation": {"kind": "vir-owned"}, "access": {"kind": "static", "owner": "Reflect", "member": "deleteProperty"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "map", "type": {"lean": "DOMStringMap", "representation": "js-resource"}}, {"name": "name", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Bool", "representation": "immediate"}}},
       {
@@ -1155,73 +1146,37 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker", "semantics": "preserving" },
         "access": { "kind": "new", "constructor": "Worker" },
         "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "url", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Worker", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.worker.createWithOptions", "group": "worker", "target": "browser.worker.createWithOptions",
-        "lean": "Lean.Vir.Browser.Worker.createWithOptions", "marker": "vir_js",
-        "reason": "Constructs a native Worker with the exact options object. The URL and options are forwarded without conversion.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker", "semantics": "preserving" },
-        "access": { "kind": "new", "constructor": "Worker" },
-        "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "url", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
-          { "name": "options", "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
+          { "name": "options", "optional": true, "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Worker", "representation": "js-resource" } }
       },
       {
         "id": "browser.worker.postMessage", "group": "worker", "target": "browser.worker.postMessage",
         "lean": "Lean.Vir.Browser.Worker.postMessage", "marker": "vir_js",
-        "reason": "Posts the exact structured-clone message without a transfer list.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker.postMessage", "semantics": "preserving" },
-        "access": { "kind": "method", "member": "postMessage" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "worker", "type": { "lean": "Worker", "representation": "js-resource" } },
-          { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
-      },
-      {
-        "id": "browser.worker.postMessageWithTransfer", "group": "worker", "target": "browser.worker.postMessageWithTransfer",
-        "lean": "Lean.Vir.Browser.Worker.postMessageWithTransfer", "marker": "vir_js",
-        "reason": "Posts the exact message with the native transfer list. The caller supplies native transferable handles; native DataCloneError behavior is preserved.",
+        "reason": "Posts a structured clone of the message, and moves the objects in transfer instead of cloning them.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker.postMessage", "semantics": "preserving" },
         "access": { "kind": "method", "member": "postMessage" },
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "worker", "type": { "lean": "Worker", "representation": "js-resource" } },
           { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
-          { "name": "transfer", "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource" } }
+          { "name": "transfer", "optional": true, "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
         "id": "browser.messagePort.postMessage", "group": "worker", "target": "browser.messagePort.postMessage",
         "lean": "Lean.Vir.Browser.MessagePort.postMessage", "marker": "vir_js",
-        "reason": "Posts the exact structured-clone message without a transfer list.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessagePort.postMessage", "semantics": "preserving" },
-        "access": { "kind": "method", "member": "postMessage" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [
-          { "name": "port", "type": { "lean": "MessagePort", "representation": "js-resource" } },
-          { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
-      },
-      {
-        "id": "browser.messagePort.postMessageWithTransfer", "group": "worker", "target": "browser.messagePort.postMessageWithTransfer",
-        "lean": "Lean.Vir.Browser.MessagePort.postMessageWithTransfer", "marker": "vir_js",
-        "reason": "Posts the exact message with the native transfer list; native DataCloneError behavior is preserved.",
+        "reason": "Posts a structured clone of the message, and moves the objects in transfer instead of cloning them.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "MessagePort.postMessage", "semantics": "preserving" },
         "access": { "kind": "method", "member": "postMessage" },
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "port", "type": { "lean": "MessagePort", "representation": "js-resource" } },
           { "name": "message", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
-          { "name": "transfer", "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource" } }
+          { "name": "transfer", "optional": true, "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.Any", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
@@ -1842,7 +1797,7 @@
         },
         { "typescript": "DOMTokenList.add", "targets": ["browser.domTokenList.add"], "lean": ["Lean.Vir.Browser.DOMTokenList.add"], "receiverName": "tokenList" },
         { "typescript": "DOMTokenList.remove", "targets": ["browser.domTokenList.remove"], "lean": ["Lean.Vir.Browser.DOMTokenList.remove"], "receiverName": "tokenList" },
-        { "typescript": "DOMTokenList.toggle", "targets": ["browser.domTokenList.toggle"], "lean": ["Lean.Vir.Browser.Internal.toggle"], "receiverName": "tokenList" },
+        { "typescript": "DOMTokenList.toggle", "targets": ["browser.domTokenList.toggle"], "lean": ["Lean.Vir.Browser.DOMTokenList.toggle"], "receiverName": "tokenList" },
         {
           "typescript": "ElementCSSInlineStyle.style",
           "accessors": {

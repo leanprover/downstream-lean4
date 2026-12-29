@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { attach, resourcesFor } from "./vir-active-host-bindings.js";
+import { attach, resourcesFor, signalRetired } from "./vir-active-host-bindings.js";
 import { identityBindings } from "./vir-js-value-bindings.js";
 import { browserForwards } from "./vir-common-host-bindings.js";
 import { hasNativeGetterBrand } from "./generated/browser-forwards.js";
@@ -19,19 +19,19 @@ const signalCallbacks = new WeakMap();
 function makeGuard(signal) {
   return function guarded(argument) {
     // An earlier abort listener can reenter before our listener runs.
-    if (signal.aborted) return;
+    if (signalRetired(signal)) return;
     const callbacks = signalCallbacks.get(signal);
     const callback = callbacks?.get(guarded);
     if (callback === undefined) return;
     if (callbackRetired(callback)) callbacks.delete(guarded);
     // Inspecting a callable proxy above may itself trigger abort.
-    else if (!signal.aborted) callback(argument);
+    else if (!signalRetired(signal)) callback(argument);
   };
 }
 
 function unlessAborted(signal, callback) {
   const guarded = makeGuard(signal);
-  if (signal.aborted) return guarded;
+  if (signalRetired(signal)) return guarded;
   let callbacks = signalCallbacks.get(signal);
   if (callbacks === undefined) {
     callbacks = new WeakMap();

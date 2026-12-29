@@ -293,6 +293,55 @@ private opaque useBrowserLayoutEffect
     (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
     Lean.Vir.React.ReactM Unit
 
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-committed-effect`.
+
+Track committed attempt identity in React.useInsertionEffect (ref-only) and run passive setup with a per-setup AbortSignal, escaping isCurrent predicate, optional external signal, and optional synchronous setup-error handler. Import `Vir.UI.React` and use `UI.React.useCommittedEffect`.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; externalSignal js-resource/borrowed/call; onSetupError js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useCommittedEffect"]
+private opaque useCommittedEffect
+    (setup : @& Lean.Vir.Js.Function2 Lean.Vir.Browser.AbortSignal Lean.Vir.Js.Any Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList)
+    (externalSignal : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Browser.AbortSignal)
+    (onSetupError : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)) :
+    Lean.Vir.React.ReactM Unit
+
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-committed-effect-is-current`.
+
+Evaluate a committed-effect liveness predicate without boxing a JavaScript Boolean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; predicate js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useCommittedEffectIsCurrent"]
+private opaque committedAttemptIsCurrent
+    (predicate : @& Lean.Vir.Js.Any) :
+    Lean.Vir.Browser.DomM (Bool)
+
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-boundary-signal`.
+
+Read the current AbortSignal from the realm-shared VIR error boundary context, or null outside a boundary. Import `Vir.UI.React` and use `UI.React.useBoundarySignal`.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useBoundarySignal"]
+private opaque useBoundarySignal : Lean.Vir.React.ReactM (Lean.Vir.Js.Nullable Lean.Vir.Browser.AbortSignal)
+
 end React.Hooks.Native
 
 namespace React.Node
@@ -352,6 +401,30 @@ def fragment
   fragmentRaw props (Lean.Vir.JsHandleView.unsafeCast children)
 
 end React.Node
+
+namespace React.Node.Internal
+
+/--
+Generated binding for reviewed VIR protocol `react.node.error-boundary`.
+
+Create a React error boundary element providing a per-mount AbortSignal, failure-scoped retry, Object.is resetKey rotation, fatal-retirement rethrow, and optional SSR/hydration gate. Import `Vir.UI.React` and use `UI.React.errorBoundary`.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; children js-resource/borrowed/call; fallback js-resource/borrowed/call; resetKey js-resource/borrowed/call; onError js-resource/borrowed/call; staticFallback js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.node.errorBoundary"]
+private opaque errorBoundary
+    (children : @& Lean.Vir.React.Node)
+    (fallback : @& Lean.Vir.Js.Function2 Lean.Vir.Js.Any (Lean.Vir.Js.Function0 Unit) Lean.Vir.React.Node)
+    (resetKey : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Any)
+    (onError : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function2 Lean.Vir.Js.Any Lean.Vir.Js.String Unit))
+    (staticFallback : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Lean.Vir.React.Node)) :
+    Lean.Vir.React.ReactM (Lean.Vir.React.Node)
+
+end React.Node.Internal
 
 namespace React.Props.WithData
 

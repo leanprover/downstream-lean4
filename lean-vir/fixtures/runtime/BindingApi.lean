@@ -16,6 +16,12 @@ import BindingImports
 
 open Lean.Vir
 open Lean.Vir.Browser
+
+-- A JavaScript value widens to `Js.Any` only where the scope below is open.
+example (_text : Js.String) : True := by
+  fail_if_success have _ : Js.Any := _text
+  trivial
+
 open scoped Lean.Vir.Js
 
 -- Importing the extensions must not add VIR policies to the binding namespaces.
@@ -27,6 +33,9 @@ example : True := by
   fail_if_success have _ := @React.Hooks.useBrowserLayoutEffect
   fail_if_success have _ := @React.Hooks.Native.useBrowserLayoutEffect
   fail_if_success have _ := @React.Hooks.Internal.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.useCommittedEffect
+  fail_if_success have _ := @React.Hooks.Native.useCommittedEffect
+  fail_if_success have _ := @React.Hooks.Native.committedAttemptIsCurrent
   fail_if_success have _ := @Browser.Internal.addDismissLayer
   fail_if_success have _ := @Browser.Internal.observeResizeUntilAbort
   fail_if_success have _ := @Document.addDismissLayer
@@ -729,6 +738,25 @@ example (tick : Js.Function0 Unit) (native : React.EffectCallback)
     tick.callVoid
   UI.React.useBrowserLayoutEffect native xs
   Lean.Vir.React.Hooks.useEffect native xs
+
+open scoped Lean.Vir.React in
+example (selection : Js.Any) (selectionSignal : AbortSignal)
+    (fetchPage : AbortSignal → DomM (Js.Promise Js.Any))
+    (onReply : Js.Any → DomM Unit) (onError : Lean.Vir.Error → DomM Unit) :
+    React.ReactM Unit := do
+  UI.React.useCommittedEffect
+    (deps := ← deps#[selection])
+    (signal := some selectionSignal)
+    (onSetupError := some onError)
+    fun signal isCurrent => do
+      let promise ← fetchPage signal
+      let _ ← DomM.onSettled promise
+        (fun reply => do if ← isCurrent then onReply reply)
+        (fun err => do if ← isCurrent then onError err)
+        (signal := some signal)
+  UI.React.useCommittedEffect fun signal isCurrent => do
+    if ← isCurrent then
+      unless ← signal.aborted do pure ()
 
 example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
   React.Hooks.useEffect setup xs
@@ -1474,13 +1502,60 @@ run_meta do
   unless badParams.isEmpty do
     throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
 
+-- One function takes its optional arguments by name, by position or not at all.
+example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) (controller : AbortController)
+    (rule : Option CanvasFillRule) (type : Js.String) (quality : Float) (reason : Js.Any) : DomM Unit := do
+  ctx.fill
+  ctx.fill .evenodd
+  ctx.fill (if quality > 1 then .evenodd else .nonzero)
+  ctx.fill (fillRule := CanvasFillRule.evenodd)
+  ctx.fill (fillRule := rule)
+  discard canvas.toDataURL
+  discard <| canvas.toDataURL type quality
+  discard <| canvas.toDataURL (quality := some 0.8)
+  #[controller].forM (·.abort)
+  controller.abort (reason := reason)
+
+-- Any JavaScript value widens to `Js.Any`, and stays the same value.
+example (element : HTMLElement) : (element : Js.Any) = Js.erase element := rfl
+example {α : Type} [JsHandleView α] (value : α) : (value : Js.Any) = Js.erase value := rfl
+example (controller : AbortController) (error : Js.Error) (port sent : MessagePort)
+    (buffer : Js.ArrayBuffer) (text : Js.String) (value : Js.Nullable Js.String)
+    (reason : Option Js.Error) : DomM Unit := do
+  controller.abort error
+  controller.abort (reason := reason)
+  port.postMessage text
+  port.postMessage value
+  let transfer : TransferList ← js#[sent, buffer]
+  port.postMessage (← js%{ "port" := sent, "bytes" := buffer, "text" := text })
+    (transfer := transfer)
+
+-- A typed local gives a mixed argument list its element type.
+example (selection : Js.Any) (element : Element) : DomM Js.Any := do
+  let args : Js.Array Js.Any ← js#[element, (← JsValue.ofBool true)]
+  Js.Object.callMethod selection (← js#"containsNode") args
+
+-- Lean values are never converted, a mutable array keeps its element type, and
+-- `Js.Any` does not narrow back by itself.
+example (_port : MessagePort) (_text : String) (_bytes : ByteArray) (_values : Array Js.Any)
+    (_ports : Js.Array MessagePort) (_any : Js.Any) : True := by
+  fail_if_success have _ : MessagePort := _any
+  fail_if_success have _ : DomM Unit := _port.postMessage _text
+  fail_if_success have _ : DomM Unit := _port.postMessage "text"
+  fail_if_success have _ : DomM Unit := _port.postMessage (1.5 : Float)
+  fail_if_success have _ : DomM Unit := _port.postMessage true
+  fail_if_success have _ : DomM Unit := _port.postMessage _bytes
+  fail_if_success have _ : DomM Unit := _port.postMessage _values
+  fail_if_success have _ : Js.Array Js.Any := _ports
+  trivial
+
 -- Worker, channel, port and event bindings are available from `Vir.Browser`.
 example (url : Js.String) (worker : Worker) (message : Js.Any)
     (transfer : TransferList) (channel : MessageChannel) (port : MessagePort)
     (event : Event) : DomM Unit := do
   let _ ← Worker.createModule url
   Worker.postMessage worker message
-  Worker.postMessageWithTransfer worker message transfer
+  Worker.postMessage worker message (transfer := transfer)
   Worker.terminate worker
   let _ ← MessageChannel.getPort1 channel
   let _ ← MessageChannel.getPort2 channel
@@ -1497,4 +1572,28 @@ example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := 
   fail_if_success have : MessagePort := worker
   fail_if_success have : Worker := port
   fail_if_success have : DomM Unit := MessageEvent.getData event
+  trivial
+
+-- Error boundary and shared boundary signal live in `Vir.UI.React`; private
+-- protocol targets remain inaccessible to clients.
+example : React.ReactM (Option AbortSignal) := UI.React.useBoundarySignal
+
+example (child : React.Node) (key : Js.Any)
+    (fallback : Lean.Vir.Error → DomM Unit → React.ReactM React.Node)
+    (onError : Lean.Vir.Error → Js.String → DomM Unit)
+    (staticFallback : React.ReactM React.Node) : React.ReactM React.Node :=
+  UI.React.errorBoundary child fallback
+    (resetKey := some key)
+    (onError := some onError)
+    (staticFallback := some staticFallback)
+
+example (text : Js.String)
+    (fallback : Lean.Vir.Error → DomM Unit → React.ReactM React.Node) :
+    React.ReactM React.Node :=
+  UI.React.errorBoundary text fallback
+    (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
+
+example : True := by
+  fail_if_success have _ := React.Node.Internal.errorBoundary
+  fail_if_success have _ := React.Hooks.Native.useBoundarySignal
   trivial

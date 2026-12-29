@@ -435,6 +435,82 @@ across re-renders, Strict Mode replay, and `<Suspense>` hide/reveal (initially
 suspended render attempts that React discards before committing may reallocate
 cleanly), and starts fresh if the component unmounts and remounts.
 
+### Error boundaries and shared boundary signal (`UI.React.errorBoundary`)
+
+Use `UI.React.errorBoundary` to catch subtree render errors with recovery UI,
+failure-scoped retry, `Object.is` `resetKey` rotation, a per-mount
+`Browser.AbortSignal`, and an optional SSR/hydration gate:
+
+```lean
+import Vir.UI.React
+import Vir.ProofWidgets.Jsx
+
+open Lean.Vir Lean.Vir.React
+
+def viewWithBoundary (content : React.Node) (pageKey : Js.Any) : ReactM React.Node :=
+  UI.React.errorBoundary content
+    (resetKey := some pageKey)
+    (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
+    fun _err retry => do
+      let onRetry ← Js.Function.ofLeanVoid fun (_ : SyntheticEvent) => retry.toRuntime
+      jsx%{<div role="alert"><button onClick={onRetry}>Retry</button></div>}
+```
+
+React catches failures in descendants. Build a child component if its render
+can throw. Work that the parent performs while constructing `content` runs
+before this boundary exists. The recovery and static renderers each run in a
+separate function component. Follow the Rules of Hooks in each, and return a
+distinct component when switching between layouts with different hooks.
+
+- **Read the shared signal** in Lean with
+  `UI.React.useBoundarySignal : ReactM (Option Browser.AbortSignal)` or from
+  native JavaScript React children with `useBoundarySignal()` exported by
+  `lean-vir/react-host-bindings`. Both observe the exact same signal (`none` /
+  `null` outside a boundary). Strict Mode replay, Suspense and Activity
+  hide/reveal preserve the signal. Pass it to `UI.React.useCommittedEffect`
+  to stop an individual request on Activity hide and restart it on reveal.
+- **Removal and replacement** close VIR delivery guards on the boundary signal
+  during commit, before replacement layout effects. A caught error, committed
+  key change or host disposal aborts the signal synchronously. Ordinary
+  removal aborts during passive cleanup. An already-hidden Activity has no
+  passive cleanup left, so native abort listeners run in the next microtask.
+  For queued Lean work use `DomM.onSettled` with the signal. A native check
+  of `signal.aborted` alone misses the interval before abort.
+- **Retry** resets the boundary only while the same failure is current. A
+  stale `retry` cannot clear a newer failure.
+- **`onError`** is an optional handler of type `Lean.Vir.Error → Js.String → Browser.DomM Unit`
+  receiving the thrown value (preserving exact JS identity via `err.toJs`) and
+  React's `componentStack` after the boundary signal aborts. Ordinary
+  exceptions thrown by `onError` are logged without crashing the fallback UI.
+- **For SSR and hydration**, omit `staticFallback`
+  (`none`) to render `children` directly on both server and client. Pass
+  `some renderStatic` (including an empty node such as
+  `Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)`) to render `renderStatic` during SSR
+  and React 19 hydration (including deferred `<Suspense>` hydration) before
+  switching to `children` on the client.
+- **Fatal runtime errors** bypass recovery. If a Wasm trap retires the runtime
+  or the host lifecycle has ended, the boundary skips `onError` and rethrows
+  the original error to the outer host.
+
+Native React children need **one cleanup per effect**. Strict Mode can run
+setup twice with the same boundary signal. Using only that signal leaves
+both tasks live. For a task that accepts an abort signal, combine the two
+lifetimes inside the effect.
+
+```js
+const parent = useBoundarySignal();
+React.useEffect(() => {
+  const local = new AbortController();
+  const signal = parent ? AbortSignal.any([parent, local.signal]) : local.signal;
+  if (!signal.aborted) startTask(signal);
+  return () => local.abort();
+}, [parent, startTask]);
+```
+
+This cancels the task when React cleans up the effect. Code that needs to
+reject a reply during replacement layout must also check attempt identity
+at publication time. In Lean, use the `isCurrent` predicate above.
+
 ### Layout vs. passive effects under Suspense
 
 In React 19, hiding a subtree under `<Suspense>` tears down **layout effects**
@@ -452,6 +528,55 @@ change):
   that renders *before* a sibling holding a target `ref` cannot observe that
   sibling's `ref.current` inside `UI.React.useBrowserLayoutEffect` on initial mount;
   read cross-sibling refs in a passive `useEffect` (after layout refs commit).
+
+### Committed-attempt async effects (`UI.React.useCommittedEffect`)
+
+When an async effect must survive `<Suspense>` hide/reveal **and** retire its
+identity before any replacement component's layout effect can observe a stale
+reply (even when selection or dependencies stay identical), use
+`UI.React.useCommittedEffect`:
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def usePreviewRequest (selection : Js.Any) (selectionSignal : AbortSignal)
+    (fetchPage : AbortSignal → DomM (Js.Promise Js.Any))
+    (onReply : Js.Any → DomM Unit) (onError : Lean.Vir.Error → DomM Unit) :
+    ReactM Unit := do
+  UI.React.useCommittedEffect
+    (deps := ← deps#[selection])
+    (signal := some selectionSignal)
+    (onSetupError := some onError)
+    fun signal isCurrent => do
+      let promise ← fetchPage signal
+      let _ ← DomM.onSettled promise
+        (fun reply => do if ← isCurrent then onReply reply)
+        (fun err => do if ← isCurrent then onError err)
+        (signal := some signal)
+```
+
+Include every input that changes the request in `deps`. A re-render of the
+same instance with unchanged dependencies and external signal keeps its
+attempt. Check `isCurrent` where a result is published, including inside
+a delayed state updater. A reply can be stale before passive cleanup aborts
+the signal.
+
+- **Insertion-phase identity, passive abort:** VIR tracks the committed attempt
+  token in a native `React.useInsertionEffect` ref (never entering Wasm or
+  aborting during insertion) and starts/aborts the per-setup `AbortSignal` in
+  `React.useEffect` (skipped on SSR).
+- **Escaping `isCurrent` & StrictMode safety:** `isCurrent : DomM Bool` can
+  escape into async callbacks and queued React state updaters. Each setup
+  invocation owns its own `live` flag and `AbortController`, so a Strict Mode
+  replay can never make an earlier setup current again. Pass the per-setup
+  `signal` to `DomM.onSettled` to guard both promise branches before Lean entry.
+- **Synchronous setup errors vs. fatal retirement:** Ordinary synchronous
+  exceptions thrown by `setup` release partial resources and call `onSetupError`
+  only if the attempt is still current and the runtime is healthy; fatal runtime
+  retirement errors always propagate and are never converted into recoverable
+  errors. Passive cleanup stays safe after runtime retirement.
 
 ## Implemented calls and gaps
 
@@ -472,6 +597,7 @@ provided by the opt-in `Vir.UI` modules.
 | `useRef` | `React.Hooks.useRef`, `Ref.get`, `Ref.set` |
 | `useEffect` | `React.Hooks.useEffect` |
 | `useLayoutEffect` | No direct binding. `UI.React.useBrowserLayoutEffect` uses it in browsers and falls back to `useEffect` without a document. |
+| `useInsertionEffect` | No direct binding. `UI.React.useCommittedEffect` uses it internally (pure JS ref identity only) paired with a passive per-setup `AbortSignal`. Error boundaries use it to close delivery before cleanup. |
 | `useMemo` / `useCallback` | `React.Hooks.useMemo`, `React.Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
 | `useContext` | `React.Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
 | `useId` | `React.Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |

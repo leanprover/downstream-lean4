@@ -5,6 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { resolve } from "node:path";
+import { loadBindingConfig } from "../../scripts/bindings/binding-config.mjs";
+import { buildBindingExplorerReport } from "../../scripts/bindings/binding-explorer.mjs";
+import { hostCalls } from "../../scripts/bindings/optional-parameters.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
@@ -124,7 +128,7 @@ assert.deepEqual(report.summary.generation, {
   boundaries: {
     operations: roots.reduce((sum, root) => sum + (root.generatedOperations?.length ?? 0), 0),
     targets: new Set(roots.flatMap((root) =>
-      (root.generatedOperations ?? []).map((operation) => operation.host.target))).size,
+      (root.generatedOperations ?? []).flatMap(hostCalls).map((call) => call.host.target))).size,
     typescriptDerived: roots.reduce((sum, root) =>
       sum + (root.generatedOperations ?? []).filter((operation) =>
         operation.typescript.kind !== "protocol").length, 0),
@@ -374,7 +378,7 @@ assert.deepEqual(elementRoot?.coverage.summary, {
   suggested: 0,
   ambiguous: 0,
   missing: 816,
-  mappedTargets: 46,
+  mappedTargets: 45,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -568,7 +572,7 @@ assert.deepEqual(canvasElement?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(canvasElement?.findingStatus, "none");
-assert.deepEqual(canvasElement?.summary, { bindings: 8, provided: 8, issues: 0, roadmap: 0 });
+assert.deepEqual(canvasElement?.summary, { bindings: 10, provided: 10, issues: 0, roadmap: 0 });
 assert.deepEqual(canvasElement?.coverage.summary, {
   derived: 4,
   "protocol-linked": 0,
@@ -753,6 +757,31 @@ const jsonEnd = html.indexOf("</script>", jsonStart);
 assert.notEqual(jsonEnd, -1, "explorer should close its machine report script");
 assert.deepEqual(JSON.parse(html.slice(jsonStart, jsonEnd)).summary, report.summary);
 Function(app);
+
+// Each host call of an optional parameter belongs to its operation, and its
+// public function must reach it.
+const operationTargets = new Set(roots.flatMap((root) =>
+  (root.generatedOperations ?? []).flatMap((operation) => operation.hostTargets ?? [operation.host.target])));
+assert.deepEqual(targets.filter((target) => target.startsWith("browser.") && !operationTargets.has(target)), []);
+const fill = roots.flatMap((root) => root.generatedOperations ?? [])
+  .find((operation) => operation.host.target === "browser.canvas2d.fill");
+assert.deepEqual(fill.arguments.map((argument) => argument.publicType), ["CanvasFillRule.Arg"]);
+const swapped = JSON.parse(await readFile("build/bindings/shipped-v1.coverage.json", "utf8"));
+const edges = ["fill", "clip"].map((name) => {
+  const { targets: reached } = swapped.publicEntries.find((entry) =>
+    entry.declaration === `Lean.Vir.Browser.CanvasRenderingContext2D.${name}`);
+  return [reached, reached.findIndex((edge) => edge.target === `browser.canvas2d.${name}WithFillRule`)];
+});
+const [[fillEdges, fillIndex], [clipEdges, clipIndex]] = edges;
+[fillEdges[fillIndex], clipEdges[clipIndex]] = [clipEdges[clipIndex], fillEdges[fillIndex]];
+const swappedReport = buildBindingExplorerReport(
+  swapped,
+  await Promise.all(report.inputs.configs.map((path) => loadBindingConfig(resolve(path)))),
+  new Map(report.libraries.flatMap((library) => library.apiGroups.filter((group) => group.typescript)
+    .map((group) => [`${library.id}/${group.id}`, group.typescript]))),
+  resolve(report.inputs.coverage),
+);
+assert.equal(swappedReport.summary.issues.error, 2);
 
 console.log(
   `binding explorer smoke ok: ${report.summary.libraries} libraries, ` +

@@ -206,6 +206,7 @@
         "upstreamRelation": { "$ref": "#/$defs/protocolUpstreamRelation" },
         "activeEffect": { "enum": ["register", "use", "release"] },
         "access": { "$ref": "#/$defs/protocolAccess" },
+        "hostTargets": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "documentation": { "type": "string", "minLength": 1 },
         "typeParameters": {
           "type": "array",
@@ -335,6 +336,12 @@
       "properties": {
         "name": { "type": "string", "minLength": 1 },
         "role": { "enum": ["receiver", "argument", "callback"] },
+        "optional": {
+          "oneOf": [
+            { "const": true },
+            { "type": "object", "additionalProperties": false, "required": ["enum"], "properties": { "enum": { "type": "string", "minLength": 1 } } }
+          ]
+        },
         "type": { "$ref": "#/$defs/leanTypeOverride" },
         "passing": { "enum": ["borrowed", "owned", "consumed"] },
         "retention": { "enum": ["call", "until-release", "runtime"] }
@@ -360,6 +367,8 @@
       "properties": {
         "visibility": { "enum": ["public", "private"] },
         "signature": { "type": "integer", "minimum": 0 },
+        "hostTargets": { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+        "optionalParameters": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "forwardedOptionalParameters": {
           "type": "array",
           "uniqueItems": true,
