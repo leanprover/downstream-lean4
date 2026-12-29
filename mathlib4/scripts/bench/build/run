@@ -48,6 +48,8 @@ stats = json.load(open(sys.argv[1]))
 with open(sys.argv[2], "a") as f:
     for metric, key in [("build//worker-held-sum", "heldSumKB"), ("build//worker-held-max", "heldMaxKB")]:
         f.write(json.dumps({"metric": metric, "value": stats[key] * 1024, "unit": "B"}) + "\n")
+    if "workersStarted" in stats:
+        f.write(json.dumps({"metric": "build//workers-started", "value": stats["workersStarted"]}) + "\n")
 PY
 fi
 rm -f "$WORKER_STATS"
