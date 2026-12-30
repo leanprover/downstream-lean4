@@ -68,10 +68,10 @@ structure New.GaloisRep.IsPlaceApart {ℓ : ℕ} {E : Type} (D : ℕ) [ThePrime 
   placeOfEmb_eq : placeOfEmb (θ.comp (algebraMap E Ω)) = x
   /-- The infinite place of `ιℓ⁻¹ ∘ θ` induces `x` or its conjugate. -/
   inducesPlacePair : InducesPlacePair (l := ℓ) x
-    (NumberField.InfinitePlace.mk (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))))
+    (NumberField.InfinitePlace.mk (RingHom.comp (RingHom.ofClass ιℓ.symm) (θ.comp (algebraMap E Ω))))
   /-- The infinite place of `ιℓ⁻¹ ∘ θ` induces neither `u` nor its conjugate. -/
   not_inducesPlacePair : ¬InducesPlacePair (l := ℓ) u
-    (NumberField.InfinitePlace.mk (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))))
+    (NumberField.InfinitePlace.mk (RingHom.comp (RingHom.ofClass ιℓ.symm) (θ.comp (algebraMap E Ω))))
   /-- The place of `QuadField D` below `x` is split and prime to `D`. -/
   isSplitPrimeToDisc : IsSplitPrimeToDisc (x.below (QuadField D))
   /-- The places `x` and `z` lie over the same place of `QuadField D`. -/
@@ -104,7 +104,7 @@ lemma New.GaloisRep.exists_place_apart {ℓ : ℕ} {E : Type} {D : ℕ} [ThePrim
     exists_comap_intQpBar_eq (x.isPlaceOver_placeOver.valuation_natCast_lt_one_iff.mpr hx)
   have h_place : placeOfEmb (θ.comp (algebraMap E Ω)) = x :=
     (isPlaceOver_placeOfEmb θ).unique (by simpa [hθ] using x.isPlaceOver_placeOver)
-  let σ : E →+* ℂ := RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))
+  let σ : E →+* ℂ := RingHom.comp (RingHom.ofClass ιℓ.symm) (θ.comp (algebraMap E Ω))
   have hσ : ιℓ.toRingHom.comp σ = θ.comp (algebraMap E Ω) := RingHom.ext fun a ↦ by simp [σ]
   have x_induced : InducesPlacePair (l := ℓ) x (NumberField.InfinitePlace.mk σ) :=
     inducesPlacePair_mk x σ (by rw [inducedPrime, hσ, h_place])
@@ -179,7 +179,7 @@ private lemma New.GaloisRep.exists_galRep_trace_mem_of_isApproximatingMonoid {�
     {Q : (Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → FinPlace E → ℂ[X]}
     (r_cont : ∀ i : (η : Set.Ioi 0) × Fin (s η), Continuous (r i))
     (r_frob : ∀ i : (η : Set.Ioi 0) × Fin (s η), ∀ᶠ p : FrobeniusDatum E in mostFrobenii E,
-      (r i p.frob).val.charpoly = (Q i p.place).map ιℓ)
+      (r i p.frob).val.charpoly = (Q i p.place).map (RingHom.ofClass ιℓ))
     {L : Set (PadicAlgCl ℓ)} (hL : IsComplete L) (d : FrobeniusDatum E → N)
     (hd : ∀ᶠ p : FrobeniusDatum E in mostFrobenii E,
       (d p).val.fst ∈ L ∧
@@ -217,7 +217,7 @@ lemma New.GaloisRep.exists_attached_of_isApproximatingMonoid {ℓ : ℕ} {E : Ty
     {Q : (Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → FinPlace E → ℂ[X]}
     (r_cont : ∀ i : (η : Set.Ioi 0) × Fin (s η), Continuous (r i))
     (r_frob : ∀ i : (η : Set.Ioi 0) × Fin (s η), ∀ᶠ p : FrobeniusDatum E in mostFrobenii E,
-      (r i p.frob).val.charpoly = (Q i p.place).map ιℓ)
+      (r i p.frob).val.charpoly = (Q i p.place).map (RingHom.ofClass ιℓ))
     {L : Set (PadicAlgCl ℓ)} (hL : IsComplete L) (d : FrobeniusDatum E → ℕ → N)
     {P : FinPlace E → ℂ[X]}
     (hd : ∀ᶠ p : FrobeniusDatum E in mostFrobenii E,
@@ -369,7 +369,7 @@ lemma New.GaloisRep.isCompatibleAt_of_isApproximatingMonoid {ℓ : ℕ} {E : Typ
     {Q : (Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → ℂ[X]}
     (r_cont : ∀ i : (η : Set.Ioi 0) × Fin (s η), Continuous (r i))
     (r_sph : ∀ i : (η : Set.Ioi 0) × Fin (s η),
-      IsSphericalAbove (r i) Eq (jumps κ a) u ((Q i).map ιℓ))
+      IsSphericalAbove (r i) Eq (jumps κ a) u ((Q i).map (RingHom.ofClass ιℓ)))
     (Q_deg : star u ≠ u → ∀ i : (η : Set.Ioi 0) × Fin (s η), (Q i).natDegree = a)
     (coeff_mem : ∀ (hu : star u ≠ u) (X : ℂ[X]), HasHeckePolyAt f u hu X → ∀ j : ℕ,
       ∃ c : PadicAlgCl ℓ, c ≠ 0 ∧
@@ -537,8 +537,8 @@ private lemma New.GaloisRep.exists_rep_of_free_weight {ℓ : ℕ} {E : Type} {a 
     (hQ : IsSphericalOff U g.val Q) :
     ∃ r : GalRep ℓ E (Fin a),
       Continuous r ∧
-      (∀ᶠ p : FrobeniusDatum E in mostFrobenii E, (r p.frob).val.charpoly = (Q p.place).map ιℓ) ∧
-      (u ∉ U ∧ star u ∉ U → IsSphericalAbove r Eq (jumps κ a) u ((Q u).map ιℓ)) := by
+      (∀ᶠ p : FrobeniusDatum E in mostFrobenii E, (r p.frob).val.charpoly = (Q p.place).map (RingHom.ofClass ιℓ)) ∧
+      (u ∉ U ∧ star u ∉ U → IsSphericalAbove r Eq (jumps κ a) u ((Q u).map (RingHom.ofClass ιℓ))) := by
   -- The matrices `≡ 1` modulo `v`, placed at `v`, lie in `K` and act on `g` by `ϑ`.
   have g_type (j : localCongruence (Fin a) v 0) :
       rightRegular ℂ (Gf E (Fin a)) (WeylIndex (Fin a) μ.1 → ℂ)
@@ -547,7 +547,7 @@ private lemma New.GaloisRep.exists_rep_of_free_weight {ℓ : ℕ} {E : Type} {a 
     simpa [k_eq, χ_eq] using congrArg Subtype.val (hg k)
   -- The weight `μ` is free at the infinite place given by `θ`, so its jumps there are free.
   obtain ⟨e, e_free, e_mem⟩ : ∃ e : Fin a → ℤ, HasNoSmallRelations e ∧
-      ∀ i : Fin a, e i ∈ jumps μ a (RingHom.comp ιℓ.symm (θ.comp (algebraMap E Ω))) :=
+      ∀ i : Fin a, e i ∈ jumps μ a (RingHom.comp (RingHom.ofClass ιℓ.symm) (θ.comp (algebraMap E Ω))) :=
     (μ_free _ hx.not_inducesPlacePair).exists_mem_jumps
   have x_below : x.below (QuadField D) = v.below (QuadField D) := hx.below_eq.trans hv.below_eq.symm
   have u_below (hu : ↑ℓ ∈ u.asIdeal) : u.below (QuadField D) = v.below (QuadField D) := by
@@ -578,7 +578,7 @@ private lemma New.GaloisRep.exists_attached_of_coeff_mem {ℓ : ℕ} {E : Type} 
     {Q : (Σ η : Set.Ioi (0 : ℝ), Fin (s η)) → FinPlace E → ℂ[X]}
     (r_cont : ∀ i : (η : Set.Ioi 0) × Fin (s η), Continuous (r i))
     (r_frob : ∀ i : (η : Set.Ioi 0) × Fin (s η), ∀ᶠ p : FrobeniusDatum E in mostFrobenii E,
-      (r i p.frob).val.charpoly = (Q i p.place).map ιℓ) {U : Finset (FinPlace E)}
+      (r i p.frob).val.charpoly = (Q i p.place).map (RingHom.ofClass ιℓ)) {U : Finset (FinPlace E)}
     (coeff_mem : ∀ (w : FinPlace E) (hw : star w ≠ w) (X : ℂ[X]) (j : ℕ),
       w ∉ U → star w ∉ U → ↑ℓ ∉ w.asIdeal → HasHeckePolyAt f w hw X →
       (-ιℓ (X.coeff j), fun i : (η : Set.Ioi 0) × Fin (s η) ↦ -ιℓ ((Q i w).coeff j)) ∈ N) :
@@ -652,9 +652,9 @@ private def New.GaloisRep.seeds {ℓ : ℕ} {E : Type} {a : ℕ} [ThePrime ℓ] 
     (∀ (y : FinPlace E) (hy : star y ≠ y) (j : ℕ), y ∉ U → star y ∉ U →
       (↑ℓ ∈ y.asIdeal → y = u) → T y hy j F = (b y hy j * ιℓ ((Q y).coeff j)) • F) ∧
     Continuous r ∧
-    (∀ᶠ p : FrobeniusDatum E in mostFrobenii E, (r p.frob).val.charpoly = (Q p.place).map ιℓ) ∧
+    (∀ᶠ p : FrobeniusDatum E in mostFrobenii E, (r p.frob).val.charpoly = (Q p.place).map (RingHom.ofClass ιℓ)) ∧
     (u ∉ U ∧ star u ∉ U →
-      IsSphericalAbove r Eq (jumps κ a) u ((Q u).map ιℓ) ∧ (star u ≠ u → (Q u).natDegree = a))}
+      IsSphericalAbove r Eq (jumps κ a) u ((Q u).map (RingHom.ofClass ιℓ)) ∧ (star u ≠ u → (Q u).natDegree = a))}
 
 /-- The approximation step of `New.GaloisRep.sphericalCompat_of_split`. Let `E` be a CM field with a
 primitive 5040th root of unity and quadratic subfield `QuadField D`, let `ℓ` be a prime, and let

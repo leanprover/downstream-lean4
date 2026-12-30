@@ -793,7 +793,7 @@ lemma firstPathDatum_invariant {ϑ : D.MFoldTwist} {g : NodeFamily ϑ} (hg : IsA
       exact hg_end z
     · rw [LevelCosets.out_zero, LevelCosets.out_zero, dite_eq_left hi, dite_eq_left hi,
         ← QuotientGroup.eq]
-      exact (QuotientGroup.out_eq' (σ x (z, ⟨i, hi⟩))).trans
+      exact (QuotientGroup.out_eq (σ x (z, ⟨i, hi⟩))).trans
         (Quotient.mk_smul_out (nodeLevel ϑ (z, 0, i)) (g (z, 0, i)) (x (z, ⟨i, hi⟩))).symm
   -- The level at `Y^0_0` is trivial, so the component at `Ỹ^0_0` is `1`.
   have h_zero : ((σ x).out (false, 0, 0))⁻¹ * (g (false, 0, 0) * x.out (false, 0, 0)) = 1 :=
