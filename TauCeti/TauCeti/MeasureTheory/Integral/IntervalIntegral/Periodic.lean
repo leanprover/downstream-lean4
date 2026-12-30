@@ -140,8 +140,8 @@ theorem map_volume_le_of_lift {c : ℝ} (hc : 0 < c) (hcF : ∀ x, c ≤ F' x) :
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF fun x ↦ hc.trans_le (hcF x)
   rw [map_volume_eq_of_lift hFc.measurable hφ 0, zero_add,
     ← (AddCircle.measurePreserving_mk q (F 0)).map_eq,
-    ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable]
-  refine Measure.map_mono ?_ AddCircle.measurable_mk'
+    ← Measure.map_smul _ AddCircle.measurable_mk.aemeasurable]
+  refine Measure.map_mono ?_ AddCircle.measurable_mk
   refine (map_restrict_le_smul_restrict_image volume measurableSet_Ioc.nullMeasurableSet
     (fun x _ ↦ (hF x).hasFDerivAt.hasFDerivWithinAt) hmono.injective.injOn hc
     (fun x _ ↦ by simpa using (hcF x).trans (le_abs_self _))).trans ?_
@@ -158,9 +158,9 @@ theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
   have hFp : F p = F 0 + q := by simpa using hper 0
   rw [map_volume_eq_of_lift hFc.measurable hφ 0, zero_add,
-    ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable,
+    ← Measure.map_smul _ AddCircle.measurable_mk.aemeasurable,
     ← (AddCircle.measurePreserving_mk q (F 0)).map_eq, ← hFp, ← restrict_Ioo_eq_restrict_Ioc]
-  refine Measure.map_mono (Measure.le_iff.2 fun s hs ↦ ?_) AddCircle.measurable_mk'
+  refine Measure.map_mono (Measure.le_iff.2 fun s hs ↦ ?_) AddCircle.measurable_mk
   rw [Measure.restrict_apply hs, _root_.smul_apply, Measure.map_apply hFc.measurable hs,
     Measure.restrict_apply (hFc.measurable hs), smul_eq_mul]
   let A := (F ⁻¹' s ∩ Ioc 0 p) ∩ {x | 0 ≤ F' x}
@@ -296,7 +296,7 @@ theorem measurable_of_lift {f : ℝ × Y → ℝ × Y} (hf : Measurable f)
   have hσ : Measurable fun z : AddCircle T × Y ↦ ((equivIoc T 0 z.1 : ℝ), z.2) :=
     ((measurable_subtypeVal.comp (measurableEquivIoc T 0).measurable).comp
       measurable_fst).prodMk measurable_snd
-  convert (AddCircle.measurable_mk'.prodMap measurable_id).comp (hf.comp hσ) using 1
+  convert (AddCircle.measurable_mk.prodMap measurable_id).comp (hf.comp hσ) using 1
   funext ⟨θ, y⟩
   simpa [Prod.map] using hg ((equivIoc T 0 θ : ℝ), y)
 
@@ -313,7 +313,7 @@ theorem measurePreserving_of_lift [SFinite ν] {f : ℝ × Y → ℝ × Y}
   -- Read the measure of a set of `AddCircle T × Y` on the fundamental domain `F = (0, T] × Y` of
   -- the translations, and compare `F` with the second fundamental domain `f ⁻¹' F`.
   set π : ℝ × Y → AddCircle T × Y := Prod.map (↑) id
-  have hπm : Measurable π := AddCircle.measurable_mk'.prodMap measurable_id
+  have hπm : Measurable π := AddCircle.measurable_mk.prodMap measurable_id
   have hgπ (x : ℝ × Y) : g (π x) = π (f x) := hg x
   set F : Set (ℝ × Y) := Ioc 0 T ×ˢ univ
   have hFm : MeasurableSet F := measurableSet_Ioc.prod MeasurableSet.univ

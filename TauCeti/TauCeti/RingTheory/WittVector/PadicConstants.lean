@@ -94,7 +94,7 @@ variable {p k}
 corresponding to `z`. -/
 theorem padicConstants_apply (z : ℤ_[p]) :
     padicConstants p k z = map (ZMod.castHom dvd_rfl k) ((equiv p).symm z) := by
-  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass]
 
 /-- The `p`-adic constants of `W(𝔽_p)` are the identification `ℤ_[p] ≅ W(𝔽_p)` itself. -/
 @[simp]
@@ -234,7 +234,7 @@ theorem toZModPow_equiv (n : ℕ) (x : 𝕎 (ZMod p)) :
   -- `(zmodEquivTrunc p n).symm` composed with `truncate n`.
   simp only [equiv, RingEquiv.coe_mk, Equiv.coe_fn_mk]
   rw [toPadicInt, ← RingHom.comp_apply, PadicInt.lift_spec, toZModPow, RingHom.comp_apply,
-    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+    RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass]
 
 /-- Two `p`-adic constants of a ring of characteristic `p` agree at length `n` exactly when the
 `p`-adic integers agree modulo `p ^ n`. -/

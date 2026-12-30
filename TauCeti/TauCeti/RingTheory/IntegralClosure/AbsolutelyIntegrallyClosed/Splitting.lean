@@ -420,7 +420,7 @@ theorem adjoinChart_le_overlapChart [IsAlgClosed K] (B : absolutelyIntegrallyClo
   (adjoinChart_val_le_iff B t).mpr
     ⟨le_overlapChart B t,
       (_root_.integralClosure _ K).algebraMap_mem
-        (⟨t, Algebra.subset_adjoin (Set.mem_insert _ _)⟩ :
+        (⟨t, Algebra.subset_adjoin (Set.mem_insert_self _ _)⟩ :
           Algebra.adjoin B.val ({t, t⁻¹} : Set K))⟩
 
 /-- The right chart `adjoinChart B t⁻¹` sits inside `overlapChart B t`. -/

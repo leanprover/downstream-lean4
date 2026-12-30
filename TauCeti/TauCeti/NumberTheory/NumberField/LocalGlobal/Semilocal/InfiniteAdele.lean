@@ -182,21 +182,21 @@ theorem infiniteAdeleSemilocalHom_infiniteAdeleEquiv (e : L ≃ₐ[K] M) (a : In
       Algebra.TensorProduct.map (AlgHom.id v.Completion v.Completion) (e : L →ₐ[K] M)
         (infiniteAdeleSemilocalHom L v a) := by
   refine RingHom.congr_fun (infiniteAdeleSemilocal_ringHom_ext (v := v)
-    (f := (infiniteAdeleSemilocalHom M v).comp (infiniteAdeleEquiv L M e.toRingEquiv : _ →+* _))
+    (f := (infiniteAdeleSemilocalHom M v).comp (RingHom.ofClass (infiniteAdeleEquiv L M e.toRingEquiv) : _ →+* _))
     (g := (Algebra.TensorProduct.map (AlgHom.id v.Completion v.Completion)
         (e : L →ₐ[K] M)).toRingHom.comp (infiniteAdeleSemilocalHom L v))
     ?_ ?_ fun x ↦ ?_) a
-  · simp only [RingHom.comp_apply, RingHom.coe_coe,
+  · simp only [RingHom.comp_apply, RingHom.coe_ofClass,
       infiniteSemilocalEquiv_infiniteAdeleSemilocalHom]
     exact continuous_pi fun w ↦ (continuous_apply w.val).comp
       (continuous_infiniteAdeleEquiv L M e.toRingEquiv)
-  · simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+  · simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       AlgHom.coe_toLinearMap] using
       continuous_infiniteSemilocalEquiv_linearMap_infiniteAdeleSemilocalHom
         (Algebra.TensorProduct.map (AlgHom.id v.Completion v.Completion)
           (e : L →ₐ[K] M)).toLinearMap
-  · simp only [RingHom.comp_apply, RingHom.coe_coe, infiniteAdeleEquiv_algebraMap,
-      infiniteAdeleSemilocalHom_algebraMap, AlgHom.toRingHom_eq_coe,
+  · simp only [RingHom.comp_apply, RingHom.coe_ofClass, infiniteAdeleEquiv_algebraMap,
+      infiniteAdeleSemilocalHom_algebraMap, AlgHom.toRingHom_eq_ofClass,
       Algebra.TensorProduct.map_tmul, map_one, AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toAlgHom]
 
 variable [Algebra L M] [IsScalarTower K L M]
@@ -216,13 +216,13 @@ theorem infiniteAdeleSemilocalHom_infiniteAdeleExtension (a : InfiniteAdeleRing 
   · simp only [RingHom.comp_apply, infiniteSemilocalEquiv_infiniteAdeleSemilocalHom]
     exact continuous_pi fun w ↦ (continuous_apply w.val).comp (continuous_infiniteAdeleExtension L
         M)
-  · simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+  · simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       AlgHom.coe_toLinearMap] using
       continuous_infiniteSemilocalEquiv_linearMap_infiniteAdeleSemilocalHom
         (Algebra.TensorProduct.map (AlgHom.id v.Completion v.Completion)
           (IsScalarTower.toAlgHom K L M)).toLinearMap
   · simp only [RingHom.comp_apply, infiniteAdeleExtension_algebraMap,
-      infiniteAdeleSemilocalHom_algebraMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      infiniteAdeleSemilocalHom_algebraMap, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       Algebra.TensorProduct.map_tmul, map_one, IsScalarTower.coe_toAlgHom']
 
 end Naturality

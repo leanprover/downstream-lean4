@@ -387,9 +387,9 @@ theorem ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits {y : (FiniteAdeleRin
 space, times the product of the norms of the finite coordinates. -/
 theorem coe_ideleNorm_eq_mixedEmbedding_norm_mul (z : IdeleGroup (𝓞 K) K) :
     ((ideleNorm z : ℝ≥0) : ℝ) =
-      mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K (z : AdeleRing (𝓞 K) K).1) *
+      mixedEmbedding.norm (InfiniteAdeleRing.ringEquivMixedSpace K (z : AdeleRing (𝓞 K) K).1) *
         ∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(v.ideleFiniteCoord z : v.adicCompletion K)‖ := by
-  rw [InfiniteAdeleRing.ringEquiv_mixedSpace_apply,
+  rw [InfiniteAdeleRing.ringEquivMixedSpace_apply,
     InfiniteAdeleRing.mixedEmbedding_norm_ringEquiv_mixedSpace,
     InfiniteAdeleRing.norm_def]
   simp only [coe_ideleNorm, completionNormalizedAbsValue_apply,
@@ -399,7 +399,7 @@ theorem coe_ideleNorm_eq_mixedEmbedding_norm_mul (z : IdeleGroup (𝓞 K) K) :
 of its infinite part. -/
 theorem mixedEmbedding_norm_eq_ideleNorm {z : IdeleGroup (𝓞 K) K}
     (hz : IdeleGroup.toFiniteIdele (𝓞 K) K z ∈ FiniteAdeleRing.integralUnits (𝓞 K) K) :
-    mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K (z : AdeleRing (𝓞 K) K).1) =
+    mixedEmbedding.norm (InfiniteAdeleRing.ringEquivMixedSpace K (z : AdeleRing (𝓞 K) K).1) =
       ((ideleNorm z : NNReal) : ℝ) := by
   have hfin (v : HeightOneSpectrum (𝓞 K)) :
       ‖(v.ideleFiniteCoord z : v.adicCompletion K)‖ = 1 := by

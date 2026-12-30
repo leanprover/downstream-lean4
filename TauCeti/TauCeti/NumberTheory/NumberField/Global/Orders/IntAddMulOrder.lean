@@ -367,8 +367,8 @@ theorem map_mem_intAddMulOrder (e : K →+* L) {x : K}
 `e : K ≃+* L` carries `ℤ + f 𝓞 K` onto `ℤ + f 𝓞 L`. -/
 theorem map_mem_intAddMulOrder_iff (e : K ≃+* L) {x : K} :
     e x ∈ (intAddMulOrder L f).toSubalgebra ↔ x ∈ (intAddMulOrder K f).toSubalgebra :=
-  ⟨fun h ↦ by simpa using map_mem_intAddMulOrder (e.symm : L →+* K) h,
-    map_mem_intAddMulOrder (e : K →+* L)⟩
+  ⟨fun h ↦ by simpa using map_mem_intAddMulOrder (RingHom.ofClass e.symm : L →+* K) h,
+    map_mem_intAddMulOrder (RingHom.ofClass e : K →+* L)⟩
 
 /-- **The integer `f` is an isomorphism invariant of `ℤ + f 𝓞 K`.** In degree at least two, if an
 isomorphism of number fields `e : K ≃+* L` carries `ℤ + f 𝓞 K` onto `ℤ + g 𝓞 L`, then `f = g`. -/

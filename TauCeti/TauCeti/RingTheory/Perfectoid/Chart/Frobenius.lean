@@ -106,7 +106,7 @@ theorem frobenius_seriesMap
   have hψX : ψ X = c.z ^ p := by
     simp [ψ, c.seriesMap_X_eq_z]
   have hC (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) : φ (C a) = ψ (C a) := by
-    simp only [φ, ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    simp only [φ, ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       PowerSeries.map_C, PowerSeries.expand_C, c.seriesMap_C]
     exact (WittVector.map_frobenius (frobeniusFixedSubring (PreTilt A p) p f).subtype a).symm
   have hmem : φ X ∈ span {c.z} := by

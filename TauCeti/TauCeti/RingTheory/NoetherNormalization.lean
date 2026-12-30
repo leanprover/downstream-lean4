@@ -108,7 +108,7 @@ theorem isIntegralElem_aeval_shear_self {x : Fin (r + 1) → A} {p : MvPolynomia
       ← map_mul, Units.inv_mul, map_one]
   refine ⟨q, hmonic, ?_⟩
   dsimp only [q]
-  rw [Polynomial.eval₂_mul, AlgHom.toRingHom_eq_coe, p.eval₂_aeval_shearToPolynomial i a _ (x i)]
+  rw [Polynomial.eval₂_mul, AlgHom.toRingHom_eq_ofClass, p.eval₂_aeval_shearToPolynomial i a _ (x i)]
   have hpt : (i.insertNth (x i) fun j ↦ x (i.succAbove j) - a j • x i + a j • x i) = x := by
     funext k
     refine Fin.succAboveCases i ?_ (fun j ↦ ?_) k <;> simp
@@ -145,7 +145,7 @@ theorem isIntegral_aeval_shear {x : Fin (r + 1) → A} {p : MvPolynomial (Fin (r
   have hrange : ∀ q : MvPolynomial (Fin (r + 1)) R,
       IsIntegral (MvPolynomial (Fin r) R) (algebraMap (MvPolynomial (Fin (r + 1)) R) A q) := by
     intro q
-    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom]
     induction q using MvPolynomial.induction_on with
     | C c =>
       have hc : aeval x (C c) = algebraMap (MvPolynomial (Fin r) R) A (C c) := by
@@ -394,6 +394,6 @@ theorem Algebra.FiniteType.exists_injective_finite_free_localizedModule_powers
   have hr : r ≠ 0 := nonZeroDivisors.ne_zero hr
   refine ⟨n, g, hg, r, hr, hfin, hfree, ?_⟩
   rintro ⟨_, ⟨m, rfl⟩, hp⟩
-  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom,
     map_eq_zero_iff g hg] at hp
   exact pow_ne_zero m hr hp

@@ -158,7 +158,7 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
   -- The image of `M` in `k[x₁, …, x_m] ⧸ ker φ ≅ A` is `m`.
   have hm : (M.map (Ideal.Quotient.mk (RingHom.ker φ))).height = m.height := by
     let e := RingHom.quotientKerEquivOfSurjective hφ
-    have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
+    have he : (RingHom.ofClass e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
       refine RingHom.ext fun x ↦ ?_
       exact RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
     rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]

@@ -192,7 +192,7 @@ theorem conjSubmoduleHom_mem_isotypicComponents (g : G)
 /-- **`G` acts on the isotypic components of the restriction**, by `g · c = ρ(g)(c)`. -/
 noncomputable instance isotypicComponentsMulAction :
     MulAction G (isotypicComponents k[N] (_root_.Representation.asModule (ρ.comp N.subtype))) where
-  smul g c := ⟨conjSubmoduleHom ρ g c.val, conjSubmoduleHom_mem_isotypicComponents ρ g c⟩
+  sMul g c := ⟨conjSubmoduleHom ρ g c.val, conjSubmoduleHom_mem_isotypicComponents ρ g c⟩
   -- `Subtype.ext` reduces each law to the underlying submodules, where the action is
   -- `conjSubmoduleHom ρ g`, a monoid hom into the order automorphisms.
   one_smul c := Subtype.ext <| by

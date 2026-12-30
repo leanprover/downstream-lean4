@@ -296,7 +296,7 @@ theorem coe_toCircle_coe_eq_circleMap (θ : ℝ) :
 inclusion of the unit circle into `ℂ`; `TauCeti.fourierAddChar_apply` identifies its value with
 `fourier n`. -/
 noncomputable def fourierAddChar (n : ℤ) : AddChar (AddCircle T) ℂ :=
-  Circle.coeHom.compAddChar (toCircle_addChar.compAddMonoidHom (zsmulAddGroupHom n))
+  Circle.coeHom.compAddChar (toCircleAddChar.compAddMonoidHom (zsmulAddGroupHom n))
 
 @[simp]
 theorem fourierAddChar_apply (n : ℤ) (x : AddCircle T) :

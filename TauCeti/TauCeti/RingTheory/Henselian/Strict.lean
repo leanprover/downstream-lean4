@@ -278,6 +278,6 @@ protected theorem isStrictlyHenselianLocalRing {R S : Type*} [CommRing R]
     [TauCeti.IsStrictlyHenselianLocalRing R] [CommRing S] (e : R ≃+* S) :
     TauCeti.IsStrictlyHenselianLocalRing S :=
   have := e.symm.toEquiv.nontrivial
-  (e : R →+* S).isStrictlyHenselianLocalRing_of_surjective e.surjective
+  (RingHom.ofClass e : R →+* S).isStrictlyHenselianLocalRing_of_surjective e.surjective
 
 end RingEquiv

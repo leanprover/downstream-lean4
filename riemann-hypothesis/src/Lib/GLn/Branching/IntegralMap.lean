@@ -485,7 +485,7 @@ lemma exists_int_branching_of_weylKernel {c : ℤ} {η : WeylIndexFamily n κ₀
       map_smul, LinearMap.coe_comp, Function.comp_apply, LinearMap.mulRight_apply, smul_eq_C_mul,
       map_mul, eval_C, eval_toPoly, dotProduct, transpose_apply, map_apply, of_apply,
       MulOpposite.op_intCast, Finset.sum_apply, Pi.smul_apply, MulOpposite.smul_eq_mul_unop,
-      MulOpposite.unop_intCast, mul_comm (eval y _), AlgHom.toRingHom_eq_coe, detPow_zero, mul_one,
+      MulOpposite.unop_intCast, mul_comm (eval y _), AlgHom.toRingHom_eq_ofClass, detPow_zero, mul_one,
       linearCombination_apply, ← hB, C_mul, ← eval_map, map_C, coe_coe, aeval_def,
       algebraMap_int_eq, map_toPoly, Int.coe_castRingHom, map_intCast, map_detPow, map_nablaBasis,
       zsmul_eq_mul, map_branchKernel, map_X, eval_X] using congrArg (eval₂ (aeval x).toRingHom y) hf

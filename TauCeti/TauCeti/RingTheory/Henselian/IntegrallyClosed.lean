@@ -195,13 +195,13 @@ variable (V K : Type*) [CommRing V] [IsDomain V] [ValuationRing V] [Field K] [Al
 
 /-- **A valuation ring with separably closed fraction field is strictly henselian.** -/
 theorem isStrictlyHenselianLocalRing [IsSepClosed K] : IsStrictlyHenselianLocalRing V :=
-  have := (_root_.ValuationRing.integers V K).isIntegrallyClosed
+  have := (ValuationRing.isIntegers V K).isIntegrallyClosed
   IsStrictlyHenselianLocalRing.of_isIntegrallyClosed_of_isSepClosed K
 
 /-- **A valuation ring with algebraically closed fraction field has algebraically closed residue
 field.** -/
 theorem isAlgClosed_residueField [IsAlgClosed K] : IsAlgClosed (ResidueField V) :=
-  have := (_root_.ValuationRing.integers V K).isIntegrallyClosed
+  have := (ValuationRing.isIntegers V K).isIntegrallyClosed
   isAlgClosed_residueField_of_isIntegrallyClosed K
 
 end TauCeti.ValuationRing

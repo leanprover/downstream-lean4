@@ -204,7 +204,7 @@ theorem genIndex_map (σ : 𝔸ᶠ[K] ≃+* 𝔸ᶠ[K])
   have h_int : genIndex K (σ ((m : 𝔸ᶠ[K]) * a)) = genIndex K ((m : 𝔸ᶠ[K]) * a) := by
     have h₁ := genIndex_eq_cardQuot (g := τ ⟨_, hma⟩) ((isUnit_map_iff σ _).2 (hm'.mul ha))
     have h₂ := genIndex_eq_cardQuot (g := ⟨_, hma⟩) (hm'.mul ha)
-    rw [← Set.image_singleton, ← RingHom.coe_coe τ, ← Ideal.map_span,
+    rw [← Set.image_singleton, ← RingHom.coe_ofClass τ, ← Ideal.map_span,
       Ideal.cardQuot_map_of_ringEquiv] at h₁
     exact h₁.trans h₂.symm
   rw [map_mul, map_natCast, map_mul, map_mul] at h_int

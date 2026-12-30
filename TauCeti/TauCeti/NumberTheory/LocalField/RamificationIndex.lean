@@ -409,7 +409,7 @@ theorem map_maximalIdeal_eq_maximalIdeal_pow :
       valuation L ((ϖ ^ ramificationIndex K L : 𝒪[L]) : L) := by
     push_cast
     rw [valuation_algebraMap_irreducible hπ hϖ, map_pow]
-  have hint := Valuation.integer.integers (valuation L)
+  have hint := Valuation.integer.isIntegers (valuation L)
   have hass : Associated (algebraMap 𝒪[K] 𝒪[L] π) (ϖ ^ ramificationIndex K L) :=
     associated_of_dvd_dvd (hint.dvd_iff_le.2 hv.ge) (hint.dvd_iff_le.2 hv.le)
   rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer π).1 hπ,

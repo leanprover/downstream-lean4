@@ -341,7 +341,7 @@ private theorem specialize_mem_vanishingIdeal_pow {L' : Type*} [Field L']
       (fun v : {v // T.IsDeep r v} ↦ hX v.val v.property) hdegree
   rw [hcomp] at hmem
   have hrename : η (monomial δ 1) = monomial (β.val.filter (T.IsDeep r)) (1 : K) := by
-    simp only [η, RingHom.comp_apply, map_monomial, map_one, AlgHom.toRingHom_eq_coe,
+    simp only [η, RingHom.comp_apply, map_monomial, map_one, AlgHom.toRingHom_eq_ofClass,
       AlgHom.coe_toRingHom, rename_monomial, hδ]
   rw [RingHom.comp_apply, hrename] at hmem
   have hfactor : monomial β.val (φ.coeff β.val) =

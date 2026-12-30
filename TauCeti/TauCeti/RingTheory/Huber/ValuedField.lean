@@ -59,7 +59,7 @@ theorem isRingOfIntegralElements_valuationSubring [NonarchimedeanRing K] :
     IsRingOfIntegralElements hv.v.valuationSubring.toSubring where
   isOpen := Valued.isOpen_valuationSubring K
   isIntegrallyClosedIn := Subring.isIntegrallyClosedIn_iff.mpr fun _ hx ↦
-    (Valuation.valuationSubring.integers hv.v).isIntegral_iff_v_le_one.mp hx
+    (Valuation.valuationSubring.isIntegers hv.v).isIntegral_iff_v_le_one.mp hx
   le_powerBoundedSubring := fun _ hx ↦
     mem_powerBoundedSubring.mpr ((isBounded_valuationSubring K).isPowerBounded_of_mem hx)
 

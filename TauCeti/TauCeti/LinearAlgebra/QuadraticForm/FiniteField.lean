@@ -228,7 +228,7 @@ theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo [Fin
   obtain ⟨w, hw⟩ := Module.finrank_pos_iff_exists_ne_zero.mp (hW₁ ▸ Nat.one_pos :
     0 < Module.finrank K W)
   have hQw : Q.restrict W w ≠ 0 := fun h ↦ hw (hW w h)
-  obtain ⟨s, hs⟩ := isSquare_of_charTwo' (Q.restrict W w)
+  obtain ⟨s, hs⟩ := isSquare_of_charTwo (Q.restrict W w)
   have hs₀ : s ≠ 0 := by
     rintro rfl
     exact hQw (by simpa using hs)

@@ -452,7 +452,7 @@ by `l`. The prime is not determined by `A`, so this is a definition rather than 
 consumers introduce it with `letI := hA.module`. -/
 @[instance_reducible]
 noncomputable def module (hA : IsProP p A) : Module ℤ_[p] (Additive A) where
-  smul l x := Additive.ofMul (hA.padicPow x.toMul l)
+  sMul l x := Additive.ofMul (hA.padicPow x.toMul l)
   one_smul x := congrArg Additive.ofMul (hA.padicPow_one x.toMul)
   mul_smul l l' x := congrArg Additive.ofMul
     ((congrArg (hA.padicPow x.toMul) (mul_comm l l')).trans (hA.padicPow_mul x.toMul l' l))

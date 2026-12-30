@@ -427,13 +427,13 @@ theorem toPowerSeries_ofStrictCoeffs_single (n : ℕ+) (e : R) :
     · simp
     · simp [coeff_X]
     · have h := coeff_succ_ofStrictCoeffs (Pi.single n e) k.succPNat
-      rw [Nat.succPNat_coe] at h
+      rw [Nat.val_succPNat] at h
       rw [h, map_add, coeff_X, coeff_C_mul_X_pow, Pi.single_apply]
       by_cases hk : k.succPNat = n
-      · have hk' : k + 1 = n := by rw [← hk, Nat.succPNat_coe]
+      · have hk' : k + 1 = n := by rw [← hk, Nat.val_succPNat]
         simp [hk, hk']
       · have hk' : k + 1 ≠ n := fun h' ↦
-          hk (PNat.coe_injective (by rw [Nat.succPNat_coe]; exact h'))
+          hk (Pos.val_injective (by rw [Nat.val_succPNat]; exact h'))
         simp [hk, hk']
 
 /-- If `e² = 0`, the inverse of `X + e X^(n + 1)` is `X - e X^(n + 1)`. -/
@@ -566,7 +566,7 @@ theorem homothety_inv_mul_ofStrictCoeffs_mul_homothety (u : Rˣ) (b : ℕ+ → R
     · simp
     · have h := coeff_succ_ofStrictCoeffs b ⟨n + 1, n.succ_pos⟩
       have h' := coeff_succ_ofStrictCoeffs (fun i ↦ (u : R) ^ (i : ℕ) * b i) ⟨n + 1, n.succ_pos⟩
-      simp only [PNat.mk_coe] at h h'
+      simp only [Pos.val_mk] at h h'
       simp [h, h', pow_succ', mul_assoc]
 
 end Homothety

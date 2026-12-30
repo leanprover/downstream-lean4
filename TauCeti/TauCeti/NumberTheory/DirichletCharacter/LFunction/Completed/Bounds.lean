@@ -92,7 +92,7 @@ theorem exists_pos_le_norm_gammaFactor_on_isCompact {K : Set ℂ} (hK : IsCompac
     · simpa using add_pos (hpos v hv) zero_lt_one
   have hc : ContinuousOn (fun w ↦ ‖Gammaℝ w‖) S := fun w hw ↦
     (continuousAt_Gammaℝ (Gammaℝ_ne_zero_of_re_pos (hSpos w hw))).norm.continuousWithinAt
-  obtain ⟨w, hw, hmin⟩ := hS.exists_isMinOn ⟨1, mem_insert _ _⟩ hc
+  obtain ⟨w, hw, hmin⟩ := hS.exists_isMinOn ⟨1, mem_insert_self _ _⟩ hc
   refine ⟨‖Gammaℝ w‖, norm_pos_iff.mpr (Gammaℝ_ne_zero_of_re_pos (hSpos w hw)), ?_⟩
   intro N χ z hz
   rcases χ.even_or_odd with he | ho

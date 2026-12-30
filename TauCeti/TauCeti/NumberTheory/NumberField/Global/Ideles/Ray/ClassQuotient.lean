@@ -115,7 +115,7 @@ theorem exists_unitEmbedding_mul_mem_ideleCongrOneSubgroup (𝔪 : Modulus K)
       (hf : ∀ v : 𝔪.support, Valued.v (algebraMap K (v.val.adicCompletion K) (β : K) *
         (v.val.ideleFiniteCoord x : v.val.adicCompletion K) - 1) ≤
           WithZero.exp (-(𝔪.exponent v.val : ℤ)))
-      (hi : ∀ w : 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.val.property
+      (hi : ∀ w : 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.val.property
           (β : K) * r w) :
       IdeleGroup.unitEmbedding (𝓞 K) K β * x ∈ ideleCongrOneSubgroup 𝔪 := by
     refine mem_ideleCongrOneSubgroup_iff.mpr ⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩

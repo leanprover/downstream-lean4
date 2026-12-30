@@ -123,7 +123,7 @@ theorem mixedInner_mixedEmbedding_traceToEuclidean (x y : K) :
       Algebra.trace ℚ K (x * y) := by
   rw [← InfinitePlace.sum_mult_mul_re_embedding_eq_trace, sum_eq_sum_add_sum, mixedInner_def]
   congr 1 <;> refine Finset.sum_congr rfl fun w _ ↦ ?_
-  · rw [mult_isReal, Nat.cast_one, one_mul, ← embedding_of_isReal_apply w.property,
+  · rw [mult_isReal, Nat.cast_one, one_mul, ← embeddingOfIsReal_apply w.property,
       Complex.ofReal_re,
       map_mul]
     simp

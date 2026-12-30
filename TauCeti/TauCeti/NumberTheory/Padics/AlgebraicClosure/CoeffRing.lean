@@ -337,7 +337,7 @@ theorem eventually_mem {x : PadicAlgCl p} (hx : ‖x‖ ≤ 1) :
     ∀ᶠ O : CoeffRing p in Filter.atTop, x ∈ O.val := by
   obtain ⟨O, hO⟩ := exists_mem_of_mem_adjoin ({x} : Set (PadicAlgCl p))
   exact (Filter.eventually_ge_atTop O).mono fun _ hle ↦
-    hle (hO x (IntermediateField.subset_adjoin _ _ (Set.mem_singleton x)) hx)
+    hle (hO x (IntermediateField.subset_adjoin _ _ (Set.mem_singleton_self x)) hx)
 
 /-- Countably many coefficient rings cover the closed unit ball of `PadicAlgCl p`. -/
 theorem exists_countable_forall_mem :

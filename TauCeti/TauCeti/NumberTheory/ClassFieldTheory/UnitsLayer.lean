@@ -251,7 +251,7 @@ theorem levelNorm_unitsLevelEquiv (ι : E →ₐ[K] SeparableClosure K)
         AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, Algebra.coe_normUnits,
         Algebra.ofId_apply]
       rw [algebraMap_norm_eq_prod_transversal K E ι (fun u => (e.symm u).out) (fun u => by
-        rw [← Subgroup.quotientEquivOfEq_mk hfix, QuotientGroup.out_eq', Equiv.apply_symm_apply]),
+        rw [← Subgroup.quotientEquivOfEq_mk hfix, QuotientGroup.out_eq, Equiv.apply_symm_apply]),
         ← e.symm.prod_comp]
 
 end LevelNorm

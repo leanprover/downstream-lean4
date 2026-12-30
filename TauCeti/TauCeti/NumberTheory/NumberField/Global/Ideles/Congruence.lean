@@ -489,7 +489,7 @@ theorem unitEmbedding_mem_ideleCongrOneSubgroup_iff {𝔪 : Modulus K} {x : Kˣ}
   have hinf : ∀ w : {w : InfinitePlace K // w.IsReal},
       InfinitePlace.Completion.extensionEmbeddingOfIsReal w.property
         (w.val.ideleInfiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K x) : w.val.Completion) =
-        InfinitePlace.embedding_of_isReal w.property (x : K) := by
+        InfinitePlace.embeddingOfIsReal w.property (x : K) := by
     intro w
     rw [InfinitePlace.ideleInfiniteCoord_unitEmbedding]
     simp [NumberField.InfinitePlace.Completion.algebraMap_apply_eq_coe]

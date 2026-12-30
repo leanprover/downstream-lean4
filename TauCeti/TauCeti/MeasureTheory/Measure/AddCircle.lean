@@ -97,9 +97,9 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
       ((volume.restrict (Ioc a (a + T))).map F).map ((↑) : ℝ → AddCircle q) := by
   have he : φ ∘ ((↑) : ℝ → AddCircle T) = ((↑) : ℝ → AddCircle q) ∘ F := funext hφ
   have hm : Measurable φ :=
-    measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
-  rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
-    Measure.map_map AddCircle.measurable_mk' hF, he]
+    measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk.comp hF)
+  rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk,
+    Measure.map_map AddCircle.measurable_mk hF, he]
 
 /-- The integral of the Fourier mode `fourier n` for the normalized Haar measure is `1` for
 `n = 0` and `0` otherwise. -/
@@ -118,7 +118,7 @@ theorem map_coe_equivIco_volume (a : ℝ) :
   have hproj : (volume.restrict (Ico a (a + T))).map ((↑) : ℝ → AddCircle T) = volume := by
     rw [Measure.restrict_congr_set Ico_ae_eq_Ioc]
     exact (AddCircle.measurePreserving_mk T a).map_eq
-  rw [← hproj, Measure.map_map hm AddCircle.measurable_mk']
+  rw [← hproj, Measure.map_map hm AddCircle.measurable_mk]
   convert (Measure.map_id (μ := volume.restrict (Ico a (a + T)))) using 1
   apply Measure.map_congr
   filter_upwards [ae_restrict_mem measurableSet_Ico] with x hx
@@ -136,8 +136,8 @@ theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
-  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk', ?_⟩
-  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
+  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk, ?_⟩
+  rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk,
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 
 /-- **The fractional part is measure preserving** from any half-open interval `(a, a + 1]` of
@@ -231,12 +231,12 @@ theorem map_coe_withDensity {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     (volume.withDensity f).map ((↑) : ℝ → AddCircle T) =
       volume.withDensity (QuotientAddGroup.automorphize f) := by
   ext A hA
-  have hA' : MeasurableSet (((↑) : ℝ → AddCircle T) ⁻¹' A) := AddCircle.measurable_mk' hA
+  have hA' : MeasurableSet (((↑) : ℝ → AddCircle T) ⁻¹' A) := AddCircle.measurable_mk hA
   have hmeas (γ : (AddSubgroup.zmultiples T).op) :
       AEMeasurable (fun x ↦ (((↑) : ℝ → AddCircle T) ⁻¹' A).indicator f (γ +ᵥ x))
         (volume.restrict (Ioc 0 (0 + T))) :=
     ((hf.indicator hA').comp (measurable_const_vadd γ)).aemeasurable
-  rw [Measure.map_apply AddCircle.measurable_mk' hA, withDensity_apply _ hA',
+  rw [Measure.map_apply AddCircle.measurable_mk hA, withDensity_apply _ hA',
     withDensity_apply _ hA, ← lintegral_indicator hA', ← lintegral_indicator hA,
     ← AddCircle.lintegral_preimage (T := T) 0]
   refine ((isAddFundamentalDomain_Ioc' hT.out 0).lintegral_eq_tsum'' _).trans ?_

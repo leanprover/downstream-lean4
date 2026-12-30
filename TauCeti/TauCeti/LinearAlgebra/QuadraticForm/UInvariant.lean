@@ -305,7 +305,7 @@ sharp: every element of `𝔽₂` is a square, yet `u(𝔽₂) = 2` via `x² + x
 theorem uInvariant_eq_one_iff : uInvariant K = 1 ↔ ∀ a : K, IsSquare a := by
   refine ⟨isSquare_of_uInvariant_eq_one, fun hsq ↦ ?_⟩
   refine le_antisymm ((uInvariant_le_natCast_iff (n := 1)).mpr fun Q hQ ↦ ?_) one_le_uInvariant
-  obtain ⟨w, he⟩ := Q.equivalent_weightedSumSquares_units_of_nondegenerate'
+  obtain ⟨w, he⟩ := Q.equivalent_weightedSumSquares_units_of_nondegenerate
     (QuadraticMap.separatingLeft_of_anisotropic Q hQ)
   have h1 : (weightedSumSquares K w).Equivalent (weightedSumSquares K (1 : Fin _ → Kˣ)) :=
     equivalent_weightedSumSquares_of_isSquare_div fun i ↦ by

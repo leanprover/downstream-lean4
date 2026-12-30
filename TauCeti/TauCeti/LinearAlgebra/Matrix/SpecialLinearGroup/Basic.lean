@@ -1026,16 +1026,16 @@ theorem neg_one_eq_one_iff_two_mem [Nonempty n] [Fact (Even (Fintype.card n))] (
 kernel of reduction modulo `I.map e`. -/
 @[simp] theorem _root_.RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
     (e : R ≃+* S) (I : Ideal R) :
-    ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
-      (map (n := n) (Ideal.Quotient.mk (I.map e))).ker := by
-  let q := Ideal.quotientEquiv I (I.map (e : R →+* S)) e rfl
-  have hq : (q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map e)) =
-      (Ideal.Quotient.mk I).comp (e.symm : S →+* R) := by
+    ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (RingHom.ofClass e : R →+* S)) =
+      (map (n := n) (Ideal.Quotient.mk (I.map (RingHom.ofClass e)))).ker := by
+  let q := Ideal.quotientEquiv I (I.map (RingHom.ofClass e : R →+* S)) e rfl
+  have hq : (RingHom.ofClass q.symm : _ →+* _).comp (Ideal.Quotient.mk (I.map (RingHom.ofClass e))) =
+      (Ideal.Quotient.mk I).comp (RingHom.ofClass e.symm : S →+* R) := by
     exact Ideal.quotientMap_comp_mk (Ideal.map_comap_of_equiv e).le
   have hcomm :
       (map (n := n) (Ideal.Quotient.mk I)).comp (mapEquiv n e).symm =
         ((mapEquiv n q).symm : _ →* _).comp
-          (map (n := n) (Ideal.Quotient.mk (I.map (e : R →+* S)))) := by
+          (map (n := n) (Ideal.Quotient.mk (I.map (RingHom.ofClass e : R →+* S)))) := by
     simp only [symm_mapEquiv, toMonoidHom_mapEquiv, map_comp_map, hq]
   simpa only [MonoidHom.ker_comp_mulEquiv, MulEquiv.symm_symm, toMonoidHom_mapEquiv,
     MonoidHom.ker_mulEquiv_comp] using congrArg MonoidHom.ker hcomm

@@ -305,7 +305,7 @@ theorem leftOrder_lattice_periodPair_eq_adjoin_of_quadratic_of_linearCombination
       hrel hprim).mp hx
   set S := Algebra.adjoin ℤ {(a : ℂ) * (τ : ℂ)}
   simpa [zsmul_eq_mul] using add_mem (S.algebraMap_mem m)
-    (S.smul_mem (Algebra.subset_adjoin (Set.mem_singleton _)) k)
+    (S.smul_mem (Algebra.subset_adjoin (Set.mem_singleton_self _)) k)
 
 /-- For a monic quadratic point `τ² + B τ + C = 0`, the left order of `ℤ τ + ℤ` agrees with
 `UpperHalfPlane.quadraticOrder`. -/

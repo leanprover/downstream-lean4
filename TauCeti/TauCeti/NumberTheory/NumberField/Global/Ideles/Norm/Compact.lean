@@ -48,10 +48,10 @@ variable (K : Type*) [Field K] [NumberField K]
 unit action on the mixed space. -/
 private lemma ringEquiv_mixedSpace_mul_unitEmbedding (z : IdeleGroup (𝓞 K) K)
     (u : (𝓞 K)ˣ) :
-    InfiniteAdeleRing.ringEquiv_mixedSpace K
+    InfiniteAdeleRing.ringEquivMixedSpace K
       ((z * IdeleGroup.unitEmbedding (𝓞 K) K
         (Units.map (algebraMap (𝓞 K) K) u) : AdeleRing (𝓞 K) K).1) =
-      u • InfiniteAdeleRing.ringEquiv_mixedSpace K (z : AdeleRing (𝓞 K) K).1 := by
+      u • InfiniteAdeleRing.ringEquivMixedSpace K (z : AdeleRing (𝓞 K) K).1 := by
   rw [unitSMul_smul, InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, ← map_mul,
     IdeleGroup.val_unitEmbedding_apply, AdeleRing.fst_mul, mul_comm]
   refine congrArg _ (congrArg (· * _) (funext fun w ↦ ?_))
@@ -67,7 +67,7 @@ private lemma exists_isCompact_forall_exists_mul_unitEmbedding_mem :
         ∃ u : (𝓞 K)ˣ,
           z * IdeleGroup.unitEmbedding (𝓞 K) K (Units.map (algebraMap (𝓞 K) K) u) ∈ W := by
   classical
-  let e := InfiniteAdeleRing.ringEquiv_mixedSpace K
+  let e := InfiniteAdeleRing.ringEquivMixedSpace K
   -- The infinite parts: the norm-one points of the closure of `normLeOne`, and their inverses.
   let F : Set (mixedSpace K) :=
     closure (fundamentalCone.normLeOne K) ∩ {x | mixedEmbedding.norm x = 1}

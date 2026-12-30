@@ -80,13 +80,13 @@ theorem pow_mem_range_unitValuation (S : Set (HeightOneSpectrum R)) [Finite S]
     exact hn _
   obtain ⟨u, hu⟩ := ClassGroup.mk_eq_one_iff_exists.mp hprincipal
   have huval (w : HeightOneSpectrum R) :
-      Multiplicative.toAdd (w.valuationOfNeZero u) =
+      Multiplicative.toAdd (w.unitValuation u) =
         if h : w ∈ S then (n : ℤ) * Multiplicative.toAdd (f ⟨w, h⟩)
           else 0 := by
     have h := congrArg (fun J : (FractionalIdeal R⁰ K)ˣ =>
       FractionalIdeal.count K w (J : FractionalIdeal R⁰ K)) hu
     rw [FractionalIdeal.count_toPrincipalIdeal_eq_neg_log_valuation,
-      ← HeightOneSpectrum.valuationOfNeZero_eq, Units.val_pow_eq_pow_val,
+      ← HeightOneSpectrum.coe_unitValuation, Units.val_pow_eq_pow_val,
       FractionalIdeal.count_pow, hcount] at h
     -- `log` reads the integer in the nonzero valuation's `Multiplicative` tag.
     simp only [WithZero.log, WithZero.recZeroCoe_coe] at h

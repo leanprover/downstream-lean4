@@ -222,7 +222,7 @@ theorem map_toSpecZero (f : 𝒜 →+*ᵍ ℬ) (hf : HomogeneousIdeal.irrelevant
       toSpecZero ℬ ≫ Spec.map (CommRingCat.ofHom f.gradedZeroRingHom) := by
   refine (mapAffineOpenCover f hf).openCover.hom_ext _ _ fun ⟨i, x, hx⟩ ↦ ?_
   -- the chart of `mapAffineOpenCover` at `⟨i, x⟩` is `awayι ℬ (f x)`, by definition
-  have hpos : 0 < (i : ℕ) := i.property
+  have hpos : 0 < (i : ℕ) := i.val_pos
   have key : awayι ℬ (f x) (f.map_mem hx) hpos ≫ map f hf ≫ toSpecZero 𝒜 =
       awayι ℬ (f x) (f.map_mem hx) hpos ≫ toSpecZero ℬ ≫
         Spec.map (CommRingCat.ofHom f.gradedZeroRingHom) := by
@@ -587,7 +587,7 @@ theorem mem_radical_of_zeroLocus_subset {I : Ideal A} (hI : I.IsHomogeneous 𝒜
   -- otherwise `J` is a relevant homogeneous prime containing `I` but not `f`
   have hx : (⟨⟨J, hJ⟩, hJp, fun hle ↦ hfJ (hle hf)⟩ : ProjectiveSpectrum 𝒜) ∈ zeroLocus 𝒜 {f} :=
     h hIJ
-  exact hfJ (hx (Set.mem_singleton f))
+  exact hfJ (hx (Set.mem_singleton_self f))
 
 /-- Let `g` be an element of the irrelevant ideal, for instance homogeneous of positive degree,
 and `a` homogeneous. If at every point `x` of `D₊(g)` the element `a` is annihilated by some element

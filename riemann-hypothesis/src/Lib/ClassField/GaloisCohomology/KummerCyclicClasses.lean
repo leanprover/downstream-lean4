@@ -735,7 +735,7 @@ lemma corestrictH0_ofBase_eq_norm (U : OpenSubgroup Γ) [IsProGalois U.toSubgrou
   -- Cosets of the stabilizer of `φ` are the embeddings of `L` into `Ω`.
   let e := (Subgroup.quotientEquivOfEq h_stab).trans (TauCeti.quotientStabilizerEquiv Γ φ)
   have he (q : Γ ⧸ U.toSubgroup) : e q = q.out • φ := by
-    conv_lhs => rw [← QuotientGroup.out_eq' q]
+    conv_lhs => rw [← QuotientGroup.out_eq q]
     dsimp only [e, Equiv.trans_apply]
     rw [Subgroup.quotientEquivOfEq_mk, TauCeti.quotientStabilizerEquiv_mk]
   refine DiscreteUnits.ext ?_

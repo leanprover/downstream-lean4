@@ -222,7 +222,7 @@ theorem TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preima
     exists_basicOpen_superset_le (Set.finite_singleton _) htU
   refine ⟨n, p, hn, hp, ?_, ?_⟩
   · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
-      (hx (Set.mem_singleton _)))
+      (hx (Set.mem_singleton_self _)))
   · intro u huZ
     apply (hv u p n hp).mp
     by_contra h
@@ -251,7 +251,7 @@ theorem AlgebraicGeometry.Proj.isBasis_basicOpen_pos (𝒜 : ℕ → σ) [Graded
   obtain ⟨n, hn, a, ha, hxa, haU⟩ :=
     Proj.exists_homogeneous_basicOpen_superset_le (Set.finite_singleton x)
       (Set.singleton_subset_iff.mpr hx)
-  exact ⟨_, ⟨⟨⟨n, hn⟩, ⟨a, ha⟩⟩, rfl⟩, hxa (Set.mem_singleton x), haU⟩
+  exact ⟨_, ⟨⟨⟨n, hn⟩, ⟨a, ha⟩⟩, rfl⟩, hxa (Set.mem_singleton_self x), haU⟩
 
 /-- A finite set in the source of an affine morphism to a projective spectrum lies in a
 common affine open inside any prescribed open containing it. The graded ring is arbitrary. -/

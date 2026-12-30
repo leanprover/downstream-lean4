@@ -71,7 +71,7 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   let : Algebra S k := o.toRingHom.toAlgebra
   have h_alg (r : S) : algebraMap S K r = algebraMap k K (o r) := by
     rw [IsScalarTower.algebraMap_apply S k K, RingHom.algebraMap_toAlgebra,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
   by_contra! h_colon
   have hnt : Nontrivial (TensorProduct S K M) := not_subsingleton_iff_nontrivial.mp fun hsub ↦ by
     obtain ⟨b, hbo, hbm⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (M := M) hsub

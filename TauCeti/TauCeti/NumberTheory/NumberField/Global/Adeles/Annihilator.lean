@@ -128,7 +128,7 @@ open TauCeti.NumberField.mixedEmbedding in
 read in the mixed space, against `traceToEuclidean K (σ ξ)`. -/
 theorem infiniteAdeleTrace_algebraMap_mul (ξ : K) (x : InfiniteAdeleRing K) :
     infiniteAdeleTrace K (algebraMap K (InfiniteAdeleRing K) ξ * x) =
-      mixedInner K (InfiniteAdeleRing.ringEquiv_mixedSpace K x)
+      mixedInner K (InfiniteAdeleRing.ringEquivMixedSpace K x)
         (traceToEuclidean K (mixedEmbedding K ξ)) := by
   classical
   rw [infiniteAdeleTrace_apply, ← Fintype.sum_subtype_add_sum_subtype IsReal,
@@ -139,7 +139,7 @@ theorem infiniteAdeleTrace_algebraMap_mul (ξ : K) (x : InfiniteAdeleRing K) :
       ← Completion.extensionEmbeddingOfIsReal_apply w.property, Complex.ofReal_re]
     -- read the coordinate of `ξ x` in the mixed space, where it is `σ ξ * x`
     have hc := congr_arg (fun y ↦ y.1 w)
-      (InfiniteAdeleRing.ringEquiv_mixedSpace_apply K (algebraMap K _ ξ * x))
+      (InfiniteAdeleRing.ringEquivMixedSpace_apply K (algebraMap K _ ξ * x))
     dsimp only at hc
     rw [← hc, map_mul, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.fst_mul,
       Pi.mul_apply, traceToEuclidean_apply_isReal, mul_comm]
@@ -149,7 +149,7 @@ theorem infiniteAdeleTrace_algebraMap_mul (ξ : K) (x : InfiniteAdeleRing K) :
     rw [hw.mult_eq_two, Nat.cast_ofNat]
     -- read the coordinate of `ξ x` in the mixed space, where it is `σ ξ * x`
     have hc := congr_arg (fun y ↦ y.2 ⟨w, hw⟩)
-      (InfiniteAdeleRing.ringEquiv_mixedSpace_apply K (algebraMap K _ ξ * x))
+      (InfiniteAdeleRing.ringEquivMixedSpace_apply K (algebraMap K _ ξ * x))
     dsimp only at hc
     rw [Equiv.subtypeEquivRight_apply, ← hc, map_mul,
       ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, Prod.snd_mul, Pi.mul_apply,
@@ -166,9 +166,9 @@ theorem exists_algebraMap_eq_of_forall_infiniteAdeleTrace_mul_eq_ratCast
     (h : ∀ ξ : K, ∃ q : ℚ, infiniteAdeleTrace K (algebraMap K (InfiniteAdeleRing K) ξ * x) = q) :
     ∃ a : K, algebraMap K (InfiniteAdeleRing K) a = x := by
   obtain ⟨a, ha⟩ := exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast
-    (y := InfiniteAdeleRing.ringEquiv_mixedSpace K x) fun ξ ↦ by
+    (y := InfiniteAdeleRing.ringEquivMixedSpace K x) fun ξ ↦ by
       simpa only [infiniteAdeleTrace_algebraMap_mul] using h ξ
-  refine ⟨a, (InfiniteAdeleRing.ringEquiv_mixedSpace K).injective ?_⟩
+  refine ⟨a, (InfiniteAdeleRing.ringEquivMixedSpace K).injective ?_⟩
   rw [← ha, InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
 
 /-! ### The annihilator of `K` in the adeles -/

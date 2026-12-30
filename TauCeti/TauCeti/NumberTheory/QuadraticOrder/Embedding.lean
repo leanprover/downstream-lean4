@@ -307,7 +307,7 @@ theorem numberFieldOrderOfSqrt_toSubalgebra_eq_adjoin (D : ℤ)
     (numberFieldOrderOfSqrt D hD δ hδ hK).toSubalgebra =
       Algebra.adjoin ℤ {((D : K) + δ) / 2} := by
   rw [numberFieldOrderOfSqrt_toSubalgebra, toSubalgebra_eq_adjoin,
-    AlgHom.map_adjoin, Set.image_singleton]
+    Algebra.map_adjoin, Set.image_singleton]
   exact congrArg (fun x : K ↦ Algebra.adjoin ℤ {x})
     (algEquivOfSqrt_apply_generator D δ hδ hK)
 

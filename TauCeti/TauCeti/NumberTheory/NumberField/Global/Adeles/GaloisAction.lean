@@ -223,7 +223,7 @@ theorem finiteAdeleEquiv_algebraMap (e : K ≃+* L) (x : K) :
 `finiteAdeleExtension (𝓞 K) K (𝓞 L) L`. -/
 theorem finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension (e : K ≃+* L) :
     letI := e.toRingHom.toAlgebra
-    (finiteAdeleEquiv K L e : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L) =
+    (RingHom.ofClass (finiteAdeleEquiv K L e) : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L) =
       finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
   -- The forward map of `finiteAdeleEquiv` is `finiteMap`, defined as this extension; `(rfl)`
   -- proves it inside this module without exposing `finiteMap`.

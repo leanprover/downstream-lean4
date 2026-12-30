@@ -86,9 +86,9 @@ theorem TauCeti.Perfectoid.IsIntegralPerfectoid.of_ringEquiv [IsIntegralPerfecto
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨y, hy⟩ := IsIntegralPerfectoid.frobenius_surjective (p := p)
       (Ideal.Quotient.mk (span {(p : A)}) (e.symm b))
-    refine ⟨ModP.map p e y, ?_⟩
+    refine ⟨ModP.map p (RingHom.ofClass e) y, ?_⟩
     dsimp only at hy ⊢
-    rw [← map_pow, hy, ModP.map_mk, RingHom.coe_coe, RingEquiv.apply_symm_apply]
+    rw [← map_pow, hy, ModP.map_mk, RingHom.coe_ofClass, RingEquiv.apply_symm_apply]
   theta_kernel_principal hp hc := by
     have : Fact ¬IsUnit (p : B) := ⟨hp⟩
     have : Fact ¬IsUnit (p : A) := ⟨fun h ↦ hp (by simpa using h.map e)⟩

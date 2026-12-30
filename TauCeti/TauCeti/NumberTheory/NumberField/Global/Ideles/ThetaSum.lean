@@ -122,7 +122,7 @@ open scoped Classical in
 in the mixed space `ℝ^{r₁} × ℂ^{r₂}`, with its sup norm. -/
 def adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (x : 𝕀) : ℝ :=
   if (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K then
-    max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0
+    max (r - dist (InfiniteAdeleRing.ringEquivMixedSpace K (x : 𝔸[K]).1) 1) 0
   else 0
 
 /-- The adelic tent is nonnegative. -/
@@ -136,7 +136,7 @@ open scoped Classical in
 theorem adelicTent_of_mem {d : 𝔸ᶠ[K]ˣ} {r : ℝ} {x : 𝕀}
     (h : (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K) :
     adelicTent d r x =
-      max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0 := by
+      max (r - dist (InfiniteAdeleRing.ringEquivMixedSpace K (x : 𝔸[K]).1) 1) 0 := by
   simp [adelicTent, h]
 
 /-- Where `d (x_f - 1)` is not integral, the adelic tent is `0`. -/
@@ -158,7 +158,7 @@ and `x_∞` at distance less than `r` from `1`. -/
 theorem adelicTent_pos_iff {d : 𝔸ᶠ[K]ˣ} {r : ℝ} {x : 𝕀} :
     0 < adelicTent d r x ↔
       (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K ∧
-        dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1 < r := by
+        dist (InfiniteAdeleRing.ringEquivMixedSpace K (x : 𝔸[K]).1) 1 < r := by
   rw [adelicTent]
   split_ifs with h <;> simp [h]
 
@@ -192,7 +192,7 @@ private theorem mul_sub_one_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (γ : Kˣ) (b :
 
 /-- The infinite component of `γ b` is `b_∞ σ(γ)`. -/
 private theorem ringEquiv_mixedSpace_unitEmbedding_mul (γ : Kˣ) (b : 𝕀) :
-    InfiniteAdeleRing.ringEquiv_mixedSpace K
+    InfiniteAdeleRing.ringEquivMixedSpace K
       ((IdeleGroup.unitEmbedding (𝓞 K) K γ * b : 𝕀) : 𝔸[K]).1 =
       (IdeleGroup.toMixedUnits (𝓞 K) K b : mixedSpace K) * mixedEmbedding K γ := by
   rw [Units.val_mul, IdeleGroup.val_unitEmbedding_apply, Prod.fst_mul, map_mul,
@@ -321,7 +321,7 @@ theorem exists_ne_zero_norm_mul_mixedEmbedding_le (d : 𝔸ᶠ[K]ˣ) :
     ∃ c > 0, ∀ b : 𝕀, ∃ α : K, α ≠ 0 ∧
       ((d * IdeleGroup.toFiniteIdele (𝓞 K) K b : 𝔸ᶠ[K]ˣ) : 𝔸ᶠ[K]) * algebraMap K _ α ∈
         FiniteAdeleRing.integralAdeles (𝓞 K) K ∧
-      ‖InfiniteAdeleRing.ringEquiv_mixedSpace K (b : 𝔸[K]).1 * mixedEmbedding K α‖ ≤
+      ‖InfiniteAdeleRing.ringEquivMixedSpace K (b : 𝔸[K]).1 * mixedEmbedding K α‖ ≤
         c * ((ideleNorm b : ℝ≥0) : ℝ) ^ (finrank ℝ (mixedSpace K) : ℝ)⁻¹ := by
   set n := finrank ℝ (mixedSpace K)
   have hn : 0 < n := finrank_pos
@@ -601,7 +601,7 @@ theorem adelicTent_eq_indicator (d : 𝔸ᶠ[K]ˣ) (r : ℝ) :
       Set.indicator
         {x : 𝕀 | (d : 𝔸ᶠ[K]) * ((x : 𝔸[K]).2 - 1) ∈ FiniteAdeleRing.integralAdeles (𝓞 K) K}
         (fun x : 𝕀 ↦
-          max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0) := by
+          max (r - dist (InfiniteAdeleRing.ringEquivMixedSpace K (x : 𝔸[K]).1) 1) 0) := by
   funext x
   simp [adelicTent, Set.indicator_apply]
 
@@ -614,7 +614,7 @@ theorem measurable_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) : Measurable (adelicT
     (FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K).preimage
       (continuous_const.mul ((continuous_snd.comp Units.continuous_val).sub continuous_const))
   have hcont : Continuous (fun x : 𝕀 ↦
-      max (r - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K (x : 𝔸[K]).1) 1) 0) :=
+      max (r - dist (InfiniteAdeleRing.ringEquivMixedSpace K (x : 𝔸[K]).1) 1) 0) :=
     (continuous_const.sub
       (((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp
         (continuous_fst.comp Units.continuous_val)).dist continuous_const)).max continuous_const

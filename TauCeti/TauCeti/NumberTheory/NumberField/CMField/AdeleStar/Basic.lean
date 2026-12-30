@@ -251,7 +251,7 @@ theorem star_unit_eq_map {E : Type*} [Field E] [NumberField E] [IsCMField E] (a 
   rw [Units.coe_star, ← finiteAdeleConj_apply, finiteAdeleConj_def]
   let e := finiteAdeleEquiv E E (complexConj E).toRingEquiv
   have hmap : e.toMonoidHom = (e : 𝔸ᶠ[E] ≃* 𝔸ᶠ[E]).toMonoidHom := by
-    simpa only [← RingEquiv.toRingHom_eq_coe] using e.toMonoidHom_commutes
+    simpa only [← RingEquiv.toRingHom_eq_ofClass] using e.toMonoidHom_commutes
   rw [Units.coe_map, hmap, MulEquiv.coe_toMonoidHom, RingEquiv.coe_toMulEquiv]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
@@ -460,11 +460,11 @@ theorem finiteAdeleExtension_star (a : 𝔸ᶠ[E]) :
     finiteAdeleExtension (𝓞 E) E (𝓞 L) L (star a) =
       star (finiteAdeleExtension (𝓞 E) E (𝓞 L) L a) := by
   -- `a ↦ star (ext (star a))` is a continuous ring homomorphism extending `E → L`.
-  let f : 𝔸ᶠ[E] →+* 𝔸ᶠ[L] := (finiteAdeleConj L : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]).comp
-    ((finiteAdeleExtension (𝓞 E) E (𝓞 L) L).comp (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))
+  let f : 𝔸ᶠ[E] →+* 𝔸ᶠ[L] := (RingHom.ofClass (finiteAdeleConj L) : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]).comp
+    ((finiteAdeleExtension (𝓞 E) E (𝓞 L) L).comp (RingHom.ofClass (finiteAdeleConj E) : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))
   have hf : f = finiteAdeleExtension (𝓞 E) E (𝓞 L) L := by
     refine eq_finiteAdeleExtension_of_continuous _ _ _ _ ?_ fun x ↦ ?_
-    · simp only [f, RingHom.coe_comp, RingHom.coe_coe, coe_finiteAdeleConj]
+    · simp only [f, RingHom.coe_comp, RingHom.coe_ofClass, coe_finiteAdeleConj]
       fun_prop
     · -- On `E`, conjugation of `L` restricts to that of `E`.
       simp [f, ← FiniteAdeleRing.algebraMap_complexConj, complexConj_algebraMap]

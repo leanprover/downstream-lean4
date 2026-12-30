@@ -137,7 +137,7 @@ theorem summable_norm_polygamma_series {n : ℕ} (hn : 1 ≤ n) (z : ℂ) :
     Summable fun k : ℕ ↦ ‖(-1) ^ (n + 1) * (n ! : ℂ) / ((k : ℂ) + z) ^ (n + 1)‖ :=
   ((TauCeti.hasSumUniformlyOn_div_natCast_add_pow ((-1) ^ (n + 1) * (n ! : ℂ))
     (p := n + 1) (by omega) (K := {z}) (R := ‖z‖) fun w hw ↦ by
-      rw [Set.mem_singleton_iff.mp hw]).hasSum (Set.mem_singleton z)).summable.norm
+      rw [Set.mem_singleton_iff.mp hw]).hasSum (Set.mem_singleton_self z)).summable.norm
 
 /-- **The series of the polygamma functions**: for `n ≥ 1` and `z ∉ {0, -1, -2, …}`,
 `ψ⁽ⁿ⁾(z) = (-1)ⁿ⁺¹ n! ∑_{k ≥ 0} (k + z)^{-n-1}`. The case `n = 1` is DLMF 5.15.1, Gauss' series

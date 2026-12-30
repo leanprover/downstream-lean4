@@ -132,7 +132,7 @@ def RegularFormPresentation.coordEquivOfRingEquiv (p : RegularFormPresentation K
     (e : K ≃+* L) :
     haveI := RingHomInvPair.of_ringEquiv e
     haveI := RingHomInvPair.of_ringEquiv_symm e
-    (Fin p.1 → K) ≃ₛₗ[(e : K →+* L)]
+    (Fin p.1 → K) ≃ₛₗ[(RingHom.ofClass e : K →+* L)]
       (Fin (RegularFormPresentation.equivOfRingEquiv e p).1 → L) :=
   haveI := RingHomInvPair.of_ringEquiv e
   haveI := RingHomInvPair.of_ringEquiv_symm e
@@ -221,7 +221,7 @@ theorem RegularFormPresentation.equivOfRingEquiv_eq_baseChange [Algebra K L] (e 
 theorem RegularFormPresentation.prod_equivOfRingEquiv (e : K ≃+* L)
     (p : RegularFormPresentation K) :
     (∏ i, (RegularFormPresentation.equivOfRingEquiv e p).2 i) =
-      Units.map ((e : K →+* L) : K →* L) (∏ i, p.2 i) := by
+      Units.map ((RingHom.ofClass e : K →+* L) : K →* L) (∏ i, p.2 i) := by
   rw [RegularFormPresentation.equivOfRingEquiv_def, map_prod]
   exact Units.ext (by simp)
 
@@ -421,23 +421,23 @@ along `e` pushes its discriminant forward along `(e : K →+* L).squareClassMap`
 @[simp↓]
 theorem RegularFormClass.discr_mapRingEquiv (e : K ≃+* L) (x : RegularFormClass K) :
     RegularFormClass.discr (RegularFormClass.mapRingEquiv e x) =
-      (e : K →+* L).squareClassMap (RegularFormClass.discr x) := by
+      (RingHom.ofClass e : K →+* L).squareClassMap (RegularFormClass.discr x) := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
   rw [RegularFormClass.mapRingEquiv_eq_baseChange e
     (fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]),
-    RegularFormClass.discr_baseChange, RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe]
+    RegularFormClass.discr_baseChange, RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_ofClass]
 
 /-- **The signed discriminant commutes with transport along a field isomorphism**: transporting a
 class along `e` pushes its signed discriminant forward along `(e : K →+* L).squareClassMap`. -/
 @[simp↓]
 theorem RegularFormClass.signedDiscr_mapRingEquiv (e : K ≃+* L) (x : RegularFormClass K) :
     RegularFormClass.signedDiscr (RegularFormClass.mapRingEquiv e x) =
-      (e : K →+* L).squareClassMap (RegularFormClass.signedDiscr x) := by
+      (RingHom.ofClass e : K →+* L).squareClassMap (RegularFormClass.signedDiscr x) := by
   let _ : Algebra K L := e.toRingHom.toAlgebra
   rw [RegularFormClass.mapRingEquiv_eq_baseChange e
     (fun _ ↦ by simp [RingHom.algebraMap_toAlgebra]),
     RegularFormClass.signedDiscr_baseChange, RingHom.algebraMap_toAlgebra,
-    RingEquiv.toRingHom_eq_coe]
+    RingEquiv.toRingHom_eq_ofClass]
 
 /-- In a commutative square of field homomorphisms with horizontal isomorphisms `e : K ≃+* L` and
 `e' : K' ≃+* L'`, class transport commutes with scalar extension. -/
@@ -477,8 +477,8 @@ theorem formClass_eq_mapRingEquiv_of_semilinearEquiv
       RegularFormClass.mapRingEquiv (RingHomInvPair.toRingEquiv σ σ') (formClass Q hQ) := by
   let e : K ≃+* L := RingHomInvPair.toRingEquiv σ σ'
   obtain ⟨p, ⟨g⟩⟩ := exists_presentedForm_equivalent Q hQ
-  have : RingHomCompTriple σ' (e : K →+* L) (RingHom.id L) := ⟨by ext x; simp [e]⟩
-  have : RingHomCompTriple (e.symm : L →+* K) σ (RingHom.id L) := ⟨by ext x; simp [e]⟩
+  have : RingHomCompTriple σ' (RingHom.ofClass e : K →+* L) (RingHom.id L) := ⟨by ext x; simp [e]⟩
+  have : RingHomCompTriple (RingHom.ofClass e.symm : L →+* K) σ (RingHom.id L) := ⟨by ext x; simp [e]⟩
   let hL : W ≃ₗ[L] (Fin (RegularFormPresentation.equivOfRingEquiv e p).1 → L) :=
     (f.symm.trans g.toLinearEquiv).trans (p.coordEquivOfRingEquiv e)
   have hEquiv : Q'.Equivalent

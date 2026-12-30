@@ -83,7 +83,7 @@ open Classical in
 standard ring equivalence, is σ-finite. -/
 instance InfiniteAdeleRing.sigmaFinite_map_ringEquiv_mixedSpace_symm :
     MeasureTheory.SigmaFinite ((MeasureTheory.volume : MeasureTheory.Measure
-      (mixedEmbedding.mixedSpace K)).map (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm) := by
+      (mixedEmbedding.mixedSpace K)).map (ringEquivMixedSpace K).symm) := by
   rw [← InfiniteAdeleRing.coe_homeomorphMixedSpace_symm]
   exact (InfiniteAdeleRing.homeomorphMixedSpace K).symm.measurableEmbedding.sigmaFinite_map
 
@@ -92,8 +92,8 @@ open Classical in
 standard ring equivalence, is an additive Haar measure. -/
 instance InfiniteAdeleRing.isAddHaarMeasure_map_ringEquiv_mixedSpace_symm :
     ((MeasureTheory.volume : MeasureTheory.Measure (mixedEmbedding.mixedSpace K)).map
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm).IsAddHaarMeasure :=
-  (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map
+      (ringEquivMixedSpace K).symm).IsAddHaarMeasure :=
+  (ringEquivMixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map
     MeasureTheory.volume (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm K)
     (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K)
 

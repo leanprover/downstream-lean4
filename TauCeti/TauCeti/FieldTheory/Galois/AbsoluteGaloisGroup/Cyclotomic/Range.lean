@@ -75,7 +75,7 @@ theorem apply_eq_self_iff_localCyclotomicCharacter_mem_unitsPrincipal
   rcases n.eq_zero_or_pos with rfl | hn
   · have hζ1 : ζ = 1 := by simpa using hζ.pow_eq_one
     simp [hζ1, unitsPrincipal_zero]
-  have : NeZero (p : K) := ⟨fun h ↦ hζ.neZero'.out (by
+  have : NeZero (p : K) := ⟨fun h ↦ hζ.neZero.out (by
     rw [Nat.cast_pow, ← map_natCast (algebraMap K (AlgebraicClosure K)), h, map_zero,
       zero_pow hn.ne'])⟩
   have : NeZero (p : AlgebraicClosure K) := NeZero.nat_of_injective (algebraMap K _).injective
@@ -168,7 +168,7 @@ theorem toZModPow_three_localCyclotomicCharacter_eq_one_or_eq_three {s : K}
       obtain ⟨ζ, hζ⟩ := H 1
       have hz2 : (2 : AlgebraicClosure K) = 0 := by
         rw [← map_ofNat (algebraMap K (AlgebraicClosure K)) 2, hK2, map_zero]
-      exact hζ.neZero'.out (by rw [Nat.cast_pow, Nat.cast_ofNat, hz2, zero_pow one_ne_zero])
+      exact hζ.neZero.out (by rw [Nat.cast_pow, Nat.cast_ofNat, hz2, zero_pow one_ne_zero])
     have hχ : (localCyclotomicCharacter 2 K σ : ℤ_[2]) = 1 := by
       simp [localCyclotomicCharacter_apply,
         cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot 2 hH]

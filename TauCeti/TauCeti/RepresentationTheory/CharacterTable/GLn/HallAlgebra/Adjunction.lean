@@ -603,7 +603,7 @@ theorem mulAdjoint_multiset_prod_eq_zero {ι : Type*} {d : ℕ} {c : HallAlgebra
   let D := mulAdjointDerivation hc hd
   rw [← mulAdjointDerivation_apply hc hd]
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, D.leibniz,
       ih fun i hi ↦ hg i (Multiset.mem_cons_of_mem hi), smul_zero, zero_add,
@@ -620,7 +620,7 @@ theorem rankInner_prod_mul_of_mulAdjoint_eq_zero {ι : Type*} {s : Multiset ι} 
     {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner r (s.map f).prod (A * B) = B o * rankInner r (s.map f).prod A := by
   induction s using Multiset.induction_on generalizing r A with
-  | empty =>
+  | zero =>
     by_cases hr : r = 0
     · subst hr
       have h_adj := rankInner_mul_eq_sum_mulAdjoint 0 A B 1

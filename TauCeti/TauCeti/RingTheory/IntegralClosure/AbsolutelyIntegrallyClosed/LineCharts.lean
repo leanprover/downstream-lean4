@@ -203,7 +203,7 @@ private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraM
   refine ⟨R, M (-k) k, subset_union_left.trans hY, isNoetherian_span_of_finite _ (toFinite _),
     fun n ↦ ?_⟩
   obtain ⟨i, j, h_le⟩ :=
-    exists_pow_le_of_mul_le M k (hY (mem_union_left _ (mem_insert 1 G))) h_mul n
+    exists_pow_le_of_mul_le M k (hY (mem_union_left _ (mem_insert_self 1 G))) h_mul n
   refine ⟨M k j, span_le.mpr (mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦
       (h_end e he.1 x hx).1)),
     M i (-k), span_le.mpr (mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦ by

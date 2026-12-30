@@ -309,7 +309,7 @@ the sign matrix `diag ε`. -/
 theorem mem_blockDiagonalSubalgebra {ε : ι → ℤˣ} {x : Matrix ι ι ℂ} :
     x ∈ blockDiagonalSubalgebra ε ↔ Commute x (signMatrix ε) := by
   rw [blockDiagonalSubalgebra_def, Subalgebra.mem_centralizer_iff]
-  exact ⟨fun h ↦ (h _ (Set.mem_singleton _)).symm, fun h _ hy ↦
+  exact ⟨fun h ↦ (h _ (Set.mem_singleton_self _)).symm, fun h _ hy ↦
     (Set.mem_singleton_iff.mp hy) ▸ h.symm⟩
 
 /-- A matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε` if and only if its entries
