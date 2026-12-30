@@ -120,7 +120,7 @@ lemma New.Selmer.sum_count_neg_sub_one_le {h : ℕ} (hh : 2 ≤ h ^ 2) (J : Mult
     ∑ u ∈ Finset.Icc (-1 + -(h : ℤ) ^ 2) ((h : ℤ) ^ 2 + 1), Multiset.count (-u - 1) J ≤
       J.countP (·.natAbs ≤ 2 * h ^ 2) := by
   induction J using Multiset.induction with
-  | empty => simp
+  | zero => simp
   | cons a J ih =>
     -- The new member `a` is counted on the left at `u = -a - 1` only.
     have h_iff (u : ℤ) : -u - 1 = a ↔ u = -a - 1 := by omega
