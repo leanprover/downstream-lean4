@@ -49,7 +49,8 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 `w`-adic valuation whenever the ideal of `w` is the image of the ideal of `v`. -/
 theorem valuation_apply_of_asIdeal_eq (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
     {w : HeightOneSpectrum (𝓞 L)}
-    (hvw : w.asIdeal = Ideal.map (RingOfIntegers.mapRingEquiv e) v.asIdeal) (x : K) :
+    (hvw : w.asIdeal = Ideal.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) v.asIdeal)
+    (x : K) :
     w.valuation L (e x) = v.valuation K x := by
   simpa using valuation_ringEquivOfRingEquiv (K := K) (K' := L) (RingOfIntegers.mapRingEquiv e)
     hvw x

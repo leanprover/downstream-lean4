@@ -405,7 +405,7 @@ theorem dvd_iff_toAdd_normalizedValuation_le {a b : 𝒪[K]} (ha : (a : K) ≠ 0
     a ∣ b ↔ (normalizedValuation K (Units.mk0 (a : K) ha)).toAdd
       ≤ (normalizedValuation K (Units.mk0 (b : K) hb)).toAdd := by
   rw [toAdd_normalizedValuation_le_iff_valuation_le]
-  exact Valuation.Integers.dvd_iff_le (Valuation.integer.isIntegers (valuation K))
+  exact Valuation.IsIntegers.dvd_iff_le (Valuation.integer.isIntegers (valuation K))
 
 /-- Every unit of `K` is a unit of `𝒪[K]` times an integer power of a fixed irreducible element
 of `𝒪[K]`. -/
@@ -417,7 +417,7 @@ theorem exists_eq_mul_zpow_of_irreducible {π : 𝒪[K]} (hπ : Irreducible π) 
       (R := 𝒪[K]) hπ x.ne_zero
   let uK : Kˣ := Units.map (algebraMap 𝒪[K] K).toMonoidHom u
   refine ⟨uK, n, ?_, ?_⟩
-  · exact (Valuation.Integers.isUnit_iff_valuation_eq_one
+  · exact (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
       (Valuation.integer.isIntegers (valuation K))).mp u.isUnit
   · apply Units.ext
     -- The algebra map from the valuation subring is definitionally its subtype coercion; expose
@@ -661,7 +661,7 @@ theorem integer_eq_singleton_union_iUnion_setOf_normalizedAbsoluteValue_eq :
 theorem normalizedAbsoluteValue_coe_unit (u : 𝒪[K]ˣ) :
     normalizedAbsoluteValue K ((u : 𝒪[K]) : K) = 1 := by
   rw [normalizedAbsoluteValue_eq_one_iff]
-  exact (Valuation.Integers.isUnit_iff_valuation_eq_one
+  exact (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
     (Valuation.integer.isIntegers (valuation K))).mp u.isUnit
 
 /-- The normalized absolute value is one on every root of unity. -/

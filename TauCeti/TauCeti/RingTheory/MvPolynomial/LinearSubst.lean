@@ -178,10 +178,10 @@ theorem coeff_linearSubst_eq_coeff_rescale_of_least_weight {Γ : Type*} [AddComm
   revert α
   induction f using MvPolynomial.induction_on'' with
   | C r => simp [linearSubst_eq_aeval]
-  | monomial_add β r p hβ hr hp hm =>
+  | monomial_add β r p hβ _ hp hm =>
     intro α hα
     have hsupport : (monomial β r + p).support = (monomial β r).support ∪ p.support :=
-      Finsupp.support_add_eq (disjoint_support_monomial hβ hr)
+      Finsupp.support_add_eq (disjoint_support_monomial hβ)
     simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply]
     rw [hm α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_left _ hγ)),
       hp α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_right _ hγ))]

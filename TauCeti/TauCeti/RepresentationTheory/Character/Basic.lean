@@ -221,7 +221,8 @@ theorem card_inv_mul_sum_char_pow_eq_zero_iff_of_coprime (ρ : Representation k 
       Fintype.card_eq_nat_card, nsmul_eq_mul, mul_one, inv_mul_cancel_of_invertible] at h
     exact one_ne_zero h
   · -- A nonzero invariant vector makes `ρ` the trivial line.
-    have hne : ρ.invariants ≠ ⊥ := fun hb => h (by rw [hb, finrank_bot, Nat.cast_zero])
+    have hne : ρ.invariants ≠ ⊥ := fun hb => h (by
+      rw [(LinearEquiv.ofEq _ _ hb).finrank_eq, finrank_bot, Nat.cast_zero])
     funext g
     rw [‹ρ.IsIrreducible›.eq_trivial_of_invariants_ne_bot hne, char_trivial,
       ‹ρ.IsIrreducible›.finrank_eq_one_of_invariants_ne_bot hne, Nat.cast_one]

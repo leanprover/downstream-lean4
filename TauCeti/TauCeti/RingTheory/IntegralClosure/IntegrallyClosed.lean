@@ -421,6 +421,6 @@ theorem Subring.integralClosure_adjoin_toSubring_le_iff {K : Type*} [CommRing K]
   refine ⟨fun h ↦ ⟨fun x hx ↦ h (algebraMap S _ ⟨x, hx⟩),
       fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩,
     fun ⟨hSU, hsU⟩ r ↦ ?_⟩
-  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U)
+  exact Algebra.adjoin_induction (motive := fun y _ ↦ y ∈ U)
     (fun z hz ↦ hsU hz)
     (fun a ↦ hSU a.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property

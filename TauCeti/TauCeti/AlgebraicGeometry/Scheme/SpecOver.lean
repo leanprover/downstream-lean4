@@ -363,8 +363,7 @@ theorem specOverPointEquivPrimeSpectrum_specMap_comp {Ω' : Type u} [CommRing Ω
       specOverHomEquivAlgHom.symm (g.comp φ) := by
     apply Subtype.ext
     simp only [coe_specOverHomEquivAlgHom_symm_apply, hf]
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom,
-      AlgHom.toRingHom_eq_coe]
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← AlgHom.toRingHom_comp]
   simp only [hcomp, ← hφ, specOverPointEquivPrimeSpectrum, Equiv.trans_apply,
     Equiv.apply_symm_apply, algHomEquivPrimeSpectrumOfIsIntegral_comp_left]
 
@@ -389,7 +388,7 @@ theorem existsUnique_spec_map_comp_eq_of_range_subset {X : Scheme.{u}}
     rw [Scheme.Hom.isOver_iff, ← comp_over f, IsOpenImmersion.lift_fac_assoc, comp_over]
   refine ⟨specOverHomEquivAlgHom ⟨_, hlift⟩, ?_, fun ψ hψ ↦ ?_⟩
   · beta_reduce
-    rw [AlgHom.toRingHom_eq_ofClass, spec_map_specOverHomEquivAlgHom, IsOpenImmersion.lift_fac]
+    rw [spec_map_specOverHomEquivAlgHom, IsOpenImmersion.lift_fac]
   · rw [← Equiv.symm_apply_eq]
     exact Subtype.ext <|
       (coe_specOverHomEquivAlgHom_symm_apply ψ).trans (IsOpenImmersion.lift_uniq f p h _ hψ)

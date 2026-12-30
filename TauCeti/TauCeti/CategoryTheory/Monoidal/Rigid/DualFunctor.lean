@@ -98,7 +98,7 @@ theorem rightDualTensorIso_hom_naturality {X X' Y Y' : C} [HasRightDual X] [HasR
     [HasRightDual Y] [HasRightDual Y'] [HasRightDual (X ⊗ Y)] [HasRightDual (X' ⊗ Y')]
     (f : X ⟶ X') (g : Y ⟶ Y') :
     (f ⊗ₘ g)ᘁ ≫ (rightDualTensorIso X Y).hom = (rightDualTensorIso X' Y').hom ≫ (gᘁ ⊗ₘ fᘁ) := by
-  simp only [rightDualTensorIso, rightDualIso_hom, rightAdjointMate_eq_rightMate,
+  simp only [rightDualTensorIso, rightDualIso_hom,
     ← rightMate_tensorHom, ← comp_rightMate, Category.id_comp, Category.comp_id]
 
 /-- The comparison `(X ⊗ Y)ᘁ ≅ Yᘁ ⊗ Xᘁ` is compatible with the associators: the two ways of
@@ -110,7 +110,7 @@ theorem rightDualTensorIso_associativity (X Y Z : C) [HasRightDual X] [HasRightD
     ((α_ X Y Z).hom)ᘁ ≫ (rightDualTensorIso (X ⊗ Y) Z).hom ≫ Zᘁ ◁ (rightDualTensorIso X Y).hom =
       (rightDualTensorIso X (Y ⊗ Z)).hom ≫ (rightDualTensorIso Y Z).hom ▷ Xᘁ ≫
         (α_ Zᘁ Yᘁ Xᘁ).hom := by
-  simp only [rightDualTensorIso, rightDualIso_hom, rightAdjointMate_eq_rightMate]
+  simp only [rightDualTensorIso, rightDualIso_hom]
   rw [← rightMate_whiskerRight _ _ (HasRightDual.exact (X := Z)),
     ← rightMate_whiskerLeft _ _ (HasRightDual.exact (X := X)),
     ← rightMate_associator_hom (HasRightDual.exact (X := X)) (HasRightDual.exact (X := Y))
@@ -125,7 +125,7 @@ theorem rightDualTensorIso_leftUnitality (X : C) [HasRightDual X] [HasRightDual 
     [HasRightDual (𝟙_ C ⊗ X)] :
     (ρ_ Xᘁ).inv = ((λ_ X).hom)ᘁ ≫ (rightDualTensorIso (𝟙_ C) X).hom ≫
       Xᘁ ◁ (rightDualIso HasRightDual.exact exactPairingUnit).hom := by
-  simp only [rightDualTensorIso, rightDualIso_hom, rightAdjointMate_eq_rightMate]
+  simp only [rightDualTensorIso, rightDualIso_hom]
   rw [← rightMate_whiskerRight _ _ (HasRightDual.exact (X := X)),
     ← rightMate_leftUnitor_hom (HasRightDual.exact (X := X)), ← comp_rightMate, ← comp_rightMate]
   simp
@@ -137,7 +137,7 @@ theorem rightDualTensorIso_rightUnitality (X : C) [HasRightDual X] [HasRightDual
     [HasRightDual (X ⊗ 𝟙_ C)] :
     (λ_ Xᘁ).inv = ((ρ_ X).hom)ᘁ ≫ (rightDualTensorIso X (𝟙_ C)).hom ≫
       (rightDualIso HasRightDual.exact exactPairingUnit).hom ▷ Xᘁ := by
-  simp only [rightDualTensorIso, rightDualIso_hom, rightAdjointMate_eq_rightMate]
+  simp only [rightDualTensorIso, rightDualIso_hom]
   rw [← rightMate_whiskerLeft _ _ (HasRightDual.exact (X := X)),
     ← rightMate_rightUnitor_hom (HasRightDual.exact (X := X)), ← comp_rightMate, ← comp_rightMate]
   simp
@@ -453,8 +453,8 @@ theorem doubleRightDualFunctor_map_evaluation (X : C) :
           (rightDualIso (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).inv ≫
         (rightDualIso (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).hom =
       ε_ ((Xᘁ : C)ᘁ : C) (((Xᘁ : C)ᘁ : C)ᘁ : C) := by
-    simp only [rightDualTensorIso, rightDualIso_hom, rightDualIso_inv,
-      rightAdjointMate_eq_rightMate, ← comp_rightMate, Category.id_comp, Category.comp_id,
+    simp only [rightDualTensorIso, rightDualIso_hom, ExactPairing.rightDualIso_inv,
+      ← comp_rightMate, Category.id_comp, Category.comp_id,
       rightMate_evaluation, rightMate_coevaluation]
   have h : μ (doubleRightDualFunctor C) Xᘁ X ≫ (doubleRightDualFunctor C).map (ε_ X Xᘁ) ≫
       η (doubleRightDualFunctor C) = ε_ ((Xᘁ : C)ᘁ : C) (((Xᘁ : C)ᘁ : C)ᘁ : C) := by
@@ -493,8 +493,8 @@ theorem doubleRightDualFunctor_map_coevaluation (X : C) :
       (@rightAdjointMate C _ _ _ _ (RightRigidCategory.rightDual (𝟙_ C)) _ (η_ X Xᘁ))ᘁ ≫
         ((rightDualTensorIso X Xᘁ).inv)ᘁ ≫ (rightDualTensorIso Xᘁᘁ Xᘁ).hom =
       η_ ((Xᘁ : C)ᘁ : C) (((Xᘁ : C)ᘁ : C)ᘁ : C) := by
-    simp only [rightDualTensorIso, rightDualIso_hom, rightDualIso_inv,
-      rightAdjointMate_eq_rightMate, ← comp_rightMate, Category.id_comp, Category.comp_id,
+    simp only [rightDualTensorIso, rightDualIso_hom, ExactPairing.rightDualIso_inv,
+      ← comp_rightMate, Category.id_comp, Category.comp_id,
       rightMate_evaluation, rightMate_coevaluation]
   have h : ε (doubleRightDualFunctor C) ≫ (doubleRightDualFunctor C).map (η_ X Xᘁ) ≫
       δ (doubleRightDualFunctor C) X Xᘁ = η_ ((Xᘁ : C)ᘁ : C) (((Xᘁ : C)ᘁ : C)ᘁ : C) := by

@@ -131,7 +131,7 @@ theorem _root_.Submodule.exists_linearEquiv_map_eq_pi_span_singleton {n : ℕ}
     ∃ (E : (Fin n → V) ≃ₗ[V] (Fin n → V)) (x : Fin n → V),
       N.map E.toLinearMap = Submodule.pi Set.univ fun i ↦ Ideal.span {x i} := by
   induction n with
-  | zero => exact ⟨.refl V _, 0, by ext y; simp [Subsingleton.elim y 0]⟩
+  | zero => exact ⟨.refl V _, 0, by ext y; simpa [Subsingleton.elim y 0] using N.zero_mem⟩
   | succ n ih =>
     classical
     obtain ⟨j₀, k₀, hk₀, hdvd⟩ := exists_pivot hN

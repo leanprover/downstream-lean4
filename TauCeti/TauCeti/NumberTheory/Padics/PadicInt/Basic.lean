@@ -602,13 +602,13 @@ theorem inv_natCast_le_norm_natCast (m : ℕ) : (m : ℝ)⁻¹ ≤ ‖(m : ℚ_[
 
 /-- The `p`-adic norm of a nonzero natural number `m` is `p ^ (-v_p(m))`. -/
 theorem norm_natCast_eq_zpow {m : ℕ} (hm : m ≠ 0) :
-    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℤ)) := by
-  rw [Nat.padicValNat_def, Padic.norm_eq_zpow_neg_valuation (by exact_mod_cast hm),
+    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(multiplicity p m : ℤ)) := by
+  rw [Padic.norm_eq_zpow_neg_valuation (by exact_mod_cast hm),
     Padic.valuation_natCast]
 
 /-- The `p`-adic norm of a nonzero natural number `m` is `p ^ (-v_p(m))` as a real power. -/
 theorem norm_natCast_eq_rpow {m : ℕ} (hm : m ≠ 0) :
-    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℝ)) := by
+    ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(multiplicity p m : ℝ)) := by
   rw [norm_natCast_eq_zpow hm, ← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast]
 
 /-- A rational number `q` lies in the closed ball of radius `p ^ (-N)` about `0` in `ℚ_[p]`

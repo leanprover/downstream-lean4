@@ -108,7 +108,7 @@ private theorem summable_gaussianPairWeight (j : Fin 2) {u : ℝ} (hu : 0 < u) (
 
 private theorem sum_gaussianPairWeight (j : Fin 2) (u : ℝ) (S : Set ℕ) (m : ℕ+) :
     (∑ p ∈ (m : ℕ).divisorsAntidiagonal, gaussianPairWeight j u S p.1 p.2) =
-      ((PNat.val ⁻¹' S).indicator (gaussianPairFiber j u)) m := by
+      ((Pos.val ⁻¹' S).indicator (gaussianPairFiber j u)) m := by
   classical
   simp only [Set.indicator_apply, Set.mem_preimage, gaussianPairFiber]
   split_ifs with hm
@@ -118,7 +118,7 @@ private theorem sum_gaussianPairWeight (j : Fin 2) (u : ℝ) (S : Set ℕ) (m : 
     simp only [gaussianPairWeight, (mem_divisorsAntidiagonal.mp hp).1, Set.indicator_of_notMem hm]
 
 private theorem hasSum_gaussianPairFiber (j : Fin 2) {u : ℝ} (hu : 0 < u) (S : Set ℕ) :
-    HasSum ((PNat.val ⁻¹' S).indicator (gaussianPairFiber j u))
+    HasSum ((Pos.val ⁻¹' S).indicator (gaussianPairFiber j u))
       (∑' p : ℕ+ × ℕ+, gaussianPairWeight j u S p.1 p.2) := by
   exact (summable_gaussianPairWeight j hu S).hasSum.sum_divisorsAntidiagonal.congr_fun
     (fun m ↦ (sum_gaussianPairWeight j u S m).symm)
@@ -160,7 +160,7 @@ theorem exists_summable_and_mul_tsum_gaussianMonomial_isSquare_ordCompl_le {δ :
     (a := 2 * δ) (by positivity)
   refine ⟨2 * (9 * D * 2 ^ δ) * E, by positivity, fun j u hu ↦ ?_⟩
   let S₀ : Set ℕ := {m | IsSquare (ordCompl[2] m)}
-  let S : Set ℕ+ := PNat.val ⁻¹' S₀
+  let S : Set ℕ+ := Pos.val ⁻¹' S₀
   refine ⟨?_, ?_⟩
   · refine (summable_gaussianPairWeight j hu S₀).congr fun p ↦ ?_
     simp only [gaussianPairWeight_apply, S₀, Set.mem_ofPred_eq]

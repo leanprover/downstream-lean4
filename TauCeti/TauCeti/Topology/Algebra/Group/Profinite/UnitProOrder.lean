@@ -284,13 +284,13 @@ theorem HasUnitProOrder.isUnit_of_profiniteOrder_ne_zero (hU : HasUnitProOrder A
     {p : Nat.Primes} (hp : profiniteOrder U p ≠ 0) : IsUnit ((p : ℕ) : A) := by
   rw [profiniteOrder_apply] at hp
   have hex : ∃ N : OpenNormalSubgroup U,
-      (padicValNat p (Nat.card (U ⧸ N.toSubgroup)) : ℕ∞) ≠ 0 := by
+      (multiplicity (p : ℕ) (Nat.card (U ⧸ N.toSubgroup)) : ℕ∞) ≠ 0 := by
     by_contra! hall
     exact hp (ENat.iSup_eq_zero.mpr hall)
   obtain ⟨N, hN⟩ := hex
   have hdvd : (p : ℕ) ∣ Nat.card (U ⧸ N.toSubgroup) := by
     by_contra hndvd
-    rw [Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd hndvd, Nat.cast_zero] at hN
+    rw [multiplicity_eq_zero_of_not_dvd hndvd, Nat.cast_zero] at hN
     exact hN rfl
   exact (hU N).natCast_of_dvd hdvd
 
@@ -337,12 +337,12 @@ theorem hasUnitProOrder_iff_forall_profiniteOrder_ne_zero :
   refine isUnit_natCast_of_forall_prime_dvd hn fun q hq hqd ↦ ?_
   let P : Nat.Primes := ⟨q, hq⟩
   refine hp P fun hzero ↦ ?_
-  have hval : (padicValNat q (Nat.card (U ⧸ N.toSubgroup)) : ℕ∞) ≤ 0 := by
+  have hval : (multiplicity q (Nat.card (U ⧸ N.toSubgroup)) : ℕ∞) ≤ 0 := by
     rw [← hzero, profiniteOrder_apply]
     exact le_iSup
-      (fun M : OpenNormalSubgroup U ↦ (padicValNat P (Nat.card (U ⧸ M.toSubgroup)) : ℕ∞)) N
-  have hpos : 1 ≤ padicValNat q (Nat.card (U ⧸ N.toSubgroup)) := by
-    rw [Nat.padicValNat_def, ← Nat.pow_dvd_iff_le_multiplicity hq.ne_one hn, pow_one]
+      (fun M : OpenNormalSubgroup U ↦ (multiplicity (P : ℕ) (Nat.card (U ⧸ M.toSubgroup)) : ℕ∞)) N
+  have hpos : 1 ≤ multiplicity q (Nat.card (U ⧸ N.toSubgroup)) := by
+    rw [← Nat.pow_dvd_iff_le_multiplicity hq.ne_one hn, pow_one]
     exact hqd
   exact absurd (Nat.cast_le.mpr hpos) (not_le_of_gt (lt_of_le_of_lt hval zero_lt_one))
 

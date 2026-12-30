@@ -55,12 +55,14 @@ universe u
 
 /-- `GeometricallyReduced` respects isomorphisms on both source and target. -/
 instance respectsIso_geometricallyReduced : MorphismProperty.RespectsIso @GeometricallyReduced :=
-  GeometricallyReduced.eq_geometrically ▸ inferInstance
+  show MorphismProperty.RespectsIso geometricallyReduced from
+    GeometricallyReduced.eq_geometrically ▸ inferInstance
 
 /-- `GeometricallyReduced` is Zariski-local on the target. -/
 instance isZariskiLocalAtTarget_geometricallyReduced :
     IsZariskiLocalAtTarget @GeometricallyReduced :=
-  GeometricallyReduced.eq_geometrically ▸ inferInstance
+  show IsZariskiLocalAtTarget geometricallyReduced from
+    GeometricallyReduced.eq_geometrically ▸ inferInstance
 
 /-- Pulling back a geometrically reduced morphism along a morphism from an integral subsingleton
 scheme (in particular, `Spec K` for a field `K`) gives a reduced scheme, without any flatness or

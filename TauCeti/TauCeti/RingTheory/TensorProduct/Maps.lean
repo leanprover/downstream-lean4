@@ -170,8 +170,8 @@ theorem map_rTensor_map_rTensor {A C D : Type*} [CommSemiring A] [CommSemiring C
     (J.map (Algebra.TensorProduct.rTensor S f).toRingHom).map
       (Algebra.TensorProduct.rTensor S g).toRingHom =
       J.map (Algebra.TensorProduct.rTensor S (g.comp f)).toRingHom := by
-  simp only [Ideal.map_map, AlgHom.toRingHom_eq_ofClass]
-  rw [← AlgHom.comp_toRingHom, ← Algebra.TensorProduct.rTensor_comp]
+  simp only [Ideal.map_map]
+  rw [← AlgHom.toRingHom_comp, ← Algebra.TensorProduct.rTensor_comp]
 
 /-- Extending an ideal along two coefficient inclusions agrees with extension along the
 composite inclusion. -/
@@ -476,7 +476,7 @@ theorem liftRingHom_assoc_symm_tmul {R A B C T : Type*} [CommSemiring R]
     liftRingHom x τ hτ ((_root_.TensorProduct.assoc R A B C).symm (a ⊗ₜ v)) =
       x (a ⊗ₜ 1) * liftRingHom (x.comp (includeRight : B →ₐ[R] A ⊗[R] B).toRingHom) τ
         -- `includeRight` is an `R`-algebra map, so `x ∘ includeRight` agrees with `τ` on `R`
-        (by rw [RingHom.comp_assoc, AlgHom.toRingHom_eq_ofClass, AlgHom.comp_algebraMap, hτ]) v := by
+        (by rw [RingHom.comp_assoc, AlgHom.comp_algebraMap, hτ]) v := by
   induction v using TensorProduct.inductionOn with
   | add v v' hv hv' => simp [mul_add, tmul_add, hv, hv']
   | tmul b c => simp [← mul_assoc, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul]
@@ -647,7 +647,7 @@ theorem mapRingHom_id_eq_map :
 /-- `mapRingHom` of surjective ring homomorphisms over the identity of `R` is surjective. -/
 theorem mapRingHom_id_surjective (hS : Function.Surjective fS) (hT : Function.Surjective fT) :
     Function.Surjective (mapRingHom (RingHom.id R) fS fT HS HT) := by
-  rw [mapRingHom_id_eq_map HS HT, RingHom.coe_ofClass, ← AlgHom.coe_toLinearMap, toLinearMap_map,
+  rw [mapRingHom_id_eq_map HS HT, AlgHom.coe_toRingHom, ← AlgHom.coe_toLinearMap, toLinearMap_map,
     AlgebraTensorModule.map_eq]
   exact _root_.TensorProduct.map_surjective hS hT
 

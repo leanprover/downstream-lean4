@@ -16,7 +16,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 Mathlib attaches to a height one prime `v` of a Dedekind domain `R` a homomorphism
 `v.valuationOfNeZero : Kˣ →* Multiplicative ℤ`, the `v`-adic valuation of a unit of the fraction
 field read without the adjoined zero, and relates it to `v.valuation K`:
-`valuationOfNeZero_eq` coerces it into `ℤᵐ⁰`, and `valuationOfNeZero_eq_iff` turns that into a
+`coe_unitValuation` coerces it into `ℤᵐ⁰`, and `unitValuation_eq_iff` turns that into a
 rewriting rule, which this file marks `@[simp]`. This file supplies its `m = 1` case, together
 with two lemmas transporting the valuation along a compatible pair of embeddings of Dedekind
 domains and their fraction fields.
@@ -24,7 +24,7 @@ domains and their fraction fields.
 ## Main results
 
 * `IsDedekindDomain.HeightOneSpectrum.valuationOfNeZero_eq_one_iff`: the `m = 1` case of
-  Mathlib's `valuationOfNeZero_eq_iff`, that a unit
+  Mathlib's `unitValuation_eq_iff`, that a unit
   has trivial `v`-adic `valuationOfNeZero` exactly when its `v`-adic valuation is `1`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_valuationOfNeZero_map_eq`: along a pair of compatible
   embeddings `ψ : B →+* C` of Dedekind domains and `φ : L →+* N` of their fraction fields, the
@@ -66,11 +66,11 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-attribute [simp] valuationOfNeZero_eq_iff
+attribute [simp] unitValuation_eq_iff
 
 /-- A unit has trivial `v`-adic `valuationOfNeZero` iff its `v`-adic valuation is `1`, the case
-`m = 1` of `valuationOfNeZero_eq_iff`. -/
--- Deliberately not `@[simp]`: `valuationOfNeZero_eq_iff` carries the annotation, and with both
+`m = 1` of `unitValuation_eq_iff`. -/
+-- Deliberately not `@[simp]`: `unitValuation_eq_iff` carries the annotation, and with both
 -- marked `simpNF` rejects this one — "simp can prove this" — since the general form subsumes it.
 theorem valuationOfNeZero_eq_one_iff (v : HeightOneSpectrum R) (x : Kˣ) :
     v.unitValuation x = 1 ↔ v.valuation K x = 1 := by

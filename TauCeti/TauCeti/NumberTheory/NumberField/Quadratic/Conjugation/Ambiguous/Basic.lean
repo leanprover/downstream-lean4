@@ -218,7 +218,8 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one [IsTotallyCo
     calc Ideal.span {x} * (Ideal.span {σ ε} * Ideal.map (RingHom.ofClass σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)))
         = Ideal.span {σ ε} * (Ideal.span {x} * Ideal.map (RingHom.ofClass σ : 𝓞 K →+* 𝓞 K) (J : Ideal (𝓞 K)))
           := by ring
-      _ = Ideal.span {σ ε} * (Ideal.span {y} * (J : Ideal (𝓞 K))) := by rw [hxy]
+      _ = Ideal.span {σ ε} * (Ideal.span {y} * (J : Ideal (𝓞 K))) := by
+            rw [← RingEquiv.toRingHom_eq_ofClass, hxy]
       _ = Ideal.span {y * σ ε} * (J : Ideal (𝓞 K)) := by
             rw [← Ideal.span_singleton_mul_span_singleton]; ring
       _ = Ideal.span {x * ε} * (J : Ideal (𝓞 K)) := by rw [hε]

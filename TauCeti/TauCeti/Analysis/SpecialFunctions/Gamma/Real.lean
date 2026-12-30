@@ -20,28 +20,22 @@ import TauCeti.Data.Nat.Cast.Basic
 /-!
 # Real digamma and its bounds on the positive real axis
 
-This file defines the real digamma function `Real.digamma := logDeriv Real.Gamma`, the logarithmic
-derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
+This file proves further properties of Mathlib's real digamma function
+`Real.digamma := logDeriv Real.Gamma`, the logarithmic derivative of real Gamma.
 
 ## Main declarations
 
-* `Real.digamma`: the logarithmic derivative of `Real.Gamma`, with the total value `0` at the
-  poles `0, -1, -2, ...`.
-* `Complex.digamma_ofReal`: at every real point, complex digamma is the coercion of real digamma.
-* `Real.hasDerivAt_log_Gamma`, `Real.digamma_eq_deriv_log_Gamma`: at every regular real point,
-  real digamma is the derivative of `log ∘ Gamma`.
-* `Real.digamma_one`, `Real.digamma_apply_add_one`, `Real.digamma_apply_add_nat`: the value
-  `ψ(1) = -γ` and the recurrence `ψ(x + 1) = ψ(x) + 1 / x` with its iterates.
+* `Complex.deriv_Gamma_ofReal`: at every regular real point, the complex Gamma derivative is the
+  coercion of the real one.
+* `Real.hasDerivAt_log_Gamma`: at every regular real point, real digamma is the derivative of
+  `log ∘ Gamma`.
 * `Real.digamma_le_log_le`: for `x > 0`, `ψ(x) ≤ log x ≤ ψ(x + 1)`.
-* `Real.monotoneOn_digamma`: digamma is monotone on the positive real axis, being the derivative
-  of the convex function `log ∘ Gamma`.
 * `Real.differentiableAt_digamma`, `Real.deriv_digamma_apply_add_nat`, `Real.deriv_digamma_pos`:
   at every regular real point digamma is differentiable, its derivative satisfies the shifted
   recurrence `ψ'(x + n) = ψ'(x) - ∑_{k < n} 1 / (x + k)²`, and it is positive.
-* `Real.digamma_one_half`, `Real.digamma_three_halves`, `Real.digamma_one_half_neg`,
-  `Real.digamma_three_halves_pos`: the values `ψ(1/2) = -γ - 2 log 2 < 0` and
-  `ψ(3/2) = 2 - γ - 2 log 2 > 0`.
-* `Real.abs_digamma_sub_log_le`, `Complex.norm_digamma_ofReal_sub_log_le`,
+* `Real.digamma_three_halves`, `Real.digamma_one_half_neg`, `Real.digamma_three_halves_pos`:
+  `ψ(1/2) < 0` and the value `ψ(3/2) = 2 - γ - 2 log 2 > 0`.
+* `Complex.norm_digamma_ofReal_sub_log_le`,
   `Complex.isBigO_digamma_ofReal_sub_log`: for `x > 0`, `|ψ(x) - log x| ≤ 1 / x`, so complex
   digamma differs from the logarithm by `O(1 / x)` on the positive real axis.
 * `Real.tendsto_digamma_sub_log_atTop`, `Real.tendsto_digamma_add_sub_log_atTop`: for every
@@ -64,16 +58,6 @@ public section
 
 open Complex Filter Set Topology
 
-namespace Real
-
-/-- The real digamma function is the logarithmic derivative of real Gamma. -/
-noncomputable def digamma : ℝ → ℝ := logDeriv Gamma
-
-/-- The defining logarithmic-derivative formula for real digamma. -/
-theorem digamma_def : digamma = logDeriv Gamma := (rfl)
-
-end Real
-
 namespace Complex
 
 private theorem ofReal_ne_neg_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
@@ -93,18 +77,7 @@ theorem deriv_Gamma_ofReal {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
   rw [heq] at hc
   exact hc.unique hr
 
-/-- At every real point, including the total zero values at poles, complex digamma
-is the coercion of the real Gamma logarithmic derivative. -/
-@[simp]
-theorem digamma_ofReal {x : ℝ} :
-    digamma (x : ℂ) = (Real.digamma x : ℂ) := by
-  rw [Real.digamma_def]
-  by_cases hx : ∀ m : ℕ, x ≠ -(m : ℝ)
-  · rw [digamma_def, logDeriv_apply, deriv_Gamma_ofReal hx, Gamma_ofReal, logDeriv_apply,
-      ofReal_div]
-  · push Not at hx
-    obtain ⟨m, rfl⟩ := hx
-    simp [digamma_def, logDeriv_apply, Gamma_neg_nat_eq_zero, Real.Gamma_neg_nat_eq_zero]
+attribute [simp] digamma_ofReal
 
 end Complex
 
@@ -115,36 +88,6 @@ theorem hasDerivAt_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
     HasDerivAt (log ∘ Gamma) (digamma x) x := by
   simpa only [digamma_def, Function.comp_def, logDeriv_apply] using
     (differentiableAt_Gamma hx).hasDerivAt.log (Gamma_ne_zero hx)
-
-/-- The real logarithm of Gamma is differentiable at every regular real point. -/
-theorem differentiableAt_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
-    DifferentiableAt ℝ (log ∘ Gamma) x := (hasDerivAt_log_Gamma hx).differentiableAt
-
-/-- Real digamma equals the derivative of the logarithm of Gamma at each regular point. -/
-theorem digamma_eq_deriv_log_Gamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
-    digamma x = deriv (log ∘ Gamma) x := (hasDerivAt_log_Gamma hx).deriv.symm
-
-/-- The value of real digamma at one is minus Euler's constant. -/
-theorem digamma_one : digamma 1 = -eulerMascheroniConstant := by
-  apply Complex.ofReal_injective
-  push_cast
-  simpa [← Complex.digamma_ofReal] using Complex.digamma_one
-
-/-- Real digamma satisfies the Gamma recurrence at every regular real point. -/
-theorem digamma_apply_add_one {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
-    digamma (x + 1) = digamma x + 1 / x := by
-  apply Complex.ofReal_injective
-  push_cast
-  simpa [← Complex.digamma_ofReal, one_div] using
-    Complex.digamma_apply_add_one (x : ℂ) (Complex.ofReal_ne_neg_nat hx)
-
-/-- The real digamma recurrence iterates over every natural shift. -/
-theorem digamma_apply_add_nat {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) (n : ℕ) :
-    digamma (x + n) = digamma x + ∑ k ∈ Finset.range n, (x + k)⁻¹ := by
-  apply Complex.ofReal_injective
-  push_cast
-  simpa [← Complex.digamma_ofReal] using
-    Complex.digamma_apply_add_nat (Complex.ofReal_ne_neg_nat hx) n
 
 private theorem log_Gamma_slope {x : ℝ} (hx : 0 < x) :
     slope (log ∘ Gamma) x (x + 1) = log x := by
@@ -165,13 +108,6 @@ theorem digamma_le_log_le {x : ℝ} (hx : 0 < x) :
   rw [log_Gamma_slope hx] at hu hl
   exact ⟨hu, hl⟩
 
-/-- The explicit digamma error bound holds on the whole positive real axis. -/
-theorem abs_digamma_sub_log_le {x : ℝ} (hx : 0 < x) : |digamma x - log x| ≤ 1 / x := by
-  obtain ⟨hu, hl⟩ := digamma_le_log_le hx
-  rw [digamma_apply_add_one (Real.ne_neg_natCast_of_pos hx)] at hl
-  rw [abs_le]
-  constructor <;> linarith
-
 /-- The difference between real digamma and the logarithm tends to zero at infinity. -/
 theorem tendsto_digamma_sub_log_atTop :
     Tendsto (fun x : ℝ => digamma x - log x) atTop (𝓝 0) := by
@@ -188,14 +124,6 @@ theorem tendsto_digamma_add_sub_log_atTop (c : ℝ) :
   refine h.congr fun x => ?_
   simp only [Function.comp_apply, id]
   ring
-
-/-- Real digamma is monotone on the positive real axis. -/
-theorem monotoneOn_digamma : MonotoneOn digamma (Ioi 0) := by
-  -- Digamma is the derivative of `log ∘ Gamma`, which is convex by the Bohr–Mollerup theorem.
-  have hd : EqOn digamma (deriv (log ∘ Gamma)) (Ioi 0) := fun x hx ↦
-    digamma_eq_deriv_log_Gamma (Real.ne_neg_natCast_of_pos hx)
-  exact (convexOn_log_Gamma.monotoneOn_deriv fun x hx ↦
-    differentiableAt_log_Gamma (Real.ne_neg_natCast_of_pos hx)).congr hd.symm
 
 /-- Real digamma is differentiable at every regular real point. -/
 theorem differentiableAt_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
@@ -242,13 +170,6 @@ theorem deriv_digamma_pos {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) : 0 < d
     Finset.sum_pos (fun k _ => inv_pos.2 (sq_pos_iff.2 fun h => hx k (by linarith)))
       ⟨0, Finset.mem_range.2 (by exact_mod_cast (le_max_right (-x) 0).trans_lt hn)⟩
   linarith
-
-/-- The value `ψ(1/2) = -γ - 2 log 2`. -/
-theorem digamma_one_half : digamma (1 / 2) = -eulerMascheroniConstant - 2 * log 2 := by
-  apply Complex.ofReal_injective
-  push_cast [← Complex.digamma_ofReal, Complex.ofReal_log zero_le_two]
-  rw [Complex.digamma_one_half]
-  ring
 
 /-- `ψ(1/2) = -γ - 2 log 2` is negative. -/
 theorem digamma_one_half_neg : digamma (1 / 2) < 0 := by

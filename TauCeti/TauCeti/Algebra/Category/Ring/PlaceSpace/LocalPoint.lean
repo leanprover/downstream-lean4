@@ -199,7 +199,7 @@ private theorem exists_valuationSubring_factor {α : D →+* P}
       ResiduePlace α, j.prime.asIdeal.ResidueField) (M := M) (g := U.subtype.comp f₀.hom) hM),
     by ext r; simp [f₀, ψ, ψB],
     by
-      have : IsLocalHom e.symm.toRingHom := isLocalHom_toRingHom e.symm
+      have : IsLocalHom e.symm.toRingHom := RingEquiv.isLocalHom_toRingHom e.symm
       exact RingHom.isLocalHom_comp ψB e.symm.toRingHom, by
       ext r
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, hom_toFieldProd,

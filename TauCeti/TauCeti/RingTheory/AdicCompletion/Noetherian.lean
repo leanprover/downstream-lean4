@@ -297,7 +297,7 @@ theorem comap_map_algebraMap_adicCompletion_le (J : Ideal R) :
     map_le_iff_le_comap.mpr fun j hj ↦ by
       simpa [AdicCompletion.algebraMap_apply] using mem_map_of_mem (Quotient.mk (I ^ n)) hj
   rw [← mk_ker (I := I ^ n), ← comap_map_of_surjective' _ Quotient.mk_surjective, mem_comap]
-  simpa only [mem_comap, AdicCompletion.algebraMap_apply, RingHom.coe_ofClass, AdicCompletion.evalₐ_of,
+  simpa only [mem_comap, AdicCompletion.algebraMap_apply, AlgHom.coe_toRingHom, AdicCompletion.evalₐ_of,
     Algebra.algebraMap_self, RingHom.id_apply] using hle ha
 
 variable {I} in

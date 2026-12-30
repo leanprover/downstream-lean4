@@ -328,7 +328,7 @@ theorem continuous_intervalIntegral_iteratedFDeriv {k : ℕ}
     Continuous fun x ↦ ∫ s in a..b, iteratedFDeriv ℝ k (u s) x ∂μ := by
   rw [ae_restrict_iff' measurableSet_uIoc] at hu hub
   refine intervalIntegral.continuous_of_dominated_interval hmeas (fun x ↦ ?_) hb ?_
-  · filter_upwards [hub] with s hs hsI using hs hsI x
+  · filter_upwards [hub] with _ hs hsI using hs hsI x
   · filter_upwards [hu] with s hs hsI using (hs hsI).continuous_iteratedFDeriv le_rfl
 
 omit [CompleteSpace F] in

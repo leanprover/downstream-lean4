@@ -62,7 +62,7 @@ theorem isAlgebraic_of_forall_norm_apply_le (hE : #E ≤ 𝔠) (h : ∀ ι : E �
     ((transcendental_algHom_iff ι₀ hι₀).mpr hα) B
   obtain ⟨ι, -, hι⟩ := exists_algHom_apply_eq (k := ℚ) hE hα hw
   have := h ι
-  rw [RingHom.coe_ofClass, hι] at this
+  rw [AlgHom.coe_toRingHom, hι] at this
   linarith
 
 /-- Let `E` be an algebraically closed field of characteristic zero with `#E = 𝔠`, such as `ℂ`

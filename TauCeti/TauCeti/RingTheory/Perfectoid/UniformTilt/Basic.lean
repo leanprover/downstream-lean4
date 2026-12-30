@@ -900,7 +900,7 @@ private theorem continuous_add' :
     (F := fun m q ↦ (coeff p B (i + m) q.1 + coeff p B (i + m) q.2) ^ p ^ m) ?_
     (Frequently.of_forall fun m ↦ by fun_prop)
   refine (IsTopologicalAddGroup.tendstoLocallyUniformly_iff _ _ _
-    IsUniformAddGroup.rightUniformSpace_eq).mpr fun U hU q₀ ↦ ?_
+    (IsRightUniformAddGroup.rightUniformSpace_eq _)).mpr fun U hU q₀ ↦ ?_
   -- a unit `c ∈ B°` bounds the zeroth coordinates near `q₀`, and the errors then lie in
   -- `p ^ (m + 1) c⁻¹ B°`, which is eventually inside `U`
   obtain ⟨c, hc, h⟩ := IsTateRing.exists_isUnit_mul_mem_powerBoundedSubring

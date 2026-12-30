@@ -275,7 +275,7 @@ theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algeb
   have : Algebra.Etale A (W ⧸ J.map (algebraMap R W)) := .comp A (R ⧸ J) _
   -- `(X) W = (x)`.
   refine .of_equiv (Ideal.quotientEquivAlgOfEq A (I := J.map (algebraMap R W)) ?_)
-  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass, map_aeval_idealOfVars]
+  rw [RingHom.algebraMap_toAlgebra, map_aeval_idealOfVars]
 
 end Module.Basis
 

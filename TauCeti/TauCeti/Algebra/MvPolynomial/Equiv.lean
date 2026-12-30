@@ -240,7 +240,7 @@ noncomputable def quotientSpanAlgEquivAdjoinRoot {R σ : Type*} [CommRing R] [Un
     (f : MvPolynomial σ R) :
     (MvPolynomial σ R ⧸ Ideal.span {f}) ≃ₐ[R] AdjoinRoot (uniqueAlgEquiv R σ f) :=
   Ideal.quotientEquivAlg _ _ (uniqueAlgEquiv R σ) <| by
-    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_ofClass]
+    rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
 
 /-- `quotientSpanAlgEquivAdjoinRoot` sends the class of `g` to the class of
 `uniqueAlgEquiv R σ g`. -/
@@ -455,7 +455,8 @@ theorem eval₂Hom_optionEquivRight_optionEquivLeft_symm {σ S : Type*} [CommSem
         Polynomial.mapRingHom (eval₂Hom f x) := by
     apply Polynomial.ringHom_ext
     · intro g
-      simpa only [RingHom.comp_apply, RingHom.coe_ofClass, Polynomial.coe_mapRingHom,
+      simpa only [RingHom.comp_apply, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+        Polynomial.coe_mapRingHom,
         Polynomial.map_C] using hC g
     · simp
   exact RingHom.congr_fun h p
@@ -476,7 +477,8 @@ theorem map_constantCoeff_optionEquivRight_optionEquivLeft_symm {σ : Type*}
         Polynomial.constantCoeff := by
     apply Polynomial.ringHom_ext
     · intro g
-      rw [RingHom.comp_apply, RingHom.coe_ofClass, optionEquivRight_optionEquivLeft_symm_C, map_map,
+      rw [RingHom.comp_apply, AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+        optionEquivRight_optionEquivLeft_symm_C, map_map,
         hC, map_id, Polynomial.constantCoeff_apply, Polynomial.coeff_C_zero]
     · simp
   exact RingHom.congr_fun h p

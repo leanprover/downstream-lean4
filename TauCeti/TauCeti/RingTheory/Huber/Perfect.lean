@@ -78,7 +78,7 @@ theorem isOpenMap_frobenius (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRing R 
     { toFun x := ⟨x ^ p, AddSubgroup.mem_top _⟩
       map_smul' a x := Subtype.ext (by simp [hsmul, mul_pow])
       map_zero' := Subtype.ext (zero_pow (Fact.out : p.Prime).ne_zero)
-      map_add' x y := Subtype.ext (add_pow_char x y p) }
+      map_add' x y := Subtype.ext (add_pow_char p x y) }
   have hf : IsOpenMap f := HasZeroSequenceOfUnits.isOpenMap f
     (fun y ↦ (surjective_frobenius R p y).imp fun x hx ↦ Subtype.ext hx)
     ((continuous_pow p).subtype_mk _).continuousAt

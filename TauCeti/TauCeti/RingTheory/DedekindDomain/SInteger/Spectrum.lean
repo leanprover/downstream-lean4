@@ -73,7 +73,7 @@ lemma integer_map_asIdeal_ne_top {v : HeightOneSpectrum R} (hv : v ∉ S) :
   -- in the pullback of that local ring's maximal ideal, which is proper because `1` does not.
   set f := algebraMap R (S.integer K)
   have hsub : (S.integer K).toSubring ≤ (v.valuation K).valuationSubring.toSubring :=
-    fun x hx ↦ (Set.mem_integer_iff K S).mp hx v hv
+    fun x hx ↦ (Set.mem_integer_iff S K _).mp hx v hv
   let 𝔪 : Ideal (S.integer K) :=
     (IsLocalRing.maximalIdeal (v.valuation K).valuationSubring).comap (Subring.inclusion hsub)
   have hle : Ideal.map f v.asIdeal ≤ 𝔪 :=

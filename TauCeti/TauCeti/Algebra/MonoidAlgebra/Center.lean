@@ -115,7 +115,7 @@ finite group (or monoid) `G`. -/
 instance moduleFinite_center_monoidAlgebra [CommRing R] [IsNoetherianRing R] [Monoid G]
     [Finite G] : Module.Finite R (Subalgebra.center R (MonoidAlgebra R G)) :=
   have : IsNoetherian R (Subalgebra.center R (MonoidAlgebra R G)) :=
-    isNoetherian_submodule' (Subalgebra.toSubmodule (Subalgebra.center R (MonoidAlgebra R G)))
+    inferInstance
   inferInstance
 
 /-- The centre of `R[G]` is an Artinian ring, over an Artinian commutative ring `R` and for a

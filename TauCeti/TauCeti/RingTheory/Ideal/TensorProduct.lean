@@ -254,7 +254,7 @@ theorem map_comap_algebraMap_eq_of_flat [Module.Flat R S] (I : Ideal T) [I.IsTwo
     exact h
   ext s
   simp only [← hf, LinearMap.mem_map_ker_iff_of_flat, Ideal.mem_comap, ← hq,
-    RingHom.mem_ker, RingHom.coe_ofClass, LinearMap.baseChange_tmul,
+    RingHom.mem_ker, AlgHom.coe_toRingHom, LinearMap.baseChange_tmul,
     Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
     f, AlgHom.toLinearMap_apply, map_one]
 

@@ -271,7 +271,8 @@ theorem localOrder_map_equiv {R S : Type*} [CommRing R] [CommRing S]
   intro n
   rw [natCast_le_localOrder_iff, natCast_le_localOrder_iff,
     ← IsLocalRing.map_ringEquiv_maximalIdeal e, ← Ideal.map_pow,
-    Ideal.map_le_iff_le_comap, Ideal.comap_map_of_bijective _ e.bijective]
+    ← RingEquiv.toRingHom_eq_ofClass, Ideal.map_le_iff_le_comap,
+    Ideal.comap_map_of_bijective _ e.bijective]
 
 section AtPrime
 

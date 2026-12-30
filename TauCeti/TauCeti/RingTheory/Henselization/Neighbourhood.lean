@@ -203,7 +203,8 @@ theorem reducedMap_bijective_of_le {J : Ideal R} (hIJ : I ≤ J) (B : Type v) [C
         (J.map (Ideal.Quotient.mk I)).map (RingHom.ofClass e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
       rw [hJ, RingEquiv.ofBijective_apply, reducedMap_mk]
       exact Ideal.mem_map_of_mem _ hx
-    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply,
+    rw [← RingEquiv.toRingHom_eq_ofClass, Ideal.map_comap_of_equiv, Ideal.mem_comap,
+      RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply,
       Ideal.mem_quotient_iff_mem hIJ] at hr
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
   · obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y

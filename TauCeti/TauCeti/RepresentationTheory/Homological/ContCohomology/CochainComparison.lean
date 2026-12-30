@@ -51,12 +51,12 @@ omit [ContinuousSMul G M] in
 /-- A homogeneous zero-cochain is determined by its value at the identity. -/
 private theorem smul_homogeneousCochain0
     (c : (ofDiscreteModule ℤ G M).ρ.coind₁.invariants) (g : G) :
-    (SMul.smul g : M → M) (c.val 1) = c.val g := by
+    (SMul.sMul g : M → M) (c.val 1) = c.val g := by
   have h := congrArg (fun f : C(G, M) ↦ f g) (c.property g)
   -- The bundled carrier `(ofDiscreteModule ℤ G M).V` is only semireducibly `M`.
   -- `simp [coind₁_apply_apply, ofDiscreteModule_ρ_apply_apply]` cannot match that
   -- carrier with the explicit `C(G, M)` evaluation; normalize it before simplifying.
-  change (SMul.smul g : M → M) (c.val (g⁻¹ * g)) = c.val g at h
+  change (SMul.sMul g : M → M) (c.val (g⁻¹ * g)) = c.val g at h
   simpa using h
 
 /-- Degree-zero inhomogeneous cochains as canonical homogeneous cochains. -/
@@ -95,12 +95,12 @@ omit [ContinuousSMul G M] in
 /-- A homogeneous one-cochain is determined by evaluation with first argument `1`. -/
 private theorem smul_homogeneousCochain1
     (c : (ofDiscreteModule ℤ G M).ρ.coind₁.coind₁.invariants) (g h : G) :
-    (SMul.smul g : M → M) (c.val 1 (g⁻¹ * h)) = c.val g h := by
+    (SMul.sMul g : M → M) (c.val 1 (g⁻¹ * h)) = c.val g h := by
   have e := congrArg (fun f : C(G, C(G, M)) ↦ f g h) (c.property g)
   -- The bundled carrier `(ofDiscreteModule ℤ G M).V` is only semireducibly `M`.
   -- `simp [coind₁_apply_apply, ofDiscreteModule_ρ_apply_apply]` cannot match that
   -- carrier with the explicit `C(G, M)` evaluation; normalize it before simplifying.
-  change (SMul.smul g : M → M) (c.val (g⁻¹ * g) (g⁻¹ * h)) = c.val g h at e
+  change (SMul.sMul g : M → M) (c.val (g⁻¹ * g) (g⁻¹ * h)) = c.val g h at e
   simpa using e
 
 /-- Continuous one-cochains as canonical homogeneous cochains, by currying their homogeneous
@@ -151,12 +151,12 @@ omit [ContinuousSMul G M] in
 /-- A homogeneous two-cochain is determined by evaluation with first argument `1`. -/
 private theorem smul_homogeneousCochain2
     (c : (ofDiscreteModule ℤ G M).ρ.coind₁.coind₁.coind₁.invariants) (g h k : G) :
-    (SMul.smul g : M → M) (c.val 1 (g⁻¹ * h) (g⁻¹ * k)) = c.val g h k := by
+    (SMul.sMul g : M → M) (c.val 1 (g⁻¹ * h) (g⁻¹ * k)) = c.val g h k := by
   have e := congrArg (fun f : C(G, C(G, C(G, M))) ↦ f g h k) (c.property g)
   -- The bundled carrier `(ofDiscreteModule ℤ G M).V` is only semireducibly `M`.
   -- `simp [coind₁_apply_apply, ofDiscreteModule_ρ_apply_apply]` cannot match that
   -- carrier with the explicit `C(G, M)` evaluation; normalize it before simplifying.
-  change (SMul.smul g : M → M) (c.val (g⁻¹ * g) (g⁻¹ * h) (g⁻¹ * k)) =
+  change (SMul.sMul g : M → M) (c.val (g⁻¹ * g) (g⁻¹ * h) (g⁻¹ * k)) =
     c.val g h k at e
   simpa using e
 

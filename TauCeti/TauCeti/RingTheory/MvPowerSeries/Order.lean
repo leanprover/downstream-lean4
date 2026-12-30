@@ -809,7 +809,7 @@ private theorem exists_prod_pow_eq_add_mul_constantCoeff [DecidableEq σ]
   set c : (σ →₀ ℕ) → MvPowerSeries τ S := fun d ↦ (d.erase s).prod fun t k ↦ a t ^ k
   have hprod (x : σ → MvPowerSeries τ S) (hx : ∀ t ≠ s, x t = a t) (d : σ →₀ ℕ) :
       (d.prod fun t k ↦ x t ^ k) = x s ^ d s * c d := by
-    rw [← Finsupp.mul_prod_erase' d s _ fun _ ↦ pow_zero _]
+    rw [← Finsupp.mul_prod_erase' d s (fun t k ↦ x t ^ k) (pow_zero _)]
     congr 1
     exact Finsupp.prod_congr fun t ht ↦ by rw [hx t (by rintro rfl; simp at ht)]
   -- so the monomials in `b` and in `a` differ by `e` times `Q d`

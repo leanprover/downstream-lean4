@@ -59,8 +59,7 @@ theorem isProP_iff_profiniteOrder_apply_eq_zero :
     obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp (hG U)
     rw [hn]
     let _ : Fact q.val.Prime := ⟨q.prop⟩
-    have hval : padicValNat q.val (p ^ n) = 0 :=
-      by simpa only [Nat.padicValNat_def] using multiplicity_prime_prime_pow n hqp
+    have hval : multiplicity (q : ℕ) (p ^ n) = 0 := multiplicity_prime_prime_pow n hqp
     rw [hval]
     rfl
   · intro hG U
@@ -73,16 +72,15 @@ theorem isProP_iff_profiniteOrder_apply_eq_zero :
     let q' : Nat.Primes := ⟨q, hq⟩
     let _ : Fact q.Prime := ⟨hq⟩
     have hzero : profiniteOrder G q' = 0 := hG q' hqp
-    have hle : (padicValNat q c : ℕ∞) ≤ profiniteOrder G q' := by
+    have hle : (multiplicity q c : ℕ∞) ≤ profiniteOrder G q' := by
       rw [profiniteOrder_apply]
       exact le_iSup
         (fun V : OpenNormalSubgroup G ↦
-          (padicValNat q (Nat.card (G ⧸ V.toSubgroup)) : ℕ∞)) U
+          (multiplicity q (Nat.card (G ⧸ V.toSubgroup)) : ℕ∞)) U
     rw [hzero] at hle
-    have hval : padicValNat q c = 0 := by
+    have hval : multiplicity q c = 0 := by
       apply ENat.natCast_inj.mp
       exact le_antisymm hle bot_le
-    simp only [Nat.padicValNat_def] at hval
     exact (dvd_iff_multiplicity_ne_zero (p := q) (Nat.card_pos.ne' : c ≠ 0)).mp hdvd hval
 
 /-- A profinite group is pro-`p` exactly when its supernatural order divides the infinite
@@ -121,12 +119,11 @@ theorem proPKernel_eq_top_of_profiniteOrder_apply_eq_zero
   apply (Nat.card_eq_one_iff_unique.mp ?_).1
   apply hU.card_eq_or_dvd.resolve_right
   intro hp
-  have hle : (padicValNat p (Nat.card (G ⧸ U.toSubgroup)) : ℕ∞) ≤
+  have hle : (multiplicity p (Nat.card (G ⧸ U.toSubgroup)) : ℕ∞) ≤
       profiniteOrder G ⟨p, Fact.out⟩ :=
     (Supernatural.ofNat_apply _ ⟨p, Fact.out⟩).symm.trans_le
       (Supernatural.le_iff.mp (ofNat_card_quotient_le_profiniteOrder G U) _)
   rw [h, nonpos_iff_eq_zero, Nat.cast_eq_zero] at hle
-  simp only [Nat.padicValNat_def] at hle
   exact (dvd_iff_multiplicity_ne_zero Nat.card_pos.ne').mp hp hle
 
 /-- **The maximal pro-`p` quotient is trivial when `p` is absent from the supernatural order.** -/

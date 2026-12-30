@@ -317,7 +317,7 @@ theorem totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le (p : MvPolynomial σ
   -- The homogeneous components of degree above `d` vanish at every point, hence vanish; the one
   -- in the total degree of a nonzero polynomial does not.
   by_contra! hlt
-  refine homogeneousComponent_totalDegree_ne_zero p (by rintro rfl; simp at hlt)
+  refine homogeneousComponent_totalDegree_ne_zero (f := p) (by rintro rfl; simp at hlt)
     (MvPolynomial.funext fun v => ?_)
   rw [map_zero, ← coeff_aeval_C_mul_X]
   exact Polynomial.coeff_eq_zero_of_natDegree_lt ((h v).trans_lt hlt)

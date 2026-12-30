@@ -749,6 +749,7 @@ theorem cochainsCor2_changeTransversal (t' : G ⧸ U → G)
     sum_translate G U (fun v : G ⧸ U => t v •
       (f (D v, ⟨lWord U t' v η, lWord_mem U t' ht' v η⟩) -
         f (⟨lWord U t v η, lWord_mem U t ht v η⟩, D (η⁻¹ • v)))) γ⁻¹]
+  simp only [D]
   abel
 
 omit [U.FiniteIndex] in

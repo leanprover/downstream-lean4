@@ -384,14 +384,15 @@ theorem absNorm_comap_of_ringEquiv (e : R ≃+* R') (I : Ideal R') :
     fun h ↦ hI (Ideal.eq_bot_of_comap_eq_bot' (f := e.toRingHom) e.surjective h)
   rw [absNorm_of_ne_bot hI', absNorm_of_ne_bot hI,
     Submodule.cardQuot_apply, Submodule.cardQuot_apply]
-  exact Nat.card_congr (Ideal.quotientEquiv _ _ e (Ideal.map_comap_eq_self_of_equiv e I).symm)
+  exact Nat.card_congr
+    (Ideal.quotientEquiv _ _ e (Ideal.map_comap_eq_self_of_equiv e I).symm).toEquiv
 
 /-- The absolute norm is invariant under transporting an ideal forwards along an isomorphism of
 Dedekind domains.  This is the form to use when the ideal is given on the source side. -/
 @[simp]
 theorem absNorm_map_of_ringEquiv (e : R ≃+* R') (I : Ideal R) :
     absNorm (I.map (RingHom.ofClass e : R →+* R')) = absNorm I := by
-  rw [← Ideal.comap_symm]
+  rw [← RingEquiv.toRingHom_eq_ofClass, ← Ideal.comap_symm]
   exact absNorm_comap_of_ringEquiv e.symm I
 
 open scoped Pointwise in

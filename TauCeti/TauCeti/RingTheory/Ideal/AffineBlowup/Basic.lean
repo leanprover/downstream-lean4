@@ -377,7 +377,7 @@ private theorem map_affineBlowup_le_range (hI : I.map (algebraMap A B) ≤ span 
   obtain ⟨b, hb⟩ := mem_span_singleton'.mp (hI (mem_map_of_mem _ hi))
   refine ⟨b, ?_⟩
   simp only [IsLocalization.Away.mapₐ_apply, RingHom.awayMap_divBy,
-    AlgHom.toRingHom_eq_ofClass, Algebra.toRingHom_ofId]
+    Algebra.toRingHom_ofId]
   rw [← hb, divBy_mul_cancel_right]
   rfl
 

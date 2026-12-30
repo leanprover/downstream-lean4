@@ -89,7 +89,7 @@ theorem star_eq_self_of_ae_eq_ofReal [RCLike 𝕜] {f : Lp 𝕜 p μ} {u : α �
 
 /-- The star of an indicator class is the indicator class of the starred value. -/
 @[simp]
-theorem star_indicatorConstLp {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : R) :
+theorem star_indicatorConstLp {s : Set α} (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞) (c : R) :
     star (indicatorConstLp p hs hμs c) = indicatorConstLp p hs hμs (star c) := by
   ext
   filter_upwards [coeFn_star (indicatorConstLp p hs hμs c),
