@@ -1,0 +1,309 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Chris Birkbeck
+-/
+module
+
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
+
+import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.Tactic.Algebraize
+import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.RingHom.Flat
+import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.RingHom.Flat
+
+/-!
+# Faithful flatness of ring homomorphisms
+
+Scalar extension `Algebra.TensorProduct.lTensor` preserves faithful flatness of algebra
+homomorphisms, via the pushout identification used by Mathlib's `RingHom.Flat.lTensor`.
+A finite family of flat ring homomorphisms `f i : R →+* S i` combines into a faithfully flat ring
+homomorphism `RingHom.pi f : R →+* ∀ i, S i` as soon as every maximal ideal of `R` stays proper
+under some `f i`. A single flat ring homomorphism is faithfully flat as soon as every maximal
+ideal is contracted from a prime of the target. For a flat algebra whose spectral image has
+complement `V(I)`, faithful flatness after base change is equivalent to the extension of `I`
+being the unit ideal.
+Faithful flatness of `f : A →+* B` is also detected on finitely generated pieces: it suffices
+that any finitely many elements of `A` and of `B` lie in subrings `A' ⊆ A` and `B' ⊆ B` with
+`f(A') ⊆ B'` and `A' → B'` faithfully flat. This reduces faithful flatness of a filtered union to
+faithful flatness of its finite-type stages.
+
+## Main results
+
+* `Ideal.faithfullyFlat_baseChange_iff_map_eq_top`: the spectral-complement criterion for
+  faithful flatness after base change.
+* `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
+* `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
+  flat if the composite is surjective on prime spectra.
+* `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
+  faithfully flat.
+* `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
+* `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
+* `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
+  flatness of the product module.
+* `TauCeti.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
+  components are flat and every prime lies under a prime of some factor.
+* `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
+  localizations away from finitely many elements generating the unit ideal is faithfully flat.
+* `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
+  whose prime-spectrum map hits every maximal ideal is faithfully flat.
+* `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
+  subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
+  and a finite equation `1 = ∑ cᵢ f(mᵢ)` for a maximal ideal `m`.
+* `RingHom.FaithfullyFlat.of_basis_mul`: an algebra homomorphism `φ : A →ₐ[R] B` is faithfully
+  flat if the products `v k * φ (b i)` of a nonempty family `v` in `B` with a basis `b` of `A`
+  form a basis of `B` over `R`.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace Ideal
+
+/-- If the complement of the spectral image of a flat algebra is `V(I)`, its base change is
+faithfully flat exactly when the extension of `I` is the unit ideal. -/
+theorem faithfullyFlat_baseChange_iff_map_eq_top
+    {A S T : Type*} [CommRing A] [CommRing S] [CommRing T]
+    [Algebra A S] [Algebra A T] [Module.Flat A S] (I : Ideal A)
+    (hI : (Set.range (PrimeSpectrum.comap (algebraMap A S)))ᶜ =
+      PrimeSpectrum.zeroLocus (I : Set A)) :
+    Module.FaithfullyFlat T (T ⊗[A] S) ↔ I.map (algebraMap A T) = ⊤ := by
+  rw [← RingHom.faithfullyFlat_algebraMap_iff,
+    RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
+  have hflat : (algebraMap T (T ⊗[A] S)).Flat :=
+    RingHom.flat_algebraMap_iff.mpr inferInstance
+  simp only [hflat, true_and, ← Set.range_eq_univ,
+    PrimeSpectrum.range_comap_algebraMap_tensorProduct]
+  rw [← Set.compl_empty_iff, ← Set.preimage_compl, hI,
+    PrimeSpectrum.preimage_comap_zeroLocus, ← PrimeSpectrum.zeroLocus_span,
+    ← Ideal.map_span, Ideal.span_eq, PrimeSpectrum.zeroLocus_empty_iff_eq_top]
+
+end Ideal
+
+namespace RingHom.FaithfullyFlat
+
+/-- The composite of faithfully flat ring homomorphisms is faithfully flat, even when the
+three rings live in different universes. -/
+theorem comp {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    {f : R →+* S} {g : S →+* T} (hf : f.FaithfullyFlat) (hg : g.FaithfullyFlat) :
+    (g.comp f).FaithfullyFlat := by
+  refine iff_flat_and_comap_surjective.mpr ⟨hf.flat.comp hg.flat, ?_⟩
+  exact (iff_flat_and_comap_surjective.mp hf).2.comp
+    (iff_flat_and_comap_surjective.mp hg).2
+
+/-- A flat ring homomorphism `f` is faithfully flat if it admits a composite `g.comp f`
+that is surjective on prime spectra. -/
+theorem of_flat_of_comap_comp_surjective {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    {f : R →+* S} {g : S →+* T} (hf : f.Flat)
+    (h : Function.Surjective (PrimeSpectrum.comap (g.comp f))) : f.FaithfullyFlat := by
+  rw [PrimeSpectrum.comap_comp] at h
+  exact iff_flat_and_comap_surjective.mpr ⟨hf, h.of_comp⟩
+
+/-- **A flat ring homomorphism with a retraction is faithfully flat**: if `g.comp f = id`, then
+`g.comp f` is surjective on prime spectra. -/
+theorem of_flat_of_comp_eq_id {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    {g : S →+* R} (hf : f.Flat) (hg : g.comp f = RingHom.id R) : f.FaithfullyFlat :=
+  of_flat_of_comap_comp_surjective hf (by
+    rw [hg, PrimeSpectrum.comap_id]
+    exact Function.surjective_id)
+
+section lTensor
+
+variable {R S : Type*} (A : Type*) {B D : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] [CommRing B] [Algebra R B]
+  [CommRing D] [Algebra R D]
+
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
+/-- Tensoring an algebra homomorphism with an algebra preserves faithful flatness. -/
+theorem lTensor {f : B →ₐ[R] D} (hf : f.FaithfullyFlat) :
+    (Algebra.TensorProduct.lTensor (S := S) A f).FaithfullyFlat := by
+  algebraize [f.toRingHom, (Algebra.TensorProduct.lTensor (S := A) A f).toRingHom]
+  let e : A ⊗[R] D ≃ₐ[A ⊗[R] B] (A ⊗[R] B) ⊗[B] D :=
+    .ofCommutes (Algebra.IsPushout.cancelBaseChangeAlg _ _ _ _ _).symm.toRingEquiv fun x ↦
+      congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R B D A) x)
+  exact Module.FaithfullyFlat.of_linearEquiv _ _ e.toLinearEquiv
+
+end lTensor
+
+/-- **A flat ring homomorphism is faithfully flat as soon as every maximal ideal is contracted from
+a prime of the target.** Compared with `RingHom.FaithfullyFlat.iff_flat_and_comap_surjective`, the
+map `PrimeSpectrum.comap f` only has to hit the closed points. -/
+theorem of_flat_of_forall_isMaximal_mem_range_comap {R S : Type*} [CommRing R] [CommRing S]
+    {f : R →+* S} (hf : f.Flat)
+    (h : ∀ (m : Ideal R) (hm : m.IsMaximal), ⟨m, hm.isPrime⟩ ∈ Set.range (PrimeSpectrum.comap f)) :
+    f.FaithfullyFlat := by
+  algebraize [f]
+  rw [← RingHom.algebraMap_toAlgebra f, RingHom.faithfullyFlat_algebraMap_iff]
+  refine ⟨fun m hm ↦ ?_⟩
+  obtain ⟨q, hq⟩ := h m hm
+  have hmq : m = q.asIdeal.comap (algebraMap R S) := congrArg PrimeSpectrum.asIdeal hq.symm
+  -- so `m S ⊆ q ≠ S`, as in Mathlib's `Module.FaithfullyFlat.of_comap_surjective`
+  rw [Ideal.smul_top_eq_map, hmq]
+  exact (Submodule.restrictScalars_eq_top_iff _ _ _).ne.mpr
+    fun htop ↦ q.isPrime.ne_top <| top_le_iff.mp <| htop ▸ Ideal.map_comap_le
+
+/-- **A finite product of flat ring homomorphisms is faithfully flat as soon as no maximal ideal
+becomes the unit ideal under every factor.** No single `f i` need be faithfully flat: each maximal
+ideal `m` of `R` only has to stay proper under *some* `f i`, and which one may depend on `m`. Since
+`m` is maximal, `m.map (f i) ≠ ⊤` holds exactly when some prime of `S i` lies over `m`.
+
+This is `Module.FaithfullyFlat.pi_of_exists_submodule_ne_top` for the `R`-algebra structures
+induced by the `f i`, with its condition `m • ⊤ ≠ ⊤` rephrased as `m.map (f i) ≠ ⊤`. The finiteness
+of `ι` cannot be dropped: an infinite product of flat modules need not be flat. -/
+theorem pi_of_exists_map_ne_top {R ι : Type*} [CommRing R] [_root_.Finite ι] {S : ι → Type*}
+    [∀ i, CommRing (S i)] {f : ∀ i, R →+* S i} (hf : ∀ i, (f i).Flat)
+    (h : ∀ m : Ideal R, m.IsMaximal → ∃ i, m.map (f i) ≠ ⊤) : (RingHom.pi f).FaithfullyFlat := by
+  let _ : ∀ i, Algebra R (S i) := fun i ↦ (f i).toAlgebra
+  have _ : ∀ i, Module.Flat R (S i) := hf
+  -- `RingHom.FaithfullyFlat` of `RingHom.pi` unfolds to `Module.FaithfullyFlat` of the product
+  change Module.FaithfullyFlat R (∀ i, S i)
+  refine Module.FaithfullyFlat.pi_of_exists_submodule_ne_top fun m hm ↦ (h m hm).imp fun i hi ↦ ?_
+  rwa [Ideal.smul_top_eq_map, Ne, Submodule.restrictScalars_eq_top_iff]
+
+/-- **A finite Zariski cover is faithfully flat.** If finitely many elements `f i` generate the
+unit ideal of `R`, the ring homomorphism `R →+* ∏ i, R[1/f i]` is faithfully flat. -/
+theorem pi_algebraMap_localizationAway {R ι : Type*} [CommRing R] [_root_.Finite ι] (f : ι → R)
+    (hf : Ideal.span (Set.range f) = ⊤) :
+    (RingHom.pi fun i ↦ algebraMap R (Localization.Away (f i))).FaithfullyFlat := by
+  refine pi_of_exists_map_ne_top (fun i ↦ RingHom.flat_algebraMap_iff.2 inferInstance)
+    fun m hm ↦ ?_
+  obtain ⟨i, hi⟩ : ∃ i, f i ∉ m := by
+    by_contra! h
+    exact hm.ne_top (top_le_iff.1 (hf ▸ Ideal.span_le.2 (Set.range_subset_iff.2 h)))
+  have := hm.isPrime
+  exact ⟨i, (IsLocalization.map_algebraMap_ne_top_iff_disjoint (Submonoid.powers (f i))
+    (Localization.Away (f i)) m).2
+    ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).2 hi)⟩
+
+/-- **Faithful flatness is detected on finitely generated pieces.** Let `f : A →+* B` be a ring
+homomorphism such that any finite subsets `s ⊆ A` and `t ⊆ B` lie in subrings `A' ⊇ s` and
+`B' ⊇ t` with `f(A') ⊆ B'` and the restriction `A' →+* B'` faithfully flat. Then `f` is faithfully
+flat. For instance, `B` may be a filtered union of faithfully flat algebras over a filtered union
+of subrings of `A`. -/
+theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [CommRing B]
+    [SetLike σA A] [SubringClass σA A] [SetLike σB B] [SubringClass σB B] {f : A →+* B}
+    (h : ∀ s : Set A, s.Finite → ∀ t : Set B, t.Finite → ∃ (A' : σA) (B' : σB)
+      (hf : ∀ x ∈ A', f x ∈ B'), s ⊆ A' ∧ t ⊆ B' ∧ (f.restrict A' B' hf).FaithfullyFlat) :
+    f.FaithfullyFlat := by
+  have hflat : f.Flat := Flat.of_forall_finite_exists_restrict fun s hs t ht ↦ by
+    obtain ⟨A', B', hAB, hs', ht', hff⟩ := h s hs t ht
+    exact ⟨A', B', hAB, hs', ht', hff.flat⟩
+  algebraize [f]
+  rw [← RingHom.algebraMap_toAlgebra f, RingHom.faithfullyFlat_algebraMap_iff]
+  refine ⟨fun m hm ↦ ?_⟩
+  -- Suppose `1 ∈ m.map f`, that is, `1 = ∑ cᵢ f(aᵢ)` in `B` for a finite set of `aᵢ ∈ m`.
+  rw [Ideal.smul_top_eq_map, Ne, Submodule.restrictScalars_eq_top_iff, Ideal.eq_top_iff_one,
+    Ideal.mem_map_iff_exists_sum_mul_map]
+  rintro ⟨a, ha, c, hcg⟩
+  -- The same equation holds in a faithfully flat stage `A' → B'`, where `m ∩ A'` is proper.
+  obtain ⟨A', B', hAB, hs, ht, hff⟩ := h _ a.finite_toSet _ (Set.finite_range c)
+  let I : Ideal A' := m.comap (SubringClass.subtype A')
+  have hI : I ≠ ⊤ := fun hI ↦ hm.ne_top <| (Ideal.eq_top_iff_one _).mpr <| by
+    simpa [I] using (Ideal.eq_top_iff_one I).mp hI
+  -- A prime `Q` of `B'` lies over a maximal ideal containing `m ∩ A'`, so `Q` contains `1`.
+  obtain ⟨M, hM, hIM⟩ := I.exists_le_maximal hI
+  obtain ⟨Q, hQ⟩ := (iff_flat_and_comap_surjective.mp hff).2 ⟨M, hM.isPrime⟩
+  have hmem (i : a) : f.restrict A' B' hAB ⟨i, hs i.property⟩ ∈ Q.asIdeal := by
+    rw [← Ideal.mem_comap, ← PrimeSpectrum.comap_asIdeal, hQ]
+    exact hIM (by simpa [I] using ha i.property)
+  have h1 : (1 : B') = ∑ i : a, (⟨c i, ht ⟨i, rfl⟩⟩ : B') *
+      f.restrict A' B' hAB ⟨i, hs i.property⟩ :=
+    Subtype.ext (by simpa [RingHom.algebraMap_toAlgebra] using hcg.symm)
+  exact Q.isPrime.ne_top <| (Ideal.eq_top_iff_one _).mpr <|
+    h1 ▸ Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hmem i)
+
+/-- Let `φ : A →ₐ[R] B` be a homomorphism of `R`-algebras, `b` a basis of `A` over `R` and `v` a
+nonempty family in `B`. If the products `v k * φ (b i)` form a basis of `B` over `R`, then `φ` is
+faithfully flat: `v` is a basis of `B` over `A` through `φ`. -/
+theorem of_basis_mul {R A B ι κ : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
+    [Algebra R B] [Nonempty κ] (φ : A →ₐ[R] B) (b : Module.Basis ι R A) (v : κ → B)
+    (β : Module.Basis (ι × κ) R B) (hβ : ∀ i k, β (i, k) = v k * φ (b i)) :
+    φ.toRingHom.FaithfullyFlat := by
+  algebraize [φ.toRingHom]
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  -- As an `R`-linear map, `Finsupp.linearCombination A v` sends the basis of `κ →₀ A` built from
+  -- `b` to the basis `β`, so it is an isomorphism.
+  let P : Module.Basis (Σ _ : κ, ι) R (κ →₀ A) := Finsupp.basis fun _ ↦ b
+  have hΨ : (Finsupp.linearCombination A v).restrictScalars R =
+      (P.equiv β ((Equiv.sigmaEquivProd κ ι).trans (Equiv.prodComm κ ι))).toLinearMap :=
+    P.ext fun ⟨k, i⟩ ↦ by
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+      simp [P, hβ, Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
+  have hbij : Function.Bijective (Finsupp.linearCombination A v) := by
+    rw [← LinearMap.coe_restrictScalars R, hΨ]
+    exact LinearEquiv.bijective _
+  exact .of_linearEquiv _ _ (LinearEquiv.ofBijective _ hbij).symm
+
+end RingHom.FaithfullyFlat
+
+namespace TauCeti
+
+/-- For the algebra structures induced by the components `f i`, faithful flatness of
+`RingHom.pi f : A →+* ∏ Bᵢ` is faithful flatness of the product module `∏ Bᵢ`: the algebra
+structure induced by `RingHom.pi f` is the product algebra structure. -/
+theorem faithfullyFlat_pi_iff_module {ι : Type*} {A : Type*} {B : ι → Type*} [CommRing A]
+    [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    letI (i : ι) : Algebra A (B i) := (f i).toAlgebra
+    (RingHom.pi f).FaithfullyFlat ↔ Module.FaithfullyFlat A (∀ i, B i) :=
+  Iff.rfl
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **Faithful flatness of a map into a finite product.** `A → ∏ Bᵢ` is faithfully flat iff every
+component `A → Bᵢ` is flat and every prime of `A` lies under a prime of some `Bᵢ`. The finiteness
+of `ι` cannot be dropped from the forward direction: the primes of an infinite product are not all
+pulled back from the factors (`PrimeSpectrum.sigmaToPi_not_surjective_of_infinite`). -/
+theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type*}
+    [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    (RingHom.pi f).FaithfullyFlat ↔ (∀ i, (f i).Flat) ∧
+      ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p := by
+  refine ⟨fun hf ↦ ⟨hf.flat.of_pi, fun p ↦ ?_⟩, fun ⟨hflat, h⟩ ↦
+    RingHom.FaithfullyFlat.pi_of_exists_map_ne_top hflat fun m hm ↦ ?_⟩
+  · have hp : p ∈ Set.range (PrimeSpectrum.comap (RingHom.pi f)) :=
+      (_root_.RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2 p
+    rw [← PrimeSpectrum.iUnion_range_comap_comp_evalRingHom, Set.mem_iUnion] at hp
+    obtain ⟨i, q, rfl⟩ := hp
+    -- The projection of `RingHom.pi f` to the factor `Bᵢ` is `f i`.
+    exact ⟨i, q, rfl⟩
+  · -- A prime `q` of `Bᵢ` over `m` contains `m.map (f i)`, which is therefore proper.
+    obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
+    refine ⟨i, ne_top_of_le_ne_top q.isPrime.ne_top (Ideal.map_le_iff_le_comap.mpr ?_)⟩
+    exact (congrArg PrimeSpectrum.asIdeal hq).ge
+
+end TauCeti
+
+
+namespace AlgHom
+
+/-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,
+finitely presented algebra extension. -/
+public theorem faithfullyFlat_finitePresentation_pi_localizationAway
+    (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (s : Finset A) (hs : Ideal.span (s : Set A) = ⊤) :
+    (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom.FaithfullyFlat ∧
+    (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom.FinitePresentation := by
+  have hφ : (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom =
+      RingHom.pi fun c : s ↦ algebraMap A (Localization.Away (c : A)) := by
+    ext
+    simp
+  rw [hφ]
+  refine ⟨RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ ?_, ?_⟩
+  · rwa [Subtype.range_coe_subtype, Finset.setOfPred_mem]
+  · have (c : s) : Algebra.FinitePresentation A (Localization.Away (c : A)) :=
+      IsLocalization.Away.finitePresentation (c : A)
+    exact RingHom.finitePresentation_algebraMap.2 inferInstance
+
+end AlgHom

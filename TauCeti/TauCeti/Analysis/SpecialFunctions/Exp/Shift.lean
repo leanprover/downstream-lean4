@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.SpecialFunctions.Exp
+
+/-!
+# Shifting the argument of a real exponential
+
+The decay profile `exp (-c (t - R))`, normalised to equal `1` at `t = R`, is the radial profile
+`exp (-c t)` rescaled by the constant amplitude `exp (c R)`. This is how exponential decay
+estimates past a radius `R` are converted into bounds of the form `K exp (-c t)`. Conversely, a
+bound `K exp (-c ‖x‖)` outside a compact set extends to the whole space for a continuous
+function, after enlarging the constant. The analogous statement on a closed forward ray absorbs
+an initial compact time interval into the constant. Squaring the profile doubles its rate, which
+turns decay bounds on two factors into a decay bound on a quadratic expression in them.
+
+For a positive rate `c` the profile `exp (-c ‖x‖)` tends to zero at infinity, and a faster profile
+is `O` of a slower one, so a decay estimate at one rate gives one at every slower rate, and with
+a larger constant.
+
+## Main declarations
+
+* `TauCeti.exp_neg_mul_sub`: `exp (-c (t - R)) = exp (c R) exp (-c t)`.
+* `Real.exp_mul_exp_neg_mul_sub`: `exp (c t) exp (-c (t - R)) = exp (c R)`.
+* `TauCeti.exp_neg_half_mul_sq`: `exp (-(c / 2) t) ^ 2 = exp (-c t)`.
+* `TauCeti.tendsto_exp_neg_mul_norm_cocompact`: for `c > 0`, `exp (-c ‖x‖) → 0` at infinity.
+* `TauCeti.tendsto_cocompact_nhds_zero_of_norm_le_mul_exp`: for `c > 0`, a function at most
+  `K exp (-c ‖x‖)` outside a ball tends to zero at infinity.
+* `TauCeti.nonpos_of_forall_le_mul_exp`: a value at most `M exp (-b ρ)` for every `ρ`, with
+  `b > 0`, is nonpositive.
+* `TauCeti.mul_exp_neg_mul_le_mul_exp_neg_mul`: `C exp (-κ D) ≤ C' exp (-κ' D)` for a larger
+  nonnegative constant `C'`, a slower rate `κ'` and `D ≥ 0`.
+* `TauCeti.mul_exp_mul_le_mul_exp_mul`: the same, `C exp (κ D) ≤ C' exp (κ' D)`, for `D ≤ 0`.
+* `TauCeti.mul_exp_neg_mul_le_max_mul_exp_neg_mul`: `C exp (-κ m) ≤ max C 0 · exp (-κ d)` for
+  `κ ≥ 0` and `d ≤ m`.
+* `TauCeti.mul_exp_neg_mul_sub_le`: `C exp (-κ' (d - T)) ≤ C' exp (-κ d)` for a slower rate
+  `κ ≤ κ'`, `d ≥ 0` and `C' ≥ max C 0 · exp (κ' T)`, so a bound past a height `T` becomes a bound
+  from `0` at the cost of the constant.
+* `TauCeti.isBigO_exp_neg_mul_norm_of_le`: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` for `c ≤ c'`, so a
+  decay estimate at a rate `c'` gives one at every slower rate `c`.
+* `TauCeti.exists_forall_le_mul_exp_of_eventually_le`: an exponential bound outside a compact set
+  extends to the whole space for a continuous function, with a larger constant.
+* `TauCeti.abs_exp_mul_sub_le_exp`: a bound `|f x| ≤ M` bounds `|exp (t * (f x - I))|` by
+  `exp (|t| * (M + |I|))`.
+* `ContinuousOn.exists_forall_le_mul_exp_Ici_of_eventually_le`: an eventual exponential bound
+  on a closed forward ray extends to the whole ray, with a larger constant.
+-/
+
+public section
+
+namespace TauCeti
+
+/-- Shifting the radius in an exponential: `exp (-c (t - R)) = exp (c R) exp (-c t)`. -/
+theorem exp_neg_mul_sub (c t R : ℝ) :
+    Real.exp (-(c * (t - R))) = Real.exp (c * R) * Real.exp (-(c * t)) := by
+  rw [← Real.exp_add]
+  ring_nf
+
+/-- Multiplying a shifted decay profile by the opposite exponential leaves its amplitude. -/
+theorem _root_.Real.exp_mul_exp_neg_mul_sub (c t R : ℝ) :
+    Real.exp (c * t) * Real.exp (-(c * (t - R))) = Real.exp (c * R) := by
+  rw [← Real.exp_add]
+  ring_nf
+
+/-- Squaring an exponential profile doubles its rate: `exp (-(c / 2) t) ^ 2 = exp (-c t)`. -/
+theorem exp_neg_half_mul_sq (c t : ℝ) :
+    Real.exp (-(c / 2 * t)) ^ 2 = Real.exp (-(c * t)) := by
+  rw [← Real.exp_natCast_mul]
+  ring_nf
+
+open Filter Topology in
+/-- For a positive rate `c`, the radial exponential `exp (-c ‖x‖)` tends to zero at infinity. -/
+theorem tendsto_exp_neg_mul_norm_cocompact {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
+    {c : ℝ} (hc : 0 < c) : Tendsto (fun x : E ↦ Real.exp (-(c * ‖x‖))) (cocompact E) (𝓝 0) :=
+  Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    ((tendsto_norm_cocompact_atTop (E := E)).const_mul_atTop hc)
+
+open Filter Topology in
+/-- A function at most `K exp (-c ‖x‖)` outside a ball, with `c > 0`, tends to zero at
+infinity. -/
+theorem tendsto_cocompact_nhds_zero_of_norm_le_mul_exp {E F : Type*} [NormedAddCommGroup E]
+    [ProperSpace E] [SeminormedAddGroup F] {f : E → F} {R K c : ℝ} (hc : 0 < c)
+    (hf : ∀ x : E, R ≤ ‖x‖ → ‖f x‖ ≤ K * Real.exp (-(c * ‖x‖))) :
+    Tendsto f (cocompact E) (𝓝 0) :=
+  squeeze_zero_norm' ((tendsto_norm_cocompact_atTop (E := E)).eventually_ge_atTop R |>.mono hf)
+    (by simpa using (tendsto_exp_neg_mul_norm_cocompact hc).const_mul K)
+
+/-- A value bounded by `M exp (-(b ρ))` for every `ρ`, with `0 < b`, is nonpositive. -/
+theorem nonpos_of_forall_le_mul_exp {y M b : ℝ} (hb : 0 < b)
+    (h : ∀ ρ, y ≤ M * Real.exp (-(b * ρ))) : y ≤ 0 := by
+  refine ge_of_tendsto (x := Filter.atTop) ?_ (Filter.Eventually.of_forall h)
+  simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (Filter.tendsto_id.const_mul_atTop hb)).const_mul M
+
+/-- A larger nonnegative constant and a slower rate weaken an exponential bound at a nonnegative
+distance: `C exp (-κ D) ≤ C' exp (-κ' D)` for `C ≤ C'`, `0 ≤ C'`, `κ' ≤ κ` and `0 ≤ D`. This is
+how finitely many exponential bounds are brought to one constant and one rate. -/
+theorem mul_exp_neg_mul_le_mul_exp_neg_mul {C C' κ κ' D : ℝ} (hC : C ≤ C') (hC' : 0 ≤ C')
+    (hκ : κ' ≤ κ) (hD : 0 ≤ D) : C * Real.exp (-(κ * D)) ≤ C' * Real.exp (-(κ' * D)) :=
+  mul_le_mul hC (Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hD)))
+    (Real.exp_pos _).le hC'
+
+/-- The form of `mul_exp_neg_mul_le_mul_exp_neg_mul` for bounds decaying as `D → -∞`:
+`C exp (κ D) ≤ C' exp (κ' D)` for `C ≤ C'`, `0 ≤ C'`, `κ' ≤ κ` and `D ≤ 0`. -/
+theorem mul_exp_mul_le_mul_exp_mul {C C' κ κ' D : ℝ} (hC : C ≤ C') (hC' : 0 ≤ C')
+    (hκ : κ' ≤ κ) (hD : D ≤ 0) : C * Real.exp (κ * D) ≤ C' * Real.exp (κ' * D) := by
+  simpa only [mul_neg, neg_neg] using
+    mul_exp_neg_mul_le_mul_exp_neg_mul (D := -D) hC hC' hκ (neg_nonneg.2 hD)
+
+/-- A bound `C exp (-κ m)` with `κ ≥ 0` is at most `max C 0 · exp (-κ d)` at every smaller
+distance `d ≤ m`. -/
+theorem mul_exp_neg_mul_le_max_mul_exp_neg_mul {C κ m d : ℝ} (hκ : 0 ≤ κ) (hd : d ≤ m) :
+    C * Real.exp (-(κ * m)) ≤ max C 0 * Real.exp (-(κ * d)) :=
+  mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left hd hκ)))
+    (Real.exp_pos _).le (le_max_right _ _)
+
+/-- A bound `C exp (-κ' (d - T))` with `d ≥ 0` is at most `C' exp (-κ d)` for every smaller rate
+`κ ≤ κ'` and every constant `C' ≥ max C 0 · exp (κ' T)`. -/
+theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * Real.exp (κ' * T) ≤ C')
+    (hκ : κ ≤ κ') (hd : 0 ≤ d) : C * Real.exp (-(κ' * (d - T))) ≤ C' * Real.exp (-(κ * d)) :=
+  calc C * Real.exp (-(κ' * (d - T))) ≤ max C 0 * Real.exp (-(κ' * (d - T))) :=
+        mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le
+    _ = max C 0 * Real.exp (κ' * T) * Real.exp (-(κ' * d)) := by
+        rw [exp_neg_mul_sub, mul_assoc]
+    _ ≤ C' * Real.exp (-(κ * d)) := mul_exp_neg_mul_le_mul_exp_neg_mul hC
+        ((mul_nonneg (le_max_right _ _) (Real.exp_pos _).le).trans hC) hκ hd
+
+open Asymptotics in
+/-- A faster exponential decay is a stronger bound: `exp (-c' ‖x‖) = O(exp (-c ‖x‖))` along any
+filter when `c ≤ c'`. -/
+theorem isBigO_exp_neg_mul_norm_of_le {E : Type*} [SeminormedAddGroup E] {c c' : ℝ}
+    (hcc' : c ≤ c') (l : Filter E) :
+    (fun x : E ↦ Real.exp (-(c' * ‖x‖))) =O[l] fun x ↦ Real.exp (-(c * ‖x‖)) :=
+  isBigO_of_le _ fun x ↦ by
+    simp only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp, neg_le_neg_iff]
+    exact mul_le_mul_of_nonneg_right hcc' (norm_nonneg _)
+
+open Filter in
+/-- A continuous function bounded by `K exp (-c ‖x‖)` outside a compact set is bounded by
+`K' exp (-c ‖x‖)` everywhere, for some constant `K'`. -/
+theorem exists_forall_le_mul_exp_of_eventually_le {E : Type*} [NormedAddCommGroup E]
+    {f : E → ℝ} (hf : Continuous f) {c K : ℝ}
+    (h : ∀ᶠ x in cocompact E, f x ≤ K * Real.exp (-(c * ‖x‖))) :
+    ∃ K', ∀ x, f x ≤ K' * Real.exp (-(c * ‖x‖)) := by
+  obtain ⟨S, hS, hR⟩ := mem_cocompact.mp h
+  -- On the compact set, bound `f x exp (c ‖x‖)` by compactness.
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn
+    (f := fun x ↦ f x * Real.exp (c * ‖x‖)) (by fun_prop)
+  refine ⟨max K M, fun x ↦ ?_⟩
+  have he : 0 < Real.exp (-(c * ‖x‖)) := Real.exp_pos _
+  by_cases hx : x ∈ S
+  · have hb := hM x hx
+    rw [Real.norm_eq_abs] at hb
+    calc f x = f x * Real.exp (c * ‖x‖) * Real.exp (-(c * ‖x‖)) := by
+          rw [Real.exp_neg, mul_inv_cancel_right₀ (Real.exp_ne_zero _)]
+      _ ≤ max K M * Real.exp (-(c * ‖x‖)) :=
+          mul_le_mul_of_nonneg_right (((le_abs_self _).trans hb).trans (le_max_right _ _)) he.le
+  · exact (hR hx).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) he.le)
+
+/-- A bound on `f` bounds the shifted exponential `exp (t * (f x - I))` for any shift `I`. -/
+theorem abs_exp_mul_sub_le_exp {α : Type*} {f : α → ℝ} {M : ℝ} (hMf : ∀ x, |f x| ≤ M)
+    (I t : ℝ) (x : α) : |Real.exp (t * (f x - I))| ≤ Real.exp (|t| * (M + |I|)) := by
+  rw [Real.abs_exp]
+  apply Real.exp_le_exp.mpr
+  calc
+    t * (f x - I) ≤ |t * (f x - I)| := le_abs_self _
+    _ = |t| * |f x - I| := abs_mul _ _
+    _ ≤ |t| * (M + |I|) :=
+      mul_le_mul_of_nonneg_left ((abs_sub (f x) I).trans (by linarith [hMf x]))
+        (abs_nonneg t)
+
+open Filter Set in
+/-- An eventual exponential bound on a continuous real function on a closed forward ray extends
+to the entire ray, after enlarging the constant. The exponential rate is unchanged. -/
+theorem _root_.ContinuousOn.exists_forall_le_mul_exp_Ici_of_eventually_le
+    {g : ℝ → ℝ} {a c K : ℝ}
+    (hg : ContinuousOn g (Ici a)) (h : ∀ᶠ t in atTop, g t ≤ K * Real.exp (-(c * t))) :
+    ∃ C > 0, ∀ t ≥ a, g t ≤ C * Real.exp (-(c * t)) := by
+  obtain ⟨T, hT⟩ := eventually_atTop.1 h
+  have hcont : ContinuousOn (fun t ↦ g t * Real.exp (c * t)) (Icc a T) :=
+    (hg.mono Icc_subset_Ici_self).mul (by fun_prop)
+  obtain ⟨B, hB⟩ := isCompact_Icc.bddAbove_image hcont
+  refine ⟨max 1 (max K B), lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun t ht ↦ ?_⟩
+  by_cases htT : T ≤ t
+  · exact (hT t htT).trans (by gcongr; exact (le_max_left K B).trans (le_max_right _ _))
+  · have hb : g t * Real.exp (c * t) ≤ B := hB (mem_image_of_mem _ ⟨ht, le_of_not_ge htT⟩)
+    calc g t = (g t * Real.exp (c * t)) * Real.exp (-(c * t)) := by
+          rw [Real.exp_neg, mul_inv_cancel_right₀ (Real.exp_ne_zero _)]
+      _ ≤ max 1 (max K B) * Real.exp (-(c * t)) := by
+          gcongr
+          exact hb.trans ((le_max_right K B).trans (le_max_right _ _))
+
+end TauCeti

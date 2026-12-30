@@ -1,0 +1,226 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+public import TauCeti.Data.Nat.Prime.Basic
+public import TauCeti.NumberTheory.HilbertSymbol.Basic
+public import TauCeti.NumberTheory.QuadraticForm.Global.Localization
+import TauCeti.NumberTheory.HilbertSymbol.Henselian
+import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
+import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
+import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
+import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.SelmerGroup
+
+/-!
+# Hilbert symbols of global units at the finite places
+
+For `a, b ∈ Kˣ` in a number field `K`, the Hilbert symbol `(a_v, b_v)_v` of their images in the
+completion `K_v` at a finite place `v` is `1` at every place `v` not above `2` at which `a` and
+`b` are units: there the norm equation `x² - a y² = b` is solved in the ring of integers of `K_v`
+by Hensel's lemma. The excluded places are finitely many, so the family of localized symbols has
+finite multiplicative support. The lemma carries `@[fun_prop]`, so `fun_prop` extends this to
+finite products of such symbols, such as `∏_{i<j} (a_i, a_j)_v` for the coefficients `a_i` of a
+diagonal form `⟨a₁, …, aₙ⟩`.
+
+Finite support is what makes the products of these signs over all finite places finite
+products, as they occur in the product formula for the Hilbert symbol and for the Hasse
+invariant of a global form.
+
+## Main results
+
+* `TauCeti.hilbertSymbol_mul_left_adicCompletion`: over the completion at a finite place, the
+  symbol is multiplicative in its first argument.
+* `TauCeti.hilbertSymbol_eq_one_of_valued_eq_one`: over the completion at a finite place not
+  above `2`, the symbol of two elements of valuation `1` is `1`.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_eq_one`: the localized symbol is `1` at a finite
+  place at which `2`, `a` and `b` are units.
+* `TauCeti.hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one`: the symbol of a family
+  of elements of the completions that are almost all local units, with a localized global
+  element, is `1` at all but finitely many finite places.
+* `TauCeti.hasFiniteMulSupport_hilbertSymbol_unitAtFinitePlace`: the localized symbol is `1` at
+  all but finitely many finite places.
+* `TauCeti.exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow`: at a finite place at which
+  `b ∈ Kˣ` has valuation `exp (-1)`, every sign is the symbol `(c, b)_v` of a local unit `c`.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_rat`: for `K = ℚ`, the localized symbol at the place
+  above a prime `ℓ` is the Hilbert symbol over `ℚ_ℓ`.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff`: for a prime
+  `q ≡ 3 (mod 4)`, the symbol `(-1, q)` at the finite place of `ℚ` above `p` is `-1` exactly when
+  `p` is `2` or `q`.
+
+## References
+
+* O. T. O'Meara, *Introduction to Quadratic Forms*, Springer (1963), 63:11, 66:6 and 71:18.
+* J.-P. Serre, *A Course in Arithmetic*, Chapter III, §1.2, Theorem 1.
+-/
+
+public section
+
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- **Multiplicativity of the Hilbert symbol at a finite place.** Over the completion `K_v` at a
+finite place `v`, the Hilbert symbol is multiplicative in its first argument:
+`(a a', c)_v = (a, c)_v (a', c)_v`. -/
+theorem hilbertSymbol_mul_left_adicCompletion (v : HeightOneSpectrum (𝓞 K))
+    (a a' c : (v.adicCompletion K)ˣ) :
+    hilbertSymbol (a * a') c = hilbertSymbol a c * hilbertSymbol a' c := by
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  exact hilbertSymbol_mul_left two_ne_zero c a a'
+
+/-- **The Hilbert symbol of two local units at a nondyadic place.** If `2` is a unit at the
+finite place `v`, then the Hilbert symbol over the completion `K_v` of two elements of valuation
+`1` is `1`. -/
+theorem hilbertSymbol_eq_one_of_valued_eq_one {v : HeightOneSpectrum (𝓞 K)}
+    (h2 : v.valuation K 2 = 1) {u u' : (v.adicCompletion K)ˣ}
+    (hu : Valued.v (u : v.adicCompletion K) = 1) (hu' : Valued.v (u' : v.adicCompletion K) = 1) :
+    hilbertSymbol u u' = 1 := by
+  -- The ring of integers of `K_v` is Henselian with finite residue field, and `2` is a unit there.
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  obtain ⟨t, ht, ht2⟩ := v.exists_isUnit_adicCompletionIntegers_of_valuation_eq_one h2
+  have ht2' : t = 2 := Subtype.ext (by rw [ht2, map_ofNat]; norm_cast)
+  -- An element of `K_v` of valuation `1` is the image of a unit of the ring of integers.
+  have hunit {w : (v.adicCompletion K)ˣ} (hw : Valued.v (w : v.adicCompletion K) = 1) :
+      ∃ r : (v.adicCompletionIntegers K)ˣ,
+        Units.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) :
+          v.adicCompletionIntegers K →* v.adicCompletion K) r = w :=
+    ⟨(adicCompletionIntegers.isUnit_iff_valued_eq_one.mpr hw :
+      IsUnit (⟨w, (mem_adicCompletionIntegers _ K v).mpr hw.le⟩ : v.adicCompletionIntegers K)).unit,
+      Units.ext rfl⟩
+  obtain ⟨r, rfl⟩ := hunit hu
+  obtain ⟨r', rfl⟩ := hunit hu'
+  exact hilbertSymbol_units_map_eq_one (ht2' ▸ ht) _ _
+
+/-- **The Hilbert symbol at a good finite place.** If `2`, `a` and `b` are units at the finite
+place `v`, then the Hilbert symbol of the images of `a` and `b` in the completion `K_v` is `1`. -/
+@[simp]
+theorem hilbertSymbol_unitAtFinitePlace_eq_one {a b : Kˣ} {v : HeightOneSpectrum (𝓞 K)}
+    (h2 : v.valuation K 2 = 1) (ha : v.valuation K a = 1) (hb : v.valuation K b = 1) :
+    hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) = 1 :=
+  hilbertSymbol_eq_one_of_valued_eq_one h2 (by rwa [valued_unitAtFinitePlace])
+    (by rwa [valued_unitAtFinitePlace])
+
+/-- **Finite support of the local symbols of almost-everywhere local units.** If `c_v ∈ K_vˣ` has
+valuation `1` at all but finitely many finite places `v`, then for `b ∈ Kˣ` the Hilbert symbol of
+`c_v` and the image of `b` in `K_v` is `1` at all but finitely many finite places `v`. -/
+theorem hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one
+    {c : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
+    (hc : ∀ᶠ v in Filter.cofinite, Valued.v (c v : v.adicCompletion K) = 1) (b : Kˣ) :
+    Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 K) ↦
+      hilbertSymbol (c v) (v.unitAtFinitePlace b) := by
+  refine (((Filter.eventually_cofinite.mp hc).union
+    (finite_setOfPred_valuation_ne_one (two_ne_zero' K))).union
+    (finite_setOfPred_valuation_ne_one b.ne_zero)).subset fun v hv ↦ ?_
+  by_contra hbad
+  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at hbad
+  exact hv (hilbertSymbol_eq_one_of_valued_eq_one hbad.1.2 hbad.1.1
+    (by rw [valued_unitAtFinitePlace, hbad.2]))
+
+/-- **Finite support of the localized Hilbert symbol.** For `a, b ∈ Kˣ`, the Hilbert symbol of
+the images of `a` and `b` in the completion `K_v` is `1` at all but finitely many finite
+places `v`. -/
+@[fun_prop]
+theorem hasFiniteMulSupport_hilbertSymbol_unitAtFinitePlace (a b : Kˣ) :
+    Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 K) ↦
+      hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) :=
+  hasFiniteMulSupport_hilbertSymbol_of_eventually_valued_eq_one
+    (Filter.eventually_cofinite.mpr ((finite_setOfPred_valuation_ne_one a.ne_zero).subset
+      fun v hv ↦ by rwa [Set.mem_ofPred_eq, valued_unitAtFinitePlace] at hv)) b
+
+/-- **Local units with prescribed symbol against a local uniformizer.** If `b ∈ Kˣ` has valuation
+`exp (-1)` at the finite place `v`, then for every `n` there is `c ∈ K_vˣ` of valuation `1` with
+`(c, b)_v = (-1) ^ n`. For odd `n` this is the unramified class of `K_v`. -/
+theorem exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow {b : Kˣ}
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v.valuation K (b : K) = WithZero.exp (-1)) (n : ℕ) :
+    ∃ c : (v.adicCompletion K)ˣ, Valued.v (c : v.adicCompletion K) = 1 ∧
+      hilbertSymbol c (v.unitAtFinitePlace b) = (-1) ^ n := by
+  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  have hodd : Odd (normalizedValuation (v.adicCompletion K) (v.unitAtFinitePlace b)).toAdd := by
+    have h := v.coe_normalizedValuation_unitsMap_algebraMap b
+    rw [hv, ← WithZero.exp_neg, neg_neg] at h
+    rw [show v.unitAtFinitePlace b = Units.map (algebraMap K (v.adicCompletion K) : K →* _) b
+      from Units.ext (by simp), WithZero.coe_inj.mp h]
+    exact odd_one
+  obtain ⟨u, hu0, hu⟩ := exists_hilbertSymbol_eq_neg_one_of_odd two_ne_zero hodd
+  have hu1 : Valued.v (u : v.adicCompletion K) = 1 := by
+    have h := normalizedValuationWithZero_adicCompletion v (u : v.adicCompletion K)
+    rw [normalizedValuationWithZero_coe, show normalizedValuation (v.adicCompletion K) u = 1 from
+      toAdd_eq_zero.mp hu0, WithZero.coe_one, eq_comm, inv_eq_one] at h
+    exact h
+  -- `1` for even `n`, and the local non-norm unit `u` for odd `n`.
+  rcases Nat.even_or_odd n with h | h
+  · exact ⟨1, by simp, by rw [hilbertSymbol_one_left, h.neg_one_pow]⟩
+  · exact ⟨u, hu1, by rw [hilbertSymbol_comm, hu, h.neg_one_pow]⟩
+
+section Rat
+
+/-- **The Hilbert symbol at a finite place of `ℚ` is the Hilbert symbol over `ℚ_ℓ`.** For a prime
+`ℓ` and `a, b ∈ ℚˣ`, the Hilbert symbol of the images of `a` and `b` in the completion of `ℚ` at
+the place above `ℓ` is their Hilbert symbol over `ℚ_ℓ`. -/
+theorem hilbertSymbol_unitAtFinitePlace_rat (ℓ : Nat.Primes) (a b : ℚˣ) :
+    hilbertSymbol (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).unitAtFinitePlace a)
+        (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).unitAtFinitePlace b) =
+      hilbertSymbol (Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom a)
+        (Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom b) := by
+  -- `Padic.adicCompletionEquiv` is stated for the `ℚ`-algebra structure of the completion, not for
+  -- the one every field of characteristic zero carries, which instance search finds first.
+  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).adicCompletion ℚ) :=
+    instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
+  let e := (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).toAlgEquiv.toRingEquiv
+  rw [← hilbertSymbol_units_map_ringEquiv e]
+  congr 1 <;> ext <;> simp [e, eq_ratCast]
+
+/-- **The Hilbert symbol `(-1, q)` at the finite places of `ℚ`.** For a prime `q ≡ 3 (mod 4)`, the
+Hilbert symbol `(-1, q)` at the finite place of `ℚ` above a prime `p` is `-1` exactly when `p` is
+`2` or `q`. -/
+theorem hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff {q : ℕ} (hq : q.Prime)
+    (hq4 : q % 4 = 3) (v : HeightOneSpectrum (𝓞 ℚ)) :
+    hilbertSymbol (v.unitAtFinitePlace (-1))
+        (v.unitAtFinitePlace (Units.mk0 (q : ℚ) (Nat.cast_ne_zero.2 hq.ne_zero))) = -1 ↔
+      (Rat.HeightOneSpectrum.primesEquiv v).val = 2 ∨
+        (Rat.HeightOneSpectrum.primesEquiv v).val = q := by
+  obtain ⟨ℓ, rfl⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.surjective v
+  rw [Equiv.apply_symm_apply, hilbertSymbol_unitAtFinitePlace_rat]
+  have : Fact ℓ.val.Prime := ⟨ℓ.property⟩
+  have h₁ : Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom (-1) = -1 := by ext; simp
+  have h₂ : Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom
+      (Units.mk0 (q : ℚ) (Nat.cast_ne_zero.2 hq.ne_zero)) =
+      Units.mk0 (q : ℚ_[ℓ]) (Nat.cast_ne_zero.2 hq.ne_zero) := by ext; simp
+  rw [h₁, h₂]
+  obtain ⟨p, hp⟩ := ℓ
+  dsimp only at this ⊢
+  rcases eq_or_ne p 2 with rfl | hp2
+  · -- At `2`: `(-1, q)_2 = χ₄(q) = -1`.
+    simp only [true_or, iff_true, ← Units.val_inj]
+    rw [coe_hilbertSymbol_neg_one_natCast_padicTwo (hq.odd_of_ne_two (by omega)),
+      ZMod.χ₄_nat_three_mod_four hq4, Units.val_neg, Units.val_one]
+  rcases eq_or_ne p q with rfl | hpq
+  · -- At `q`: a prime `q ≡ 3 (mod 4)` is not a sum of two squares in `ℚ_q`.
+    simpa [padicPrimeUnit_eq_mk0] using
+      Padic.hilbertSymbol_neg_one_eq_neg_one_of_mod_four_eq_three p hq4
+  · -- At any other prime, `-1` and `q` are units of odd residue characteristic.
+    have hdvd₁ : ¬ (p : ℤ) ∣ -1 := by
+      rw [Int.dvd_neg, Int.natCast_dvd_ofNat]
+      exact hp.not_dvd_one
+    have hdvdq : ¬ (p : ℤ) ∣ q := by
+      rw [Int.natCast_dvd_natCast, Nat.prime_dvd_prime_iff_eq hp hq]
+      exact hpq
+    have h : hilbertSymbol (-1 : ℚ_[p]ˣ)
+        (Units.mk0 (q : ℚ_[p]) (Nat.cast_ne_zero.2 hq.ne_zero)) = 1 := by
+      convert TauCeti.Padic.hilbertSymbol_intCast_intCast_eq_one hp2 hdvd₁ hdvdq using 2 <;>
+        ext <;> simp
+    simp only [h, hp2, hpq, or_self, iff_false]
+    decide
+
+end Rat
+
+end TauCeti

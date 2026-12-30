@@ -1,0 +1,430 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.MetricSpace.IsometricSMul
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import Mathlib.Order.Interval.Set.ProjIcc
+public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.UnitInterval
+public import Mathlib.Algebra.Ring.Periodic
+import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Topology.Algebra.InfiniteSum.Real
+import Mathlib.Topology.Order.IsLUB
+
+/-!
+# Limits of total variation bounds
+
+This file transfers eventual upper bounds on the total variations of a family of maps to a
+`liminf` bound on the total variation of a pointwise limit. It also computes the variation of a
+composition with an antitone map on an interval, proves stability of bounded variation under
+addition and subtraction when translations on both sides preserve the extended distance, shows
+that the variation is unchanged by postcomposition with a map that preserves the distances between
+the values of the function, and computes the variation of constant extensions from closed
+intervals. Along a monotone sequence, the distances between consecutive values of a function of
+bounded variation form a summable series.
+Total variation on continuous maps is lower semicontinuous for the compact-open topology,
+allowing measurable path-space applications. Nested finite subsets recover the full extended
+variation, while containing any prescribed sequence of finite subsets.
+On a locally finite successor order such as `ℤ`, the variation is the sum of the distances
+between the values at consecutive points.
+The variation of a periodic function on an interval is unchanged under translation of the interval
+by an integer multiple of the period, so it is the same on every interval of period length.
+
+## Main results
+
+* `eVariationOn.eq_iSup_finset`: variation is the supremum over finite subsets.
+* `eVariationOn.exists_monotone_finset_tendsto`: nested finite subsets recover variation.
+* `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
+  `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
+  the sum of the distances between consecutive values.
+* `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
+* `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
+  function of bounded variation are summable.
+* `TauCeti.eVariationOn_le_liminf_of_eventually_le`: an eventual bound on the total variations of
+  a family of maps bounds the total variation of a pointwise limit by the `liminf` of the bounds.
+* `eVariationOn.comp_inter_Icc_eq_of_antitoneOn`: the antitone counterpart of Mathlib's
+  `eVariationOn.comp_inter_Icc_eq_of_monotoneOn`.
+* `eVariationOn.comp_eq_of_edist_eq`: postcomposition with a map preserving the distances between
+  the values of a function does not change its variation.
+* `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
+  extension from a closed interval does not change the variation.
+* `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
+  identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
+  subset of the unit interval has total variation at most `C` there.
+* `Function.Periodic.eVariationOn_Icc_add_int_mul`: the variation of a `c`-periodic function on
+  `[a, b]` is unchanged by translating the interval by an integer multiple of `c`.
+* `Function.Periodic.eVariationOn_Icc_add`: a `c`-periodic function has the same variation on
+  `[a, a + c]` as on `[0, c]`.
+-/
+
+public section
+
+/-- Total variation is lower semicontinuous on continuous paths with the compact-open topology.
+The variation is allowed to be infinite. -/
+theorem ContinuousMap.lowerSemicontinuous_eVariationOn
+    {α E : Type*} [LinearOrder α] [TopologicalSpace α] [PseudoEMetricSpace E] (s : Set α) :
+    LowerSemicontinuous (fun f : C(α, E) => eVariationOn f s) := by
+  intro f v hv
+  exact eVariationOn.lowerSemicontinuous_aux
+    (fun x _ => (continuous_eval_const x).continuousAt) hv
+
+open Filter Set
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {α : Type*} [LinearOrder α] {X : Type*}
+
+section WeakPseudoEMetricSpace
+
+variable [TopologicalSpace X] [WeakPseudoEMetricSpace X]
+
+/-- The metric variation of a path in a subtype is unchanged by applying its coercion. -/
+@[simp] theorem eVariationOn_subtypeVal_comp {s : Set X} {f : α → s} {t : Set α} :
+    eVariationOn f t = eVariationOn ((Subtype.val : s → X) ∘ f) t := by
+  rfl
+
+end WeakPseudoEMetricSpace
+
+variable [PseudoEMetricSpace X]
+
+/-- If the total variations of the maps `F i` on `s` are eventually bounded by `u i`, then the
+total variation on `s` of a pointwise limit of the `F i` is at most `liminf u`. -/
+theorem eVariationOn_le_liminf_of_eventually_le {ι : Type*} {l : Filter ι} {s : Set α}
+    {f : α → X} {F : ι → α → X} {u : ι → ℝ≥0∞}
+    (hu : ∀ᶠ i in l, eVariationOn (F i) s ≤ u i)
+    (hf : ∀ x ∈ s, Tendsto (fun i ↦ F i x) l (nhds (f x))) :
+    eVariationOn f s ≤ liminf u l := by
+  rw [le_liminf_iff]
+  intro v hv
+  filter_upwards [eVariationOn.lowerSemicontinuous_aux hf hv, hu] with i hi hui
+  exact hi.trans_le hui
+
+open scoped unitInterval
+
+/-- The inclusion of the unit interval into `ℝ` has total variation `1`. This is the simp-normal
+form of `TauCeti.eVariationOn_id_unitInterval`. -/
+@[simp]
+theorem eVariationOn_subtypeVal_unitInterval : eVariationOn (Subtype.val : I → ℝ) univ = 1 := by
+  rw [← Function.id_comp Subtype.val,
+    eVariationOn.comp_eq_of_monotoneOn id Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
+    Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval, eVariationOn_id_Icc, sub_zero,
+    ENNReal.ofReal_one]
+
+/-- Composing a curve on `ℝ` with the unit-interval inclusion preserves its total variation. -/
+theorem eVariationOn_comp_subtypeVal_unitInterval {X : Type*} [PseudoEMetricSpace X]
+    (f : ℝ → X) :
+    eVariationOn (f ∘ (Subtype.val : I → ℝ)) univ = eVariationOn f (Icc (0 : ℝ) 1) := by
+  rw [eVariationOn.comp_eq_of_monotoneOn f Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
+    Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval]
+
+/-- The identity of the unit interval has total variation `1`. -/
+theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
+  rw [eVariationOn_subtypeVal_comp, Function.comp_id, eVariationOn_subtypeVal_unitInterval]
+
+end TauCeti
+
+open scoped NNReal unitInterval in
+/-- A map that is `C`-Lipschitz on a subset `s` of the unit interval has total variation at most
+`C` on `s`. -/
+theorem LipschitzOnWith.eVariationOn_unitInterval_le {X : Type*} [PseudoEMetricSpace X]
+    {f : I → X} {C : ℝ≥0} {s : Set I} (hf : LipschitzOnWith C f s) : eVariationOn f s ≤ C := by
+  calc eVariationOn f s ≤ C * eVariationOn id s := hf.comp_eVariationOn_le (mapsTo_id s)
+    _ ≤ C * eVariationOn (id : I → I) univ := by grw [eVariationOn.mono id (subset_univ s)]
+    _ = C := by rw [TauCeti.eVariationOn_id_unitInterval, mul_one]
+
+namespace eVariationOn
+
+variable {α β E : Type*} [LinearOrder α] [LinearOrder β] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E]
+
+/-- Postcomposing `f` with a map `g` that preserves the distances between the values of `f` on `s`
+does not change the variation of `f` on `s`. -/
+theorem comp_eq_of_edist_eq {F : Type*} [TopologicalSpace F] [WeakPseudoEMetricSpace F]
+    {f : α → E} {g : E → F} {s : Set α}
+    (h : ∀ x ∈ s, ∀ y ∈ s, edist (g (f x)) (g (f y)) = edist (f x) (f y)) :
+    eVariationOn (g ∘ f) s = eVariationOn f s := by
+  refine iSup_congr fun p ↦ Finset.sum_congr rfl fun i _ ↦ ?_
+  exact h _ (p.2.property.2 _) _ (p.2.property.2 _)
+
+open OrderDual in
+/-- The variation of `f ∘ φ` on `t ∩ [x, y]` for an antitone `φ` is the variation of `f` on the
+corresponding reversed interval of `φ '' t`. -/
+theorem comp_inter_Icc_eq_of_antitoneOn (f : α → E) {t : Set β} (φ : β → α) (hφ : AntitoneOn φ t)
+    {x y : β} (hx : x ∈ t) (hy : y ∈ t) :
+    eVariationOn (f ∘ φ) (t ∩ Icc x y) = eVariationOn f (φ '' t ∩ Icc (φ y) (φ x)) := by
+  have := comp_inter_Icc_eq_of_monotoneOn (f ∘ ofDual) (toDual ∘ φ) hφ.dual_right hx hy
+  rwa [Function.comp_apply, Function.comp_apply, Icc_toDual, image_comp,
+    Equiv.image_eq_preimage_symm, toDual_symm_eq, ← preimage_inter, comp_ofDual] at this
+
+end eVariationOn
+
+namespace TauCeti
+
+section IccExtend
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+  {a b : α}
+
+/-- Constant extension of a path outside a closed interval does not change its variation. -/
+@[simp] theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
+    eVariationOn (IccExtend hab (f ∘ Subtype.val)) univ = eVariationOn f (Icc a b) := by
+  have h := eVariationOn.comp_eq_of_monotoneOn f (IccExtend hab Subtype.val)
+    (((Subtype.val_monotone _).IccExtend hab).monotoneOn univ)
+  rw [image_univ, IccExtend_range, Subtype.range_coe] at h
+  -- `IccExtend hab g` unfolds to `g ∘ projIcc a b hab`.
+  exact h
+
+/-- A path has bounded variation on a closed interval if and only if its constant extension
+outside the interval has bounded variation. -/
+@[simp] theorem boundedVariationOn_IccExtend_iff {f : α → E} (hab : a ≤ b) :
+    BoundedVariationOn (IccExtend hab (f ∘ Subtype.val)) univ ↔
+      BoundedVariationOn f (Icc a b) := by
+  rw [BoundedVariationOn, BoundedVariationOn, eVariationOn_IccExtend]
+
+end IccExtend
+
+end TauCeti
+
+section Congruence
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+  {f g : α → E} {s : Set α}
+
+/-- Bounded variation is preserved when functions agree on the domain. -/
+theorem BoundedVariationOn.congr (hf : BoundedVariationOn f s) (h : EqOn f g s) :
+    BoundedVariationOn g s := by
+  unfold BoundedVariationOn at *
+  rwa [← eVariationOn.congr h]
+
+/-- Local bounded variation is preserved when functions agree on the domain. -/
+theorem LocallyBoundedVariationOn.congr (hf : LocallyBoundedVariationOn f s)
+    (h : EqOn f g s) : LocallyBoundedVariationOn g s :=
+  fun a b ha hb ↦ (hf a b ha hb).congr (h.mono inter_subset_left)
+
+end Congruence
+
+/-- **Bounded variation gives summable increments.** Along a monotone sequence in `s`, the
+distances between consecutive values of a function of bounded variation on `s` form a summable
+series. -/
+theorem BoundedVariationOn.summable_dist {α E : Type*} [LinearOrder α] [PseudoMetricSpace E]
+    {f : α → E} {s : Set α} (hf : BoundedVariationOn f s) {u : ℕ → α} (hu : Monotone u)
+    (us : ∀ k, u k ∈ s) : Summable fun k ↦ dist (f (u k)) (f (u (k + 1))) := by
+  refine summable_of_sum_range_le (c := (eVariationOn f s).toReal) (fun _ ↦ dist_nonneg)
+    fun n ↦ ?_
+  rw [← ENNReal.ofReal_le_iff_le_toReal hf, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ dist_nonneg]
+  refine le_of_eq_of_le (Finset.sum_congr rfl fun k _ ↦ ?_) (eVariationOn.sum_le hu us)
+  rw [edist_comm, edist_dist]
+
+section AdditionSubtraction
+
+variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {f g : α → E} {s : Set α}
+
+section Add
+
+variable [Add E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
+
+/-- The variation of a sum is at most the sum of the variations. -/
+theorem eVariationOn.add_le :
+    eVariationOn (f + g) s ≤ eVariationOn f s + eVariationOn g s := by
+  apply iSup_le
+  rintro ⟨n, u, hu, hus⟩
+  calc
+    _ ≤ ∑ i ∈ Finset.range n,
+        (edist (f (u (i + 1))) (f (u i)) + edist (g (u (i + 1))) (g (u i))) := by
+      refine Finset.sum_le_sum fun i _ ↦
+        (edist_triangle _ (f (u i) + g (u (i + 1))) _).trans_eq ?_
+      rw [Pi.add_apply, Pi.add_apply, edist_add_right, edist_add_left]
+    _ ≤ _ := by
+      rw [Finset.sum_add_distrib]
+      exact add_le_add (eVariationOn.sum_le hu hus) (eVariationOn.sum_le hu hus)
+
+/-- The sum of two bounded-variation functions has bounded variation. -/
+theorem BoundedVariationOn.add (hf : BoundedVariationOn f s) (hg : BoundedVariationOn g s) :
+    BoundedVariationOn (f + g) s :=
+  ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hf, hg⟩) eVariationOn.add_le
+
+/-- Local bounded variation is stable under addition. -/
+theorem LocallyBoundedVariationOn.add
+    (hf : LocallyBoundedVariationOn f s) (hg : LocallyBoundedVariationOn g s) :
+    LocallyBoundedVariationOn (f + g) s :=
+  fun a b ha hb ↦ (hf a b ha hb).add (hg a b ha hb)
+
+end Add
+
+section AddGroup
+
+variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
+
+/-- Negation does not change the variation of a function. -/
+@[simp] theorem eVariationOn.neg : eVariationOn (-f) s = eVariationOn f s :=
+  eVariationOn.comp_eq_of_edist_eq (g := fun x : E ↦ -x) fun _ _ _ _ ↦ edist_neg_neg _ _
+
+/-- The variation of a difference is at most the sum of the variations. -/
+theorem eVariationOn.sub_le :
+    eVariationOn (f - g) s ≤ eVariationOn f s + eVariationOn g s := by
+  simpa only [sub_eq_add_neg, eVariationOn.neg] using
+    (eVariationOn.add_le (f := f) (g := -g) (s := s))
+
+/-- The difference of two bounded-variation functions has bounded variation. -/
+theorem BoundedVariationOn.sub (hf : BoundedVariationOn f s) (hg : BoundedVariationOn g s) :
+    BoundedVariationOn (f - g) s :=
+  ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hf, hg⟩) eVariationOn.sub_le
+
+/-- Local bounded variation is stable under subtraction. -/
+theorem LocallyBoundedVariationOn.sub
+    (hf : LocallyBoundedVariationOn f s) (hg : LocallyBoundedVariationOn g s) :
+    LocallyBoundedVariationOn (f - g) s :=
+  fun a b ha hb ↦ (hf a b ha hb).sub (hg a b ha hb)
+
+end AddGroup
+
+end AdditionSubtraction
+
+namespace eVariationOn
+
+open scoped Topology
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+
+/-- Total variation is the supremum of variations on finite subsets of the domain. -/
+theorem eq_iSup_finset (f : α → E) (s : Set α) :
+    eVariationOn f s = ⨆ p : {p : Finset α // (p : Set α) ⊆ s},
+      eVariationOn f (p.val : Set α) := by
+  classical
+  apply le_antisymm
+  · refine iSup_le fun ⟨n, u, hu, hus⟩ ↦ ?_
+    let p := (Finset.range (n + 1)).image u
+    have hp : (p : Set α) ⊆ s := by
+      intro x hx
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+      exact hus i
+    exact (sum_le_of_monotoneOn_Iic (hu.monotoneOn _) (fun i hi ↦ by
+      simp only [p, Finset.mem_coe, Finset.mem_image, Finset.mem_range]
+      exact ⟨i, by omega, rfl⟩)).trans
+      (le_iSup (fun p : {p : Finset α // (p : Set α) ⊆ s} ↦
+        eVariationOn f (p.val : Set α)) ⟨p, hp⟩)
+  · exact iSup_le fun p ↦ mono f p.property
+
+/-- Nested finite subsets recover the full extended variation. A prescribed finite set may be
+adjoined at each stage; this does not require any regularity of the function. -/
+theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → Finset α)
+    (hq : ∀ n, (q n : Set α) ⊆ s) :
+    ∃ p : ℕ → Finset α, Monotone p ∧ (∀ n, (p n : Set α) ⊆ s) ∧
+      (∀ n, q n ⊆ p n) ∧
+      Tendsto (fun n ↦ eVariationOn f (p n : Set α)) atTop (𝓝 (eVariationOn f s)) := by
+  classical
+  let S := {p : Finset α // (p : Set α) ⊆ s}
+  let v : S → ℝ≥0∞ := fun p ↦ eVariationOn f (p.val : Set α)
+  have hne : (range v).Nonempty := ⟨v ⟨∅, by simp⟩, mem_range_self _⟩
+  obtain ⟨w, _, _, hw, hmem⟩ := (isLUB_iSup (f := v)).exists_seq_monotone_tendsto hne
+  choose r hr using hmem
+  let p (n : ℕ) := (Finset.range (n + 1)).biUnion fun i ↦ (r i).val ∪ q i
+  have hmono : Monotone p := by
+    intro i j hij x hx
+    obtain ⟨k, hk, hx⟩ := Finset.mem_biUnion.mp hx
+    exact Finset.mem_biUnion.mpr ⟨k, Finset.range_mono (by omega) hk, hx⟩
+  have hp (n : ℕ) : (p n : Set α) ⊆ s := by
+    intro x hx
+    obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp hx
+    exact (Finset.mem_union.mp hi).elim (fun h ↦ (r i).property h) (fun h ↦ hq i h)
+  have hrp (n : ℕ) : (r n).val ⊆ p n := fun x hx ↦
+    Finset.mem_biUnion.mpr ⟨n, by simp, Finset.mem_union_left _ hx⟩
+  refine ⟨p, hmono, hp, fun n x hx ↦
+    Finset.mem_biUnion.mpr ⟨n, by simp, Finset.mem_union_right _ hx⟩, ?_⟩
+  rw [eq_iSup_finset f s]
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hw tendsto_const_nhds
+    (fun n ↦ (hr n).symm ▸ mono f (hrp n))
+    (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
+
+section SuccOrder
+
+variable [SuccOrder α]
+
+/-- In a successor order, the variation of `f` on `[a, succ a]` is the distance between its values
+at the two endpoints. -/
+theorem Icc_succ (f : α → E) (a : α) :
+    eVariationOn f (Icc a (Order.succ a)) = edist (f (Order.succ a)) (f a) := by
+  rw [Order.Icc_succ_right (Order.le_succ a), Icc_self, pair]
+
+variable [LocallyFiniteOrder α]
+
+/-- On a closed interval of a locally finite successor order, such as `ℤ` or `ℕ`, the variation
+of `f` is the sum of the distances between its values at consecutive points. -/
+theorem Icc_eq_sum_edist_succ (f : α → E) (m n : α) :
+    eVariationOn f (Icc m n) = ∑ i ∈ Finset.Ico m n, edist (f (Order.succ i)) (f i) := by
+  rcases le_or_gt m n with hmn | hmn
+  · simpa only [id, Icc_succ] using (sum_Ico' f (u := id) hmn monotoneOn_id).symm
+  · simp [Icc_eq_empty_of_lt hmn, Finset.Ico_eq_empty_of_le hmn.le]
+
+/-- On a locally finite successor order, such as `ℤ` or `ℕ`, the variation of `f` on the whole
+order is the sum of the distances between its values at consecutive points. -/
+theorem univ_eq_tsum_edist_succ (f : α → E) :
+    eVariationOn f univ = ∑' i, edist (f (Order.succ i)) (f i) := by
+  refine le_antisymm ?_ ?_
+  · rw [eq_biSup_inter_Icc]
+    refine iSup₂_le fun p _ ↦ ?_
+    rw [univ_inter, Icc_eq_sum_edist_succ]
+    exact sum_le_tsum _
+  · rw [tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · simp
+    set m := s.min' hs
+    set n := s.max' hs
+    have hmn : m ≤ n := s.min'_le _ (s.max'_mem hs)
+    have hsub : s ⊆ Finset.Icc m n := fun i hi ↦
+      Finset.mem_Icc.2 ⟨s.min'_le i hi, s.le_max' i hi⟩
+    calc ∑ i ∈ s, edist (f (Order.succ i)) (f i)
+        ≤ ∑ i ∈ Finset.Icc m n, edist (f (Order.succ i)) (f i) :=
+          Finset.sum_le_sum_of_subset hsub
+      _ = eVariationOn f (Icc m n) + eVariationOn f (Icc n (Order.succ n)) := by
+          rw [← Finset.insert_right_Ico hmn, Finset.sum_insert (by simp), add_comm,
+            Icc_eq_sum_edist_succ, Icc_succ]
+      _ = eVariationOn f (Icc m (Order.succ n)) := by
+          simpa using Icc_add_Icc f (s := univ) hmn (Order.le_succ n) (mem_univ n)
+      _ ≤ eVariationOn f univ := mono f (subset_univ _)
+
+end SuccOrder
+
+end eVariationOn
+
+namespace Function.Periodic
+
+variable {E : Type*} [TopologicalSpace E] [WeakPseudoEMetricSpace E] {f : ℝ → E} {c : ℝ}
+
+/-- The variation of a `c`-periodic function is unchanged by translating the interval by an
+integer multiple of `c`. -/
+theorem eVariationOn_Icc_add_int_mul (hf : Periodic f c) (n : ℤ) (a b : ℝ) :
+    eVariationOn f (Icc (a + n * c) (b + n * c)) = eVariationOn f (Icc a b) := by
+  have hfun : f ∘ (· + (n * c : ℝ)) = f := funext fun t ↦ by
+    simpa using (hf.int_mul n) t
+  rw [← image_add_const_Icc, ← eVariationOn.comp_eq_of_monotoneOn f _
+    (fun _ _ _ _ h ↦ by simpa using h), hfun]
+
+/-- A `c`-periodic function has the same variation over every closed interval of length `c`.
+For `c ≤ 0` both intervals have at most one point, so both variations vanish. -/
+theorem eVariationOn_Icc_add (hf : Periodic f c) (a : ℝ) :
+    eVariationOn f (Icc a (a + c)) = eVariationOn f (Icc 0 c) := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [eVariationOn.subsingleton f (subsingleton_Icc_of_ge (by linarith)),
+      eVariationOn.subsingleton f (subsingleton_Icc_of_ge hc)]
+  · set n := ⌊a / c⌋
+    have h1 : (n : ℝ) * c ≤ a := (le_div_iff₀ hc).1 (Int.floor_le (a / c))
+    have h2 : a < ((n : ℝ) + 1) * c := (div_lt_iff₀ hc).1 (Int.lt_floor_add_one (a / c))
+    -- Split `[a, a + c]` at `(n + 1) c` and `[0, c]` at `a - n c`; the pieces match by translation.
+    have hsplit := eVariationOn.Icc_add_Icc f (s := univ) (a := a) (b := ((n : ℝ) + 1) * c)
+      (c := a + c) h2.le (by linarith) (mem_univ _)
+    have hsplit' := eVariationOn.Icc_add_Icc f (s := univ) (a := 0) (b := a - n * c) (c := c)
+      (by linarith) (by linarith) (mem_univ _)
+    simp only [univ_inter] at hsplit hsplit'
+    rw [← hsplit, ← hsplit', add_comm]
+    congr 1
+    · convert hf.eVariationOn_Icc_add_int_mul (n + 1) 0 (a - n * c) using 3 <;> push_cast <;> ring
+    · convert hf.eVariationOn_Icc_add_int_mul n (a - n * c) c using 3 <;> ring
+
+end Function.Periodic

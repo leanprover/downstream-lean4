@@ -1,0 +1,204 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.RCLike.Basic
+
+import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
+import TauCeti.Analysis.Normed.Field.NatCast
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+
+/-!
+# Convergence of the logarithm series in a Banach algebra
+
+Mathlib defines the logarithm `NormedSpace.log x = ∑ n ≥ 1, (-1)^(n+1) / n • (x - 1)^n` as the
+sum of `NormedSpace.logSeries` at `x - 1`. This file establishes the convergence and analyticity
+of `NormedSpace.logSeries` and `NormedSpace.log`: over any nontrivially normed field the radius
+of convergence of `NormedSpace.logSeries` is at least one. Over a characteristic-zero field the
+series represents `NormedSpace.log` on the unit ball about one, so `NormedSpace.log` is analytic
+at one; in other characteristics `NormedSpace.log` is Mathlib's junk value `0` on a nontrivial
+algebra, so it is analytic there too.
+It supplies the local logarithm needed to define the Baker–Campbell–Hausdorff map near the
+origin.
+
+## Main results
+
+* `NormedSpace.logSeries_apply`: the homogeneous terms of `NormedSpace.logSeries`.
+* `NormedSpace.logSeries_partialSum_three`: its third partial sum, `u - 2⁻¹ • u ^ 2`.
+* `NormedSpace.one_le_logSeries_radius`: the radius of convergence is at least one.
+* `NormedSpace.hasSum_log_of_norm_sub_one_lt_one`: the series converges to `NormedSpace.log y`
+  for `‖y - 1‖ < 1`.
+* `NormedSpace.log_hasFPowerSeriesOnBall`: the series represents `NormedSpace.log` on the
+  unit ball about one.
+* `NormedSpace.analyticOnNhd_log_ball_one`: `NormedSpace.log` is analytic on `Metric.ball 1 1`.
+* `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
+* `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
+  for `‖y - 1‖ < 1`.
+* `SemiconjBy.log_right`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
+  `‖y - 1‖ < 1`.
+* `NormedSpace.isBigO_log_one_add_sub_quadratic`: `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is
+  `O(‖u‖ ^ 3)` at the origin.
+* `NormedSpace.exists_log_one_add_eq_add_mul`: quadratic truncation remainder
+  `log (1 + u) = u - 2⁻¹ • (u * u) + u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2` for `‖u‖ ≤ 1 / 2`.
+-/
+
+public section
+
+open Asymptotics Filter
+open scoped ENNReal NNReal Topology
+
+noncomputable section
+
+namespace NormedSpace
+
+section Algebra
+
+variable (𝕂 A : Type*) [Field 𝕂] [Ring A] [Algebra 𝕂 A]
+variable [TopologicalSpace A] [IsTopologicalRing A]
+
+/-- The homogeneous terms of `logSeries`. -/
+@[simp]
+theorem logSeries_apply {n : ℕ} (v : Fin n → A) :
+    logSeries 𝕂 A n v = ((-1 : 𝕂) ^ (n + 1) / n) • (List.ofFn v).prod := by
+  simp only [logSeries, smul_apply, ContinuousMultilinearMap.mkPiAlgebraFin_apply]
+
+/-- The third partial sum of the series for `log (1 + u)` is the quadratic truncation
+`u - 2⁻¹ • u ^ 2`. -/
+@[simp]
+theorem logSeries_partialSum_three (u : A) :
+    (logSeries 𝕂 A).partialSum 3 u = u - (2⁻¹ : 𝕂) • u ^ 2 := by
+  simp only [FormalMultilinearSeries.partialSum, Finset.sum_range_succ, Finset.range_zero,
+    Finset.sum_empty, logSeries_apply, List.ofFn_const, List.prod_replicate]
+  norm_num [neg_div, neg_smul, sub_eq_add_neg]
+
+end Algebra
+
+section Normed
+
+variable (𝕂 A : Type*) [NontriviallyNormedField 𝕂]
+variable [NormedRing A] [NormedAlgebra 𝕂 A]
+
+/-- The radius of `logSeries` is at least one. -/
+theorem one_le_logSeries_radius : 1 ≤ (logSeries 𝕂 A).radius := by
+  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+  have hr1 : (r : ℝ) < 1 := by exact_mod_cast ENNReal.coe_lt_one_iff.1 hr
+  obtain ⟨B, hB⟩ := (NormedField.tendsto_norm_inv_natCast_mul_pow 𝕂 r.val_nonneg hr1).bddAbove_range
+  refine FormalMultilinearSeries.le_radius_of_bound _ (max B ‖logSeries 𝕂 A 0‖) fun n ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  · calc ‖logSeries 𝕂 A n‖ * (r : ℝ) ^ n ≤ ‖(n : 𝕂)⁻¹‖ * (r : ℝ) ^ n := by
+          gcongr
+          rw [logSeries_eq_ofScalars]
+          refine (FormalMultilinearSeries.ofScalars_norm_le A _ n hn).trans (le_of_eq ?_)
+          simp [norm_div, norm_inv]
+      _ ≤ B := hB ⟨n, rfl⟩
+      _ ≤ max B ‖logSeries 𝕂 A 0‖ := le_max_left _ _
+
+variable [CompleteSpace A]
+
+/-- The series for `log (1 + u)` is summable in the open unit ball. -/
+theorem logSeries_summable_of_norm_lt_one {u : A} (hu : ‖u‖ < 1) :
+    Summable fun n : ℕ ↦ ((-1 : 𝕂) ^ (n + 1) / n) • u ^ n := by
+  simpa only [logSeries_apply_eq] using (logSeries 𝕂 A).summable
+    (Metric.eball_subset_eball (one_le_logSeries_radius 𝕂 A) (by simpa [← ofReal_norm] using hu))
+
+variable [CharZero 𝕂]
+
+/-- `logSeries` represents `log` throughout the open unit ball about one. -/
+theorem log_hasFPowerSeriesOnBall :
+    HasFPowerSeriesOnBall (log : A → A) (logSeries 𝕂 A) 1 1 := by
+  have h := ((logSeries 𝕂 A).hasFPowerSeriesOnBall
+    (one_pos.trans_le (one_le_logSeries_radius 𝕂 A))).mono one_pos (one_le_logSeries_radius 𝕂 A)
+  rw [log_eq_logSeries_sum 𝕂]
+  simpa only [zero_add] using h.comp_sub 1
+
+variable {A} in
+/-- **The logarithm series on the open unit ball about one.** For `‖y - 1‖ < 1`,
+`log y = ∑ (-1) ^ (n + 1) (y - 1) ^ n / n`. -/
+theorem hasSum_log_of_norm_sub_one_lt_one {y : A} (hy : ‖y - 1‖ < 1) :
+    HasSum (fun n : ℕ ↦ ((-1) ^ (n + 1) / n : 𝕂) • (y - 1) ^ n) (log y) := by
+  rw [log_eq_tsum 𝕂]
+  exact (logSeries_summable_of_norm_lt_one 𝕂 A hy).hasSum
+
+omit [CharZero 𝕂] in
+/-- `log` is analytic at one. Outside characteristic zero a nontrivial `𝕂`-algebra admits no
+`ℚ`-algebra structure, so `log` is the junk value `0` there. -/
+theorem analyticAt_log_one : AnalyticAt 𝕂 (log : A → A) 1 := by
+  by_cases hK : CharZero 𝕂
+  · exact log_hasFPowerSeriesOnBall 𝕂 A |>.analyticAt
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact (analyticAt_const (v := (0 : A))).congr (.of_forall fun _ ↦ Subsingleton.elim _ _)
+  have : IsEmpty (Algebra ℚ A) :=
+    ⟨fun _ ↦ hK (have := algebraRat.charZero A; (algebraMap 𝕂 A).charZero)⟩
+  exact (analyticAt_const (v := (0 : A))).congr
+    (.of_forall fun x ↦ (log_of_isEmpty_algebra_rat x).symm)
+
+/-- **The quadratic Taylor estimate for the Banach algebra logarithm.**  The difference
+`log (1 + u) - (u - 2⁻¹ • u ^ 2)` is `O(‖u‖ ^ 3)` as `u → 0`. -/
+theorem isBigO_log_one_add_sub_quadratic :
+    (fun u : A ↦ log (1 + u) - (u - (2⁻¹ : 𝕂) • u ^ 2)) =O[𝓝 (0 : A)] fun u ↦ ‖u‖ ^ 3 := by
+  simpa only [logSeries_partialSum_three] using
+    (log_hasFPowerSeriesOnBall 𝕂 A).hasFPowerSeriesAt.isBigO_sub_partialSum_pow 3
+
+/-- `log` is analytic on the open unit ball about one. -/
+theorem analyticOnNhd_log_ball_one :
+    AnalyticOnNhd 𝕂 (log : A → A) (Metric.ball 1 1) := by
+  simpa only [← ENNReal.ofReal_one, Metric.eball_ofReal] using
+    (log_hasFPowerSeriesOnBall 𝕂 A).analyticOnNhd
+
+/-- In a complete normed algebra over an `RCLike` field `𝕂`, for `‖u‖ ≤ 1 / 2`, `log (1 + u)`
+after its quadratic truncation `u - 2⁻¹ • (u * u)` factors as `u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2`. -/
+theorem exists_log_one_add_eq_add_mul {𝕂 B : Type*} [RCLike 𝕂] [NormedRing B] [NormedAlgebra 𝕂 B]
+    [CompleteSpace B] {u : B} (hu : ‖u‖ ≤ 2⁻¹) :
+    ∃ r : B, log (1 + u) = u - (2⁻¹ : 𝕂) • (u * u) + u * r ∧ ‖r‖ ≤ 2 * ‖u‖ ^ 2 := by
+  have hsub : ‖(1 + u) - 1‖ < 1 := by
+    rw [add_sub_cancel_left]
+    linarith
+  have h_log := hasSum_log_of_norm_sub_one_lt_one 𝕂 hsub
+  rw [add_sub_cancel_left] at h_log
+  have hc (k : ℕ) : ‖((-1) ^ (k + 3 + 1) / ((k + 3 : ℕ) : 𝕂))‖ ≤ 1 := by
+    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, RCLike.norm_natCast]
+    exact div_le_one_of_le₀ (by exact_mod_cast (show 1 ≤ k + 3 by omega)) (Nat.cast_nonneg _)
+  obtain ⟨r, h_eq, hr⟩ := h_log.exists_eq_sum_range_three_add_mul hc hu
+  have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : 𝕂) ^ (i + 1) / (i : 𝕂)) • u ^ i) =
+      u - (2⁻¹ : 𝕂) • (u * u) := by
+    simpa only [FormalMultilinearSeries.partialSum, logSeries_apply_eq, pow_two] using
+      logSeries_partialSum_three 𝕂 B u
+  exact ⟨r, h_sum3 ▸ h_eq, by linarith⟩
+
+end Normed
+
+/-- On the open unit ball about one, `‖log y‖ ≤ -Real.log (1 - ‖y - 1‖)`. -/
+theorem norm_log_le_neg_log_one_sub {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A] {y : A} (hy : ‖y - 1‖ < 1) :
+    ‖log y‖ ≤ -Real.log (1 - ‖y - 1‖) := by
+  have hreal := Real.hasSum_pow_div_natCast (x := ‖y - 1‖) (by rwa [abs_of_nonneg (norm_nonneg _)])
+  refine (hasSum_log_of_norm_sub_one_lt_one ℚ hy).norm_le_of_bounded hreal fun k ↦ ?_
+  rcases k with _ | k
+  · simp
+  · refine (norm_smul_le _ _).trans ?_
+    simp only [norm_div, norm_pow, norm_neg, norm_one, one_pow, ← Rat.norm_cast_real,
+      Rat.cast_natCast, Real.norm_natCast, one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_right (norm_pow_le' (y - 1) k.succ_pos) (Nat.cast_nonneg _)
+
+/-- On the open unit ball about one, `SemiconjBy a x y` passes to logarithms. -/
+theorem _root_.SemiconjBy.log_right {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A]
+    {a x y : A} (h : SemiconjBy a x y) (hx : ‖x - 1‖ < 1) (hy : ‖y - 1‖ < 1) :
+    SemiconjBy a (log x) (log y) := by
+  have hsub : SemiconjBy a (x - 1) (y - 1) := by
+    rw [SemiconjBy, mul_sub, sub_mul, mul_one, one_mul, h.eq]
+  have hL := (hasSum_log_of_norm_sub_one_lt_one ℚ hx).mul_left a
+  have hR := (hasSum_log_of_norm_sub_one_lt_one ℚ hy).mul_right a
+  exact hL.unique (hR.congr_fun fun k ↦ by
+    rw [mul_smul_comm, smul_mul_assoc, (hsub.pow_right k).eq])
+
+end NormedSpace

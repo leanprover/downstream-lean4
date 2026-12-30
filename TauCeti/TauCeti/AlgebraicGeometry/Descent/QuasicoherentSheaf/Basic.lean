@@ -1,0 +1,727 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
+public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
+public import Mathlib.CategoryTheory.Sites.Descent.DescentData
+public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
+public import TauCeti.AlgebraicGeometry.Stack.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.DescentData
+
+/-!
+# The pseudofunctor of quasi-coherent modules
+
+Descent theory for schemes is phrased in terms of `Cat`-valued pseudofunctors on
+`LocallyDiscrete Scheme.{u}ᵒᵖ`: Mathlib's `Pseudofunctor.IsPrestack` and `Pseudofunctor.IsStack`
+express that morphisms and objects descend along the coverings of a Grothendieck topology on
+schemes, such as `Scheme.fpqcTopology`. This file packages the categories of quasi-coherent
+modules as such a pseudofunctor, so that fpqc descent of quasi-coherent modules can be stated
+as `Descent.qcohPseudofunctor.IsStack Scheme.fpqcTopology`.
+
+The pseudofunctor `T ↦ T.Modules` with pullback of modules, together with its coherence
+isomorphisms, is the left-adjoint part of Mathlib's `Scheme.Modules.pseudofunctor` (which also
+records pushforward). Quasi-coherence is stable under pullback, so it is a property of objects
+closed under the functoriality in the sense of Mathlib's `Pseudofunctor.ObjectProperty`, and the
+quasi-coherent modules form the corresponding full sub-pseudofunctor. Its value at `T` is
+`QuasicoherentSheaf T`, its value on a morphism is `QuasicoherentSheaf.pullback`, and its
+coherence isomorphisms are those of pullback of modules, so they agree with
+`QuasicoherentSheaf.pullbackId` and `QuasicoherentSheaf.pullbackComp`.
+
+## Main declarations
+
+* `TauCeti.AlgebraicGeometry.Descent.modulesPseudofunctor`: `T ↦ T.Modules` with pullback.
+* `TauCeti.AlgebraicGeometry.Descent.modulesPullHom`: the restriction `pullHom` of a morphism of
+  pullbacks of modules, as a morphism of sheaves of modules.
+* `TauCeti.AlgebraicGeometry.Descent.isQuasicoherent`: quasi-coherence, as a property of objects
+  of `modulesPseudofunctor` closed under pullback and isomorphisms.
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor`: `T ↦ QuasicoherentSheaf T` with pullback.
+* `TauCeti.AlgebraicGeometry.Descent.qcohDescentDataHom`: the gluing morphisms `u^* E ⟶ v^* E` of a
+  descent datum along `f` on underlying modules, for `u ≫ f = v ≫ f`, with
+  `qcohDescentDataHom_self`, `qcohDescentDataHom_comp`,
+  `pullbackComp_inv_app_comp_pullback_map_qcohDescentDataHom` (compatibility with pullback) and
+  `qcohDescentDataHom_ofObj` (the descent datum of a pulled-back module).
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_toDescentData_obj_hom`: a transition of
+  canonical descent data is the commutative-square comparison of module pullbacks.
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_not_isGroupoid`: on a nonempty scheme the
+  category of quasi-coherent modules is not a groupoid (the zero endomorphism of the structure
+  sheaf is not invertible), so `qcohPseudofunctor` is not a pseudofunctor to groupoids.
+
+## References
+
+* The Stacks Project, Lemma 17.10.4 (01BG): pullback of modules is a pseudofunctor.
+* The Stacks Project, Section 35.5 (023T): descent of quasi-coherent modules.
+-/
+
+public section
+
+open CategoryTheory Limits Opposite Bicategory
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u v
+
+namespace Descent
+
+/-- The pseudofunctor sending a scheme `T` to the category `T.Modules` of `𝒪_T`-modules and a
+morphism to pullback of modules. It is the left-adjoint part of Mathlib's
+`Scheme.Modules.pseudofunctor`. -/
+-- Exposed so that the categories `modulesPseudofunctor.obj T` unfold to `T.Modules` for
+-- consumers, as the objects and morphisms of descent data live in these categories.
+@[expose] noncomputable def modulesPseudofunctor : SchPseudofunctor.{u} :=
+  Scheme.Modules.pseudofunctor.comp Adj.forget₁
+
+@[simp]
+lemma modulesPseudofunctor_obj (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    modulesPseudofunctor.obj T = Cat.of T.as.unop.Modules :=
+  (rfl)
+
+@[simp]
+lemma modulesPseudofunctor_map_toFunctor {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f : T ⟶ T') :
+    (modulesPseudofunctor.map f).toFunctor = Scheme.Modules.pullback f.as.unop :=
+  (rfl)
+
+/-- The unit isomorphisms of `modulesPseudofunctor` are those of pullback of modules. -/
+@[simp]
+lemma modulesPseudofunctor_mapId_hom_toNatTrans (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    (modulesPseudofunctor.mapId T).hom.toNatTrans = (Scheme.Modules.pullbackId T.as.unop).hom := by
+  ext M
+  -- The coherence isomorphisms of `Adj.forget₁` are identities, which `simp` cannot remove
+  -- because their source and target are only definitionally those of `Adj.forget₁.map₂Iso _`.
+  exact Category.comp_id _
+
+@[simp]
+lemma modulesPseudofunctor_mapId_inv_toNatTrans (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    (modulesPseudofunctor.mapId T).inv.toNatTrans = (Scheme.Modules.pullbackId T.as.unop).inv := by
+  ext M
+  exact Category.id_comp _
+
+/-- The composition isomorphisms of `modulesPseudofunctor` are those of pullback of modules. -/
+@[simp]
+lemma modulesPseudofunctor_mapComp_hom_toNatTrans {T T' T'' : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (f : T ⟶ T') (g : T' ⟶ T'') :
+    (modulesPseudofunctor.mapComp f g).hom.toNatTrans =
+      (Scheme.Modules.pullbackComp g.as.unop f.as.unop).inv := by
+  ext M
+  exact Category.comp_id _
+
+@[simp]
+lemma modulesPseudofunctor_mapComp_inv_toNatTrans {T T' T'' : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (f : T ⟶ T') (g : T' ⟶ T'') :
+    (modulesPseudofunctor.mapComp f g).inv.toNatTrans =
+      (Scheme.Modules.pullbackComp g.as.unop f.as.unop).hom := by
+  ext M
+  exact Category.id_comp _
+
+/-- The factorization form of module pullback composition, on the hom component. -/
+lemma modulesPseudofunctor_mapComp'_hom_toNatTrans_app {A B C : Scheme.{u}} (a : B ⟶ C) (b : A ⟶ B)
+    (c : A ⟶ C) (h : b ≫ a = c) (M : C.Modules) :
+    (modulesPseudofunctor.mapComp' a.op.toLoc b.op.toLoc c.op.toLoc
+      (by rw [← h]; rfl)).hom.toNatTrans.app M =
+      (Scheme.Modules.pullbackCongr h).inv.app M ≫
+        (Scheme.Modules.pullbackComp b a).inv.app M := by
+  subst h
+  simp only [op_comp, Quiver.Hom.comp_toLoc, Cat.Hom.comp_toFunctor,
+    Pseudofunctor.mapComp'_eq_mapComp, modulesPseudofunctor_mapComp_hom_toNatTrans,
+    Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_inv]
+  exact (Category.id_comp _).symm
+
+/-- The factorization form of module pullback composition, on the inverse component. -/
+lemma modulesPseudofunctor_mapComp'_inv_toNatTrans_app {A B C : Scheme.{u}} (a : B ⟶ C) (b : A ⟶ B)
+    (c : A ⟶ C) (h : b ≫ a = c) (M : C.Modules) :
+    (modulesPseudofunctor.mapComp' a.op.toLoc b.op.toLoc c.op.toLoc
+      (by rw [← h]; rfl)).inv.toNatTrans.app M =
+      (Scheme.Modules.pullbackComp b a).hom.app M ≫
+        (Scheme.Modules.pullbackCongr h).hom.app M := by
+  subst h
+  simp only [op_comp, Quiver.Hom.comp_toLoc, Cat.Hom.comp_toFunctor,
+    Pseudofunctor.mapComp'_eq_mapComp, modulesPseudofunctor_mapComp_inv_toNatTrans,
+    Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom]
+  exact (Category.comp_id _).symm
+
+/-- The pullback `pullHom φ g gf₁ gf₂` of a morphism `φ : f₁^* M₁ ⟶ f₂^* M₂` of modules along `g`,
+the restriction map of Mathlib's presheaves of morphisms `Pseudofunctor.presheafHom`, is `g^* φ`
+read through the composition isomorphisms of pullback and the identifications
+`(g ≫ fᵢ)^* ≅ gfᵢ^*`. -/
+lemma modulesPseudofunctor_pullHom {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules} {M₂ : X₂.Modules}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (Scheme.Modules.pullback f₁).obj M₁ ⟶ (Scheme.Modules.pullback f₂).obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) φ g gf₁ gf₂ hgf₁
+        hgf₂ =
+      (Scheme.Modules.pullbackCongr hgf₁).inv.app M₁ ≫
+        (Scheme.Modules.pullbackComp g f₁).inv.app M₁ ≫ (Scheme.Modules.pullback g).map φ ≫
+          (Scheme.Modules.pullbackComp g f₂).hom.app M₂ ≫
+            (Scheme.Modules.pullbackCongr hgf₂).hom.app M₂ := by
+  subst hgf₁ hgf₂
+  simp [Pseudofunctor.LocallyDiscreteOpToCat.pullHom, Pseudofunctor.mapComp'_eq_mapComp,
+    Scheme.Modules.pullbackCongr]
+  -- The remaining sides agree up to the identification of `modulesPseudofunctor.map` with
+  -- `Scheme.Modules.pullback` (`modulesPseudofunctor_map_toFunctor`), which holds by definition.
+  rfl
+
+/-- The restriction `pullHom φ g gf₁ gf₂` of a morphism `φ : f₁^* M₁ ⟶ f₂^* M₂` along `g`, typed
+as a morphism `gf₁^* M₁ ⟶ gf₂^* M₂` of sheaves of modules on `Y'` rather than as a morphism in the
+categories of `modulesPseudofunctor`. Its values on sections (`Scheme.Modules.Hom.app`) are then
+sections of pullbacks of modules, which is the form in which restrictions are applied to
+sections. -/
+noncomputable def modulesPullHom {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules}
+    {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (Scheme.Modules.pullback f₁).obj M₁ ⟶ (Scheme.Modules.pullback f₂).obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    (Scheme.Modules.pullback gf₁).obj M₁ ⟶ (Scheme.Modules.pullback gf₂).obj M₂ :=
+  Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) φ g gf₁ gf₂ hgf₁ hgf₂
+
+/-- `modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂` is the restriction `pullHom φ g gf₁ gf₂ hgf₁ hgf₂`
+computed in the categories of `modulesPseudofunctor`. -/
+lemma modulesPullHom_eq_pullHom {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules}
+    {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (Scheme.Modules.pullback f₁).obj M₁ ⟶ (Scheme.Modules.pullback f₂).obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂ =
+      Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) φ g gf₁ gf₂ hgf₁
+        hgf₂ :=
+  (rfl)
+
+/-- Quasi-coherence of modules, as a property of the objects of `modulesPseudofunctor`. -/
+-- Exposed so that `isQuasicoherent.prop T M` unfolds to `M.IsQuasicoherent` for consumers.
+@[expose] def isQuasicoherent : modulesPseudofunctor.{u}.ObjectProperty where
+  prop T := SheafOfModules.isQuasicoherent T.as.unop.ringCatSheaf
+
+@[simp]
+lemma isQuasicoherent_prop_iff (T : LocallyDiscrete Scheme.{u}ᵒᵖ) (M : T.as.unop.Modules) :
+    isQuasicoherent.prop T M ↔ M.IsQuasicoherent :=
+  Iff.rfl
+
+/-- Quasi-coherence is stable under pullback. -/
+instance : isQuasicoherent.{u}.IsClosedUnderMapObj where
+  map_obj {_ _} M hM f := by
+    have : M.IsQuasicoherent := (isQuasicoherent_prop_iff _ M).1 hM
+    exact Scheme.Modules.isQuasicoherent_pullback f.as.unop M
+
+instance : isQuasicoherent.{u}.IsClosedUnderIsomorphisms where
+  isClosedUnderIsomorphisms T :=
+    inferInstanceAs
+      (SheafOfModules.isQuasicoherent T.as.unop.ringCatSheaf).IsClosedUnderIsomorphisms
+
+/-- The pseudofunctor sending a scheme `T` to the category `QuasicoherentSheaf T` of
+quasi-coherent `𝒪_T`-modules and a morphism to pullback of quasi-coherent modules
+(`QuasicoherentSheaf.pullback`, see `qcohPseudofunctor_map_toFunctor`). It is the full
+sub-pseudofunctor of `modulesPseudofunctor` on the quasi-coherent modules; Mathlib's
+`Pseudofunctor.ObjectProperty.ι isQuasicoherent` is the inclusion. -/
+-- Exposed so that the categories `qcohPseudofunctor.obj T` unfold to `QuasicoherentSheaf T` for
+-- consumers, as the objects and morphisms of descent data live in these categories.
+@[expose] noncomputable def qcohPseudofunctor : SchPseudofunctor.{u} :=
+  isQuasicoherent.fullsubcategory
+
+@[simp]
+lemma qcohPseudofunctor_obj (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    qcohPseudofunctor.obj T = Cat.of (QuasicoherentSheaf T.as.unop) :=
+  (rfl)
+
+/-- The underlying module of the pullback of a quasi-coherent module along `f` is its pullback
+as a module. -/
+@[simp]
+lemma qcohPseudofunctor_map_toFunctor_obj_obj {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (f : T ⟶ T') (E : QuasicoherentSheaf T.as.unop) :
+    ((qcohPseudofunctor.map f).toFunctor.obj E).obj =
+      (Scheme.Modules.pullback f.as.unop).obj E.obj :=
+  (rfl)
+
+@[simp]
+lemma qcohPseudofunctor_map_toFunctor_map_hom {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (f : T ⟶ T') {E F : QuasicoherentSheaf T.as.unop} (φ : E ⟶ F) :
+    ((qcohPseudofunctor.map f).toFunctor.map φ).hom =
+      (Scheme.Modules.pullback f.as.unop).map φ.hom :=
+  (rfl)
+
+/-- The functors of `qcohPseudofunctor` are the pullback functors of quasi-coherent modules. -/
+lemma qcohPseudofunctor_map_toFunctor {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} (f : T ⟶ T') :
+    (qcohPseudofunctor.map f).toFunctor = QuasicoherentSheaf.pullback f.as.unop :=
+  (QuasicoherentSheaf.pullback_def f.as.unop).symm
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- Pullback by the quasi-coherent pseudofunctor preserves the tensor unit. -/
+noncomputable def qcohPseudofunctorPullbackUnitIso {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (𝟙_ (QuasicoherentSheaf B)) ≅
+      𝟙_ (QuasicoherentSheaf A) :=
+  eqToIso (C := QuasicoherentSheaf A) (congrArg (·.obj (𝟙_ (QuasicoherentSheaf B)))
+      (qcohPseudofunctor_map_toFunctor p.op.toLoc)) ≪≫
+    (Functor.Monoidal.εIso (QuasicoherentSheaf.pullback p)).symm
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- The underlying morphism of the quasi-coherent unit comparison is the module unit
+comparison after identifying the two pullback objects. -/
+@[simp]
+lemma qcohPseudofunctorPullbackUnitIso_hom_hom {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctorPullbackUnitIso p).hom.hom =
+      eqToHom (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc (𝟙_ (QuasicoherentSheaf B))) ≫
+        (Scheme.Modules.pullbackObjUnitIso p).hom := by
+  let F : QuasicoherentSheaf B ⥤ QuasicoherentSheaf A :=
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor
+  let h : F.obj (𝟙_ _) = (QuasicoherentSheaf.pullback p).obj (𝟙_ _) :=
+    congrArg (·.obj (𝟙_ (QuasicoherentSheaf B))) (qcohPseudofunctor_map_toFunctor p.op.toLoc)
+  have h₁ := ObjectProperty.eqToHom_hom h
+  have h₂ := QuasicoherentSheaf.pullback_η_hom p
+  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ (Scheme.Modules.pullbackObjUnitIso p).hom) (eqToHom_trans _ _))
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- The inverse quasi-coherent unit comparison has the inverse module comparison as its
+underlying morphism, followed by transport to the quasi-coherent pullback. -/
+@[simp]
+lemma qcohPseudofunctorPullbackUnitIso_inv_hom {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctorPullbackUnitIso p).inv.hom =
+      (Scheme.Modules.pullbackObjUnitIso p).inv ≫
+        eqToHom (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc
+          (𝟙_ (QuasicoherentSheaf B))).symm := by
+  let F : QuasicoherentSheaf B ⥤ QuasicoherentSheaf A :=
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor
+  let h : F.obj (𝟙_ _) = (QuasicoherentSheaf.pullback p).obj (𝟙_ _) :=
+    congrArg (·.obj (𝟙_ (QuasicoherentSheaf B))) (qcohPseudofunctor_map_toFunctor p.op.toLoc)
+  have h₁ := QuasicoherentSheaf.pullback_ε_hom p
+  have h₂ := ObjectProperty.eqToHom_hom h.symm
+  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
+  exact (Category.assoc _ _ _).trans
+    (congrArg ((Scheme.Modules.pullbackObjUnitIso p).inv ≫ ·) (eqToHom_trans _ _))
+
+/-- The unit isomorphisms of `qcohPseudofunctor` are those of pullback of modules. -/
+@[simp]
+lemma qcohPseudofunctor_mapId_hom_toNatTrans_app_hom (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (E : QuasicoherentSheaf T.as.unop) :
+    ((qcohPseudofunctor.mapId T).hom.toNatTrans.app E).hom =
+      (Scheme.Modules.pullbackId T.as.unop).hom.app E.obj :=
+  NatTrans.congr_app (modulesPseudofunctor_mapId_hom_toNatTrans T) E.obj
+
+@[simp]
+lemma qcohPseudofunctor_mapId_inv_toNatTrans_app_hom (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
+    (E : QuasicoherentSheaf T.as.unop) :
+    ((qcohPseudofunctor.mapId T).inv.toNatTrans.app E).hom =
+      (Scheme.Modules.pullbackId T.as.unop).inv.app E.obj :=
+  NatTrans.congr_app (modulesPseudofunctor_mapId_inv_toNatTrans T) E.obj
+
+/-- The composition isomorphisms of `qcohPseudofunctor` are those of pullback of modules. -/
+@[simp]
+lemma qcohPseudofunctor_mapComp_hom_toNatTrans_app_hom {T T' T'' : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (f : T ⟶ T') (g : T' ⟶ T'') (E : QuasicoherentSheaf T.as.unop) :
+    ((qcohPseudofunctor.mapComp f g).hom.toNatTrans.app E).hom =
+      (Scheme.Modules.pullbackComp g.as.unop f.as.unop).inv.app E.obj :=
+  NatTrans.congr_app (modulesPseudofunctor_mapComp_hom_toNatTrans f g) E.obj
+
+@[simp]
+lemma qcohPseudofunctor_mapComp_inv_toNatTrans_app_hom {T T' T'' : LocallyDiscrete Scheme.{u}ᵒᵖ}
+    (f : T ⟶ T') (g : T' ⟶ T'') (E : QuasicoherentSheaf T.as.unop) :
+    ((qcohPseudofunctor.mapComp f g).inv.toNatTrans.app E).hom =
+      (Scheme.Modules.pullbackComp g.as.unop f.as.unop).hom.app E.obj :=
+  NatTrans.congr_app (modulesPseudofunctor_mapComp_inv_toNatTrans f g) E.obj
+
+/-- The composition isomorphisms `qcohPseudofunctor.mapComp'` along a factorization `b ≫ a = c`,
+used by descent data, are those of pullback of modules, read through `c^* ≅ (b ≫ a)^*`. -/
+@[simp]
+lemma qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom {X Y Z : Scheme.{u}} (a : Y ⟶ Z)
+    (b : X ⟶ Y) (c : X ⟶ Z) (h : b ≫ a = c) (E : QuasicoherentSheaf Z) :
+    ((qcohPseudofunctor.mapComp' a.op.toLoc b.op.toLoc c.op.toLoc
+        (by rw [← h]; rfl)).hom.toNatTrans.app E).hom =
+      ((Scheme.Modules.pullbackCongr h).inv.app E.obj ≫
+        (Scheme.Modules.pullbackComp b a).inv.app E.obj : (Scheme.Modules.pullback c).obj E.obj ⟶
+          (Scheme.Modules.pullback b).obj ((Scheme.Modules.pullback a).obj E.obj)) := by
+  subst h
+  simp only [op_comp, Quiver.Hom.comp_toLoc, Cat.Hom.comp_toFunctor,
+    Pseudofunctor.mapComp'_eq_mapComp, qcohPseudofunctor_mapComp_hom_toNatTrans_app_hom,
+    Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_inv]
+  -- The identity is formed in `SheafOfModules` rather than in `Scheme.Modules`, so `simp` does not
+  -- remove it.
+  exact (Category.id_comp _).symm
+
+@[simp]
+lemma qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom {X Y Z : Scheme.{u}} (a : Y ⟶ Z)
+    (b : X ⟶ Y) (c : X ⟶ Z) (h : b ≫ a = c) (E : QuasicoherentSheaf Z) :
+    ((qcohPseudofunctor.mapComp' a.op.toLoc b.op.toLoc c.op.toLoc
+        (by rw [← h]; rfl)).inv.toNatTrans.app E).hom =
+      ((Scheme.Modules.pullbackComp b a).hom.app E.obj ≫
+        (Scheme.Modules.pullbackCongr h).hom.app E.obj :
+          (Scheme.Modules.pullback b).obj ((Scheme.Modules.pullback a).obj E.obj) ⟶
+            (Scheme.Modules.pullback c).obj E.obj) := by
+  subst h
+  simp only [op_comp, Quiver.Hom.comp_toLoc, Cat.Hom.comp_toFunctor,
+    Pseudofunctor.mapComp'_eq_mapComp, qcohPseudofunctor_mapComp_inv_toNatTrans_app_hom,
+    Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom]
+  -- As above, the identity is formed in `SheafOfModules`.
+  exact (Category.comp_id _).symm
+
+/-- The pullback `pullHom φ g gf₁ gf₂` of a morphism of quasi-coherent modules, the restriction
+map of Mathlib's presheaves of morphisms `Pseudofunctor.presheafHom` for `qcohPseudofunctor`, is
+the pullback of the underlying morphism of modules for `modulesPseudofunctor`. -/
+lemma qcohPseudofunctor_pullHom_hom {X₁ X₂ Y Y' : Scheme.{u}}
+    {M₁ : qcohPseudofunctor.obj (.mk (op X₁))} {M₂ : qcohPseudofunctor.obj (.mk (op X₂))}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (qcohPseudofunctor.map f₁.op.toLoc).toFunctor.obj M₁ ⟶
+      (qcohPseudofunctor.map f₂.op.toLoc).toFunctor.obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    (Pseudofunctor.LocallyDiscreteOpToCat.pullHom φ g gf₁ gf₂ hgf₁ hgf₂).hom =
+      Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor)
+        (M₁ := (M₁ : QuasicoherentSheaf X₁).obj) (M₂ := (M₂ : QuasicoherentSheaf X₂).obj) φ.hom g
+        gf₁ gf₂ hgf₁ hgf₂ := by
+  subst hgf₁ hgf₂
+  -- The coherence isomorphisms of `qcohPseudofunctor` are those of `modulesPseudofunctor` on
+  -- underlying modules by definition (`Pseudofunctor.ObjectProperty.mapComp_hom_app`).
+  rfl
+
+/-- Pulling back a morphism of quasi-coherent modules acts on the underlying module map
+with the two pullback composition comparisons. -/
+theorem qcohPseudofunctor_pullHom_hom_eq {A B V W : Scheme.{u}}
+    {L : qcohPseudofunctor.obj (.mk (op A))} {M : qcohPseudofunctor.obj (.mk (op B))}
+    {a : V ⟶ A} {b : V ⟶ B}
+    (e : (qcohPseudofunctor.map a.op.toLoc).toFunctor.obj L ⟶
+      (qcohPseudofunctor.map b.op.toLoc).toFunctor.obj M)
+    (r : W ⟶ V) (ra : W ⟶ A) (rb : W ⟶ B) (ha : r ≫ a = ra) (hb : r ≫ b = rb) :
+    (Pseudofunctor.LocallyDiscreteOpToCat.pullHom e r ra rb ha hb).hom =
+      (Scheme.Modules.pullbackCongr ha).inv.app L.obj ≫
+      (Scheme.Modules.pullbackComp r a).inv.app L.obj ≫
+      (Scheme.Modules.pullback r).map e.hom ≫
+      (Scheme.Modules.pullbackComp r b).hom.app M.obj ≫
+      (Scheme.Modules.pullbackCongr hb).hom.app M.obj :=
+  (qcohPseudofunctor_pullHom_hom e r ra rb ha hb).trans
+    (modulesPseudofunctor_pullHom e.hom r ra rb ha hb)
+
+/-- On a nonempty scheme the quasi-coherent modules do not form a groupoid: the zero
+endomorphism of the structure sheaf is not an isomorphism, since `Γ(T, ⊤)` is a nonzero ring.
+So `qcohPseudofunctor` is not a pseudofunctor to groupoids, and its descent is not that of a
+stack in groupoids. (On the empty scheme every module is zero, and the category is a groupoid.) -/
+theorem qcohPseudofunctor_not_isGroupoid (T : Scheme.{u}) [Nonempty T] :
+    ¬ IsGroupoid (qcohPseudofunctor.obj ⟨op T⟩) := by
+  intro h
+  let O : QuasicoherentSheaf T := ⟨SheafOfModules.unit T.ringCatSheaf, inferInstance⟩
+  have h₀ : IsIso (ObjectProperty.homMk (P := SheafOfModules.isQuasicoherent T.ringCatSheaf)
+      (0 : O.obj ⟶ O.obj)) := IsGroupoid.all_isIso (C := qcohPseudofunctor.obj ⟨op T⟩) _
+  have h₁ : IsIso (0 : O.obj ⟶ O.obj) := by
+    simpa only [ObjectProperty.ι_map, ObjectProperty.homMk_hom] using
+      (ObjectProperty.ι (SheafOfModules.isQuasicoherent T.ringCatSheaf)).map_isIso
+        (ObjectProperty.homMk (0 : O.obj ⟶ O.obj))
+  -- If `0 : 𝒪_T ⟶ 𝒪_T` is invertible, then `𝟙 = 0`, so `1 = 0` in the ring `Γ(T, ⊤)`.
+  have h₂ := congr($((isIsoZeroSelfEquiv O.obj) h₁).val.app (op ⊤) (1 : Γ(T, ⊤)))
+  have : Nonempty (⊤ : T.Opens) := ⟨⟨Classical.arbitrary T, trivial⟩⟩
+  -- The zero morphism of sheaves of modules is the zero morphism of the underlying presheaves.
+  have h₃ : (0 : O.obj ⟶ O.obj).val = 0 := rfl
+  simp only [SheafOfModules.id_val, h₃, PresheafOfModules.zero_app] at h₂
+  exact one_ne_zero (α := Γ(T, ⊤)) h₂
+
+open Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat in
+/-- The underlying canonical descent map is the composite of pullback comparisons. -/
+theorem qcohPseudofunctor_ofObj_hom_hom {Z : Scheme.{u}} {ι : Type v} {Y : ι → Scheme.{u}}
+    (d : ∀ i, Y i ⟶ Z) (M : QuasicoherentSheaf Z) {V : Scheme.{u}}
+    (q : V ⟶ Z) {i j : ι} (a : V ⟶ Y i) (b : V ⟶ Y j)
+    (ha : a ≫ d i = q) (hb : b ≫ d j = q) :
+    ((DescentData.ofObj (F := qcohPseudofunctor) (f := d) M).hom q a b ha hb).hom =
+      ((Scheme.Modules.pullbackComp a (d i)).hom.app M.obj ≫
+        (Scheme.Modules.pullbackCongr ha).hom.app M.obj) ≫
+      ((Scheme.Modules.pullbackCongr hb).inv.app M.obj ≫
+        (Scheme.Modules.pullbackComp b (d j)).inv.app M.obj) := by
+  have h := congrArg InducedCategory.Hom.hom
+    (DescentData.ofObj_hom (F := qcohPseudofunctor) (f := d) M V q i j a b ha hb)
+  have hL := qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom (d i) a q ha M
+  have hR := qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom (d j) b q hb M
+  exact h.trans ((InducedCategory.comp_hom _ _).trans (congrArg₂ (· ≫ ·) hL hR))
+
+open Scheme.Modules Pseudofunctor.LocallyDiscreteOpToCat in
+/-- On any overlap square, the transition of the canonical quasi-coherent descent datum is the
+comparison of the two composite module pullbacks. -/
+lemma qcohPseudofunctor_toDescentData_obj_hom {ι : Type*} {S Y : Scheme.{u}} {X : ι → Scheme.{u}}
+    (f : ∀ i, X i ⟶ S) {i j : ι} {a : Y ⟶ X i} {b : Y ⟶ X j}
+    (sq : CommSq a b (f i) (f j)) (M : QuasicoherentSheaf S) :
+    (((qcohPseudofunctor.toDescentData f).obj M).hom
+      (a ≫ f i) a b rfl sq.w.symm).hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app M.obj := by
+  have h := qcohPseudofunctor_ofObj_hom_hom f M (a ≫ f i) a b rfl sq.w.symm
+  have hid : (pullbackCongr (rfl : a ≫ f i = a ≫ f i)).hom.app M.obj = 𝟙 _ := by
+    rw [pullbackCongr_refl, Iso.refl_hom]
+    exact NatTrans.id_app' _ _
+  have hinv : (pullbackCongr sq.w.symm).inv.app M.obj = (pullbackCongr sq.w).hom.app M.obj := by
+    simp only [pullbackCongr, eqToIso.inv, eqToIso.hom]
+  rw [hid, Category.comp_id, hinv] at h
+  exact h.trans (pullbackCompIsoOfCommSq_hom_app sq M.obj).symm
+
+open Pseudofunctor.LocallyDiscreteOpToCat in
+/-- For morphisms from the components of the canonical descent datum, the overlap square
+commutes precisely when the underlying module square with the comparison of composite
+pullbacks commutes. -/
+lemma qcohPseudofunctor_toDescentData_obj_hom_comp_iff {ι : Type*} {S Y : Scheme.{u}}
+    {X : ι → Scheme.{u}} (f : ∀ i, X i ⟶ S) {i j : ι}
+    {a : Y ⟶ X i} {b : Y ⟶ X j} (sq : CommSq a b (f i) (f j))
+    (P : QuasicoherentSheaf S) {L : QuasicoherentSheaf (X i)}
+    {M : QuasicoherentSheaf (X j)}
+    (σ : ((qcohPseudofunctor.toDescentData f).obj P).obj i ⟶ L)
+    (τ : ((qcohPseudofunctor.toDescentData f).obj P).obj j ⟶ M)
+    (e : (qcohPseudofunctor.map a.op.toLoc).toFunctor.obj L ⟶
+      (qcohPseudofunctor.map b.op.toLoc).toFunctor.obj M) :
+    (qcohPseudofunctor.map a.op.toLoc).toFunctor.map σ ≫ e =
+      ((qcohPseudofunctor.toDescentData f).obj P).hom (a ≫ f i) a b rfl sq.w.symm ≫
+        (qcohPseudofunctor.map b.op.toLoc).toFunctor.map τ ↔
+    (Scheme.Modules.pullback a).map σ.hom ≫ e.hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app P.obj ≫
+        (Scheme.Modules.pullback b).map τ.hom := by
+  let F := (qcohPseudofunctor.map a.op.toLoc).toFunctor
+  let G := (qcohPseudofunctor.map b.op.toLoc).toFunctor
+  let tr := ((qcohPseudofunctor.toDescentData f).obj P).hom (a ≫ f i) a b rfl sq.w.symm
+  have hLeft := (ObjectProperty.FullSubcategory.comp_hom _ (F.map σ) e).trans
+    (congrArg (· ≫ e.hom) (qcohPseudofunctor_map_toFunctor_map_hom a.op.toLoc σ))
+  have hRight := (ObjectProperty.FullSubcategory.comp_hom _ tr (G.map τ)).trans
+    (congrArg₂ (· ≫ ·) (qcohPseudofunctor_toDescentData_obj_hom f sq P)
+      (qcohPseudofunctor_map_toFunctor_map_hom b.op.toLoc τ))
+  exact ⟨fun h ↦ hLeft.symm.trans ((congrArg InducedCategory.Hom.hom h).trans hRight),
+    fun h ↦ ObjectProperty.hom_ext _ (hLeft.trans (h.trans hRight.symm))⟩
+
+section DescentDataHom
+
+variable {X S : Scheme.{u}} (f : X ⟶ S)
+  (D : qcohPseudofunctor.DescentData (fun _ : PUnit ↦ f))
+
+/-- The gluing morphism `u^* E ⟶ v^* E` of a descent datum `D` along `f` on underlying modules,
+for `u v : Y ⟶ X` with `u ≫ f = v ≫ f`, where `E` is the module of `D`. -/
+def qcohDescentDataHom {Y : Scheme.{u}} (u v : Y ⟶ X) (h : u ≫ f = v ≫ f) :
+    (Scheme.Modules.pullback u).obj (D.obj PUnit.unit).obj ⟶
+      (Scheme.Modules.pullback v).obj (D.obj PUnit.unit).obj :=
+  (D.hom (u ≫ f) u v rfl h.symm).hom
+
+variable {f D}
+
+/-- The gluing morphism from `u^* E` to itself is the identity. -/
+@[simp]
+lemma qcohDescentDataHom_self {Y : Scheme.{u}} (u : Y ⟶ X) :
+    qcohDescentDataHom f D u u rfl = 𝟙 _ := by
+  rw [qcohDescentDataHom, D.hom_self _ _ rfl]
+  rfl
+
+/-- `qcohDescentDataHom` is the underlying morphism of modules of `D.hom q u v` for any `q` through
+which both `u ≫ f` and `v ≫ f` factor. -/
+lemma qcohDescentDataHom_eq {Y : Scheme.{u}} (q : Y ⟶ S) (u v : Y ⟶ X) (hu : u ≫ f = q)
+    (hv : v ≫ f = q) :
+    qcohDescentDataHom f D u v (hu.trans hv.symm) = (D.hom q u v hu hv).hom := by
+  subst hu
+  rfl
+
+/-- The gluing morphisms compose: `δ(u, v) ≫ δ(v, w) = δ(u, w)`. -/
+@[reassoc (attr := simp)]
+lemma qcohDescentDataHom_comp {Y : Scheme.{u}} (u v w : Y ⟶ X) (h : u ≫ f = v ≫ f)
+    (h' : v ≫ f = w ≫ f) :
+    qcohDescentDataHom f D u v h ≫ qcohDescentDataHom f D v w h' =
+      qcohDescentDataHom f D u w (h.trans h') := by
+  rw [qcohDescentDataHom_eq (u ≫ f) v w h.symm (h.trans h').symm, qcohDescentDataHom,
+    qcohDescentDataHom_eq (u ≫ f) u w rfl (h.trans h').symm, ← D.hom_comp (u ≫ f) u v w]
+  rfl
+
+/-- The gluing morphisms are compatible with pullback: `g^* δ(u, v)`, read through
+`g^* u^* ≅ (g ≫ u)^*` and `g^* v^* ≅ (g ≫ v)^*`, is `δ(g ≫ u, g ≫ v)`. -/
+lemma pullbackComp_inv_app_comp_pullback_map_qcohDescentDataHom {Y Y' : Scheme.{u}} (g : Y' ⟶ Y)
+    (u v : Y ⟶ X) (h : u ≫ f = v ≫ f) :
+    (Scheme.Modules.pullbackComp g u).inv.app _ ≫
+        (Scheme.Modules.pullback g).map (qcohDescentDataHom f D u v h) ≫
+          (Scheme.Modules.pullbackComp g v).hom.app _ =
+      qcohDescentDataHom f D (g ≫ u) (g ≫ v) (by simp [h]) := by
+  have H := (qcohPseudofunctor_pullHom_hom (D.hom (u ≫ f) u v rfl h.symm) g (g ≫ u) (g ≫ v) rfl
+    rfl).symm.trans (congrArg InducedCategory.Hom.hom (D.pullHom_hom g (u ≫ f) (g ≫ u ≫ f) rfl
+      (i₁ := PUnit.unit) (i₂ := PUnit.unit) u v rfl h.symm (g ≫ u) (g ≫ v) rfl rfl))
+  have H' := (modulesPseudofunctor_pullHom (M₁ := (D.obj PUnit.unit).obj)
+    (M₂ := (D.obj PUnit.unit).obj) (qcohDescentDataHom f D u v h) g (g ≫ u) (g ≫ v) rfl
+    rfl).symm.trans H
+  -- The identifications `(g ≫ u)^* = (g ≫ u)^*` of `pullHom` are identities.
+  have e {Z : Scheme.{u}} (a : Z ⟶ X) :
+      (Scheme.Modules.pullbackCongr (rfl : a = a)).hom.app (D.obj PUnit.unit).obj = 𝟙 _ ∧
+        (Scheme.Modules.pullbackCongr (rfl : a = a)).inv.app (D.obj PUnit.unit).obj = 𝟙 _ :=
+    ⟨rfl, rfl⟩
+  rw [(e _).1, (e _).2, Category.id_comp, Category.comp_id] at H'
+  rw [H', qcohDescentDataHom_eq (g ≫ u ≫ f) (g ≫ u) (g ≫ v) (by simp) (by simp [h])]
+
+/-- The gluing morphisms of the descent datum of the pullback of a quasi-coherent module `M` on
+`S` are the canonical identifications `u^* f^* M ≅ (u ≫ f)^* M = (v ≫ f)^* M ≅ v^* f^* M`. -/
+lemma qcohDescentDataHom_ofObj (M : QuasicoherentSheaf S) {Y : Scheme.{u}} (u v : Y ⟶ X)
+    (h : u ≫ f = v ≫ f) :
+    qcohDescentDataHom f (.ofObj M) u v h =
+      (Scheme.Modules.pullbackComp u f).hom.app M.obj ≫
+        (Scheme.Modules.pullbackCongr h).hom.app M.obj ≫
+          (Scheme.Modules.pullbackComp v f).inv.app M.obj := by
+  have h₁ := qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom f u (u ≫ f) rfl M
+  have h₂ := qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom f v (u ≫ f) h.symm M
+  have e : (Scheme.Modules.pullbackCongr (rfl : u ≫ f = u ≫ f)).hom.app M.obj = 𝟙 _ := rfl
+  rw [e, Category.comp_id] at h₁
+  -- `(v ≫ f)^* ≅ (u ≫ f)^*` read backwards is `(u ≫ f)^* ≅ (v ≫ f)^*`: both are `eqToHom`.
+  exact (congrArg₂ (· ≫ ·) h₁ h₂).trans (Category.assoc _ _ _)
+
+end DescentDataHom
+
+end Descent
+
+namespace QuasicoherentSheaf
+
+open Descent
+
+/-- `QuasicoherentSheaf.pullbackId` is the unit isomorphism of `qcohPseudofunctor`, up to the
+identification `pullback_obj_obj` of the underlying modules. -/
+theorem pullbackId_hom_app_hom_eq_qcohPseudofunctor (X : Scheme.{u}) (E : QuasicoherentSheaf X) :
+    ((pullbackId X).hom.app E).hom =
+      eqToHom (pullback_obj_obj (𝟙 X) E) ≫
+        ((qcohPseudofunctor.mapId ⟨op X⟩).hom.toNatTrans.app E).hom := by
+  rw [pullbackId_hom_app_hom, qcohPseudofunctor_mapId_hom_toNatTrans_app_hom]
+
+theorem pullbackId_inv_app_hom_eq_qcohPseudofunctor (X : Scheme.{u}) (E : QuasicoherentSheaf X) :
+    ((pullbackId X).inv.app E).hom =
+      ((qcohPseudofunctor.mapId ⟨op X⟩).inv.toNatTrans.app E).hom ≫
+        eqToHom (pullback_obj_obj (𝟙 X) E).symm := by
+  rw [pullbackId_inv_app_hom, qcohPseudofunctor_mapId_inv_toNatTrans_app_hom]
+  -- The two sides now differ only in whether the composite is formed in `X.Modules` or in
+  -- `SheafOfModules X.ringCatSheaf`, which are the same category by definition.
+  rfl
+
+/-- `QuasicoherentSheaf.pullbackComp` is the composition isomorphism of `qcohPseudofunctor`, up to
+the identifications `pullback_obj_obj` and `pullbackComp_obj_obj` of the underlying modules. -/
+theorem pullbackComp_hom_app_hom_eq_qcohPseudofunctor {X Y Z : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ Z) (E : QuasicoherentSheaf Z) :
+    ((pullbackComp f g).hom.app E).hom =
+      eqToHom (pullbackComp_obj_obj f g E) ≫
+        ((qcohPseudofunctor.mapComp g.op.toLoc f.op.toLoc).inv.toNatTrans.app E).hom ≫
+        eqToHom (pullback_obj_obj (f ≫ g) E).symm := by
+  rw [pullbackComp_hom_app_hom, qcohPseudofunctor_mapComp_inv_toNatTrans_app_hom]
+  -- As above, the composites differ only in being formed in `X.Modules` or in sheaves of modules.
+  rfl
+
+theorem pullbackComp_inv_app_hom_eq_qcohPseudofunctor {X Y Z : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ Z) (E : QuasicoherentSheaf Z) :
+    ((pullbackComp f g).inv.app E).hom =
+      eqToHom (pullback_obj_obj (f ≫ g) E) ≫
+        ((qcohPseudofunctor.mapComp g.op.toLoc f.op.toLoc).hom.toNatTrans.app E).hom ≫
+        eqToHom (pullbackComp_obj_obj f g E).symm := by
+  rw [pullbackComp_inv_app_hom, qcohPseudofunctor_mapComp_hom_toNatTrans_app_hom]
+  rfl
+
+end QuasicoherentSheaf
+
+
+namespace Descent
+
+open Pseudofunctor Pseudofunctor.LocallyDiscreteOpToCat
+
+/-- A component of the descent map is the ordinary pullback of the underlying module map. -/
+lemma qcohPseudofunctor_toDescentData_map_hom_hom {Z : Scheme.{u}} {ι : Type v}
+    {Y : ι → Scheme.{u}} (d : ∀ i, Y i ⟶ Z) {M N : QuasicoherentSheaf Z}
+    (φ : M ⟶ N) (i : ι) :
+    (((qcohPseudofunctor.toDescentData d).map φ).hom i).hom =
+      (Scheme.Modules.pullback (d i)).map φ.hom := by
+  exact (congrArg InducedCategory.Hom.hom
+    (Pseudofunctor.toDescentData_map_hom qcohPseudofunctor d φ i)).trans
+      (qcohPseudofunctor_map_toFunctor_map_hom (d i).op.toLoc φ)
+
+/-- The forward and inverse components of a quasi-coherent descent isomorphism cancel
+on the underlying modules. -/
+lemma qcohDescentData_isoApp_hom_inv_id {ι : Type v} {Z : Scheme.{u}}
+    {Y : ι → Scheme.{u}} {d : ∀ i, Y i ⟶ Z}
+    {D E : qcohPseudofunctor.DescentData d} (e : D ≅ E) (i : ι) :
+    (e.hom.hom i).hom ≫ (e.inv.hom i).hom = 𝟙 _ := by
+  let ιₘ : QuasicoherentSheaf (Y i) ⥤ (Y i).Modules := ObjectProperty.ι _
+  have h := (ιₘ.mapIso (DescentData.isoApp e i)).hom_inv_id
+  -- The inclusion sends each component to its underlying module homomorphism.
+  change (DescentData.isoApp e i).hom.hom ≫ (DescentData.isoApp e i).inv.hom = 𝟙 _ at h
+  simpa only [DescentData.isoApp_hom, DescentData.isoApp_inv] using h
+
+section SectionPullback
+
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat
+
+variable {ι : Type v} {Z : Scheme.{u}} {Y : ι → Scheme.{u}} (d : ∀ i, Y i ⟶ Z)
+  {Z' : Scheme.{u}} {Y' : ι → Scheme.{u}} (d' : ∀ i, Y' i ⟶ Z')
+  (σ : Z' ⟶ Z) (σ' : ∀ i, Y' i ⟶ Y i) (w : ∀ i, σ' i ≫ d i = d' i ≫ σ)
+
+/-- On modules, the restricted descent transition is conjugated by the square comparisons. -/
+lemma qcohPseudofunctor_pullFunctorObjHom_hom_eq
+    (D : qcohPseudofunctor.DescentData d)
+    {W : Scheme.{u}} {W' : Scheme.{u}} (r : W' ⟶ W)
+    (q : W ⟶ Z) (q' : W' ⟶ Z')
+    {i j : ι} (a : W ⟶ Y i) (b : W ⟶ Y j) (ha : a ≫ d i = q) (hb : b ≫ d j = q)
+    (a' : W' ⟶ Y' i) (b' : W' ⟶ Y' j) (ha' : a' ≫ d' i = q') (hb' : b' ≫ d' j = q')
+    (wa : r ≫ a = a' ≫ σ' i) (wb : r ≫ b = b' ≫ σ' j) :
+    (DescentData.pullFunctorObjHom (α := id) w D q' a' b' ha' hb').hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk wa)).inv.app (D.obj i).obj ≫
+        (Scheme.Modules.pullback r).map (D.hom q a b ha hb).hom ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk wb)).hom.app (D.obj j).obj := by
+  let s := qcohPseudofunctor
+  let c₁ := (s.mapComp (σ' i).op.toLoc a'.op.toLoc).inv.toNatTrans.app (D.obj i)
+  let c₂ := (s.mapComp (σ' j).op.toLoc b'.op.toLoc).hom.toNatTrans.app (D.obj j)
+  let x := pullHom (D.hom q a b ha hb) r (a' ≫ σ' i) (b' ≫ σ' j) wa wb
+  have hh := congrArg InducedCategory.Hom.hom
+    (DescentData.pullFunctorObjHom_eq_mapComp_inv_comp_pullHom_comp_mapComp_hom
+      d d' σ σ' w D r q q'
+      a b ha hb a' b' ha' hb' wa wb)
+  have hi := qcohPseudofunctor_mapComp_inv_toNatTrans_app_hom
+    (σ' i).op.toLoc a'.op.toLoc (D.obj i)
+  have hj := qcohPseudofunctor_mapComp_hom_toNatTrans_app_hom
+    (σ' j).op.toLoc b'.op.toLoc (D.obj j)
+  have hx := qcohPseudofunctor_pullHom_hom_eq (D.hom q a b ha hb)
+    r (a' ≫ σ' i) (b' ≫ σ' j) wa wb
+  refine hh.trans ((InducedCategory.comp_hom c₁ (x ≫ c₂)).trans ?_)
+  refine (congrArg (fun m ↦ c₁.hom ≫ m) (InducedCategory.comp_hom x c₂)).trans ?_
+  have h₁ : c₁.hom = (Scheme.Modules.pullbackComp a' (σ' i)).hom.app (D.obj i).obj := hi
+  have h₂ : c₂.hom = (Scheme.Modules.pullbackComp b' (σ' j)).inv.app (D.obj j).obj := hj
+  have h₃ : x.hom = _ := hx
+  rw [h₁, h₂, h₃]
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_inv_app (CommSq.mk wa) (D.obj i).obj,
+    Scheme.Modules.pullbackCompIsoOfCommSq_hom_app (CommSq.mk wb) (D.obj j).obj]
+  -- The pseudofunctor's induced-category objects obscure the module composition types.
+  -- State reassociation in `W'.Modules` so the composition domains are explicit.
+  have reassoc {A B C E F G H K : W'.Modules} (a₁ : A ⟶ B) (a₂ : B ⟶ C) (a₃ : C ⟶ E)
+      (f : E ⟶ F) (b₁ : F ⟶ G) (b₂ : G ⟶ H) (b₃ : H ⟶ K) :
+      a₁ ≫ (a₂ ≫ a₃ ≫ f ≫ b₁ ≫ b₂) ≫ b₃ = (a₁ ≫ a₂ ≫ a₃) ≫ f ≫ (b₁ ≫ b₂ ≫ b₃) := by
+    simp only [Category.assoc]
+  exact reassoc _ _ _ _ _ _ _
+
+/-- The underlying module map of the descent comparison is the pullback square comparison. -/
+@[simp]
+lemma qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_hom_hom_hom
+    (M : qcohPseudofunctor.obj (.mk (op Z))) (i : ι) :
+    (((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (α := id) w).hom.app
+      M).hom i).hom = (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk (w i))).hom.app
+        M.obj := by
+  let square := (CommSq.mk (w i)).op.toLoc
+  rw [DescentData.toDescentDataCompPullFunctorIso_hom_app_hom]
+  let q := d' i ≫ σ
+  have h := qcohPseudofunctor.isoMapOfCommSq_eq square q.op.toLoc rfl
+  rw [h]
+  have h₁ := qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom (d i) (σ' i) q (w i) M
+  have h₂ := qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom σ (d' i) q rfl M
+  refine (congrArg₂ (· ≫ ·) h₁ h₂).trans ?_
+  refine Eq.trans ?_ (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app (CommSq.mk (w i)) M.obj).symm
+  simp only [Scheme.Modules.pullbackCongr_refl, Iso.refl_inv]
+  let a := (Scheme.Modules.pullbackComp (σ' i) (d i)).hom.app M.obj
+  let b := (Scheme.Modules.pullbackCongr (w i)).hom.app M.obj
+  let c := (Scheme.Modules.pullbackComp (d' i) σ).inv.app M.obj
+  -- Identify the endpoint of `mapComp'` with the corresponding pullback module.
+  change (a ≫ b) ≫ (𝟙 _ ≫ c) = a ≫ b ≫ c
+  rw [Category.id_comp, Category.assoc]
+
+/-- The inverse descent comparison acts by the inverse pullback square comparison. -/
+@[simp]
+lemma qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_inv_hom_hom
+    (M : qcohPseudofunctor.obj (.mk (op Z))) (i : ι) :
+    (((DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (α := id) w).inv.app
+      M).hom i).hom = (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk (w i))).inv.app
+        M.obj := by
+  let c := (DescentData.toDescentDataCompPullFunctorIso qcohPseudofunctor (α := id) w).app M
+  let e := (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk (w i))).app M.obj
+  have h : (c.inv.hom i).hom ≫ (c.hom.hom i).hom = 𝟙 _ := by
+    simpa only [Iso.symm_hom, Iso.symm_inv] using qcohDescentData_isoApp_hom_inv_id c.symm i
+  have hh : (c.hom.hom i).hom = e.hom :=
+    qcohPseudofunctor_toDescentDataCompPullFunctorIso_app_hom_hom_hom d d' σ σ' w M i
+  apply (cancel_mono e.hom).mp
+  exact (congrArg ((c.inv.hom i).hom ≫ ·) hh.symm).trans (h.trans e.inv_hom_id.symm)
+
+end SectionPullback
+
+end Descent
+
+end TauCeti.AlgebraicGeometry

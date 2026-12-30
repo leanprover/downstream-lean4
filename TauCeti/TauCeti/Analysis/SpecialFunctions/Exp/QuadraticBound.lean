@@ -1,0 +1,364 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecificLimits.Basic
+
+/-!
+# Quadratic upper bounds for the real exponential
+
+Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
+(`Real.quadratic_le_exp_of_nonneg`). This file supplies the matching upper bounds:
+
+* `Real.exp_le_one_add_add_sq_div_two_of_nonpos`: for `x ≤ 0`,
+  `exp x ≤ 1 + x + x ^ 2 / 2`;
+* `Real.exp_le_one_add_add_sq_div_of_le`: if `x ≤ c` with `0 ≤ c < 3`, then
+  `exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`;
+* `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: for every real `x`,
+  `exp x ≤ 1 + x + x ^ 2 / 2 * exp |x|`;
+* `Real.exp_mul_sub_le_one_add_add_mul_exp`: for `0 ≤ m ≤ B`, `0 ≤ u` and `B * |θ| ≤ 1 / 2`,
+  `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
+* `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
+  `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
+* `Real.monotoneOn_exp_sub_sub_one_div_sq`: monotonicity of `(exp x - x - 1) / x ^ 2` on `{0}ᶜ`.
+* `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
+  `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
+* `Real.hasSum_pow_add_div_factorial`, `Real.hasSum_pow_add_two_div_factorial`, and
+  `Real.hasSum_pow_add_three_div_factorial`: shifted exponential Taylor series starting at degree
+  `m` (and specializations to degrees `2` and `3`).
+* `Real.exp_sub_sub_one_le_sq_div_two_add_tsum`: for every real `u`,
+  `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
+* `TauCeti.ofReal_exp_mul_sub_sub_one_le_add_tsum`: pointwise `ENNReal.ofReal` series bound for
+  `exp (t * x) - t * x - 1` when `0 ≤ t`.
+
+The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
+moment-generating function by the second moment, while the two-sided remainder bound and the
+`(1 - u) ^ (-1 / 2)` bound play the corresponding roles for centred sub-exponential variables and
+Gaussian quadratic forms. For a nonnegative variable centred at its mean, the remainder bound takes
+the form `Real.exp_mul_sub_le_one_add_add_mul_exp`.
+
+In the other direction, the lower bound gives
+`Real.neg_mul_abs_sub_sq_div_le_mul_add_mul_exp_div`: for `V > 0`,
+`-S |t| - S ^ 2 / V ≤ t S + V exp (2 t) / 2`. This controls the part of a Liouville-type energy
+`∫ (K u + e^(2u) / 2) dV` carried by the mean `t` of `u`, with `S = ∫ K dV` and `V` the volume
+(`TauCeti.Manifold.exists_le_liouvilleEnergy_add`).
+
+## References
+
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
+  Independence*, Oxford University Press (2013), §§2.7–2.8.
+* R. Vershynin, *High-Dimensional Probability: An Introduction with Applications in Data Science*,
+  Cambridge University Press (2018), §§2.7, 6.2.
+-/
+
+public section
+
+open scoped Nat ENNReal
+
+namespace Real
+
+/-- The exponential series shifted by `m` sums to
+`exp x - ∑ i ∈ Finset.range m, x ^ i / (i ! : ℝ)`. -/
+theorem hasSum_pow_add_div_factorial (m : ℕ) (x : ℝ) :
+    HasSum (fun n : ℕ ↦ x ^ (n + m) / ((n + m)! : ℝ))
+      (exp x - ∑ i ∈ Finset.range m, x ^ i / (i ! : ℝ)) := by
+  have hexp : HasSum (fun n : ℕ ↦ x ^ n / (n ! : ℝ)) (exp x) := by
+    rw [exp_eq_exp_ℝ]
+    exact NormedSpace.expSeries_div_hasSum_exp x
+  exact (hasSum_nat_add_iff' m).2 hexp
+
+/-- The exponential series shifted by `2` sums to `exp x - 1 - x`. -/
+theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
+    HasSum (fun n : ℕ ↦ x ^ (n + 2) / ((n + 2)! : ℝ)) (exp x - 1 - x) := by
+  simpa [Finset.sum_range_succ, Nat.factorial_zero, Nat.factorial_one, sub_sub] using
+    hasSum_pow_add_div_factorial 2 x
+
+/-- For `x ≤ 0`, the exponential lies below its second-order Taylor polynomial at `0`. -/
+theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
+    exp x ≤ 1 + x + x ^ 2 / 2 := by
+  -- `p = 1 - x + x ^ 2 / 2 ≤ exp (-x)` and `p * (1 + x + x ^ 2 / 2) = 1 + x ^ 4 / 4 ≥ 1`.
+  have hp : 0 < 1 + -x + (-x) ^ 2 / 2 := by nlinarith
+  have hle := quadratic_le_exp_of_nonneg (neg_nonneg.2 hx)
+  have hmul : exp x * exp (-x) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  refine le_of_mul_le_mul_right ?_ hp
+  calc exp x * (1 + -x + (-x) ^ 2 / 2) ≤ exp x * exp (-x) :=
+        mul_le_mul_of_nonneg_left hle (exp_pos x).le
+    _ = 1 := hmul
+    _ ≤ (1 + x + x ^ 2 / 2) * (1 + -x + (-x) ^ 2 / 2) := by nlinarith [pow_two_nonneg (x ^ 2)]
+
+/-- For `0 ≤ x ≤ c < 3`, the remainder `exp x - 1 - x` is at most `x ^ 2 / (2 * (1 - c / 3))`. -/
+private theorem exp_le_one_add_add_sq_div_of_nonneg_of_le {x c : ℝ} (hx : 0 ≤ x) (hxc : x ≤ c)
+    (hc : c < 3) : exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
+  have hc0 : 0 ≤ c := hx.trans hxc
+  have hs2 := hasSum_pow_add_two_div_factorial x
+  have hg : HasSum (fun n : ℕ ↦ x ^ 2 / 2 * (c / 3) ^ n) (x ^ 2 / 2 * (1 - c / 3)⁻¹) :=
+    (hasSum_geometric_of_lt_one (by positivity) (by linarith)).mul_left _
+  have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (c / 3) ^ n := by
+    have hfac : (2 * 3 ^ n : ℝ) ≤ (n + 2)! := by
+      rw [add_comm n 2]
+      exact_mod_cast Nat.factorial_mul_pow_le_factorial (m := 2) (n := n)
+    have hxn : x ^ n ≤ c ^ n := pow_le_pow_left₀ hx hxc n
+    rw [div_le_iff₀ (by positivity), div_pow, pow_add]
+    calc x ^ n * x ^ 2 ≤ c ^ n * x ^ 2 := mul_le_mul_of_nonneg_right hxn (by positivity)
+      _ = x ^ 2 / 2 * (c ^ n / 3 ^ n) * (2 * 3 ^ n) := by field_simp
+      _ ≤ x ^ 2 / 2 * (c ^ n / 3 ^ n) * (n + 2)! := by gcongr
+  have := hasSum_le hterm hs2 hg
+  rw [mul_comm 2, ← div_div, div_eq_mul_inv _ (1 - c / 3)]
+  linarith
+
+/-- **Bernstein's exponential bound.** If `x ≤ c` with `0 ≤ c < 3`, then
+`exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`. Only an upper bound on `x` is needed: negative `x`
+are covered by `Real.exp_le_one_add_add_sq_div_two_of_nonpos`. -/
+theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc0 : 0 ≤ c) (hc3 : c < 3) :
+    exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
+  rcases le_total x 0 with hx | hx
+  · refine (exp_le_one_add_add_sq_div_two_of_nonpos hx).trans ?_
+    gcongr
+    · nlinarith
+    · linarith
+  · exact exp_le_one_add_add_sq_div_of_nonneg_of_le hx hxc hc3
+
+/-- **Scaled Bernstein bound.** For `x ≤ b`, `0 ≤ b`, `0 ≤ t` and `t * b < 3`, the
+exponential `exp (t * x)` is bounded by a quadratic in `x`. -/
+theorem exp_mul_le_one_add_mul_add_mul_sq_of_le {x b t : ℝ} (hxb : x ≤ b) (hb : 0 ≤ b)
+    (ht : 0 ≤ t) (htb : t * b < 3) :
+    exp (t * x) ≤ 1 + t * x + t ^ 2 / (2 * (1 - t * b / 3)) * x ^ 2 := by
+  have := exp_le_one_add_add_sq_div_of_le (mul_le_mul_of_nonneg_left hxb ht)
+    (mul_nonneg ht hb) htb
+  convert this using 2
+  ring
+
+/-- Real numbers `S`, `t` and `V > 0` satisfy `t S + V exp (2 t) / 2 ≥ -S |t| - S ^ 2 / V`. For
+`t ≥ 0` this follows from `exp (2 t) ≥ 1 + 2 t + 2 t ^ 2` and `(V t + S) ^ 2 ≥ 0`. -/
+theorem neg_mul_abs_sub_sq_div_le_mul_add_mul_exp_div {S V t : ℝ} (hV : 0 < V) :
+    -S * |t| - S ^ 2 / V ≤ t * S + V * exp (2 * t) / 2 := by
+  have hq : 0 ≤ S ^ 2 / V := by positivity
+  have hVq : V * (S ^ 2 / V) = S ^ 2 := mul_div_cancel₀ _ hV.ne'
+  rcases le_total t 0 with ht | ht
+  · rw [abs_of_nonpos ht]
+    nlinarith [exp_pos (2 * t)]
+  · rw [abs_of_nonneg ht]
+    have hexp := quadratic_le_exp_of_nonneg (by positivity : 0 ≤ 2 * t)
+    -- `V t² + 2 t S + S² / V = (V t + S)² / V ≥ 0`.
+    have hsq : 0 ≤ V * (V * t ^ 2 + 2 * t * S + S ^ 2 / V) := by
+      nlinarith [sq_nonneg (V * t + S)]
+    have := (mul_nonneg_iff_of_pos_left hV).1 hsq
+    nlinarith [mul_le_mul_of_nonneg_left hexp hV.le]
+
+/-- For every real `x`, the second-order Taylor remainder `exp x - 1 - x` is bounded above by
+`x ^ 2 / 2 * exp |x|`. -/
+theorem exp_le_one_add_add_sq_div_two_mul_exp_abs (x : ℝ) :
+    exp x ≤ 1 + x + x ^ 2 / 2 * exp |x| := by
+  rcases le_total x 0 with hx | hx
+  · refine (exp_le_one_add_add_sq_div_two_of_nonpos hx).trans ?_
+    nlinarith [sq_nonneg x, one_le_exp (abs_nonneg x)]
+  · rw [abs_of_nonneg hx]
+    have hs : HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) :=
+      exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x
+    have hs2 := hasSum_pow_add_two_div_factorial x
+    have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (x ^ n / n !) := by
+      have hnat : 2 * n ! ≤ (n + 2) * ((n + 1) * n !) := by
+        rw [← mul_assoc]; exact Nat.mul_le_mul_right _ (by lia)
+      have hfac : (2 * n ! : ℝ) ≤ (n + 2)! := by exact_mod_cast hnat
+      rw [div_le_iff₀ (by positivity), pow_add]
+      calc x ^ n * x ^ 2 = x ^ 2 / 2 * (x ^ n / n !) * (2 * n !) := by field_simp
+        _ ≤ x ^ 2 / 2 * (x ^ n / n !) * (n + 2)! := by gcongr
+    linarith [hasSum_le hterm hs2 (hs.mul_left (x ^ 2 / 2))]
+
+/-- For `0 ≤ m ≤ B`, `0 ≤ u` and `B * |θ| ≤ 1 / 2`, the exponential of `θ * (B * u - m)` is at
+most its linear part plus `12 * B ^ 2 * θ ^ 2 * exp u`. With `u = Y / B` for a nonnegative variable
+`Y` of mean `m`, this bounds the exponential moment of `Y - m` by the exponential moment of `Y / B`.
+-/
+theorem exp_mul_sub_le_one_add_add_mul_exp {B m θ u : ℝ} (hm0 : 0 ≤ m) (hmB : m ≤ B)
+    (hθ : B * |θ| ≤ 1 / 2) (hu0 : 0 ≤ u) :
+    exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u := by
+  have hB : 0 ≤ B := hm0.trans hmB
+  have hexp_half_le : exp (1 / 2 : ℝ) ≤ 3 := by
+    have h := mul_le_mul_of_nonneg_right
+      (exp_neg (1 / 2 : ℝ) ▸ add_one_le_exp (-(1 / 2 : ℝ))) (exp_pos (1 / 2 : ℝ)).le
+    rw [inv_mul_cancel₀ (exp_pos _).ne'] at h; linarith
+  set z := B * u - m
+  have hBu : 0 ≤ B * u := mul_nonneg hB hu0
+  have hZ_abs : |z| ≤ B * (u + 1) := abs_le.2 ⟨by linarith, by linarith⟩
+  have hθZ : |θ * z| ≤ u / 2 + 1 / 2 := (abs_mul θ z) ▸
+    (mul_le_mul_of_nonneg_left hZ_abs (abs_nonneg θ)).trans
+      (by linarith [mul_le_mul_of_nonneg_right hθ (by positivity : 0 ≤ u + 1)])
+  have hu_quad : (u + 1) ^ 2 ≤ 8 * exp (u / 2) := by
+    have hpoly : (u + 1) ^ 2 ≤ 8 * (1 + u / 2 + (u / 2) ^ 2 / 2) := by nlinarith
+    linarith [hpoly, Real.quadratic_le_exp_of_nonneg (by positivity : 0 ≤ u / 2)]
+  have hu_exp : (u + 1) ^ 2 * exp (u / 2 + 1 / 2) ≤ 24 * exp u := by
+    have hmul := mul_le_mul hu_quad (mul_le_mul_of_nonneg_left hexp_half_le (exp_pos (u / 2)).le)
+      (by positivity) (by positivity)
+    have hexp_sq : exp (u / 2) * exp (u / 2) = exp u := by rw [← exp_add]; ring_nf
+    rw [exp_add]; linarith [hexp_sq]
+  have h1 : (θ * z) ^ 2 / 2 * exp |θ * z| ≤
+      (B ^ 2 * θ ^ 2 / 2) * ((u + 1) ^ 2 * exp (u / 2 + 1 / 2)) := by
+    have hZ_sq : (θ * z) ^ 2 ≤ B ^ 2 * θ ^ 2 * (u + 1) ^ 2 := by
+      have habs_sq : (θ * z) ^ 2 = θ ^ 2 * |z| ^ 2 := by rw [sq_abs]; ring
+      rw [habs_sq]; nlinarith [pow_le_pow_left₀ (abs_nonneg _) hZ_abs 2, sq_nonneg θ]
+    have hreassoc : (B ^ 2 * θ ^ 2 / 2) * ((u + 1) ^ 2 * exp (u / 2 + 1 / 2)) =
+        (B ^ 2 * θ ^ 2 * (u + 1) ^ 2 / 2) * exp (u / 2 + 1 / 2) := by ring
+    rw [hreassoc]
+    exact mul_le_mul (by linarith) (exp_le_exp.2 hθZ) (exp_pos _).le (by positivity)
+  exact (Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (θ * z)).trans
+    (by linarith [mul_le_mul_of_nonneg_left hu_exp (by positivity : 0 ≤ B ^ 2 * θ ^ 2 / 2)])
+
+/-- For `0 ≤ u ≤ 1 / 2`, the Gaussian quadratic-form factor `(1 - u) ^ (-1 / 2)` is bounded above
+by `exp u`. -/
+theorem one_sub_rpow_neg_half_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2) :
+    (1 - u) ^ (-1 / 2 : ℝ) ≤ exp u := by
+  have hu1 : 0 < 1 - u := by linarith
+  have hexp : exp (-(2 * u)) ≤ 1 - u :=
+    (exp_le_one_add_add_sq_div_two_of_nonpos (by linarith)).trans (by nlinarith)
+  rw [← rpow_le_rpow_iff (rpow_nonneg hu1.le _) (exp_pos u).le (by norm_num : (0 : ℝ) < 2),
+    ← rpow_mul hu1.le, (by norm_num : (-1 / 2 : ℝ) * 2 = -1), rpow_neg_one, ← exp_mul,
+    mul_comm u 2, ← neg_neg (2 * u), exp_neg]
+  exact inv_anti₀ (exp_pos _) hexp
+
+private theorem sub_two_mul_exp_add_add_two_nonpos {x : ℝ} (hx : x ≤ 0) :
+    (x - 2) * exp x + x + 2 ≤ 0 := by
+  let h : ℝ → ℝ := fun y ↦ (y - 2) * exp y + y + 2
+  let h' : ℝ → ℝ := fun y ↦ (y - 1) * exp y + 1
+  have hh' (y : ℝ) : HasDerivAt h' (y * exp y) y := by
+    have ha : HasDerivAt (fun z : ℝ ↦ (z - 1) * exp z) (1 * exp y + (y - 1) * exp y) y :=
+      ((hasDerivAt_id y).sub_const 1).mul (hasDerivAt_exp y)
+    convert ha.add_const 1 using 1
+    ring
+  have hh'_anti : AntitoneOn h' (Set.Iic 0) :=
+    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Iic 0)
+      (fun y _ ↦ (hh' y).continuousAt.continuousWithinAt)
+      (fun y _ ↦ (hh' y).hasDerivWithinAt)
+      (fun y hy ↦ mul_nonpos_of_nonpos_of_nonneg (interior_subset hy) (exp_pos y).le)
+  have hh (y : ℝ) : HasDerivAt h (h' y) y := by
+    have ha : HasDerivAt (fun z : ℝ ↦ (z - 2) * exp z) (1 * exp y + (y - 2) * exp y) y :=
+      ((hasDerivAt_id y).sub_const 2).mul (hasDerivAt_exp y)
+    convert (ha.add (hasDerivAt_id y)).add_const 2 using 1
+    · ext z; dsimp [h]
+    · dsimp [h']; ring
+  have hh_mono : MonotoneOn h (Set.Iic 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic 0)
+      (fun y _ ↦ (hh y).continuousAt.continuousWithinAt)
+      (fun y _ ↦ (hh y).hasDerivWithinAt) (fun y hy ↦ ?_)
+    have hy0 : y ≤ 0 := interior_subset hy
+    have h0 : h' 0 = 0 := by simp [h']
+    have hle : h' 0 ≤ h' y := hh'_anti hy0 (by simp : (0 : ℝ) ∈ Set.Iic 0) hy0
+    linarith [h0, hle]
+  simpa [h] using hh_mono hx (by simp : (0 : ℝ) ∈ Set.Iic 0) hx
+
+/-- On `{0}ᶜ`, the ratio `(exp x - x - 1) / x ^ 2` is monotone. -/
+theorem monotoneOn_exp_sub_sub_one_div_sq :
+    MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) {0}ᶜ := by
+  have hIio : MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) (Set.Iio 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iio 0)
+      (f' := fun x ↦ ((x - 2) * exp x + x + 2) / x ^ 3) ?_ ?_ ?_
+    · intro x hx
+      exact (((continuous_exp.continuousAt.sub continuousAt_id).sub continuousAt_const).div
+        (continuous_pow 2).continuousAt (pow_ne_zero 2 (Set.mem_Iio.1 hx).ne)).continuousWithinAt
+    · intro x hx
+      have hx0 : x < 0 := interior_subset hx
+      have hnum : HasDerivAt (fun y : ℝ ↦ exp y - y - 1) (exp x - 1) x :=
+        ((hasDerivAt_exp x).sub (hasDerivAt_id x)).sub_const 1
+      have hden : HasDerivAt (fun y : ℝ ↦ y ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
+      convert (hnum.div hden (pow_ne_zero 2 hx0.ne)).hasDerivWithinAt using 1
+      field_simp
+      ring
+    · intro x hx
+      have hx0 : x < 0 := interior_subset hx
+      exact div_nonneg_of_nonpos (sub_two_mul_exp_add_add_two_nonpos hx0.le)
+        ((by decide : Odd 3).pow_neg hx0).le
+  intro x hx y hy hxy
+  rcases lt_or_gt_of_ne hx with hxneg | hxpos <;> rcases lt_or_gt_of_ne hy with hyneg | hypos
+  · exact hIio hxneg hyneg hxy
+  · have h1 : (exp x - x - 1) / x ^ 2 ≤ 1 / 2 := by
+      rw [div_le_div_iff₀ (sq_pos_of_ne_zero hx) two_pos]
+      linarith [exp_le_one_add_add_sq_div_two_of_nonpos hxneg.le]
+    have h2 : 1 / 2 ≤ (exp y - y - 1) / y ^ 2 := by
+      rw [div_le_div_iff₀ two_pos (sq_pos_of_ne_zero hy)]
+      linarith [quadratic_le_exp_of_nonneg hypos.le]
+    exact h1.trans h2
+  · linarith
+  · have hdiv (z : ℝ) (hz : z ≠ 0) :
+        HasSum (fun n : ℕ ↦ z ^ n / (n + 2)!) ((exp z - z - 1) / z ^ 2) := by
+      convert (hasSum_pow_add_two_div_factorial z).mul_left (z ^ 2)⁻¹ using 1
+      · ext n; rw [pow_add]; field_simp
+      · ring
+    exact hasSum_le (fun n ↦ div_le_div_of_nonneg_right (pow_le_pow_left₀ hxpos.le hxy n)
+      (by positivity)) (hdiv x hx) (hdiv y hy)
+
+/-- Scalar exponential comparison for Bennett's inequality: for all `x ≤ b` with `b ≠ 0`,
+`exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`. -/
+theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0) :
+    exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have := mul_le_mul_of_nonneg_right (monotoneOn_exp_sub_sub_one_div_sq hx hb hxb) (sq_nonneg x)
+  rw [div_mul_cancel₀ _ (pow_ne_zero 2 hx)] at this
+  exact this.trans_eq (by ring)
+
+/-- The exponential series shifted by `3` sums to `exp x - 1 - x - x ^ 2 / 2`. -/
+theorem hasSum_pow_add_three_div_factorial (x : ℝ) :
+    HasSum (fun k : ℕ ↦ x ^ (k + 3) / ((k + 3)! : ℝ)) (exp x - 1 - x - x ^ 2 / 2) := by
+  simpa [Finset.sum_range_succ, Nat.factorial_zero, Nat.factorial_one, Nat.factorial_two,
+    sub_sub] using hasSum_pow_add_div_factorial 3 x
+
+/-- For every real `u`, `exp u - u - 1` is bounded above by `u ^ 2 / 2` plus the positive-part
+exponential tail series starting at degree `3`. -/
+theorem exp_sub_sub_one_le_sq_div_two_add_tsum (u : ℝ) :
+    exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / ((k + 3)! : ℝ) := by
+  rw [(hasSum_pow_add_three_div_factorial (max u 0)).tsum_eq]
+  rcases le_or_gt u 0 with hu | hu
+  · rw [max_eq_right hu]
+    have h0 : exp 0 - 1 - 0 - (0 : ℝ) ^ 2 / 2 = 0 := by norm_num
+    rw [h0]
+    linarith [exp_le_one_add_add_sq_div_two_of_nonpos hu]
+  · simp only [max_eq_left hu.le]
+    linarith
+
+end Real
+
+namespace TauCeti
+
+open Real
+
+/-- Pointwise `ENNReal.ofReal` series bound for `exp (t * x) - t * x - 1` when `0 ≤ t`. -/
+theorem ofReal_exp_mul_sub_sub_one_le_add_tsum {x t : ℝ} (ht : 0 ≤ t) :
+    ENNReal.ofReal (exp (t * x) - t * x - 1) ≤
+      ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (x ^ 2) +
+        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+          ENNReal.ofReal (max x 0 ^ (k + 3)) := by
+  rcases ht.eq_or_lt with rfl | htpos
+  · simp
+  have hmax : max (t * x) 0 = t * max x 0 := by
+    simpa [zero_mul] using (mul_max_of_nonneg x 0 htpos.le).symm
+  have hs' : Summable (fun k : ℕ ↦ (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3)) := by
+    refine (hasSum_pow_add_three_div_factorial (max (t * x) 0)).summable.congr fun k ↦ ?_
+    rw [hmax, mul_pow]
+    ring
+  have h1 : exp (t * x) - t * x - 1 ≤
+      (t ^ 2 / 2) * x ^ 2 + ∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3) := by
+    refine (exp_sub_sub_one_le_sq_div_two_add_tsum (t * x)).trans_eq ?_
+    congr 1
+    · ring
+    · refine tsum_congr fun k ↦ ?_
+      rw [hmax, mul_pow]
+      ring
+  have htsum :
+      ENNReal.ofReal (∑' k : ℕ, (t ^ (k + 3) / ((k + 3)! : ℝ)) * max x 0 ^ (k + 3)) =
+        ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
+          ENNReal.ofReal (max x 0 ^ (k + 3)) := by
+    rw [ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity) hs']
+    exact tsum_congr fun k ↦ ENNReal.ofReal_mul (by positivity)
+  refine (ENNReal.ofReal_le_ofReal h1).trans_eq ?_
+  rw [ENNReal.ofReal_add (by positivity) (tsum_nonneg fun k ↦ by positivity),
+    ENNReal.ofReal_mul (by positivity), htsum]
+
+end TauCeti

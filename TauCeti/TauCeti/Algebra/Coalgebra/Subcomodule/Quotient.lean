@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+
+/-!
+# Quotients by subcomodules
+
+This file equips the quotient of a right comodule by a subcomodule with the induced
+right-comodule structure. The quotient coaction is the unique linear map whose composite
+with the quotient map is `(N.mkQ ⊗ id) ∘ ρ`.
+
+## Main declarations
+
+* `TauCeti.Subcomodule.quotientCoact`: the descended coaction on `M ⧸ N`.
+* `TauCeti.Subcomodule.instComoduleQuotient`: the induced comodule structure.
+* `TauCeti.Subcomodule.mkQ`: the quotient map as a comodule morphism.
+* `TauCeti.Subcomodule.liftQ`: the comodule morphism induced from a morphism killing `N`.
+* `TauCeti.Subcomodule.comapMkQOrderIso`: the correspondence between the subcomodules of `M ⧸ N`
+  and the subcomodules of `M` containing `N`, for a flat coalgebra.
+* `TauCeti.Subcomodule.isSimpleOrder_quotient_iff_isCoatom`: `M ⧸ N` is simple exactly when `N` is
+  a maximal proper subcomodule.
+
+## References
+
+This is the standard quotient comodule construction; see Sweedler, *Hopf Algebras*,
+Chapter 2. The formalization uses Mathlib's quotient-module API and tensor-product
+functoriality.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u v w
+
+variable {R : Type u} {C : Type v} {M : Type w}
+variable [CommRing R]
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable [AddCommGroup M] [Module R M] [Comodule R C M]
+
+namespace Subcomodule
+
+variable (N : Subcomodule R C M)
+
+private theorem le_ker_tensorProduct_mkQ_comp_coact :
+    N.toSubmodule ≤
+      LinearMap.ker
+        ((TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)).comp
+          (Comodule.coact (R := R) (C := C) (M := M))) := by
+  intro m hm
+  rw [LinearMap.mem_ker, LinearMap.comp_apply]
+  rcases N.coact_mem hm with ⟨t, ht⟩
+  rw [← ht]
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R (M := C)
+  -- The goal is written with `TensorProduct.map`, while Mathlib's quotient-tensor exactness
+  -- lemma is stated for `rTensor`; this is only the wrapper conversion between those forms.
+  change LinearMap.rTensor C N.carrier.mkQ
+    (LinearMap.rTensor C N.carrier.subtype t) = 0
+  rw [← LinearMap.mem_ker, rTensor_mkQ]
+  exact
+    (LinearMap.mem_range_self (LinearMap.rTensor C N.carrier.subtype) t)
+
+/-- The coaction induced on the quotient by a subcomodule. -/
+def quotientCoact : M ⧸ N.toSubmodule →ₗ[R] (M ⧸ N.toSubmodule) ⊗[R] C :=
+  N.toSubmodule.liftQ
+    ((TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)).comp
+      (Comodule.coact (R := R) (C := C) (M := M)))
+    (le_ker_tensorProduct_mkQ_comp_coact N)
+
+/-- The quotient coaction applied to a quotient class. -/
+@[simp]
+theorem quotientCoact_mk (m : M) :
+    N.quotientCoact (Submodule.Quotient.mk m) =
+      TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)
+        (Comodule.coact (R := R) (C := C) (M := M) m) :=
+  Submodule.liftQ_apply _ _ _
+
+/-- The descended quotient coaction is characterized after precomposition with the quotient map. -/
+theorem quotientCoact_comp_mkQ :
+    N.quotientCoact.comp N.toSubmodule.mkQ =
+      (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)).comp
+        (Comodule.coact (R := R) (C := C) (M := M)) := by
+  ext m
+  exact N.quotientCoact_mk m
+
+/-- The quotient of a right comodule by a subcomodule inherits a right-comodule structure. -/
+instance instComoduleQuotient : Comodule R C (M ⧸ N.toSubmodule) :=
+  Comodule.ofSurjective N.toSubmodule.mkQ N.toSubmodule.mkQ_surjective N.quotientCoact
+    N.quotientCoact_comp_mkQ.symm
+
+/-- The coaction on the quotient comodule is `Subcomodule.quotientCoact`. -/
+@[simp]
+theorem quotient_coact :
+    Comodule.coact (R := R) (C := C) (M := M ⧸ N.toSubmodule) = N.quotientCoact :=
+  rfl
+
+/-- The quotient map by a subcomodule as a comodule morphism. -/
+@[expose] def mkQ : Comodule.Hom R C M (M ⧸ N.toSubmodule) where
+  toLinearMap := N.toSubmodule.mkQ
+  map_coact := by
+    ext m
+    simp
+
+/-- The underlying linear map of the quotient comodule morphism is the quotient map. -/
+@[simp]
+theorem mkQ_toLinearMap : N.mkQ.toLinearMap = N.toSubmodule.mkQ :=
+  rfl
+
+/-- The quotient comodule morphism sends a vector to its quotient class. -/
+@[simp]
+theorem mkQ_apply (m : M) : N.mkQ m = Submodule.Quotient.mk m :=
+  rfl
+
+/-- The quotient comodule morphism sends exactly the subcomodule to zero. -/
+theorem mkQ_eq_zero_iff (m : M) : N.mkQ m = 0 ↔ m ∈ N := by
+  rw [mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  exact Subcomodule.mem_toSubmodule
+
+/-- The quotient comodule morphism is surjective. -/
+theorem mkQ_surjective : Function.Surjective N.mkQ := by
+  intro q
+  obtain ⟨m, hm⟩ := N.toSubmodule.mkQ_surjective q
+  exact ⟨m, by rw [N.mkQ_apply]; exact hm⟩
+
+variable {P : Type*} [AddCommMonoid P] [Module R P] [Comodule R C P]
+
+/-- A comodule morphism out of `M` that vanishes on `N` descends to the quotient by `N`. -/
+def liftQ (f : Comodule.Hom R C M P) (hf : N.toSubmodule ≤ LinearMap.ker f.toLinearMap) :
+    Comodule.Hom R C (M ⧸ N.toSubmodule) P :=
+  -- `Submodule.liftQ` and the tensor rewrites need an additive group on the codomain, which we
+  -- derive from its `R`-module structure while the exported API stays at the monoid level.
+  letI : AddCommGroup P := Module.addCommMonoidToAddCommGroup R (M := P)
+  { toLinearMap := N.toSubmodule.liftQ f.toLinearMap hf
+    map_coact := by
+      apply Submodule.linearMap_qext
+      ext m
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, quotient_coact]
+      rw [Submodule.mkQ_apply]
+      rw [quotientCoact_mk]
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      rw [Submodule.mkQ_apply]
+      rw [Submodule.liftQ_apply]
+      calc
+        TensorProduct.map (N.toSubmodule.liftQ f.toLinearMap hf)
+            (LinearMap.id : C →ₗ[R] C)
+            (TensorProduct.map N.toSubmodule.mkQ (LinearMap.id : C →ₗ[R] C)
+              (Comodule.coact (R := R) (C := C) (M := M) m)) =
+          TensorProduct.map f.toLinearMap (LinearMap.id : C →ₗ[R] C)
+            (Comodule.coact (R := R) (C := C) (M := M) m) := by
+            simp [TensorProduct.map_map]
+        _ = Comodule.coact (R := R) (C := C) (M := P) (f m) := by
+            exact Comodule.Hom.map_coact_apply f m }
+
+/-- The descended quotient morphism applied to a quotient class. -/
+@[simp]
+theorem liftQ_apply (f : Comodule.Hom R C M P)
+    (hf : N.toSubmodule ≤ LinearMap.ker f.toLinearMap) (m : M) :
+    N.liftQ f hf (Submodule.Quotient.mk m) = f m :=
+  letI : AddCommGroup P := Module.addCommMonoidToAddCommGroup R (M := P)
+  Submodule.liftQ_apply _ _ _
+
+/-- The underlying linear map of the descended quotient morphism is the quotient-module lift. -/
+@[simp]
+theorem liftQ_toLinearMap (f : Comodule.Hom R C M P)
+    (hf : N.toSubmodule ≤ LinearMap.ker f.toLinearMap) : (N.liftQ f hf).toLinearMap =
+      letI : AddCommGroup P := Module.addCommMonoidToAddCommGroup R (M := P)
+      N.toSubmodule.liftQ f.toLinearMap hf := by
+  let : AddCommGroup P := Module.addCommMonoidToAddCommGroup R (M := P)
+  apply Submodule.linearMap_qext
+  ext m
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply]
+  -- The left side is the bundled comodule morphism's coercion, while the right side is the
+  -- quotient-module lift used as its underlying linear map; extensionality has reduced the goal
+  -- to this definitional conversion on quotient representatives.
+  change (N.liftQ f hf) (Submodule.Quotient.mk m) =
+    (N.toSubmodule.liftQ f.toLinearMap hf) (Submodule.Quotient.mk m)
+  rw [liftQ_apply, Submodule.liftQ_apply]
+  rfl
+
+/-- Precomposing the descended quotient morphism with the quotient map recovers the original
+morphism. -/
+@[simp]
+theorem liftQ_mkQ (f : Comodule.Hom R C M P) (hf : N.toSubmodule ≤ LinearMap.ker f.toLinearMap) :
+    (N.liftQ f hf).comp N.mkQ = f := by
+  ext m
+  simp
+
+/-- Two morphisms out of a quotient are equal if they agree after precomposition with the
+quotient map. -/
+theorem hom_ext {f g : Comodule.Hom R C (M ⧸ N.toSubmodule) P}
+    (h : f.comp N.mkQ = g.comp N.mkQ) : f = g := by
+  ext q
+  rcases N.mkQ_surjective q with ⟨m, rfl⟩
+  exact congr_fun (congrArg DFunLike.coe h) m
+
+/-- Uniqueness of the morphism descended to a quotient. -/
+theorem liftQ_unique (f : Comodule.Hom R C M P) (hf : N.toSubmodule ≤ LinearMap.ker f.toLinearMap)
+    (g : Comodule.Hom R C (M ⧸ N.toSubmodule) P) (hg : g.comp N.mkQ = f) :
+    g = N.liftQ f hf := by
+  apply N.hom_ext
+  rw [hg, liftQ_mkQ]
+
+variable [Module.Flat R C]
+
+/-- The kernel of the quotient comodule morphism is the subcomodule being quotiented. -/
+@[simp]
+theorem ker_mkQ : Comodule.Hom.ker (R := R) (C := C) N.mkQ = N := by
+  ext m
+  rw [Comodule.Hom.mem_ker, mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  exact Subcomodule.mem_toSubmodule
+
+/-- A subcomodule containing `N` is the inverse image of its image in the quotient by `N`. -/
+theorem comap_map_mkQ_of_le {Q : Subcomodule R C M} (h : N ≤ Q) :
+    (Q.map N.mkQ).comap N.mkQ = Q := by
+  refine le_antisymm (fun m hm ↦ ?_) (le_comap_map Q N.mkQ)
+  obtain ⟨q, hq, hqm⟩ := mem_map.mp (mem_comap.mp hm)
+  have hsub : m - q ∈ Q := h ((N.mkQ_eq_zero_iff (m - q)).mp (by rw [map_sub, hqm, sub_self]))
+  simpa using add_mem hsub hq
+
+/-- **The correspondence theorem for subcomodules.** The subcomodules of the quotient `M ⧸ N` are
+in order-preserving bijection with the subcomodules of `M` containing `N`, by inverse image along
+the quotient map. This is the analogue for comodules of Mathlib's `Submodule.comapMkQRelIso`. -/
+def comapMkQOrderIso : Subcomodule R C (M ⧸ N.toSubmodule) ≃o Set.Ici N where
+  toFun P := ⟨P.comap N.mkQ, fun m hm ↦ mem_comap.mpr <| by
+    rw [(N.mkQ_eq_zero_iff m).mpr hm]
+    exact zero_mem P⟩
+  invFun Q := (Q : Subcomodule R C M).map N.mkQ
+  left_inv P := map_comap_eq_of_surjective N.mkQ_surjective P
+  right_inv Q := Subtype.ext (N.comap_map_mkQ_of_le Q.property)
+  map_rel_iff' {P Q} := by
+    refine ⟨fun h ↦ ?_, fun h ↦ comap_mono N.mkQ h⟩
+    rw [← map_comap_eq_of_surjective N.mkQ_surjective P,
+      ← map_comap_eq_of_surjective N.mkQ_surjective Q]
+    exact map_mono N.mkQ h
+
+/-- The subcomodule of `M` corresponding to a subcomodule of `M ⧸ N` is its inverse image. -/
+@[simp]
+theorem coe_comapMkQOrderIso_apply (P : Subcomodule R C (M ⧸ N.toSubmodule)) :
+    (N.comapMkQOrderIso P : Subcomodule R C M) = P.comap N.mkQ :=
+  (rfl)
+
+/-- The subcomodule of `M ⧸ N` corresponding to a subcomodule of `M` containing `N` is its
+image. -/
+@[simp]
+theorem comapMkQOrderIso_symm_apply (Q : Set.Ici N) :
+    N.comapMkQOrderIso.symm Q = (Q : Subcomodule R C M).map N.mkQ :=
+  (rfl)
+
+/-- The quotient of a comodule by a subcomodule `N` is simple exactly when `N` is a maximal proper
+subcomodule. This is the analogue for comodules of Mathlib's `isSimpleModule_iff_isCoatom`. -/
+theorem isSimpleOrder_quotient_iff_isCoatom :
+    IsSimpleOrder (Subcomodule R C (M ⧸ N.toSubmodule)) ↔ IsCoatom N :=
+  N.comapMkQOrderIso.isSimpleOrder_iff.trans Set.isSimpleOrder_Ici_iff_isCoatom
+
+end Subcomodule
+
+end TauCeti

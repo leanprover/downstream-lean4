@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Process.Adapted
+public import Mathlib.Probability.Process.Stopping
+
+/-!
+# Sampling a filtration
+
+`MeasureTheory.Filtration.comp` composes a filtration with a monotone time map, preserving
+sigma-finiteness relative to the filtration. Sampling processes along the same map preserves
+adaptedness and strong adaptedness (`MeasureTheory.Adapted.comp` and
+`MeasureTheory.StronglyAdapted.comp`).
+
+This restricts filtrations and processes to deterministic grids or shifted indices, allowing
+discrete-time martingale results to be applied to the sampled processes. Conversely, a stopping
+time of the sampled filtration, read through the time map, is a stopping time of the original
+filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled process at it gives the
+original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
+Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
+A filtration `F` indexed by `ℕ` read along `Int.toNat` is the filtration `F.compToNat` indexed
+by `ℤ` (`MeasureTheory.Filtration.compToNat`); reading it back along the inclusion `ℕ → ℤ` recovers
+`F` (`MeasureTheory.Filtration.compToNat_comp_natCast`) and its tail σ-algebra is `F 0`
+(`MeasureTheory.Filtration.iInf_toNat`).
+Sampling along a time map tending to infinity keeps the supremum of the filtration
+(`MeasureTheory.Filtration.iSup_comp_of_tendsto_atTop`). When the trim is sigma-finite at one
+time, sampling at or after that time gives a sigma-finite filtration
+(`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`). Scaling the measure by a finite
+constant also preserves sigma-finiteness relative to a filtration.
+-/
+
+public section
+
+namespace MeasureTheory.Filtration
+
+variable {Ω ι κ : Type*} {m : MeasurableSpace Ω} [Preorder ι] [Preorder κ]
+
+/-- Sample a filtration along a monotone time map. -/
+def comp (ℱ : Filtration ι m) {τ : κ → ι} (hτ : Monotone τ) : Filtration κ m where
+  seq n := ℱ (τ n)
+  mono' _ _ h := ℱ.mono (hτ h)
+  le' n := ℱ.le (τ n)
+
+/-- The sampled filtration at an index is the original filtration at its sampling time. -/
+@[simp]
+theorem comp_apply (ℱ : Filtration ι m) {τ : κ → ι} (hτ : Monotone τ) (n : κ) :
+    ℱ.comp hτ n = ℱ (τ n) := (rfl)
+
+/-- Sampling preserves sigma-finiteness relative to a filtration. -/
+instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ]
+    {τ : κ → ι} (hτ : Monotone τ) : SigmaFiniteFiltration μ (ℱ.comp hτ) where
+  SigmaFinite n := by
+    -- The trim depends on the inclusion proof; unfold sampling here rather than rewriting it.
+    change SigmaFinite (μ.trim (ℱ.le (τ n)))
+    infer_instance
+
+/-- Scaling the measure by a finite constant preserves sigma-finiteness relative to a
+filtration. -/
+instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ] (c : NNReal) :
+    SigmaFiniteFiltration (c • μ) ℱ where
+  SigmaFinite i := by
+    rw [trim_smul]
+    infer_instance
+
+/-- If the trim at time `n` is sigma-finite, sampling at times at least `n` gives a sigma-finite
+filtration. -/
+theorem sigmaFiniteFiltration_comp_of_le {μ : Measure Ω} {ℱ : Filtration ι m}
+    {g : κ → ι} (hg : Monotone g) {n : ι} (hn : ∀ i, n ≤ g i)
+    [SigmaFinite (μ.trim (ℱ.le n))] : SigmaFiniteFiltration μ (ℱ.comp hg) where
+  SigmaFinite i := by
+    have hni : ℱ n ≤ ℱ.comp hg i := by
+      simpa only [comp_apply] using ℱ.mono (hn i)
+    exact sigmaFiniteTrim_mono ((ℱ.comp hg).le i) hni
+
+/-- Sampling a filtration along a monotone time map that tends to infinity keeps its
+supremum. -/
+theorem iSup_comp_of_tendsto_atTop [(Filter.atTop : Filter κ).NeBot] (ℱ : Filtration ι m)
+    {τ : κ → ι} (hτ : Monotone τ) (hτ_top : Filter.Tendsto τ Filter.atTop Filter.atTop) :
+    ⨆ n, ℱ.comp hτ n = ⨆ i, ℱ i :=
+  ℱ.mono'.iSup_comp_tendsto_atTop hτ_top
+
+/-- Measurable events at a sampled index are those at its sampling time. -/
+@[simp]
+theorem measurableSet_comp_iff (ℱ : Filtration ι m) {τ : κ → ι} (hτ : Monotone τ)
+    (n : κ) {s : Set Ω} : MeasurableSet[ℱ.comp hτ n] s ↔ MeasurableSet[ℱ (τ n)] s :=
+  (Iff.rfl)
+
+/-- Measurability at a sampled index is measurability at its sampling time. -/
+@[simp]
+theorem measurable_comp_iff {E : Type*} [MeasurableSpace E] (ℱ : Filtration ι m)
+    {τ : κ → ι} (hτ : Monotone τ) (n : κ) {f : Ω → E} :
+    Measurable[ℱ.comp hτ n] f ↔ Measurable[ℱ (τ n)] f := (Iff.rfl)
+
+/-- Strong measurability at a sampled index is that at its sampling time. -/
+@[simp]
+theorem stronglyMeasurable_comp_iff {E : Type*} [TopologicalSpace E] (ℱ : Filtration ι m)
+    {τ : κ → ι} (hτ : Monotone τ) (n : κ) {f : Ω → E} :
+    StronglyMeasurable[ℱ.comp hτ n] f ↔ StronglyMeasurable[ℱ (τ n)] f := (Iff.rfl)
+
+/-- Sampling at the identity leaves a filtration unchanged. -/
+@[simp]
+theorem comp_id (ℱ : Filtration ι m) : ℱ.comp (τ := id) monotone_id = ℱ := by
+  ext n
+  rfl
+
+/-- Successive sampling is sampling along the composite time map. -/
+@[simp]
+theorem comp_comp {η : Type*} [Preorder η] (ℱ : Filtration ι m)
+    {τ : κ → ι} (hτ : Monotone τ) {σ : η → κ} (hσ : Monotone σ) :
+    (ℱ.comp hτ).comp hσ = ℱ.comp (hτ.comp hσ) := by
+  ext n
+  rfl
+
+/-- Sampling preserves the order between filtrations. -/
+theorem comp_mono {τ : κ → ι} (hτ : Monotone τ) :
+    Monotone (fun ℱ : Filtration ι m ↦ ℱ.comp hτ) :=
+  fun _ _ h n ↦ h (τ n)
+
+/-- The filtration `j ↦ F j.toNat` indexed by `ℤ` read from a filtration `F` indexed by `ℕ`. It
+is constant, equal to `F 0`, up to time `0`. -/
+abbrev compToNat (F : Filtration ℕ m) : Filtration ℤ m :=
+  F.comp fun _ _ h ↦ Int.toNat_le_toNat h
+
+@[simp]
+theorem compToNat_apply (F : Filtration ℕ m) (j : ℤ) : F.compToNat j = F j.toNat :=
+  comp_apply _ _ _
+
+/-- Reading `F.compToNat` back along the inclusion `ℕ → ℤ` recovers `F`. -/
+@[simp]
+theorem compToNat_comp_natCast (F : Filtration ℕ m) : F.compToNat.comp Nat.mono_cast = F := by
+  refine Filtration.ext <| funext fun n ↦ ?_
+  simp only [comp_apply, compToNat_apply, Int.toNat_natCast]
+
+/-- The tail σ-algebra `⨅ j, F j.toNat` of `F.compToNat` is `F 0`. It is stated with the left-hand
+side `⨅ j, F.compToNat j` already in simp normal form (`compToNat_apply`). -/
+@[simp]
+theorem iInf_toNat (F : Filtration ℕ m) : ⨅ j : ℤ, F j.toNat = F 0 :=
+  le_antisymm (iInf_le_of_le 0 (by simp))
+    (le_iInf fun j ↦ by simpa using F.mono (Nat.zero_le j.toNat))
+
+/-- Reading a σ-finite filtration indexed by `ℕ` along `Int.toNat` keeps it σ-finite. -/
+instance sigmaFiniteFiltration_compToNat {μ : Measure Ω} (F : Filtration ℕ m)
+    [SigmaFiniteFiltration μ F] : SigmaFiniteFiltration μ F.compToNat :=
+  instSigmaFiniteFiltrationComp F _
+
+end MeasureTheory.Filtration
+
+namespace MeasureTheory
+
+variable {Ω ι κ : Type*} {m : MeasurableSpace Ω} [Preorder ι] [Preorder κ]
+  {ℱ : Filtration ι m} {τ : κ → ι}
+
+/-- Sampling an adapted process along a monotone map preserves adaptation. -/
+theorem Adapted.comp {E : ι → Type*} [∀ i, MeasurableSpace (E i)]
+    {X : (i : ι) → Ω → E i} (hX : Adapted ℱ X) (hτ : Monotone τ) :
+    Adapted (ℱ.comp hτ) (fun n ↦ X (τ n)) := by
+  intro n
+  simpa only [Filtration.measurable_comp_iff] using hX (τ n)
+
+/-- Sampling a strongly adapted process preserves strong adaptation. -/
+theorem StronglyAdapted.comp {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
+    {X : (i : ι) → Ω → E i} (hX : StronglyAdapted ℱ X) (hτ : Monotone τ) :
+    StronglyAdapted (ℱ.comp hτ) (fun n ↦ X (τ n)) := by
+  intro n
+  simpa only [Filtration.stronglyMeasurable_comp_iff] using hX (τ n)
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+variable {Ω ι κ : Type*} {m : MeasurableSpace Ω} [Preorder ι] [PartialOrder κ] [Countable κ]
+  {ℱ : Filtration ι m} {τ : κ → ι}
+
+omit [PartialOrder κ] [Countable κ] in
+/-- A stopping time `σ` remains a stopping time when the filtration at each time `i` is
+replaced by the filtration at a later time `g i`. -/
+theorem IsStoppingTime.comp_of_le {g : ι → ι} {σ : Ω → WithTop ι}
+    (hσ : IsStoppingTime ℱ σ) (hg : Monotone g) (hle : ∀ i, i ≤ g i) :
+    IsStoppingTime (ℱ.comp hg) σ := fun i ↦
+  (Filtration.measurableSet_comp_iff ℱ hg i).2 (ℱ.mono (hle i) _ (hσ i))
+
+/-- A stopping time of a filtration sampled along a monotone map `τ` with countable domain,
+read through `τ`, is a stopping time of the original filtration. -/
+theorem IsStoppingTime.map (hτ : Monotone τ) {σ : Ω → WithTop κ}
+    (hσ : IsStoppingTime (ℱ.comp hτ) σ) : IsStoppingTime ℱ (fun ω ↦ (σ ω).map τ) := by
+  intro t
+  have hset : {ω | (σ ω).map τ ≤ t} = ⋃ k ∈ {k : κ | τ k ≤ t}, {ω | σ ω = k} := by
+    ext ω
+    cases h : σ ω <;> simp [h]
+  rw [hset]
+  exact MeasurableSet.biUnion (Set.to_countable _) fun k hk ↦
+    ℱ.mono hk _ (hσ.measurableSet_eq_of_countable k)
+
+omit [Preorder ι] [PartialOrder κ] [Countable κ] in
+/-- Stopping a sampled process at a finite time is stopping the original process at the
+mapped time. -/
+theorem stoppedValue_comp_of_ne_top [Nonempty ι] [Nonempty κ] {β : Type*} {X : ι → Ω → β}
+    {σ : Ω → WithTop κ} {ω : Ω} (hω : σ ω ≠ ⊤) :
+    stoppedValue (fun k ↦ X (τ k)) σ ω = stoppedValue X (fun ω ↦ (σ ω).map τ) ω := by
+  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hω
+  simp [stoppedValue, ← hk]
+
+end MeasureTheory

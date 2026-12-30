@@ -1,0 +1,84 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+
+/-!
+# Colimit stability of morphism properties
+
+Stability under colimits of a fixed shape is preserved by intersections and by
+inverse image along a functor preserving those colimits. Intersections also preserve
+stability under filtered colimits and under coproducts. These rules allow closure
+properties of quasi-isomorphisms to be deduced from those of isomorphisms.
+
+For a property stable under coproducts, `sigmaMap_mem` gives closure under coproduct maps
+and `IsInvertedBy.isIso_map_sigmaMap` shows that any functor inverting the property also
+inverts these maps.
+-/
+
+public section
+
+namespace CategoryTheory.MorphismProperty
+
+open Limits
+
+universe w w'
+
+/-- A coproduct of morphisms of `W` belongs to `W`, if `W` is stable under these coproducts. -/
+theorem sigmaMap_mem {C : Type*} [Category* C] (W : MorphismProperty C) {J : Type*}
+    [W.IsStableUnderCoproductsOfShape J] {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) : W (Limits.Sigma.map f) :=
+  MorphismProperty.colimMap _ fun j ↦ hf j.as
+
+/-- A functor inverting `W` also inverts coproducts of morphisms of `W`. -/
+theorem IsInvertedBy.isIso_map_sigmaMap {C D : Type*} [Category* C] [Category* D]
+    {W : MorphismProperty C} {L : C ⥤ D} {J : Type*} [W.IsStableUnderCoproductsOfShape J]
+    (hL : W.IsInvertedBy L) {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
+    IsIso (L.map (Limits.Sigma.map f)) :=
+  hL _ (W.sigmaMap_mem hf)
+
+variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
+
+/-- The intersection of two properties stable under colimits of shape `J` is stable
+under those colimits. -/
+instance IsStableUnderColimitsOfShape.inf {P Q : MorphismProperty C}
+    [P.IsStableUnderColimitsOfShape J] [Q.IsStableUnderColimitsOfShape J] :
+    (P ⊓ Q).IsStableUnderColimitsOfShape J where
+  condition F G s t hs ht f hf φ hφ :=
+    ⟨IsStableUnderColimitsOfShape.condition F G s t hs ht f (fun j ↦ (hf j).1) φ hφ,
+      IsStableUnderColimitsOfShape.condition F G s t hs ht f (fun j ↦ (hf j).2) φ hφ⟩
+
+/-- The intersection of two properties stable under filtered colimits is stable
+under filtered colimits. -/
+instance IsStableUnderFilteredColimits.inf {P Q : MorphismProperty C}
+    [P.IsStableUnderFilteredColimits.{w, w'}] [Q.IsStableUnderFilteredColimits.{w, w'}] :
+    (P ⊓ Q).IsStableUnderFilteredColimits.{w, w'} where
+  isStableUnderColimitsOfShape J _ _ := by infer_instance
+
+/-- The intersection of two properties stable under coproducts is stable under coproducts. -/
+instance IsStableUnderCoproducts.inf {P Q : MorphismProperty C}
+    [P.IsStableUnderCoproducts.{w}] [Q.IsStableUnderCoproducts.{w}] :
+    (P ⊓ Q).IsStableUnderCoproducts.{w} where
+
+/-- Inverse image along a colimit-preserving functor preserves stability under
+colimits of the same shape. -/
+instance IsStableUnderColimitsOfShape.inverseImage (P : MorphismProperty D) (H : C ⥤ D)
+    [PreservesColimitsOfShape J H] [P.IsStableUnderColimitsOfShape J] :
+    (P.inverseImage H).IsStableUnderColimitsOfShape J where
+  condition F G s t hs ht f hf φ hφ :=
+    IsStableUnderColimitsOfShape.condition
+      (W := P) (F ⋙ H) (G ⋙ H) (H.mapCocone s) (H.mapCocone t)
+      (isColimitOfPreserves H hs) (isColimitOfPreserves H ht)
+      (Functor.whiskerRight f H) hf (H.map φ)
+      (fun j ↦ by simpa using congrArg H.map (hφ j))
+
+end CategoryTheory.MorphismProperty
