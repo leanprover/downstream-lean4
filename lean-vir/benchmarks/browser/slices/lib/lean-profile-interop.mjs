@@ -217,7 +217,9 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       : allMeasuredValidated
         ? bundle.slice === "lean-zip"
           ? `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`
-          : `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`
+          : bundle.slice === "con-leche"
+            ? `All measured passes agreed on expected verdict ${bundle.caseInfo.expectedVerdict} (${bundle.caseInfo.expectedLabel}, sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`
+            : `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`
         : "Not all measured passes were fully validated (see observation validation_scope / exclude_reason).";
 
   const comparisonDecision = eligibility.invalidated
@@ -351,6 +353,9 @@ export function buildSweepReviewManifest(bundle) {
               : {}),
           ...(row.level !== undefined ? { level: row.level } : {}),
           ...(row.width !== undefined ? { width: row.width } : {}),
+          ...(row.expectedVerdict !== undefined
+            ? { expected_verdict: row.expectedVerdict, expected_label: row.expectedLabel }
+            : {}),
           ...(bundle.slice === "illuminate" ? { scene: row.kind, input_elements: row.inputSize } : {}),
           output_sha256: sampleValidated ? row.outputSha256 : null,
         });
@@ -379,6 +384,14 @@ export function buildSweepReviewManifest(bundle) {
     const timingPhase = bundle.timingPhase ?? "total";
     const phaseFlag = timingPhase !== "total" ? ` --timing-phase ${timingPhase}` : "";
     const phaseCohort = timingPhase !== "total" ? `; timing_phase=${timingPhase}` : "";
+    const verdictSuffix =
+      firstRow.expectedVerdict !== undefined
+        ? `, expected verdict=${firstRow.expectedVerdict} (${firstRow.expectedLabel})`
+        : "";
+    const verdictCohort =
+      firstRow.expectedVerdict !== undefined
+        ? `; expected_verdict=${firstRow.expectedVerdict}:${firstRow.expectedLabel}`
+        : "";
     const verificationBoundary =
       bundle.crossBackendParityChecked === false
         ? `${singleModeLabel}; single distinct implementation`
@@ -386,17 +399,19 @@ export function buildSweepReviewManifest(bundle) {
           ? "exact cross-backend byte parity + zlib.inflateRawSync check"
           : bundle.slice === "prettyM"
             ? "exact cross-backend text + ordered style-event parity check"
-            : "exact cross-backend UTF-8 SVG byte parity check";
+            : bundle.slice === "con-leche"
+              ? "cross-backend verdict agreement + pinned golden-corpus verdict oracle"
+              : "exact cross-backend UTF-8 SVG byte parity check";
     datasets.push({
       id: datasetId,
-      title: `${bundle.slice} ${caseId} (${sizeValue} ${sizeUnit}, ${paramLabel})`,
+      title: `${bundle.slice} ${caseId} (${sizeValue} ${sizeUnit}, ${paramLabel}${verdictSuffix})`,
       configurations: configs,
       samples: samplesFile,
       format: "jsonl",
       boundary: routeBoundaries
         ? `${verificationBoundary}; per-route boundaries: ${routeBoundaries}`
         : `in-process steady-state call duration after warmup (${verificationBoundary})`,
-      cohort: `slice=${bundle.slice}; kind=${bundle.kind}${phaseCohort}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : bundle.slice === "illuminate" ? `elements=${firstRow.inputSize}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}${phaseCohort}${verdictCohort}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : bundle.slice === "illuminate" ? `elements=${firstRow.inputSize}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
       command: `hillclimb sweep --slice ${bundle.slice}${phaseFlag} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}${paramFlag}`,
       expected_exit_status: 0,
@@ -426,15 +441,25 @@ export function buildSweepReviewManifest(bundle) {
     : bundle.crossBackendParityChecked === false
       ? `Single-implementation ${bundle.singleBackendVerificationLabel ?? "inflate-only"} sweep`
       : "Parity-gated sweep";
+  const controlledInputFamily = bundle.controlledInputFamily !== false;
   const manifest = {
     schema: "lean-profile-review-alpha",
-    title: `${bundle.slice} parametric scalability sweep (${bundle.kind})`,
-    summary: `${sweepPrefix} across sizes [${bundle.sizes.join(", ")}] ${scaleUnit} and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
+    title: controlledInputFamily
+      ? `${bundle.slice} parametric scalability sweep (${bundle.kind})`
+      : `${bundle.slice} corpus benchmark sweep (${bundle.kind})`,
+    summary: controlledInputFamily
+      ? `${sweepPrefix} across sizes [${bundle.sizes.join(", ")}] ${scaleUnit} and backends [${bundle.backends.map((b) => b.label).join(", ")}].`
+      : `${sweepPrefix} across ${caseIds.length} mixed-corpus fixtures (${bundle.kind}) and backends [${bundle.backends.map((b) => b.label).join(", ")}] (scaling exponents omitted: ${bundle.scalingOmittedReason ?? "mixed input family"}).`,
     datasets,
     baselines,
     comparisons,
     links: [
-      { title: "Full sweep JSON with scaling exponents (sweep.json)", path: "sweep.json" },
+      {
+        title: controlledInputFamily
+          ? "Full sweep JSON with scaling exponents (sweep.json)"
+          : "Full sweep JSON (sweep.json)",
+        path: "sweep.json",
+      },
       ...(bundle.identityCheck
         ? [{ title: "Post-run artifact identity check (identity-check.json)", path: "identity-check.json" }]
         : []),

@@ -144,6 +144,8 @@ const castCases = `{
   "browser.htmlVideoElement.hasBrand": [[(w) => w.document.createElement("video")], [(w) => w.document.createElement("audio")]],
   "browser.svgImageElement.hasBrand": [[(w) => svg(w, "image")], [(w) => w.document.createElement("img")]],
   "browser.htmlInputElement.hasBrand": [[(w) => w.document.createElement("input")], [(w) => w.document.createElement("textarea")]],
+  "browser.htmlOptionElement.hasBrand": [[(w) => w.document.createElement("option")], [(w) => w.document.createElement("select"), (w) => w.document.createElement("input")]],
+  "browser.htmlSelectElement.hasBrand": [[(w) => w.document.createElement("select")], [(w) => w.document.createElement("option"), (w) => w.document.createElement("input")]],
   "browser.svgElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => w.document.createElement("div")]],
   "browser.svgGraphicsElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => svg(w, "linearGradient")]],
   "browser.svgSvgElement.hasBrand": [[(w) => svg(w, "svg")], [(w) => svg(w, "rect")]],
@@ -222,7 +224,36 @@ export async function smokeBrowserElementCasts(cdp) {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 26, checked: 2 * (31 + 28), propertyReads: 0 });
+  assert.deepEqual(result, { casts: 28, checked: 2 * (33 + 32), propertyReads: 0 });
+  const formValues = await evaluate(cdp, `${await domBindingsProbeBundle()}
+    (() => {
+      const formValue = virElementCastProbe.EVENT_BINDINGS["browser.event.formValue"];
+      const frame = document.createElement("iframe");
+      document.body.appendChild(frame);
+      try {
+        return [document, frame.contentDocument].map((doc) => {
+          const input = doc.createElement("input");
+          input.value = "typed";
+          const textarea = doc.createElement("textarea");
+          textarea.value = "hello";
+          const select = doc.createElement("select");
+          select.innerHTML = '<option value="a">A</option><option value="b" selected>B</option>';
+          const plain = doc.createElement("div");
+          return [
+            formValue({ currentTarget: input, target: plain }),
+            formValue({ target: textarea }),
+            formValue({ target: select }),
+            formValue({ target: plain }),
+          ];
+        });
+      } finally {
+        frame.remove();
+      }
+    })()`);
+  assert.deepEqual(formValues, [
+    ["typed", "hello", "b", null],
+    ["typed", "hello", "b", null],
+  ]);
 }
 
 // Every tag in the generated tables creates an element with the promised view.

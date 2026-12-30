@@ -1208,6 +1208,40 @@ structure HTMLInputElement extends HTMLElement, PopoverTargetAttributes where
 
 instance : Lean.Vir.Js.Extends HTMLInputElement HTMLElement := .unsafeIntro
 
+/-- Exact native `HTMLOptionElement` view. -/
+@[vir_js_interface "HTMLOptionElement"]
+structure HTMLOptionElement extends HTMLElement where
+  private mk ::
+
+@[inline] def HTMLOptionElement.unsafeFromHandle (handle : Lean.Vir.JsHandle) : HTMLOptionElement :=
+  ⟨HTMLElement.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView HTMLOptionElement where
+  toHandle value := value.handle
+  unsafeFromHandle := HTMLOptionElement.unsafeFromHandle
+
+@[inline] instance : CoeOut HTMLOptionElement HTMLElement where
+  coe := HTMLOptionElement.toHTMLElement
+
+instance : Lean.Vir.Js.Extends HTMLOptionElement HTMLElement := .unsafeIntro
+
+/-- Exact native `HTMLSelectElement` view. -/
+@[vir_js_interface "HTMLSelectElement"]
+structure HTMLSelectElement extends HTMLElement where
+  private mk ::
+
+@[inline] def HTMLSelectElement.unsafeFromHandle (handle : Lean.Vir.JsHandle) : HTMLSelectElement :=
+  ⟨HTMLElement.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView HTMLSelectElement where
+  toHandle value := value.handle
+  unsafeFromHandle := HTMLSelectElement.unsafeFromHandle
+
+@[inline] instance : CoeOut HTMLSelectElement HTMLElement where
+  coe := HTMLSelectElement.toHTMLElement
+
+instance : Lean.Vir.Js.Extends HTMLSelectElement HTMLElement := .unsafeIntro
+
 /-- Exact native `HTMLMediaElement` view. -/
 @[vir_js_interface "HTMLMediaElement"]
 structure HTMLMediaElement extends HTMLElement where
@@ -2376,7 +2410,7 @@ instance : HTMLTag "noscript" HTMLElement := ⟨⟩
 instance : HTMLTag "object" HTMLElement := ⟨⟩
 instance : HTMLTag "ol" HTMLElement := ⟨⟩
 instance : HTMLTag "optgroup" HTMLElement := ⟨⟩
-instance : HTMLTag "option" HTMLElement := ⟨⟩
+instance : HTMLTag "option" HTMLOptionElement := ⟨⟩
 instance : HTMLTag "output" HTMLElement := ⟨⟩
 instance : HTMLTag "p" HTMLElement := ⟨⟩
 instance : HTMLTag "picture" HTMLElement := ⟨⟩
@@ -2391,7 +2425,7 @@ instance : HTMLTag "samp" HTMLElement := ⟨⟩
 instance : HTMLTag "script" HTMLElement := ⟨⟩
 instance : HTMLTag "search" HTMLElement := ⟨⟩
 instance : HTMLTag "section" HTMLElement := ⟨⟩
-instance : HTMLTag "select" HTMLElement := ⟨⟩
+instance : HTMLTag "select" HTMLSelectElement := ⟨⟩
 instance : HTMLTag "slot" HTMLElement := ⟨⟩
 instance : HTMLTag "small" HTMLElement := ⟨⟩
 instance : HTMLTag "source" HTMLElement := ⟨⟩

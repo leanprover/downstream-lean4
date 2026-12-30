@@ -1267,6 +1267,8 @@ abbrev svgNS := "http://www.w3.org/2000/svg"
 example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
   let _ := (← (← doc.createElement "canvas").getContext2D).toOption
   let _ : HTMLInputElement ← doc.createElement "input"
+  let _ : HTMLSelectElement ← doc.createElement "select"
+  let _ : HTMLOptionElement ← doc.createElement "option"
   let _ : HTMLElement ← doc.createElement "button"
   let _ : Element ← doc.createElement "my-widget"
   let _ : Element ← doc.createElement "svg"
@@ -1283,6 +1285,16 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Js.NodeList Element ← root.querySelectorAll ".item"
   let _ : Js.NodeList Element ← root.querySelectorAll name
   for input in ← root.querySelectorAll "input" do input.setValue name
+  for select in ← root.querySelectorAll "select" do
+    let _ : Js.String ← select.getValue
+    select.setValue name
+  for option in ← root.querySelectorAll "option" do
+    let _ : Js.String ← option.getValue
+    let _ : Js.String ← option.getLabel
+  let _ : Option HTMLSelectElement ← root.as? HTMLSelectElement
+  let _ : Option HTMLOptionElement ← root.as? HTMLOptionElement
+  let _ : Js.Nullable HTMLElement ← doc.querySelector "select" (as := HTMLElement)
+  let _ : Js.NodeList HTMLElement ← doc.querySelectorAll "option" (as := HTMLElement)
   for rect in ← root.getClientRects do discard <| rect.getWidth
   let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
   let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
@@ -1304,6 +1316,8 @@ example (root : Element) : StateT Nat DomM Unit := do
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
+  fail_if_success have _ : DomM HTMLSelectElement := _doc.createElement "input"
+  fail_if_success have _ : DomM HTMLOptionElement := _doc.createElement "select"
   fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
   fail_if_success have _ := _doc.createElement 3
   fail_if_success have _ : DomM (Js.NodeList HTMLImageElement) := _doc.querySelectorAll "canvas"

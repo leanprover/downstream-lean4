@@ -40,6 +40,8 @@ import {
   summarizePairedComparison,
   summarizeSamplesMs,
 } from "./lib/stats.mjs";
+import { createConLecheDriver } from "./con-leche/driver.mjs";
+import { parseConLecheCaseSpec } from "./con-leche/vectors.mjs";
 import { createIlluminateDriver } from "./illuminate/driver.mjs";
 import { parseIlluminateCaseSpec } from "./illuminate/vectors.mjs";
 import { createLeanZipDriver, parseLeanZipCaseSpec } from "./lean-zip/driver.mjs";
@@ -52,6 +54,7 @@ const SLICE_DRIVER_FACTORIES = Object.freeze({
   "lean-zip": createLeanZipDriver,
   prettyM: createPrettyMDriver,
   illuminate: createIlluminateDriver,
+  "con-leche": createConLecheDriver,
 });
 
 /**
@@ -143,6 +146,9 @@ export function parseCaseSpec(spec, slice = "lean-zip") {
   if (slice === "illuminate") {
     return parseIlluminateCaseSpec(spec);
   }
+  if (slice === "con-leche") {
+    return parseConLecheCaseSpec(spec);
+  }
   return parseLeanZipCaseSpec(spec);
 }
 
@@ -195,6 +201,7 @@ export function parseCli(argv) {
     virRoot: resolve(slicesRoot, "../../.."),
     artifactsDir: null,
     firRoot: null,
+    conLecheDir: null,
     projectDir: null,
     nativeBin: null,
     virWasm: null,
@@ -281,6 +288,7 @@ export function parseCli(argv) {
     } else if (arg === "--vir-root") opts.virRoot = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--artifacts-dir") opts.artifactsDir = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--fir-root") opts.firRoot = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
+    else if (arg === "--con-leche-dir") opts.conLecheDir = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--project-dir") opts.projectDir = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--native-bin") opts.nativeBin = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--vir-wasm") opts.virWasm = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
@@ -337,9 +345,12 @@ export function parseCli(argv) {
   if (opts.slice !== "prettyM" && opts.widths !== null) {
     throw new Error(`--widths/--width is only valid for --slice prettyM (not --slice ${opts.slice})`);
   }
-  if (opts.slice !== "illuminate" && opts.firRuntime !== null) {
+  if (opts.slice !== "con-leche" && opts.conLecheDir !== null) {
+    throw new Error(`--con-leche-dir is only valid for --slice con-leche (not --slice ${opts.slice})`);
+  }
+  if (!["illuminate", "con-leche"].includes(opts.slice) && opts.firRuntime !== null) {
     throw new Error(
-      `--fir-runtime is only valid for --slice illuminate (not --slice ${opts.slice}; ${opts.slice} uses its FIR package's bundled adapter)`,
+      `--fir-runtime is only valid for --slice illuminate|con-leche (not --slice ${opts.slice}; ${opts.slice} uses its FIR package's bundled adapter)`,
     );
   }
   opts.caseSpec = opts.caseSpec ?? driver.defaultCase;
@@ -386,11 +397,14 @@ Slices (--slice):
   illuminate          Backends: native | vir | fir-native | emscripten
                       Cases: <badge|grid|ring>-<N> (default grid-48; count <= 2048)
                       Timing phases: --timing-phase total (default) | execute (isolates Wasm compute from JS decoding)
+  con-leche           Backends: native | vir-client-native | fir-native | emscripten
+                      Cases: 30 pinned e2e fixtures from leanprover/con-leche@441d63e4 (default prop_proj; --kind scale|quick|suite)
+                      Timing phases: --timing-phase total (default) | execute (isolates steady-state checkNdjsonCode from JS ByteArray marshaling)
 
 Subcommands:
   check-env [--slice S] [--artifacts-dir DIR] [--fir-root DIR] [--vir-root DIR] [--backends LIST]
   run       [--slice S] [--timing-phase total|execute] --backend SPEC [--case SPEC] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--stdout-bytes] [--expected-sha256 HEX]
-  parity    [--slice S] (--backends LIST | --backend SPEC ...) [--study quick|suite] --out DIR
+  parity    [--slice S] (--backends LIST | --backend SPEC ...) [--study quick|suite|scale] --out DIR
   sweep     [--slice S] [--timing-phase total|execute] (--backends LIST | --backend SPEC ...) [--kind K] [--sizes LIST] [--levels LIST | --widths LIST] [--warmup 3] [--warmup-ms 250] [--render-review [--plots]] --out DIR
   compare   [--slice S] [--timing-phase total|execute] --baseline SPEC --candidate SPEC [--case SPEC] [--passes 6] [--repeats 5] [--expected-sha256 HEX] [--render-review [--plots]] --out DIR
   profile   [--slice S] --backend SPEC [--case SPEC] [--profile-rounds 20] [--profiler auto|v8|perf|samply] --out DIR
@@ -401,11 +415,11 @@ Backend specs:
   Use repeatable --backend SPEC for unambiguous multi-backend lists.
 
 Artifact discovery & explicit flags:
-  --vir-root PATH / --artifacts-dir DIR / --fir-root DIR
+  --vir-root PATH / --artifacts-dir DIR / --fir-root DIR / --con-leche-dir DIR (con-leche only)
   --native-bin PATH
   --vir-wasm PATH / --vir-dev-wasm PATH / --vir-irpkg PATH / --vir-fallback-irpkg PATH / --vir-probe-irpkg PATH
   --vir-client-native-wasm PATH / --vir-client-native-dev-wasm PATH / --vir-client-native-irpkg PATH
-  --fir-package DIR / --fir-runtime PATH (illuminate only)
+  --fir-package DIR / --fir-runtime PATH (illuminate & con-leche only)
   --emscripten-package DIR / --emscripten-profile-package DIR
 
 Review rendering & ledger flags:
@@ -477,7 +491,7 @@ async function runSingle(opts) {
   assert.ok(opts.backend, "run requires --backend SPEC");
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
-  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec);
+  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec, resolvedOpts);
   await withHandles(
     [resolvedOpts.backend],
     (spec) => driver.openBackend(spec, resolvedOpts),
@@ -533,7 +547,7 @@ async function runParity(opts) {
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
   // Build & validate cases BEFORE creating --out or opening handles.
-  const cases = await driver.buildParityCases(resolvedOpts.study);
+  const cases = await driver.buildParityCases(resolvedOpts.study, resolvedOpts);
 
   await withHandles(
     resolvedOpts.backends,
@@ -617,7 +631,7 @@ async function warmupBackendOnLargest(handle, largestCase, { minCalls, targetMs,
   return { calls, elapsedMs: round(performance.now() - t0, 2) };
 }
 
-async function runSweep(opts) {
+export async function runSweep(opts, { driverOverride = null } = {}) {
   assert.ok(opts.outDir, "sweep requires --out DIR");
   assertDistinctBackendSpecs(opts.backends, { minCount: 1, command: "sweep" });
   const skillDir = opts.profileSkillDir ?? process.env.LEAN_PROFILE_SKILL_DIR ?? null;
@@ -625,10 +639,13 @@ async function runSweep(opts) {
     // Fail closed BEFORE creating --out or opening handles if build_review.py is missing.
     resolveBuildReviewScript(skillDir);
   }
-  const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
-  const driver = getSliceDriver(resolvedOpts.slice);
+  const resolvedOpts = driverOverride ? opts : resolveSliceArtifacts(opts.slice, opts).opts;
+  const driver = driverOverride ?? getSliceDriver(resolvedOpts.slice);
   const params = driver.getParams(resolvedOpts);
-  if (new Set(resolvedOpts.sizes).size !== resolvedOpts.sizes.length) {
+  if (
+    Array.isArray(resolvedOpts.sizes) &&
+    new Set(resolvedOpts.sizes).size !== resolvedOpts.sizes.length
+  ) {
     throw new Error(`sweep: duplicate values in --sizes (${resolvedOpts.sizes.join(",")}); pass unique sizes`);
   }
   if (new Set(params).size !== params.length) {
@@ -639,7 +656,7 @@ async function runSweep(opts) {
   // Build & validate cases BEFORE creating --out or opening handles.
   const cases = driver.buildSweepCases(resolvedOpts);
 
-  await withHandles(
+  return await withHandles(
     resolvedOpts.backends,
     (spec) => driver.openBackend(spec, resolvedOpts),
     async (handles) => {
@@ -703,6 +720,9 @@ async function runSweep(opts) {
             inputSha256: c.inputSha256,
             ...(c.level !== undefined ? { level: c.level } : {}),
             ...(c.width !== undefined ? { width: c.width } : {}),
+            ...(c.expectedVerdict !== undefined
+              ? { expectedVerdict: c.expectedVerdict, expectedLabel: c.expectedLabel }
+              : {}),
             param: c.param,
             outputBytes: steady.bytes.byteLength,
             outputSha256: outSha,
@@ -718,7 +738,7 @@ async function runSweep(opts) {
             samplesNs: steady.samplesNs,
             stats,
             throughput: tp,
-            ...(opts.slice === "lean-zip"
+            ...(opts.slice === "lean-zip" || opts.slice === "con-leche"
               ? { throughputMiBps: tp }
               : opts.slice === "prettyM"
                 ? { throughputNodesPerSec: tp }
@@ -743,22 +763,30 @@ async function runSweep(opts) {
         m.ratioVsNative = nat && nat > 0 ? round(m.stats.medianMs / nat, 2) : null;
       }
 
+      const controlledInputFamily = driver.controlledInputFamily !== false;
+      const scalingOmittedReason = controlledInputFamily
+        ? null
+        : (driver.scalingOmittedReason ?? "mixed corpus without a controlled scaling parameter");
       const scaling = [];
-      for (const h of handles) {
-        for (const param of params) {
-          const pts = measurements
-            .filter((m) => m.backend === h.label && m.param === param)
-            .map((m) => ({ bytes: m.nodeCount ?? m.inputSize, medianMs: m.stats.medianMs }));
-          scaling.push({
-            backend: h.label,
-            ...(opts.slice === "lean-zip"
-              ? { level: param }
-              : opts.slice === "prettyM"
-                ? { width: param }
-                : { scene: param }),
-            param,
-            ...fitScalingExponent(pts),
-          });
+      if (controlledInputFamily) {
+        for (const h of handles) {
+          for (const param of params) {
+            const pts = measurements
+              .filter((m) => m.backend === h.label && m.param === param)
+              .map((m) => ({ bytes: m.nodeCount ?? m.inputSize, medianMs: m.stats.medianMs }));
+            scaling.push({
+              backend: h.label,
+              ...(opts.slice === "lean-zip"
+                ? { level: param }
+                : opts.slice === "prettyM"
+                  ? { width: param }
+                  : opts.slice === "illuminate"
+                    ? { scene: param }
+                    : { study: param }),
+              param,
+              ...fitScalingExponent(pts),
+            });
+          }
         }
       }
 
@@ -779,12 +807,19 @@ async function runSweep(opts) {
 
       const eligibility = evaluateRunEligibility({ identityCheck });
       const boundaryNote = driver.timingBoundaryNote(crossBackendParityChecked, opts.timingPhase);
-      const passLabel = opts.slice === "lean-zip" ? "PASS (exact+inflate)" : "PASS (exact)";
+      const passLabel =
+        opts.slice === "lean-zip"
+          ? "PASS (exact+inflate)"
+          : opts.slice === "con-leche"
+            ? "PASS (verdict agreement)"
+            : "PASS (exact)";
       const verificationCell = (m) => {
         if (eligibility.invalidated) return `INVALIDATED (${eligibility.reason})`;
         if (m.parityPassed === true) return passLabel;
         if (m.verificationMode === "inflate-only") return "INFLATE-ONLY";
-        if (m.verificationMode === "golden-oracle") return "PASS (golden-oracle)";
+        if (m.verificationMode === "golden-oracle") {
+          return opts.slice === "con-leche" ? "PASS (golden verdict)" : "PASS (golden-oracle)";
+        }
         return "STRUCTURE-ONLY (UNVALIDATED)";
       };
 
@@ -793,11 +828,13 @@ async function runSweep(opts) {
         createdAt: new Date().toISOString(),
         slice: opts.slice,
         timingPhase: opts.timingPhase,
+        controlledInputFamily,
+        ...(scalingOmittedReason ? { scalingOmittedReason } : {}),
         sizeUnit: driver.sizeUnit,
         scaleUnit: driver.scaleUnitForKind(opts.kind),
         singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
         kind: opts.kind,
-        sizes: opts.sizes,
+        sizes: opts.sizes ?? cases.map((c) => c.size),
         ...(opts.slice === "lean-zip"
           ? { levels: opts.levels }
           : opts.slice === "prettyM"
@@ -814,18 +851,22 @@ async function runSweep(opts) {
         backends: handles.map((h) => h.identity),
         identityCheck,
         measurements,
-        scaling: eligibility.invalidated
-          ? scaling.map((s) => ({
-              ...s,
-              exponent: null,
-              tailExponent: null,
-              unreliableFit: true,
-              superlinearWarning: "unknown",
-              note: `withheld (${eligibility.reason})`,
-            }))
-          : scaling,
+        scaling: !controlledInputFamily
+          ? []
+          : eligibility.invalidated
+            ? scaling.map((s) => ({
+                ...s,
+                exponent: null,
+                tailExponent: null,
+                unreliableFit: true,
+                superlinearWarning: "unknown",
+                note: `withheld (${eligibility.reason})`,
+              }))
+            : scaling,
         boundaryNote,
-        note: "Single-machine parametric sweep; use `compare` (balanced AB/BA with >= 6 passes) for before/after landing decisions.",
+        note: controlledInputFamily
+          ? "Single-machine parametric sweep; use `compare` (balanced AB/BA with >= 6 passes) for before/after landing decisions."
+          : "Single-machine mixed-corpus sweep (scaling exponents omitted); use `compare` (balanced AB/BA with >= 6 passes) for before/after landing decisions.",
       };
 
       const hasPhaseTimings = measurements.some((m) => Boolean(m.phaseTimings));
@@ -843,9 +884,42 @@ async function runSweep(opts) {
           ]
         : [];
 
+      const hasExpectedVerdict = measurements.some((m) => m.expectedVerdict !== undefined);
+      const tableHeader = hasExpectedVerdict
+        ? `| Case | Bytes | Expected Verdict | Backend | Median (ms) | IQR (ms) | ${driver.throughputHeader} | vs Native* | Verification |`
+        : `| Case | Backend | Median (ms) | IQR (ms) | ${driver.throughputHeader} | vs Native* | Verification |`;
+      const tableDivider = hasExpectedVerdict
+        ? "| --- | ---: | --- | --- | ---: | ---: | ---: | ---: | --- |"
+        : "| --- | --- | ---: | ---: | ---: | ---: | --- |";
+      const tableRows = measurements.map((m) =>
+        hasExpectedVerdict
+          ? `| \`${m.caseId}\` | ${m.inputBytes} | \`${m.expectedVerdict}=${m.expectedLabel}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughput ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${verificationCell(m)} |`
+          : `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughput ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${verificationCell(m)} |`,
+      );
+
+      const scalingSection = controlledInputFamily
+        ? [
+            `## Empirical Scaling Exponents (\`time ~ ${driver.sizeUnit}^alpha\`)`,
+            "",
+            `| Backend | ${driver.paramHeader} | Points | Exponent alpha | Tail alpha | R^2 | Status |`,
+            "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
+            ...bundle.scaling.map(
+              (s) =>
+                `| \`${s.backend}\` | ${driver.formatParam(s.param)} | ${s.points} | ${eligibility.invalidated ? "withheld (drift)" : (s.exponent ?? "withheld")} | ${eligibility.invalidated ? "-" : (s.tailExponent ?? "-")} | ${s.rSquared ?? "-"} | ${eligibility.invalidated ? "INVALIDATED (drift)" : s.superlinearWarning === true ? "SUPERLINEAR (>1.30)" : s.superlinearWarning === "unknown" ? "unknown (low R^2)" : "ok"} |`,
+            ),
+            "",
+          ]
+        : [
+            `> Scaling exponents omitted: ${scalingOmittedReason}.`,
+            "",
+          ];
+
       const phaseHeading = opts.timingPhase === "total" ? "" : `, phase=${opts.timingPhase}`;
+      const sweepHeading = controlledInputFamily
+        ? `# ${opts.slice} Parametric Scalability Sweep (${opts.kind}${phaseHeading})`
+        : `# ${opts.slice} Corpus Sweep (${opts.kind}${phaseHeading})`;
       const mdLines = [
-        `# ${opts.slice} Parametric Scalability Sweep (${opts.kind}${phaseHeading})`,
+        sweepHeading,
         "",
         ...(eligibility.invalidated
           ? [
@@ -856,23 +930,12 @@ async function runSweep(opts) {
           : []),
         `> ${boundaryNote}`,
         "",
-        `| Case | Backend | Median (ms) | IQR (ms) | ${driver.throughputHeader} | vs Native* | Verification |`,
-        "| --- | --- | ---: | ---: | ---: | ---: | --- |",
-        ...measurements.map(
-          (m) =>
-            `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughput ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${verificationCell(m)} |`,
-        ),
+        tableHeader,
+        tableDivider,
+        ...tableRows,
         "",
         ...phaseSection,
-        `## Empirical Scaling Exponents (\`time ~ ${driver.sizeUnit}^alpha\`)`,
-        "",
-        `| Backend | ${driver.paramHeader} | Points | Exponent alpha | Tail alpha | R^2 | Status |`,
-        "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
-        ...bundle.scaling.map(
-          (s) =>
-            `| \`${s.backend}\` | ${driver.formatParam(s.param)} | ${s.points} | ${eligibility.invalidated ? "withheld (drift)" : (s.exponent ?? "withheld")} | ${eligibility.invalidated ? "-" : (s.tailExponent ?? "-")} | ${s.rSquared ?? "-"} | ${eligibility.invalidated ? "INVALIDATED (drift)" : s.superlinearWarning === true ? "SUPERLINEAR (>1.30)" : s.superlinearWarning === "unknown" ? "unknown (low R^2)" : "ok"} |`,
-        ),
-        "",
+        ...scalingSection,
       ];
       const markdown = mdLines.join("\n");
       await writeSweepBundle(outDir, bundle, markdown, { allowExisting: true });
@@ -888,11 +951,14 @@ async function runSweep(opts) {
       if (driftDetected) {
         throw new Error(`artifact identity drifted during sweep (see ${join(outDir, "identity-check.json")})`);
       }
-      console.log(markdown);
-      console.log(`Saved sweep bundle to ${outDir}`);
-      if (reviewHtml) {
-        console.log(`Rendered HTML review to ${reviewHtml}`);
+      if (!driverOverride) {
+        console.log(markdown);
+        console.log(`Saved sweep bundle to ${outDir}`);
+        if (reviewHtml) {
+          console.log(`Rendered HTML review to ${reviewHtml}`);
+        }
       }
+      return { outDir, bundle, markdown, reviewHtml };
     },
   );
 }
@@ -915,7 +981,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
   const timingPhase = resolvedOpts.timingPhase ?? "total";
   const driver = driverOverride ?? getSliceDriver(resolvedOpts.slice);
   // Validate case BEFORE creating --out or opening handles.
-  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec);
+  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec, resolvedOpts);
 
   return await withHandles(
     [resolvedOpts.baseline, resolvedOpts.candidate],
@@ -1191,7 +1257,7 @@ async function runProfile(opts) {
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
   // Validate case BEFORE creating --out or opening handles.
-  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec);
+  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec, resolvedOpts);
 
   await withHandles(
     [resolvedOpts.backend],

@@ -45,6 +45,7 @@ slices/<id>/
 | `lean-zip` | `module-437-v1` | `ejgallego/lean-zip@be618060d302` (`kim-em/lean-zip@7fed821e5bef` module port), `ejgallego/lean-zip-common@677ee32521a6` (`kim-em/lean-zip-common@d52d880df593` module port) | `Zip.Native.Deflate.deflateRaw` (`ByteArray -> UInt8 -> ByteArray`); exact native-oracle bytes + `zlib.inflateRawSync` | `vir-fallback` (pure-Lean `vir_extern_fallback`, zero C FFI in Wasm) and `vir-client-native` (compiles upstream `c/bytearray_wide_ffi.c` via `externs/vir-native-externs.json`) |
 | `prettyM` | `stdlib-437-v1` | Lean stdlib (`sources: {}`) | `Std.Format.prettyM` (`Std.Format -> Nat -> Nat -> Nat -> PrettyTrace`); exact text SHA-256 + ordered style events | `vir` (stdlib `.irpkg`, zero C FFI, zero JS host imports); `hillclimb.mjs --slice prettyM` also supports `native`, `fir-native`, and `emscripten` |
 | `illuminate` | `upstream-437-v1` | `leanprover/illuminate@81c656a1af8a` (unmodified upstream, already uses `module`) | `Illuminate.Diagram.renderDiagram` (`Nat -> Nat -> String`); exact native-oracle SVG + SHA-256 | `vir` (`.irpkg`, zero C FFI, zero JS host imports) |
+| `con-leche` | `upstream-437-v1` | `leanprover/con-leche@441d63e48b1f` (unmodified upstream, already uses `module`, zero external deps) | `ConLeche.Cached.checkDecls` (`ByteArray -> UInt32`, verdict `0=ok\|1=invalid\|2=notImplemented\|3=internal`); exact native-oracle verdict + 30 pinned `tests/e2e/*.ndjson` SHA-256s | `vir-client-native` (slice-local shim for `ConLeche.natHash` -> `lean_nat_hash` from `<lean/lean.h>` via `externs/vir-native-externs.json`, zero custom upstream C files) |
 
 ## Running Node parity locally
 
@@ -85,6 +86,13 @@ node benchmarks/browser/slices/illuminate/run-vir-parity.mjs \
   --vir-root . \
   --out benchmarks/browser/_artifacts/slices/illuminate-upstream-437-suite \
   --study suite
+
+# 4. con-leche (19-case canonical parity suite or 11-point scale ladder against unmodified leanprover/con-leche)
+node benchmarks/browser/slices/con-leche/run-vir-parity.mjs \
+  --con-leche benchmarks/browser/_sources/con-leche-upstream \
+  --vir-root . \
+  --out benchmarks/browser/_artifacts/slices/con-leche-upstream-437-suite \
+  --study suite
 ```
 
 All runners verify that managed output/project paths are disjoint from all
@@ -98,7 +106,7 @@ observations only.
 ## Compiler hill-climbing CLI (`hillclimb.mjs`)
 
 For iterative runtime optimization across **`lean-zip`** (default),
-**`prettyM`**, and **`illuminate`**, use `slices/hillclimb.mjs` (or
+**`prettyM`**, **`illuminate`**, and **`con-leche`**, use `slices/hillclimb.mjs` (or
 `npm --prefix benchmarks/browser run hillclimb --`):
 
 | Slice (`--slice`) | Supported backends | Default case / study | Parametric knobs & units | Output & verification |
@@ -106,6 +114,7 @@ For iterative runtime optimization across **`lean-zip`** (default),
 | `lean-zip` (default) | `native`, `vir-fallback`, `vir-client-native`, `fir-native`, `emscripten` | `structured-16k@L6` / `--study suite` | `--kind repeated\|random\|structured`, `--sizes` (bytes), `--levels 1..10`, `--timing-phase total\|execute`; `MiB/s` & `time ~ bytes^alpha` | Raw DEFLATE bytes; cross-backend byte-exact parity + independent `zlib.inflateRawSync` (`inflate-only` for single-implementation sweeps) |
 | `prettyM` | `native`, `vir`, `fir-native`, `emscripten` | `nested-256@W80` / `--study quick` (`suite` adds 4 parametric cases) | `--kind nested\|fill\|deep` (`deep` capped at depth `256`, default sizes `16,32,64,128`), `--sizes` (leaves/depth), `--widths`, `--timing-phase total\|execute`; `Nodes/s` & `time ~ nodes^alpha` over actual AST node count (`input_nodes`), with `workload_scale` and UTF-8 JSON `input_bytes` reported separately | Canonical UTF-8 JSON `PrettyTrace` (`{"text":...,"events":[...]}`); strict pre-coercion event carrier checks + exact cross-backend parity (canonical corpus vectors check golden `expectedTrace`; single-implementation parametric runs without an oracle are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
 | `illuminate` | `native`, `vir`, `fir-native` (`integration/examples/` + `fir-wasm-runtime.mjs`), `emscripten` | `grid-48` / `--study suite` | `--kind grid\|ring` for `sweep` (`badge-<N>` supported for `parity`/`run`/`compare`/`profile`), `--sizes` (element count, capped at `2048`), `--timing-phase total\|execute`; `Elem/s` & `time ~ elements^alpha` | Deterministic UTF-8 SVG document (`<svg ...>...</svg>`); structural SVG/UTF-8 check + exact cross-backend parity (single-implementation runs without `--expected-sha256` are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
+| `con-leche` | `native`, `vir-client-native`, `fir-native` (`integration/examples/` + `fir-wasm-runtime.mjs`), `emscripten` | `prop_proj` / `--study suite` (19 fixtures) | `--kind scale\|quick\|suite` (`scale` runs the 11-point `3.5 KB` -> `884 KB` mixed-corpus ladder; optional `--sizes` filters by exact byte size), `--con-leche-dir PATH` (auto-discovered from `--fir-root` or `--artifacts-dir`), `--timing-phase total\|execute`; per-case `MiB/s` & ratios (scaling exponents omitted for this mixed corpus) | Canonical UTF-8 verdict JSON (`{"verdict":0..3,"label":...}\n`); exact input SHA-256 verification + golden-corpus verdict oracle + cross-backend verdict agreement (all backends warm `builtinPreludeE` once before steady timing) |
 
 Subcommands:
 
@@ -177,27 +186,28 @@ lives in `slices/<id>/driver.mjs` with shared backend helpers in
   in-process via `IO.monoNanosNow` (excluding process startup and input
   parsing/I/O), whereas Wasm backends measure JS-to-Wasm input encoding plus
   Wasm execution and output decoding (with harness canonicalization and VIR
-  event-list reversal excluded from the timer). Across all three slices
-  (`lean-zip`, `prettyM`, `illuminate`), per-phase medians (`marshalMs`,
+  event-list reversal excluded from the timer). Across all four slices
+  (`lean-zip`, `prettyM`, `illuminate`, `con-leche`), per-phase medians (`marshalMs`,
   `executeMs`, `decodeMs`, `totalMs`) are also recorded in `run`,
   `sweep.json`/`sweep.md`, and `compare.json`.
-- **`--timing-phase execute` (`lean-zip`, `prettyM`, and `illuminate` `run`, `sweep`, `compare`):**
+- **`--timing-phase execute` (`lean-zip`, `prettyM`, `illuminate`, and `con-leche` `run`, `sweep`, `compare`):**
   isolates compute from JS input encoding and output decoding for compiler
   hill-climbing:
-  - `native`: pure `deflateRaw` / `prettyFormatTraceRaw` / `renderSceneSvg` (`IO.monoNanosNow`).
+  - `native`: pure `deflateRaw` / `prettyFormatTraceRaw` / `renderSceneSvg` / `checkNdjsonCode` (`IO.monoNanosNow`).
   - `vir` / `vir-fallback` / `vir-client-native`: `VirRuntime.callTimed`
     `executeMs` (`vir_call_resolved_objects` — pure Wasm IR interpreter
     execution, excluding JS lowering and lifting).
   - `fir-native`: on `lean-zip`, adapter `timings.executeMs` (excluding
     `ByteArray` copy and rewind); on `prettyM`, `adapter.execute(prepared)` via
-    `process.hrtime.bigint()` (excluding `prepare`/`decode`); on `illuminate`,
-    the Wasm export call inside `callRewound` (excluding `Nat` input encoding,
-    UTF-8 SVG `String` decoding, and heap rewind).
+    `process.hrtime.bigint()` (excluding `prepare`/`decode`); on `illuminate`
+    and `con-leche`, the Wasm export call inside `callRewound` (excluding input
+    encoding, output decoding, and heap rewind; `con-leche` warms
+    `builtinPreludeE` once before steady timing).
   - `emscripten`: on `lean-zip`, `fir_lean_zip_c_compress` via
     `process.hrtime.bigint()` (excludes JS `HEAPU8` copy and release; note
     `fir_lean_zip_c_compress` is a bridge-inclusive Wasm call that still
     allocates and `memcpy`s input/output `ByteArray`s in C around `deflateRaw`);
-    on `prettyM`/`illuminate`, adapter `timings.executeMs` via relative `hrtime`
+    on `prettyM`/`illuminate`/`con-leche`, adapter `timings.executeMs` via relative `hrtime`
     clock (excludes JS encode/decode; note FIR's current `prettyM` Emscripten
     bridge still performs in-Wasm Lean binary wire decode/encode around
     `prettyM`).

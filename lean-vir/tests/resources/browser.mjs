@@ -1142,6 +1142,23 @@ try {
   assert.equal(scrolling.start, 290);
   assert.equal(scrolling.end, 230);
   outcomes.push("scrollIntoView options and layout sizes PASS");
+  const selectAndOption = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const box = document.body.appendChild(document.createElement('div'));
+    try {
+      box.innerHTML = '<select><option value="graph" label="Graph view">Graph</option><option value="tree">Tree</option></select><input value="other">';
+      const select = box.querySelector('select');
+      const option = select.querySelector('option');
+      const input = box.querySelector('input');
+      const result = program.call('Vir.Resources.Test.selectAndOptionBindings', select, option, input);
+      return { result, domValue: select.value };
+    } finally { box.remove(); program.dispose(); }
+  })()`);
+  assert.deepEqual(selectAndOption, {
+    result: ["graph", "tree", "graph", "Graph view", ["graph", "tree"], ["Graph view", "Tree"], true, true, true, true],
+    domValue: "tree",
+  });
+  outcomes.push("HTMLSelectElement and HTMLOptionElement narrowing and accessors PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const canvas = document.createElement('canvas');

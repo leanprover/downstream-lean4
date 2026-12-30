@@ -1,6 +1,12 @@
 # unreleased
 ------------------------------
 
+ - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
+   and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
+   `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
+   or `Js.NodeList HTMLElement` annotation on `"select"`/`"option"` can pass
+   `(as := HTMLElement)` or omit the annotation. Also aligns `browser.event.formValue`
+   for cross-realm `<select>` and `<textarea>` elements (#441).
  - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection

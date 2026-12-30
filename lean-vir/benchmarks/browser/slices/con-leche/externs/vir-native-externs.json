@@ -1,0 +1,9 @@
+{
+  "format": "lean-vir-client-native-externs",
+  "version": 1,
+  "modules": ["ConLeche.Kernel.NatHash"],
+  "externs": [
+    "ConLeche.natHash"
+  ],
+  "providerSources": ["c/con_leche_nat_hash_provider.c"]
+}
