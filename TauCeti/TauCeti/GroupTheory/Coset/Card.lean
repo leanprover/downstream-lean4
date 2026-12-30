@@ -154,6 +154,6 @@ theorem finite_support_indicator_of_isFiniteRelIndex [K.IsFiniteRelIndex K'] :
   -- `q.out = q.out * 1 ∈ K' K` lies in the coset of the representative of a coset of `K` in `K'`
   obtain ⟨w, hw⟩ := QuotientGroup.exists_out_inv_mul_mem (H := K)
     (Set.mem_mul.mpr ⟨q.out, Set.mem_of_indicator_ne_zero hq, 1, K.one_mem, mul_one _⟩)
-  exact ⟨w, by rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]; exact hw⟩
+  exact ⟨w, by rw [← out_eq q, QuotientGroup.eq]; exact hw⟩
 
 end QuotientGroup

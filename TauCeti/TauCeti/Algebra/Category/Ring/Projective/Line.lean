@@ -72,8 +72,8 @@ unit classes of unimodular rows `(a, b)` with `a - u * b` a unit for some `u : B
 `ℙ¹(B)` over local rings and rings of stable rank 1). Each pair `(u, v)` represents the row
 `(1 + u * v, v)`, and two pairs are equivalent when their rows have determinant zero. -/
 def projLineSetoid (B : Type u) [CommRing B] : Setoid (B × B) where
-  r x y := (1 + x.fst * x.snd) * y.snd = x.snd * (1 + y.fst * y.snd)
-  iseqv :=
+  Rel x y := (1 + x.fst * x.snd) * y.snd = x.snd * (1 + y.fst * y.snd)
+  equiv :=
     ⟨fun _ ↦ mul_comm _ _,
      fun h ↦ by linear_combination -h,
      fun {x y z} hxy hyz ↦ by

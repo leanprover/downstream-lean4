@@ -131,7 +131,7 @@ variable {G K : Type*} [Monoid G] [Monoid K]
 
 /-- The **based action** of source automorphisms on homomorphisms, `φ • ρ = ρ ∘ φ⁻¹`. -/
 instance instMulActionMulAut : MulAction (MulAut G) (G →* K) where
-  smul φ ρ := ρ.comp φ.symm.toMonoidHom
+  sMul φ ρ := ρ.comp φ.symm.toMonoidHom
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
@@ -192,7 +192,7 @@ variable {G G' K : Type*} [Monoid G] [Monoid G'] [Group K]
 
 /-- The conjugation action on monoid homomorphisms acts in the codomain. -/
 instance instConjActMulAction : MulAction (ConjAct K) (G →* K) where
-  smul k ρ := (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ
+  sMul k ρ := (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ
   one_smul ρ := by
     ext x
     -- Expand the action field in its unit law before the instance is available.
@@ -388,7 +388,7 @@ theorem postcomp_congr {L : Type*} [Group L] (f : K →* L) (e : G ≃* G')
 
 /-- The left action of source automorphisms on classes is precomposition by the inverse. -/
 instance : MulAction (MulAut G) (ConjugacyClass G K) where
-  smul φ := pullback φ.symm.toMonoidHom
+  sMul φ := pullback φ.symm.toMonoidHom
   one_smul c := pullback_id c
   mul_smul φ ψ c := pullback_comp ψ.symm.toMonoidHom φ.symm.toMonoidHom c
 

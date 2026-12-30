@@ -641,7 +641,7 @@ theorem X_mul_derivative_multiset_prod_rescale {Q G : R⟦X⟧}
       (s.map fun x => rescale x (Q.map (algebraMap R A))).prod *
         mk fun m => algebraMap R A (coeff m G) * (s.map (· ^ m)).sum := by
   induction s using Multiset.induction_on with
-  | empty => ext m; simp
+  | zero => ext m; simp
   | cons x s ih =>
     have h₁ : X * d⁄dX (Q.map (algebraMap R A)) =
         Q.map (algebraMap R A) * G.map (algebraMap R A) := by

@@ -96,7 +96,7 @@ theorem mapAlgEquiv_one_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
 `mapRingHom e` of the underlying ring hom. -/
 @[simp]
 theorem mapRingEquiv_toRingHom (e : K ≃+* L) :
-    (mapRingEquiv e : 𝓞 K →+* 𝓞 L) = mapRingHom (e : K →+* L) :=
+    (RingHom.ofClass (mapRingEquiv e) : 𝓞 K →+* 𝓞 L) = mapRingHom (RingHom.ofClass e : K →+* L) :=
   RingHom.ext fun _ ↦ RingOfIntegers.ext (by
     simp only [RingHom.coe_ofClass, mapRingEquiv_apply, mapRingHom_apply])
 
@@ -143,7 +143,7 @@ theorem ringEquivOfRingEquiv_mapRingEquiv [IsFractionRing (𝓞 K) K] [IsFractio
 /-- The isomorphism of rings of integers of subfields `A` of `K` and `B` of `L` induced by an
 isomorphism `e : K ≃+* L` carrying `A` onto `B`. -/
 noncomputable def subfieldMapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
-    (h : A.map (e : K →+* L) = B) : 𝓞 A ≃+* 𝓞 B :=
+    (h : A.map (RingHom.ofClass e : K →+* L) = B) : 𝓞 A ≃+* 𝓞 B :=
   mapRingEquiv <| e.restrict A B fun x ↦ by
     rw [← h, Subfield.mem_map]
     exact ⟨fun hx ↦ ⟨x, hx, rfl⟩, fun ⟨y, hy, hyx⟩ ↦ e.injective hyx ▸ hy⟩
@@ -151,7 +151,7 @@ noncomputable def subfieldMapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Sub
 /-- `subfieldMapRingEquiv e h` acts as `e` on underlying field elements. -/
 @[simp]
 theorem subfieldMapRingEquiv_apply (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
-    (h : A.map (e : K →+* L) = B) (x : 𝓞 A) :
+    (h : A.map (RingHom.ofClass e : K →+* L) = B) (x : 𝓞 A) :
     ((subfieldMapRingEquiv e h x : B) : L) = e ((x : A) : K) :=
   (rfl)
 
@@ -159,14 +159,14 @@ theorem subfieldMapRingEquiv_apply (e : K ≃+* L) {A : Subfield K} {B : Subfiel
 rings of integers of the subfields. -/
 @[simp]
 theorem algebraMap_subfieldMapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
-    (h : A.map (e : K →+* L) = B) (x : 𝓞 A) :
+    (h : A.map (RingHom.ofClass e : K →+* L) = B) (x : 𝓞 A) :
     algebraMap (𝓞 B) (𝓞 L) (subfieldMapRingEquiv e h x) =
       mapRingEquiv e (algebraMap (𝓞 A) (𝓞 K) x) :=
   (rfl)
 
 /-- The inverse of `subfieldMapRingEquiv e h` is the same construction for `e.symm`. -/
 theorem subfieldMapRingEquiv_symm (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
-    (h : A.map (e : K →+* L) = B) (h' : B.map (e.symm : L →+* K) = A) :
+    (h : A.map (RingHom.ofClass e : K →+* L) = B) (h' : B.map (RingHom.ofClass e.symm : L →+* K) = A) :
     (subfieldMapRingEquiv e h).symm = subfieldMapRingEquiv e.symm h' :=
   RingEquiv.ext fun _ ↦ RingOfIntegers.ext rfl
 
@@ -186,26 +186,26 @@ theorem comap_mapRingEquiv_refl (I : Ideal (𝓞 K)) :
 
 /-- Pulling back along `e` and then `e'` is pulling back along `e.trans e'`. -/
 theorem comap_mapRingEquiv_trans (I : Ideal (𝓞 M)) (e : K ≃+* L) (e' : L ≃+* M) :
-    Ideal.comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)
-        (Ideal.comap (RingOfIntegers.mapRingEquiv e' : 𝓞 L →+* 𝓞 M) I) =
-      Ideal.comap (RingOfIntegers.mapRingEquiv (e.trans e') : 𝓞 K →+* 𝓞 M) I :=
-  (Ideal.comap_comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)
-    (RingOfIntegers.mapRingEquiv e' : 𝓞 L →+* 𝓞 M)).trans
+    Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L)
+        (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e') : 𝓞 L →+* 𝓞 M) I) =
+      Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv (e.trans e')) : 𝓞 K →+* 𝓞 M) I :=
+  (Ideal.comap_comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L)
+    (RingHom.ofClass (RingOfIntegers.mapRingEquiv e') : 𝓞 L →+* 𝓞 M)).trans
     (congrArg (Ideal.comap · I) (RingHom.ext (RingOfIntegers.mapRingEquiv_trans_apply e e')))
 
 /-- The pullback of an ideal along an isomorphism of fields is the zero ideal exactly when the
 ideal is.  This is what keeps a transported construction on the nonzero ideals. -/
 theorem comap_mapRingEquiv_eq_bot_iff (I : Ideal (𝓞 L)) (e : K ≃+* L) :
-    Ideal.comap (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L) I = ⊥ ↔ I = ⊥ := by
+    Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L) I = ⊥ ↔ I = ⊥ := by
   rw [← Ideal.map_symm]
   exact Ideal.map_eq_bot_iff_of_injective (RingOfIntegers.mapRingEquiv e).symm.injective
 
 /-- If `e : K ≃+* L` carries a subfield `A` onto a subfield `B`, the ideal of `𝓞 B` under the
 image of an ideal `P` of `𝓞 K` is the image of the ideal of `𝓞 A` under `P`. -/
 theorem under_map_mapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
-    (h : A.map (e : K →+* L) = B) (P : Ideal (𝓞 K)) :
-    (P.map (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L)).under (𝓞 B) =
-      (P.under (𝓞 A)).map (RingOfIntegers.subfieldMapRingEquiv e h : 𝓞 A →+* 𝓞 B) := by
+    (h : A.map (RingHom.ofClass e : K →+* L) = B) (P : Ideal (𝓞 K)) :
+    (P.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L)).under (𝓞 B) =
+      (P.under (𝓞 A)).map (RingHom.ofClass (RingOfIntegers.subfieldMapRingEquiv e h) : 𝓞 A →+* 𝓞 B) := by
   ext y
   obtain ⟨x, rfl⟩ := (RingOfIntegers.subfieldMapRingEquiv e h).surjective y
   rw [Ideal.apply_mem_of_equiv_iff, Ideal.mem_under, Ideal.mem_under,

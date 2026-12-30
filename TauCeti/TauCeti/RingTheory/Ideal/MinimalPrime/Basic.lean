@@ -87,11 +87,11 @@ theorem eq_bot_of_forall_mem_minimalPrimes_le {A : Type*} [CommSemiring A] [IsRe
 
 /-- The pullback of a minimal prime along a ring isomorphism is a minimal prime. -/
 theorem comap_mem_minimalPrimes_of_ringEquiv {A B : Type*} [CommSemiring A] [CommSemiring B]
-    (f : A ≃+* B) {p : Ideal B} (hp : p ∈ minimalPrimes B) : p.comap f ∈ minimalPrimes A := by
+    (f : A ≃+* B) {p : Ideal B} (hp : p ∈ minimalPrimes B) : p.comap (RingHom.ofClass f) ∈ minimalPrimes A := by
   have := hp.1.1
   refine ⟨⟨inferInstance, bot_le⟩, fun q ⟨_, _⟩ hq x hx => ?_⟩
   -- `q` pushes forward to a prime below `p`, which by minimality is `p` itself
-  have hle : q.comap f.symm ≤ p := fun y hy => by
+  have hle : q.comap (RingHom.ofClass f.symm) ≤ p := fun y hy => by
     simpa only [Ideal.mem_comap, RingHom.coe_ofClass, RingEquiv.apply_symm_apply] using
       hq (Ideal.mem_comap.mp hy)
   simpa only [Ideal.mem_comap, RingHom.coe_ofClass, RingEquiv.symm_apply_apply] using
@@ -142,8 +142,8 @@ variable {A B : Type*} [CommSemiring A] [CommSemiring B]
 /-- A ring isomorphism `f : A ≃+* B` identifies the minimal primes of `A` with those of `B`, by
 pulling back along `f.symm`. -/
 @[expose] def equivOfRingEquiv (f : A ≃+* B) : minimalPrimes A ≃ minimalPrimes B where
-  toFun p := ⟨p.val.comap f.symm, Ideal.comap_mem_minimalPrimes_of_ringEquiv f.symm p.property⟩
-  invFun p := ⟨p.val.comap f, Ideal.comap_mem_minimalPrimes_of_ringEquiv f p.property⟩
+  toFun p := ⟨p.val.comap (RingHom.ofClass f.symm), Ideal.comap_mem_minimalPrimes_of_ringEquiv f.symm p.property⟩
+  invFun p := ⟨p.val.comap (RingHom.ofClass f), Ideal.comap_mem_minimalPrimes_of_ringEquiv f p.property⟩
   left_inv p := Subtype.ext <| Ideal.ext fun x => by
     simp only [Ideal.mem_comap, RingHom.coe_ofClass, RingEquiv.symm_apply_apply]
   right_inv p := Subtype.ext <| Ideal.ext fun x => by
@@ -151,12 +151,12 @@ pulling back along `f.symm`. -/
 
 @[simp]
 theorem coe_equivOfRingEquiv (f : A ≃+* B) (p : minimalPrimes A) :
-    (equivOfRingEquiv f p).val = p.val.comap f.symm :=
+    (equivOfRingEquiv f p).val = p.val.comap (RingHom.ofClass f.symm) :=
   (rfl)
 
 @[simp]
 theorem coe_equivOfRingEquiv_symm (f : A ≃+* B) (p : minimalPrimes B) :
-    ((equivOfRingEquiv f).symm p).val = p.val.comap f :=
+    ((equivOfRingEquiv f).symm p).val = p.val.comap (RingHom.ofClass f) :=
   (rfl)
 
 end minimalPrimes

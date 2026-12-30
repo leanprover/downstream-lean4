@@ -831,7 +831,7 @@ theorem mul_eq_neg_one_pow_smul_mul_of_mem {i j : ℕ} {x y : _root_.ExteriorAlg
     (hx : x ∈ ⋀[R]^i M) (hy : y ∈ ⋀[R]^j M) : x * y = (-1 : R) ^ (j * i) • (y * x) := by
   rw [← exteriorPower.ιMulti_span_fixedDegree] at hx hy
   induction hx, hy using Submodule.span_induction₂ with
-  | mem_mem x y hx hy =>
+  | mem x y hx hy =>
     obtain ⟨u, rfl⟩ := hx
     obtain ⟨v, rfl⟩ := hy
     exact ιMulti_mul_ιMulti_eq_neg_one_pow_smul u v

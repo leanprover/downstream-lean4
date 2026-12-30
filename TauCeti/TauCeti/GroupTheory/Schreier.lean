@@ -139,7 +139,7 @@ private theorem IsPartialPredecessorTransversal.exists_mul_mem_forall_mul_inv_no
       obtain ⟨r, hr, hxr⟩ := ih
       obtain ⟨r', hr', hrs⟩ := hcon r hr s hs
       exact ⟨r', hr', by simpa [mul_assoc] using H.mul_mem hxr hrs⟩
-    | mul_inv_cancel x _ s hs ih =>
+    | mul_inv_right x _ s hs ih =>
       obtain ⟨r', hr', hxr'⟩ := ih
       obtain ⟨r, hr, hrs⟩ := hinv s hs r' hr'
       exact ⟨r, hr, by simpa [mul_assoc] using H.mul_mem hxr' (H.inv_mem hrs)⟩

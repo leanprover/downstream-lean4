@@ -46,7 +46,7 @@ theorem sum_map_mul_sub_sq (s : Multiset R) (a b : R) :
     (s.map fun x ↦ (a * x - b) ^ 2).sum =
       a ^ 2 * (s.map (· ^ 2)).sum - 2 * a * b * s.sum + Multiset.card s * b ^ 2 := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons x s ih =>
     simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, ih]
     push_cast
@@ -62,7 +62,7 @@ variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] {s : Multis
 theorem one_sub_prod_map_one_sub_le_sum (h₀ : ∀ t ∈ s, 0 ≤ t) (h₁ : ∀ t ∈ s, t ≤ 1) :
     1 - (s.map fun t ↦ 1 - t).prod ≤ s.sum := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons t₀ s ih =>
     have h₀' : ∀ t ∈ s, 0 ≤ t := fun t ht ↦ h₀ t (mem_cons_of_mem ht)
     have h₁' : ∀ t ∈ s, t ≤ 1 := fun t ht ↦ h₁ t (mem_cons_of_mem ht)
@@ -86,7 +86,7 @@ theorem sum_map_sq_le_card_mul_one_sub_prod_map_one_sub (h₀ : ∀ t ∈ s, 0 �
     (h₁ : ∀ t ∈ s, t ≤ 1) :
     (s.map fun t ↦ t ^ 2).sum ≤ (card s : R) * (1 - (s.map fun t ↦ 1 - t).prod) := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons t₀ s ih =>
     have h₀' : ∀ t ∈ s, 0 ≤ t := fun t ht ↦ h₀ t (mem_cons_of_mem ht)
     have h₁' : ∀ t ∈ s, t ≤ 1 := fun t ht ↦ h₁ t (mem_cons_of_mem ht)

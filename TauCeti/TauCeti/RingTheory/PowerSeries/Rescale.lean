@@ -176,7 +176,7 @@ theorem coeff_multiset_prod_rescale_C_mul_rescale {R : Type*} [CommSemiring R] (
 theorem map_coeff_multiset_prod_rescale {R S F : Type*} [CommSemiring R] [CommSemiring S]
     [FunLike F R S] [RingHomClass F R S] (f : F) (G : R⟦X⟧) (s : Multiset R) (k : ℕ) :
     f (coeff k (s.map fun x => rescale x G).prod) =
-      coeff k ((s.map f).map fun x => rescale x (G.map (f : R →+* S))).prod := by
+      coeff k ((s.map f).map fun x => rescale x (G.map (RingHom.ofClass f : R →+* S))).prod := by
   rw [← RingHom.coe_ofClass f, ← coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
   simp only [Function.comp_def, ← rescale_map, RingHom.coe_ofClass]
 

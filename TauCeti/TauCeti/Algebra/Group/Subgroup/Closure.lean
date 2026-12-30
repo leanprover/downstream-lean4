@@ -141,7 +141,7 @@ theorem mem_closure_pair_iff_of_tetrahedral {G : Type*} [Group G] {τ σ g : G} 
     induction hg using closure_induction_left with
     | one => exact ⟨0, by norm_num, 0, by norm_num, Or.inl (pow_zero τ).symm⟩
     | mul_left x hx y _ ih => exact key x hx y ih
-    | inv_mul_cancel x hx y _ ih =>
+    | inv_mul_left x hx y _ ih =>
       rcases hx with hx | hx <;> subst x
       · rw [hτi, pow_two, mul_assoc]
         exact key _ (Set.mem_insert _ _) _ (key _ (Set.mem_insert _ _) y ih)
@@ -175,7 +175,7 @@ theorem mem_closure_pair_iff_of_commute_of_mul_self_eq_one {G : Type*} [Group G]
   · induction hg using closure_induction_left with
     | one => exact .inl rfl
     | mul_left x hx y _ ih => exact key x hx y ih
-    | inv_mul_cancel x hx y _ ih =>
+    | inv_mul_left x hx y _ ih =>
       have hinv : x⁻¹ = x := by
         obtain rfl | rfl := hx
         exacts [inv_eq_of_mul_eq_one_right ha, inv_eq_of_mul_eq_one_right hb]
@@ -283,7 +283,7 @@ theorem exists_isChain_prod_eq_of_mem_closure {G : Type*} [Group G] {s : Set G} 
   | mul_left a ha y _ ih =>
     obtain ⟨l, h₁, h₂, rfl⟩ := ih
     exact key a (.inl ha) l h₁ h₂
-  | inv_mul_cancel a ha y _ ih =>
+  | inv_mul_left a ha y _ ih =>
     obtain ⟨l, h₁, h₂, rfl⟩ := ih
     exact key a⁻¹ (.inr (by simpa using ha)) l h₁ h₂
 

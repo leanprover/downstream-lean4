@@ -121,7 +121,7 @@ theorem exists_pos_forall_dist_le (hW : IsOpen W) (x : X)
     rw [← nhdsSet_diagonal_eq_uniformity]
     exact hV.mem_nhdsSet.mpr hdiagV
   obtain ⟨ε, hε, hεV⟩ := uniformity_basis_dist_le.mem_iff.mp hVuniform
-  exact ⟨ε, hε, Filter.mem_of_superset (hU.mem_nhds (hxU (mem_singleton x)))
+  exact ⟨ε, hε, Filter.mem_of_superset (hU.mem_nhds (hxU (mem_singleton_self x)))
     fun y hy s t hst ↦ hUV ⟨hy, hεV hst⟩⟩
 
 /-- An open family of diagonal neighbourhoods on a compact pseudometric space admits a continuous

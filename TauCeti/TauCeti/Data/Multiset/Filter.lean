@@ -49,7 +49,7 @@ theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
     (s : Multiset α) (a : α) :
     s.card = s.countP (a < ·) + s.countP (· < a) + s.count a := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons b s ih =>
     rcases lt_trichotomy b a with h | h | h
     · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
@@ -108,7 +108,7 @@ theorem prod_map_ite_one {M : Type*} [CommMonoid M] (s : Multiset α) (a : M) :
 theorem prod_map_filter {M : Type*} [CommMonoid M] (s : Multiset α) (f : α → M) :
     ((s.filter p).map f).prod = (s.map fun x ↦ if p x then f x else 1).prod := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih => by_cases h : p a <;> simp [h, ih]
 
 /-- Over a multiset, a function equal to `1` where `g = c` has product equal to the product of its
@@ -119,7 +119,7 @@ theorem prod_map_eq_filter_lt_mul_filter_lt {α β M : Type*} [LinearOrder β] [
     (g : α → β) (c : β) {f : α → M} (hf : ∀ a, g a = c → f a = 1) (s : Multiset α) :
     (s.map f).prod = ((s.filter (g · < c)).map f).prod * ((s.filter (c < g ·)).map f).prod := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     rcases lt_trichotomy (g a) c with ha | ha | ha
     · simp [ha, ha.not_gt, ih, mul_assoc]

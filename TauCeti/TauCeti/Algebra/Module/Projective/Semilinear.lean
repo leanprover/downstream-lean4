@@ -58,12 +58,12 @@ a quotient `(ι → R') → M'` by a projective kernel, then so is `M` as a quot
 `ι → R`. -/
 theorem exists_surjective_projective_ker_of_semilinearEquiv {R R' : Type*} [Semiring R]
     [Semiring R'] {M M' : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid M']
-    [Module R' M'] (Φ : R ≃+* R') [RingHomInvPair (Φ : R →+* R') (Φ.symm : R' →+* R)]
-    [RingHomInvPair (Φ.symm : R' →+* R) (Φ : R →+* R')] (e : M ≃ₛₗ[(Φ : R →+* R')] M') {ι : Type*}
+    [Module R' M'] (Φ : R ≃+* R') [RingHomInvPair (RingHom.ofClass Φ : R →+* R') (RingHom.ofClass Φ.symm : R' →+* R)]
+    [RingHomInvPair (RingHom.ofClass Φ.symm : R' →+* R) (RingHom.ofClass Φ : R →+* R')] (e : M ≃ₛₗ[(RingHom.ofClass Φ : R →+* R')] M') {ι : Type*}
     (f' : (ι → R') →ₗ[R'] M') (hf' : Function.Surjective f')
     (hker : Module.Projective R' (LinearMap.ker f')) :
     ∃ f : (ι → R) →ₗ[R] M, Function.Surjective f ∧ Module.Projective R (LinearMap.ker f) := by
-  let PΦ : (ι → R) ≃ₛₗ[(Φ : R →+* R')] (ι → R') :=
+  let PΦ : (ι → R) ≃ₛₗ[(RingHom.ofClass Φ : R →+* R')] (ι → R') :=
     { toFun v i := Φ (v i)
       invFun v i := Φ.symm (v i)
       map_add' _ _ := funext fun _ ↦ map_add Φ _ _

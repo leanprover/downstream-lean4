@@ -525,9 +525,9 @@ theorem mem_differentIdeal_iff_of_equiv (y : B₁) :
 include eA eK eL hAK hBL hKL in
 /-- **Compatible ring equivalences of integral closures transport the different ideal.** -/
 theorem map_differentIdeal_of_equiv :
-    (differentIdeal A₁ B₁).map (eB : B₁ →+* B₂) = differentIdeal A₂ B₂ := by
+    (differentIdeal A₁ B₁).map (RingHom.ofClass eB : B₁ →+* B₂) = differentIdeal A₂ B₂ := by
   ext y
-  rw [Ideal.mem_map_iff_of_surjective (eB : B₁ →+* B₂) (by simpa using eB.surjective)]
+  rw [Ideal.mem_map_iff_of_surjective (RingHom.ofClass eB : B₁ →+* B₂) (by simpa using eB.surjective)]
   exact ⟨fun ⟨x, hx, hxy⟩ ↦
       hxy ▸ (eA.mem_differentIdeal_iff_of_equiv eK eB eL hAK hBL hKL x).mp hx,
     fun hy ↦ ⟨eB.symm y, (eA.mem_differentIdeal_iff_of_equiv eK eB eL hAK hBL hKL _).mpr

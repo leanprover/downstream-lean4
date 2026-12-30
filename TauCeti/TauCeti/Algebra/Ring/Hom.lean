@@ -362,8 +362,8 @@ theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
 `g ∘ σ = τ ∘ f`, then they also intertwine the inverses: `f ∘ σ⁻¹ = τ⁻¹ ∘ g`. -/
 theorem comp_symm_eq_symm_comp {R R' S S' : Type*} [NonAssocSemiring R] [NonAssocSemiring R']
     [NonAssocSemiring S] [NonAssocSemiring S'] {f : R →+* S} {g : R' →+* S'} {σ : R ≃+* R'}
-    {τ : S ≃+* S'} (h : g.comp (σ : R →+* R') = (τ : S →+* S').comp f) :
-    f.comp (σ.symm : R' →+* R) = (τ.symm : S' →+* S).comp g :=
+    {τ : S ≃+* S'} (h : g.comp (RingHom.ofClass σ : R →+* R') = (RingHom.ofClass τ : S →+* S').comp f) :
+    f.comp (RingHom.ofClass σ.symm : R' →+* R) = (RingHom.ofClass τ.symm : S' →+* S).comp g :=
   RingHom.ext fun x ↦ τ.injective <| by
     simpa using (RingHom.congr_fun h (σ.symm x)).symm
 

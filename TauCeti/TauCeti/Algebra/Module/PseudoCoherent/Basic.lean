@@ -131,11 +131,11 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 /-- **Pseudocoherence transports along ring isomorphisms.** If `σ : R ≃+* S` and `e : M → N` is a
 `σ`-semilinear equivalence, then `N` is `m`-pseudocoherent over `S` when `M` is over `R`. -/
 theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
-    (e : M ≃ₛₗ[(σ : R →+* S)] N) (h : IsPseudoCoherentOver R M m) :
+    (e : M ≃ₛₗ[(RingHom.ofClass σ : R →+* S)] N) (h : IsPseudoCoherentOver R M m) :
     IsPseudoCoherentOver S N m := by
   obtain ⟨n, d, ε, hε, h₀, hd⟩ := h
   -- Apply `σ` coordinatewise to the terms of the resolution.
-  let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
+  let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(RingHom.ofClass σ : R →+* S)] (Fin k → S) :=
     LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
   refine ⟨n, fun i ↦ (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap,
     e.toLinearMap ∘ₛₗ ε ∘ₛₗ (c (n 0)).symm.toLinearMap, ?_,

@@ -157,10 +157,10 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 /-- A ring isomorphism `f : A ≃+* B` identifies the fraction rings of `A ⧸ p.comap f` and
 `B ⧸ p`. -/
 noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
-    FractionRing (A ⧸ p.comap (f : A →+* B)) ≃+* FractionRing (B ⧸ p) :=
+    FractionRing (A ⧸ p.comap (RingHom.ofClass f : A →+* B)) ≃+* FractionRing (B ⧸ p) :=
   IsFractionRing.ringEquivOfRingEquiv
-    (Ideal.quotientEquiv (p.comap (f : A →+* B)) p f
-      (Ideal.map_comap_of_surjective (f : A →+* B) f.surjective p).symm)
+    (Ideal.quotientEquiv (p.comap (RingHom.ofClass f : A →+* B)) p f
+      (Ideal.map_comap_of_surjective (RingHom.ofClass f : A →+* B) f.surjective p).symm)
 
 /-- The identification of fraction rings reduces `f`. -/
 @[simp]

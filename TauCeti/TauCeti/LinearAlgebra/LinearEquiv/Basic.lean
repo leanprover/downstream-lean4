@@ -316,9 +316,9 @@ other, as a semilinear image. -/
 theorem map_ker_toSemilinearEquiv {A B S : Type*} [Semiring A] [Semiring B] [Semiring S]
     (Φ : A ≃+* B) (g : A →+* S) (h : B →+* S)
     (hΦ : ∀ x, h (Φ x) = g x) :
-    Submodule.map (Φ.toSemilinearEquiv : A →ₛₗ[(Φ : A →+* B)] B) (RingHom.ker g) =
+    Submodule.map (Φ.toSemilinearEquiv : A →ₛₗ[(RingHom.ofClass Φ : A →+* B)] B) (RingHom.ker g) =
       RingHom.ker h := by
-  have : RingHomInvPair (Φ : A →+* B) (Φ.symm : B →+* A) := .of_ringEquiv Φ
+  have : RingHomInvPair (RingHom.ofClass Φ : A →+* B) (RingHom.ofClass Φ.symm : B →+* A) := .of_ringEquiv Φ
   have : RingHomInvPair (Φ.symm : B →+* A) (Φ : A →+* B) := .of_ringEquiv_symm Φ
   ext y
   rw [Submodule.mem_map_equiv, RingHom.mem_ker, RingHom.mem_ker, ← hΦ]

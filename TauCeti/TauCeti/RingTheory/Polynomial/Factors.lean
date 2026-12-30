@@ -394,7 +394,7 @@ theorem filter_aroots_eq_count_normalizedFactors_nsmul_aroots (g : K[X]) {p : K[
         minpoly.eq_of_irreducible_of_monic hp hpa hpm]
   rw [haroots, Multiset.filter_bind, Multiset.bind_congr hfactor]
   induction normalizedFactors g using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons q s ih =>
     obtain rfl | h := eq_or_ne q p
     · simp [ih, succ_nsmul, add_comm]
@@ -502,11 +502,11 @@ variable {K K' : Type*} [Field K] [Field K'] [DecidableEq K] [DecidableEq K']
 /-- A ring equivalence `σ : K ≃+* K'` preserves and reflects membership in `primeFactors`. -/
 @[simp]
 theorem map_mem_primeFactors_map_iff (σ : K ≃+* K') {P q : K[X]} :
-    q.map (σ : K →+* K') ∈ primeFactors (P.map (σ : K →+* K')) ↔ q ∈ primeFactors P := by
+    q.map (RingHom.ofClass σ : K →+* K') ∈ primeFactors (P.map (RingHom.ofClass σ : K →+* K')) ↔ q ∈ primeFactors P := by
   have he : ∀ x : K[X], normalize (mapEquiv σ x) = mapEquiv σ (normalize x) :=
-    fun x ↦ (Polynomial.map_normalize (f := (σ : K →+* K')) x).symm
+    fun x ↦ (Polynomial.map_normalize (f := (RingHom.ofClass σ : K →+* K')) x).symm
   have he' : ∀ x : K'[X], normalize (mapEquiv σ.symm x) = mapEquiv σ.symm (normalize x) :=
-    fun x ↦ (Polynomial.map_normalize (f := (σ.symm : K' →+* K)) x).symm
+    fun x ↦ (Polynomial.map_normalize (f := (RingHom.ofClass σ.symm : K' →+* K)) x).symm
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h' : (q.map (σ : K →+* K')).map (σ.symm : K' →+* K) ∈
         primeFactors ((P.map (σ : K →+* K')).map (σ.symm : K' →+* K)) := by
@@ -527,43 +527,43 @@ variable {K : Type*} [Field K] [DecidableEq K]
 /-- An automorphism `σ : K ≃+* K` fixing `P : K[X]` preserves and reflects membership in
 `primeFactors P`. -/
 theorem map_mem_primeFactors_iff_of_map_eq {σ : K ≃+* K} {P q : K[X]}
-    (hP : P.map (σ : K →+* K) = P) :
-    q.map (σ : K →+* K) ∈ primeFactors P ↔ q ∈ primeFactors P := by
+    (hP : P.map (RingHom.ofClass σ : K →+* K) = P) :
+    q.map (RingHom.ofClass σ : K →+* K) ∈ primeFactors P ↔ q ∈ primeFactors P := by
   nth_rw 1 [← hP]
   exact map_mem_primeFactors_map_iff σ
 
 /-- The permutation of `primeFactors P` induced by an automorphism `σ : K ≃+* K` fixing `P`. -/
 noncomputable def primeFactorsPermOfMapEq (σ : K ≃+* K) {P : K[X]}
-    (hP : P.map (σ : K →+* K) = P) : Equiv.Perm (primeFactors P) :=
+    (hP : P.map (RingHom.ofClass σ : K →+* K) = P) : Equiv.Perm (primeFactors P) :=
   Equiv.subtypeEquiv (mapEquiv σ).toEquiv fun _ ↦ (map_mem_primeFactors_iff_of_map_eq hP).symm
 
 @[simp]
-theorem coe_primeFactorsPermOfMapEq (σ : K ≃+* K) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
-    (q : primeFactors P) : (primeFactorsPermOfMapEq σ hP q).val = q.val.map (σ : K →+* K) := by
+theorem coe_primeFactorsPermOfMapEq (σ : K ≃+* K) {P : K[X]} (hP : P.map (RingHom.ofClass σ : K →+* K) = P)
+    (q : primeFactors P) : (primeFactorsPermOfMapEq σ hP q).val = q.val.map (RingHom.ofClass σ : K →+* K) := by
   rfl
 
 @[simp]
-theorem coe_primeFactorsPermOfMapEq_symm (σ : K ≃+* K) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+theorem coe_primeFactorsPermOfMapEq_symm (σ : K ≃+* K) {P : K[X]} (hP : P.map (RingHom.ofClass σ : K →+* K) = P)
     (q : primeFactors P) :
-    ((primeFactorsPermOfMapEq σ hP).symm q).val = q.val.map (σ.symm : K →+* K) := by
+    ((primeFactorsPermOfMapEq σ hP).symm q).val = q.val.map (RingHom.ofClass σ.symm : K →+* K) := by
   rfl
 
 @[simp]
 theorem primeFactorsPermOfMapEq_refl {P : K[X]}
-    (hP : P.map (RingEquiv.refl K : K →+* K) = P) :
+    (hP : P.map (RingHom.ofClass (RingEquiv.refl K) : K →+* K) = P) :
     primeFactorsPermOfMapEq (RingEquiv.refl K) hP = 1 := by
   ext q
   simp
 
 theorem primeFactorsPermOfMapEq_symm (σ : K ≃+* K) {P : K[X]}
-    (hP : P.map (σ : K →+* K) = P) (hP' : P.map (σ.symm : K →+* K) = P) :
+    (hP : P.map (RingHom.ofClass σ : K →+* K) = P) (hP' : P.map (RingHom.ofClass σ.symm : K →+* K) = P) :
     primeFactorsPermOfMapEq σ.symm hP' = (primeFactorsPermOfMapEq σ hP)⁻¹ := by
   ext q
   rw [Equiv.Perm.inv_def, coe_primeFactorsPermOfMapEq, coe_primeFactorsPermOfMapEq_symm]
 
 theorem primeFactorsPermOfMapEq_trans (σ τ : K ≃+* K) {P : K[X]}
-    (hσ : P.map (σ : K →+* K) = P) (hτ : P.map (τ : K →+* K) = P)
-    (hστ : P.map (σ.trans τ : K →+* K) = P) :
+    (hσ : P.map (RingHom.ofClass σ : K →+* K) = P) (hτ : P.map (RingHom.ofClass τ : K →+* K) = P)
+    (hστ : P.map (RingHom.ofClass (σ.trans τ) : K →+* K) = P) :
     primeFactorsPermOfMapEq (σ.trans τ) hστ =
       primeFactorsPermOfMapEq τ hτ * primeFactorsPermOfMapEq σ hσ := by
   ext q
@@ -571,7 +571,7 @@ theorem primeFactorsPermOfMapEq_trans (σ τ : K ≃+* K) {P : K[X]}
 
 @[simp]
 theorem coe_primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
-    (hP : P.map (σ : K →+* K) = P) (n : ℕ) (q : primeFactors P) :
+    (hP : P.map (RingHom.ofClass σ : K →+* K) = P) (n : ℕ) (q : primeFactors P) :
     (((primeFactorsPermOfMapEq σ hP) ^ n) q).val =
       q.val.map ((σ ^ n : K ≃+* K) : K →+* K) := by
   induction n with
@@ -583,7 +583,7 @@ theorem coe_primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
     simp [pow_succ']
 
 theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
-    (hP : P.map (σ : K →+* K) = P) (n : ℕ)
+    (hP : P.map (RingHom.ofClass σ : K →+* K) = P) (n : ℕ)
     (hPn : P.map ((σ ^ n : K ≃+* K) : K →+* K) = P) :
     primeFactorsPermOfMapEq (σ ^ n) hPn = (primeFactorsPermOfMapEq σ hP) ^ n := by
   ext q

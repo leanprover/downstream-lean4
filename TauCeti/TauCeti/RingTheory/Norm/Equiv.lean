@@ -59,7 +59,7 @@ theorem _root_.RingEquiv.normGroup_eq_comap_of_equiv_equiv {K₁ L₁ K₂ L₂ 
     [Field K₁] [Field L₁]
     [Field K₂] [Field L₂] [Algebra K₁ L₁] [Algebra K₂ L₂] [Module.Finite K₁ L₁]
     [Module.Finite K₂ L₂] (e₁ : K₁ ≃+* K₂) (e₂ : L₁ ≃+* L₂)
-    (he : (algebraMap K₂ L₂).comp (e₁ : K₁ →+* K₂) = (e₂ : L₁ →+* L₂).comp (algebraMap K₁ L₁)) :
+    (he : (algebraMap K₂ L₂).comp (RingHom.ofClass e₁ : K₁ →+* K₂) = (RingHom.ofClass e₂ : L₁ →+* L₂).comp (algebraMap K₁ L₁)) :
     normGroup K₁ L₁ = (normGroup K₂ L₂).comap (Units.map (e₁ : K₁ →* K₂)) := by
   ext a
   rw [Subgroup.mem_comap, mem_normGroup_iff, mem_normGroup_iff]

@@ -256,7 +256,7 @@ theorem tendsto_realChart_inv_cocompact :
     rw [Metric.cobounded_eq_cocompact]
     exact Complex.equivRealProdCLM.symm.toHomeomorph.isClosedEmbedding.tendsto_cocompact
   have h₂ : Filter.Tendsto Complex.equivRealProdCLM (nhdsWithin 0 {0}ᶜ) (nhdsWithin 0 {0}ᶜ) := by
-    refine (Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
+    refine (Complex.equivRealProdCLM.toHomeomorph.map_nhdsNE_eq 0).le.trans_eq ?_
     rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
   exact h₂.comp (Filter.tendsto_inv₀_cobounded'.comp h₁)
 
@@ -266,7 +266,7 @@ theorem tendsto_realChart_inv_nhdsNE_zero :
     Filter.Tendsto (realChart (·⁻¹)) (nhdsWithin 0 {0}ᶜ) (Filter.cocompact (ℝ × ℝ)) := by
   have h₁ : Filter.Tendsto Complex.equivRealProdCLM.symm (nhdsWithin 0 {0}ᶜ)
       (nhdsWithin 0 {0}ᶜ) := by
-    refine (Complex.equivRealProdCLM.symm.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
+    refine (Complex.equivRealProdCLM.symm.toHomeomorph.map_nhdsNE_eq 0).le.trans_eq ?_
     rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
   have h₂ : Filter.Tendsto Complex.equivRealProdCLM (Bornology.cobounded ℂ)
       (Filter.cocompact (ℝ × ℝ)) := by

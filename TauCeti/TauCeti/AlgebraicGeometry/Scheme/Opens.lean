@@ -567,7 +567,7 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_mem_range_basicOpen_le_sup
     refine ((hU.basicOpen g).self_le_iSup_basicOpen_iff (s := insert (r f) T)).1 ?_
     intro x hx
     rcases Opens.mem_sup.1 (h hx) with hxf | hxs
-    · exact Opens.mem_iSup.2 ⟨⟨r f, Set.mem_insert _ _⟩, by rw [hr]; exact ⟨hx, hxf⟩⟩
+    · exact Opens.mem_iSup.2 ⟨⟨r f, Set.mem_insert_self _ _⟩, by rw [hr]; exact ⟨hx, hxf⟩⟩
     · rw [Finset.sup_eq_iSup] at hxs
       obtain ⟨i, hxi⟩ := Opens.mem_iSup.1 hxs
       obtain ⟨hi, hxi⟩ := Opens.mem_iSup.1 hxi

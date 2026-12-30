@@ -126,7 +126,7 @@ variable {R : Type*} [Ring R] (G : Type*) (k : Type*) [Group G] [CommSemiring k]
 /-- When the action of a group `G` on a `k`-algebra `R` commutes with `k`, the structure map
 `algebraMap k R` lands in the fixed subring of the ring automorphism defined by any `g : G`. -/
 def algebraMapEqLocus (g : G) :
-    k →+* ((toRingEquiv G R g : R ≃+* R) : R →+* R).eqLocus (RingHom.id R) :=
+    k →+* (RingHom.ofClass ((toRingEquiv G R g : R ≃+* R)) : R →+* R).eqLocus (RingHom.id R) :=
   (algebraMap k R).codRestrict _ fun c ↦ RingHom.mem_eqLocus.mpr <| by
     -- The ring automorphism defined by `g` acts as `g • ·` on elements.
     change g • algebraMap k R c = algebraMap k R c

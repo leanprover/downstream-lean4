@@ -85,7 +85,7 @@ theorem map_prod {ι : Type*} (s : Finset ι) (f : ι → R) :
 @[simp]
 theorem map_multiset_prod (s : Multiset R) : v s.prod = (s.map v).sum := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih => simp only [Multiset.prod_cons, v.map_mul, ih, Multiset.map_cons,
       Multiset.sum_cons]
 

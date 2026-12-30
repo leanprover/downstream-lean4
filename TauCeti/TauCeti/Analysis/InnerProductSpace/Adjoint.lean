@@ -825,7 +825,7 @@ theorem cornerEmbedding_apply_apply (e : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] 
 @[simp]
 theorem compression_cornerEmbedding (e : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
     (e.cornerEmbedding T).compression e.toContinuousLinearMap = T := by
-  rw [cornerEmbedding_apply, ← compression_comp, e.adjoint_comp_self,
+  rw [cornerEmbedding_apply, ← compression_comp, e.adjoint_comp_toContinuousLinearMap,
     ContinuousLinearMap.one_def, compression_id]
 
 /-- Extension by zero commutes with adjoints. -/
@@ -846,7 +846,7 @@ theorem cornerEmbedding_comp (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
     e.cornerEmbedding (T ∘L S) = e.cornerEmbedding T ∘L e.cornerEmbedding S := by
   ext x
   have he (y : E) : e.toContinuousLinearMap.adjoint (e y) = y :=
-    DFunLike.congr_fun e.adjoint_comp_self y
+    DFunLike.congr_fun e.adjoint_comp_toContinuousLinearMap y
   simp [cornerEmbedding_apply_apply, he]
 
 /-- Extension by zero preserves multiplication in the operator algebra. -/
@@ -976,7 +976,7 @@ namespace LinearIsometry
 @[simp]
 theorem adjoint_apply_apply (f : E →ₗᵢ[𝕜] F) (x : E) :
     LinearMap.adjoint f.toLinearMap (f x) = x :=
-  LinearMap.congr_fun (adjoint_comp_self' f) x
+  LinearMap.congr_fun (adjoint_comp_toLinearMap f) x
 
 /-- A linear isometry of a finite-dimensional space to itself is surjective, so its adjoint is
 also a right inverse. -/

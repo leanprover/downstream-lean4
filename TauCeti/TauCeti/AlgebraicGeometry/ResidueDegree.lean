@@ -173,7 +173,7 @@ theorem residueDegree_eq_finrank_residueField (f : X ⟶ Y) (x : X) {T : Type u}
   -- This exposes both maps as `ResidueField.map`; `map_residue` cannot rewrite through
   -- the algebra-map and equivalence wrappers until these definitions are exposed.
   change IsLocalRing.residue _ (algebraMap _ _ a) = IsLocalRing.ResidueField.map
-    (e.symm : _ →+* T) (IsLocalRing.ResidueField.map (f.stalkMap x).hom (IsLocalRing.residue _ a))
+    (RingHom.ofClass e.symm : _ →+* T) (IsLocalRing.ResidueField.map (f.stalkMap x).hom (IsLocalRing.residue _ a))
   rw [IsLocalRing.ResidueField.map_residue, IsLocalRing.ResidueField.map_residue, ← he]
   simp
 

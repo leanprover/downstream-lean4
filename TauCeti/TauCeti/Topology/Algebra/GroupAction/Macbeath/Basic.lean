@@ -183,9 +183,9 @@ theorem mem_range_macbeathHom_of_nonempty {h g : G} (hh : h ∈ (macbeathHom G U
 variable (G U) in
 /-- The gluing relation on `Σ a, U` identifying `(a, s • v)` with `(a * s, v)`. -/
 private def macbeathSetoid : Setoid (Σ _ : PresentedGroup (macbeathRels G U), U) where
-  r y z := ∃ s : macbeathGenerators G U,
+  Rel y z := ∃ s : macbeathGenerators G U,
     z.1 = y.1 * PresentedGroup.of s ∧ (y.2 : X) = (s : G) • (z.2 : X)
-  iseqv :=
+  equiv :=
     { refl y := ⟨⟨1, one_mem_macbeathGenerators ⟨_, y.2.property⟩⟩,
         by rw [macbeath_of_eq_one rfl, mul_one], (one_smul _ _).symm⟩
       symm := by
@@ -262,7 +262,7 @@ private theorem pathConnectedSpace_macbeath (hUc : IsPathConnected U) :
     | mul_right x _ y hy ih =>
       obtain ⟨s, rfl⟩ := hy
       exact hstep x s ih
-    | mul_inv_cancel x _ y hy ih =>
+    | mul_inv_right x _ y hy ih =>
       obtain ⟨s, rfl⟩ := hy
       rw [← macbeath_of_inv]
       exact hstep x _ ih

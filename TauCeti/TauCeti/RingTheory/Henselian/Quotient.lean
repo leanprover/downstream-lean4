@@ -111,13 +111,13 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- A ring isomorphism carries a henselian pair `(R, I)` to `(S, I.map e)`. -/
 protected theorem henselianRing (I : Ideal R) [HenselianRing R I] (e : R ≃+* S) :
-    HenselianRing S (I.map e) :=
-  (e : R →+* S).henselianRing_of_surjective e.surjective I
+    HenselianRing S (I.map (RingHom.ofClass e)) :=
+  (RingHom.ofClass e : R →+* S).henselianRing_of_surjective e.surjective I
 
 /-- A ring isomorphism transports `HenselianLocalRing`. -/
 protected theorem henselianLocalRing [HenselianLocalRing R] (e : R ≃+* S) :
     HenselianLocalRing S :=
   have := e.symm.toEquiv.nontrivial
-  (e : R →+* S).henselianLocalRing_of_surjective e.surjective
+  (RingHom.ofClass e : R →+* S).henselianLocalRing_of_surjective e.surjective
 
 end RingEquiv

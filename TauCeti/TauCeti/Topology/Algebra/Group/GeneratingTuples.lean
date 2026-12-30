@@ -47,7 +47,7 @@ whole quotient. -/
 theorem mem_generatingTuples_iff_map_closure (ι : Type*) (U : OpenNormalSubgroup G) (x : ι → G) :
     x ∈ generatingTuples ι U ↔
       (Subgroup.closure (Set.range x)).map (QuotientGroup.mk' U.toSubgroup) = ⊤ := by
-  rw [mem_generatingTuples, MonoidHom.map_closure, ← Set.range_comp]
+  rw [mem_generatingTuples, Subgroup.map_closure, ← Set.range_comp]
   simp only [Function.comp_def, QuotientGroup.mk'_apply]
 
 /-- The finite tuples generating a quotient by an open normal subgroup form a closed set: the

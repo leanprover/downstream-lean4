@@ -211,7 +211,7 @@ theorem _root_.Irreducible.setOf_valuation_eq_one_eq_sdiff {K Γ₀ : Type*} [Fi
       (ϖ : K) • (v.integer : Set K) := by
     simpa using hϖ.image_maximalIdeal_pow_eq_smul (A := K) 1
   rw [← hm]
-  have hint := Valuation.integer.integers v
+  have hint := Valuation.integer.isIntegers v
   ext x
   simp only [Set.mem_ofPred_eq, Set.mem_sdiff, SetLike.mem_coe, Set.mem_image,
     IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_exists, not_and]
@@ -372,7 +372,7 @@ theorem valuation_div_le_valuation_div_iff_dvd {x y x' y' : A} (hy : y ≠ 0) (h
     pos_iff_ne_zero.mpr <| (map_ne_zero _).mpr <|
       (map_ne_zero_iff _ (IsFractionRing.injective A K)).mpr hz
   rw [map_div₀, map_div₀, div_le_div_iff₀ (hpos hy) (hpos hy'), ← map_mul, ← map_mul, ← map_mul,
-    ← map_mul, (integers A K).le_iff_dvd]
+    ← map_mul, (isIntegers A K).le_iff_dvd]
 
 end ValuationRing
 

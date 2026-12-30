@@ -211,7 +211,7 @@ lemma norm_div_one_sub_conj_mul_add_le {z w : ℂ} (hz : ‖z‖ ≤ 1) (hw : �
     nlinarith [norm_nonneg w, norm_nonneg z]
   have heq : (z - w) / (1 - (starRingEnd ℂ) w * z) + w =
       z * (1 - w * conj w) / (1 - (starRingEnd ℂ) w * z) := by
-    rw [div_add' _ _ _ hD0]
+    rw [div_add _ _ _ hD0]
     ring
   rw [heq, one_sub_mul_conj_eq_ofReal, norm_div, norm_mul, Complex.norm_real,
     Real.norm_of_nonneg (sub_nonneg.2 (pow_le_one₀ (norm_nonneg w) hw)),

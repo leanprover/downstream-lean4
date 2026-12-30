@@ -1253,8 +1253,8 @@ and an ideal `I` of `A`, the quotient `B ⧸ ψ(I)` has the same length over `B`
 over `A`, the two being identified by the semilinear bijection induced by `ψ`. -/
 theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
     [FunLike F A B] [RingHomClass F A B] (I : Ideal A) {ψ : F} (hψ : Function.Surjective ψ) :
-    Module.length B (B ⧸ I.map (ψ : A →+* B)) =
-      Module.length A (A ⧸ (I ⊔ RingHom.ker (ψ : A →+* B))) := by
+    Module.length B (B ⧸ I.map (RingHom.ofClass ψ : A →+* B)) =
+      Module.length A (A ⧸ (I ⊔ RingHom.ker (RingHom.ofClass ψ : A →+* B))) := by
   rw [Module.length_quotient, Module.length_quotient,
     ← coheight_comap_of_surjective (ψ : A →+* B) hψ, comap_map_of_surjective' (ψ : A →+* B) hψ I]
 

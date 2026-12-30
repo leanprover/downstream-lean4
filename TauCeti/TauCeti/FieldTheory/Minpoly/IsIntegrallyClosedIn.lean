@@ -245,7 +245,7 @@ theorem mem_range_algebraMap_of_mem_adjoin_of_isSeparable_of_isIntegrallyClosedI
       (adjoin.mono k _ _ (Set.subset_insert z _)) (adjoin_le_iff.2 fun x hx ↦ hadj hx)
   have hle : adjoin k (T : Set E) ≤ (IsScalarTower.toAlgHom k k' E).fieldRange :=
     adjoin_le_iff.2 (by rwa [AlgHom.coe_fieldRange, IsScalarTower.coe_toAlgHom'])
-  exact AlgHom.mem_fieldRange.1 (hle (heq ▸ subset_adjoin k _ (Set.mem_insert z _)))
+  exact AlgHom.mem_fieldRange.1 (hle (heq ▸ subset_adjoin k _ (Set.mem_insert_self z _)))
 
 /-- For `k` relatively algebraically closed in `F`, `A/k` finite separable, and `E = A · F`
 (inside `E`), the degrees satisfy `[E : A(x)] = [F : k(x)]` for every `x ∈ F`.

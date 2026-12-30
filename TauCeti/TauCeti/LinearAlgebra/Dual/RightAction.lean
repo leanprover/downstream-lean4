@@ -117,7 +117,7 @@ Precomposition reverses composition, which is exactly what makes a *right* actio
 *left* action on its dual; the hypothesis `SMulCommClass Aᵐᵒᵖ k N` is what makes multiplication by
 `a` a `k`-linear endomorphism of `N` in the first place. -/
 def linearMapRightAction : A →+* Module.End k (N →ₗ[k] E) :=
-  (linearMapOpAction k N E).comp (RingEquiv.opOp A : A →+* Aᵐᵒᵖᵐᵒᵖ)
+  (linearMapOpAction k N E).comp (RingHom.ofClass (RingEquiv.opOp A) : A →+* Aᵐᵒᵖᵐᵒᵖ)
 
 @[simp]
 theorem linearMapRightAction_apply_apply (a : A) (φ : N →ₗ[k] E) (x : N) :

@@ -563,7 +563,7 @@ lemma mk_out_mul_injective (Γ₁ Γ₂ : Subgroup G) (g : G) :
     Function.Injective fun i : DecompQuotient Γ₁ Γ₂ g ↦ (((i.out : G) * g : G) : G ⧸ Γ₂) := by
   intro i j hij
   simp only [QuotientGroup.eq] at hij
-  rw [← QuotientGroup.out_eq' i, ← QuotientGroup.out_eq' j, QuotientGroup.eq,
+  rw [← QuotientGroup.out_eq i, ← QuotientGroup.out_eq j, QuotientGroup.eq,
     Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv,
       ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, inv_inv]
   simpa [mul_assoc] using hij
@@ -768,7 +768,7 @@ lemma op_mul_out_inv_smul_injective (Γ₁ Γ₂ : Subgroup G) (g : G) :
       MulOpposite.op (g * ((v.out : G))⁻¹) • (Γ₁ : Set G) := by
   intro v w hvw
   have h := (rightCoset_eq_iff Γ₁).mp hvw.symm
-  rw [← QuotientGroup.out_eq' v, ← QuotientGroup.out_eq' w, QuotientGroup.eq,
+  rw [← QuotientGroup.out_eq v, ← QuotientGroup.out_eq w, QuotientGroup.eq,
     Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv,
     ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, inv_inv]
   simpa [mul_assoc] using h

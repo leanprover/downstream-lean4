@@ -86,8 +86,8 @@ theorem map_eq_unitsMap (f : R →+* S) :
 @[simp]
 theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
     (σ : A ≃+* B) (G : GL n A) :
-    Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A)
-      (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
+    Units.map (RingHom.mapMatrix (m := n) (RingHom.ofClass σ.symm : B →+* A) : Matrix n n B →* Matrix n n A)
+      (Units.map (RingHom.mapMatrix (m := n) (RingHom.ofClass σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
         G :=
   (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
 
@@ -95,8 +95,8 @@ theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring
 @[simp]
 theorem unitsMap_mapMatrix_apply_symm_apply {A B : Type*} [Semiring A] [Semiring B]
     (σ : A ≃+* B) (G : GL n B) :
-    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B)
-      (Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix n n B →* Matrix n n A) G) =
+    Units.map (RingHom.mapMatrix (m := n) (RingHom.ofClass σ : A →+* B) : Matrix n n A →* Matrix n n B)
+      (Units.map (RingHom.mapMatrix (m := n) (RingHom.ofClass σ.symm : B →+* A) : Matrix n n B →* Matrix n n A) G) =
         G :=
   unitsMap_mapMatrix_symm_apply_apply σ.symm G
 

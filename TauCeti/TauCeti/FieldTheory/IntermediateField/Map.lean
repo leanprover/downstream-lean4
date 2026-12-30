@@ -222,7 +222,7 @@ intermediate field `F` of `Ω/K` under `ρ` is an intermediate field of `Ω'/K'`
 def mapIntermediateField (ρ : Ω ≃+* Ω') (σ : K ≃+* K')
     (hρ : ∀ c : K, ρ (algebraMap K Ω c) = algebraMap K' Ω' (σ c))
     (F : IntermediateField K Ω) : IntermediateField K' Ω' :=
-  { F.toSubfield.map (ρ : Ω →+* Ω') with
+  { F.toSubfield.map (RingHom.ofClass ρ : Ω →+* Ω') with
     algebraMap_mem' := fun c ↦
       ⟨algebraMap K Ω (σ.symm c), F.algebraMap_mem _, by
         rw [RingHom.coe_ofClass, hρ, σ.apply_symm_apply]⟩ }
@@ -275,7 +275,7 @@ instance finiteDimensional_mapIntermediateField (ρ : Ω ≃+* Ω') (σ : K ≃+
     (hρ : ∀ c : K, ρ (algebraMap K Ω c) = algebraMap K' Ω' (σ c))
     (F : IntermediateField K Ω) [FiniteDimensional K F] :
     FiniteDimensional K' (ρ.mapIntermediateField σ hρ F) := by
-  have : RingHomSurjective (σ : K →+* K') := ⟨σ.surjective⟩
+  have : RingHomSurjective (RingHom.ofClass σ : K →+* K') := ⟨σ.surjective⟩
   let e := ρ.intermediateFieldMap σ hρ F
   let f : F →ₛₗ[(σ : K →+* K')] ρ.mapIntermediateField σ hρ F :=
     { e.toAddMonoidHom with

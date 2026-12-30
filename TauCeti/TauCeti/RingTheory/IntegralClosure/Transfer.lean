@@ -62,13 +62,13 @@ theorem IsIntegralClosure.of_ringEquiv {A R B A' R' B' : Type*} [CommRing R] [Co
     fun {x'} => ⟨fun hx' => ?_, ?_⟩⟩
   · rw [← hsymmA, ← hsymmA, ha]
   · obtain ⟨a, ha⟩ := h.isIntegral_iff.mp
-      (hx'.map_of_comp_eq (eR.symm : R' →+* R) (eB.symm : B' →+* B)
+      (hx'.map_of_comp_eq (RingHom.ofClass eR.symm : R' →+* R) (RingHom.ofClass eB.symm : B' →+* B)
         (RingHom.ext fun r' => (hsymmR r').symm))
     exact ⟨eA a, by simp [← heA, ha]⟩
   · rintro ⟨a', rfl⟩
     have ha : IsIntegral R (algebraMap A B (eA.symm a')) :=
       h.isIntegral_iff.mpr ⟨eA.symm a', rfl⟩
-    have hmap := ha.map_of_comp_eq (eR : R →+* R') (eB : B →+* B')
+    have hmap := ha.map_of_comp_eq (RingHom.ofClass eR : R →+* R') (RingHom.ofClass eB : B →+* B')
       (RingHom.ext fun r => (heR r).symm)
     simpa [heA] using hmap
 

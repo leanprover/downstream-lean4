@@ -186,7 +186,7 @@ theorem multiset_prod_X_sub_C_map_mul_comp (s : Multiset R) (u : R) :
     ((s.map (u * ·)).map fun b ↦ X - C b).prod.comp (C u * X) =
       C (u ^ Multiset.card s) * (s.map fun b ↦ X - C b).prod := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons b s ih =>
     simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, Multiset.card_cons, pow_succ, ih,
       sub_comp, X_comp, C_comp, C_mul]

@@ -98,7 +98,7 @@ embedding of `w`. -/
 theorem Completion.extensionEmbeddingOfIsReal_algebraMap {w : InfinitePlace K} (hw : w.IsReal)
     (x : K) :
     Completion.extensionEmbeddingOfIsReal hw (algebraMap K w.Completion x) =
-      embedding_of_isReal hw x := by
+      embeddingOfIsReal hw x := by
   rw [Completion.algebraMap_apply_eq_coe, Completion.extensionEmbeddingOfIsReal_coe,
     WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 

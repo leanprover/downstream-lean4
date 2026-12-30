@@ -310,7 +310,7 @@ variable {X : Type*} [MeasurableSpace X]
 instance isFiniteMeasure_sum_map_dirac (s : Multiset X) :
     IsFiniteMeasure (s.map Measure.dirac).sum := by
   induction s using Multiset.induction_on with
-  | empty => simp only [map_zero, sum_zero]; infer_instance
+  | zero => simp only [map_zero, sum_zero]; infer_instance
   | cons a s ih => simp only [map_cons, sum_cons]; infer_instance
 
 /-- The counting measure of a multiset gives a set the number of entries it contains,
@@ -319,7 +319,7 @@ theorem measure_apply_sum_map_dirac [MeasurableSingletonClass X] (t : Multiset X
     [DecidablePred (· ∈ s)] :
     (t.map Measure.dirac).sum s = (t.filter (· ∈ s)).card := by
   induction t using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a t ih =>
     rw [map_cons, sum_cons, add_apply, Measure.dirac_apply, ih]
     by_cases ha : a ∈ s
@@ -331,7 +331,7 @@ theorem measure_apply_sum_map_dirac [MeasurableSingletonClass X] (t : Multiset X
 theorem measure_univ_sum_map_dirac (s : Multiset X) :
     (s.map Measure.dirac).sum Set.univ = card s := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih => simp [ih, add_comm]
 
 /-- The total mass of the counting measure of a multiset is its cardinality. -/
@@ -354,7 +354,7 @@ elements. -/
 theorem sum_map_dirac_apply_eq_zero {s : Multiset X} {A : Set X} (hA : MeasurableSet A)
     (hs : ∀ x ∈ s, x ∉ A) : (s.map Measure.dirac).sum A = 0 := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     simp [ih fun x hx ↦ hs x (mem_cons_of_mem hx), Measure.dirac_apply' _ hA,
       hs a (mem_cons_self a s)]

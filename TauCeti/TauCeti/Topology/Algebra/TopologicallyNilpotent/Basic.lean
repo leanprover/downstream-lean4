@@ -207,7 +207,7 @@ theorem IsTopologicallyNilpotent.prod_one_sub_sub_one {K : Type*} [CommSemiring 
     {a : S} (ha : IsTopologicallyNilpotent a) (s : Multiset K) :
     IsTopologicallyNilpotent ((s.map fun μ ↦ 1 - algebraMap K S μ * a).prod - 1) := by
   induction s using Multiset.induction_on with
-  | empty => simpa using IsTopologicallyNilpotent.zero
+  | zero => simpa using IsTopologicallyNilpotent.zero
   | cons μ s ih =>
     -- Writing `(1 - μ a) P - 1 = (P - 1) - μ a P` exhibits it as the sum of `P - 1`,
     -- topologically nilpotent by induction, and a multiple of the topologically nilpotent `μ a`.

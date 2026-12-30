@@ -84,7 +84,7 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 
 /-- Transport the ambient algebra semilinearly over the induced equivalence of subalgebras. -/
 def equivMapSemilinear (O : Subalgebra R D) (f : D ≃ₐ[R] E) :
-    D ≃ₛₗ[((f.subalgebraMap O).toRingEquiv : O →+* O.map f.toAlgHom)] E :=
+    D ≃ₛₗ[(RingHom.ofClass ((f.subalgebraMap O).toRingEquiv) : O →+* O.map f.toAlgHom)] E :=
   { f.toEquiv with
     map_add' := f.map_add
     map_smul' := fun b x => by

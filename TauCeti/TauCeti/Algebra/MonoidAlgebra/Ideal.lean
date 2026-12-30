@@ -139,7 +139,7 @@ variable [CommSemiring R] [AddCommMonoid M] {s : Set M}
 theorem single_sum_mem_ideal_span_of'_image_pow (t : Multiset M) (hts : ∀ g ∈ t, g ∈ s) :
     single t.sum (1 : R) ∈ Ideal.span (of' R M '' s) ^ Multiset.card t := by
   induction t using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons g t ih =>
     rw [Multiset.sum_cons, Multiset.card_cons, pow_succ', ← mul_one (1 : R), ← single_mul_single]
     exact Ideal.mul_mem_mul (Ideal.subset_span ⟨g, hts g (Multiset.mem_cons_self g t), rfl⟩)

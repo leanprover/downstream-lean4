@@ -134,7 +134,7 @@ theorem span_range_sq_sub_self_eq_top_of_natCard_ne_two {K : Type*} [DivisionRin
 /-- A ring homomorphism `f` maps the principal ideal `(a)` into `(f a)`, so `(a)` lies in the
 preimage of `(f a)`. This is the inclusion needed to form `Ideal.quotientMap (span {f a}) f`. -/
 theorem span_singleton_le_comap_span_singleton {R S F : Type*} [Semiring R] [Semiring S]
-    [FunLike F R S] [RingHomClass F R S] (f : F) (a : R) : span {a} ≤ (span {f a}).comap f :=
+    [FunLike F R S] [RingHomClass F R S] (f : F) (a : R) : span {a} ≤ (span {f a}).comap (RingHom.ofClass f) :=
   (span_singleton_le_iff_mem _).mpr (mem_comap.mpr (mem_span_singleton_self _))
 
 end Ideal

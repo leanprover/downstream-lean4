@@ -204,9 +204,9 @@ theorem hasSum_one_div_sub_intCast_add_one_div_intCast {w : ℂ} (hw : w ∈ int
       field_simp [hsub n, hn']
       ring
   have h₁ : Summable fun n : ℕ+ ↦ f n :=
-    hf.comp_injective (Nat.cast_injective.comp PNat.coe_injective)
+    hf.comp_injective (Nat.cast_injective.comp Pos.val_injective)
   have h₂ : Summable fun n : ℕ+ ↦ f (-n) :=
-    hf.comp_injective (neg_injective.comp (Nat.cast_injective.comp PNat.coe_injective))
+    hf.comp_injective (neg_injective.comp (Nat.cast_injective.comp Pos.val_injective))
   convert hf.hasSum using 1
   rw [tsum_int_eq_zero_add_tsum_pnat hf, add_assoc, ← h₁.tsum_add h₂, cot_series_rep hw]
   congr 1

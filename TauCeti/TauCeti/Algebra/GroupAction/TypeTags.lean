@@ -81,7 +81,7 @@ variable {M A : Type*} [Monoid M] [Monoid A] [MulDistribMulAction M A]
 /-- A monoid acting on a monoid by monoid endomorphisms acts distributively on the additive type
 tag: `smul_one` becomes `smul_zero` and `smul_mul'` becomes `smul_add`. -/
 instance distribMulAction : DistribMulAction M (Additive A) where
-  smul g x := ofMul (g • x.toMul)
+  sMul g x := ofMul (g • x.toMul)
   one_smul x := congrArg ofMul (one_smul M x.toMul)
   mul_smul g h x := congrArg ofMul (mul_smul g h x.toMul)
   smul_zero g := congrArg ofMul (smul_one g)
@@ -126,7 +126,7 @@ variable {M A : Type*} [Monoid M] [AddMonoid A] [DistribMulAction M A]
 /-- A monoid acting distributively on an additive monoid acts by monoid endomorphisms on the
 multiplicative type tag: `smul_zero` becomes `smul_one` and `smul_add` becomes `smul_mul`. -/
 instance mulDistribMulAction : MulDistribMulAction M (Multiplicative A) where
-  smul g x := ofAdd (g • x.toAdd)
+  sMul g x := ofAdd (g • x.toAdd)
   one_smul x := congrArg ofAdd (one_smul M x.toAdd)
   mul_smul g h x := congrArg ofAdd (mul_smul g h x.toAdd)
   smul_one g := congrArg ofAdd (smul_zero g)

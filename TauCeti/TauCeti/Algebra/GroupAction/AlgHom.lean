@@ -46,7 +46,7 @@ variable {K L M : Type*} [CommSemiring K] [Semiring L] [Semiring M] [Algebra K L
 
 /-- Postcomposition makes `L →ₐ[K] M` an `M ≃ₐ[K] M`-set: `σ • φ = σ ∘ φ`. -/
 instance mulActionAlgHom : MulAction (M ≃ₐ[K] M) (L →ₐ[K] M) where
-  smul σ φ := σ.toAlgHom.comp φ
+  sMul σ φ := σ.toAlgHom.comp φ
   one_smul _ := rfl
   mul_smul _ _ _ := rfl
 
@@ -74,7 +74,7 @@ variable {K L M G : Type*} [CommSemiring K] [Semiring L] [Semiring M] [Algebra K
 /-- Precomposition with the action of a monoid `G` on `L` by `K`-algebra endomorphisms is a right
 action of `G` on `L →ₐ[K] M`, that is, an action of `Gᵐᵒᵖ`: `op g • φ = φ ∘ (g • ·)`. -/
 instance mulActionMulOpposite : MulAction Gᵐᵒᵖ (L →ₐ[K] M) where
-  smul g φ := φ.comp (MulSemiringAction.toAlgHom K L g.unop)
+  sMul g φ := φ.comp (MulSemiringAction.toAlgHom K L g.unop)
   one_smul φ := AlgHom.ext fun x ↦ congrArg φ (one_smul G x)
   mul_smul g h φ := AlgHom.ext fun x ↦ congrArg φ (mul_smul h.unop g.unop x)
 

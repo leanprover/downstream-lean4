@@ -187,7 +187,7 @@ theorem totalDegree_multiset_prod_of_ne_zero {s : Multiset (MvPolynomial σ R)} 
       hs (by rwa [Subsingleton.elim q 0] at hq)
     simp
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons q s ih =>
     rw [Multiset.mem_cons, not_or] at hs
     rw [Multiset.prod_cons, Multiset.map_cons, Multiset.sum_cons,

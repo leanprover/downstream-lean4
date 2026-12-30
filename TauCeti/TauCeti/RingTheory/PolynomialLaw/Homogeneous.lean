@@ -138,7 +138,7 @@ theorem ext_ring {f g : R →ₚₗ[R] N} (hf : f.IsHomogeneousOfDegree n)
     ⟨TensorProduct.rid R S x, by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, ← TensorProduct.rid_symm_apply,
         LinearEquiv.symm_apply_apply]⟩
-  rw [hf.toFun'_smul, hg.toFun'_smul, ← one_tmul_ground_apply', ← one_tmul_ground_apply', h]
+  rw [hf.toFun'_smul, hg.toFun'_smul, ← one_tmul_ground_apply, ← one_tmul_ground_apply, h]
 
 end IsHomogeneousOfDegree
 
@@ -226,7 +226,7 @@ theorem toFun'_add (hf : f.IsHomogeneousOfDegree 1) (S : Type u) [CommSemiring S
 theorem toFun'_tmul (hf : f.IsHomogeneousOfDegree 1) {S : Type u} [CommSemiring S]
     [Algebra R S] (s : S) (m : M) : f.toFun' S (s ⊗ₜ[R] m) = s ⊗ₜ[R] f.ground m := by
   have h := hf.toFun'_smul s ((1 : S) ⊗ₜ[R] m)
-  rwa [smul_tmul', smul_eq_mul, mul_one, pow_one, ← one_tmul_ground_apply', smul_tmul',
+  rwa [smul_tmul', smul_eq_mul, mul_one, pow_one, ← one_tmul_ground_apply, smul_tmul',
     smul_eq_mul, mul_one] at h
 
 /-- The ground map of a polynomial law homogeneous of degree one, as a linear map. -/

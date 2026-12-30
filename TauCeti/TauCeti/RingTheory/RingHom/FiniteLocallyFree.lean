@@ -62,7 +62,7 @@ theorem IsFiniteLocallyFreeOfRank.ringEquiv_comp {d : ℕ} {f : A →+* B}
 /-- Finite local freeness of a fixed rank is invariant under target isomorphisms. -/
 @[simp]
 theorem isFiniteLocallyFreeOfRank_ringEquiv_comp_iff {d : ℕ} (f : A →+* B) (e : B ≃+* B') :
-    IsFiniteLocallyFreeOfRank d ((e : B →+* B').comp f) ↔ IsFiniteLocallyFreeOfRank d f := by
+    IsFiniteLocallyFreeOfRank d ((RingHom.ofClass e : B →+* B').comp f) ↔ IsFiniteLocallyFreeOfRank d f := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.ringEquiv_comp e⟩
   convert h.ringEquiv_comp e.symm
   ext

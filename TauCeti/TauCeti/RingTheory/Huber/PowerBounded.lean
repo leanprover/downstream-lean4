@@ -738,7 +738,7 @@ theorem image_ringEquiv_setOf_isPowerBounded (e : A ≃+* B) (he : Continuous e)
 theorem isTopologicallyNilpotent_ringEquiv_iff (e : A ≃+* B) (he : Continuous e)
     (he' : Continuous e.symm) {a : A} :
     IsTopologicallyNilpotent (e a) ↔ IsTopologicallyNilpotent a :=
-  ⟨fun h ↦ by simpa using h.map (φ := (e.symm : B →+* A)) he', fun h ↦ h.map he⟩
+  ⟨fun h ↦ by simpa using h.map (φ := (RingHom.ofClass e.symm : B →+* A)) he', fun h ↦ h.map he⟩
 
 section TransportSubring
 
@@ -749,7 +749,7 @@ variable {A B : Type*} [CommRing A] [CommRing B] [TopologicalSpace A] [Topologic
 bundled form of `TauCeti.Huber.isPowerBounded_ringEquiv_iff`. -/
 @[simp]
 theorem map_powerBoundedSubring (e : A ≃+* B) (he : Continuous e) (he' : Continuous e.symm) :
-    (powerBoundedSubring A).map (e : A →+* B) = powerBoundedSubring B := by
+    (powerBoundedSubring A).map (RingHom.ofClass e : A →+* B) = powerBoundedSubring B := by
   apply SetLike.coe_injective
   simpa only [Subring.coe_map, coe_powerBoundedSubring, RingHom.coe_ofClass] using
     image_ringEquiv_setOf_isPowerBounded e he he'
@@ -789,7 +789,7 @@ bundled form of
 theorem map_topologicallyNilpotentIdeal (e : A ≃+* B) (he : Continuous e)
     (he' : Continuous e.symm) :
     (topologicallyNilpotentIdeal A).map
-        (powerBoundedSubringEquiv e he he' : powerBoundedSubring A →+* powerBoundedSubring B) =
+        (RingHom.ofClass (powerBoundedSubringEquiv e he he') : powerBoundedSubring A →+* powerBoundedSubring B) =
       topologicallyNilpotentIdeal B := by
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_) fun b hb ↦ ?_
   · exact (mem_topologicallyNilpotentIdeal_powerBoundedSubringEquiv_iff e he he' a).mpr ha

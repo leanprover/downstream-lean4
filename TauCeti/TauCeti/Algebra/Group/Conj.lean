@@ -802,7 +802,7 @@ variable [Monoid G]
 
 /-- An automorphism acts on conjugacy classes by mapping representatives. -/
 instance instMulActionMulAutConjClasses : MulAction (MulAut G) (ConjClasses G) where
-  smul φ c := ConjClasses.map φ.toMonoidHom c
+  sMul φ c := ConjClasses.map φ.toMonoidHom c
   one_smul c := by
     obtain ⟨x, rfl⟩ := ConjClasses.exists_rep c
     -- Expose the action being constructed, so the representative formula applies.

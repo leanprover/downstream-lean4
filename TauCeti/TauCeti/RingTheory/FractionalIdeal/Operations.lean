@@ -72,7 +72,7 @@ along a ring equivalence be composed by `FractionalIdeal.ringEquivOfRingEquiv_tr
 theorem canonicalEquiv_eq_ringEquivOfRingEquiv (K K' : Type*) [CommRing K] [CommRing K']
     [Algebra R K] [Algebra R K'] [IsFractionRing R K] [IsFractionRing R K'] :
     canonicalEquiv R⁰ K K' = ringEquivOfRingEquiv K K' (RingEquiv.refl R) := by
-  let : RingHomInvPair (RingEquiv.refl R : R →+* R) (RingEquiv.refl R).symm :=
+  let : RingHomInvPair (RingHom.ofClass (RingEquiv.refl R) : R →+* R) (RingEquiv.refl R).symm :=
     RingHomInvPair.of_ringEquiv (RingEquiv.refl R)
   let : RingHomInvPair ((RingEquiv.refl R).symm : R →+* R) (RingEquiv.refl R) :=
     RingHomInvPair.of_ringEquiv (RingEquiv.refl R).symm
@@ -106,7 +106,7 @@ theorem ringEquivOfRingEquiv_coeIdeal (K L : Type*)
     [IsFractionRing R' L] (f : R ≃+* R')
     (I : Ideal R) :
     ringEquivOfRingEquiv K L f (I : FractionalIdeal R⁰ K) =
-      (Ideal.map (f : R →+* R') I : FractionalIdeal R'⁰ L) := by
+      (Ideal.map (RingHom.ofClass f : R →+* R') I : FractionalIdeal R'⁰ L) := by
   -- Pin the `RingHomInvPair` instances to resolve an `f`/`f.symm.symm` defeq diamond, so the `erw`
   -- rewrites below fire without a transparency option.
   let : RingHomInvPair (f : R →+* R') (f.symm : R' →+* R) := RingHomInvPair.of_ringEquiv f

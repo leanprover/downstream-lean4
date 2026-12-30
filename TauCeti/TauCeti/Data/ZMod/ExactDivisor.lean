@@ -111,7 +111,7 @@ theorem ringEquivProd_apply (h : Q ∥ N) (x : ZMod N) :
     h.ringEquivProd x =
       (ZMod.castHom h.dvd (ZMod Q) x, ZMod.castHom (Nat.div_dvd_of_dvd h.dvd) (ZMod (N / Q)) x) :=
   -- Both sides are ring homs out of `ZMod N`, and such a ring hom is unique.
-  congr($(RingHom.ext_zmod (h.ringEquivProd : ZMod N →+* ZMod Q × ZMod (N / Q))
+  congr($(RingHom.ext_zmod (RingHom.ofClass h.ringEquivProd : ZMod N →+* ZMod Q × ZMod (N / Q))
     ((ZMod.castHom h.dvd (ZMod Q)).prod (ZMod.castHom (Nat.div_dvd_of_dvd h.dvd) _))) x)
 
 /-- **The Chinese remainder equivalence on unit groups at an exact divisor.** For `Q ∥ N`, a unit

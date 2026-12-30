@@ -125,7 +125,7 @@ theorem topologicalKrullDimAt_of_isHomeomorph (f : X → Y) (hf : IsHomeomorph f
 theorem topologicalKrullDimAt_eq_zero_of_isOpen_singleton {x : X} (hx : IsOpen ({x} : Set X)) :
     topologicalKrullDimAt X x = 0 := by
   apply le_antisymm
-  · exact (topologicalKrullDimAt_le_of_isOpen hx (mem_singleton x)).trans
+  · exact (topologicalKrullDimAt_le_of_isOpen hx (mem_singleton_self x)).trans
       (topologicalKrullDim_zero_of_discreteTopology ↑({x} : Set X))
   · exact topologicalKrullDimAt_nonneg x
 

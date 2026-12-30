@@ -121,14 +121,14 @@ theorem comap_eq_map_of_ringHomInvPair {R S : Type*} [Semiring R] [Semiring S] {
 @[simp]
 theorem comap_mul_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
     (I J : Ideal R) (e : S ≃+* R) :
-    (I * J).comap (e : S →+* R) = I.comap (e : S →+* R) * J.comap (e : S →+* R) := by
+    (I * J).comap (RingHom.ofClass e : S →+* R) = I.comap (RingHom.ofClass e : S →+* R) * J.comap (RingHom.ofClass e : S →+* R) := by
   rw [← map_symm, ← map_symm, ← map_symm, Ideal.map_mul]
 
 /-- Pullback along a ring equivalence commutes with powers of ideals. -/
 @[simp]
 theorem comap_pow_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
     (I : Ideal R) (e : S ≃+* R) (n : ℕ) :
-    (I ^ n).comap (e : S →+* R) = I.comap (e : S →+* R) ^ n := by
+    (I ^ n).comap (RingHom.ofClass e : S →+* R) = I.comap (RingHom.ofClass e : S →+* R) ^ n := by
   rw [← map_symm, ← map_symm, Ideal.map_pow]
 
 /-- Extension along a ring homomorphism commutes with finite products of ideals. -/
@@ -141,9 +141,9 @@ theorem map_finset_prod {R S ι : Type*} [CommSemiring R] [CommSemiring S]
 `Ideal.isMaximal_map_iff_of_bijective`. -/
 theorem isPrime_map_iff_of_bijective {R S F : Type*} [Semiring R] [Semiring S] [FunLike F R S]
     [RingHomClass F R S] (f : F) (hf : Function.Bijective f) {I : Ideal R} :
-    (I.map (f : R →+* S)).IsPrime ↔ I.IsPrime :=
-  ⟨fun _ => comap_map_of_bijective (f : R →+* S) hf (I := I) ▸
-      comap_isPrime (f := (f : R →+* S)) (K := I.map (f : R →+* S)),
+    (I.map (RingHom.ofClass f : R →+* S)).IsPrime ↔ I.IsPrime :=
+  ⟨fun _ => comap_map_of_bijective (RingHom.ofClass f : R →+* S) hf (I := I) ▸
+      comap_isPrime (f := (RingHom.ofClass f : R →+* S)) (K := I.map (RingHom.ofClass f : R →+* S)),
     fun _ => map_isPrime_of_equiv (RingEquiv.ofBijective f hf)⟩
 
 /-- Extension preserves coprimality: if `I` is coprime to the contraction of `J`, then the
@@ -195,7 +195,7 @@ theorem map_sup_span_of_forall_eq_zero {R S : Type*} [Semiring R] [Semiring S] (
 @[simp]
 theorem map_map_algebraMap {R A B F : Type*} [CommSemiring R] [Semiring A] [Semiring B]
     [Algebra R A] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B] (φ : F) (I : Ideal R) :
-    (I.map (algebraMap R A)).map φ = I.map (algebraMap R B) := by
+    (I.map (algebraMap R A)).map (RingHom.ofClass φ) = I.map (algebraMap R B) := by
   rw [← (AlgHom.ofClass φ).comp_algebraMap, ← map_map]
   rfl
 
@@ -330,8 +330,8 @@ theorem exists_mem_and_mul_eq_smul_of_mem_map {R A : Type*} [CommSemiring R] [Se
 /-- If a ring homomorphism `f` satisfies `I ≤ J.comap f`, then `I ^ n ≤ (J ^ n).comap f`. Unlike
 `Ideal.le_comap_pow`, neither ring need be commutative. -/
 theorem pow_le_comap_pow_of_le_comap {R S F : Type*} [Semiring R] [Semiring S] [FunLike F R S]
-    [RingHomClass F R S] (f : F) {I : Ideal R} {J : Ideal S} (h : I ≤ J.comap f) (n : ℕ) :
-    I ^ n ≤ (J ^ n).comap f := by
+    [RingHomClass F R S] (f : F) {I : Ideal R} {J : Ideal S} (h : I ≤ J.comap (RingHom.ofClass f)) (n : ℕ) :
+    I ^ n ≤ (J ^ n).comap (RingHom.ofClass f) := by
   induction n with
   | zero => simp [Submodule.pow_zero, one_eq_top]
   | succ n ih =>
@@ -385,8 +385,8 @@ theorem pow_map_le_map_pow_of_surjective {R S : Type*} [Semiring R] [Semiring S]
 the same power of its preimage, enlarged by the kernel. -/
 theorem comap_pow_of_surjective {R S F : Type*} [CommRing R] [CommRing S] [FunLike F R S]
     [RingHomClass F R S] {f : F} (hf : Function.Surjective f) (J : Ideal S) (n : ℕ) :
-    (J ^ n).comap (f : R →+* S) = J.comap (f : R →+* S) ^ n ⊔ RingHom.ker (f : R →+* S) := by
-  rw [← comap_map_of_surjective' (f : R →+* S) hf, Ideal.map_pow, map_comap_of_surjective _ hf]
+    (J ^ n).comap (RingHom.ofClass f : R →+* S) = J.comap (RingHom.ofClass f : R →+* S) ^ n ⊔ RingHom.ker (RingHom.ofClass f : R →+* S) := by
+  rw [← comap_map_of_surjective' (RingHom.ofClass f : R →+* S) hf, Ideal.map_pow, map_comap_of_surjective _ hf]
 
 /-- A ring endomorphism `φ` that is congruent modulo a radical ideal `P` to a power map
 `a ↦ a ^ q` with `q ≠ 0`, as a Frobenius lift is, has `φ⁻¹ P = P`. -/
@@ -401,7 +401,7 @@ open scoped Pointwise in
 /-- **A ring automorphism moves some element modulo an ideal it does not fix.** If the ring
 automorphism `σ` does not map the ideal `I` onto itself, then `σ x - x ∉ I` for some `x`. -/
 theorem exists_sub_notMem_of_map_ne {R : Type*} [CommRing R] {σ : R ≃+* R} {I : Ideal R}
-    (hI : I.map σ ≠ I) : ∃ x, σ x - x ∉ I := by
+    (hI : I.map (RingHom.ofClass σ) ≠ I) : ∃ x, σ x - x ∉ I := by
   by_contra! hall
   -- otherwise `σ` lies in the inertia group of `I`, hence in its stabilizer
   have h : σ • I = I :=
@@ -414,9 +414,9 @@ theorem apply_mem_span_algebraMap_pow {R A B F : Type*} [CommSemiring R] [CommSe
     [CommSemiring B] [Algebra R A] [Algebra R B] [FunLike F A B] [AlgHomClass F R A B]
     (φ : F) {r : R} {n : ℕ} {x : A} (hx : x ∈ span {algebraMap R A r} ^ n) :
     φ x ∈ span {algebraMap R B r} ^ n := by
-  have h : (span {algebraMap R A r} ^ n).map (φ : A →+* B) = span {algebraMap R B r} ^ n := by
+  have h : (span {algebraMap R A r} ^ n).map (RingHom.ofClass φ : A →+* B) = span {algebraMap R B r} ^ n := by
     rw [Ideal.map_pow, map_span, Set.image_singleton, RingHom.coe_ofClass, AlgHomClass.commutes]
-  exact h ▸ mem_map_of_mem (φ : A →+* B) hx
+  exact h ▸ mem_map_of_mem (RingHom.ofClass φ : A →+* B) hx
 
 open scoped Pointwise in
 /-- If a scalar becomes a unit, containment after scaling gives the missing inclusion
@@ -523,10 +523,10 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
     𝔞.map (algebraMap A L) = Ideal.span {e.symm a'} ∧
       𝔟.map (algebraMap A L) = (Ideal.span {e.symm a'}).annihilator := by
   have hmap (𝔠 : Ideal A) :
-      𝔠.map (algebraMap A L) = (𝔠.map (algebraMap A L')).comap e.toRingEquiv := by
+      𝔠.map (algebraMap A L) = (𝔠.map (algebraMap A L')).comap (RingHom.ofClass e.toRingEquiv) := by
     rw [← e.symm.toAlgHom.comp_algebraMap, ← Ideal.map_map, toRingHom_toAlgHom,
       Ideal.map_comap_of_equiv, symm_toRingEquiv, RingEquiv.symm_symm]
-  have hspan : (Ideal.span {a'}).comap e.toRingEquiv = Ideal.span {e.symm a'} := by
+  have hspan : (Ideal.span {a'}).comap (RingHom.ofClass e.toRingEquiv) = Ideal.span {e.symm a'} := by
     rw [← Ideal.map_symm, Ideal.map_span, Set.image_singleton]
     simp
   refine ⟨by rw [hmap, h𝔞, hspan], ?_⟩

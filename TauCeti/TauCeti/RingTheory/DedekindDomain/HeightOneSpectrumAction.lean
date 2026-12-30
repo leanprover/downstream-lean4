@@ -61,7 +61,7 @@ variable {G : Type*} [Group G] [MulSemiringAction G R]
 by the pointwise action on ideals. This is available as an instance in the `Pointwise` scope. -/
 @[instance_reducible]
 def pointwiseMulAction : MulAction G (HeightOneSpectrum R) where
-  smul σ w := ⟨σ • w.asIdeal, inferInstance, fun h ↦ w.ne_bot <| by
+  sMul σ w := ⟨σ • w.asIdeal, inferInstance, fun h ↦ w.ne_bot <| by
     rw [← inv_smul_smul σ w.asIdeal, h]
     exact Ideal.smul_bot σ⁻¹⟩
   one_smul w := HeightOneSpectrum.ext (one_smul G w.asIdeal)
@@ -87,7 +87,7 @@ theorem natCast_mem_smul_iff (w : HeightOneSpectrum R) (σ : G) (n : ℕ) :
 acting on it by `σ`. -/
 theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
     equivOfRingEquiv (MulSemiringAction.toRingEquiv G R σ) w = σ • w := by
-  have hσ : (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R) : R →+* R) =
+  have hσ : (RingHom.ofClass (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R)) : R →+* R) =
       MulSemiringAction.toRingHom G R σ⁻¹ :=
     RingHom.ext fun x ↦ by
       rw [RingHom.coe_ofClass, MulSemiringAction.toRingEquiv_apply_symm_apply,

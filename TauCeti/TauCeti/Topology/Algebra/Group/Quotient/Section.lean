@@ -94,7 +94,7 @@ theorem exists_continuous_rightCosetFactorization_of_isOpen (H : Subgroup G)
       (∀ (h : H) (g : G), r ((h : G) * g) = r g) ∧ w 1 = 1 :=
   have := QuotientGroup.discreteTopology hH
   H.exists_continuous_rightCosetFactorization_of_section Quotient.out
-    continuous_of_discreteTopology QuotientGroup.out_eq'
+    continuous_of_discreteTopology QuotientGroup.out_eq
 
 end Subgroup
 

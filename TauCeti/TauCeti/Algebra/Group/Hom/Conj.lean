@@ -36,8 +36,8 @@ namespace TauCeti
 homomorphisms `φ, ψ : G →* H` are related when there exists `c : H` with `c * φ a * c⁻¹ = ψ a`
 for every `a : G`. -/
 def monoidHomConjSetoid (G H : Type*) [MulOne G] [Group H] : Setoid (G →* H) where
-  r φ ψ := ∃ c : H, ∀ a : G, c * φ a * c⁻¹ = ψ a
-  iseqv :=
+  Rel φ ψ := ∃ c : H, ∀ a : G, c * φ a * c⁻¹ = ψ a
+  equiv :=
     { refl := fun φ ↦ ⟨1, fun a ↦ by simp⟩
       symm := fun ⟨c, hc⟩ ↦ ⟨c⁻¹, fun a ↦ by
         have h := congrArg (fun x ↦ c⁻¹ * x * c) (hc a).symm

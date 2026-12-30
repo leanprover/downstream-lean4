@@ -125,10 +125,10 @@ variable (Z : CommRingCat.{u} ⥤ Type v) (α : D →+* P) (z : Z.obj (prodValua
 /-- Equivalence relation on `prodValuationRing α ⟶ C` identifying maps with the same image of `z`
 in `Z(C)` and the same canonical ratios `numerator α t : denominator α t` for all `t : P`. -/
 def placeSpaceSetoid (C : CommRingCat.{u}) : Setoid (prodValuationRing α ⟶ C) where
-  r f g := Z.map f z = Z.map g z ∧
+  Rel f g := Z.map f z = Z.map g z ∧
     ∀ t : P, f.hom (numerator α t) * g.hom (denominator α t) =
       g.hom (numerator α t) * f.hom (denominator α t)
-  iseqv :=
+  equiv :=
     ⟨fun _ ↦ ⟨rfl, fun _ ↦ rfl⟩,
      fun ⟨hz, hr⟩ ↦ ⟨hz.symm, fun t ↦ (hr t).symm⟩,
      fun {f g h} ⟨hz₁, hr₁⟩ ⟨hz₂, hr₂⟩ ↦ ⟨hz₁.trans hz₂, fun t ↦ by
@@ -143,7 +143,7 @@ def placeSpaceSetoid (C : CommRingCat.{u}) : Setoid (prodValuationRing α ⟶ C)
 
 @[simp]
 theorem placeSpaceSetoid_r {C : CommRingCat.{u}} (f g : prodValuationRing α ⟶ C) :
-    (placeSpaceSetoid Z α z C).r f g ↔
+    (placeSpaceSetoid (RingHom.ofClass Z) α z C).r f g ↔
       Z.map f z = Z.map g z ∧
       ∀ t : P, f.hom (numerator α t) * g.hom (denominator α t) =
         g.hom (numerator α t) * f.hom (denominator α t) :=
@@ -152,7 +152,7 @@ theorem placeSpaceSetoid_r {C : CommRingCat.{u}} (f g : prodValuationRing α ⟶
 /-- The space of places of `z : Z.obj (prodValuationRing α)`: on `C`, the quotient of
 `prodValuationRing α ⟶ C` by `placeSpaceSetoid Z α z C`. -/
 @[expose] def placeSpace : CommRingCat.{u} ⥤ Type u where
-  obj C := Quotient (placeSpaceSetoid Z α z C)
+  obj C := Quotient (placeSpaceSetoid (RingHom.ofClass Z) α z C)
   map {C C'} k := TypeCat.ofHom <| Quotient.map (· ≫ k) fun f g h ↦ by
     obtain ⟨hz, hr⟩ := (placeSpaceSetoid_r Z α z f g).mp h
     refine (placeSpaceSetoid_r Z α z (f ≫ k) (g ≫ k)).mpr
@@ -170,7 +170,7 @@ theorem placeSpaceSetoid_r {C : CommRingCat.{u}} (f g : prodValuationRing α ⟶
 @[simp]
 theorem placeSpace_map_mk {C C' : CommRingCat.{u}} (k : C ⟶ C') (f : prodValuationRing α ⟶ C) :
     (placeSpace Z α z).map k (Quotient.mk (placeSpaceSetoid Z α z C) f) =
-      Quotient.mk (placeSpaceSetoid Z α z C') (f ≫ k) :=
+      Quotient.mk (placeSpaceSetoid (RingHom.ofClass Z) α z C') (f ≫ k) :=
   rfl
 
 /-- The subring of `P × C` of pairs `(t, c)` where `x` assigns `t` the finite value `c`. -/
@@ -192,14 +192,14 @@ def placeGraph {C : CommRingCat.{u}} (x : (placeSpace Z α z).obj C) : Subring (
 `f (numerator α t) = f (denominator α t) * c`. -/
 @[simp]
 theorem mem_placeGraph_mk_iff {C : CommRingCat.{u}} (f : prodValuationRing α ⟶ C) {t : P} {c : C} :
-    (t, c) ∈ placeGraph Z α z (Quotient.mk (placeSpaceSetoid Z α z C) f) ↔
+    (t, c) ∈ placeGraph (RingHom.ofClass Z) α z (Quotient.mk (placeSpaceSetoid Z α z C) f) ↔
       f.hom (numerator α t) = f.hom (denominator α t) * c :=
   TauCeti.ValuationSubring.mem_fractionGraph_iff
     (fun j : ResiduePlace α ↦ j.valuationSubring) f.hom
 
 /-- A point of `placeSpace` assigns each `t : P` at most one finite value. -/
 theorem placeGraph_unique {C : CommRingCat.{u}} {x : (placeSpace Z α z).obj C} {t : P} {c d : C}
-    (hc : (t, c) ∈ placeGraph Z α z x) (hd : (t, d) ∈ placeGraph Z α z x) : c = d := by
+    (hc : (t, c) ∈ placeGraph (RingHom.ofClass Z) α z x) (hd : (t, d) ∈ placeGraph (RingHom.ofClass Z) α z x) : c = d := by
   induction x using Quotient.inductionOn with
   | h f =>
     exact TauCeti.ValuationSubring.eq_of_mem_fractionGraph
@@ -207,8 +207,8 @@ theorem placeGraph_unique {C : CommRingCat.{u}} {x : (placeSpace Z α z).obj C} 
 
 /-- Functoriality of `placeGraph`: pushing `x` along `k : C ⟶ C'` sends `c` to `k c`. -/
 theorem placeGraph_map {C C' : CommRingCat.{u}} (k : C ⟶ C') {x : (placeSpace Z α z).obj C}
-    {t : P} {c : C} (h : (t, c) ∈ placeGraph Z α z x) :
-    (t, k c) ∈ placeGraph Z α z ((placeSpace Z α z).map k x) := by
+    {t : P} {c : C} (h : (t, c) ∈ placeGraph (RingHom.ofClass Z) α z x) :
+    (t, k c) ∈ placeGraph (RingHom.ofClass Z) α z ((placeSpace Z α z).map k x) := by
   induction x using Quotient.inductionOn with
   | h f =>
     exact TauCeti.ValuationSubring.mem_fractionGraph_comp
@@ -216,7 +216,7 @@ theorem placeGraph_map {C C' : CommRingCat.{u}} (k : C ⟶ C') {x : (placeSpace 
 
 /-- The subfunctor of `placeSpace Z α z` of points assigning `0` to every element of `I`. -/
 def killingPlaces (I : Ideal P) : Subfunctor (placeSpace Z α z) where
-  obj _ := {x | ∀ t ∈ I, (t, 0) ∈ placeGraph Z α z x}
+  obj _ := {x | ∀ t ∈ I, (t, 0) ∈ placeGraph (RingHom.ofClass Z) α z x}
   map k _ hx t ht := by simpa using placeGraph_map Z α z k (hx t ht)
 
 /-- A point `x` lies in `(killingPlaces Z α z I).obj C` iff `x` assigns `0` to every element
@@ -224,13 +224,13 @@ of `I`. -/
 @[simp]
 theorem mem_killingPlaces_obj_iff {I : Ideal P} {C : CommRingCat.{u}}
     {x : (placeSpace Z α z).obj C} :
-    x ∈ (killingPlaces Z α z I).obj C ↔ ∀ t ∈ I, (t, 0) ∈ placeGraph Z α z x :=
+    x ∈ (killingPlaces Z α z I).obj C ↔ ∀ t ∈ I, (t, 0) ∈ placeGraph (RingHom.ofClass Z) α z x :=
   Iff.rfl
 
 /-- A point factoring through a single residue place `j` kills `j.prime.asIdeal`. -/
 theorem projHom_mem_killingPlaces (j : ResiduePlace α) {C : CommRingCat.{u}}
     (φ : CommRingCat.of j.valuationSubring ⟶ C) :
-    Quotient.mk (placeSpaceSetoid Z α z C) (projHom j ≫ φ) ∈
+    Quotient.mk (placeSpaceSetoid (RingHom.ofClass Z) α z C) (projHom j ≫ φ) ∈
       (killingPlaces Z α z j.prime.asIdeal).obj C := by
   refine (mem_killingPlaces_obj_iff Z α z).mpr fun t ht ↦ ?_
   rw [mem_placeGraph_mk_iff]
@@ -244,7 +244,7 @@ residues of elements `t : P` that have a finite value at `y`. -/
 def finiteValueSubring (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
     (y : (killingPlaces Z α z q).toFunctor.obj C) : Subring q.ResidueField :=
   (((algebraMap P q.ResidueField).comp (RingHom.fst P C)).domRestrict
-    (placeGraph Z α z y.val)).range
+    (placeGraph (RingHom.ofClass Z) α z y.val)).range
 
 /-- An element `x : κ(q)` lies in `finiteValueSubring Z α z q y` iff it is the residue of some
 `t : P` that has a finite value at `y`. -/
@@ -252,7 +252,7 @@ def finiteValueSubring (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
 theorem mem_finiteValueSubring {q : Ideal P} [q.IsPrime] {C : CommRingCat.{u}}
     {y : (killingPlaces Z α z q).toFunctor.obj C} {x : q.ResidueField} :
     x ∈ finiteValueSubring Z α z q y ↔
-      ∃ t c, (t, c) ∈ placeGraph Z α z y.val ∧ algebraMap P q.ResidueField t = x := by
+      ∃ t c, (t, c) ∈ placeGraph (RingHom.ofClass Z) α z y.val ∧ algebraMap P q.ResidueField t = x := by
   simp only [finiteValueSubring, RingHom.mem_range, Subtype.exists, Prod.exists,
     RingHom.domRestrict_apply, RingHom.coe_comp, Function.comp_apply, RingHom.coe_fst,
     exists_prop]
@@ -262,7 +262,7 @@ theorem mem_finiteValueSubring {q : Ideal P} [q.IsPrime] {C : CommRingCat.{u}}
 @[simp high]
 theorem mem_finiteValueSubring_iff (q : Ideal P) [q.IsPrime] {C : CommRingCat.{u}}
     (f : prodValuationRing α ⟶ C)
-    (hf : Quotient.mk (placeSpaceSetoid Z α z C) f ∈ (killingPlaces Z α z q).obj C) (t : P) :
+    (hf : Quotient.mk (placeSpaceSetoid (RingHom.ofClass Z) α z C) f ∈ (killingPlaces Z α z q).obj C) (t : P) :
     algebraMap P q.ResidueField t ∈
       finiteValueSubring Z α z q ⟨Quotient.mk (placeSpaceSetoid Z α z C) f, hf⟩ ↔
       IsUnit (f.hom (denominator α t)) := by
@@ -296,7 +296,7 @@ def placeSpaceMap (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
 @[simp]
 theorem placeSpaceMap_app_mk (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
     (z : Z.obj (prodValuationRing α)) {C : CommRingCat.{u}} (f : prodValuationRing α ⟶ C) :
-    (placeSpaceMap Z α z).app C (Quotient.mk (placeSpaceSetoid Z α z C) f) = Z.map f z := by
+    (placeSpaceMap Z α z).app C (Quotient.mk (placeSpaceSetoid (RingHom.ofClass Z) α z C) f) = Z.map f z := by
   rfl
 
 end ResiduePlace

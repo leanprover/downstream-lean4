@@ -178,20 +178,20 @@ theorem mapRingHom_comp (f : R →+* S) (g : S →+* T) :
 
 /-- A ring equivalence of coefficients induces a ring equivalence of Hahn series. -/
 noncomputable def mapRingEquiv (e : R ≃+* S) : R⟦Γ⟧ ≃+* S⟦Γ⟧ :=
-  RingEquiv.ofRingHom (mapRingHom (e : R →+* S)) (mapRingHom (e.symm : S →+* R))
+  RingEquiv.ofRingHom (mapRingHom (RingHom.ofClass e : R →+* S)) (mapRingHom (RingHom.ofClass e.symm : S →+* R))
     (by rw [← mapRingHom_comp, RingEquiv.comp_symm, mapRingHom_id])
     (by rw [← mapRingHom_comp, RingEquiv.symm_comp, mapRingHom_id])
 
 /-- The ring map underlying the induced equivalence maps coefficients by the original ring map. -/
 @[simp]
 theorem mapRingEquiv_toRingHom (e : R ≃+* S) :
-    (mapRingEquiv (Γ := Γ) e : R⟦Γ⟧ →+* S⟦Γ⟧) = mapRingHom (e : R →+* S) :=
+    (RingHom.ofClass (mapRingEquiv (Γ := Γ) e) : R⟦Γ⟧ →+* S⟦Γ⟧) = mapRingHom (RingHom.ofClass e : R →+* S) :=
   (rfl)
 
 /-- Applying the induced equivalence applies the underlying coefficientwise ring map. -/
 @[simp]
 theorem mapRingEquiv_apply (e : R ≃+* S) (x : R⟦Γ⟧) :
-    mapRingEquiv e x = mapRingHom (e : R →+* S) x :=
+    mapRingEquiv e x = mapRingHom (RingHom.ofClass e : R →+* S) x :=
   (rfl)
 
 /-- Inverting the induced equivalence inverts the equivalence of coefficients. -/

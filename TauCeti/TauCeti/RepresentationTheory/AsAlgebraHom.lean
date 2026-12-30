@@ -355,7 +355,7 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 monoid algebras act through their augmentations. -/
 def trivialAsModuleSemilinearEquiv (e : G ≃* H) :
     (trivial k G V).asModule ≃ₛₗ[
-      (MonoidAlgebra.mapDomainRingEquiv k e : MonoidAlgebra k G →+* MonoidAlgebra k H)]
+      (RingHom.ofClass (MonoidAlgebra.mapDomainRingEquiv k e) : MonoidAlgebra k G →+* MonoidAlgebra k H)]
       (trivial k H V).asModule :=
   { (trivial k G V).asModuleEquiv.toAddEquiv.trans
       (trivial k H V).asModuleEquiv.symm.toAddEquiv with

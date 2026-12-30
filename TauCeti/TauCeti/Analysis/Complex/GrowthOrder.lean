@@ -198,7 +198,7 @@ theorem sum {ι : Type*} {t : Finset ι} {F : ι → ℂ → ℂ} (h : ∀ i ∈
 theorem multisetProd {ι : Type*} {m : Multiset ι} {F : ι → ℂ → ℂ}
     (h : ∀ i ∈ m, OrderLE (F i) A) : OrderLE (fun s ↦ (m.map fun i ↦ F i s).prod) A := by
   induction m using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons i m ih =>
     simp only [Multiset.map_cons, Multiset.prod_cons]
     exact (h i (Multiset.mem_cons_self i m)).mul

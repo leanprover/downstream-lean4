@@ -135,7 +135,7 @@ theorem _root_.Polynomial.mul_add_mul_eq_zero_of_coeff_window {S : Type*} [CommS
 theorem _root_.Polynomial.natDegree_multiset_prod_X_sub_C_le {S : Type*} [CommRing S]
     (s : Multiset S) : (s.map fun a ↦ X - C a).prod.natDegree ≤ Multiset.card s := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, add_comm]
     exact natDegree_mul_le.trans (add_le_add (natDegree_X_sub_C_le a) ih)

@@ -357,7 +357,7 @@ neighbourhoods of `extChartAt I x x` into punctured neighbourhoods of `x`. -/
 theorem _root_.ModelWithCorners.tendsto_extChartAt_symm_nhdsNE [I.Boundaryless] (x : M) :
     Filter.Tendsto (extChartAt I x).symm (𝓝[≠] (extChartAt I x x)) (𝓝[≠] x) := by
   have hI : Filter.Tendsto I.symm (𝓝[≠] (extChartAt I x x)) (𝓝[≠] (chartAt H x x)) := by
-    have h := (I.toHomeomorph.symm.map_punctured_nhds_eq (I.toHomeomorph (chartAt H x x))).le
+    have h := (I.toHomeomorph.symm.map_nhdsNE_eq (I.toHomeomorph (chartAt H x x))).le
     rwa [Homeomorph.symm_apply_apply, ModelWithCorners.toHomeomorph_apply] at h
   exact (tendsto_chartAt_symm_nhdsNE x).comp hI
 

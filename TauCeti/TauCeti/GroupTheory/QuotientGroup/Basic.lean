@@ -269,7 +269,7 @@ normal subgroup: `q.out * r.out * (q * r).out⁻¹ ∈ N`. -/
 theorem _root_.QuotientGroup.out_mul_out_mul_inv_mem (N : Subgroup G) [N.Normal]
     (q r : G ⧸ N) : q.out * r.out * (q * r).out⁻¹ ∈ N := by
   rw [← div_eq_mul_inv, ← QuotientGroup.eq_iff_div_mem, QuotientGroup.mk_mul,
-    QuotientGroup.out_eq', QuotientGroup.out_eq', QuotientGroup.out_eq']
+    QuotientGroup.out_eq, QuotientGroup.out_eq, QuotientGroup.out_eq]
 
 /-- Distinct left cosets `t` of `H` give distinct right cosets `H t.out⁻¹`. -/
 theorem _root_.QuotientGroup.op_out_inv_smul_injective (H : Subgroup G) :
@@ -277,7 +277,7 @@ theorem _root_.QuotientGroup.op_out_inv_smul_injective (H : Subgroup G) :
   intro t s hts
   have h := (rightCoset_eq_iff H).1 hts
   rw [inv_inv] at h
-  rw [← QuotientGroup.out_eq' t, ← QuotientGroup.out_eq' s]
+  rw [← QuotientGroup.out_eq t, ← QuotientGroup.out_eq s]
   exact (QuotientGroup.eq.2 h).symm
 
 /-- The class modulo a normal subgroup of a list product is the product of the classes. -/
@@ -339,10 +339,10 @@ representative of a left coset of `H` and an element of `H`. -/
 theorem _root_.Subgroup.sum_eq_sum_leftCosets (f : G → M) :
     ∑ g : G, f g = ∑ q : G ⧸ H, ∑ h : H, f (q.out * h) := by
   have hmk (q : G ⧸ H) (h : H) : ((q.out * h : G) : G ⧸ H) = q := by
-    rw [QuotientGroup.mk_mul_of_mem _ h.property, QuotientGroup.out_eq']
+    rw [QuotientGroup.mk_mul_of_mem _ h.property, QuotientGroup.out_eq]
   have hbij : Function.Bijective fun p : (G ⧸ H) × H => (p.1.out : G) * (p.2 : G) := by
     refine Function.bijective_iff_has_inverse.2 ⟨fun g => ((g : G ⧸ H),
-      ⟨(Quotient.out (g : G ⧸ H))⁻¹ * g, QuotientGroup.eq.mp (QuotientGroup.out_eq' _)⟩),
+      ⟨(Quotient.out (g : G ⧸ H))⁻¹ * g, QuotientGroup.eq.mp (QuotientGroup.out_eq _)⟩),
       fun p => ?_, fun g => ?_⟩
     · refine Prod.ext (hmk p.1 p.2) (Subtype.ext ?_)
       simp [hmk p.1 p.2]

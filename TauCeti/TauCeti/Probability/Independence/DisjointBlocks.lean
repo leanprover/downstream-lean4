@@ -217,7 +217,7 @@ theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
     IndepFun (fun ω (j : {j // j ≠ i}) ↦ X j ω) (X i) μ := by
   have hdisj : Disjoint {j | j ≠ i} {i} := by simp [Set.disjoint_singleton_right]
   exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
-    (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
+    (measurable_pi_apply ⟨i, Set.mem_singleton_self i⟩)
 
 /-- The prefix `(X 0, ..., X (a - 1))` of an independent sequence is independent of the shifted
 sequence `(X a, X (a + 1), ...)`, even when the coordinates are only almost everywhere

@@ -97,7 +97,7 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
     (e : k ≃+* K) : IsSepClosed K where
   splits_of_separable p hp := by
     simpa [Polynomial.map_map] using
-      IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+      IsSepClosed.splits_domain (f := (RingHom.ofClass e : k →+* K)) _ (hp.map (f := (RingHom.ofClass e.symm : K →+* k)))
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the
 elements separable over `k` lie in the image of any embedding over `k` of a separably closed

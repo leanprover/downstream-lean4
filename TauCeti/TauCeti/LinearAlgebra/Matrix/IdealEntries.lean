@@ -142,7 +142,7 @@ theorem mul_eq_zero_of_mul_eq_bot [Semiring S] [Fintype m] {I J : Ideal S} (hIJ 
 /-- The entries of a matrix lie in the kernel of `f` exactly when its image under `f` is zero. -/
 theorem forall_mem_ker_iff_map_eq_zero {R : Type*} [Semiring R] [Semiring S] {F : Type*}
     [FunLike F R S] [RingHomClass F R S] {f : F} {D : Matrix m n R} :
-    (∀ i j, D i j ∈ RingHom.ker (f : R →+* S)) ↔ D.map f = 0 := by
+    (∀ i j, D i j ∈ RingHom.ker (RingHom.ofClass f : R →+* S)) ↔ D.map f = 0 := by
   simp only [RingHom.mem_ker, RingHom.coe_ofClass, ← Matrix.ext_iff, map_apply, Matrix.zero_apply]
 
 /-- A matrix lies in `I • M_n(R)` exactly when all its entries lie in the ideal `I`. -/
@@ -220,7 +220,7 @@ theorem map_mk_eq_map_mk_iff [CommRing S] {r : S} {A A' : Matrix m n S} :
 /-- **A matrix killed by a ring homomorphism with principal kernel.** If `ker f = (r)`, a matrix
 vanishes under `f` exactly when it is `r` times a matrix. -/
 theorem map_eq_zero_iff_exists_eq_smul [CommSemiring S] {T F : Type*} [Semiring T] [FunLike F S T]
-    [RingHomClass F S T] {f : F} {r : S} (hf : RingHom.ker (f : S →+* T) = Ideal.span {r})
+    [RingHomClass F S T] {f : F} {r : S} (hf : RingHom.ker (RingHom.ofClass f : S →+* T) = Ideal.span {r})
     {M : Matrix m n S} : M.map f = 0 ↔ ∃ C : Matrix m n S, M = r • C := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hdvd (i : m) (j : n) : ∃ c, M i j = r * c := by

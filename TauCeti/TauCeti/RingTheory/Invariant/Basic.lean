@@ -158,7 +158,7 @@ theorem coe_ringEquivFixedPoints_apply (r : R) :
 @[simp]
 theorem algebraMap_comp_ringEquivFixedPoints :
     (algebraMap (FixedPoints.subring B G) B).comp
-        (ringEquivFixedPoints R B G : R →+* FixedPoints.subring B G) =
+        (RingHom.ofClass (ringEquivFixedPoints R B G) : R →+* FixedPoints.subring B G) =
       algebraMap R B :=
   RingHom.ext (coe_ringEquivFixedPoints_apply R B G)
 

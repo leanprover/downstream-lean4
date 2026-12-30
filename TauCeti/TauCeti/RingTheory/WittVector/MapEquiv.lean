@@ -46,7 +46,7 @@ vectors over `T`; in particular an `R`-algebra automorphism of `S` fixes them. -
 @[simp]
 theorem map_map_algebraMap {T F : Type*} [CommRing T] [Algebra R S] [Algebra R T]
     [FunLike F S T] [AlgHomClass F R S T] (σ : F) (a : WittVector p R) :
-    map (σ : S →+* T) (map (algebraMap R S) a) = map (algebraMap R T) a := by
+    map (RingHom.ofClass σ : S →+* T) (map (algebraMap R S) a) = map (algebraMap R T) a := by
   ext n
   simp [AlgHomClass.commutes]
 
@@ -61,19 +61,19 @@ theorem ghostComponent_map (f : R →+* S) (n : ℕ) (x : WittVector p R) :
 /-- The ring isomorphism `WittVector p R ≃+* WittVector p S` induced by a ring isomorphism
 `e : R ≃+* S`, acting on Witt coordinates by `e`. -/
 noncomputable def mapEquiv (e : R ≃+* S) : WittVector p R ≃+* WittVector p S where
-  __ := map (e : R →+* S)
-  invFun := map (e.symm : S →+* R)
+  __ := map (RingHom.ofClass e : R →+* S)
+  invFun := map (RingHom.ofClass e.symm : S →+* R)
   left_inv x := ext fun n ↦ by simp [map_coeff]
   right_inv y := ext fun n ↦ by simp [map_coeff]
 
 @[simp]
 theorem mapEquiv_apply (e : R ≃+* S) (x : WittVector p R) :
-    mapEquiv e x = map (e : R →+* S) x :=
+    mapEquiv e x = map (RingHom.ofClass e : R →+* S) x :=
   (rfl)
 
 @[simp]
 theorem toRingHom_mapEquiv (e : R ≃+* S) :
-    (mapEquiv (p := p) e : WittVector p R →+* WittVector p S) = map (e : R →+* S) :=
+    (RingHom.ofClass (mapEquiv (p := p) e) : WittVector p R →+* WittVector p S) = map (RingHom.ofClass e : R →+* S) :=
   RingHom.ext fun _ ↦ mapEquiv_apply e _
 
 @[simp]

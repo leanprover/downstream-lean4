@@ -529,7 +529,7 @@ variable {K L : Type*} [Field K] [Field L]
 `O.comap e` of a valuation subring `O` of `L` onto `O`. -/
 @[expose, simps!]
 def valuationSubringComap (e : K ≃+* L) (O : ValuationSubring L) :
-    O.comap (e : K →+* L) ≃+* O :=
+    O.comap (RingHom.ofClass e : K →+* L) ≃+* O :=
   e.restrict _ _ fun _ ↦ ValuationSubring.mem_comap
 
 end RingEquiv

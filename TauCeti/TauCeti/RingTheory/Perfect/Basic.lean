@@ -270,7 +270,7 @@ variable [FunLike F R S] [RingHomClass F R S]
 /-- The extension of a radical ideal along a homomorphism of perfect rings of prime
 characteristic is radical. -/
 theorem map (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
-    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map (φ : R →+* S)).IsRadical := by
+    [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map (RingHom.ofClass φ : R →+* S)).IsRadical := by
   refine (isRadical_iff_frobeniusEquiv_symm_mem p).mpr fun y hy ↦ ?_
   -- Taking `p`-th roots commutes with `φ` and preserves `I`, hence preserves `I.map φ`.
   refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map (φ : R →+* S) ≤ (I.map (φ : R →+* S)).comap
@@ -283,13 +283,13 @@ theorem map (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S 
 intersections of radical ideals. -/
 theorem map_inf (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S p]
     [PerfectRing S p] (hI : I.IsRadical) (hJ : J.IsRadical) (φ : F) :
-    (I ⊓ J).map (φ : R →+* S) = I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) := by
+    (I ⊓ J).map (RingHom.ofClass φ : R →+* S) = I.map (RingHom.ofClass φ : R →+* S) ⊓ J.map (RingHom.ofClass φ : R →+* S) := by
   refine le_antisymm (map_inf_le _) ?_
-  calc I.map (φ : R →+* S) ⊓ J.map (φ : R →+* S) ≤ ((I * J).map (φ : R →+* S)).radical := by
+  calc I.map (RingHom.ofClass φ : R →+* S) ⊓ J.map (RingHom.ofClass φ : R →+* S) ≤ ((I * J).map (RingHom.ofClass φ : R →+* S)).radical := by
         rw [Ideal.map_mul, radical_mul]
         exact inf_le_inf le_radical le_radical
-    _ ≤ ((I ⊓ J).map (φ : R →+* S)).radical := radical_mono (map_mono mul_le_inf)
-    _ = (I ⊓ J).map (φ : R →+* S) := ((hI.inf hJ).map p φ).radical
+    _ ≤ ((I ⊓ J).map (RingHom.ofClass φ : R →+* S)).radical := radical_mono (map_mono mul_le_inf)
+    _ = (I ⊓ J).map (RingHom.ofClass φ : R →+* S) := ((hI.inf hJ).map p φ).radical
 
 /-- The quotient of a perfect ring of exponential characteristic `p` by a radical ideal is perfect,
 including the degenerate case `I = ⊤`. -/

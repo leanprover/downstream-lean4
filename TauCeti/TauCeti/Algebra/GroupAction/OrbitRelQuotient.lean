@@ -734,7 +734,7 @@ variable {G P : Type*} [Group G] (H : Subgroup G) [MulAction G P] [H.Normal]
 @[to_additive /-- The quotient group `G ⧸ H` acts on the space of `H`-orbits by translating
 representatives. -/]
 instance instSMulQuotientGroup : SMul (G ⧸ H) (orbitRel.Quotient H P) where
-  smul := Quotient.map₂ (· • ·) fun _ _ hg _ _ hpq =>
+  sMul := Quotient.map₂ (· • ·) fun _ _ hg _ _ hpq =>
     H.orbitRel_smul_smul_of_inv_mul_mem (QuotientGroup.leftRel_apply.1 hg) hpq
 
 /-- The action of `G ⧸ H` on `H`-orbits is computed on representatives. -/
@@ -908,7 +908,7 @@ translating representatives. -/
 space of `K`-orbits, by translating representatives. -/]
 instance instSMulOfSMulCommClass [SMul L Z] [SMulCommClass L K Z] :
     SMul L (orbitRel.Quotient K Z) where
-  smul l := Quotient.map (l • ·) fun _ z' hz ↦ by
+  sMul l := Quotient.map (l • ·) fun _ z' hz ↦ by
     obtain ⟨k, rfl⟩ := MulAction.orbitRel_apply.1 hz
     exact MulAction.orbitRel_apply.2 ⟨k, (smul_comm l k z').symm⟩
 

@@ -82,10 +82,10 @@ variable {R₁ A₁ R₂ A₂ : Type*} [CommRing R₁] [CommRing A₁] [Algebra 
 
 /-- **Formal unramifiedness transports across compatible ring equivalences.** -/
 theorem of_equiv_equiv [Algebra.FormallyUnramified R₁ A₁] (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃+* A₂)
-    (he : (algebraMap R₂ A₂).comp (e₁ : R₁ →+* R₂) = (e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁)) :
+    (he : (algebraMap R₂ A₂).comp (RingHom.ofClass e₁ : R₁ →+* R₂) = (RingHom.ofClass e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁)) :
     Algebra.FormallyUnramified R₂ A₂ := by
-  let _ : Algebra R₁ R₂ := (e₁ : R₁ →+* R₂).toAlgebra
-  let _ : Algebra R₁ A₂ := ((algebraMap R₂ A₂).comp (e₁ : R₁ →+* R₂)).toAlgebra
+  let _ : Algebra R₁ R₂ := (RingHom.ofClass e₁ : R₁ →+* R₂).toAlgebra
+  let _ : Algebra R₁ A₂ := ((algebraMap R₂ A₂).comp (RingHom.ofClass e₁ : R₁ →+* R₂)).toAlgebra
   have : IsScalarTower R₁ R₂ A₂ := IsScalarTower.of_algebraMap_eq' rfl
   let φ : A₁ →ₐ[R₁] A₂ :=
     { (e₂ : A₁ →+* A₂) with commutes' r := (RingHom.congr_fun he r).symm }
@@ -94,7 +94,7 @@ theorem of_equiv_equiv [Algebra.FormallyUnramified R₁ A₁] (e₁ : R₁ ≃+*
 
 /-- **Formal unramifiedness is invariant under compatible ring equivalences.** -/
 theorem iff_of_equiv_equiv (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃+* A₂)
-    (he : (algebraMap R₂ A₂).comp (e₁ : R₁ →+* R₂) = (e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁)) :
+    (he : (algebraMap R₂ A₂).comp (RingHom.ofClass e₁ : R₁ →+* R₂) = (RingHom.ofClass e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁)) :
     Algebra.FormallyUnramified R₁ A₁ ↔ Algebra.FormallyUnramified R₂ A₂ :=
   ⟨fun _ ↦ of_equiv_equiv e₁ e₂ he,
     fun _ ↦ of_equiv_equiv e₁.symm e₂.symm <| RingHom.ext fun x ↦
@@ -111,12 +111,12 @@ variable {R₁ A₁ R₂ A₂ : Type*} [CommRing R₁] [CommRing A₁] [Algebra 
 
 /-- **Unramifiedness at a prime transports across compatible ring equivalences.** -/
 theorem isUnramifiedAt_iff_of_eq_comap (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃+* A₂)
-    (he : (algebraMap R₂ A₂).comp (e₁ : R₁ →+* R₂) = (e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁))
-    {q : Ideal A₂} [q.IsPrime] {p : Ideal A₁} [p.IsPrime] (hp : p = q.comap (e₂ : A₁ →+* A₂)) :
+    (he : (algebraMap R₂ A₂).comp (RingHom.ofClass e₁ : R₁ →+* R₂) = (RingHom.ofClass e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁))
+    {q : Ideal A₂} [q.IsPrime] {p : Ideal A₁} [p.IsPrime] (hp : p = q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)) :
     Algebra.IsUnramifiedAt R₁ p ↔ Algebra.IsUnramifiedAt R₂ q := by
   subst hp
-  let eLoc : Localization.AtPrime (q.comap (e₂ : A₁ →+* A₂)) ≃+* Localization.AtPrime q :=
-    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime (q.comap (e₂ : A₁ →+* A₂)))
+  let eLoc : Localization.AtPrime (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)) ≃+* Localization.AtPrime q :=
+    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)))
       (Localization.AtPrime q) e₂ (e₂.map_primeCompl_comap_eq q)
   refine Algebra.FormallyUnramified.iff_of_equiv_equiv e₁ eLoc (RingHom.ext fun r ↦ ?_)
   rw [RingHom.comp_apply, RingHom.comp_apply,
@@ -127,7 +127,7 @@ theorem isUnramifiedAt_iff_of_eq_comap (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃
 
 /-- **Unramifiedness at every height-one prime transports across compatible ring equivalences.** -/
 theorem forall_heightOneSpectrum_isUnramifiedAt_iff (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃+* A₂)
-    (he : (algebraMap R₂ A₂).comp (e₁ : R₁ →+* R₂) = (e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁)) :
+    (he : (algebraMap R₂ A₂).comp (RingHom.ofClass e₁ : R₁ →+* R₂) = (RingHom.ofClass e₂ : A₁ →+* A₂).comp (algebraMap R₁ A₁)) :
     (∀ w : HeightOneSpectrum A₁, Algebra.IsUnramifiedAt R₁ w.asIdeal) ↔
       ∀ w : HeightOneSpectrum A₂, Algebra.IsUnramifiedAt R₂ w.asIdeal :=
   (HeightOneSpectrum.equivOfRingEquiv e₂).forall_congr' fun _ ↦

@@ -208,7 +208,7 @@ namespace Sphere
 /-- An isometric action fixing zero preserves every sphere centred at zero. -/
 instance instSMulOfIsIsometricSMul [SMulZeroClass M E] [IsIsometricSMul M E] :
     SMul M (sphere (0 : E) r) where
-  smul c x := ⟨c • (x : E), by
+  sMul c x := ⟨c • (x : E), by
     rw [mem_sphere_zero_iff_norm, (isometry_smul E c).norm_map_of_map_zero (smul_zero c),
       norm_eq_of_mem_sphere]⟩
 

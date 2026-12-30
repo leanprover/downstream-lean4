@@ -222,7 +222,7 @@ variable {he} {R : Type v} [SMul R A] [SMulCommClass R A A] [IsScalarTower R A A
 
 /-- A scalar action compatible with multiplication restricts to the corner. -/
 instance instSMul : SMul R he.Corner where
-  smul r b := ⟨r • b.val, (Subsemigroup.mem_corner_iff he).2
+  sMul r b := ⟨r • b.val, (Subsemigroup.mem_corner_iff he).2
     ⟨by rw [mul_smul_comm, he.mul_corner_val], by rw [smul_mul_assoc, he.corner_val_mul]⟩⟩
 
 @[simp]

@@ -107,7 +107,7 @@ theorem exists_eq_mk {X : PointedWeierstrassCurve R} {W : WeierstrassCurve R}
 /-- Changes of variables act on pointed curves: `C` sends `(W, P)` to `(C • W, Q)`, where `Q`
 is the point of `C • W` that `(x, y) ↦ (u²x + r, u³y + u²sx + t)` carries to `P`. -/
 instance instSMulVariableChange : SMul (VariableChange R) (PointedWeierstrassCurve R) where
-  smul C X := ⟨C • X.curve, (equivVariableChange X.curve C).symm X.point⟩
+  sMul C X := ⟨C • X.curve, (equivVariableChange X.curve C).symm X.point⟩
 
 variable (C : VariableChange R) (X : PointedWeierstrassCurve R)
 

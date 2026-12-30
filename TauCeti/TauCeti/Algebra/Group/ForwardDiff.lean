@@ -281,7 +281,7 @@ theorem eq_zero_of_fwdDiff_iter_eq_zero_of_forall_mem_closure {A : Type*} [AddCo
       intro a ha
       rw [← add_assoc]
       exact ih _ (add_mem ha (AddSubmonoid.subset_closure hl))
-    | neg_add_cancel l hl y _ ih =>
+    | neg_add_left l hl y _ ih =>
       intro a ha
       -- `c ↦ Φ (a + y + c • l)` vanishes at the natural numbers, hence at `-1`
       obtain ⟨N, hN⟩ := hΦ (a + y) l hl

@@ -38,7 +38,7 @@ theorem sum_tmul_toCotangent_eq_zero_iff_of_flat [Module.Flat R S] (I : Ideal R)
       ∑ i ∈ t, c i * algebraMap R S (x i) ∈ I.map (algebraMap R S) ^ 2 := by
   -- Transport the membership in `S ⊗[R] R` along `S ⊗[R] R ≃ S`.
   let e := (Algebra.TensorProduct.rid R S S).toRingEquiv
-  have he : (e : S ⊗[R] R →+* S).comp Algebra.TensorProduct.includeRight.toRingHom =
+  have he : (RingHom.ofClass e : S ⊗[R] R →+* S).comp Algebra.TensorProduct.includeRight.toRingHom =
       algebraMap R S := by ext; simp [e, Algebra.smul_def]
   rw [← (tensorCotangentHom_injective_of_flat R S I).eq_iff, map_zero, map_sum]
   simp only [tensorCotangentHom_tmul, ← LinearMap.map_smul_of_tower, ← map_sum,

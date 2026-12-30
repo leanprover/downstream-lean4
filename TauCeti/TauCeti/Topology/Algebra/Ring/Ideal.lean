@@ -172,7 +172,7 @@ theorem mkA_surjective : Function.Surjective (mkA R I) :=
   Ideal.Quotient.mk_surjective
 
 @[simp]
-theorem ker_mkA : RingHom.ker (mkA R I : A →+* A ⧸ I) = I :=
+theorem ker_mkA : RingHom.ker (RingHom.ofClass (mkA R I) : A →+* A ⧸ I) = I :=
   Ideal.Quotient.mkₐ_ker R I
 
 variable {R} [Semiring B] [TopologicalSpace B] [Algebra R B]
@@ -198,7 +198,7 @@ theorem toAlgHom_liftA (f : A →A[R] B) (hI : ∀ a ∈ I, f a = 0) :
 @[simp]
 theorem liftA_mk (f : A →A[R] B) (hI : ∀ a ∈ I, f a = 0) (a : A) :
     liftA I f hI (Ideal.Quotient.mk I a) = f a :=
-  Ideal.Quotient.lift_mk I (f : A →+* B) hI
+  Ideal.Quotient.lift_mk I (RingHom.ofClass f : A →+* B) hI
 
 @[simp]
 theorem liftA_comp_mkA (f : A →A[R] B) (hI : ∀ a ∈ I, f a = 0) :
@@ -220,7 +220,7 @@ theorem continuous_quotientKerAlgEquivOfSurjective (f : A →A[R] B)
     (hf : Function.Surjective f) :
     Continuous (Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[R] B)) hf) := by
   have h : ⇑(Ideal.quotientKerAlgEquivOfSurjective (f := (f : A →ₐ[R] B)) hf) =
-      ⇑(Ideal.Quotient.liftA (RingHom.ker (f : A →+* B)) f fun _ ↦ id) := by
+      ⇑(Ideal.Quotient.liftA (RingHom.ker (RingHom.ofClass f : A →+* B)) f fun _ ↦ id) := by
     funext x
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     rw [Ideal.quotientKerAlgEquivOfSurjective_mk]
@@ -235,7 +235,7 @@ namespace RingHom
 /-- The kernel of a continuous ring homomorphism into a `T₁` semiring is closed. -/
 theorem isClosed_ker {R S F : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
     [TopologicalSpace S] [T1Space S] [FunLike F R S] [RingHomClass F R S] {f : F}
-    (hf : Continuous f) : IsClosed (ker (f : R →+* S) : Set R) :=
+    (hf : Continuous f) : IsClosed (ker (RingHom.ofClass f : R →+* S) : Set R) :=
   ker_eq (f : R →+* S) ▸ isClosed_singleton.preimage hf
 
 /-- A homomorphism with dense range induces a map with dense range on ideal quotients. -/
@@ -372,7 +372,7 @@ namespace RingEquiv
 /-- A ring equivalence whose inverse is continuous maps open ideals to open ideals. -/
 theorem isOpen_map_ideal {R S : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
     [TopologicalSpace S] (e : R ≃+* S) (he' : Continuous e.symm) (J : Ideal R)
-    (hJ : IsOpen (J : Set R)) : IsOpen (Ideal.map (e : R →+* S) J : Set S) := by
+    (hJ : IsOpen (J : Set R)) : IsOpen (Ideal.map (RingHom.ofClass e : R →+* S) J : Set S) := by
   rw [Ideal.map_eq_image_of_surjective (e : R →+* S) e.surjective]
   exact (IsOpenMap.of_inverse he' e.apply_symm_apply e.symm_apply_apply) J hJ
 

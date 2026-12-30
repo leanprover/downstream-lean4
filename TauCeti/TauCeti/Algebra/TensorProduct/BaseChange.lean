@@ -645,7 +645,7 @@ factor, by `A`-algebra endomorphisms: `g • (a ⊗ x) = a ⊗ (g • x)`.
 This is not a global instance: when `G` also acts on `A`, Mathlib's action through the left factor
 would make the action of `G` on `A ⊗[K] L` ambiguous. -/
 noncomputable abbrev rightMulSemiringAction : MulSemiringAction G (A ⊗[K] L) where
-  smul g := map (AlgHom.id A A) (MulSemiringAction.toAlgHom K L g)
+  sMul g := map (AlgHom.id A A) (MulSemiringAction.toAlgHom K L g)
   one_smul := DFunLike.congr_fun (f := map (AlgHom.id A A)
     (MulSemiringAction.toAlgHom K L (1 : G))) (g := AlgHom.id A _)
     (ext' fun _ _ ↦ by simp)

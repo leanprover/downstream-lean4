@@ -164,7 +164,7 @@ variable {S B : Type*} [CommSemiring S] [Ring B] [Algebra S B]
 `S`-algebra structure whose algebra map and scalar action agree with those of `B`. -/
 @[expose, instance_reducible]
 def algebraOfMem (A : Subring B) (h : ∀ s : S, algebraMap S B s ∈ A) : Algebra S A where
-  smul s f := ⟨s • (f : B), by
+  sMul s f := ⟨s • (f : B), by
     rw [Algebra.smul_def]
     exact A.mul_mem (h s) f.property⟩
   algebraMap := (algebraMap S B).codRestrict A h

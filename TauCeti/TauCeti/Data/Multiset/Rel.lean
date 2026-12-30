@@ -95,7 +95,7 @@ theorem sum_countP_add_countP_eq_card [DecidableEq α] [∀ a, DecidablePred (r 
     ∑ a ∈ s.toFinset, t.countP (r a) + t.countP (fun b => ∀ a ∈ s, ¬ r a b) = card t := by
   classical
   induction t using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons b t ih =>
     have ih := ih fun b' hb' => huniq b' (mem_cons_of_mem hb')
     simp only [countP_cons, Finset.sum_add_distrib, card_cons]
@@ -134,7 +134,7 @@ then `s` and `u` are paired off by the composite relation `Relation.Comp r r'`. 
 theorem Rel.comp {γ : Type*} {r' : β → γ → Prop} {s : Multiset α} {t : Multiset β}
     {u : Multiset γ} (h₁ : Rel r s t) (h₂ : Rel r' t u) : Rel (Relation.Comp r r') s u := by
   induction t using Multiset.induction_on generalizing s u with
-  | empty => rw [rel_zero_right.1 h₁, rel_zero_left.1 h₂, rel_zero_left]
+  | zero => rw [rel_zero_right.1 h₁, rel_zero_left.1 h₂, rel_zero_left]
   | cons x t ih =>
     obtain ⟨a, as, ha, has, rfl⟩ := rel_cons_right.1 h₁
     obtain ⟨b, bs, hb, hbs, rfl⟩ := rel_cons_left.1 h₂

@@ -417,7 +417,7 @@ theorem finrank_fieldRange_functionFieldMap_eq_residueDegree {X Y : Scheme.{u}} 
   ext c
   obtain ⟨a, rfl⟩ := ρY.surjective c
   apply ρX.injective
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass,
     RingEquiv.trans_apply, RingEquiv.symm_apply_apply, RingEquiv.apply_symm_apply,
     RingHom.algebraMap_toAlgebra]
   have := congr($hsq a)
@@ -472,13 +472,13 @@ noncomputable def functionFieldEquiv (f : X ⟶ Y) [IsDominant f] [IsIso f.funct
 /-- `f.functionFieldEquiv` is the pullback of rational functions along `f`. -/
 @[simp]
 theorem functionFieldEquiv_toRingHom (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap] :
-    (f.functionFieldEquiv : Y.functionField →+* X.functionField) = f.functionFieldMap.hom :=
+    (RingHom.ofClass f.functionFieldEquiv : Y.functionField →+* X.functionField) = f.functionFieldMap.hom :=
   (rfl)
 
 /-- The inverse of `f.functionFieldEquiv` is the inverse of the pullback of rational functions. -/
 @[simp]
 theorem functionFieldEquiv_symm_toRingHom (f : X ⟶ Y) [IsDominant f] [IsIso f.functionFieldMap] :
-    (f.functionFieldEquiv.symm : X.functionField →+* Y.functionField) =
+    (RingHom.ofClass f.functionFieldEquiv.symm : X.functionField →+* Y.functionField) =
       (inv f.functionFieldMap).hom :=
   (rfl)
 

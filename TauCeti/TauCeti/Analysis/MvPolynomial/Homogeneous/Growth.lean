@@ -107,8 +107,8 @@ ring automorphism `σ` of `𝕜`. -/
 theorem norm_ringEquiv_eval_le_mul_exp [Fintype ι] (hP : P.IsHomogeneous d) (σ : 𝕜 ≃+* 𝕜)
     (hρ : 0 < ρ) (hB : ∀ w : ι → 𝕜, (∀ i, ‖σ (w i)‖ ≤ ρ) → ‖σ (eval w P)‖ ≤ B) (z : ι → 𝕜) :
     ‖σ (eval z P)‖ ≤ B * exp (d * (∑ i, ‖σ (z i)‖ ^ 2) / (2 * ρ ^ 2)) := by
-  have hmap (w : ι → 𝕜) : σ (eval w P) = eval (σ ∘ w) (P.map (σ : 𝕜 →+* 𝕜)) :=
-    map_eval (σ : 𝕜 →+* 𝕜) w P
+  have hmap (w : ι → 𝕜) : σ (eval w P) = eval (σ ∘ w) (P.map (RingHom.ofClass σ : 𝕜 →+* 𝕜)) :=
+    map_eval (RingHom.ofClass σ : 𝕜 →+* 𝕜) w P
   rw [hmap]
   refine (hP.map _).norm_eval_le_mul_exp hρ (fun w hw ↦ ?_) (σ ∘ z)
   have h := hB (σ.symm ∘ w) fun i ↦ by simpa using hw i

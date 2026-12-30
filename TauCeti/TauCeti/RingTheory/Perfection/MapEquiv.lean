@@ -35,8 +35,8 @@ variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommSemiring R] [CharP R p] [Co
 /-- The ring isomorphism `Perfection R p ≃+* Perfection S p` induced by a ring isomorphism
 `e : R ≃+* S`, acting on coordinates by `e`. -/
 def mapEquiv (e : R ≃+* S) : Perfection R p ≃+* Perfection S p where
-  __ := map p (e : R →+* S)
-  invFun := map p (e.symm : S →+* R)
+  __ := map p (RingHom.ofClass e : R →+* S)
+  invFun := map p (RingHom.ofClass e.symm : S →+* R)
   left_inv x := ext fun n ↦ by simp
   right_inv y := ext fun n ↦ by simp
 
@@ -44,7 +44,7 @@ variable {p}
 
 @[simp]
 theorem mapEquiv_apply (e : R ≃+* S) (x : Perfection R p) :
-    mapEquiv p e x = map p (e : R →+* S) x :=
+    mapEquiv p e x = map p (RingHom.ofClass e : R →+* S) x :=
   (rfl)
 
 @[simp]

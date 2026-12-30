@@ -112,7 +112,7 @@ theorem natCard_out_smul_eq {G X H : Type*} [Group G] [MulAction G X] [Group H] 
   refine Nat.card_congr (((orbitEquivQuotientStabilizer H x).symm.subtypeEquiv fun i ↦ ?_).trans
     ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ orbit H x) p).trans
       (Equiv.subtypeEquivRight fun y ↦ and_congr_left' (horbit y))))
-  conv_rhs => rw [← QuotientGroup.out_eq' i, orbitEquivQuotientStabilizer_symm_apply,
+  conv_rhs => rw [← QuotientGroup.out_eq i, orbitEquivQuotientStabilizer_symm_apply,
     compHom_smul_def]
 
 /-- The images of `x` under a list of elements of a subset-like structure `K` lie in the orbit of
