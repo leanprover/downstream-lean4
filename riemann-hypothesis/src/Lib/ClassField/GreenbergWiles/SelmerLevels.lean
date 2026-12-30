@@ -116,7 +116,7 @@ instance : MulAction G (PlaceAboveLevel N) :=
 instance (Q : Subgroup G) [Q.Normal] : MulAction (G ⧸ Q) (MulAction.orbitRel.Quotient Q X) where
   -- if `a` and `b` are in one coset and `q • y = x`, then `a * q * b⁻¹` lies in `Q` and carries
   -- `b • y` to `a • x`
-  smul :=
+  sMul :=
     .map₂ (· • ·) fun a b hab x y ⟨q, hq⟩ ↦
       ⟨⟨a * q * b⁻¹, by simp [← eq_one_iff, Quotient.sound hab]⟩,
         by simp [← hq, mul_smul, Q.smul_def]⟩

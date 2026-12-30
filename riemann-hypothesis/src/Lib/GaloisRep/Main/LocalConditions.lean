@@ -143,7 +143,7 @@ def JumpsRelAt : Prop :=
     (∀ x : PadicAlgCl ℓ, γ x = ↑(g x)) →
     -- the multiplicity of `u` in `J` at the complex embedding given by `g⁻¹ ∘ e` is related to
     -- its multiplicity as a jump at `γ`
-    ∀ u : ℤ, R ((J (RingHom.comp ιℓ.symm
+    ∀ u : ℤ, R ((J (RingHom.comp (RingHom.ofClass ιℓ.symm)
         (RingHom.comp ↑g⁻¹ (L.e.comp (algebraMap E Ω)) : E →+* PadicAlgCl ℓ))).count u)
       (jump (decompRep r A) γ u)
 
@@ -327,7 +327,7 @@ private noncomputable abbrev PadicPlaceEmbedding.comap :
     PadicPlaceEmbedding E' (A.comap c.toRingHom) ℓ :=
   { toGp := L.toGp.comp (decompComap c hφ),
     isOpen_range := ⟨(L.isOpenEmbedding_comp c hφ).isOpen_range⟩,
-    e := L.e.comp c,
+    e := L.e.comp (RingHom.ofClass c),
     inducesPlace := L.inducesPlace_comp c hφ }
 
 /-- The map `decompComap c hφ` carries the filter of elements near `1` (along `L.comap c hφ`) to
@@ -440,7 +440,7 @@ private lemma PadicPlaceEmbedding.jump_decompRep_comap
 omit [ThePrime ℓ] in
 /-- If `ℓ` is a unit at `A`, it is a unit at `A.comap c`, for an automorphism `c` of `Ω`. -/
 private lemma valuation_comap_eq_one (hℓ : A.valuation ℓ = 1) :
-    (A.comap (c : Ω →+* Ω)).valuation ℓ = 1 := by
+    (A.comap (RingHom.ofClass c : Ω →+* Ω)).valuation ℓ = 1 := by
   simpa [isEquiv_comap.eq_one_iff_eq_one] using hℓ
 
 /-- Let `φ : Gal(Ω/E') → Gal(Ω/E)` be conjugation by the automorphism `c` of `Ω`
@@ -480,7 +480,7 @@ lemma jumpsRelAt_of_retract [PadicIso ℓ] (i : E →+* E')
   -- Read the hypothesis along `L.comap c hφ`, whose embedding `e ∘ c` restricts along `i` to `e`.
   intro L γ g hg u
   let L' : PadicPlaceEmbedding E' (A.comap ↑c) ℓ := L.comap c hφ
-  let ιg : PadicAlgCl ℓ →+* ℂ := RingHom.comp ιℓ.symm ((g⁻¹ : Gp ℓ) : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
+  let ιg : PadicAlgCl ℓ →+* ℂ := RingHom.comp (RingHom.ofClass ιℓ.symm) ((g⁻¹ : Gp ℓ) : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
   have h_emb : ((L.e.comp ↑c).comp (algebraMap E' Ω)).comp i = L.e.comp (algebraMap E Ω) :=
     RingHom.ext fun x ↦ by simp [hi x]
   have h_r' : R ((J ((ιg.comp ((L.e.comp ↑c).comp (algebraMap E' Ω))).comp i)).count u)

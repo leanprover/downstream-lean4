@@ -331,7 +331,7 @@ lemma exists_isLerayHirschBasis_of_isCohomDense [InvertsPrime A ℓ] (M : Torsio
     exact ⟨⟨⟨f hc⟩, hc⟩, rfl⟩
   -- By `isLerayHirschBasis_of_forall_isField` it suffices to treat a field `k` under `c`; then
   -- `reprBy k ⟶ reprBy k₀ ⟶ onePointFunctor` is an equivalence for `M.functor`.
-  refine ⟨b, fun h_ne ↦ h_jb ⟨Set.mem_singleton j, h_ne⟩,
+  refine ⟨b, fun h_ne ↦ h_jb ⟨Set.mem_singleton_self j, h_ne⟩,
     fun c hc ↦ isLerayHirschBasis_of_forall_isField h_detect fun k φ hk ↦ ?_⟩
   let ψ : k₀ ⟶ k := f (IdealFamily.ofMaximalIdeal.botLocus.map φ hc)
   -- The map `ℤ[h_k ∘ g] → ℤ[h_k₀ ∘ g] → ℤ[pt]` equals `freeAb.map (toUnit (g ⋙ reprBy k))`.

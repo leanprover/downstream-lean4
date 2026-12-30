@@ -857,7 +857,7 @@ lemma not_cycloGalGroup_le_openCocycleKer_of_two_smul_ne_zero
     (f : ℕ) [NeZero f] : ¬cycloGalGroup f ≤ openCocycleKer hz := by
   have h_char : ((cyclotomicPowDirichlet l e ψ)⁻¹ cmConj : O) - 1 = -2 := by norm_num [hc]
   refine not_cycloGalGroup_le_openCocycleKer hz cmConj
-    (apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert cmConj _)) ?_ f
+    (apply_eq_zero_of_mem_vanishingCocycles hz (Set.mem_insert_self cmConj _)) ?_ f
   rwa [h_char, neg_smul, neg_ne_zero]
 
 set_option doc.verso true in

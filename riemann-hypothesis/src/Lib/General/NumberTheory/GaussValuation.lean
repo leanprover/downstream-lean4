@@ -288,7 +288,7 @@ lemma gaussVal_prod_X_sub_C (R : Multiset (intQpBar ℓ)) :
     gaussVal ρ (R.map fun α : intQpBar ℓ ↦ X - C α).prod =
       (R.map fun α : intQpBar ℓ ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum := by
   induction R using Multiset.induction_on with
-  | empty => simp [gaussVal_one]
+  | zero => simp [gaussVal_one]
   | cons α R ih => simp [gaussVal_mul, ih, gaussVal_X_sub_C]
 
 /-- An integral polynomial `q` without integral roots has the same valuation `ellVal` at all

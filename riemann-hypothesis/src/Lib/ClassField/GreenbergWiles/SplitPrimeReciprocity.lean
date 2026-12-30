@@ -414,7 +414,7 @@ private noncomputable abbrev liftToFixedField :
     IsLargeLevel.SplitPlaces m N ((↑) ⁻¹' I : Set U.toOpenSubgroup.toSubgroup) ⟨⊤, normal_top⟩
       (ι × G ⧸ U.toOpenSubgroup.toSubgroup) :=
   s.liftToSubgroup U.1 ⟨⊤, normal_top⟩ le_rfl le_top (fun g _ ↦ s.cyclotomicCharMod_eq_one _ g.2) _
-    out_eq'
+    out_eq
 
 section
 

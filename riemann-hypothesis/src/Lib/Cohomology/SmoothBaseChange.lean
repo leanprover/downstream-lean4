@@ -222,8 +222,8 @@ private lemma maximalIdeal_le_radical_span {A : ClosurePlace} {p : ℕ} [Fact p.
   -- `A` comes from `PadicAlgCl p`, whose valuation has rank one: a nonzero `a` divides a power of
   -- any nonunit.
   obtain ⟨j, rfl⟩ := exists_comap_intQpBar_eq hp
-  have h_int : (Valued.v.comap j).Integers ((New.intQpBar p).comap j) :=
-    Valuation.integer.integers _
+  have h_int : (Valued.v.comap j).IsIntegers ((New.intQpBar p).comap j) :=
+    Valuation.integer.isIntegers _
   -- A power of a value below one drops below any positive value. So a nonunit `b` (valuation
   -- below one) has a power `b ^ n` of valuation at most that of `a` (positive): `a ∣ b ^ n`.
   have h_pow_le {r s : NNReal} (hr : 0 < r) (hs : s < 1) : ∃ n : ℕ, s ^ n ≤ r :=

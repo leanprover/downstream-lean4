@@ -343,7 +343,7 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
   replace h_ker : span (rel : Set _) = RingHom.ker q.toRingHom := by
     rw [h_ker]
     ext x
-    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, h_q]
+    simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, h_q]
   -- `y i` is integral over `k[X]`, so `φ (y i)` is integral over the image of `φ ∘ f = κ ∘ aeval w`
   have h_int (i : Fin N) : κ.toRingHom.IsIntegralElem (φ (y i)) := by
     have h_comp : (φ.comp f).toRingHom.IsIntegralElem (φ (y i)) :=

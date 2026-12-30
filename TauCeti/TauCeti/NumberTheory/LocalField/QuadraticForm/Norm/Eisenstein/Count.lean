@@ -352,7 +352,7 @@ private theorem dvd_of_eisensteinNormSquareClass_eq_one (h2 : (2 : K) ≠ 0)
   obtain ⟨ξ, hξ⟩ := (eisensteinNormSquareClass_eq_one_iff ht hc.mem_maximalIdeal r).mp hr
   have hξ' : 1 - (c : K) * (r₀ : K) * (r : K) + (c : K) * (r : K) ^ 2 = ξ ^ 2 := by
     simpa only [← hcr₀, Subring.coe_mul, sq] using hξ
-  refine (Valuation.integer.integers (valuation K)).dvd_iff_le.mpr
+  refine (Valuation.integer.isIntegers (valuation K)).dvd_iff_le.mpr
     (not_lt.mp fun (hlt : valuation K (r₀ : K) < valuation K (r : K)) ↦ ?_)
   have hr0 : r ≠ 0 := fun h0 ↦ by simp [h0] at hlt
   obtain ⟨ρ, hrv⟩ := exists_valuation_eq_pow_irreducible (valuation K) hr0 hc

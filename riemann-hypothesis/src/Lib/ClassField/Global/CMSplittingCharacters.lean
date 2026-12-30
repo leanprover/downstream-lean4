@@ -178,8 +178,8 @@ lemma exists_maximalRealSubfield_sign_eq {L : Type*} [Field L] [NumberField L] [
     rfl
   have h_sign : signHom a v = r (InfinitePlace.mk φ) := by
     simpa only [s, h_place, Equiv.symm_apply_apply] using congrFun ha v
-  have h_eval : ((embedding_of_isReal v.property a.val : ℝ) : ℂ) = φ a.val := by
-    rw [embedding_of_isReal_apply]
+  have h_eval : ((embeddingOfIsReal v.property a.val : ℝ) : ℂ) = φ a.val := by
+    rw [embeddingOfIsReal_apply]
     exact RingHom.congr_fun (embedding_mk_eq_of_isReal h_real) a.val
   rw [← h_eval]
   rcases Int.units_eq_one_or (r (InfinitePlace.mk φ)) with hr | hr <;> rw [hr] at h_sign ⊢

@@ -314,7 +314,7 @@ lemma eventually_exists_pow_mul_eq_add_z_mul {y : BPlus} (hy : y ∈ c.bicommuta
   -- and split the constant off `s`.
   obtain ⟨k, b, (hb : (p : BPlus) ^ k * y = algebraMap Amax BPlus b)⟩ := y.exists_p_pow_mul_eq_amax
   filter_upwards [Ioi_mem_atTop k] with m hm
-  obtain ⟨n, rfl⟩ := Nat.le.dest hm
+  obtain ⟨n, rfl⟩ := Nat.exists_add_eq_of_le hm
   obtain ⟨s, x, hx, h_dec⟩ :=
     c.exists_pow_mul_extendedCoord_eq_add c.z c.exists_z_dvd_xi_sub_p_mul (p ^ n * b) 1
   obtain ⟨w, r, hr⟩ := c.exists_eq_const_add_z_mul s
