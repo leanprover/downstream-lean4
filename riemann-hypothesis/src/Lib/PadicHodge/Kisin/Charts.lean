@@ -330,7 +330,9 @@ lemma exists_eq_const_add_z_mul (s : c.S) :
 /-- The ideal `(p, z)` of the ring `S` of a chart is maximal. -/
 instance : c.maxIdeal.IsMaximal := by
   have := map_isMaximal_of_equiv c.toTauCetiS.symm (p := maximalIdeal c.toTauCeti.S)
-  rwa [← c.map_maxIdeal, Ideal.map_map, RingEquiv.symm_comp, Ideal.map_id] at this
+  rwa [← c.map_maxIdeal, Ideal.map_map,
+    show c.toTauCetiS.symm.toRingHom.comp (RingHom.ofClass c.toTauCetiS) = RingHom.id _ from
+      c.toTauCetiS.symm_comp, Ideal.map_id] at this
 
 /-- The ring `S` of a chart is complete and separated for its maximal ideal `(p, z)`. -/
 instance : IsAdicComplete c.maxIdeal c.S := by
@@ -658,7 +660,7 @@ lemma eventually_exists_coeff_eq_of_fixed {y : OFlat}
   let t : OC := thetaPhiInv N (teichmuller p y)
   refine (PadicComplex.eventually_exists_norm_sub_lt_of_forall_fixed
     (R := ℤ_[p]) (B := fun n ↦ (c.thetaPhiInvS n).range.toSubring)
-    (monotone_nat_of_le_succ fun n _ ⟨s, hs⟩ ↦ ⟨c.φ s, (by simp [φ] : _ = _).trans hs⟩)
+    (monotone_nat_of_le_succ fun n _ ⟨s, hs⟩ ↦ ⟨c.φ s, (by simp [coe_phi_apply] : _ = _).trans hs⟩)
     (fun n _ ↦ c.isIntegral_of_mem_thetaPhiInvS n)
     (fun r ↦ ⟨0, by rw [← IsScalarTower.algebraMap_apply]; exact Subalgebra.algebraMap_mem _ r⟩)
     (fun n a ha z hz ⟨s, hs⟩ ↦ (c.exists_thetaPhiInv_eq_of_smul_eq n

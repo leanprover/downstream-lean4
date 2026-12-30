@@ -213,7 +213,7 @@ theorem indicatorOne_smul_mulVec_mem_finiteLattice_iff (g : finiteAdelicUnitaryG
       FiniteAdeleRing.indicatorOne_mul_mem_integralAdeles_iff]
     intro v hv
     have heval : (M *ᵥ z) i v = ∑ j, M i j v * z j v := by
-      simpa only [AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom, ContinuousAlgHom.coe_coe,
+      simpa only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, ContinuousAlgHom.coe_coe,
         FiniteAdeleRing.proj_apply, Function.comp_apply, mulVec, dotProduct] using
         (FiniteAdeleRing.proj E v).toAlgHom.toRingHom.map_dotProduct (M i) z
     rw [heval]

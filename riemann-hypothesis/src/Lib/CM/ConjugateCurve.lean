@@ -81,15 +81,15 @@ variable {C : CMLattice d} (σ : ℂ ≃+* ℂ) {C' : CMLattice d'}
 /-- The two translated coordinates have conjugate coefficients when their curve parameters are
 conjugate. The differential equations determine each coefficient from those of smaller degree. -/
 private lemma coeff_taylorVia_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) (n : ℕ) :
-    coeff n (taylorVia ↑σ C.translatedX) = coeff n (taylorVia (.id ℂ) C'.translatedX) ∧
-    coeff n (taylorVia ↑σ C.translatedY) = coeff n (taylorVia (.id ℂ) C'.translatedY) := by
+    coeff n (taylorVia (RingHom.ofClass σ) C.translatedX) = coeff n (taylorVia (.id ℂ) C'.translatedX) ∧
+    coeff n (taylorVia (RingHom.ofClass σ) C.translatedY) = coeff n (taylorVia (.id ℂ) C'.translatedY) := by
   induction n using Nat.caseStrongRecOn with
   | zero => simp [translatedX]
   | ind n ih =>
     have h_succ (f : ℂ⟦X⟧) : coeff (n + 1) f = coeff n (d⁄dX f) / (n + 1) :=
       eq_div_of_mul_eq (by norm_cast) (coeff_derivative f n).symm
     -- Each index in the coefficient of the square is at most `n`.
-    have h_sq : coeff n (taylorVia ↑σ C.translatedX ^ 2) =
+    have h_sq : coeff n (taylorVia (RingHom.ofClass σ) C.translatedX ^ 2) =
         coeff n (taylorVia (.id ℂ) C'.translatedX ^ 2) := by
       simp only [sq, coeff_mul]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -107,8 +107,8 @@ to the coefficients. Here `translatedX` is x(z) = ℘(z + t) − ℘(t) and `tra
 y(z) = ½(℘′(z + t) − a₁x(z)), with ℘ the Weierstrass function of the lattice and `t` its point of
 order two. -/
 lemma map_taylorAtZero_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) :
-    (taylorAtZero C.translatedX).map ↑σ = taylorAtZero C'.translatedX ∧
-    (taylorAtZero C.translatedY).map ↑σ = taylorAtZero C'.translatedY := by
+    (taylorAtZero C.translatedX).map (RingHom.ofClass σ) = taylorAtZero C'.translatedX ∧
+    (taylorAtZero C.translatedY).map (RingHom.ofClass σ) = taylorAtZero C'.translatedY := by
   simpa [PowerSeries.ext_iff, forall_and] using coeff_taylorVia_translatedX_and_translatedY σ ha₁
 
 /-- Let the invariant `a₁` of the CM datum `C'` be the conjugate of that of `C` by the automorphism
@@ -327,7 +327,7 @@ lemma exists_conj_isogeny_sections :
       fun z ↦ D'.monomialSection (0, 1, 0) (σ a * z) * B z ^ 2 := by
     refine eq_of_taylorAtZero_eq (by fun_prop) (by fun_prop) ?_
     simp (disch := fun_prop) [hA_ser, hB_ser, taylorAtZero_monomialSection σ hD, ← rescale_map,
-      taylorVia, monomialDeg]
+      taylorVia, monomialDeg, RingEquiv.toRingHom_eq_ofClass]
     ring
   refine ⟨A, hA, B, by simpa [monomialDeg] using hB, ?_, ?_, fun h_zero ↦ ?_, ?_, fun z ↦ ?_⟩
   · -- The value at 0 is the constant coefficient.
@@ -478,7 +478,8 @@ lemma rescale_thetaQuotient_of_conj_isogeny [PrimeSevenModEight d'] {N : ℕ}
     obtain rfl : 1 = c := by simpa [hB_zero] using hc 0
     simpa [funext_iff] using hc
   have hθ : taylorAtZero D'.θ = thetaQuotient D σ D' * taylorVia (↑σ) D.θ := by
-    simpa [monomialSection] using taylorAtZero_monomialSection σ hD (1, 0, 0)
+    simpa [monomialSection, RingEquiv.toRingHom_eq_ofClass] using
+      taylorAtZero_monomialSection σ hD (1, 0, 0)
   -- Compare the two forms of the series of `B` and cancel the conjugate series of `D.θ (a * z)`.
   have h_series : rescale (σ a) (taylorAtZero D'.θ) =
       thetaQuotient C σ C' ^ N * rescale (σ a) (taylorVia σ D.θ) := by
@@ -546,7 +547,8 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
 monomial section of `D` is the `σ`-conjugate of that of `C`. -/
 lemma taylorAtZero_monomialSection_eq_taylorVia (hD : D.a₁ = σ C.a₁)
     (j : ℕ × ℕ × ℕ) : taylorAtZero (D.monomialSection j) = taylorVia σ (C.monomialSection j) := by
-  simpa [thetaQuotient_eq_one σ hD] using taylorAtZero_monomialSection σ hD j
+  simpa [thetaQuotient_eq_one σ hD, RingEquiv.toRingHom_eq_ofClass] using
+    taylorAtZero_monomialSection σ hD j
 
 /-- If `D.a₁ = σ C.a₁` for an automorphism `σ` of `ℂ` over `K`, the Taylor series at 0 of the
 theta function of `D` is the `σ`-conjugate of that of `C`. -/

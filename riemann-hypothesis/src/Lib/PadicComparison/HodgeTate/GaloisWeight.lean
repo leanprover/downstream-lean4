@@ -252,7 +252,7 @@ private lemma exists_pairAlg_galTwist_natTrans
     have h_scal (m : Fin X.rank → X.GenericRing) :
         Y.test.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val) *
           (show Y.test.GenericRing from (f.snd m).1) = (f.snd (t • m)).1 := by
-      rw [← ht, ← algebraMap_smul X.GenericRing, map_smulₛₗ, RingHom.coe_ofClass, AlgHom.commutes]
+      rw [← ht, ← algebraMap_smul X.GenericRing, map_smulₛₗ, AlgHom.coe_toRingHom, AlgHom.commutes]
       rfl
     -- first component: `mapThickening_twist`, `mulMu_twist` and `h_scal`; second: `S` is natural
     ext z

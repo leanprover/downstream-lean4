@@ -813,7 +813,10 @@ lemma galoisGf_mem_localLevel_congruenceLevel_iff {m : Ô E'} {k : 𝔸f E'} (hm
       (galoisGf σ g).val.val i j = adeleMap (σ : E' →+* E') (g.val.val i j) := rfl
   have h_entry (i j : n) : idem (placesAbove E' S) * k * ((galoisGf σ g).val.val - 1) i j =
       adeleMap (σ : E' →+* E') (idem (placesAbove E' S) * k * (g.val.val - 1) i j) := by
-    simp [h_apply, hk_fixed, Matrix.one_apply, adeleMap_idem_placesAbove]
+    have hk := hk_fixed
+    have hi := adeleMap_idem_placesAbove (E := E) (σ := σ) (S := S)
+    simp only [AlgEquiv.toRingHom_toAlgHom] at hk hi
+    simp [h_apply, hk, Matrix.one_apply, hi]
   simp only [mem_localLevel_congruenceLevel hmk, h_entry, adeleMap_mem_Ô]
 
 /-- Let `m` be an integral adele fixed by `star`, with an inverse `k` fixed by `σ`. Suppose that
@@ -966,11 +969,15 @@ lemma exists_isTameAtLevel_intAdeleMap :
     refine ⟨algebraMap (𝓞 E') (Ô E') e, 0, Subtype.ext ?_⟩
     have h_trace : ∑ τ : Gal(E'/E), τ (e : E') = 1 := by
       rw [← trace_eq_sum_automorphisms, he, map_one]
-    simpa [← h_pow.sum_comp, adeleMap_gal_pow, Finset.sum_range, sub_eq_zero] using
+    have hp := adeleMap_gal_pow (σ := σ)
+    simp only [AlgEquiv.toRingHom_toAlgHom] at hp
+    simpa [← h_pow.sum_comp, hp, Finset.sum_range, sub_eq_zero] using
       congrArg (algebraMap E' (𝔸f E')) h_trace
   · -- `σ ^ finrank E E' = 1` on the finite adeles.
     ext y
-    simp [adeleMap_pow_finrank_eq_one]
+    have h1 := adeleMap_pow_finrank_eq_one (E := E) (σ := σ)
+    simp only [AlgEquiv.toRingHom_toAlgHom] at h1
+    simp [h1]
   -- `σ ^ i` generates the Galois group and acts trivially modulo the prime `u` of `𝓞 E'` under `P`.
   rintro i ⟨hi_pos : 0 < i, hi_lt : i < finrank E E'⟩ P _ hP
   have hi_ne : σ ^ i ≠ 1 := by

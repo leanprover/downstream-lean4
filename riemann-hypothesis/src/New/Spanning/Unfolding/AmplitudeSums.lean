@@ -767,7 +767,7 @@ lemma hasSum_amplitudeSum_of_cutoff (hT : S.IsStable T) (c : S.Classes) (s : S.R
     S.besselKernel τ p.1 p.2
   have kernel_smul (τ : FullOrCut) (u : Δ) (p : X × Y) : kernel τ (u • p) = kernel τ p := by
     simp +zetaDelta [besselKernel, HSMul.hSMul, S.ratToInf.map_mul, S.ratToInf.map_inv,
-      besselFn_mul_of_mem_classUnipotent, mul_assoc, SMul.smul]
+      besselFn_mul_of_mem_classUnipotent, mul_assoc, SMul.sMul]
   have kernel_meas (τ : FullOrCut) : Measurable (kernel τ) :=
     measurable_from_prod_countable_right fun _ ↦ by
       dsimp only [kernel]; exact continuous_besselKernel.measurable
@@ -776,7 +776,7 @@ lemma hasSum_amplitudeSum_of_cutoff (hT : S.IsStable T) (c : S.Classes) (s : S.R
     refine ⟨by fun_prop, fun p ↦ ?_⟩
     simp +zetaDelta [HSMul.hSMul, S.ratToInf.map_mul, S.ratToInf.map_inv,
       tsum_classCutoff_eq_one, mul_assoc, lintegral_count, tsum_prod', ENNReal.tsum_mul_left,
-      SMul.smul]
+      SMul.sMul]
   have φ_cutoff : IsCutoff (count : Measure Δ) fun p : X × Y ↦ φ p.1 p.2 :=
     ⟨measurable_from_prod_countable_right fun γ ↦ hφ_meas γ,
       fun p ↦ (lintegral_count _).trans (h_sum p.1 p.1.property p.2)⟩

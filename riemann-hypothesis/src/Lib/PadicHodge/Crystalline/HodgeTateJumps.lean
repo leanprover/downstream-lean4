@@ -452,7 +452,7 @@ def hodgeTateMaps.pull [RingHomCompTriple φ (RingHom.ofClass γ) γ'] (i : T' �
   toFun f :=
     ⟨f.val ∘ₛₗ i, fun x ↦ by
       filter_upwards [hi, f.property (i x)] with g h_equiv h_weight
-      simpa [h_equiv] using h_weight⟩
+      exact (congrArg f.val (h_equiv x)).trans h_weight⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -474,7 +474,7 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[RingHom.ofCla
   let : Module R T' := Module.compHom T' (RingHom.ofClass φ)
   have : IsScalarTower R R' T' := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   have : RingHomCompTriple (algebraMap R R') (RingHom.ofClass γ') (RingHom.ofClass (γ'.comp φ)) :=
-    ⟨(γ'.comp_toRingHom φ).symm⟩
+    ⟨(γ'.toRingHom_comp φ).symm⟩
   let h : T →ₗ[R] T' := ⟨f.toAddHom, f.map_smul'⟩
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_baseChange u h (b.isBaseChange_of_map_basis b' h hb)
@@ -665,7 +665,7 @@ def asSemilinear (i : ι × κ) : T' →ₛₗ[algebraMap ℤ_[p] R] S i.fst := 
 
 /-- Composing the structure map ℤ_p → R with γ gives the structure map ℤ_p → ℂ_p. -/
 instance : RingHomCompTriple (algebraMap (ℤ_[p]) R) (RingHom.ofClass γ) (RingHom.ofClass (ofId ℤ_[p] ℂ_[p])) :=
-  ⟨by simp⟩
+  ⟨γ.comp_algebraMap⟩
 
 variable [Module.Finite ℤ_[p] R]
 

@@ -541,12 +541,15 @@ def toSmoothForm : S.LevelForm H χ κ e →ₗ[ℂ] (stdSpace E n).forms (κ, e
 conj(σ φ(g))ᵀ G (σ φ'(g)), with G the integral Gram matrix of weight κ. -/
 @[irreducible]
 def innerAt :
-    S.LevelForm H χ κ e →ₛₗ[(↑σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (↑σ : ℂ →+* ℂ))]
+    S.LevelForm H χ κ e →ₛₗ[(RingHom.ofClass σ⁻¹ : ℂ →+* ℂ).comp
+        ((starRingEnd ℂ).comp (RingHom.ofClass σ : ℂ →+* ℂ))]
       S.LevelForm H χ κ e →ₗ[ℂ] ℂ :=
   -- the Gram form with `σ⁻¹ ∘ conj ∘ σ` as conjugation is invariant by `gramForm_map_weightRep`
   ((stdLevelIndex (levelOf S.placeAt H) : ℂ) •
       smoothPairing
-        (toLinearMapₛₗ₂' ℂ (RingHom.comp ↑σ⁻¹ ((starRingEnd ℂ).comp (RingHom.ofClass σ))) (RingHom.id ℂ)
+        (toLinearMapₛₗ₂' ℂ
+          (RingHom.comp (RingHom.ofClass σ⁻¹) ((starRingEnd ℂ).comp (RingHom.ofClass σ)))
+          (RingHom.id ℂ)
           (weylGramOver (κ := κ)))
         fun γ u v ↦
           σ.injective (by simpa [Int.cast_comm, toLinearMapₛₗ₂'_apply, gramForm_apply, dotProduct,

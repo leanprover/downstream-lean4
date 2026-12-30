@@ -265,7 +265,8 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
       h_mul_val, Matrix.mul_assoc _ _ 𝔰.definiteCols, embedH_mul_definiteCols,
       ← Matrix.mul_assoc _ 𝔰.definiteCols, h_uni_def, Matrix.add_mul, add_mulVec,
       Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_add]
-    abel
+    abel_nf
+    ac_rfl
   let translated (a : Fin 𝔰.ϱ → ℂ) (x : 𝔰.κ → ℂ) : ℝ≥0∞ :=
     K (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ x) + 𝔰.definiteCols *ᵥ x)
   calc

@@ -115,7 +115,11 @@ private lemma aeval_twistedNorm_eq_cutGL {T : Set (FinPlace E)} {p : ℕ} {z : (
         (z.map (evalAt (u.comap f))).map (locMap f rfl) :=
       (z.map_map (adeleMap f) (evalAt u)).trans
         (z.map_map (evalAt (u.comap f)) (locMap f rfl)).symm
-    simp [h_conj, hz, hu, map_evalAt_cutGL_val, twistedNorm_map_eq_prod, adeleMap_gal_pow,
+    have h_pow (i : ℕ) : adeleMap σ.toRingEquiv.toRingHom ^ i =
+        adeleMap (σ ^ i).toRingEquiv.toRingHom := adeleMap_gal_pow i
+    have h_below (g : Gal(E'/E)) (v : FinPlace E') :
+        (v.comap g.toRingEquiv.toRingHom).below E = v.below E := below_comap g v
+    simp [h_conj, hz, hu, map_evalAt_cutGL_val, twistedNorm_map_eq_prod, h_pow, h_below,
       map_aeval_matrix, Polynomial.map_prod]
 
 /-- If `E'/E` is a step for `μ`, `μ` is trivial at the places of `T`, `z` is `1` outside the places
@@ -350,7 +354,8 @@ lemma locMap_surjective_of_comap_ne {E E' : Type _} [Field E] [NumberField E] [F
     have h_coe_one : ((1 : Gal(E'/E)) : E' →+* E') = RingHom.id E' := rfl
     rw [map_prod, Fintype.prod_eq_single 1, h_coe_one, adeleMap_id]
     · simp
-    · simp +contextual [h_moved, adeleMap_apply]
+    · simp only [AlgEquiv.toRingHom_toAlgHom] at h_moved
+      simp +contextual [h_moved, adeleMap_apply]
   exact ⟨_, (congrArg (evalAt u) h_norm).trans h_prod⟩
 
 variable (E) in
@@ -429,7 +434,8 @@ private lemma indicator_otherConjugates_mul_twisted_conj {V : Set (FinPlace E')}
   have hσk : galoisGf σ k ∈ matchingLevel E n V := by
     intro u hu
     have hu_comap : u.comap ↑(σ ^ 1) ∈ placesAbove E' (FinPlace.below E '' V) := by
-      simpa [placesAbove] using hu
+      have h_below : (u.comap σ.toRingEquiv.toRingHom).below E = u.below E := below_comap σ u
+      simpa [placesAbove, h_below] using hu
     exact atPlace_iterate_galoisGf_mem_localIntGL 1 (hk _ hu_comap)
   obtain ⟨hkV, hkA⟩ := mem_localLevel_placesAbove_image.1 hk
   obtain ⟨hσkV, hσkA⟩ := mem_localLevel_placesAbove_image.1 hσk
@@ -476,8 +482,12 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
         (1 + idem V • (X - 1))).map (evalAt u) - X := by
     obtain ⟨v, hv, h_below⟩ := hu
     obtain ⟨i, rfl⟩ := h_surj.exists.1 (FinPlace.exists_gal_comap_eq h_below.symm)
-    simp [Finset.prod_range, add_ite, h_unique hv, h_inj.eq_iff, twistedNorm_map_eq_prod,
-      adeleMap_gal_pow, Polynomial.map_prod, adeleMap_apply, idem_apply]
+    have h_pow (j : ℕ) : adeleMap σ.toRingEquiv.toRingHom ^ j =
+        adeleMap (σ ^ j).toRingEquiv.toRingHom := adeleMap_gal_pow j
+    have h_unique' {g d : Gal(E'/E)} (hg : u.comap g ∈ V) :
+        u.comap d.toRingEquiv.toRingHom ∈ V ↔ d = g := h_unique hg
+    simp [Finset.prod_range, add_ite, h_unique' hv, h_inj.eq_iff, twistedNorm_map_eq_prod,
+      h_pow, Polynomial.map_prod, adeleMap_apply, idem_apply]
   obtain ⟨h_root, h_at⟩ :=
     hμ.isNormRoot_of_one_side (n := n) rfl hμ_loc hV_side h_one h_dvd
   refine ⟨h_root, fun (γ a : Gf E' n) _ ha ↦ ?_⟩
@@ -510,7 +520,7 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   -- second clause, `a⁻¹ * δ ∈ B`: at `A` both factors are integral; at `V` it is `(γ⁻¹ * a)⁻¹`
   -- divided by the product of those conjugates, as `γ` is `δ` times that product
   have h_at_V : a⁻¹ * δ ∈ localLevel n V := by
-    simpa [twistedNorm, mul_div_assoc] using div_mem (inv_mem haV) h_rest
+    simpa [twistedNorm, mul_div_assoc, galoisGf] using div_mem (inv_mem haV) h_rest
   have h_at_A : a⁻¹ * δ ∈ localLevel n A := mul_mem (inv_mem haA) hδ
   exact hB.2 ⟨h_at_V, h_at_A⟩
 
