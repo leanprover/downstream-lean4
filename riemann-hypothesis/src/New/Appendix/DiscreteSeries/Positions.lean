@@ -227,7 +227,8 @@ lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
     ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
   -- Tau Ceti shows that the span of the columns lies in the kernel of the pairing with `A`
   -- and that their dimensions agree.
-  exact hP.toUnitaryPosition.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
+  exact hP.toUnitaryPosition.exists_eq_mul_of_orthogonal
+    (@IsHermitianInvolution.isHermitian _ inferInstance _ (signMatrix ε) _)
     (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η) hM
 
 /-- Let `(v, i₀)` be a position (`IsPosition`); only the independence of the columns

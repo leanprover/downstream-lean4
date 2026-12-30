@@ -92,7 +92,7 @@ theorem pow_mem_range_unitValuation (S : Set (HeightOneSpectrum R)) [Finite S]
     simp only [WithZero.log, WithZero.recZeroCoe_coe] at h
     split_ifs at h ⊢ <;> linarith
   have huS : u ∈ S.unit K := by
-    apply (Set.mem_unit_iff S K).mpr
+    apply (Set.mem_unit_iff S K _).mpr
     intro w hw
     rw [← HeightOneSpectrum.valuationOfNeZero_eq_one_iff]
     apply Multiplicative.toAdd.injective

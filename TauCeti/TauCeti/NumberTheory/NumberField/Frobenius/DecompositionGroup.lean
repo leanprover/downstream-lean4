@@ -45,10 +45,8 @@ prime `τ • Q` gives the other.
 * `Ideal.orderOf_mk_inertia_eq_inertiaDeg_of_isArithFrobAt`: the order of arithmetic Frobenius
   in the quotient by normal inertia is the residue degree.
 
-* `Ideal.isUnramifiedAt_iff_inertia_eq_bot`: unramifiedness at `Q` is triviality of the
-  inertia subgroup of `Q` in `Gal(L/K)`.
-* `Ideal.inertia_eq_bot_of_isUnramifiedIn`: the same triviality at every prime above an ideal of
-  a smaller base ring, such as a rational prime, that is unramified in `𝓞 L`.
+* `Ideal.inertia_eq_bot_of_isUnramifiedIn`: triviality of the inertia subgroup at every prime
+  above an ideal of a smaller base ring, such as a rational prime, that is unramified in `𝓞 L`.
 * `Ideal.ramificationGroup_zero_eq_bot_iff_isUnramifiedAt` and
   `Ideal.ramificationGroup_eq_bot_of_isUnramifiedAt`: equivalently, the ramification group `G_0`
   of `Q` is trivial, and then so is every `G_i`.
@@ -107,20 +105,6 @@ variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] [IsGalo
 
 /-! ### Unramifiedness and the inertia subgroup -/
 
-/-- **Unramified means trivial inertia.** For a finite Galois extension `L / K` of number fields,
-`L / K` is unramified at a prime `Q` of `𝓞 L` exactly when the inertia subgroup of `Q` in
-`Gal(L/K)` is trivial.
-
-This is the group-theoretic reading of `Ideal.card_inertia_eq_ramificationIdx`: the inertia
-subgroup has as many elements as the ramification index of `Q` over `𝓞 K`. -/
-theorem isUnramifiedAt_iff_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime] :
-    Algebra.IsUnramifiedAt (𝓞 K) Q ↔ Q.inertia (L ≃ₐ[K] L) = ⊥ := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
-  rw [← Ideal.ramificationIdx_eq_one_iff (R := 𝓞 K) (q := Q),
-    ← Ideal.card_inertia_eq_ramificationIdx (𝓞 K) (L ≃ₐ[K] L) Q]
-  exact ⟨Subgroup.eq_bot_of_card_eq _, fun h ↦ by rw [h]; simp⟩
-
 /-- **Primes unramified over a smaller base have trivial inertia.** Let `R` be a ring below `𝓞 K`
 and `𝔭` an ideal of `R` unramified in `𝓞 L`; for instance `R = ℤ` and `𝔭 = (p)` for a rational
 prime `p` unramified in `L`. Then every prime of `𝓞 L` above `𝔭` has trivial inertia subgroup in
@@ -129,15 +113,19 @@ theorem inertia_eq_bot_of_isUnramifiedIn {R : Type*} [CommRing R] [Algebra R (�
     [Algebra R (𝓞 L)] [IsScalarTower R (𝓞 K) (𝓞 L)] {𝔭 : Ideal R}
     (h : Algebra.IsUnramifiedIn (𝓞 L) 𝔭) (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver 𝔭] :
     Q.inertia (L ≃ₐ[K] L) = ⊥ :=
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
   have : Algebra.IsUnramifiedAt R Q := h Q ‹_› ‹_›
-  (isUnramifiedAt_iff_inertia_eq_bot Q).mp (.of_restrictScalars R Q)
+  (isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[K] L) Q).mp (.of_restrictScalars (A := 𝓞 K) R Q)
 
 /-- **Unramified means trivial `G_0`.** For a finite Galois extension `L / K` of number fields,
 the ramification group `G_0` of a prime `Q` of `𝓞 L` is trivial exactly when `L / K` is unramified
 at `Q`. -/
 theorem ramificationGroup_zero_eq_bot_iff_isUnramifiedAt (Q : Ideal (𝓞 L)) [Q.IsPrime] :
     Q.ramificationGroup (L ≃ₐ[K] L) 0 = ⊥ ↔ Algebra.IsUnramifiedAt (𝓞 K) Q := by
-  rw [ramificationGroup_zero, isUnramifiedAt_iff_inertia_eq_bot]
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
+  rw [ramificationGroup_zero, isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[K] L)]
 
 /-- **The ramification filtration of an unramified prime is trivial.** For a finite Galois
 extension `L / K` of number fields unramified at a prime `Q` of `𝓞 L`, every ramification group
@@ -145,7 +133,10 @@ extension `L / K` of number fields unramified at a prime `Q` of `𝓞 L`, every 
 @[simp]
 theorem ramificationGroup_eq_bot_of_isUnramifiedAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
     [Algebra.IsUnramifiedAt (𝓞 K) Q] (i : ℕ) : Q.ramificationGroup (L ≃ₐ[K] L) i = ⊥ :=
-  eq_bot_mono (ramificationGroup_le_inertia Q i) ((isUnramifiedAt_iff_inertia_eq_bot Q).1 ‹_›)
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
+  eq_bot_mono (ramificationGroup_le_inertia Q i)
+    ((isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[K] L) Q).1 ‹_›)
 
 /-! ### The decomposition group at an unramified prime -/
 
@@ -155,10 +146,12 @@ subgroup is trivial at an unramified prime. -/
 theorem stabilizerHom_injective_of_isUnramifiedAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
     [Algebra.IsUnramifiedAt (𝓞 K) Q] :
     Function.Injective (Ideal.Quotient.stabilizerHom Q (Q.under (𝓞 K)) (L ≃ₐ[K] L)) := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
   rw [← MonoidHom.ker_eq_bot_iff, Ideal.Quotient.ker_stabilizerHom, eq_bot_iff]
   intro σ hσ
   have hσ' : (σ : L ≃ₐ[K] L) ∈ Q.inertia (L ≃ₐ[K] L) := Ideal.coe_mem_inertia.mpr hσ
-  rw [(isUnramifiedAt_iff_inertia_eq_bot Q).mp ‹_›, Subgroup.mem_bot] at hσ'
+  rw [(isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[K] L) Q).mp ‹_›, Subgroup.mem_bot] at hσ'
   exact Subgroup.mem_bot.mpr (Subtype.ext hσ')
 
 end
@@ -291,8 +284,8 @@ theorem orderOf_eq_inertiaDeg_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
 theorem card_stabilizer_eq_inertiaDeg_of_isUnramifiedAt (Q : Ideal (𝓞 L))
     [Q.IsPrime] [Algebra.IsUnramifiedAt (𝓞 K) Q] :
     Nat.card (MulAction.stabilizer (L ≃ₐ[K] L) Q) = Q.inertiaDeg (𝓞 K) := by
-  rw [Ideal.card_stabilizer_eq_card_inertia_mul_finrank (Q.under (𝓞 K)) Q,
-    (isUnramifiedAt_iff_inertia_eq_bot Q).mp ‹_›]
+  rw [Ideal.card_stabilizer_eq_card_inertia_mul_finrank (L ≃ₐ[K] L) (Q.under (𝓞 K)) Q,
+    (isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[K] L) Q).mp ‹_›]
   simp
 
 /-- **A Frobenius element generates the decomposition group.** At an unramified prime `Q` the

@@ -118,7 +118,7 @@ private theorem eq_of_mem_inertiaTransversal_of_nonempty_iso {A U : FDRep k N} [
 private theorem simple_conjNormalFDRep (A : FDRep k N) [Simple A] (g : G) :
     Simple (conjNormalFDRep g A) := by
   rw [conjNormalFDRep, ← conjNormalFDRepEquiv_functor]
-  exact CategoryTheory.simple_obj _ A
+  exact CategoryTheory.Functor.simple_obj _ A
 
 private theorem finrank_intertwiningMap_eq_common_of_iso
     {Y : Type u} [AddCommGroup Y] [Module k Y]

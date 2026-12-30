@@ -292,7 +292,7 @@ theorem coe_toCircle_coe_eq_circleMap (θ : ℝ) :
   simp
 
 /-- **The `n`-th Fourier monomial as a bundled additive character of the circle.** It is Mathlib's
-`AddCircle.toCircle_addChar` precomposed with multiplication by `n` and postcomposed with the
+`AddCircle.toCircleAddChar` precomposed with multiplication by `n` and postcomposed with the
 inclusion of the unit circle into `ℂ`; `TauCeti.fourierAddChar_apply` identifies its value with
 `fourier n`. -/
 noncomputable def fourierAddChar (n : ℤ) : AddChar (AddCircle T) ℂ :=
@@ -302,7 +302,7 @@ noncomputable def fourierAddChar (n : ℤ) : AddChar (AddCircle T) ℂ :=
 theorem fourierAddChar_apply (n : ℤ) (x : AddCircle T) :
     fourierAddChar n x = AddCircle.fourier n x := by
   rw [fourierAddChar, MonoidHom.coe_compAddChar, Function.comp_apply,
-    AddChar.compAddMonoidHom_apply, toCircle_addChar, AddChar.coe_mk, AddCircle.fourier_apply]
+    AddChar.compAddMonoidHom_apply, toCircleAddChar, AddChar.coe_mk, AddCircle.fourier_apply]
   rfl
 
 theorem continuous_fourierAddChar (n : ℤ) : Continuous (fourierAddChar (T := T) n) :=

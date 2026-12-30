@@ -363,7 +363,8 @@ theorem mkPic_comp_integralIdealsAwayConductorToInvertible_surjective :
     refine ⟨fun h => hI.ne_zero ?_, ?_⟩
     · rw [← hIe, h, Ideal.map_bot, FractionalIdeal.coeIdeal_bot]
     · have h := congrArg (Ideal.map (RingHom.ofClass e.symm : O.toSubalgebra →+* O.toRingOfIntegers)) hI𝔣
-      rwa [Ideal.map_sup, Ideal.map_top, Ideal.map_symm, Ideal.map_symm,
+      rwa [Ideal.map_sup, Ideal.map_top, ← RingEquiv.toRingHom_eq_ofClass e.symm, Ideal.map_symm,
+        Ideal.map_symm, RingEquiv.toRingHom_eq_ofClass,
         Ideal.comap_map_of_bijective _ e.bijective] at h
   refine ⟨⟨_, hmem⟩, ?_⟩
   rw [MonoidHom.comp_apply, ← hc]

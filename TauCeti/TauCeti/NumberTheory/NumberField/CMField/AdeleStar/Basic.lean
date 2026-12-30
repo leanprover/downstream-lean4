@@ -251,7 +251,7 @@ theorem star_unit_eq_map {E : Type*} [Field E] [NumberField E] [IsCMField E] (a 
   rw [Units.coe_star, ← finiteAdeleConj_apply, finiteAdeleConj_def]
   let e := finiteAdeleEquiv E E (complexConj E).toRingEquiv
   have hmap : e.toMonoidHom = (e : 𝔸ᶠ[E] ≃* 𝔸ᶠ[E]).toMonoidHom := by
-    simpa only [← RingEquiv.toRingHom_eq_ofClass] using e.toMonoidHom_commutes
+    exact e.toMonoidHom_toRingHom
   rw [Units.coe_map, hmap, MulEquiv.coe_toMonoidHom, RingEquiv.coe_toMulEquiv]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]

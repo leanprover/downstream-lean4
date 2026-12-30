@@ -63,7 +63,10 @@ def New.unitsMapNonUnital {K R : Type*} [Ring K] [Ring R] (f : K →ₙ+* R) : K
     { toFun (x : K) := 1 + f (x - 1)
       map_one' := by simp
       -- with `a = x - 1` and `b = y - 1`: `(1 + f a) (1 + f b) = 1 + f (a + b + a b)`
-      map_mul' := by noncomm_ring [← map_mul, ← map_add, implies_true] }
+      map_mul' x y := by
+        rw [show x * y - 1 = (x - 1) * (y - 1) + (x - 1) + (y - 1) by noncomm_ring, map_add,
+          map_add, map_mul]
+        noncomm_ring }
 
 end NonUnitalUnits
 

@@ -566,7 +566,7 @@ theorem homothety_inv_mul_ofStrictCoeffs_mul_homothety (u : Rˣ) (b : ℕ+ → R
     · simp
     · have h := coeff_succ_ofStrictCoeffs b ⟨n + 1, n.succ_pos⟩
       have h' := coeff_succ_ofStrictCoeffs (fun i ↦ (u : R) ^ (i : ℕ) * b i) ⟨n + 1, n.succ_pos⟩
-      simp only [Pos.val_mk] at h h'
+      simp only at h h'
       simp [h, h', pow_succ', mul_assoc]
 
 end Homothety

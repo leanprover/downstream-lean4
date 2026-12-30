@@ -132,7 +132,7 @@ def RegularFormPresentation.coordEquivOfRingEquiv (p : RegularFormPresentation K
     (e : K ≃+* L) :
     haveI := RingHomInvPair.of_ringEquiv e
     haveI := RingHomInvPair.of_ringEquiv_symm e
-    (Fin p.1 → K) ≃ₛₗ[(RingHom.ofClass e : K →+* L)]
+    (Fin p.1 → K) ≃ₛₗ[e.toRingHom]
       (Fin (RegularFormPresentation.equivOfRingEquiv e p).1 → L) :=
   haveI := RingHomInvPair.of_ringEquiv e
   haveI := RingHomInvPair.of_ringEquiv_symm e
@@ -477,8 +477,8 @@ theorem formClass_eq_mapRingEquiv_of_semilinearEquiv
       RegularFormClass.mapRingEquiv (RingHomInvPair.toRingEquiv σ σ') (formClass Q hQ) := by
   let e : K ≃+* L := RingHomInvPair.toRingEquiv σ σ'
   obtain ⟨p, ⟨g⟩⟩ := exists_presentedForm_equivalent Q hQ
-  have : RingHomCompTriple σ' (RingHom.ofClass e : K →+* L) (RingHom.id L) := ⟨by ext x; simp [e]⟩
-  have : RingHomCompTriple (RingHom.ofClass e.symm : L →+* K) σ (RingHom.id L) := ⟨by ext x; simp [e]⟩
+  have : RingHomCompTriple σ' e.toRingHom (RingHom.id L) := ⟨by ext x; simp [e]⟩
+  have : RingHomCompTriple e.symm.toRingHom σ (RingHom.id L) := ⟨by ext x; simp [e]⟩
   let hL : W ≃ₗ[L] (Fin (RegularFormPresentation.equivOfRingEquiv e p).1 → L) :=
     (f.symm.trans g.toLinearEquiv).trans (p.coordEquivOfRingEquiv e)
   have hEquiv : Q'.Equivalent
@@ -512,7 +512,7 @@ theorem discr_formClass_eq_squareClassMap_of_semilinearEquiv
     RegularFormClass.discr (formClass Q' hQ') =
       σ.squareClassMap (RegularFormClass.discr (formClass Q hQ)) := by
   rw [formClass_eq_mapRingEquiv_of_semilinearEquiv hQ hQ' f hf, RegularFormClass.discr_mapRingEquiv,
-    RingHomInvPair.toRingEquiv, RingEquiv.toRingHom_ofRingHom]
+    RingHomInvPair.toRingEquiv, ← RingEquiv.toRingHom_eq_ofClass, RingEquiv.toRingHom_ofRingHom]
 
 /-- If `f : V ≃ₛₗ[σ] W` intertwines two regular quadratic forms `Q` and `Q'` via
 `Q' (f v) = σ (Q v)`, then the signed discriminant of `Q'` is the image under `σ` of the signed
@@ -525,7 +525,7 @@ theorem signedDiscr_formClass_eq_squareClassMap_of_semilinearEquiv
       σ.squareClassMap (RegularFormClass.signedDiscr (formClass Q hQ)) := by
   rw [formClass_eq_mapRingEquiv_of_semilinearEquiv hQ hQ' f hf,
     RegularFormClass.signedDiscr_mapRingEquiv, RingHomInvPair.toRingEquiv,
-    RingEquiv.toRingHom_ofRingHom]
+    ← RingEquiv.toRingHom_eq_ofClass, RingEquiv.toRingHom_ofRingHom]
 
 end FormClass
 

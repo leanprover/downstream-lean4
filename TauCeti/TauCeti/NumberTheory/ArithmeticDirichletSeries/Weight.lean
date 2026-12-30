@@ -879,17 +879,20 @@ along `NumberField.RingOfIntegers.mapRingEquiv e`. -/
 noncomputable def map (e : K ≃+* L) (χ : MultiplicativeIdealWeight K) :
     MultiplicativeIdealWeight L where
   toMonoidWithZeroHom := χ.toMonoidWithZeroHom.comp
-    (Ideal.mapHom (RingOfIntegers.mapRingEquiv e).symm).toMonoidWithZeroHom
+    (Ideal.mapHom (RingHom.ofClass (RingOfIntegers.mapRingEquiv e).symm)).toMonoidWithZeroHom
   finite_setOf_apply_eq_zero := by
     refine (χ.finite_badPrimes.image
       (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e))).subset fun 𝔮 h𝔮 ↦ ?_
     refine ⟨_, ?_, Equiv.apply_symm_apply _ 𝔮⟩
     rw [mem_badPrimes, HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm]
-    simpa [badPrimes, ← Ideal.map_symm, -RingOfIntegers.mapRingEquiv_toRingHom] using h𝔮
+    have hsymm (I : Ideal (𝓞 L)) : I.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) =
+        I.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e).symm) :=
+      (Ideal.map_symm (RingOfIntegers.mapRingEquiv e)).symm
+    simpa [badPrimes, hsymm, -RingOfIntegers.mapRingEquiv_toRingHom] using h𝔮
 
 @[simp]
 theorem map_apply (e : K ≃+* L) (χ : MultiplicativeIdealWeight K) (I : Ideal (𝓞 L)) :
-    map e χ I = χ (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) :=
+    map e χ I = χ (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) I) :=
   congrArg ⇑χ (Ideal.map_symm (RingOfIntegers.mapRingEquiv e))
 
 /-- **The bad primes transport too**: they are carried along by the induced bijection of

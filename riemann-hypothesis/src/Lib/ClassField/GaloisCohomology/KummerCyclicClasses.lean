@@ -659,7 +659,7 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
     have h_q : (l : Γ ⧸ U.toSubgroup) * (l⁻¹ • g⁻¹ • q) = g⁻¹ • q := by simp [smul_eq]
     -- `ha g l` and the carry cocycle at `(g, l, l⁻¹ • g⁻¹ • q)`
     linear_combination (norm :=
-      (simp [z, N, h_q, hw_fixed, mul_smul, sub_smul]
+      (simp [z, N, M, h_q, hw_fixed, mul_smul, sub_smul]
        abel)) -ha g l - carry_cocycle g l (l⁻¹ • g⁻¹ • q) • w.val
   obtain ⟨η, hη : ∀ g : Γ, z g = N.ρ g η - η⟩ :=
     hilbert90_funModule (K := K) U ⟨z, by fun_prop, z_cocycle⟩

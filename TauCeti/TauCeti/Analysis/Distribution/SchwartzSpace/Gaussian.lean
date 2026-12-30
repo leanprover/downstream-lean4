@@ -175,7 +175,7 @@ theorem fourierInv_gaussian [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
     (hb : 0 < b.re) (x : V) :
     𝓕⁻ (gaussian hb : 𝓢(V, ℂ)) x =
       (Real.pi / b) ^ (Module.finrank ℝ V / 2 : ℂ) * cexp (-Real.pi ^ 2 * ‖x‖ ^ 2 / b) := by
-  rw [fourierInv_coe, Real.fourierInv_eq_fourier_neg, coe_gaussian,
+  rw [← fourierInv_coe, Real.fourierInv_eq_fourier_neg, coe_gaussian,
     fourier_gaussian_innerProductSpace hb, norm_neg]
 
 /-- The unit-scale Schwartz Gaussian `exp (-π ‖x‖²)` is its own Fourier transform. -/
@@ -186,7 +186,7 @@ theorem fourier_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
   have hπ : 0 < (Real.pi : ℂ).re := by simpa using Real.pi_pos
   have hπ₀ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   ext x
-  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hπ]
+  rw [← fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hπ]
   have hexponent : -((Real.pi : ℂ) ^ 2 * (‖x‖ : ℂ) ^ 2) / Real.pi =
       -((Real.pi : ℂ) * (‖x‖ : ℂ) ^ 2) := by
     field_simp
@@ -216,7 +216,7 @@ theorem norm_fourier_gaussian_apply_sq [FiniteDimensional ℝ V] [MeasurableSpac
       Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_eq_norm_sq]
     push_cast
     ring
-  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow,
+  rw [← fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow,
     hprefactor, hexponent]
 
 open MeasureTheory Filter in
@@ -374,7 +374,7 @@ theorem fourierInv_gaussian_pi_smul [CompleteSpace E] (x₀ : E) :
     𝓕⁻ (fun ξ : V => cexp (-π * ‖ξ‖ ^ 2) • x₀) = fun ξ => cexp (-π * ‖ξ‖ ^ 2) • x₀ := by
   ext x
   have h := congrArg (fun g : 𝓢(V, ℂ) => g (-x)) (SchwartzMap.fourier_gaussian_pi (V := V))
-  simp only [SchwartzMap.fourier_coe, SchwartzMap.coe_gaussian, SchwartzMap.gaussian_apply,
+  simp only [← SchwartzMap.fourier_coe, SchwartzMap.coe_gaussian, SchwartzMap.gaussian_apply,
     norm_neg] at h
   rw [Real.fourierInv_eq_fourier_neg, fourier_smul_const, h]
 

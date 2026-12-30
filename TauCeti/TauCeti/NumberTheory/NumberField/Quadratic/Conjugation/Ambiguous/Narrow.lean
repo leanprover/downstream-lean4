@@ -89,7 +89,7 @@ totally positive, so `I · σI` has trivial narrow class. -/
 theorem mk0_map_ringOfIntegersQuadraticConj_eq_inv (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) {I J : (Ideal (𝓞 K))⁰}
     (hJ : (J : Ideal (𝓞 K)) =
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K))) :
+      Ideal.map (RingHom.ofClass (ringOfIntegersQuadraticConj hmin hgen)) (I : Ideal (𝓞 K))) :
     mk0 J = (mk0 I)⁻¹ := by
   rw [eq_inv_iff_mul_eq_one, mul_comm, ← map_mul]
   obtain ⟨m, hm⟩ := (IsPrincipalIdealRing.principal (Ideal.relNorm ℤ (I : Ideal (𝓞 K)))).principal
@@ -149,7 +149,7 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {C : NarrowClassGroup K} (hC : C ^ 2 = 1) :
     ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
+      Ideal.map (RingHom.ofClass (ringOfIntegersQuadraticConj hmin hgen)) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
         mk0 I = C := by
   classical
   obtain ⟨J, rfl⟩ := mk0_surjective C
@@ -206,7 +206,7 @@ on `Cl⁺(K)` by inversion, so the class of an ideal it fixes is its own inverse
 theorem mk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     {I : (Ideal (𝓞 K))⁰}
-    (hI : Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
+    (hI : Ideal.map (RingHom.ofClass (ringOfIntegersQuadraticConj hmin hgen)) (I : Ideal (𝓞 K)) =
       (I : Ideal (𝓞 K))) :
     mk0 I ^ 2 = 1 := by
   have h := mk0_map_ringOfIntegersQuadraticConj_eq_inv hmin hgen (I := I) (J := I) hI.symm
@@ -220,7 +220,7 @@ theorem sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (C : NarrowClassGroup K) :
     C ^ 2 = 1 ↔ ∃ I : (Ideal (𝓞 K))⁰,
-      Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
+      Ideal.map (RingHom.ofClass (ringOfIntegersQuadraticConj hmin hgen)) (I : Ideal (𝓞 K)) = (I : Ideal (𝓞 K)) ∧
         mk0 I = C :=
   ⟨exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one hmin hgen, by
     rintro ⟨I, hI, rfl⟩
@@ -317,7 +317,7 @@ theorem mk0_mem_closure_of_map_eq_self (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hprime : ∀ p ∈ ramifiedPrimes K, (Q p : Ideal (𝓞 K)).IsPrime)
     (hover : ∀ p ∈ ramifiedPrimes K,
       (Q p : Ideal (𝓞 K)).LiesOver (Ideal.span {(p : ℤ)})) {I : (Ideal (𝓞 K))⁰}
-    (hI : Ideal.map (ringOfIntegersQuadraticConj hmin hgen) (I : Ideal (𝓞 K)) =
+    (hI : Ideal.map (RingHom.ofClass (ringOfIntegersQuadraticConj hmin hgen)) (I : Ideal (𝓞 K)) =
       (I : Ideal (𝓞 K))) :
     mk0 I ∈ Subgroup.closure ((fun p ↦ mk0 (Q p)) '' ramifiedPrimes K) := by
   classical

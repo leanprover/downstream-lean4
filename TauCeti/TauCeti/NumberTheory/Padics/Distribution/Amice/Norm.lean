@@ -249,9 +249,8 @@ theorem amiceRadius_zero_pow_sub_one_le_norm_factorial {L : Type*} [SeminormedRi
     Padic.norm_natCast_eq_rpow (factorial_ne_zero n)]
   refine Real.rpow_le_rpow_of_exponent_le one_lt_natCast_p.le ?_
   -- Legendre's formula: `(p - 1) v_p(n!) = n - s_p(n) < n`.
-  have hleg : (((p - 1) * padicValNat p n ! : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by
+  have hleg : (((p - 1) * multiplicity p n ! : ℕ) : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := by
     have h := sub_one_mul_multiplicity_factorial_lt_of_ne_zero p hn
-    rw [← Nat.padicValNat_def] at h
     exact_mod_cast Nat.le_sub_one_of_lt h
   push_cast [Nat.cast_sub hp.out.one_le] at hleg
   rw [pow_zero, mul_one, neg_le_neg_iff, le_div_iff₀ sub_one_pos]
@@ -279,12 +278,12 @@ theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
   -- Compare both sides through `k = ⌊n / p^(h+1)⌋`.
   set k := n / p ^ (h + 1)
   -- `v_p(⌊n / pʰ⌋!) ≥ ⌊⌊n / pʰ⌋ / p⌋ = k`
-  have hk : k ≤ padicValNat p (n / p ^ h)! := by
-    rw [Nat.padicValNat_def, ← multiplicity_mul_div_factorial, multiplicity_factorial_mul,
+  have hk : k ≤ multiplicity p (n / p ^ h)! := by
+    rw [← multiplicity_mul_div_factorial, multiplicity_factorial_mul,
       Nat.div_div_eq_div_mul,
       ← pow_succ]
     exact Nat.le_add_left _ _
-  have hkv : (k : ℝ) ≤ padicValNat p (n / p ^ h)! := by exact_mod_cast hk
+  have hkv : (k : ℝ) ≤ multiplicity p (n / p ^ h)! := by exact_mod_cast hk
   -- `n < p^(h+1) (k + 1)`
   have hn : (n : ℝ) < (p : ℝ) ^ (h + 1) * (k + 1) := by
     exact_mod_cast Nat.lt_mul_div_succ n (pow_pos hp.out.pos _)
@@ -293,7 +292,7 @@ theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
     rw [div_le_iff₀ (by nlinarith)]
     nlinarith [mul_nonneg (mul_nonneg (by linarith : (0 : ℝ) ≤ p - 2) hP.le)
       (by positivity : (0 : ℝ) ≤ k + 1)]
-  calc (p : ℝ) ^ (-(padicValNat p (n / p ^ h)! : ℝ))
+  calc (p : ℝ) ^ (-(multiplicity p (n / p ^ h)! : ℝ))
       ≤ (p : ℝ) ^ (1 + -((n : ℝ) / (((p : ℝ) - 1) * (p : ℝ) ^ (h + 1)))) :=
         Real.rpow_le_rpow_of_exponent_le one_lt_natCast_p.le (by linarith)
     _ = p * (p : ℝ) ^ (-((n : ℝ) / (((p : ℝ) - 1) * (p : ℝ) ^ (h + 1)))) := by
@@ -306,7 +305,7 @@ theorem norm_factorial_pow_eq_mul_amiceRadius_pow (h k : ℕ) :
     ‖((p ^ k)! : ℚ_[p])‖ = (p : ℝ) ^ (1 / ((p : ℝ) - 1)) * amiceRadius p h ^ p ^ (h + k) := by
   have hsub := sub_one_pos (p := p)
   have hp0 := natCast_p_pos (p := p)
-  rw [Padic.norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def,
+  rw [Padic.norm_natCast_eq_rpow (factorial_ne_zero _),
     cast_multiplicity_factorial_pow, amiceRadius_pow, ← Real.rpow_add hp0]
   congr 1
   push_cast

@@ -627,8 +627,8 @@ theorem wildRamificationExponent_eq_multiplicity :
 
 /-- The wild ramification exponent agrees with the natural-number p-adic valuation. -/
 theorem wildRamificationExponent_eq_padicValNat :
-    wildRamificationExponent K L = padicValNat (ringChar 𝓀[K]) (ramificationIndex K L) := by
-  rw [Nat.padicValNat_def, wildRamificationExponent_eq_multiplicity]
+    wildRamificationExponent K L = multiplicity (ringChar 𝓀[K]) (ramificationIndex K L) := by
+  rw [wildRamificationExponent_eq_multiplicity]
 
 /-- The defining formula for the wild ramification exponent. -/
 theorem wildRamificationExponent_def :

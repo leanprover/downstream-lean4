@@ -279,11 +279,11 @@ theorem fontaineTheta_wittVectorPiEquiv_symm (v : ∀ i, WittVector p (PreTilt (
 /-- **The kernel of Fontaine's map of a product is the product of the kernels**: under
 `A_inf(∏ A i) ≃+* ∏ A_inf(A i)`, `ker θ` corresponds to `∏ ker θ_i`. -/
 theorem map_wittVectorPiEquiv_ker_fontaineTheta :
-    (RingHom.ker (WittVector.fontaineTheta (∀ i, A i) p)).map (wittVectorPiEquiv (A := A) p :
-        WittVector p (PreTilt (∀ i, A i) p) →+* ∀ i, WittVector p (PreTilt (A i) p)) =
+    (RingHom.ker (WittVector.fontaineTheta (∀ i, A i) p)).map
+        (wittVectorPiEquiv (A := A) p).toRingHom =
       Ideal.pi fun i ↦ RingHom.ker (WittVector.fontaineTheta (A i) p) := by
   ext v
-  rw [← comap_symm, mem_comap, RingHom.mem_ker, RingHom.coe_coe,
+  rw [← comap_symm, mem_comap, RingHom.mem_ker, RingEquiv.coe_toRingHom,
     fontaineTheta_wittVectorPiEquiv_symm, mem_pi, funext_iff]
   simp [RingHom.mem_ker]
 
@@ -295,11 +295,9 @@ theorem isPrincipal_ker_fontaineTheta_pi_iff :
   rw [← isPrincipal_pi_iff, ← map_wittVectorPiEquiv_ker_fontaineTheta]
   -- principality is preserved by the ring isomorphism `wittVectorPiEquiv` and by its inverse
   refine ⟨fun h ↦ h.map_ringHom _, fun h ↦ ?_⟩
-  have hb : Function.Bijective (wittVectorPiEquiv (A := A) p :
-      WittVector p (PreTilt (∀ i, A i) p) →+* ∀ i, WittVector p (PreTilt (A i) p)) :=
+  have hb : Function.Bijective (wittVectorPiEquiv (A := A) p).toRingHom :=
     (wittVectorPiEquiv p).bijective
   simpa only [map_symm, comap_map_of_bijective _ hb] using
-    h.map_ringHom ((wittVectorPiEquiv (A := A) p).symm :
-      (∀ i, WittVector p (PreTilt (A i) p)) →+* WittVector p (PreTilt (∀ i, A i) p))
+    h.map_ringHom (wittVectorPiEquiv (A := A) p).symm.toRingHom
 
 end PreTilt

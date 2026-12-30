@@ -107,7 +107,7 @@ theorem baseChangeProjection_toSpecCoeff :
   apply RingHom.ext
   intro r
   apply Subtype.ext
-  simp [baseChangeMap, GradedRingHom.gradedZeroRingHom]
+  simp [GradedRingHom.gradedZeroRingHom, ← Algebra.TensorProduct.algebraMap_apply']
 
 /-- The affine standard-chart square of coefficient extension is cartesian. -/
 theorem isPullback_away_baseChange {f : A} {n : ℕ}

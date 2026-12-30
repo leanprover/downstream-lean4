@@ -43,14 +43,14 @@ variable {K : Type*} [Field K] [NumberField K]
 most `1`.** -/
 theorem _root_.Set.mem_integer_iff_finitePlace (S : Set (HeightOneSpectrum (𝓞 K))) (x : K) :
     x ∈ S.integer K ↔ ∀ v ∉ S, FinitePlace.mk v x ≤ 1 :=
-  (Set.mem_integer_iff K S).trans <|
+  (Set.mem_integer_iff S K _).trans <|
     forall₂_congr fun v _ ↦ (FinitePlace.mk_apply_le_one_iff v x).symm
 
 /-- **An `S`-unit is an element of `Kˣ` whose absolute values at the finite places outside `S` are
 all `1`.** -/
 theorem _root_.Set.mem_unit_iff_finitePlace (S : Set (HeightOneSpectrum (𝓞 K))) (x : Kˣ) :
     x ∈ S.unit K ↔ ∀ v ∉ S, FinitePlace.mk v (x : K) = 1 :=
-  (Set.mem_unit_iff S K).trans <|
+  (Set.mem_unit_iff S K _).trans <|
     forall₂_congr fun v _ ↦ (FinitePlace.mk_apply_eq_one_iff v (x : K)).symm
 
 /-- A nonzero element of `K` which has absolute value `1` at every finite place outside `S` is
@@ -111,16 +111,16 @@ theorem mulHeight₁_eq_of_mem_unit {x : Kˣ} (hx : x ∈ S.unit K) :
     mulHeight₁ (x : K)
       = (∏ w : InfinitePlace K, max (w (x : K)) 1 ^ w.mult)
         * ∏ᶠ v ∈ S, max (FinitePlace.mk v (x : K)) 1 :=
-  mulHeight₁_eq_of_mem_integer S ((Set.mem_integer_iff K S).mpr
-    fun v hv ↦ ((Set.mem_unit_iff S K).mp hx v hv).le)
+  mulHeight₁_eq_of_mem_integer S ((Set.mem_integer_iff S K _).mpr
+    fun v hv ↦ ((Set.mem_unit_iff S K _).mp hx v hv).le)
 
 /-- The logarithmic form of `NumberField.mulHeight₁_eq_of_mem_unit`. -/
 theorem logHeight₁_eq_of_mem_unit {x : Kˣ} (hx : x ∈ S.unit K) :
     logHeight₁ (x : K)
       = (∑ w : InfinitePlace K, w.mult * log⁺ (w (x : K)))
         + ∑ᶠ v ∈ S, log⁺ (FinitePlace.mk v (x : K)) :=
-  logHeight₁_eq_of_mem_integer S ((Set.mem_integer_iff K S).mpr
-    fun v hv ↦ ((Set.mem_unit_iff S K).mp hx v hv).le)
+  logHeight₁_eq_of_mem_integer S ((Set.mem_integer_iff S K _).mpr
+    fun v hv ↦ ((Set.mem_unit_iff S K _).mp hx v hv).le)
 
 end Height
 

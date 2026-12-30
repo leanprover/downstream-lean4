@@ -342,7 +342,7 @@ open TauCeti
 theorem distribHaarChar_map_subtype_eq_one (u : 𝒪[K]ˣ) :
     distribHaarChar K (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) = 1 := by
   rw [distribHaarChar_eq_one_iff]
-  exact (Valuation.Integers.isUnit_iff_valuation_eq_one
+  exact (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
     (Valuation.integer.isIntegers (valuation K))).1 u.isUnit
 
 end Units

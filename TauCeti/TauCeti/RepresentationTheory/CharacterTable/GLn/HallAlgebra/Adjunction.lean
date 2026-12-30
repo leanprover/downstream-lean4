@@ -323,6 +323,7 @@ theorem rankInner_mul_eq_sum_mulAdjoint (n : ℕ) (A B X : HallAlgebra k) :
 @[simp]
 theorem conj_rankInner (n : ℕ) (F H : HallAlgebra k) :
     conj (rankInner n F H) = rankInner n H F := by
+  have := LinearMapClass.nnRat_of_ringHomClass (F := ℂ →+* ℂ)
   simp [rankInner, map_expect, mul_comm]
 
 /-- The inner product is linear in its second argument. -/

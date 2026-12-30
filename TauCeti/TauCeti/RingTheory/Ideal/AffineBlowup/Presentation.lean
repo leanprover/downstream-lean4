@@ -83,7 +83,7 @@ theorem _root_.RingTheory.Sequence.IsWeaklyRegular.ker_aeval_divBy_mvPolynomial
     RingHom.ker (aeval (R := R) (fun i ↦ (divBy (g i) a : S)) : MvPolynomial (Fin m) R →+* S) =
       span (Set.range fun i : Fin m ↦ C a * X i - C (g i)) := by
   ext f
-  rw [RingHom.mem_ker, RingHom.coe_ofClass]
+  rw [RingHom.mem_ker, AlgHom.coe_toRingHom]
   rw [← toLocalizationMv_mk (a := a) (g := g) S,
     map_eq_zero_iff _ (injective_toLocalizationMv S hag), Ideal.Quotient.eq_zero_iff_mem]
 

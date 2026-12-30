@@ -106,7 +106,7 @@ theorem norm_coeff_exp_mul_pow_prime_pow (k : ℕ) :
     ← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_neg hp0.le,
     ← Real.rpow_add hp0]
   congr 1
-  rw [Nat.cast_pow, Nat.padicValNat_def, TauCeti.cast_multiplicity_factorial_pow]
+  rw [Nat.cast_pow, TauCeti.cast_multiplicity_factorial_pow]
   field_simp
   ring
 

@@ -84,7 +84,7 @@ theorem algEquivOfSqrt_trans {L : Type*} [Field L] [NumberField L] (D : ℤ) [Fa
       algEquivOfSqrt D (σ δ) (sq_map_of_sq_eq_intCast σ hδ)
         (σ.toLinearEquiv.finrank_eq.symm.trans hK) := by
   ext z
-  simp [algEquivOfSqrt_apply, map_rat_smul]
+  simp [algEquivOfSqrt_apply]
 
 /-! ### Isomorphisms between presentations
 

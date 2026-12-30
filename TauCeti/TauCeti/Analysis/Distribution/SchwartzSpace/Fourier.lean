@@ -181,7 +181,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 complex Banach space is its value at the origin. -/
 theorem integral_fourierInv_eq_apply_zero [NormedSpace ℂ F] [CompleteSpace F] (f : 𝓢(E, F)) :
     ∫ x, 𝓕⁻ f x = f 0 := by
-  rw [← Real.fourier_apply_zero, ← SchwartzMap.fourier_coe, fourier_fourierInv_eq]
+  rw [← Real.fourier_apply_zero, SchwartzMap.fourier_coe, fourier_fourierInv_eq]
 
 section NotCompleteSpace
 
@@ -191,14 +191,14 @@ variable [NormedSpace ℂ F]
 Bochner integral defining it is `0`. -/
 theorem fourier_eq_zero_of_not_completeSpace (hF : ¬CompleteSpace F) (f : 𝓢(E, F)) : 𝓕 f = 0 := by
   ext ξ
-  simp [fourier_coe, Real.fourier_eq, integral_of_not_completeSpace hF]
+  simp [← fourier_coe, Real.fourier_eq, integral_of_not_completeSpace hF]
 
 /-- Into a space which is not complete, the inverse Fourier transform of a Schwartz function is
 `0`. -/
 theorem fourierInv_eq_zero_of_not_completeSpace (hF : ¬CompleteSpace F) (f : 𝓢(E, F)) :
     𝓕⁻ f = 0 := by
   ext ξ
-  simp [fourierInv_coe, Real.fourierInv_eq, integral_of_not_completeSpace hF]
+  simp [← fourierInv_coe, Real.fourierInv_eq, integral_of_not_completeSpace hF]
 
 end NotCompleteSpace
 
@@ -223,7 +223,7 @@ theorem fourierInv_apply_eq_fourier_neg (f : 𝓢(E, F)) (x : E) : 𝓕⁻ f x =
 inversion. -/
 theorem integral_fourier_eq [CompleteSpace F] (f : 𝓢(E, F)) : ∫ ξ, 𝓕 f ξ = f 0 := by
   have h : 𝓕⁻ (𝓕 f) = f := FourierTransform.fourierInv_fourier_eq f
-  rw [← congrArg (· (0 : E)) h, fourierInv_coe, Real.fourierInv_eq]
+  rw [← congrArg (· (0 : E)) h, ← fourierInv_coe, Real.fourierInv_eq]
   simp
 
 /-- Exchanging the two Fourier transforms in `𝓕 (g • 𝓕⁻ f)` reflects the symbol: it is the
@@ -239,8 +239,8 @@ theorem fourier_smulLeftCLM_fourierInv_eq {g : E → ℂ} (hg : g.HasTemperateGr
       fourierInv_apply_eq_fourier_neg]
   ext x
   simp only [fourierMultiplierCLM_apply, fourierInv_apply_eq_fourier_neg]
-  rw [fourier_coe, hcomp, Real.fourier_comp_linearIsometry]
-  simp [fourier_coe]
+  rw [← fourier_coe, hcomp, Real.fourier_comp_linearIsometry]
+  simp [← fourier_coe]
 
 variable [CompleteSpace F]
 
@@ -434,14 +434,14 @@ theorem support_fourier_iteratedLineDerivOp_subset (u : 𝓢(E, F)) {n : ℕ} (m
 `𝓕 (u (· - a)) ξ = 𝐞 (-⟪a, ξ⟫) • 𝓕 u ξ`. -/
 theorem fourier_compSubConstCLM_apply (u : 𝓢(E, F)) (a ξ : E) :
     𝓕 (u.compSubConstCLM ℂ a) ξ = 𝐞 (-⟪a, ξ⟫) • 𝓕 u ξ := by
-  rw [fourier_coe, fourier_coe, funext (compSubConstCLM_apply u a),
+  rw [← fourier_coe, ← fourier_coe, funext (compSubConstCLM_apply u a),
     TauCeti.fourier_comp_sub_const]
 
 /-- Translating a Schwartz function does not change the support of its Fourier transform. -/
 theorem support_fourier_compSubConstCLM (u : 𝓢(E, F)) (a : E) :
     Function.support ⇑(𝓕 (u.compSubConstCLM ℂ a) : 𝓢(E, F)) =
       Function.support ⇑(𝓕 u : 𝓢(E, F)) := by
-  rw [fourier_coe, fourier_coe, funext (compSubConstCLM_apply u a),
+  rw [← fourier_coe, ← fourier_coe, funext (compSubConstCLM_apply u a),
     TauCeti.support_fourier_comp_sub_const]
 
 /-- **Fourier multipliers commute with translations**: the multiplier with a temperate-growth
@@ -469,8 +469,8 @@ theorem fourier_smulLeftCLM_fourierInv_compSubConstCLM {g : E → ℂ}
       fun ξ ↦ 𝐞 ⟪ξ, a⟫ • (g ξ • 𝓕⁻ (f : E → ℂ) ξ) := by
     ext ξ
     rw [TauCeti.fourierInv_comp_sub_const, real_inner_comm, smul_comm]
-  rw [compSubConstCLM_apply, fourier_coe, fourier_coe, smulLeftCLM_apply hg, smulLeftCLM_apply hg,
-    fourierInv_coe, fourierInv_coe, funext (compSubConstCLM_apply f a), hmod,
+  rw [compSubConstCLM_apply, ← fourier_coe, ← fourier_coe, smulLeftCLM_apply hg,
+    smulLeftCLM_apply hg, ← fourierInv_coe, ← fourierInv_coe, funext (compSubConstCLM_apply f a), hmod,
     TauCeti.fourier_fourierChar_smul]
 
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
@@ -479,7 +479,7 @@ theorem fourier_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCommG
     [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
     (A : D ≃ₗᵢ[ℝ] E) (u : 𝓢(E, F)) (ξ : D) :
     𝓕 (compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv u) ξ = 𝓕 u (A ξ) := by
-  rw [fourier_coe, fourier_coe, compCLMOfContinuousLinearEquiv_apply]
+  rw [← fourier_coe, ← fourier_coe, compCLMOfContinuousLinearEquiv_apply]
   exact Real.fourier_comp_linearIsometry A u ξ
 
 /-- The inverse Fourier transform commutes with composition by a linear isometry equivalence:
@@ -488,7 +488,7 @@ theorem fourierInv_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCo
     [InnerProductSpace ℝ D] [FiniteDimensional ℝ D] [MeasurableSpace D] [BorelSpace D]
     (A : D ≃ₗᵢ[ℝ] E) (u : 𝓢(E, F)) (ξ : D) :
     𝓕⁻ (compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv u) ξ = 𝓕⁻ u (A ξ) := by
-  rw [fourierInv_coe, fourierInv_coe, compCLMOfContinuousLinearEquiv_apply]
+  rw [← fourierInv_coe, ← fourierInv_coe, compCLMOfContinuousLinearEquiv_apply]
   exact Real.fourierInv_comp_linearIsometry A u ξ
 
 /-- The inverse Fourier transform of the reflected translate `z ↦ u (x - z)` is the modulated
@@ -607,7 +607,7 @@ complex-linear map: `𝓕 (L ∘ f) = L ∘ 𝓕 f`. -/
 theorem fourier_postcompCLM_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     [CompleteSpace F] [CompleteSpace G] (L : F →L[ℂ] G) (f : 𝓢(E, F)) (x : E) :
     𝓕 (postcompCLM L f) x = L (𝓕 f x) := by
-  rw [fourier_coe, fourier_coe, Real.fourier_eq, Real.fourier_eq, ← L.integral_comp_comm]
+  rw [← fourier_coe, ← fourier_coe, Real.fourier_eq, Real.fourier_eq, ← L.integral_comp_comm]
   · simp [Circle.smul_def]
   · refine f.integrable.norm.mono' ?_ (.of_forall fun v ↦ ?_)
     · exact ((Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg).smul
@@ -620,7 +620,7 @@ continuous complex-linear map: `𝓕⁻ (L ∘ f) = L ∘ 𝓕⁻ f`. -/
 theorem fourierInv_postcompCLM_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
     [CompleteSpace F] [CompleteSpace G] (L : F →L[ℂ] G) (f : 𝓢(E, F)) (x : E) :
     𝓕⁻ (postcompCLM L f) x = L (𝓕⁻ f x) := by
-  rw [fourierInv_coe, fourierInv_coe, Real.fourierInv_eq, Real.fourierInv_eq,
+  rw [← fourierInv_coe, ← fourierInv_coe, Real.fourierInv_eq, Real.fourierInv_eq,
     ← L.integral_comp_comm]
   · simp [Circle.smul_def]
   · refine f.integrable.norm.mono' ?_ (.of_forall fun v ↦ ?_)
@@ -672,8 +672,8 @@ theorem fourier_cutoffExponential [CompleteSpace F] (φ : 𝓢(E, ℂ)) {ε : �
     ext y
     rw [cutoffExponential_apply φ hε, TauCeti.exp_inner_mul_I_eq_fourierChar, Circle.smul_def,
       smul_smul]
-  rw [fourier_coe, hmod, TauCeti.fourier_fourierChar_smul,
-    TauCeti.fourier_comp_smul (fun z ↦ φ z • v), TauCeti.fourier_smul_const, fourier_coe]
+  rw [← fourier_coe, hmod, TauCeti.fourier_fourierChar_smul,
+    TauCeti.fourier_comp_smul (fun z ↦ φ z • v), TauCeti.fourier_smul_const, ← fourier_coe]
 
 open scoped Topology in
 /-- **The cut-off exponentials tend to the exponential as tempered distributions.** For an
@@ -820,7 +820,7 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
     𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
-  rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
+  rw [← fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, fourier_coe]
 
 end SchwartzMap
 
@@ -832,6 +832,6 @@ theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier
     ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
   -- Self-duality of `𝓕⁻` for integrable functions, paired with `𝓕 a`, whose inverse is `a`.
   have h := hg.integral_bilin_fourierInv_eq (𝓕 a).integrable (.mul ℂ ℂ)
-  simp only [ContinuousLinearMap.mul_apply', ← SchwartzMap.fourierInv_coe,
+  simp only [ContinuousLinearMap.mul_apply', SchwartzMap.fourierInv_coe,
     FourierTransform.fourierInv_fourier_eq] at h
   exact h.symm

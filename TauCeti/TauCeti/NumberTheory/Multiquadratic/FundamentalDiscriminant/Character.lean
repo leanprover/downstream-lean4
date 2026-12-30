@@ -35,7 +35,7 @@ open DirichletCharacter
 
 /-- The quadratic Dirichlet character of a fundamental discriminant, at level `|D|`: the
 Kronecker character `(D / ·)`. -/
-def fundamentalDiscriminantChar (D : ℤ) (hD : Int.IsFundamentalDiscr D) :
+noncomputable def fundamentalDiscriminantChar (D : ℤ) (hD : Int.IsFundamentalDiscr D) :
     DirichletCharacter ℤ D.natAbs :=
   kroneckerChar ℤ D (hD.emod_four_eq_zero_or_one.imp id id) hD.ne_zero
 
