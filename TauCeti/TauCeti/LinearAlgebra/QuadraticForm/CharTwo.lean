@@ -228,7 +228,7 @@ theorem toQuadraticMap_eq_iff_exists_add_polarBilin_eq {B B' : LinearMap.BilinFo
   · have hA : (B' - B).IsAlt := LinearMap.BilinMap.toQuadraticMap_eq_zero.mp <| by
       rw [LinearMap.BilinMap.toQuadraticMap_sub, h, sub_self]
     obtain ⟨Q, hQ⟩ := isAlt_iff_exists_polarBilin_eq.mp hA
-    exact ⟨Q, by rw [hQ]; abel⟩
+    exact ⟨Q, by rw [hQ]; exact add_sub_cancel B B'⟩
   · rintro ⟨Q, rfl⟩
     rw [LinearMap.BilinMap.toQuadraticMap_add,
       LinearMap.BilinMap.toQuadraticMap_eq_zero.mpr Q.isAlt_polarBilin, add_zero]
@@ -653,13 +653,13 @@ theorem nondegenerate_iff_finrank_ker_polarBilin_eq_one_and_anisotropic_of_odd_f
   · intro hQ
     refine ⟨by rw [finrank_ker_polarBilin_eq_mod_two_of_le_one hQ.rank_rad_polar_le, hm]; lia,
       fun x hx ↦ ?_⟩
-    have hxrad : (x : V) ∈ Q.radical := mem_radical_iff.mpr
+    have hxrad : (x : V) ∈ Q.radical :=
       ⟨(restrict_apply Q _ x).symm.trans hx, LinearMap.mem_ker.mp x.property⟩
     rw [hQ.radical_eq_bot, Submodule.mem_bot] at hxrad
     exact Subtype.ext hxrad
   · rintro ⟨hdim, hA⟩
     refine ⟨(Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_, ?_⟩
-    · obtain ⟨hzero, hpolar⟩ := mem_radical_iff.mp hx
+    · obtain ⟨hzero, hpolar⟩ := hx
       let y : LinearMap.ker Q.polarBilin := ⟨x, LinearMap.mem_ker.mpr hpolar⟩
       exact congrArg Subtype.val (hA y ((restrict_apply Q _ y).trans hzero))
     · rw [← Module.finrank_eq_rank', hdim, Nat.cast_one]

@@ -165,7 +165,7 @@ theorem IsRingOfIntegralElements.map {B : Type*} [CommRing B] [TopologicalSpace 
     (h : IsRingOfIntegralElements Aplus) (e : A ≃+* B) (he : Continuous e)
     (he' : Continuous e.symm) : IsRingOfIntegralElements (Aplus.map (RingHom.ofClass e : A →+* B)) where
   isOpen := by
-    rw [Subring.map_equiv_eq_comap_symm, Subring.coe_comap]
+    rw [← RingEquiv.toRingHom_eq_ofClass, Subring.map_equiv_eq_comap_symm, Subring.coe_comap]
     exact h.isOpen.preimage he'
   isIntegrallyClosedIn := by
     refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_

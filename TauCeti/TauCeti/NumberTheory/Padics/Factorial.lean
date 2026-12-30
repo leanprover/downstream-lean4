@@ -87,9 +87,8 @@ theorem tendsto_padic_natCast_factorial (p : ℕ) [hp : Fact p.Prime] :
 /-- **Legendre's formula, truncated at level `h`.** The `p`-adic valuation of `n!` exceeds that of
 `⌊n / pʰ⌋!` by `∑_{k = 1}^{h} ⌊n / pᵏ⌋`. -/
 theorem padicValNat_factorial_eq_add_sum (p : ℕ) [Fact p.Prime] (n h : ℕ) :
-    padicValNat p n.factorial =
-      padicValNat p (n / p ^ h).factorial + ∑ k ∈ Finset.range h, n / p ^ (k + 1) := by
-  simp only [Nat.padicValNat_def]
+    multiplicity p n.factorial =
+      multiplicity p (n / p ^ h).factorial + ∑ k ∈ Finset.range h, n / p ^ (k + 1) := by
   induction h with
   | zero => simp
   | succ h ih =>
@@ -100,8 +99,8 @@ theorem padicValNat_factorial_eq_add_sum (p : ℕ) [Fact p.Prime] (n h : ℕ) :
 /-- **Legendre's formula for `(pᵏ)!`.** Since `pᵏ` has base-`p` digit sum one,
 `(p - 1) v_p((pᵏ)!) = pᵏ - 1`. -/
 theorem sub_one_mul_padicValNat_factorial_pow (p : ℕ) [hp : Fact p.Prime] (k : ℕ) :
-    (p - 1) * padicValNat p (p ^ k).factorial = p ^ k - 1 := by
-  rw [Nat.padicValNat_def, Nat.Prime.sub_one_mul_multiplicity_factorial hp.out, ← mul_one (p ^ k),
+    (p - 1) * multiplicity p (p ^ k).factorial = p ^ k - 1 := by
+  rw [Nat.Prime.sub_one_mul_multiplicity_factorial hp.out, ← mul_one (p ^ k),
     Nat.digits_base_pow_mul hp.out.one_lt one_pos, Nat.digits_of_lt p 1 one_ne_zero hp.out.one_lt]
   simp
 
@@ -109,7 +108,7 @@ theorem sub_one_mul_padicValNat_factorial_pow (p : ℕ) [hp : Fact p.Prime] (k :
 theorem cast_multiplicity_factorial_pow (p : ℕ) [hp : Fact p.Prime] (k : ℕ) :
     (multiplicity p (p ^ k).factorial : ℝ) = ((p : ℝ) ^ k - 1) / ((p : ℝ) - 1) := by
   have h : (((p - 1) * multiplicity p (p ^ k).factorial : ℕ) : ℝ) = ((p ^ k - 1 : ℕ) : ℝ) := by
-    rw [← Nat.padicValNat_def, sub_one_mul_padicValNat_factorial_pow p k]
+    rw [sub_one_mul_padicValNat_factorial_pow p k]
   push_cast [Nat.cast_sub hp.out.one_le, Nat.cast_sub (Nat.one_le_pow k p hp.out.pos)] at h
   rw [eq_div_iff (sub_pos.mpr (by exact_mod_cast hp.out.one_lt : (1 : ℝ) < p)).ne']
   linarith
@@ -259,7 +258,7 @@ variable {p : ℕ} [Fact p.Prime]
 formula. This gives the factorial denominator bound for the p-adic exponential. -/
 theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
     (p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))) ≤ ‖(n ! : ℚ_[p])‖ := by
-  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _)]
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
 
@@ -268,7 +267,7 @@ by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, s
 `Nat.log p 0 = 0`. -/
 theorem norm_factorial_le_rpow_log_add_one_sub_div (n : ℕ) :
     ‖(n ! : ℚ_[p])‖ ≤ (p : ℝ) ^ ((Nat.log p n + 1 : ℝ) - (n : ℝ) / ((p : ℝ) - 1)) := by
-  rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
+  rw [norm_natCast_eq_rpow (factorial_ne_zero _)]
   refine Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le) ?_
   linarith [TauCeti.div_sub_log_le_multiplicity_factorial p n]
 
@@ -278,8 +277,7 @@ theorem norm_factorial_mul (k : ℕ) :
     ‖((p * k)! : ℚ_[p])‖ = (p : ℝ) ^ (-(k : ℤ)) * ‖(k ! : ℚ_[p])‖ := by
   have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   rw [norm_natCast_eq_zpow (factorial_ne_zero _), norm_natCast_eq_zpow (factorial_ne_zero _),
-    Nat.padicValNat_def, _root_.multiplicity_factorial_mul, ← zpow_add₀ hp]
-  simp only [Nat.padicValNat_def]
+    _root_.multiplicity_factorial_mul, ← zpow_add₀ hp]
   congr 1
   push_cast
   ring

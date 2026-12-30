@@ -252,7 +252,7 @@ theorem map_algEquiv_span_X_image (hprec : WellFounded prec) (hf : IsTriangular 
     (Ideal.span ((X : σ → MvPolynomial σ R) '' s)).map
         (hf.algEquiv hprec : MvPolynomial σ R →+* MvPolynomial σ R) =
       Ideal.span (f '' s) := by
-  simp [AlgEquiv.map_span_X_image]
+  simp [Ideal.map_span, Set.image_image]
 
 /-- **Eliminating a subset of a triangular family.** Quotienting `MvPolynomial σ R` by the ideal
 spanned by `f '' s` gives the polynomial ring `MvPolynomial {i : σ // i ∉ s} R` in the remaining

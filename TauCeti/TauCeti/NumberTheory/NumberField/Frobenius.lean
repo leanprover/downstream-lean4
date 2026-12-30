@@ -112,9 +112,10 @@ theorem isArithFrobAt_algAutCongr (eK : K ≃+* K') (eL : L ≃+* L')
       (Q.comap (RingHom.ofClass ((NumberField.RingOfIntegers.mapRingEquiv eL).symm) : 𝓞 L' →+* 𝓞 L)).under (𝓞 K')) =
         Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) := by
     rw [under_comap_mapRingEquiv_symm eK eL he]
-    exact Nat.card_congr (Ideal.quotientEquiv _ _ _ rfl).toEquiv.symm
+    exact Nat.card_congr (Ideal.quotientEquiv _ _ (NumberField.RingOfIntegers.mapRingEquiv eK)
+      (by rw [RingEquiv.toRingHom_eq_ofClass])).toEquiv.symm
   intro x
-  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, RingHom.coe_coe, map_sub, map_pow,
+  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, RingHom.coe_ofClass, map_sub, map_pow,
     mapRingEquiv_symm_algAutCongr_smul, ← MulSemiringAction.toAlgHom_apply (𝓞 K)]
   exact hσ _
 
@@ -134,8 +135,7 @@ theorem isArithFrobAt_autCongr (e : L ≃ₐ[K] L') {Q : Ideal (𝓞 L)} {σ : L
   have h := RingEquiv.isArithFrobAt_algAutCongr (RingEquiv.refl K) (e : L ≃+* L')
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) hσ
   rw [RingEquiv.algAutCongr_refl_toRingEquiv,
-    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm,
-    ringHomOfClass_ringEquivOfClass] at h
+    ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm] at h
   exact h
 
 end AlgEquiv

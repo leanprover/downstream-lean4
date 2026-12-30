@@ -212,7 +212,7 @@ theorem of_prod_fst {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algeb
     (h : IsTotallySplit R (A × B)) : IsTotallySplit R A := by
   have hfst : RingHom.ker (AlgHom.fst R A B : A × B →+* A) = Ideal.span {((0, 1) : A × B)} := by
     ext ⟨a, b⟩
-    simp only [RingHom.mem_ker, RingHom.coe_ofClass, AlgHom.fst_apply, Ideal.mem_span_singleton']
+    simp only [RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.fst_apply, Ideal.mem_span_singleton']
     refine ⟨fun ha ↦ ⟨(0, b), by simp [ha]⟩, fun ⟨⟨_, c⟩, hc⟩ ↦ ?_⟩
     simpa using (congrArg Prod.fst hc).symm
   exact (h.quotient_span_singleton (ε := ((0, 1) : A × B)) (by ext <;> simp)).of_algEquiv

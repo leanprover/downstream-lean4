@@ -23,8 +23,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 # Gauss' series for digamma
 
 The paired reciprocal series `∑' n, (1 / (n + 1) - 1 / (s + n))` converges absolutely at
-every complex point, and outside the nonpositive integers it equals `digamma s + γ`
-(`Complex.digamma_eq_gaussSeries`, and as a `HasSum` statement `Complex.hasSum_gaussSeries`).
+every complex point, and outside the nonpositive integers it equals `digamma s + γ`.
 Pairing is essential: the two reciprocal series do not converge separately.
 
 The proof first identifies the sum on the positive real axis using the digamma recurrence
@@ -294,24 +293,6 @@ private theorem digamma_eq_gaussSeries_regular {s : ℂ} (hs : ∀ m : ℕ, s �
   rw [digamma_apply_add_nat hs N, gaussSeries_add_nat s N] at h
   exact add_right_cancel h
 
-/-- The paired summands in Gauss' digamma series form an absolutely convergent complex series
-for every `s`. At a pole `s = -m`, the single term `1 / (s + m)` is `0` by convention. -/
-theorem summable_gaussSeries (s : ℂ) :
-    Summable (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n)) := summable_gaussTerm s
-
-/-- Gauss' paired reciprocal series equals complex digamma away from its poles. -/
-theorem digamma_eq_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
-    digamma s = -Real.eulerMascheroniConstant +
-      ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
-  simpa only [gaussSeries, gaussTerm] using digamma_eq_gaussSeries_regular hs
-
-/-- Gauss' paired reciprocal series sums to `digamma s + γ` away from the poles of digamma. -/
-theorem hasSum_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
-    HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n))
-      (digamma s + Real.eulerMascheroniConstant) := by
-  rw [digamma_eq_gaussSeries hs, neg_add_cancel_comm]
-  exact (summable_gaussSeries s).hasSum
-
 private theorem hasDerivAt_gaussTerm {s : ℂ} {n : ℕ} (hsn : s + n ≠ 0) :
     HasDerivAt (fun w ↦ gaussTerm w n) (1 / (s + n) ^ 2) s := by
   have h := (((hasDerivAt_id s).add_const (n : ℂ)).inv hsn).const_sub (1 / ((n : ℂ) + 1))
@@ -466,8 +447,7 @@ theorem digamma_add_eulerMascheroniConstant_eq_integral {s : ℂ} (hs : 0 < s.re
   -- the partial sums of Gauss' series converge to `ψ(s) + γ`
   have hsum : Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (1 / ((n : ℂ) + 1) - 1 / (s + n)))
       atTop (𝓝 (digamma s + Real.eulerMascheroniConstant)) := by
-    rw [digamma_eq_gaussSeries (ne_neg_natCast_of_re_pos hs), neg_add_cancel_comm]
-    exact (summable_gaussSeries s).hasSum.tendsto_sum_nat
+    exact (hasSum_gaussSeries (ne_neg_natCast_of_re_pos hs)).tendsto_sum_nat
   -- the `N`-th partial sum is the integral of `(1 - x⁻¹ ^ N) h`
   have hpart (N : ℕ) : ∫ x in Ioi (1 : ℝ), (1 - (x : ℂ)⁻¹ ^ N) * h x =
       ∑ n ∈ Finset.range N, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
@@ -516,7 +496,8 @@ theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : �
   have hc {z : ℝ} (hz : ∀ m : ℕ, z ≠ -(m : ℝ)) : ∀ m : ℕ, (z : ℂ) ≠ -(m : ℂ) := fun m hm ↦
     hz m (by exact_mod_cast hm)
   rw [← Complex.hasSum_ofReal]
-  have h := (Complex.summable_gaussSeries x).hasSum.sub (Complex.summable_gaussSeries y).hasSum
+  have h := (Complex.summable_gaussSeries (hc hx)).hasSum.sub
+    (Complex.summable_gaussSeries (hc hy)).hasSum
   have hxs := Complex.digamma_eq_gaussSeries (hc hx)
   have hys := Complex.digamma_eq_gaussSeries (hc hy)
   rw [Complex.digamma_ofReal] at hxs hys
@@ -570,7 +551,7 @@ theorem abs_digamma_add_one_sub_digamma_add_le {a x : ℝ} (ha₀ : 0 ≤ a) (ha
   have hle : digamma (x + 1) - digamma (x + a) ≤ digamma (1 + 1) - digamma (1 + 0) :=
     digamma_add_one_sub_digamma_add_le (by norm_num) (by norm_num) hx ha₀
   have h2 : digamma (1 + 1) = digamma (1 + 0) + 1 := by
-    rw [add_zero, digamma_apply_add_one (ne_neg_natCast_of_pos one_pos), div_one]
+    rw [add_zero, digamma_apply_add_one (ne_neg_natCast_of_pos one_pos), inv_one]
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular

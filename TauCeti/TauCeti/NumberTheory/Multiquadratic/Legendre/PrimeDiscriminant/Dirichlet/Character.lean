@@ -51,7 +51,7 @@ namespace TauCeti.Multiquadratic
 Kronecker character `(P / ·)` of level `|P|`. At `-4`, `8`, and `-8` this is respectively
 `ZMod.χ₄`, `ZMod.χ₈`, and `ZMod.χ₈'`; at an odd prime discriminant `p*` it is the quadratic
 character modulo `p`. -/
-def primeDiscriminantChar (P : ℤ) (hP : IsPrimeDiscriminant P) : DirichletCharacter ℤ P.natAbs :=
+noncomputable def primeDiscriminantChar (P : ℤ) (hP : IsPrimeDiscriminant P) : DirichletCharacter ℤ P.natAbs :=
   kroneckerChar ℤ P (hP.isFundamentalDiscr.emod_four_eq_zero_or_one.imp id id) hP.ne_zero
 
 /-- The bundled character evaluates to the unbundled prime-discriminant character on integers. -/

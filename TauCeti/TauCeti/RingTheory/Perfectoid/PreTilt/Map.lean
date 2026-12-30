@@ -139,8 +139,10 @@ variable (p) in
 `PreTilt.map p e`, with inverse `PreTilt.map p e.symm`. -/
 noncomputable def mapEquiv (e : A ≃+* B) : PreTilt A p ≃+* PreTilt B p :=
   .ofRingHom (map p (RingHom.ofClass e)) (map p (RingHom.ofClass e.symm))
-    (by rw [← map_comp, RingEquiv.comp_symm, map_id])
-    (by rw [← map_comp, RingEquiv.symm_comp, map_id])
+    (by rw [← map_comp, show (RingHom.ofClass e).comp (RingHom.ofClass e.symm) = RingHom.id _ from
+      e.comp_symm, map_id])
+    (by rw [← map_comp, show (RingHom.ofClass e.symm).comp (RingHom.ofClass e) = RingHom.id _ from
+      e.symm_comp, map_id])
 
 @[simp]
 theorem coe_mapEquiv (e : A ≃+* B) :
@@ -216,7 +218,7 @@ theorem map_mapEquiv_ker_fontaineTheta (e : A ≃+* B) :
       (RingHom.ofClass (mapEquiv (p := p) (PreTilt.mapEquiv p e)) : WittVector p (PreTilt A p) →+* _) =
       RingHom.ker (fontaineTheta B p) := by
   ext w
-  rw [← Ideal.comap_symm]
+  rw [← RingEquiv.toRingHom_eq_ofClass, ← Ideal.comap_symm]
   simp [RingHom.mem_ker]
 
 end WittVector

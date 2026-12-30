@@ -573,7 +573,7 @@ theorem integrable_comp_sub_mul_of_continuousAt {E : Type*} [NormedAddCommGroup 
   have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
     ((hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)).comp
       (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
-  have h := IntegrableOn.continuousOn_mul hcont hg.integrableOn hK
+  have h := hg.integrableOn.continuousOn_mul hcont hK
   rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
 
 end Integrable

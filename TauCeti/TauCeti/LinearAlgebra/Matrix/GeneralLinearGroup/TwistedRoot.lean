@@ -124,14 +124,14 @@ private theorem evalAt_coeffMap {σ : G} {γ : GL n L} (hγ : glMapMulAut n L G 
   have h : (evalAt γ : AdjoinRoot (cyclePoly n L) →+* Matrix n n L).comp (coeffMap n σ) =
       (MulSemiringAction.toRingHom G L σ).mapMatrix.comp (evalAt γ) := by
     refine AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ ?_) ?_
-    · simp only [RingHom.comp_apply, RingHom.coe_ofClass, coeffMap, AdjoinRoot.map_of]
+    · simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, coeffMap, AdjoinRoot.map_of]
       simp only [← AdjoinRoot.algebraMap_eq, AlgHom.commutes, RingHom.mapMatrix_apply,
         Matrix.algebraMap_eq_diagonal, Matrix.diagonal_map (map_zero _),
         MulSemiringAction.toRingHom_apply, Pi.algebraMap_def, Algebra.algebraMap_self,
         RingHom.id_apply]
     · ext i j
-      simp only [RingHom.comp_apply, RingHom.coe_ofClass, coeffMap, AdjoinRoot.map_root, evalAt_root,
-        RingHom.mapMatrix_apply, Matrix.map_apply, MulSemiringAction.toRingHom_apply]
+      simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, coeffMap, AdjoinRoot.map_root,
+        evalAt_root, RingHom.mapMatrix_apply, Matrix.map_apply, MulSemiringAction.toRingHom_apply]
       rw [← coe_glMapMulAut_apply, hγ]
   simpa using RingHom.congr_fun h w
 

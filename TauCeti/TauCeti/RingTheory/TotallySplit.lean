@@ -407,7 +407,7 @@ theorem algHomTensorProductEquivPi_lTensor
       (σ : Ω →+* Ω).comp (algHomTensorProductEquivPi K Ω A C Ω g (σ⁻¹ • φ)) := by
   ext c
   simp only [algHomTensorProductEquivPi_apply, AlgHom.comp_apply, RingHom.coe_comp,
-    Function.comp_apply, RingHom.coe_ofClass]
+    Function.comp_apply]
   exact AlgHom.congr_fun (φ.productMap_comp_lTensor_algEquiv σ) (g c)
 
 end TauCeti.Algebra.IsFiniteSplit

@@ -598,8 +598,7 @@ theorem isAddCyclic_quotient_span {x : ℤ_[p]} (hx : x ≠ 0) :
 
 /-- The valuation of a natural number in `ℤ_[p]` is its `p`-adic valuation. -/
 @[simp]
-theorem valuation_natCast (n : ℕ) : (n : ℤ_[p]).valuation = padicValNat p n := by
-  rw [Nat.padicValNat_def]
+theorem valuation_natCast (n : ℕ) : (n : ℤ_[p]).valuation = multiplicity p n := by
   have h := valuation_coe (n : ℤ_[p])
   rw [coe_natCast, Padic.valuation_natCast] at h
   exact_mod_cast h.symm
@@ -612,7 +611,7 @@ theorem index_range_nsmul {n : ℕ} (hn : n ≠ 0) :
       (Ideal.span {(n : ℤ_[p])}).toAddSubgroup := by
     ext x
     simp [Ideal.mem_span_singleton', nsmul_eq_mul, mul_comm]
-  rw [hrange, ← Nat.padicValNat_def, ← valuation_natCast,
+  rw [hrange, ← valuation_natCast,
     ← natCard_quotient_span (Nat.cast_ne_zero.mpr hn)]
   -- the ideal quotient `ℤ_[p] ⧸ I` is by definition the additive quotient by `I.toAddSubgroup`
   exact AddSubgroup.index_eq_card _

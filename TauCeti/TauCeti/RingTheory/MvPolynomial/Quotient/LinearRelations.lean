@@ -59,9 +59,9 @@ private theorem ker_succQuotMap (a b : R) (m : ℕ) :
   have hcomp : (succQuotMap a b m : _ →+* MvPolynomial (Fin m) (AdjoinRoot p₀)) =
       (MvPolynomial.map (σ := Fin m) (AdjoinRoot.mk p₀)).comp e.toRingHom :=
     RingHom.ext fun p ↦ by
-      simp only [succQuotMap, RingHom.coe_ofClass, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
-        Function.comp_apply, mapAlgHom_apply, AdjoinRoot.mkₐ_toRingHom, RingHom.comp_apply,
-        RingEquiv.toRingHom_eq_ofClass, AlgEquiv.coe_toRingEquiv, e, p₀]
+      simp only [succQuotMap, AlgHom.coe_toRingHom, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
+        Function.comp_apply, mapAlgHom_apply, AdjoinRoot.toRingHom_mkₐ, RingHom.comp_apply,
+        RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, e, p₀]
   -- `e` sends `C a * X 0 - C b` to the constant polynomial `C p₀`.
   have heq : e.toRingEquiv.symm (C (σ := Fin m) p₀) = C a * X (0 : Fin (m + 1)) - C b :=
     e.toRingEquiv.symm_apply_eq.mpr (by simp [e, p₀])
@@ -69,8 +69,8 @@ private theorem ker_succQuotMap (a b : R) (m : ℕ) :
     rw [MvPolynomial.ker_map, AdjoinRoot.ker_mk, map_span, Set.image_singleton]
   -- The kernel of the composite is the preimage of `(C p₀)` under `e`, i.e. its image under
   -- `e.symm`.
-  rw [hcomp, ← RingHom.comap_ker, hker, RingEquiv.toRingHom_eq_ofClass, ← map_symm]
-  simp only [map_span, Set.image_singleton, RingHom.coe_coe, heq]
+  rw [hcomp, ← RingHom.comap_ker, hker, ← map_symm]
+  simp only [map_span, Set.image_singleton, RingEquiv.coe_toRingHom, heq]
 
 private theorem succQuotMap_apply_C_mul_X_sub_C_zero (a b : R) (m : ℕ) :
     succQuotMap a b m (C a * X 0 - C b) = 0 := by
@@ -84,7 +84,7 @@ private theorem succQuotMap_apply_C_mul_X_sub_C_succ (a b c : R) {m : ℕ} (j : 
   simp only [succQuotMap, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply,
     map_sub, map_mul, mapAlgHom_apply, AlgEquiv.trans_apply, renameEquiv_apply, rename_C,
     rename_X, _root_.finSuccEquiv_succ, optionEquivRight_C, optionEquivRight_X_some,
-    AdjoinRoot.mkₐ_toRingHom, map_C, map_X, AdjoinRoot.of, RingHom.comp_apply]
+    AdjoinRoot.toRingHom_mkₐ, map_C, map_X, AdjoinRoot.of, RingHom.comp_apply]
 
 private theorem map_succQuotMap_span (a : R) {m : ℕ} (g : Fin (m + 1) → R) :
     let p₀ := Polynomial.C a * Polynomial.X - Polynomial.C (g 0)
@@ -101,7 +101,7 @@ private theorem map_succQuotMap_span (a : R) {m : ℕ} (g : Fin (m + 1) → R) :
   · rintro _ ⟨i, rfl⟩
     refine Fin.cases ?_ (fun j ↦
       subset_span ⟨j, (succQuotMap_apply_C_mul_X_sub_C_succ a (g 0) _ j).symm⟩) i
-    simp only [Function.comp_apply, RingHom.coe_ofClass, succQuotMap_apply_C_mul_X_sub_C_zero]
+    simp only [Function.comp_apply, AlgHom.coe_toRingHom, succQuotMap_apply_C_mul_X_sub_C_zero]
     exact Ideal.zero_mem J₁
   · rintro _ ⟨j, rfl⟩
     exact subset_span ⟨j.succ, succQuotMap_apply_C_mul_X_sub_C_succ a (g 0) (g j.succ) j⟩
@@ -148,7 +148,7 @@ theorem quotLinearRelationsSuccEquiv_mk_X_zero (a : R) {m : ℕ} (g : Fin (m + 1
     quotLinearRelationsSuccEquiv a g (Ideal.Quotient.mk _ (X 0)) =
       Ideal.Quotient.mk _ (C (AdjoinRoot.root _)) := by
   rw [quotLinearRelationsSuccEquiv_mk]
-  simp [succQuotMap, mapAlgHom_apply, AdjoinRoot.mkₐ_toRingHom, AdjoinRoot.mk_X]
+  simp [succQuotMap, mapAlgHom_apply, AdjoinRoot.mk_X]
 
 /-- After eliminating the first variable relation, variable `i.succ` becomes variable `i`. -/
 @[simp]

@@ -265,7 +265,7 @@ theorem norm_setIntegral_sdiff_closedBall_sub_integral_sub_inv_smul_le {E : Type
       2 * Real.pi * M * ε := by
   have hsplit : (∫ z in Δ \ closedBall ξ ε, (z - ξ)⁻¹ • g z) - ∫ z in Δ, (z - ξ)⁻¹ • g z =
       -∫ z in Δ ∩ closedBall ξ ε, (z - ξ)⁻¹ • g z := by
-    rw [← integral_inter_add_sdiff measurableSet_closedBall hint]; abel
+    rw [← integral_inter_add_sdiff (measurableSet_closedBall (x := ξ) (ε := ε)) hint]; abel
   have hinv : IntegrableOn (fun z : ℂ ↦ ‖z - ξ‖⁻¹) (closedBall ξ ε) := by
     simpa only [IntegrableOn, norm_inv, norm_sub_rev] using
       ((Complex.locallyIntegrable_sub_inv ξ).integrableOn_isCompact

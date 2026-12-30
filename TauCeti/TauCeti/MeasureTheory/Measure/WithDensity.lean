@@ -623,7 +623,7 @@ theorem withDensity_eq_iff_eq_withDensity_inv {α : Type*} [MeasurableSpace α]
   · -- `f` is finite `μ`-a.e. where it is nonzero, since `ν = μ.withDensity f`.
     have hμt : ∀ᵐ x ∂μ, f x ≠ ∞ := by
       rw [← h, ae_withDensity_iff' hμ] at ht
-      filter_upwards [ht, h0] with x hx hx0 using hx hx0
+      filter_upwards [ht, h0] with _ hx hx0 using hx hx0
     rw [← h, withDensity_inv_same₀ hμ h0 hμt]
   · -- `f` is nonzero `ν`-a.e. where it is finite, since `μ = ν.withDensity f⁻¹`.
     have hν0 : ∀ᵐ x ∂ν, f x ≠ 0 := by

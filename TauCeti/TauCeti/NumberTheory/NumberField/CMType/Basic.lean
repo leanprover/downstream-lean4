@@ -485,7 +485,9 @@ theorem mem_smul {σ : RingAut ℂ} {Φ : CMType E} {ψ : E →+* ℂ} :
 
 /-- The action `σΦ = {σ ∘ φ : φ ∈ Φ}` of `Aut(ℂ)` on CM types. -/
 instance : MulAction (RingAut ℂ) (CMType E) where
-  one_smul Φ := ext fun ψ ↦ by simp [mem_smul, RingAut.one_eq_refl]
+  one_smul Φ := ext fun ψ ↦ by
+    simp [mem_smul, RingAut.one_eq_refl,
+      show RingHom.ofClass (RingEquiv.refl ℂ) = RingHom.id ℂ from RingEquiv.toRingHom_refl]
   mul_smul σ τ Φ := ext fun ψ ↦ by
     have h : (RingHom.ofClass ((σ * τ).symm) : ℂ →+* ℂ).comp ψ =
         (RingHom.ofClass τ.symm : ℂ →+* ℂ).comp ((RingHom.ofClass σ.symm : ℂ →+* ℂ).comp ψ) := by
@@ -497,7 +499,7 @@ instance : MulAction (RingAut ℂ) (CMType E) where
 theorem comp_mem_smul_iff {σ : RingAut ℂ} {Φ : CMType E} {φ : E →+* ℂ} :
     (RingHom.ofClass σ : ℂ →+* ℂ).comp φ ∈ σ • Φ ↔ φ ∈ Φ := by
   rw [mem_smul, ← RingHom.comp_assoc]
-  simp
+  simp [show (RingHom.ofClass σ.symm).comp (RingHom.ofClass σ) = RingHom.id ℂ from σ.symm_comp]
 
 /-- As a set, `σΦ` is the image of `Φ` under `φ ↦ σ ∘ φ`. -/
 theorem coe_smul (σ : RingAut ℂ) (Φ : CMType E) :

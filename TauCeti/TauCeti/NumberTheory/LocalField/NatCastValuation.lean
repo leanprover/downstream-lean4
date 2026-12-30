@@ -288,7 +288,7 @@ valuation of `p`, where `p` is the residue characteristic of `K`. -/
 theorem natCastValuation_eq_padicValNat_mul {n : ℕ} (hn : (n : K) ≠ 0)
     (hp : (ringChar 𝓀[K] : K) ≠ 0) :
     natCastValuation K n hn =
-      padicValNat (ringChar 𝓀[K]) n * natCastValuation K (ringChar 𝓀[K]) hp := by
+      multiplicity (ringChar 𝓀[K]) n * natCastValuation K (ringChar 𝓀[K]) hp := by
   have hp' : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
   have : Fact (ringChar 𝓀[K]).Prime := ⟨hp'⟩
   have hn0 : n ≠ 0 := by
@@ -304,7 +304,7 @@ theorem natCastValuation_eq_padicValNat_mul {n : ℕ} (hn : (n : K) ≠ 0)
   have hmK : (m : K) ≠ 0 := right_ne_zero_of_mul (by simpa only [Nat.cast_mul] using hn)
   rw [natCastValuation_mul K hpk hmK, natCastValuation_pow K k hp,
     (natCastValuation_eq_zero_iff_not_dvd K m hmK).mpr hm]
-  simp [Nat.padicValNat_def, Nat.multiplicity_mul (pow_ne_zero _ hp'.ne_zero) hm0,
+  simp [Nat.multiplicity_mul (pow_ne_zero _ hp'.ne_zero) hm0,
     multiplicity_eq_zero_of_not_dvd hm]
 
 /-- Writing `p` for the residue characteristic, the normalized valuation of a natural number `n`

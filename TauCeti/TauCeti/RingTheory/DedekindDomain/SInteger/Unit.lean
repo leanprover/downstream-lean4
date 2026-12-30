@@ -42,8 +42,8 @@ image is a subgroup of a finitely generated commutative group and so is finitely
 (`Set.unitValuation_ker`), which is `Rˣ` (`Set.unitEmptyEquivUnits`). An extension of finitely
 generated groups is finitely generated.
 
-`Set.unit_mono` — the `S`-units grow with `S` — is what lets `unit_fg` identify the kernel
-subgroup with the `∅`-units along `Subgroup.subgroupOfEquivOfLe`; it is not in Mathlib.
+Mathlib's `Set.unit_mono` — the `S`-units grow with `S` — is what lets `unit_fg` identify the
+kernel subgroup with the `∅`-units along `Subgroup.subgroupOfEquivOfLe`.
 
 The rank refinement — that the rank is exactly `rank Rˣ + |S|` when the class group is finite — is
 a separate topic and is not here.
@@ -68,12 +68,8 @@ being reconciled name by name. **`unit_fg_of_units` and
 `algebraMap_unitEmptyEquivUnits_apply` are the exceptions: they have no #40791 analogue, so at
 bump time they must be re-homed onto Mathlib's `Set.unit_fg`, not dropped with the rest.**
 
-**Four declarations here are not that PR's**, and are marked as such where they occur:
+**Two declarations here are not that PR's**, and are marked as such where they occur:
 
-* `mem_unit_iff` is the membership lemma for `Set.unit`, which neither #40791 nor Mathlib states;
-  it is the companion of `Set.mem_integer_iff` next door, and `@[simp]` for the same reason.
-* `unit_mono` is stated for an arbitrary `S ⊆ S'`, of which #40791's `unit_empty_le` is the
-  `S = ∅` case.
 * **`unit_fg_of_units` is new here**, with no counterpart in #40791: upstream gives
   `unitEmptyEquivUnits` its consumer in the rank formula, which is not ported, so without this
   form the theorem is awkward to apply — a caller holds `Rˣ`, not the `∅`-units.
@@ -102,27 +98,7 @@ namespace Set
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   (S : Set (HeightOneSpectrum R)) (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- The `S`-valuation map on `S`-units: `u ↦ (v(u))_{v ∈ S}`, valued in `↥S → Multiplicative ℤ`. -/
-noncomputable def unitValuation : S.unit K →* (↥S → Multiplicative ℤ) :=
-  MonoidHom.pi fun v ↦ (v : HeightOneSpectrum R).valuationOfNeZero.comp (S.unit K).subtype
-
-@[simp]
-theorem unitValuation_apply (u : S.unit K) (v : ↥S) :
-    unitValuation S K u v = (v : HeightOneSpectrum R).valuationOfNeZero ((u : Kˣ)) := by
-  rfl
-
-/-- Membership in the `S`-units is the valuation condition defining it. Mathlib defines
-`Set.unit` as a `Subgroup.copy` of exactly this set-builder but provides no membership lemma, so
-this is `Iff.rfl`; naming it means the proofs below go through a characterisation rather than
-that definitional unfolding. The companion of `Set.mem_integer_iff` for the other half of the
-same API. -/
-@[simp] theorem mem_unit_iff {x : Kˣ} :
-    x ∈ S.unit K ↔ ∀ v ∉ S, (v : HeightOneSpectrum R).valuation K (x : K) = 1 := Iff.rfl
-
-/-- The `S`-units grow with `S`: enlarging the set of allowed primes only weakens the condition
-`v x = 1` for `v ∉ S`. mathlib4#40791's `unit_empty_le` is the case `S = ∅`. -/
-theorem unit_mono {S S' : Set (HeightOneSpectrum R)} (h : S ⊆ S') : S.unit K ≤ S'.unit K :=
-  fun _ hx ↦ (mem_unit_iff ..).mpr fun v hv ↦ (mem_unit_iff ..).mp hx v fun hvS ↦ hv (h hvS)
+attribute [simp] mem_unit_iff
 
 /-- **The kernel of the `S`-valuation map is the `∅`-units.** Equivalently, an `S`-unit lies in the
 kernel iff it has trivial valuation at every prime — i.e. it comes from a unit of `R`. This is the
@@ -194,7 +170,7 @@ theorem mem_unit_empty_iff {x : Kˣ} :
   · intro hx
     exact ⟨unitEmptyEquivUnits K ⟨x, hx⟩, algebraMap_unitEmptyEquivUnits_apply K ⟨x, hx⟩⟩
   · rintro ⟨u, hu⟩
-    refine (mem_unit_iff _ K).mpr fun v _ ↦ ?_
+    refine (mem_unit_iff _ K _).mpr fun v _ ↦ ?_
     rw [← hu]
     refine eq_one_of_one_le_mul_left (v.valuation_le_one (K := K) (u : R))
       (v.valuation_le_one (K := K) (↑u⁻¹ : R)) ?_

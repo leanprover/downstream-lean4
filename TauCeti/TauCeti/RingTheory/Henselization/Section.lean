@@ -286,7 +286,7 @@ theorem nonempty_algHom_of_bijective_reducedMap [HenselianRing S J]
     Ideal.map_le_iff_le_comap.mpr fun j hj ↦ by
       simpa [Ideal.mem_comap] using Ideal.mem_map_of_mem (algebraMap S C) hj
   convert neg_mem (add_mem hγ1 (hJC heγ)) using 1
-  simp only [RingHom.coe_ofClass, Subalgebra.coe_val, AddSubgroupClass.coe_sub]
+  simp only [AlgHom.coe_toRingHom, Subalgebra.coe_val, AddSubgroupClass.coe_sub]
   ring
 
 /-- **Étale neighbourhoods of a Henselian pair have unique sections.** If `(S, J)` is a Henselian

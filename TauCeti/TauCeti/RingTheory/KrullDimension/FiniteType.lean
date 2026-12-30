@@ -399,7 +399,7 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
   induction ι using Finite.induction_empty_option with
   | of_equiv e H =>
     intro M _
-    have := H (M.comap (MvPolynomial.renameEquiv k e).toRingEquiv)
+    have := H (M.comap (MvPolynomial.renameEquiv k e).toRingEquiv.toRingHom)
     rwa [RingEquiv.height_comap, Nat.card_congr e] at this
   | h_empty =>
     -- The polynomial ring in no variables has dimension `0`.
@@ -411,7 +411,7 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
     rename_i α _
     intro M _
     let e := (MvPolynomial.optionEquivLeft k α).toRingEquiv
-    let P := M.map (RingHom.ofClass e : MvPolynomial (Option α) k →+* Polynomial (MvPolynomial α k))
+    let P := M.map (e.toRingHom : MvPolynomial (Option α) k →+* Polynomial (MvPolynomial α k))
     have : P.IsMaximal := Ideal.map_isMaximal_of_equiv e
     have : (P.under (MvPolynomial α k)).IsMaximal :=
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P

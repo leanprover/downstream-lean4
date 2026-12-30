@@ -381,10 +381,10 @@ theorem eq_sigPos_nsmul_add_sigNeg_nsmul (x : RegularFormClass K) :
     rcases lt_or_gt_of_ne a.ne_zero with ha | ha
     · simp only [ha.not_gt, ↓reduceIte, ha, add_zero, add_nsmul, one_nsmul]
       conv_lhs => rw [ih, mk_rankOne_eq_mk_neg_one_of_neg ha]
-      abel
+      ac_rfl
     · simp only [ha, ↓reduceIte, not_lt_of_gt ha, add_zero, add_nsmul, one_nsmul]
       conv_lhs => rw [ih, mk_rankOne_eq_one_of_pos ha]
-      abel
+      ac_rfl
 
 /-- **The determinant-sign formula over an ordered real closed field.** The discriminant of a
 regular-form class is `sigNeg x • [-1]`. -/

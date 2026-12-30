@@ -168,7 +168,7 @@ theorem fourier_comp_smul (f : E → F) (c : ℝ) (y : E) :
     𝓕 (fun x ↦ f (c • x)) y = |c ^ finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
   rcases eq_or_ne c 0 with rfl | hc
   · rcases subsingleton_or_nontrivial E with hE | hE
-    · simp [Real.fourier_eq, Subsingleton.eq_zero, finrank_zero_of_subsingleton]
+    · simp [Real.fourier_eq, Subsingleton.eq_zero (α := E), finrank_zero_of_subsingleton]
     · have hn : finrank ℝ E ≠ 0 := (finrank_pos (R := ℝ) (M := E)).ne'
       simp only [Real.fourier_eq, zero_pow hn, abs_zero, inv_zero, zero_smul]
       rcases eq_or_ne (f 0) 0 with h0 | h0

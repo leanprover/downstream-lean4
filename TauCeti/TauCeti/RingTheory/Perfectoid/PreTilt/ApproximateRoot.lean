@@ -57,8 +57,9 @@ theorem exists_pow_dvd_untilt_eval [IsAbsolutelyIntegrallyClosed (ModP A p)]
   set Q' := Q.map (RingHom.ofClass F.symm : PreTilt A p →+* PreTilt A p)
   have hQ' : Q'.Monic := hQ.map _
   have hQQ' : Q'.map (RingHom.ofClass F : PreTilt A p →+* PreTilt A p) = Q := by
-    rw [Polynomial.map_map]
-    simp
+    rw [Polynomial.map_map,
+      show (RingHom.ofClass F).comp (RingHom.ofClass F.symm) = RingHom.id _ from F.comp_symm,
+      Polynomial.map_id]
   -- A root of the reduction of `Q'` modulo `p` lifts along the surjective zeroth coordinate.
   have hfrob : Function.Surjective (frobenius (ModP A p) p) := fun x ↦
     (IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x hp.out.pos).imp fun y hy ↦ by

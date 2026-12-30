@@ -151,7 +151,7 @@ theorem exists_forall_eq_mul_map_det_pow [Fintype Φ] (c : Φ → ℕ)
       mean.eval (fun y ↦ (x y.1 : Matrix n n ℂ) y.2.2 y.2.1) =
         a * ∏ τ : Φ, (x τ : Matrix n n ℂ).det ^ c τ := by
     have h_eq := congrArg (fun f : MvPolynomial (Φ × n × n) ℂ →+* ℂ ↦ f mean)
-      (coe_aeval_eq_eval fun y : Φ × n × n ↦ (x y.1 : Matrix n n ℂ) y.2.2 y.2.1)
+      (toRingHom_aeval_eq_eval fun y : Φ × n × n ↦ (x y.1 : Matrix n n ℂ) y.2.2 y.2.1)
     exact h_eq.symm.trans (h_value x)
   refine ⟨a, fun M t hM ↦ ?_⟩
   calc t = ∫ u, χ u⁻¹ * (t * χ u) ∂μ := by simp [mul_left_comm _ t, hχ_inv]

@@ -179,7 +179,6 @@ theorem LFunction_character_legendreTwist (ψ : PrimitiveDirichletCharacter) {p 
       ψ.character.legendreTwist p, ψ.isPrimitive.legendreTwist hp₂ hc⟩ :=
     of_eq_iff.2 ⟨dvd_rfl, changeLevel_self _⟩
   rw [h]
-  rfl
 
 /-- The twist by an odd prime coprime to and at least as large as every prime factor of the
 original conductor has that prime as the greatest prime factor of its conductor. -/

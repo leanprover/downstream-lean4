@@ -303,7 +303,7 @@ of the image of `f`. -/
 theorem mapRightDualIso_hom_naturality {X Y : C} [HasRightDual X] [HasRightDual Y]
     [HasRightDual (F.obj X)] [HasRightDual (F.obj Y)] (f : X ⟶ Y) :
     F.map (fᘁ) ≫ (F.mapRightDualIso X).hom = (F.mapRightDualIso Y).hom ≫ (F.map f)ᘁ := by
-  refine ExactPairing.rightHom_ext (X := F.obj X) ?_
+  refine ExactPairing.rightHom_ext (X := F.obj X) inferInstance ?_
   -- Both sides evaluate to the image of the evaluation `Yᘁ ◁ f ≫ ε_ Y Yᘁ` of `fᘁ`.
   have h : F.map (fᘁ ▷ X) ≫ F.map (ε_ X Xᘁ) = F.map (Yᘁ ◁ f) ≫ F.map (ε_ Y Yᘁ) := by
     rw [← F.map_comp, rightAdjointMate_comp_evaluation, F.map_comp]
@@ -361,7 +361,7 @@ theorem rightDualIso_tensor_eq_mapIso {X₁ X₂ Y₁ Y₂ Y : C} [ExactPairing 
     rw [← F.tensorHom_δ_comp_tensor_evaluation q₁ q₂ h₁ h₂, tensorHom_def', Category.assoc,
       ← MonoidalCategory.whiskerLeft_comp_assoc, μ_δ, MonoidalCategory.whiskerLeft_id,
       Category.id_comp]
-  refine Iso.ext (ExactPairing.rightHom_ext (X := F.obj X₁ ⊗ F.obj X₂) ?_)
+  refine Iso.ext (ExactPairing.rightHom_ext (X := F.obj X₁ ⊗ F.obj X₂) inferInstance ?_)
   rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, h, Iso.trans_hom, Functor.mapIso_hom,
     Iso.symm_hom, μIso_inv, MonoidalCategory.comp_whiskerRight, Category.assoc, ht,
     ← whisker_exchange_assoc, μ_natural_left_assoc, ← F.map_comp_assoc,
@@ -374,7 +374,7 @@ is the identity. Only `X` needs a right dual; it is passed explicitly as the rig
 theorem mapRightDualIso_id (X : C) [hX : HasRightDual X] :
     (𝟭 C).mapRightDualIso X (_hFX := hX) = Iso.refl _ := by
   ext
-  refine ExactPairing.rightHom_ext (X := X) (Y := Xᘁ) ?_
+  refine ExactPairing.rightHom_ext (X := X) (X' := Xᘁ) inferInstance ?_
   refine (mapRightDualIso_hom_whiskerRight_evaluation (F := 𝟭 C) X (_hFX := hX)).trans ?_
   simp
 
@@ -389,7 +389,8 @@ theorem mapRightDualIso_comp {E : Type*} [Category* E] [MonoidalCategory E]
     (F ⋙ G).mapRightDualIso X (_hFX := hGFX) =
       G.mapIso (F.mapRightDualIso X) ≪≫ G.mapRightDualIso (F.obj X) := by
   ext
-  refine ExactPairing.rightHom_ext (X := G.obj (F.obj X)) (Y := (G.obj (F.obj X))ᘁ) ?_
+  refine ExactPairing.rightHom_ext (X := G.obj (F.obj X)) (X' := (G.obj (F.obj X))ᘁ)
+    inferInstance ?_
   refine (mapRightDualIso_hom_whiskerRight_evaluation (F := F ⋙ G) X (_hFX := hGFX)).trans ?_
   -- Unfold the objects of the composite, so that the evaluation identities of `F` and `G` apply.
   dsimp only [Functor.comp_obj, Iso.trans_hom, Functor.mapIso_hom]
@@ -603,7 +604,7 @@ theorem NatTrans.app_comp_rightMate_app (τ : F ⟶ G) [τ.IsMonoidal] (X Y : C)
       𝟙 _ := by
   let _ := F.mapExactPairing X Y
   -- Both sides evaluate to the image under `F` of the evaluation of `(X, Y)`.
-  refine ExactPairing.rightHom_ext (X := F.obj X) ?_
+  refine ExactPairing.rightHom_ext (X := F.obj X) inferInstance ?_
   rw [comp_whiskerRight, Category.assoc, ExactPairing.rightMate_comp_evaluation,
     ← tensorHom_def_assoc, Functor.mapExactPairing_evaluation,
     Functor.mapExactPairing_evaluation, NatTrans.tensorHom_app_comp_μ_map_comp_η,
@@ -651,7 +652,7 @@ theorem NatTrans.leftMate_app_comp_app (τ : F ⟶ G) [τ.IsMonoidal] (X Y : C) 
       𝟙 _ := by
   let _ := G.mapExactPairing X Y
   -- Both sides give the image under `G` of the coevaluation of `(X, Y)`.
-  refine ExactPairing.leftHom_ext (Y := G.obj Y) ?_
+  refine ExactPairing.leftHom_ext (X' := G.obj Y) inferInstance ?_
   rw [comp_whiskerRight, ExactPairing.coevaluation_comp_leftMate_assoc, ← tensorHom_def',
     Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation, Category.assoc,
     Category.assoc, NatTrans.ε_map_comp_δ_comp_tensorHom_app, id_whiskerRight, Category.comp_id]
@@ -820,7 +821,7 @@ variable (F)
 /-- The bidual comparisons of a strong monoidal functor `F` between right rigid categories, as a
 natural isomorphism `doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D`. -/
 noncomputable def mapDoubleRightDualNatIso :
-    doubleRightDualFunctor C ⋙ F ≅ F ⋙ doubleRightDualFunctor D :=
+    TauCeti.doubleRightDualFunctor C ⋙ F ≅ F ⋙ TauCeti.doubleRightDualFunctor D :=
   NatIso.ofComponents F.mapDoubleRightDualIso fun f => mapDoubleRightDualIso_hom_naturality f
 
 variable {F}
@@ -857,7 +858,7 @@ an image is the identity of `Xᘁᘁᘁ`: the double right dual functor carries 
 theorem doubleRightDualFunctor_mapRightDualIso (X : C) :
     (doubleRightDualFunctor C).mapRightDualIso X = Iso.refl _ := by
   ext
-  refine ExactPairing.rightHom_ext (X := (doubleRightDualFunctor C).obj X) ?_
+  refine ExactPairing.rightHom_ext (X := (doubleRightDualFunctor C).obj X) inferInstance ?_
   rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation, ← Category.assoc,
     doubleRightDualFunctor_μ_comp_map_evaluation]
   -- The object `Xᘁᘁᘁ` now appears both as `(Xᘁᘁ)ᘁ` and as `(Xᘁ)ᘁᘁ`, which agree only up to
@@ -881,16 +882,17 @@ identity to the fourth right dual functor satisfies `e_{Xᘁ} = (e_X⁻¹)ᘁ`. 
 identities, by `CategoryTheory.Functor.mapRightDualIso_id`,
 `CategoryTheory.Functor.mapRightDualIso_comp` and `TauCeti.doubleRightDualFunctor_mapRightDualIso`.
 -/
-theorem hom_app_rightDual (e : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C)
+theorem hom_app_rightDual
+    (e : 𝟭 C ≅ TauCeti.doubleRightDualFunctor C ⋙ TauCeti.doubleRightDualFunctor C)
     [NatTrans.IsMonoidal e.hom] (X : C) : e.hom.app Xᘁ = (e.inv.app X)ᘁ := by
   have hF : ((𝟭 C).mapRightDualIso X).hom = 𝟙 Xᘁ := by
     rw [Functor.mapRightDualIso_id]
     rfl
-  have hG : ((doubleRightDualFunctor C ⋙ doubleRightDualFunctor C).mapRightDualIso X).hom =
-      𝟙 _ := by
+  have hG : ((TauCeti.doubleRightDualFunctor C ⋙
+      TauCeti.doubleRightDualFunctor C).mapRightDualIso X).hom = 𝟙 _ := by
     rw [Functor.mapRightDualIso_comp, doubleRightDualFunctor_mapRightDualIso,
       doubleRightDualFunctor_mapRightDualIso]
-    exact (Category.comp_id _).trans ((doubleRightDualFunctor C).map_id _)
+    exact (Category.comp_id _).trans ((TauCeti.doubleRightDualFunctor C).map_id _)
   have h := e.hom_app_comp_mapRightDualIso_hom X
   rw [hF, hG] at h
   -- The identities are those of objects that agree only up to unfolding.

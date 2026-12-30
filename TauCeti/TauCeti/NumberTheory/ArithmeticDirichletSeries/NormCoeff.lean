@@ -141,10 +141,10 @@ theorem normCoeff_map {L : Type*} [Field L] [NumberField L] (e : K ≃+* L)
   classical
   rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_nbij'
-    (fun J ↦ ⟨Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)),
+    (fun J ↦ ⟨Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) (J : Ideal (𝓞 L)),
       mem_nonZeroDivisors_of_ne_zero
         ((Ideal.comap_mapRingEquiv_eq_bot_iff _ e).not.2 (nonZeroDivisors.coe_ne_zero J))⟩)
-    (fun I ↦ ⟨Ideal.comap (RingOfIntegers.mapRingEquiv e.symm) (I : Ideal (𝓞 K)),
+    (fun I ↦ ⟨Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e.symm)) (I : Ideal (𝓞 K)),
       mem_nonZeroDivisors_of_ne_zero
         ((Ideal.comap_mapRingEquiv_eq_bot_iff _ e.symm).not.2 (nonZeroDivisors.coe_ne_zero I))⟩)
     ?_ ?_ ?_ ?_ ?_ <;> intro a ha

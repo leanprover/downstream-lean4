@@ -42,7 +42,7 @@ theorem Ideal.specialLinearGroup_map_quotientMk_surjective [Ring.DimensionLEOne 
   by_cases hI : I = ⊥
   · subst I
     have h : Ideal.Quotient.mk (⊥ : Ideal R) =
-        (↑(RingEquiv.quotientBot R).symm : R →+* R ⧸ (⊥ : Ideal R)) := by
+        ((RingEquiv.quotientBot R).symm.toRingHom : R →+* R ⧸ (⊥ : Ideal R)) := by
       exact RingHom.ext fun x ↦ (RingEquiv.quotientBot_symm_mk x).symm
     rw [h, ← toMonoidHom_mapEquiv]
     exact (mapEquiv n (RingEquiv.quotientBot R).symm).surjective

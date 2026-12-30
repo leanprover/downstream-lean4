@@ -344,8 +344,9 @@ namespace TauCeti
 
 /-- The equivalence relation of homothety on `PeriodPair`. -/
 private def periodPairHomotheticSetoid : Setoid PeriodPair :=
-  ⟨PeriodPair.Homothetic, PeriodPair.Homothetic.refl, PeriodPair.Homothetic.symm,
-    PeriodPair.Homothetic.trans⟩
+  ⟨PeriodPair.Homothetic,
+    { refl := PeriodPair.Homothetic.refl, symm := PeriodPair.Homothetic.symm,
+      trans := PeriodPair.Homothetic.trans }⟩
 
 /-- A **homothety class** of complex period lattices: the quotient of `PeriodPair` by
 `PeriodPair.Homothetic`. -/

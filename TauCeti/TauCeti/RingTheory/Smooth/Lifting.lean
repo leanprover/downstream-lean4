@@ -62,7 +62,7 @@ private noncomputable def liftedQuotientHom [Algebra R B₀] [IsScalarTower R R�
         RingHom.ker (MvPolynomial.aeval (R := R) P₀.val : MvPolynomial ι R →+* B₀) := by
       rw [Ideal.span_le]
       rintro _ ⟨j, rfl⟩
-      simp only [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_ofClass]
+      simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom]
       rw [← MvPolynomial.aeval_map_algebraMap R₀ P₀.val, hv, P₀.aeval_val_relation]
     exact hker hp
 
@@ -123,7 +123,7 @@ private noncomputable def liftedBaseChangeInv (P₀ : SubmersivePresentation R�
   have hkerB₀ : P₀.ker ≤ RingHom.ker (g₀ : MvPolynomial ι R₀ →+* R₀ ⊗[R] A) := by
     rw [← P₀.span_range_relation_eq_ker, Ideal.span_le]
     rintro _ ⟨j, rfl⟩
-    simp only [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_ofClass]
+    simp only [SetLike.mem_coe, RingHom.mem_ker, AlgHom.coe_toRingHom]
     rw [← hv j, hg₀_map,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)),
       map_zero, TensorProduct.tmul_zero]

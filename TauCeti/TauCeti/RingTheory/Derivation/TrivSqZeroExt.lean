@@ -188,7 +188,7 @@ private noncomputable def tangentDerivation (ho : (Algebra.ofId V k).comp x = o)
     Derivation V S k :=
   letI : Algebra S k := (o : S →+* k).toAlgebra
   letI : IsScalarTower V S k := .of_algebraMap_eq fun v ↦ by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.coe_ofClass, o.commutes]
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.coe_toRingHom, o.commutes]
   let f : S →ₗ[V] k :=
     { toFun s := l (x.augmentationProjection s)
       map_add' a b := by rw [map_add, map_add]
@@ -203,7 +203,7 @@ private noncomputable def tangentDerivation (ho : (Algebra.ofId V k).comp x = o)
       have hker : o (x.augmentationProjection a : S) = 0 :=
         o.apply_eq_zero_of_mem_ker_of_comp_augmentation ho (x.augmentationProjection a).property
       simp only [hf, x.augmentationProjection_mul, map_add, ← algebraMap_smul S (x a),
-        ← algebraMap_smul S (x b), l.map_smulₛₗ, RingHom.coe_ofClass,
+        ← algebraMap_smul S (x b), l.map_smulₛₗ, AlgHom.coe_toRingHom,
         o.apply_algebraMap_eq_of_comp_augmentation ho, hker, smul_eq_mul, zero_mul, add_zero,
         RingHom.smul_toAlgebra] }
 
@@ -344,7 +344,7 @@ theorem le_ker_tangentDualLift (ho : (Algebra.ofId V k).comp x = o) {I : Ideal S
     I ≤ RingHom.ker (tangentDualLift ho l : S →+* DualNumber k) := by
   intro s hs
   have hos : o s = 0 := o.apply_eq_zero_of_mem_ker_of_comp_augmentation ho (hI hs)
-  rw [RingHom.mem_ker, RingHom.coe_ofClass]
+  rw [RingHom.mem_ker, AlgHom.coe_toRingHom]
   ext
   · simp [hos]
   · rw [tangentDualLift_snd_of_mem_ker ho l (hI hs), hl s hs, TrivSqZeroExt.snd_zero]

@@ -193,7 +193,8 @@ variable {J M} in
 private theorem le_comap_toLocalization {K : Ideal S} (hK : J.map (algebraMap R S) = K) :
     K ≤ (J.map (algebraMap R (LocalizedCompletion J M))).comap
       (toLocalization (S := S) J M : S →+* LocalizedCompletion J M) := by
-  rw [← hK, ← Ideal.map_le_iff_le_comap, Ideal.map_map_algebraMap]
+  rw [← hK, ← Ideal.map_le_iff_le_comap, AlgHom.toRingHom_eq_ofClass,
+    Ideal.map_map_algebraMap]
 
 /-- Modulo `J ^ n`, the localization of `R` and the localization `T` of its completion agree: the
 map `S ⧸ J ^ n S → T ⧸ J ^ n T` is bijective. -/
@@ -290,7 +291,7 @@ private theorem quotientMap_ofId_pow_bijective (hM : ∀ m ∈ M, IsUnit (Ideal.
       ((Ideal.pow_right_mono (hJ ▸ Ideal.le_comap_map : I ≤ J.comap (Algebra.ofId R S)) n).trans
         (Ideal.le_comap_pow _ n))) := by
   -- `Algebra.ofId R S` is `algebraMap R S` as a ring homomorphism
-  simp only [AlgHom.toRingHom_eq_ofClass, Algebra.toRingHom_ofId]
+  simp only [AlgHom.toRingHom_eq_ofClass]
   refine IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ ?_) (by rw [Ideal.map_pow, hJ])
   -- a unit modulo `I` stays a unit modulo `I ^ n`, as `I / I ^ n` is nilpotent
   rcases eq_or_ne n 0 with rfl | hn

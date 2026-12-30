@@ -390,7 +390,7 @@ namespace IsCentralProj
 open scoped Classical in
 lemma one_sub (h : IsCentralProj e) : IsCentralProj (1 - e) :=
   ⟨h.isIdempotentElem.one_sub, fun g x ↦ by
-    simp [h.isClassFunction g x, eq_comm, one_def, single_apply]⟩
+    simp [h.isClassFunction g x, one_def, single_apply]⟩
 
 /-- Applying a ring endomorphism `σ` of `ℂ` to the coefficients of a central idempotent `e` of
 `ℂ[H]` (`H` any group) gives a central idempotent. -/
@@ -691,7 +691,7 @@ semilinear for `σ⁻¹ ∘ conj ∘ σ` in the first. Then a central idempotent
 self-adjoint for `B`: `B (e x) y = B x (e y)`. -/
 lemma self_adjoint {V : Type*} [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ G V)
     (he : IsCentralProj e) (σ : ℂ ≃+* ℂ)
-    (B : V →ₛₗ[(↑σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (RingHom.ofClass σ : ℂ →+* ℂ))] V →ₗ[ℂ] ℂ)
+    (B : V →ₛₗ[(RingHom.ofClass σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (RingHom.ofClass σ : ℂ →+* ℂ))] V →ₗ[ℂ] ℂ)
     (hB : ∀ (s : G) (x y : V), B (ρ s x) (ρ s y) = B x y) (x y : V) :
     B (ρ.asAlgebraHom e x) y = B x (ρ.asAlgebraHom e y) := by
   -- The coefficients of `σ e` are a character divided by `|G|`, so inversion conjugates them.

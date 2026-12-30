@@ -1074,7 +1074,7 @@ theorem eigenvalueSum_comp_algHom (σ : K →ₐ[k] K) (η : K → ℂ) :
   ext c
   have h_map : (c.charpoly.map (algebraMap k K)).map σ.toRingHom =
       c.charpoly.map (algebraMap k K) := by
-    rw [Polynomial.map_map, AlgHom.toRingHom_eq_ofClass, σ.comp_algebraMap]
+    rw [Polynomial.map_map, σ.comp_algebraMap]
   -- The injective `σ` maps the roots of the charpoly into themselves, with multiplicity.
   have h_le := Polynomial.map_roots_le_of_injective (c.charpoly.map (algebraMap k K))
     σ.toRingHom.injective

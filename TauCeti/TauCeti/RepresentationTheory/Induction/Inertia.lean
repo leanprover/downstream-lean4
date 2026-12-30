@@ -218,7 +218,7 @@ theorem mem_inertia {V : FDRep k N} [Simple V] {g : G}
   have := FDRep.isIrreducible_of_simple V
   have : Simple (conjNormalFDRep g V) := by
     rw [conjNormalFDRep, ← conjNormalFDRepEquiv_functor]
-    exact CategoryTheory.simple_obj _ V
+    exact CategoryTheory.Functor.simple_obj _ V
   have := FDRep.isIrreducible_of_simple (conjNormalFDRep g V)
   obtain ⟨i⟩ := nonempty_fdRepIso_iff.mpr
     (_root_.Representation.IsIrreducible.nonempty_equiv_of_ne_zero q hq)

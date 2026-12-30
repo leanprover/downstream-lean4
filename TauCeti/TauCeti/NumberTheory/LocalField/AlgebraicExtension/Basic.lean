@@ -499,7 +499,7 @@ def integerRingHom (ι : L →ₐ[K] M) : 𝒪[L] →ₐ[𝒪[K]] 𝒪[M] := by
     { ι.toRingHom.restrict 𝒪[L] 𝒪[M] (fun x hx ↦ ?_) with
       commutes' := fun x ↦ Subtype.ext ?_ }
   · exact (Valuation.HasExtension.val_map_le_one_iff (valuation L) (valuation M) x).2 hx
-  · simp
+  · exact ι.commutes _
 
 /-- The integer-ring map acts by the original field map. -/
 @[simp]

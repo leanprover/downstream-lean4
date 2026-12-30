@@ -399,8 +399,8 @@ theorem equivalent_baseChange_iff_of_ringEquiv [Algebra R B] {M₁ M₂ : Type*}
     {Q₂ : QuadraticForm R M₂} (e : A ≃+* B) (he : ∀ r, e (algebraMap R A r) = algebraMap R B r) :
     (Q₁.baseChange A).Equivalent (Q₂.baseChange A) ↔
       (Q₁.baseChange B).Equivalent (Q₂.baseChange B) := by
-  have h₁ := baseChange_transport (σ := RingHom.id R) (τ := (RingHom.ofClass e : A →+* B)) Q₁ (.refl R M₁) he
-  have h₂ := baseChange_transport (σ := RingHom.id R) (τ := (e : A →+* B)) Q₂ (.refl R M₂) he
+  have h₁ := baseChange_transport (σ := RingHom.id R) (τ := e.toRingHom) Q₁ (.refl R M₁) he
+  have h₂ := baseChange_transport (σ := RingHom.id R) (τ := e.toRingHom) Q₂ (.refl R M₂) he
   rw [QuadraticMap.transport_refl] at h₁ h₂
   rw [h₁, h₂, QuadraticMap.equivalent_transport_iff]
 

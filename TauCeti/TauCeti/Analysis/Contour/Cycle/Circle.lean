@@ -62,7 +62,7 @@ continuous curve. -/
 def circleCurve (c : ℂ) (R : ℝ) : AbsolutelyContinuousClosedCurve :=
   AbsolutelyContinuousClosedCurve.of (circleMap c R)
     (absolutelyContinuousOnInterval_circleMap c R 0 (2 * π))
-    (by simpa using (periodic_circleMap c R 0).symm)
+    (by simp)
 
 /-- The bundled circle starts at `0`. -/
 @[simp]
