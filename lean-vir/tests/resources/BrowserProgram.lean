@@ -866,6 +866,31 @@ public def offsetHeight (element : @& HTMLElement) : DomM Float := element.getOf
 @[vir_export]
 public def offsetWidth (element : @& HTMLElement) : DomM Float := element.getOffsetWidth
 
+/-- Narrows elements to `HTMLSelectElement` and `HTMLOptionElement`, reads
+option values/labels, and updates the selected value. -/
+@[vir_export]
+public def selectAndOptionBindings (selectEl optionEl inputEl : @& Element) :
+    DomM (Js.Array Js.Any) := do
+  let some select ← selectEl.as? HTMLSelectElement | return ← Js.Array.empty
+  let selectNotInput := (← inputEl.as? HTMLSelectElement).isNone
+  let selectNotOption := (← optionEl.as? HTMLSelectElement).isNone
+  let some option ← optionEl.as? HTMLOptionElement | return ← Js.Array.empty
+  let optionNotSelect := (← selectEl.as? HTMLOptionElement).isNone
+  let optionNotInput := (← inputEl.as? HTMLOptionElement).isNone
+  let before ← select.getValue
+  select.setValue (← js#"tree")
+  let after ← select.getValue
+  let optValue ← option.getValue
+  let optLabel ← option.getLabel
+  let optionValues ← Js.Array.empty
+  let optionLabels ← Js.Array.empty
+  for opt in ← select.querySelectorAll "option" do
+    discard <| optionValues.push (← opt.getValue)
+    discard <| optionLabels.push (← opt.getLabel)
+  js#[before, after, optValue, optLabel, optionValues, optionLabels,
+    (← JsValue.ofBool selectNotInput), (← JsValue.ofBool selectNotOption),
+    (← JsValue.ofBool optionNotSelect), (← JsValue.ofBool optionNotInput)]
+
 /-- Narrows a union back to an arm, for a string, a gradient, a boolean and a literal. -/
 @[vir_export]
 public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any) := do
