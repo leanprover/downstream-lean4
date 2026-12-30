@@ -5,6 +5,16 @@
       "type": "path",
       "subDir": null,
       "scope": "",
+      "name": "TauCeti",
+      "manifestFile": "lake-manifest.json",
+      "inherited": false,
+      "configFile": "lakefile.toml",
+      "dir": "../TauCeti"
+    },
+    {
+      "type": "path",
+      "subDir": null,
+      "scope": "",
       "name": "mathlib",
       "manifestFile": "lake-manifest.json",
       "inherited": false,
