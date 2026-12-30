@@ -462,7 +462,7 @@ lemma constTerm_congr_rat (hd : Y'.IsOddWeight d) (w w' : ratMatrices E ι' ι)
 representative of the class of a rational map `w` is the constant term at `w`. -/
 lemma constTerm_out (hd : Y'.IsOddWeight d) (w : ratMatrices E ι' ι) :
     Y.constTerm d f (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d).out = Y.constTerm d f w :=
-  constTerm_congr_rat hd _ _ (out_eq' _)
+  constTerm_congr_rat hd _ _ (out_eq _)
 
 omit [WeilData E] [Fintype X] [Fintype X'] in
 /-- If `d ≤ Y'.gradeOf ⊔ 0`, agreement with `T = Y.stringMap Y'` at the entries `(b, a)` with `a`

@@ -544,7 +544,7 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
   -- Hodge–Tate: `λ_h (u^* m_α^* x) = Θ (u^* v)` with `v` of weight `h`
   obtain ⟨n, hn⟩ : ∃ n : Set.Iic (X.dimension + X.dimension), (n : ℕ) = q + h :=
     ⟨⟨q + h, add_le_add hq hh⟩, rfl⟩
-  have h_HT := exists_hasHodgeTateWeight hR hε X.dimension ε.symm ε.right_inv (h := h)
+  have h_HT := exists_hasHodgeTateWeight hR hε X.dimension (RingHom.ofClass ε.symm) ε.right_inv (h := h)
     (W := X.cover i) (x.map (freeAb.map ((algPoints E (CommRingCat.of R)).map (X.mulMap α))))
   rw [← hn] at h_HT
   obtain ⟨v, Θ, hv_weight, hΘ⟩ := h_HT
@@ -564,7 +564,7 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
       restrictScalars_comp, baseChange_comp, coe_comp, Function.comp_apply, Finsupp.coe_lsum,
       Finsupp.sum, coe_smulRight, id_coe, id_eq, smul_sum, smul_comm (ε.symm _),
       c.support.sum_comm, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-      map_sum, map_smul_of_tower, LinearMap.map_smulₛₗ, RingHom.coe_coe, map_zero, smulRight_zero,
+      map_sum, map_smul_of_tower, LinearMap.map_smulₛₗ, RingHom.coe_ofClass, map_zero, smulRight_zero,
       LinearMap.zero_apply, sum_const_zero] using
       congr(cosetSum (fun g ↦ Θ (LinearMap.baseChange _ _ $h_kill)) b.val)
 
@@ -605,7 +605,7 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
   -- Jumps. If `h` were no jump, some polynomial `c` with `c(θ) = 1` would have `c(T)` killing all
   -- vectors of weight `h`; then every `b * c(τ)` is `h`-null, against `OccursInWeight`.
   obtain ⟨h_emb, hu_mem⟩ : algebraMap E ℂ =
-      RingHom.comp ιℓ.symm (RingHom.comp ((s⁻¹ : Gp ℓ) : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
+      RingHom.comp (RingHom.ofClass ιℓ.symm) (RingHom.comp ((s⁻¹ : Gp ℓ) : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
         (place.e.comp (algebraMap E Ω))) ∧ u ∈ J := by
     simpa [apply_ite] using hu
   lift u to ℕ using hJ_nonneg u hu_mem with h

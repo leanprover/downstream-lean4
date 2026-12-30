@@ -429,7 +429,7 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
     simp only [weylRep, ← hi, GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply,
       MonoidHom.coe_mk, OneHom.coe_mk, GeneralLinearGroup.val_map_apply, coe_coe, AlgEquiv.coe_pow,
       Matrix.map_map, Matrix.smul_apply, FitsRanks.refl, schur_apply_eq_prod (Φ := InfinitePlace _),
-      RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom, MonoidHom.coe_comp,
+      RingEquiv.toRingHom_eq_ofClass, AlgEquiv.ringHomOfClass_ringEquivOfClass, MonoidHom.coe_comp,
       Function.comp_apply, MonoidHom.pi_apply, prod_smul, ← Fintype.prod_sigma', ← e.prod_comp,
       submatrix_apply, kroneckerPi_apply, A.forall_congr_left, apply_symm_apply, G]
     exact fun _ _ ↦ rfl

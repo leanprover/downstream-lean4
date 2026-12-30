@@ -304,7 +304,7 @@ lemma DescentPair.exists_invariant_pairing_eq_innerAt {E r n : Type} [Field E] [
     [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] (O : DescentPair E r n)
     (σ : ℂ ≃+* ℂ) :
     ∃ B : (stdSpace E n).forms (O.columnCount, O.detExp)
-        →ₛₗ[(↑σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (σ : ℂ →+* ℂ))]
+        →ₛₗ[(↑σ⁻¹ : ℂ →+* ℂ).comp ((starRingEnd ℂ).comp (RingHom.ofClass σ : ℂ →+* ℂ))]
         (stdSpace E n).forms (O.columnCount, O.detExp) →ₗ[ℂ] ℂ,
       (∀ φ φ' : O.FormV, φ.innerAt σ φ' = B φ.toSmoothForm φ'.toSmoothForm) ∧
       ∀ (g : Gf E n) (x y : (stdSpace E n).forms (O.columnCount, O.detExp)),

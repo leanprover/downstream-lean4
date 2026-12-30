@@ -481,7 +481,7 @@ lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : m
     have h_conj : d⁻¹ * latticeGL q l (b.out⁻¹ * b'.out) * d = g := by simp [← h_one, mul_assoc]
     rw [← conj_blockScaling_mem_localIntGL_iff q hp, h_conj]
     exact localGL_latticeGL_mem_localIntGL q l _
-  rw [← QuotientGroup.out_eq' b, ← QuotientGroup.out_eq' b', QuotientGroup.eq.2 h_coset]
+  rw [← QuotientGroup.out_eq b, ← QuotientGroup.out_eq b', QuotientGroup.eq.2 h_coset]
 
 omit [IsLevel K] in
 /-- Let `p` be a uniformizer at the split place `l`, let the level `K` be maximal at `l`, let `φ` be
@@ -843,7 +843,7 @@ private lemma exists_edgeCoordinates {P : Parameters} {p : ℕ} {D : Data P} [Fa
       originBasisChange := C.originBasisChange
       terminusBasisChange b := b.out⁻¹
       transition := m
-      mk_terminusBasisChange_inv b := by rw [inv_inv, QuotientGroup.out_eq']
+      mk_terminusBasisChange_inv b := by rw [inv_inv, QuotientGroup.out_eq]
       eq_of_origin_eq := C.eq_of_origin_eq_of_mem_parahoric hp_val hK
         D.classAut_levelX_zero_eq_bot }
   refine ⟨J, 𝓔, rfl, fun x b i j ↦ ?_⟩

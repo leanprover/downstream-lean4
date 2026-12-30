@@ -248,7 +248,7 @@ lemma exists_siegel_set :
     simp [← Matrix.mul_assoc, actsOnFrame_radicalElement, actsOnFrame_levi]
   -- With `x i + t i = -c i`, the torus part of `g` is `dyadicDiag t` up to the fixed factor
   -- `(dyadicDiag (-c))⁻¹`.
-  choose t ht using fun i : p ↦ le.dest (x_le i)
+  choose t ht using fun i : p ↦ exists_add_eq_of_le (x_le i)
   refine ⟨δ, t, _, ⟨(_, _), ⟨dyadicDiag_inv_mem t, hκ⟩, rfl⟩, ?_⟩
   simp [← inl_apply, ← ht, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def,
     -coe_units_inv]
@@ -413,7 +413,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
     simp [← (adeleMatrix _).mul_assoc, ← map_inv, adeleMatrix_ratEmbed, dyadicDiag,
       Matrix.mul_assoc, actsOnFrame_levi, actsOnFrame_radicalElement]
     simp [kAdelic, ← Matrix.mul_assoc, mul_comm, ↓ ← Matrix.map_mul]
-  choose t ht using fun (L : Lagrangian S) (j : p) ↦ le.dest (d_le L j)
+  choose t ht using fun (L : Lagrangian S) (j : p) ↦ exists_add_eq_of_le (d_le L j)
   obtain rfl : (fun L j ↦ d j + t L j : Lagrangian S → p → ℤ) = x := funext₂ ht
   let K : Set (G E s) :=
     P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω

@@ -167,7 +167,7 @@ private lemma tsum_ite_div_pow_le {Q : ℕ → Prop} [DecidablePred Q] {p o : �
   -- series with first term `a / p ^ o` and ratio `1 / 2`.
   set t : ℕ → ℝ := fun e ↦ ite (Q e) (a / (p : ℝ) ^ e) 0
   have h_support : Function.support t ⊆ Set.range (o + ·) :=
-    fun e he ↦ le.dest (by grind)
+    fun e he ↦ exists_add_eq_of_le (by grind)
   have h_bound (e : ℕ) : ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o * 2 / 2 / 2 ^ e :=
     calc ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o / (p : ℝ) ^ e := by
           unfold t

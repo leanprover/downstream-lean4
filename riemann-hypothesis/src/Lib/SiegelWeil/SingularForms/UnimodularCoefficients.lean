@@ -898,7 +898,7 @@ theorem centreCoeff_eq_zero_of_unimodular (hK : HasLevel f (stdLevel E n ⊓ sup
       (AgreesOnClosure.lineShift_mul hD ⟨rfl, hg⟩ a) hκ h_flag ha
     exact ⟨P, hP⟩
   obtain ⟨P, hP, h_least⟩ :=
-    (measure fun P : StraightPoint S A B D ↦ dualIndex S T P.γ).wf.has_min _ h_exists
+    (WellFoundedRelation.measure fun P : StraightPoint S A B D ↦ dualIndex S T P.γ).wellFounded.has_min _ h_exists
   have h_min (Q : StraightPoint S A B D) (hQ : A.shiftedMean B D T f Q.point ≠ 0) :
       dualIndex S T P.γ ≤ dualIndex S T Q.γ := not_lt.1 (h_least Q hQ)
   have h_min_symm (Q : StraightPoint S A.symm B D) (hQ : A.symm.shiftedMean B D T f Q.point ≠ 0) :

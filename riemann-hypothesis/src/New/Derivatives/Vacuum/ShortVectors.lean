@@ -185,7 +185,7 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R]
     natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
   -- The characteristic cannot divide the order of a root of unity in a domain.
   have : NeZero N := ⟨hN_ne⟩
-  have hN_cast : (N : R) ≠ 0 := hζ.neZero'.out
+  have hN_cast : (N : R) ≠ 0 := hζ.neZero.out
   have hV_dvd_M : V ∣ (M : R) :=
     ⟨q.eval ζ * ζ, mul_left_cancel₀ hN_cast
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩

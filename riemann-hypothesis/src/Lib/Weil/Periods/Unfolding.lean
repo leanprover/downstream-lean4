@@ -115,7 +115,7 @@ lemma nonnegMaps_le_comap_ratSubst (p : Y.ratBessel × V'.ratParabolic d) :
 /-- A pair `(γ, δ)` acts on the classes of rational maps by `w ↦ δ w γ⁻¹`. -/
 noncomputable instance :
     MulAction (Y.ratBessel × V'.ratParabolic d) (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) where
-  smul p := map _ _ (ratSubst p) (nonnegMaps_le_comap_ratSubst p)
+  sMul p := map _ _ (ratSubst p) (nonnegMaps_le_comap_ratSubst p)
   one_smul := by simp [forall_mk, HSMul.hSMul, ratSubst]
   mul_smul := by simp [forall_mk, HSMul.hSMul, ratSubst, Matrix.mul_assoc]
 
@@ -418,7 +418,7 @@ lemma tsum_integral_classTerm_agreeingClasses (h : G E ε') :
       Y.unfoldStep Y' α Φ W h := by
   let T : ratMatrices E ι' ι := ⟨Y.stringMap Y', _, rfl⟩
   have T_mem : ↑T ∈ Y.agreeingClasses Y' Y'.gradeOf :=
-    (agreesWithStringMap_congr_rat le_sup_left (out_eq' _)).2 fun _ _ _ _ ↦ rfl
+    (agreesWithStringMap_congr_rat le_sup_left (out_eq _)).2 fun _ _ _ _ ↦ rfl
   have T_fixed (γ : Y.ratBessel) :
       (γ, (1 : V'.ratParabolic Y'.gradeOf)) •
         (T : ratMatrices E ι' ι ⧸ Y.nonnegMaps Y'.gradeOf) = T :=
@@ -604,7 +604,7 @@ private lemma integral_tsum_ratBessel_quot {F y : G E ε' → ℂ} (hF_cont : Co
   -- The term of a coset may be read at any representative, so `V'.Γ` permutes the terms.
   have k_eq (δ : V'.Γ) (h : G E ε') : k δ h = F ((δ : G E ε')⁻¹ * h) * y h := by
     have h_mem : (δ : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ).out⁻¹ * δ ∈
-        Y'.ratBessel.subgroupOf V'.Γ := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
+        Y'.ratBessel.subgroupOf V'.Γ := QuotientGroup.eq.1 (QuotientGroup.out_eq _)
     simpa [k, mul_assoc] using congrArg (· * y h) (hF_rat _ h_mem ((δ : G E ε')⁻¹ * h))
   have k_smul (δ : V'.Γ) (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) (h : G E ε') :
       k (δ • q) (δ * h) = k q h := by
