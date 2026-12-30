@@ -283,8 +283,9 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `f`. Pass `(signal := signal)` to guard both callbacks with
   `AbortSignal.unlessAborted` before entering Lean; when aborted or once the
   runtime is disposed, neither callback runs and the returned promise fulfills
-  with `undefined`. `DomM.domCallback` and `DomM.domAction` build raw native
-  callbacks.
+  with `undefined`. To [handle exceptions from either callback](REACT.md#cancellation),
+  pass the returned promise and the same signal to `DomM.onRejected`.
+  `DomM.domCallback` and `DomM.domAction` build raw native callbacks.
 - **Parsing & URLs:** `DOMParser.create` + `parseFromString source mime`
   (both `Js.String`, e.g. `text/html` or `application/xml`) returns a native
   `Document`. `URL.createAbsolute url` and `URL.create relative base` construct

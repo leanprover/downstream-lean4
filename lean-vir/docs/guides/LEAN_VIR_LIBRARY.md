@@ -183,8 +183,11 @@ Host imports are synchronous; native Promises cross unawaited as `Js.Promise α`
   `Js.erase promise` from `then` and narrow the result with `Js.cast?` when the type is
   unclear. To do so in `catch`, first widen its promise with
   `promise.then fun value => return Js.erase value`.
+- For a cancellable task, use [`Browser.DomM.onSettled` and
+  `Browser.DomM.onRejected`](REACT.md#cancellation) with the same signal. The
+  latter guards recovery on a `Js.Promise Js.Undefined` before entering Lean.
 - For callbacks that are already native functions, `thenValue`, `thenPromise`,
-  `thenVoid`, `catchValue`, `catchPromise`, `thenValueWithRejection`, and
+  `thenVoid`, `catchValue`, `catchPromise`, `catchVoid`, `thenValueWithRejection`, and
   `thenVoidWithRejection` attach exact `Js.Function1` values. Fulfillment views are static contracts (VIR does
   not compute `Awaited` or validate settled payloads). For delayed handlers in
   browser/React apps, guard unary void callbacks (`Js.Function1 α Unit`) with

@@ -87,8 +87,12 @@ declarations while keeping their generic results:
 | `catchValue` | `Promise<A>.catch<A>` with recovery returning `A` (`A \| A` is `A`) |
 | `thenVoid`, `thenVoidWithRejection` | handlers returning `undefined`, represented by `Unit` |
 
+`Js.Promise.catchVoid` specializes `catchValue` to a `Promise Undefined`
+and a native callback returning `Unit`. A successful value passes through,
+so a void recovery cannot be used on a promise of a different type.
+
 `Js.Promise.then` and `Js.Promise.catch` are written in Lean on top of
-`thenValue` and `catchValue`. `Js.Promise.CallbackResult` computes what the
+these operations. `Js.Promise.CallbackResult` computes what the
 callback's result resolves to: nested promises are followed, also inside
 `Js.Nullable` and `Js.UndefinedOr`, and `Unit` becomes `Js.Undefined`. A type
 variable or a base view such as `Js.ObjectRef` stands for itself, as in

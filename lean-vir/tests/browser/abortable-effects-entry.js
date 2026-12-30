@@ -149,9 +149,9 @@ async function leanProfile(wasm, pkg, terminal) {
         };
       },
     });
-    const then = bindings["js.promise.thenVoidWithRejection"];
-    bindings["js.promise.thenVoidWithRejection"] = (...args) => {
-      terminalPromise = then(...args);
+    const recover = bindings["js.promise.catchValue"];
+    bindings["js.promise.catchValue"] = (...args) => {
+      terminalPromise = recover(...args);
       return terminalPromise;
     };
     const unlessAborted = bindings["browser.abortSignal.unlessAborted"];
@@ -267,7 +267,7 @@ async function leanProfile(wasm, pkg, terminal) {
     if (terminal === "fatal" || terminal === "sharedFatal") {
       // Queue guarded reactions before the trap. The signal is still active
       // when they run because failure cleanup is also a microtask.
-      const [success, , failure] = guards.filter(record => record.signal === activeSignal);
+      const [success, failure] = guards.filter(record => record.signal === activeSignal);
       const composed = AbortSignal.any([activeSignal, new AbortController().signal]);
       const onSuccess = guard(composed, success.callback);
       const onFailure = guard(composed, failure.callback);

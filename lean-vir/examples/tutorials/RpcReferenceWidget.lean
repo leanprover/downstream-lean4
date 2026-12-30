@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 import InfoviewRequest
+meta import InfoviewRequest
 public import Vir.Infoview
 public import Vir.React
 public import Vir.ProofWidgets.Jsx
@@ -101,14 +102,12 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
     Js.Function.callVoid responseSetter (React.SetStateAction.ofValue (← LeanRef.toJSL next))
     pure next
   Hooks.useEffect (deps := ← deps#[key]) fun signal => do
-    let isCurrent : RuntimeM Bool := do
-      return !(← Browser.DomM.toRuntime (AbortSignal.aborted signal))
     let options ← Infoview.ClientRequestOptions.empty
     Infoview.ClientRequestOptions.setAbortSignal options signal
     -- Compare immutable identities rather than reading a mutable signal in
     -- an updater. React can eagerly evaluate or replay a queued update.
-    let publish (change : ResponseState → ResponseState) : RuntimeM Unit := do
-      unless ← isCurrent do return
+    let publish (change : ResponseState → ResponseState) : DomM Unit := do
+      if ← signal.aborted then return
       let update ← Js.Function.ofLean fun previous => do
         let value : ResponseState ← LeanRef.fromJSL previous
         unless ← Js.strictEqual value.key key do return previous
@@ -116,7 +115,7 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
       Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater update)
     let pending ← request input.session (← js#"RpcBrowserServer.create")
       input.query options
-    let onReply (reply : Js Reply) : RuntimeM Unit := do
+    let onReply (reply : Js Reply) : DomM Unit := do
       -- Validation can call foreign code and reenter React. Recheck afterwards.
       let _ ← message reply
       publish fun _ => { key, reply := some reply, status := "ready" }

@@ -8,6 +8,7 @@ module
 
 public import Vir.Infoview
 public import VirNativeInfoview.GoalPanel
+meta import VirNativeInfoview.GoalPanel
 
 public section
 

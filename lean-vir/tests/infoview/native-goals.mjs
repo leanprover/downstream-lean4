@@ -203,9 +203,13 @@ try {
     await hoverCdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
     await hoverCdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
   };
-  await moveTo((await snapshot()).prefixRect);
-  await wait(550);
-  const beforePin = await snapshot();
+  // Measure refetches only after the initial hover RPC and portal commit.
+  const hoverParent = async () => {
+    const before = await snapshot();
+    await moveTo(before.prefixRect);
+    return waitForReply(performance.now(), before.requests + 1);
+  };
+  const beforePin = await hoverParent();
   await clickRect(beforePin.prefixRect);
   await move(4, 4);
   await wait(400);
@@ -230,9 +234,7 @@ try {
   assert.equal(pinned.requests, beforePin.requests, "collapse and expand do not refetch type information");
   await clickRect(pinned.pinRect);
   assert.equal((await snapshot()).popup, false, "pin control unpins and closes");
-  await moveTo((await snapshot()).prefixRect);
-  await wait(550);
-  await clickRect((await snapshot()).pinRect);
+  await clickRect((await hoverParent()).pinRect);
   await move(4, 4);
   await wait(400);
   assert.equal((await snapshot()).pinned, "true", "popup pin control also pins the hover");

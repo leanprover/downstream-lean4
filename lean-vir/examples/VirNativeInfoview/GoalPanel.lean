@@ -178,10 +178,9 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
       Js.Function.callVoid setter (SetStateAction.ofUpdater update)
     let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
       (← JsValue.ofString (← goalsToString goals))
-    let copied ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => do publish (← js#"Copied")
-    let failed ← Js.Function.ofLeanVoid fun (_ : Js.Any) => do publish (← js#"Copy failed")
-    let _ ← Js.Promise.thenVoidWithRejection pending
-      (← Js.Function.unlessAborted signal copied) (← Js.Function.unlessAborted signal failed)
+    let _ ← Browser.DomM.onSettled pending
+      (fun _ => do publish (← js#"Copied"))
+      (fun _ => do publish (← js#"Copy failed")) (signal := signal)
     pure ()
   return (copy, label)
 

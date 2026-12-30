@@ -94,7 +94,7 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
   };
   // Check the intermediate popup chain too. A guarded rejection handler
   // could otherwise hide an attempted entry by an unguarded success callback.
-  for (const name of ["js.promise.thenVoid", "js.promise.thenVoidWithRejection"]) {
+  for (const name of ["js.promise.thenVoid", "js.promise.catchValue", "js.promise.thenVoidWithRejection"]) {
     const then = hostBindings[name];
     hostBindings[name] = (...args) => {
       const chain = then(...args);

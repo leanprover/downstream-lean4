@@ -82,6 +82,12 @@ example (p : Js.Promise Js.String) (typedError : Js.Function1 Js.String Js.Strin
     have bad : RuntimeM (Js.Promise (Js Float)) := Js.Promise.thenValue p typedError
   trivial
 
+-- Skipping a cancelled callback produces undefined, never a replacement string.
+example (p : Js.Promise Js.String) (handler : Js.Function1 Js.Any Unit) : True := by
+  fail_if_success
+    have bad := Js.Promise.catchVoid p handler
+  trivial
+
 example (p : Js.Promise Js.String) (wrongInput : Js.Function1 (Js Float) Js.String)
     (wrongPromiseInput : Js.Function1 (Js Float) (Js.Promise Js.String)) : True := by
   fail_if_success
