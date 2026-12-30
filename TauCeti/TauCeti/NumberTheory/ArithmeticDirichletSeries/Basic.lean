@@ -347,8 +347,9 @@ pullback of the zero extension of `f`, at the zero ideal too. -/
 private theorem zeroExtend_comap (e : K ≃+* L) (f : IdealArithmeticFunction K)
     (I : Ideal (𝓞 L)) :
     zeroExtend (fun J : (Ideal (𝓞 L))⁰ ↦
-        f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)))) I =
-      f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) := by
+        f.zeroExtend
+          (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) (J : Ideal (𝓞 L)))) I =
+      f.zeroExtend (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) I) := by
   rcases eq_or_ne I ⊥ with rfl | hI
   · rw [zeroExtend_bot, Ideal.comap_bot_of_injective
       (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L) (RingOfIntegers.mapRingEquiv e).injective,
@@ -362,8 +363,11 @@ isomorphism of the pointwise `ℂ`-algebras, with inverse the transport along `e
 `map_zero`, `map_one`, `map_add`, `map_mul`, `map_sub`, `map_neg` and `map_smul` apply. -/
 noncomputable def map (e : K ≃+* L) :
     IdealArithmeticFunction K ≃ₐ[ℂ] IdealArithmeticFunction L where
-  toFun f J := f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)))
-  invFun g I := g.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e.symm) (I : Ideal (𝓞 K)))
+  toFun f J :=
+    f.zeroExtend (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) (J : Ideal (𝓞 L)))
+  invFun g I :=
+    g.zeroExtend
+      (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e.symm)) (I : Ideal (𝓞 K)))
   left_inv f := zeroExtend_injective <| funext fun I ↦ by
     rw [zeroExtend_comap, zeroExtend_comap, Ideal.comap_mapRingEquiv_trans,
       e.self_trans_symm, Ideal.comap_mapRingEquiv_refl]
@@ -384,7 +388,9 @@ noncomputable def map (e : K ≃+* L) :
 of `𝓞 L` is the zero extension of `f` at its preimage in `𝓞 K`. -/
 @[simp]
 theorem map_apply (e : K ≃+* L) (f : IdealArithmeticFunction K) (J : (Ideal (𝓞 L))⁰) :
-    map e f J = f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L))) :=
+    map e f J =
+      f.zeroExtend
+        (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) (J : Ideal (𝓞 L))) :=
   (rfl)
 
 /-- The inverse of transport along `e` is transport along `e.symm`. -/
@@ -397,7 +403,7 @@ to the value of `f` at its preimage in `𝓞 K`, the zero ideal included. -/
 @[simp]
 theorem zeroExtend_map (e : K ≃+* L) (f : IdealArithmeticFunction K) (I : Ideal (𝓞 L)) :
     (map e f).zeroExtend I =
-      f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) :=
+      f.zeroExtend (Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) I) :=
   zeroExtend_comap e f I
 
 /-- Transporting along the identity field isomorphism is the identity. -/

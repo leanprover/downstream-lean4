@@ -141,7 +141,7 @@ private lemma exists_eq_mul_diagonal_mul_of_pivot_dvd {M : Matrix n n A} {p : n}
       Function.comp_assoc]
   rw [← fromBlocks_diagonal, fromBlocks_multiply, fromBlocks_multiply]
   ext (i | i) (j | j)
-  · simp [e, Unique.eq_default, default_val]
+  · simp [e, Unique.eq_default i, Unique.eq_default j, default_val]
   · simp [e, mul_comm (M p p), Unique.eq_default i, default_val, hw]
   · simp [e, Unique.eq_default j, default_val, hw]
   · suffices M i j = w i p * M p p * w p j +

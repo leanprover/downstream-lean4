@@ -435,6 +435,7 @@ def quotientRingAut : H →* RingAut (A ⧸ I) where
     ext x
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
     simp [RingAut.mul_apply]
+    rfl
 
 /-- The descended action sends a residue class to the class of its image under `a h`. -/
 @[simp]

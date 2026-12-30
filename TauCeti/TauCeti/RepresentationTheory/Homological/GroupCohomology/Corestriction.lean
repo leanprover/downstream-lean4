@@ -612,7 +612,7 @@ have order divisible by the `p`-part of `#G`, and let `S` be a `p`-subgroup of `
 `#Hⁿ(S, A) = #S`. Then the restriction of `u` generates `Hⁿ(S, A)`: corestriction carries it to
 `[G : S] • u`, whose order is divisible by `#S`. -/
 theorem zmultiples_map_subtype_eq_top [Finite G] {p : ℕ} [Fact p.Prime] {A : Rep k G} {n : ℕ}
-    {u : groupCohomology A n} (hu : p ^ padicValNat p (Nat.card G) ∣ addOrderOf u)
+    {u : groupCohomology A n} (hu : p ^ multiplicity p (Nat.card G) ∣ addOrderOf u)
     {S : Subgroup G} (hS : IsPGroup p S)
     (hcard : Nat.card (groupCohomology (res S.subtype A) n) = Nat.card S) :
     AddSubgroup.zmultiples (map S.subtype (𝟙 (res S.subtype A)) n u) = ⊤ := by
@@ -626,14 +626,12 @@ theorem zmultiples_map_subtype_eq_top [Finite G] {p : ℕ} [Fact p.Prime] {A : R
     rw [mul_comm, mul_nsmul, ← hcor, ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero]
   have hm0 : addOrderOf v ≠ 0 := (addOrderOf_pos v).ne'
   have hi0 : S.index ≠ 0 := Subgroup.index_ne_zero_of_finite
-  have hval : padicValNat p S.index + b ≤ padicValNat p (addOrderOf v * S.index) := by
-    simp only [Nat.padicValNat_def] at hu ⊢
+  have hval : multiplicity p S.index + b ≤ multiplicity p (addOrderOf v * S.index) := by
     rw [← _root_.multiplicity_dvd_iff_le (mul_ne_zero hm0 hi0)]
     refine dvd_trans ?_ ((hu.trans (addOrderOf_dvd_of_nsmul_eq_zero hm)))
     rw [← S.index_mul_card, hb,
       Nat.multiplicity_mul hi0 (pow_ne_zero _ (Fact.out : p.Prime).ne_zero),
       Nat.multiplicity_prime_pow]
-  simp only [Nat.padicValNat_def] at hval
   rw [Nat.multiplicity_mul hm0 hi0] at hval
   have hpb : p ^ b ∣ addOrderOf v := (_root_.multiplicity_dvd_iff_le hm0).2 (by omega)
   have hord : addOrderOf v = Nat.card (groupCohomology (res S.subtype A) n) := by

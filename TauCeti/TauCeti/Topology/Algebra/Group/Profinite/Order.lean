@@ -60,14 +60,14 @@ valuations of the `Nat.card` of all quotients by open normal subgroups.  For a p
 this is its order. -/
 noncomputable def profiniteOrder (G : Type u) [Group G] [TopologicalSpace G] : Supernatural :=
   Supernatural.ofFun fun p ↦
-    ⨆ U : OpenNormalSubgroup G, (padicValNat p (Nat.card (G ⧸ U.toSubgroup)) : ℕ∞)
+    ⨆ U : OpenNormalSubgroup G, (multiplicity (p : ℕ) (Nat.card (G ⧸ U.toSubgroup)) : ℕ∞)
 
 /-- The exponent of a prime in `profiniteOrder` is the supremum of the valuations of the
 `Nat.card` of the quotients by open normal subgroups. -/
 @[simp]
 theorem profiniteOrder_apply (G : Type u) [Group G] [TopologicalSpace G] (p : Nat.Primes) :
     profiniteOrder G p =
-      ⨆ U : OpenNormalSubgroup G, (padicValNat p (Nat.card (G ⧸ U.toSubgroup)) : ℕ∞) :=
+      ⨆ U : OpenNormalSubgroup G, (multiplicity (p : ℕ) (Nat.card (G ⧸ U.toSubgroup)) : ℕ∞) :=
   Supernatural.ofFun_apply _ _
 
 section Functoriality
@@ -96,7 +96,7 @@ theorem profiniteOrder_le_of_surjective (f : G →* H) (hf : Continuous f)
   rw [profiniteOrder_apply]
   exact le_iSup
     (fun W : OpenNormalSubgroup G ↦
-      (padicValNat p (Nat.card (G ⧸ W.toSubgroup)) : ℕ∞)) V
+      (multiplicity (p : ℕ) (Nat.card (G ⧸ W.toSubgroup)) : ℕ∞)) V
 
 /-- Topologically isomorphic groups have the same supernatural order. -/
 theorem profiniteOrder_congr (e : G ≃ₜ* H) : profiniteOrder G = profiniteOrder H := by
@@ -165,7 +165,7 @@ theorem profiniteOrder_eq_bot_iff [IsTopologicalGroup G] [TotallyDisconnectedSpa
       have hdvd := Supernatural.ofNat_le_ofNat_iff.mp
         ((ofNat_card_quotient_le_profiniteOrder G U).trans_eq (h.trans Supernatural.ofNat_one.symm))
       have hcard : Nat.card (G ⧸ U.toSubgroup) = 1 :=
-        congrArg PNat.val ((PNat.dvd_one_iff _).mp hdvd)
+        congrArg Pos.val ((PNat.dvd_one_iff _).mp hdvd)
       rw [Subgroup.index_eq_one.mp ((Subgroup.index_eq_card _).trans hcard)]
       exact Subgroup.mem_top z
     rw [Subgroup.eq_one_of_mem_iInf_openNormalSubgroup (hmem x),
@@ -174,7 +174,7 @@ theorem profiniteOrder_eq_bot_iff [IsTopologicalGroup G] [TotallyDisconnectedSpa
     rw [profiniteOrder_apply, TauCeti.Supernatural.one_apply]
     refine le_antisymm (iSup_le fun U ↦ ?_) bot_le
     rw [Nat.card_eq_one_iff_unique.mpr ⟨QuotientGroup.mk_surjective.subsingleton, inferInstance⟩,
-      Nat.padicValNat_def, multiplicity_one_right, Nat.cast_zero]
+      multiplicity_one_right, Nat.cast_zero]
 
 /-- The exponent of a prime `p` in `profiniteOrder G` is infinite exactly when every power of `p`
 divides the order of some finite continuous quotient. -/
@@ -184,8 +184,8 @@ theorem profiniteOrder_apply_eq_top_iff (p : Nat.Primes) :
   have : Fact (p : ℕ).Prime := ⟨p.prop⟩
   have hdvd (n : ℕ) (U : OpenNormalSubgroup G) :
       (p : ℕ) ^ n ∣ Nat.card (G ⧸ U.toSubgroup) ↔
-        n ≤ padicValNat p (Nat.card (G ⧸ U.toSubgroup)) :=
-    by simpa only [Nat.padicValNat_def] using multiplicity_dvd_iff_le Nat.card_pos.ne'
+        n ≤ multiplicity (p : ℕ) (Nat.card (G ⧸ U.toSubgroup)) :=
+    multiplicity_dvd_iff_le Nat.card_pos.ne'
   simp only [hdvd, profiniteOrder_apply, ENat.iSup_natCast_eq_top, not_bddAbove_iff,
     Set.mem_range, exists_exists_eq_and]
   exact ⟨fun h n ↦ (h n).imp fun _ ↦ le_of_lt, fun h n ↦ (h (n + 1)).imp fun _ ↦ id⟩
@@ -198,7 +198,7 @@ theorem profiniteOrder_apply_eq_zero_iff (p : Nat.Primes) :
   have : Fact (p : ℕ).Prime := ⟨p.prop⟩
   simp only [profiniteOrder_apply, ENat.iSup_eq_zero, Nat.cast_eq_zero]
   refine forall_congr' fun U ↦ ?_
-  rw [Nat.padicValNat_def, dvd_iff_multiplicity_ne_zero Nat.card_pos.ne', not_not]
+  rw [dvd_iff_multiplicity_ne_zero Nat.card_pos.ne', not_not]
 
 end Profinite
 
@@ -211,19 +211,18 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 images in the ambient finite continuous quotients. It holds for every subgroup, closed or not. -/
 theorem _root_.Subgroup.profiniteOrder_apply_eq_iSup_image (H : Subgroup G) (ℓ : Nat.Primes) :
     profiniteOrder H ℓ = ⨆ N : OpenNormalSubgroup G,
-      (padicValNat ℓ (Nat.card (H.map (QuotientGroup.mk' N.toSubgroup))) : ℕ∞) := by
+      (multiplicity (ℓ : ℕ) (Nat.card (H.map (QuotientGroup.mk' N.toSubgroup))) : ℕ∞) := by
   rw [profiniteOrder_apply]
   apply le_antisymm
   · refine iSup_le fun V ↦ ?_
     obtain ⟨N, hNV⟩ := H.exists_openNormalSubgroup_comap_le V
     refine le_trans ?_ (le_iSup (fun N : OpenNormalSubgroup G ↦
-      (padicValNat ℓ (Nat.card (H.map (QuotientGroup.mk' N.toSubgroup))) : ℕ∞)) N)
+      (multiplicity (ℓ : ℕ) (Nat.card (H.map (QuotientGroup.mk' N.toSubgroup))) : ℕ∞)) N)
     have hdvd : Nat.card (H ⧸ V.toSubgroup) ∣
         Nat.card (H.map (QuotientGroup.mk' N.toSubgroup)) := by
       rw [← V.toSubgroup.index_eq_card, ← Subgroup.index_comap_subtype_eq_card_map]
       exact Subgroup.index_dvd_of_le hNV
     have : Fact (ℓ : ℕ).Prime := ⟨ℓ.prop⟩
-    simp only [Nat.padicValNat_def]
     exact_mod_cast (multiplicity_dvd_iff_le (p := (ℓ : ℕ)) Nat.card_pos.ne').mp
       ((pow_multiplicity_dvd _ _).trans hdvd)
   · refine iSup_le fun N ↦ ?_
@@ -267,14 +266,14 @@ theorem profiniteOrder_eq_of_finite :
     refine le_iSup_of_le U ?_
     have hcard : Nat.card (G ⧸ U.toSubgroup) = Nat.card G := by
       simpa [U] using Nat.card_congr QuotientGroup.quotientBot.toEquiv
-    exact le_of_eq <| congrArg Supernatural.ofNat <| Subtype.ext hcard.symm
+    exact le_of_eq <| congrArg Supernatural.ofNat <| Pos.ext hcard.symm
 
 /-- Pointwise form of `profiniteOrder_eq_of_finite`.  Its `simp` priority is above that of
 `profiniteOrder_apply`, so that a finite discrete group simplifies to the valuation of its
 order rather than to the defining supremum. -/
 @[simp high]
 theorem profiniteOrder_apply_of_finite (p : Nat.Primes) :
-    profiniteOrder G p = (padicValNat p (Nat.card G) : ℕ∞) := by
+    profiniteOrder G p = (multiplicity (p : ℕ) (Nat.card G) : ℕ∞) := by
   rw [profiniteOrder_eq_of_finite]
   exact Supernatural.ofNat_apply _ _
 

@@ -619,7 +619,7 @@ variable {A : Type*} [Semiring A] {s : Set A}
 theorem isTwoSided_span_of_subset_center (hs : s ⊆ Set.center A) :
     (span s).IsTwoSided where
   mul_mem_of_left b hz := by
-    refine Submodule.span_induction (p := fun z _ ↦ z * b ∈ span s)
+    refine Submodule.span_induction (motive := fun z _ ↦ z * b ∈ span s)
       (fun z hz ↦ ?_) (by simp) (fun x y _ _ hx hy ↦ ?_)
       (fun c x _ hx ↦ ?_) hz
     · rw [← (Semigroup.mem_center_iff.mp (hs hz) b)]

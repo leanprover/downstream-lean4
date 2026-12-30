@@ -29,16 +29,13 @@ product in elementary symmetric polynomials.
 
 ## Main results
 
-* `Multiset.esymm_cons`: adjoining an element `a` to a multiset gives
-  `e_{n+1}(a, s) = e_{n+1}(s) + a eₙ(s)`.
 * `Multiset.esymm_cons_zero`: adjoining a zero gives `e_{n+1}(0, s) = e_{n+1}(s)`, and
   `Multiset.esymm_cons_zero_eq_snoc` lists `e₁, …, e_{n+1}` of `0 ::ₘ s` for `card s ≤ n`.
 * `Multiset.esymm_replicate_zero`: the positive-degree elementary symmetric functions of a
   multiset of zeros vanish, and `Multiset.esymm_replicate_one`: those of `n` ones are the
   binomial coefficients `(n choose j)`. More generally, `Multiset.esymm_eq_choose_count_one`:
   those of a multiset of zeros and ones are `(c choose j)`, with `c` the number of ones.
-* `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
-  `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
+* `Multiset.esymm_one_map_mul_product`: `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_eq_sum_strictMono`: over a linearly ordered alphabet, `e_n` is the sum of
   the monomials of the strictly increasing words of length `n`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, which is
@@ -109,11 +106,6 @@ public section
 
 open Finset
 
-/-- Adjoining an element `a` to a multiset `s`: `e_{n+1}(a, s) = e_{n+1}(s) + a eₙ(s)`. -/
-theorem Multiset.esymm_cons {R : Type*} [CommSemiring R] (a : R) (s : Multiset R) (n : ℕ) :
-    (a ::ₘ s).esymm (n + 1) = s.esymm (n + 1) + a * s.esymm n := by
-  simp [Multiset.esymm, Multiset.powersetCard_cons, Multiset.sum_map_mul_left]
-
 /-- Adjoining a zero to a multiset `s` does not change its positive-degree elementary symmetric
 values: `e_{n+1}(0, s) = e_{n+1}(s)`. -/
 @[simp]
@@ -171,11 +163,6 @@ theorem Multiset.esymm_cons_zero_eq_snoc {R : Type*} [CommSemiring R] {n : ℕ} 
   · rw [Fin.snoc_last, Fin.val_last, Multiset.esymm_cons_zero,
       Multiset.esymm_of_card_lt (by omega)]
   · rw [Fin.snoc_castSucc, Fin.val_castSucc, Multiset.esymm_cons_zero]
-
-/-- The first elementary symmetric function of a multiset is its sum: `e₁(s) = ∑_{x ∈ s} x`. This
-is the multiset counterpart of `MvPolynomial.esymm_one`. -/
-theorem Multiset.esymm_one {R : Type*} [CommSemiring R] (s : Multiset R) : s.esymm 1 = s.sum := by
-  simp [Multiset.esymm, Multiset.powersetCard_one]
 
 /-- The first elementary symmetric function is multiplicative on product alphabets:
 `e₁(s t) = e₁(s) e₁(t)`, where `s t` is the multiset of products `x y` with `x ∈ s` and `y ∈ t`. -/

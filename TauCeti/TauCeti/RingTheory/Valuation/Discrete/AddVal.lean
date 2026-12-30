@@ -41,7 +41,7 @@ normalized by giving uniformizers the value `1`.
   powers and uniformizers.
 * `Valuation.discreteNormalization_surjective` and `Valuation.intAddVal_surjective`: surjectivity on
   division rings.
-* `Valuation.Integers.intAddVal_algebraMap_eq_map_addVal` and
+* `Valuation.IsIntegers.intAddVal_algebraMap_eq_map_addVal` and
   `Valuation.intAddVal_coe_valuationSubring`: compatibility with `IsDiscreteValuationRing.addVal`.
 * `AddValuation.exists_int_of_algebraMap_eq_map_addVal`: a real additive valuation on the fraction
   field of a discrete valuation ring `R` that restricts to `IsDiscreteValuationRing.addVal R` takes
@@ -433,7 +433,7 @@ theorem valuationSubring_discreteNormalization :
 
 /-- If `R` is a discrete valuation ring of integers for `v`, every irreducible element of `R` maps
 to a uniformizer of `v` in `K`. -/
-theorem Integers.isUniformizer_algebraMap_of_irreducible [CommRing R] [IsDomain R]
+theorem IsIntegers.isUniformizer_algebraMap_of_irreducible [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
     (hvR : v.IsIntegers R) {ϖ : R} (hϖ : Irreducible ϖ) :
     v.IsUniformizer (algebraMap R K ϖ) := by
@@ -451,7 +451,7 @@ theorem Integers.isUniformizer_algebraMap_of_irreducible [CommRing R] [IsDomain 
 /-- **Compatibility with `IsDiscreteValuationRing.addVal`.** For any discrete valuation ring `R` of
 integers for `v` on `K`, `v.intAddVal` on `algebraMap R K r` agrees with
 `IsDiscreteValuationRing.addVal R r` cast from `ℕ` to `ℤ`. -/
-theorem Integers.intAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
+theorem IsIntegers.intAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
     (hvR : v.IsIntegers R) (r : R) :
     v.intAddVal (algebraMap R K r) = (IsDiscreteValuationRing.addVal R r).map ((↑) : ℕ → ℤ) := by
@@ -465,7 +465,7 @@ theorem Integers.intAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
 /-- **Compatibility with `IsDiscreteValuationRing.addVal`.** For any discrete valuation ring `R` of
 integers for `v` on `K`, `v.normalizedRealAddVal` on `algebraMap R K r` agrees with
 `IsDiscreteValuationRing.addVal R r` cast from `ℕ` to `ℝ`. -/
-theorem Integers.normalizedRealAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
+theorem IsIntegers.normalizedRealAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
     (hvR : v.IsIntegers R) (r : R) :
     v.normalizedRealAddVal (algebraMap R K r) =

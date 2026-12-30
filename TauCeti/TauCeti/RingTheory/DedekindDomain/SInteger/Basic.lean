@@ -66,17 +66,6 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Al
 `Set.integer S K` is a subalgebra of `K` over `R`. -/
 example : IsFractionRing (S.integer K) K := inferInstance
 
-/-- Membership in the `S`-integers is the valuation condition defining it. Mathlib states
-`Set.integer` through `Subalgebra.copy`, but provides no membership lemma; this is it. -/
-@[simp] lemma _root_.Set.mem_integer_iff {x : K} :
-    x ∈ S.integer K ↔ ∀ v ∉ S, v.valuation K x ≤ 1 := Iff.rfl
-
-/-- The `S`-integers grow with `S`: enlarging the set of allowed primes only weakens the
-condition `v x ≤ 1` for `v ∉ S`. -/
-lemma _root_.Set.integer_mono {S S' : Set (HeightOneSpectrum R)} (h : S ⊆ S') :
-    S.integer K ≤ S'.integer K :=
-  fun _ hx ↦ (Set.mem_integer_iff ..).2 fun v hv ↦ (Set.mem_integer_iff ..).1 hx v (hv <| h ·)
-
 /-- The `T`-integers as a subalgebra of `K` over the `S`-integers for `S ⊆ T`. -/
 noncomputable def _root_.Set.integerSubalgebra {S T : Set (HeightOneSpectrum R)}
     (h : S ⊆ T) : Subalgebra (S.integer K) K where
@@ -187,7 +176,7 @@ lemma HeightOneSpectrum.valuation_le_one_of_mem_inv_coeIdeal {v w : HeightOneSpe
   refine Submodule.mul_induction_on hx (fun a ha y hy ↦ ?_) (fun x y hx hy ↦ ?_)
   · obtain ⟨a, ha', rfl⟩ := (FractionalIdeal.mem_coeIdeal R⁰).mp
       ((FractionalIdeal.mem_coeToSubmodule (I := (v.asIdeal : FractionalIdeal R⁰ K))).mpr ha)
-    have hyA : y ∈ A := (Set.mem_integer_iff K S).mpr fun w hw ↦
+    have hyA : y ∈ A := (Set.mem_integer_iff S K _).mpr fun w hw ↦
       have hwv : w ≠ v := by rintro rfl; exact hw hv
       HeightOneSpectrum.valuation_le_one_of_mem_inv_coeIdeal K hwv
         ((FractionalIdeal.mem_coeToSubmodule (I := (v.asIdeal : FractionalIdeal R⁰ K)⁻¹)).mpr hy)

@@ -814,8 +814,8 @@ theorem finrank_invariants_tprod_of_comp {f : G →* H} (hf : Function.Surjectiv
     {X : Representation k H V} {Y : Representation k H W} {X' : Representation k G V'}
     {Y' : Representation k G W'} (e₁ : Equiv (X.comp f) X') (e₂ : Equiv (Y.comp f) Y') :
     Module.finrank k (X.tprod Y).invariants = Module.finrank k (X'.tprod Y').invariants := by
-  rw [← invariants_comp_of_surjective (X.tprod Y) f hf]
-  exact (e₁.tprod e₂).invariantsLinearEquiv.finrank_eq
+  exact (LinearEquiv.ofEq _ _ (invariants_comp_of_surjective (X.tprod Y) f hf).symm).finrank_eq.trans
+    (e₁.tprod e₂).invariantsLinearEquiv.finrank_eq
 
 end Representation
 

@@ -92,7 +92,8 @@ theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
     rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_ofClass, RingHom.coe_ofClass, symm_apply_eq, h]
   -- Contract along the square, then turn `comap` along the inverse into `map`.
   simp only [Ideal.under, Ideal.comap_comap, hcomp]
-  rw [← Ideal.comap_comap, Ideal.comap_symm]
+  rw [← Ideal.comap_comap]
+  exact Ideal.comap_symm _
 
 end RingEquiv
 
@@ -117,6 +118,6 @@ theorem exists_inertiaDeg_eq_congr (e : L ≃ₐ[K] L') (v : HeightOneSpectrum (
   refine and_congr_left fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact Ideal.LiesOver.of_eq_comap v.asIdeal (f : 𝓞 L →ₐ[𝓞 K] 𝓞 L')
       (Ideal.comap_map_of_bijective (f : 𝓞 L →+* 𝓞 L') f.bijective).symm
-  · infer_instance
+  · exact Ideal.map_equiv_liesOver (p := v.asIdeal) (P := w.asIdeal) f
 
 end AlgEquiv

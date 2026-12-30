@@ -24,7 +24,7 @@ import TauCeti.RingTheory.Valuation.Integers
 # Adic completeness of the ring of integers of a complete nonarchimedean field
 
 Let `K` be a complete nonarchimedean normed field and let `O` be its ring of integers, in the
-sense that `O` is a ring of integers (`Valuation.Integers`) for the valuation
+sense that `O` is a ring of integers (`Valuation.IsIntegers`) for the valuation
 `NormedField.valuation` given by the norm. Divisibility in `O` is governed by the norm: `ϖ ^ n`
 divides `x` exactly when `‖x‖ ≤ ‖ϖ‖ ^ n`. Consequently, if `0 < ‖ϖ‖ < 1`, the `ϖ`-adic
 filtration of `O` is cofinal with the balls about zero; and whenever `‖ϖ‖ < 1` (including
@@ -46,22 +46,22 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
 
 * `TauCeti.NormedField.v_eq_valuation`: `Valued.v x = NormedField.valuation x` for any ultrametric
   normed field `K`, without requiring the norm to be nontrivial.
-* `Valuation.Integers.norm_algebraMap_le_one` and `Valuation.Integers.norm_algebraMap_lt_one_iff`:
+* `Valuation.IsIntegers.norm_algebraMap_le_one` and `Valuation.IsIntegers.norm_algebraMap_lt_one_iff`:
   `O` maps into the closed unit ball, and its nonunits are exactly the elements of norm less than
   one.
-* `Valuation.Integers.mem_span_singleton_pow_iff_norm_le`: `x ∈ (ϖ) ^ n` exactly when
+* `Valuation.IsIntegers.mem_span_singleton_pow_iff_norm_le`: `x ∈ (ϖ) ^ n` exactly when
   `‖x‖ ≤ ‖ϖ‖ ^ n`.
-* `Valuation.Integers.exists_algebraMap_eq_of_norm_le_one` and
-  `Valuation.Integers.isLocalization_powers`: the closed unit ball of `K` is the image of `O`, and
+* `Valuation.IsIntegers.exists_algebraMap_eq_of_norm_le_one` and
+  `Valuation.IsIntegers.isLocalization_powers`: the closed unit ball of `K` is the image of `O`, and
   `K` is the localization of `O` at the powers of any `ϖ` with `0 < ‖ϖ‖ < 1`.
-* `Valuation.Integers.radical_span_singleton_eq_of_norm_lt_one`: any two pseudouniformisers,
+* `Valuation.IsIntegers.radical_span_singleton_eq_of_norm_lt_one`: any two pseudouniformisers,
   nonzero elements of norm less than one, generate ideals with the same radical.
-* `Valuation.Integers.isAdicComplete_span_singleton`: if `‖ϖ‖ < 1`, then `O` is
+* `Valuation.IsIntegers.isAdicComplete_span_singleton`: if `‖ϖ‖ < 1`, then `O` is
   `ϖ`-adically complete.
 * `Valued.integer.isAdicComplete_maximalIdeal`: if `K` is complete and `𝒪[K]` is a discrete
   valuation ring, then `𝒪[K]` is complete for its maximal ideal, hence a Henselian local ring
   through `TauCeti.IsAdicComplete.henselianLocalRing`.
-* `Valuation.Integers.isAdicComplete_maximalIdeal`: if the maximal ideal of `O` is principal, then
+* `Valuation.IsIntegers.isAdicComplete_maximalIdeal`: if the maximal ideal of `O` is principal, then
   `O` is complete for its maximal ideal.
 * `Valued.integer.fact_not_isUnit_natCast`, `Valued.integer.norm_natCast_lt_one` and
   `Valued.integer.isAdicComplete_span_natCast`: if `p` is topologically nilpotent in `K`, then `p`
@@ -102,7 +102,7 @@ theorem TauCeti.NormedField.v_eq_valuation (x : K) : Valued.v x = NormedField.va
 
 end NormedField
 
-namespace Valuation.Integers
+namespace Valuation.IsIntegers
 
 variable {K O : Type*} [NormedField K] [IsUltrametricDist K] [CommRing O] [Algebra O K]
 
@@ -232,7 +232,7 @@ theorem isAdicComplete_maximalIdeal [IsLocalRing O]
   exact hv.isAdicComplete_span_singleton <| hv.norm_algebraMap_lt_one_iff.2 <|
     (IsLocalRing.mem_maximalIdeal _).1 (Submodule.IsPrincipal.generator_mem _)
 
-end Valuation.Integers
+end Valuation.IsIntegers
 
 namespace Valued.integer
 

@@ -16,7 +16,7 @@ public import TauCeti.Topology.Algebra.UniformRing
 # Valued rings and their completions
 
 If `O` is a ring of integers for a valuation `v` on `R`, the same algebra map identifies `O`
-with the integers for the canonical valuation on `WithVal v` (`Valuation.Integers.withVal`).
+with the integers for the canonical valuation on `WithVal v` (`Valuation.IsIntegers.withVal`).
 
 Let `σ : K ≃+* K'` be a ring isomorphism carrying a valuation `v` on `K` to a valuation `w`
 on `K'`, in the sense that `w (σ x) = v x`. Then `σ` is uniformly continuous for the uniform
@@ -68,7 +68,7 @@ open Filter WithZeroTopology MonoidWithZeroHom MonoidWithZeroHom.ValueGroup₀
 
 /-- A ring of integers for `v` is also a ring of integers for the canonical valuation on
 `WithVal v`. -/
-theorem Valuation.Integers.withVal {O R Γ₀ : Type*} [CommRing O] [CommRing R] [Algebra O R]
+theorem Valuation.IsIntegers.withVal {O R Γ₀ : Type*} [CommRing O] [CommRing R] [Algebra O R]
     [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation R Γ₀} (hv : v.IsIntegers O) :
     (Valued.v (R := WithVal v)).IsIntegers O where
   hom_inj := WithVal.algebraMap_right_injective v hv.hom_inj

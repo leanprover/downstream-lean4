@@ -519,7 +519,7 @@ theorem gradedPiece_induction_on_of_span (f : M →ₗ[R] A) {ι : Type*} (e : �
       have key : ∀ (a : A) (ha : a ∈ s),
           motive (Submodule.Quotient.mk (⟨a, hs ▸ ha⟩ : wordFiltration f k)) := by
         intro a ha
-        refine Submodule.span_induction (p := fun a ha =>
+        refine Submodule.span_induction (motive := fun a ha =>
           motive (Submodule.Quotient.mk (⟨a, hs ▸ ha⟩ : wordFiltration f k))) ?_ ?_ ?_ ?_ ha
         · rintro a ⟨l, hl, rfl⟩
           rcases hl.eq_or_lt with hlen | hlen

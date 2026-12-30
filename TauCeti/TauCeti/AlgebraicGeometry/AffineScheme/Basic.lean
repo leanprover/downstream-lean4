@@ -847,7 +847,7 @@ lemma Scheme.Hom.bijective_awayMap_appTop_of_basicOpen_le {W U : Scheme.{u}} [Is
     congr 1
   refine IsLocalization.isLocalization_of_algEquiv (.powers b)
     (AlgEquiv.ofCommutes e.commRingCatIsoToRingEquiv fun x ↦ ?_)
-  simpa [RingHom.algebraMap_toAlgebra, ← Iso.commRingCatIsoToRingEquiv_toRingHom] using
+  simpa [RingHom.algebraMap_toAlgebra, ← Iso.toRingHom_commRingCatIsoToRingEquiv] using
     congr($he x)
 
 end AlgebraicGeometry

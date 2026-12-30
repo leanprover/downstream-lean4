@@ -169,7 +169,7 @@ noncomputable def tensorQuotientEquivOfLeMap (I : Ideal R) {J : Ideal T}
     (hJ : J ≤ I.map (algebraMap R T)) :
     (R ⧸ I) ⊗[R] (T ⧸ J) ≃ₐ[R ⧸ I] (R ⧸ I) ⊗[R] T :=
   tensorQuotientEquivOfLeKer (R ⧸ I) fun x hx ↦ by
-    rw [RingHom.mem_ker, RingHom.coe_ofClass, includeRight_apply,
+    rw [RingHom.mem_ker, AlgHom.coe_toRingHom, includeRight_apply,
       ← quotIdealMapEquivQuotTensor_mk T I x,
       Ideal.Quotient.eq_zero_iff_mem.mpr (hJ hx), map_zero]
 
@@ -228,7 +228,7 @@ noncomputable def quotientTensorQuotientEquivSum (I : Ideal (MvPolynomial σ R))
             MvPolynomial ι R →+* MvPolynomial (σ ⊕ ι) R)) :=
   (Algebra.TensorProduct.quotientTensorQuotientEquiv I J).trans
     (Ideal.quotientEquivAlg _ _ (tensorEquivSum R σ ι R) (by
-      rw [Ideal.map_sup, ← AlgEquiv.toAlgHom_toRingHom, Ideal.map_mapₐ, Ideal.map_mapₐ]
+      rw [Ideal.map_sup, ← AlgEquiv.toRingHom_toAlgHom, Ideal.map_mapₐ, Ideal.map_mapₐ]
       congr 2 <;> ext p <;> simp))
 
 /-- `quotientTensorQuotientEquivSum` sends `[p] ⊗ [q]` to the class of

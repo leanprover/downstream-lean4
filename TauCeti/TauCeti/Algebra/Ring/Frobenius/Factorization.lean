@@ -22,11 +22,11 @@ In the Kisin-module period-matrix basis construction, this factorization relates
   `Associated (x - 1) (τ * e)`, `x ^ p ^ a - 1` is associated to
   `τ * ∏ b ∈ Finset.range (a + 1), φ^[b] e`.
 * `RingHom.associated_pow_sub_one_mul_prod_of_isUnit_geom_sum`: factoring out the geometric sum for
-  `n.divMaxPow p` at `x ^ p ^ padicValNat p n` extends the factorization to arbitrary `n` whenever
+  `n.divMaxPow p` at `x ^ p ^ multiplicity p n` extends the factorization to arbitrary `n` whenever
   that geometric sum is a unit.
 
 For the Jacobson-radical specialization replacing the geometric-sum unit hypothesis by
-`x ^ p ^ padicValNat p n - 1 ∈ Ring.jacobson R` and `IsUnit ((n.divMaxPow p : ℕ) : R)`, see
+`x ^ p ^ multiplicity p n - 1 ∈ Ring.jacobson R` and `IsUnit ((n.divMaxPow p : ℕ) : R)`, see
 `TauCeti.RingTheory.Jacobson.FrobeniusFactorization`.
 
 ## References
@@ -58,17 +58,17 @@ theorem associated_pow_pow_sub_one_mul_prod (φ : R →+* R) {p : ℕ} {x τ e :
   exact φ.toMonoidHom.associated_iterate_mul_prod hφτ hassoc a
 
 /-- General-exponent factorization: under `φ x = x ^ p`, `φ τ = x - 1`, and
-`Associated (x - 1) (τ * e)`, if the geometric sum for `n.divMaxPow p` at `x ^ p ^ padicValNat p n`
+`Associated (x - 1) (τ * e)`, if the geometric sum for `n.divMaxPow p` at `x ^ p ^ multiplicity p n`
 is a unit, then `x ^ n - 1` is associated to
-`τ * ∏ b ∈ Finset.range (padicValNat p n + 1), φ^[b] e`. -/
+`τ * ∏ b ∈ Finset.range (multiplicity p n + 1), φ^[b] e`. -/
 theorem associated_pow_sub_one_mul_prod_of_isUnit_geom_sum (φ : R →+* R) {p n : ℕ} {x τ e : R}
     (hφx : φ x = x ^ p) (hφτ : φ τ = x - 1) (hassoc : Associated (x - 1) (τ * e))
-    (hunit : IsUnit (∑ i ∈ Finset.range (n.divMaxPow p), (x ^ p ^ padicValNat p n) ^ i)) :
-    Associated (x ^ n - 1) (τ * ∏ b ∈ Finset.range (padicValNat p n + 1), φ^[b] e) := by
+    (hunit : IsUnit (∑ i ∈ Finset.range (n.divMaxPow p), (x ^ p ^ multiplicity p n) ^ i)) :
+    Associated (x ^ n - 1) (τ * ∏ b ∈ Finset.range (multiplicity p n + 1), φ^[b] e) := by
   refine Associated.trans ?_
-    (φ.associated_pow_pow_sub_one_mul_prod hφx hφτ hassoc (padicValNat p n))
-  have hpow : x ^ n = (x ^ p ^ padicValNat p n) ^ n.divMaxPow p := by
-    rw [← pow_mul, mul_comm, Nat.divMaxPow_mul_pow_padicValNat]
+    (φ.associated_pow_pow_sub_one_mul_prod hφx hφτ hassoc (multiplicity p n))
+  have hpow : x ^ n = (x ^ p ^ multiplicity p n) ^ n.divMaxPow p := by
+    rw [← pow_mul, Nat.pow_multiplicity_mul_divMaxPow]
   rw [hpow, ← mul_geom_sum]
   exact associated_mul_unit_left _ _ hunit
 

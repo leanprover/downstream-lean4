@@ -216,6 +216,7 @@ theorem mem_coeIdeal_map_toRingOfIntegersEquiv {I : Ideal O.toRingOfIntegers} {y
   rw [FractionalIdeal.mem_coeIdeal]
   constructor
   · rintro ⟨a, ha, rfl⟩
+    rw [← RingEquiv.toRingHom_eq_ofClass] at ha
     obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_of_equiv _ a).mp ha
     exact ⟨x, hx, by simp⟩
   · rintro ⟨x, hx, rfl⟩

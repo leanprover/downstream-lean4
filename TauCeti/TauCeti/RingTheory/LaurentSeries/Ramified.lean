@@ -158,7 +158,7 @@ theorem orderTop_expand (d : ℕ+) (f : R⸨X⸩) :
   | top =>
     obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero d.ne_zero
     simp [hk, succ_nsmul]
-  | coe k => simp [← WithTop.coe_nsmul]
+  | coe k => simp
 
 /-- Expansion is injective. -/
 theorem expand_injective (d : ℕ+) : Function.Injective (expand R d) :=

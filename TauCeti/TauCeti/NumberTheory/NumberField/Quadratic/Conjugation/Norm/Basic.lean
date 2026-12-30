@@ -125,7 +125,7 @@ private noncomputable def ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ 
 ring homomorphism. -/
 private theorem map_ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (J : Ideal (𝓞 K)) :
-    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen : 𝓞 K →+* 𝓞 K) J =
+    Ideal.map (ringOfIntegersQuadraticConjₐ hmin hgen).toRingEquiv.toRingHom J =
       Ideal.map (RingHom.ofClass (ringOfIntegersQuadraticConj hmin hgen) : 𝓞 K →+* 𝓞 K) J :=
   rfl
 

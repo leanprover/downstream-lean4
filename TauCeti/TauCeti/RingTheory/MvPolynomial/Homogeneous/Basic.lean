@@ -72,8 +72,7 @@ degree-one component of a polynomial in finitely many variables as the linear fo
 `X a * X b` off a product of two degree-one components. The degree-`n` component of a product is
 the sum of the products of the components of complementary degrees
 (`MvPolynomial.homogeneousComponent_mul`; for `n = 2`, `MvPolynomial.homogeneousComponent_two_mul`).
-The top component of a nonzero polynomial is nonzero
-(`MvPolynomial.homogeneousComponent_totalDegree_ne_zero`), and a polynomial of total degree at
+A polynomial of total degree at
 most `m` is the sum of its components of degree at most `m`
 (`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). With no variables every homogeneous
 polynomial of positive degree is zero (`MvPolynomial.homogeneousSubmodule_succ_eq_bot_of_isEmpty`),
@@ -390,16 +389,6 @@ theorem map_homogeneousComponent {S : Type*} [CommSemiring S] (f : R →+* S)
   ext e
   simp only [coeff_map, coeff_homogeneousComponent]
   split_ifs <;> simp
-
-/-- The homogeneous component in the total degree of a nonzero polynomial is nonzero. -/
-theorem homogeneousComponent_totalDegree_ne_zero (p : MvPolynomial σ R) (hp : p ≠ 0) :
-    homogeneousComponent p.totalDegree p ≠ 0 := by
-  -- Mathlib defines ordinary homogeneous components as weighted components at weight one.
-  have component_eq : homogeneousComponent p.totalDegree p =
-      weightedHomogeneousComponent (1 : σ → ℕ) p.totalDegree p := rfl
-  rw [component_eq]
-  simpa only [weightInitialForm_def, weightedTotalDegree_one] using
-    (weightInitialForm_eq_zero_iff (1 : σ → ℕ) p).not.mpr hp
 
 /-- A polynomial of total degree at most `m` is the sum of its homogeneous components of degree
 at most `m`. -/

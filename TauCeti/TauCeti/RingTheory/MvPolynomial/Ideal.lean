@@ -175,7 +175,7 @@ theorem idealOfVars_fin_two : idealOfVars (Fin 2) R = Ideal.span {X 0, X 1} := b
 theorem map_aeval_idealOfVars {A : Type*} [CommSemiring A] [Algebra R A] (g : σ → A) :
     (idealOfVars σ R).map (aeval (R := R) g) = Ideal.span (Set.range g) := by
   rw [idealOfVars, Ideal.map_span, ← Set.range_comp]
-  simp only [Function.comp_def, RingHom.coe_ofClass, aeval_X]
+  simp only [Function.comp_def, AlgHom.coe_toRingHom, aeval_X]
 
 /-- Evaluating the ideal of the variables along a ring homomorphism of the coefficients gives the
 ideal spanned by the values of the variables. -/
@@ -428,7 +428,7 @@ theorem ker_aeval_eq_span_of_rename_sumElim {τ υ : Type*} (e : σ ⊕ τ ≃ �
     algHom_ext fun i ↦ by obtain ⟨x, rfl⟩ := e.surjective i; simp [hg]
   have hspan : Ideal.span (Set.range fun t ↦ X (e (Sum.inr t)) - rename (e ∘ Sum.inl) (f t)) =
       (RingHom.ker (aeval (R := R) (Sum.elim X f) :
-        MvPolynomial (σ ⊕ τ) R →+* MvPolynomial σ R)).map (renameEquiv R e).toRingEquiv := by
+        MvPolynomial (σ ⊕ τ) R →+* MvPolynomial σ R)).map (renameEquiv R e).toRingHom := by
     rw [ker_aeval_sumElim, Ideal.map_span, ← Set.range_comp]
     congr 1
     ext t
@@ -502,7 +502,7 @@ theorem ker_killCompl {f : τ → σ} (hf : Function.Injective f) :
       simp [hi]
   rw [span_X_image_eq_ker_aeval_ite_mem]
   ext p
-  rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_ofClass, RingHom.coe_coe,
+  rw [RingHom.mem_ker, RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.coe_toRingHom,
     ← DFunLike.congr_fun hcomp p, AlgHom.comp_apply,
     ← map_zero (rename (R := R) f), (rename_injective f hf).eq_iff]
 
@@ -588,7 +588,8 @@ variables `{i : σ // i ∉ s}`. -/
 noncomputable def _root_.AlgEquiv.quotientSpanImageEquiv :
     (MvPolynomial σ R ⧸ Ideal.span ((fun i ↦ α (X i)) '' s)) ≃ₐ[R]
       MvPolynomial {i : σ // i ∉ s} R :=
-  (Ideal.quotientEquivAlg _ _ α (α.map_span_X_image s).symm).symm.trans
+  (Ideal.quotientEquivAlg _ _ α (show _ = Ideal.map α.toRingHom _ from
+    (α.map_span_X_image s).symm)).symm.trans
     (quotientSpanXImageEquiv R s)
 
 variable {s}

@@ -84,7 +84,7 @@ open Polynomial
 theorem irreducible_map_iff_of_algEquiv {F K K' : Type*} [CommSemiring F] [Semiring K]
     [Semiring K'] [Algebra F K] [Algebra F K'] (ψ : K ≃ₐ[F] K') (g : F[X]) :
     Irreducible (g.map (algebraMap F K)) ↔ Irreducible (g.map (algebraMap F K')) := by
-  have hψ : (RingHom.ofClass ψ.toRingEquiv : K →+* K').comp (algebraMap F K) = algebraMap F K' :=
+  have hψ : (ψ.toRingEquiv.toRingHom : K →+* K').comp (algebraMap F K) = algebraMap F K' :=
     RingHom.ext ψ.commutes
   rw [← MulEquiv.irreducible_iff (mapEquiv ψ.toRingEquiv), mapEquiv_apply, Polynomial.map_map,
     hψ]

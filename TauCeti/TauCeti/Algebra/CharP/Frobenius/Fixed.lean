@@ -328,7 +328,7 @@ inclusion. -/
 @[simp]
 theorem comp_ringEquivFrobeniusFixedSubring_symm {k : Type*} [Field k] [Finite k] (σ : k →+* A)
     (hcard : Nat.card k = p ^ n) :
-    σ.comp ((ringEquivFrobeniusFixedSubring A p σ hcard).symm :
+    σ.comp (RingHom.ofClass (ringEquivFrobeniusFixedSubring A p σ hcard).symm :
       frobeniusFixedSubring A p n →+* k) = (frobeniusFixedSubring A p n).subtype :=
   RingHom.ext fun y ↦ ringEquivFrobeniusFixedSubring_symm_apply A p σ hcard y
 

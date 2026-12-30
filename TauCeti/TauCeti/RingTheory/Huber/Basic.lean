@@ -682,8 +682,8 @@ noncomputable def comap {B : Type*} [CommRing B] [TopologicalSpace B]
     isOpen_ringOfDefinition := P.isOpen_ringOfDefinition.preimage hf.continuous
     idealOfDefinition := P.idealOfDefinition.comap (RingHom.ofClass e : P.ringOfDefinition.comap f →+* _)
     fg_idealOfDefinition := by
-      rw [← Ideal.map_symm]
-      exact P.fg_idealOfDefinition.map (RingHomClass.toRingHom e.symm)
+      rw [← RingEquiv.toRingHom_eq_ofClass, ← Ideal.map_symm]
+      exact P.fg_idealOfDefinition.map e.symm.toRingHom
     -- Elaborating this field as a tactic block, once the ideal above is fixed, avoids a costly
     -- unification of the bundled coercion of `e` against the structure's own field.
     isAdic_idealOfDefinition := by exact P.isAdic_idealOfDefinition.comap e he }

@@ -71,14 +71,14 @@ The definition makes sense for an arbitrary subgroup; closedness is required onl
 that regard the subgroup itself as profinite. -/
 noncomputable def _root_.Subgroup.profiniteIndex (H : Subgroup G) : Supernatural :=
   Supernatural.ofFun fun ℓ ↦ ⨆ N : OpenNormalSubgroup G,
-    (padicValNat ℓ ((H.map (QuotientGroup.mk' N.toSubgroup)).index) : ℕ∞)
+    (multiplicity (ℓ : ℕ) ((H.map (QuotientGroup.mk' N.toSubgroup)).index) : ℕ∞)
 
 /-- The exponent of a profinite index at a prime is the supremum of the valuations of the
 indices in the finite continuous quotients. -/
 @[simp]
 theorem _root_.Subgroup.profiniteIndex_apply (H : Subgroup G) (ℓ : Nat.Primes) :
     Subgroup.profiniteIndex H ℓ = ⨆ N : OpenNormalSubgroup G,
-      (padicValNat ℓ ((H.map (QuotientGroup.mk' N.toSubgroup)).index) : ℕ∞) :=
+      (multiplicity (ℓ : ℕ) ((H.map (QuotientGroup.mk' N.toSubgroup)).index) : ℕ∞) :=
   by rw [Subgroup.profiniteIndex, Supernatural.ofFun_apply]
 
 /-- The whole group has supernatural index one. -/
@@ -89,7 +89,7 @@ theorem _root_.Subgroup.profiniteIndex_top : Subgroup.profiniteIndex (⊤ : Subg
     Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective N.toSubgroup)
   ext ℓ
   simp_rw [Subgroup.profiniteIndex_apply, hmap]
-  simp [Nat.padicValNat_def]
+  simp
 
 section Profinite
 
@@ -102,7 +102,7 @@ supremums of valuations, in which an infinite index contributes `0`, so no compa
 theorem _root_.Subgroup.profiniteIndex_apply_eq_iSup_openSubgroup (H : Subgroup G)
     (ℓ : Nat.Primes) :
     Subgroup.profiniteIndex H ℓ = ⨆ U : {U : OpenSubgroup G // H ≤ U.toSubgroup},
-      (padicValNat ℓ U.val.toSubgroup.index : ℕ∞) := by
+      (multiplicity (ℓ : ℕ) U.val.toSubgroup.index : ℕ∞) := by
   have : Fact ℓ.val.Prime := ⟨ℓ.prop⟩
   rw [Subgroup.profiniteIndex_apply]
   apply le_antisymm
@@ -115,7 +115,7 @@ theorem _root_.Subgroup.profiniteIndex_apply_eq_iSup_openSubgroup (H : Subgroup 
   · refine iSup_le fun U ↦ ?_
     by_cases hU : U.val.toSubgroup.index = 0
     · rw [hU]
-      simp [Nat.padicValNat_def]
+      simp
     have : U.val.toSubgroup.FiniteIndex := ⟨hU⟩
     obtain ⟨N, hNU, hN⟩ := U.val.exists_openNormalSubgroup_le
     have hsup : (H ⊔ N.toSubgroup).index ≠ 0 :=
@@ -124,13 +124,13 @@ theorem _root_.Subgroup.profiniteIndex_apply_eq_iSup_openSubgroup (H : Subgroup 
         (sup_le U.property hNU) hsup ℓ)).trans ?_
     rw [← H.index_map_mk'_eq_index_sup N.toSubgroup]
     exact le_iSup (fun M : OpenNormalSubgroup G ↦
-      (padicValNat ℓ (H.map (QuotientGroup.mk' M.toSubgroup)).index : ℕ∞)) N
+      (multiplicity (ℓ : ℕ) (H.map (QuotientGroup.mk' M.toSubgroup)).index : ℕ∞)) N
 
 /-- If an open subgroup `U` contains `H`, the `ℓ`-adic valuation of its index is at most the
 exponent of `ℓ` in the profinite index of `H`. -/
 theorem _root_.OpenSubgroup.padicValNat_index_le_profiniteIndex_apply {H : Subgroup G}
     (U : OpenSubgroup G) (hU : H ≤ U.toSubgroup) (ℓ : Nat.Primes) :
-    (padicValNat ℓ U.toSubgroup.index : ℕ∞) ≤ Subgroup.profiniteIndex H ℓ := by
+    (multiplicity (ℓ : ℕ) U.toSubgroup.index : ℕ∞) ≤ Subgroup.profiniteIndex H ℓ := by
   rw [Subgroup.profiniteIndex_apply_eq_iSup_openSubgroup]
   exact le_iSup_of_le (⟨U, hU⟩ : {U : OpenSubgroup G // H ≤ U.toSubgroup}) le_rfl
 
@@ -146,7 +146,7 @@ theorem _root_.Subgroup.profiniteIndex_anti {H K : Subgroup G} (h : H ≤ K) :
 ordinary index. -/
 theorem _root_.OpenSubgroup.profiniteIndex_apply_eq_padicValNat (U : OpenSubgroup G)
     [U.toSubgroup.FiniteIndex] (ℓ : Nat.Primes) :
-    Subgroup.profiniteIndex U.toSubgroup ℓ = (padicValNat ℓ U.toSubgroup.index : ℕ∞) := by
+    Subgroup.profiniteIndex U.toSubgroup ℓ = (multiplicity (ℓ : ℕ) U.toSubgroup.index : ℕ∞) := by
   have : Fact ℓ.val.Prime := ⟨ℓ.prop⟩
   rw [Subgroup.profiniteIndex_apply_eq_iSup_openSubgroup]
   exact le_antisymm (iSup_le fun V ↦ Nat.cast_le.mpr
@@ -162,18 +162,18 @@ theorem _root_.Subgroup.profiniteIndex_eq_primePower {H : Subgroup G} (hH : IsOp
     {q : Nat.Primes} {k : ℕ} (h : H.index = (q : ℕ) ^ k) :
     Subgroup.profiniteIndex H = Supernatural.primePower q k := by
   have hH0 : H.index ≠ 0 := by rw [h]; exact pow_ne_zero _ q.prop.ne_zero
-  have hval : ∀ ℓ : Nat.Primes, Subgroup.profiniteIndex H ℓ = (padicValNat ℓ H.index : ℕ∞) :=
+  have hval : ∀ ℓ : Nat.Primes, Subgroup.profiniteIndex H ℓ = (multiplicity (ℓ : ℕ) H.index : ℕ∞) :=
     have : (OpenSubgroup.mk H hH).toSubgroup.FiniteIndex := ⟨hH0⟩
     OpenSubgroup.profiniteIndex_apply_eq_padicValNat ⟨H, hH⟩
   refine Supernatural.ext fun ℓ ↦ ?_
   have : Fact (ℓ : ℕ).Prime := ⟨ℓ.prop⟩
   rw [hval, h]
   rcases eq_or_ne ℓ q with rfl | hne
-  · rw [Supernatural.primePower_apply_self, Nat.padicValNat_def, Nat.multiplicity_prime_pow]
+  · rw [Supernatural.primePower_apply_self, Nat.multiplicity_prime_pow]
   · have hnd : ¬((ℓ : ℕ) ∣ (q : ℕ) ^ k) := fun hdvd ↦
       hne (Nat.Primes.coe_nat_inj ℓ q |>.mp
         ((Nat.prime_dvd_prime_iff_eq ℓ.prop q.prop).mp (ℓ.prop.dvd_of_dvd_pow hdvd)))
-    rw [Supernatural.primePower_apply_of_ne hne, Nat.padicValNat_def,
+    rw [Supernatural.primePower_apply_of_ne hne,
       multiplicity_eq_zero_of_not_dvd hnd, Nat.cast_zero]
 
 variable [CompactSpace G]
@@ -236,28 +236,27 @@ theorem _root_.Subgroup.not_dvd_profiniteIndex_iff_forall_not_dvd_index (H : Sub
   · intro h N hpN
     apply h
     rw [Supernatural.coe_prime_dvd_iff, Subgroup.profiniteIndex_apply]
-    have hval : (padicValNat ℓ.val
+    have hval : (multiplicity ℓ.val
         (H.map (QuotientGroup.mk' N.toSubgroup)).index : ℕ∞) ≠ 0 := by
-      simp only [Nat.padicValNat_def]
       exact_mod_cast (_root_.dvd_iff_multiplicity_ne_zero
         (Subgroup.index_ne_zero_of_finite (H := H.map (QuotientGroup.mk' N.toSubgroup)))).mp hpN
     exact fun hsup ↦ hval <| le_antisymm
       ((le_iSup (fun M : OpenNormalSubgroup G ↦
-        (padicValNat ℓ.val (H.map (QuotientGroup.mk' M.toSubgroup)).index : ℕ∞)) N).trans_eq hsup)
+        (multiplicity ℓ.val (H.map (QuotientGroup.mk' M.toSubgroup)).index : ℕ∞)) N).trans_eq hsup)
       bot_le
   · intro h
     rw [Supernatural.coe_prime_dvd_iff, not_ne_iff, Subgroup.profiniteIndex_apply,
       ENat.iSup_eq_zero]
     intro N
-    simpa only [Nat.padicValNat_def, Nat.cast_eq_zero] using
+    simpa only [Nat.cast_eq_zero] using
       multiplicity_eq_zero_of_not_dvd (h N)
 
 /-- The `ℓ`-adic valuation of the index of the image of a subgroup `X` in the finite quotient
 `G / N` is antitone in `N`: it increases when `N` shrinks to a smaller open normal subgroup `M`. -/
 theorem _root_.Subgroup.padicValNat_index_map_mk'_anti (X : Subgroup G) (ℓ : ℕ)
     {N M : OpenNormalSubgroup G} (h : M ≤ N) :
-    padicValNat ℓ (X.map (QuotientGroup.mk' N.toSubgroup)).index ≤
-      padicValNat ℓ (X.map (QuotientGroup.mk' M.toSubgroup)).index := by
+    multiplicity ℓ (X.map (QuotientGroup.mk' N.toSubgroup)).index ≤
+      multiplicity ℓ (X.map (QuotientGroup.mk' M.toSubgroup)).index := by
   rw [X.index_map_mk'_eq_index_sup N.toSubgroup, X.index_map_mk'_eq_index_sup M.toSubgroup]
   -- `h` compares open normal subgroups; the explicit arguments read it as an inequality of
   -- their underlying subgroups.
@@ -298,7 +297,7 @@ theorem _root_.Subgroup.profiniteIndex_eq_one_iff_topologicalClosure_eq_top (H :
             ⟨(H.map (QuotientGroup.mk' U.toSubgroup)).index,
               Nat.zero_lt_of_ne_zero Subgroup.index_ne_zero_of_finite⟩) N
       rw [hindex, ← Supernatural.ofNat_one, Supernatural.ofNat_le_ofNat_iff] at hle
-      exact congrArg Subtype.val ((PNat.dvd_one_iff n).mp hle)
+      exact congrArg Pos.val ((PNat.dvd_one_iff n).mp hle)
     exact (Subgroup.topologicalClosure_eq_top_iff_forall_map_mk' H).mpr himage
   · intro hclosure
     rw [← Subgroup.profiniteIndex_topologicalClosure H, hclosure, Subgroup.profiniteIndex_top]

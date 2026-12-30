@@ -121,7 +121,7 @@ theorem toIdeal_irrelevant_eq_ker_algebraMapInv :
   ext p
   rw [HomogeneousIdeal.toIdeal_irrelevant, RingHom.mem_ker, RingHom.mem_ker,
     projZeroRingHom_eq_algebraMap_comp_algebraMapInv, RingHom.comp_apply,
-    map_eq_zero_iff _ (SymmetricAlgebra.algebraMap_leftInverse M).injective, RingHom.coe_ofClass]
+    map_eq_zero_iff _ (SymmetricAlgebra.algebraMap_leftInverse M).injective, AlgHom.coe_toRingHom]
 
 /-- The images of a spanning family generate the irrelevant ideal of the symmetric algebra. -/
 theorem irrelevant_eq_span_ι {S N κ : Type*}
@@ -157,7 +157,7 @@ theorem mem_irrelevant_iff_algebraMapInv_eq_zero {p : SymmetricAlgebra R M} :
     p ∈ HomogeneousIdeal.irrelevant (homogeneousSubmodule R M) ↔
       SymmetricAlgebra.algebraMapInv p = 0 := by
   rw [← HomogeneousIdeal.mem_iff, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker,
-    RingHom.coe_ofClass]
+    AlgHom.coe_toRingHom]
 
 /-- Over a reduced base, the irrelevant ideal of a symmetric algebra is a radical ideal: the
 quotient by it is the base ring. -/

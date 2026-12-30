@@ -109,7 +109,7 @@ theorem exists_finset_tprod_one_add_eq_prod_mul_compl (hΩ : IsOpen Ω)
     fun L hLΩ hL ↦ Summable.subtype (htail L hLΩ hL) (· ∉ t)
   refine ⟨t, analyticOnNhd_tprod_one_add hΩ (fun i ↦ hd i) htail_compl, hfac, hprod, fun w hw ↦ ?_⟩
   exact (prod_mul_tprod_compl_one_add
-    ((htail {w} (singleton_subset_iff.mpr hw) isCompact_singleton).summable (mem_singleton w))
+    ((htail {w} (singleton_subset_iff.mpr hw) isCompact_singleton).summable (mem_singleton_self w))
     t).symm
 
 /-- At every point `z ∈ Ω`, at most finitely many factors `1 + u i` have nonzero `analyticOrderAt`
@@ -125,7 +125,7 @@ theorem finite_analyticOrderAt_one_add_ne_zero (hΩ : IsOpen Ω)
   by_contra hit
   have hana : AnalyticAt ℂ (fun w ↦ 1 + u i w) z :=
     analyticAt_const.add ((hd i).analyticOnNhd hΩ z hz)
-  exact hi (hana.analyticOrderAt_eq_zero.mpr (hfac i hit z (mem_singleton z)))
+  exact hi (hana.analyticOrderAt_eq_zero.mpr (hfac i hit z (mem_singleton_self z)))
 
 /-- **Additivity of `analyticOrderAt` for holomorphic infinite products.** At every point `z ∈ Ω`,
 the `ℕ∞`-valued analytic order of `w ↦ ∏' i, (1 + u i w)` at `z` equals the infinite sum of the
@@ -150,9 +150,9 @@ theorem analyticOrderAt_tprod_one_add (hΩ : IsOpen Ω)
     Finset.analyticAt_prod _ fun i _ ↦ hfac_ana i
   have htail_ana : AnalyticAt ℂ (fun w ↦ ∏' i : {i // i ∉ t}, (1 + u i w)) z := hana_compl z hz
   have htail_ord : analyticOrderAt (fun w ↦ ∏' i : {i // i ∉ t}, (1 + u i w)) z = 0 :=
-    htail_ana.analyticOrderAt_eq_zero.mpr (hprod z (mem_singleton z))
+    htail_ana.analyticOrderAt_eq_zero.mpr (hprod z (mem_singleton_self z))
   have hfac_ord : ∀ i ∉ t, analyticOrderAt (fun w ↦ 1 + u i w) z = 0 := fun i hi ↦
-    (hfac_ana i).analyticOrderAt_eq_zero.mpr (hfac i hi z (mem_singleton z))
+    (hfac_ana i).analyticOrderAt_eq_zero.mpr (hfac i hi z (mem_singleton_self z))
   rw [analyticOrderAt_congr heq, analyticOrderAt_mul hhead_ana htail_ana, htail_ord, add_zero,
     analyticOrderAt_prod fun i _ ↦ hfac_ana i, tsum_eq_sum hfac_ord]
 
@@ -245,7 +245,7 @@ theorem hasSumLocallyUniformlyOn_logDeriv_one_add (hΩ : IsOpen Ω)
     intro z hz hzero
     obtain ⟨i, hi⟩ :=
       ((htail {z} (singleton_subset_iff.mpr (hVΩ hz)) isCompact_singleton)
-        |>.tprod_one_add_eq_zero_iff (mem_singleton z)).mp hzero
+        |>.tprod_one_add_eq_zero_iff (mem_singleton_self z)).mp hzero
     exact hu₀ i z hz hi
   have hsum := hprod.hasSumLocallyUniformlyOn_logDeriv hΩ hd1 hVΩ hu₀ hF₀
   have hfun : (fun i ↦ logDeriv (fun z ↦ 1 + u i z)) = fun i z ↦ deriv (u i) z / (1 + u i z) := by
@@ -262,7 +262,7 @@ theorem logDeriv_tprod_one_add (hΩ : IsOpen Ω)
     {z : ℂ} (hz : z ∈ Ω) (hu₀ : ∀ i, 1 + u i z ≠ 0) :
     logDeriv (fun w ↦ ∏' i, (1 + u i w)) z = ∑' i, deriv (u i) z / (1 + u i z) :=
   ((hasSumLocallyUniformlyOn_logDeriv_one_add hΩ hd htail (singleton_subset_iff.mpr hz)
-    fun i _ hw ↦ mem_singleton_iff.mp hw ▸ hu₀ i).hasSum (mem_singleton z)).tsum_eq.symm
+    fun i _ hw ↦ mem_singleton_iff.mp hw ▸ hu₀ i).hasSum (mem_singleton_self z)).tsum_eq.symm
 
 end GeneralIndex
 

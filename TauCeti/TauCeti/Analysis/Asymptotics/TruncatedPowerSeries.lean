@@ -112,7 +112,7 @@ theorem isBigO_sum_sub_eval_trunc_sum {κ : Type*} (s : Finset κ) {F : κ → �
     (fun i ↦ ∑ k ∈ s, F k i - (trunc N (∑ k ∈ s, P k)).eval (w i)) =O[l] fun i ↦ w i ^ N := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using isBigO_zero (fun i ↦ w i ^ N) l
+  | empty => simp
   | insert k s hk ih =>
     simp only [sum_insert hk]
     exact isBigO_add_sub_eval_trunc_add (h k (mem_insert_self k s))

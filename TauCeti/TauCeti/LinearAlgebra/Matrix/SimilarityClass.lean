@@ -677,10 +677,10 @@ theorem map_map_symm (σ : k₁ ≃+* k₂) (c : SimilarityClass k₂) :
 theorem map_ofEnd_of_semilinear {σ : k₁ ≃+* k₂}
     {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k₁ V₁] [Module.Finite k₁ V₁]
     [AddCommGroup V₂] [Module k₂ V₂] [Module.Finite k₂ V₂]
-    {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂} (e : V₁ →ₛₗ[(RingHom.ofClass σ : k₁ →+* k₂)] V₂)
+    {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂} (e : V₁ →ₛₗ[σ.toRingHom] V₂)
     (he_bij : Function.Bijective e) (he : ∀ x, e (g₁ x) = g₂ (e x)) :
     map σ (ofEnd g₁) = ofEnd g₂ := by
-  let e' : V₁ ≃ₛₗ[(RingHom.ofClass σ : k₁ →+* k₂)] V₂ := LinearEquiv.ofBijective e he_bij
+  let e' : V₁ ≃ₛₗ[σ.toRingHom] V₂ := LinearEquiv.ofBijective e he_bij
   let b₁ := finBasis k₁ V₁
   let eC := LinearEquiv.piCongrRightₛₗ fun _ : Fin (finrank k₁ V₁) ↦ σ.toSemilinearEquiv
   let φ : V₂ ≃ₗ[k₂] (Fin (finrank k₁ V₁) → k₂) := (e'.symm.trans b₁.equivFun).trans eC
@@ -721,7 +721,7 @@ theorem map_ofEnd_invtRestrict {σ : k₁ ≃+* k₂}
     {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k₁ V₁] [Module.Finite k₁ V₁]
     [AddCommGroup V₂] [Module k₂ V₂] [Module.Finite k₂ V₂]
     {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂}
-    (e : V₁ ≃ₛₗ[(RingHom.ofClass σ : k₁ →+* k₂)] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
+    (e : V₁ ≃ₛₗ[σ.toRingHom] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
     map σ (ofEnd (g₁.invtRestrict W.prop)) =
       ofEnd (g₂.invtRestrict (Module.End.invtSubmoduleEquiv e he W).prop) :=
   let eW := (e.submoduleMap W.val).trans
@@ -735,7 +735,7 @@ theorem map_ofEnd_invtQuot {σ : k₁ ≃+* k₂}
     {V₁ V₂ : Type*} [AddCommGroup V₁] [Module k₁ V₁] [Module.Finite k₁ V₁]
     [AddCommGroup V₂] [Module k₂ V₂] [Module.Finite k₂ V₂]
     {g₁ : Module.End k₁ V₁} {g₂ : Module.End k₂ V₂}
-    (e : V₁ ≃ₛₗ[(RingHom.ofClass σ : k₁ →+* k₂)] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
+    (e : V₁ ≃ₛₗ[σ.toRingHom] V₂) (he : ∀ x, e (g₁ x) = g₂ (e x)) (W : g₁.invtSubmodule) :
     map σ (ofEnd (g₁.invtQuot W.prop)) =
       ofEnd (g₂.invtQuot (Module.End.invtSubmoduleEquiv e he W).prop) :=
   let eQ := Submodule.Quotient.equiv W.val (Module.End.invtSubmoduleEquiv e he W).val e

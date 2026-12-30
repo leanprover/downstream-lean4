@@ -83,7 +83,7 @@ instance RingOfIntegers.int_smulCommClass : SMulCommClass (K ≃ₐ[R] K) ℤ (�
 pointwise action `σ • I` of `σ` on an ideal `I` of `𝓞 K` is the image of `I` under the restriction
 `RingOfIntegers.mapRingEquiv σ` of `σ` to `𝓞 K`. -/
 theorem smul_ideal_eq_map_mapRingEquiv (σ : K ≃ₐ[R] K) (I : Ideal (𝓞 K)) :
-    σ • I = I.map (RingOfIntegers.mapRingEquiv (σ : K ≃+* K)) := by
+    σ • I = I.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv (σ : K ≃+* K))) := by
   rw [Ideal.pointwise_smul_def]
   exact congrArg (Ideal.map · I) (RingHom.ext fun x ↦ RingOfIntegers.ext (by simp))
 

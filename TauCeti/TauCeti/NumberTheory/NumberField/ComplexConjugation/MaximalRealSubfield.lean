@@ -215,10 +215,11 @@ theorem mem_maximalRealSubfield_iff_star_eq (φ : K →+* ℂ) (x : K) :
   obtain ⟨σ, rfl⟩ :=
     ComplexEmbedding.exists_comp_symm_eq_of_comp_eq (k := ℚ) φ ψ (Subsingleton.elim _ _)
   have hconj (y : K) : φ (c.symm y) = star (φ y) := by
-    simpa only [RingHom.comp_apply, RingHom.coe_ofClass, starRingEnd_apply] using congr($hc y)
+    simpa only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      starRingEnd_apply] using congr($hc y)
   have hcomm : c.symm (σ.symm x) = σ.symm (c.symm x) := by
     simpa only [AlgEquiv.mul_apply] using congr($(mul_comm' c.symm σ.symm) x)
-  simp only [RingHom.comp_apply, RingHom.coe_ofClass]
+  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
   rw [← hconj, hcomm, φ.injective ((hconj x).trans hx)]
 
 end IsAbelianGalois

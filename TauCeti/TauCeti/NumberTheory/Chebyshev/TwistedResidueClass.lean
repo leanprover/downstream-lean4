@@ -45,7 +45,7 @@ theorem isBigO_sum_vonMangoldt_smul_sub {q : ℕ} [NeZero q] {E : Type*}
     by_cases ha : IsUnit a
     · exact ((hψ a ha).smul (isBigO_const_const (w a) one_ne_zero atTop)).congr_right
         (fun x ↦ mul_one (g x))
-    · simpa only [hw a ha, smul_zero] using (isBigO_zero (E' := E) g atTop)
+    · simpa only [hw a ha, smul_zero] using (isBigO_fun_zero (E' := E) g atTop)
   refine (IsBigO.fun_sum (s := univ) (fun a _ ↦ h a)).congr_left fun x ↦ ?_
   simp_rw [sub_smul, sum_sub_distrib, sum_psiAP_smul, smul_sum]
 

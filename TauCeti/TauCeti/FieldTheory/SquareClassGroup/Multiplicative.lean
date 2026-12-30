@@ -285,7 +285,8 @@ identity. -/
 @[simp]
 theorem squareClassMap_symm_squareClassMap (e : K ≃+* L) (x : SquareClassGroup K) :
     (RingHom.ofClass e.symm : L →+* K).squareClassMap ((RingHom.ofClass e : K →+* L).squareClassMap x) = x := by
-  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.symm_comp,
+  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp,
+    show (RingHom.ofClass e.symm).comp (RingHom.ofClass e) = RingHom.id _ from e.symm_comp,
     RingHom.squareClassMap_id, LinearMap.id_apply]
 
 /-- Pushing square classes forward along the inverse of a field isomorphism and then along the
@@ -293,7 +294,8 @@ isomorphism is the identity. -/
 @[simp]
 theorem squareClassMap_squareClassMap_symm (e : K ≃+* L) (y : SquareClassGroup L) :
     (RingHom.ofClass e : K →+* L).squareClassMap ((RingHom.ofClass e.symm : L →+* K).squareClassMap y) = y := by
-  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.comp_symm,
+  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp,
+    show (RingHom.ofClass e).comp (RingHom.ofClass e.symm) = RingHom.id _ from e.comp_symm,
     RingHom.squareClassMap_id, LinearMap.id_apply]
 
 end RingEquiv

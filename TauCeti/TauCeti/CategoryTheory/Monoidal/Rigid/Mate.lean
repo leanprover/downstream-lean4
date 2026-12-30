@@ -13,15 +13,12 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 Mathlib's `CategoryTheory.rightAdjointMate` sends `f : X ⟶ Y` to `fᘁ : Yᘁ ⟶ Xᘁ`, where the duals
 are the ambient `HasRightDual` choices. Several right duals are not of that form: the tensor
 product pairing `ExactPairing (X ⊗ Y) (Yᘁ ⊗ Xᘁ)`, the self-pairing of the unit, or a pairing
-transported along an isomorphism. This file takes the exact pairings as explicit arguments
-instead: for `pX : ExactPairing X X'` and `pY : ExactPairing Y Y'`, the mate of `f : X ⟶ Y` is
-`ExactPairing.rightMate pX pY f : Y' ⟶ X'`. This is Mathlib's `rightAdjointMate` with the given
-pairings made ambient, and its basic properties are Mathlib's; what the definition adds is the
-type `Y' ⟶ X'`, so that rewriting sees `X'` and `Y'` rather than projections out of `HasRightDual`
-records.
+transported along an isomorphism. Mathlib's `CategoryTheory.ExactPairing.rightMate` takes the
+exact pairings as explicit arguments instead: for `pX : ExactPairing X X'` and
+`pY : ExactPairing Y Y'`, the mate of `f : X ⟶ Y` is `ExactPairing.rightMate pX pY f : Y' ⟶ X'`.
 
 A morphism into a right dual is determined by its composite with the evaluation
-(`CategoryTheory.ExactPairing.rightHom_ext`), and the mate is characterized by
+(Mathlib's `CategoryTheory.ExactPairing.rightHom_ext`), and the mate is characterized by
 `CategoryTheory.ExactPairing.rightMate_comp_evaluation`. From these we compute the mates of the
 monoidal structure morphisms with respect to the tensor product pairings: the mate of a
 tensor product of morphisms is the reversed tensor product of their mates, and the mates of the
@@ -40,10 +37,8 @@ morphism.
 
 ## Main declarations
 
-* `CategoryTheory.ExactPairing.rightHom_ext`: morphisms into a right dual agree once they agree
-  after evaluation, and `CategoryTheory.ExactPairing.leftHom_ext` and
-  `CategoryTheory.ExactPairing.rightDualHom_ext`: morphisms out of the left or the right member
-  of an exact pairing agree once they agree after coevaluation;
+* `CategoryTheory.ExactPairing.rightDualHom_ext`: morphisms out of the right member of an exact
+  pairing agree once they agree after coevaluation;
 * `CategoryTheory.ExactPairing.tensor_evaluation_eq_comp`: the evaluation of a tensor product
   pairing, written out as a composite;
 * `CategoryTheory.leftAdjointMate_rightAdjointMate` and
@@ -54,10 +49,8 @@ morphism.
   `CategoryTheory.Iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv` transporting the
   evaluation and coevaluation along `X ≅ Y`;
 * `CategoryTheory.Iso.leftAdjointMate`: the isomorphism `ᘁY ≅ ᘁX` induced by `X ≅ Y`;
-* `CategoryTheory.ExactPairing.rightMate`: the right adjoint mate with respect to explicit exact
-  pairings, characterized by `CategoryTheory.ExactPairing.rightMate_comp_evaluation` (and its
-  whiskered form `CategoryTheory.ExactPairing.whiskerRight_rightMate_evaluation`) and
-  `CategoryTheory.ExactPairing.coevaluation_comp_rightMate`, with `rightMate_id` and
+* `CategoryTheory.ExactPairing.whiskerRight_rightMate_evaluation`: the whiskered form of the
+  characterization of Mathlib's `CategoryTheory.ExactPairing.rightMate`, with `rightMate_id` and
   `comp_rightMate`;
 * `CategoryTheory.ExactPairing.rightMate_whiskerLeft`,
   `CategoryTheory.ExactPairing.rightMate_whiskerRight` and
@@ -124,22 +117,6 @@ namespace CategoryTheory.ExactPairing
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-/-- Two morphisms into a right dual `Y` of `X` agree as soon as they agree after evaluation
-against `X`. -/
-theorem rightHom_ext {X Y A : C} [ExactPairing X Y] {f g : A ⟶ Y}
-    (h : f ▷ X ≫ ε_ X Y = g ▷ X ≫ ε_ X Y) : f = g := by
-  -- Mathlib states the transposition formula for an ambient right dual; `⟨Y⟩` makes the given
-  -- pairing the ambient one, and its right dual is `Y` by definition.
-  have := @tensorRightHomEquiv_whiskerRight_comp_evaluation C _ _ X A ⟨Y⟩
-  rw [← cancel_mono (λ_ Y).inv]
-  exact (this f).symm.trans ((congrArg _ h).trans (this g))
-
-/-- Two morphisms out of the left member `X` of an exact pairing agree as soon as they agree
-after the coevaluation of the pairing. -/
-theorem leftHom_ext {X Y A : C} [ExactPairing X Y] {f g : X ⟶ A}
-    (h : η_ X Y ≫ f ▷ Y = η_ X Y ≫ g ▷ Y) : f = g := by
-  simpa using congrArg (tensorRightHomEquiv (𝟙_ C) X Y A).symm h
-
 /-- Two morphisms out of the right member `Y` of an exact pairing `(X, Y)` agree as soon as they
 agree after the coevaluation of the pairing. -/
 theorem rightDualHom_ext {X Y A : C} [ExactPairing X Y] {f g : Y ⟶ A}
@@ -154,24 +131,6 @@ theorem tensor_evaluation_eq_comp {X₁ X₂ Y₁ Y₂ : C} [ExactPairing X₁ Y
       Y₂ ◁ ε_ X₁ Y₁ ▷ X₂ ≫ Y₂ ◁ (λ_ X₂).hom ≫ ε_ X₂ Y₂ := by
   simp [tensor_evaluation, monoidalComp]
 
-/-- The right adjoint mate `Y' ⟶ X'` of `f : X ⟶ Y`, with respect to explicitly given exact
-pairings `(X, X')` and `(Y, Y')`: Mathlib's `CategoryTheory.rightAdjointMate` with the given
-pairings made ambient. Stating it with the type `Y' ⟶ X'` keeps the duals `X'` and `Y'` visible
-to rewriting: as a term `@rightAdjointMate C _ _ X Y ⟨X'⟩ ⟨Y'⟩ f`, its source and target are the
-projections `HasRightDual.rightDual ⟨Y'⟩` and `HasRightDual.rightDual ⟨X'⟩`, and Mathlib's lemmas
-about it do not rewrite against the evaluation `ε_ X X'` of the given pairing. -/
-def rightMate {X X' Y Y' : C} (_ : ExactPairing X X') (_ : ExactPairing Y Y') (f : X ⟶ Y) :
-    Y' ⟶ X' :=
-  @rightAdjointMate C _ _ X Y ⟨X'⟩ ⟨Y'⟩ f
-
-/-- The characteristic property of the right adjoint mate: evaluating it against `X` is the
-same as evaluating against `Y` after applying `f`. -/
-@[reassoc]
-theorem rightMate_comp_evaluation {X X' Y Y' : C} (pX : ExactPairing X X')
-    (pY : ExactPairing Y Y') (f : X ⟶ Y) :
-    rightMate pX pY f ▷ X ≫ ε_ X X' = Y' ◁ f ≫ ε_ Y Y' :=
-  @rightAdjointMate_comp_evaluation C _ _ X Y ⟨X'⟩ ⟨Y'⟩ f
-
 /-- The characteristic property of the right adjoint mate, after a morphism `a : W ⟶ Y'` into the
 dual of the target: evaluating `a` followed by the mate of `f : X ⟶ Y` against `X` is evaluating
 `a` against `Y` after applying `f` to `X`. Morphisms into a right dual are compared in this form
@@ -180,14 +139,6 @@ theorem whiskerRight_rightMate_evaluation {W X X' Y Y' : C} (pX : ExactPairing X
     (pY : ExactPairing Y Y') (a : W ⟶ Y') (f : X ⟶ Y) :
     a ▷ X ≫ rightMate pX pY f ▷ X ≫ ε_ X X' = W ◁ f ≫ a ▷ Y ≫ ε_ Y Y' := by
   rw [rightMate_comp_evaluation, whisker_exchange_assoc]
-
-/-- The dual characterization of the right adjoint mate: applying it after the coevaluation of
-`(Y, Y')` is the same as applying `f` after the coevaluation of `(X, X')`. -/
-@[reassoc]
-theorem coevaluation_comp_rightMate {X X' Y Y' : C} (pX : ExactPairing X X')
-    (pY : ExactPairing Y Y') (f : X ⟶ Y) :
-    η_ Y Y' ≫ Y ◁ rightMate pX pY f = η_ X X' ≫ f ▷ X' :=
-  @coevaluation_comp_rightAdjointMate C _ _ X Y ⟨X'⟩ ⟨Y'⟩ f
 
 /-- The mate of an identity is an identity. -/
 @[simp]
@@ -206,7 +157,7 @@ theorem rightMate_whiskerRight {X X' Y Y' Z Z' : C} (pX : ExactPairing X X')
     (pY : ExactPairing Y Y') (pZ : ExactPairing Z Z') (f : X ⟶ Y) :
     rightMate (tensor : ExactPairing (X ⊗ Z) (Z' ⊗ X')) (tensor : ExactPairing (Y ⊗ Z) (Z' ⊗ Y'))
       (f ▷ Z) = Z' ◁ rightMate pX pY f := by
-  refine rightHom_ext (X := X ⊗ Z) ?_
+  refine rightHom_ext (X := X ⊗ Z) inferInstance ?_
   rw [rightMate_comp_evaluation]
   calc
     _ = 𝟙 _ ⊗≫ Z' ◁ ((Y' ◁ f ≫ ε_ Y Y') ▷ Z) ⊗≫ ε_ Z Z' := by
@@ -222,7 +173,7 @@ theorem rightMate_whiskerLeft {X X' Y Y' Z Z' : C} (pX : ExactPairing X X')
     (pY : ExactPairing Y Y') (pZ : ExactPairing Z Z') (f : X ⟶ Y) :
     rightMate (tensor : ExactPairing (Z ⊗ X) (X' ⊗ Z')) (tensor : ExactPairing (Z ⊗ Y) (Y' ⊗ Z'))
       (Z ◁ f) = rightMate pX pY f ▷ Z' := by
-  refine rightHom_ext (X := Z ⊗ X) ?_
+  refine rightHom_ext (X := Z ⊗ X) inferInstance ?_
   rw [rightMate_comp_evaluation]
   -- Slide `f` past the evaluation of `(Z, Z')`, take its mate, and slide the mate back.
   calc
@@ -259,7 +210,7 @@ theorem rightMate_associator_hom {X X' Y Y' Z Z' : C} (pX : ExactPairing X X')
     rightMate (tensor : ExactPairing ((X ⊗ Y) ⊗ Z) (Z' ⊗ Y' ⊗ X'))
       (tensor : ExactPairing (X ⊗ Y ⊗ Z) ((Z' ⊗ Y') ⊗ X')) (α_ X Y Z).hom =
         (α_ Z' Y' X').hom := by
-  refine rightHom_ext (X := (X ⊗ Y) ⊗ Z) ?_
+  refine rightHom_ext (X := (X ⊗ Y) ⊗ Z) inferInstance ?_
   rw [rightMate_comp_evaluation]
   simp only [tensor_evaluation]
   monoidal
@@ -269,7 +220,7 @@ of the unit with `(X, X')` is the inverse right unitor of `X'`. -/
 @[simp]
 theorem rightMate_leftUnitor_hom {X X' : C} (pX : ExactPairing X X') :
     rightMate (tensor : ExactPairing (𝟙_ C ⊗ X) (X' ⊗ 𝟙_ C)) pX (λ_ X).hom = (ρ_ X').inv := by
-  refine rightHom_ext (X := 𝟙_ C ⊗ X) ?_
+  refine rightHom_ext (X := 𝟙_ C ⊗ X) inferInstance ?_
   rw [rightMate_comp_evaluation]
   simp only [tensor_evaluation, TauCeti.ExactPairing.unit_evaluation]
   monoidal
@@ -279,7 +230,7 @@ self-pairing of the unit is the inverse left unitor of `X'`. -/
 @[simp]
 theorem rightMate_rightUnitor_hom {X X' : C} (pX : ExactPairing X X') :
     rightMate (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) pX (ρ_ X).hom = (λ_ X').inv := by
-  refine rightHom_ext (X := X ⊗ 𝟙_ C) ?_
+  refine rightHom_ext (X := X ⊗ 𝟙_ C) inferInstance ?_
   rw [rightMate_comp_evaluation]
   simp only [tensor_evaluation, TauCeti.ExactPairing.unit_evaluation]
   monoidal
@@ -288,7 +239,7 @@ theorem rightMate_rightUnitor_hom {X X' : C} (pX : ExactPairing X X') :
 the identity of `X`. -/
 theorem rightDualIso_hom {X Y₁ Y₂ : C} (p₁ : ExactPairing X Y₁) (p₂ : ExactPairing X Y₂) :
     (rightDualIso p₁ p₂).hom = rightMate p₂ p₁ (𝟙 X) :=
-  rightHom_ext (X := X) (by
+  rightHom_ext p₂ (by
     rw [rightMate_comp_evaluation]
     -- `rightDualIso` is defined as the mate of `𝟙 X` with `p₂` and `p₁` made ambient.
     exact @rightAdjointMate_comp_evaluation C _ _ X X ⟨Y₂⟩ ⟨Y₁⟩ (𝟙 X))
@@ -328,7 +279,7 @@ pairing of `(X', X'')` with `(X, X')` and the self-pairing of the unit, is the c
 theorem rightMate_evaluation {X X' X'' : C} (pX : ExactPairing X X') (pX' : ExactPairing X' X'') :
     rightMate (tensor : ExactPairing (X' ⊗ X) (X' ⊗ X'')) exactPairingUnit (ε_ X X') =
       η_ X' X'' := by
-  refine rightHom_ext (X := X' ⊗ X) ?_
+  refine rightHom_ext (X := X' ⊗ X) inferInstance ?_
   rw [rightMate_comp_evaluation, tensor_evaluation, TauCeti.ExactPairing.unit_evaluation]
   calc
     _ = 𝟙 _ ⊗≫ (η_ X' X'' ▷ X' ⊗≫ X' ◁ ε_ X' X'') ▷ X ⊗≫ ε_ X X' := by
@@ -342,7 +293,7 @@ theorem rightMate_coevaluation {X X' X'' : C} (pX : ExactPairing X X')
     (pX' : ExactPairing X' X'') :
     rightMate exactPairingUnit (tensor : ExactPairing (X ⊗ X') (X'' ⊗ X')) (η_ X X') =
       ε_ X' X'' := by
-  refine rightHom_ext (X := 𝟙_ C) ?_
+  refine rightHom_ext exactPairingUnit ?_
   rw [rightMate_comp_evaluation, tensor_evaluation, TauCeti.ExactPairing.unit_evaluation]
   calc
     _ = 𝟙 _ ⊗≫ X'' ◁ (X' ◁ η_ X X' ⊗≫ ε_ X X' ▷ X') ⊗≫ ε_ X' X'' := by monoidal
@@ -530,7 +481,7 @@ theorem rightMate_leftDualIso_hom {X₁ X₂ Y Z : C} (p₁ : ExactPairing X₁ 
     (p₂ : ExactPairing X₂ Y) (q : ExactPairing X₂ Z) :
     rightMate p₁ q (leftDualIso p₁ p₂).hom = rightMate p₂ q (𝟙 X₂) := by
   have h : rightMate p₁ p₂ (leftDualIso p₁ p₂).hom = 𝟙 Y :=
-    rightHom_ext (X := X₁) (by
+    rightHom_ext p₁ (by
       rw [rightMate_comp_evaluation, leftDualIso_hom, leftMate_comp_evaluation])
   rw [← Category.comp_id (leftDualIso p₁ p₂).hom, comp_rightMate p₁ p₂ q, h, Category.comp_id]
 
@@ -641,7 +592,7 @@ theorem rightDualIso_exactPairingCongrLeft {X X' Y : C} [HasRightDual X] [HasRig
     (p : ExactPairing X' Y) (i : X ≅ X') :
     rightDualIso (@exactPairingCongrLeft C _ _ X X' Y p i) HasRightDual.exact =
       rightDualIso p HasRightDual.exact ≪≫ i.rightAdjointMate := by
-  refine Iso.ext (ExactPairing.rightHom_ext (X := X) ?_)
+  refine Iso.ext (ExactPairing.rightHom_ext (X := X) inferInstance ?_)
   rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, Iso.trans_hom,
     Iso.rightAdjointMate_hom, comp_whiskerRight, Category.assoc,
     rightAdjointMate_comp_evaluation, ← whisker_exchange_assoc,
@@ -700,7 +651,7 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 @[simp]
 theorem leftAdjointMate_rightAdjointMate {X Y : C} [HasRightDual X] [HasRightDual Y]
     (f : X ⟶ Y) : leftAdjointMate (fᘁ) = f := by
-  apply ExactPairing.leftHom_ext (Y := Xᘁ)
+  apply ExactPairing.leftHom_ext (X' := Xᘁ) inferInstance
   calc
     _ = η_ Y Yᘁ ≫ Y ◁ fᘁ := coevaluation_comp_leftAdjointMate (fᘁ)
     _ = _ := coevaluation_comp_rightAdjointMate f
@@ -709,7 +660,7 @@ theorem leftAdjointMate_rightAdjointMate {X Y : C} [HasRightDual X] [HasRightDua
 @[simp]
 theorem rightAdjointMate_leftAdjointMate {X Y : C} [HasLeftDual X] [HasLeftDual Y]
     (f : X ⟶ Y) : rightAdjointMate (leftAdjointMate f) = f := by
-  apply ExactPairing.rightHom_ext (X := ᘁY)
+  apply ExactPairing.rightHom_ext (X := ᘁY) inferInstance
   calc
     _ = X ◁ leftAdjointMate f ≫ ε_ (ᘁX) X :=
       rightAdjointMate_comp_evaluation (leftAdjointMate f)
@@ -782,8 +733,8 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 /-- Mathlib's right adjoint mate is the mate with respect to the ambient right duals. -/
 theorem rightAdjointMate_eq_rightMate {X Y : C} [HasRightDual X] [HasRightDual Y] (f : X ⟶ Y) :
     fᘁ = ExactPairing.rightMate HasRightDual.exact HasRightDual.exact f :=
-  ExactPairing.rightHom_ext (X := X) (by
-    rw [rightAdjointMate_comp_evaluation, ExactPairing.rightMate_comp_evaluation])
+  ExactPairing.rightHom_ext (X := X) inferInstance (by
+    rw [rightAdjointMate_comp_evaluation])
 
 /-- Mathlib's left adjoint mate is the left mate with respect to the ambient left duals. -/
 theorem leftAdjointMate_eq_leftMate {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f : X ⟶ Y) :

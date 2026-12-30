@@ -125,8 +125,12 @@ theorem finrank_invariants_ofLinearCharacter_comp_subtype (χ : G →* kˣ) (U :
     Module.finrank k (invariants ((ofLinearCharacter χ).comp U.subtype)) =
       if U ≤ χ.ker then 1 else 0 := by
   split_ifs with hU
-  · rw [invariants_ofLinearCharacter_comp_subtype_eq_top χ hU, finrank_top, Module.finrank_self]
-  · rw [(invariants_ofLinearCharacter_comp_subtype_eq_bot_iff χ).2 hU, finrank_bot]
+  · refine (LinearEquiv.ofEq _ _
+      (invariants_ofLinearCharacter_comp_subtype_eq_top χ hU)).finrank_eq.trans ?_
+    rw [finrank_top, Module.finrank_self]
+  · refine (LinearEquiv.ofEq _ _
+      ((invariants_ofLinearCharacter_comp_subtype_eq_bot_iff χ).2 hU)).finrank_eq.trans ?_
+    rw [finrank_bot]
 
 end Invariants
 
