@@ -821,7 +821,8 @@ lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
     (S.pointsOver c i e' (improvedOrders orders depth') depth').Nonempty := by
   -- Apply the operator `A` of `exists_isOperatorOfCost_and_mem_deepElements` to `y = p ^ s • x`,
   -- where `s` is the slack in `h_cost`.
-  obtain ⟨s, rfl⟩ : ∃ s : ℕ, e + ∑ q ∈ I, cost q.1 q.2 + s = e' := h_cost.dest
+  obtain ⟨s, rfl⟩ : ∃ s : ℕ, e + ∑ q ∈ I, cost q.1 q.2 + s = e' :=
+    Nat.exists_add_eq_of_le h_cost
   obtain ⟨A, A_cost, A_deep⟩ := S.exists_isOperatorOfCost_and_mem_deepElements I
   obtain ⟨x_mem, pr_x, x_exp, x_deep⟩ := hx
   let y : S.extensionLattice.kisinLoc := p ^ s • ⟨x, x_mem⟩

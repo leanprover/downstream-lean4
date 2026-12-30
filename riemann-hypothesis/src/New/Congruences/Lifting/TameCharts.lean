@@ -281,7 +281,7 @@ lemma aeval_linearFrob_extensionLattice_eq_zero {O : d.Coeffs} {q : ℤ_[p][X]}
   have h_comm : Function.Semiconj (ι.baseChange Bmax) (linearFrob S.ρ d.tameGen 0) β :=
     baseChange_linearFrob hY_crys d.isWeilPair_tameGen h_crys ι (by simp [ι, extensionRep])
   have hqY : aeval (linearFrob S.ρ d.tameGen 0) q = 0 := by
-    simpa [eval₂_map, coeffEnd, aeval_def] using hq_zero
+    simpa [eval₂_map, coeffEnd, aeval_def, ← AlgHom.toRingHom_eq_ofClass] using hq_zero
   calc aeval β (q * (X - 1)) y
       = aeval β q (ι.baseChange Bmax x) := by simp [hx]
     _ = ι.baseChange Bmax (aeval (linearFrob S.ρ d.tameGen 0) q x) := by
