@@ -213,7 +213,7 @@ unit `d` of `ZMod N`, since it sends primitive `N`-th roots of unity to primitiv
 theorem exists_map_stdAddChar_one_eq {F : Type*} [FunLike F ℂ ℂ] [RingHomClass F ℂ ℂ] (σ : F) :
     ∃ d : (ZMod N)ˣ, σ (stdAddChar (1 : ZMod N)) = stdAddChar (d : ZMod N) := by
   have hζ := isPrimitiveRoot_stdAddChar_one N
-  have hσ := hζ.map_of_injective (f := σ) (by simpa using RingHom.injective (σ : ℂ →+* ℂ))
+  have hσ := hζ.map_of_injective (f := σ) (by simpa using RingHom.injective (RingHom.ofClass σ : ℂ →+* ℂ))
   obtain ⟨i, -, hi⟩ := hζ.eq_pow_of_pow_eq_one hσ.pow_eq_one
   refine ⟨unitOfCoprime i ((hζ.pow_iff_coprime (NeZero.pos N) i).mp (hi ▸ hσ)), ?_⟩
   rw [coe_unitOfCoprime, ← hi, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one]

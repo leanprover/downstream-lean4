@@ -123,7 +123,7 @@ theorem ringEquivOfRingEquiv_coeIdeal (K L : Type*)
     exact ⟨f r, Ideal.mem_map_of_mem _ hr, by
       erw [IsFractionRing.semilinearEquivOfRingEquiv_algebraMap]⟩
   · rintro ⟨s, hs, rfl⟩
-    obtain ⟨r, hr, rfl⟩ := (Ideal.mem_map_iff_of_surjective (f : R →+* R') f.surjective).mp hs
+    obtain ⟨r, hr, rfl⟩ := (Ideal.mem_map_iff_of_surjective (RingHom.ofClass f : R →+* R') f.surjective).mp hs
     exact ⟨algebraMap R K r, ⟨r, hr, rfl⟩, by
       erw [IsFractionRing.semilinearEquivOfRingEquiv_algebraMap]; rfl⟩
 

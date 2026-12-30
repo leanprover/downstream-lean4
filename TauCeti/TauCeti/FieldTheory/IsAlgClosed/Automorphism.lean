@@ -97,7 +97,7 @@ algebraically closed fields `Ω` and `Ω'` sending `v i` to `w (e i)`. -/
 theorem exists_ringEquiv_comp_algebraMap {ι κ : Type*} {v : ι → Ω} {w : κ → Ω'}
     (hv : IsTranscendenceBasis R v) (hw : IsTranscendenceBasis R' w) (σ : R ≃+* R')
     (e : ι ≃ κ) :
-    ∃ τ : Ω ≃+* Ω', (τ : Ω →+* Ω').comp (algebraMap R Ω) = (algebraMap R' Ω').comp σ ∧
+    ∃ τ : Ω ≃+* Ω', (RingHom.ofClass τ : Ω →+* Ω').comp (algebraMap R Ω) = (algebraMap R' Ω').comp (RingHom.ofClass σ) ∧
       ∀ i, τ (v i) = w (e i) := by
   obtain ⟨τ, hτ⟩ := exists_ringEquiv_apply_aeval hv hw
     ((mapEquiv ι σ).trans (renameEquiv R' e).toRingEquiv)

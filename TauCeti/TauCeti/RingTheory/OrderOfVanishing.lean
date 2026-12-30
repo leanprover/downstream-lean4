@@ -56,7 +56,7 @@ variable {R R' : Type*} [Ring R] [Ring R']
 @[simp]
 theorem ord_ringEquiv (σ : R ≃+* R') (x : R) : Ring.ord R' (σ x) = Ring.ord R x := by
   have := RingHomInvPair.of_ringEquiv σ
-  have := RingHomInvPair.symm (σ : R →+* R') σ.symm
+  have := RingHomInvPair.symm (RingHom.ofClass σ : R →+* R') σ.symm
   exact ((Submodule.Quotient.equiv (Ideal.span {x}) (Ideal.span {σ x}) σ.toSemilinearEquiv
     (by simp [← Ideal.submodule_span_eq, Submodule.map_span])).toLinearMap.length_eq_of_bijective
     (LinearEquiv.bijective _)).symm
