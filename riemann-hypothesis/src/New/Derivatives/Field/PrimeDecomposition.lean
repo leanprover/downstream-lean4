@@ -543,7 +543,7 @@ element of `E/K`, a ring endomorphism of `𝓞 E`. Let `w` be a place above the 
 be any ring automorphism of `𝓞 E`. If `v • w` is also the pullback of `w` along `c`, then for some
 `n : ℕ`, `σ v x ≡ (c x) ^ (p ^ n)` modulo `w` for all `x ∈ 𝓞 E`. -/
 lemma exists_mk_galOfPlaceInt_eq_pow_of_smul_eq (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
-    (h_smul : v • w = HeightOneSpectrum.comap c c.surjective w) :
+    (h_smul : v • w = HeightOneSpectrum.comap (RingHom.ofClass c) c.surjective w) :
     ∃ n : ℕ, ∀ x : 𝓞 (P.E s), Ideal.Quotient.mk w.asIdeal (galOfPlaceInt v x) =
       Ideal.Quotient.mk w.asIdeal (c x) ^ p ^ n := by
   -- `galOfPlaceInt v ∘ c⁻¹` induces an endomorphism of the residue field, a power of Frobenius.
@@ -551,7 +551,7 @@ lemma exists_mk_galOfPlaceInt_eq_pow_of_smul_eq (hp_mem : (p : 𝓞 (P.E s)) ∈
   have h_mem (x : 𝓞 (P.E s)) : galOfPlaceInt v x ∈ w.asIdeal ↔ c x ∈ w.asIdeal := by
     rw [← mem_asIdeal_smul_iff, h_smul]
     rfl
-  have le_comap : w.asIdeal ≤ w.asIdeal.comap ((galOfPlaceInt v).comp c.symm) :=
+  have le_comap : w.asIdeal ≤ w.asIdeal.comap ((galOfPlaceInt v).comp (RingHom.ofClass c.symm)) :=
     fun x hx ↦ (h_mem (c.symm x)).2 (by simpa using hx)
   let induced : (𝓞 (P.E s) ⧸ w.asIdeal) →ₐ[ZMod p] 𝓞 (P.E s) ⧸ w.asIdeal :=
     .mk' (quotientMap _ _ le_comap) (ZMod.map_smul _)
@@ -568,7 +568,7 @@ finite place of `E = K(ζ)` above `p`, and `c` the identity (sign `e = 1`) or co
 when `(v, e)` is a power of this pair. -/
 lemma smul_eq_iff_exists_frobElem_pow (h_sign : IsIdOrConjWithSign c e)
     (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) (hp_not_dvd : ¬p ∣ P.q₁ s * P.d) :
-    v • w = HeightOneSpectrum.comap c c.surjective w ↔ ∃ n : ℕ, (v, e) = P.frobElem s p ^ n := by
+    v • w = HeightOneSpectrum.comap (RingHom.ofClass c) c.surjective w ↔ ∃ n : ℕ, (v, e) = P.frobElem s p ^ n := by
   have : CharP (𝓞 (P.E s) ⧸ w.asIdeal) p := w.charP_quotient hp_mem
   let π : 𝓞 (P.E s) →+* 𝓞 (P.E s) ⧸ w.asIdeal := Ideal.Quotient.mk w.asIdeal
   have frob_iff (n : ℕ) : (v, e) = P.frobElem s p ^ n ↔

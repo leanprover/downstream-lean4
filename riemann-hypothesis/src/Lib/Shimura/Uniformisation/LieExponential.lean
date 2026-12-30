@@ -142,7 +142,7 @@ lemma New.isFullRankLattice_ker_of_isolated {G V : Type*} [AddCommGroup G] [Topo
     (isolated : ∀ᶠ v : V in 𝓝[≠] 0, e v ≠ 0) (e_open : 𝓝 (0 : G) ≤ Filter.map e (𝓝 0)) :
     IsFullRankLattice e.ker.toIntSubmodule := by
   have discrete : DiscreteTopology e.ker.toIntSubmodule :=
-    discreteTopology_of_isOpen_singleton_zero ((isOpen_singleton_iff_punctured_nhds _).mpr
+    discreteTopology_of_isOpen_singleton_zero ((isOpen_singleton_iff_nhdsNE _).mpr
       (nhds_ne_subtype_eq_bot_iff.mpr (inf_principal_eq_bot.mpr isolated)))
   -- The kernel spans `V`. Otherwise a real form `l` kills the kernel and `l v ≠ 0` for some `v`.
   -- By compactness some `n • e v`, `n ≥ 1`, is so near `0` that it is `e b` with `|l b| < |l v|`;

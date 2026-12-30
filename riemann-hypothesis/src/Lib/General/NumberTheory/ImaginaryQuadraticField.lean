@@ -298,7 +298,7 @@ lemma sqrtNegDInt_sq : sqrtNegDInt d ^ 2 = -d := by simp [two_mul, RingOfInteger
 private lemma adjoin_betaK_eq_top : ℚ[(betaK d : QuadField d)] = ⊤ := by
   have : IsSimpleOrder (Subalgebra ℚ (QuadField d)) := isSimpleOrder_of_finrank (finrank_eq_two d)
   refine (eq_bot_or_eq_top _).resolve_left fun h_bot ↦ ?_
-  obtain ⟨x, hx⟩ := Algebra.mem_bot.1 (h_bot.le (subset_adjoin (Set.mem_singleton _)))
+  obtain ⟨x, hx⟩ := Algebra.mem_bot.1 (h_bot.le (subset_adjoin (Set.mem_singleton_self _)))
   have h_double : algebraMap ℚ (QuadField d) (x + x) = 1 + sqrtNegD d := by simp [map_add, hx]
   have h_complex : (x : ℂ) + x = 1 + I * √d := by simpa using congrArg Subtype.val h_double
   simpa [NeZero.ne] using (congrArg Complex.im h_complex).symm

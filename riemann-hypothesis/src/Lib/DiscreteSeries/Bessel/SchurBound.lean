@@ -507,7 +507,7 @@ theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
       (h_conv.memLp_top.inner_const u')
   -- Both sides are sesquilinear in `u`, `u'`.
   induction hu, hu' using Submodule.span_induction₂ with
-  | mem_mem u u' hu hu' =>
+  | mem u u' hu hu' =>
     obtain ⟨a, rfl⟩ := hu
     obtain ⟨b, rfl⟩ := hu'
     exact hψ.integral_inner_convolve_mul_mem hx hψ_one hx_conv hw a b

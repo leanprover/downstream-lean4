@@ -65,10 +65,10 @@ theorem mem_unitQuadraticNormSquareClasses_iff (a : K) (q : Kˣ ⧸ Subgroup.squ
   simp only [unitQuadraticNormSquareClasses, Subgroup.mem_map, Subgroup.mem_inf,
     MonoidHom.mem_range]
   refine ⟨fun ⟨b, ⟨hb, u, hub⟩, hbq⟩ ↦ ⟨b, hb, ?_, hbq⟩,
-    fun ⟨b, hb, hbv, hbq⟩ ↦ ⟨b, ⟨hb, ((Valuation.integer.integers (valuation K)).isUnit_of_one'
+    fun ⟨b, hb, hbv, hbq⟩ ↦ ⟨b, ⟨hb, ((Valuation.integer.isIntegers (valuation K)).isUnit_of_one'
       (x := ⟨(b : K), hbv.le⟩) hbv).unit, by ext; simp⟩, hbq⟩⟩
   rw [← congrArg Units.val hub]
-  exact (Valuation.integer.integers (valuation K)).valuation_unit u
+  exact (Valuation.integer.isIntegers (valuation K)).valuation_unit u
 
 /-- Every valuation-one norm square class from `K[√a]` is a unit square class of `K`. -/
 theorem unitQuadraticNormSquareClasses_le_unitSquareClasses (a : K) :
@@ -98,7 +98,7 @@ theorem unitQuadraticNormSquareClasses_eq_unitSquareClasses_of_forall_mem_quadra
   obtain ⟨u, rfl⟩ := (mem_unitSquareClasses_iff K q).mp hq
   let b : Kˣ := Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u
   have hbv : valuation K (b : K) = 1 :=
-    (Valuation.integer.integers (valuation K)).valuation_unit u
+    (Valuation.integer.isIntegers (valuation K)).valuation_unit u
   exact (mem_unitQuadraticNormSquareClasses_iff a _).mpr ⟨b, h b hbv, hbv, squareClassHom_apply b⟩
 
 /-- When `2 ≠ 0` in `K` and `a : Kˣ` is a square, every unit square class of `K` is represented by a
@@ -131,7 +131,7 @@ theorem relIndex_unitQuadraticNormSquareClasses (a : K) :
   have hφ_surj : Function.Surjective φ := fun ⟨q, hq⟩ ↦ by
     obtain ⟨w, rfl⟩ := (mem_unitSquareClasses_iff K q).mp hq
     refine ⟨⟨Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) w, (mem_unitFiltration_zero _).mpr
-      ((Valuation.integer.integers (valuation K)).valuation_unit w)⟩, ?_⟩
+      ((Valuation.integer.isIntegers (valuation K)).valuation_unit w)⟩, ?_⟩
     ext; simp [φ, squareClassHom_apply]
   let H := (unitQuadraticNormSquareClasses a).subgroupOf (unitSquareClasses K)
   have hcomap : H.comap φ = (quadraticNormSubgroup a).subgroupOf (unitFiltration K 0) := by

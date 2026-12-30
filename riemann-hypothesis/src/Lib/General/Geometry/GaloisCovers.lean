@@ -325,7 +325,7 @@ lemma etale_of_simply_transitive {A : Type*} {B : Type} {G : Type*} [CommRing A]
     Algebra.Etale A B := by
   -- `G` acts on the left on `B` by `g • b = σ g⁻¹ b`, with invariant ring `A`.
   let : MulSemiringAction G B :=
-    { smul g b := (σ g⁻¹).unop b
+    { sMul g b := (σ g⁻¹).unop b
       one_smul b := show (σ 1⁻¹).unop b = b by simp
       mul_smul g h b := show (σ (g * h)⁻¹).unop b = (σ g⁻¹).unop ((σ h⁻¹).unop b) by simp
       smul_zero g := map_zero _

@@ -78,7 +78,7 @@ lemma out (K H : AddSubgroup A) :
     IsRepresentativeSystem (fun q : K ⧸ H.addSubgroupOf K ↦ (q.out : A)) K H := by
   refine ⟨fun q ↦ q.out.property, fun x hx ↦ ?_⟩
   lift x to K using hx
-  simp only [← mk_eq_mk_iff_sub_mem, QuotientAddGroup.out_eq', existsUnique_eq']
+  simp only [← mk_eq_mk_iff_sub_mem, QuotientAddGroup.out_eq, existsUnique_eq']
 
 /-- Two indices `i`, `j` of a representative system `y` are equal if
 `y i - y j ∈ H`. -/

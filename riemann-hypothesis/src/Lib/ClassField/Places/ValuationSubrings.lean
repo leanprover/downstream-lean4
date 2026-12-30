@@ -403,7 +403,7 @@ has norm at most `1`. -/
 lemma norm_le_one_of_isIntegral {R : Type*} [CommRing R] (ι : R →+* F) {x : R}
     (hx : IsIntegral ℤ x) : ‖ι x‖ ≤ 1 :=
   -- The valuation ring of `‖ι ·‖` is integrally closed in `R`.
-  (integer.integers (valuation.comap ι)).mem_of_integral hx.tower_top
+  (integer.isIntegers (valuation.comap ι)).mem_of_integral hx.tower_top
 
 omit [NumberField E] in
 lemma norm_ringOfIntegers_le (x : 𝓞 E) : ‖σ x‖ ≤ 1 := norm_le_one_of_isIntegral σ x.prop

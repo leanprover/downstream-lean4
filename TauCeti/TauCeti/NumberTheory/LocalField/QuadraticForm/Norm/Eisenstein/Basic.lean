@@ -386,7 +386,7 @@ theorem eisensteinNormSquareSubgroup_le_unitSquareClasses {t c : 𝒪[K]} (ht : 
     eisensteinNormSquareSubgroup K ht hc ≤ unitSquareClasses K := by
   rintro _ ⟨v, rfl⟩
   have hv := valuation_eisensteinNormUnit ht hc v
-  refine (mem_unitSquareClasses_iff K _).mpr ⟨((Valuation.integer.integers
+  refine (mem_unitSquareClasses_iff K _).mpr ⟨((Valuation.integer.isIntegers
     (valuation K)).isUnit_of_one' (x := ⟨_, hv.le⟩) hv).unit, ?_⟩
   rw [eisensteinNormSquareClass_def, squareClassHom_apply, QuotientGroup.mk'_apply]
   congr 1; ext; simp

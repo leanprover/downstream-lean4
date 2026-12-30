@@ -996,7 +996,7 @@ private lemma New.ThetaTori.exists_expanding_generator {E : Type} [Field E] [CMB
   have unit_at (σ : E →+* ℂ) {y : 𝓞 E} (hy : y ∈ w.asIdeal) (hvy : v (σ y) = 1) : v (σ a) = 1 := by
     obtain ⟨c, hc⟩ := dvd_pow hy
     have v_le (z : 𝓞 E) : v (σ z) ≤ 1 :=
-      (integers (v.comap σ)).mem_of_integral (RingOfIntegers.isIntegral_coe z).tower_top
+      (isIntegers (v.comap σ)).mem_of_integral (RingOfIntegers.isIntegral_coe z).tower_top
     have h_prod : 1 ≤ v (σ a) * v (σ c) := by
       simpa [hvy] using (congrArg (fun z : 𝓞 E ↦ v (σ z)) hc).le
     exact eq_one_of_one_le_mul_left (v_le a) (v_le c) h_prod
@@ -1058,7 +1058,7 @@ lemma New.ThetaTori.ThetaTorus.hasGoodReduction_and_val_card_eq_one {E : Type} [
   have v_eq_one {y : 𝓞 E} (hy : y ∉ comap ρ (maximalIdeal v.valuationSubring)) :
       v (Φ v₀ y.val) = 1 := by
     rw [← hρ]
-    exact (integers v).one_of_isUnit (of_not_not hy)
+    exact (isIntegers v).one_of_isUnit (of_not_not hy)
   have hvT : v (Nat.card D.dualTorsion) = 1 := by simpa using v_eq_one hT
   have hvr : v D.paddedNorm = 1 := by simpa using v_eq_one hr
   have hvp : v p < 1 := by simpa [v.mem_maximalIdeal_iff] using hp_mem

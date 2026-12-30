@@ -83,7 +83,7 @@ theorem mem_quadraticNormSubgroup_iff_of_isUniformizer {a b : Kˣ}
     obtain ⟨hx, hy⟩ := (valuation_sq_sub_mul_sq_eq_one_iff ha z.re z.im).mp (hz' ▸ hb)
     let x : 𝒪[K] := ⟨z.re, (Valuation.mem_integer_iff _ _).mpr hx.le⟩
     have hxu : IsUnit x := (Valuation.Integers.isUnit_iff_valuation_eq_one
-      (Valuation.integer.integers (valuation K))).mpr hx
+      (Valuation.integer.isIntegers (valuation K))).mpr hx
     have hx0 : z.re ≠ 0 := by intro h; simp [h] at hx
     let t : 𝒪[K] := ⟨z.im / z.re, (Valuation.mem_integer_iff _ _).mpr
       (by simpa [map_div₀, hx] using hy)⟩
@@ -117,7 +117,7 @@ theorem mem_quadraticNormSubgroup_iff_exists_zpow_mul {a b : Kˣ}
     have hcv : valuation K (c : K) = 1 := by
       rw [show (c : K) = (u : K) ^ 2 - (a : K) * ((u : K) * (t : K)) ^ 2 by rw [hcval]; ring]
       exact (valuation_sq_sub_mul_sq_eq_one_iff ha (u : K) ((u : K) * (t : K))).mpr
-        ⟨(Valuation.integer.integers (valuation K)).valuation_unit u,
+        ⟨(Valuation.integer.isIntegers (valuation K)).valuation_unit u,
           (Valuation.mem_integer_iff _ _).mp (mul_mem (u : 𝒪[K]).property t.property)⟩
     exact ⟨n, c, (mem_quadraticNormSubgroup_iff_of_isUniformizer ha hcv).mpr ⟨u, t, hcval⟩, hcv,
       by simp [c, zpow_neg, mul_left_comm]⟩

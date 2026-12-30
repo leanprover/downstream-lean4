@@ -89,7 +89,7 @@ lemma inv_pow_le_norm_of_dvd {x : ι.valuationSubring} {j : ℕ}
     (((ι.prime : ℕ) : ℝ) ^ j)⁻¹ ≤ ‖ι.iso (x : ℂ)‖ := by
   rw [← norm_place]
   simpa [norm_p_eq_inv, ← NNReal.coe_le_coe] using
-    (Valuation.valuationSubring.integers _).le_of_dvd hx
+    (Valuation.valuationSubring.isIntegers _).le_of_dvd hx
 
 /-- The square matrix `u` over `𝒪_ι` carries the family `y` into `M` with loss `a`: the combinations
 `∑ u_ik y_k` lie in `M`, and the valuation of `det u` at `ι` is at most `a`. -/

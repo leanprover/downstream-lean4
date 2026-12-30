@@ -120,7 +120,7 @@ lemma exists_valuation_eq_exp_mul (hS : S.Finite) :
   refine ⟨x, fun v ↦ ?_⟩
   have hv := congrFun hx v
   simp only [Set.unitValuation_apply, Pi.pow_apply, ← ofAdd_nsmul] at hv
-  rw [← HeightOneSpectrum.valuationOfNeZero_eq, hv]
+  rw [← HeightOneSpectrum.coe_unitValuation, hv]
   rfl
 
 /-- Dirichlet's `S`-unit theorem: for a finite set `S` of finite places (nonzero primes of `𝓞 K`),

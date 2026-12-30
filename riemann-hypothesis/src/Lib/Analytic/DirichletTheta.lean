@@ -192,7 +192,7 @@ lemma gaussianMellin_differentiableOn_and_bdd :
 lemma exists_pos_le_norm_gaussianMellin {K : Set ℂ} (hK : IsCompact K)
     (h_re : ∀ s ∈ K, 0 < s.re) : ∃ c > (0 : ℝ), ∀ s ∈ K, c ≤ ‖gaussianMellin j s‖ := by
   -- `Γ_j` is continuous, and has no zero as `Gammaℝ` has none.
-  refine hK.exists_forall_le'
+  refine hK.exists_forall_le
     (gaussianMellin_differentiableOn_and_bdd.1.continuousOn.mono h_re).norm fun s hs ↦ ?_
   have h_re_add : 0 < (s + j.val).re := by simpa using (h_re s hs).trans_le (by simp)
   simp [gaussianMellin_eq (h_re s hs), Gammaℝ_ne_zero_of_re_pos h_re_add]

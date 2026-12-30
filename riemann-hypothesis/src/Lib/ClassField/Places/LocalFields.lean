@@ -202,7 +202,7 @@ lemma IsUniformizer.valuationVia_eq {π π' : k} (hπ : IsUniformizer A π)
 
 lemma dvd_iff_valuationVia_le {x y : valRingBelow k A} :
     x ∣ y ↔ valuationVia k A y ≤ valuationVia k A x :=
-  (integer.integers _).dvd_iff_le
+  (integer.isIntegers _).dvd_iff_le
 
 /-- Two elements of the valuation subring `A ∩ k` are associated exactly when their valuations
 at `A` are equal. -/
@@ -278,7 +278,7 @@ lemma exists_valuationVia_eq_zpow (x : k) (hx : x ≠ 0) :
   obtain ⟨_, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   obtain ⟨a, u, rfl⟩ := exists_units_eq_smul_zpow_of_irreducible hπ_irr hx
   have hu : valuationVia k A (u : valRingBelow k A) = 1 :=
-    (valuationSubring.integers _).valuation_unit u
+    (valuationSubring.isIntegers _).valuation_unit u
   exact ⟨a, by simp [Units.smul_def, Algebra.smul_def, valuationVia, hu]⟩
 
 omit L h in

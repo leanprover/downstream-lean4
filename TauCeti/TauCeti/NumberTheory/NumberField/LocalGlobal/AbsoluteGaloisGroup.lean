@@ -177,7 +177,7 @@ theorem mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap {K L Ω : Type*
   classical
   rw [IntermediateField.mem_fixingSubgroup_iff]
   rintro _ ⟨y, rfl⟩
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  simp only [toRingHom_eq_ofClass, RingHom.coe_ofClass]
   let eSemi := v.adicCompletionSemilocalEquiv K (𝓞 L) L
   let z : TensorProduct K (v.adicCompletion K) L := eSemi.symm (Pi.single ⟨w, ‹_›⟩ y)
   have hz : eSemi z ⟨w, ‹_›⟩ = y := by simp [z]

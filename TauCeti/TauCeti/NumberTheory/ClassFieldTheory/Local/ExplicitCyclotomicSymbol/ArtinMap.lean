@@ -257,7 +257,7 @@ private theorem toZModPow_localCyclotomicCharacter_of_mk_eq_artinMap {u : ℤ_[p
         DFunLike.coe (F := Gal(AlgebraicClosure ℚ_[p]/ℚ_[p])) ρ ζ = ζ ^ (r : ZMod m).val := by
       rw [← AlgEquiv.restrictNormalHom_apply E ρ ζ', ← hζ'.autToPow_spec ℚ_[p],
         IntermediateField.coe_pow]
-    exact hrs ▸ hζ.map_eq_pow (ρ.toRingEquiv : AlgebraicClosure ℚ_[p] →+* _) hρζ hz
+    exact hrs ▸ hζ.map_eq_pow (RingHom.ofClass ρ.toRingEquiv : AlgebraicClosure ℚ_[p] →+* _) hρζ hz
   -- By local reciprocity `ρ` is a power `g ^ k` on `E`; compare the two modulo `N` and `pⁿ`.
   obtain ⟨k, hk⟩ : ∃ k : ℤ, gE ^ k = ρE := Subgroup.mem_zpowers_iff.1
     (restrictNormalHom_mem_zpowers_of_mk_eq_artinMap p g hg m ρ hρm E

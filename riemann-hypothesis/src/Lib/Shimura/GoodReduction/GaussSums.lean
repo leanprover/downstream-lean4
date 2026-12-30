@@ -142,7 +142,7 @@ lemma map_divLattice_mem (z : divLattice L F a) : F a z ∈ L := z.prop
 omit [NeZero a] in
 /-- The chosen representative of a class in a⁻¹L / L lies in L exactly for the zero class. -/
 lemma out_mem_iff_eq_zero (z : h.MulKernel a) : z.out.val ∈ L ↔ z = 0 := by
-  conv_rhs => rw [← out_eq' z, eq_zero_iff]
+  conv_rhs => rw [← out_eq z, eq_zero_iff]
   rfl
 
 /-- For hermitian data `h` and the Riemann form `E` of `B`: `E(β u, w) = E(u, w) - E(u, β w)`, so
@@ -458,7 +458,7 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
         (∑ z : h.MulKernel κ, h.quadExp κ α z.out) ^ 4 :=
     -- on `κ⁻¹ L` the factor `h.quadExp κ α` depends only on the class modulo `L`
     h.sum_conj_pow_four_eq_sum_pow_four (fun z ↦ h.quadExp κ α z.out) fun x ↦
-      h.exp_mul_sub_eq_of_sub_mem hκ _ x (eq_iff_sub_mem.mp (out_eq' (x : h.MulKernel κ)))
+      h.exp_mul_sub_eq_of_sub_mem hκ _ x (eq_iff_sub_mem.mp (out_eq (x : h.MulKernel κ)))
   -- Each translated Gaussian has the integral `h_gauss`, so the integral of the sum is the Gauss
   -- sum times that integral.
   have h_int_sum : ∫ x, ∑ z : h.MulKernel κ, h.quadExp κ α z.out * h.quadExp κ c (x + z.out) ∂μ =

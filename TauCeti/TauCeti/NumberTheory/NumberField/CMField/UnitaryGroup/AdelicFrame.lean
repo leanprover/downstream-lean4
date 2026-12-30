@@ -532,10 +532,10 @@ theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
   rw [V.finiteRationalPoints_def] at ha hb
   obtain ⟨γ, rfl⟩ := ha
   obtain ⟨δ, rfl⟩ := hb
-  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
+  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := (RingHom.ofClass FiniteAdeleRing.proj E w)
   have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
     RingHom.ext fun x ↦ by
-      simp only [RingHom.comp_apply, f, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
+      simp only [RingHom.comp_apply, f, RingHom.coe_ofClass, FiniteAdeleRing.proj_apply]
       exact FiniteAdeleRing.algebraMap_apply (𝓞 E) E x w
   have hproj (α : unitaryGroupOf V.gram) : finiteAdelicUnitaryGroup.proj E ι w
       (V.finiteRationalEmbedding α) =
@@ -649,7 +649,7 @@ theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
 signs `s`: the **moved space** `V · g = (J, x g)`. -/
 instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s) where
-  smul g V :=
+  sMul g V :=
     { gram := V.gram
       frame := V.frame * g.unop
       -- `x g` pulls `J` back to the forms of `x`, as `g` preserves them.

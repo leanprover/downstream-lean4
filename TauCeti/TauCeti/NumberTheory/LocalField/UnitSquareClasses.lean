@@ -180,7 +180,7 @@ theorem map_unitFiltration_zero_eq_unitSquareClasses :
     exact Even.zero
   · rintro ⟨u, hu⟩
     exact ⟨_, (mem_unitFiltration_zero _).mpr
-      ((Valuation.integer.integers (valuation K)).valuation_unit u), hu⟩
+      ((Valuation.integer.isIntegers (valuation K)).valuation_unit u), hu⟩
 
 variable {K} in
 /-- The square class of a unit in `U(K, 0)`, a unit of valuation one, is a unit square class. -/

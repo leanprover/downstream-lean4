@@ -677,7 +677,7 @@ lemma firstMinimum_pos : 0 < V.firstMinimum := by
   have hl_pos : 0 < l := by
     obtain rfl | ⟨y, ⟨-, hy_ne⟩, rfl⟩ := hl_mem
     exacts [one_pos, norm_archCoords_pos hy_ne]
-  have hl_one : l ≤ 1 := hl_least 1 (Set.mem_insert _ _)
+  have hl_one : l ≤ 1 := hl_least 1 (Set.mem_insert_self _ _)
   refine hl_pos.trans_le (le_firstMinimum_iff.2 ⟨hl_one, fun y hy hy_ne ↦ ?_⟩)
   obtain h_short | h_long := le_total ‖V.archCoords y‖ 1
   · exact hl_least _ (Set.mem_insert_of_mem _ ⟨y, ⟨⟨hy, h_short⟩, hy_ne⟩, rfl⟩)

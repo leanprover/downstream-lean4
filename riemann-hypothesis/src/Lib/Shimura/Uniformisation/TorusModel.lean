@@ -425,7 +425,7 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) :
     ∃ ε : (Ô ℚ)ˣ, ∀ t : 𝔸f E, ∃ c : O,
       algebraMap O ℂ c = ψf E t ∧ φ c = ψf E (t * finAdeleIncl ℚ E ε) := by
   -- Roots of unity are integral, so they lie in `O`: `ζ z` is the preimage of `z`.
-  have : IsIntegrallyClosed O := (ValuationRing.integers O ℂ).isIntegrallyClosed
+  have : IsIntegrallyClosed O := (ValuationRing.isIntegers O ℂ).isIntegrallyClosed
   have h_lift (z : ℂ) (hz : IsOfFinOrder z) : ∃ c : O, algebraMap O ℂ c = z :=
     isIntegral_iff (R := O).mp
       ((IsPrimitiveRoot.orderOf z).isIntegral (A := ℤ) (orderOf_pos_iff.mpr hz)).tower_top

@@ -74,7 +74,7 @@ homomorphism `𝔸ᶠ[E] →+* F` extending `σ`: the extension of `σ` to the c
 `σ`, applied to the component of a finite adele at that prime. -/
 noncomputable def finiteAdeleRingExtension : FiniteAdeleRing (𝓞 E) E →+* F :=
   (σ.adicCompletionExtension p).comp
-    (FiniteAdeleRing.proj E (σ.padicPrime p) : FiniteAdeleRing (𝓞 E) E →+* _)
+    (RingHom.ofClass (FiniteAdeleRing.proj E (σ.padicPrime p)) : FiniteAdeleRing (𝓞 E) E →+* _)
 
 /-- The extension of `σ` to the finite adeles is the extension to the completion, applied to the
 component at the prime of `σ`. -/
@@ -123,14 +123,14 @@ isomorphism `g : E' ≃+* E`, the extension of `σ ∘ g` to the finite adeles i
 after transporting finite adeles along `g`. -/
 theorem finiteAdeleRingExtension_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E']
     (g : E' ≃+* E) :
-    (σ.comp (g : E' →+* E)).finiteAdeleRingExtension p =
+    (σ.comp (RingHom.ofClass g : E' →+* E)).finiteAdeleRingExtension p =
       (σ.finiteAdeleRingExtension p).comp
-        (TauCeti.GlobalNumberFields.finiteAdeleEquiv E' E g : _ →+* _) := by
+        (RingHom.ofClass (TauCeti.GlobalNumberFields.finiteAdeleEquiv E' E g) : _ →+* _) := by
   -- With `g` as the algebra map, transport along `g` is the adelic extension along `E'/E`.
-  let := (g : E' →+* E).toAlgebra
+  let := (RingHom.ofClass g : E' →+* E).toAlgebra
   rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension,
     ← finiteAdeleRingExtension_comp_algebraMap, RingHom.algebraMap_toAlgebra,
-    RingEquiv.toRingHom_eq_coe]
+    RingEquiv.toRingHom_eq_ofClass]
 
 /-- A finite adele has image of norm at most `1` under the extension of `σ` exactly when its
 component at the prime of `σ` is integral. -/
@@ -197,7 +197,7 @@ theorem map_finiteAdeleRingExtension_mem_range_iff {F : Type*} [NormedField F]
     Matrix.GeneralLinearGroup.map (σ.finiteAdeleRingExtension p) g ∈
         (Matrix.GeneralLinearGroup.map (n := ι) (Subring.unitClosedBall F).subtype).range ↔
       Matrix.GeneralLinearGroup.map
-          (FiniteAdeleRing.proj E (σ.padicPrime p) : FiniteAdeleRing (𝓞 E) E →+* _) g ∈
+          (RingHom.ofClass (FiniteAdeleRing.proj E (σ.padicPrime p)) : FiniteAdeleRing (𝓞 E) E →+* _) g ∈
         (Matrix.GeneralLinearGroup.map (n := ι)
           ((σ.padicPrime p).adicCompletionIntegers E).subtype).range := by
   rw [finiteAdeleRingExtension, Matrix.GeneralLinearGroup.map_comp, MonoidHom.comp_apply]

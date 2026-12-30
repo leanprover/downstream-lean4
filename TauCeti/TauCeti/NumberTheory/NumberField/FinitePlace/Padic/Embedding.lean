@@ -360,10 +360,10 @@ theorem asIdeal_padicPrime_comp {E' : Type*} [Field E'] [NumberField E'] (g : E'
 `g : E' ≃+* E`, the prime of `σ ∘ g` is the pullback of the prime of `σ` along `g`; this is
 `asIdeal_padicPrime_comp` for `g`, bundled as an equivalence of height one primes. -/
 theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : E' ≃+* E) :
-    (σ.comp (g : E' →+* E)).padicPrime p =
+    (σ.comp (RingHom.ofClass g : E' →+* E)).padicPrime p =
       (equivOfRingEquiv (RingOfIntegers.mapRingEquiv g)).symm (σ.padicPrime p) := by
   refine HeightOneSpectrum.ext ?_
-  rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
+  rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (RingHom.ofClass g : E' →+* E)]
   rw [← RingOfIntegers.mapRingEquiv_toRingHom]
 
 end RingHom

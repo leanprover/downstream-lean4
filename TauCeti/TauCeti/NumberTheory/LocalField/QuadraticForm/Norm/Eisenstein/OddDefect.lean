@@ -68,7 +68,7 @@ private theorem mem_quadraticNormSubgroup_unit_iff_of_eisenstein_eq {π t c : �
     obtain ⟨hXv, hYv⟩ := (valuation_sq_sub_mul_add_mul_sq_eq_one_iff ht hc X Y).mp (hXY ▸ hb)
     have hX0 : X ≠ 0 := fun h0 ↦ by simp [h0] at hXv
     have hxu : IsUnit (⟨X, hXv.le⟩ : 𝒪[K]) :=
-      (Valuation.integer.integers (valuation K)).isUnit_of_one' hXv
+      (Valuation.integer.isIntegers (valuation K)).isUnit_of_one' hXv
     refine ⟨hxu.unit, ⟨Y / X, (Valuation.mem_integer_iff _ _).mpr
       (by simpa only [map_div₀, hXv, div_one] using hYv)⟩, ?_⟩
     rw [show ((hxu.unit : 𝒪[K]) : K) = X from congrArg ((↑) : 𝒪[K] → K) hxu.unit_spec, ← hXY]
@@ -116,7 +116,7 @@ private theorem mem_quadraticNormSubgroup_iff_of_eisenstein_eq {π t c : 𝒪[K]
         Units.val_mk0, hbuv, mul_assoc ((c : K) ^ n), mul_comm ((c : K) ^ n),
         mul_inv_cancel_right₀ (zpow_ne_zero n hc0)]
     have hu1 : valuation K ((u : 𝒪[K]) : K) = 1 :=
-      (Valuation.integer.integers (valuation K)).valuation_unit u
+      (Valuation.integer.isIntegers (valuation K)).valuation_unit u
     have hb₀v : valuation K (b₀ : K) = 1 := by
       rw [hb₀_eq, map_mul, map_pow, hu1, one_pow, one_mul]
       exact valuation_one_sub_mul_add_mul_sq ht hc.mem_maximalIdeal v

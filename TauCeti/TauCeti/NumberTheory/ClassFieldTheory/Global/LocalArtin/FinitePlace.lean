@@ -171,8 +171,8 @@ theorem localArtinAt_norm {E : Type} [Field E] [NumberField E] [Algebra K E] [Al
         (φ.toRingHom.comp j.toRingHom)) with
       commutes' := fun k ↦ by
         simp only [RingHom.toMonoidHom_eq_coe, OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe,
-          MonoidHom.coe_ofClass, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_coe,
-          RingHom.coe_coe, RingEquiv.toRingHom_eq_coe]
+          MonoidHom.coe_ofClass, RingHom.coe_comp, Function.comp_apply, AlgHom.toRingHom_eq_ofClass,
+          RingHom.coe_ofClass, RingEquiv.toRingHom_eq_ofClass]
         have hk : algebraMap E (w.adicCompletion E) (algebraMap K E k) =
             algebraMap (v.adicCompletion K) (w.adicCompletion E)
               (algebraMap K (v.adicCompletion K) k) := by

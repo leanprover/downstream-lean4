@@ -106,7 +106,7 @@ lemma New.induction_on_double {V : Type*} [SeminormedAddCommGroup V] [NormedSpac
     (hr : 0 < r) {p : V → Prop} (h_small : ∀ z : V, ‖z‖ < r → p z)
     (h_double : ∀ z : V, p z → p (z + z)) (z : V) :
     p z := by
-  induction z using (measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wf.induction with
+  induction z using (WellFoundedRelation.measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wellFounded.induction with
   | h z ih =>
     by_cases hz : ‖z‖ < r
     · exact h_small z hz
@@ -121,7 +121,7 @@ lemma New.exists_extension_double {V α : Type*} [SeminormedAddCommGroup V] [Nor
   -- Outside the ball put `σ z = σ (z / 2) ^ 4 * c (z / 2)`, a recursion on `⌊‖z‖ / r⌋₊`.
   obtain ⟨σ, hσ⟩ : ∃ σ : V → α, ∀ z : V,
       σ z = if ‖z‖ < r then σ₀ z else σ ((2⁻¹ : ℝ) • z) ^ 4 * c ((2⁻¹ : ℝ) • z) :=
-    ⟨_, (measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wf.fix_eq fun z F ↦ if hz : ‖z‖ < r then σ₀ z else
+    ⟨_, (WellFoundedRelation.measure fun z : V ↦ ⌊‖z‖ / r⌋₊).wellFounded.fix_eq fun z F ↦ if hz : ‖z‖ < r then σ₀ z else
       F _ (floor_norm_half_div_lt hr hz) ^ 4 * c ((2⁻¹ : ℝ) • z)⟩
   refine ⟨σ, fun z hz ↦ by rw [hσ, ite_eq_left hz], fun z ↦ ?_⟩
   by_cases hz : ‖z + z‖ < r

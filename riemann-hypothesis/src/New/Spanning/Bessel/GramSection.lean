@@ -336,7 +336,7 @@ lemma norm_fderiv_sectionMatrix_le {Z : 𝔰.FrameMatrix} {P r : ℝ} (hr : 0 < 
       DifferentiableAt ℂ (uncurry sectionMatrix) p ∧ ‖uncurry sectionMatrix p‖ ≤ P ^ 12 :=
     differentiableAt_and_norm_sectionMatrix_le hP hball
   choose h_hol h_bound using h_pair
-  refine norm_fderiv_le_of_lip' ℝ (by positivity) ?_
+  refine norm_fderiv_le_of_lip ℝ (by positivity) ?_
   filter_upwards [ball_mem_nhds Z hr] with y hy
   change ‖sectionMatrix y yᴴ - sectionMatrix Z Zᴴ‖ ≤ 2 * P ^ 12 / r * ‖y - Z‖
   have hy_pair : (y, yᴴ) ∈ ball (Z, Zᴴ) r := by
