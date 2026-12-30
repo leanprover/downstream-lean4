@@ -39,7 +39,7 @@ variable [SMul M α] [ContinuousConstSMul M α]
 /-- Scalar action of `Mᵈᵐᵃ` on `C(α, β)` by precomposition on the domain. -/
 @[to_additive /-- Scalar action of `Mᵈᵃᵃ` on `C(α, β)` by precomposition on the domain. -/]
 instance instSMulContinuousMap : SMul Mᵈᵐᵃ C(α, β) where
-  smul c f := ⟨c • (f : α → β), f.continuous.comp (continuous_const_smul (mk.symm c))⟩
+  sMul c f := ⟨c • (f : α → β), f.continuous.comp (continuous_const_smul (mk.symm c))⟩
 
 @[to_additive (attr := simp, norm_cast)]
 theorem coe_smul_continuousMap (c : Mᵈᵐᵃ) (f : C(α, β)) : ⇑(c • f) = c • ⇑f :=
