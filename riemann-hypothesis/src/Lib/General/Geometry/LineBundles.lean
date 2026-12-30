@@ -211,7 +211,7 @@ def H0 : Submodule R (ι → PointFn X) where
   zero_mem' := by simp [IsSection, PointFn.IsRegularOn]
   smul_mem' := by
     -- at a point `t` a scalar acts by multiplication with its image in the ring of `t`
-    simp [IsSection, PointFn.IsRegularOn, HSMul.hSMul, SMul.smul]
+    simp [IsSection, PointFn.IsRegularOn, HSMul.hSMul, SMul.sMul]
     grind
 
 variable {L R} in
@@ -963,8 +963,8 @@ protected lemma LineBundle.IsIsomorphic.trans {μ : Type} {N : LineBundle X μ}
 group law is written additively. -/
 def Pic (X : Scheme) : Type 1 :=
   Quotient (α := Σ ι : Type, LineBundle X ι)
-    { r := fun L M ↦ L.2.IsIsomorphic M.2
-      iseqv :=
+    { Rel := fun L M ↦ L.2.IsIsomorphic M.2
+      equiv :=
         { refl := fun L ↦ IsIsomorphic.refl L.2
           symm := IsIsomorphic.symm
           trans := IsIsomorphic.trans } }

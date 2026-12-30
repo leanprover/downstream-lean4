@@ -825,10 +825,10 @@ instance (priority := 100) instSMulCommClassQuotientFixedPointsSubalgebra {R : T
     [SMulCommClass G R B] [SMul R (FixedPoints.subalgebra A B H)]
     [IsScalarTower R (FixedPoints.subalgebra A B H) B] :
     SMulCommClass (G ⧸ H) R (FixedPoints.subalgebra A B H) where
-  smul_comm q r x := Quotient.inductionOn q fun g ↦ Subtype.ext <| by
+  smul_comm q r x := QuotientGroup.induction_on q fun g ↦ Subtype.ext <| by
     have hc (y : FixedPoints.subalgebra A B H) : ((r • y : _) : B) = r • (y : B) := by
       simpa only [Subalgebra.smul_def, smul_eq_mul, mul_one] using smul_assoc r y (1 : B)
-    simp [hc, smul_comm]
+    rw [Subgroup.coe_mk_smul, hc, hc, Subgroup.coe_mk_smul, smul_comm]
 end Algebra
 instance instFaithfulSMulQuotientFixedPointsSubring [IsDomain B] [FaithfulSMul G B] [Finite H] :
     FaithfulSMul (G ⧸ H) (FixedPoints.subring B H) where

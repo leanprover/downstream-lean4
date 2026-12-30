@@ -194,7 +194,7 @@ theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [Unifor
   obtain ⟨t, hts, htfin, hcov⟩ := hs.exists_subset hW'
   have hconv : ∀ᶠ i in l, ∀ y ∈ t, (f y, F i y) ∈ V :=
     (eventually_all_finite htfin).mpr fun y hy ↦
-      Eventually.mono (hpt y (hts hy) (SetRel.ball_mem_nhds (f y) hV)) fun _ h ↦ hVsymm.symm _ _ h
+      Eventually.mono (hpt y (hts hy) (SetRel.ball_mem_nhds (f y) hV)) fun _ h ↦ hVsymm.symm h
   filter_upwards [hS, hconv] with i hiS hicov x hx
   obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.mp (hcov hx)
   have h1 : (f x, f y) ∈ V := (hxy.1 ⟨hx, hts hyt⟩).1

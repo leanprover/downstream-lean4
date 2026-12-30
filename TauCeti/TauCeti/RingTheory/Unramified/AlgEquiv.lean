@@ -63,9 +63,9 @@ theorem isUnramifiedAt_iff_of_eq_comap (ψ : A ≃ₐ[R] B) {q : Ideal B} [q.IsP
 of the primes of `A` above `p`. -/
 private theorem isUnramifiedIn_of_isUnramifiedIn (ψ : A ≃ₐ[R] B) {p : Ideal R}
     (h : Algebra.IsUnramifiedIn A p) : Algebra.IsUnramifiedIn B p := fun Q _ _ ↦ by
-  have : (Q.map (ψ.symm : B →+* A)).IsPrime := Ideal.map_isPrime_of_equiv ψ.symm.toRingEquiv
+  have : (Q.map ψ.symm.toRingHom).IsPrime := Ideal.map_isPrime_of_equiv ψ.symm.toRingEquiv
   exact (ψ.isUnramifiedAt_iff_of_eq_comap (Ideal.map_symm ψ.toRingEquiv)).1
-    (h (Q.map (ψ.symm : B →+* A)) inferInstance inferInstance)
+    (h (Q.map ψ.symm.toRingHom) inferInstance inferInstance)
 
 /-- **Unramifiedness in an algebra transports along an isomorphism of `R`-algebras.** An ideal
 `p` of `R` is unramified in `A` if and only if it is unramified in `B`. -/
@@ -116,7 +116,8 @@ theorem isUnramifiedAt_iff_of_eq_comap (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃
     Algebra.IsUnramifiedAt R₁ p ↔ Algebra.IsUnramifiedAt R₂ q := by
   subst hp
   let eLoc : Localization.AtPrime (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)) ≃+* Localization.AtPrime q :=
-    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)))
+    IsLocalization.ringEquivOfRingEquiv (M := (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)).primeCompl)
+      (Localization.AtPrime (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂)))
       (Localization.AtPrime q) e₂ (e₂.map_primeCompl_comap_eq q)
   refine Algebra.FormallyUnramified.iff_of_equiv_equiv e₁ eLoc (RingHom.ext fun r ↦ ?_)
   rw [RingHom.comp_apply, RingHom.comp_apply,

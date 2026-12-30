@@ -36,7 +36,7 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
 the Fourier transform of the function. -/
 theorem HasCompactSupport.coe_fourier_toSchwartzMap (hsupp : HasCompactSupport f)
     (hf : ContDiff ℝ ∞ f) : ((𝓕 (hsupp.toSchwartzMap hf) : 𝓢(V, E)) : V → E) = 𝓕 f := by
-  rw [SchwartzMap.fourier_coe, funext (hsupp.toSchwartzMap_toFun hf)]
+  rw [← SchwartzMap.fourier_coe, funext (hsupp.toSchwartzMap_toFun hf)]
 
 /-- The Fourier transform of a smooth compactly supported function is integrable with respect to
 any measure of temperate growth, in particular Lebesgue measure. -/

@@ -242,6 +242,7 @@ variable [CompleteSpace E]
       inv_smul_smul₀ (by simp [Real.pi_ne_zero])]
   · rw [circleIntegral.integral_sub_zpow_of_ne (by omega), zero_smul, smul_zero]
 
+omit [CompleteSpace E] in
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals
 `(n + 1) • circleLaurentCoeff f c R (n + 1)`. -/

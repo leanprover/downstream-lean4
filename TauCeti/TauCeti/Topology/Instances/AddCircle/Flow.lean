@@ -55,8 +55,7 @@ def translationFlow : Flow ℝ (AddCircle p) where
   toFun t x := x + (t : AddCircle p)
   cont' := continuous_snd.add (continuous_quotient_mk'.comp continuous_fst)
   map_add' t s x := by
-    rw [coe_add]
-    abel
+    rw [coe_add, add_comm (t : AddCircle p), add_assoc]
   map_zero' x := by simp
 
 /-- The translation flow at time `t` adds the class of `t`. -/

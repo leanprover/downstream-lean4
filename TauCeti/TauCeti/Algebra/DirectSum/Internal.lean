@@ -323,7 +323,7 @@ the sum of the homogeneous components of the summands. -/
 theorem coe_decompose_sum {ι ι' M σ : Type*} [DecidableEq ι] [AddCommMonoid M] [SetLike σ M]
     [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ] (s : Finset ι') (f : ι' → M) (i : ι) :
     (decompose ℳ (∑ j ∈ s, f j) i : M) = ∑ j ∈ s, (decompose ℳ (f j) i : M) := by
-  rw [decompose_sum, sum_apply, AddSubmonoidClass.coe_finsetSum]
+  rw [decompose_sum, DirectSum.sum_apply, AddSubmonoidClass.coe_finsetSum]
 
 /-- Summing the homogeneous components over any finite set containing the support recovers
 the original element. -/
@@ -609,7 +609,7 @@ private theorem injective_coeLinearMap_iSup_fiber {R M ι κ : Type*} [Semiring 
         split <;> simp
     | add x y ihx ihy =>
         rw [map_add (coeLinearMap Q), map_add (projection j), ihx, ihy]
-        rw [add_apply, Submodule.coe_add]
+        rw [DirectSum.add_apply, Submodule.coe_add]
   intro x y hxy
   apply ext fun j ↦ Subtype.ext ?_
   exact (projection_coe j x).symm.trans ((congrArg (projection j) hxy).trans

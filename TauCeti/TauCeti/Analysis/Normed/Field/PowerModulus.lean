@@ -92,7 +92,7 @@ uses the ordinary field convention `0⁻¹ = 0`. -/
 theorem inv (h : HasNormUpToPower N c f) : HasNormUpToPower N c⁻¹ f⁻¹ := by
   obtain ⟨C, k, hk⟩ := hasNormUpToPower_iff.mp h
   refine ⟨C⁻¹, -k, fun i ↦ ?_⟩
-  simp [norm_inv, inv_pow, hk, zpow_neg, mul_comm, mul_left_comm]
+  simp [norm_inv, inv_pow, hk, zpow_neg, mul_comm]
 
 /-- A nonzero reference value at which `N` and `f` both equal `1` removes the constant factor.
 The conclusion uses `|f i|` because `f` may take negative values. The exponent is `k / 2`

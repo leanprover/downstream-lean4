@@ -24,8 +24,8 @@ Combined with the prime-power binomial expansion relative to the Jacobson radica
 (`TauCeti.exists_one_add_mul_pow_prime_pow_eq_of_mem_jacobson`), this yields an exact
 unit-factorization form of lifting the exponent: if `p` is prime, `v ∈ Ring.jacobson R`,
 `p * (x - 1) * v ∣ (x - 1) ^ p`, and `n.divMaxPow p` is a unit in `R`, then
-`x ^ n - 1 = p ^ padicValNat p n * (x - 1) * u` for a unit `u : Rˣ`
-(`TauCeti.exists_pow_sub_one_eq_mul_unit`), so `x ^ n - 1` and `p ^ padicValNat p n * (x - 1)` are
+`x ^ n - 1 = p ^ multiplicity p n * (x - 1) * u` for a unit `u : Rˣ`
+(`TauCeti.exists_pow_sub_one_eq_mul_unit`), so `x ^ n - 1` and `p ^ multiplicity p n * (x - 1)` are
 associated (`TauCeti.associated_pow_sub_one`). Along a surjective ring homomorphism `f : A →+* R`,
 the `Associated` form transfers directly (`TauCeti.associated_map_pow_sub_one`), and with the
 additional hypothesis `v ∣ x - 1` (using `ZMod.exists_one_add_mul_pow_prime_pow_eq`) the unit lifts
@@ -111,44 +111,45 @@ theorem exists_one_add_mul_pow_prime_pow_eq_of_mem_jacobson {p : ℕ} (hp : p.Pr
 
 /-- **Lifting the exponent (factorization form).** If `p` is prime, `v ∈ Ring.jacobson R`,
 `p * (x - 1) * v ∣ (x - 1) ^ p`, and `n.divMaxPow p` is a unit in `R`, then
-`x ^ n - 1 = p ^ padicValNat p n * (x - 1) * u` for some unit `u : Rˣ`. -/
+`x ^ n - 1 = p ^ multiplicity p n * (x - 1) * u` for some unit `u : Rˣ`. -/
 theorem exists_pow_sub_one_eq_mul_unit {p n : ℕ} (hp : p.Prime) {x v : R}
     (hv : v ∈ Ring.jacobson R) (hdvd : (p : R) * (x - 1) * v ∣ (x - 1) ^ p)
     (hm : IsUnit ((n.divMaxPow p : ℕ) : R)) :
-    ∃ u : Rˣ, x ^ n - 1 = (p : R) ^ padicValNat p n * (x - 1) * u := by
+    ∃ u : Rˣ, x ^ n - 1 = (p : R) ^ multiplicity p n * (x - 1) * u := by
   set s : R := ∑ i ∈ Finset.range (n.divMaxPow p), x ^ i
   obtain ⟨j, hj, hpow'⟩ := exists_one_add_mul_pow_prime_pow_eq_of_mem_jacobson hp hv hdvd s
-    (padicValNat p n)
+    (multiplicity p n)
   have hx : x - 1 ∈ Ring.jacobson R := by
     obtain ⟨b, hb⟩ := hdvd
     exact Ring.isRadical_jacobson R ⟨p, hb ▸ Ideal.mul_mem_right b _ (Ideal.mul_mem_left _ _ hv)⟩
   have hs : IsUnit s := isUnit_geom_sum_of_sub_one_mem_jacobson hx hm
   have hunit : IsUnit (s + j) := (Ring.isUnit_add_iff_of_mem_jacobson hj).mpr hs
   refine ⟨hunit.unit, ?_⟩
-  have hpow : x ^ n = (1 + (x - 1) * s) ^ p ^ padicValNat p n := by
-    rw [mul_geom_sum, add_sub_cancel, ← pow_mul, Nat.divMaxPow_mul_pow_padicValNat]
+  have hpow : x ^ n = (1 + (x - 1) * s) ^ p ^ multiplicity p n := by
+    rw [mul_geom_sum, add_sub_cancel, ← pow_mul, ← Nat.fst_maxPowDvdDiv,
+      Nat.divMaxPow_mul_pow_fst_maxPowDvdDiv]
   rw [hpow, hpow', add_sub_cancel_left]
   simp only [IsUnit.unit_spec]
 
 /-- **Lifting the exponent (`Associated` form).** Under the hypotheses of
 `exists_pow_sub_one_eq_mul_unit`, `x ^ n - 1` is associated to
-`p ^ padicValNat p n * (x - 1)`. -/
+`p ^ multiplicity p n * (x - 1)`. -/
 theorem associated_pow_sub_one {p n : ℕ} (hp : p.Prime) {x v : R}
     (hv : v ∈ Ring.jacobson R) (hdvd : (p : R) * (x - 1) * v ∣ (x - 1) ^ p)
     (hm : IsUnit ((n.divMaxPow p : ℕ) : R)) :
-    Associated (x ^ n - 1) ((p : R) ^ padicValNat p n * (x - 1)) := by
+    Associated (x ^ n - 1) ((p : R) ^ multiplicity p n * (x - 1)) := by
   obtain ⟨u, hu⟩ := exists_pow_sub_one_eq_mul_unit hp hv hdvd hm
   exact hu ▸ (associated_mul_unit_right _ _ u.isUnit).symm
 
 /-- **Lifting the exponent along a surjective ring homomorphism (`Associated` form).** Let `p` be
 prime, `f : A →+* R` a surjective ring homomorphism, `v ∈ Ring.jacobson A`, and
 `p * f (x - 1) * f v ∣ f (x - 1) ^ p`. If `n.divMaxPow p` is a unit in `A`, then
-`f (x ^ n - 1)` is associated to `p ^ padicValNat p n * f (x - 1)` in `R`. -/
+`f (x ^ n - 1)` is associated to `p ^ multiplicity p n * f (x - 1)` in `R`. -/
 theorem associated_map_pow_sub_one {A : Type*} [CommRing A] {f : A →+* R}
     (hf : Function.Surjective f) {p n : ℕ} (hp : p.Prime) {x v : A}
     (hv : v ∈ Ring.jacobson A) (hdvd : (p : R) * f (x - 1) * f v ∣ f (x - 1) ^ p)
     (hm : IsUnit ((n.divMaxPow p : ℕ) : A)) :
-    Associated (f (x ^ n - 1)) ((p : R) ^ padicValNat p n * f (x - 1)) := by
+    Associated (f (x ^ n - 1)) ((p : R) ^ multiplicity p n * f (x - 1)) := by
   have hfv : f v ∈ Ring.jacobson R := by
     rw [← Ideal.jacobson_bot, ← Ideal.mem_comap, Ideal.comap_jacobson_of_surjective hf]
     exact Ideal.ringJacobson_le_jacobson hv
@@ -159,16 +160,16 @@ theorem associated_map_pow_sub_one {A : Type*} [CommRing A] {f : A →+* R}
 /-- **Lifting the exponent along a surjective ring homomorphism (factorization form).** Let `p` be
 prime, `f : A →+* R` a surjective ring homomorphism, `v ∈ Ring.jacobson A` dividing `x - 1`, and
 `p * f (x - 1) * f v ∣ f (x - 1) ^ p`. If `n.divMaxPow p` is a unit in `A`, then there exists a
-unit `u : Aˣ` such that `f (x ^ n - 1) = p ^ padicValNat p n * f (x - 1) * f u`. -/
+unit `u : Aˣ` such that `f (x ^ n - 1) = p ^ multiplicity p n * f (x - 1) * f u`. -/
 theorem exists_map_pow_sub_one_eq_mul_unit {A : Type*} [CommRing A] {f : A →+* R}
     (hf : Function.Surjective f) {p n : ℕ} (hp : p.Prime) {x v : A}
     (hv : v ∈ Ring.jacobson A) (hvx : v ∣ x - 1)
     (hdvd : (p : R) * f (x - 1) * f v ∣ f (x - 1) ^ p)
     (hm : IsUnit ((n.divMaxPow p : ℕ) : A)) :
-    ∃ u : Aˣ, f (x ^ n - 1) = (p : R) ^ padicValNat p n * f (x - 1) * f u := by
+    ∃ u : Aˣ, f (x ^ n - 1) = (p : R) ^ multiplicity p n * f (x - 1) * f u := by
   set s : A := ∑ i ∈ Finset.range (n.divMaxPow p), x ^ i
   obtain ⟨y, hy⟩ := hf.exists.mp
-    (ZMod.exists_one_add_mul_pow_prime_pow_eq hp (map_dvd f hvx) hdvd (f s) (padicValNat p n))
+    (ZMod.exists_one_add_mul_pow_prime_pow_eq hp (map_dvd f hvx) hdvd (f s) (multiplicity p n))
   have hx : x - 1 ∈ Ring.jacobson A := by
     obtain ⟨c, hc⟩ := hvx
     exact hc ▸ Ideal.mul_mem_right c _ hv
@@ -176,11 +177,12 @@ theorem exists_map_pow_sub_one_eq_mul_unit {A : Type*} [CommRing A] {f : A →+*
   have hunit : IsUnit (s + v * y) :=
     (Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right y _ hv)).mpr hs
   refine ⟨hunit.unit, ?_⟩
-  have hpow : x ^ n = (1 + (x - 1) * s) ^ p ^ padicValNat p n := by
-    rw [mul_geom_sum, add_sub_cancel, ← pow_mul, Nat.divMaxPow_mul_pow_padicValNat]
+  have hpow : x ^ n = (1 + (x - 1) * s) ^ p ^ multiplicity p n := by
+    rw [mul_geom_sum, add_sub_cancel, ← pow_mul, ← Nat.fst_maxPowDvdDiv,
+      Nat.divMaxPow_mul_pow_fst_maxPowDvdDiv]
   calc f (x ^ n - 1)
-      = (1 + f (x - 1) * f s) ^ p ^ padicValNat p n - 1 := by simp [hpow]
-    _ = (p : R) ^ padicValNat p n * f (x - 1) * f hunit.unit := by rw [hy]; simp
+      = (1 + f (x - 1) * f s) ^ p ^ multiplicity p n - 1 := by simp [hpow]
+    _ = (p : R) ^ multiplicity p n * f (x - 1) * f hunit.unit := by rw [hy]; simp
 
 end CommRing
 

@@ -144,7 +144,7 @@ private def cliffordProdTensorAux : M₁ × M₂ →ₗ[R] Module.End R (E ⊗[R
   toFun x := map (ρ₁ (ι Q₁ x.1)) 1 + map γ (ρ₂ (ι Q₂ x.2))
   map_add' x y := by
     simp only [Prod.fst_add, Prod.snd_add, map_add, map_add_left, map_add_right]
-    abel
+    exact add_add_add_comm _ _ _ _
   map_smul' r x := by
     simp only [Prod.smul_fst, Prod.smul_snd, map_smul, map_smul_left, map_smul_right,
       RingHom.id_apply, smul_add]

@@ -118,7 +118,7 @@ theorem blockTensorDual_smul_aeval [Fintype ι] (z : ι → R) (x : ι → σ �
       map_prod]
     simp [eval_rename, Function.comp_def]
   simp only [LinearMap.smul_apply, AlgHom.toLinearMap_apply, ← AlgHom.coe_toRingHom,
-    coe_aeval_eq_eval, smul_eq_mul, Finset.prod_mul_distrib, heval_mon]
+    toRingHom_aeval_eq_eval, smul_eq_mul, Finset.prod_mul_distrib, heval_mon]
   ring
 
 /-! ### Partial contraction in all blocks except one -/

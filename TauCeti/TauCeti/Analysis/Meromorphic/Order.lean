@@ -79,8 +79,6 @@ meromorphic order to every point of `closedBall c R`.
 * `MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq`: `f` has no zero at `x` when,
   for some `g` analytic at `x`, the product `f * g` agrees near `x` with a function analytic and
   nonzero at `x`.
-* `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
-  summands bounds the order of their sum.
 * `MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul`: subtracting a suitable multiple of a
   function `g` of finite order at most that of `f` raises the order of `f` above that of `g`.
 * `TauCeti.exists_meromorphicOrderAt_sub_sum_mul_nonneg` and
@@ -267,16 +265,16 @@ theorem AnalyticAt.meromorphicOrderAt_fun_sub_nonneg_iff {P F : 𝕜 → E} {x :
   · intro h
     by_contra! hp
     have hlt : meromorphicOrderAt (fun z ↦ -F z) x < meromorphicOrderAt P x := by
-      rw [← meromorphicOrderAt_fun_neg]
+      rw [meromorphicOrderAt_fun_neg]
       exact hp.trans_le hP.meromorphicOrderAt_nonneg
     rw [meromorphicOrderAt_add_eq_right_of_lt hP.meromorphicAt hlt,
-      ← meromorphicOrderAt_fun_neg] at h
+      meromorphicOrderAt_fun_neg] at h
     exact h.not_gt hp
   · intro h
     by_cases hF : MeromorphicAt F x
     · refine (le_min hP.meromorphicOrderAt_nonneg ?_).trans
         (meromorphicOrderAt_add hP.meromorphicAt hF.fun_neg)
-      rwa [← meromorphicOrderAt_fun_neg]
+      rwa [meromorphicOrderAt_fun_neg]
     · rw [meromorphicOrderAt_of_not_meromorphicAt fun hm ↦ hF ?_]
       convert hP.meromorphicAt.sub hm using 1
       funext z
@@ -417,30 +415,6 @@ theorem MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq {f g h : �
   exact (le_add_of_nonneg_right hg.meromorphicOrderAt_nonneg).trans h0
 
 end Mul
-
-section Sum
-
-/-- A common lower bound on the meromorphic orders of the summands also bounds the order of
-the sum from below. In particular, a finite sum cannot acquire a pole of higher order than
-those of its summands. -/
-theorem le_meromorphicOrderAt_sum {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {s : Finset ι} {f : ι → 𝕜 → E} {z : 𝕜}
-    {m : WithTop ℤ} (hf : ∀ i ∈ s, MeromorphicAt (f i) z)
-    (hm : ∀ i ∈ s, m ≤ meromorphicOrderAt (f i) z) :
-    m ≤ meromorphicOrderAt (∑ i ∈ s, f i) z := by
-  classical
-  induction s using Finset.cons_induction with
-  | empty =>
-    rw [Finset.sum_empty, Pi.zero_def, meromorphicOrderAt_const]
-    simp
-  | cons i s hi ih =>
-    have hf' j (hj : j ∈ s) := hf j (Finset.mem_cons_of_mem hj)
-    rw [Finset.sum_cons]
-    exact (le_min (hm i (Finset.mem_cons_self i s))
-      (ih hf' fun j hj ↦ hm j (Finset.mem_cons_of_mem hj))).trans
-        (meromorphicOrderAt_add (hf i (Finset.mem_cons_self i s)) (MeromorphicAt.sum hf'))
-
-end Sum
 
 section PrincipalPart
 

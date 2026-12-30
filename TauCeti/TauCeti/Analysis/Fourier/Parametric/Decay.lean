@@ -115,11 +115,11 @@ private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type*} [NormedAddCommG
       _ = (I + 2 * π * I * inner ℝ b v : ℂ).im := by simp [h_inner]
       _ ≤ _ := im_le_norm _
   calc (‖a‖ * (1 + ‖b‖)) * ‖𝓕 (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖
-    _ = (‖a‖ * (1 + ‖b‖)) * ‖𝓕 F b‖ := by rw [fourier_coe, hF]
+    _ = (‖a‖ * (1 + ‖b‖)) * ‖𝓕 F b‖ := by rw [← fourier_coe, hF]
     _ ≤ ‖a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b‖ := by rw [norm_mul, norm_mul]; gcongr
     _ = ‖𝓕 (a • (I • F + ∂_{v} F)) b‖ := by rw [h_fourier]
     _ = ‖𝓕 (fun x : E ↦ ibpAmplitude c q ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
-      rw [fourier_coe, ← funext h_parts]
+      rw [← fourier_coe, ← funext h_parts]
 
 /-- Universe-coupled induction core for `exists_pow_mul_norm_fourier_exp_div_le`, where the
 parameter space `T` lives in `Type (max u v)` so `T × E × ℂ` stays in the same universe. -/

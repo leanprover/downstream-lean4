@@ -122,7 +122,7 @@ theorem eq_sq_add_sq_iff {n : ℤ} :
   -- Mathlib's criterion for the absolute value, with the quantifier over all primes.
   have hnat : (∃ x y : ℕ, n.natAbs = x ^ 2 + y ^ 2) ↔
       ∀ p : ℕ, p.Prime → p % 4 = 3 → Even (padicValInt p n) := by
-    simp only [Nat.eq_sq_add_sq_iff, padicValInt, Nat.padicValNat_def, Nat.mem_primeFactors]
+    simp only [Nat.eq_sq_add_sq_iff, padicValInt, Nat.mem_primeFactors]
     refine ⟨fun h p hp hp4 => ?_, fun h p hp hp4 => h p hp.1 hp4⟩
     by_cases hpn : p ∣ n.natAbs ∧ n.natAbs ≠ 0
     · exact h p ⟨hp, hpn⟩ hp4
@@ -179,7 +179,7 @@ theorem even_padicValRat_sq_add_sq (x y : ℚ) {p : ℕ} (hp : p.Prime) (hp4 : p
     exact (mul_ne_zero hzero (pow_ne_zero 2 hd)) hclear
   have heven : Even (multiplicity p (m ^ 2 + n ^ 2)) := by
     by_cases hdiv : p ∣ m ^ 2 + n ^ 2
-    · simpa only [Nat.padicValNat_def] using Nat.eq_sq_add_sq_iff.1 ⟨m, n, rfl⟩ p
+    · exact Nat.eq_sq_add_sq_iff.1 ⟨m, n, rfl⟩ p
         (Nat.mem_primeFactors.mpr ⟨hp, hdiv, hN⟩) hp4
     · simp [multiplicity_eq_zero_of_not_dvd hdiv]
   -- The square of the common denominator contributes an even valuation.
@@ -199,13 +199,13 @@ theorem exists_sq_add_sq_of_even_padicValRat {a : ℚ} (ha : 0 ≤ a)
   have hnum : ∃ x y : ℕ, a.num.natAbs = x ^ 2 + y ^ 2 := by
     apply Nat.eq_sq_add_sq_iff.2
     intro p hp hp4
-    simpa only [Nat.padicValNat_def, padicValInt] using
+    simpa only [padicValInt] using
       (Rat.num_den_even_padicVal_of_even_padicVal
         (Nat.prime_of_mem_primeFactors hp) (h p (Nat.prime_of_mem_primeFactors hp) hp4)).1
   have hden : ∃ x y : ℕ, a.den = x ^ 2 + y ^ 2 := by
     apply Nat.eq_sq_add_sq_iff.2
     intro p hp hp4
-    simpa only [Nat.padicValNat_def] using
+    exact
       (Rat.num_den_even_padicVal_of_even_padicVal
         (Nat.prime_of_mem_primeFactors hp) (h p (Nat.prime_of_mem_primeFactors hp) hp4)).2
   obtain ⟨x, y, hxy⟩ := hnum
@@ -244,6 +244,6 @@ theorem eq_sq_add_sq_iff_rat {n : ℕ} :
   refine Nat.eq_sq_add_sq_iff.2 fun p hp hp4 ↦ ?_
   have := Rat.even_padicValRat_sq_add_sq x y (Nat.prime_of_mem_primeFactors hp) hp4
   rw [← h, padicValRat.of_nat] at this
-  simpa only [Nat.padicValNat_def] using (Int.even_natCast _).1 this
+  exact (Int.even_natCast _).1 this
 
 end Nat

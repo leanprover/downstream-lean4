@@ -34,10 +34,6 @@ natural numbers, and integers that Mathlib does not provide directly.
 * `TauCeti.squarefree_mul_iff`: in any commutative decomposition monoid, a product `x * y` is
   squarefree iff `x` and `y` are relatively prime and individually squarefree, generalizing
   Mathlib's `squarefree_mul_iff` without zero or cancellation.
-* `Finset.squarefree_prod_iff`: in any commutative decomposition monoid, a finite product is
-  squarefree iff its factors are pairwise relatively prime and individually squarefree,
-  generalizing Mathlib's `Finset.squarefree_prod_of_pairwise_isCoprime` (in both directions)
-  without zero or cancellation.
 * `Squarefree.associated_of_associated_sq_mul`: in a unique factorization monoid, the factors of a
   square times squarefree decomposition are unique up to associates, the uniqueness half of
   Mathlib's `exists_sq_mul_squarefree`.
@@ -116,24 +112,6 @@ theorem TauCeti.squarefree_mul_iff {M : Type*} [CommMonoid M] [DecompositionMono
   have hb' : IsUnit b := hy b ((hby.mul_right hby).symm.dvd_of_dvd_mul_left
     ((mul_dvd_mul (dvd_mul_left b a) (dvd_mul_left b a)).trans hd))
   exact ha'.mul hb'
-
-open scoped Function in
-/-- In a commutative decomposition monoid, a finite product is squarefree if and only if its factors
-are pairwise relatively prime and individually squarefree. The backward direction generalizes
-Mathlib's `Finset.squarefree_prod_of_pairwise_isCoprime` by dropping zero and cancellation. -/
-theorem Finset.squarefree_prod_iff {ι M : Type*} [CommMonoid M] [DecompositionMonoid M]
-    {s : Finset ι} {f : ι → M} :
-    Squarefree (∏ i ∈ s, f i) ↔
-      (s : Set ι).Pairwise (IsRelPrime on f) ∧ ∀ i ∈ s, Squarefree (f i) := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s ha ih =>
-    rw [Finset.prod_cons, TauCeti.squarefree_mul_iff, IsRelPrime.prod_right_iff, ih,
-      Finset.coe_cons, Set.pairwise_insert, Finset.forall_mem_cons]
-    exact ⟨fun ⟨hrel, ha', hp, hs⟩ ↦
-        ⟨⟨hp, fun i hi _ ↦ ⟨hrel i hi, (hrel i hi).symm⟩⟩, ha', hs⟩,
-      fun ⟨⟨hp, hrel⟩, ha', hs⟩ ↦
-        ⟨fun i hi ↦ (hrel i hi fun h ↦ ha (h ▸ hi)).1, ha', hp, hs⟩⟩
 
 /-- **Uniqueness of the square times squarefree factorization.** In a unique factorization monoid,
 if `e₁ ^ 2 * d₁` and `e₂ ^ 2 * d₂` are associated with `e₁ ≠ 0` and `d₁`, `d₂` squarefree, then the

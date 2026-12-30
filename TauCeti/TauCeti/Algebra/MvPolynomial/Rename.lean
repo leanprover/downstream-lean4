@@ -326,20 +326,16 @@ variable {σ τ : Type*} (R : Type*) [CommSemiring R]
 `RingHomInvPair`. -/
 noncomputable instance renameRingHomInvPair (e : σ ≃ τ) :
     RingHomInvPair
-      ((MvPolynomial.renameEquiv R e).toRingEquiv :
-        MvPolynomial σ R →+* MvPolynomial τ R)
-      ((MvPolynomial.renameEquiv R e).toRingEquiv.symm :
-        MvPolynomial τ R →+* MvPolynomial σ R) :=
+      (RingHom.ofClass (MvPolynomial.renameEquiv R e).toRingEquiv)
+      (RingHom.ofClass (MvPolynomial.renameEquiv R e).toRingEquiv.symm) :=
   RingHomInvPair.of_ringEquiv (MvPolynomial.renameEquiv R e).toRingEquiv
 
 /-- The inverse polynomial variable-renaming ring equivalence and the forward equivalence form a
 `RingHomInvPair`. -/
 noncomputable instance renameRingHomInvPairSymm (e : σ ≃ τ) :
     RingHomInvPair
-      ((MvPolynomial.renameEquiv R e).toRingEquiv.symm :
-        MvPolynomial τ R →+* MvPolynomial σ R)
-      ((MvPolynomial.renameEquiv R e).toRingEquiv :
-        MvPolynomial σ R →+* MvPolynomial τ R) :=
+      (RingHom.ofClass (MvPolynomial.renameEquiv R e).toRingEquiv.symm)
+      (RingHom.ofClass (MvPolynomial.renameEquiv R e).toRingEquiv) :=
   RingHomInvPair.of_ringEquiv_symm (MvPolynomial.renameEquiv R e).toRingEquiv
 
 end TauCeti

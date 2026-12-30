@@ -114,7 +114,7 @@ theorem lipschitzOnWith_of_finite_closed_cover {ι : Type*} [Finite ι]
     eventually_all.mpr fun i => by
       by_cases hi : x ∈ C i
       · exact Eventually.of_forall fun _ _ => hi
-      · filter_upwards [(hC i).isOpen_compl.mem_nhds hi] with y hy hmem
+      · filter_upwards [(hC i).isOpen_compl.mem_nhds hi] with _y hy hmem
         exact (hy hmem).elim
   filter_upwards [hnear.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with y hy hys
   obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover hys)

@@ -903,7 +903,7 @@ theorem lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow (ν : Measure β) {u : 
   rcases eq_or_ne W 0 with rfl | hW
   · -- Every superlevel set is null, so the layer cake integrand vanishes.
     refine (ν.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul hp).trans (le_of_eq_of_le ?_ zero_le)
-    refine mul_eq_zero_of_right _ (setLIntegral_eq_zero measurableSet_Ioi fun t ht => ?_)
+    refine mul_eq_zero_of_right _ (setLIntegral_eq_zero fun t ht => ?_)
     have h0 := h t ht
     rw [mul_zero, nonpos_iff_eq_zero] at h0
     simp [h0]

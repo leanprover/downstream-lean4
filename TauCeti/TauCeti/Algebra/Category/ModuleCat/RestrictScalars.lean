@@ -221,11 +221,11 @@ restricted along `e : R ≃+* S` to `M` itself. The underlying additive group of
 `(ModuleCat.restrictScalars (e : R →+* S)).obj M` is `M`, and `map_smul'` is
 `ModuleCat.restrictScalars.smul_def`. -/
 def restrictScalarsSemilinearEquiv (e : R ≃+* S) (M : ModuleCat.{v} S) :
-    (ModuleCat.restrictScalars (RingHom.ofClass e : R →+* S)).obj M ≃ₛₗ[(RingHom.ofClass e : R →+* S)] M where
+    (ModuleCat.restrictScalars e.toRingHom).obj M ≃ₛₗ[e.toRingHom] M where
   toFun m := m
   invFun m := m
   map_add' _ _ := rfl
-  map_smul' r m := ModuleCat.restrictScalars.smul_def (e : R →+* S) r m
+  map_smul' r m := ModuleCat.restrictScalars.smul_def e.toRingHom r m
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -233,13 +233,13 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 @[simp]
 theorem restrictScalarsSemilinearEquiv_toLinearMap (e : R ≃+* S) (M : ModuleCat.{v} S) :
     (e.restrictScalarsSemilinearEquiv M).toLinearMap =
-      (RingHom.ofClass e : R →+* S).restrictScalarsSemilinearMap M :=
+      e.toRingHom.restrictScalarsSemilinearMap M :=
   (rfl)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 @[simp]
 theorem restrictScalarsSemilinearEquiv_apply (e : R ≃+* S) (M : ModuleCat.{v} S)
-    (m : (ModuleCat.restrictScalars (RingHom.ofClass e : R →+* S)).obj M) :
+    (m : (ModuleCat.restrictScalars e.toRingHom).obj M) :
     e.restrictScalarsSemilinearEquiv M m = m :=
   (rfl)
 
@@ -255,7 +255,7 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 preserves and reflects projectivity: the identity is a semilinear equivalence between the two
 module structures, and projectivity transports along semilinear equivalences. -/
 theorem projective_restrictScalars_iff (e : R ≃+* S) (M : ModuleCat.{v} S) :
-    Module.Projective R ((ModuleCat.restrictScalars (RingHom.ofClass e : R →+* S)).obj M) ↔
+    Module.Projective R ((ModuleCat.restrictScalars e.toRingHom).obj M) ↔
       Module.Projective S M := by
   let φ := e.restrictScalarsSemilinearEquiv M
   exact ⟨fun _ ↦ Module.Projective.of_equiv φ, fun _ ↦ Module.Projective.of_equiv φ.symm⟩

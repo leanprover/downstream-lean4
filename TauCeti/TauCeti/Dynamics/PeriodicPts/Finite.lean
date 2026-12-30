@@ -129,8 +129,10 @@ theorem exists_orbit_representatives {α : Type u} {f : α → α} {S : Set α}
     rw [← hj, ← iterate_add_apply, show (minimalPeriod f x - 1) * j + j = minimalPeriod f x * j by
       rw [Nat.sub_one_mul, Nat.sub_add_cancel (Nat.le_mul_of_pos_left j hk)]]
     exact ((isPeriodicPt_minimalPeriod f x).mul_const j).eq
-  let s : Setoid S := ⟨fun x y ↦ ∃ j, f^[j] x.val = y.val, ⟨fun _ ↦ ⟨0, rfl⟩,
-    fun {x y} h ↦ hsymm x y h, fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ ⟨j + i, by rw [iterate_add_apply, hi, hj]⟩⟩⟩
+  let s : Setoid S := ⟨fun x y ↦ ∃ j, f^[j] x.val = y.val,
+    { refl := fun _ ↦ ⟨0, rfl⟩
+      symm := fun {x y} h ↦ hsymm x y h
+      trans := fun ⟨i, hi⟩ ⟨j, hj⟩ ↦ ⟨j + i, by rw [iterate_add_apply, hi, hj]⟩ }⟩
   have : Finite S := hS.to_subtype
   refine ⟨Quotient s, inferInstance, fun i ↦ (Quotient.out i).val,
     fun i ↦ (Quotient.out i).property,

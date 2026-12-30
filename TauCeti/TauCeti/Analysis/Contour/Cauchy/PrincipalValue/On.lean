@@ -407,7 +407,7 @@ private theorem exists_pos_separating_intervalIntegrable_truncatedIntegrand {γ 
       have h0 : ∀ᶠ ε in 𝓝 (0 : ℝ), 2 * ε < ‖s₁ - s₂‖ := by
         filter_upwards [Iio_mem_nhds (div_pos hpos (by norm_num : (0 : ℝ) < 2))] with ε hε
         rw [Set.mem_Iio] at hε; linarith
-      filter_upwards [nhdsWithin_le_nhds h0] with ε hε _; exact hε
+      filter_upwards [nhdsWithin_le_nhds h0] with _ hε _; exact hε
   have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧
       (∀ s₁ ∈ S₁, ∀ s₂ ∈ S₂, s₁ ≠ s₂ → 2 * ε < ‖s₁ - s₂‖) ∧
       IntervalIntegrable (truncatedIntegrand γ f S₁ ε) MeasureTheory.volume a b ∧

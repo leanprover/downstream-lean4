@@ -354,8 +354,7 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 `V`: the identity of `V` is semilinear over the induced isomorphism `k[G] ≃+* k[H]`, since both
 monoid algebras act through their augmentations. -/
 def trivialAsModuleSemilinearEquiv (e : G ≃* H) :
-    (trivial k G V).asModule ≃ₛₗ[
-      (RingHom.ofClass (MonoidAlgebra.mapDomainRingEquiv k e) : MonoidAlgebra k G →+* MonoidAlgebra k H)]
+    (trivial k G V).asModule ≃ₛₗ[(MonoidAlgebra.mapDomainRingEquiv k e).toRingHom]
       (trivial k H V).asModule :=
   { (trivial k G V).asModuleEquiv.toAddEquiv.trans
       (trivial k H V).asModuleEquiv.symm.toAddEquiv with

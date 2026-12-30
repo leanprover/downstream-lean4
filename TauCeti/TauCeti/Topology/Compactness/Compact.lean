@@ -399,12 +399,6 @@ theorem notMem_of_not_isCompact_closure_connectedComponentIn_compl {S : Set X} {
     (hx : ¬IsCompact (closure (connectedComponentIn Sᶜ x))) : x ∉ S :=
   fun hxS ↦ hx (isCompact_closure_connectedComponentIn_compl_of_mem hxS)
 
-/-- The union of two σ-compact sets is σ-compact. -/
-theorem _root_.IsSigmaCompact.union {s t : Set X} (hs : IsSigmaCompact s)
-    (ht : IsSigmaCompact t) : IsSigmaCompact (s ∪ t) := by
-  rw [union_eq_iUnion]
-  exact isSigmaCompact_iUnion _ (Bool.forall_bool.2 ⟨ht, hs⟩)
-
 /-- **Slices of a map proper on `s ×ˢ I` are proper**: if `(s ×ˢ I) ∩ H ⁻¹' K` is compact for
 every compact `K ⊆ U`, then so is `s ∩ H (·, t) ⁻¹' K` for every `t ∈ I`. -/
 theorem isCompact_inter_preimage_comp_prodMk_left {Y Z : Type*} [TopologicalSpace Y]

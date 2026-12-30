@@ -137,6 +137,7 @@ theorem inertiaDeg_map_algEquiv {R S T : Type*} [CommRing R] [CommRing S] [CommR
     exact hP (hP' ▸ comap_isPrime (e : S →+* T) (K := P.map (e : S →+* T)))
   have : (P.map (e : S →+* T)).IsPrime := map_isPrime_of_equiv e.toRingEquiv
   let p := P.under R
+  have : (P.map (e : S →+* T)).LiesOver p := map_equiv_liesOver (p := p) (P := P) e
   let := Localization.AtPrime.algebraOfLiesOver p P
   let := Localization.AtPrime.algebraOfLiesOver p (P.map (e : S →+* T))
   rw [inertiaDeg_eq p P, inertiaDeg_eq p (P.map (e : S →+* T))]

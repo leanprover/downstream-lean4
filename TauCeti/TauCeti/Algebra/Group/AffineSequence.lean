@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import Mathlib.Data.Nat.Init
 import Mathlib.Tactic.Abel
 
 /-!

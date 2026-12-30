@@ -228,7 +228,7 @@ theorem natCast_dvd_sub_one_pow_of_isRoot_cyclotomic {k : ℕ}
     (hz : (cyclotomic (p ^ (k + 1)) R).IsRoot z) : (p : R) ∣ (z - 1) ^ p ^ (k + 1) := by
   have hzp : z ^ p ^ (k + 1) = 1 :=
     isRoot_of_unity_of_root_cyclotomic (Nat.mem_divisors_self _ (pow_ne_zero _ hp.out.ne_zero)) hz
-  obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp.out (z - 1) 1 (k + 1)
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp.out (k + 1) (z - 1) 1
   rw [sub_add_cancel, one_pow, hzp] at hr
   exact ⟨-((z - 1) * r), by linear_combination -hr⟩
 

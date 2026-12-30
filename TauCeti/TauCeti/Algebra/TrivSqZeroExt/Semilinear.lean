@@ -163,7 +163,7 @@ def trivSqZeroExtMapRingEquiv {a : R →+* S} {a' : S →+* R}
 
 @[simp] theorem toRingHom_trivSqZeroExtMapRingEquiv {a : R →+* S} {a' : S →+* R}
     [RingHomInvPair a a'] [RingHomInvPair a' a] (f : M ≃ₛₗ[a] N) :
-    (f.trivSqZeroExtMapRingEquiv : tsze R M →+* tsze S N) =
+    (RingHom.ofClass f.trivSqZeroExtMapRingEquiv : tsze R M →+* tsze S N) =
       f.toLinearMap.trivSqZeroExtMapRingHom := by rfl
 
 @[simp] theorem trivSqZeroExtMapRingEquiv_symm {a : R →+* S} {a' : S →+* R}
@@ -229,7 +229,7 @@ theorem coe_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRing
 
 @[simp] theorem fst_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : (a.trivSqZeroExtMapAlgHom f x).fst = a x.fst := by
-  simpa [coe_trivSqZeroExtMapAlgHom] using f.fst_trivSqZeroExtMapRingHom x
+  simp [coe_trivSqZeroExtMapAlgHom]
 
 @[simp] theorem snd_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : (a.trivSqZeroExtMapAlgHom f x).snd = f x.snd := by
@@ -253,7 +253,7 @@ theorem trivSqZeroExtMapAlgHom_apply (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRi
       (b.trivSqZeroExtMapAlgHom g).comp (a.trivSqZeroExtMapAlgHom f) :=
   AlgHom.toRingHom_injective <| by
     rw [toRingHom_trivSqZeroExtMapAlgHom]
-    simpa [AlgHom.comp_toRingHom] using LinearMap.trivSqZeroExtMapRingHom_comp g f
+    simpa [AlgHom.toRingHom_comp] using LinearMap.trivSqZeroExtMapRingHom_comp g f
 
 @[simp] theorem fstHom_comp_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) :
     (TrivSqZeroExt.fstHom k B N).comp (a.trivSqZeroExtMapAlgHom f) =

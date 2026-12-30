@@ -72,9 +72,9 @@ along a ring equivalence be composed by `FractionalIdeal.ringEquivOfRingEquiv_tr
 theorem canonicalEquiv_eq_ringEquivOfRingEquiv (K K' : Type*) [CommRing K] [CommRing K']
     [Algebra R K] [Algebra R K'] [IsFractionRing R K] [IsFractionRing R K'] :
     canonicalEquiv R⁰ K K' = ringEquivOfRingEquiv K K' (RingEquiv.refl R) := by
-  let : RingHomInvPair (RingHom.ofClass (RingEquiv.refl R) : R →+* R) (RingEquiv.refl R).symm :=
+  let : RingHomInvPair (RingEquiv.refl R).toRingHom (RingEquiv.refl R).symm.toRingHom :=
     RingHomInvPair.of_ringEquiv (RingEquiv.refl R)
-  let : RingHomInvPair (RingHom.ofClass ((RingEquiv.refl R).symm) : R →+* R) (RingEquiv.refl R) :=
+  let : RingHomInvPair (RingEquiv.refl R).symm.toRingHom (RingEquiv.refl R).toRingHom :=
     RingHomInvPair.of_ringEquiv (RingEquiv.refl R).symm
   ext I x
   rw [FractionalIdeal.mem_canonicalEquiv_apply]

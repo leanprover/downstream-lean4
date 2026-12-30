@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Ring.Basic
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Algebra.Module.LinearMap.End
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 
 /-!

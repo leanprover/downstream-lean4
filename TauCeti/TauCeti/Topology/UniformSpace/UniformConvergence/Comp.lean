@@ -69,7 +69,7 @@ compact set. -/
 theorem IsCompact.comp_tendstoUniformlyOn (hf : IsCompact (f '' s))
     (hg : ∀ y ∈ f '' s, ContinuousAt g y) (h : TendstoUniformlyOn F f p s) :
     TendstoUniformlyOn (fun i x ↦ g (F i x)) (fun x ↦ g (f x)) p s := fun _ hu ↦ by
-  filter_upwards [h _ (hf.uniformContinuousAt_of_continuousAt g hg hu)] with i hi x hx
+  filter_upwards [h _ (hf.uniformContinuousAt_of_continuousAt g hg hu)] with _ hi x hx
   exact hi x hx (mem_image_of_mem f hx)
 
 /-- Let `G i → g` uniformly on `t`, with `g` uniformly continuous on `t`, and let `F i → f`

@@ -235,7 +235,7 @@ theorem mapAlgHom_id :
     mapAlgHom (AlgHom.id R α) (by rw [AlgHom.coe_id]; exact continuous_id) =
       AlgHom.id R (Completion α) := by
   apply AlgHom.toRingHom_injective
-  simpa only [toRingHom_mapAlgHom, AlgHom.id_toRingHom] using (mapRingHom_id (α := α))
+  simpa only [toRingHom_mapAlgHom, AlgHom.toRingHom_id] using (mapRingHom_id (α := α))
 
 /-- An `R`-algebra isomorphism `α ≃ₐ[R] β` between topological rings, continuous in both
 directions, lifts to an `R`-algebra isomorphism between their completions. Its underlying ring
@@ -317,7 +317,7 @@ theorem mapAlgHom_comp (f : α →ₐ[R] β) (g : β →ₐ[R] γ) (hf : Continu
     mapAlgHom (g.comp f) (by rw [AlgHom.coe_comp]; exact hg.comp hf) =
       (mapAlgHom g hg).comp (mapAlgHom f hf) := by
   apply AlgHom.toRingHom_injective
-  simpa only [toRingHom_mapAlgHom, AlgHom.comp_toRingHom] using
+  simpa only [toRingHom_mapAlgHom, AlgHom.toRingHom_comp] using
     (mapRingHom_comp (f := (f : α →+* β)) (g := (g : β →+* γ)) hg hf).symm
 
 /-- Lifting algebra isomorphisms to completions respects composition. -/

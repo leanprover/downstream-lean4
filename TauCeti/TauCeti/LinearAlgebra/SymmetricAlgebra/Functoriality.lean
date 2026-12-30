@@ -266,7 +266,7 @@ theorem ker_map_of_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f) :
         (LinearEquiv.symm_apply_eq _).2 (f.quotKerEquivOfSurjective_apply_mk hf m).symm
       simp [g, this]
     have := congr($hg x)
-    rw [RingHom.mem_ker, RingHom.coe_ofClass] at hx
+    rw [RingHom.mem_ker, AlgHom.coe_toRingHom] at hx
     rw [AlgHom.comp_apply, hx, map_zero] at this
     exact Ideal.Quotient.eq_zero_iff_mem.1 this.symm
   · rintro _ ⟨m, hm, rfl⟩

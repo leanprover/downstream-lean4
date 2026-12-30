@@ -305,11 +305,11 @@ theorem IsCompact.equicontinuous [WeaklyLocallyCompactSpace X] [UniformSpace Y]
   have hnear : ∀ᶠ x' in 𝓝 x, ∀ g ∈ t, (g x, g x') ∈ V :=
     ht.eventually_all.mpr fun g _ ↦ by
       have hg := (g.continuous.tendsto x).eventually (SetRel.ball_mem_nhds _ hV)
-      exact hg.mono fun x' hx' ↦ hVsymm.symm _ _ hx'
+      exact hg.mono fun x' hx' ↦ hVsymm.symm hx'
   filter_upwards [hnear, hNx] with x' hx' hx'N
   rintro ⟨f, hf⟩
   obtain ⟨g, hg, hfg⟩ := mem_iUnion₂.mp (hcover hf)
-  exact hVU ⟨g x', ⟨g x, hfg x (mem_of_mem_nhds hNx), hx' g hg⟩, hVsymm.symm _ _ (hfg x' hx'N)⟩
+  exact hVU ⟨g x', ⟨g x, hfg x (mem_of_mem_nhds hNx), hx' g hg⟩, hVsymm.symm (hfg x' hx'N)⟩
 
 /-- The indexed Ascoli theorem gives a convergent subsequence in the compact-open topology. -/
 theorem ArzelaAscoli.exists_strictMono_tendsto [UniformSpace Y]

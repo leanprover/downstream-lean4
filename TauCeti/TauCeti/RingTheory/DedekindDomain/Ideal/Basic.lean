@@ -134,7 +134,7 @@ theorem map_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (I J : Ideal R) :
     Ideal.map (RingHom.ofClass e : R →+* R') I ∣ Ideal.map (RingHom.ofClass e : R →+* R') J ↔ I ∣ J := by
   refine ⟨fun h ↦ ?_, fun h ↦ by
     simpa only [mapHom_apply] using map_dvd (mapHom (RingHom.ofClass e : R →+* R')) h⟩
-  simpa only [mapHom_apply, Ideal.map_of_equiv] using
+  simpa only [mapHom_apply, ← RingEquiv.toRingHom_eq_ofClass, Ideal.map_of_equiv] using
     map_dvd (mapHom (RingHom.ofClass e.symm : R' →+* R)) h
 
 /-- The prime-power divisibility `p ^ n ∣ I` is unchanged by pushing forward along a ring
@@ -187,7 +187,8 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
       -- `Ideal.map_prime_of_equiv` states `Ideal.map` through the isomorphism class coercion; read
       -- it through `RingHom` coercions, as `Ideal.map_of_equiv` is stated.
       change Prime (Ideal.map (RingHom.ofClass e.symm : R' →+* R) (Ideal.map (RingHom.ofClass e : R →+* R') p)) at this
-      rwa [Ideal.map_of_equiv] at this
+      rwa [← RingEquiv.toRingHom_eq_ofClass, ← RingEquiv.toRingHom_eq_ofClass, Ideal.map_of_equiv]
+        at this
     rw [Associates.count_reducible (mt Associates.irreducible_mk.mp
         (mt (irreducible_iff_prime.mp) hp')),
       Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
@@ -447,20 +448,23 @@ rational prime. -/
 theorem natCast_mem_asIdeal_equivOfRingEquiv_iff (e : R ≃+* R') (v : HeightOneSpectrum R)
     (n : ℕ) : (n : R') ∈ (equivOfRingEquiv e v).asIdeal ↔ (n : R) ∈ v.asIdeal := by
   rw [asIdeal_equivOfRingEquiv]
-  simpa using Ideal.apply_mem_of_equiv_iff (I := v.asIdeal) (f := e) (x := (n : R))
+  simpa [← RingEquiv.toRingHom_eq_ofClass] using
+    Ideal.apply_mem_of_equiv_iff (I := v.asIdeal) (f := e) (x := (n : R))
 
 /-- The identity ring isomorphism induces the identity on height one primes. -/
 @[simp]
 theorem equivOfRingEquiv_refl : equivOfRingEquiv (RingEquiv.refl R) = Equiv.refl _ :=
   Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
-    rw [asIdeal_equivOfRingEquiv, Equiv.refl_apply, RingEquiv.toRingHom_refl, Ideal.map_id]
+    rw [asIdeal_equivOfRingEquiv, Equiv.refl_apply, ← RingEquiv.toRingHom_eq_ofClass,
+      RingEquiv.toRingHom_refl, Ideal.map_id]
 
 /-- Inverting the ring isomorphism inverts the induced bijection of height one primes. -/
 @[simp]
 theorem equivOfRingEquiv_symm (e : R ≃+* R') :
     (equivOfRingEquiv e).symm = equivOfRingEquiv e.symm :=
   Equiv.ext fun w ↦ HeightOneSpectrum.ext <| by
-    rw [asIdeal_equivOfRingEquiv_symm, asIdeal_equivOfRingEquiv, Ideal.map_symm]
+    rw [asIdeal_equivOfRingEquiv_symm, asIdeal_equivOfRingEquiv, ← RingEquiv.toRingHom_eq_ofClass,
+      ← RingEquiv.toRingHom_eq_ofClass, Ideal.map_symm]
 
 /-- Transporting height one primes along a composite of ring isomorphisms is the composite of the
 transports. -/
@@ -468,7 +472,8 @@ theorem equivOfRingEquiv_trans {R'' : Type*} [CommRing R''] (e : R ≃+* R') (e'
     equivOfRingEquiv (e.trans e') = (equivOfRingEquiv e).trans (equivOfRingEquiv e') :=
   Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
     rw [Equiv.trans_apply, asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv,
-      asIdeal_equivOfRingEquiv, Ideal.map_map, RingEquiv.toRingHom_trans]
+      asIdeal_equivOfRingEquiv, Ideal.map_map]
+    simp only [← RingEquiv.toRingHom_eq_ofClass, RingEquiv.toRingHom_trans]
 
 /-- If `equivOfRingEquiv e` carries a set `S` of height one primes onto `S'`, then
 `equivOfRingEquiv e.symm` carries `S'` back onto `S`. -/
@@ -571,7 +576,8 @@ theorem isPrimeTo_comap_iff {A : Type*} [CommRing A] (e : R ≃+* A)
     IsPrimeTo (I.comap (RingHom.ofClass e : R →+* A)) T ↔
       IsPrimeTo I (HeightOneSpectrum.equivOfRingEquiv e '' T) := by
   have hbot : I.comap (RingHom.ofClass e : R →+* A) = ⊥ ↔ I = ⊥ := by
-    rw [← Ideal.map_symm, Ideal.map_eq_bot_iff_of_injective e.symm.injective]
+    rw [← RingEquiv.toRingHom_eq_ofClass, ← Ideal.map_symm,
+      Ideal.map_eq_bot_iff_of_injective e.symm.injective]
   have hdvd (𝔭 : HeightOneSpectrum R) :
       𝔭.asIdeal ∣ I.comap (RingHom.ofClass e : R →+* A) ↔ (HeightOneSpectrum.equivOfRingEquiv e 𝔭).asIdeal ∣ I := by
     rw [← Ideal.map_dvd_map_iff_of_ringEquiv e, ← HeightOneSpectrum.asIdeal_equivOfRingEquiv,

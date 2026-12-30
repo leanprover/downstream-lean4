@@ -56,8 +56,6 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   subgroup, normal or not, is regular, so it is `T3` when `K` is closed.
 * `QuotientGroup.instContinuousConstSMulOpNormalizer`: right translation by an element of the
   normalizer of `K` is continuous on `G ⧸ K`.
-* `QuotientGroup.continuous_map`, `QuotientAddGroup.continuous_map`: the homomorphism of quotients
-  induced by a continuous homomorphism is continuous.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -157,18 +155,6 @@ instance instContinuousConstSMulOpNormalizer {G : Type*} [Group G] [TopologicalS
   continuous_const_smul c :=
     isQuotientMap_mk K |>.continuous_iff.mpr <|
       continuous_mk.comp (continuous_const_smul (c : Gᵐᵒᵖ))
-
-/-- The homomorphism `G ⧸ N →* H ⧸ M` of quotients induced by a continuous homomorphism
-`f : G →* H` with `N ≤ M.comap f` is continuous for the quotient topologies. No continuity of the
-group operations is needed. -/
-@[to_additive /-- The additive homomorphism `G ⧸ N →+ H ⧸ M` of quotients induced by a continuous
-additive homomorphism `f : G →+ H` with `N ≤ M.comap f` is continuous for the quotient topologies.
-No continuity of the group operations is needed. -/]
-theorem continuous_map {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
-    [TopologicalSpace H] (N : Subgroup G) [N.Normal] (M : Subgroup H) [M.Normal] (f : G →* H)
-    (hf : Continuous f) (h : N ≤ M.comap f) : Continuous (map N M f h) :=
-  (isQuotientMap_mk N).continuous_iff.2 <| by
-    simpa only [Function.comp_def, map_mk] using continuous_mk.comp hf
 
 end QuotientGroup
 
@@ -314,7 +300,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {U V : Subgroup G} [U.Normal
 the quotient topologies. No continuity of the group operations is needed. -/
 theorem continuous_mapOfLE (hVU : V ≤ U) : Continuous (mapOfLE hVU) := by
   rw [mapOfLE_eq_map]
-  exact _root_.QuotientGroup.continuous_map V U (.id G) continuous_id _
+  exact _root_.QuotientGroup.continuous_map continuous_id
 
 /-- The continuous quotient homomorphism `G ⧸ V →ₜ* G ⧸ U` for normal subgroups `V ≤ U`,
 bundling `mapOfLE` with `continuous_mapOfLE`. No continuity of the group operations is needed. -/

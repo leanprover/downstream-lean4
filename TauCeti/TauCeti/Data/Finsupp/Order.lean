@@ -111,7 +111,7 @@ theorem sum_eq_apply_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [IsLeftCance
   classical
   have herase : 0 ≤ f.erase a := fun i ↦ by
     rw [erase_apply]; split_ifs; exacts [le_rfl, hf i]
-  rw [← add_sum_erase' f a _ fun _ ↦ rfl, add_eq_left, sum_eq_zero_iff_of_nonneg herase,
+  rw [← add_sum_erase' f a _ rfl, add_eq_left, sum_eq_zero_iff_of_nonneg herase,
     Finsupp.ext_iff]
   refine forall_congr' fun b ↦ ?_
   by_cases hb : b = a <;> simp [hb]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Idempotent
+import Mathlib.Algebra.GroupWithZero.Units.Basic
 import Mathlib.Tactic.NoncommRing
 
 /-!

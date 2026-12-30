@@ -122,14 +122,14 @@ theorem comap_eq_map_of_ringHomInvPair {R S : Type*} [Semiring R] [Semiring S] {
 theorem comap_mul_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
     (I J : Ideal R) (e : S ≃+* R) :
     (I * J).comap (RingHom.ofClass e : S →+* R) = I.comap (RingHom.ofClass e : S →+* R) * J.comap (RingHom.ofClass e : S →+* R) := by
-  rw [← map_symm, ← map_symm, ← map_symm, Ideal.map_mul]
+  rw [← e.toRingHom_eq_ofClass, ← map_symm, ← map_symm, ← map_symm, Ideal.map_mul]
 
 /-- Pullback along a ring equivalence commutes with powers of ideals. -/
 @[simp]
 theorem comap_pow_of_ringEquiv {R S : Type*} [CommSemiring R] [CommSemiring S]
     (I : Ideal R) (e : S ≃+* R) (n : ℕ) :
     (I ^ n).comap (RingHom.ofClass e : S →+* R) = I.comap (RingHom.ofClass e : S →+* R) ^ n := by
-  rw [← map_symm, ← map_symm, Ideal.map_pow]
+  rw [← e.toRingHom_eq_ofClass, ← map_symm, ← map_symm, Ideal.map_pow]
 
 /-- Extension along a ring homomorphism commutes with finite products of ideals. -/
 theorem map_finset_prod {R S ι : Type*} [CommSemiring R] [CommSemiring S]
@@ -204,7 +204,7 @@ relation `r φ(a) ∈ J B`. -/
 theorem algebraMap_mul_mem_map_of_mem {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
     [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) {J : Ideal A} {r : R} {a : A}
     (h : algebraMap R A r * a ∈ J) : algebraMap R B r * φ a ∈ J.map (φ : A →+* B) := by
-  simpa only [RingHom.coe_ofClass, map_mul, AlgHom.commutes] using mem_map_of_mem (φ : A →+* B) h
+  simpa only [AlgHom.coe_toRingHom, map_mul, AlgHom.commutes] using mem_map_of_mem (φ : A →+* B) h
 
 section AlgebraMap
 
@@ -525,9 +525,10 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
   have hmap (𝔠 : Ideal A) :
       𝔠.map (algebraMap A L) = (𝔠.map (algebraMap A L')).comap (RingHom.ofClass e.toRingEquiv) := by
     rw [← e.symm.toAlgHom.comp_algebraMap, ← Ideal.map_map, toRingHom_toAlgHom,
-      Ideal.map_comap_of_equiv, symm_toRingEquiv, RingEquiv.symm_symm]
+      Ideal.map_comap_of_equiv, symm_toRingEquiv, RingEquiv.symm_symm,
+      RingEquiv.toRingHom_eq_ofClass]
   have hspan : (Ideal.span {a'}).comap (RingHom.ofClass e.toRingEquiv) = Ideal.span {e.symm a'} := by
-    rw [← Ideal.map_symm, Ideal.map_span, Set.image_singleton]
+    rw [← RingEquiv.toRingHom_eq_ofClass, ← Ideal.map_symm, Ideal.map_span, Set.image_singleton]
     simp
   refine ⟨by rw [hmap, h𝔞, hspan], ?_⟩
   rw [hmap, h𝔟, ← hspan]

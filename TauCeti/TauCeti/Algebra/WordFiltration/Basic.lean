@@ -373,7 +373,7 @@ theorem iSup_wordFiltration_eq_adjoin :
       exact (_root_.Algebra.adjoin R (Set.range f)).mul_mem
         (_root_.Algebra.subset_adjoin (Set.mem_range_self m)) ih
   · rintro x hx
-    refine _root_.Algebra.adjoin_induction (p := fun x _ => x ∈ ⨆ k, wordFiltration f k)
+    refine _root_.Algebra.adjoin_induction (motive := fun x _ => x ∈ ⨆ k, wordFiltration f k)
       (fun _ hx => ?_) (fun r => ?_) (fun _ _ _ _ hx hy => Submodule.add_mem _ hx hy)
       (fun _ _ _ _ hx hy => ?_) hx
     · obtain ⟨m, rfl⟩ := hx

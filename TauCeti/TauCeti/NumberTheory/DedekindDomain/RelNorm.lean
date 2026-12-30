@@ -149,8 +149,9 @@ theorem prod_map_algEquiv_eq_map_relNorm {ι : Type*} {s : Finset ι} {τ : ι �
     exact prod_mem_prod fun i _ ↦ mem_map_of_mem _ hx
   -- both sides have relative norm `relNorm A I ^ [B : A]`
   refine (eq_of_le_of_relNorm_eq (A := A) hle ?_).symm
-  rw [relNorm_algebraMap, map_prod,
-    Finset.prod_congr rfl fun i _ ↦ relNorm_map_algEquiv (R := A) (τ i) I,
+  rw [relNorm_algebraMap, map_prod]
+  simp only [AlgEquiv.toRingHom_toAlgHom]
+  rw [Finset.prod_congr rfl fun i _ ↦ relNorm_map_algEquiv (R := A) (τ i) I,
     Finset.prod_const, hcard]
 
 end Ideal

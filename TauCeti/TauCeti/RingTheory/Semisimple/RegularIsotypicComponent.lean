@@ -122,7 +122,7 @@ def mk (N : Submodule R M) [IsSimpleModule R N] : SimpleSubmoduleClasses R M := 
 theorem mk_eq_mk_iff {N N' : Submodule R M} [IsSimpleModule R N] [IsSimpleModule R N'] :
     mk N = mk N' ↔ Nonempty (N ≃ₗ[R] N') :=
   Quot.eq.trans <| Std.Equiv.eqvGen_iff
-    ⟨fun _ ↦ ⟨.refl R _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩⟩
+    { refl := fun _ ↦ ⟨.refl R _⟩, symm := fun ⟨e⟩ ↦ ⟨e.symm⟩, trans := fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩ }
 
 /-- Every isomorphism class is the class of a simple submodule: the eliminator into `Prop`. -/
 @[elab_as_elim]

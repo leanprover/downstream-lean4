@@ -84,8 +84,8 @@ theorem extensionCone.map_mem_comp {M : Type*} [CommSemiring M] (f : K →+* L) 
 theorem extensionCone.map_mem {M : Type*} [CommSemiring M] [Algebra K L] [Algebra K M]
     (f : L →ₐ[K] M) {x : L} (hx : x ∈ extensionCone (algebraMap K L)) :
     f x ∈ extensionCone (algebraMap K M) := by
-  simpa only [AlgHom.comp_algebraMap, RingHom.coe_ofClass] using
-    extensionCone.map_mem_comp (algebraMap K L) (f : L →+* M) hx
+  simpa only [AlgHom.comp_algebraMap, AlgHom.coe_toRingHom] using
+    extensionCone.map_mem_comp (algebraMap K L) f.toRingHom hx
 
 /-- An additive map nonnegative on the generating weighted squares is
 nonnegative on the entire extension cone. -/

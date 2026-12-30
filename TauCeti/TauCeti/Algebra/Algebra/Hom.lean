@@ -123,7 +123,7 @@ Consumers wanting a hypothesis `∀ z, algebraMap A B z = f z` can pass this lem
 theorem AlgHom.algebraMap_toAlgebra_apply {R A B : Type*} [CommSemiring R] [CommSemiring A]
     [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) (z : A) :
     @algebraMap A B _ _ f.toRingHom.toAlgebra z = f z := by
-  rw [RingHom.algebraMap_toAlgebra, toRingHom_eq_ofClass, AlgHom.coe_toRingHom]
+  rw [RingHom.algebraMap_toAlgebra, toRingHom_eq_ofClass, RingHom.coe_ofClass]
 
 /-- **`Algebra.ofId R A` is `algebraMap R A`** as a function. Mathlib's `Algebra.ofId_apply` is
 the pointwise form; this unapplied form rewrites the function itself, for instance inside

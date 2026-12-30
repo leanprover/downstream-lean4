@@ -102,7 +102,7 @@ theorem toQuotient_eq {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) {n : ℕ} (h
   have h₁ := factor_evalₐ (I := I) (le_max_left hK.choose n) x
   have h₂ := factor_evalₐ (I := I) (le_max_right hK.choose n) x
   unfold toQuotient
-  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom]
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
   rw [← h₁, ← h₂, Ideal.Quotient.factor_comp_apply, Ideal.Quotient.factor_comp_apply]
 
 /-- On elements of the original ring, projection to a quotient is the quotient map. -/

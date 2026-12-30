@@ -60,23 +60,23 @@ theorem algebraMap_comp_mapRingHom (f : K →+* L) :
 /-- Restricting an algebra homomorphism `f : K →ₐ[k] L` to rings of integers acts as `f` on
 underlying field elements. -/
 @[simp]
-theorem mapAlgHom_apply {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
-    [FunLike F K L] [AlgHomClass F k K L] (f : F) (x : 𝓞 K) :
+theorem mapAlgHom_apply {k : Type*} [Field k] [Algebra k K] [Algebra k L]
+    (f : K →ₐ[k] L) (x : 𝓞 K) :
     (mapAlgHom f x : L) = f (x : K) :=
   (rfl)
 
 /-- Restricting an algebra homomorphism of fields to rings of integers yields an injective map. -/
-theorem mapAlgHom_injective {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
-    [FunLike F K L] [AlgHomClass F k K L] (f : F) :
+theorem mapAlgHom_injective {k : Type*} [Field k] [Algebra k K] [Algebra k L]
+    (f : K →ₐ[k] L) :
     Function.Injective (mapAlgHom f) :=
-  fun _ _ h ↦ RingOfIntegers.ext <| (RingHomClass.toRingHom f).injective <| by
-    simpa only [RingOfIntegers.ext_iff, mapAlgHom_apply, RingHom.coe_coe] using h
+  fun _ _ h ↦ RingOfIntegers.ext <| (RingHom.ofClass f).injective <| by
+    simpa only [RingOfIntegers.ext_iff, mapAlgHom_apply, RingHom.coe_ofClass] using h
 
 /-- Restricting an algebra equivalence `e : K ≃ₐ[k] L` to rings of integers acts as `e` on
 underlying field elements. -/
 @[simp]
-theorem mapAlgEquiv_apply {k F : Type*} [Field k] [Algebra k K] [Algebra k L]
-    [EquivLike F K L] [AlgEquivClass F k K L] (e : F) (x : 𝓞 K) :
+theorem mapAlgEquiv_apply {k : Type*} [Field k] [Algebra k K] [Algebra k L]
+    (e : K ≃ₐ[k] L) (x : 𝓞 K) :
     (mapAlgEquiv e x : L) = e (x : K) :=
   (rfl)
 
@@ -180,7 +180,7 @@ variable {K L M : Type*} [Field K] [Field L] [Field M]
 
 /-- Pulling back along the identity isomorphism is the identity on ideals. -/
 theorem comap_mapRingEquiv_refl (I : Ideal (𝓞 K)) :
-    Ideal.comap (RingOfIntegers.mapRingEquiv (RingEquiv.refl K)) I = I := by
+    Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv (RingEquiv.refl K))) I = I := by
   ext x
   rw [Ideal.mem_comap, RingHom.coe_ofClass, RingOfIntegers.mapRingEquiv_refl_apply]
 
@@ -197,7 +197,7 @@ theorem comap_mapRingEquiv_trans (I : Ideal (𝓞 M)) (e : K ≃+* L) (e' : L �
 ideal is.  This is what keeps a transported construction on the nonzero ideals. -/
 theorem comap_mapRingEquiv_eq_bot_iff (I : Ideal (𝓞 L)) (e : K ≃+* L) :
     Ideal.comap (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L) I = ⊥ ↔ I = ⊥ := by
-  rw [← Ideal.map_symm]
+  rw [← RingEquiv.toRingHom_eq_ofClass, ← Ideal.map_symm]
   exact Ideal.map_eq_bot_iff_of_injective (RingOfIntegers.mapRingEquiv e).symm.injective
 
 /-- If `e : K ≃+* L` carries a subfield `A` onto a subfield `B`, the ideal of `𝓞 B` under the
@@ -208,6 +208,7 @@ theorem under_map_mapRingEquiv (e : K ≃+* L) {A : Subfield K} {B : Subfield L}
       (P.under (𝓞 A)).map (RingHom.ofClass (RingOfIntegers.subfieldMapRingEquiv e h) : 𝓞 A →+* 𝓞 B) := by
   ext y
   obtain ⟨x, rfl⟩ := (RingOfIntegers.subfieldMapRingEquiv e h).surjective y
+  simp only [← RingEquiv.toRingHom_eq_ofClass]
   rw [Ideal.apply_mem_of_equiv_iff, Ideal.mem_under, Ideal.mem_under,
     RingOfIntegers.algebraMap_subfieldMapRingEquiv, Ideal.apply_mem_of_equiv_iff]
 

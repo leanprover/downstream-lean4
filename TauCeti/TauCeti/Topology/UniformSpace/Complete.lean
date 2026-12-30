@@ -73,14 +73,6 @@ theorem completeSpace_of_uniformContinuous {α β : Type*} [UniformSpace α] [Un
 
 end Topology.IsClosedEmbedding
 
-/-- A closed subset of a complete subset of a uniform space is complete. -/
-theorem IsComplete.of_isClosed_subset {α : Type*} [UniformSpace α] {s t : Set α}
-    (ht : IsComplete t) (hs : IsClosed s) (hst : s ⊆ t) : IsComplete s := by
-  intro f hf hfs
-  obtain ⟨y, -, hfy⟩ := ht f hf (hfs.trans (Filter.principal_mono.2 hst))
-  have := hf.1
-  exact ⟨y, hs.mem_of_tendsto hfy (Filter.le_principal_iff.1 hfs), hfy⟩
-
 open scoped Topology in
 /-- A map uniformly continuous on `s`, with values in a complete space, has a limit within `s` at
 every point of the closure of `s`. -/

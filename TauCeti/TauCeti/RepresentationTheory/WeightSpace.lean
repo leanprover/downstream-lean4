@@ -277,8 +277,10 @@ instance _root_.Subrepresentation.isNoetherian_invariants_toRepresentation {k G 
     {ρ : Representation k G V} (S : Subrepresentation ρ) (f : H →* G)
     [IsNoetherian k (invariants (ρ.comp f))] :
     IsNoetherian k (invariants (S.toRepresentation.comp f)) := by
-  rw [← weightSpace_one] at *
-  infer_instance
+  have : IsNoetherian k (weightSpace (ρ.comp f) 1) :=
+    isNoetherian_of_linearEquiv (LinearEquiv.ofEq _ _ (weightSpace_one (ρ.comp f)).symm)
+  exact isNoetherian_of_linearEquiv
+    (LinearEquiv.ofEq _ _ (weightSpace_one (S.toRepresentation.comp f)))
 
 /-- If `L₀ ≤ L.comap a`, then every vector on which `L` acts through `χ` is acted on by `L₀`
 (via `ρ.comp a`) through the pullback character `χ` restricted along `a`. -/

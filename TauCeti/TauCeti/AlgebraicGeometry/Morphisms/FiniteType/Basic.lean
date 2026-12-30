@@ -93,7 +93,7 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_polynomial_generators
   let : Fintype K := hK
   refine ⟨K, inferInstance, fun k ↦ g (MvPolynomial.X k), ?_⟩
   have heq : g.toRingHom = MvPolynomial.eval₂Hom φ (fun k ↦ g (MvPolynomial.X k)) := by
-    simpa only [AlgHom.toRingHom_eq_ofClass, MvPolynomial.coe_aeval_eq_eval₂Hom,
+    simpa only [MvPolynomial.toRingHom_aeval_eq_eval₂Hom,
       RingHom.algebraMap_toAlgebra, Function.comp_def] using
       congrArg AlgHom.toRingHom (MvPolynomial.aeval_unique g)
   -- The scalar action is induced by the restricted coefficient homomorphism `φ`.

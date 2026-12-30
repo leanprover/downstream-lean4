@@ -424,7 +424,7 @@ theorem maximalIdeal_eq_span_of_map_eq_exp_neg_one (v : _root_.Valuation F ℤ�
 
 theorem isUnit_iff_ord_eq_zero (v : _root_.Valuation F ℤᵐ⁰) {x : v.valuationSubring}
     (hx : (x : F) ≠ 0) : IsUnit x ↔ ord v (x : F) = 0 := by
-  rw [_root_.Valuation.Integers.isUnit_iff_valuation_eq_one
+  rw [_root_.Valuation.IsIntegers.isUnit_iff_valuation_eq_one
       (valuationSubring.isIntegers v),
     Algebra.algebraMap_ofSubsemiring_apply,
     ord_eq_iff_valuation_eq_exp_neg v (v.ne_zero_iff.mpr hx),

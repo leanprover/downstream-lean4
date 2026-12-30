@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
-import Mathlib.Order.Cofinal
+import Mathlib.Order.Bounds.Lattice
 import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 

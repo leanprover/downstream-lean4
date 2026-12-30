@@ -143,7 +143,7 @@ theorem _root_.Subgroup.normalClosure_subgroupOf_normalClosure_eq_top {U : Subgr
     normalClosure ((U.subgroupOf (normalClosure (U : Set G)) : Subgroup _) :
       Set (normalClosure (U : Set G))) = ⊤ := by
   refine eq_top_iff.mpr fun ⟨x, hx⟩ _ ↦ ?_
-  refine closure_induction (p := fun x hx ↦ (⟨x, hx⟩ : normalClosure (U : Set G)) ∈
+  refine closure_induction (motive := fun x hx ↦ (⟨x, hx⟩ : normalClosure (U : Set G)) ∈
       normalClosure ((U.subgroupOf (normalClosure (U : Set G)) : Subgroup _) :
         Set (normalClosure (U : Set G)))) (fun y hy ↦ ?_) (one_mem _)
       (fun _ _ _ _ hx hy ↦ mul_mem hx hy) (fun _ _ hx ↦ inv_mem hx) hx

@@ -131,7 +131,7 @@ theorem sq_eq_sq_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s �
     simpa using conj_eq_inv_of_notMem_of_index_two hindex hs hinv hsinv hn
   have hns : n * s = s * n⁻¹ := by rw [← hconj]; group
   rw [pow_two, pow_two]
-  calc s * n * (s * n) = s * (n * s) * n := by group
+  calc s * n * (s * n) = s * (n * s) * n := by simp only [mul_assoc]
     _ = s * (s * n⁻¹) * n := by rw [hns]
     _ = s * s := by group
 

@@ -87,10 +87,10 @@ theorem natCast_mem_smul_iff (w : HeightOneSpectrum R) (σ : G) (n : ℕ) :
 acting on it by `σ`. -/
 theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
     equivOfRingEquiv (MulSemiringAction.toRingEquiv G R σ) w = σ • w := by
-  have hσ : (RingHom.ofClass (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R)) : R →+* R) =
+  have hσ : (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R).toRingHom : R →+* R) =
       MulSemiringAction.toRingHom G R σ⁻¹ :=
     RingHom.ext fun x ↦ by
-      rw [RingHom.coe_ofClass, MulSemiringAction.toRingEquiv_apply_symm_apply,
+      rw [RingEquiv.coe_toRingHom, MulSemiringAction.toRingEquiv_apply_symm_apply,
         MulSemiringAction.toRingHom_apply]
   refine HeightOneSpectrum.ext ?_
   -- `simp only`, not `rw`: Mathlib's `equivOfRingEquiv_apply` carries a surjectivity proof whose

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 public import Mathlib.Topology.MetricSpace.Kuratowski
+import Mathlib.Analysis.Normed.Lp.LittleLp.Complete
 import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.ContinuousMap.Bounded.Normed
 

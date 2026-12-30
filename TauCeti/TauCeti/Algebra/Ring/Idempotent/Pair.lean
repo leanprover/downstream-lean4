@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Idempotent
+import Mathlib.Algebra.Ring.Commute
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 
 /-!

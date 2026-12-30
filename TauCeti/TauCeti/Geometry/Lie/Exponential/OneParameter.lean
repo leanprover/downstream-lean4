@@ -106,7 +106,7 @@ theorem continuousMonoidHom_eq_expUnitHom_of_hasDerivAt
       rw [← map_mul]
       rw [← ofAdd_add]
       congr 1
-      abel_nf
+      rw [add_sub_cancel]
     have hcomp := hφ'.scomp_of_eq t ((hasDerivAt_id t).sub_const t) (by simp)
     have hderiv : HasDerivAt (fun s => f t * f (s - t)) (f t * x) t := by
       simpa only [Function.comp_apply, id_eq, one_smul] using hcomp.const_mul (f t)

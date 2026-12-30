@@ -89,7 +89,7 @@ theorem Rep.simple_iff_isIrreducible {k : Type u} {G : Type v} [Field k] [Monoid
     (A : Rep.{w} k G) : Simple A ↔ Representation.IsIrreducible A.ρ := by
   rw [Representation.irreducible_iff_isSimpleModule_asModule,
     ← simple_iff_isSimpleModule' (ModuleCat.of k[G] A.ρ.asModule)]
-  exact (simple_obj_iff (Rep.toModuleMonoidAlgebra (k := k) (G := G)) A).symm
+  exact (Functor.simple_obj_iff (Rep.toModuleMonoidAlgebra (k := k) (G := G)) A).symm
 
 /-- An irreducible representation is a simple object of `Rep k G`. -/
 instance Rep.simple_of_isIrreducible {k : Type u} {G : Type v} [Field k] [Monoid G]

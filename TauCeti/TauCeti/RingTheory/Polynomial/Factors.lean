@@ -510,12 +510,13 @@ theorem map_mem_primeFactors_map_iff (σ : K ≃+* K') {P q : K[X]} :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h' : (q.map (RingHom.ofClass σ : K →+* K')).map (RingHom.ofClass σ.symm : K' →+* K) ∈
         primeFactors ((P.map (RingHom.ofClass σ : K →+* K')).map (RingHom.ofClass σ.symm : K' →+* K)) := by
-      rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
-      exact (normalizedFactorsEquiv he' (P.map (σ : K →+* K'))
-        ⟨q.map (σ : K →+* K'), mem_primeFactors.mp h⟩).property
-    rwa [Polynomial.map_map, Polynomial.map_map, RingEquiv.symm_comp, Polynomial.map_id,
-      Polynomial.map_id] at h'
-  · rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
+      rw [mem_primeFactors]
+      exact (normalizedFactorsEquiv he' (P.map (RingHom.ofClass σ : K →+* K'))
+        ⟨q.map (RingHom.ofClass σ : K →+* K'), mem_primeFactors.mp h⟩).property
+    rwa [Polynomial.map_map, Polynomial.map_map,
+      show (RingHom.ofClass σ.symm).comp (RingHom.ofClass σ) = RingHom.id K from σ.symm_comp,
+      Polynomial.map_id, Polynomial.map_id] at h'
+  · rw [mem_primeFactors]
     exact (normalizedFactorsEquiv he P ⟨q, mem_primeFactors.mp h⟩).property
 
 end PrimeFactorsEquiv
@@ -573,9 +574,11 @@ theorem primeFactorsPermOfMapEq_trans (σ τ : K ≃+* K) {P : K[X]}
 theorem coe_primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
     (hP : P.map (RingHom.ofClass σ : K →+* K) = P) (n : ℕ) (q : primeFactors P) :
     (((primeFactorsPermOfMapEq σ hP) ^ n) q).val =
-      q.val.map ((σ ^ n : K ≃+* K) : K →+* K) := by
+      q.val.map (RingHom.ofClass (σ ^ n : K ≃+* K) : K →+* K) := by
   induction n with
-  | zero => simp [RingAut.one_eq_refl]
+  | zero =>
+    simp [RingAut.one_eq_refl,
+      show RingHom.ofClass (RingEquiv.refl K) = RingHom.id K from RingEquiv.toRingHom_refl]
   | succ n ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, coe_primeFactorsPermOfMapEq, ih, Polynomial.map_map]
     congr 1
@@ -584,7 +587,7 @@ theorem coe_primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
 
 theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
     (hP : P.map (RingHom.ofClass σ : K →+* K) = P) (n : ℕ)
-    (hPn : P.map ((σ ^ n : K ≃+* K) : K →+* K) = P) :
+    (hPn : P.map (RingHom.ofClass (σ ^ n : K ≃+* K) : K →+* K) = P) :
     primeFactorsPermOfMapEq (σ ^ n) hPn = (primeFactorsPermOfMapEq σ hP) ^ n := by
   ext q
   simp

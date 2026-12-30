@@ -17,11 +17,11 @@ import Mathlib.GroupTheory.ArchimedeanDensely
 /-!
 # Rings of integers: domains and perfection
 
-A ring of integers `O` for a valuation `v` on a domain `R` (in the sense of `Valuation.Integers`)
+A ring of integers `O` for a valuation `v` on a domain `R` (in the sense of `Valuation.IsIntegers`)
 embeds into `R`, so it is a domain.
 
 If `O` is a ring of integers for a valuation `v` on a ring `R` (in the sense of
-`Valuation.Integers`) and `R` is perfect, then so is `O`: a `p`-th root of an integral element is
+`Valuation.IsIntegers`) and `R` is perfect, then so is `O`: a `p`-th root of an integral element is
 integral, since `v y ^ p ≤ 1` forces `v y ≤ 1`. For instance the ring of integers `𝒪_F` of a
 perfect valued field `F` of characteristic `p` is perfect, as is needed to form the Witt vectors
 `W(𝒪_F)` with their Teichmüller expansions.
@@ -45,10 +45,10 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 
 ## Main results
 
-* `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
-* `Valuation.Integers.equivInteger`: a ring of integers is isomorphic to the integer subring.
-* `Valuation.Integers.perfectRing`: the ring of integers of a perfect ring is perfect.
-* `Valuation.Integers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
+* `Valuation.IsIntegers.isDomain`: the ring of integers of a domain is a domain.
+* `Valuation.IsIntegers.equivInteger`: a ring of integers is isomorphic to the integer subring.
+* `Valuation.IsIntegers.perfectRing`: the ring of integers of a perfect ring is perfect.
+* `Valuation.IsIntegers.isNontrivial_of_ne_zero_of_not_isUnit`: if the ring of integers of a
   valuation on a field contains a nonzero nonunit, the valuation is nontrivial.
 * `Valuation.integers_self_iff`: a ring is the ring of integers of a valuation on it iff the
   valuation is at most `1` everywhere.
@@ -84,7 +84,7 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 
 public section
 
-namespace Valuation.Integers
+namespace Valuation.IsIntegers
 
 variable {R Γ₀ O : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation R Γ₀}
   [CommRing O] [Algebra O R]
@@ -145,7 +145,7 @@ theorem isNontrivial_of_ne_zero_of_not_isUnit {F Γ₀ O : Type*} [Field F]
     exact ⟨algebraMap O F ϖ, (Valuation.ne_zero_iff _).mpr hϖF,
       fun h1 ↦ hϖu (hv.isUnit_of_one (isUnit_iff_ne_zero.mpr hϖF) h1)⟩
 
-end Valuation.Integers
+end Valuation.IsIntegers
 
 namespace Valuation
 

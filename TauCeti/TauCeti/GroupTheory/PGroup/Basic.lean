@@ -37,7 +37,7 @@ that a homomorphism into a pro-`p` group kills their intersection.
 * `IsPGroup.exists_pow_pow_eq_one_map`: every element in the image of a `p`-group under a monoid
   homomorphism has `p`-power order.
 * `IsPGroup.natCard_eq_pow_padicValNat`, `IsAddPGroup.natCard_eq_pow_padicValNat`: for prime `p`,
-  the cardinality of a finite (additive) `p`-group is `p ^ padicValNat p (Nat.card G)`.
+  the cardinality of a finite (additive) `p`-group is `p ^ multiplicity p (Nat.card G)`.
 * `IsPGroup.isUnit_natCard`, `IsPGroup.invertibleCard`: for prime `p`, the order of a finite
   `p`-group is a unit in every semiring in which `p` is a unit.
 * `TauCeti.isAddPGroup_additive_iff`: `Additive G` is an additive `p`-group if and only if `G` is a
@@ -97,9 +97,9 @@ of its order. -/
   /-- For prime `p`, a finite additive `p`-group has order the power of `p` given by the `p`-adic
   valuation of its order. -/]
 theorem _root_.IsPGroup.natCard_eq_pow_padicValNat [Fact p.Prime] [Finite G] (hG : IsPGroup p G) :
-    Nat.card G = p ^ padicValNat p (Nat.card G) := by
+    Nat.card G = p ^ multiplicity p (Nat.card G) := by
   obtain ⟨n, hcard⟩ := hG.exists_card_eq
-  rw [hcard, Nat.padicValNat_def, Nat.multiplicity_prime_pow]
+  rw [hcard, Nat.multiplicity_prime_pow]
 
 /-- **The order of a finite `p`-group is a unit wherever `p` is.** For prime `p`, if the image of
 `p` in a semiring `M` is a unit, so is the image of the order of every finite `p`-group. -/

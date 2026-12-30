@@ -94,7 +94,8 @@ this lemma, `simp` proves that every `p ^ n`-th root of `f` lies in the Frobeniu
 of `f`. -/
 @[simp]
 theorem map_iterateFrobeniusEquiv_frobeniusRootIdeal (f : R) (n : ℕ) :
-    (frobeniusRootIdeal R p f).map (iterateFrobeniusEquiv R p n) = frobeniusRootIdeal R p f := by
+    (frobeniusRootIdeal R p f).map (RingHom.ofClass (iterateFrobeniusEquiv R p n)) =
+      frobeniusRootIdeal R p f := by
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_) fun x hx ↦ ?_
   · rw [Ideal.mem_comap, RingHom.coe_ofClass, iterateFrobeniusEquiv_def]
     exact Ideal.pow_mem_of_mem _ hx _ (pow_pos (expChar_pos R p) n)

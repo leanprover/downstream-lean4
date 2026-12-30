@@ -17,9 +17,6 @@ Mathlib's `MvPolynomial.prod_X_pow_eq_monomial` says the same thing for a produc
 support of an exponent vector; this is the multiset-indexed form, which is how the monomials of
 `MvPolynomial.hsymm` and `MvPolynomial.msymm` are written.
 
-The file also computes Mathlib's embedding `Polynomial.toMvPolynomial i`, which places a
-univariate polynomial in the variable `Xᵢ`, on monomials.
-
 ## Main results
 
 * `TauCeti.prod_map_X_eq_monomial`: the product of a multiset of variables is the monomial with
@@ -44,8 +41,6 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
 * `MvPolynomial.prod_pow_ite_monomial`: substituting a monomial for `X i` in a monomial.
 * `MvPolynomial.eval₂_monomial_sumElim_of_eq_one`: evaluating `c X^a Y^e` with every `X`
   variable occurring in `X^a` set to `1` gives the value of `c Y^e`.
-* `Polynomial.toMvPolynomial_monomial`: a univariate monomial placed in `Xᵢ` is the multivariate
-  monomial with exponent `n eᵢ`.
 -/
 
 public section
@@ -191,14 +186,3 @@ theorem eval₂_monomial_sumElim_of_eq_one {σ τ R T : Type*} [CommSemiring R] 
   simp [eval₂_monomial, Finsupp.prod_sumElim, Function.comp_def, ha]
 
 end MvPolynomial
-
-namespace Polynomial
-
-/-- A univariate monomial placed in the variable `Xᵢ` is the monomial with exponent `n eᵢ`. -/
-@[simp]
-theorem toMvPolynomial_monomial {R σ : Type*} [CommSemiring R] (i : σ) (n : ℕ) (a : R) :
-    (monomial n a).toMvPolynomial i = MvPolynomial.monomial (Finsupp.single i n) a := by
-  simp [toMvPolynomial, MvPolynomial.X_pow_eq_monomial, ← C_mul_X_pow_eq_monomial,
-    MvPolynomial.C_mul_monomial]
-
-end Polynomial

@@ -41,14 +41,14 @@ theorem RingHom.IsIntegral.tensorProductMap
   have hs' : (Algebra.TensorProduct.map f g).toRingHom.IsIntegralElem (s' ⊗ₜ[R] (1 : T')) := by
     have h := (hf s').map
       (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := S') (B := T')).toRingHom
-    rw [AlgHom.toRingHom_eq_ofClass, AlgHom.toRingHom_eq_ofClass, ← AlgHom.comp_toRingHom,
-      ← Algebra.TensorProduct.map_comp_includeLeft f g, AlgHom.comp_toRingHom] at h
+    rw [← AlgHom.toRingHom_comp, ← Algebra.TensorProduct.map_comp_includeLeft f g,
+      AlgHom.toRingHom_comp] at h
     simpa using h.of_comp
   have ht' : (Algebra.TensorProduct.map f g).toRingHom.IsIntegralElem ((1 : S') ⊗ₜ[R] t') := by
     have h := (hg t').map
       (Algebra.TensorProduct.includeRight (R := R) (A := S') (B := T')).toRingHom
-    rw [AlgHom.toRingHom_eq_ofClass, AlgHom.toRingHom_eq_ofClass, ← AlgHom.comp_toRingHom,
-      ← Algebra.TensorProduct.map_comp_includeRight f g, AlgHom.comp_toRingHom] at h
+    rw [← AlgHom.toRingHom_comp, ← Algebra.TensorProduct.map_comp_includeRight f g,
+      AlgHom.toRingHom_comp] at h
     simpa using h.of_comp
   simpa [Algebra.TensorProduct.tmul_mul_tmul] using RingHom.IsIntegralElem.mul _ hs' ht'
 

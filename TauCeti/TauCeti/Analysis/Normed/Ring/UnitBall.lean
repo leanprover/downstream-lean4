@@ -174,7 +174,7 @@ theorem exists_norm_lt_one_forall_norm_le_of_fg (h : (unitBallIdeal R).FG) :
       Submodule.span (Subring.unitClosedBall R) (S : Set (Subring.unitClosedBall R)) :=
     hS ▸ mem_unitBallIdeal.2 ha
   refine Submodule.span_induction
-    (p := fun (x : Subring.unitClosedBall R) _ ↦ ‖(x : R)‖ ≤ ‖(π : R)‖) hπS (by simp)
+    (motive := fun (x : Subring.unitClosedBall R) _ ↦ ‖(x : R)‖ ≤ ‖(π : R)‖) hπS (by simp)
     (fun x y _ _ hx hy ↦ ?_) (fun b x _ hx ↦ ?_) haS
   · simpa using (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hx hy)
   · simpa using (norm_mul_le _ _).trans

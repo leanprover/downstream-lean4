@@ -370,7 +370,7 @@ variable {R : Type*} [CommSemiring R] [StarRing R]
 
 /-- The ring map underlying the star ring automorphism `starRingAut` is `starRingEnd R`. -/
 @[simp]
-theorem toRingHom_starRingAut : ((starRingAut : R ≃+* R) : R →+* R) = starRingEnd R :=
+theorem toRingHom_starRingAut : RingHom.ofClass (starRingAut : R ≃+* R) = starRingEnd R :=
   rfl
 
 end RingEquiv

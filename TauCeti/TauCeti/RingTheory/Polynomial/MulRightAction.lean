@@ -37,7 +37,8 @@ variable (R) in
 multiplication by `ρ₀`. -/
 noncomputable def polynomialMulRightAction (ρ₀ : Λ) : Λ[X] →+* Module.End R Λ :=
   eval₂RingHom' (Algebra.lmul R Λ).toRingHom (LinearMap.mulRight R ρ₀)
-    fun a ↦ LinearMap.commute_mulLeft_right a ρ₀
+    fun a ↦ show Commute ((Algebra.lmul R Λ).toRingHom a) _ from
+      LinearMap.commute_mulLeft_right a ρ₀
 
 /-- A finite coefficient formula for the action by right multiplication. -/
 theorem polynomialMulRightAction_apply (ρ₀ : Λ) {p : Λ[X]} {n : ℕ} (hn : p.natDegree < n)

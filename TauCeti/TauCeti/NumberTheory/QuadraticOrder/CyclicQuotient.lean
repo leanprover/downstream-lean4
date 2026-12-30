@@ -112,7 +112,7 @@ theorem ker_lift_eq_span {u : ZMod N} (hu : u * u = a • 1 + b • u) (hr : (r 
   subst hr
   apply le_antisymm
   · intro x hx
-    rw [RingHom.mem_ker, RingHom.coe_ofClass, lift_intCast_apply,
+    rw [RingHom.mem_ker, AlgHom.coe_toRingHom, lift_intCast_apply,
       ZMod.intCast_zmod_eq_zero_iff_dvd] at hx
     obtain ⟨k, hk⟩ := hx
     refine Ideal.mem_span_pair.mpr ⟨k, x.im, ?_⟩
@@ -160,7 +160,7 @@ theorem mem_span_natCast_omega_sub_iff (hr : (N : ℤ) ∣ r ^ 2 - b * r - a)
     x ∈ Ideal.span {(N : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)} ↔
       (N : ℤ) ∣ x.re + x.im * r := by
   rw [← ker_lift_eq_span (intCast_mul_self_eq_iff_dvd.mpr hr) rfl, RingHom.mem_ker,
-    RingHom.coe_ofClass, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    AlgHom.coe_toRingHom, lift_intCast_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
 /-- **The norm of `(N, ω - r)` is `N`.** For a root `r` of `X² - b X - a` modulo `N`, the
 residue ring of `(N, ω - r)` is `ℤ/N`, so its `Nat.card` is `N`. For `N ≠ 0` this says that it
@@ -211,7 +211,7 @@ theorem nonempty_quotient_ringEquiv_zmod_iff {I : Ideal (QuadraticAlgebra ℤ a 
   refine ⟨ZMod.cast u, intCast_mul_self_eq_iff_dvd.mp (by rwa [hr]), ?_⟩
   rw [← ker_lift_eq_span hu hr, hf]
   exact Ideal.ext fun x ↦ by
-    rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_ofClass, RingHom.toIntAlgHom_apply]
+    rw [RingHom.mem_ker, RingHom.mem_ker, AlgHom.coe_toRingHom, RingHom.toIntAlgHom_apply]
 
 /-- **The ideals with residue ring `ℤ/N` are the roots modulo `N`**: `u ↦ ker (ω ↦ u)` is a
 bijection from the roots of `X² - b X - a` in `ZMod N` onto the ideals of `ℤ[ω]` with residue ring

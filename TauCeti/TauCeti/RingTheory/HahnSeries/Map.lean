@@ -179,8 +179,10 @@ theorem mapRingHom_comp (f : R →+* S) (g : S →+* T) :
 /-- A ring equivalence of coefficients induces a ring equivalence of Hahn series. -/
 noncomputable def mapRingEquiv (e : R ≃+* S) : R⟦Γ⟧ ≃+* S⟦Γ⟧ :=
   RingEquiv.ofRingHom (mapRingHom (RingHom.ofClass e : R →+* S)) (mapRingHom (RingHom.ofClass e.symm : S →+* R))
-    (by rw [← mapRingHom_comp, RingEquiv.comp_symm, mapRingHom_id])
-    (by rw [← mapRingHom_comp, RingEquiv.symm_comp, mapRingHom_id])
+    (by rw [← mapRingHom_comp, ← RingEquiv.toRingHom_eq_ofClass, ← RingEquiv.toRingHom_eq_ofClass,
+      RingEquiv.comp_symm, mapRingHom_id])
+    (by rw [← mapRingHom_comp, ← RingEquiv.toRingHom_eq_ofClass, ← RingEquiv.toRingHom_eq_ofClass,
+      RingEquiv.symm_comp, mapRingHom_id])
 
 /-- The ring map underlying the induced equivalence maps coefficients by the original ring map. -/
 @[simp]

@@ -427,7 +427,7 @@ theorem smulEnd_int [Linear ℤ D] (n : ℤ) (G : D ⥤+ A) : smulEnd ℤ n G = 
 /-- At `ℤ`, the scalar multiplication of `sourceLinear ℤ` is the canonical `ℤ`-multiple in the
 abelian group `F ⟶ G`. The two agree propositionally but not definitionally. -/
 theorem sourceLinear_smul_int [Linear ℤ D] (n : ℤ) {F G : D ⥤+ A} (φ : F ⟶ G) :
-    ((sourceLinear ℤ).homModule F G).smul n φ = n • φ :=
+    ((sourceLinear ℤ).homModule F G).sMul n φ = n • φ :=
   int_smul_eq_zsmul ((sourceLinear ℤ).homModule F G) n φ
 
 end CategoryTheory.AdditiveFunctor

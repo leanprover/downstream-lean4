@@ -112,15 +112,16 @@ theorem coe_kerSplitEndEquiv_symm_apply (f : Module.End R M) (x : ker f) :
 /-- Extending an endomorphism is an affine operation around the identity. -/
 theorem splitEnd_eq_one_add (f : Module.End R M) :
     splitEnd π σ h f = 1 + σ ∘ₗ (f - 1) ∘ₗ π := by
-  simp only [splitEnd_apply, sub_comp, comp_sub, Module.End.one_eq_id, id_comp]
+  ext x
+  simp [splitEnd_apply]
   abel
 
 /-- Extending `1 - f` gives `1 - σ ∘ₗ f ∘ₗ π`. -/
 @[simp]
 theorem splitEnd_one_sub (f : Module.End R M) :
     splitEnd π σ h (1 - f) = 1 - σ ∘ₗ f ∘ₗ π := by
-  simp only [splitEnd_apply, sub_comp, comp_sub, Module.End.one_eq_id, id_comp]
-  abel
+  ext x
+  simp [splitEnd_apply]
 
 /-- Extending by the identity preserves and reflects invertibility. -/
 @[simp]

@@ -18,8 +18,7 @@ Mathlib's `ContinuousMap.mulLeft` and `ContinuousMap.mulRight`, and the converge
 coordinate embeddings `Pi.mulSingle` of a product of pointed topological spaces, next to Mathlib's
 `continuous_mulSingle`. The continuous family of right multiplications, viewed as a map into the
 compact-open topology, also shows that the right translations carrying a compact set into an open
-set form an open set. In a topological monoid, the pointwise powers of a compact set are compact,
-next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
+set form an open set. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
 homomorphisms with commuting images.
@@ -37,8 +36,6 @@ homomorphisms with commuting images.
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
   set form an open set, with additive version `IsCompact.isOpen_setOf_mapsTo_add`.
-* `IsCompact.pow`: the powers of a compact subset of a topological monoid are compact, with
-  additive version `IsCompact.nsmul`.
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
@@ -115,15 +112,6 @@ theorem isOpen_setOf_mapsTo_mul (hK : IsCompact K) (hU : IsOpen U) :
     IsOpen {x : X | MapsTo (· * x) K U} :=
   (ContinuousMap.isOpen_setOfPred_mapsTo hK hU).preimage
     (ContinuousMap.curry ⟨fun p : X × X => p.2 * p.1, continuous_snd.mul continuous_fst⟩).continuous
-
-open scoped Pointwise in
-/-- Every power of a compact subset of a topological monoid is compact. -/
-@[to_additive /-- Every multiple of a compact subset of a topological additive monoid is
-compact. -/]
-theorem pow {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M] {s : Set M}
-    (hs : IsCompact s) : ∀ n : ℕ, IsCompact (s ^ n)
-  | 0 => by simpa only [pow_zero, ← singleton_one] using isCompact_singleton
-  | n + 1 => by simpa only [pow_succ] using (hs.pow n).mul hs
 
 end IsCompact
 

@@ -231,7 +231,7 @@ theorem ringEquiv_smul (h : A.IsCenteredAt P) {c : L ≃+* L} {τ : B ≃+* B}
     exact h.algebraMap_mem _
   algebraMap_mem_nonunits_iff b := by
     rw [← τ.apply_symm_apply b, ← hc, ← RingAut.smul_def, smul_mem_nonunits_pointwise_smul_iff,
-      h.algebraMap_mem_nonunits_iff, Ideal.apply_mem_of_equiv_iff]
+      h.algebraMap_mem_nonunits_iff, ← RingEquiv.toRingHom_eq_ofClass, Ideal.apply_mem_of_equiv_iff]
 
 /-- Pulling back a valuation subring along a field map in a scalar tower preserves its centre. -/
 theorem comap {K : Type*} [Field K] [Algebra B K] [Algebra K L] [IsScalarTower B K L]

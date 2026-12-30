@@ -141,8 +141,10 @@ def Ideal.bourneRingCon (I : Ideal R) [I.IsTwoSided] : RingCon R :=
       _ = (z + l) + j := congrArg (· + j) hyz
       _ = z + (l + j) := by ac_rfl
   { Rel := r
-    equiv := ⟨fun x ↦ ⟨0, I.zero_mem, 0, I.zero_mem, rfl⟩,
-      fun ⟨i, hi, j, hj, h⟩ ↦ ⟨j, hj, i, hi, h.symm⟩, hr⟩
+    equiv :=
+      { refl := fun x ↦ ⟨0, I.zero_mem, 0, I.zero_mem, rfl⟩
+        symm := fun ⟨i, hi, j, hj, h⟩ ↦ ⟨j, hj, i, hi, h.symm⟩
+        trans := hr }
     add' := by
       rintro x y z w ⟨i, hi, j, hj, hxy⟩ ⟨k, hk, l, hl, hzw⟩
       refine ⟨i + k, I.add_mem hi hk, j + l, I.add_mem hj hl, ?_⟩

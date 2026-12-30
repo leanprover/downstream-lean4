@@ -185,7 +185,7 @@ theorem mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq {x y z : A} (hxy : x * y =
           -- would split the coefficient as `n` and `2`, rather than the required `n + 1` and `1`.
           rw [show n + 2 = (n + 1) + 1 by omega, add_nsmul, one_nsmul]
           noncomm_ring [hyz.eq, pow_succ]
-          simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_ofNat, mul_one]
+          simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_ofNat]
           noncomm_ring
 
 

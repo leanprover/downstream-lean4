@@ -27,7 +27,7 @@ divisor of `n` that does not divide `n / p` is divisible by the full `p`-part `p
 For a divisor `m` of `M ≠ 0`, `p` divides `M / m` exactly when `m` is not divisible by
 `p ^ v_p(M)` (`Nat.Prime.dvd_div_iff_not_ordProj_dvd`). If also `p ∣ M`, the same condition says
 that `m` divides `M / p` (`Nat.Prime.dvd_div_prime_iff_not_ordProj_dvd`).
-At a prime `p`, the exponent `n.factorization p` is the `p`-adic valuation `padicValNat p n`
+At a prime `p`, the exponent `n.factorization p` is the `p`-adic valuation `multiplicity p n`
 (`Nat.factorization_eq_padicValNat`).
 The product of any set of prime factors of `n` divides `n`, and for `n ≠ 0` a number is coprime to
 the product of all the prime factors of `n` exactly when it is coprime to `n`. Monomial products of
@@ -212,8 +212,8 @@ theorem forall_mem_primeFactors_mem_empty_iff {n : ℕ} (hn : n ≠ 0) :
 /-- At a prime `p`, the exponent of `p` in the factorization of `n` is the `p`-adic valuation of
 `n`. -/
 theorem factorization_eq_padicValNat (n : ℕ) {p : ℕ} (hp : p.Prime) :
-    n.factorization p = padicValNat p n :=
-  (factorization_def n hp).trans padicValNat_def.symm
+    n.factorization p = multiplicity p n :=
+  factorization_def n hp
 
 /-- For a prime `p` and `m ≠ 0`, the exponent of `q` in `p ^ k * m` is that of `q` in `m`, plus
 `k` when `q = p`. -/

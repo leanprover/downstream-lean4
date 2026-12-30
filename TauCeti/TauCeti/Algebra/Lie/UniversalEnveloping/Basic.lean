@@ -61,7 +61,7 @@ theorem adjoin_range_ι :
 theorem induction_ι {p : U → Prop}
     (ι : ∀ x : L, p (ι R x)) (algebraMap : ∀ r : R, p (algebraMap R U r))
     (add : ∀ a b, p a → p b → p (a + b)) (mul : ∀ a b, p a → p b → p (a * b)) (u : U) : p u := by
-  refine Algebra.adjoin_induction (p := fun x _ => p x) ?_ algebraMap
+  refine Algebra.adjoin_induction (motive := fun x _ => p x) ?_ algebraMap
     (fun a b _ _ => add a b) (fun a b _ _ => mul a b) (adjoin_range_ι R L ▸ Algebra.mem_top)
   rintro _ ⟨x, rfl⟩
   exact ι x

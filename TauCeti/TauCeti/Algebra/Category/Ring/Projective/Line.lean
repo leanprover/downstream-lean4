@@ -74,12 +74,12 @@ unit classes of unimodular rows `(a, b)` with `a - u * b` a unit for some `u : B
 def projLineSetoid (B : Type u) [CommRing B] : Setoid (B × B) where
   Rel x y := (1 + x.fst * x.snd) * y.snd = x.snd * (1 + y.fst * y.snd)
   equiv :=
-    ⟨fun _ ↦ mul_comm _ _,
-     fun h ↦ by linear_combination -h,
-     fun {x y z} hxy hyz ↦ by
-       linear_combination
-         (1 + z.fst * z.snd - y.fst * z.snd) * hxy +
-         (1 + x.fst * x.snd - x.snd * y.fst) * hyz⟩
+    { refl := fun _ ↦ mul_comm _ _,
+      symm := fun h ↦ by linear_combination -h,
+      trans := fun {x y z} hxy hyz ↦ by
+        linear_combination
+          (1 + z.fst * z.snd - y.fst * z.snd) * hxy +
+          (1 + x.fst * x.snd - x.snd * y.fst) * hyz }
 
 @[simp]
 lemma projLineSetoid_r {B : Type u} [CommRing B] (x y : B × B) :

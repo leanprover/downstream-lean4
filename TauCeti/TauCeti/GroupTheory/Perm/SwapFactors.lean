@@ -117,7 +117,7 @@ private theorem mergeRel_attach (hxy : σ.SameCycle x y)
 
 omit [DecidableEq α] in
 private theorem equivalence_mergeRel (σ : Perm α) (a b : α) : Std.Equiv (MergeRel σ a b) := by
-  refine ⟨fun u => Or.inl (SameCycle.refl σ u), ?_, ?_⟩
+  refine { refl := fun u => Or.inl (SameCycle.refl σ u), symm := ?_, trans := ?_ }
   · rintro u v (huv | ⟨hu, hv⟩)
     · exact Or.inl huv.symm
     · exact Or.inr ⟨hv, hu⟩

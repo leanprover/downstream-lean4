@@ -44,35 +44,10 @@ theorem coeff_toMvPolynomial_eq_embDomain (p : Polynomial R) (i : σ) :
     simp [← Polynomial.C_mul_X_pow_eq_monomial, MvPolynomial.C_mul_X_pow_eq_monomial,
       ← MvPolynomial.single_eq_monomial, AddMonoidAlgebra.coeff_single]
 
-/-- Placement in the coordinate `Xᵢ` turns the natural degree into the partial degree in `Xᵢ`. -/
-@[simp]
-theorem degreeOf_toMvPolynomial (p : Polynomial R) (i : σ) :
-    (p.toMvPolynomial i).degreeOf i = p.natDegree := by
-  -- The exponents of the placed polynomial are the `Finsupp.single i n` with `n ∈ p.support`.
-  rw [MvPolynomial.degreeOf_eq_sup, ← MvPolynomial.finsupp_support_eq_support,
-    coeff_toMvPolynomial_eq_embDomain, Finsupp.support_embDomain, Finset.sup_map]
-  -- Their `i`-th entries are the exponents `n`, whose supremum is the natural degree.
-  rw [← supDegree_eq_natDegree, AddMonoidAlgebra.supDegree]
-  exact Finset.sup_congr rfl fun _ _ ↦ Finsupp.single_eq_same
-
-/-- The coefficient of `Xᵢ ^ n` in the placed polynomial is the `n`-th coefficient. -/
-@[simp]
-theorem coeff_toMvPolynomial_single (p : Polynomial R) (i : σ) (n : ℕ) :
-    (p.toMvPolynomial i).coeff (Finsupp.single i n) = p.coeff n := by
-  rw [coeff_toMvPolynomial_eq_embDomain]
-  exact Finsupp.embDomain_apply_self _ _ _
-
-/-- The exponents of the placed polynomial are the `Finsupp.single i n` with `n` an exponent of
-`p`. -/
-theorem support_toMvPolynomial (p : Polynomial R) (i : σ) :
-    (p.toMvPolynomial i).support =
-      p.support.map ⟨Finsupp.single i, Finsupp.single_injective i⟩ := by
-  rw [← MvPolynomial.finsupp_support_eq_support, coeff_toMvPolynomial_eq_embDomain,
-    Finsupp.support_embDomain, Polynomial.support]
-
 /-- An exponent of the placed polynomial is `Finsupp.single i e` for an exponent `e` of `p`. -/
 theorem mem_support_toMvPolynomial {p : Polynomial R} {i : σ} {c : σ →₀ ℕ} :
     c ∈ (p.toMvPolynomial i).support ↔ ∃ e ∈ p.support, Finsupp.single i e = c := by
-  simp only [support_toMvPolynomial, Finset.mem_map, Function.Embedding.coeFn_mk]
+  classical
+  simp only [support_toMvPolynomial, Finset.mem_image]
 
 end Polynomial

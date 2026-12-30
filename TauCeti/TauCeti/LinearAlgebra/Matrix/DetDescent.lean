@@ -73,7 +73,7 @@ theorem exists_linearMap_det_map_ne_zero [DecidableEq n] {F K : Type*} [CommRing
   obtain ⟨q, hq⟩ : ∃ q, MvPolynomial.eval q (X.map ℓ).det ≠ 0 := by
     simpa [MvPolynomial.funext_iff] using hP
   refine ⟨(MvPolynomial.aeval q).toLinearMap ∘ₗ ℓ, ?_⟩
-  simpa [RingHom.map_det, MvPolynomial.coe_aeval_eq_eval] using hq
+  simpa [RingHom.map_det, MvPolynomial.toRingHom_aeval_eq_eval] using hq
 
 /-- An `F`-linear functional applied entrywise commutes with left multiplication by a matrix over
 `F`. -/

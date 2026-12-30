@@ -228,7 +228,7 @@ theorem exists_mul_tmul_sub_mem_map_includeRight (A : Type*) {W : Type*} [CommRi
     Ideal.Quotient.mk_surjective
   rw [Ideal.Quotient.mkₐ_ker] at hker
   change _ ∈ I.map Algebra.TensorProduct.includeRightRingHom
-  rw [← hker, RingHom.mem_ker, map_mul, RingHom.coe_ofClass, ht]
+  rw [← hker, RingHom.mem_ker, map_mul, AlgHom.coe_toRingHom, ht]
   simpa using Algebra.FormallyUnramified.one_tmul_sub_tmul_one_mul_elem (Ideal.Quotient.mk I w)
 
 end TauCeti.Algebra.FormallyUnramified

@@ -40,12 +40,8 @@ universe u
 /-- A morphism to an affine scheme is finite exactly when its source is affine and its map of
 global sections is finite, as an instance that instance search can use. -/
 instance hasAffineProperty_isFinite :
-    HasAffineProperty @IsFinite.{u} (affineAnd RingHom.Finite) := by
-  -- Mathlib's instance has an automatically generated name too long to write within the line
-  -- length limit, so it is retrieved by `observe`.
-  observe h : HasAffineProperty @IsFinite.{u}
-    fun X _ f _ ↦ IsAffine X ∧ RingHom.Finite (f.appTop).hom
-  exact h
+    HasAffineProperty @IsFinite.{u} (affineAnd RingHom.Finite) :=
+  inferInstance
 
 /-- **Being finite is local on the target.** -/
 instance isZariskiLocalAtTarget_isFinite : IsZariskiLocalAtTarget @IsFinite.{u} :=

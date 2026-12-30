@@ -44,7 +44,7 @@ enlarging the base ring from `F` to `R` only enlarges the generated subalgebra. 
 theorem apply_mem_adjoin_image (f : A →ₐ[F] K) {s : Set A} {x : A}
     (hx : x ∈ Algebra.adjoin F s) : f x ∈ Algebra.adjoin R (f '' s) := by
   have hfx : f x ∈ (Algebra.adjoin F s).map f := Subalgebra.mem_map.2 ⟨x, hx, rfl⟩
-  rw [f.map_adjoin] at hfx
+  rw [Algebra.map_adjoin] at hfx
   exact Algebra.adjoin_le (S := (Algebra.adjoin R (f '' s)).restrictScalars F)
     Algebra.subset_adjoin hfx
 

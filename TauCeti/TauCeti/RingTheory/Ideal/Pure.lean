@@ -61,7 +61,7 @@ theorem AlgHom.flat_iff_forall_exists_eq_mul_of_surjective {R A B : Type*}
     [CommSemiring R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     (f : A →ₐ[R] B) (hf : Function.Surjective f) :
     f.toRingHom.Flat ↔ ∀ x, f x = 0 → ∃ y, f y = 0 ∧ x = x * y := by
-  simpa only [toRingHom_eq_ofClass, AlgHom.coe_toRingHom] using
+  simpa only [toRingHom_eq_ofClass, RingHom.coe_ofClass] using
     RingHom.flat_iff_forall_exists_eq_mul_of_surjective f.toRingHom hf
 
 /-- For an idempotent `e`, the quotient `R ⧸ (e)` is flat: the ideal `(e)` is a finitely

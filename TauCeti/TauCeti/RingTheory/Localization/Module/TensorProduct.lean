@@ -173,7 +173,7 @@ theorem _root_.Ideal.lTensor_injective_localizedModule_tensor_of_comap {A : Type
   · intro x hx
     rw [← g.baseChangeTensorEquiv_lTensor (A := A), hx, map_zero]
   · intro a _ x
-    simpa only [e, I, f, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom] using
+    simpa only [e, I, f, AlgHom.coe_toRingHom] using
       Algebra.TensorProduct.baseChangeTensorEquiv_smul a x
 
 /-- Injectivity after localizing at the contracted prime implies injectivity after

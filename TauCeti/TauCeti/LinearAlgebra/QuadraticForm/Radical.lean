@@ -141,11 +141,6 @@ namespace QuadraticMap
 variable {R M P : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup P]
   [Module R M] [Module R P]
 
-/-- A vector belongs to the radical precisely when the quadratic map vanishes on it and
-its polar pairing with every vector vanishes. -/
-theorem mem_radical_iff {Q : QuadraticMap R M P} {x : M} :
-    x ∈ Q.radical ↔ Q x = 0 ∧ Q.polarBilin x = 0 := (Iff.rfl)
-
 /-- Polarization commutes with restricting a quadratic map to a submodule. -/
 @[simp]
 theorem polarBilin_restrict (Q : QuadraticMap R M P) (W : Submodule R M) :
@@ -231,11 +226,11 @@ theorem radical_prod_of_ker_polarBilin_le_radical (Q : QuadraticMap R M P)
     (Q.prod S).radical = Q.radical.prod S.radical := by
   refine le_antisymm ?_ (Q.radical_prod_radical_le_radical_prod S)
   rintro ⟨x, y⟩ h
-  obtain ⟨hval, hpol⟩ := mem_radical_iff.mp h
+  obtain ⟨hval, hpol⟩ := h
   have hpair (v : M × M') := DFunLike.congr_fun hpol v
   have hx : x ∈ Q.radical := hQ <| LinearMap.ext fun z ↦ by
     simpa [polarBilin_apply_apply] using hpair (z, 0)
-  refine ⟨hx, mem_radical_iff.mpr ⟨?_, LinearMap.ext fun z ↦ ?_⟩⟩
+  refine ⟨hx, ?_, LinearMap.ext fun z ↦ ?_⟩
   · simpa [hx.1] using hval
   · simpa [polarBilin_apply_apply] using hpair (0, z)
 
@@ -1109,7 +1104,7 @@ theorem nondegenerate_iff_radical_eq_bot_of_perfectField [PerfectField K]
   let : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero (not_ne_iff.mp h₂)
   refine ⟨fun h ↦ h.radical_eq_bot, fun h ↦ ⟨h, ?_⟩⟩
   have hzero {v : V} (hv : v ∈ Q.polarBilin.ker) (hq : Q v = 0) : v = 0 :=
-    (Submodule.eq_bot_iff _).mp h v (QuadraticMap.mem_radical_iff.mpr ⟨hq, LinearMap.mem_ker.mp hv⟩)
+    (Submodule.eq_bot_iff _).mp h v ⟨hq, LinearMap.mem_ker.mp hv⟩
   by_cases hker : Q.polarBilin.ker = ⊥
   · rw [hker, rank_bot]
     exact zero_le_one

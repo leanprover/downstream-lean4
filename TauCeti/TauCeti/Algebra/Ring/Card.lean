@@ -13,6 +13,7 @@ import Mathlib.Algebra.Ring.Basic
 import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NormNum
 
 /-!
 # The cardinality of a ring

@@ -34,11 +34,11 @@ theorem prod_factorial_add_single {σ R : Type*} [CommSemiring R]
     (d + Finsupp.single i 1).prod weight =
         weight i ((d + Finsupp.single i 1 : σ →₀ ℕ) i) *
           ((d + Finsupp.single i 1).erase i).prod weight :=
-      (Finsupp.mul_prod_erase' _ i _ hzero).symm
+      (Finsupp.mul_prod_erase' _ i _ (hzero i)).symm
     _ = ((d i : R) + 1) * (weight i (d i) * (d.erase i).prod weight) := by
       simp [weight, add_apply, Finsupp.erase_add, Nat.factorial_succ, mul_assoc]
     _ = ((d i : R) + 1) * d.prod weight := by
-      rw [Finsupp.mul_prod_erase' d i weight hzero]
+      rw [Finsupp.mul_prod_erase' d i weight (hzero i)]
 
 /-- The product of the coordinate factorials is nonzero in a characteristic-zero semiring. -/
 theorem prod_factorial_ne_zero {σ R : Type*} [CommSemiring R] [CharZero R] (d : σ →₀ ℕ) :

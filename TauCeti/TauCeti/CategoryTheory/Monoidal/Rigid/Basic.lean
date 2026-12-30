@@ -420,6 +420,7 @@ theorem coevaluation_whiskerRight_tensorLeftHomEquiv {S S' T T' U : C} [ExactPai
 
 end HomEquiv
 
+attribute [local instance] hasRightDualUnit in
 /-- For `φ : R ≅ 𝟙_ C` and a pairing of `Rᘁ` and `R` normalized by `η_ Rᘁ R ≫ ε_ R Rᘁ = 𝟙`,
 contracting `R` with the right adjoint mate `φ.homᘁ : 𝟙_ C ⟶ Rᘁ` through the pairing is `φ`. -/
 @[reassoc]
@@ -429,18 +430,20 @@ theorem whiskerLeft_rightAdjointMate_comp_evaluation {R : C} [HasRightDual R]
   -- By the normalization, the mate of `φ.hom` is `φ` applied after the coevaluation.
   have hm : (φ.homᘁ : 𝟙_ C ⟶ Rᘁ) = η_ (Rᘁ : C) R ≫ (Rᘁ : C) ◁ φ.hom ≫ (ρ_ _).hom := by
     apply (ExactPairing.homUnitEquiv R Rᘁ).symm.injective
-    rw [← cancel_epi φ.inv, ExactPairing.homUnitEquiv_symm_apply,
-      ExactPairing.homUnitEquiv_symm_apply, rightAdjointMate_comp_evaluation]
+    rw [← cancel_epi φ.inv]
+    erw [ExactPairing.homUnitEquiv_symm_apply]
+    rw [ExactPairing.homUnitEquiv_symm_apply]
+    erw [rightAdjointMate_comp_evaluation]
     trans 𝟙 (𝟙_ C)
     · -- The chosen right dual of the unit is the unit itself.
-      dsimp only [HasRightDual.rightDual]
+      change φ.inv ≫ (λ_ R).inv ≫ 𝟙_ C ◁ φ.hom ≫ ε_ (𝟙_ C) (𝟙_ C) = _
       rw [ExactPairing.unit_evaluation, ← leftUnitor_inv_naturality_assoc, Iso.inv_hom_id_assoc,
         unitors_inv_equal, Iso.inv_hom_id]
     · rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, unitors_inv_equal,
         ← rightUnitor_inv_naturality_assoc]
       simp only [Category.assoc, Iso.hom_inv_id_assoc, ← whiskerLeft_comp_assoc, Iso.hom_inv_id,
         whiskerLeft_id, Category.id_comp, hP]
-  rw [hm]
+  refine (congrArg (fun f : 𝟙_ C ⟶ Rᘁ ↦ R ◁ f ≫ ε_ (Rᘁ : C) R) hm).trans ?_
   calc
     _ = 𝟙 _ ⊗≫ R ◁ η_ (Rᘁ : C) R ⊗≫ ((R ⊗ Rᘁ) ◁ φ.hom ≫ ε_ (Rᘁ : C) R ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by
       simp only [whiskerLeft_comp]

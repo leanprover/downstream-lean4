@@ -279,18 +279,18 @@ theorem primaryPart_mul_primeToPart (p : Nat.Primes) (n : Supernatural) :
 
 /-- The embedding of positive natural numbers into supernatural numbers by prime
 factorization. -/
-def ofNat (n : ℕ+) : Supernatural :=
-  fun p ↦ (padicValNat p n : ℕ∞)
+noncomputable def ofNat (n : ℕ+) : Supernatural :=
+  fun p ↦ (multiplicity (p : ℕ) (n : ℕ) : ℕ∞)
 
 @[simp]
-theorem ofNat_apply (n : ℕ+) (p : Nat.Primes) : ofNat n p = (padicValNat p n : ℕ∞) :=
+theorem ofNat_apply (n : ℕ+) (p : Nat.Primes) : ofNat n p = (multiplicity (p : ℕ) (n : ℕ) : ℕ∞) :=
   (rfl)
 
 /-- The exponent of `p` in `ofNat n` is the multiplicity of `p` in the prime factorization
 of `n`. -/
 theorem ofNat_apply_eq_factorization (n : ℕ+) (p : Nat.Primes) :
     ofNat n p = ((n : ℕ).factorization p : ℕ∞) := by
-  rw [ofNat_apply, Nat.factorization_def _ p.prop, Nat.padicValNat_def]
+  rw [ofNat_apply, Nat.factorization_def _ p.prop]
 
 @[simp]
 theorem ofNat_one : ofNat 1 = 1 := by
@@ -325,7 +325,7 @@ theorem ofNat_injective : Function.Injective ofNat := fun _ _ h ↦
   PNat.dvd_antisymm (ofNat_le_ofNat_iff.mp h.le) (ofNat_le_ofNat_iff.mp h.ge)
 
 /-- The embedding of positive natural numbers as a multiplicative homomorphism. -/
-def ofNatMonoidHom : ℕ+ →* Supernatural where
+noncomputable def ofNatMonoidHom : ℕ+ →* Supernatural where
   toFun := ofNat
   map_one' := ofNat_one
   map_mul' := ofNat_mul

@@ -274,7 +274,8 @@ theorem exists_minimal_isClosed_le (R : Subgroup (A × G))
   refine ⟨sInf c, ⟨(sInf_le hK).trans (hcs hK).1, ?_, ?_⟩, fun K hK ↦ sInf_le hK⟩
   · rw [Subgroup.coe_sInf]
     exact isClosed_biInter fun K hK ↦ (hcs hK).2.1
-  · exact Subgroup.forall_exists_mem_sInf_of_directedOn hchain.directedOn
+  · exact Subgroup.forall_exists_mem_sInf_of_directedOn
+      (IsChain.directedOn (r := (· ≥ ·)) hchain.symm)
       (fun K hK ↦ (hcs hK).2.1) fun K hK ↦ (hcs hK).2.2
 
 end CompactFactor

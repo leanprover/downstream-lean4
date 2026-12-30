@@ -160,7 +160,8 @@ lemma LinearlyEquivalent.add {D D' E E' : WeilDivisor X} (hD : S.LinearlyEquival
 variable (S)
 
 lemma equivalence_linearlyEquivalent : Std.Equiv S.LinearlyEquivalent :=
-  ⟨LinearlyEquivalent.refl S, LinearlyEquivalent.symm, LinearlyEquivalent.trans⟩
+  { refl := LinearlyEquivalent.refl S, symm := LinearlyEquivalent.symm,
+    trans := LinearlyEquivalent.trans }
 
 /-- Two Weil divisors are linearly equivalent exactly when their difference is the principal
 divisor of some `g : G`. This is the direct introduction/elimination form of

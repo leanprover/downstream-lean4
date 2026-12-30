@@ -86,7 +86,7 @@ theorem isSeparable_quotient_iff_residueField [IsLocalRing R] (q : Ideal S) [q.I
       algebraMap S (S ⧸ q) (algebraMap R S r) := by
     rw [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply R _ (S ⧸ q),
       IsScalarTower.algebraMap_apply R S (S ⧸ q)]
-  simp only [RingHom.comp_apply, RingHom.coe_ofClass]
+  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom]
   rw [heR, IsLocalRing.ResidueField.algebraMap_residue, hquot, RingEquiv.ofBijective_apply,
     ← IsScalarTower.algebraMap_apply S (S ⧸ q) q.ResidueField,
     IsScalarTower.algebraMap_apply S (Localization.AtPrime q) q.ResidueField,

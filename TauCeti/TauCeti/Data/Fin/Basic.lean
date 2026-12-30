@@ -181,7 +181,7 @@ theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
 
 /-- In `Fin (n + 1)` with `NeZero n`, `a.succ = 1` if and only if `a = 0`. -/
 theorem succ_eq_one_iff {n : ℕ} [NeZero n] {a : Fin n} : a.succ = 1 ↔ a = 0 := by
-  rw [← Fin.succ_zero_eq_one', Fin.succ_inj]
+  rw [← Fin.succ_zero_eq_one, Fin.succ_inj]
 
 /-- In `Fin (n + 1)` with `NeZero n`, `a.succ = Fin.last n` if and only if `a + 1 = 0`. -/
 theorem succ_eq_last_iff_add_one_eq_zero {n : ℕ} [NeZero n] {a : Fin n} :

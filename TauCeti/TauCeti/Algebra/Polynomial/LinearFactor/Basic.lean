@@ -344,14 +344,14 @@ This is the simp normal form of `Polynomial.pow_mul_hasseDerivCofactor` after
 @[simp]
 theorem pow_mul_pow_mul_hasseDeriv_div_pow (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     f ^ N * (f ^ ℓ * hasseDeriv ℓ (f ^ N * B) / f ^ N) = f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
-  rcases eq_or_ne (f ^ N) 0 with hN | hN
+  rcases eq_or_ne (f ^ N) 0 with hN | _
   · simp [hN]
   -- `f ^ N` divides `f ^ ℓ * f ^ (N - ℓ)`, and `f ^ (N - ℓ)` divides the Hasse derivative.
   have hdvd : f ^ N ∣ f ^ ℓ * hasseDeriv ℓ (f ^ N * B) := by
     refine (pow_dvd_pow f (by omega : N ≤ ℓ + (N - ℓ))).trans ?_
     rw [pow_add]
     exact mul_dvd_mul_left _ (pow_sub_dvd_hasseDeriv_of_pow_dvd ℓ (dvd_mul_right _ _))
-  exact EuclideanDomain.mul_div_cancel hN hdvd
+  exact EuclideanDomain.mul_div_cancel hdvd
 
 /-- The characteristic identity of `Polynomial.hasseDerivCofactor`:
 `f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`. It determines the map

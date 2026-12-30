@@ -80,6 +80,7 @@ theorem apply_apply_eq_self_of_apply_eq_sub_smul {k V : Type*} [Ring k] [AddComm
     rw [hg, ℓ.apply_eq_linear_add_apply_zero, map_sub, map_smul, hv,
       ℓ.apply_eq_linear_add_apply_zero x, smul_eq_mul]
     noncomm_ring
+    abel
   rw [hg (g x), h, hg x, neg_smul, sub_neg_eq_add, sub_add_cancel]
 
 /-- When `2 ≠ 0`, an affine functional `ℓ` with `ℓ.linear v = 2`, such as the equation of an

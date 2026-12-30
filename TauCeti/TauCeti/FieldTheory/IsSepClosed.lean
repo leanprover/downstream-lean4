@@ -96,7 +96,8 @@ instance SeparableClosure.neZero_two {K : Type*} [Field K] [NeZero (2 : K)] :
 theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed k]
     (e : k ≃+* K) : IsSepClosed K where
   splits_of_separable p hp := by
-    simpa [Polynomial.map_map] using
+    simpa [Polynomial.map_map,
+      show (RingHom.ofClass e).comp (RingHom.ofClass e.symm) = RingHom.id K from e.comp_symm] using
       IsSepClosed.splits_domain (f := (RingHom.ofClass e : k →+* K)) _ (hp.map (f := (RingHom.ofClass e.symm : K →+* k)))
 
 /-- **Separable elements come from any separably closed field.** In a field `Ω` over `k`, the

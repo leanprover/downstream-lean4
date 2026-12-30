@@ -179,13 +179,13 @@ theorem orderOf_algEquiv_eq_of_semiconj (hof : Function.Injective (of q)) {σ : 
   orderOf_eq_orderOf_iff.mpr (algEquiv_pow_eq_one_iff hof hg hroot)
 
 /-- `AdjoinRoot.mapAlgEquiv σ q q h` is semiconjugate along `of q` to `σ`. -/
-theorem semiconj_mapAlgEquiv (σ : R ≃ₐ[E] R) (h : Associated (q.map (σ : R →+* R)) q) :
+theorem semiconj_mapAlgEquiv (σ : R ≃ₐ[E] R) (h : Associated (q.map σ.toRingHom) q) :
     Function.Semiconj (of q) σ (AdjoinRoot.mapAlgEquiv σ q q h) :=
   fun x ↦ by simp [AdjoinRoot.coe_mapAlgEquiv]
 
 /-- When `of q` is injective, `AdjoinRoot.mapAlgEquiv σ q q h` has the same order as `σ`. -/
 theorem orderOf_mapAlgEquiv (hof : Function.Injective (of q)) (σ : R ≃ₐ[E] R)
-    (h : Associated (q.map (σ : R →+* R)) q) :
+    (h : Associated (q.map σ.toRingHom) q) :
     orderOf (AdjoinRoot.mapAlgEquiv σ q q h) = orderOf σ :=
   orderOf_algEquiv_eq_of_semiconj hof (semiconj_mapAlgEquiv σ h)
     (by rw [AdjoinRoot.coe_mapAlgEquiv, map_root])

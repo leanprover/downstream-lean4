@@ -248,6 +248,7 @@ theorem lie_smulRight_lie_smulRight (f : M →ₗ[R] R) (u : M)
       ⁅N, ⁅N, X⁆⁆ = (N * N) * X - (N * X * N + N * X * N) + X * (N * N) := by
         simp only [LieRing.of_associative_ring_bracket]
         noncomm_ring
+        exact add_comm _ _
       _ = _ := by simp [hs]
   rw [he]
   ext x
