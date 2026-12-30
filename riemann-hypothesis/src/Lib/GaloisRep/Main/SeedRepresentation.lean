@@ -389,7 +389,7 @@ lemma New.GaloisRep.exists_galRep_charpoly_eq_of_forall_embedding {ℓ : ℕ} {E
   let σ : E →+* PadicAlgCl ℓ := .comp ↑g⁻¹ (L.e.comp (algebraMap E Ω))
   have h_le : jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) σ) ≤ K :=
     (Multiset.le_iff_subset (κ.nodup_jumps ..)).mpr fun z ↦ by
-      simpa [hK _, OccursIn] using h_occ hγ z
+      simpa [hK _, OccursIn, σ] using h_occ hγ z
   have h_card_le : K.card ≤ (jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) σ)).card := by simp [hK_card, jumps]
   rw [hK, Multiset.eq_of_le_of_card_le h_le h_card_le]
 

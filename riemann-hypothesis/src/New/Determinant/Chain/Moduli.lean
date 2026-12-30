@@ -182,7 +182,7 @@ lemma HasAbsUpToNormPower.exists_norm_div_eq (h_abs : D.HasAbsUpToNormPower c f)
     (hf_one : f 1 = 1) (hf : ∀ ϑ : D.MFoldTwist, 0 ≤ f ϑ) (hc : c 1 ≠ 0) :
     ∃ e : ℤ, ∀ ϑ : D.MFoldTwist, ‖c ϑ / c 1‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * f ϑ := by
   have hN : positiveNormQ (1 : D.MFoldTwist) = 1 := by
-    apply Subtype.ext
+    apply Pos.ext
     change ((1 : D.MFoldTwist).normQ : ℕ) = 1
     simp [toAutChar_one_and_toTwist_one_and_Q_one]
   obtain ⟨k, hk⟩ := TauCeti.HasNormUpToPower.exists_norm_div_eq

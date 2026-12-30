@@ -1035,7 +1035,8 @@ theorem exists_rowColExchangeIdentity_sum (D : X.Splitting W₁ b) [IsBaseAdapte
   -- `rowColExchangeIdentity_of_periods` compares periods.
   obtain ⟨j, hj⟩ : ∃ j : ℕ, Fintype.card n = 2 * j := exists_eq_mul_right_of_dvd hn
   obtain ⟨γ, k, σ, hW⟩ := exists_contDiff_witt_and_bump (ι := InfinitePlace E)
-    (J := signMatrix (t' ⊕ᵥ s)) (x₀ := fromRows (1 : Matrix b b ℂ) (0 : Matrix n b ℂ)) isHermitian
+    (J := signMatrix (t' ⊕ᵥ s)) (x₀ := fromRows (1 : Matrix b b ℂ) (0 : Matrix n b ℂ))
+    (@IsHermitianInvolution.isHermitian _ inferInstance _ _ _)
     (by
       rw [gram_signMatrix_fromRows_one_zero]
       exact IsHermitianInvolution.det_ne_zero (signMatrix t'))

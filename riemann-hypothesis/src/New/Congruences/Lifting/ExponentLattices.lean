@@ -129,19 +129,19 @@ private lemma thetaPhiInv_dvd_pow_cost {g : k.subgroup} {ω : Ainfˣ} {X : Ainf}
     (h_assoc : Associated (ω.val ^ n.natAbs - 1) ((ω ^ n).val - 1))
     (hX : φ ^ a • ((ω ^ n).val - 1) = k.zTau * X) :
     thetaPhiInv a X ∣ p ^ cost a n := by
-  have h_lte : theta (ω ^ n.natAbs - 1) ∣ p ^ padicValNat p n.natAbs * theta (ω - 1) :=
+  have h_lte : theta (ω ^ n.natAbs - 1) ∣ p ^ multiplicity p n.natAbs * theta (ω - 1) :=
     lifting_the_exponent theta_surjective ω k.z k.not_isUnit_z (dvd_of_mul_left_dvd h_dvd)
       (p_mul_theta_mul_theta_z_dvd_pow h_dvd) (Int.natAbs_ne_zero.2 hn)
   have h_ne : thetaPhiInv a k.zTau ≠ 0 := mt frobE_dvd_iff.2 (not_frobE_dvd_zTau a)
   rw [← mul_dvd_mul_iff_left h_ne]
   calc thetaPhiInv a k.zTau * thetaPhiInv a X
       = theta ((ω ^ n).val - 1) := by rw [← map_mul, ← hX, thetaPhiInv_phi_pow]
-    _ ∣ p ^ padicValNat p n.natAbs *
+    _ ∣ p ^ multiplicity p n.natAbs *
         (p ^ (k.differentBound + a) * (p ^ (2 * a) * thetaPhiInv a k.zTau)) := by
       grw [h_assoc.dvd', h_lte, theta_sub_one_dvd_pow_mul_theta_zTau a hz hω,
         theta_zTau_dvd_pow_mul_thetaPhiInv a]
     _ = thetaPhiInv a k.zTau * p ^ cost a n := by
-      rw [cost, padicValInt, Nat.padicValNat_def]
+      rw [cost, padicValInt]
       ring
 
 /-- For an integer n ≠ 0 there are g in the Galois group Γ' of the Kummer chart (`k.galMonoid`), a
@@ -981,7 +981,7 @@ lemma smul_sub_phiInvToBdR_mul_mem_hodgeFil_succ {t : k.galMonoid} {ω : Ainfˣ}
   -- it modulo `hodgeFil 1`. Multiply by `t π ^ n = ω ^ n π ^ n`.
   let π : BdR := phiInvToBdR a (k.frobE a)
   let w : BdR := π ^ (-n) * y
-  have hw : π ^ n * w = y := by simp [w, π, zpow_ne_zero]
+  have hw : π ^ n * w = y := by simp [w, π]
   have hw_int : w ∈ hodgeFil 0 := by
     simpa [w, π] using mul_mem_hodgeFil (phiInvToBdR_frobE_zpow_mem_hodgeFil a (-n)) hy_fil
   have h_fix : t • w - w ∈ hodgeFil 1 := smul_sub_mem_hodgeFil_one_of_mem_valueField ht

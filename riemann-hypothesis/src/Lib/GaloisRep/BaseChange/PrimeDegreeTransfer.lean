@@ -455,9 +455,14 @@ private lemma exists_isTransferLevel [hμ : IsStep (E := E) E' μ]
       -- `K` has no `σ`-cohomology above `Z ∪ Z̄` and `N` none elsewhere.
       exists_coboundary := fun s hs hs_norm ↦
         (toSplits hK_coh).exists_mem_inf_eq_inv_mul (π := (·.comap σ))
-          (fun w x hx ↦ by simp [atPlace_galoisGf σ x rfl, MonoidHom.mem_ker.mp hx])
+          (fun w x hx ↦ by
+            rw [Subgroup.mem_comap, MonoidHom.mem_ker, atPlace_galoisGf σ x rfl, MonoidHom.mem_ker.mp hx,
+              map_one])
           (fun x hx ↦ Gf.ext fun w ↦ (hx w).trans (map_one _).symm)
-          (Set.ext fun u ↦ by simp [placesAbove])
+          (Set.ext fun u ↦ by
+            have h := below_comap (E := E) σ
+            simp only [AlgEquiv.toRingHom_toAlgHom] at h
+            simp [placesAbove, h])
           ((MonoidHom.kerOn_eq_iInf ..).le.trans (h_off.trans hL₁_le))
           ((MonoidHom.kerOn_eq_iInf ..).le.trans trivialOn_le_localLevel) (toSplits N_coh) hs
           (by rwa [MonoidHom.twistedNorm_eq_list_prod_iterate])
