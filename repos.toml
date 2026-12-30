@@ -125,6 +125,11 @@ source_url = "https://github.com/leanprover-community/riemann-hypothesis"
 source_rev = "main"
 critical = false
 
+[TauCeti]
+source_url = "https://github.com/TauCetiProject/TauCeti"
+source_rev = "v4.38.0-rc2"
+critical = false
+
 [verso]
 source_url = "https://github.com/leanprover/verso"
 source_rev = "main"
