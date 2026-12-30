@@ -33,9 +33,10 @@ show_panel_widgets [local RpcReferenceWidget.widget]
    Replacement, unmount, setup failure or provider disposal aborts the signal
    once without entering Lean.
 2. **Guarded Promise chain:** [InfoviewRequest.lean](../InfoviewRequest.lean)
-   wraps each direct Lean callback with `Js.Function.unlessAborted` and chains a
-   two-step `thenVoid` / `thenVoidWithRejection` so rejections and `onReply`
-   errors both reach `onError` (see [React cancellation](../../docs/guides/REACT.md#cancellation)).
+   guards the reply with `Js.Function.unlessAborted`, then attaches
+   `Browser.DomM.onRejected` to the returned promise. Rejections and `onReply`
+   errors both reach `onError` while the signal is active
+   (see [React cancellation](../../docs/guides/REACT.md#cancellation)).
 3. **Immutable request key:** Because React can commit new props before passive
    cleanup runs, the widget memoizes a fresh JS object key per
    `(session, query, URI, revision)` and compares keys with `Js.strictEqual`

@@ -691,6 +691,13 @@
       "unsafe": true
     },
     {
+      "id": "boundary-is-exclusive",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.isExclusiveBoundaryScore",
+      "result": { "type": "Nat" },
+      "unsafe": true
+    },
+    {
       "id": "boundary-io-ref-read",
       "source": "fixtures/Boundary.lean",
       "entry": "Vir.Fixtures.Boundary.ioRefReadBoundaryScore",

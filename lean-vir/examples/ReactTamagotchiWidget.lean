@@ -7,8 +7,8 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.Infoview
-public import Vir.Examples.Style
 public import Vir.Examples.Tamagotchi
+meta import Vir.Examples.Tamagotchi
 public import Vir.ProofWidgets.Jsx
 
 public section

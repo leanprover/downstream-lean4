@@ -21,6 +21,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { encodeDescriptor } from "../../web/src/resources/descriptor.js";
+import { replaceFixture } from "../resources/fixture-edit.mjs";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const temporary = mkdtempSync(path.join(tmpdir(), "vir-downstream-bundle-"));
@@ -92,6 +93,8 @@ try {
       "  root := `NativeImports",
       "lean_lib BrowserImports",
       "lean_lib WidgetImports",
+      "lean_lib WidgetBodyFixtures where",
+      "  roots := #[`WidgetBodyHelper, `WidgetBodyFacade]",
       "lean_lib InfoviewImports",
       "lean_lib RuntimeImports",
       "",
@@ -128,7 +131,8 @@ try {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
   }
 
-  for (const file of ["WidgetImports.lean", "InfoviewImports.lean"])
+  for (const file of ["WidgetImports.lean", "InfoviewImports.lean",
+    "WidgetBodyHelper.lean", "WidgetBodyFacade.lean"])
     cpSync(path.join(repo, "tests/packages", file), path.join(consumer, file));
 
   function lakeBuild(targets, pack, failure) {
@@ -196,6 +200,18 @@ try {
   assert.deepEqual(readFileSync(embedded), widget);
   const compiledSize = statSync(compiledShell).size;
   assert.ok(compiledSize < 512 * 1024, `Shell.olean is ${compiledSize} bytes`);
+
+  // Only a private dependency of the imported view changes. Keep every Lake artifact.
+  const fingerprint = () => readFileSync(path.join(consumer, "widget-fingerprint.txt"), "utf8");
+  const before = fingerprint();
+  const helper = path.join(consumer, "WidgetBodyHelper.lean");
+  const original = readFileSync(helper, "utf8");
+  writeFileSync(helper, replaceFixture(original, "initial widget text", "updated widget text"));
+  lakeBuild(["WidgetImports"], selected);
+  assert.notEqual(fingerprint(), before, "the retained widget must include the updated helper body");
+  writeFileSync(helper, original);
+  lakeBuild(["WidgetImports"], selected);
+  assert.equal(fingerprint(), before, "reverting the helper must restore the original widget fingerprint");
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");

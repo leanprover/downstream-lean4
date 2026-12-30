@@ -9,6 +9,7 @@ module
 import Vir.Infoview
 meta import fixtures.infoview.RpcBrowserServer
 public import ShellLifetime
+meta import ShellLifetime
 public meta import tutorials.RpcReferenceWidget
 import tutorials.RpcReferenceWidget
 

@@ -116,6 +116,10 @@ inductive LocationWrite where
       rejected.callVoid (← error.toJs)
       if !throwFromFulfilled then throw (.js thrown))
 
+@[vir_export] def onRejected (handled : Js.Promise Js.Undefined)
+    (signal : AbortSignal) (recover : Js.Function1 Js.Any Unit) : DomM (Js.Promise Js.Undefined) :=
+  DomM.onRejected handled (fun error => do recover.callVoid (← error.toJs)) (signal := signal)
+
 @[vir_export] def makeAction (callback : Js.Function0 Unit) : DomM (Js.Function0 Unit) :=
   DomM.domAction (Js.Function.call0Void callback)
 

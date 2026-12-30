@@ -388,6 +388,34 @@ unsafe def nameHashSubstringPtrScore : Nat :=
   (if diffSubstring then 200 else 5) +
   (if samePtr then 30 else 0)
 
+@[noinline] private def freshExclusiveArray (n : Nat) : Array Nat :=
+  ((Array.mkEmpty 2).push n).push (n + 1)
+
+-- Exercise `isExclusiveUnsafe` across scalar, fresh heap, and `IO.Ref`-shared
+-- heap values (retaining `shared` in `IO.Ref` prevents LCNF from eliminating
+-- sharing). Direct `FAp` calls return `false` for heap values in
+-- `ir_interpreter.cpp` because boxed dispatch increments borrowed args, which
+-- matches between the host oracle and Wasm.
+unsafe def isExclusiveBoundaryScore : Nat :=
+  match unsafeIO do
+    let ref ← IO.mkRef 7
+    let seed ← ref.get
+    let scalarExcl := isExclusiveUnsafe seed
+    let directHeap := freshExclusiveArray seed
+    let directExcl := isExclusiveUnsafe directHeap
+    let directLen := directHeap.size
+    let shared := freshExclusiveArray (seed + 1)
+    let hold ← IO.mkRef shared
+    let sharedExcl := isExclusiveUnsafe shared
+    let heldLen := (← hold.get).size
+    pure <|
+      (if scalarExcl then 1 else 100) +
+      (if directExcl then 200 else 2) +
+      (if sharedExcl then 1000 else 4) +
+      directLen + heldLen with
+  | .ok score => score
+  | .error _ => 9999
+
 unsafe def ioRefReadBoundaryScore : Nat :=
   match unsafeIO do
     let initializing ← IO.initializing

@@ -17,9 +17,12 @@ namespace Lean.Vir.Infoview
 
 /--
 Declare a panel widget and capture its package inputs at this command. Creates
-`createComponent`, `irPackage`, `widgetProps` and `widget`. Later proof/context changes reuse
-the fingerprint; edits affecting this definition recompute it. Package bytes are
-emitted on demand by the server, using the retained inputs.
+`createComponent`, `irPackage`, `widgetProps` and `widget`. Later proof edits reuse
+the fingerprint. The server emits package bytes on demand from the retained inputs.
+
+If the factory uses an imported view, add `meta import MyApp.View` alongside
+its ordinary import here. Lake then rebuilds the widget when a private helper
+of that view changes.
 -/
 elab "vir_proof_widget " component:term : command => do
   let ns ← getCurrNamespace

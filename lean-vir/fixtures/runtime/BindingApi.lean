@@ -968,7 +968,8 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onError)
   let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ())
   let _ ← DomM.onSettled pending (signal := signal) (fun _ => pure ()) (fun _ => pure ())
-  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
+  let handled ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
+  let _ ← DomM.onRejected handled (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
 
 example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit := do
