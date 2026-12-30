@@ -39,7 +39,7 @@ variable {ι ι' : Type*}
 /-- The action of both a group element and a permutation of the index type on an indexed family,
 used in defining the symmetry group. -/
 scoped instance : MulAction (G × Perm ι) (ι → X) where
-  smul g t := (g.fst • t) ∘ g.snd.symm
+  sMul g t := (g.fst • t) ∘ g.snd.symm
   one_smul _ := funext <| fun _ ↦ one_smul _ _
   mul_smul g h t := funext <| fun i ↦ by
     change (g.1 * h.1) • t ((g.2 * h.2)⁻¹ i) = g.1 • h.1 • t (h.2⁻¹ (g.2⁻¹ i))
