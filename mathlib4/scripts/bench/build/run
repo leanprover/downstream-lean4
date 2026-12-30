@@ -19,6 +19,8 @@ done
 
 # Build workers (lean4#17644): one worker per CPU, each of which serves one module at a time
 export LAKE_LEAN_WORKER="$(nproc)"
+# Temporarily: start each worker as a process of its own, to measure the template fork alone
+export LEAN_BUILD_WORKER_FORK=0
 
 # Total memory of the build, sampled while it runs
 SAMPLER_STOP="$(mktemp -u)"
