@@ -296,7 +296,7 @@ lemma norm_map_eq_one [h : μ.HasWeight e ψ] (u : unitary (𝔸 E)) (hu : (u : 
       InfinitePlace.mk_eq_iff.1 (mk_Φ _) <;>
     · rw [← h_eq]
       simp [h_pos, h_neg]
-  simpa [h_val] using h.baseChangeAlgebraic.norm_map_eq_sqrt_finIdeleAbs_zpow y h_sum (σ : ℂ →+* ℂ)
+  simpa [h_val] using h.baseChangeAlgebraic.norm_map_eq_sqrt_finIdeleAbs_zpow y h_sum (RingHom.ofClass σ : ℂ →+* ℂ)
 
 /-- Let `μ` have weight `e` and tame part `ψ`, let `ι : ℂ →+* ℂ_[p]`, and let `u` in `U(1)(𝔸)` have
 archimedean part `1`. Then `‖ι (μ u)‖ = ∏ τ, ‖u_τ‖ ^ (-e τ)` over the infinite places `τ`, where

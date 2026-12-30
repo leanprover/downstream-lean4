@@ -265,7 +265,7 @@ private def toTauCetiS : c.S ≃+* c.toTauCeti.S :=
     fun _ ↦ rfl, fun _ ↦ rfl⟩, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩
 
 private lemma map_maxIdeal :
-    c.maxIdeal.map (c.toTauCetiS : c.S →+* c.toTauCeti.S) = maximalIdeal c.toTauCeti.S := by
+    c.maxIdeal.map (RingHom.ofClass c.toTauCetiS : c.S →+* c.toTauCeti.S) = maximalIdeal c.toTauCeti.S := by
   rw [c.toTauCeti.maximalIdeal_S, Ideal.map_span, image_pair, map_natCast]
   congr 3; exact Subtype.ext (c.z_eq_teichmuller.trans c.toTauCeti.z_def.symm)
 
@@ -354,7 +354,7 @@ lemma exists_maxIdeal_pow_le (n : ℕ) :
   have hz_rad : c.seriesMap X ∈ radical (span {↑p, xi} : Ideal Ainf) :=
     mem_radical_of_not_isUnit c.not_isUnit_z (by simp)
   have h_rad : span {↑p, c.seriesMap X} ≤ radical (span {↑p, xi} : Ideal Ainf) :=
-    span_le.mpr (pair_subset (le_radical (subset_span (Set.mem_insert _ _))) hz_rad)
+    span_le.mpr (pair_subset (le_radical (subset_span (mem_insert_self _ _))) hz_rad)
   obtain ⟨k, hk⟩ : ∃ k : ℕ, span {↑p, c.seriesMap X} ^ k ≤ (span {↑p, xi} : Ideal Ainf) :=
     exists_pow_le_of_le_radical_of_fg h_rad (Submodule.fg_span (toFinite _))
   refine ⟨k * n, ?_⟩
@@ -393,7 +393,7 @@ lemma exists_adicBasis_coord_eq_self :
   have hp_smul : ∀ a : Ainf, (p : c.S) • a = 0 → (p : c.S) = 0 ∨ a = 0 := by simp
   obtain ⟨d, hd⟩ : ∃ d : AdicBasis c.maxIdeal Ainf, {(1 : Ainf)} ⊆ Set.range d.b :=
     exists_adicBasis rfl z_reg {1} indep hp_smul
-  obtain ⟨i, hi⟩ : ∃ i : d.Index, d.b i = 1 := hd (mem_singleton 1)
+  obtain ⟨i, hi⟩ : ∃ i : d.Index, d.b i = 1 := hd (mem_singleton_self 1)
   refine ⟨d, i, fun s ↦ ?_⟩
   -- `s` is the finite combination with the single coefficient `s` at `i`.
   have h_comb : Finsupp.linearCombination c.S d.b (Finsupp.single i s) = (s : Ainf) := by

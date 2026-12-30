@@ -446,9 +446,9 @@ ideal `(y, p ^ n)` extends to a ring homomorphism on the period ring `Amax`. -/
 lemma Amax.exists_lift_quotient {y b : Ainf} (hb : y ∣ xi - p * b) (n : ℕ) :
     ∃ F : Amax →+* Ainf ⧸ span {y, (p : Ainf) ^ n},
       ∀ c : Ainf, F (algebraMap Ainf Amax c) = Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) c := by
-  have hy_mem : y ∈ span {y, (p : Ainf) ^ n} := subset_span (Set.mem_insert y _)
+  have hy_mem : y ∈ span {y, (p : Ainf) ^ n} := subset_span (Set.mem_insert_self y _)
   have hp_mem : (p : Ainf) ^ n ∈ span {y, (p : Ainf) ^ n} :=
-    subset_span (Set.mem_insert_of_mem y (Set.mem_singleton _))
+    subset_span (Set.mem_insert_of_mem y (Set.mem_singleton_self _))
   -- The quotient is `p`-adically complete, as `p ^ n` vanishes in it.
   have h_pow : (p : Ainf ⧸ span {y, (p : Ainf) ^ n}) ^ n = 0 := by
     simpa using Ideal.Quotient.eq_zero_iff_mem.mpr hp_mem
@@ -483,7 +483,7 @@ lemma dvd_of_algebraMap_BPlus_dvd {y a : Ainf}
   have hp_not_dvd : ¬(p : Ainf) ∣ y := fun hy ↦
     not_p_dvd_xi (sub_add_cancel xi ((p : Ainf) * b) ▸ dvd_add (hy.trans hb) (dvd_mul_right _ b))
   exact IsAdicComplete.dvd_of_map_dvd (I := span {(p : Ainf), xi})
-    (subset_span (Set.mem_insert _ _))
+    (subset_span (Set.mem_insert_self _ _))
     (fun _ h ↦ (Ainf.prime_p.left_dvd_or_dvd_right_of_dvd_mul h).resolve_left hp_not_dvd)
     (algebraMap Ainf Amax) (algebraMap Amax BPlus) injective_Amax_BPlus
     (fun v ↦ by rw [map_natCast, map_natCast]; exact BPlus.exists_p_pow_mul_eq_amax)

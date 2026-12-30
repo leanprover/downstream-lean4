@@ -241,7 +241,7 @@ lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
   -- product of matrix algebras.
   let A : Subalgebra k B := adjoin k (range (ρ.comp f))
   have A_span : A.toSubmodule = span k (range (ρ.comp f)) := by
-    rw [adjoin_eq_span, MonoidHom.mclosure_range, MonoidHom.coe_mrange]
+    rw [adjoin_eq_span, Submonoid.closure_range, MonoidHom.coe_mrange]
   have A_semisimple : IsSemisimpleRing A := by
     let φ : B →ₐ[k] Module.End k B := Algebra.lmul k B
     let σ : Representation k G B := (φ : B →* Module.End k B).comp ρ
@@ -256,7 +256,7 @@ lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
         f.rangeRestrict f.rangeRestrict_surjective σN).2 ‹_›
     have h_range : σH.asAlgebraHom.range = A.map φ := by
       rw [σH.range_asAlgebraHom_eq_adjoin,
-        show A.map φ = adjoin k (φ '' range (ρ.comp f)) from AlgHom.map_adjoin φ _,
+        show A.map φ = adjoin k (φ '' range (ρ.comp f)) from map_adjoin φ _,
         ← Set.range_comp]
       rfl
     have : IsSemisimpleRing (A.map φ) := h_range ▸ σH.isSemisimpleRing_range_asAlgebraHom

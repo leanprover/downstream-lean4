@@ -98,12 +98,12 @@ theorem isLeast_firstMinimum :
     have hfinite : {y | y ∈ V.lattice ∧ y ≠ 0 ∧ V.vectorLength y ≤ 1}.Finite :=
       (V.finite_setOf_mem_lattice_vectorLength_le 1).subset fun _ hy ↦ ⟨hy.1, hy.2.2⟩
     exact (hfinite.image V.vectorLength).insert 1
-  obtain ⟨a, ha, hmin⟩ := Set.exists_min_image S id hS (by exact ⟨1, mem_insert _ _⟩)
-  have ha_one : a ≤ 1 := hmin 1 (mem_insert _ _)
+  obtain ⟨a, ha, hmin⟩ := Set.exists_min_image S id hS (by exact ⟨1, mem_insert_self _ _⟩)
+  have ha_one : a ≤ 1 := hmin 1 (mem_insert_self _ _)
   have hleast : IsLeast (insert 1 (V.vectorLength '' {y | y ∈ V.lattice ∧ y ≠ 0})) a := by
     constructor
     · rcases ha with rfl | ⟨y, hy, rfl⟩
-      · exact mem_insert _ _
+      · exact mem_insert_self _ _
       · exact mem_insert_of_mem _ ⟨y, ⟨hy.1, hy.2.1⟩, rfl⟩
     · rintro b (rfl | ⟨y, hy, rfl⟩)
       · exact ha_one
@@ -123,7 +123,7 @@ theorem firstMinimum_pos : 0 < V.firstMinimum := by
 
 /-- Truncation bounds the first minimum above by one. -/
 theorem firstMinimum_le_one : V.firstMinimum ≤ 1 :=
-  V.isLeast_firstMinimum.2 (mem_insert _ _)
+  V.isLeast_firstMinimum.2 (mem_insert_self _ _)
 
 /-- The first minimum bounds the length of every nonzero lattice vector. -/
 theorem firstMinimum_le_vectorLength {y : ι → E} (hy : y ∈ V.lattice) (hy_ne : y ≠ 0) :

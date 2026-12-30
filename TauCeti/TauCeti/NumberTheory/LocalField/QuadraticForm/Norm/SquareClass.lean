@@ -95,7 +95,7 @@ private theorem valuation_sub_le_two_of_isSquare_div (h2 : (2 : K) ≠ 0)
     (sub_ne_zero.mpr (fun h => hdiff0 (by rw [h, sub_self]))) hπ
   have hxv : valuation K ((t : K) - s) = valuation K (π : K) ^ k := by
     have hvu := (Valuation.Integers.isUnit_iff_valuation_eq_one
-      (Valuation.integer.integers (valuation K))).mp u.isUnit
+      (Valuation.integer.isIntegers (valuation K))).mp u.isUnit
     simp only [Algebra.algebraMap_ofSubsemiring_apply] at hvu
     rw [← AddSubgroupClass.coe_sub, hu, Subring.coe_mul, Subring.coe_pow, map_mul, hvu, one_mul,
       map_pow]

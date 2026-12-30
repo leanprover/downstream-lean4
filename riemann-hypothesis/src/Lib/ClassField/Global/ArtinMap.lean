@@ -48,7 +48,7 @@ private lemma inverse_smul_asIdeal {K L : Type*} [Field K] [Field L] [Algebra K 
   rw [Ideal.pointwise_smul_eq_comap]
   let ρ := MulSemiringAction.toRingAut Gal(L/K) (NumberField.RingOfIntegers L)
   change u.asIdeal.comap (((ρ σ⁻¹)⁻¹ : RingAut _) : NumberField.RingOfIntegers L →+* _) =
-    u.asIdeal.comap (ρ σ : NumberField.RingOfIntegers L →+* _)
+    u.asIdeal.comap (RingHom.ofClass (ρ σ) : NumberField.RingOfIntegers L →+* _)
   rw [map_inv, inv_inv]
 
 variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [EmbeddedNumberField K]

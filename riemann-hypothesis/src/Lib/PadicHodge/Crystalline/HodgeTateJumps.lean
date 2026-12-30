@@ -446,7 +446,7 @@ variable {p : ℕ} [ThePrime p]
 
 /-- For a φ-semilinear map i: T' → T equivariant near 1, the Q̄_p-linear map f ↦ f∘i between the
 spaces `New.Period.hodgeTateMaps` for u, of T at γ and T' at γ' = γ∘φ. -/
-def hodgeTateMaps.pull [RingHomCompTriple φ (toRingHom γ) γ'] (i : T' →ₛₗ[φ] T)
+def hodgeTateMaps.pull [RingHomCompTriple φ (RingHom.ofClass γ) γ'] (i : T' →ₛₗ[φ] T)
     (hi : ∀ᶠ g : Γ in nearOne Γ, ∀ x : T', i (σ g x) = ρ g (i x)) :
     hodgeTateMaps ρ γ u →ₗ[PadicAlgCl p] hodgeTateMaps σ γ' u where
   toFun f :=
@@ -458,22 +458,22 @@ def hodgeTateMaps.pull [RingHomCompTriple φ (toRingHom γ) γ'] (i : T' →ₛ�
 
 /-- The local Hodge–Tate jump multiplicity agrees with `PadicComplex.hodgeTateJump`. -/
 private lemma jump_eq_padicComplex :
-    jump ρ γ u = PadicComplex.hodgeTateJump toGp ρ (toRingHom γ) u := by
+    jump ρ γ u = PadicComplex.hodgeTateJump toGp ρ (RingHom.ofClass γ) u := by
   rw [jump, PadicComplex.hodgeTateJump_def, hodgeTateMaps_eq_tauceti]
 
 /-- Extension of scalars. Let R' be algebraic over Z_p, and let f: T → T' be semilinear along φ:
 R → R', map a basis to a basis, and be equivariant near 1. Then the jump u has the same multiplicity
 for T' at γ' as for T at γ'∘φ; T need not be potentially crystalline. This is the invariance of
 Hodge–Tate weights under extension of coefficients. -/
-lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ] T') (b : Basis ι R T)
+lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[RingHom.ofClass φ] T') (b : Basis ι R T)
     (b' : Basis ι R' T') (hb : ∀ i : ι, f (b i) = b' i)
     (hf : ∀ᶠ g : Γ in nearOne Γ, ∀ x : T, f (ρ g x) = σ g (f x)) [Algebra.IsAlgebraic ℤ_[p] R'] :
     jump σ γ' u = jump ρ (γ'.comp φ) u := by
   -- Regard `R'` and `T'` over `R` via `φ` so `f` exhibits `T'` as a base change of `T`.
-  let : Algebra R R' := (toRingHom φ).toAlgebra
-  let : Module R T' := Module.compHom T' (toRingHom φ)
+  let : Algebra R R' := (RingHom.ofClass φ).toAlgebra
+  let : Module R T' := Module.compHom T' (RingHom.ofClass φ)
   have : IsScalarTower R R' T' := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  have : RingHomCompTriple (algebraMap R R') (toRingHom γ') (toRingHom (γ'.comp φ)) :=
+  have : RingHomCompTriple (algebraMap R R') (RingHom.ofClass γ') (RingHom.ofClass (γ'.comp φ)) :=
     ⟨(γ'.comp_toRingHom φ).symm⟩
   let h : T →ₗ[R] T' := ⟨f.toAddHom, f.map_smul'⟩
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
@@ -506,7 +506,7 @@ lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a �
   have h_range : Set.range (toGp : Γ →* Gp p) ∈ nhds (1 : Gp p) :=
     (OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem (MonoidHom.range toGp))
   simpa only [jump_eq_padicComplex] using
-    PadicComplex.exists_bound_of_hodgeTateJump_ne_zero (ρ := ρ) (γ := toRingHom γ) h_range
+    PadicComplex.exists_bound_of_hodgeTateJump_ne_zero (ρ := ρ) (γ := RingHom.ofClass γ) h_range
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
 
@@ -571,7 +571,7 @@ variable {p : ℕ} [ThePrime p]
   {S : ι → Type _} [∀ i, AddCommGroup (S i)] [∀ i, Module R (S i)] [∀ i, Module ℤ_[p] (S i)]
   [∀ i, IsScalarTower ℤ_[p] R (S i)] [∀ i, Free R (S i)] [∀ i, Module.Finite R (S i)]
   {τ : ∀ i : ι, Representation R Γ (S i)} (h_potCrys : ∀ i : ι, IsPotentiallyCrystalline (τ i))
-  (e : Basis κ R' T') {δ : ι → R →ₐ[ℤ_[p]] ℂ_[p]} [∀ i, RingHomCompTriple φ (toRingHom (δ i)) γ']
+  (e : Basis κ R' T') {δ : ι → R →ₐ[ℤ_[p]] ℂ_[p]} [∀ i, RingHomCompTriple φ (RingHom.ofClass (δ i)) γ']
   (f : ∀ i : ι, T' →ₛₗ[φ] S i)
   (h_equiv : ∀ i : ι, ∀ᶠ g : Γ in nearOne Γ, ∀ x : T', f i (σ g x) = τ i g (f i x))
   (h_indep :
@@ -588,11 +588,11 @@ vectors (δ_i(l(f_i e_a)))_{i,l}, indexed by a, are ℂ_p-independent, where l r
 coordinates of S_i. Then every jump of T' at γ' is a jump of some S_i at δ_i. -/
 lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jump (τ i) (δ i) u ≠ 0 := by
   choose _ k _ _ b hb _ using fun i ↦ (h_potCrys i).exists_isHodgeTateFrame (finBasis R _) (δ i)
-  have (i : ι) : Module.Finite _ (PadicComplex.hodgeTateMaps toGp (τ i) (toRingHom (δ i)) u) :=
+  have (i : ι) : Module.Finite _ (PadicComplex.hodgeTateMaps toGp (τ i) (RingHom.ofClass (δ i)) u) :=
     hodgeTateMaps_eq_tauceti (Γ := Γ) (ρ := τ i) (γ := δ i) u ▸ finite_hodgeTateMaps (ρ := τ i) u
   simp only [jump_eq_padicComplex]
   exact PadicComplex.exists_hodgeTateJump_ne_zero_of_linearIndependent (j := toGp) (σ := σ)
-    (γ' := toRingHom γ') (τ := τ) (δ := fun i ↦ toRingHom (δ i)) f
+    (γ' := RingHom.ofClass γ') (τ := τ) (δ := fun i ↦ RingHom.ofClass (δ i)) f
     (fun i x ↦ (h_equiv i).mono fun g hg ↦ hg x)
     (fun i y ↦ hodgeTateMaps_eq_tauceti (Γ := Γ) (ρ := τ i) (γ := δ i) (k i y) ▸ hb i y)
     e (fun i ↦ finBasis R (S i)) h_indep (fun i ↦ (b i).span_eq.ge)
@@ -664,7 +664,7 @@ along the structure map Z_p → R; it does not depend on k. -/
 def asSemilinear (i : ι × κ) : T' →ₛₗ[algebraMap ℤ_[p] R] S i.fst := ⟨f i.fst, by simp⟩
 
 /-- Composing the structure map ℤ_p → R with γ gives the structure map ℤ_p → ℂ_p. -/
-instance : RingHomCompTriple (algebraMap (ℤ_[p]) R) (toRingHom γ) (toRingHom (ofId ℤ_[p] ℂ_[p])) :=
+instance : RingHomCompTriple (algebraMap (ℤ_[p]) R) (RingHom.ofClass γ) (RingHom.ofClass (ofId ℤ_[p] ℂ_[p])) :=
   ⟨by simp⟩
 
 variable [Module.Finite ℤ_[p] R]
@@ -694,7 +694,7 @@ lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystal
     -- (a)
     (∀ u : ℤ, ∑ γ : R →ₐ[ℤ_[p]] ℂ_[p], jump ρ γ u = jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u) ∧
     -- (b)
-    ∀ (ζ : R) (w : ℂ_[p]) (u : ℤ) (F : Set (T →ₛₗ[toRingHom (ofId ℤ_[p] ℂ_[p])] ℂ_[p])),
+    ∀ (ζ : R) (w : ℂ_[p]) (u : ℤ) (F : Set (T →ₛₗ[RingHom.ofClass (ofId ℤ_[p] ℂ_[p])] ℂ_[p])),
       (∀ f ∈ F,
         f ∈ hodgeTateMaps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ∧
         ∀ t : T, f (ζ • t) = w * f t) →
@@ -715,13 +715,13 @@ lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystal
       rw [Module.finrank_baseChange, ← Nat.card_congr (TensorProduct.liftEquivRight ℤ_[p] _ R _),
         Nat.card_congr e, Nat.card_eq_fintype_card, card_algHom_eq_finrank]
   have : RingHomCompTriple (algebraMap ℤ_[p] (PadicAlgCl p)) (algebraMap (PadicAlgCl p) ℂ_[p])
-      (toRingHom (ofId ℤ_[p] ℂ_[p])) := ⟨(IsScalarTower.algebraMap_eq ..).symm⟩
+      (RingHom.ofClass (ofId ℤ_[p] ℂ_[p])) := ⟨(IsScalarTower.algebraMap_eq ..).symm⟩
   have h_res : overZp ρ = ρ.restrictScalars ℤ_[p] := by ext; simp [overZp]
   have (u : ℤ) (φ : R →ₐ[ℤ_[p]] PadicAlgCl p) : Module.Finite (PadicAlgCl p)
       (PadicComplex.hodgeTateMaps toGp ρ ((algebraMap (PadicAlgCl p) ℂ_[p]).comp ↑φ) u) :=
     let ⟨_, _, _, _, b, _, _⟩ := h.exists_isHodgeTateFrame (finBasis R T) (e φ)
-    have : Module.Finite ℂ_[p] (T →ₛₗ[toRingHom (e φ)] ℂ_[p]) := .of_basis b
-    PadicComplex.finite_hodgeTateMaps (γ := toRingHom (e φ))
+    have : Module.Finite ℂ_[p] (T →ₛₗ[RingHom.ofClass (e φ)] ℂ_[p]) := .of_basis b
+    PadicComplex.finite_hodgeTateMaps (γ := RingHom.ofClass (e φ))
       ((OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem _)) u
   refine ⟨fun u ↦ ?_, fun ζ w u F hF ↦ ?_⟩
   · rw [jump_eq_padicComplex, h_res, PadicComplex.hodgeTateJump_restrictScalars (R₀ := ℤ_[p]) u]

@@ -759,7 +759,7 @@ is in its field. -/
 lemma isIntegrallyClosedIn_Ô {F : Type*} [Field F] [NumberField F] :
     IsIntegrallyClosedIn (Ô F) (𝔸f F) := by
   refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ mem_Ô.mpr fun u ↦ ?_
-  exact (Valuation.integer.integers (v.comap (evalAt u))).mem_of_integral
+  exact (Valuation.integer.isIntegers (v.comap (evalAt u))).mem_of_integral
     (hx.map_of_comp_eq (Subring.inclusion fun _ hy ↦ mem_Ô.1 hy u) 1 rfl)
 
 /-- The ring homomorphism from the integral finite adeles of `E` to those of `F` induced by an

@@ -74,7 +74,7 @@ variable {d d' : ℕ}
 /-- The power series θ′/σθ: the Taylor series of the theta function of C' times the inverse of
 the σ-conjugate of that of C. -/
 noncomputable def thetaQuotient (C : CMLattice d) (σ : ℂ ≃+* ℂ) (C' : CMLattice d') : ℂ⟦X⟧ :=
-  taylorAtZero C'.θ * (taylorVia σ C.θ)⁻¹
+  taylorAtZero C'.θ * (taylorVia (RingHom.ofClass σ) C.θ)⁻¹
 
 variable {C : CMLattice d} (σ : ℂ ≃+* ℂ) {C' : CMLattice d'}
 
@@ -96,7 +96,7 @@ private lemma coeff_taylorVia_translatedX_and_translatedY (ha₁ : C'.a₁ = σ 
       rw [(ih k.1 (Finset.HasAntidiagonal.antidiagonal.fst_le hk)).1,
         (ih k.2 (Finset.HasAntidiagonal.antidiagonal.snd_le hk)).1]
     obtain ⟨hx, hy⟩ := ih n le_rfl
-    have h_param : (σ : ℂ →+* ℂ) C.a₁ = RingHom.id ℂ C'.a₁ := ha₁.symm
+    have h_param : (RingHom.ofClass σ : ℂ →+* ℂ) C.a₁ = RingHom.id ℂ C'.a₁ := ha₁.symm
     -- Use x′ = 2y + a₁x and y′ = 1 + 3x² − a₁y at degree `n`.
     simp only [h_succ, derivative_taylorVia_translatedX, derivative_taylorVia_translatedY,
       map_add, map_sub, coeff_ofNat_mul, coeff_C_mul, hx, hy, h_sq, h_param, and_self, eq_self]
@@ -117,9 +117,9 @@ lemma map_taylorAtZero_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁)
 that of `C` times `(θ' / σ θ) ^ (a + 2 b + 3 c)`, where `θ' / σ θ` is `New.thetaQuotient`. -/
 lemma taylorAtZero_monomialSection (ha₁ : C'.a₁ = σ C.a₁) (j : ℕ × ℕ × ℕ) :
     taylorAtZero (C'.monomialSection j) =
-      thetaQuotient C σ C' ^ monomialDeg j * taylorVia σ (C.monomialSection j) := by
+      thetaQuotient C σ C' ^ monomialDeg j * taylorVia (RingHom.ofClass σ) (C.monomialSection j) := by
   obtain ⟨hx, hy⟩ := map_taylorAtZero_translatedX_and_translatedY σ ha₁
-  have hθ : thetaQuotient C σ C' * taylorVia σ C.θ = taylorAtZero C'.θ := by
+  have hθ : thetaQuotient C σ C' * taylorVia (RingHom.ofClass σ) C.θ = taylorAtZero C'.θ := by
     simp [thetaQuotient, mul_assoc, PowerSeries.inv_mul_cancel]
   simp only [taylorVia] at hθ ⊢
   rw [taylorAtZero_monomialSection_eq, taylorAtZero_monomialSection_eq, map_mul, map_mul, map_pow,
@@ -234,10 +234,10 @@ private lemma exists_conjugate_section_of_point (ha₁ : C'.a₁ = σ C.a₁) {z
     (hG : C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u))
     {m : ℕ} {f : ℂ → ℂ} (hf : f ∈ C.sections m) :
     ∃ g ∈ C'.sections m,
-      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
+      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia (RingHom.ofClass σ) f ∧ g z = μ ^ m * σ (f u) := by
   -- Sections are spanned by monomials; differentiability is carried along for `taylorAtZero`.
   suffices h_both : Differentiable ℂ f ∧ ∃ g ∈ C'.sections m,
-      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) from
+      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia (RingHom.ofClass σ) f ∧ g z = μ ^ m * σ (f u) from
     h_both.2
   replace hf := C.sections_le_span_monomialSection m hf
   induction hf using span_induction with
@@ -271,7 +271,7 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
       (C'.θ z = 0 → u = C.t) ∧
       ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
-        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
+        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia (RingHom.ofClass σ) f ∧ g z = μ ^ m * σ (f u) := by
   obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
   exact ⟨u, μ, hμ, hu, fun hf ↦ exists_conjugate_section_of_point σ ha₁ hθ hσ hG hf⟩
 

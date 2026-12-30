@@ -189,14 +189,14 @@ private theorem one_sub_inv_finrank_mem_Ico :
 
 /-- The ideal count with a power saving, uniformly on `[1, ∞)`. -/
 private theorem exists_abs_card_idealsLE_sub_le :
-    ∃ C, 0 ≤ C ∧ ∀ y, 1 ≤ y → |((idealsLE K y).card : ℝ) - dedekindZeta_residue K * y| ≤
+    ∃ C, 0 ≤ C ∧ ∀ y, 1 ≤ y → |((idealsLE K y).card : ℝ) - dedekindZetaResidue K * y| ≤
       C * y ^ (1 - (Module.finrank ℚ K : ℝ)⁻¹) := by
-  have hκ := (dedekindZeta_residue_pos K).le
+  have hκ := (dedekindZetaResidue_pos K).le
   have hpow (y : ℝ) (hy : 1 ≤ y) : 1 ≤ y ^ (1 - (Module.finrank ℚ K : ℝ)⁻¹) :=
     Real.one_le_rpow hy (one_sub_inv_finrank_mem_Ico K).1
   have hO := (isBigO_card_idealsLE_sub K).isBigO_principal_Ici (fun _ ↦ ⟨1, one_pos,
     fun y hy ↦ (hpow y hy.1).trans_eq (Real.norm_of_nonneg (zero_le_one.trans (hpow y hy.1))).symm⟩)
-    fun Y ↦ ⟨(idealsLE K Y).card + dedekindZeta_residue K * Y, fun y hy ↦ by
+    fun Y ↦ ⟨(idealsLE K Y).card + dedekindZetaResidue K * Y, fun y hy ↦ by
       have hcard : ((idealsLE K y).card : ℝ) ≤ (idealsLE K Y).card := by
         exact_mod_cast Finset.card_le_card (normLE_mono _ hy.2)
       rw [Real.norm_eq_abs, abs_le]
@@ -212,11 +212,11 @@ private theorem exists_abs_card_idealsLE_sub_le :
 `C y ^ (1 - 1 / [K : ℚ])` on `[1, ∞)`, then `∑_{N𝔞 ≤ x} log N𝔞` is `log x` times the ideal count
 up to `(ρ + C) x`. -/
 private theorem abs_idealSummatory_log_absNorm_sub_le {C : ℝ} (hC0 : 0 ≤ C)
-    (hC : ∀ y, 1 ≤ y → |((idealsLE K y).card : ℝ) - dedekindZeta_residue K * y| ≤
+    (hC : ∀ y, 1 ≤ y → |((idealsLE K y).card : ℝ) - dedekindZetaResidue K * y| ≤
       C * y ^ (1 - (Module.finrank ℚ K : ℝ)⁻¹)) {x : ℝ} (hx : 1 ≤ x) :
     |idealSummatory K (fun I ↦ Real.log (Ideal.absNorm (I : Ideal (𝓞 K)))) x -
-        Real.log x * (idealsLE K x).card| ≤ (dedekindZeta_residue K + C) * x := by
-  set ρ := dedekindZeta_residue K
+        Real.log x * (idealsLE K x).card| ≤ (dedekindZetaResidue K + C) * x := by
+  set ρ := dedekindZetaResidue K
   set S : ℝ → ℝ := fun t ↦ idealSummatory K (fun _ ↦ (1 : ℝ)) t with hS
   have hScard (t : ℝ) : S t = (idealsLE K t).card := by simp [hS, idealSummatory_apply]
   have hinv : ContinuousOn (fun t : ℝ ↦ t⁻¹) (Set.Icc 1 x) :=
@@ -244,7 +244,7 @@ private theorem abs_idealSummatory_log_absNorm_sub_le {C : ℝ} (hC0 : 0 ≤ C)
     rw [← smul_eq_mul, ← intervalIntegral.integral_const]
     exact intervalIntegral.integral_mono_on hx hint intervalIntegrable_const hle
   rw [sub_sub_cancel_left, abs_neg, abs_of_nonneg hI0]
-  nlinarith [dedekindZeta_residue_pos K]
+  nlinarith [dedekindZetaResidue_pos K]
 
 /-- Abel summation against Chebyshev's bound `ψ_K(t) ≤ D t`: the prime powers weighted by
 `N(𝔭 ^ k) ^ (-θ)`, with `θ = 1 - 1 / [K : ℚ]`, sum to at most `D [K : ℚ] x ^ (1 - θ)`. -/
@@ -284,15 +284,15 @@ side of `TauCeti.LFunctions.idealSummatory_log_absNorm_eq` is
 `C x ^ θ ∑ log N𝔭 · N(𝔭 ^ k) ^ (-θ)`, which Chebyshev's bound `ψ_K(t) ≤ D t` makes at most
 `C D [K : ℚ] x`. -/
 private theorem abs_primePowerSummatory_mul_card_sub_le {C D : ℝ} (hC0 : 0 ≤ C)
-    (hC : ∀ y, 1 ≤ y → |((idealsLE K y).card : ℝ) - dedekindZeta_residue K * y| ≤
+    (hC : ∀ y, 1 ≤ y → |((idealsLE K y).card : ℝ) - dedekindZetaResidue K * y| ≤
       C * y ^ (1 - (Module.finrank ℚ K : ℝ)⁻¹)) (hD0 : 0 ≤ D)
     (hD : ∀ t, 1 ≤ t → primePsi K Set.univ t ≤ D * t) {x : ℝ} (hx : 1 ≤ x) :
     |primePowerSummatory K (fun A ↦ primePowerWeight A *
         ((idealsLE K (x / Ideal.absNorm (A : Ideal (𝓞 K)))).card : ℝ)) x -
-      dedekindZeta_residue K * x *
+      dedekindZetaResidue K * x *
         primePowerSummatory K (fun A ↦ primePowerWeight A / Ideal.absNorm (A : Ideal (𝓞 K))) x| ≤
       C * D * Module.finrank ℚ K * x := by
-  set ρ := dedekindZeta_residue K
+  set ρ := dedekindZetaResidue K
   set d : ℝ := (Module.finrank ℚ K : ℝ)
   set θ := 1 - d⁻¹ with hθ
   have hx0 : 0 < x := zero_lt_one.trans_le hx
@@ -339,8 +339,8 @@ theorem isBigO_primePowerSummatory_div_sub_log :
       fun _ ↦ (1 : ℝ) := by
   obtain ⟨C, hC0, hC⟩ := exists_abs_card_idealsLE_sub_le K
   obtain ⟨D, hD0, hD⟩ := exists_primePsi_univ_le_mul K
-  set ρ := dedekindZeta_residue K
-  have hρ : 0 < ρ := dedekindZeta_residue_pos K
+  set ρ := dedekindZetaResidue K
+  have hρ : 0 < ρ := dedekindZetaResidue_pos K
   set d : ℝ := (Module.finrank ℚ K : ℝ)
   have hd : 0 < d := Nat.cast_pos.mpr Module.finrank_pos
   refine IsBigO.of_bound ((C * d + (ρ + C) + C * D * d) / ρ) ?_
@@ -747,7 +747,7 @@ theorem tendsto_primeIdealZetaSum_univ_sub_log_one_div_sub_one :
 `κ_K = dedekindZeta_residue K` the residue of `ζ_K` at `s = 1`. Over `ℚ` this is the classical
 expression of the Meissel–Mertens constant. -/
 theorem mertensConstant_eq :
-    mertensConstant K = Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K) +
+    mertensConstant K = Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K) +
       ∑' v : HeightOneSpectrum (𝓞 K),
         (Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹) + (Ideal.absNorm v.asIdeal : ℝ)⁻¹) := by
   -- Near `s = 1⁺`, `log ζ_K(s)` is the prime zeta sum plus the sum of the quadratic remainders.
@@ -792,7 +792,7 @@ theorem neg_log_one_sub_inv_absNorm_sub_inv_absNorm_pos {K : Type*} [Field K] [N
 prime-ideal remainder `-log (1 - N𝔭⁻¹) - N𝔭⁻¹` is strictly positive and `𝓞 K` has at least one
 nonzero prime ideal. -/
 theorem mertensConstant_lt_eulerMascheroniConstant_add_log_dedekindZeta_residue :
-    mertensConstant K < Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K) := by
+    mertensConstant K < Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K) := by
   obtain ⟨v₀⟩ := (inferInstance : Nonempty (HeightOneSpectrum (𝓞 K)))
   have hpos : 0 < ∑' v : HeightOneSpectrum (𝓞 K),
       (-Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹) - (Ideal.absNorm v.asIdeal : ℝ)⁻¹) :=
@@ -857,12 +857,12 @@ theorem isBigO_tsum_sub_primeSummatory_neg_log_one_sub_sub_inv_absNorm :
 theorem isBigO_primeSummatory_neg_log_one_sub_inv_absNorm_sub_log_log_sub :
     (fun x ↦ primeSummatory K
         (fun v ↦ -Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹)) x - Real.log (Real.log x) -
-        (Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K))) =O[atTop]
+        (Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K))) =O[atTop]
       fun x ↦ (Real.log x)⁻¹ := by
   set r : HeightOneSpectrum (𝓞 K) → ℝ :=
     fun v ↦ -Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹) - (Ideal.absNorm v.asIdeal : ℝ)⁻¹
   have hr : Summable r := summable_neg_log_one_sub_sub_inv_absNorm K
-  have hconst : Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K) =
+  have hconst : Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K) =
       mertensConstant K + ∑' v, r v := by
     rw [mertensConstant_eq, add_assoc,
       ← (hr.neg.congr fun v ↦ by simp only [r]; ring).tsum_add hr]
@@ -887,10 +887,10 @@ ideals of `𝓞 K` of norm at most `x`, with `γ` Euler's constant and
 theorem tendsto_primeSummatory_neg_log_one_sub_inv_absNorm_sub_log_log :
     Tendsto (fun x ↦ primeSummatory K
         (fun v ↦ -Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹)) x - Real.log (Real.log x))
-      atTop (𝓝 (Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K))) := by
+      atTop (𝓝 (Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K))) := by
   have h := ((isBigO_primeSummatory_neg_log_one_sub_inv_absNorm_sub_log_log_sub K).trans_tendsto
     (Real.tendsto_log_atTop.inv_tendsto_atTop)).add_const
-    (Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K))
+    (Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K))
   simpa using h
 
 /-- **Mertens' product for a number field with additive `O(1)` error.** Exponentiating the
@@ -901,25 +901,25 @@ theorem isBigO_prod_one_sub_inv_absNorm_sub_mul_log :
       (∏ᶠ 𝔭 : HeightOneSpectrum (𝓞 K),
         if (Ideal.absNorm 𝔭.asIdeal : ℝ) ≤ x then (1 - (Ideal.absNorm 𝔭.asIdeal : ℝ)⁻¹)⁻¹
         else 1) -
-        Real.exp Real.eulerMascheroniConstant * dedekindZeta_residue K * Real.log x) =O[atTop]
+        Real.exp Real.eulerMascheroniConstant * dedekindZetaResidue K * Real.log x) =O[atTop]
       fun _ ↦ (1 : ℝ) := by
   set E : ℝ → ℝ := fun x ↦
     primeSummatory K (fun v ↦ -Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹)) x -
       Real.log (Real.log x) -
-      (Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K))
+      (Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K))
   have hEO : E =O[atTop] fun x ↦ (Real.log x)⁻¹ :=
     isBigO_primeSummatory_neg_log_one_sub_inv_absNorm_sub_log_log_sub K
   have hE0 : Tendsto E atTop (𝓝 0) :=
     hEO.trans_tendsto (Real.tendsto_log_atTop.inv_tendsto_atTop)
   have hexpE : (fun x ↦ Real.exp (E x) - 1) =O[atTop] fun x ↦ (Real.log x)⁻¹ :=
     Real.isBigO_exp_comp_sub_one hE0 hEO
-  have hκ : 0 < dedekindZeta_residue K := dedekindZeta_residue_pos K
+  have hκ : 0 < dedekindZetaResidue K := dedekindZetaResidue_pos K
   have hprod : (fun x ↦ (Real.exp (E x) - 1) *
-      (Real.exp Real.eulerMascheroniConstant * dedekindZeta_residue K * Real.log x)) =O[atTop]
+      (Real.exp Real.eulerMascheroniConstant * dedekindZetaResidue K * Real.log x)) =O[atTop]
       fun _ ↦ (1 : ℝ) := by
     refine (hexpE.mul (isBigO_refl (fun x ↦ Real.exp Real.eulerMascheroniConstant *
-      dedekindZeta_residue K * Real.log x) atTop)).trans
-      (IsBigO.of_bound (Real.exp Real.eulerMascheroniConstant * dedekindZeta_residue K) ?_)
+      dedekindZetaResidue K * Real.log x) atTop)).trans
+      (IsBigO.of_bound (Real.exp Real.eulerMascheroniConstant * dedekindZetaResidue K) ?_)
     filter_upwards [eventually_gt_atTop 1] with x hx
     have hlog : 0 < Real.log x := Real.log_pos hx
     rw [Real.norm_eq_abs, norm_one, mul_one, abs_of_nonneg (by positivity)]
@@ -929,7 +929,7 @@ theorem isBigO_prod_one_sub_inv_absNorm_sub_mul_log :
   have hlog : 0 < Real.log x := Real.log_pos hx
   have hsplit : primeSummatory K
       (fun v ↦ -Real.log (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹)) x =
-      E x + (Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K) +
+      E x + (Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K) +
         Real.log (Real.log x)) := by
     simp only [E]
     ring
@@ -948,17 +948,17 @@ theorem tendsto_prod_one_sub_inv_absNorm_div_log :
       (∏ᶠ 𝔭 : HeightOneSpectrum (𝓞 K),
         if (Ideal.absNorm 𝔭.asIdeal : ℝ) ≤ x then (1 - (Ideal.absNorm 𝔭.asIdeal : ℝ)⁻¹)⁻¹
         else 1) /
-        (Real.exp Real.eulerMascheroniConstant * dedekindZeta_residue K * Real.log x))
+        (Real.exp Real.eulerMascheroniConstant * dedekindZetaResidue K * Real.log x))
       atTop (𝓝 1) := by
   have h := (tendsto_primeSummatory_neg_log_one_sub_inv_absNorm_sub_log_log K).sub_const
-    (Real.eulerMascheroniConstant + Real.log (dedekindZeta_residue K))
+    (Real.eulerMascheroniConstant + Real.log (dedekindZetaResidue K))
   rw [sub_self] at h
   have h' := (Real.continuous_exp.tendsto 0).comp h
   rw [Real.exp_zero] at h'
   refine h'.congr' ?_
   filter_upwards [eventually_gt_atTop 1] with x hx
   have hlog : 0 < Real.log x := Real.log_pos hx
-  have hκ := dedekindZeta_residue_pos K
+  have hκ := dedekindZetaResidue_pos K
   rw [Function.comp_apply, finprod_one_sub_inv_absNorm_inv_eq_exp_primeSummatory (K := K) x,
     Real.exp_sub, Real.exp_sub, Real.exp_add, Real.exp_log hlog, Real.exp_log hκ, div_div,
     mul_comm (Real.log x)]

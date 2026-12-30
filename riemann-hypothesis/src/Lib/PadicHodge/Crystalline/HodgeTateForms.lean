@@ -82,7 +82,7 @@ lemma twist_eq_algebraMap_chi (k : ℤ) (g : Gp p) :
 /-- The local weight space uses the same cyclotomic twist as Tau Ceti, written as scalar
 multiplication over `ℤ_[p]`. -/
 lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
-    hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (toRingHom γ) u := by
+    hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (RingHom.ofClass γ) u := by
   ext f
   rw [PadicComplex.mem_hodgeTateMaps]
   change (∀ x, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x) ↔ _
@@ -93,7 +93,7 @@ lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
 γ-semilinear f: T → C_p satisfies f(g s_i) = χ(g)^(−u)·g f(s_i) for g near 1, for each i, then f
 lies in `New.Period.hodgeTateMaps` for u. -/
 lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s : ι → T}
-    (hs : span R (Set.range s) = ⊤) {f : T →ₛₗ[toRingHom γ] ℂ_[p]} {u : ℤ}
+    (hs : span R (Set.range s) = ⊤) {f : T →ₛₗ[RingHom.ofClass γ] ℂ_[p]} {u : ℤ}
     (h_gen : ∀ i : ι,
       ∀ᶠ g : Γ in nearOne Γ, f (ρ g (s i)) = (χ g ^ (-u)).val • toGp g • f (s i)) :
     f ∈ hodgeTateMaps ρ γ u := by
@@ -110,8 +110,8 @@ lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s 
 toGp(g) • f(x) for g near 1, where χ is the cyclotomic character. If f_i lies in
 `New.Period.hodgeTateMaps` for k_i, and φ in `New.Period.hodgeTateMaps` for u lies in the ℂ_p-span
 of the f_i, then φ lies in the ℚ̄_p-span of the f_i with k_i = u. -/
-lemma hodgeTateMaps.mem_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
-    (hf : ∀ i : ι, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ} {φ : T →ₛₗ[toRingHom γ] ℂ_[p]}
+lemma hodgeTateMaps.mem_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[RingHom.ofClass γ] ℂ_[p]}
+    (hf : ∀ i : ι, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ} {φ : T →ₛₗ[RingHom.ofClass γ] ℂ_[p]}
     (hφ : φ ∈ hodgeTateMaps ρ γ u) (hφ_span : φ ∈ span ℂ_[p] (Set.range f)) :
     φ ∈ span (PadicAlgCl p) (f '' {i : ι | k i = u}) := by
   have h_range : Set.range (toGp : Γ →* Gp p) ∈ nhds (1 : Gp p) :=
@@ -123,7 +123,7 @@ variable [F : Module.Finite R T]
 
 /-- If `T` is finite over `R`, the `γ`-semilinear maps `T → ℂ_[p]` form a finite-dimensional
 `ℂ_[p]`-space. -/
-instance : Module.Finite ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p]) := by
+instance : Module.Finite ℂ_[p] (T →ₛₗ[RingHom.ofClass γ] ℂ_[p]) := by
   -- a semilinear map is determined by its values on finitely many generators of `T`
   obtain ⟨n, x, hx⟩ := F.exists_fin
   exact .of_injective (pi fun i ↦ id.flip (x i)) fun f g hfg ↦ ext_on_range hx (congrFun hfg)
@@ -139,7 +139,7 @@ omit F in
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives). If a finite ℂ_p-basis b of
 the γ-semilinear maps has each `b i` in `New.Period.hodgeTateMaps` for `u i`, then the `u i` are
 the jumps (`New.Period.HasJumps`). -/
-lemma hasJumps_of_basis [Fintype ι] {u : ι → ℤ} {b : Basis ι ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p])}
+lemma hasJumps_of_basis [Fintype ι] {u : ι → ℤ} {b : Basis ι ℂ_[p] (T →ₛₗ[RingHom.ofClass γ] ℂ_[p])}
     (hb_mem : ∀ i : ι, b i ∈ hodgeTateMaps ρ γ (u i)) :
     HasJumps ρ γ (univ.val.map u) := fun v ↦ by
   simp only [hodgeTateMaps_eq_tauceti] at hb_mem

@@ -100,15 +100,15 @@ complex conjugate of x), read in GL_n(Q̄_l). -/
 def padicComponents : Gf E n →ₜ* NumberField.InfinitePlace E → GL n (PadicAlgCl l) where
   toMonoidHom := MonoidHom.pi fun v ↦
     (GeneralLinearGroup.map
-        (exists_placeOfEmb_extension (weightEmbedding (toRingHom ιℓ) v)).choose).comp
-      (Gf.atPlace (placeOfEmb (weightEmbedding (toRingHom ιℓ) v)))
+        (exists_placeOfEmb_extension (weightEmbedding (RingHom.ofClass ιℓ) v)).choose).comp
+      (Gf.atPlace (placeOfEmb (weightEmbedding (RingHom.ofClass ιℓ) v)))
   continuous_toFun := continuous_pi fun v ↦ (continuous_adeleExtension
-    (weightEmbedding (toRingHom ιℓ) v)).generalLinearGroup_map.continuousOn.domRestrict
+    (weightEmbedding (RingHom.ofClass ιℓ) v)).generalLinearGroup_map.continuousOn.domRestrict
 
 /-- The ι-semilinear map sending f to the l-adic function g ↦ M ρ_{κ'}(z(g))⁻¹ ι(f(g)), with
 z = `New.padicComponents`, viewed as a function of g and a coordinate. -/
 def padicModel (M : Matrix (WeylIndex n κ.1) (WeylIndexFamily (fun _ ↦ n) κ'.1) (PadicAlgCl l)) :
-    (Gf E n → WeylIndexFamily (fun _ ↦ n) κ'.1 → ℂ) →ₛₗ[toRingHom ιℓ]
+    (Gf E n → WeylIndexFamily (fun _ ↦ n) κ'.1 → ℂ) →ₛₗ[RingHom.ofClass ιℓ]
       Gf E n × WeylIndex n κ.1 → PadicAlgCl l where
   toFun f x := (M *ᵥ weylRep κ'.1 κ'.2 (padicComponents x.1)⁻¹ *ᵥ ιℓ ∘ f x.1) x.2
   map_add' f g := funext fun x ↦ by
@@ -129,13 +129,13 @@ lemma comp_weightRep_eq_weylRep_mulVec (γ : U (stdSpace E n).J) (x : WeylIndex 
   -- At a rational point `γ`, the component `v` of `padicComponents` is the image of `γ` under
   -- `weightEmbedding ιℓ v`.
   have h_comp : padicComponents (stdEmbFin γ) =
-      fun v ↦ GeneralLinearGroup.map (weightEmbedding (toRingHom ιℓ) v) γ := by
+      fun v ↦ GeneralLinearGroup.map (weightEmbedding (RingHom.ofClass ιℓ) v) γ := by
     ext
     -- `using!` is needed: the component is `adeleExtension` only after unfolding the chosen
     -- extension of the place, which plain `simpa` does not do
     simpa [padicComponents_toFun, Gf.atPlace] using! adeleExtension_algebraMap ..
   rw [h_comp]
-  exact map_weightRep (toRingHom ιℓ) ..
+  exact map_weightRep (RingHom.ofClass ιℓ) ..
 
 /-- The values `ιℓ (f g i)` of an algebraic form `f` of weight `κ` all lie in one finite extension
 `L` of `ℚ_[l]` inside its algebraic closure. -/
@@ -150,14 +150,14 @@ lemma exists_padic_field_of_form_values {κ : Weight E} {f : Gf E n → WeylInde
   have hK_level : IsLevel K := ⟨inf_le_left, isOpen_stdLevel.inter hf_open⟩
   let L : IntermediateField ℚ_[l] (PadicAlgCl l) :=
     adjoin ℚ_[l]
-      ((⋃ v, .range (weightEmbedding (E := E) ιℓ v)) ∪ ⋃ c : StdClasses K, .range (ιℓ ∘ f c.out))
+      ((⋃ v, .range (weightEmbedding (E := E) (RingHom.ofClass ιℓ) v)) ∪ ⋃ c : StdClasses K, .range (ιℓ ∘ f c.out))
   refine ⟨L, ?_, fun g i ↦ ?_⟩
   · unfold L
     rw [adjoin_union, adjoin_iUnion]
     -- Each image of `E`, and each finite set of algebraic elements, generates a finite extension
     -- (both are instances).
     apply finiteDimensional_sup
-  · have h_emb (v : NumberField.InfinitePlace E) (x : E) : weightEmbedding ιℓ v x ∈ L :=
+  · have h_emb (v : NumberField.InfinitePlace E) (x : E) : weightEmbedding (RingHom.ofClass ιℓ) v x ∈ L :=
       subset_adjoin _ _ (.inl (Set.mem_iUnion.mpr ⟨v, x, rfl⟩))
     have h_rep (c : StdClasses K) (j : WeylIndex n κ.1) : ιℓ (f c.out j) ∈ L :=
       subset_adjoin _ _ (.inr (Set.mem_iUnion.mpr ⟨c, j, rfl⟩))

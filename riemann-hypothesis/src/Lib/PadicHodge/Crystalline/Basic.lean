@@ -199,8 +199,8 @@ variable {p : ℕ} [ThePrime p]
 /-- For `γ : R → ℂ_p` and an integer `u`, the Q̄_p-space of `γ`-semilinear maps `f : T → ℂ_p` with,
 for each `x`, `f (ρ g x) = χ(g) ^ (-u) • j(g) • f x` for `g` near `1`, where `χ` is the cyclotomic
 character. -/
-def hodgeTateMaps : Submodule (PadicAlgCl p) (T →ₛₗ[toRingHom γ] ℂ_[p]) where
-  carrier := {f : T →ₛₗ[toRingHom γ] ℂ_[p] |
+def hodgeTateMaps : Submodule (PadicAlgCl p) (T →ₛₗ[RingHom.ofClass γ] ℂ_[p]) where
+  carrier := {f : T →ₛₗ[RingHom.ofClass γ] ℂ_[p] |
     ∀ x : T, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = ((χ g ^ (-u) : ℤ_[p]ˣ) : ℤ_[p]) • toGp g • f x}
   add_mem' hf hf' x := by
     filter_upwards [hf x, hf' x] with g hg hg'
@@ -244,7 +244,7 @@ variable (R T) in
 /-- The ring homomorphism from `R` to the `Bmax`-linear endomorphisms of `Bmax ⊗ T` (tensor over
 `ℤ_p`) sending `a` to `1 ⊗ (multiplication by a on T)`. -/
 def coeffEnd : R →+* End Bmax (Bmax ⊗[ℤ_[p]] T) :=
-  toRingHom ((End.baseChangeHom ℤ_[p] Bmax T).comp (Algebra.lsmul (A := R) ℤ_[p] ℤ_[p] T))
+  RingHom.ofClass ((End.baseChangeHom ℤ_[p] Bmax T).comp (Algebra.lsmul (A := R) ℤ_[p] ℤ_[p] T))
 
 /-- The polynomial `P` over `R` kills `(s, m)`: `ρ` is potentially crystalline and `P`, evaluated
 at `linearFrob ρ s m` with the coefficients acting on `T` through `coeffEnd`, is zero on

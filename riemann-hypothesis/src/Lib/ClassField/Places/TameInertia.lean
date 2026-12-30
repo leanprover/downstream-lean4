@@ -443,7 +443,7 @@ lemma exists_cyclotomicGp_eq_of_isClosed {S : Set (Gp p)} (a : ℕ) (hS : IsClos
   -- The image of `S` under the cyclotomic character is closed, and `a` is a limit of its points.
   have h_closed : IsClosed ((fun g : Gp p ↦ (cyclotomicGp g).val) '' S) :=
     (continuous_val.comp (continuous_cyclotomicChar p)).isClosedMap _ hS
-  refine (Metric.mem_of_closed' h_closed).mpr fun ε hε ↦ ?_
+  refine (Metric.mem_of_closed h_closed).mpr fun ε hε ↦ ?_
   obtain ⟨k, hk⟩ : ∃ k : ℕ, (p : ℝ) ^ (-(k : ℤ)) < ε := exists_pow_neg_lt p hε
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot (PadicAlgCl p) (p ^ (k + 1))
   obtain ⟨g, hg, hgζ⟩ : ∃ g ∈ S, g ζ = ζ ^ a := h_pow k ζ hζ

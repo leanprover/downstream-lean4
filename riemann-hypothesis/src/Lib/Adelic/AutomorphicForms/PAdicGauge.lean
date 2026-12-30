@@ -315,7 +315,7 @@ lemma Rows.weylNormSq_deltaForm_le (hχ : ∀ k : K, IsOfFinOrder (χ k)) (σ : 
   have h_inv (γ : U (stdSpace E n).J) :
       weylNormSq (σ ∘ (stdSpace E n).weightRep κ e γ v) = weylNormSq (σ ∘ v) := by
     simpa [weylNormSq, gramForm_apply] using
-      congrArg Complex.re (gramForm_map_weightRep (e := e) (σ : ℂ →+* ℂ) γ v v)
+      congrArg Complex.re (gramForm_map_weightRep (e := e) (RingHom.ofClass σ : ℂ →+* ℂ) γ v v)
   have h_norm (k : K) : ‖σ (χ k)‖ = 1 := (σ.toMonoidHom.isOfFinOrder (hχ k)).norm_eq_one
   have h_term (γ : U (stdSpace E n).J) :
       √(weylNormSq (σ ∘ if h : x⁻¹ * stdEmbFin γ * g ∈ K then
@@ -546,11 +546,11 @@ def innerAt :
   -- the Gram form with `σ⁻¹ ∘ conj ∘ σ` as conjugation is invariant by `gramForm_map_weightRep`
   ((stdLevelIndex (levelOf S.placeAt H) : ℂ) •
       smoothPairing
-        (toLinearMapₛₗ₂' ℂ (RingHom.comp ↑σ⁻¹ ((starRingEnd ℂ).comp σ)) (RingHom.id ℂ)
+        (toLinearMapₛₗ₂' ℂ (RingHom.comp ↑σ⁻¹ ((starRingEnd ℂ).comp (RingHom.ofClass σ))) (RingHom.id ℂ)
           (weylGramOver (κ := κ)))
         fun γ u v ↦
           σ.injective (by simpa [Int.cast_comm, toLinearMapₛₗ₂'_apply, gramForm_apply, dotProduct,
-            mulVec, mul_sum] using gramForm_map_weightRep σ γ u v)).compl₂
+            mulVec, mul_sum] using gramForm_map_weightRep (RingHom.ofClass σ) γ u v)).compl₂
     (toSmoothForm (χ := χ)) ∘ₛₗ toSmoothForm (χ := χ) (e := e)
 
 /-- An element `k` of the level acts on a form, by right translation, through the character `χ`. -/
@@ -580,7 +580,7 @@ lemma innerAt_eq_stdClassSum :
     have h_equivariant (ψ : S.LevelForm H χ κ e) :
         ψ (stdEmbFin γ * g) = (stdSpace E n).weightRep κ e γ (ψ g) := ψ.val.property.2 γ g
     simp only [f, h_equivariant]
-    exact congrArg ⇑σ⁻¹ (gramForm_map_weightRep σ γ _ _)
+    exact congrArg ⇑σ⁻¹ (gramForm_map_weightRep (RingHom.ofClass σ) γ _ _)
   -- An element `k` of the level multiplies both forms by the root of unity `χ k`.
   have h_right : levelOf S.placeAt H ≤ rightStabilizer f := by
     intro k hk g

@@ -85,7 +85,7 @@ open UniformSpace.Completion Submodule
 private lemma wellFounded_support_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
     (b : V ≃ₗ[A] ι →₀ A) :
     WellFounded (InvImage (· < ·) fun v : V ↦ (b v).support) :=
-  InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
+  WellFounded.invImage (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
 
 /-- If `y` is supported within `w` and `b w k ≠ 0`, eliminating the `k`-th coordinate strictly
 shrinks the support. -/

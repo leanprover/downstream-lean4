@@ -836,8 +836,8 @@ private theorem exists_ringEquiv_map_rayClassFieldOver [IsGalois K L]
           (algebraMap L
               ((rayClassFieldOver K 𝔪).map
                 (σ : SeparableClosure K →ₐ[K] SeparableClosure K))).comp
-            ((σ.restrictNormal L).toRingEquiv : L →+* L) =
-            (g : rayClassField 𝔪 →+* _).comp (algebraMap L (rayClassField 𝔪)) := by
+            (RingHom.ofClass ((σ.restrictNormal L).toRingEquiv) : L →+* L) =
+            (RingHom.ofClass g : rayClassField 𝔪 →+* _).comp (algebraMap L (rayClassField 𝔪)) := by
   let _ := algebraRayClassFieldOver K 𝔪
   have := isScalarTower_right_rayClassFieldOver K 𝔪
   let H := rayClassFieldOver K 𝔪
@@ -876,8 +876,8 @@ Galois over `K`. -/
 theorem isGalois_rayClassFieldOver_of_forall_isAdmissibleModulus [IsGalois K L]
     (hadm : ∀ {M : Type} [Field M] [NumberField M] [Algebra L M] [IsAbelianGalois L M]
       (f : Gal(L/K)) (g : rayClassField 𝔪 ≃+* M),
-      (algebraMap L M).comp (f.toRingEquiv : L →+* L) =
-        (g : rayClassField 𝔪 →+* M).comp (algebraMap L (rayClassField 𝔪)) →
+      (algebraMap L M).comp (RingHom.ofClass f.toRingEquiv : L →+* L) =
+        (RingHom.ofClass g : rayClassField 𝔪 →+* M).comp (algebraMap L (rayClassField 𝔪)) →
       IsAdmissibleModulus L M 𝔪) :
     IsGalois K (rayClassFieldOver K 𝔪) := by
   have : Normal K (rayClassFieldOver K 𝔪) := by
