@@ -27,10 +27,10 @@ functor of a rigid monoidal category, be applied twice: its opposite monoidal op
 
 ## Main declarations
 
-* `CategoryTheory.Functor.opMop`: the functor induced between monoidal opposites;
-* `CategoryTheory.Functor.opMopLaxMonoidal`, `CategoryTheory.Functor.opMopOplaxMonoidal`,
-  `CategoryTheory.Functor.opMopMonoidal`: its lax, oplax, and strong monoidal structures;
-* `CategoryTheory.Functor.isEquivalence_opMop`: the monoidal opposite of an equivalence is an
+* `CategoryTheory.Functor.mapMop`: the functor induced between monoidal opposites;
+* `CategoryTheory.Functor.mapMopLaxMonoidal`, `CategoryTheory.Functor.mapMopOplaxMonoidal`,
+  `CategoryTheory.Functor.mapMopMonoidal`: its lax, oplax, and strong monoidal structures;
+* `CategoryTheory.Functor.isEquivalence_mapMop`: the monoidal opposite of an equivalence is an
   equivalence;
 * `CategoryTheory.Functor.opLaxMonoidal`, `CategoryTheory.Functor.opOplaxMonoidal`,
   `CategoryTheory.Functor.opMonoidal`: the lax, oplax, and strong monoidal structures on the
@@ -57,90 +57,90 @@ variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 /-- A functor between monoidal categories, applied to the underlying objects and morphisms of their
 monoidal opposites. -/
 @[expose]
-def opMop (F : C ⥤ D) : Cᴹᵒᵖ ⥤ Dᴹᵒᵖ :=
+def mapMop (F : C ⥤ D) : Cᴹᵒᵖ ⥤ Dᴹᵒᵖ :=
   unmopFunctor C ⋙ F ⋙ mopFunctor D
 
 omit [MonoidalCategory C] [MonoidalCategory D] in
 /-- The monoidal opposite of a functor applies the original functor to the underlying object. -/
 @[simp]
-theorem opMop_obj (F : C ⥤ D) (X : Cᴹᵒᵖ) : F.opMop.obj X = mop (F.obj (unmop X)) :=
+theorem mapMop_obj (F : C ⥤ D) (X : Cᴹᵒᵖ) : F.mapMop.obj X = mop (F.obj (unmop X)) :=
   rfl
 
 omit [MonoidalCategory C] [MonoidalCategory D] in
 /-- The monoidal opposite of a functor applies the original functor to the underlying morphism. -/
 @[simp]
-theorem opMop_map (F : C ⥤ D) {X Y : Cᴹᵒᵖ} (f : X ⟶ Y) :
-    F.opMop.map f = (F.map f.unmop).mop :=
+theorem mapMop_map (F : C ⥤ D) {X Y : Cᴹᵒᵖ} (f : X ⟶ Y) :
+    F.mapMop.map f = (F.map f.unmop).mop :=
   rfl
 
 /-- Taking monoidal opposites preserves lax monoidal functors. -/
 @[instance_reducible]
-instance opMopLaxMonoidal (F : C ⥤ D) [F.LaxMonoidal] : F.opMop.LaxMonoidal where
+instance mapMopLaxMonoidal (F : C ⥤ D) [F.LaxMonoidal] : F.mapMop.LaxMonoidal where
   ε := (ε F).mop
   μ X Y := (μ F (unmop Y) (unmop X)).mop
   μ_natural_left f X := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
       Quiver.Hom.unmop_mop] using LaxMonoidal.μ_natural_right F (unmop X) f.unmop
   μ_natural_right X f := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
       Quiver.Hom.unmop_mop] using LaxMonoidal.μ_natural_left F f.unmop (unmop X)
   associativity X Y Z := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerRight, unmop_whiskerLeft,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerRight, unmop_whiskerLeft,
       unmop_tensorObj, Quiver.Hom.unmop_mop, unmop_hom_associator] using
         LaxMonoidal.associativity_inv F (unmop Z) (unmop Y) (unmop X)
   left_unitality X := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
       unmop_tensorUnit, Quiver.Hom.unmop_mop, unmop_hom_leftUnitor] using
         LaxMonoidal.right_unitality F (unmop X)
   right_unitality X := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
       unmop_tensorUnit, Quiver.Hom.unmop_mop, unmop_hom_rightUnitor] using
         LaxMonoidal.left_unitality F (unmop X)
 
 /-- Taking monoidal opposites preserves oplax monoidal functors. -/
 @[instance_reducible]
-instance opMopOplaxMonoidal (F : C ⥤ D) [F.OplaxMonoidal] : F.opMop.OplaxMonoidal where
+instance mapMopOplaxMonoidal (F : C ⥤ D) [F.OplaxMonoidal] : F.mapMop.OplaxMonoidal where
   η := (η F).mop
   δ X Y := (δ F (unmop Y) (unmop X)).mop
   δ_natural_left f X := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
       Quiver.Hom.unmop_mop] using OplaxMonoidal.δ_natural_right F (unmop X) f.unmop
   δ_natural_right X f := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
       Quiver.Hom.unmop_mop] using OplaxMonoidal.δ_natural_left F f.unmop (unmop X)
   oplax_associativity X Y Z := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerRight, unmop_whiskerLeft,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerRight, unmop_whiskerLeft,
       unmop_tensorObj, Quiver.Hom.unmop_mop, unmop_hom_associator] using
         OplaxMonoidal.associativity_inv F (unmop Z) (unmop Y) (unmop X)
   oplax_left_unitality X := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerRight, unmop_tensorObj,
       unmop_tensorUnit, Quiver.Hom.unmop_mop, unmop_inv_leftUnitor] using
         OplaxMonoidal.right_unitality F (unmop X)
   oplax_right_unitality X := by
     apply Quiver.Hom.unmop_inj
-    simpa only [opMop_obj, opMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
+    simpa only [mapMop_obj, mapMop_map, unmop_comp, unmop_whiskerLeft, unmop_tensorObj,
       unmop_tensorUnit, Quiver.Hom.unmop_mop, unmop_inv_rightUnitor] using
         OplaxMonoidal.left_unitality F (unmop X)
 
 /-- Taking monoidal opposites preserves strong monoidal functors. -/
 @[instance_reducible]
-instance opMopMonoidal (F : C ⥤ D) [F.Monoidal] : F.opMop.Monoidal where
+instance mapMopMonoidal (F : C ⥤ D) [F.Monoidal] : F.mapMop.Monoidal where
   ε_η := Quiver.Hom.unmop_inj (Monoidal.ε_η F)
   η_ε := Quiver.Hom.unmop_inj (Monoidal.η_ε F)
   μ_δ X Y := Quiver.Hom.unmop_inj (Monoidal.μ_δ F (unmop Y) (unmop X))
   δ_μ X Y := Quiver.Hom.unmop_inj (Monoidal.δ_μ F (unmop Y) (unmop X))
 
 /-- The monoidal opposite of an equivalence of categories is an equivalence of categories. -/
-instance isEquivalence_opMop (F : C ⥤ D) [F.IsEquivalence] : F.opMop.IsEquivalence :=
+instance isEquivalence_mapMop (F : C ⥤ D) [F.IsEquivalence] : F.mapMop.IsEquivalence :=
   inferInstanceAs ((unmopEquiv C).functor ⋙ F ⋙ (mopEquiv D).functor).IsEquivalence
 
 section
@@ -149,13 +149,13 @@ variable (F : C ⥤ D) [F.LaxMonoidal]
 
 /-- The unit comparison of the monoidal opposite of a lax monoidal functor. -/
 @[simp]
-theorem opMop_ε : ε F.opMop = (ε F).mop :=
+theorem mapMop_ε : ε F.mapMop = (ε F).mop :=
   rfl
 
 /-- The tensor comparison of the monoidal opposite of a lax monoidal functor. -/
 @[simp]
-theorem opMop_μ (X Y : Cᴹᵒᵖ) :
-    μ F.opMop X Y = (μ F (unmop Y) (unmop X)).mop :=
+theorem mapMop_μ (X Y : Cᴹᵒᵖ) :
+    μ F.mapMop X Y = (μ F (unmop Y) (unmop X)).mop :=
   rfl
 
 end
@@ -166,13 +166,13 @@ variable (F : C ⥤ D) [F.OplaxMonoidal]
 
 /-- The counit comparison of the monoidal opposite of an oplax monoidal functor. -/
 @[simp]
-theorem opMop_η : η F.opMop = (η F).mop :=
+theorem mapMop_η : η F.mapMop = (η F).mop :=
   rfl
 
 /-- The cotensor comparison of the monoidal opposite of an oplax monoidal functor. -/
 @[simp]
-theorem opMop_δ (X Y : Cᴹᵒᵖ) :
-    δ F.opMop X Y = (δ F (unmop Y) (unmop X)).mop :=
+theorem mapMop_δ (X Y : Cᴹᵒᵖ) :
+    δ F.mapMop X Y = (δ F (unmop Y) (unmop X)).mop :=
   rfl
 
 end

@@ -59,7 +59,7 @@ a trivialization of the double right dual is the extra datum of a pivotal struct
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §2.10
 * [leanprover-community/mathlib4#42145](https://github.com/leanprover-community/mathlib4/pull/42145),
-  for the assembly of the double right dual functor through `Functor.opMop`, which both mixed
+  for the assembly of the double right dual functor through `Functor.mapMop`, which both mixed
   composites adapt
 -/
 
@@ -89,14 +89,14 @@ the latter through its opposite monoidal opposite, and returns to `C` by removin
 wrappers. -/
 @[expose]
 noncomputable def leftDualRightDualFunctor : C ⥤ C :=
-  rightDualFunctor C ⋙ (leftDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor
+  rightDualFunctor C ⋙ (leftDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor
 
 variable (C) in
 /-- The functor `X ↦ ᘁ(Xᘁ)` is strong monoidal, as a composite of strong monoidal functors. -/
 noncomputable instance leftDualRightDualFunctorMonoidal :
     (leftDualRightDualFunctor C).Monoidal :=
   inferInstanceAs
-    (rightDualFunctor C ⋙ (leftDualFunctor C).op.opMop ⋙
+    (rightDualFunctor C ⋙ (leftDualFunctor C).op.mapMop ⋙
       (opMopOpMopEquivalence C).functor).Monoidal
 
 /-- The functor `leftDualRightDualFunctor C` sends `X` to the chosen left dual of `Xᘁ`. -/
@@ -128,7 +128,7 @@ theorem leftDualRightDualFunctor_ε :
           (LeftRigidCategory.leftDual (𝟙_ C)).exact
           (rightDualIso (RightRigidCategory.rightDual (𝟙_ C)).exact exactPairingUnit).hom := by
     refine (comp_ε _ _).trans ?_
-    rw [comp_ε, Functor.opMop_ε, Functor.op_ε, leftDualFunctor_η, rightDualFunctor_ε,
+    rw [comp_ε, Functor.mapMop_ε, Functor.op_ε, leftDualFunctor_η, rightDualFunctor_ε,
       opMopOpMopEquivalence_functor_ε]
     -- Removing the wrappers is the identity on morphisms, and the second dual functor sends a
     -- morphism to its adjoint mate, by definition.
@@ -148,7 +148,7 @@ theorem leftDualRightDualFunctor_μ (X Y : C) :
         leftMate (LeftRigidCategory.leftDual (X ⊗ Y)ᘁ).exact
           (LeftRigidCategory.leftDual (Yᘁ ⊗ Xᘁ)).exact (rightDualTensorIso X Y).hom := by
     refine (comp_μ _ _ X Y).trans ?_
-    rw [comp_μ, Functor.opMop_μ, Functor.op_μ, leftDualFunctor_δ, rightDualFunctor_μ,
+    rw [comp_μ, Functor.mapMop_μ, Functor.op_μ, leftDualFunctor_δ, rightDualFunctor_μ,
       opMopOpMopEquivalence_functor_μ]
     -- Removing the wrappers is the identity on morphisms, and the second dual functor sends a
     -- morphism to its adjoint mate, by definition.
@@ -228,14 +228,14 @@ the latter through its opposite monoidal opposite, and returns to `C` by removin
 wrappers. -/
 @[expose]
 noncomputable def rightDualLeftDualFunctor : C ⥤ C :=
-  leftDualFunctor C ⋙ (rightDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor
+  leftDualFunctor C ⋙ (rightDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor
 
 variable (C) in
 /-- The functor `X ↦ (ᘁX)ᘁ` is strong monoidal, as a composite of strong monoidal functors. -/
 noncomputable instance rightDualLeftDualFunctorMonoidal :
     (rightDualLeftDualFunctor C).Monoidal :=
   inferInstanceAs
-    (leftDualFunctor C ⋙ (rightDualFunctor C).op.opMop ⋙
+    (leftDualFunctor C ⋙ (rightDualFunctor C).op.mapMop ⋙
       (opMopOpMopEquivalence C).functor).Monoidal
 
 /-- The functor `rightDualLeftDualFunctor C` sends `X` to the chosen right dual of `ᘁX`. -/
@@ -267,7 +267,7 @@ theorem rightDualLeftDualFunctor_ε :
           (RightRigidCategory.rightDual (𝟙_ C)).exact
           (leftDualIso (LeftRigidCategory.leftDual (𝟙_ C)).exact exactPairingUnit).hom := by
     refine (comp_ε _ _).trans ?_
-    rw [comp_ε, Functor.opMop_ε, Functor.op_ε, rightDualFunctor_η, leftDualFunctor_ε,
+    rw [comp_ε, Functor.mapMop_ε, Functor.op_ε, rightDualFunctor_η, leftDualFunctor_ε,
       opMopOpMopEquivalence_functor_ε]
     -- Removing the wrappers is the identity on morphisms, and the second dual functor sends a
     -- morphism to its adjoint mate, by definition.
@@ -290,7 +290,7 @@ theorem rightDualLeftDualFunctor_μ (X Y : C) :
           (RightRigidCategory.rightDual ((ᘁY : C) ⊗ (ᘁX : C))).exact
           (leftDualTensorIso X Y).hom := by
     refine (comp_μ _ _ X Y).trans ?_
-    rw [comp_μ, Functor.opMop_μ, Functor.op_μ, rightDualFunctor_δ, leftDualFunctor_μ,
+    rw [comp_μ, Functor.mapMop_μ, Functor.op_μ, rightDualFunctor_δ, leftDualFunctor_μ,
       opMopOpMopEquivalence_functor_μ]
     -- Removing the wrappers is the identity on morphisms, and the second dual functor sends a
     -- morphism to its adjoint mate, by definition.

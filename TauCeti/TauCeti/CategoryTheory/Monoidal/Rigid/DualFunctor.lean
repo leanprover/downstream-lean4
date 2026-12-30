@@ -33,7 +33,7 @@ with the strong monoidal structure, this makes the right dual functor a monoidal
 Applying the right dual functor twice gives the double right dual functor `C ⥤ C`, sending `X`
 to `Xᘁᘁ` and `f` to `fᘁᘁ`. Its second application goes through the opposite monoidal opposite
 of the right dual functor (`CategoryTheory.Functor.op` followed by
-`CategoryTheory.Functor.opMop`), so the double right dual functor is a composite of strong
+`CategoryTheory.Functor.mapMop`), so the double right dual functor is a composite of strong
 monoidal functors and inherits a strong monoidal structure. This monoidal structure is what makes
 a monoidal natural isomorphism from the identity functor to the double right dual functor, a
 pivotal structure, expressible with Mathlib's `NatTrans.IsMonoidal`. In a rigid monoidal category
@@ -349,20 +349,20 @@ section DoubleRightDual
 
 variable [RightRigidCategory C]
 
--- The name and the assembly through `Functor.opMop` follow
+-- The name and the assembly through `Functor.mapMop` follow
 -- https://github.com/leanprover-community/mathlib4/pull/42145.
 /-- The double right dual functor `C ⥤ C` of a right rigid monoidal category, sending `X` to
 `Xᘁᘁ` and `f` to `fᘁᘁ`. It applies the right dual functor `C ⥤ (Cᵒᵖ)ᴹᵒᵖ` twice, the second
 time through its opposite monoidal opposite, and returns to `C` by removing the wrappers. -/
 @[expose]
 noncomputable def doubleRightDualFunctor : C ⥤ C :=
-  rightDualFunctor C ⋙ (rightDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor
+  rightDualFunctor C ⋙ (rightDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor
 
 /-- The double right dual functor is strong monoidal, as the composite of the strong monoidal
 right dual functor, its opposite monoidal opposite, and the removal of the wrappers. -/
 noncomputable instance doubleRightDualFunctorMonoidal : (doubleRightDualFunctor C).Monoidal :=
   inferInstanceAs
-    (rightDualFunctor C ⋙ (rightDualFunctor C).op.opMop ⋙
+    (rightDualFunctor C ⋙ (rightDualFunctor C).op.mapMop ⋙
       (opMopOpMopEquivalence C).functor).Monoidal
 
 variable {C}
@@ -549,7 +549,7 @@ with its `Functor.Monoidal` instance, it is a monoidal autoequivalence. -/
 instance doubleRightDualFunctorIsEquivalence [RigidCategory C] :
     (doubleRightDualFunctor C).IsEquivalence :=
   inferInstanceAs
-    (rightDualFunctor C ⋙ (rightDualFunctor C).op.opMop ⋙
+    (rightDualFunctor C ⋙ (rightDualFunctor C).op.mapMop ⋙
       (opMopOpMopEquivalence C).functor).IsEquivalence
 
 end TauCeti

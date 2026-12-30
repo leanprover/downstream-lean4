@@ -296,13 +296,13 @@ variable [LeftRigidCategory C]
 opposite monoidal opposite, and returns to `C` by removing the wrappers. -/
 @[expose]
 noncomputable def doubleLeftDualFunctor : C ⥤ C :=
-  leftDualFunctor C ⋙ (leftDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor
+  leftDualFunctor C ⋙ (leftDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor
 
 /-- The double left dual functor is strong monoidal, as the composite of the strong monoidal
 left dual functor, its opposite monoidal opposite, and the removal of the wrappers. -/
 noncomputable instance doubleLeftDualFunctorMonoidal : (doubleLeftDualFunctor C).Monoidal :=
   inferInstanceAs
-    (leftDualFunctor C ⋙ (leftDualFunctor C).op.opMop ⋙
+    (leftDualFunctor C ⋙ (leftDualFunctor C).op.mapMop ⋙
       (opMopOpMopEquivalence C).functor).Monoidal
 
 variable {C}
@@ -375,7 +375,7 @@ with its `Functor.Monoidal` instance, it is a monoidal autoequivalence. -/
 instance doubleLeftDualFunctorIsEquivalence [RigidCategory C] :
     (doubleLeftDualFunctor C).IsEquivalence :=
   inferInstanceAs
-    (leftDualFunctor C ⋙ (leftDualFunctor C).op.opMop ⋙
+    (leftDualFunctor C ⋙ (leftDualFunctor C).op.mapMop ⋙
       (opMopOpMopEquivalence C).functor).IsEquivalence
 
 end TauCeti

@@ -73,7 +73,7 @@ trivialization `(ᘁX)ᘁ ≅ X` read in `(Cᵒᵖ)ᴹᵒᵖ`. -/
 @[expose]
 noncomputable def rightDualEquivalence : C ≌ Cᵒᵖᴹᵒᵖ where
   functor := rightDualFunctor C
-  inverse := (leftDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor
+  inverse := (leftDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor
   unitIso := (leftDualRightDualIso C).symm
   counitIso := NatIso.ofComponents
     (fun X => (mopFunctor Cᵒᵖ).mapIso
@@ -113,7 +113,7 @@ trivialization `ᘁ(Xᘁ) ≅ X` read in `(Cᵒᵖ)ᴹᵒᵖ`. -/
 @[expose]
 noncomputable def leftDualEquivalence : C ≌ Cᵒᵖᴹᵒᵖ where
   functor := leftDualFunctor C
-  inverse := (rightDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor
+  inverse := (rightDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor
   unitIso := (rightDualLeftDualIso C).symm
   counitIso := NatIso.ofComponents
     (fun X => (mopFunctor Cᵒᵖ).mapIso
@@ -196,7 +196,7 @@ theorem rightDualEquivalence_functor : (rightDualEquivalence C).functor = rightD
 
 /-- The inverse of `rightDualEquivalence C` takes left duals. -/
 theorem rightDualEquivalence_inverse : (rightDualEquivalence C).inverse =
-    (leftDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor :=
+    (leftDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor :=
   rfl
 
 variable {C} in
@@ -228,7 +228,7 @@ theorem leftDualEquivalence_functor : (leftDualEquivalence C).functor = leftDual
 
 /-- The inverse of `leftDualEquivalence C` takes right duals. -/
 theorem leftDualEquivalence_inverse : (leftDualEquivalence C).inverse =
-    (rightDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor :=
+    (rightDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor :=
   rfl
 
 variable {C} in
@@ -262,7 +262,7 @@ noncomputable instance rightDualEquivalenceFunctorMonoidal :
 functors. -/
 noncomputable instance rightDualEquivalenceInverseMonoidal :
     (rightDualEquivalence C).inverse.Monoidal :=
-  inferInstanceAs ((leftDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor).Monoidal
+  inferInstanceAs ((leftDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor).Monoidal
 
 /-- The right dual functor is a monoidal equivalence: the unit of `rightDualEquivalence C` is the
 monoidal trivialization of `X ↦ ᘁ(Xᘁ)`. -/
@@ -280,7 +280,7 @@ noncomputable instance leftDualEquivalenceFunctorMonoidal :
 functors. -/
 noncomputable instance leftDualEquivalenceInverseMonoidal :
     (leftDualEquivalence C).inverse.Monoidal :=
-  inferInstanceAs ((rightDualFunctor C).op.opMop ⋙ (opMopOpMopEquivalence C).functor).Monoidal
+  inferInstanceAs ((rightDualFunctor C).op.mapMop ⋙ (opMopOpMopEquivalence C).functor).Monoidal
 
 /-- The left dual functor is a monoidal equivalence: the unit of `leftDualEquivalence C` is the
 monoidal trivialization of `X ↦ (ᘁX)ᘁ`. -/
