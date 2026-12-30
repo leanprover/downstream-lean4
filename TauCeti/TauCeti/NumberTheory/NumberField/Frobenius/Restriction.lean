@@ -191,8 +191,12 @@ theorem isUnramifiedAt_of_injective_restrictRestrictAlgEquivMapHom [NumberField 
     (hinj : Function.Injective (restrictRestrictAlgEquivMapHom F H K L))
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Algebra.IsUnramifiedAt (𝓞 F) (Q.under (𝓞 H))] :
     Algebra.IsUnramifiedAt (𝓞 K) Q := by
-  have hbot := (Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 H))).mp ‹_›
-  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot, Subgroup.eq_bot_iff_forall]
+  have : CharZero F := (algebraMap F H).charZero
+  have : NumberField F := { to_finiteDimensional := Module.Finite.left ℚ F H }
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := { to_finiteDimensional := Module.Finite.left ℚ K L }
+  have hbot := (Ideal.isUnramifiedAt_iff_inertia_eq_bot (H ≃ₐ[F] H) (Q.under (𝓞 H))).mp ‹_›
+  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[K] L), Subgroup.eq_bot_iff_forall]
   intro σ hσ
   have h := restrictRestrictAlgEquivMapHom_mem_inertia (F := F) (H := H) hσ
   rw [hbot, Subgroup.mem_bot] at h
@@ -237,7 +241,7 @@ theorem restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg [NumberField F] [Number
     rw [Ideal.mem_inertia]
     intro x
     rw [← Ideal.Quotient.eq, mul_smul, hres, ← hpow, smul_inv_smul]
-  rw [(Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 H))).mp ‹_›,
+  rw [(Ideal.isUnramifiedAt_iff_inertia_eq_bot (H ≃ₐ[F] H) (Q.under (𝓞 H))).mp ‹_›,
     Subgroup.mem_bot, mul_inv_eq_one] at hmem
   exact hmem
 

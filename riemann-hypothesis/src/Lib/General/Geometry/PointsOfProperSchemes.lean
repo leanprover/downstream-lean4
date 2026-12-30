@@ -228,7 +228,7 @@ lemma New.Variety.isProperOver_pointsToBase [IsProper s] : IsProperOver (pointsT
     obtain ⟨T, a, -, ha⟩ := exists_locallyOfFiniteType_forall_factors X
     refine ⟨T, ⟨a⟩, fun {K} _ _ O z hz ↦ ?_⟩
     let ρ₀ : R →+* O := (baseRingMap (pointsToBase s) z).hom.codRestrict O hz
-    obtain ⟨⟨⟨l, hl, -⟩⟩⟩ := (UniversallyClosed.eq_valuativeCriterion.le X (Spec R) s
+    obtain ⟨⟨⟨l, hl, -⟩⟩⟩ := (UniversallyClosed.eq_valuativeCriterion.le s
       inferInstance).1 ⟨O, K, z.down, Spec.map (ofHom ρ₀),
         ⟨by rw [← map_preimage (z.down ≫ s), ← Spec.map_comp]; rfl⟩⟩
     obtain ⟨u, hu⟩ := ha (of O) isTest_of_preValuationRing.isComparableRing l

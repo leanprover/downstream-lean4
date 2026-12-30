@@ -123,7 +123,7 @@ theorem norm_mem_adicCompletionIntegers {x : w.adicCompletion L}
   have hint : IsIntegral (v.adicCompletionIntegers K) x :=
     (IsIntegralClosure.isIntegral_iff (A := w.adicCompletionIntegers L)).2 ⟨⟨x, hx⟩, rfl⟩
   exact (v.mem_adicCompletionIntegers_iff_valuation_le_one (K := K) _).2
-    ((Valuation.Integers.isIntegral_iff_v_le_one
+    ((Valuation.IsIntegers.isIntegral_iff_v_le_one
       (v.valuation_integers_adicCompletionIntegers (K := K))).1
       (Algebra.isIntegral_norm (v.adicCompletion K) hint))
 
@@ -146,8 +146,8 @@ omit [Finite (B ⧸ w.asIdeal)] in
 `Module.Finite.of_equiv_equiv` and `Algebra.finrank_eq_of_equiv_equiv` take. -/
 private theorem integerEquivAdicCompletionIntegers_comp :
     (algebraMap (v.adicCompletionIntegers K) (w.adicCompletionIntegers L)).comp
-        ((v.integerEquivAdicCompletionIntegers (K := K)) : _ →+* _) =
-      ((w.integerEquivAdicCompletionIntegers (K := L)) : _ →+* _).comp
+        (v.integerEquivAdicCompletionIntegers (K := K)).toRingHom =
+      (w.integerEquivAdicCompletionIntegers (K := L)).toRingHom.comp
         (algebraMap 𝒪[v.adicCompletion K] 𝒪[w.adicCompletion L]) :=
   RingHom.ext fun x ↦ (integerEquivAdicCompletionIntegers_algebraMap K L v w x).symm
 

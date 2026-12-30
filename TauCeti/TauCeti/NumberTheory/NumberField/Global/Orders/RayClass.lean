@@ -139,7 +139,8 @@ theorem picClass_eq_one_iff (J : integralIdealsPrimeTo O.conductorModulus) :
     -- The contraction `J ∩ O` is a principal ideal `γ O`, and `J` is its extension `γ 𝓞 K`.
     obtain ⟨⟨γ, hγ⟩⟩ := h.map_ringHom
       (RingHom.ofClass O.toRingOfIntegersEquiv.symm : O.toSubalgebra →+* O.toRingOfIntegers)
-    rw [Ideal.map_symm, Ideal.comap_map_of_bijective _ O.toRingOfIntegersEquiv.bijective] at hγ
+    rw [← RingEquiv.toRingHom_eq_ofClass, ← RingEquiv.toRingHom_eq_ofClass, Ideal.map_symm,
+      Ideal.comap_map_of_bijective _ O.toRingOfIntegersEquiv.bijective] at hγ
     refine ⟨γ, γ.property, ?_⟩
     rw [← MulEquiv.apply_symm_apply O.integralIdealsAwayConductorEquiv J,
       coe_integralIdealsAwayConductorEquiv_apply, hγ, Ideal.submodule_span_eq, Ideal.map_span,

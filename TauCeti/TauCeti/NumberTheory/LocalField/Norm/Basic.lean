@@ -118,7 +118,7 @@ theorem normalizedValuation_norm_eq_one_of_eq_one (x : Lˣ)
       0 ≤ (normalizedValuation K (Algebra.normUnits K y)).toAdd := by
     apply (mem_integer_iff_toAdd_normalizedValuation_nonneg _).1
     rw [Valuation.mem_integer_iff, Algebra.coe_normUnits]
-    exact (Valuation.Integers.isIntegral_iff_v_le_one
+    exact (Valuation.IsIntegers.isIntegral_iff_v_le_one
       (Valuation.integer.isIntegers (valuation K))).1
         (Algebra.isIntegral_norm K (hint y hy))
   have hxinv : normalizedValuation L x⁻¹ = 1 := by simp [hx]
@@ -300,7 +300,7 @@ theorem exists_integerRing_eq_and_isUnit_norm {z : L}
   have : Module.Finite K L := finite_of_valuativeExtension K L
   let w : 𝒪[L] :=
     ⟨z, (Valuation.mem_integer_iff _ _).mpr (valuation_norm_eq_one_iff.mp hz).le⟩
-  refine ⟨w, rfl, (Valuation.Integers.isUnit_iff_valuation_eq_one
+  refine ⟨w, rfl, (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
     (Valuation.integer.isIntegers (valuation K))).mpr ?_⟩
   simpa only [Algebra.algebraMap_ofSubsemiring_apply, coe_norm_integerRing] using hz
 

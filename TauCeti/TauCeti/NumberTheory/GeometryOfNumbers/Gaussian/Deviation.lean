@@ -42,10 +42,10 @@ theorem abs_tsum_gaussian_dual_sub_covolume_le {E : Type*} [NormedAddCommGroup E
   let f : SchwartzMap E ℂ := SchwartzMap.gaussian hπ
   have hf : 𝓕 f = f := SchwartzMap.fourier_gaussian_pi
   have hmodeZero : 𝓕 (f : E → ℂ) 0 = 1 := by
-    rw [← SchwartzMap.fourier_coe, hf]
+    rw [SchwartzMap.fourier_coe, hf]
     simp [f]
   have hmodeNorm (x : E) : ‖𝓕 (f : E → ℂ) x‖ = ρ x := by
-    rw [← SchwartzMap.fourier_coe, hf, SchwartzMap.norm_gaussian_apply]
+    rw [SchwartzMap.fourier_coe, hf, SchwartzMap.norm_gaussian_apply]
     simp [ρ, neg_mul]
   have hmass : (∑' y : dual L, f (v + (y : E))) = (↑(∑' y : dual L, ρ (v + (y : E))) : ℂ) := by
     rw [ofReal_tsum]

@@ -229,17 +229,17 @@ theorem normalizedAbsoluteValue_eq_nnnorm (x : ℚ_[p]) :
 /-- The normalized valuation of a natural number in `ℚ_[p]` is its `p`-adic valuation. -/
 @[simp]
 theorem natCastValuation_eq_padicValNat (n : ℕ) (hn : (n : ℚ_[p]) ≠ 0) :
-    TauCeti.natCastValuation ℚ_[p] n hn = padicValNat p n := by
-  have h : ((TauCeti.natCastValuation ℚ_[p] n hn : ℕ) : ℤ) = padicValNat p n := by
+    TauCeti.natCastValuation ℚ_[p] n hn = multiplicity p n := by
+  have h : ((TauCeti.natCastValuation ℚ_[p] n hn : ℕ) : ℤ) = multiplicity p n := by
     rw [← toAdd_ofAdd ((TauCeti.natCastValuation ℚ_[p] n hn : ℕ) : ℤ),
       ← TauCeti.normalizedValuation_natCast ℚ_[p] n hn,
       toAdd_normalizedValuation_eq_valuation]
-    simp [Nat.padicValNat_def]
+    simp
   exact_mod_cast h
 
-/-- The additive valuation of a nonzero natural number in `𝒪[ℚ_[p]]` is `padicValNat p m`. -/
+/-- The additive valuation of a nonzero natural number in `𝒪[ℚ_[p]]` is `multiplicity p m`. -/
 theorem addVal_natCast_eq_padicValNat {m : ℕ} (hm : m ≠ 0) :
-    IsDiscreteValuationRing.addVal 𝒪[ℚ_[p]] (m : 𝒪[ℚ_[p]]) = (padicValNat p m : ℕ∞) := by
+    IsDiscreteValuationRing.addVal 𝒪[ℚ_[p]] (m : 𝒪[ℚ_[p]]) = (multiplicity p m : ℕ∞) := by
   rw [TauCeti.IsDiscreteValuationRing.addVal_natCast ℚ_[p] m (Nat.cast_ne_zero.mpr hm),
     natCastValuation_eq_padicValNat]
 
@@ -247,13 +247,13 @@ theorem addVal_natCast_eq_padicValNat {m : ℕ} (hm : m ≠ 0) :
 is absolutely unramified. -/
 theorem natCastValuation_self :
     TauCeti.natCastValuation ℚ_[p] p (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) = 1 := by
-  rw [natCastValuation_eq_padicValNat, Nat.padicValNat_def,
+  rw [natCastValuation_eq_padicValNat,
     Nat.multiplicity_self (Fact.out : p.Prime).one_lt]
 
 /-- The normalized valuation of `2` in `ℚ_[p]` vanishes for every odd `p`. -/
 theorem natCastValuation_two (hp : p ≠ 2) :
     TauCeti.natCastValuation ℚ_[p] 2 (Nat.cast_ne_zero.mpr two_ne_zero) = 0 := by
-  rw [natCastValuation_eq_padicValNat, Nat.padicValNat_def]
+  rw [natCastValuation_eq_padicValNat]
   exact multiplicity_eq_zero_of_not_dvd fun h ↦
     hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp h)
 

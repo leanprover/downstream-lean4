@@ -353,7 +353,8 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt {f : SmoothU ε E} {F : Matrix n n �
     (h_restrict : ∀ x : USign ε, F x.val.val = f.val x) (X : Matrix n n ℂ) :
     (rightDeriv ε E X f).val g = D (g.val.val * X) := by
   rw [rightDeriv_val_eq_tauCeti]
-  exact TauCeti.rightDeriv_apply_eq_of_hasFDerivAt isHermitian.eq mul_self hF h_restrict X
+  exact TauCeti.rightDeriv_apply_eq_of_hasFDerivAt
+    (@isHermitian _ inferInstance _ (signMatrix ε) _).eq mul_self hF h_restrict X
 
 /-- Right derivatives of smooth functions on the group `USign ε = U(diag ε)` are local and commute
 with continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`, where
@@ -362,7 +363,8 @@ theorem rightDeriv_comp_clm {X : Matrix n n ℂ} {f : SmoothU ε E} {f' : Smooth
     (L : E →L[ℂ] ℂ) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :
     (rightDeriv ε ℂ X f').val =ᶠ[𝓝 g] L ∘ (rightDeriv ε E X f).val := by
   rw [rightDeriv_val_eq_tauCeti, rightDeriv_val_eq_tauCeti]
-  exact TauCeti.rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq isHermitian.eq mul_self L h_germ
+  exact TauCeti.rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq
+    (@isHermitian _ inferInstance _ (signMatrix ε) _).eq mul_self L h_germ
 
 end Properties
 
@@ -438,7 +440,8 @@ theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
     HasDerivAt (fun s : ℝ ↦ smear F hF α (γ s)) (smear F hF (bumpDeriv X α) (γ t)) t := by
   rw [smear_eq_tauCeti, smear_eq_tauCeti, toTauBump_bumpDeriv]
-  exact TauCeti.hasDerivAt_smear volume isHermitian.eq mul_self F (toTauBump α) hF hγ
+  exact TauCeti.hasDerivAt_smear volume
+    (@isHermitian _ inferInstance _ (signMatrix ε) _).eq mul_self F (toTauBump α) hF hγ
 
 /-- Suppose the convolution `smear F α` of a continuous function `F` with a bump function `α` is
 the smooth function `f`. Then for every matrix `X`, the convolution with the right derivative
@@ -447,7 +450,8 @@ theorem rightDeriv_smear (hF : Continuous F) {α : Bumps ε} {f : SmoothU ε E}
     (hf : smear F hF α = f.val) (X : Matrix n n ℂ) :
     smear F hF (bumpDeriv X α) = (rightDeriv ε E X f).val := by
   rw [smear_eq_tauCeti, toTauBump_bumpDeriv, rightDeriv_val_eq_tauCeti]
-  exact TauCeti.rightDeriv_smear volume isHermitian.eq mul_self F hF
+  exact TauCeti.rightDeriv_smear volume
+    (@isHermitian _ inferInstance _ (signMatrix ε) _).eq mul_self F hF
     ((smear_eq_tauCeti F hF α).symm.trans hf) X
 
 end New.DiscreteSeries

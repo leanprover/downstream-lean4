@@ -81,24 +81,26 @@ variable {a b : ℤ} (e : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0) ≃ₐ[ℤ] Qu
 
 private theorem map_symm_span_pair (r : ℤ) :
     (Ideal.span {(p : QuadraticAlgebra ℤ a b), ω - (r : QuadraticAlgebra ℤ a b)}).map
-        (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
+        (RingHom.ofClass e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)), e.symm ω - r} := by
   rw [Ideal.map_span, Set.image_pair, map_natCast, map_sub, map_intCast, RingHom.coe_ofClass]
 
 private theorem map_symm_span_natCast :
     (Ideal.span {(p : QuadraticAlgebra ℤ a b)}).map
-        (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
+        (RingHom.ofClass e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))} := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
 private theorem isMaximal_map_symm_iff (I : Ideal (QuadraticAlgebra ℤ a b)) :
-    (I.map (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))).IsMaximal ↔
+    (I.map (RingHom.ofClass e.symm :
+        QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))).IsMaximal ↔
       I.IsMaximal :=
   Ideal.isMaximal_map_iff_of_bijective _ e.symm.bijective
 
 private theorem map_symm_injective :
     Function.Injective
-      (Ideal.map (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))) :=
+      (Ideal.map (RingHom.ofClass e.symm :
+        QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))) :=
   (Ideal.relIsoOfBijective _ e.symm.bijective).symm.injective
 
 /-- The primes of `𝓞 ℚ(√d)` above `p`, read off from those of an integral model. -/
@@ -110,13 +112,15 @@ private theorem isPrime_and_natCast_mem_iff_of_equiv [Fact p.Prime]
         ∃ r : ℤ, (p : ℤ) ∣ r ^ 2 - b * r - a ∧
           P = Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)), e.symm ω - r} := by
   obtain ⟨Q, rfl⟩ : ∃ Q : Ideal (QuadraticAlgebra ℤ a b),
-      P = Q.map (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) :=
+      P = Q.map (RingHom.ofClass e.symm :
+        QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) :=
     ⟨_, (Ideal.map_comap_of_surjective _ e.symm.surjective P).symm⟩
   have hmem : (p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) ∈
-      Q.map (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) ↔
+      Q.map (RingHom.ofClass e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) ↔
       (p : QuadraticAlgebra ℤ a b) ∈ Q := by
     conv_rhs => rw [← Ideal.comap_map_of_bijective
-      (e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) e.symm.bijective
+      (RingHom.ofClass e.symm : QuadraticAlgebra ℤ a b →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))
+      e.symm.bijective
       (I := Q), Ideal.mem_comap, map_natCast]
   simp_rw [Ideal.isPrime_map_iff_of_bijective e.symm e.symm.bijective, hmem,
     isPrime_and_natCast_mem_iff, ← map_symm_span_natCast e, ← map_symm_span_pair e,
@@ -135,7 +139,7 @@ include hsf hd4
 the ideal `(p, √d - r)` of `𝓞 ℚ(√d)`. -/
 theorem map_ringOfIntegersEquiv_symm_span (r : ℤ) :
     (Ideal.span {(p : QuadraticAlgebra ℤ d 0), ω - (r : QuadraticAlgebra ℤ d 0)}).map
-        ((ringOfIntegersEquiv hsf hd4).symm : QuadraticAlgebra ℤ d 0 →+*
+        (RingHom.ofClass (ringOfIntegersEquiv hsf hd4).symm : QuadraticAlgebra ℤ d 0 →+*
           𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - r} := by
@@ -174,8 +178,8 @@ theorem span_natCast_integralSqrt_sub_mul_span_natCast_integralSqrt_add
   have h := (span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff hr').mpr <| by
     simpa using TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree
       (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit hsf hd4 r
-  have h' := congrArg (Ideal.map ((ringOfIntegersEquiv hsf hd4).symm : QuadraticAlgebra ℤ d 0 →+*
-    𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))) h
+  have h' := congrArg (Ideal.map (RingHom.ofClass (ringOfIntegersEquiv hsf hd4).symm :
+    QuadraticAlgebra ℤ d 0 →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))) h
   rw [Ideal.map_mul, map_ringOfIntegersEquiv_symm_span, map_ringOfIntegersEquiv_symm_span,
     map_symm_span_natCast] at h'
   simpa [sub_eq_add_neg] using h'
@@ -262,8 +266,8 @@ corresponds to the ideal `(p, η - r)` of `𝓞 ℚ(√d)`, where `η = (1 + √
 theorem map_ringOfIntegersEquivHalf_symm_span (r : ℤ) :
     (Ideal.span {(p : QuadraticAlgebra ℤ ((d - 1) / 4) 1),
       ω - (r : QuadraticAlgebra ℤ ((d - 1) / 4) 1)}).map
-        ((ringOfIntegersEquivHalf hsf hd4).symm : QuadraticAlgebra ℤ ((d - 1) / 4) 1 →+*
-          𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
+        (RingHom.ofClass (ringOfIntegersEquivHalf hsf hd4).symm :
+          QuadraticAlgebra ℤ ((d - 1) / 4) 1 →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)) =
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         halfGen minpoly_integralSqrt_omega hd4 - r} := by
   rw [map_symm_span_pair, ringOfIntegersEquivHalf_symm_omega]
@@ -310,7 +314,7 @@ theorem span_natCast_halfGen_sub_mul_span_natCast_halfGen_sub
   have h := (span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff hr').mpr <| by
     simpa using TauCeti.Int.not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree
       (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit hsf hd4 r
-  have h' := congrArg (Ideal.map ((ringOfIntegersEquivHalf hsf hd4).symm :
+  have h' := congrArg (Ideal.map (RingHom.ofClass (ringOfIntegersEquivHalf hsf hd4).symm :
     QuadraticAlgebra ℤ ((d - 1) / 4) 1 →+* 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))) h
   rwa [Ideal.map_mul, map_ringOfIntegersEquivHalf_symm_span,
     map_ringOfIntegersEquivHalf_symm_span, map_symm_span_natCast] at h'

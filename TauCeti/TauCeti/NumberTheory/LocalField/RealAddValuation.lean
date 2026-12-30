@@ -130,7 +130,7 @@ theorem normalizedRealAddVal_valuation_coe_integer (a : 𝒪[K]) :
 -/
 theorem isUnit_iff_normalizedRealAddVal_valuation_eq_zero {a : 𝒪[K]} :
     IsUnit a ↔ (valuation K).normalizedRealAddVal (a : K) = 0 :=
-  (Valuation.Integers.isUnit_iff_valuation_eq_one
+  (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
     (Valuation.integer.isIntegers (valuation K))).trans
       (valuation K).normalizedRealAddVal_eq_zero_iff.symm
 

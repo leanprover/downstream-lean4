@@ -158,7 +158,7 @@ private theorem generalizedBernoulli_ne_zero_of_isDomain {N : ℕ} [NeZero N] {R
   let χK : DirichletCharacter K N := χF.restrictValues
   let j : K →ₐ[ℚ] F := (K.val : K →+* F).toRatAlgHom
   have hχK : χK.ringHomComp (j : K →+* F) = χF := by
-    rw [RingHom.toRatAlgHom_toRingHom]
+    rw [RingHom.toRingHom_toRatAlgHom]
     exact χF.ringHomComp_restrictValues
   let ι : K →ₐ[ℚ] ℂ := IsAlgClosed.lift
   have hK : χK (-1) = (-1) ^ k := j.injective <| by

@@ -114,7 +114,7 @@ theorem isUnramified_of_adjoin_eq_top_of_pow_eq {n : ℕ} (hn : ¬ ringChar 𝓀
       mul_comm (n : ℤ) k]
     simp [zpow_mul]
   set c : 𝒪[K] := ⟨u, (Valuation.mem_integer_iff _ _).2 hu1.le⟩
-  have hc : IsUnit c := (Valuation.Integers.isUnit_iff_valuation_eq_one
+  have hc : IsUnit c := (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
       (Valuation.integer.isIntegers (valuation K))).2 hu1
   -- `y` is integral over `𝒪[K]`, hence lies in `𝒪[L]`, where it is a unit.
   have hyO : y ∈ 𝒪[L] := by

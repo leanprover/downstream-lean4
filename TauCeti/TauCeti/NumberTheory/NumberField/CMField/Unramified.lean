@@ -69,7 +69,7 @@ theorem isUnramifiedAt_iff_exists_sub_notMem (w : Ideal (𝓞 K)) [w.IsPrime] :
   have hmem : complexConj K ∈ w.inertia (K ≃ₐ[K⁺] K) ↔
       ∀ x, ringOfIntegersComplexConj K x - x ∈ w := by
     simp only [Ideal.mem_inertia, hconj]
-  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := K⁺), Subgroup.eq_bot_iff_forall]
+  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K ≃ₐ[K⁺] K), Subgroup.eq_bot_iff_forall]
   refine ⟨fun h ↦ ?_, fun ⟨x, hx⟩ σ hσ ↦ ?_⟩
   · by_contra! hall
     exact complexConj_ne_one K (h _ (hmem.2 hall))
@@ -106,7 +106,7 @@ theorem isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot {n : ℕ} [NeZero n]
       ringOfIntegersComplexConj K hζ.toInteger - hζ.toInteger ∈ w := by
     rw [TauCeti.Ideal.mem_inertia_iff_of_adjoin_singleton_eq_top (R := ℤ)
       (IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ), hconj]
-  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := K⁺), Subgroup.eq_bot_iff_forall, ← hmem]
+  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K ≃ₐ[K⁺] K), Subgroup.eq_bot_iff_forall, ← hmem]
   refine ⟨fun h hσ ↦ complexConj_ne_one K (h _ hσ), fun h σ hσ ↦ ?_⟩
   refine (eq_one_or_eq_complexConj σ).resolve_right ?_
   rintro rfl

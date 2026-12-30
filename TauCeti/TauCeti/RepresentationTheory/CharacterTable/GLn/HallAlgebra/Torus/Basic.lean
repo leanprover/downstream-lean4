@@ -443,7 +443,7 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
       minpoly.exists_algEquiv_of_root (mem_aroots.1 hz).2
     let E : (L ≃ₗ[k] L) ≃ (L ≃ₗ[k] L) :=
       (Equiv.mulRight (c.toLinearEquiv : L ≃ₗ[k] L)).trans (Equiv.mulLeft a)
-    rw [Function.comp_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass,
+    rw [Function.comp_apply, RingHom.algebraMap_toAlgebra,
       AlgHom.coe_toRingHom, Nat.card_congr (E.subtypeEquiv fun h ↦ ?_)]
     have h_iff (v : L) : h (c z * v) = c z * h v ↔
         conjLmul (E h) z ((a * h) v) = conjLmul a (c z) ((a * h) v) := by

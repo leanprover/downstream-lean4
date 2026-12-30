@@ -90,7 +90,11 @@ def singleGL : GL n (LocField w) →* GL n (𝔸f E) :=
   Units.map
     { toFun g := 1 + (g - 1).map (singleAdele w)
       map_one' := by simp
-      map_mul' := by noncomm_ring [← Matrix.map_mul, ← Matrix.map_add _ (map_add _), implies_true] }
+      map_mul' x y := by
+        rw [show x * y - 1 = (x - 1) * (y - 1) + (x - 1) + (y - 1) by noncomm_ring,
+          Matrix.map_add _ (map_add _), Matrix.map_add _ (map_add _), Matrix.map_mul]
+        simp only [mul_add, add_mul, one_mul, mul_one]
+        abel }
 
 /-- The component of `singleGL w g` at `w` itself is `g`. -/
 @[simp]

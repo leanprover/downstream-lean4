@@ -77,7 +77,8 @@ private noncomputable def adjoinRootEquivMvPolynomialQuot (a g : R) :
       span (Set.range fun i : Fin 1 ↦ MvPolynomial.C a * MvPolynomial.X i -
         MvPolynomial.C g)) :=
   (quotientEquivAlg _ _ (MvPolynomial.uniqueAlgEquiv R (Fin 1))
-    (map_uniqueAlgEquiv_linearRelation a g).symm).symm
+    (show _ = map (MvPolynomial.uniqueAlgEquiv R (Fin 1)).toRingHom _ from
+      (map_uniqueAlgEquiv_linearRelation a g).symm)).symm
 
 private theorem adjoinRootEquivMvPolynomialQuot_mk (a g : R) (f : R[X]) :
     adjoinRootEquivMvPolynomialQuot a g (AdjoinRoot.mk _ f) =
@@ -150,8 +151,8 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
       (R ⧸ span {a, g})[X] :=
   let e := adjoinRootEquivAffineBlowup S hag
   (quotientEquivAlg _ _ e.symm (by
-    simp only [map_span, Set.image_singleton, RingHom.coe_ofClass, e.symm.commutes,
-      AdjoinRoot.algebraMap_eq])).trans (AdjoinRoot.quotSpanEquivPolynomial a g)
+    simp only [map_span, Set.image_singleton, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+      e.symm.commutes, AdjoinRoot.algebraMap_eq])).trans (AdjoinRoot.quotSpanEquivPolynomial a g)
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/
 @[simp]

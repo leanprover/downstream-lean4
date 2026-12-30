@@ -113,7 +113,7 @@ theorem ramificationIdx_mul_inertiaDeg_under_fixedField_mul_card_inf
       Nat.card ((MulAction.stabilizer (L ≃ₐ[K] L) Q ⊓ H : Subgroup (L ≃ₐ[K] L)))
         = Q.ramificationIdx (𝓞 E) * Q.inertiaDeg (𝓞 E) := by
     rw [← card_stabilizer_fixedField_eq_card_inf Q H,
-      Ideal.card_stabilizer_eq (Q.under (𝓞 E)) Q,
+      Ideal.card_stabilizer_eq (L ≃ₐ[E] L) (Q.under (𝓞 E)) Q,
       Ideal.ramificationIdxIn_eq_ramificationIdx (Q.under (𝓞 E)) Q (L ≃ₐ[E] L),
       Ideal.inertiaDegIn_eq_inertiaDeg (Q.under (𝓞 E)) Q (L ≃ₐ[E] L)]
   rw [hcard, Ideal.ramificationIdx_tower (R := 𝓞 K) (Q.under (𝓞 E)) Q,
@@ -134,7 +134,7 @@ theorem ramificationIdx_mul_inertiaDeg_under_fixedField_eq_relIndex
   let D := MulAction.stabilizer (L ≃ₐ[K] L) Q
   have hmul := ramificationIdx_mul_inertiaDeg_under_fixedField_mul_card_inf Q H
   have hcardD : Nat.card D = Q.ramificationIdx (𝓞 K) * Q.inertiaDeg (𝓞 K) := by
-    rw [Ideal.card_stabilizer_eq (Q.under (𝓞 K)) Q,
+    rw [Ideal.card_stabilizer_eq (L ≃ₐ[K] L) (Q.under (𝓞 K)) Q,
       Ideal.ramificationIdxIn_eq_ramificationIdx (Q.under (𝓞 K)) Q (L ≃ₐ[K] L),
       Ideal.inertiaDegIn_eq_inertiaDeg (Q.under (𝓞 K)) Q (L ≃ₐ[K] L)]
   have hidx := Subgroup.relIndex_inf_mul_relIndex ⊥ H D
@@ -201,7 +201,7 @@ theorem isUnramifiedAt_fixedField_iff_inertia_inf_eq_bot
   let E := fixedField H
   let _ : IsScalarTower K E L := E.isScalarTower_mid'
   let _ : IsGalois E L := IsGalois.of_fixed_field L H
-  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := E) Q,
+  rw [Ideal.isUnramifiedAt_iff_inertia_eq_bot (L ≃ₐ[E] L) Q,
     ← Subgroup.card_eq_one, card_inertia_fixedField_eq_card_inf Q H,
     Subgroup.card_eq_one]
 

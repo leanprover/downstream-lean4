@@ -171,7 +171,7 @@ theorem horodisc_antitone : Antitone (horodisc D) := fun _ _ h _ hz ↦ h.trans_
 
 /-- Every horodisc is nonempty. -/
 theorem nonempty_horodisc (A : ℝ) : (horodisc D A).Nonempty := by
-  refine ⟨D.scaling⁻¹ • (⟨max A 0 + 1, by positivity⟩ : {x : ℝ // 0 < x}) • UpperHalfPlane.I, ?_⟩
+  refine ⟨D.scaling⁻¹ • (⟨max A 0 + 1, by positivity⟩ : Pos ℝ) • UpperHalfPlane.I, ?_⟩
   rw [mem_horodisc, smul_inv_smul]
   simp only [pos_real_im, UpperHalfPlane.I_im, mul_one]
   linarith [le_max_left A 0]

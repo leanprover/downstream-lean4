@@ -223,7 +223,7 @@ the completion. -/
     (g : GL ι (integralAdeles R K)) :
     GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype
       (GeneralLinearGroup.map (integralProj K v) g) =
-    GeneralLinearGroup.map (proj K v) (integralGL K ι g) := by
+    GeneralLinearGroup.map (RingHom.ofClass (proj K v)) (integralGL K ι g) := by
   apply Units.ext
   ext i j
   simp [GeneralLinearGroup.map_apply]
@@ -232,7 +232,7 @@ the completion. -/
 and only if every local component belongs to the general linear group of the local integers. -/
 theorem mem_range_integralGL_iff_forall_place {g : GL ι (FiniteAdeleRing R K)} :
     g ∈ (integralGL K ι).range ↔ ∀ v : HeightOneSpectrum R,
-      GeneralLinearGroup.map (proj K v) g ∈
+      GeneralLinearGroup.map (RingHom.ofClass (proj K v)) g ∈
         (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range := by
   constructor
   · rintro ⟨g, rfl⟩ v
@@ -317,7 +317,7 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
     {v : HeightOneSpectrum R}
     (hg : ∀ i j, ((g : Matrix ι ι 𝔸ᶠ[R, K]) i j) v ∈ v.adicCompletionIntegers K) :
     Valued.v ((Matrix.GeneralLinearGroup.det u : 𝔸ᶠ[R, K]) v) = 1 := by
-  let f : 𝔸ᶠ[R, K] →+* v.adicCompletion K := (RingHom.ofClass proj K v)
+  let f : 𝔸ᶠ[R, K] →+* v.adicCompletion K := RingHom.ofClass (proj K v)
   have hf (x : 𝔸ᶠ[R, K]) : f x = x v := proj_apply v x
   -- Fix the `Algebra ℤ` instance on `v.adicCompletion K` to `Ring.toIntAlgebra` so
   -- `subalgebraOfSubring` and `IsSaturating` agree instead of synthesizing

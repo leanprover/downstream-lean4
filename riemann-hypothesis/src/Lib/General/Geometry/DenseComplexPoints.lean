@@ -394,7 +394,8 @@ private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A] [IsD
   · exact hqJ
   -- As `K` is algebraic over the polynomial ring, `c` divides a polynomial `w ≠ 0`.
   have hc_alg : IsAlgebraic (MvPolynomial t A) c :=
-    (ht.isAlgebraic.isAlgebraic (c : K)).of_ringHom_of_comp_eq _ _
+    (ht.isAlgebraic.isAlgebraic (c : K)).of_ringHom_of_comp_eq
+      (RingHom.ofClass ht.1.aevalEquiv.toRingEquiv) _
       ht.1.aevalEquiv.toRingEquiv.surjective V.subtype_injective (RingHom.ext fun a ↦ (hf a).symm)
   obtain ⟨w, hw_ne, hcw⟩ : ∃ w : MvPolynomial t A, w ≠ 0 ∧ c ∣ g w :=
     hc_alg.exists_ne_zero_dvd hc

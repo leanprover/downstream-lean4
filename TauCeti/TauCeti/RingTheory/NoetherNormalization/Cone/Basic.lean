@@ -313,7 +313,7 @@ private theorem exists_linear_forms [Infinite k] (g : ι → L) :
     have hψ : ψ.comp (aeval y) = aeval fun j ↦ ∑ i, Λ j i • v i := by
       simp only [comp_aeval, y, map_sum, map_smul, hψX]
     rw [← hψ, ← hψX i]
-    simpa [AlgHom.comp_toRingHom] using
+    simpa using
       ((hfin.to_isIntegral) (Ideal.Quotient.mkₐ k I (X i))).map ψ.toRingHom
   · -- With no forms, the quotient is module-finite over `k`, so `g i • T` would be algebraic
     -- over `L`.

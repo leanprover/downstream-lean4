@@ -370,7 +370,7 @@ theorem fourier_inner_mul_cexp_neg_mul_norm_sq {V : Type*} [NormedAddCommGroup V
   have hpb : (π / b : ℂ) ≠ 0 := div_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) hb0
   have h := SchwartzMap.fourier_lineDerivOp_apply (SchwartzMap.gaussian hb) v ξ
   rw [SchwartzMap.lineDerivOp_gaussian hb v, FourierTransform.fourier_smul] at h
-  simp only [smul_apply, smul_eq_mul, SchwartzMap.fourier_coe,
+  simp only [smul_apply, smul_eq_mul, ← SchwartzMap.fourier_coe,
     funext (SchwartzMap.innerMulGaussian_apply hb v), SchwartzMap.coe_gaussian,
     fourier_gaussian_innerProductSpace hb] at h
   apply mul_left_cancel₀ h2b
@@ -418,7 +418,7 @@ theorem fourier_pow_mul_cexp_neg_mul_norm_sq {b : ℂ} (hb : 0 < b.re) (n : ℕ)
     rw [SchwartzMap.conjWirtingerDerivCLM_complexPowMulGaussian,
       FourierTransform.fourier_smul] at h
     simp only [smul_apply, smul_eq_mul,
-      SchwartzMap.fourier_coe, hcoe, ih] at h
+      ← SchwartzMap.fourier_coe, hcoe, ih] at h
     apply mul_left_cancel₀ (neg_ne_zero.mpr hb0)
     rw [h]
     simp only [pow_succ]

@@ -496,7 +496,7 @@ theorem fourierInv_lowPassSchwartz_apply {R : ℝ} (hR : 0 < R) (y : E) :
 
 private theorem fourierInv_eq_lowPassSchwartz_one :
     𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) = ⇑(𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)) := by
-  simp [SchwartzMap.fourierInv_coe, coe_lowPassSchwartz]
+  simp [← SchwartzMap.fourierInv_coe, coe_lowPassSchwartz]
 
 /-- The inverse Fourier transform `𝓕⁻ φ` of a bump function, the kernel of the low-frequency
 truncations, is integrable. -/
@@ -506,7 +506,7 @@ theorem integrable_fourierInv : MeasureTheory.Integrable (𝓕⁻ (fun ξ ↦ (�
 
 /-- **Fourier inversion for a bump function**: the Fourier transform of `𝓕⁻ φ` is `φ`. -/
 theorem fourier_fourierInv : 𝓕 (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) = fun ξ ↦ (φ ξ : ℂ) := by
-  rw [fourierInv_eq_lowPassSchwartz_one, ← SchwartzMap.fourier_coe,
+  rw [fourierInv_eq_lowPassSchwartz_one, SchwartzMap.fourier_coe,
     FourierInvPair.fourier_fourierInv_eq]
   simp [coe_lowPassSchwartz]
 
