@@ -123,7 +123,7 @@ lemma exists_root_prod_integralAlgebraicPart {n : Type} [Fintype n] [DecidableEq
   obtain ⟨φ, χ, -, h_le : ‖σ L‖ ≤
       ‖σ ((q₃ φ).integralAlgebraicPart (hq₃ φ).hasLiftRank .one *
         (q₁ χ).integralAlgebraicPart (hq₁ χ).hasLiftRank .one)‖⟩ :=
-    exists_mul_eq_norm_map_le_norm_map_mul (σ : ℂ →+* ℂ) (congrArg (fun z : ℂ ↦ ‖σ z‖) hL_pow).le 1
+    exists_mul_eq_norm_map_le_norm_map_mul (RingHom.ofClass σ : ℂ →+* ℂ) (congrArg (fun z : ℂ ↦ ‖σ z‖) hL_pow).le 1
   grw [h_le, map_mul, norm_mul, norm_map_integralAlgebraicPart_le (hq₃ φ),
     norm_map_integralAlgebraicPart_le (hq₁ χ), sq]
 

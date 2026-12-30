@@ -327,8 +327,8 @@ private lemma exists_hasRootChain_of_charpoly_congr {M : Matrix n n (PadicAlgCl 
     rfl
   have hT_map : T.map ιℓ.toRingHom * B = (H.map ιℓ.toRingHom).comp (C χ⁻¹ * X) := by
     rw [mul_comm, ← hB, ← Polynomial.map_mul, ← hT, Polynomial.map_comp]
-    simp only [Polynomial.map_mul, map_C, map_X, map_inv₀, RingEquiv.toRingHom_eq_coe,
-      RingHom.coe_coe, RingEquiv.apply_symm_apply]
+    simp only [Polynomial.map_mul, map_C, map_X, map_inv₀, RingEquiv.toRingHom_eq_ofClass,
+      RingHom.coe_ofClass, RingEquiv.apply_symm_apply]
   have h_near (i : ℕ) :
       ‖(C (χ ^ card n) * T.map ιℓ.toRingHom * B - (χ • M).charpoly).coeff i‖ < 1 := by
     rw [mul_assoc, hT_map]

@@ -85,7 +85,7 @@ lemma norm_pow_sub_pow_eq_one {x : PadicAlgCl ℓ} (hx : IsOfFinOrder x) (a b : 
     _ ≤ ‖(x ^ a) ^ ℓ ^ u - (x ^ b) ^ ℓ ^ u‖ :=
       norm_natCast_le_norm_sub_of_pow_eq_one (h_root a) (h_root b) (h_ne u)
     _ ≤ ‖x ^ a - x ^ b‖ :=
-      (Valuation.integer.integers _).le_of_dvd (sub_dvd_pow_sub_pow (z ^ a) (z ^ b) _)
+      (Valuation.integer.isIntegers _).le_of_dvd (sub_dvd_pow_sub_pow (z ^ a) (z ^ b) _)
 
 /-- If the product of linear factors with roots `μ` kills `Z`, and each root of `μ` is not `1`
 and has order dividing `D.levelPrime i ^ d - 1`, then every root `x` of `Z.charpoly` satisfies
@@ -539,8 +539,8 @@ lemma IsRepOfType.exists_inertia_isRoot_charpoly (hc : IsLiftSetting O c ϑ) {R 
   let Z : Multiset K := (Selmer.scaledTypePoly O c i).aroots K
   obtain ⟨⟨s, hs⟩, -⟩ := GaloisRep.exists_isTameExponent T hA (card r)
   have h_poly : PolyKillsAt R A s (Z.map fun ξ ↦ X - C (τ ξ)).prod := by
-    simpa only [τ, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe, MonoidHom.coe_comp,
-      MonoidHom.coe_ofClass, RingHom.coe_coe, Function.comp_apply, pow_one] using hR.labeled hs
+    simpa only [τ, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_ofClass, MonoidHom.coe_comp,
+      MonoidHom.coe_ofClass, RingHom.coe_ofClass, Function.comp_apply, pow_one] using hR.labeled hs
   have h_root (x : PadicAlgCl ℓ) (hx : (Z.map fun ξ ↦ X - C (τ ξ)).prod.IsRoot x) :
       ∃ ξ ∈ Z, x = τ ξ := by
     simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply, eval_sub,
