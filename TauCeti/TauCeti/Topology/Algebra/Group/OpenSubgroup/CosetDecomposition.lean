@@ -70,19 +70,19 @@ theorem exists_eq_sum_indicator_sub_mem (H : OpenAddSubgroup V) {f : V → M}
   · intro y hy
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hy
     have ha' : g a ≠ 0 := hfinite.mem_toFinset.1 ha
-    simpa only [← hg, q, QuotientAddGroup.out_eq'] using ha'
+    simpa only [← hg, q, QuotientAddGroup.out_eq] using ha'
   · intro y hy z hz hyz
     obtain ⟨a, _, rfl⟩ := Finset.mem_image.1 hy
     obtain ⟨b, _, rfl⟩ := Finset.mem_image.1 hz
     have hab : a = b := by
-      simpa only [q, QuotientAddGroup.out_eq'] using (hq a.out b.out).2 hyz
+      simpa only [q, QuotientAddGroup.out_eq] using (hq a.out b.out).2 hyz
     exact congrArg Quotient.out hab
   · intro x
     rw [Finset.sum_image (fun a _ b _ h ↦ Quotient.out_injective h)]
     have hterm (a : V ⧸ H.toAddSubgroup) :
         (if x - a.out ∈ H then f a.out else 0) = if q x = a then g a else 0 := by
       rw [← hq, ← hg]
-      simp only [q, QuotientAddGroup.out_eq']
+      simp only [q, QuotientAddGroup.out_eq]
     simp_rw [hterm]
     rw [Finset.sum_ite_eq]
     split_ifs with hx

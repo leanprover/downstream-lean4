@@ -120,9 +120,9 @@ theorem expand_expand {K : Type*} [CommRing K] [IsDomain K] (d e : ℕ+) (r : Ra
     expand K d (expand K e r) = expand K (d * e) r := by
   have hcomp : ((expand K d).comp (expand K e)).toRingHom = (expand K (d * e)).toRingHom :=
     IsLocalization.ringHom_ext (K[X])⁰ <| RingHom.ext fun p ↦ by
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
         AlgHom.comp_apply, expand_algebraMap, ← Polynomial.expand_eq_comp_X_pow,
-        ← Polynomial.expand_mul, PNat.mul_coe]
+        ← Polynomial.expand_mul, PNat.val_mul]
   exact RingHom.congr_fun hcomp r
 
 end RatFunc

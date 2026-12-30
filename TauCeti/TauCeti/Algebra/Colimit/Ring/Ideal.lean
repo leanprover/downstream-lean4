@@ -175,7 +175,7 @@ theorem of_mem_iSup_map_of_iff (hI : ∀ i j (hij : i ≤ j), I i ≤ (I j).coma
   have hF i j hij (y : G i) : F i j hij y = f i j hij y := by simp [f]
   have hI' i j hij : I i ≤ (I j).comap (f i j hij) := by
     simpa only [f] using hI i j hij
-  have : DirectedSystem G (f · · ·) := by simpa only [f, RingHom.coe_coe]
+  have : DirectedSystem G (f · · ·) := by simpa only [f, RingHom.coe_ofClass]
   rw [← TauCeti.Ring.DirectLimit.ringEquivOfEq_of hF,
     ← TauCeti.Ring.DirectLimit.map_ringEquivOfEq_iSup_map hF, Ideal.apply_mem_of_equiv_iff]
   simpa only [f, RingHom.coe_coe] using TauCeti.Ring.DirectLimit.of_mem_iSup_map_of_iff hI'
@@ -194,7 +194,7 @@ theorem isUnit_quotientMk_of_iff (hI : ∀ i j (hij : i ≤ j), I i ≤ (I j).co
   have hF i j hij (y : G i) : F i j hij y = f i j hij y := by simp [f]
   have hI' i j hij : I i ≤ (I j).comap (f i j hij) := by
     simpa only [f] using hI i j hij
-  have : DirectedSystem G (f · · ·) := by simpa only [f, RingHom.coe_coe]
+  have : DirectedSystem G (f · · ·) := by simpa only [f, RingHom.coe_ofClass]
   rw [← TauCeti.Ring.DirectLimit.ringEquivOfEq_of hF, ← Ideal.quotientEquiv_mk _ _ _
     (TauCeti.Ring.DirectLimit.map_ringEquivOfEq_iSup_map hF).symm, isUnit_map_iff]
   simpa only [f, RingHom.coe_coe] using TauCeti.Ring.DirectLimit.isUnit_quotientMk_of_iff hI'

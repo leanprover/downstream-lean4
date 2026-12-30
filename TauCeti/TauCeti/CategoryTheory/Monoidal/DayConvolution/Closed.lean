@@ -167,11 +167,11 @@ attribute [local instance] dayConvolution
 
 /-- The evaluation `F ⊗ [F, G] ⟶ G` of the Day convolution internal hom. -/
 def ev (G : C ⊛⥤ V) : F ⊗ (internalHom F).obj G ⟶ G :=
-  .mk (dayConvolutionInternalHom F G).ev_app
+  .mk (dayConvolutionInternalHom F G).evApp
 
 /-- The coevaluation `G ⟶ [F, F ⊗ G]` of the Day convolution internal hom. -/
 def coev (G : C ⊛⥤ V) : G ⟶ (internalHom F).obj (F ⊗ G) :=
-  .mk (dayConvolutionInternalHom F (F ⊗ G)).coev_app
+  .mk (dayConvolutionInternalHom F (F ⊗ G)).coevApp
 
 /-- The evaluation `F ⊗ [F, G] ⟶ G`, restricted along the Day convolution unit, is the uncurried
 projection from the end. -/
@@ -179,14 +179,14 @@ projection from the end. -/
 lemma η_app_comp_ev_natTrans_app (G : C ⊛⥤ V) (x y : C) :
     (η F ((internalHom F).obj G)).app (x, y) ≫ (ev F G).natTrans.app (x ⊗ y) =
       MonoidalClosed.uncurry (π F G y x) :=
-  (dayConvolutionInternalHom F G).unit_app_ev_app_app x y
+  (dayConvolutionInternalHom F G).unit_app_evApp_app x y
 
 /-- The coevaluation `G ⟶ [F, F ⊗ G]`, followed by a projection from the end, is the curried
 Day convolution unit. -/
 @[reassoc (attr := simp)]
 lemma coev_natTrans_app_comp_π (G : C ⊛⥤ V) (c j : C) :
     (coev F G).natTrans.app c ≫ π F (F ⊗ G) c j = MonoidalClosed.curry ((η F G).app (j, c)) :=
-  DayConvolutionInternalHom.coev_app_π (G := G.functor) (dayConvolutionInternalHom F (F ⊗ G)) c j
+  DayConvolutionInternalHom.coevApp_π (G := G.functor) (dayConvolutionInternalHom F (F ⊗ G)) c j
 
 omit [∀ F : Cᵒᵖ ⥤ C ⥤ V, HasEnd F] [MonoidalClosed V] in
 /-- Under the identification of `F ⊗ G` with the chosen Day convolution of the underlying

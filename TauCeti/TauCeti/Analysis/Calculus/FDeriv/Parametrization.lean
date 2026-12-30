@@ -39,7 +39,7 @@ theorem HasFDerivWithinAt.of_comp_right_of_leftInvOn
     (hπ : HasFDerivWithinAt π P (γ '' s) (γ x))
     (hi : LeftInvOn π γ (insert x s)) :
     HasFDerivWithinAt f (B.comp P) (γ '' s) (γ x) := by
-  have hx : π (γ x) = x := hi (mem_insert x s)
+  have hx : π (γ x) = x := hi (mem_insert_self x s)
   have hm : MapsTo π (γ '' s) s := by
     rintro _ ⟨y, hy, rfl⟩
     simpa only [hi (mem_insert_of_mem x hy)] using hy

@@ -81,7 +81,7 @@ theorem isClosedEmbedding_onePointMap_iff
   · -- Adjoining infinity to `C` gives a closed set whose image has finite part `f '' C`.
     have hpreC : ((↑) : X → OnePoint X) ⁻¹' insert ∞ ((↑) '' C) = C := by ext; simp
     have hC' : IsClosed (insert ∞ (((↑) : X → OnePoint X) '' C)) :=
-      (isClosed_iff_of_mem (mem_insert _ _)).2 (by rwa [hpreC])
+      (isClosed_iff_of_mem (mem_insert_self _ _)).2 (by rwa [hpreC])
     have := (h.isClosedMap _ hC').preimage continuous_coe
     rwa [hpre, hpreC] at this
   · have hinfty : ∞ ∈ OnePoint.map f '' s ↔ ∞ ∈ s := by simp [OnePoint.exists]

@@ -159,7 +159,7 @@ theorem polarBilin_restrict (Q : QuadraticMap R M P) (W : Submodule R M) :
 @[simp]
 theorem radical_neg (Q : QuadraticMap R M P) : (-Q).radical = Q.radical := by
   ext x
-  simp only [QuadraticMap.mem_radical_iff', neg_apply, neg_eq_zero, neg_inj]
+  simp only [mem_radical_iff, neg_apply, neg_eq_zero, neg_inj]
 
 /-- Negating a quadratic map does not change its nondegeneracy. -/
 @[simp]
@@ -180,7 +180,7 @@ theorem nondegenerate_neg (Q : QuadraticMap R M P) :
 theorem radical_smul {a : R} (ha : IsUnit a) (Q : QuadraticMap R M P) :
     (a • Q).radical = Q.radical := by
   ext x
-  simp only [mem_radical_iff', smul_apply, ha.smul_eq_zero, ha.smul_left_cancel]
+  simp only [mem_radical_iff, smul_apply, ha.smul_eq_zero, ha.smul_left_cancel]
 
 /-- Scaling a quadratic map by a unit does not change its nondegeneracy. -/
 @[simp]
@@ -220,8 +220,8 @@ lies in the radical of `x² + y²` although `1` does not lie in the radical of `
 theorem radical_prod_radical_le_radical_prod (Q : QuadraticMap R M P)
     (Q' : QuadraticMap R M' P) : Q.radical.prod Q'.radical ≤ (Q.prod Q').radical := by
   rintro ⟨x, y⟩ ⟨hx, hy⟩
-  rw [SetLike.mem_coe, mem_radical_iff'] at hx hy
-  rw [mem_radical_iff']
+  rw [SetLike.mem_coe, mem_radical_iff] at hx hy
+  rw [mem_radical_iff]
   exact ⟨by simp [hx.1, hy.1], fun n ↦ by simp [hx.2, hy.2]⟩
 
 /-- If the first summand vanishes on its polar kernel, the radical of the orthogonal
@@ -320,13 +320,13 @@ theorem radical_lift (Q : QuadraticMap R M P) {N : Submodule R M} (hN : N ≤ Q.
   induction x using Submodule.Quotient.induction_on with
   | H m =>
     refine ⟨fun hx => ⟨m, ?_, rfl⟩, ?_⟩
-    · obtain ⟨h0, hadd⟩ := mem_radical_iff'.mp hx
-      exact mem_radical_iff'.mpr ⟨h0, fun n => by
+    · obtain ⟨h0, hadd⟩ := mem_radical_iff.mp hx
+      exact mem_radical_iff.mpr ⟨h0, fun n => by
         simpa only [← Submodule.Quotient.mk_add, lift_mk] using hadd (Submodule.Quotient.mk n)⟩
     · rintro ⟨m', hm', hmm'⟩
       rw [← hmm']
-      obtain ⟨h0, hadd⟩ := mem_radical_iff'.mp hm'
-      refine mem_radical_iff'.mpr ⟨h0, fun n => ?_⟩
+      obtain ⟨h0, hadd⟩ := mem_radical_iff.mp hm'
+      refine mem_radical_iff.mpr ⟨h0, fun n => ?_⟩
       induction n using Submodule.Quotient.induction_on with
       | H n => simpa only [Submodule.mkQ_apply, ← Submodule.Quotient.mk_add, lift_mk] using hadd n
 
@@ -450,7 +450,7 @@ radical: an element `x` killed by `f` has `Q₁ x = Q₂ 0 = 0` and `Q₁ (x + n
 theorem Isometry.injective_of_radical_eq_bot {Q₁ : QuadraticMap R M P} {Q₂ : QuadraticMap R M' P}
     (f : Q₁.Isometry Q₂) (h : Q₁.radical = ⊥) : Function.Injective f := by
   refine (injective_iff_map_eq_zero f).2 fun x hx => ?_
-  have hmem : x ∈ Q₁.radical := mem_radical_iff'.2
+  have hmem : x ∈ Q₁.radical := mem_radical_iff.2
     ⟨by rw [← f.map_app, hx, map_zero], fun n => by rw [← f.map_app, ← f.map_app, map_add, hx,
       zero_add]⟩
   simpa [h] using hmem
@@ -571,7 +571,7 @@ noncomputable def IsometryEquiv.restrictProdRadicalOfIsCompl (Q : QuadraticMap R
     change Q (W.prodEquivOfIsCompl Q.radical hW.symm x) = _
     rw [Submodule.coe_prodEquivOfIsCompl', QuadraticMap.prod_apply,
       QuadraticMap.restrict_apply, add_comm,
-      (QuadraticMap.mem_radical_iff'.mp x.2.property).2]
+      (mem_radical_iff.mp x.2.property).2]
     simp
 
 /-- The direct-sum isometry adds the complement and radical components. -/
@@ -746,7 +746,7 @@ theorem ne_zero [Nontrivial M] {Q : QuadraticMap R M P} (hQ : Q.Nondegenerate) :
   obtain ⟨v, hv⟩ := exists_ne (0 : M)
   apply hv
   have hm : v ∈ Q.radical := by
-    rw [hzero, QuadraticMap.mem_radical_iff']
+    rw [hzero, mem_radical_iff]
     simp
   rwa [hQ.radical_eq_bot, Submodule.mem_bot] at hm
 
@@ -871,7 +871,7 @@ variable {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 theorem radical_eq_bot {Q : QuadraticMap R M P} (hQ : Q.Anisotropic) : Q.radical = ⊥ := by
   rw [Submodule.eq_bot_iff]
   intro v hv
-  exact hQ v (QuadraticMap.mem_radical_iff'.mp hv).1
+  exact hQ v (mem_radical_iff.mp hv).1
 
 /-- An anisotropic quadratic map is nondegenerate when `2` is invertible. -/
 theorem nondegenerate [Invertible (2 : R)] {Q : QuadraticMap R M P}
@@ -896,7 +896,7 @@ theorem anisotropic_of_finrank_le_one (Q : QuadraticForm K V)
     rw [QuadraticMap.map_smul] at hx
     simpa [hc0] using hx
   have hrad : c • v ∈ Q.radical := by
-    rw [QuadraticMap.mem_radical_iff']
+    rw [QuadraticMap.mem_radical_iff]
     refine ⟨by simp [QuadraticMap.map_smul, hQv], fun n => ?_⟩
     obtain ⟨d, rfl⟩ := hv n
     simp [← add_smul, QuadraticMap.map_smul, hQv]
@@ -1010,7 +1010,7 @@ on `2`. -/
 theorem radical_zero_prod (Q : QuadraticMap R N P) :
     ((0 : QuadraticMap R T P).prod Q).radical = (⊤ : Submodule R T).prod Q.radical := by
   ext ⟨t, x⟩
-  simp [mem_radical_iff', Prod.forall]
+  simp [mem_radical_iff, Prod.forall]
 
 /-- The regular part of `Q` is computed by any surjection `f` whose kernel is the radical of `Q` and
 through which `Q` factors. -/

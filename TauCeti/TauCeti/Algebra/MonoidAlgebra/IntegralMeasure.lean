@@ -61,7 +61,7 @@ theorem mem_integralMeasures {R : Subring ℂ} {G : Type*} [Monoid G]
       ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S,
         F ϑ = MonoidAlgebra.lift R ℂ G ((Units.coeHom ℂ).comp ϑ) μ :=
   by simp only [integralMeasures, mem_comap, RingHom.mem_range, funext_iff, Subtype.forall,
-    RingHom.pi_apply, Pi.evalRingHom_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, eq_comm]
+    RingHom.pi_apply, Pi.evalRingHom_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, eq_comm]
 
 /-- A single term given by an integral coefficient times character evaluation is an integral
 measure. -/

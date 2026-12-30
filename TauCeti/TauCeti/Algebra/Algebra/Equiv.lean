@@ -135,7 +135,7 @@ theorem algHomUnitsEquiv_comp_toHomUnits_apply {G : Type*} [Group G] (f : G →*
     (g : G) (x : A) : (algHomUnitsEquiv R A).toMonoidHom.comp f.toHomUnits g x = f g x := by
   rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, algHomUnitsEquiv_apply_apply,
     MonoidHom.coe_toHomUnits]
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom,
+  simp only [AlgHom.toRingHom_eq_ofClass, RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom,
     OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass]
 
 end Semiring

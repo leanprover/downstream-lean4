@@ -197,7 +197,7 @@ coordinates `p` to the punctured neighbourhoods of `p`. -/
 theorem map_equivRealProdCLM_nhdsNE (p : ℝ × ℝ) :
     map Complex.equivRealProdCLM (𝓝[≠] (Complex.equivRealProdCLM.symm p)) = 𝓝[≠] p := by
   simpa using
-    Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (Complex.equivRealProdCLM.symm p)
+    Complex.equivRealProdCLM.toHomeomorph.map_nhdsNE_eq (Complex.equivRealProdCLM.symm p)
 
 /-- The closed sup-norm ball of radius `r` about the real coordinates of `w` lies in the annulus
 `|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real coordinates. -/

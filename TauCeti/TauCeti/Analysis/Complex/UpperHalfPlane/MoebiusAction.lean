@@ -217,7 +217,7 @@ displacement of `g • τ` from `g • z` is that of `τ` from `z` scaled by
 `det g / (denom g τ * denom g z)`. -/
 theorem coe_smul_sub_coe_smul {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val) (z τ : ℍ) :
     ((g • τ : ℍ) : ℂ) - (g • z : ℍ) = g.det.val * ((τ : ℂ) - z) / (denom g τ * denom g z) := by
-  rw [coe_smul_of_det_pos hdet τ, div_sub' (denom_ne_zero g τ), mul_comm (denom g τ),
+  rw [coe_smul_of_det_pos hdet τ, div_sub (denom_ne_zero g τ), mul_comm (denom g τ),
     num_sub_smul_mul_denom (by rwa [← Matrix.GeneralLinearGroup.val_det_apply]) z τ, div_div,
     mul_comm (denom g z), Matrix.GeneralLinearGroup.val_det_apply]
 

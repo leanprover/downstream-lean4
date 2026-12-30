@@ -169,14 +169,14 @@ lemma exists_homotopicRel_openCell (j : cell C n) {g : C(Fin n → ℝ, Fin n �
     refine Subtype.ext ?_
     by_cases hz : (f z : X) ∈ openCell n j
     · -- At time `0` the deformation `Ψ` is the identity.
-      rw [hQ, cellDeformation_of_mem (mem_singleton j) hz,
+      rw [hQ, cellDeformation_of_mem (mem_singleton_self j) hz,
         ContinuousMap.HomotopyWith.coe_toContinuousMap, Ψ.apply_zero, ContinuousMap.id_apply,
         map_map_symm n hz]
     · exact hfix hz
   refine ⟨Q.curry 1, ⟨⟨⟨Q, h0, fun _ ↦ rfl⟩, fun t z hz ↦ Subtype.ext ?_⟩⟩, fun z hz ↦ ?_,
     fun z hz ↦ Subtype.ext ?_⟩
   · exact hfix (hS z hz)
-  · rw [ContinuousMap.curry_apply, hQ, cellDeformation_of_mem (mem_singleton j) hz,
+  · rw [ContinuousMap.curry_apply, hQ, cellDeformation_of_mem (mem_singleton_self j) hz,
       ContinuousMap.HomotopyWith.coe_toContinuousMap, Ψ.apply_one]
   · exact hfix hz
 

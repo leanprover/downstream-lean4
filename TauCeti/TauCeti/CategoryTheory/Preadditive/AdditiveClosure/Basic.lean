@@ -110,7 +110,7 @@ theorem _root_.CategoryTheory.ObjectProperty.directed_additiveClosure_subtype
   intro X Y
   let b := BinaryBiproduct.bicone X.val Y.val
   exact ⟨⟨b.pt, P.prop_of_isLimit_binaryFan (BinaryBiproduct.isLimit _ _) X.property Y.property⟩,
-    b.retract_left.additiveClosure_le, b.retract_right.additiveClosure_le⟩
+    b.retractLeft.additiveClosure_le, b.retractRight.additiveClosure_le⟩
 
 /-- **Additive closures through sums of composites**: `X` lies in `add M` exactly when the identity
 of `X` is a finite sum of composites `X ⟶ M ⟶ X`. This form mentions no biproducts. -/

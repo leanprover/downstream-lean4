@@ -406,8 +406,8 @@ theorem codRestrictOfInjective_comp_apply {R K L : Type*} [NonAssocSemiring R] [
     [NonAssocSemiring L] (χ : R →+* L) (ι : K →+* L) (hι : Function.Injective ι)
     (h : ∀ x, ∃ y, ι y = χ x) (x : R) :
     ι (χ.codRestrictOfInjective ι hι h x) = χ x := by
-  simp only [codRestrictOfInjective, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, RingEquiv.ofLeftInverseS_symm_apply]
+  simp only [codRestrictOfInjective, RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass,
+    RingHom.coe_ofClass, RingEquiv.ofLeftInverseS_symm_apply]
   exact Function.invFun_eq (h x)
 
 /-- Bundled factoring property of `RingHom.codRestrictOfInjective`:

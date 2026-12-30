@@ -71,7 +71,7 @@ theorem algebraicIndependent_map_c₄_c₆ :
     simpa only [TauCeti.invOf_eq_invOf_two_pow_mul_invOf_three_pow
       (by norm_num : (864 : R) = 2 ^ 5 * 3 ^ 3)] using mul_invOf_self (864 : R)
   have hspecialize := RingHom.congr_fun ha
-  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hspecialize
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom] at hspecialize
   have h : aeval a ∘ ![MvPolynomial.map (Int.castRingHom R) curve.c₄,
       MvPolynomial.map (Int.castRingHom R) curve.c₆] = X := by
     funext i

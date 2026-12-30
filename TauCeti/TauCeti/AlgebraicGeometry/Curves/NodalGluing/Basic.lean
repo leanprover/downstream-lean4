@@ -354,7 +354,7 @@ theorem gluedRel_iff_of_flagPoints (d : FlagPairData ι Flag X) {f g : Flag}
     · exact (gluedRel_def d p q).mpr (Or.inl (hp.trans hq.symm))
 
 /-- The glued relation, as an equivalence relation. -/
-theorem gluedRel_equivalence (d : FlagPairData ι Flag X) : Equivalence (gluedRel d) where
+theorem gluedRel_equivalence (d : FlagPairData ι Flag X) : Std.Equiv (gluedRel d) where
   refl := fun x => (gluedRel_def d x x).mpr (Or.inl rfl)
   symm := fun h => gluedRel_symm d h
   trans := fun h₁ h₂ => gluedRel_trans d h₁ h₂

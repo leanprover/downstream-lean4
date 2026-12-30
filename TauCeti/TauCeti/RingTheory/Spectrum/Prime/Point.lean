@@ -69,7 +69,7 @@ theorem comap_ker_eq_of_residueField {P : Ideal R} [P.IsPrime] [Algebra P.Residu
     [IsScalarTower R P.ResidueField Ω] (point : S →ₐ[R] Ω) :
     (RingHom.ker (point : S →+* Ω)).comap (algebraMap R S) = P := by
   ext r
-  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes,
+  rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_ofClass, AlgHom.commutes,
     IsScalarTower.algebraMap_apply R P.ResidueField Ω, map_eq_zero,
     Ideal.algebraMap_residueField_eq_zero]
 
@@ -229,7 +229,7 @@ theorem PointData.toAlgHom_comp_iff {T : Type*} [CommRing T] [Algebra R T]
   have hkernel := congr(RingHom.ker ($equality : S →+* Ω))
   rw [← AlgHom.comap_ker] at hkernel
   have hprime : source.1.asIdeal = target.1.asIdeal.comap morphism.toRingHom := by
-    simpa only [PointData.toAlgHom, Ideal.ker_residueEmbedding_comp, AlgHom.toRingHom_eq_coe]
+    simpa only [PointData.toAlgHom, Ideal.ker_residueEmbedding_comp, AlgHom.toRingHom_eq_ofClass]
       using hkernel.symm
   exact ⟨hprime, (Ideal.residueEmbedding_comp_map_iff _ _ _ _ _ hprime).mpr equality⟩
 
@@ -278,7 +278,7 @@ noncomputable def algHomEquivPrimeSpectrumOfIsIntegral (k A Ω : Type*) [Field k
       rw [← Ideal.algebraMap_residueField_eq_zero, map_sub,
         ← IsScalarTower.algebraMap_apply, sub_eq_zero]
       exact (e.apply_symm_apply _).symm
-    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero, AlgHom.commutes] at hc
+    rw [RingHom.mem_ker, RingHom.coe_ofClass, map_sub, sub_eq_zero, AlgHom.commutes] at hc
     simp only [ResidueField.PointData.toAlgHom_apply, AlgHom.comp_apply, Algebra.ofId_apply]
     exact hc.symm
   right_inv p := PrimeSpectrum.ext (Ideal.ker_residueEmbedding_comp _ _)
@@ -312,7 +312,7 @@ theorem algHomEquivPrimeSpectrumOfIsIntegral_comp {B : Type*} [CommRing B] [Alge
       PrimeSpectrum.comap f.toRingHom (algHomEquivPrimeSpectrumOfIsIntegral k B Ω b) := by
   apply PrimeSpectrum.ext
   simp only [algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal, PrimeSpectrum.comap_asIdeal,
-    ← AlgHom.comap_ker, AlgHom.toRingHom_eq_coe]
+    ← AlgHom.comap_ker, AlgHom.toRingHom_eq_ofClass]
 
 /-- Changing the test algebra along a `k`-algebra map does not change the corresponding prime. -/
 @[simp]

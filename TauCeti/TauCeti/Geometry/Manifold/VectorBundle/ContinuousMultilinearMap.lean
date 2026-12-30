@@ -255,7 +255,7 @@ theorem ContMDiffWithinAt.continuousMultilinearMap_apply_of_inCoordinates
     contMDiffWithinAt_insert_self.2 (hv i)
   simp_rw [contMDiffWithinAt_totalSpace_iff] at hv ⊢
   refine ⟨hb₂, (hϕ.continuousMultilinearMap_apply fun i ↦ (hv i).2).congr_of_eventuallyEq_of_mem
-    (eventuallyEq_continuousMultilinearMap_apply_inCoordinates ?_ ?_).symm (mem_insert m₀ s)⟩
+    (eventuallyEq_continuousMultilinearMap_apply_inCoordinates ?_ ?_).symm (mem_insert_self m₀ s)⟩
   · rintro ⟨i₀⟩
     exact (hv i₀).1.continuousWithinAt <| (trivializationAt F₁ E₁ (b₁ m₀)).open_baseSet.mem_nhds
       (FiberBundle.mem_baseSet_trivializationAt' (b₁ m₀))

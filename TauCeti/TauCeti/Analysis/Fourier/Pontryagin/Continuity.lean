@@ -83,7 +83,7 @@ theorem _root_.MeasureTheory.FiniteMeasure.continuous_pontryaginMeasureTransform
   have hKmeas : MeasurableSet K := hK.isClosed.measurableSet
   have htail : μ.toMeasure.real Kᶜ ≤ ε / 8 := by
     simpa only [measureReal_def, ENNReal.toReal_ofReal (by positivity : 0 ≤ ε / 8)] using
-      ENNReal.toReal_mono ENNReal.ofReal_ne_top (hKmass μ.toMeasure (Set.mem_singleton _))
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top (hKmass μ.toMeasure (Set.mem_singleton_self _))
   let δ := ε / (4 * C)
   have hδ : 0 < δ := by dsimp [δ]; positivity
   have hnear := continuous_ofAdd.continuousAt.eventually

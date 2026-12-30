@@ -69,7 +69,7 @@ theorem IsNear.trans [LinearOrder α] {p q s : α} (h₁ : IsNear (· ≤ ·) p 
 
 /-- For a linear order, nearness is an equivalence relation; its classes are the finite
 condensation classes. -/
-theorem isNear_equivalence [LinearOrder α] : Equivalence (IsNear (α := α) (· ≤ ·)) :=
+theorem isNear_equivalence [LinearOrder α] : Std.Equiv (IsNear (α := α) (· ≤ ·)) :=
   ⟨isNear_refl _, IsNear.symm, IsNear.trans⟩
 
 end TauCeti

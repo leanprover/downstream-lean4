@@ -122,7 +122,7 @@ theorem two_mul_re_sub_one_apply_of_conjTranspose_mul_mul_eq {n 𝕜 : Type*} [F
   have h_shift (j : n) :
       ‖(A - 1) i j‖ ^ 2 = ‖A i j‖ ^ 2 + if i = j then 1 - 2 * RCLike.re (A i i) else 0 := by
     rcases eq_or_ne i j with rfl | hij
-    · simp only [Matrix.sub_apply, Matrix.one_apply_eq, ↓reduceIte, ← RCLike.normSq_eq_def',
+    · simp only [Matrix.sub_apply, Matrix.one_apply_eq, ↓reduceIte, ← RCLike.normSq_eq_def,
         RCLike.normSq_sub, map_one, mul_one]
       ring
     · simp [hij]

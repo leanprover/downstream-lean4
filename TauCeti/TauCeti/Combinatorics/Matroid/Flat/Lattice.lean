@@ -248,7 +248,7 @@ instance instCompleteLattice : CompleteLattice M.Flat :=
 /-- For `e ∈ M.E \ F`, the closure of `insert e F` covers the flat `F`. -/
 lemma covBy_closure_insert (F : M.Flat) (he : e ∈ M.E \ F) :
     F ⋖ Flat.closure M (insert e F) := by
-  have heF : e ∈ Flat.closure M (insert e F) := M.mem_closure_of_mem' (mem_insert e _) he.1
+  have heF : e ∈ Flat.closure M (insert e F) := M.mem_closure_of_mem' (mem_insert_self e _) he.1
   refine ⟨lt_iff_le_and_exists_mem_notMem.2
     ⟨le_closure_of_subset (subset_insert e _), e, heF, he.2⟩, fun G hFG hG ↦ ?_⟩
   obtain ⟨f, hfG, hfF⟩ := exists_mem_notMem_of_lt hFG
@@ -277,7 +277,7 @@ lemma covBy_iff {F G : M.Flat} : F ⋖ G ↔ ∃ e ∈ M.E \ F, Flat.closure M (
 instance instIsUpperModularLattice : IsUpperModularLattice M.Flat where
   covBy_sup_of_inf_covBy {F G} h := by
     obtain ⟨e, he, hFG⟩ := covBy_iff.1 h
-    have heF : e ∈ F := hFG ▸ M.mem_closure_of_mem' (mem_insert e _) he.1
+    have heF : e ∈ F := hFG ▸ M.mem_closure_of_mem' (mem_insert_self e _) he.1
     have heG : e ∉ G := fun heG ↦ he.2 ⟨heF, heG⟩
     -- Both `F ⊔ G` and the closure of `insert e G` are the least flat containing `G` and `e`.
     convert covBy_closure_insert G ⟨he.1, heG⟩ using 1

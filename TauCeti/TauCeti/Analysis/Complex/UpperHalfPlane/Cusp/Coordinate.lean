@@ -87,7 +87,7 @@ theorem analyticAt_cuspFunction_zero_of_eventually_mdifferentiableAt {f : ‚Ñç ‚Ü
       preimage_mem_comap (Ioi_mem_atTop 0)] with z hz him
     simpa only [ofComplex_apply_of_im_pos him] using
       _root_.UpperHalfPlane.mdifferentiableAt_iff.mp hz
-  exact Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt
+  exact analyticAt_of_eventually_nhdsNE_differentiableAt_of_continuousAt
     (Function.Periodic.eventually_differentiableAt_cuspFunction_nhds_ne_zero hw hper hdiff)
     (Function.Periodic.differentiableAt_cuspFunction_zero hw hper hdiff
       (hbounded.comp_tendsto tendsto_comap_im_ofComplex)).continuousAt

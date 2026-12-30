@@ -129,7 +129,7 @@ theorem neg_cos_pi_div_le_cos_two_pi_mul_div {n : ℕ} (hn : Odd n) (k : ℤ) :
     apply cos_le_cos_of_nonneg_of_le_pi (by positivity)
     · rw [sub_le_iff_le_add, div_le_iff₀ hnR]
       nlinarith [pi_pos]
-    · rw [le_sub_iff_add_le, div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
+    · rw [le_sub_iff_add_le, div_add _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
       nlinarith [pi_pos]
 
 /-- **Discrete orthogonality of cosines over a half period.** For `n ≠ 0` and an integer `r`,

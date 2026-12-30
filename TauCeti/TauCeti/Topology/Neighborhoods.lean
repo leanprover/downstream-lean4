@@ -49,7 +49,7 @@ theorem Set.exists_isOpen_superset_le_encard (K : Set α)
     | empty => exact ⟨∅, isOpen_empty, subset_rfl, by simp [hempty]⟩
     | @insert a s ha _ ih =>
       obtain ⟨U, hUo, hsU, hU⟩ := ih fun x hx ↦ hloc x (mem_insert_of_mem a hx)
-      obtain ⟨V, hV, hνV⟩ := hloc a (mem_insert a s)
+      obtain ⟨V, hV, hνV⟩ := hloc a (mem_insert_self a s)
       refine ⟨interior V ∪ U, isOpen_interior.union hUo,
         insert_subset (Or.inl (mem_interior_iff_mem_nhds.2 hV)) (hsU.trans subset_union_right), ?_⟩
       calc ν (interior V ∪ U) ≤ ν (interior V) + ν U := hunion _ _

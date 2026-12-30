@@ -431,7 +431,7 @@ theorem IsConnectedRegion.insert_of_mem_regionVertices (hR : IsConnectedRegion R
     intro u' hu'
     rw [regionVertices_insert] at hu'
     rcases hu' with hu' | hu'
-    · exact reachable_of_mem_vertices (Set.mem_insert _ _) hu hu'
+    · exact reachable_of_mem_vertices (Set.mem_insert_self _ _) hu hu'
     · exact (hR u huR u' hu').mono (regionGraph_mono (Set.subset_insert _ _))
   exact fun v hv v' hv' => (h v hv).symm.trans (h v' hv')
 

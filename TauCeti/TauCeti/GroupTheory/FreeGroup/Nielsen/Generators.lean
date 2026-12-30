@@ -130,7 +130,7 @@ theorem permAut_mem_closure_nielsenGenerators (σ : Equiv.Perm (Fin (n + 2))) :
     rw [Equiv.Perm.closure_cycle_adjacent_swap isCycle_finRotate supportFinset_finRotate]
     exact Subgroup.mem_top σ
   have hmap := Subgroup.mem_map_of_mem permAut hσ
-  rw [MonoidHom.map_closure] at hmap
+  rw [Subgroup.map_closure] at hmap
   refine Subgroup.closure_mono ?_ hmap
   rintro _ ⟨τ, hτ, rfl⟩
   rcases hτ with rfl | rfl

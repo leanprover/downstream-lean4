@@ -117,7 +117,7 @@ theorem l1Ball_eq_convexHull [DecidableEq ι] :
       | none => exact sub_nonneg.2 hx
       | some i => exact abs_nonneg _
     · cases o with
-      | none => exact Set.mem_insert _ _
+      | none => exact Set.mem_insert_self _ _
       | some i =>
         refine Set.mem_insert_of_mem _ ?_
         by_cases h : 0 ≤ x i <;> simp [v, h]

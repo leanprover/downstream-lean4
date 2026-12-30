@@ -74,7 +74,7 @@ private theorem rescaleAlgHom_of_mem (φ : AddChar ι R) {i : ι} {a : A} (ha : 
 private noncomputable def rescaleGradedAlgHom (φ : AddChar ι R) : 𝒜 →ₐᵍ[R] 𝒜 where
   toAlgHom := rescaleAlgHom 𝒜 φ
   map_mem {i a} ha := by
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, rescaleAlgHom_of_mem 𝒜 φ ha]
+    rw [AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom, rescaleAlgHom_of_mem 𝒜 φ ha]
     exact Submodule.smul_mem (𝒜 i) (φ i) ha
 
 /-- Degreewise rescaling of an internally graded `R`-algebra `𝒜` by additive characters

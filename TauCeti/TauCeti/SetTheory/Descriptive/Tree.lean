@@ -115,7 +115,7 @@ theorem isWellFounded_iff : IsWellFounded T ↔ WellFounded (ChildRel T) :=
 
 /-- Every node of a well-founded descriptive tree is accessible under `ChildRel`. -/
 theorem IsWellFounded.apply (hT : IsWellFounded T) (u : T) : Acc (ChildRel T) u :=
-  WellFounded.apply hT u
+  WellFounded.acc hT u
 
 /-- The empty tree is well-founded. -/
 @[simp]
@@ -125,14 +125,14 @@ theorem isWellFounded_bot : IsWellFounded (⊥ : tree A) :=
 /-- A subtree of a well-founded tree is well-founded. -/
 theorem IsWellFounded.mono (hST : S ≤ T) (hT : IsWellFounded T) : IsWellFounded S := by
   let incl : S → T := fun u => ⟨u.val, hST u.property⟩
-  exact Subrelation.wf (r := InvImage (ChildRel T) incl) (fun ⟨a, h⟩ => ⟨a, h⟩)
-    (InvImage.wf incl hT)
+  exact WellFounded.subrelation (r := InvImage (ChildRel T) incl) (fun ⟨a, h⟩ => ⟨a, h⟩)
+    (WellFounded.invImage incl hT)
 
 /-- Every residual subtree `Tree.subAt T x` of a well-founded tree is well-founded. -/
 theorem IsWellFounded.subAt (hT : IsWellFounded T) (x : List A) :
     IsWellFounded (Tree.subAt T x) := by
   let push : Tree.subAt T x → T := fun u => ⟨x ++ u.val, u.property⟩
-  refine Subrelation.wf (r := InvImage (ChildRel T) push) ?_ (InvImage.wf push hT)
+  refine WellFounded.subrelation (r := InvImage (ChildRel T) push) ?_ (WellFounded.invImage push hT)
   rintro v u ⟨a, h⟩
   exact ⟨a, by simp [push, h, List.append_assoc]⟩
 
@@ -398,38 +398,38 @@ theorem IsWellFounded.rank_lt_of_strictExt (hT : IsWellFounded T) {y x : T}
 /-- Strict extension is well-founded on the nodes of a well-founded tree. -/
 theorem IsWellFounded.wellFounded_strictExt (hT : IsWellFounded T) :
     WellFounded (StrictExt T) :=
-  Subrelation.wf (fun h => hT.rank_lt_of_strictExt h)
-    (InvImage.wf (fun u : T => (hT.apply u).rank) wellFounded_lt)
+  WellFounded.subrelation (fun h => hT.rank_lt_of_strictExt h)
+    (WellFounded.invImage (fun u : T => (hT.apply u).rank) wellFounded_lt)
 
 /-- In a well-founded tree, the strict-extension rank of a node is its immediate-extension rank.
 -/
 theorem IsWellFounded.rank_strictExt_eq (hT : IsWellFounded T) (u : T) :
-    (hT.wellFounded_strictExt.apply u).rank = (hT.apply u).rank := by
+    (hT.wellFounded_strictExt.acc u).rank = (hT.apply u).rank := by
   induction u using hT.wellFounded_strictExt.induction with
   | h u ih =>
     refine le_antisymm ?_ ?_
-    · rw [(hT.wellFounded_strictExt.apply u).rank_eq]
+    · rw [(hT.wellFounded_strictExt.acc u).rank_eq]
       refine Ordinal.iSup_le fun v => ?_
       rw [ih v.val v.property]
       exact Order.succ_le_of_lt (hT.rank_lt_of_strictExt v.property)
     · rw [(hT.apply u).rank_eq]
       refine Ordinal.iSup_le fun v => ?_
       have hv : StrictExt T v.val u := v.property.strictExt
-      have h := (hT.wellFounded_strictExt.apply u).rank_lt_of_rel hv
+      have h := (hT.wellFounded_strictExt.acc u).rank_lt_of_rel hv
       rw [ih v.val hv] at h
       exact Order.succ_le_of_lt h
 
 /-- The rank of a well-founded tree is the strict supremum of the strict-extension ranks of its
 nodes. -/
 theorem IsWellFounded.rank_eq_iSup_strictExt (hT : IsWellFounded T) :
-    rank T = ⨆ u : T, Order.succ (hT.wellFounded_strictExt.apply u).rank := by
+    rank T = ⨆ u : T, Order.succ (hT.wellFounded_strictExt.acc u).rank := by
   simp only [hT.rank_strictExt_eq, hT.rank_eq_iSup]
 
 /-- A tree with a homomorphism of strict extension into a well-founded tree, possibly on another
 alphabet, is well-founded. -/
 theorem IsWellFounded.of_relHom {B : Type*} {S : tree B} (hT : IsWellFounded T)
     (f : StrictExt S →r StrictExt T) : IsWellFounded S :=
-  isWellFounded_iff.2 <| Subrelation.wf (fun h => ChildRel.strictExt h)
+  isWellFounded_iff.2 <| WellFounded.subrelation (fun h => ChildRel.strictExt h)
     (RelHomClass.wellFounded f hT.wellFounded_strictExt)
 
 /-- **Monotonicity of rank.** A homomorphism of strict extension into a well-founded tree, possibly
@@ -437,16 +437,16 @@ on another alphabet, injective or not, does not increase the rank. -/
 theorem IsWellFounded.rank_le_of_relHom {B : Type u} {S : tree B} (hT : IsWellFounded T)
     (f : StrictExt S →r StrictExt T) : rank S ≤ rank T := by
   have hS := hT.of_relHom f
-  have hnode (u : S) : (hS.wellFounded_strictExt.apply u).rank ≤
-      (hT.wellFounded_strictExt.apply (f u)).rank := by
+  have hnode (u : S) : (hS.wellFounded_strictExt.acc u).rank ≤
+      (hT.wellFounded_strictExt.acc (f u)).rank := by
     induction u using hS.wellFounded_strictExt.induction with
     | h u ih =>
-      rw [(hS.wellFounded_strictExt.apply u).rank_eq]
+      rw [(hS.wellFounded_strictExt.acc u).rank_eq]
       exact Ordinal.iSup_le fun v => Order.succ_le_of_lt <| (ih v.val v.property).trans_lt
-        ((hT.wellFounded_strictExt.apply (f u)).rank_lt_of_rel (f.map_rel v.property))
+        ((hT.wellFounded_strictExt.acc (f u)).rank_lt_of_rel (f.map_rel v.property))
   rw [hS.rank_eq_iSup_strictExt, hT.rank_eq_iSup_strictExt]
   exact Ordinal.iSup_le fun u => (Order.succ_le_succ (hnode u)).trans (Ordinal.le_iSup
-    (fun w : T => Order.succ (hT.wellFounded_strictExt.apply w).rank) (f u))
+    (fun w : T => Order.succ (hT.wellFounded_strictExt.acc w).rank) (f u))
 
 /-! ### Boundedness for Baire-indexed and analytic families of well-founded trees -/
 

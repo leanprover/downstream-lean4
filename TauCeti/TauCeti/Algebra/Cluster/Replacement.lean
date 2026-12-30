@@ -147,7 +147,7 @@ theorem mem_of_mul_eq_add_sum {C H : Subring D} {x z xs zs zss φ n₀ m₀ : D}
       simp only [hu]
       rcases hb with rfl | hb
       · rw [mul_inv_cancel_right₀ hz]
-        exact Set.mem_insert _ _
+        exact Set.mem_insert_self _ _
       · exact Set.mem_insert_of_mem _ (hzC b hb)
     rw [← hu]
     exact hle (Subring.smul_mem_pointwise_smul u v _ hv)

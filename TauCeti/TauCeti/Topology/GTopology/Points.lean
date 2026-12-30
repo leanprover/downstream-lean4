@@ -186,7 +186,7 @@ theorem toPresheafFiber_pointElement_eq_iff' {U : B} (hx : x ∈ ι U)
     (G.point x).toPresheafFiber U (G.pointElement x hx) P s =
         (G.point x).toPresheafFiber U (G.pointElement x hx) P t ↔
       ∃ (V : B) (h : V ≤ U), x ∈ ι V ∧ P.map (homOfLE h).op s = P.map (homOfLE h).op t := by
-  refine ((G.point x).toPresheafFiber_eq_iff' U _ s t).trans ⟨?_, ?_⟩
+  refine ((G.point x).toPresheafFiber_eq_iff U _ s t).trans ⟨?_, ?_⟩
   · rintro ⟨V, f, ⟨⟨hV⟩⟩, -, hst⟩
     exact ⟨V, leOfHom f, hV, hst⟩
   · rintro ⟨V, h, hV, hst⟩

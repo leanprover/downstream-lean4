@@ -148,7 +148,7 @@ theorem lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero (S : AffineSubsp
   intro htS
   apply hz
   have hxspan : x ∈ affineSpan k (insert x (S : Set P)) :=
-    subset_affineSpan k _ (mem_insert x _)
+    subset_affineSpan k _ (mem_insert_self x _)
   have htspan : AffineMap.lineMap x z t ∈ affineSpan k (insert x (S : Set P)) :=
     subset_affineSpan k _ (mem_insert_of_mem x htS)
   simpa only [AffineMap.lineMap_lineMap_right, inv_mul_cancel₀ ht,

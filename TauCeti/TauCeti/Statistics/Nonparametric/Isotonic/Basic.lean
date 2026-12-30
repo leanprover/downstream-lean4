@@ -137,7 +137,7 @@ theorem isotonicRegression_add_const (hw : ∀ i, 0 < w i) (y : ι → ℝ) (d :
   refine iInf_congr fun b ↦ ?_
   have hD : 0 < ∑ j ∈ Icc a.val b.val, w j :=
     sum_pos (fun j _ ↦ hw j) ⟨a.val, left_mem_Icc.2 (a.property.trans b.property)⟩
-  rw [div_add' _ _ _ hD.ne', mul_comm d, sum_mul, ← sum_add_distrib]
+  rw [div_add _ _ _ hD.ne', mul_comm d, sum_mul, ← sum_add_distrib]
   simp only [mul_add]
 
 end Finite

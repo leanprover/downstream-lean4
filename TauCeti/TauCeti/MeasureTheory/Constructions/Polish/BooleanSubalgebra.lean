@@ -100,7 +100,7 @@ section closeStep
 variable {ι : Type*} {f : ι → Set X → Set X} {S : Set (Set X)} {s r : Set X}
 
 private theorem empty_mem_closeStep : ∅ ∈ closeStep f S :=
-  mem_insert _ _
+  mem_insert_self _ _
 
 private theorem mem_closeStep (hs : s ∈ S) : s ∈ closeStep f S :=
   mem_insert_of_mem _ <| mem_union_left _ <| mem_union_left _ <| mem_union_left _ hs

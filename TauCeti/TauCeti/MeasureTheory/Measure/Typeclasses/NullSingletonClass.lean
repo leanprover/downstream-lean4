@@ -77,7 +77,7 @@ theorem nullSingletonClass_smul_iff {c : ℝ≥0∞} {μ : Measure α} :
 @[simp]
 theorem not_nullSingletonClass_dirac (a : α) :
     ¬ NullSingletonClass (Measure.dirac a) := fun h ↦
-  one_ne_zero ((Measure.dirac_apply_of_mem (mem_singleton a)).symm.trans (h.measure_singleton a))
+  one_ne_zero ((Measure.dirac_apply_of_mem (mem_singleton_self a)).symm.trans (h.measure_singleton a))
 
 /-- A scaled Dirac measure has null singletons if and only if the scalar weight vanishes. -/
 @[simp]

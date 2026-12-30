@@ -42,7 +42,7 @@ theorem fromSpecResidueFieldOver_left {S : Scheme.{u}} (T : Over S)
 theorem mem_range_fromSpecResidueFieldOver {S : Scheme.{u}} (T : Over S)
     (t : T.left) : t ∈ Set.range (T.fromSpecResidueFieldOver t).left := by
   rw [fromSpecResidueFieldOver_left, Scheme.range_fromSpecResidueField]
-  exact Set.mem_singleton t
+  exact Set.mem_singleton_self t
 
 end CategoryTheory.Over
 

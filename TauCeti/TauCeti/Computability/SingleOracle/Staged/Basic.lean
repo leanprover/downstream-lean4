@@ -79,7 +79,7 @@ theorem recursiveIn_iff_exists_stagedPartial {α β : Type*} [Primcodable α] [P
     let P : StagedPartial α β :=
       ((c.stagedEval σ).comap encode).filterMap (decode ∘ Halt.output)
     refine ⟨P, ?_, ?_⟩
-    · have hO : ComputableIn {(O : ℕ →. ℕ)} O := RecursiveIn.oracle _ (Set.mem_singleton _)
+    · have hO : ComputableIn {(O : ℕ →. ℕ)} O := RecursiveIn.oracle _ (Set.mem_singleton_self _)
       have hσ : ComputableIn {(O : ℕ →. ℕ)} σ := Primrec.option_some.computableIn.comp hO
       have hcomap := (c.stagedEval σ).computableIn₂_stage_comap
         (c.computableIn₂_stage_stagedEval hσ) (Primrec.encode (α := α)).computableIn

@@ -108,7 +108,7 @@ theorem kernel_subset_of_mem_of_forall {S : Set (ℕ → Δ)} (ha : a ∈ S)
 theorem kernel_const (k : ℕ) (x : Δ) : kernel k (fun _ : ℕ ↦ x) = {fun _ ↦ x} := by
   refine Set.Subset.antisymm ?_ (Set.singleton_subset_iff.2 (self_mem_kernel k _))
   rintro _ ⟨e, r, -, rfl⟩
-  exact Set.mem_singleton _
+  exact Set.mem_singleton_self _
 
 /-! ### The kernel automaton -/
 

@@ -218,21 +218,21 @@ theorem map_mem_unitary_iff {R S n : Type*} [Semiring R] [StarRing R] [Semiring 
 `Matrix.UnitaryGroup.map_star` as a multiplicative involution. -/
 def UnitaryGroup.conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
     unitaryGroup n R ≃* unitaryGroup n R where
-  toFun := UnitaryGroup.map_star
-  invFun := UnitaryGroup.map_star
+  toFun := mapStar
+  invFun := mapStar
   left_inv u := by ext i j; simp
   right_inv u := by ext i j; simp
   map_mul' u v := by ext i j; simp [Matrix.mul_apply]
 
 theorem UnitaryGroup.conj_apply {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
-    (u : unitaryGroup n R) : UnitaryGroup.conj u = UnitaryGroup.map_star u := by
+    (u : unitaryGroup n R) : UnitaryGroup.conj u = mapStar u := by
   rfl
 
 @[simp]
 theorem UnitaryGroup.coe_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
     (u : unitaryGroup n R) :
     (UnitaryGroup.conj u : Matrix n n R) = (u : Matrix n n R).map (starRingEnd R) :=
-  UnitaryGroup.map_star_coe u
+  mapStar_coe u
 
 @[simp]
 theorem UnitaryGroup.conj_symm {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :

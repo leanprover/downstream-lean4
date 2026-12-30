@@ -148,7 +148,7 @@ theorem hasCoveringDimensionLE_zero_of_discreteTopology [DiscreteTopology X] :
   · refine (encard_le_encard (t := {{x}}) ?_).trans (by simp)
     rintro _ ⟨⟨y, rfl⟩, hxy⟩
     rw [mem_singleton_iff.1 hxy]
-    exact mem_singleton _
+    exact mem_singleton_self _
 
 /-- In a connected space, covering dimension at most `0` means that every open cover contains the
 whole space. -/
@@ -320,7 +320,7 @@ theorem hasCoveringDimensionLE {f : X → Y} (hf : IsClosedEmbedding f) {d : ℕ
         obtain ⟨U, hU, hxU⟩ := mem_sUnion.1 (h𝒰c ▸ mem_univ x)
         exact mem_sUnion.2 ⟨g U, mem_insert_of_mem _ (mem_image_of_mem g hU),
           by rw [← mem_preimage, hgU U hU]; exact hxU⟩
-      · exact mem_sUnion.2 ⟨(range f)ᶜ, mem_insert _ _, hy⟩)
+      · exact mem_sUnion.2 ⟨(range f)ᶜ, mem_insert_self _ _, hy⟩)
   refine ⟨{W | ∃ V ∈ 𝒱, f ⁻¹' V = W ∧ W.Nonempty}, ?_, ?_, ?_, fun x ↦ ?_⟩
   · rintro _ ⟨V, hV, rfl, -⟩
     exact (h𝒱o V hV).preimage hf.continuous

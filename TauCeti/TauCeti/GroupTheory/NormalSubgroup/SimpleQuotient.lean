@@ -80,7 +80,7 @@ theorem surjective_pi_insert_of_not_iInf_ker_le {f : ∀ i, G →* H i} {J : Set
   rw [← iInf_subtype'' J fun j ↦ (f j).ker, ← ker_pi] at hle
   intro t
   obtain ⟨x, hx⟩ := (surjective_prod_iff_not_ker_le hJ hi).2 hle
-    (fun j ↦ t ⟨j, Set.mem_insert_of_mem i j.property⟩, t ⟨i, Set.mem_insert i J⟩)
+    (fun j ↦ t ⟨j, Set.mem_insert_of_mem i j.property⟩, t ⟨i, Set.mem_insert_self i J⟩)
   simp only [MonoidHom.prod_apply, Prod.mk.injEq, funext_iff] at hx
   refine ⟨x, funext fun ⟨j, hj⟩ ↦ ?_⟩
   rcases hj with rfl | hj

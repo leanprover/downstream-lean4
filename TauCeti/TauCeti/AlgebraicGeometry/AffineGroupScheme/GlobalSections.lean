@@ -96,7 +96,7 @@ private theorem hopfSpec_map_globalSectionsHopfSpecIso_hom :
 
 /-- The coordinate comparison on Hopf spectra is the usual `ΓSpecIso` on rings. -/
 private theorem globalSectionsHopfSpecIso_hom_toRingHom :
-    CommRingCat.ofHom (RingHomClass.toRingHom (globalSectionsHopfSpecIso R H).hom.hom) =
+    CommRingCat.ofHom (RingHom.ofClass (globalSectionsHopfSpecIso R H).hom.hom) =
       (Scheme.ΓSpecIso (CommRingCat.of H)).hom := by
   apply Spec.map_injective
   rw [← Scheme.isoSpec_Spec_hom]
@@ -106,7 +106,7 @@ private theorem globalSectionsHopfSpecIso_hom_toRingHom :
 
 /-- The inverse coordinate comparison is the inverse of the usual `ΓSpecIso` on rings. -/
 private theorem globalSectionsHopfSpecIso_inv_toRingHom :
-    CommRingCat.ofHom (RingHomClass.toRingHom (globalSectionsHopfSpecIso R H).inv.hom) =
+    CommRingCat.ofHom (RingHom.ofClass (globalSectionsHopfSpecIso R H).inv.hom) =
       (Scheme.ΓSpecIso (CommRingCat.of H)).inv := by
   have h :
       (((forget₂ (CommHopfAlgCat R) (CommBialgCat R)) ⋙

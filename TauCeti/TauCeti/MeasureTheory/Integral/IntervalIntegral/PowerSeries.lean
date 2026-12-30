@@ -46,7 +46,7 @@ theorem IntervalIntegrable.hasSum_integral_pow_mul {g : ℝ → ℂ} {a b : ℝ}
     (Filter.Eventually.of_forall fun θ hθ =>
       ((hf θ (uIoc_subset_uIcc hθ)).mul_left (g θ)).congr_fun fun k => by ring)
   · exact ((hg.continuousOn_mul
-      ((Complex.continuous_ofReal.comp_continuousOn hφ).pow (p k))).const_mul (c k)).def'.1
+      ((Complex.continuous_ofReal.comp_continuousOn hφ).pow (p k))).const_mul (c k)).def.1
   · rw [norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, ← mul_assoc]
     gcongr ‖c k‖ * ?_ ^ p k * ‖g θ‖
     exact isMaxOn_iff.1 hmax θ (uIoc_subset_uIcc hθ)

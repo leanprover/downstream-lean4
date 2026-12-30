@@ -193,7 +193,7 @@ theorem openCoverMincard_finite_of_compactSpace [TopologicalSpace X] [CompactSpa
 /-- The open-cover entropy of a map of a nonempty space is nonnegative. -/
 theorem openCoverEntropy_nonneg [TopologicalSpace X] [Nonempty X] : 0 ≤ openCoverEntropy T := by
   have h := le_openCoverEntropy (T := T) (𝒰 := {univ}) (by simp) (by simp)
-  simpa [openCoverMincard_of_univ_mem (mem_singleton univ),
+  simpa [openCoverMincard_of_univ_mem (mem_singleton_self univ),
     expGrowthSup_const one_ne_zero ENNReal.one_ne_top] using h
 
 /-- The open-cover entropy is at most `c` exactly when the growth rate of `openCoverMincard` is

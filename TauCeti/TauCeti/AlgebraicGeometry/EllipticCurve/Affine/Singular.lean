@@ -259,14 +259,14 @@ theorem map_isSingular {S : Type*} [CommRing S] {f : R →+* S} (hf : Function.I
 theorem IsSingular.baseChange {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
     (f : A →ₐ[R] B) {x y : A} (h : (W⁄A).IsSingular x y) : (W⁄B).IsSingular (f x) (f y) := by
   convert! IsSingular.map f.toRingHom h using 2
-  rw [AlgHom.toRingHom_eq_coe, map_baseChange]
+  rw [AlgHom.toRingHom_eq_ofClass, map_baseChange]
 
 /-- **An injective base change reflects singularity as well.** -/
 theorem baseChange_isSingular {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
     {f : A →ₐ[R] B} (hf : Function.Injective f)
     (W : WeierstrassCurve.Affine R) (x y : A) :
     (W⁄B).IsSingular (f x) (f y) ↔ (W⁄A).IsSingular x y := by
-  rw [← map_isSingular hf, AlgHom.toRingHom_eq_coe, map_baseChange, RingHom.coe_coe]
+  rw [← map_isSingular hf, AlgHom.toRingHom_eq_ofClass, map_baseChange, RingHom.coe_coe]
 
 /-- **A singular point forces the discriminant to vanish.** -/
 theorem IsSingular.Δ_eq_zero {x y : R} (h : W.IsSingular x y) : W.Δ = 0 := by

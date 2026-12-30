@@ -61,7 +61,7 @@ theorem ContinuousMultilinearMap.fderiv_apply_comp_perm_of_eventually {X ι : Ty
     hG.mono fun y hy ↦ by ext v; exact hy v
   have hd := congrArg (fun L ↦ L w v) (hcongr.fderiv_eq (𝕜 := 𝕜))
   simp only [LinearIsometryEquiv.comp_fderiv, ContinuousLinearMap.comp_apply,
-    LinearIsometryEquiv.coe_coe'', ContinuousMultilinearMap.domDomCongrₗᵢ_apply,
+    LinearIsometryEquiv.coe_coe', ContinuousMultilinearMap.domDomCongrₗᵢ_apply,
     ContinuousMultilinearMap.domDomCongr_apply] at hd
   exact hd
 

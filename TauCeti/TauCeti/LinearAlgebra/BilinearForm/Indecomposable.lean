@@ -403,7 +403,7 @@ when it is its only orthogonal component. -/
 theorem isOrthIndecomposable_top_iff (hB : B.IsRefl) (hpos : B.toQuadraticMap.PosDef) :
     B.IsOrthIndecomposable ⊤ ↔ B.orthComponents = {⊤} := by
   refine ⟨fun h ↦ ((eq_orthComponents_iff hB hpos).mpr ?_).symm, fun h ↦
-    isOrthIndecomposable_of_mem_orthComponents hB hpos.anisotropic (h ▸ Set.mem_singleton ⊤)⟩
+    isOrthIndecomposable_of_mem_orthComponents hB hpos.anisotropic (h ▸ Set.mem_singleton_self ⊤)⟩
   exact ⟨fun N hN ↦ (Set.mem_singleton_iff.mp hN) ▸ h, Set.pairwise_singleton _ _, sSup_singleton⟩
 
 /-- **An isometry permutes the orthogonal components.** For a reflexive positive definite integral

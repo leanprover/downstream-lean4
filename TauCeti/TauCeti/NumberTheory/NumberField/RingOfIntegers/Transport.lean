@@ -98,7 +98,7 @@ theorem mapAlgEquiv_one_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
 theorem mapRingEquiv_toRingHom (e : K ≃+* L) :
     (mapRingEquiv e : 𝓞 K →+* 𝓞 L) = mapRingHom (e : K →+* L) :=
   RingHom.ext fun _ ↦ RingOfIntegers.ext (by
-    simp only [RingHom.coe_coe, mapRingEquiv_apply, mapRingHom_apply])
+    simp only [RingHom.coe_ofClass, mapRingEquiv_apply, mapRingHom_apply])
 
 /-- The identity isomorphism of fields restricts to the identity on integers. -/
 @[simp]
@@ -182,7 +182,7 @@ variable {K L M : Type*} [Field K] [Field L] [Field M]
 theorem comap_mapRingEquiv_refl (I : Ideal (𝓞 K)) :
     Ideal.comap (RingOfIntegers.mapRingEquiv (RingEquiv.refl K)) I = I := by
   ext x
-  rw [Ideal.mem_comap, RingHom.coe_coe, RingOfIntegers.mapRingEquiv_refl_apply]
+  rw [Ideal.mem_comap, RingHom.coe_ofClass, RingOfIntegers.mapRingEquiv_refl_apply]
 
 /-- Pulling back along `e` and then `e'` is pulling back along `e.trans e'`. -/
 theorem comap_mapRingEquiv_trans (I : Ideal (𝓞 M)) (e : K ≃+* L) (e' : L ≃+* M) :

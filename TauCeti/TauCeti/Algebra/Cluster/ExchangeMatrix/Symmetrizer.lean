@@ -77,7 +77,7 @@ theorem mul_eq_mul_of_reachable (hs : B.IsSkewSymmetrizer s) {x : I → R}
     (hij : (SimpleGraph.fromRel (fun i j ↦ B i j ≠ 0)).Reachable i j) :
     x i * (s j : R) = x j * (s i : R) := by
   let r (i j : I) := x i * (s j : R) = x j * (s i : R)
-  have hr : Equivalence r := by
+  have hr : Std.Equiv r := by
     refine ⟨fun _ ↦ rfl, fun h ↦ h.symm, ?_⟩
     intro i j k hij hjk
     apply mul_left_cancel₀ (Int.cast_ne_zero.mpr (hs.pos j).ne' : (s j : R) ≠ 0)

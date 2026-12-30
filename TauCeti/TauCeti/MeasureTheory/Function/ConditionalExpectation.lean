@@ -336,7 +336,7 @@ theorem condExp_comap_ae_eq_of_injOn {Ω β E : Type*} [NormedAddCommGroup E] [N
     refine ⟨fun h ↦ ⟨ω, ⟨h, hω⟩, rfl⟩, ?_⟩
     rintro ⟨ω', ⟨hω's, hω'A⟩, he⟩
     rwa [← hinj hω'A hω he]
-  · simpa using condExp_of_aestronglyMeasurable' le_rfl hf.1 hf
+  · simpa using condExp_of_aestronglyMeasurable le_rfl hf.1 hf
 
 /-- **Jensen's inequality for the conditional expectation**, as an inequality of `lintegral`s: for
 `1 ≤ p`, the `p`-th power of the norm of `μ[f | m]` integrates to at most that of `f`. Unlike

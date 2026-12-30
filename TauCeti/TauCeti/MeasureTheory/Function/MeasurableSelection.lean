@@ -65,7 +65,7 @@ theorem exists_measurable_forall_le (c : X → M → β)
   set A : X → Set M := fun x ↦ {m | ∀ m', c x m ≤ c x m'} with hA
   have hne (x : X) : (A x).Nonempty := hatt x
   have hmin (x : X) : ∃ m ∈ A x, ∀ m' ∈ A x, e m ≤ e m' := by
-    obtain ⟨m, hm, hle⟩ := (measure e).wf.has_min (A x) (hne x)
+    obtain ⟨m, hm, hle⟩ := (WellFoundedRelation.measure e).wellFounded.has_min (A x) (hne x)
     exact ⟨m, hm, fun m' hm' ↦ not_lt.1 (hle m' hm')⟩
   choose mh hmh hle using hmin
   have hAm (m : M) : MeasurableSet {x | m ∈ A x} := by

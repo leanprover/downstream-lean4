@@ -321,7 +321,7 @@ theorem isConj_wordProd_append_comm (l₁ l₂ : List B) :
 reflections.** -/
 theorem range_eq_closure_range_comp_simple {G : Type*} [Group G] (f : W →* G) :
     f.range = Subgroup.closure (Set.range (f ∘ cs.simple)) := by
-  rw [MonoidHom.range_eq_map, ← cs.subgroupClosure_range_simple, MonoidHom.map_closure,
+  rw [MonoidHom.range_eq_map, ← cs.subgroupClosure_range_simple, Subgroup.map_closure,
     Set.range_comp]
 
 /-! ### Homomorphisms induced by maps of index types -/

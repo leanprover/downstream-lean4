@@ -56,7 +56,7 @@ theorem summable_mul_pow_mul {K : Type*} [SeminormedRing K] [CompleteSpace K] {r
   -- dominate termwise by `C ‖r‖^(c m)`, summable by Mathlib's `summable_prod_mul_pow` with `k = 0`
   .of_norm_bounded (g := fun p : ℕ+ × ℕ+ ↦ C * ‖r‖ ^ ((p.1 : ℕ) * p.2))
     (by simpa using (summable_prod_mul_pow 0 (r := ‖r‖) (by simpa using hr)).mul_left C)
-    fun p ↦ norm_mul_le_of_le (hf p) (norm_pow_le' _ (mul_pos p.1.property p.2.property))
+    fun p ↦ norm_mul_le_of_le (hf p) (norm_pow_le' _ (mul_pos p.1.val_pos p.2.val_pos))
 
 /-- **Lambert-type series as power series.** For a bounded sequence `g` and `‖r‖ < 1` in a
 complete normed ring, the power series `∑_n (∑_{m ∣ n} g(m)) rⁿ` sums to the double series

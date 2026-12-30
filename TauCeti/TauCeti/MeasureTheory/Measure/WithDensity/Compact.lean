@@ -33,7 +33,7 @@ with density `w`; the factor is the inverse of a positive lower bound for `w` on
 theorem exists_restrict_le_smul_withDensity_ofReal (ν : Measure X) {w : X → ℝ} {K : Set X}
     (hK : IsCompact K) (hw : ContinuousOn w K) (hpos : ∀ x ∈ K, 0 < w x) :
     ∃ c ≠ ∞, ν.restrict K ≤ c • ν.withDensity fun x ↦ ENNReal.ofReal (w x) := by
-  obtain ⟨a, ha, hwa⟩ := hK.exists_forall_le' hw hpos
+  obtain ⟨a, ha, hwa⟩ := hK.exists_forall_le hw hpos
   refine ⟨ENNReal.ofReal a⁻¹, ENNReal.ofReal_ne_top, le_iff.2 fun A hA ↦ ?_⟩
   rw [restrict_apply hA, smul_apply, smul_eq_mul, withDensity_apply _ hA]
   calc ν (A ∩ K) = ENNReal.ofReal a⁻¹ * ∫⁻ _ in A ∩ K, ENNReal.ofReal a ∂ν := by

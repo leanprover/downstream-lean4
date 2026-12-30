@@ -38,7 +38,7 @@ within that image, and the left inverse identity is required only on `insert x s
 theorem image_tangentConeAt_of_leftInvOn (hf : HasFDerivWithinAt f f' s x)
     (hg : HasFDerivWithinAt g g' (f '' s) (f x)) (hgf : LeftInvOn g f (insert x s)) :
     f' '' tangentConeAt 𝕜 s x = tangentConeAt 𝕜 (f '' s) (f x) := by
-  have hgfx := hgf (mem_insert x s)
+  have hgfx := hgf (mem_insert_self x s)
   have hgfs := hgf.mono (subset_insert x s)
   have hmaps : MapsTo g (f '' s) s := by
     rintro _ ⟨y, hy, rfl⟩

@@ -316,7 +316,7 @@ relation. The relation need not be transitive. -/
 theorem wellFounded_rewrites_of_wellFounded (hwf : WellFounded r)
     (hmono : IsMonotoneTermRel r) (hstab : IsStableTermRel r)
     (hR : ∀ l r', R l r' → r r' l) : WellFounded (flip (Rewrites R)) :=
-  Subrelation.wf (fun h => h.rel hmono hstab hR) hwf
+  WellFounded.subrelation (fun h => h.rel hmono hstab hR) hwf
 
 /-- A set of rules terminates exactly when its rules decrease in some reduction order: a
 well-founded strict order on terms that is monotone and stable. -/

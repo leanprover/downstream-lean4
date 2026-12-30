@@ -228,7 +228,7 @@ theorem exists_mem_adjoin_sub_mem
     hx ▸ Algebra.mem_top
   rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
   obtain ⟨h, hh⟩ := hy
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hh
+  simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at hh
   obtain ⟨h, rfl⟩ := Polynomial.map_surjective _ Ideal.Quotient.mk_surjective h
   refine ⟨aeval x h, Algebra.adjoin_singleton_eq_range_aeval A x ▸ ⟨h, rfl⟩, ?_⟩
   rw [← Ideal.Quotient.eq, ← hh,

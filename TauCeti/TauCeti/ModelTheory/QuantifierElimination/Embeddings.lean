@@ -64,7 +64,7 @@ private theorem exists_not_realize_forall_realize_of_not_isQFEquivalent {α : Ty
       obtain ⟨M, x, hθx, hφx⟩ := exists_realize_and_not_realize_of_not_imp fun hθφ =>
         hφ (.of_isQF hθ (imp_antisymm hφθ hθφ))
       exact ⟨M, x, Formula.realize_not.2 hφx, hθx⟩
-  exact ⟨M, x, Formula.realize_not.1 (hx _ (Set.mem_insert _ _)),
+  exact ⟨M, x, Formula.realize_not.1 (hx _ (Set.mem_insert_self _ _)),
     fun ψ hψ hφψ => hx ψ (Set.mem_insert_of_mem _ ⟨hψ, hφψ⟩)⟩
 
 /-- If every quantifier-free consequence over `T` of `φ` holds at a tuple `x`, then in some model
@@ -84,7 +84,7 @@ private theorem exists_realize_forall_isQF_realize_iff {α : Type w} {φ : L.For
       obtain ⟨N, y, hφy, hθy⟩ := exists_realize_and_not_realize_of_not_imp fun hφθ =>
         hx _ hθ.not hφθ hθx
       exact ⟨N, y, hφy, not_not.1 (Formula.realize_not.not.1 hθy)⟩
-  refine ⟨N, y, hy _ (Set.mem_insert _ _), fun ψ hψ => ⟨fun h => ?_, fun h => ?_⟩⟩
+  refine ⟨N, y, hy _ (Set.mem_insert_self _ _), fun ψ hψ => ⟨fun h => ?_, fun h => ?_⟩⟩
   · exact hy ψ (Set.mem_insert_of_mem _ ⟨hψ, h⟩)
   · by_contra hψx
     exact Formula.realize_not.1 (hy _ (Set.mem_insert_of_mem _ ⟨hψ.not, hψx⟩)) h

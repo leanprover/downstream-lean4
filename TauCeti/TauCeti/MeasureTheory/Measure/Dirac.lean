@@ -169,7 +169,7 @@ theorem dirac_eq_dirac_iff_inseparable [TopologicalSpace X] [BorelSpace X] {x y 
 @[simp]
 theorem dirac_le_iff_one_le_apply_singleton (μ : Measure X) (x : X) :
     dirac x ≤ μ ↔ 1 ≤ μ {x} := by
-  refine ⟨fun h ↦ by simpa only [dirac_apply_of_mem (mem_singleton x)] using h {x},
+  refine ⟨fun h ↦ by simpa only [dirac_apply_of_mem (mem_singleton_self x)] using h {x},
     fun hx ↦ le_iff.2 fun A hA ↦ ?_⟩
   rw [dirac_apply' _ hA]
   exact indicator_apply_le' (fun hxA ↦ hx.trans (measure_mono (singleton_subset_iff.2 hxA)))

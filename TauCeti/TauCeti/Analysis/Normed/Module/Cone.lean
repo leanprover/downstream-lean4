@@ -356,7 +356,7 @@ theorem exists_pos_forall_mul_norm_le_norm_apply_sub_smul {X : Type*} [NormedAdd
   have hR : IsClosed R := isClosedMap_smul_left ξ₀ _ isClosed_Ici
   have hRne : R.Nonempty := ⟨_, mem_image_of_mem _ (self_mem_Ici (a := (0 : ℝ)))⟩
   obtain ⟨ε, hε, hεS⟩ :=
-    ((isCompact_sphere (0 : X) 1).inter_right hΓ.isClosed_compl).exists_forall_le'
+    ((isCompact_sphere (0 : X) 1).inter_right hΓ.isClosed_compl).exists_forall_le
     (f := fun ζ ↦ infDist (p ζ) R) ((continuous_infDist_pt R).comp p.continuous).continuousOn
     (a := 0) fun ζ ⟨hζ, hζΓ⟩ ↦ by
       refine (infDist_pos_iff_notMem_closure hRne).1 ?_

@@ -71,7 +71,7 @@ theorem isScalarTower_opOpModule {R A N : Type*} [CommSemiring R] [Semiring A] [
 
 /-- A left `A`-module is semilinearly identified with itself over the double opposite `Aᵐᵒᵖᵐᵒᵖ`. -/
 def opOpSemilinearEquiv {A N : Type*} [Semiring A] [AddCommMonoid N] [Module A N] :
-    N ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp A)] N :=
+    N ≃ₛₗ[RingHom.ofClass (RingEquiv.opOp A)] N :=
   { Equiv.refl N with
     map_add' := fun _ _ => rfl
     map_smul' := fun _ _ => rfl }

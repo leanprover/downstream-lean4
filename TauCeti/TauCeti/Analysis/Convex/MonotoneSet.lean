@@ -82,7 +82,7 @@ every point of the set. -/
 theorem isMonotoneSet_insert_iff {p : E × F} :
     IsMonotoneSet B (insert p Γ) ↔
       IsMonotoneSet B Γ ∧ ∀ q ∈ Γ, 0 ≤ B (p.1 - q.1) (p.2 - q.2) := by
-  refine ⟨fun h ↦ ⟨h.mono (subset_insert p Γ), fun q hq ↦ h p (mem_insert p Γ) q
+  refine ⟨fun h ↦ ⟨h.mono (subset_insert p Γ), fun q hq ↦ h p (mem_insert_self p Γ) q
     (mem_insert_of_mem p hq)⟩, fun ⟨h, hp⟩ ↦ ?_⟩
   have hsymm (q : E × F) : B (q.1 - p.1) (q.2 - p.2) = B (p.1 - q.1) (p.2 - q.2) := by
     rw [apply_fst_sub_fst_snd_sub_snd, apply_fst_sub_fst_snd_sub_snd]

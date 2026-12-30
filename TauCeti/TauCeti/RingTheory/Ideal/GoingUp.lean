@@ -91,7 +91,7 @@ theorem primesOver_eq_singleton_under_of_primesOver_eq_singleton {R : Type*} [Co
     [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] [Algebra.IsIntegral S T]
     [FaithfulSMul S T] {p : Ideal R} {P : Ideal T} (h : p.primesOver T = {P}) :
     p.primesOver S = {P.under S} := by
-  obtain ⟨_, _⟩ : P ∈ p.primesOver T := h ▸ Set.mem_singleton P
+  obtain ⟨_, _⟩ : P ∈ p.primesOver T := h ▸ Set.mem_singleton_self P
   refine Set.eq_singleton_iff_unique_mem.mpr ⟨⟨inferInstance, inferInstance⟩, ?_⟩
   rintro Q ⟨_, _⟩
   obtain ⟨⟨Q', _, _⟩⟩ := nonempty_primesOver (S := T) Q

@@ -117,7 +117,7 @@ theorem comap_val_adjoin {s : Set A} {T : Subalgebra R A} (hT : adjoin R s ≤ T
     (adjoin R s).comap T.val = adjoin R (T.val ⁻¹' s) := by
   refine (Subalgebra.map_injective (f := T.val) Subtype.val_injective) ?_
   rw [Subalgebra.map_comap_eq_self (by simpa only [Subalgebra.range_val] using hT),
-    AlgHom.map_adjoin, Set.image_preimage_eq_of_subset]
+    map_adjoin, Set.image_preimage_eq_of_subset]
   rw [← AlgHom.coe_range, Subalgebra.range_val]
   exact subset_adjoin.trans hT
 

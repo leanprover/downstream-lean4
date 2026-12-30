@@ -177,8 +177,8 @@ theorem map_coeff_multiset_prod_rescale {R S F : Type*} [CommSemiring R] [CommSe
     [FunLike F R S] [RingHomClass F R S] (f : F) (G : R⟦X⟧) (s : Multiset R) (k : ℕ) :
     f (coeff k (s.map fun x => rescale x G).prod) =
       coeff k ((s.map f).map fun x => rescale x (G.map (f : R →+* S))).prod := by
-  rw [← RingHom.coe_coe f, ← coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
-  simp only [Function.comp_def, ← rescale_map, RingHom.coe_coe]
+  rw [← RingHom.coe_ofClass f, ← coeff_map, map_multiset_prod, Multiset.map_map, Multiset.map_map]
+  simp only [Function.comp_def, ← rescale_map, RingHom.coe_ofClass]
 
 /-- Rescaling by an element `u` by which left multiplication scales every norm by `‖u‖` (for
 instance a multiplicative unit, `TauCeti.IsNormMulUnit`) preserves weighted coefficient norms

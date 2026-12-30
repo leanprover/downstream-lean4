@@ -202,7 +202,7 @@ theorem comap_traceRadical_of_surjective (f : A →ₐ[R] B)
   intro x hx y
   obtain ⟨y, rfl⟩ := hsurj y
   have heq : σ (f (x * y)) = τ (x * y) := LinearMap.congr_fun hf _
-  simpa only [map_mul, RingHom.coe_coe] using heq.trans (hx y)
+  simpa only [map_mul, RingHom.coe_ofClass] using heq.trans (hx y)
 
 end LinearMap
 
@@ -218,7 +218,7 @@ theorem traceRadical_eq_ker (χ : A →ₐ[R] R) :
   · intro hx
     simpa using hx 1
   · intro hx y
-    simp only [RingHom.mem_ker, RingHom.coe_coe] at hx
+    simp only [RingHom.mem_ker, RingHom.coe_ofClass] at hx
     simp [hx]
 
 end AlgHom

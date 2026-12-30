@@ -36,7 +36,7 @@ theorem Set.Finite.mk_biUnion_lt {α : Type u} {β : Type v} {s : Set β} (hs : 
   | empty => simpa using aleph0_pos.trans_le hc
   | @insert b s _ _ ih =>
     rw [biUnion_insert]
-    exact (mk_union_le _ _).trans_lt <| add_lt_of_lt hc (h b (mem_insert b s))
+    exact (mk_union_le _ _).trans_lt <| add_lt_of_lt hc (h b (mem_insert_self b s))
       (ih fun b' hb' ↦ h b' (mem_insert_of_mem b hb'))
 
 /-- A closed initial segment has at most one element more than the open one, so it has at most

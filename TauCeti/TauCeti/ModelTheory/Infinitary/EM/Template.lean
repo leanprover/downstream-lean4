@@ -294,7 +294,7 @@ theorem isIndiscernibleOn_morleySeed (φ : L.Sentenceω) (ha : Function.Injectiv
     IsIndiscernibleOn a (morleySeed φ) := by
   refine isIndiscernibleOn_insert.2 ⟨isIndiscernibleOn_of_forall_fst_eq_zero a (by simp), ?_⟩
   exact ((isIndiscernibleOn_equal_var (n := 2) ha 0 1).insert_not rfl).mono
-    (Set.singleton_subset_iff.2 (Set.mem_insert _ _))
+    (Set.singleton_subset_iff.2 (Set.mem_insert_self _ _))
 
 /-- The template of an injective sequence contains `x₀ ≠ x₁`. -/
 theorem disEq_mem_templateOf (ha : Function.Injective a) : L.disEq ∈ (L.templateOf a).formulas 2 :=

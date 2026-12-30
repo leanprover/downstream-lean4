@@ -204,7 +204,7 @@ private theorem minorsIdeal_prod_top_succ (N : Submodule R F) (p : ℕ) :
         ext <;> simp
       rw [hsplit]
       exact add_mem (subset_span (Set.mem_insert_of_mem _ ⟨_, hvi, rfl⟩))
-        (smul_mem _ _ (subset_span (Set.mem_insert _ _)))
+        (smul_mem _ _ (subset_span (Set.mem_insert_self _ _)))
     exact TauCeti.det_mem_of_mem_span f hT fun _ hw ↦ det_mem_minorsIdeal_of_mem_insert N f hw
   · -- Border the matrix by the row `(0, 1)` and the functional `snd`.
     convert det_mem_minorsIdeal (N := N.prod ⊤)

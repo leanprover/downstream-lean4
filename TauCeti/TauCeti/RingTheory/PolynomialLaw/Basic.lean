@@ -58,7 +58,7 @@ theorem PolynomialLaw.rid_toFun_one_tmul {R : Type u} [CommSemiring R]
 theorem PolynomialLaw.ground_comp {R : Type u} [CommSemiring R] {M N P : Type*}
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
     (g : N →ₚₗ[R] P) (f : M →ₚₗ[R] N) (m : M) : (g.comp f).ground m = g.ground (f.ground m) := by
-  rw [ground_apply, ground_apply, one_tmul_ground_apply', comp_toFun', Function.comp_apply]
+  rw [ground_apply, ground_apply, one_tmul_ground_apply, comp_toFun', Function.comp_apply]
 
 namespace LinearMap
 

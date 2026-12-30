@@ -82,7 +82,7 @@ theorem exists_isClosedImmersion_etale_of_unramified (g : Z ⟶ Spec (.of R)) [U
     congr 1
     ext r
     simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.commutes]
+      AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom, AlgHom.commutes]
     exact IsScalarTower.algebraMap_apply R Γ(Z, V) (Localization.Away f) r
   · rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hw, hQ, Scheme.hom_inv_apply]
 

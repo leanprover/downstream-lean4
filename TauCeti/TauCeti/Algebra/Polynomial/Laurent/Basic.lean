@@ -98,8 +98,8 @@ variable [Algebra R A] [Algebra R B]
 @[simp↓]
 theorem invert_toSemilinearMap_apply (p : R[T;T⁻¹]) :
     (invert (R := R)).toRingEquiv.toRingHom.toSemilinearMap p = invert p := by
-  rw [RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
+  rw [RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_ofClass,
+    RingHom.coe_ofClass, AlgEquiv.coe_toRingEquiv]
 
 /-- A map of Laurent coefficient algebras maps constant Laurent polynomials coefficientwise. -/
 @[simp]

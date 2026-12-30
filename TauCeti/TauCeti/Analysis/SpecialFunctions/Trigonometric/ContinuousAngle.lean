@@ -61,7 +61,7 @@ private theorem ncard_setOf_cos_eq_zero_split {θ : ℝ → ℝ} {a b c : ℝ} (
     · intro hx
       rcases lt_trichotomy x c with hlt | rfl | hgt
       · exact mem_insert_of_mem _ (Or.inl ⟨⟨hx.1.1, hlt⟩, hx.2⟩)
-      · exact mem_insert _ _
+      · exact mem_insert_self _ _
       · exact mem_insert_of_mem _ (Or.inr ⟨⟨hgt, hx.1.2⟩, hx.2⟩)
     · rintro (rfl | hx)
       · exact ⟨hc, hz⟩

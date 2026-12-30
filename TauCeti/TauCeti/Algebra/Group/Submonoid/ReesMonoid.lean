@@ -232,7 +232,7 @@ theorem fg_reesMonoid (hP : P.FG) (hs : s.Finite) : s.reesMonoid.FG := by
   have hrange : Set.range (fun p : P ↦ ((0 : ℤ), (p : G))) = AddMonoidHom.inr ℤ G '' P := by
     ext x
     simp [eq_comm]
-  rw [reesMonoid, AddSubmonoid.closure_union, hrange, ← AddMonoidHom.map_mclosure,
+  rw [reesMonoid, AddSubmonoid.closure_union, hrange, ← AddSubmonoid.map_closure,
     AddSubmonoid.closure_eq]
   exact (hP.map _).sup (AddSubmonoid.isAddFG_iff_finite.mpr ⟨_, hs.image _, rfl⟩)
 

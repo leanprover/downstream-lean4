@@ -231,7 +231,7 @@ theorem ker_dualNumberProj :
     RingHom.ker_isMaximal_of_surjective _ fun x ↦ ⟨inl x, fst_inl F x⟩
   rw [← IsLocalRing.eq_maximalIdeal hmax]
   ext x
-  rw [LinearMap.mem_ker, RingHom.mem_ker, dualNumberProj_apply, RingHom.coe_coe, fstHom_apply]
+  rw [LinearMap.mem_ker, RingHom.mem_ker, dualNumberProj_apply, RingHom.coe_ofClass, fstHom_apply]
   -- the zero of `F[ε]/(ε)` is the zero of `F` only up to unfolding the restriction of scalars
   exact Iff.rfl
 

@@ -89,8 +89,8 @@ instance : IsStrictOrder (ℕ × ℕ) StablePairPrecedes where
 
 /-- The stable-pair order is well founded: `3g + n` strictly decreases along it. -/
 instance wellFounded_stablePairPrecedes : WellFounded StablePairPrecedes :=
-  Subrelation.wf StablePairPrecedes.three_mul_add_lt
-    (InvImage.wf (fun p : ℕ × ℕ ↦ 3 * p.1 + p.2) wellFounded_lt)
+  WellFounded.subrelation StablePairPrecedes.three_mul_add_lt
+    (WellFounded.invImage (fun p : ℕ × ℕ ↦ 3 * p.1 + p.2) wellFounded_lt)
 
 /-- Forgetting a marking gives a smaller pair: `(g, n - 1)` precedes `(g, n)` when `n > 0`. -/
 lemma stablePairPrecedes_sub_one (g : ℕ) {n : ℕ} (hn : 0 < n) :

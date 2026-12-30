@@ -729,7 +729,7 @@ theorem reachable_self_iff {x : α} : G.Reachable x x ↔ x ∈ V(G) :=
 
 /-- Reachability is an equivalence relation on the actual vertices of a graph. -/
 theorem reachable_is_equivalence (G : Graph α β) :
-    Equivalence (fun x y : V(G) => G.Reachable x y) :=
+    Std.Equiv (fun x y : V(G) => G.Reachable x y) :=
   ⟨fun x => Reachable.refl x.property, Reachable.symm, Reachable.trans⟩
 
 /-- Membership in a closed subgraph propagates along reachability. -/

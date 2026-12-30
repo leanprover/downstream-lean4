@@ -135,7 +135,7 @@ theorem ker_aeval_of_one (h0 : of A 1 a ^ (N + 1) = 0)
     RingHom.ker (aeval (R := R) (of A 1 a) : R[X] →+* ⨁ i, A i) = Ideal.span {X ^ (N + 1)} := by
   have hmon : (X ^ (N + 1) : R[X]).Monic := monic_X_pow _
   ext p
-  rw [RingHom.mem_ker, RingHom.coe_coe, Ideal.mem_span_singleton]
+  rw [RingHom.mem_ker, RingHom.coe_ofClass, Ideal.mem_span_singleton]
   constructor
   · intro hp
     nontriviality R

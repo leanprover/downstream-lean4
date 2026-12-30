@@ -168,7 +168,7 @@ theorem isLocallyConstant_slice [T2Space X] [T2Space Y] (K : CompactOpens (X × 
       obtain ⟨hx, -, hy⟩ := mem_prod.1 hp
       rw [← Prod.mk.eta (p := p), mem_singleton_iff.1 hx]
       exact hy
-  filter_upwards [hu.mem_nhds (hxu (mem_singleton x₀)), hu'.mem_nhds (hxu' (mem_singleton x₀))]
+  filter_upwards [hu.mem_nhds (hxu (mem_singleton_self x₀)), hu'.mem_nhds (hxu' (mem_singleton_self x₀))]
     with x hx hx'
   refine CompactOpens.ext (Set.ext fun y ↦ ⟨fun hy ↦ ?_, fun hy ↦ huv ⟨hx, hv hy⟩⟩)
   by_contra hy₀

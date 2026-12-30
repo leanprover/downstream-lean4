@@ -120,7 +120,7 @@ theorem polynomialRename_algebraMap (r : I → J) (p : MvPolynomial I R) :
       (algebraMap (MvPolynomial J R) (TotalQuotient (MvPolynomial J R))).comp
         (MvPolynomial.rename r).toRingHom :=
     MvPolynomial.ringHom_ext (fun a ↦ by
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom,
         ← MvPolynomial.algebraMap_eq, AlgHom.commutes, ← IsScalarTower.algebraMap_apply,
         polynomialRename_algebraMap_C]) fun i ↦ by
       simp [← val_polynomialX]

@@ -231,7 +231,7 @@ theorem IsOpen.exists_open_radialParameterSet {V : Type*} [TopologicalSpace V]
     · exact h01 ⟨hnonneg, hone⟩
     · exact hrT ⟨h1'.1.le.trans hlarge.le, ht.2⟩
   refine ⟨l, r, h0'.1.trans (zero_lt_one.trans h1'.2), Ioo l r ×ˢ N, isOpen_Ioo.prod hN,
-    fun t ht ↦ ⟨⟨h0'.1.trans_le ht.1, ht.2.trans_lt h1'.2⟩, hxN (mem_singleton x)⟩,
+    fun t ht ↦ ⟨⟨h0'.1.trans_le ht.1, ht.2.trans_lt h1'.2⟩, hxN (mem_singleton_self x)⟩,
     fun z hz ↦ ⟨hz.1.1.le, hz.1.2.le⟩, fun z hz s hs ↦ ?_⟩
   exact hTN (a := (s, z.2)) ⟨hlr hs, hz.2⟩
 
@@ -275,7 +275,7 @@ theorem IsClosed.eventually_disjoint_segment {x₀ : E} {C s : Set E} (hC : IsCl
     exact ⟨t, ht, by simp [sub_eq_add_neg]⟩
   obtain ⟨u, v, huo, -, hxu, hv, huv⟩ :=
     generalized_tube_lemma isCompact_singleton isCompact_Icc hO hsub
-  refine Filter.mem_of_superset (huo.mem_nhds (hxu (mem_singleton x))) fun y hy ↦
+  refine Filter.mem_of_superset (huo.mem_nhds (hxu (mem_singleton_self x))) fun y hy ↦
     disjoint_left.2 fun z hzC hzseg ↦ ?_
   rcases segment_eq_image' 𝕜 x₀ y ▸ hzseg with ⟨t, ht, rfl⟩
   have hz : (y, t) ∈ (fun p : E × 𝕜 ↦ x₀ + p.2 • (p.1 + -x₀)) ⁻¹' Cᶜ :=
@@ -385,7 +385,7 @@ theorem insert_subset_starHull : insert y (K : Set E) ⊆ K.starHull 𝕜 y :=
   subset_convexJoin_right (singleton_nonempty y)
 
 theorem mem_starHull_self : y ∈ K.starHull 𝕜 y :=
-  insert_subset_starHull 𝕜 y K (mem_insert y _)
+  insert_subset_starHull 𝕜 y K (mem_insert_self y _)
 
 theorem le_starHull : K ≤ K.starHull 𝕜 y :=
   (subset_insert y _).trans (insert_subset_starHull 𝕜 y K)

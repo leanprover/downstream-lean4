@@ -186,7 +186,7 @@ theorem abs_integral_mulExpNegMulSq_comp_sub_le_of_isTightMeasureSet
     rw [Set.mem_singleton_iff] at hν
     subst ν
     rw [trim_measurableSet_eq hm hK.isClosed.measurableSet.compl]
-    exact hKmass μ (Set.mem_singleton μ)
+    exact hKmass μ (mem_singleton_self μ)
   let PB : Measure E := P.trim hm
   let P'B : Measure E := P'.trim hm
   have heqB : ∀ g ∈ A, ∫ x, (g : E → ℝ) x ∂PB = ∫ x, (g : E → ℝ) x ∂P'B := by

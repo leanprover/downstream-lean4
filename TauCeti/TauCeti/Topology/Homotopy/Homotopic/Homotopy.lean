@@ -123,7 +123,7 @@ theorem trans ⦃F G H : Homotopy f₀ f₁⦄ (h₀ : F.Homotopic G) (h₁ : G.
     F.Homotopic H :=
   HomotopicRel.trans h₀ h₁
 
-theorem equivalence : Equivalence (Homotopic : Homotopy f₀ f₁ → Homotopy f₀ f₁ → Prop) :=
+theorem equivalence : Std.Equiv (Homotopic : Homotopy f₀ f₁ → Homotopy f₀ f₁ → Prop) :=
   ⟨refl, (symm ·), (trans · ·)⟩
 
 /-- Concatenation of homotopies respects homotopy relative to the ends. -/

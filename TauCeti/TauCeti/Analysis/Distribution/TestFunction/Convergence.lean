@@ -76,8 +76,8 @@ theorem tendsto_of_tendstoUniformly_iteratedFDeriv {ι : Type*} {l : Filter ι}
   let K' : Compacts E := ⟨K, hK⟩
   -- The same functions, as tests supported in `K`.
   let φK : ι → 𝓓^{n}_{K'}(E, F) := fun i ↦
-    .of_support_subset (φ i).contDiff ((subset_tsupport _).trans (hφK i))
-  let ψK : 𝓓^{n}_{K'}(E, F) := .of_support_subset ψ.contDiff ((subset_tsupport _).trans hψK)
+    .ofSupportSubset (φ i).contDiff ((subset_tsupport _).trans (hφK i))
+  let ψK : 𝓓^{n}_{K'}(E, F) := .ofSupportSubset ψ.contDiff ((subset_tsupport _).trans hψK)
   have hlim : Tendsto φK l (𝓝 ψK) := by
     rw [(ContDiffMapSupportedIn.isUniformEmbedding_pi_structureMapCLM
       ℝ).isEmbedding.tendsto_nhds_iff]
@@ -143,8 +143,8 @@ theorem continuous_of_continuous_iteratedFDeriv {Y : Type*} [TopologicalSpace Y]
     Continuous φ := by
   let K' : Compacts E := ⟨K, hK⟩
   let φK : Y → 𝓓^{n}_{K'}(E, F) := fun y ↦
-    .of_support_subset (φ y).contDiff ((subset_tsupport _).trans (hφK y))
-  have hφK' (y : Y) : ⇑(φK y) = φ y := funext <| ContDiffMapSupportedIn.coe_of_support_subset _ _
+    .ofSupportSubset (φ y).contDiff ((subset_tsupport _).trans (hφK y))
+  have hφK' (y : Y) : ⇑(φK y) = φ y := funext <| ContDiffMapSupportedIn.coe_ofSupportSubset _ _
   have hc : Continuous φK :=
     ContDiffMapSupportedIn.continuous_of_continuous_iteratedFDeriv fun k hk ↦ by
       simpa only [hφK'] using hφ k hk

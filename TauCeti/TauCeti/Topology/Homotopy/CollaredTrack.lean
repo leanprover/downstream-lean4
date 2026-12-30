@@ -190,7 +190,7 @@ theorem comp_of_isCompact [TopologicalSpace N] (hF : IsCollaredTrack f g F)
     (hCslab : ∀ q ∈ C, q.2 ∈ Ioo 0 1) (hψC : ∀ q ∉ C, ψ q = q) :
     IsCollaredTrack f g (ψ ∘ F) := by
   -- The heights of points of `C` lie in `[δ, 1 - δ]` for some `δ > 0`.
-  obtain ⟨δ, hδ, hδC⟩ := hC.exists_forall_le' (f := fun q : N × ℝ => min q.2 (1 - q.2))
+  obtain ⟨δ, hδ, hδC⟩ := hC.exists_forall_le (f := fun q : N × ℝ => min q.2 (1 - q.2))
     (continuous_snd.min (continuous_const.sub continuous_snd)).continuousOn
     fun q hq => lt_min (hCslab q hq).1 (sub_pos.2 (hCslab q hq).2)
   have hfix : ∀ q : N × ℝ, q.2 < δ ∨ 1 - δ < q.2 → ψ q = q := fun q hq => hψC q fun hqC => by
@@ -465,7 +465,7 @@ theorem exists_pos_range_inter_snd_le [CompactSpace M] (hF : IsCollaredTrack f g
   obtain ⟨ε₀, hε₀, hF₀⟩ := hF.exists_pos_apply_eq_left
   obtain ⟨ε₁, hε₁, hF₁⟩ := hF.exists_pos_apply_eq_right
   -- On the compact slab `M × [ε₀, 1 - ε₁]` the track has positive height, bounded below by `δ`.
-  obtain ⟨δ, hδ, hδF⟩ := (isCompact_univ.prod isCompact_Icc).exists_forall_le'
+  obtain ⟨δ, hδ, hδF⟩ := (isCompact_univ.prod isCompact_Icc).exists_forall_le
     (s := univ ×ˢ Icc ε₀ (1 - ε₁)) (f := fun p => (F p).2) (continuous_snd.comp hc).continuousOn
     fun p hp => (hF.snd_apply_mem_Ioo p.1 p.2
       ⟨hε₀.trans_le hp.2.1, hp.2.2.trans_lt (by linarith)⟩).1

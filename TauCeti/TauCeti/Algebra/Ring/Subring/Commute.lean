@@ -37,9 +37,9 @@ theorem exists_isMulCommutative_subring_of_add_eq_one {R : Type*} [Ring R] {u v 
     simp only [Set.pairwise_insert_of_symm_of_refl, Set.pairwise_singleton, true_and,
       Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
     exact ⟨h.units_inv_right.units_inv_left, (Commute.refl _).units_inv_right, h.units_inv_right⟩
-  have hu : (u : R) ∈ S := Subring.subset_closure (Set.mem_insert _ _)
+  have hu : (u : R) ∈ S := Subring.subset_closure (Set.mem_insert_self _ _)
   have hu' : ((u⁻¹ : Rˣ) : R) ∈ S :=
-    Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert _ _))
+    Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert_self _ _))
   have hv' : ((v⁻¹ : Rˣ) : R) ∈ S :=
     Subring.subset_closure (Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ rfl))
   have hv : (v : R) ∈ S := by

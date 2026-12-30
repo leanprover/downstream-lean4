@@ -135,7 +135,7 @@ theorem analyticOrderAt_ne_top (h : IsContinuationOn a F U) (ha : ∃ n ≠ 0, a
   have hev : (fun x : ℝ ↦ LSeries a x) =ᶠ[atTop] 0 :=
     (eventually_gt_atTop σ).mono fun x hx ↦ hzero (by simpa using hx)
   obtain ⟨n, hn, han⟩ := ha
-  exact (LSeries_eventually_eq_zero_iff'.mp hev).elim (fun h ↦ han (h n hn))
+  exact (LSeries_eventually_eq_zero_iff.mp hev).elim (fun h ↦ han (h n hn))
     h.abscissaOfAbsConv_lt_top.ne
 
 end IsContinuationOn

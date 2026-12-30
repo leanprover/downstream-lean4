@@ -41,7 +41,7 @@ theorem isUnit_mk_derivative_of_formallyUnramified_adjoinRoot
   let g : AdjoinRoot f →ₐ[R] TrivSqZeroExt Q Q :=
     (TrivSqZeroExt.inlAlgHom R Q Q).comp q
   have hd : q (mk f f.derivative) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton_self _))
   have hg : aeval (g (root f)) f = 0 := aeval_algHom_eq_zero f g
   have hgd : aeval (g (root f)) f.derivative = 0 := by
     rw [aeval_algHom_apply, aeval_eq, AlgHom.comp_apply, hd, map_zero]

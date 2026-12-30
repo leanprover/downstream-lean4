@@ -112,7 +112,7 @@ variable {R : Type*} [CommRing R] {W : _root_.WeierstrassCurve.Affine R}
 lemma XYIdeal_ne_bot [Nontrivial R]
     (x : R) (y : R[X]) : CoordinateRing.XYIdeal W x y ≠ ⊥ := fun hbot => by
   have hmem : CoordinateRing.XClass W x ∈ CoordinateRing.XYIdeal W x y :=
-    Ideal.subset_span (Set.mem_insert _ _)
+    Ideal.subset_span (Set.mem_insert_self _ _)
   rw [hbot, Ideal.mem_bot] at hmem
   exact CoordinateRing.XClass_ne_zero x hmem
 
@@ -147,7 +147,7 @@ theorem ker_evalAlgHom_eq_XYIdeal {y : R}
   have h' : W.Equation x y := by rw [← hself]; exact h
   ext f
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective f
-  rw [RingHom.mem_ker, RingHom.coe_coe, CoordinateRing.evalAlgHom_mk,
+  rw [RingHom.mem_ker, RingHom.coe_ofClass, CoordinateRing.evalAlgHom_mk,
     CoordinateRing.mk_mem_XYIdeal_iff h']
   simp only [Algebra.algebraMap_self, Polynomial.mapRingHom_id, Polynomial.map_id]
 
@@ -159,7 +159,7 @@ rests on, and `simpNF` rejects the pair. -/
 theorem mem_XYIdeal_iff_evalAlgHom_eq_zero {y : R}
     (h : (W⁄R).toAffine.Equation x y) {f : W.CoordinateRing} :
     f ∈ CoordinateRing.XYIdeal W x (C y) ↔ CoordinateRing.evalAlgHom h f = 0 := by
-  rw [← CoordinateRing.ker_evalAlgHom_eq_XYIdeal h, RingHom.mem_ker, RingHom.coe_coe]
+  rw [← CoordinateRing.ker_evalAlgHom_eq_XYIdeal h, RingHom.mem_ker, RingHom.coe_ofClass]
 
 end EvalKernel
 
@@ -174,7 +174,7 @@ theorem XYIdeal_eq_iff
   constructor
   · intro h
     have hx : CoordinateRing.XClass W x₂ ∈ CoordinateRing.XYIdeal W x₁ y₁ :=
-      h ▸ Ideal.subset_span (Set.mem_insert _ _)
+      h ▸ Ideal.subset_span (Set.mem_insert_self _ _)
     have hy : CoordinateRing.YClass W y₂ ∈ CoordinateRing.XYIdeal W x₁ y₁ :=
       h ▸ Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
     rw [CoordinateRing.XClass, CoordinateRing.mk_mem_XYIdeal_iff h₁] at hx
@@ -265,7 +265,7 @@ theorem finrank_quotient_eq_one_iff
       (_root_.WeierstrassCurve.Affine.CoordinateRing.equation_of_algHom ρ)
     rw [_root_.WeierstrassCurve.Affine.CoordinateRing.evalAlgHom_equation_of_algHom] at hker
     have hIker : I = RingHom.ker (ρ : W.CoordinateRing →+* F) :=
-      Ideal.ext fun a ↦ by simpa only [RingHom.mem_ker, RingHom.coe_coe] using (hρmem a).symm
+      Ideal.ext fun a ↦ by simpa only [RingHom.mem_ker, RingHom.coe_ofClass] using (hρmem a).symm
     have heq : W.Equation (ρ (AdjoinRoot.of W.polynomial X))
         (ρ (AdjoinRoot.root W.polynomial)) := by
       simpa only [Algebra.algebraMap_self, _root_.WeierstrassCurve.baseChange,

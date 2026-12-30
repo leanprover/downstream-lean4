@@ -131,7 +131,7 @@ theorem exists_norm_le_of_negDef_on_ker {V F : Type*} [SeminormedAddCommGroup V]
   let g : V ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
     .ofFinrankEq _ _ finrank_euclideanSpace_fin.symm
   -- `‖T ·‖` is positive on the compact set of unit vectors on which `Q` is nonnegative.
-  obtain ⟨m, hm, hmK⟩ := (isCompact_sphere_inter Q g).exists_forall_le'
+  obtain ⟨m, hm, hmK⟩ := (isCompact_sphere_inter Q g).exists_forall_le
     (T ∘ₗ g.symm.toLinearMap).continuous_of_finiteDimensional.norm.continuousOn (a := 0)
     fun y ⟨hy₁, hy₂⟩ ↦ norm_pos_iff.2 fun h ↦ (hT (g.symm y) (by simpa using h)
       (by simpa using ne_zero_of_mem_unit_sphere ⟨y, hy₁⟩)).not_ge hy₂

@@ -83,7 +83,7 @@ def projLineSetoid (B : Type u) [CommRing B] : Setoid (B × B) where
 
 @[simp]
 lemma projLineSetoid_r {B : Type u} [CommRing B] (x y : B × B) :
-    (projLineSetoid B).r x y ↔ (1 + x.fst * x.snd) * y.snd = x.snd * (1 + y.fst * y.snd) :=
+    (projLineSetoid B).Rel x y ↔ (1 + x.fst * x.snd) * y.snd = x.snd * (1 + y.fst * y.snd) :=
   Iff.rfl
 
 /-- The functor `CommRingCat.{u} ⥤ Type u` sending `B` to `B × B` modulo `projLineSetoid B`
@@ -144,7 +144,7 @@ theorem exists_unit_smul_unimodularRow (x : B × B) :
     ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) =
       ε.val • unimodularRow (Quotient.mk (projLineSetoid B) x) := by
   let y : B × B := (Quotient.mk (projLineSetoid B) x).out
-  have hdet : (projLineSetoid B).r y x := Quotient.mk_out (s := projLineSetoid B) x
+  have hdet : (projLineSetoid B).Rel y x := Quotient.mk_out (s := projLineSetoid B) x
   rw [projLineSetoid_r] at hdet
   have hmul : (1 + (x.fst - y.fst) * x.snd) * (1 + (y.fst - x.fst) * y.snd) = 1 := by
     linear_combination (x.fst - y.fst) * hdet
@@ -160,7 +160,7 @@ theorem eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
     simpa [unimodularRow] using congrArg Prod.fst h
   have hsnd : a.val * q.out.snd = b.val * q'.out.snd := by
     simpa [unimodularRow] using congrArg Prod.snd h
-  have hrel : (projLineSetoid B).r q.out q'.out := by
+  have hrel : (projLineSetoid B).Rel q.out q'.out := by
     rw [projLineSetoid_r]
     apply a.mul_right_inj.mp
     linear_combination q'.out.snd * hfst - (1 + q'.out.fst * q'.out.snd) * hsnd
@@ -256,7 +256,7 @@ theorem map_affinePt (f : B ⟶ B') (x : B) : projLine.map f (affinePt x) = affi
 
 theorem affinePt_injective : Function.Injective (affinePt (B := B)) := by
   intro x y h
-  have hrel : (projLineSetoid B).r (0, x) (0, y) := Quotient.exact h
+  have hrel : (projLineSetoid B).Rel (0, x) (0, y) := Quotient.exact h
   rw [projLineSetoid_r] at hrel
   linear_combination -hrel
 

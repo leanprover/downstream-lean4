@@ -39,7 +39,7 @@ theorem radical_le_of_finrank_add_sigNeg_eq (Q : QuadraticForm K M) {W : Submodu
     (hW : ∀ x ∈ W, 0 ≤ Q x) (hdim : finrank K W + sigNeg Q = finrank K M) : Q.radical ≤ W := by
   have hnn : ∀ x ∈ W ⊔ Q.radical, (-Q) x ≤ 0 := fun x hx ↦ by
     obtain ⟨w, hw, r, hr, rfl⟩ := Submodule.mem_sup.1 hx
-    rw [neg_apply, neg_nonpos, add_comm, (mem_radical_iff'.1 hr).2 w]
+    rw [neg_apply, neg_nonpos, add_comm, (mem_radical_iff.1 hr).2 w]
     exact hW w hw
   have hle := sigPos_add_finrank_le_of_nonpos hnn
   rw [sigPos_neg] at hle

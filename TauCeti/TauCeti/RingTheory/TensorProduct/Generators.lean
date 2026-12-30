@@ -33,14 +33,14 @@ theorem adjoin_range_tmul_eq_top {f : ι → A} {g : κ → B}
   let C := Algebra.adjoin R (Set.range fun s : ι × κ ↦ f s.1 ⊗ₜ[R] g s.2)
   have hleft : ∀ a : A, a ⊗ₜ[R] (1 : B) ∈ C := by
     have hmap : (Algebra.adjoin R (Set.range f)).map includeLeft ≤ C := by
-      rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+      rw [map_adjoin, Algebra.adjoin_le_iff]
       rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
       exact Algebra.subset_adjoin ⟨(k, j), by simp [hj]⟩
     rw [hf, Algebra.map_top] at hmap
     exact fun a ↦ hmap ⟨a, rfl⟩
   have hright : ∀ b : B, (1 : A) ⊗ₜ[R] b ∈ C := by
     have hmap : (Algebra.adjoin R (Set.range g)).map includeRight ≤ C := by
-      rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+      rw [map_adjoin, Algebra.adjoin_le_iff]
       rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
       exact Algebra.subset_adjoin ⟨(i, k), by simp [hi]⟩
     rw [hg, Algebra.map_top] at hmap

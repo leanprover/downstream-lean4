@@ -59,7 +59,7 @@ theorem IsTopologicalGroup.pseudoMetrizableSpace (G : Type*) [Group G] [Topologi
     PseudoMetrizableSpace G := by
   let _ : UniformSpace G := IsTopologicalGroup.rightUniformSpace G
   have : (𝓤 G).IsCountablyGenerated := by
-    rw [uniformity_eq_comap_nhds_one']
+    rw [uniformity_eq_comap_nhds_one_right]
     infer_instance
   infer_instance
 

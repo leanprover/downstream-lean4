@@ -97,7 +97,7 @@ theorem zpow_injective {q : G₀} (hq : IsGenericQuantumParameter q) :
   intro m n h
   wlog hmn : m ≤ n generalizing m n
   · exact (this h.symm (by omega)).symm
-  obtain ⟨d, rfl⟩ := Int.le.dest hmn
+  obtain ⟨d, rfl⟩ := Int.exists_add_eq_of_le hmn
   have h : q ^ d = 1 := by simpa [zpow_add₀ hq.ne_zero, zpow_ne_zero, hq.ne_zero] using h.symm
   simpa using hq.pow_injective (h.trans (pow_zero q).symm)
 

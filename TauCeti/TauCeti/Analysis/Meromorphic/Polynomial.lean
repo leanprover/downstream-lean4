@@ -71,7 +71,7 @@ theorem meromorphicOrderAt_polynomial_eval {n : ℤ} (hg : meromorphicOrderAt g 
     rw [hadd, ih hp, natDegree_add_C]
   | MX p hp ih =>
     simp only [eval_mul, eval_X]
-    rw [fun_meromorphicOrderAt_mul (hgm.polynomial_eval p) hgm, ih hp, hg, natDegree_mul_X hp,
+    rw [meromorphicOrderAt_fun_mul (hgm.polynomial_eval p) hgm, ih hp, hg, natDegree_mul_X hp,
       ← WithTop.coe_add]
     congr 1
     push_cast

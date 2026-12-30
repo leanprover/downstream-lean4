@@ -96,13 +96,13 @@ theorem mem_closedSubfunctor_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
 /-- A point `φ : A ⟶ B` lies in `V(I)` when `I ≤ ker φ`. -/
 theorem mem_closedSubfunctor_iff_le_ker {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (closedSubfunctor A I).obj (op (op B)) ↔ I ≤ RingHom.ker (φ.hom : A →+* B) := by
-  simp only [mem_closedSubfunctor_iff, IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe]
+  simp only [mem_closedSubfunctor_iff, IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_ofClass]
 
 /-- `V(f)` consists of the points killing `f`. -/
 theorem mem_closedSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (closedSubfunctor A (Ideal.span {f})).obj (op (op B)) ↔ φ.hom f = 0 := by
   rw [mem_closedSubfunctor_iff_le_ker, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
-    RingHom.coe_coe]
+    RingHom.coe_ofClass]
 
 /-- The quotient point `A ⟶ A ⧸ K` lies in `V(I)` exactly when `I ≤ K`. -/
 theorem quotientMk_mem_closedSubfunctor_iff {K : Ideal A} :
@@ -267,7 +267,7 @@ theorem openSubfunctor_monotone : Monotone (openSubfunctor A) :=
 theorem mem_openSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (openSubfunctor A (Ideal.span {f})).obj (op (op B)) ↔ IsUnit (φ.hom f) := by
   rw [mem_openSubfunctor_iff, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top,
-    RingHom.coe_coe]
+    RingHom.coe_ofClass]
 
 /-- A point lies in the presheaf union of the principal opens `D(f)`, `f ∈ I`, exactly when it
 sends some `f ∈ I` to a unit. -/

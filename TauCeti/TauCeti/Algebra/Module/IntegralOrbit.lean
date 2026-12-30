@@ -85,7 +85,7 @@ theorem span_orbitOfRep_eq_span (hS : Submodule.span R (S : Set A) = ⊤) :
       Submodule.span_int_eq_addSubgroupClosure] at hv
     -- An `R`-span need not be closed under negation when `R` is only a semiring, so the
     -- induction treats the negations of the generators as separate cases.
-    induction hv using AddSubgroup.closure_induction'' with
+    induction hv using AddSubgroup.closure_induction' with
     | mem _ h =>
         obtain ⟨a, -, x, hx, rfl⟩ := h
         exact Submodule.subset_span ⟨a, x, hx, rfl⟩

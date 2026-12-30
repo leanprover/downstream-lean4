@@ -149,7 +149,7 @@ theorem exists_pos_forall_le_area [AddGroup.FG H] [NormedSpace ℝ E] (h : IsCom
     exacts [one_pos, h.area_pos C hC]
   · rcases le_or_gt (ω C) 1 with hC1 | hC1
     · exact hmin _ (Set.mem_insert_of_mem _ ⟨C, ⟨hC, hC1⟩, rfl⟩)
-    · exact (hmin 1 (Set.mem_insert _ _)).trans hC1.le
+    · exact (hmin 1 (Set.mem_insert_self _ _)).trans hC1.le
 
 /-- **Bounded component count.** If the real extension of the period map is injective, the total
 multiplicity of a cycle supported in a comass bounded set is bounded in terms of its class. -/

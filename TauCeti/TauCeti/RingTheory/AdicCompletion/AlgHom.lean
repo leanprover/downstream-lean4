@@ -102,7 +102,7 @@ theorem toQuotient_eq {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) {n : ℕ} (h
   have h₁ := factor_evalₐ (I := I) (le_max_left hK.choose n) x
   have h₂ := factor_evalₐ (I := I) (le_max_right hK.choose n) x
   unfold toQuotient
-  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom]
   rw [← h₁, ← h₂, Ideal.Quotient.factor_comp_apply, Ideal.Quotient.factor_comp_apply]
 
 /-- On elements of the original ring, projection to a quotient is the quotient map. -/
@@ -206,8 +206,8 @@ theorem mapₐ_bijective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
     have hz : evalₐ I' n z = Ideal.Quotient.mk (I' ^ n) (f s) := by
       rw [← (e n).apply_symm_apply (evalₐ I' n z), ← hs]
       simp [e]
-    simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe]
+    simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, AlgHom.toRingHom_eq_ofClass,
+      RingHom.coe_ofClass]
     rw [← hs, ← factor_evalₐ hle z, hz]
     simp [e]
   refine ⟨liftRingHom I g hg y, ext_evalₐ fun n ↦ ?_⟩

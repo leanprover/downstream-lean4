@@ -241,7 +241,7 @@ theorem exists_indep_comap_forall_noAtoms_trim [IsProbabilityMeasure μ]
     by_contra! h
     refine hs0.ne' (measure_mono_null (fun ω hω => ?_)
       (measure_iUnion_null fun l => measure_iUnion_null fun hl => h l hl))
-    obtain ⟨l, hl, hωl⟩ := exists_mem_cell (μ := μ) (ω := ω) (mem_preimage.2 (mem_singleton _)) d
+    obtain ⟨l, hl, hωl⟩ := exists_mem_cell (μ := μ) (ω := ω) (mem_preimage.2 (mem_singleton_self _)) d
     exact mem_iUnion₂.2 ⟨l, hl, hω, mem_atomCell_iff.2 hωl⟩
   have hsC : MeasurableSet[b] (s ∩ atomCell μ a l) :=
     hs.inter (hHb _ (MeasurableSpace.measurableSet_generateFrom ⟨l, rfl⟩))

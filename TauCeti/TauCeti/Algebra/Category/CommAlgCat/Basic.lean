@@ -53,7 +53,7 @@ lemma isScalarTower_toAlgebra_of_comp (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T)
   letI := fg.hom.toRingHom.toAlgebra
   IsScalarTower.of_algebraMap_eq fun r ↦ by
     subst h
-    simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       CommAlgCat.hom_comp, AlgHom.comp_apply]
 
 /-- The forgetful functor from commutative algebras to commutative rings reflects isomorphisms:
@@ -78,7 +78,7 @@ theorem ofHom_isoEquivAlgEquiv {X Y : Type v} [CommRing X] [Algebra k X]
 /-- The ring map underlying a composite of algebra maps is the composite of the ring maps. -/
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :
     (f ≫ g).hom.toRingHom = g.hom.toRingHom.comp f.hom.toRingHom := by
-  simp only [hom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+  simp only [hom_comp, AlgHom.toRingHom_eq_ofClass, AlgHom.comp_toRingHom]
 
 /-- Scaling by `l`, a natural endomorphism of the forgetful functor `forget (CommAlgCat k)`. -/
 noncomputable def forgetSMul (l : k) : forget (CommAlgCat.{v} k) ⟶ forget (CommAlgCat.{v} k) :=

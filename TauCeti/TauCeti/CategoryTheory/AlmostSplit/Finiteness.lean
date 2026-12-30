@@ -192,7 +192,7 @@ theorem _root_.CategoryTheory.ObjectProperty.exists_nonempty_iso_target_of_ne_ze
   obtain ⟨m, -, Q, hQ, he⟩ := exists_mem_chainLevel_iso T (fun _ ↦ Set.ofPred T)
     (fun X hX c g hg hc ↦ by
       obtain ⟨E, hE, ι, t, hι, ht⟩ := hstep X hX c g hg hc
-      exact ⟨E, hE, hE, ι, t, hι, ht⟩) N hN (Set.mem_singleton W) hW hf
+      exact ⟨E, hE, hE, ι, t, hι, ht⟩) N hN (Set.mem_singleton_self W) hW hf
   refine ⟨Q, ?_, he⟩
   cases m with
   | zero => exact (Set.mem_singleton_iff.mp hQ) ▸ hW

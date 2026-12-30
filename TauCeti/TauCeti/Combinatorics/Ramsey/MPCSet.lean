@@ -128,7 +128,7 @@ theorem mpcRow_zero_left (c : ℕ) (x : Fin m → ℤ) (j : Fin m) :
 
 /-- The `j`-th row contains `c * x j`. -/
 theorem natCast_mul_mem_mpcRow (x : Fin m → ℤ) (j : Fin m) : (c : ℤ) * x j ∈ mpcRow p c x j :=
-  mpcRow_mono (Nat.zero_le p) x j (by rw [mpcRow_zero_left]; exact Set.mem_singleton _)
+  mpcRow_mono (Nat.zero_le p) x j (by rw [mpcRow_zero_left]; exact Set.mem_singleton_self _)
 
 /-- If an `(m, p, c)`-set lies in `[1, n]`, then `c ≥ 1`, each generator lies in `[1, n]`, and
 `c ≤ n`, because `c * x j` lies in the row `j`. -/

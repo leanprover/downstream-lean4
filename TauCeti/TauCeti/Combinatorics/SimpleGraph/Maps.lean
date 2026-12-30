@@ -471,8 +471,8 @@ theorem nonempty_iso_of_ncard_edgeSet_eq_one (hG : G.edgeSet.ncard = 1)
   obtain ⟨e', he'⟩ := Set.ncard_eq_one.1 hH
   induction e with | _ a b => ?_
   induction e' with | _ c d => ?_
-  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton _
-  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton _
+  have hab : G.Adj a b := by rw [← mem_edgeSet, he]; exact Set.mem_singleton_self _
+  have hcd : H.Adj c d := by rw [← mem_edgeSet, he']; exact Set.mem_singleton_self _
   exact nonempty_iso_of_edgeSet_eq_singleton hab.ne hcd.ne he he'
 
 /-- A graph whose only edges are `s(a, b)` and `s(a, c)`, two distinct edges at the vertex `a`, is

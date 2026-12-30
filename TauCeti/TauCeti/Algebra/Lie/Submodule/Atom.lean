@@ -67,7 +67,7 @@ theorem lieSpan_singleton_eq_top_of_ne_zero [LieModule.IsIrreducible R L M]
     {m : M} (hm : m ≠ 0) : LieSubmodule.lieSpan R L {m} = ⊤ := by
   have : Nontrivial (LieSubmodule.lieSpan R L ({m} : Set M)) :=
     (LieSubmodule.nontrivial_iff_ne_bot R L M).mpr fun hbot ↦
-      hm ((LieSubmodule.lieSpan_eq_bot_iff R L M).mp hbot m (Set.mem_singleton m))
+      hm ((LieSubmodule.lieSpan_eq_bot_iff R L M).mp hbot m (Set.mem_singleton_self m))
   exact LieSubmodule.eq_top_of_isIrreducible R L M _
 
 /-- **The generator of a cyclic Lie submodule generates it.** If a Lie submodule `N` of `M` is

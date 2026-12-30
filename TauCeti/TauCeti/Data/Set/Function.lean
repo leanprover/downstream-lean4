@@ -112,16 +112,16 @@ theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
 image keeps a bijection onto the same set. -/
 theorem BijOn.insert_exchange {t : Set β} {a b : α} (h : BijOn f (Insert.insert a s) t)
     (ha : a ∉ s) (hf : f b = f a) : BijOn f (Insert.insert b s) t := by
-  have hb : b ∉ s := fun hb ↦ ha (h.injOn (mem_insert_of_mem a hb) (mem_insert a s) hf ▸ hb)
+  have hb : b ∉ s := fun hb ↦ ha (h.injOn (mem_insert_of_mem a hb) (mem_insert_self a s) hf ▸ hb)
   refine ⟨?_, ?_, fun y hy => ?_⟩
   · rintro x (rfl | hx)
-    · exact hf ▸ h.mapsTo (mem_insert a s)
+    · exact hf ▸ h.mapsTo (mem_insert_self a s)
     · exact h.mapsTo (mem_insert_of_mem a hx)
   · rw [injOn_insert hb, hf]
     exact (injOn_insert ha).mp h.injOn
   · obtain ⟨x, hx, rfl⟩ := h.surjOn hy
     rcases hx with rfl | hx
-    · exact ⟨b, mem_insert b s, hf⟩
+    · exact ⟨b, mem_insert_self b s, hf⟩
     · exact ⟨x, mem_insert_of_mem b hx, rfl⟩
 
 /-- Functions that agree on `s` and are both one off `s` are equal. -/

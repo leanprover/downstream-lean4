@@ -121,7 +121,7 @@ def mk (N : Submodule R M) [IsSimpleModule R N] : SimpleSubmoduleClasses R M := 
 /-- Two simple submodules have the same isomorphism class exactly when they are isomorphic. -/
 theorem mk_eq_mk_iff {N N' : Submodule R M} [IsSimpleModule R N] [IsSimpleModule R N'] :
     mk N = mk N' ↔ Nonempty (N ≃ₗ[R] N') :=
-  Quot.eq.trans <| Equivalence.eqvGen_iff
+  Quot.eq.trans <| Std.Equiv.eqvGen_iff
     ⟨fun _ ↦ ⟨.refl R _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩⟩
 
 /-- Every isomorphism class is the class of a simple submodule: the eliminator into `Prop`. -/

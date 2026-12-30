@@ -65,7 +65,7 @@ condensed commutative `R`-algebra `A`, contravariant in `B` and covariant in `A`
 noncomputable def condensedPoints :
     (CommAlgCat.{u + 1} R)ᵒᵖ ⥤ Condensed.{u} (CommAlgCat.{u + 1} R) ⥤ CondensedSet.{u} where
   obj B := sheafCompose _ (coyoneda.obj B)
-  map f := sheafCompose_map _ (coyoneda.map f)
+  map f := sheafComposeMap _ (coyoneda.map f)
   map_id B := by rw [coyoneda.map_id, sheafCompose_id]
   map_comp f g := by rw [coyoneda.map_comp, sheafCompose_comp]
 
@@ -179,8 +179,8 @@ condensed algebra, by evaluation at `T`. -/
 noncomputable def condensedPointsMvPolynomialPUnitIso :
     (condensedPoints R).obj (op (of R (MvPolynomial PUnit.{u + 2} R))) ≅
       sheafCompose _ (forget (CommAlgCat.{u + 1} R)) where
-  hom := sheafCompose_map _ (forgetCorepresentableBy.{u + 1, u + 1} R).toIso.hom
-  inv := sheafCompose_map _ (forgetCorepresentableBy.{u + 1, u + 1} R).toIso.inv
+  hom := sheafComposeMap _ (forgetCorepresentableBy.{u + 1, u + 1} R).toIso.hom
+  inv := sheafComposeMap _ (forgetCorepresentableBy.{u + 1, u + 1} R).toIso.inv
   hom_inv_id := (sheafCompose_comp ..).symm.trans (by rw [Iso.hom_inv_id]; exact sheafCompose_id _)
   inv_hom_id := (sheafCompose_comp ..).symm.trans (by rw [Iso.inv_hom_id]; exact sheafCompose_id _)
 

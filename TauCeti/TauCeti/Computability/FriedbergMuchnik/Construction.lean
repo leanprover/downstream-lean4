@@ -566,7 +566,7 @@ theorem monotone_witness (j : ℕ) : Monotone (witness j) :=
 def appointmentStages (j : ℕ) : Set ℕ := insert 0 (initializationStages action j)
 
 /-- Stage `0` is an appointment stage for every requirement. -/
-@[simp] theorem zero_mem_appointmentStages (j : ℕ) : 0 ∈ appointmentStages j := Set.mem_insert 0 _
+@[simp] theorem zero_mem_appointmentStages (j : ℕ) : 0 ∈ appointmentStages j := Set.mem_insert_self 0 _
 
 /-- A positive stage `s + 1` is an appointment stage for `j` iff it initializes `j`. -/
 @[simp] theorem succ_mem_appointmentStages {j s : ℕ} :

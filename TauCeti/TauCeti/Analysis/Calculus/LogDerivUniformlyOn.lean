@@ -132,7 +132,7 @@ theorem hasSum_logDeriv (hF : HasProdLocallyUniformlyOn f F U) (hU : IsOpen U)
     HasSum (fun i ↦ logDeriv (f i) z) (logDeriv F z) :=
   (hF.hasSumLocallyUniformlyOn_logDeriv hU hd (singleton_subset_iff.mpr hz)
     (fun i _ hw ↦ mem_singleton_iff.mp hw ▸ hf₀ i)
-    (fun _ hw ↦ mem_singleton_iff.mp hw ▸ hF₀)).hasSum (mem_singleton z)
+    (fun _ hw ↦ mem_singleton_iff.mp hw ▸ hF₀)).hasSum (mem_singleton_self z)
 
 /-- Pointwise summability of `fun i ↦ logDeriv (f i) z` for a locally uniformly convergent
 holomorphic product at `z ∈ U` where all `f i z` and `F z` are nonzero. -/

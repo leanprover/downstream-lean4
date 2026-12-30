@@ -171,7 +171,7 @@ theorem exists_subset_nodes {s : Finset (ℕ × ℕ)}
     have hle : ∀ n ∈ s, n.1 ≤ c.1 ∧ c.2 ≤ n.2 := by
       intro n hn
       have hfn := hmax n hn
-      rcases hs (Set.mem_insert_of_mem c (Finset.mem_coe.2 hn)) (Set.mem_insert c _)
+      rcases hs (Set.mem_insert_of_mem c (Finset.mem_coe.2 hn)) (Set.mem_insert_self c _)
         (by rintro rfl; exact hc hn) with h | h
       · exact h
       · omega

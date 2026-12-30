@@ -391,7 +391,7 @@ reduced word of a word of length `max N m` with letters in `A (max N m)` or the 
 theorem mk_mem_image_univ_pi_insert_of_forall_mem {A : ℕ → Set X} (hA : Monotone A) {N m : ℕ}
     {v : Fin m → X} (hv : ∀ i, v i ∈ A N) : (mk v : JamesReducedProduct X x₀) ∈
       mk '' univ.pi fun _ : Fin (max N m) => insert x₀ (A (max N m)) :=
-  mk_mem_image_univ_pi (mem_insert _ _) (le_max_right N m) fun i =>
+  mk_mem_image_univ_pi (mem_insert_self _ _) (le_max_right N m) fun i =>
     mem_insert_of_mem _ (hA (le_max_left N m) (hv i))
 
 /-- For an increasing sequence of sets `A n`, the reduced words of length at most `n` with letters
@@ -401,7 +401,7 @@ theorem monotone_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) :
       (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) :=
   monotone_nat_of_le_succ fun n => by
     rintro _ ⟨v, hv, rfl⟩
-    exact mk_mem_image_univ_pi (mem_insert _ _) n.le_succ fun i =>
+    exact mk_mem_image_univ_pi (mem_insert_self _ _) n.le_succ fun i =>
       insert_subset_insert (hA n.le_succ) (hv i (mem_univ i))
 
 /-- If `X` is the union of an increasing sequence of sets `A n`, every reduced word has length at

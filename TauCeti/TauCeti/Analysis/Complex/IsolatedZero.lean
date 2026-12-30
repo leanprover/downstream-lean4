@@ -48,7 +48,7 @@ theorem exists_pos_le_norm_of_mem_sphere {E F : Type*} [PseudoMetricSpace E] [Pr
     [NormedAddGroup F] {f : E → F} {a : E} {ρ : ℝ}
     (hcont : ContinuousOn f (sphere a ρ)) (hne : ∀ z ∈ sphere a ρ, f z ≠ 0) :
     ∃ δ > 0, ∀ z ∈ sphere a ρ, δ ≤ ‖f z‖ :=
-  (isCompact_sphere a ρ).exists_forall_le' hcont.norm fun z hz => norm_pos_iff.mpr (hne z hz)
+  (isCompact_sphere a ρ).exists_forall_le hcont.norm fun z hz => norm_pos_iff.mpr (hne z hz)
 
 end TauCeti
 

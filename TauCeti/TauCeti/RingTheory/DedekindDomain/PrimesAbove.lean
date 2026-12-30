@@ -252,7 +252,7 @@ the `w`-adic valuation there. -/
 lemma mem_selmerGroupAbove_iff (L : Type*) [Field L] [Algebra B L] [IsFractionRing B L]
     (S : Set (HeightOneSpectrum R)) (n : ℕ) (x : Lˣ ⧸ (powMonoidHom n : Lˣ →* Lˣ).range) :
     x ∈ selmerGroupAbove R B L S n ↔
-      ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.valuationOfNeZeroMod n x = 1 :=
+      ∀ w ∉ HeightOneSpectrum.primesAbove R B S, w.unitValuationMod n x = 1 :=
   Iff.rfl
 
 end IsDedekindDomain

@@ -121,7 +121,7 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure {K : Set E}
     (⨆ n, M (p n).1).topologicalClosure
   have hL : ψ ∈ L := by
     have hΦ : Φ ∈ L := Submodule.le_topologicalClosure _
-      ((le_iSup (fun n ↦ M (p n).1) 0) (Submodule.subset_span (mem_insert _ _)))
+      ((le_iSup (fun n ↦ M (p n).1) 0) (Submodule.subset_span (mem_insert_self _ _)))
     have hJu (n : ℕ) : J (u n) ∈ L := Submodule.le_topologicalClosure _
       ((le_iSup (fun n ↦ M (p n).1) (n + 1))
         (Submodule.subset_span (mem_insert_of_mem _ ⟨u n, by simp [hp], rfl⟩)))

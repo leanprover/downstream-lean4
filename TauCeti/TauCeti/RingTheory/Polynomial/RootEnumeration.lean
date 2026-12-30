@@ -221,7 +221,7 @@ theorem map [CommRing M] [IsDomain M] [Algebra R M] (hx : IsRootEnumeration f x)
     IsRootEnumeration f (φ ∘ x) := by
   rw [isRootEnumeration_iff, ← φ.comp_algebraMap, ← Polynomial.map_map,
     (hx.splits hdeg).roots_map_of_injective (i := (φ : L →+* M)) hφ, isRootEnumeration_iff.mp hx,
-    Multiset.map_map, RingHom.coe_coe]
+    Multiset.map_map, RingHom.coe_ofClass]
 
 /-- An enumeration is injective if and only if the multiset of mapped roots has no repetitions. -/
 theorem injective_iff_nodup_roots (hx : IsRootEnumeration f x) :

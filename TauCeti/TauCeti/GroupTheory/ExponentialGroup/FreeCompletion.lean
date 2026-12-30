@@ -145,7 +145,7 @@ scoped instance instIsExponentialGroup : IsExponentialGroup A (Completion A G) w
   pow_mul := Quot.ind fun s a b => Quot.sound (.pow_mul s a b)
   conj_pow x y a := Quot.induction_on₂ x y fun s t => Quot.sound (.conj_pow s t a)
   mul_pow {x y} := Quot.induction_on₂ x y fun _ _ hc a =>
-    Quot.sound (.mul_pow a ((Equivalence.quot_mk_eq_iff ⟨.refl, .symm, .trans⟩ _ _).1 hc.eq))
+    Quot.sound (.mul_pow a ((Std.Equiv.quot_mk_eq_iff ⟨.refl, .symm, .trans⟩ _ _).1 hc.eq))
 
 /-- The completion map `G →* G^A`. -/
 def of : G →* Completion A G :=

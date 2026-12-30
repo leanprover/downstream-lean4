@@ -104,7 +104,7 @@ theorem radicalInverse_eq_div (b n : ℕ) :
   · interval_cases b
     · simp [radicalInverse]
     · simp [Nat.mod_one]
-  rw [radicalInverse_eq_ofDigits, radicalInverse_eq_ofDigits, Nat.digits_def' hb hn,
+  rw [radicalInverse_eq_ofDigits, radicalInverse_eq_ofDigits, Nat.digits_def hb hn,
     Nat.ofDigits, div_eq_inv_mul]
 
 /-- The radical inverse is nonnegative. -/

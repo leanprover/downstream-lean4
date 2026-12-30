@@ -71,7 +71,7 @@ theorem quasiFiniteAt_aeval [Algebra.FiniteType k A]
       Ideal.mem_map_of_mem (algebraMap k[X] A) hX
   have hkg : RingHom.ker (g : A →+* B ⧸ Ideal.span {f x}) =
       Ideal.span {x} ⊔ RingHom.ker (f : A →+* B) := by
-    rw [← AlgHom.comap_ker, Ideal.Quotient.mkₐ_ker, ← RingHom.coe_coe f, ← Set.image_singleton,
+    rw [← AlgHom.comap_ker, Ideal.Quotient.mkₐ_ker, ← RingHom.coe_ofClass f, ← Set.image_singleton,
       ← Ideal.map_span]
     exact Ideal.comap_map_of_surjective' _ hf _
   rw [hkg]

@@ -102,7 +102,7 @@ theorem differentiableAt_and_of_differentiableAt_comb {F G : E → 𝕜} {a b c 
 theorem norm_fderiv_le_of_forall_norm_sub_le {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
     {f : E → G} {δ K : ℝ} (hδ : 0 < δ) (hK : 0 ≤ K)
     (hf : ∀ h : E, ‖h‖ ≤ δ → ‖f (x + h) - f x‖ ≤ ‖h‖ * K) : ‖fderiv 𝕜 f x‖ ≤ K := by
-  refine norm_fderiv_le_of_lip' 𝕜 hK ?_
+  refine norm_fderiv_le_of_lip 𝕜 hK ?_
   filter_upwards [Metric.ball_mem_nhds x hδ] with z hz
   have := hf (z - x) (by rw [← dist_eq_norm]; exact (Metric.mem_ball.mp hz).le)
   rw [add_sub_cancel] at this

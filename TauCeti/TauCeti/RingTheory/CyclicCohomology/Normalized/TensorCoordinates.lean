@@ -60,7 +60,7 @@ private theorem coordinateTensor_normalized (n : ℕ) :
   rw [coordinateTensor_apply]
   have h : (Submodule.span R {(1 : A)}).mkQ (a j.succ) = 0 := by
     rw [ha, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.subset_span (Set.mem_singleton _)
+    exact Submodule.subset_span (Set.mem_singleton_self _)
   rw [(tprod R).map_coord_zero j h, TensorProduct.tmul_zero]
 
 private theorem tensor_curryLeft_update_span {n : ℕ} (a : A)

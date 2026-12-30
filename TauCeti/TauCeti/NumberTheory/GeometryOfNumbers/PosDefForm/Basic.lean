@@ -264,7 +264,7 @@ theorem Similar.trans {A B C : PosDefForm n} (hAB : Similar A B) (hBC : Similar 
   exact ⟨d * c, mul_pos hd hc, U * V, by rw [actGL_smulPos, smulPos_smulPos, actGL_mul]⟩
 
 /-- Similarity is an equivalence relation on forms. -/
-theorem similar_equivalence : Equivalence (Similar (n := n)) :=
+theorem similar_equivalence : Std.Equiv (Similar (n := n)) :=
   ⟨Similar.refl, Similar.symm, Similar.trans⟩
 
 /-! ### Integral and primitive forms -/

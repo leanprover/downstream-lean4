@@ -73,17 +73,17 @@ variable {x : X} {y : Y}
 /-- Every time slice of a pointed homotopy preserves the basepoint. -/
 theorem HomotopyRel.curry_apply_eq (F : HomotopyRel f₀ f₁ {x}) (hf : f₀ x = y) (t : I) :
     F.toHomotopy.curry t x = y :=
-  (F.prop t x (Set.mem_singleton x)).trans hf
+  (F.prop t x (Set.mem_singleton_self x)).trans hf
 
 /-- If the first endpoint of a pointed homotopy is based, so is the second. -/
 theorem HomotopicRel.snd_apply_eq (h : HomotopicRel f₀ f₁ {x}) (hf : f₀ x = y) : f₁ x = y :=
-  (h.fst_eq_snd (Set.mem_singleton x)).symm.trans hf
+  (h.fst_eq_snd (Set.mem_singleton_self x)).symm.trans hf
 
 /-- A pointed homotopy left inverse of a based map sends the basepoint back. -/
 theorem HomotopicRel.apply_eq_of_comp {f : C(X, Y)} {g : C(Y, X)}
     (h : HomotopicRel (g.comp f) (ContinuousMap.id X) {x}) (hf : f x = y) : g y = x := by
   rw [← hf]
-  exact h.fst_eq_snd (Set.mem_singleton x)
+  exact h.fst_eq_snd (Set.mem_singleton_self x)
 
 variable {W : Type*} [TopologicalSpace W]
 

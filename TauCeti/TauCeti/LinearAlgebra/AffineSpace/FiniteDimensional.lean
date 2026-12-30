@@ -121,7 +121,7 @@ theorem exists_affineBasis_range_eq_insert {ℓ : E →ₗ[k] k} {v : E} (hv : �
   set q : Fin (finrank k W + 1 + 1) → E := Fin.cons (x + δ • v) (f ∘ b₀) with hq
   have hind : AffineIndependent k q := by
     refine affineIndependent_fin_cons.2 ⟨?_, fun hspan => ?_⟩
-    · exact b₀.ind.map' f fun w w' h => Subtype.ext (by simpa [hf] using h)
+    · exact b₀.ind.map f fun w w' h => Subtype.ext (by simpa [hf] using h)
     · -- The base lies in the affine hyperplane `x + W`, while the apex does not.
       have hle : affineSpan k (range (f ∘ b₀)) ≤ AffineSubspace.mk' x W := by
         rw [affineSpan_le]

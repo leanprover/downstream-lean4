@@ -169,7 +169,7 @@ theorem MeasureTheory.StronglyAdapted.isStronglyProgressive_of_isRightContinuous
   let S : Set ι := insert T ((D ∪ {x : ι | ∃ y, x ⋖ y}) ∩ Iic T)
   have hSc : S.Countable :=
     ((hDc.union countable_setOfPred_covBy_right).mono inter_subset_left).insert T
-  obtain ⟨seq, hseq⟩ := hSc.exists_surjective ⟨T, mem_insert T _⟩
+  obtain ⟨seq, hseq⟩ := hSc.exists_surjective ⟨T, mem_insert_self T _⟩
   let F (n : ℕ) : Finset ι := insert T ((Finset.range n).image fun k => (seq k : ι))
   have hTF (n : ℕ) : T ∈ F n := Finset.mem_insert_self _ _
   have hFT (n : ℕ) : ∀ x ∈ F n, x ≤ T := by

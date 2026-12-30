@@ -265,7 +265,7 @@ theorem IsHomogeneous.eventually_coeff_sum_X_pow_mul_pos {f : MvPolynomial σ �
     rw [Set.ofPred_and, Set.ofPred_forall, ← Convexity.StdSimplex.range_toFun_comp_weights]
     exact isCompact_range (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ σ).continuous
   obtain ⟨lam, hlam, hmin⟩ :=
-    hS.exists_forall_le' (continuous_eval f).continuousOn fun x hx ↦ hpos x hx.1 hx.2
+    hS.exists_forall_le (continuous_eval f).continuousOn fun x hx ↦ hpos x hx.1 hx.2
   exact hf.eventually_coeff_sum_X_pow_mul_pos_of_le hlam fun x hx0 hx1 ↦ hmin x ⟨hx0, hx1⟩
 
 end MvPolynomial

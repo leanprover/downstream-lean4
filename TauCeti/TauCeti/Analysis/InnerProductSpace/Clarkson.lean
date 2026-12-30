@@ -175,7 +175,7 @@ private theorem norm_hadamard_pairing_le {p q : ℝ} (hpq : p.HolderConjugate q)
     have hc : (p : ℂ) * (1 - ↑((2 * q⁻¹ : ℝ)) / 2) = 1 := by exact_mod_cast he
     exact (congrArg (fun w ↦ powSign w x) hc).trans (powSign_one x)
   have hG : Differentiable ℂ G := by simp only [G, F, powSign_def]; fun_prop
-  have hi := norm_le_interp_of_mem_verticalClosedStrip₀₁' G
+  have hi := norm_le_interp_of_mem_verticalClosedStrip₀₁ G
     (z := ((2 * q⁻¹ : ℝ) : ℂ)) (by simpa [verticalClosedStrip] using hθ) hG.diffContOnCl hB h₀ h₁
   simpa only [G, hval, ofReal_re, clarkson_interp_bound hpq hS] using hi
 

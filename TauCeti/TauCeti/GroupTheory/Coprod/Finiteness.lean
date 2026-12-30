@@ -52,7 +52,7 @@ theorem Coprod.exists_finite_closure_range_inl_union {G H : Type*} [Group G] [Gr
     ∃ s : Set (Coprod G H), s.Finite ∧ Subgroup.closure (Set.range Coprod.inl ∪ s) = ⊤ := by
   obtain ⟨t, ht, htf⟩ := Group.fg_iff.1 ‹Group.FG H›
   refine ⟨Coprod.inr '' t, htf.image _, ?_⟩
-  rw [Subgroup.closure_union, ← MonoidHom.map_closure, ht, ← MonoidHom.range_eq_map,
+  rw [Subgroup.closure_union, ← Subgroup.map_closure, ht, ← MonoidHom.range_eq_map,
     ← MonoidHom.coe_range, Subgroup.closure_eq, Coprod.range_inl_sup_range_inr]
 
 end Monoid

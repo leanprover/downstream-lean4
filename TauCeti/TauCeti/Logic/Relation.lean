@@ -357,7 +357,7 @@ theorem relPow_succ_iff' : relPow r (n + 1) a c ↔ ∃ b, relPow r n a b ∧ r 
 
 /-- The equivalence relations are exactly the reflexive euclidean relations. -/
 theorem equivalence_iff_refl_and_euclidean :
-    Equivalence r ↔ (∀ a, r a a) ∧ ∀ a b c, r a b → r a c → r b c := by
+    Std.Equiv r ↔ (∀ a, r a a) ∧ ∀ a b c, r a b → r a c → r b c := by
   refine ⟨fun hr => ⟨hr.refl, fun a b c hab hac => hr.trans (hr.symm hab) hac⟩,
     fun ⟨hrefl, heucl⟩ => ?_⟩
   have hsymm {a b : α} (hab : r a b) : r b a := heucl a b a hab (hrefl a)

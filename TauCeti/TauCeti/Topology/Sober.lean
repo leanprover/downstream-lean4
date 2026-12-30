@@ -76,7 +76,7 @@ theorem mem_genericPoints_iff {x : X} :
   · intro hx
     refine ⟨isIrreducible_singleton.closure, fun t ht hxt ↦ ?_⟩
     have hgen := ht.isGenericPoint_genericPoint_closure
-    have hxmem : x ∈ t := hxt (subset_closure (mem_singleton x))
+    have hxmem : x ∈ t := hxt (subset_closure (mem_singleton_self x))
     have heq : ht.genericPoint = x := hx _ (hgen.specializes (subset_closure hxmem))
     calc
       t ⊆ closure t := subset_closure
@@ -195,7 +195,7 @@ theorem GeneralizingMap.mapsTo_genericPoints [QuasiSober Y] {f : X → Y}
   refine ⟨isIrreducible_singleton.closure, fun Z hZ hxZ ↦ ?_⟩
   have hη := hZ.isGenericPoint_genericPoint_closure
   obtain ⟨x', hx'x, hx'⟩ := hf (hη.specializes
-    (subset_closure (hxZ (subset_closure (mem_singleton _)))))
+    (subset_closure (hxZ (subset_closure (mem_singleton_self _)))))
   have hxx' : x ⤳ x' := specializes_iff_closure_subset.mpr
     (hx'x.closure_eq_of_mem_genericPoints hx).le
   have hfx : f x ⤳ hZ.genericPoint := hx' ▸ hxx'.map hc
@@ -229,11 +229,11 @@ theorem Topology.IsOpenEmbedding.mem_genericPoints_iff {j : X → Y}
   · intro hx
     rw [hcl]
     exact preimage_mem_irreducibleComponents hx hj
-      ⟨j x, subset_closure (mem_singleton _), ⟨x, rfl⟩⟩
+      ⟨j x, subset_closure (mem_singleton_self _), ⟨x, rfl⟩⟩
   · intro hx
     refine ⟨isIrreducible_singleton.closure, fun Z hZ hxZ ↦ ?_⟩
     have hnonempty : (Z ∩ range j).Nonempty :=
-      ⟨j x, hxZ (subset_closure (mem_singleton _)), ⟨x, rfl⟩⟩
+      ⟨j x, hxZ (subset_closure (mem_singleton_self _)), ⟨x, rfl⟩⟩
     have hpre : j ⁻¹' Z ⊆ closure {x} := hx.2 (hZ.preimage hj hnonempty) (by
       rw [hcl]
       exact preimage_mono hxZ)
@@ -351,7 +351,7 @@ theorem GeneralizingMap.invOn_preimage_closure_image_irreducibleComponents
     have hle : closure (f '' Z) ⊆ closure (f '' Z') := by
       rw [← hη.def]
       exact closure_mono (singleton_subset_iff.mpr
-        ⟨x', hsub (subset_closure (mem_singleton x')), hx'⟩)
+        ⟨x', hsub (subset_closure (mem_singleton_self x')), hx'⟩)
     have hZZ' : Z' = Z := h.injOn hZ' hZ (subset_antisymm (hW.2 (h.mapsTo hZ').1 hle) hle)
     exact hZZ' ▸ hsub (specializes_iff_mem_closure.mp hx'x)
   exact ⟨key, h.surjOn.leftInvOn_of_rightInvOn key⟩

@@ -226,7 +226,7 @@ theorem _root_.IsCompact.eventually_forall_lt_inner_sphereBoost {C : Set E} (hC 
   · filter_upwards [this zero_lt_one le_rfl] with a ha x hx
     exact (not_le.1 hr₀).trans (ha x hx)
   -- On `C` the height is bounded below by some `b > -1`.
-  obtain ⟨b, hb, hbC⟩ := hC.exists_forall_le' (a := -1) (f := fun x => ⟪x, v⟫)
+  obtain ⟨b, hb, hbC⟩ := hC.exists_forall_le (a := -1) (f := fun x => ⟪x, v⟫)
     (continuous_id.inner continuous_const).continuousOn fun x hx =>
       (neg_one_le_real_inner_of_norm_eq_one (hC₁ x hx) hv).lt_of_ne fun h =>
         hCv (((inner_eq_neg_one_iff_of_norm_eq_one (hC₁ x hx) hv).1 h.symm) ▸ hx)

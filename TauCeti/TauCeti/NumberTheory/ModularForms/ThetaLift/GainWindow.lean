@@ -62,7 +62,7 @@ theorem gainWindowLength_le_iff {P : Set ℕ} {z : ℝ} {n : ℕ} :
   have hS : BddAbove S := (bddAbove_gainDepths P z).insert 1
   constructor
   · intro h
-    exact ⟨(le_csSup hS (mem_insert _ _)).trans h, fun p hp ↦
+    exact ⟨(le_csSup hS (mem_insert_self _ _)).trans h, fun p hp ↦
       (le_csSup hS (mem_insert_of_mem _ (mem_image_of_mem _ hp))).trans h⟩
   · rintro ⟨h1, hp⟩
     apply csSup_le (insert_nonempty _ _)

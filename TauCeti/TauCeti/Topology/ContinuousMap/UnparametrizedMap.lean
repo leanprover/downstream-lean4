@@ -235,7 +235,7 @@ instance instContinuousSMul [ContinuousInv G] [LocallyCompactPair Y X] :
     ContinuousSMul G (NonconstantMap Y X) where
   continuous_smul := by
     refine isEmbedding_toContinuousMap.continuous_iff.2 ?_
-    exact ContinuousMap.continuous_comp'.comp
+    exact ContinuousMap.continuous_comp.comp
       ((continuous_smulMap.comp continuous_inv.fst').prodMk continuous_toContinuousMap.snd')
 
 end ContinuousSMul

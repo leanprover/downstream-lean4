@@ -368,7 +368,7 @@ theorem exists_supp_infinite_of_finite_edgeSet_sdiff {V : Type*} {G H : SimpleGr
   have hsub : (G.connectedComponentMk u).supp ⊆ ⋃ w ∈ W, (H.connectedComponentMk w).supp := by
     intro v hv
     obtain ⟨w, hw, hvw⟩ := (ConnectedComponent.mem_supp_connectedComponentMk_iff.1 hv).symm
-      |>.exists_mem_reachable_of_adj hW (Set.mem_insert u _)
+      |>.exists_mem_reachable_of_adj hW (Set.mem_insert_self u _)
     exact Set.mem_biUnion hw (ConnectedComponent.mem_supp_connectedComponentMk_iff.2 hvw.symm)
   by_contra! h
   exact hu <| (hWfin.biUnion fun w _ => h w).subset hsub

@@ -130,7 +130,7 @@ theorem comm (hf : ∀ j, Function.Involutive (fun a ↦ f a j)) (a b : I) :
 
 /-- Involutive steps make fold reachability an equivalence relation. -/
 theorem equivalence (hf : ∀ j, Function.Involutive (fun a ↦ f a j)) :
-    Equivalence (FoldReachable f) := ⟨refl, symm hf, trans⟩
+    Std.Equiv (FoldReachable f) := ⟨refl, symm hf, trans⟩
 
 /-- Reachable initial values have the same reachable class. -/
 theorem reachable_iff (hf : ∀ j, Function.Involutive (fun a ↦ f a j)) {a b c : I}

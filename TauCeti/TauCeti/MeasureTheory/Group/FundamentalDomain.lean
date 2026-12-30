@@ -151,7 +151,7 @@ theorem IsFundamentalDomain.subgroup_iUnion_out_inv_smul
     IsFundamentalDomain H (⋃ q : G ⧸ H, ((q.out : G))⁻¹ • s) μ :=
   hs.iUnion_smul_of_transversal (r := fun q : G ⧸ H ↦ (q.out : G)⁻¹)
       (fun q ↦ hs.nullMeasurableSet_smul _) <| by
-    simpa only [inv_inv, QuotientGroup.out_eq', Function.id_def] using Function.bijective_id
+    simpa only [inv_inv, QuotientGroup.out_eq, Function.id_def] using Function.bijective_id
 
 /-- **Conjugation-shift of a fundamental domain.** If `s` is an `H₁`-fundamental
 domain (where `H₁ ≤ G`) and `H₂` is the pointwise conjugate `g · H₁ · g⁻¹`
@@ -290,7 +290,7 @@ theorem IsFundamentalDomain.iUnion_mul_out_inv_smul {G α : Type*} [Group G] [Me
   hs.iUnion_mul_smul_of_transversal δ hδ
     (r := fun v : Γ₂ ⧸ (ConjAct.toConjAct δ⁻¹ • Γ₁).subgroupOf Γ₂ ↦ (v.out)⁻¹)
     (fun v ↦ hs.nullMeasurableSet_smul _) <| by
-      simpa only [inv_inv, QuotientGroup.out_eq', Function.id_def] using Function.bijective_id
+      simpa only [inv_inv, QuotientGroup.out_eq, Function.id_def] using Function.bijective_id
 
 /-- **A set meeting every coset exactly once is a fundamental domain.** In a commutative group
 `α`, a null-measurable set `s` containing exactly one quotient `a / φ x` of every point `a` by

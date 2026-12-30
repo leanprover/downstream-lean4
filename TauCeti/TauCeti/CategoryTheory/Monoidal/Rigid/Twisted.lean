@@ -179,7 +179,7 @@ theorem swap_evaluation (P : TwistedPairing X Y V) :
 /-- For an exact pairing, the swap of the twisted pairing is the twisted pairing of Mathlib's
 swapped exact pairing `CategoryTheory.BraidedCategory.exactPairing_swap`. -/
 theorem ofExactPairing_swap (X Y : C) [ExactPairing X Y] :
-    (ofExactPairing X Y).swap = @ofExactPairing C _ _ _ Y X (exactPairing_swap X Y) :=
+    (ofExactPairing X Y).swap = @ofExactPairing C _ _ _ Y X (exactPairingSwap X Y) :=
   (rfl)
 
 /-! ### Sewing along a twisted pairing -/

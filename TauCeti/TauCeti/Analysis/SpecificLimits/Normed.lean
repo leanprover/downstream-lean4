@@ -359,7 +359,7 @@ theorem tsum_choose_two_mul_pow_succ (r : K) (hr : ‖r‖ < 1) :
     intro d
     rw [Nat.add_assoc, pow_add]
     ring
-  rw [tsum_eq_zero_add' (f := fun d : ℕ ↦ (((d + 1).choose 2 : ℕ) : K) * r ^ (d + 1)) ht]
+  rw [tsum_eq_zero_add (f := fun d : ℕ ↦ (((d + 1).choose 2 : ℕ) : K) * r ^ (d + 1)) ht]
   simp only [Nat.choose_eq_zero_of_lt (by decide : 1 < 2), Nat.cast_zero, zero_mul, zero_add]
   calc
     _ = r ^ 2 * ∑' d : ℕ, (((d + 2).choose 2 : ℕ) : K) * r ^ d := by

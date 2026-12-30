@@ -200,7 +200,7 @@ theorem closure_le_normalClosure_of_eval_eq
   refine (Subgroup.closure_le _).mpr ?_
   rintro _ ⟨a, rfl⟩
   rw [← h a]
-  exact p.eval_mem f x _ (Subgroup.subset_normalClosure (Set.mem_singleton x)) _
+  exact p.eval_mem f x _ (Subgroup.subset_normalClosure (Set.mem_singleton_self x)) _
 
 /-- A program recovering a generating family proves normal generation of the group,
 without finiteness or decidable equality assumptions. -/

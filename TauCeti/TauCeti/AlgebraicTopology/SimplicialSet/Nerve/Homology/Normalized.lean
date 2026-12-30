@@ -314,6 +314,6 @@ def nondegCategoryChainComplexIsoNormalized {C : Type u} [Category.{v} C]
     nondegCategoryChainComplex M ≅ normalizedCategoryChainComplex M :=
   (Idempotents.fullyFaithfulToKaroubi (ChainComplex B ℕ)).preimageIso
     ((categorySimplicialObjectSplitting M).toKaroubiNondegComplexIsoN₁ ≪≫
-      (N₁_iso_normalizedMooreComplex_comp_toKaroubi B).app (categorySimplicialObject M))
+      (N₁IsoNormalizedMooreComplexCompToKaroubi B).app (categorySimplicialObject M))
 
 end TauCeti

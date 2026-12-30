@@ -91,7 +91,7 @@ theorem exists_forall_apply_eq_one_and_embedding_of_isReal_eq
     (s : {w : InfinitePlace K // w.IsReal} → ℤˣ) :
     ∃ b : InfinitePlace K → K, (∀ v : InfinitePlace K, v (b v) = 1) ∧
       ∀ w : {w : InfinitePlace K // w.IsReal},
-        embedding_of_isReal w.property (b w.val) = ((s w : ℤ) : ℝ) := by
+        embeddingOfIsReal w.property (b w.val) = ((s w : ℤ) : ℝ) := by
   classical
   refine ⟨fun v => if h : v.IsReal then ((s ⟨v, h⟩ : ℤ) : K) else 1, fun v => ?_,
     fun w => by simp [w.property]⟩
@@ -107,10 +107,10 @@ Together with `NumberField.exists_forall_apply_eq_one_and_embedding_of_isReal_eq
 archimedean content of a sign prescription: everything else is the approximation itself. -/
 theorem InfinitePlace.IsReal.mul_pos_of_apply_sub_lt {w : InfinitePlace K} (hw : w.IsReal)
     {x y : K} (h : w (x - y) < w y) :
-    0 < embedding_of_isReal hw y * embedding_of_isReal hw x := by
-  simp only [← norm_embedding_of_isReal hw, map_sub, Real.norm_eq_abs] at h
-  cases abs_cases (embedding_of_isReal hw x - embedding_of_isReal hw y) <;>
-    cases abs_cases (embedding_of_isReal hw y) <;> nlinarith
+    0 < embeddingOfIsReal hw y * embeddingOfIsReal hw x := by
+  simp only [← norm_embeddingOfIsReal hw, map_sub, Real.norm_eq_abs] at h
+  cases abs_cases (embeddingOfIsReal hw x - embeddingOfIsReal hw y) <;>
+    cases abs_cases (embeddingOfIsReal hw y) <;> nlinarith
 
 /-- An element closer to `y` than `y` is to `0`, as measured by an infinite place, is nonzero. -/
 theorem InfinitePlace.ne_zero_of_apply_sub_lt {w : InfinitePlace K} {x y : K}
@@ -127,7 +127,7 @@ reals `s`, indexed by the real infinite places of a number field `K`, some nonze
 theorem exists_ne_zero_forall_isReal_pos (s : {w : InfinitePlace K // w.IsReal} → ℝ)
     (hs : ∀ w, s w ≠ 0) :
     ∃ x : K, x ≠ 0 ∧
-      ∀ w : {w : InfinitePlace K // w.IsReal}, 0 < s w * embedding_of_isReal w.property x := by
+      ∀ w : {w : InfinitePlace K // w.IsReal}, 0 < s w * embeddingOfIsReal w.property x := by
   -- Aim at `1` where the prescribed sign is positive and at `-1` where it is negative.
   obtain ⟨b, habs, hb⟩ := exists_forall_apply_eq_one_and_embedding_of_isReal_eq (K := K)
     fun w => if 0 < s w then 1 else -1
@@ -143,7 +143,7 @@ real places at which an element is negative determine its sign pattern, this is
 `NumberField.exists_ne_zero_forall_isReal_pos` with the pattern presented as a set. -/
 theorem exists_ne_zero_neg_iff_mem (S : Set {w : InfinitePlace K // w.IsReal}) :
     ∃ x : K, x ≠ 0 ∧
-      ∀ w : {w : InfinitePlace K // w.IsReal}, embedding_of_isReal w.property x < 0 ↔ w ∈ S := by
+      ∀ w : {w : InfinitePlace K // w.IsReal}, embeddingOfIsReal w.property x < 0 ↔ w ∈ S := by
   classical
   obtain ⟨x, hx0, hx⟩ :=
     exists_ne_zero_forall_isReal_pos (K := K) (fun w => if w ∈ S then -1 else 1)

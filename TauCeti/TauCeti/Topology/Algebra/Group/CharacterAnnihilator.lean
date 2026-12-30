@@ -108,7 +108,7 @@ theorem isOpen_setOf_sub_mem_characterAnnihilator (hU : IsCompact (U : Set V))
   obtain ⟨A, B, -, hBo, hUA, hw₁B, hAB⟩ :=
     generalized_tube_lemma hU isCompact_singleton hSo hsub
   refine ⟨B, fun w hw ↦ mem_characterAnnihilator.mpr fun u hu ↦ ?_, hBo,
-    hw₁B (mem_singleton w₁)⟩
+    hw₁B (mem_singleton_self w₁)⟩
   -- `n ↦ ψ (L (n • u) (w - w₀))` is the sequence of powers of `ψ (L u (w - w₀))`, and all of
   -- them lie in the right half of the circle.
   refine Circle.eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun n _ ↦ ?_

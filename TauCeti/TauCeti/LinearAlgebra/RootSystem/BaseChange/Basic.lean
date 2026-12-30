@@ -167,7 +167,7 @@ theorem mem_closure_root_baseChange_iff {s : Set ι} {x : M} :
   have himage : (TensorProduct.mk R S M 1).toAddMonoidHom '' (P.root '' s) =
       (P.baseChange S).root '' s := by
     simp only [image_image, baseChange_root, LinearMap.toAddMonoidHom_coe, TensorProduct.mk_apply]
-  rw [← himage, ← AddMonoidHom.map_mclosure]
+  rw [← himage, ← AddSubmonoid.map_closure]
   exact AddSubmonoid.mem_map_iff_mem (P.tensorProduct_mk_injective S)
 
 /-- The analogous comparison of additive cones for coroots. -/
@@ -177,7 +177,7 @@ theorem mem_closure_coroot_baseChange_iff {s : Set ι} {y : N} :
   have himage : (TensorProduct.mk R S N 1).toAddMonoidHom '' (P.coroot '' s) =
       (P.baseChange S).coroot '' s := by
     simp only [image_image, baseChange_coroot, LinearMap.toAddMonoidHom_coe, TensorProduct.mk_apply]
-  rw [← himage, ← AddMonoidHom.map_mclosure]
+  rw [← himage, ← AddSubmonoid.map_closure]
   exact AddSubmonoid.mem_map_iff_mem (P.flip.tensorProduct_mk_injective S)
 
 @[simp]

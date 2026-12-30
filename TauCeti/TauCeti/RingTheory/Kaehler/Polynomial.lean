@@ -49,7 +49,7 @@ include hS
 
 private theorem differential_relation :
     derivative f • KaehlerDifferential.D S R[X] X = 0 := by
-  let a : S := ⟨f, hS ▸ Algebra.subset_adjoin (Set.mem_singleton f)⟩
+  let a : S := ⟨f, hS ▸ Algebra.subset_adjoin (Set.mem_singleton_self f)⟩
   have h := (KaehlerDifferential.D S R[X]).map_algebraMap a
   rw [Subalgebra.algebraMap_apply, KaehlerDifferential.polynomial_D_apply_of_tower] at h
   exact h

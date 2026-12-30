@@ -91,7 +91,7 @@ theorem not_forall_upperHemicontinuous_of_isClosed_graph :
   have hev := upperHemicontinuousAt_iff_forall_isOpen.1 (hφ 0) (Ioo (-1) 1) isOpen_Ioo (by simp)
   obtain ⟨x, hx, hx'⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
     (tendsto_inv_nhdsGT_zero.eventually_ge_atTop 1)).exists (f := 𝓝[>] (0 : ℝ))
-  exact (hx (mem_singleton _)).2.not_ge hx'
+  exact (hx (mem_singleton_self _)).2.not_ge hx'
 
 /-- **Regularity of the codomain is needed for upper hemicontinuity to give a closed graph, even in
 a compact `T1` space.** In `ℕ` with the cofinite topology, the correspondence of `ℝ` sending `x` to

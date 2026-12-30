@@ -438,7 +438,7 @@ inductive InputDerivable (S : Set (Clause V)) (D : Clause V) : Clause V → Prop
 /-- Input resolution uses only the input clauses and the initial clause as premises. -/
 theorem InputDerivable.derivable (h : InputDerivable S D C) : Derivable (insert D S) C := by
   induction h with
-  | refl => exact .of_mem (Set.mem_insert ..)
+  | refl => exact .of_mem (Set.mem_insert_self ..)
   | resolve _ hR hl hn ih => exact (Derivable.of_mem (Set.mem_insert_of_mem _ hR)).resolve ih hl hn
 
 end TauCeti.Propositional

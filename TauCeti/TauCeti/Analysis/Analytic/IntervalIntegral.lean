@@ -66,7 +66,7 @@ private theorem intervalIntegral_smul_comp_coefficients
     have := ((ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear 𝕜
       (fun _ : Fin n ↦ E) (fun _ ↦ E) F).cont.comp (continuous_pi fun _ ↦ continuous_id)).clm_apply
         (continuous_const (y := p n))
-    exact hg.def'.aestronglyMeasurable.smul (by simpa using this.comp_aestronglyMeasurable hL)
+    exact hg.def.aestronglyMeasurable.smul (by simpa using this.comp_aestronglyMeasurable hL)
   have hbound (n : ℕ) : ∀ᵐ t, t ∈ Ι a b →
       ‖g t • (p n).compContinuousLinearMap fun _ ↦ L t‖ ≤ ‖g t‖ * ‖p n‖ :=
     hL1.mono fun t ht hmem ↦ by
@@ -127,7 +127,7 @@ theorem HasFPowerSeriesOnBall.intervalIntegral_smul_comp {f : E → F}
     (fun n ↦ hLy.mono fun t ht hmem ↦ ?_)
     (Filter.Eventually.of_forall fun t _ ↦ (p.summable_norm_mul_pow hy').mul_left ‖g t‖)
     ?_ (hLy.mono fun t ht hmem ↦ ?_)
-  · exact hg.def'.aestronglyMeasurable.smul (((p n).cont.comp
+  · exact hg.def.aestronglyMeasurable.smul (((p n).cont.comp
       (continuous_pi fun _ ↦ continuous_id.clm_apply continuous_const))
       |>.comp_aestronglyMeasurable hL)
   · rw [norm_smul]

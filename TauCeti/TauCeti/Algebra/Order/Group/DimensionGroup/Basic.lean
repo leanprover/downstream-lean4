@@ -229,7 +229,7 @@ theorem mem_addSubmonoidClosure_of_nonneg_of_le [PartialOrder G] [IsOrderedAddMo
     {g x : G} (hg : 0 ≤ g) (hgx : g ≤ x) (hx : x ∈ AddSubmonoid.closure S) :
     g ∈ AddSubmonoid.closure S := by
   rw [← AddSubmonoid.closure_insert_zero] at hx ⊢
-  refine h.mem_addSubmonoidClosure_of_nonneg_of_le_of_zero_mem (Set.mem_insert 0 S)
+  refine h.mem_addSubmonoidClosure_of_nonneg_of_le_of_zero_mem (Set.mem_insert_self 0 S)
     ?_ ?_ hg hgx hx
   · rintro _ (rfl | hs)
     · exact le_rfl

@@ -116,7 +116,7 @@ instance [Finite Γ.E] : Finite Γ.GeomEdge := Finite.of_surjective _ Γ.toGeomE
 theorem toGeomEdge_eq_toGeomEdge_iff {e f : Γ.E} :
     Γ.toGeomEdge e = Γ.toGeomEdge f ↔ f = e ∨ f = Γ.rev e := by
   refine ⟨fun h => ?_, ?_⟩
-  · have hequiv : Equivalence fun e f : Γ.E => f = e ∨ f = Γ.rev e :=
+  · have hequiv : Std.Equiv fun e f : Γ.E => f = e ∨ f = Γ.rev e :=
       { refl := fun _ => Or.inl rfl
         symm := by
           rintro e f (rfl | rfl)

@@ -83,7 +83,7 @@ theorem exists_numberField_map_eq {Γ : Subgroup (ι → Fˣ)} (hΓ : Γ.FG)
   have himage : f '' Set.range g = (s : Set (ι → Fˣ)) := by
     simp [← Set.range_comp, Function.comp_def, hfg]
   refine ⟨E, hE, Subgroup.closure (Set.range g), inferInstance, ?_⟩
-  rw [MonoidHom.map_closure, himage]
+  rw [map_closure, himage]
   exact hs
 
 end Subgroup.FG

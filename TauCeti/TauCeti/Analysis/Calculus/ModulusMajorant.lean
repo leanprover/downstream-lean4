@@ -136,14 +136,14 @@ theorem exists_monotone_modulus_of_eventually_le_mul_norm {E : Type*} [Seminorme
   refine ⟨fun r ↦ sSup (S r), fun r r' h ↦ csSup_le_csSup (hSbdd r') (insert_nonempty _ _)
     (insert_subset_insert (image_mono fun w hw ↦ ⟨hw.1, hw.2.trans (min_le_min_right _ h)⟩)),
     fun r hr ↦ le_antisymm (csSup_le (insert_nonempty _ _) ?_)
-      (le_csSup (hSbdd r) (mem_insert _ _)),
+      (le_csSup (hSbdd r) (mem_insert_self _ _)),
     Metric.tendsto_nhds.2 fun ε hε ↦ ?_, r₀, hr₀, fun w hw0 hw ↦ ?_⟩
   · rintro _ (rfl | ⟨w, ⟨hw0, hw⟩, rfl⟩)
     · exact le_rfl
     · linarith [hw.trans (min_le_left _ _)]
   · obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (hG (ε / 2) (half_pos hε))
     filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with r hr
-    have hnn : 0 ≤ sSup (S r) := le_csSup (hSbdd r) (mem_insert _ _)
+    have hnn : 0 ≤ sSup (S r) := le_csSup (hSbdd r) (mem_insert_self _ _)
     have hle : sSup (S r) ≤ ε / 2 := csSup_le (insert_nonempty _ _) (by
       rintro _ (rfl | ⟨w, ⟨hw0, hw⟩, rfl⟩)
       · positivity

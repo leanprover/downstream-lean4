@@ -322,7 +322,7 @@ theorem Derives.box (h : Derives Ax (Formula.box ⁻¹' Γ) φ) : Derives Ax Γ 
 theorem derives_insert_iff : Derives Ax (insert ψ Γ) φ ↔ Derives Ax Γ (imp ψ φ) := by
   classical
   refine ⟨fun ⟨l, hl, hp⟩ => ?_, fun h =>
-    (h.mono (Set.subset_insert ψ Γ)).mp (.of_mem (Set.mem_insert ψ Γ))⟩
+    (h.mono (Set.subset_insert ψ Γ)).mp (.of_mem (Set.mem_insert_self ψ Γ))⟩
   refine ⟨l.filter (· ≠ ψ), ?_, .mp (.taut ?_) hp⟩
   · intro ξ hξ
     simp only [List.mem_filter, decide_eq_true_eq] at hξ

@@ -64,7 +64,7 @@ theorem le_modulusOfConvexity_iff {ε a : ℝ} :
   rw [modulusOfConvexity, le_csInf_iff (modulus_bddBelow E ε) (insert_nonempty _ _)]
   constructor
   · intro h
-    exact ⟨h _ (mem_insert _ _), fun x y hx hy hxy ↦
+    exact ⟨h _ (mem_insert_self _ _), fun x y hx hy hxy ↦
       h _ (mem_insert_of_mem _ ⟨x, y, hx, hy, hxy, rfl⟩)⟩
   · rintro ⟨ha, h⟩ d (rfl | ⟨x, y, hx, hy, hxy, rfl⟩)
     · exact ha

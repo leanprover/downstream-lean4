@@ -201,7 +201,7 @@ theorem cofinalValueFor_closure_singleton_of_le {v : Valuation A Γ₀} {a : A}
   have hgreatest : IsGreatest {valueGroup.mk (v : A →*₀ Γ₀) 1 a (by simp) h0, h} h :=
     ⟨Set.mem_insert_of_mem _ rfl, by rintro x (rfl | rfl) <;> simp [hle]⟩
   exact (TauCeti.isGreatest_convexSubgroup_isCofinalElement hgreatest hlt).1 _
-    (Set.mem_insert _ _)
+    (Set.mem_insert_self _ _)
 
 /-- A cofinal value lies strictly below `1`. -/
 theorem CofinalValueFor.lt_one {v : Valuation A Γ₀}

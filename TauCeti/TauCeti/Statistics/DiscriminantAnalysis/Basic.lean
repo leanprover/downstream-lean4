@@ -87,7 +87,7 @@ the mass of `A` under `Q true`, even when `A` is not measurable. -/
 @[simp]
 theorem classModel_prod_true (p : unitInterval) (Q : Bool → Measure X) (A : Set X) :
     classModel p Q (A ×ˢ ({true} : Set Bool)) = (unitInterval.toNNReal p : ℝ≥0∞) * Q true A := by
-  have htrue : true ∈ ({true} : Set Bool) := Set.mem_singleton _
+  have htrue : true ∈ ({true} : Set Bool) := Set.mem_singleton_self _
   have hfalse : false ∉ ({true} : Set Bool) := by simp
   rw [classModel_apply]
   simp only [Set.mk_preimage_prod_left htrue,

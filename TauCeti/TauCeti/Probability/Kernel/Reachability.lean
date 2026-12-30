@@ -122,7 +122,7 @@ theorem communicates_comm (x y : S) : κ.Communicates x y ↔ κ.Communicates y 
 
 /-- Communication is an equivalence relation on the state space. -/
 theorem communicates_equivalence :
-    Equivalence κ.Communicates := by
+    Std.Equiv κ.Communicates := by
   refine ⟨?_, ?_, ?_⟩
   · intro x
     exact Communicates.refl x

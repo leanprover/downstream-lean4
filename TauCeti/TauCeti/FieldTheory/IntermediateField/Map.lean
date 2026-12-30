@@ -225,7 +225,7 @@ def mapIntermediateField (ρ : Ω ≃+* Ω') (σ : K ≃+* K')
   { F.toSubfield.map (ρ : Ω →+* Ω') with
     algebraMap_mem' := fun c ↦
       ⟨algebraMap K Ω (σ.symm c), F.algebraMap_mem _, by
-        rw [RingHom.coe_coe, hρ, σ.apply_symm_apply]⟩ }
+        rw [RingHom.coe_ofClass, hρ, σ.apply_symm_apply]⟩ }
 
 /-- Membership in `RingEquiv.mapIntermediateField`. -/
 @[simp]

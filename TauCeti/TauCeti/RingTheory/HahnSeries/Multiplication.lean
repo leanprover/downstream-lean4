@@ -87,7 +87,7 @@ instance hahnSeries_isScalarTower [IsScalarTower S R R] :
   smul_assoc s x y := by
     ext a
     rw [smul_eq_mul, smul_eq_mul,
-      HahnSeries.coeff_mul_left' x.isPWO_support (HahnSeries.support_smul_subset s x)]
+      HahnSeries.coeff_mul_left x.isPWO_support (HahnSeries.support_smul_subset s x)]
     simp only [HahnSeries.coeff_smul, HahnSeries.coeff_mul, Finset.smul_sum, smul_mul_assoc]
 
 /-- Coefficientwise scalar multiplication commutes with multiplication of Hahn series. -/
@@ -96,7 +96,7 @@ instance hahnSeries_smulCommClass [SMulCommClass S R R] :
   smul_comm s x y := by
     ext a
     rw [smul_eq_mul, smul_eq_mul,
-      HahnSeries.coeff_mul_right' y.isPWO_support (HahnSeries.support_smul_subset s y)]
+      HahnSeries.coeff_mul_right y.isPWO_support (HahnSeries.support_smul_subset s y)]
     simp only [HahnSeries.coeff_smul, HahnSeries.coeff_mul, Finset.smul_sum, mul_smul_comm]
 
 end Scalar

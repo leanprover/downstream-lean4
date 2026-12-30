@@ -47,7 +47,7 @@ theorem tendsto_iff_forall_tendsto_singleton {μ : ι → ProbabilityMeasure Ω}
   let L := ⨅ x, comap (fun m : ProbabilityMeasure Ω ↦ m {x}) (𝓝 (ν {x}))
   have hL : Tendsto id L (𝓝 ν) := hS.tendsto_probabilityMeasure_of_tendsto_of_mem
     (fun _ _ ↦ .of_discrete)
-    (fun _ _ x hx ↦ ⟨{x}, mem_range_self x, mem_nhds_discrete.2 (mem_singleton x),
+    (fun _ _ x hx ↦ ⟨{x}, mem_range_self x, mem_nhds_discrete.2 (mem_singleton_self x),
       singleton_subset_iff.mpr hx⟩)
     (forall_mem_range.2 fun x ↦ tendsto_iInf' x tendsto_comap)
   exact hL.comp (tendsto_iInf.2 fun x ↦ tendsto_comap_iff.2 (h x))

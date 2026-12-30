@@ -99,7 +99,7 @@ isomorphic objects of the thin category `C`. -/
 private lemma isIso_cechComplexMap_prod (P : Cᵒᵖ ⥤ A) (Y : C) {κ : Type w} (W : κ → C) :
     IsIso (cechComplexMap ((prod.functor.obj Y).op ⋙ P) (prodFamilyHom Y W)) :=
   isIso_cechComplexMap _ _ fun _ a ↦
-    (P.mapIso (iso_of_both_ways
+    (P.mapIso (isoOfBothWays
       (prod.map (𝟙 Y) (Limits.Pi.map fun j ↦ (prod.snd : Y ⨯ W (a j) ⟶ W (a j))))
       (prod.lift prod.fst (Pi.lift fun j ↦ prod.lift prod.fst (prod.snd ≫ Pi.π _ j)))).op).isIso_hom
 
@@ -240,13 +240,13 @@ variable [Quiver.IsThin C]
 
 /-- Over an object `X` with a morphism to `Y`, restriction along `Y × X ⟶ X` is invertible. -/
 private lemma isIso_toRestr_app {Y X : C} (f : X ⟶ Y) : IsIso ((toRestr P Y).app (op X)) :=
-  (P.mapIso (iso_of_both_ways (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
+  (P.mapIso (isoOfBothWays (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
 
 /-- Over an object `X` with `Y × X` mapping to `Y'`, restriction along `Y' × X ⟶ Y × X` is
 invertible. -/
 private lemma isIso_restrMap_app {Y Y' X : C} (h : Y' ⟶ Y) (f : Y ⨯ X ⟶ Y') :
     IsIso ((restrMap P h).app (op X)) :=
-  (P.mapIso (iso_of_both_ways (prod.map h (𝟙 X)) (prod.lift f prod.snd)).op).isIso_hom
+  (P.mapIso (isoOfBothWays (prod.map h (𝟙 X)) (prod.lift f prod.snd)).op).isIso_hom
 
 variable [Abelian A] [HasProducts.{w} A]
 
@@ -431,7 +431,7 @@ private lemma isIso_homologyZeroRestr {Y : C} (hY : QuasiIso (cechAugmentation W
     IsIso (homologyZeroRestr W hT P Y) := by
   have : IsIso (HomologicalComplex.homologyMap (cechAugmentation W hT (restr P Y)) 0) :=
     (quasiIsoAt_iff_isIso_homologyMap _ 0).1 ((quasiIso_iff _).1 hY 0)
-  have : IsIso (P.map (prod.fst : Y ⨯ T ⟶ Y).op) := (P.mapIso (iso_of_both_ways
+  have : IsIso (P.map (prod.fst : Y ⨯ T ⟶ Y).op) := (P.mapIso (isoOfBothWays
     (prod.fst : Y ⨯ T ⟶ Y) (prod.lift (𝟙 Y) (hT.from Y))).op).isIso_hom
   unfold homologyZeroRestr
   infer_instance
@@ -637,7 +637,7 @@ private def mvPresheafSCEvalIso (X : C) :
   haveI : PreservesBinaryBiproducts ((evaluation Cᵒᵖ A).obj (op X)) :=
     preservesBinaryBiproducts_of_preservesBinaryProducts _
   ShortComplex.isoMk
-    (P.mapIso (iso_of_both_ways (prod.fst : X ⨯ T ⟶ X) (prod.lift (𝟙 X) (hT.from X))).op ≪≫
+    (P.mapIso (isoOfBothWays (prod.fst : X ⨯ T ⟶ X) (prod.lift (𝟙 X) (hT.from X))).op ≪≫
       (restrObjIso P X T).symm)
     (((evaluation Cᵒᵖ A).obj (op X)).mapBiprod _ _ ≪≫
       biprod.mapIso (evalObjIso _ _ ≪≫ restrObjIso P (V 0) X ≪≫

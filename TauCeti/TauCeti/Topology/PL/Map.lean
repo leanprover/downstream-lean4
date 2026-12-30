@@ -350,7 +350,7 @@ theorem _root_.ContinuousAffineMap.isPLWithinAt (A : E →ᴬ[ℝ] F) (s : Set E
 theorem IsPLWithinAt.continuousWithinAt_insert {x : E} (h : IsPLWithinAt f s x) :
     ContinuousWithinAt f (insert x s) x := by
   obtain ⟨V, hV, hPA⟩ := h
-  exact (hPA.continuousOn x (mem_of_mem_nhdsWithin (mem_insert x s) hV)).mono_of_mem_nhdsWithin hV
+  exact (hPA.continuousOn x (mem_of_mem_nhdsWithin (mem_insert_self x s) hV)).mono_of_mem_nhdsWithin hV
 
 /-- A map piecewise linear within `s` at `x` is continuous within `s` at `x`. -/
 theorem IsPLWithinAt.continuousWithinAt {x : E} (h : IsPLWithinAt f s x) :

@@ -149,7 +149,7 @@ theorem _root_.LipschitzWith.ballMeasureNoncompactness_image_le {K : ℝ≥0} {f
     · simp
     apply ballMeasureNoncompactness_le_of_isCover (r := 0) (finite_singleton (f x))
     rintro _ ⟨y, _, rfl⟩
-    exact ⟨f x, mem_singleton _, by simpa using hf y x⟩
+    exact ⟨f x, mem_singleton_self _, by simpa using hf y x⟩
   · have hK₀ : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast hK
     rw [← ENNReal.div_le_iff' hK₀ ENNReal.coe_ne_top, le_ballMeasureNoncompactness_iff]
     intro r N hN hc
@@ -179,7 +179,7 @@ theorem _root_.LipschitzWith.ballMeasureNoncompactness_image_le {K : ℝ≥0} {f
     let r : ℝ≥0 := ⟨max R 0, le_max_right _ _⟩
     have hc : IsCover r s {x} := by
       intro y hy
-      refine ⟨x, mem_singleton x, ?_⟩
+      refine ⟨x, mem_singleton_self x, ?_⟩
       exact_mod_cast (hR hy).le.trans (le_max_left R 0)
     exact (ballMeasureNoncompactness_le_of_isCover (finite_singleton x) hc).trans_lt
       ENNReal.coe_lt_top

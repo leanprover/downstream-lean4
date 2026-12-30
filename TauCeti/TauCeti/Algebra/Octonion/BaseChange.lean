@@ -85,7 +85,7 @@ theorem baseChangeEquiv_naturality {B : Type*} [CommRing B] [Algebra R B]
   | tmul a u =>
     simp only [LinearMap.rTensor_tmul, baseChangeEquiv_tmul, map_smul]
     congr 1
-    rw [← RingHom.comp_apply, ← map_comp, AlgHom.toRingHom_eq_coe, f.comp_algebraMap]
+    rw [← RingHom.comp_apply, ← map_comp, AlgHom.toRingHom_eq_ofClass, f.comp_algebraMap]
   | add x y hx hy => simp [hx, hy]
 
 end TauCeti.Octonion

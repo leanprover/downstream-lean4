@@ -196,4 +196,4 @@ theorem AddMonoidHom.mem_closure_range_freeMk {X : Type*} {A : Type*} [AddCommGr
   have h : φ z ∈ (AddSubgroup.closure (Set.range (AddCommGrpCat.freeMk : X → _))).map φ := by
     rw [hc]
     exact ⟨z, AddSubgroup.mem_top z, rfl⟩
-  rwa [AddMonoidHom.map_closure, ← Set.range_comp] at h
+  rwa [AddSubgroup.map_closure, ← Set.range_comp] at h

@@ -94,14 +94,14 @@ noncomputable def fstHom (K : Type*) [NormedCommRing K] [IsUltrametricDist K] :
 /-- Applying `MaxDualNumber.inlHom` embeds an element as the constant part in `MaxDualNumber K`. -/
 @[simp]
 theorem inlHom_apply (x : K) : inlHom K x = ofDualNumber (TrivSqZeroExt.inl x) := by
-  simp only [inlHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+  simp only [inlHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass,
     TrivSqZeroExt.inlHom_apply]
 
 /-- Applying `MaxDualNumber.fstHom` extracts the constant coefficient of a dual number. -/
 @[simp]
 theorem fstHom_apply (y : MaxDualNumber K) : fstHom K y = (ofDualNumber.symm y).fst := by
-  simp only [fstHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, TrivSqZeroExt.fstHom_apply]
+  simp only [fstHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, AlgHom.toRingHom_eq_ofClass,
+    RingHom.coe_ofClass, TrivSqZeroExt.fstHom_apply]
 
 /-- The canonical inclusion `MaxDualNumber.inlHom K` is bounded with constant `1` for the
 maximum norm. -/

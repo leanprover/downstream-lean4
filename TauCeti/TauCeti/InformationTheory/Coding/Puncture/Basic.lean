@@ -225,27 +225,27 @@ theorem mem_shorten_iff_extend_mem {C : LinearCode F ι} {s : Set ι} {y : s →
 
 /-- Membership in a puncture retaining one coordinate is determined by that coordinate. -/
 theorem mem_puncture_singleton {C : LinearCode F ι} {i : ι} {y : ({i} : Set ι) → F} :
-    y ∈ puncture C {i} ↔ ∃ x ∈ C, x i = y ⟨i, Set.mem_singleton i⟩ := by
+    y ∈ puncture C {i} ↔ ∃ x ∈ C, x i = y ⟨i, Set.mem_singleton_self i⟩ := by
   rw [mem_puncture]
   constructor
   · rintro ⟨x, hxC, hxy⟩
-    exact ⟨x, hxC, hxy ⟨i, Set.mem_singleton i⟩⟩
+    exact ⟨x, hxC, hxy ⟨i, Set.mem_singleton_self i⟩⟩
   · rintro ⟨x, hxC, hxy⟩
     refine ⟨x, hxC, fun j ↦ ?_⟩
-    simpa only [Subsingleton.elim j ⟨i, Set.mem_singleton i⟩] using hxy
+    simpa only [Subsingleton.elim j ⟨i, Set.mem_singleton_self i⟩] using hxy
 
 /-- Membership in a shortening retaining one coordinate is determined by a codeword supported
 at that coordinate. -/
 theorem mem_shorten_singleton {C : LinearCode F ι} {i : ι} {y : ({i} : Set ι) → F} :
     y ∈ shorten C {i} ↔
-      ∃ x ∈ C, (∀ j, j ≠ i → x j = 0) ∧ x i = y ⟨i, Set.mem_singleton i⟩ := by
+      ∃ x ∈ C, (∀ j, j ≠ i → x j = 0) ∧ x i = y ⟨i, Set.mem_singleton_self i⟩ := by
   rw [mem_shorten]
   constructor
   · rintro ⟨x, hxC, hx0, hxy⟩
-    exact ⟨x, hxC, fun j hj ↦ hx0 j (by simpa using hj), hxy ⟨i, Set.mem_singleton i⟩⟩
+    exact ⟨x, hxC, fun j hj ↦ hx0 j (by simpa using hj), hxy ⟨i, Set.mem_singleton_self i⟩⟩
   · rintro ⟨x, hxC, hx0, hxy⟩
     refine ⟨x, hxC, fun j hj ↦ hx0 j (by simpa using hj), fun j ↦ ?_⟩
-    simpa only [Subsingleton.elim j ⟨i, Set.mem_singleton i⟩] using hxy
+    simpa only [Subsingleton.elim j ⟨i, Set.mem_singleton_self i⟩] using hxy
 
 /-- Puncturing at `i` deletes that coordinate and retains all the others. -/
 noncomputable def punctureAt (C : LinearCode F ι) (i : ι) :

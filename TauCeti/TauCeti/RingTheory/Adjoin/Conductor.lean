@@ -78,7 +78,7 @@ theorem algebra_adjoin_eq_top_of_conductor_ne_bot (K L : Type*) [Field K] [Field
   have hmem (b : C) : algebraMap C L (r * b) ∈ IntermediateField.adjoin K {algebraMap C L x} := by
     have h : algebraMap C L (r * b) ∈ (Algebra.adjoin A {x}).map (IsScalarTower.toAlgHom A C L) :=
       Subalgebra.mem_map.mpr ⟨_, mem_conductor_iff.mp hr b, rfl⟩
-    rw [AlgHom.map_adjoin_singleton] at h
+    rw [Algebra.map_adjoin_singleton] at h
     exact Algebra.adjoin_le
       (S := (IntermediateField.adjoin K {algebraMap C L x}).toSubalgebra.restrictScalars A)
       (by simp) h

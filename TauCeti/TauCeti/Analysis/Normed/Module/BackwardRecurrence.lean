@@ -114,7 +114,7 @@ theorem eq_of_backwardRecurrence_of_tail {q : 𝕜} {d N : ℕ} (hd : 0 < d)
     (hx : ∀ n, x n = q ^ n • B (x (n + d)) + b n)
     (hy : ∀ n, y n = q ^ n • B (y (n + d)) + b n)
     (htail : ∀ n, N ≤ n → x n = y n) (n : ℕ) : x n = y n := by
-  induction n using (measure fun n : ℕ ↦ N - n).wf.induction with
+  induction n using (WellFoundedRelation.measure fun n : ℕ ↦ N - n).wellFounded.induction with
   | h n ih =>
     by_cases hn : N ≤ n
     · exact htail n hn

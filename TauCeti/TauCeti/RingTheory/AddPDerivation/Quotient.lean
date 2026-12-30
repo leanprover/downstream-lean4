@@ -38,7 +38,7 @@ variable (δ : AddPDerivation p R) {I : Ideal R}
 /-- `Quotient.lift` computes on `Ideal.Quotient.mk I a`: the latter is by definition the class of
 `a` for the setoid `Submodule.quotientRel I`, on which `Quotient.lift` reduces. -/
 private theorem lift_mk {β : Sort*} (f : R → β)
-    (hf : ∀ a b, (Submodule.quotientRel I).r a b → f a = f b) (a : R) :
+    (hf : ∀ a b, (Submodule.quotientRel I).Rel a b → f a = f b) (a : R) :
     Quotient.lift (s := Submodule.quotientRel I) f hf (Ideal.Quotient.mk I a) = f a :=
   (rfl)
 

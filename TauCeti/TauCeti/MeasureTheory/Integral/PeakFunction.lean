@@ -203,7 +203,7 @@ theorem exists_nonneg_tsupport_subset_integral_eq_one [TopologicalSpace α] [R1S
     isCompact_singleton isOpen_interior (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hU))
   have hf0 : 0 ≤ (f : α → ℝ) := fun x ↦ (hf01 x).1
   have hpos : 0 < ∫ x, f x ∂μ := f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero
-    hfc hf0 (x := x₀) (by simp [hf1 (mem_singleton x₀)])
+    hfc hf0 (x := x₀) (by simp [hf1 (mem_singleton_self x₀)])
   set g : C_c(α, ℝ) := ⟨f, hfc⟩
   have hg : ⇑g = f := CompactlySupportedContinuousMap.coe_mk _ _
   refine ⟨(∫ x, f x ∂μ)⁻¹ • g, CompactlySupportedContinuousMap.le_def.2 fun x ↦ ?_, ?_, ?_⟩

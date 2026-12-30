@@ -124,7 +124,7 @@ lemma factors_def (F : FiniteFlag E P X n) :
 /-- The factor list forgets the chosen representatives of the quotient objects. -/
 lemma factors_eq_map (F : FiniteFlag E P X n) :
     F.factors = (List.ofFn F.piece).map toSkeleton := by
-  rw [factors_def, List.ofFn_comp']
+  rw [factors_def, List.ofFn_comp]
 
 @[simp]
 lemma length_factors (F : FiniteFlag E P X n) : F.factors.length = n :=

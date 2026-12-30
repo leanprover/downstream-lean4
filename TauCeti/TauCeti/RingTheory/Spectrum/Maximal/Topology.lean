@@ -84,7 +84,7 @@ theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
   refine ⟨fun h ↦ ?_, fun hf x hx ↦ x.isMaximal.ne_top (Ideal.eq_top_of_isUnit_mem _ hx hf)⟩
   by_contra hf
   obtain ⟨m, hm, hfm⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top hf)
-  exact h ⟨m, hm⟩ (hfm (Ideal.subset_span (Set.mem_singleton f)))
+  exact h ⟨m, hm⟩ (hfm (Ideal.subset_span (Set.mem_singleton_self f)))
 
 /-- For every `f : R`, `basicOpen f` and `basicOpen (1 - f)` cover `MaximalSpectrum R`. -/
 theorem basicOpen_sup_basicOpen_one_sub (f : R) : basicOpen f ⊔ basicOpen (1 - f) = ⊤ := by

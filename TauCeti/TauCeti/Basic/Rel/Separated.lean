@@ -30,7 +30,7 @@ theorem IsSeparated.exists_le_maximal (hts : t ⊆ s) (ht : R.IsSeparated t) :
   have hA : Order.IsOfFiniteCharacter {N | N ⊆ s ∧ R.IsSeparated N} := by
     refine fun N ↦ ⟨fun hN u huN _ ↦ ⟨huN.trans hN.1, hN.2.mono_right huN⟩, fun hN ↦ ?_⟩
     refine ⟨fun x hx ↦ (hN {x} (Set.singleton_subset_iff.mpr hx) (Set.finite_singleton x)).1
-      (Set.mem_singleton x), fun x hx y hy hxy ↦ ?_⟩
+      (Set.mem_singleton_self x), fun x hx y hy hxy ↦ ?_⟩
     exact (hN {x, y} (Set.insert_subset hx (Set.singleton_subset_iff.mpr hy))
       ((Set.finite_singleton y).insert x)).2 (by simp) (by simp) hxy
   exact hA.exists_maximal ⟨hts, ht⟩

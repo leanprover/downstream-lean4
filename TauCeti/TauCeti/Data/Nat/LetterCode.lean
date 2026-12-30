@@ -55,7 +55,7 @@ theorem letterCode_of_le {n : ℕ} (h : 26 ≤ n) :
     letterCode n = letterCode (n / 26) ++ .singleton (.ofNat ('a'.toNat + n % 26)) := by
   have hn : n ≠ 0 := by omega
   have hq : n / 26 ≠ 0 := by omega
-  simp only [letterCode, hn, hq, ↓reduceIte, digits_def' (by norm_num : 1 < 26) (by omega : 0 < n)]
+  simp only [letterCode, hn, hq, ↓reduceIte, digits_def (by norm_num : 1 < 26) (by omega : 0 < n)]
   simp [String.ofList_append]
 
 /-- **Distinct numbers have distinct letter codes**: reading the letters of `letterCode n` back

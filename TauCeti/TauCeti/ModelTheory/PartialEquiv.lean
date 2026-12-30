@@ -161,7 +161,7 @@ theorem FGEquiv.exists_le_le_of_mem_dom (f : L.FGEquiv M N)
     exact (Substructure.fg_closure_singleton m).sup f.property
   have hm' : m ∈ (e.domRestrict hA).dom := by
     rw [PartialEquiv.domRestrict_dom]
-    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton m))
+    exact mem_of_le_of_mem le_sup_left (Substructure.subset_closure (Set.mem_singleton_self m))
   exact ⟨⟨e.domRestrict hA, hfg⟩, hm', PartialEquiv.le_domRestrict f.val e le_sup_right hA h,
     e.domRestrict_le hA⟩
 

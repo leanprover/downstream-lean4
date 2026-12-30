@@ -276,7 +276,7 @@ theorem isAddable_iff_isLowerSet :
   refine ⟨fun h ↦ ⟨h.notMem, ?_⟩, fun ⟨hc, hl⟩ ↦ ⟨hc, fun d hd ↦ ?_⟩⟩
   · have := (addCell μ c).isLowerSet
     rwa [h.cells_addCell_eq_insert, Finset.coe_insert] at this
-  · rcases hl hd.le (Set.mem_insert c _) with rfl | hd'
+  · rcases hl hd.le (Set.mem_insert_self c _) with rfl | hd'
     · exact absurd hd (lt_irrefl _)
     · simpa using hd'
 

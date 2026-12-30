@@ -281,7 +281,7 @@ automorphism multiplies each generator by a constant, so any two automorphisms c
 instance isAbelianGalois_kummerField : IsAbelianGalois K (kummerField E n Δ) := by
   set M := kummerField E n Δ
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
-  have : NeZero (n : K) := hζ.neZero'
+  have : NeZero (n : K) := hζ.neZero
   have hdvd {x : E} {a : Kˣ} (hx : x ^ n = algebraMap K E a) :
       minpoly K x ∣ (X : K[X]) ^ n - C (a : K) :=
     minpoly.dvd K x (by rw [map_sub, map_pow, aeval_X, aeval_C, hx, sub_self])

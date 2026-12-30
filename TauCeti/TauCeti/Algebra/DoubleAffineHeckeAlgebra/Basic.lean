@@ -372,7 +372,7 @@ private theorem lift_symm_assign (a : Letter n) :
     assign (lift.symm F) a = Units.map F.toMonoidHom (assign (generators q t n) a) := by
   apply Units.ext
   rw [Units.coe_map, ← lift_letter, Equiv.apply_symm_apply, RingHom.coe_toMonoidHom,
-    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom]
 
 /-- The Laurent coordinates associated to an algebra map. -/
 @[simp]

@@ -381,7 +381,7 @@ theorem IsCompact.exists_pos_forall_mem_of_norm_le {X F Y : Type*} [TopologicalS
       simpa [φ, h₀] using hx'
     · exact add_pos_of_pos_of_nonneg (norm_pos_iff.2 h₀) infDist_nonneg
   -- By compactness, `φ` has a positive lower bound `m` on `K`.
-  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le' hφ hpos
+  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le hφ hpos
   -- If `‖d x‖ ≤ m / 3`, then `A x` is at distance at least `2m / 3` from `S`, so a point of `S`
   -- cannot lie within `m / 3` of it.
   refine ⟨m / 3, by positivity, fun x hx y hdx hy ↦ ?_⟩

@@ -362,7 +362,7 @@ theorem isLocallyFiniteMeasure_map_fst {α β : Type*} [MeasurableSpace α]
     (isCompact_singleton (x := x)).prod isCompact_univ |>.exists_open_superset_measure_lt_top μ
   obtain ⟨u, v, huo, _, hxu, hv, huv⟩ :=
     generalized_tube_lemma isCompact_singleton isCompact_univ hWo hW
-  refine ⟨u, huo.mem_nhds (hxu (Set.mem_singleton x)), ?_⟩
+  refine ⟨u, huo.mem_nhds (hxu (Set.mem_singleton_self x)), ?_⟩
   rw [map_apply measurable_fst huo.measurableSet, ← Set.prod_univ]
   exact (measure_mono ((Set.prod_mono Set.Subset.rfl hv).trans huv)).trans_lt hWfin
 

@@ -41,7 +41,7 @@ theorem restrictScalars {x : A} (hx : IsSeparable L x) : IsSeparable K x := by
   let M := Algebra.adjoin L ({x} : Set A)
   have : Module.Finite L M := Algebra.finite_adjoin_simple_of_isIntegral hx.isIntegral
   let : Field M := (IsField.of_isDomain_of_finite L M).toField
-  let y : M := ⟨x, Algebra.subset_adjoin (Set.mem_singleton x)⟩
+  let y : M := ⟨x, Algebra.subset_adjoin (Set.mem_singleton_self x)⟩
   have hy : IsSeparable L y :=
     (isSeparable_map_iff M.val Subtype.val_injective).mp hx
   have h := (IsSeparable.of_algebra_isSeparable_of_isSeparable K hy).map

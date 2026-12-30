@@ -118,7 +118,7 @@ theorem exists_mul_mem_adjoin (P : Ideal B) [P.IsPrime] (Q : Ideal B₁) [Q.IsPr
       Submodule.span L (j.toLinearMap ''
         (Submonoid.closure (algebraMap B₁ (Localization.AtPrime Q) '' s) : Set _)) := by
     rw [← himg, ← Subalgebra.mem_toSubmodule, Algebra.adjoin_eq_span,
-      ← MonoidHom.map_mclosure j, Submonoid.coe_map, ← AlgHom.coe_toLinearMap] at hc
+      ← Submonoid.map_closure j, Submonoid.coe_map, ← AlgHom.coe_toLinearMap] at hc
     exact hc
   obtain ⟨a, ha, hac⟩ :=
     (LinearMap.apply_mem_span_image_iff_exists_smul_mem_span hj (nonZeroDivisors B)).mp hc'

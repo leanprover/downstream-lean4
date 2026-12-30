@@ -146,7 +146,7 @@ theorem eq_zero_of_abs_re_le_of_abs_im_le {x : 𝓞 K}
   refine eq_zero_of_abs_stdBasis_repr_le fun r ↦ ?_
   rcases r with ⟨w, hw⟩ | ⟨⟨w, hw⟩, j⟩
   · rw [stdBasis_apply_isReal, mixedEmbedding_apply_isReal, ← Complex.ofReal_re
-      (embedding_of_isReal _ _), embedding_of_isReal_apply]
+      (embeddingOfIsReal _ _), embedding_of_isReal_apply]
     exact hre _
   · match j with
     | 0 =>

@@ -78,7 +78,7 @@ protected theorem IsVonNBounded.uniformEquicontinuous {S : Set (E →SL[σ₁₂
   refine PolynormableSpace.banach_steinhaus (𝓕 := fun f : S ↦ f.val) fun x ↦ ?_
   refine (ContinuousLinearMap.isVonNBounded_image2_apply hS (isVonNBounded_singleton x)).subset ?_
   rintro _ ⟨f, rfl⟩
-  exact ⟨f.val, f.property, x, Set.mem_singleton x, rfl⟩
+  exact ⟨f.val, f.property, x, Set.mem_singleton_self x, rfl⟩
 
 end Uniform
 

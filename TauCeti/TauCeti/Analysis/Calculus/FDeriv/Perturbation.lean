@@ -271,7 +271,7 @@ theorem IsCompact.exists_pos_forall_fderiv_add_apply_lt [NormedSpace ℝ E] {K :
   have hcont : Continuous fun z ↦ φ z - fderiv ℝ f z v :=
     hφ.sub ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const)
   obtain ⟨ε, hε, hεK⟩ :=
-    hK.exists_forall_le' hcont.continuousOn fun z hz ↦ sub_pos.2 (hlt z (hKS hz))
+    hK.exists_forall_le hcont.continuousOn fun z hz ↦ sub_pos.2 (hlt z (hKS hz))
   refine ⟨ε, hε, fun k hk hkK hkε z hz ↦ ?_⟩
   rw [fderiv_add (hf.differentiable one_ne_zero z) (hk z), add_apply]
   by_cases hzK : z ∈ K

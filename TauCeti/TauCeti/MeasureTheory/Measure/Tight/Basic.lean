@@ -67,7 +67,7 @@ theorem isTightMeasureSet_of_finite {S : Set (Measure α)} (hS : S.Finite)
   induction S, hS using Set.Finite.induction_on with
   | empty => exact (isTightMeasureSet_singleton (μ := (0 : Measure α))).subset (empty_subset _)
   | @insert ν S _ _ ih =>
-      have := hfin ν (mem_insert _ _)
+      have := hfin ν (mem_insert_self _ _)
       exact isTightMeasureSet_singleton.union (ih fun ρ hρ ↦ hfin ρ (mem_insert_of_mem _ hρ))
 
 /-- **A family of finite measures indexed by a finite type has tight range.** -/

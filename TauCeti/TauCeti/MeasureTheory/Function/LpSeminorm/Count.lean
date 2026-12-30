@@ -136,7 +136,7 @@ theorem eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ {ε : Type*} [Topologic
     · rw [eLpNorm_count_top, eLpNorm_count_top, ← sup_iSup_nat_succ]
       simp
     · rw [eLpNorm_count_eq_tsum hp0 hp, eLpNorm_count_eq_tsum hp0 hp,
-        tsum_eq_zero_add' CompleteLattice.summable]
+        tsum_eq_zero_add CompleteLattice.summable]
       simp [ENNReal.zero_rpow_of_pos (ENNReal.toReal_pos hp0 hp)]
   calc eLpNorm f p count
       = eLpNorm (({0} : Set ℕ).indicator a + ({0}ᶜ : Set ℕ).indicator a) p count := by

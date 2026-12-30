@@ -102,7 +102,7 @@ theorem span_range_eq_top_of_sub_smul_mem_span_image_apply_lt [WellFoundedLT α]
     span R (Set.range v) = ⊤ := by
   -- Order the indices by their rank, so that `{j | f j < f i}` is the interval below `i`.
   let : Preorder ι := Preorder.lift f
-  have : WellFoundedLT ι := InvImage.wf f wellFounded_lt
+  have : WellFoundedLT ι := WellFounded.invImage f wellFounded_lt
   -- After scaling `b` by the units `u i`, the family `v` is a unitriangular change of the basis.
   let b' := b.isUnitSMul hu
   have hb' (i : ι) : b' i = u i • b i := b.isUnitSMul_apply hu i

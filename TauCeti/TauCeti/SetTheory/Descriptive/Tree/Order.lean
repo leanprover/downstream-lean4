@@ -90,8 +90,8 @@ theorem IsTreeOrder.ncard_lt_ncard_of_rel_of_not_rel {r : V → V → Prop} (h :
 predecessors. -/
 theorem IsTreeOrder.wellFounded {r : V → V → Prop} (h : IsTreeOrder r) :
     WellFounded fun x y => r x y ∧ ¬ r y x :=
-  Subrelation.wf (fun {_ _} hxy => h.ncard_lt_ncard_of_rel_of_not_rel hxy.1 hxy.2)
-    (measure fun x => {y | r y x}.ncard).wf
+  WellFounded.subrelation (fun {_ _} hxy => h.ncard_lt_ncard_of_rel_of_not_rel hxy.1 hxy.2)
+    (WellFoundedRelation.measure fun x => {y | r y x}.ncard).wellFounded
 
 /-- The order pulled back from `ℕ` along an injection, from a nonempty type, is a tree order: a
 well-order of type at most `ω`. -/
@@ -207,7 +207,7 @@ private theorem path_of_not_nonempty {x : V} (hx : ¬ (Iio x).Nonempty) : path h
 
 include h in
 private theorem wellFounded_lt : WellFounded (fun x y : V => x < y) :=
-  Subrelation.wf (fun hxy => lt_iff_le_not_ge.1 hxy) h.wellFounded
+  WellFounded.subrelation (fun hxy => lt_iff_le_not_ge.1 hxy) h.wellFounded
 
 private theorem mem_path {y z : V} : z ∈ path h y ↔ (Iio z).Nonempty ∧ z ≤ y := by
   induction y using (wellFounded_lt h).induction with

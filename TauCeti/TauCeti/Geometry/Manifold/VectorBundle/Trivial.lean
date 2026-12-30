@@ -240,7 +240,7 @@ instance instFiberBundle : FiberBundle (TrivialModel 𝕜 W) (Bundle.Trivial B W
   trivializationAtlas' := {trivialization 𝕜 B W}
   trivializationAt' _ := trivialization 𝕜 B W
   mem_baseSet_trivializationAt' _ := by simp
-  trivialization_mem_atlas' _ := mem_singleton _
+  trivialization_mem_atlas' _ := mem_singleton_self _
   totalSpaceMk_isInducing' b := by
     have hcomp : TotalSpace.mk (F := TrivialModel 𝕜 W) (E := Bundle.Trivial B W) b =
         (homeomorphProd 𝕜 B W).symm ∘ (fun y ↦ (b, y)) ∘ equiv 𝕜 W := funext fun _ ↦ by simp

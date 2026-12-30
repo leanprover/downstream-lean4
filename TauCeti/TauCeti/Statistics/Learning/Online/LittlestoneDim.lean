@@ -340,7 +340,7 @@ theorem littlestoneDim_pair_not [Nonempty X] (h : X → Bool) :
     rw [ncard_pair hne]
     exact_mod_cast (Nat.log_pow one_lt_two 1).le
   · rw [Order.one_le_iff_ne_zero, ne_eq, littlestoneDim_eq_zero_iff]
-    exact fun hs ↦ hne (hs (mem_insert _ _) (mem_insert_of_mem _ rfl))
+    exact fun hs ↦ hne (hs (mem_insert_self _ _) (mem_insert_of_mem _ rfl))
 
 /-- On a finite type, `⌊log₂ |H|⌋` for the class `H` of all classifiers is the size of the type:
 there are `2 ^ |X|` classifiers. -/

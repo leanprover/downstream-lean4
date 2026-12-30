@@ -215,7 +215,7 @@ theorem exists_mem_graverBasis_isConformal {m : ι → ℤ} (hm0 : m ≠ 0) (hm 
     ∃ g ∈ A.graverBasis, IsConformal g m := by
   -- A nonzero move conformal to `m` with the least total size `∑ j, |g j|` is a Graver element.
   let size : (ι → ℤ) → ℕ := fun h => ∑ j, ((h j).toNat + (-h j).toNat)
-  obtain ⟨g, ⟨hg0, hgA, hgm⟩, hmin⟩ := (measure size).wf.has_min
+  obtain ⟨g, ⟨hg0, hgA, hgm⟩, hmin⟩ := (WellFoundedRelation.measure size).wellFounded.has_min
     {h | h ≠ 0 ∧ A *ᵥ h = 0 ∧ IsConformal h m} ⟨m, hm0, hm, .refl m⟩
   refine ⟨g, ⟨hg0, hgA, fun h h0 hA hhg => by_contra fun hne => ?_⟩, hgm⟩
   obtain ⟨j, hj⟩ := Function.ne_iff.1 hne

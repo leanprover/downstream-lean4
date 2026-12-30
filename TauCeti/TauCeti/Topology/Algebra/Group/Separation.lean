@@ -46,7 +46,7 @@ theorem t2Space_of_continuousAt_of_eventually_ne {X : Type*} [TopologicalSpace X
   -- `x` lies in every neighbourhood of `1`, so `φ x` lies in every neighbourhood of `φ 1`
   refine H _ h hx (by_contra fun h0 ↦ ?_)
   exact H _ (hφ.preimage_mem_nhds (isOpen_compl_singleton.mem_nhds (Ne.symm h0)))
-    (Set.mem_singleton _)
+    (Set.mem_singleton_self _)
 
 /-- A topological group is Hausdorff if some map `φ` to a `T1` space is continuous at `1` and has
 a left inverse `ψ` near `1`. -/

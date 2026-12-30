@@ -250,7 +250,7 @@ theorem annIdeal_eq_span_minpoly : annIdeal K x = Ideal.span {minpoly K x} := by
   have h : RingHom.ker (aeval (R := K) (Ideal.Quotient.mk (annIdeal K x) X) :
       K[X] →+* K[X] ⧸ annIdeal K x) = annIdeal K x := by
     ext p
-    rw [RingHom.mem_ker, RingHom.coe_coe, aeval_mk_X_eq_zero_iff]
+    rw [RingHom.mem_ker, RingHom.coe_ofClass, aeval_mk_X_eq_zero_iff]
   rw [← h, _root_.minpoly.ker_aeval_eq_span_minpoly, minpoly_def]
 
 variable {K}

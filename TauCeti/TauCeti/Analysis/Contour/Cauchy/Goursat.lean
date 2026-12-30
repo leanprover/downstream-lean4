@@ -66,7 +66,7 @@ lemma circleIntegral_eq_zero_of_meromorphicOrderAt_nonneg {A : ℂ → E} {c : �
   refine intervalIntegral.integral_congr_ae_restrict <|
     ae_restrict_le_codiscreteWithin measurableSet_uIoc ?_
   filter_upwards [codiscreteWithin_mono (Set.subset_univ _)
-    (circleMap_preimage_codiscrete hR.ne' hAB)] with θ hθ
+    (tendsto_circleMap_codiscrete_codiscreteWithin hR.ne' hAB)] with θ hθ
   simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hθ
   rw [hθ]
 

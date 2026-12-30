@@ -178,7 +178,7 @@ theorem mulCayley_reachable_iff (S : Set Γ) (x y : Γ) :
       QuotientGroup.leftRel_apply.2 <| ((mulCayley_adj S u v).1 hadj).2.elim
         (Subgroup.subset_closure ·) fun h ↦ by simpa using inv_mem (Subgroup.subset_closure h)
     exact QuotientGroup.leftRel_apply.1 <| Relation.reflTransGen_le_of_equivalence_of_le
-      (QuotientGroup.leftRel (Subgroup.closure S)).iseqv hle x y
+      (QuotientGroup.leftRel (Subgroup.closure S)).equiv hle x y
         ((reachable_iff_reflTransGen x y).1 h)
   · intro h
     suffices hg : ∀ g ∈ Subgroup.closure S, (mulCayley S).Reachable 1 g by

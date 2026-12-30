@@ -85,7 +85,7 @@ theorem wellFoundedOn_setOf_degree_le_toColex_gt [WellFoundedGT α] (n : ℕ) :
     have hbdd : WellFounded fun e e' : ℕ ↦ e' < e ∧ e ≤ n + 1 :=
       (wellFounded_lt.onFun (f := fun e : ℕ ↦ n + 1 - e)).mono fun e e' h ↦ by
         simp only [Function.onFun]; omega
-    have hwf := InvImage.wf F ((wellFounded_gt (α := α)).prod_lex (hbdd.prod_lex ih))
+    have hwf := WellFounded.invImage F ((wellFounded_gt (α := α)).prod_lex (hbdd.prod_lex ih))
     have hdeg (x : α →₀ ℕ) (m : α) (hm : m ∈ x.support) :
         (x.erase m).degree + 1 ≤ x.degree := by
       have h := congr_arg degree (single_add_erase m x)

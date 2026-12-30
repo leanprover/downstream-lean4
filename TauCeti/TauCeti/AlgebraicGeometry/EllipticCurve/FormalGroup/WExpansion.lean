@@ -157,7 +157,7 @@ private def formalWStep (W : WeierstrassCurve R) (n : ℕ) (ih : ∀ m, m < n �
 
 /-- The coefficients of the `w`-expansion of `W`. -/
 noncomputable def formalWCoeff (W : WeierstrassCurve R) : ℕ → R :=
-  WellFoundedRelation.wf.fix (formalWStep W)
+  WellFoundedRelation.wellFounded.fix (formalWStep W)
 
 /-- The `w`-expansion `w(z)` of `W`, as a power series. -/
 noncomputable def formalW (W : WeierstrassCurve R) : PowerSeries R :=
@@ -177,7 +177,7 @@ variable (W : WeierstrassCurve R)
 private theorem formalWCoeff_eq_step (n : ℕ) :
     formalWCoeff W n = formalWStep W n fun m _ => formalWCoeff W m := by
   unfold formalWCoeff
-  rw [WellFoundedRelation.wf.fix_eq]
+  rw [WellFoundedRelation.wellFounded.fix_eq]
   rfl
 
 @[simp]

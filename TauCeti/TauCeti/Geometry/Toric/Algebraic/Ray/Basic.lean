@@ -244,7 +244,7 @@ theorem map_fst_eq_bot_of_map_snd_ne_bot (G : ToricRay (σ.prod τ))
   obtain ⟨p, -, hGeq, hfst, hsnd⟩ := exists_eq_hull_and_map_eq_hull G hG
   have hp2 : p.2 ≠ 0 := fun hp2 ↦ h (by rw [hsnd, hp2]; simp)
   have hpG : p ∈ G.toPointedCone := by
-    rw [hGeq]; exact PointedCone.subset_hull (Set.mem_singleton p)
+    rw [hGeq]; exact PointedCone.subset_hull (Set.mem_singleton_self p)
   have hmem : (p.1, (0 : V')) ∈ PointedCone.hull ℝ {p} := by
     rw [← hGeq]
     have hp := Submodule.mem_prod.1 (G.val.isFaceOf.le hpG)

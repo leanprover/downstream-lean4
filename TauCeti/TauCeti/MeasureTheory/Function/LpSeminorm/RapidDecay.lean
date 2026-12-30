@@ -134,7 +134,7 @@ private theorem sq_one_add_norm_pow_mul_norm_le [μ.IsAddHaarMeasure] {F : E →
   set w₀ : ℝ := (t ^ 2 / 8) ^ (2 * σ)
   set b := |A| * t ^ k * δ
   have hmain : ‖F η‖ ^ 2 ≤ 2 / w₀ * I / (δ ^ d * v) + 2 * b ^ 2 := by
-    rw [div_add' _ _ _ (by positivity), le_div_iff₀ (by positivity)]
+    rw [div_add _ _ _ (by positivity), le_div_iff₀ (by positivity)]
     calc ‖F η‖ ^ 2 * (δ ^ d * v) = δ ^ d * v * ‖F η‖ ^ 2 := by ring
       _ ≤ 2 / w₀ * I + δ ^ d * v * (2 * b ^ 2) := hle
       _ = 2 / w₀ * I + 2 * b ^ 2 * (δ ^ d * v) := by ring

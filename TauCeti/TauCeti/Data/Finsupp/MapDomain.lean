@@ -265,7 +265,7 @@ theorem isChain_support_mapDomain {α β M : Type*} [LinearOrder α] [Preorder �
     {f : α → β} (hf : Monotone f) (v : α →₀ M) :
     IsChain (· ≤ ·) ((v.mapDomain f).support : Set β) := by
   classical
-  refine hf.isChain_range.mono fun b hb ↦ ?_
+  refine hf.isLEChain_range.mono fun b hb ↦ ?_
   obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (Finset.mem_coe.1 hb))
   exact Set.mem_range_self a
 

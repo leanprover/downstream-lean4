@@ -126,7 +126,7 @@ modulus one on every compact set of frequencies not containing `0`. -/
 theorem exists_lt_one_forall_norm_charFun_le_of_not_isLatticeLaw (hP : ¬ P.IsLatticeLaw)
     {K : Set ℝ} (hK : IsCompact K) (hK₀ : (0 : ℝ) ∉ K) :
     ∃ c < 1, ∀ t ∈ K, ‖charFun P t‖ ≤ c := by
-  exact hK.exists_forall_le' (α := ℝᵒᵈ) (by fun_prop)
+  exact hK.exists_forall_le (α := ℝᵒᵈ) (by fun_prop)
     fun t ht ↦ norm_charFun_lt_one_of_not_isLatticeLaw hP (ne_of_mem_of_not_mem ht hK₀)
 
 variable (P) in

@@ -292,7 +292,7 @@ theorem vectorSpan_sweep {P : Set V} (hP : P.Nonempty) (n : V) :
         (vsub_mem_vectorSpan 𝕜 hx hy)
     have hn : n ∈ vectorSpan 𝕜 P ⊔ Submodule.span 𝕜 {n} :=
       (le_sup_right : Submodule.span 𝕜 {n} ≤ _)
-        (Submodule.subset_span (Set.mem_singleton n))
+        (Submodule.subset_span (mem_singleton_self n))
     have hh := (vectorSpan 𝕜 P ⊔ Submodule.span 𝕜 {n}).add_mem hbase
       ((vectorSpan 𝕜 P ⊔ Submodule.span 𝕜 {n}).smul_mem (s - t) hn)
     simp only [vsub_eq_sub]

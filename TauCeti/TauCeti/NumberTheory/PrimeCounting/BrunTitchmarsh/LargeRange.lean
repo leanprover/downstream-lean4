@@ -201,7 +201,7 @@ theorem div_add_primeCounting_le_two_mul_div_log {N Q : ℕ} (hN : 20001 ≤ N)
   calc _ ≤ N / (ℓ / 2 + 0.06) + (Q / 3 + 3) := by
         gcongr
     _ ≤ 2 * ((N : ℝ) - 1) / ℓ := by
-        rw [div_add' _ _ _ hA0.ne', div_le_div_iff₀ hA0 (by linarith)]
+        rw [div_add _ _ _ hA0.ne', div_le_div_iff₀ hA0 (by linarith)]
         -- This is `hkey` halved, after expanding both sides.
         linarith
     _ ≤ 2 * (N - 1) / log (N - 1) := hR

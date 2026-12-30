@@ -72,7 +72,7 @@ theorem smul_mem_jointEigenspace (c : 𝔬) {y : V} (hy : y ∈ χ.jointEigenspa
 theorem smul_eq_zero_of_mem_ker_of_mem_jointEigenspace {p : A}
     (hp : p ∈ RingHom.ker (χ : A →+* 𝔬)) {y : V}
     (hy : y ∈ χ.jointEigenspace K V) : p • y = 0 := by
-  rw [hy p, ← RingHom.coe_coe, RingHom.mem_ker.1 hp, zero_smul]
+  rw [hy p, ← RingHom.coe_ofClass, RingHom.mem_ker.1 hp, zero_smul]
 
 /-- Every operator in the `K`-span of the action of `A` maps the joint eigenspace of `χ` into
 itself. -/
@@ -112,6 +112,6 @@ theorem mem_torsionBySet_ker_iff {𝔬 A V : Type*} [CommRing 𝔬] [CommRing A]
     calc a • x = (a - algebraMap 𝔬 A (χ a) + algebraMap 𝔬 A (χ a)) • x := by
           rw [sub_add_cancel]
       _ = χ a • x := by rw [add_smul, h ⟨_, hp⟩, zero_add, algebraMap_smul]
-  · rw [h, ← RingHom.coe_coe, RingHom.mem_ker.1 p.property, zero_smul]
+  · rw [h, ← RingHom.coe_ofClass, RingHom.mem_ker.1 p.property, zero_smul]
 
 end AlgHom

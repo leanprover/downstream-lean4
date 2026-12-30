@@ -171,7 +171,7 @@ theorem eval_mem_enclosure (e : IntervalExpr ι) {X : ι → NonemptyInterval �
     {x : ι → ℝ} (hx : x ∈ box X) : e.eval x ∈ e.enclosure X := by
   induction e with
   | var i => exact mem_box.mp hx i
-  | const c => exact Set.mem_singleton c
+  | const c => exact Set.mem_singleton_self c
   | add a b ha hb | sub a b ha hb | mul a b ha hb | div a b ha hb =>
     exact Set.mem_image2_of_mem ha hb
   | unary f _ a ha => exact Set.mem_image_of_mem f ha

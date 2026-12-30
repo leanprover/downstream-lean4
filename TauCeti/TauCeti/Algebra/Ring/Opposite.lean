@@ -29,15 +29,15 @@ namespace TauCeti
 
 /-- The canonical double-opposite ring equivalence and its inverse form an inverse pair. -/
 instance opOpRingHomInvPair (A : Type*) [Semiring A] :
-    RingHomInvPair (RingHomClass.toRingHom (RingEquiv.opOp A))
-      (RingHomClass.toRingHom (RingEquiv.opOp A).symm) :=
+    RingHomInvPair (RingHom.ofClass (RingEquiv.opOp A))
+      (RingHom.ofClass (RingEquiv.opOp A).symm) :=
   RingHomInvPair.of_ringEquiv (RingEquiv.opOp A)
 
 /-- The inverse double-opposite ring equivalence and the forward equivalence form
 an inverse pair. -/
 instance opOpRingHomInvPairSymm (A : Type*) [Semiring A] :
-    RingHomInvPair (RingHomClass.toRingHom (RingEquiv.opOp A).symm)
-      (RingHomClass.toRingHom (RingEquiv.opOp A)) :=
+    RingHomInvPair (RingHom.ofClass (RingEquiv.opOp A).symm)
+      (RingHom.ofClass (RingEquiv.opOp A)) :=
   RingHomInvPair.of_ringEquiv_symm (RingEquiv.opOp A)
 
 /-- In the opposite ring, the correction term of a commutator relation changes sign. -/

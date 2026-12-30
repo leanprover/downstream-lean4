@@ -417,7 +417,7 @@ lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_id (A : CommMon X.Module
   apply NatTrans.ext
   funext U
   simp only [CommMon.sectionsPresheafMap_app, CommMon.sectionsAlgHom_id, NatTrans.id_app,
-    AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom, CommRingCat.ofHom_id]
+    AlgHom.toRingHom_eq_ofClass, AlgHom.id_toRingHom, CommRingCat.ofHom_id]
   -- The presheaf value is the bundled section ring.
   rfl
 
@@ -429,7 +429,7 @@ lemma _root_.CategoryTheory.CommMon.sectionsPresheafMap_comp {A B C : CommMon X.
   apply NatTrans.ext
   funext U
   simp only [NatTrans.comp_app, CommMon.sectionsPresheafMap_app, CommMon.sectionsAlgHom_comp,
-    AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
+    AlgHom.toRingHom_eq_ofClass, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
   -- Both compositions use the same section rings, bundled by the presheaf or by `ofHom`.
   rfl
 
@@ -535,7 +535,7 @@ lemma _root_.CategoryTheory.CommMon.hom_ext_of_isAffineOpen {A B : CommMon X.Mod
   refine CommMon.hom_ext_of_sectionsAlgHom fun U ↦ AlgHom.toRingHom_injective ?_
   have hU := NatTrans.congr_app hp (op U)
   rw [CommMon.sectionsPresheafMap_app, CommMon.sectionsPresheafMap_app] at hU
-  simpa only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe]
+  simpa only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_ofClass]
     using congrArg CommRingCat.Hom.hom hU
 
 variable {A} {B : CommMon X.Modules}

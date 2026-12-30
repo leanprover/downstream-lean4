@@ -46,7 +46,7 @@ theorem IsPrincipalIdealRing.exists_factor_presentations_of_exact
     obtain ⟨x, rfl⟩ := hp z; obtain ⟨d, rfl⟩ := hm_surj x; exact ⟨d, by simp [f'']⟩
   obtain ⟨Q, hQspan⟩ := (IsPrincipalIdealRing.principal (LinearMap.ker f'')).principal
   have hker'' : LinearMap.ker f'' = Ideal.span {Q} := hQspan.trans Ideal.submodule_span_eq
-  have hPm : P • m = 0 := (hm_zero P).mpr (Ideal.subset_span (Set.mem_singleton P))
+  have hPm : P • m = 0 := (hm_zero P).mpr (Ideal.subset_span (Set.mem_singleton_self P))
   have hmem (d : D) : d ∈ Ideal.span {Q} ↔ d • m ∈ LinearMap.range i := by
     simp [hex, ← hker'', f'']
   obtain ⟨R, hRQ⟩ :=

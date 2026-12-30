@@ -63,7 +63,7 @@ theorem finite_of_comp_eq_pow [Algebra.FiniteType R B] (f : A →ₐ[R] B) {g : 
     {n : ℕ} (hn : 0 < n) (hfg : ∀ x, f (g x) = x ^ n) : f.Finite := by
   apply (f.toRingHom.isIntegral_of_comp_eq_pow hn hfg).to_finite
   apply RingHom.FiniteType.of_comp_finiteType (f := algebraMap R A)
-  simpa only [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap,
+  simpa only [toRingHom_eq_ofClass, AlgHom.comp_algebraMap,
     RingHom.finiteType_algebraMap] using (inferInstance : Algebra.FiniteType R B)
 
 end AlgHom

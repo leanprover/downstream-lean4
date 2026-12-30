@@ -167,7 +167,7 @@ theorem exists_mul_subgroupCharSum_one_eq_iff (x : MonoidAlgebra k G) :
       rw [MonoidAlgebra.coeff_single_mul_apply, subgroupCharSum_coeff, one_apply,
         mul_ite, mul_one, mul_zero]
       have hmem : c.out⁻¹ * g ∈ H ↔ c = QuotientGroup.mk g := by
-        rw [← QuotientGroup.eq, QuotientGroup.out_eq']
+        rw [← QuotientGroup.eq, QuotientGroup.out_eq]
       split_ifs with h1 h2 h2
       · obtain ⟨h, hh⟩ : ∃ h : H, c.out * h = g :=
           ⟨⟨c.out⁻¹ * g, h1⟩, mul_inv_cancel_left c.out g⟩

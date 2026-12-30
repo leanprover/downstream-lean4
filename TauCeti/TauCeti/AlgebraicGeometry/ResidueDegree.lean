@@ -215,7 +215,7 @@ theorem finrank_residueField_stalk {K : Type u} [Field K] {X : Scheme.{u}}
   refine (Algebra.finrank_eq_of_equiv_equiv (RingEquiv.refl K)
     (RingEquiv.ofBijective e.hom he) ?_).symm
   ext c
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass,
     RingEquiv.coe_refl, id_eq, RingEquiv.coe_ofBijective, Algebra.compHom_algebraMap_apply,
     Algebra.algebraMap_self, RingHom.id_apply]
   rw [IsScalarTower.algebraMap_apply K (X.presheaf.stalk x)

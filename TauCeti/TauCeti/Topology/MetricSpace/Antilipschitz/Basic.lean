@@ -94,7 +94,7 @@ theorem exists_antilipschitzWith_of_locally
     refine (continuous_dist.comp_continuousOn (hfst.prodMk hsnd)).div
       (continuous_fst.dist continuous_snd).continuousOn ?_
     exact fun p hp => ne_of_gt (hδ.trans_le hp.2)
-  obtain ⟨a, ha, hbound⟩ := hT.exists_forall_le' hcont (a := 0) fun p hp => by
+  obtain ⟨a, ha, hbound⟩ := hT.exists_forall_le hcont (a := 0) fun p hp => by
     refine div_pos (dist_pos.mpr fun h => ?_) (hδ.trans_le hp.2)
     have heq := hinj hp.1.1 hp.1.2 h
     exact (ne_of_gt (hδ.trans_le hp.2)) (by rw [heq, dist_self])
@@ -167,7 +167,7 @@ theorem exists_forall_dist_le_mul_dist_of_eventually {X Y : Type*} [PseudoMetric
   let T : Set X := s ∩ {y | δ ≤ dist y x}
   have hT : IsCompact T :=
     hs.inter_right (isClosed_le continuous_const (continuous_id.dist continuous_const))
-  obtain ⟨a, ha, haT⟩ := hT.exists_forall_le' (a := 0) (f := fun y ↦ dist (f x) (f y))
+  obtain ⟨a, ha, haT⟩ := hT.exists_forall_le (a := 0) (f := fun y ↦ dist (f x) (f y))
     (continuous_dist.comp_continuousOn (continuousOn_const.prodMk (hf.mono inter_subset_left)))
     fun y hy ↦ dist_pos.2 fun h ↦ by
       have hyx := hinj y hy.1 h.symm

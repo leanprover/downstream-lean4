@@ -31,7 +31,7 @@ def moritaSetoid : Setoid {A : AlgCat.{u} R // P A} where
 /-- The relation in `moritaSetoid` is Morita equivalence of the underlying algebras. -/
 @[simp]
 theorem moritaSetoid_rel_iff (A B : {A : AlgCat.{u} R // P A}) :
-    (moritaSetoid R P).r A B ↔ IsMoritaEquivalent R A.val B.val :=
+    (moritaSetoid R P).Rel A B ↔ IsMoritaEquivalent R A.val B.val :=
   Iff.rfl
 
 end TauCeti

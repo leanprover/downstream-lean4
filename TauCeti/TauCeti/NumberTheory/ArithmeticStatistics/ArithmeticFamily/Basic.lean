@@ -336,7 +336,7 @@ theorem exists_countLT_eq_count_sub_and_count_eq_countLT_add (X : ℝ) :
 
 /-- Descend an invariant height to a quotient, requiring finiteness on the quotient itself.
 Finiteness of representatives is neither required nor implied. -/
-def ofQuotient (s : Setoid ι) (h : ι → ℝ) (hinv : ∀ i j, s.r i j → h i = h j)
+def ofQuotient (s : Setoid ι) (h : ι → ℝ) (hinv : ∀ i j, s.Rel i j → h i = h j)
     (hfin : Northcott (Quotient.lift h hinv)) : ArithmeticFamily (Quotient s) where
   height := Quotient.lift h hinv
   northcott := hfin
@@ -344,7 +344,7 @@ def ofQuotient (s : Setoid ι) (h : ι → ℝ) (hinv : ∀ i j, s.r i j → h i
 /-- The descended height evaluates to the height of any representative. -/
 @[simp]
 theorem height_ofQuotient_mk (s : Setoid ι) (h : ι → ℝ)
-    (hinv : ∀ i j, s.r i j → h i = h j) (hfin : Northcott (Quotient.lift h hinv))
+    (hinv : ∀ i j, s.Rel i j → h i = h j) (hfin : Northcott (Quotient.lift h hinv))
     (i : ι) : (ofQuotient s h hinv hfin).height ⟦i⟧ = h i := (rfl)
 
 /-- Pull back the height along a map with finite fibres. The new carrier counts each

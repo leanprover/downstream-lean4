@@ -239,7 +239,7 @@ theorem isPrime_iInf_ker_lift [Infinite R] {Z : Set (M →ₗ[R] R)} (hZ : Z.Non
       htop ▸ Submodule.mem_top
     simp only [Ideal.mem_iInf, RingHom.mem_ker, map_one] at h1
     exact one_ne_zero (h1 f hf)
-  simp only [Ideal.mem_iInf, RingHom.mem_ker, RingHom.coe_coe, map_mul] at hpq ⊢
+  simp only [Ideal.mem_iInf, RingHom.mem_ker, RingHom.coe_ofClass, map_mul] at hpq ⊢
   by_contra! hne
   obtain ⟨⟨f, hf, hfp⟩, g, hg, hgq⟩ := hne
   obtain ⟨γ, hγ0, hγ1, hγ⟩ := h f hf g hg

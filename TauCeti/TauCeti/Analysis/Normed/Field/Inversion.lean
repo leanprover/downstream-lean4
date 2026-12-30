@@ -311,7 +311,7 @@ theorem isOpen_insert_zero_image_inv_sub (hUo : IsOpen U) (hUc : IsBounded Uᶜ)
   · -- a point `w ≠ 0` with `‖w‖ < R⁻¹` is sent by `w ↦ q + w⁻¹` outside `ball q R`
     refine Filter.mem_of_superset (ball_mem_nhds 0 (inv_pos.mpr hR)) fun w hw => ?_
     rcases eq_or_ne w 0 with rfl | hw0
-    · exact mem_insert _ _
+    · exact mem_insert_self _ _
     refine mem_insert_of_mem _ (mem_preimage.mpr (not_not.mp fun h => ?_))
     have hRw : R < ‖w‖⁻¹ :=
       (lt_inv_comm₀ hR (norm_pos_iff.mpr hw0)).mpr (by simpa using hw)
@@ -329,11 +329,11 @@ theorem closure_insert_zero_image_inv_sub :
     closure (insert 0 ((fun z : 𝕜 => (z - q)⁻¹) '' U)) =
       insert 0 ((fun z : 𝕜 => (z - q)⁻¹) '' closure U) := by
   rw [insert_eq, closure_union, closure_singleton, ← insert_eq]
-  refine Subset.antisymm (insert_subset (mem_insert _ _) fun w hw => ?_)
-    (insert_subset (mem_insert _ _) ?_)
+  refine Subset.antisymm (insert_subset (mem_insert_self _ _) fun w hw => ?_)
+    (insert_subset (mem_insert_self _ _) ?_)
   · -- away from `0`, the inverse map `w ↦ q + w⁻¹` is continuous
     rcases eq_or_ne w 0 with rfl | hw0
-    · exact mem_insert _ _
+    · exact mem_insert_self _ _
     have hg : ContinuousAt (fun w : 𝕜 => q + w⁻¹) w :=
       continuousAt_const.add (continuousAt_inv₀ hw0)
     rw [image_inv_sub_eq_preimage_add_inv] at hw ⊢
@@ -368,7 +368,7 @@ theorem isPreconnected_insert_zero_image_inv_sub (hU : IsPreconnected U) (hqU : 
     IsPreconnected (insert (0 : 𝕜) ((fun z : 𝕜 ↦ (z - q)⁻¹) '' U)) := by
   have h0 : (0 : 𝕜) ∈ closure ((fun z : 𝕜 ↦ (z - q)⁻¹) '' U) := by
     rw [closure_image_inv_sub hUb]
-    exact mem_insert 0 _
+    exact mem_insert_self 0 _
   exact (hU.image _ ((continuousOn_inv_sub_compl_singleton q).mono fun _ hz h ↦
     hqU (h ▸ hz))).subset_closure (subset_insert _ _) (insert_subset h0 subset_closure)
 
@@ -380,7 +380,7 @@ theorem image_inv_sub_subset_connectedComponentIn_zero {K S : Set 𝕜}
     (fun z : 𝕜 ↦ (z - q)⁻¹) '' S ⊆ connectedComponentIn ((fun z : 𝕜 ↦ (z - q)⁻¹) '' K)ᶜ 0 :=
   (subset_insert 0 _).trans <|
     (isPreconnected_insert_zero_image_inv_sub hS hSq hSub).subset_connectedComponentIn
-      (mem_insert 0 _)
+      (mem_insert_self 0 _)
       (insert_subset h0 ((image_mono hSK).trans (Set.image_compl_subset (inv_sub_injective q))))
 
 /-- Inverting an open set `U` about a point `q` outside it, the image is open. -/
@@ -435,14 +435,14 @@ theorem frontier_insert_zero_image_inv_sub (hq : q ∉ closure U) (hUc : IsBound
       (insert_subset_insert (image_mono interior_subset))
       (isOpen_insert_zero_image_inv_sub isOpen_interior (closure_compl (s := U) ▸ hUc.closure)))
     rcases eq_or_ne w 0 with rfl | hw0
-    · exact mem_insert _ _
+    · exact mem_insert_self _ _
     have hw' : w ∈ interior (insert 0 ((fun z : 𝕜 => (z - q)⁻¹) '' U) ∩ {0}ᶜ) := by
       rw [interior_inter, isOpen_compl_singleton.interior_eq]
       exact ⟨hw, hw0⟩
     rw [← interior_image_inv_sub fun h => hq (subset_closure h)]
     refine mem_insert_of_mem _ (interior_mono ?_ hw')
     exact fun x hx => (mem_insert_iff.mp hx.1).resolve_left hx.2
-  rw [frontier, closure_insert_zero_image_inv_sub, hint, insert_sdiff_of_mem _ (mem_insert _ _),
+  rw [frontier, closure_insert_zero_image_inv_sub, hint, insert_sdiff_of_mem _ (mem_insert_self _ _),
     sdiff_insert_of_notMem h0, frontier, image_sdiff (inv_sub_injective q)]
 
 end Completion

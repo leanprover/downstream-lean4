@@ -374,7 +374,7 @@ theorem integerCount_ofPrimes (x : ℝ) : ofPrimes.integerCount x = ⌊x⌋₊ :
       rw [Set.mem_ofPred_eq, integerNorm_ofPrimes, Equiv.apply_symm_apply]
       exact (Nat.le_floor_iff' m.ne_zero).1 hnx
   have hinj : Function.Injective fun a : ℕ →₀ ℕ ↦ (ofPrimesIntegerEquiv a : ℕ) :=
-    fun a b h ↦ ofPrimesIntegerEquiv.injective (PNat.eq h)
+    fun a b h ↦ ofPrimesIntegerEquiv.injective (Pos.ext h)
   rw [integerCount_eq_ncard, ← Set.ncard_image_of_injective _ hinj, himage,
     Set.ncard_coe_finset, Nat.card_Icc, Nat.add_sub_cancel]
 

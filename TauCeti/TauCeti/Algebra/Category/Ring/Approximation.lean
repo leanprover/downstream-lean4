@@ -64,7 +64,7 @@ private theorem map_le_ker (i : Stage R S) {s : Finset S} (h : (i.gens : Set S) 
     i.rel.map (S := MvPolynomial s R) (rename (R := R) (Set.inclusion h)) ≤
       RingHom.ker (S := S) (aeval (R := R) (Subtype.val : s → S)) := by
   refine Ideal.map_le_iff_le_comap.mpr fun p hp ↦ ?_
-  simp only [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, aeval_rename]
+  simp only [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_ofClass, aeval_rename]
   rw [Set.val_comp_inclusion]
   exact RingHom.mem_ker.mp (i.vanishes hp)
 
@@ -125,7 +125,7 @@ private noncomputable def cocone (R S : Type u) [CommRing R] [CommRing S] [Algeb
     dsimp only [diagram]
     ext p
     simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
-      RingHom.coe_coe, transition_mk, eval_mk, aeval_rename]
+      RingHom.coe_ofClass, transition_mk, eval_mk, aeval_rename]
     exact congrArg (fun g : i.gens → S ↦ aeval g p) (Set.val_comp_inclusion (Exists.choose f.le))
 
 private theorem exists_transition_eq (i : Stage R S) (x y : MvPolynomial i.gens R ⧸ i.rel)
@@ -144,7 +144,7 @@ private theorem exists_transition_eq (i : Stage R S) (x y : MvPolynomial i.gens 
   rw [transition_mk, transition_mk, Ideal.Quotient.eq]
   have he : Set.inclusion (Exists.choose hij) = id := Set.inclusion_eq_id _
   rw [he, rename_id_apply, rename_id_apply]
-  exact Submodule.mem_sup_right (Ideal.subset_span (Set.mem_singleton (p - q)))
+  exact Submodule.mem_sup_right (Ideal.subset_span (Set.mem_singleton_self (p - q)))
 
 private noncomputable def isColimit (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] :
     IsColimit (cocone R S) := by

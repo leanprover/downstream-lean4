@@ -411,7 +411,7 @@ private theorem multipliesBruhatCells (q : T.WeylGroup) : T.MultipliesBruhatCell
   have hq : q ∈ Subgroup.closure T.simple := by
     rw [T.closure_simple]
     exact Subgroup.mem_top q
-  induction hq using Subgroup.closure_induction'' with
+  induction hq using Subgroup.closure_induction' with
   | mem s hs => exact T.multipliesBruhatCells_simple s hs
   | inv_mem s hs =>
       have hinv : s⁻¹ = s := T.inv_simple hs

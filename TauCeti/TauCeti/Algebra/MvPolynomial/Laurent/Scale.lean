@@ -381,7 +381,7 @@ theorem of_smul [DecidableEq K] (i : K) (f : LaurentRing R K) : of q i • f = q
 `TauCeti.closure_range_ofAdd_single`, through `TauCeti.LaurentRing.ScalingLattice.equiv`. -/
 theorem closure_range_of : Subgroup.closure (Set.range (of (K := K) q)) = ⊤ := by
   rw [← Subgroup.map_top_of_surjective (equiv K q).symm.toMonoidHom (equiv K q).symm.surjective,
-    ← closure_range_ofAdd_single, MonoidHom.map_closure, ← Set.range_comp]
+    ← closure_range_ofAdd_single, Subgroup.map_closure, ← Set.range_comp]
   -- `of q i` is by definition `(equiv K q).symm (ofAdd (single i 1))`.
   rfl
 

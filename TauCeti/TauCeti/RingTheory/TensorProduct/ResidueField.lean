@@ -58,13 +58,13 @@ theorem Ideal.ResidueField.bijective_map_includeRight (p : Ideal R) [p.IsPrime] 
         (Ideal.ResidueField.mapₐ p P (Algebra.ofId R R') (P.over_def p)).toRingHom =
         φ.comp (Ideal.ResidueField.map p q (algebraMap R S) (q.over_def p)) := by
       refine Ideal.ResidueField.ringHom_ext (RingHom.ext fun r₀ ↦ ?_)
-      simp only [φ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      simp only [φ, RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
         Ideal.ResidueField.map_algebraMap, AlgHom.commutes]
       rw [IsScalarTower.algebraMap_apply R R' P.ResidueField, Ideal.ResidueField.map_algebraMap,
         ← IsScalarTower.algebraMap_apply R R' (R' ⊗[R] S)]
     refine ⟨Ideal.ResidueField.map p q (algebraMap R S) (q.over_def p) c, ?_⟩
-    rw [← RingHom.comp_apply, ← hcomp, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, hc, Ideal.ResidueField.map_algebraMap]
+    rw [← RingHom.comp_apply, ← hcomp, RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass,
+      RingHom.coe_ofClass, hc, Ideal.ResidueField.map_algebraMap]
   have hS (s : S) : algebraMap (R' ⊗[R] S) Q.ResidueField (1 ⊗ₜ s) ∈ φ.fieldRange :=
     ⟨algebraMap S q.ResidueField s, Ideal.ResidueField.map_algebraMap _ _ _ _ s⟩
   -- Hence so is the image of `R' ⊗[R] S`, which generates `κ(Q)` as a field.

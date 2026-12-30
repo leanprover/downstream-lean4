@@ -166,7 +166,7 @@ theorem rank_smulRight_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   calc _ ≤ Module.rank 𝕜 (Submodule.span 𝕜 ({y} : Set F)) :=
         Submodule.rank_mono (by
           rintro z ⟨x, rfl⟩
-          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton y)))
+          exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton_self y)))
     _ ≤ 1 := by simpa using rank_span_le ({y} : Set F)
 
 end ContinuousLinearMap

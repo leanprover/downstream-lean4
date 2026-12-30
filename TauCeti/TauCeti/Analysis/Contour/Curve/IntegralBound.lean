@@ -52,7 +52,7 @@ theorem norm_integral_inv_sub_smul_le {γ : ℝ → 𝕜} {g : ℝ → E} {μ : 
     (hg : IntervalIntegrable g μ a b) (hR : ∀ t ∈ Ι a b, ‖γ t‖ ≤ R) (hw : R < ‖w‖) :
     ‖∫ t in a..b, (γ t - w)⁻¹ • g t ∂μ‖ ≤ (∫ t in Ι a b, ‖g t‖ ∂μ) / (‖w‖ - R) := by
   rw [intervalIntegral.norm_integral_eq_norm_integral_uIoc, ← integral_div]
-  refine norm_integral_le_of_norm_le (hg.norm.div_const _).def' <|
+  refine norm_integral_le_of_norm_le (hg.norm.div_const _).def <|
     ae_restrict_of_forall_mem measurableSet_uIoc fun t ht ↦ ?_
   rw [norm_smul, norm_inv, inv_mul_eq_div]
   gcongr

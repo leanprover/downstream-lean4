@@ -111,7 +111,7 @@ theorem exists_subset_le_mk_forall_apply_eq {β : Type u} {α : Type v} {γ : α
   | @insert a r _ _ ih =>
     -- Make the coordinates in `r` constant, then the coordinate `a`.
     obtain ⟨t, hts, ht, htg⟩ := ih fun b hb ↦ h₂ b (mem_insert_of_mem a hb)
-    obtain ⟨c, hc⟩ := infinite_pigeonhole_set_lift (fun x ↦ g x a) θ ht h₁ (h₂ a (mem_insert a r))
+    obtain ⟨c, hc⟩ := infinite_pigeonhole_set_lift (fun x ↦ g x a) θ ht h₁ (h₂ a (mem_insert_self a r))
     refine ⟨_, inter_subset_left.trans hts, hc, fun x hx y hy b hb ↦ ?_⟩
     simp only [mem_inter_iff, mem_preimage, mem_singleton_iff] at hx hy
     obtain rfl | hb := mem_insert_iff.1 hb

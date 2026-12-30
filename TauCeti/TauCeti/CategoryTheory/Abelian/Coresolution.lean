@@ -559,7 +559,7 @@ theorem IsSyzygy.of_retract (hP : ∀ Y, P Y → Injective Y)
     refine isSyzygy_succ_iff_exists_mono.2 ⟨I, r.i ≫ ι, inferInstance, hI, ?_⟩
     exact IsSyzygy.of_shortExact hP hPb
       (TauCeti.cokernelCompSequence_shortExact r.i ι)
-      (ih (binaryBiconeOfIsSplitMonoOfCokernel (cokernelIsCokernel r.i)).retract_right hY.of_succ)
+      (ih (binaryBiconeOfIsSplitMonoOfCokernel (cokernelIsCokernel r.i)).retractRight hY.of_succ)
       hY'
 
 end ObjectProperty

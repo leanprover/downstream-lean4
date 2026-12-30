@@ -129,6 +129,6 @@ theorem contDiffAt_of_isFixedPt_of_norm_sub_le (hΦ : ContDiffAt 𝕜 n Φ (x₀
   have hK'' : ∀ᶠ y in 𝓝 y₀, ‖Φ (x₀, y) - Φ (x₀, y₀)‖ ≤ max K 0 * ‖y - y₀‖ :=
     hK'.mono fun y hy ↦ hy.trans (by gcongr; exact le_max_left K 0)
   exact hΦ.contDiffAt_of_isFixedPt_of_norm_lt_one hn hy₀
-    ((hd.le_of_lip' (le_max_right K 0) hK'').trans_lt (max_lt hK one_pos)) hS
+    ((hd.le_of_lip (le_max_right K 0) hK'').trans_lt (max_lt hK one_pos)) hS
 
 end ContDiffAt

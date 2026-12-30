@@ -265,8 +265,8 @@ private theorem exists_lt_mk_treePred (hlam : ℵ₀ ≤ lam) (hJ : Order.succ (
     obtain ⟨hw, hc⟩ := Sigma.mk.inj_iff.1 hxy
     have hxy := range_eq_of_heq hw (hpred x) (hpred y) hc
     rw [he, he] at hxy
-    have hx : x ∈ insert y (treePred c y) := hxy ▸ mem_insert x _
-    have hy : y ∈ insert x (treePred c x) := hxy ▸ mem_insert y _
+    have hx : x ∈ insert y (treePred c y) := hxy ▸ mem_insert_self x _
+    have hy : y ∈ insert x (treePred c x) := hxy ▸ mem_insert_self y _
     rcases hx with rfl | hx
     · rfl
     rcases hy with rfl | hy

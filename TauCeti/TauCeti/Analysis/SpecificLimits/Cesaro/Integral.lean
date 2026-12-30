@@ -103,7 +103,7 @@ theorem tendsto_average_mul_of_tendsto_average_abs_sub {c₁ c₂ : ℝ → ℝ}
   have hsub : ∀ T, IntervalIntegrable (fun t => c₁ t - α) volume 0 T := fun T =>
     (h₁ T).sub intervalIntegrable_const
   have hprod : ∀ T, IntervalIntegrable (fun t => (c₁ t - α) * c₂ t) volume 0 T := fun T =>
-    intervalIntegrable_iff.2 <| (hsub T).def'.mul_bdd (h₂ T).aestronglyMeasurable_restrict_uIoc
+    intervalIntegrable_iff.2 <| (hsub T).def.mul_bdd (h₂ T).aestronglyMeasurable_restrict_uIoc
       (ae_of_all _ fun t => (Real.norm_eq_abs _).le.trans (hc₂ t))
   have hsplit : ∀ T : ℝ, T⁻¹ * ∫ t in (0 : ℝ)..T, c₁ t * c₂ t =
       T⁻¹ * (∫ t in (0 : ℝ)..T, (c₁ t - α) * c₂ t) + α * (T⁻¹ * ∫ t in (0 : ℝ)..T, c₂ t) := by
@@ -136,7 +136,7 @@ theorem tendsto_average_abs_iff_tendsto_average_sq {r : ℝ → ℝ}
     Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, |r t|) atTop (𝓝 0) ↔
       Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, r t ^ 2) atTop (𝓝 0) := by
   have hsq : ∀ T, IntervalIntegrable (fun t => r t ^ 2) volume 0 T := fun T => by
-    simpa only [pow_two] using intervalIntegrable_iff.2 <| (hr T).def'.mul_bdd
+    simpa only [pow_two] using intervalIntegrable_iff.2 <| (hr T).def.mul_bdd
       (hr T).aestronglyMeasurable_restrict_uIoc
       (ae_of_all _ fun t => (Real.norm_eq_abs _).le.trans (hC t))
   constructor
@@ -150,7 +150,7 @@ theorem tendsto_average_abs_iff_tendsto_average_sq {r : ℝ → ℝ}
       fun ε hε => ⟨fun t => ε⁻¹ * r t ^ 2, fun T => (hsq T).const_mul ε⁻¹, ?_, fun t => ?_⟩
     · simpa only [mul_zero] using tendsto_average_const_mul ε⁻¹ h
     · dsimp only
-      rw [← div_eq_inv_mul, div_add' _ _ _ hε.ne', le_div_iff₀ hε]
+      rw [← div_eq_inv_mul, div_add _ _ _ hε.ne', le_div_iff₀ hε]
       nlinarith [sq_nonneg (|r t| - ε), sq_abs (r t)]
 
 section Family

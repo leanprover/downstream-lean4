@@ -81,7 +81,7 @@ theorem lieSpan_insert_toSubmodule (H : LieSubalgebra R L) {y : L} (hy : y ∈ H
       (Submodule.mem_sup_left (Submodule.mem_span_singleton_self y))
       fun _ hz => Submodule.mem_sup_right hz
   · exact Submodule.span_le.mpr <|
-      Set.singleton_subset_iff.mpr <| subset_lieSpan (Set.mem_insert _ _)
+      Set.singleton_subset_iff.mpr <| subset_lieSpan (Set.mem_insert_self _ _)
   · exact fun _ hz => subset_lieSpan (Set.mem_insert_of_mem _ hz)
 
 /-- When `y` normalizes a Lie subalgebra `H`, the elements of the Lie subalgebra spanned by `H`
@@ -100,7 +100,7 @@ theorem mem_lieSpan_insert_iff (H : LieSubalgebra R L) {y : L} (hy : y ∈ H.nor
 No normalizing hypothesis is needed. -/
 theorem smul_add_mem_lieSpan_insert (H : LieSubalgebra R L) {y : L}
     (t : R) {h : L} (hh : h ∈ H) : t • y + h ∈ lieSpan R L (insert y (H : Set L)) :=
-  add_mem (SMulMemClass.smul_mem t (subset_lieSpan (Set.mem_insert _ _)))
+  add_mem (SMulMemClass.smul_mem t (subset_lieSpan (Set.mem_insert_self _ _)))
     (subset_lieSpan (Set.mem_insert_of_mem _ hh))
 
 /-- A Lie subalgebra `H` lies strictly below the Lie span of `H` together with an element `y ∉ H`.
@@ -109,7 +109,7 @@ theorem lt_lieSpan_insert (H : LieSubalgebra R L) {y : L} (hy : y ∉ H) :
     H < lieSpan R L (insert y (H : Set L)) :=
   lt_iff_le_and_exists_mem_notMem.mpr
     ⟨fun _ hh => subset_lieSpan (Set.mem_insert_of_mem _ hh),
-      y, subset_lieSpan (Set.mem_insert _ _), hy⟩
+      y, subset_lieSpan (Set.mem_insert_self _ _), hy⟩
 
 section Field
 
@@ -138,7 +138,7 @@ theorem lieModule_isNilpotent_lieSpan_insert (H : LieSubalgebra R L) {y : L}
     LieModule.IsNilpotent (lieSpan R L (insert y (H : Set L))) M := by
   have hHK : H ≤ lieSpan R L (insert y (H : Set L)) :=
     fun _ hx => subset_lieSpan (Set.mem_insert_of_mem _ hx)
-  have hyK : y ∈ lieSpan R L (insert y (H : Set L)) := subset_lieSpan (Set.mem_insert _ _)
+  have hyK : y ∈ lieSpan R L (insert y (H : Set L)) := subset_lieSpan (Set.mem_insert_self _ _)
   have hKN : lieSpan R L (insert y (H : Set L)) ≤ H.normalizer :=
     lieSpan_le.mpr <| Set.insert_subset hy H.le_normalizer
   obtain ⟨I, hI⟩ := exists_nested_lieIdeal_ofLe_normalizer hHK hKN

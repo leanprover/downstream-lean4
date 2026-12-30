@@ -153,7 +153,7 @@ theorem mem_traceDual_one_iff_mul_of_differentIdeal_eq_span
     x ∈ Submodule.traceDual R K (1 : Submodule S L) ↔
       x * algebraMap S L δ ∈ (1 : Submodule S L) := by
   rw [mem_traceDual_one_iff_forall_mem_differentIdeal, hδ]
-  refine ⟨fun h ↦ h δ (Ideal.subset_span (Set.mem_singleton δ)), fun h y hy ↦ ?_⟩
+  refine ⟨fun h ↦ h δ (Ideal.subset_span (Set.mem_singleton_self δ)), fun h y hy ↦ ?_⟩
   obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp hy
   simpa [map_mul, mul_comm, mul_left_comm, Algebra.smul_def] using
     (1 : Submodule S L).smul_mem b h

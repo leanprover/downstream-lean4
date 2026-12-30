@@ -933,7 +933,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 @[simp] theorem reflection_mul_self (U : Submodule 𝕜 E) [U.HasOrthogonalProjection] :
     (U.reflection : E →L[𝕜] E) * (U.reflection : E →L[𝕜] E) = 1 := by
   ext x
-  simpa only [mul_apply_eq_comp, one_apply_eq_self, LinearIsometryEquiv.coe_coe''] using
+  simpa only [mul_apply_eq_comp, one_apply_eq_self, LinearIsometryEquiv.coe_coe'] using
     U.reflection_reflection x
 
 /-- A subspace reflection is self-adjoint as a bounded operator. -/
@@ -972,15 +972,15 @@ theorem reflection_mul_eq_neg_mul_of_maps_orthogonal
   have hHp : H p ∈ Uᗮ := hHU p hp
   have hHm : H m ∈ U := hHUperp m hm
   have hJp : (U.reflection : E →L[𝕜] E) p = p := by
-    simpa only [LinearIsometryEquiv.coe_coe''] using U.reflection_mem_subspace_eq_self hp
+    simpa only [LinearIsometryEquiv.coe_coe'] using U.reflection_mem_subspace_eq_self hp
   have hJm : (U.reflection : E →L[𝕜] E) m = -m := by
-    simpa only [LinearIsometryEquiv.coe_coe''] using
+    simpa only [LinearIsometryEquiv.coe_coe'] using
       U.reflection_mem_subspace_orthogonalComplement_eq_neg hm
   have hJHp : (U.reflection : E →L[𝕜] E) (H p) = -H p := by
-    simpa only [LinearIsometryEquiv.coe_coe''] using
+    simpa only [LinearIsometryEquiv.coe_coe'] using
       U.reflection_mem_subspace_orthogonalComplement_eq_neg hHp
   have hJHm : (U.reflection : E →L[𝕜] E) (H m) = H m := by
-    simpa only [LinearIsometryEquiv.coe_coe''] using U.reflection_mem_subspace_eq_self hHm
+    simpa only [LinearIsometryEquiv.coe_coe'] using U.reflection_mem_subspace_eq_self hHm
   simp only [mul_apply_eq_comp, neg_apply]
   calc
     (U.reflection : E →L[𝕜] E) (H x) = (U.reflection : E →L[𝕜] E) (H p + H m) := by

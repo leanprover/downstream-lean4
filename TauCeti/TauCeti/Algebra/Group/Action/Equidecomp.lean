@@ -325,7 +325,7 @@ theorem equidecomposable_comm : Equidecomposable G A B ↔ Equidecomposable G B 
 
 variable (G X) in
 /-- Equidecomposability is an equivalence relation on `Set X`. -/
-theorem Equidecomposable.equivalence : Equivalence (Equidecomposable G (X := X)) :=
+theorem Equidecomposable.equivalence : Std.Equiv (Equidecomposable G (X := X)) :=
   ⟨Equidecomposable.refl, Equidecomposable.symm, Equidecomposable.trans⟩
 
 /-- A set is equidecomposable with each of its translates. -/

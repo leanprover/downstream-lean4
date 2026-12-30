@@ -477,13 +477,13 @@ variable {N G : Type*} [Group N] [Group G] (φ : G →* MulAut N)
 /-- Evaluating the canonical splitting `SemidirectProduct.inr_splitting` applies
 `SemidirectProduct.inr`. -/
 @[simp]
-theorem inr_splitting_apply (g : G) : inr_splitting φ g = inr g :=
+theorem inr_splitting_apply (g : G) : inrSplitting φ g = inr g :=
   (rfl)
 
 /-- The underlying monoid homomorphism of `SemidirectProduct.inr_splitting` is
 `SemidirectProduct.inr`. -/
 @[simp]
-theorem toMonoidHom_inr_splitting : (inr_splitting φ).toMonoidHom = inr :=
+theorem toMonoidHom_inr_splitting : (inrSplitting φ).toMonoidHom = inr :=
   (rfl)
 
 end SemidirectProduct

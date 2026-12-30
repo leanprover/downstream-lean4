@@ -79,7 +79,7 @@ theorem map_eq_minpoly_of_coprime_finrank {P : k[X]} (hP : Irreducible P)
       set F : IntermediateField k K := IntermediateField.adjoin k {x}
       have hle : F ≤ E.restrictScalars k :=
         IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr
-          (IntermediateField.subset_adjoin k' {x} (Set.mem_singleton x)))
+          (IntermediateField.subset_adjoin k' {x} (Set.mem_singleton_self x)))
       have : Module.Finite k' E := IntermediateField.adjoin.finiteDimensional hx_k'
       have : Module.Finite k E := Module.Finite.trans k' E
       have hdvd_tower : Module.finrank k F ∣ Module.finrank k E :=

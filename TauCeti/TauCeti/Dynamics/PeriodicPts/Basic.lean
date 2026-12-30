@@ -67,7 +67,7 @@ theorem setOf_iterate_eq_singleton_of_orbit {U : Set α} {m k : ℕ} {q : α} (h
     (hU : {z | z ∈ U ∧ f^[m] z = z} = insert p (Set.range fun i : Fin m ↦ f^[i] q))
     (h : ∀ z ∈ U, f^[k] z = z → f^[m] z = z) :
     {z | z ∈ U ∧ f^[k] z = z} = {p} := by
-  refine setOf_iterate_eq_singleton hk hkm hp ((Set.ext_iff.1 hU p).2 (Set.mem_insert _ _)).1
+  refine setOf_iterate_eq_singleton hk hkm hp ((Set.ext_iff.1 hU p).2 (Set.mem_insert_self _ _)).1
     (fun z hz hzm ↦ ?_) h
   obtain rfl | ⟨i, rfl⟩ : z = p ∨ z ∈ Set.range fun i : Fin m ↦ f^[i] q :=
     (Set.ext_iff.1 hU z).1 ⟨hz, hzm⟩

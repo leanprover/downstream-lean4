@@ -42,7 +42,7 @@ theorem comp_eq_comp_iff_adjoint_comp_eq_and_adjoint_comp_inv_eq (ρ : Represent
   let Q := ρ t ∘ₗ P
   have hGram : Q.adjoint ∘ₗ Q = P.adjoint ∘ₗ P := by
     have hUnit : (ρ t).adjoint ∘ₗ ρ t = LinearMap.id :=
-      (⟨ρ t, hρ⟩ : T →ₗᵢ[𝕜] T).adjoint_comp_self'
+      (⟨ρ t, hρ⟩ : T →ₗᵢ[𝕜] T).adjoint_comp_toLinearMap
     simp only [Q, adjoint_comp, comp_assoc]
     rw [← comp_assoc P (ρ t) (ρ t).adjoint, hUnit, id_comp]
   have hcross : Q.adjoint ∘ₗ (P ∘ₗ A) = (P.adjoint ∘ₗ ρ t⁻¹ ∘ₗ P) ∘ₗ A := by

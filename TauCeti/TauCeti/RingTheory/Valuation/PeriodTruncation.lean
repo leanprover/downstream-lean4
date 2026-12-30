@@ -256,7 +256,7 @@ private lemma dvd_of_mem_periodFiltrationIdeal [hp : Fact p.Prime] {i k : ℕ} (
       _ ≤ (v (p : E) ^ i) ^ k * (v (p : E) ^ i) ^ (p - k) :=
           mul_le_mul' (pow_le_pow_left₀ zero_le hx k) (pow_le_pow_left₀ zero_le hy _)
       _ = (v (p : E) ^ i) ^ p := by rw [← pow_add, Nat.add_sub_cancel' hk]
-  refine (integer.integers v).dvd_of_le ?_
+  refine (integer.isIntegers v).dvd_of_le ?_
   simpa [Algebra.algebraMap_ofSubsemiring_apply] using
     (pow_le_pow_iff_left₀ zero_le zero_le hp.out.ne_zero).1 key
 

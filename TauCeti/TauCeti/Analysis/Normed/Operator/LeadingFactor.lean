@@ -196,7 +196,7 @@ theorem leadingOrder_eq {a : 𝕜'} {L F : 𝕜' → 𝕜' →L[𝕜] V} {k : �
     (hLF : L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
     leadingOrder L a = k := by
   -- `𝕜'` contains a copy of the nontrivially normed field `𝕜`, so `a` is not isolated.
-  have := Module.punctured_nhds_neBot 𝕜 𝕜' a
+  have := Module.nhdsNE_neBot 𝕜 𝕜' a
   refine le_antisymm (Nat.sInf_le ⟨F, hF, hF₀, hLF⟩) (le_csInf ⟨k, F, hF, hF₀, hLF⟩ ?_)
   rintro n ⟨G, hG, hG₀, hLG⟩
   exact (hF.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow hG hF₀ hG₀ hLF hLG).1.le
@@ -219,7 +219,7 @@ theorem leadingOrder_eq_zero_of_forall {a : 𝕜'} {L : 𝕜' → 𝕜' →L[�
 `F` to vanish off `a`, hence at `a` by continuity. -/
 @[simp]
 theorem leadingOrder_zero {a : 𝕜'} : leadingOrder (0 : 𝕜' → 𝕜' →L[𝕜] V) a = 0 := by
-  have := Module.punctured_nhds_neBot 𝕜 𝕜' a
+  have := Module.nhdsNE_neBot 𝕜 𝕜' a
   refine leadingOrder_eq_zero_of_forall fun k F hF hF₀ hLF ↦ hF₀ ?_
   have hF0 : F =ᶠ[𝓝[≠] a] 0 := by
     filter_upwards [hLF, self_mem_nhdsWithin] with z hz hza

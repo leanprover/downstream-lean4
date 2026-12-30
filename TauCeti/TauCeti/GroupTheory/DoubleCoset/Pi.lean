@@ -61,7 +61,7 @@ noncomputable def quotientPiEquiv (Γ K : ∀ i, Subgroup (G i)) :
     Quotient (Subgroup.pi Set.univ Γ : Set (∀ i, G i)) (Subgroup.pi Set.univ K) ≃
       (∀ i, Quotient (Γ i : Set (G i)) (K i)) :=
   (_root_.Quotient.congrRight (r' := @piSetoid _ _ fun i ↦ setoid (Γ i : Set (G i)) (K i))
-    fun g g' ↦ eq''.symm.trans ((mk_pi_eq_mk_pi_iff Γ K g g').trans (forall_congr' fun _ ↦ eq''))
+    fun g g' ↦ eq'.symm.trans ((mk_pi_eq_mk_pi_iff Γ K g g').trans (forall_congr' fun _ ↦ eq'))
     ).trans (Setoid.piQuotientEquiv _).symm
 
 /-- The product equivalence sends the class of a tuple to the classes of its coordinates. -/

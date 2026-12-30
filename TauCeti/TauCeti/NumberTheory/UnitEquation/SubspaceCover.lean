@@ -218,7 +218,7 @@ private theorem encard_minimal_vanishing_subsum_le {ι : Type v} [Fintype ι] {s
   -- Union bound over the fibres of `ρ` above `Z`.
   have hcover : T ⊆ ⋃ z ∈ hZfin.toFinset, T ∩ ρ ⁻¹' {z} := fun y hy ↦
     Set.mem_biUnion (hZfin.mem_toFinset.mpr (hmaps hy))
-      ⟨hy, Set.mem_preimage.mpr (Set.mem_singleton _)⟩
+      ⟨hy, Set.mem_preimage.mpr (Set.mem_singleton_self _)⟩
   have hfiber (z : ↥(I.erase i₁) → Kˣ) :
       (T ∩ ρ ⁻¹' {z}).encard ≤ B (Fintype.card ι - #I + 1) := by
     refine (Set.encard_le_encard fun y hy ↦ ?_).trans (encard_ratio_fiber_le ih hΓ hi₁ hI z)

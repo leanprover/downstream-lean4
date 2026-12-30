@@ -85,8 +85,8 @@ theorem T_smul_eq_asModuleEquiv_symm_rho (e : G ≃* Multiplicative ℤ) {V : Ty
         (Rep.equivalenceModuleMonoidAlgebra.functor.obj (Rep.of ρ))) :
     (T n : R[T;T⁻¹]) • v = ρ.asModuleEquiv.symm (ρ (e.symm (.ofAdd n)) (ρ.asModuleEquiv v)) := by
   apply ρ.asModuleEquiv.injective
-  rw [LinearEquiv.apply_symm_apply, ModuleCat.restrictScalars.smul_def, RingEquiv.toRingHom_eq_coe,
-    RingHom.coe_coe, monoidAlgebraRingEquivLaurentPolynomial_symm_T]
+  rw [LinearEquiv.apply_symm_apply, ModuleCat.restrictScalars.smul_def, RingEquiv.toRingHom_eq_ofClass,
+    RingHom.coe_ofClass, monoidAlgebraRingEquivLaurentPolynomial_symm_T]
   -- `v` lies in `ρ.asModule`, the carrier of both modules, so `ρ.asModuleEquiv` applies to it.
   exact (ρ.asModuleEquiv_map_smul (MonoidAlgebra.single _ 1) v).trans (by simp)
 

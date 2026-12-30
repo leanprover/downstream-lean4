@@ -35,7 +35,7 @@ theorem infClosed_insert_bot {α : Type*} [SemilatticeInf α] [OrderBot α] {s :
   rintro a ha b hb
   by_cases hab : a ⊓ b = ⊥
   · rw [hab]
-    exact Set.mem_insert ⊥ s
+    exact Set.mem_insert_self ⊥ s
   rcases ha with rfl | ha
   · simp at hab
   rcases hb with rfl | hb

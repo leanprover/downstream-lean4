@@ -50,7 +50,7 @@ theorem IsPath.exists_ne_toSubgraph_adj (hp : p.IsPath) (hx : x ∈ p.support) (
   obtain ⟨a, b, hab, hn⟩ :=
     Set.ncard_eq_two.mp (hp.ncard_neighborSet_toSubgraph_internal_eq_two hi0 hil)
   refine ⟨a, b, hab, ?_, ?_⟩
-  · simpa using hn.symm.subset (mem_insert a {b})
+  · simpa using hn.symm.subset (mem_insert_self a {b})
   · simpa using hn.symm.subset (mem_insert_of_mem a rfl)
 
 /-- A vertex of a path other than its two ends has a neighbour along the path other than any given

@@ -169,7 +169,7 @@ def lift {S : Type*} [CommRing S] [Algebra (MvPolynomial (Fin N) R) S]
       apply RingHom.mem_ker.mpr
       have hr := congrArg (fun p : Polynomial S ↦ p.coeff (r.val + 1)) h
       simp only [chernPolynomial_coeff_succ] at hr
-      rw [show ⇑f = _ from RingHom.coe_coe _, circleRelation_def, map_sub, aeval_C, sub_eq_zero,
+      rw [show ⇑f = _ from RingHom.coe_ofClass _, circleRelation_def, map_sub, aeval_C, sub_eq_zero,
         ← AlgHom.coe_toRingHom, RingHom.map_coeff_mul_chernPolynomial]
       simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X,
         Sum.elim_inl, Sum.elim_inr] using hr
@@ -203,7 +203,7 @@ def homEquiv (ha : a ≤ N) (S : Type*) [CommRing S] [Algebra (MvPolynomial (Fin
     have h := congrArg (Polynomial.map f.toRingHom)
       (chernPolynomial_c_mul_chernPolynomial_b (R := R) ha)
     simpa only [Polynomial.map_mul, RingHom.map_chernPolynomial, e,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.commutes] using h⟩
+      AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom, AlgHom.commutes] using h⟩
   invFun p := lift p.val.1 p.val.2 p.property
   left_inv f := by ext <;> simp
   right_inv p := by apply Subtype.ext; ext <;> simp
@@ -252,7 +252,7 @@ private def includeChern : MvPolynomial (Fin a ⊕ Fin (N - a)) R →ₐ[R] Circ
 private theorem includeChern_parameterMap (r : Fin N) :
     includeChern R N a (parameterMap R N a (X r)) = e r := by
   rw [parameterMap_X, ← AlgHom.coe_toRingHom, RingHom.map_coeff_mul_chernPolynomial]
-  simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, includeChern,
+  simpa only [AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom, includeChern,
     aeval_X, Sum.elim_inl, Sum.elim_inr] using
       (coeff_mul_chernPolynomial (R := R) (a := a) r)
 

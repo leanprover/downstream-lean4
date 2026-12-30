@@ -63,7 +63,7 @@ exactly when the corresponding power of the image vanishes. -/
 theorem pow_ι_mem_ker_lift_iff (f : L →ₗ⁅R⁆ A) (x : L) (n : ℕ) :
     ι R x ^ n ∈ RingHom.ker
       (lift R f : _root_.UniversalEnvelopingAlgebra R L →+* A) ↔ f x ^ n = 0 := by
-  rw [RingHom.mem_ker, map_pow, RingHom.coe_coe,
+  rw [RingHom.mem_ker, map_pow, RingHom.coe_ofClass,
     _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
 
 /-- The image of an element is nilpotent exactly when some power of its canonical

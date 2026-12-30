@@ -100,7 +100,7 @@ theorem IsChain.exists_embedding_mem_iff_subset {α : Type*} {C : Set (Set α)} 
   have step (F : C) : ∃ x ∉ I, ∀ G : C, x ∈ G.val ↔ F.val ⊆ G.val := by
     -- Find the last set before `F`, including `I` as a possible predecessor.
     let D := {G ∈ insert I C | G ⊂ F.val}
-    have hID : I ∈ D := ⟨mem_insert .., hI _ F.property⟩
+    have hID : I ∈ D := ⟨mem_insert_self .., hI _ F.property⟩
     have hchain : IsChain (· ⊆ ·) D := hD.mono fun _ h ↦ h.1
     obtain ⟨A, hA, htop⟩ := hchain.exists_isGreatest ((hfin.insert I).sep (· ⊂ F.val)) ⟨I, hID⟩
     obtain ⟨x, hx, hxA⟩ := exists_of_ssubset hA.2

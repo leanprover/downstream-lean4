@@ -36,8 +36,8 @@ theorem exists_algEquiv_complex_norm_eq_iff {K : Type*} [Field K] [Algebra K ℂ
   constructor
   · rintro ⟨τ, hτ⟩
     refine InfinitePlace.ext _ _ fun x ↦ ?_
-    simpa only [InfinitePlace.apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingHom.coe_coe, τ.commutes] using (hτ (algebraMap K ℂ x)).symm
+    simpa only [InfinitePlace.apply, RingHom.comp_apply, toRingHom_eq_ofClass,
+      RingHom.coe_ofClass, τ.commutes] using (hτ (algebraMap K ℂ x)).symm
   · intro h
     rcases InfinitePlace.mk_eq_iff.mp h with hσ | hσ
     · have hfix (x : K) : σ (algebraMap K ℂ x) = algebraMap K ℂ x :=
@@ -45,8 +45,8 @@ theorem exists_algEquiv_complex_norm_eq_iff {K : Type*} [Field K] [Algebra K ℂ
       exact ⟨AlgEquiv.ofCommutes σ hfix, fun _ ↦ rfl⟩
     · have hfix (x : K) : (σ.trans starRingAut) (algebraMap K ℂ x) = algebraMap K ℂ x := by
         simpa only [RingEquiv.trans_apply, starRingAut_apply, ComplexEmbedding.conjugate_coe_eq,
-          starRingEnd_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-          RingHom.coe_coe] using
+          starRingEnd_apply, RingHom.comp_apply, toRingHom_eq_ofClass,
+          RingHom.coe_ofClass] using
           RingHom.congr_fun hσ x
       refine ⟨AlgEquiv.ofCommutes (σ.trans starRingAut) hfix, fun z ↦ ?_⟩
       simpa only [AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, starRingAut_apply,

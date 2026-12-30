@@ -169,7 +169,7 @@ theorem looseComp_mono {a b c : D} {m₁ m₂ : LooseHom a b} {n₁ n₂ : Loose
 mutually comparable. -/
 theorem nonempty_iso_iff_le_and_le [IsFlat D] {a b : D} {m n : LooseHom a b} :
     Nonempty (m ≅ n) ↔ m ≤ n ∧ n ≤ m :=
-  ⟨fun ⟨e⟩ => ⟨⟨e.hom⟩, ⟨e.inv⟩⟩, fun ⟨⟨α⟩, ⟨β⟩⟩ => ⟨CategoryTheory.iso_of_both_ways α β⟩⟩
+  ⟨fun ⟨e⟩ => ⟨⟨e.hom⟩, ⟨e.inv⟩⟩, fun ⟨⟨α⟩, ⟨β⟩⟩ => ⟨isoOfBothWays α β⟩⟩
 
 /-- Two loose arrows in a flat pseudo double category are globularly isomorphic iff they are
 mutually comparable. -/

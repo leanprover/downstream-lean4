@@ -296,7 +296,7 @@ theorem _root_.Units.exists_lt_norm_zpow_lt {R : Type*} [NormedRing R] [Nontrivi
       congrArg Units.val hz
     exact (congrArg norm hval).le.trans (norm_mul_le _ _)
   suffices ∀ (k : ℕ) (w : ℤ), a < φ w → φ (w + k) < b → ∃ z, a < φ z ∧ φ z < b by
-    obtain ⟨k, hk⟩ := Int.le.dest (by omega : z₀ ≤ ((m₁ + 1 : ℕ) : ℤ))
+    obtain ⟨k, hk⟩ := Int.exists_add_eq_of_le (by omega : z₀ ≤ ((m₁ + 1 : ℕ) : ℤ))
     exact this k z₀ hφ₀ (hk.symm ▸ hφ₁)
   intro k
   induction k with

@@ -29,7 +29,7 @@ namespace Bundle.Trivial
 /-- The trivialization of a trivial bundle belongs to its atlas. -/
 instance memTrivializationAtlas_trivialization (B F : Type*) [TopologicalSpace B]
     [TopologicalSpace F] : MemTrivializationAtlas (trivialization B F) :=
-  ⟨Set.mem_singleton _⟩
+  ⟨Set.mem_singleton_self _⟩
 
 /-- A section of the trivial bundle `B × F` is continuous into the total space exactly when it is
 continuous as a map `B → F`. -/

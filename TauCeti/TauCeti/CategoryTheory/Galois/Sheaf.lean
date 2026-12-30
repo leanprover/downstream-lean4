@@ -348,7 +348,7 @@ theorem germ_ext (P : Sheaf (jointlySurjectiveTopology G) (Type u))
     {S : ContAction FintypeCat.{u} G} {z₁ z₂ : P.obj.obj (op S)}
     (h : ∀ s, germ P.obj S s z₁ = germ P.obj S s z₂) : z₁ = z₂ := by
   choose T f t hft hz using fun s ↦
-    ((point G).toPresheafFiber_eq_iff' (P := P.obj) S s z₁ z₂).1 (h s)
+    ((point G).toPresheafFiber_eq_iff (P := P.obj) S s z₁ z₂).1 (h s)
   have hR : Sieve.ofArrows T f ∈ jointlySurjectiveTopology G S :=
     mem_jointlySurjectiveTopology_iff.2 fun s ↦ ⟨T s, f s, Sieve.ofArrows_mk _ _ s, t s, hft s⟩
   exact (((isSheaf_iff_isSheaf_of_type _ _).1 P.property).isSheafFor _ hR).isSeparatedFor.ext
@@ -504,7 +504,7 @@ theorem evalStalk_bijective {X : Action (Type u) G} (hX : Action.isSmooth G X) :
   · obtain ⟨S, s, φ₁, φ₂, rfl, rfl⟩ :=
       (point G).toPresheafFiber_jointly_surjective₂ (P := (homPresheaf G).obj X) p₁ p₂
     rw [evalStalk_germ, evalStalk_germ] at h
-    refine ((point G).toPresheafFiber_eq_iff' S s φ₁ φ₂).2 ?_
+    refine ((point G).toPresheafFiber_eq_iff S s φ₁ φ₂).2 ?_
     obtain ⟨A, f, a, hA, rfl⟩ :=
       exists_hom_from_galois_of_fiber (forget₂ (ContAction FintypeCat.{u} G) FintypeCat.{u}) S s
     refine ⟨A, f, a, rfl, homPresheafObj_ext fun b ↦ ?_⟩

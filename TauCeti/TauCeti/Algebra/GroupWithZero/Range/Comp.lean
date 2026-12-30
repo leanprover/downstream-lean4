@@ -34,7 +34,7 @@ variable {M G H : Type*} [MonoidWithZero M] [MonoidWithZero G] [MonoidWithZero H
 under the map `Gˣ →* Hˣ` induced by `g`. -/
 theorem valueGroup_comp (g : G →*₀ H) [IsLocalHom g] (f : M →*₀ G) :
     (g.comp f).valueGroup = f.valueGroup.map (Units.map (g : G →* H)) := by
-  rw [valueGroup_def, valueGroup_def, MonoidHom.map_closure]
+  rw [valueGroup_def, valueGroup_def, Subgroup.map_closure]
   congr 1
   ext δ
   simp only [Set.mem_image, SetLike.mem_coe, mem_valueMonoid_iff, Set.mem_preimage,

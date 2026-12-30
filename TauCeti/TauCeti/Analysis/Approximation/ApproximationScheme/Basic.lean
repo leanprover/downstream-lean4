@@ -67,7 +67,7 @@ variable (A : ApproximationScheme N)
 theorem zero_mem_level (n : ℕ) : (0 : X) ∈ A.level n := by
   apply A.monotone_level (Nat.zero_le n)
   rw [A.level_zero]
-  exact Set.mem_singleton 0
+  exact Set.mem_singleton_self 0
 
 /-- A scheme is linear if each level is the carrier of a `Submodule`. -/
 def IsLinear : Prop :=

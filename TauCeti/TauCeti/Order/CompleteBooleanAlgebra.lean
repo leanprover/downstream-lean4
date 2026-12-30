@@ -74,6 +74,6 @@ theorem exists_pairwiseDisjoint_isCofinalFor_sSup_eq (s : Set α) :
     · exact ⟨b, hb, inf_le_left⟩
     · exact ht.prop.2 ha
   have heq : t = insert (b ⊓ (sSup t)ᶜ) t := ht.eq_of_subset hins (subset_insert _ t)
-  exact hne ((Set.ext_iff.1 heq _).2 (mem_insert _ t))
+  exact hne ((Set.ext_iff.1 heq _).2 (mem_insert_self _ t))
 
 end TauCeti

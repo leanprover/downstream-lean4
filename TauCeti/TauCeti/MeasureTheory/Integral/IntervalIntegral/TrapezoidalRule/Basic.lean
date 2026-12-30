@@ -29,7 +29,7 @@ namespace TauCeti
 is the difference of their errors. -/
 theorem trapezoidal_error_sub {f g : ℝ → ℝ} {a b : ℝ} (N : ℕ)
     (hf : IntervalIntegrable f volume a b) (hg : IntervalIntegrable g volume a b) :
-    trapezoidal_error (f - g) N a b = trapezoidal_error f N a b - trapezoidal_error g N a b := by
+    trapezoidalError (f - g) N a b = trapezoidalError f N a b - trapezoidalError g N a b := by
   simp only [trapezoidal_error, intervalIntegral.integral_sub hf hg, trapezoidal_integral,
     Pi.sub_apply, Finset.sum_sub_distrib]
   ring
@@ -37,21 +37,21 @@ theorem trapezoidal_error_sub {f g : ℝ → ℝ} {a b : ℝ} (N : ℕ)
 /-- For the quadratic `x ↦ (c / 2) * x ^ 2`, the signed `trapezoidal_error` is
 the constant second derivative `c` times `(b - a) * ((b - a) / N) ^ 2 / 12`, for `0 < N`. -/
 theorem trapezoidal_error_quadratic (c a b : ℝ) {N : ℕ} (hN : 0 < N) :
-    trapezoidal_error (fun x => (c / 2) * x ^ 2) N a b =
+    trapezoidalError (fun x => (c / 2) * x ^ 2) N a b =
       (b - a) * ((b - a) / N) ^ 2 / 12 * c := by
   let h : ℝ := (b - a) / N
   have hcast : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
   have hend : a + N * h = b := by dsimp [h]; field_simp; ring
   have hpoly : Continuous (fun x : ℝ => (c / 2) * x ^ 2) := by fun_prop
   have hpanel (u v : ℝ) :
-      trapezoidal_error (fun x => (c / 2) * x ^ 2) 1 u v = (v - u) ^ 3 / 12 * c := by
-    rw [trapezoidal_error, trapezoidal_integral_one, intervalIntegral.integral_const_mul,
+      trapezoidalError (fun x => (c / 2) * x ^ 2) 1 u v = (v - u) ^ 3 / 12 * c := by
+    rw [trapezoidal_error, trapezoidalIntegral_one, intervalIntegral.integral_const_mul,
       integral_pow]
     ring
   calc
-    _ = ∑ i ∈ Finset.range N, trapezoidal_error (fun x => (c / 2) * x ^ 2) 1
+    _ = ∑ i ∈ Finset.range N, trapezoidalError (fun x => (c / 2) * x ^ 2) 1
         (a + i * h) (a + (i + 1) * h) := by
-      rw [sum_trapezoidal_error_adjacent_intervals hN (hpoly.intervalIntegrable _ _), hend]
+      rw [sum_trapezoidalError_adjacent_intervals hN (hpoly.intervalIntegrable _ _), hend]
     _ = ∑ _i ∈ Finset.range N, h ^ 3 / 12 * c := by
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [hpanel]
@@ -68,7 +68,7 @@ theorem abs_trapezoidal_error_sub_quadratic_le {f : ℝ → ℝ} {a b : ℝ}
     (hf : ContDiffOn ℝ 2 f [[a, b]]) {c r : ℝ}
     (hbound : ∀ x ∈ [[a, b]], |iteratedDerivWithin 2 f [[a, b]] x - c| ≤ r)
     {N : ℕ} (hN : 0 < N) :
-    |trapezoidal_error f N a b - (b - a) * ((b - a) / N) ^ 2 / 12 * c| ≤
+    |trapezoidalError f N a b - (b - a) * ((b - a) / N) ^ 2 / 12 * c| ≤
       |b - a| * ((b - a) / N) ^ 2 / 12 * r := by
   rcases eq_or_ne a b with rfl | hab
   · simp
@@ -89,7 +89,7 @@ theorem abs_trapezoidal_error_sub_quadratic_le {f : ℝ → ℝ} {a b : ℝ}
         abs_zero]
       exact (abs_nonneg _).trans (hbound a left_mem_uIcc)
   have hg : ContDiffOn ℝ 2 (f - q) [[a, b]] := hf.sub hq.contDiffOn
-  have herr := trapezoidal_error_le_of_c2 hg hcentered hN
+  have herr := trapezoidalError_le_of_c2 hg hcentered hN
   rw [trapezoidal_error_sub N hf.continuousOn.intervalIntegrable
     (hq.continuous.intervalIntegrable _ _), trapezoidal_error_quadratic c a b hN] at herr
   convert herr using 1
@@ -102,7 +102,7 @@ where the mesh width `h` is `(b - a) / N` and `0 < N`.
 See Abramowitz–Stegun, formulas 25.4.1–25.4.2 (with the opposite error sign). -/
 theorem exists_trapezoidal_error_eq {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hf : ContDiffOn ℝ 2 f (Icc a b)) {N : ℕ} (hN : 0 < N) :
-    ∃ ξ ∈ Icc a b, trapezoidal_error f N a b =
+    ∃ ξ ∈ Icc a b, trapezoidalError f N a b =
       (b - a) * ((b - a) / N) ^ 2 / 12 * iteratedDerivWithin 2 f (Icc a b) ξ := by
   rcases hab.eq_or_lt with rfl | hab'
   · exact ⟨a, left_mem_Icc.mpr le_rfl, by simp⟩
@@ -122,17 +122,17 @@ theorem exists_trapezoidal_error_eq {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b
     exact ⟨by linarith only [hxlo], by linarith only [hxhi]⟩
   let K := (b - a) * ((b - a) / N) ^ 2 / 12
   have hK : 0 < K := by dsimp [K]; positivity
-  have herror : |trapezoidal_error f N a b - K * c| ≤ K * r := by
+  have herror : |trapezoidalError f N a b - K * c| ≤ K * r := by
     have herr := abs_trapezoidal_error_sub_quadratic_le hf hbound hN
     rw [abs_of_pos (sub_pos.mpr hab')] at herr
     exact herr
-  have hmem : trapezoidal_error f N a b / K ∈ Icc (d u) (d v) := by
+  have hmem : trapezoidalError f N a b / K ∈ Icc (d u) (d v) := by
     rw [mem_Icc, le_div_iff₀ hK, div_le_iff₀ hK]
     obtain ⟨hl, hh⟩ := abs_le.mp herror
     dsimp [c, r] at hl hh
     constructor <;> linarith
   obtain ⟨ξ, hξ, hval⟩ := isPreconnected_uIcc.intermediate_value hu_mem hv_mem hd hmem
-  have hscaled : d ξ * K = trapezoidal_error f N a b := (eq_div_iff hK.ne').mp hval
+  have hscaled : d ξ * K = trapezoidalError f N a b := (eq_div_iff hK.ne').mp hval
   exact ⟨ξ, hξ, hscaled.symm.trans (mul_comm _ _)⟩
 
 end TauCeti

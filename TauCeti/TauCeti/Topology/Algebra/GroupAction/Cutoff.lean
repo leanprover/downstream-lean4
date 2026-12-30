@@ -93,7 +93,7 @@ theorem hasFiniteSupport_apply_smul
     (hf : ∀ ⦃K : Set X⦄, IsCompact K → {g : G | (g • K ∩ tsupport f).Nonempty}.Finite) (x : X) :
     HasFiniteSupport fun g : G ↦ f (g • x) :=
   (hf isCompact_singleton).subset fun g hg ↦
-    ⟨g • x, smul_mem_smul_set (mem_singleton x), subset_tsupport f hg⟩
+    ⟨g • x, smul_mem_smul_set (mem_singleton_self x), subset_tsupport f hg⟩
 
 /-- If only finitely many translates of each compact set meet the support of `f`, then the
 preimages of the topological support of `f` under the maps `x ↦ g • x` form a locally finite

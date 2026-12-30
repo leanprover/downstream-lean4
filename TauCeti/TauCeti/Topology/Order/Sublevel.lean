@@ -130,7 +130,7 @@ theorem exists_pos_sublevel_subset_of_isCompact_of_mem_nhdsSet {X : Type*} [Topo
     (hW : W ∈ 𝓝ˢ A) : ∃ δ > 0, {x | f x ≤ δ} ⊆ W := by
   have hAint : A ⊆ interior W := subset_interior_iff_mem_nhdsSet.2 hW
   -- On the compact part of `{f ≤ a}` outside `interior W`, `f` is bounded below by some `c > 0`.
-  obtain ⟨c, hc, hcf⟩ := (hcompact.diff isOpen_interior).exists_forall_le' (hf.mono sdiff_subset)
+  obtain ⟨c, hc, hcf⟩ := (hcompact.diff isOpen_interior).exists_forall_le (hf.mono sdiff_subset)
     fun z hz ↦ hpos z fun hzA ↦ hz.2 (hAint hzA)
   refine ⟨min a (c / 2), lt_min ha (half_pos hc), fun y hy ↦ interior_subset ?_⟩
   have hy' : f y ≤ min a (c / 2) := hy
@@ -184,7 +184,7 @@ theorem eventually_forall_isPreconnected_subset_of_strictLocalMin {X : Type*}
     (mem_interior_iff_mem_nhds.2 (inter_mem (inter_mem hs hU) hmin))
   have hKsub' := hKsub.trans interior_subset
   -- On the compact rim `K \ interior K`, `f` is bounded below by some `c > f x`.
-  obtain ⟨c, hxc, hc⟩ := (hK.diff isOpen_interior).exists_forall_le'
+  obtain ⟨c, hxc, hc⟩ := (hK.diff isOpen_interior).exists_forall_le
     (hf.mono fun z hz ↦ (hKsub' hz.1).1.1) fun z hz ↦
       (hKsub' hz.1).2 fun hzx ↦ hz.2 (hzx ▸ hxK)
   filter_upwards [isOpen_interior.mem_nhds hxK,
@@ -205,7 +205,7 @@ theorem exists_forall_abs_le_notMem {X : Type*} [TopologicalSpace X] {w : X → 
     (hC : IsClosed C) (hCw : ∀ x ∈ C, w x ≠ 0) :
     ∃ η, 0 < η ∧ η ≤ δ ∧ ∀ x, |w x| ≤ η → x ∉ C := by
   -- On the compact set `{-δ ≤ w} ∩ C`, `|w|` is bounded below by some `c > 0`.
-  obtain ⟨c, hc, hcw⟩ := (hK.inter_right hC).exists_forall_le' hw.abs.continuousOn
+  obtain ⟨c, hc, hcw⟩ := (hK.inter_right hC).exists_forall_le hw.abs.continuousOn
     fun x hx ↦ abs_pos.2 (hCw x hx.2)
   refine ⟨min δ (c / 2), lt_min hδ (half_pos hc), min_le_left _ _, fun x hx hxC ↦ ?_⟩
   linarith [hcw x ⟨neg_le_of_abs_le (hx.trans (min_le_left _ _)), hxC⟩, min_le_right δ (c / 2)]

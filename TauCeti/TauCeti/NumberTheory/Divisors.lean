@@ -434,7 +434,7 @@ theorem nontrivialDivisorEquiv_symm_apply_val
 def pnatDvdEquivDivisors (N : ℕ) [NeZero N] : {M : ℕ+ // (M : ℕ) ∣ N} ≃ N.divisors where
   toFun M := ⟨M.val, Nat.mem_divisors.mpr ⟨M.property, NeZero.ne N⟩⟩
   invFun M := ⟨⟨M.val, Nat.pos_of_mem_divisors M.property⟩, Nat.dvd_of_mem_divisors M.property⟩
-  left_inv _ := Subtype.ext (PNat.eq rfl)
+  left_inv _ := Subtype.ext (Pos.ext rfl)
   right_inv _ := Subtype.ext rfl
 
 /-- `pnatDvdEquivDivisors` preserves the underlying natural number. -/
@@ -466,7 +466,7 @@ def pnatMulDvdEquivSigma (N : ℕ) [NeZero N] :
   invFun x := ⟨(x.1.val, ⟨x.2.val, Nat.pos_of_mem_divisors x.2.property⟩),
     mul_comm (x.1.val : ℕ) x.2.val ▸
       (Nat.dvd_div_iff_mul_dvd x.1.property).mp (Nat.dvd_of_mem_divisors x.2.property)⟩
-  left_inv _ := Subtype.ext (Prod.ext rfl (PNat.eq rfl))
+  left_inv _ := Subtype.ext (Prod.ext rfl (Pos.ext rfl))
   right_inv x := by obtain ⟨_, ⟨_, _⟩⟩ := x; rfl
 
 /-- The first component of `pnatMulDvdEquivSigma` preserves the positive divisor `M`. -/

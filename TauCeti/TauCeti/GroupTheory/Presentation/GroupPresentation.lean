@@ -238,7 +238,7 @@ theorem range_homEquiv_symm (P : GroupPresentation) {G : Type*} [_root_.Group G]
     (f : {f : Fin P.generatorCount → G //
       ∀ t ∈ P.transcribed, FreeGroup.lift f t.toFreeGroup = 1}) :
     (P.homEquiv.symm f).range = Subgroup.closure (Set.range f.val) := by
-  rw [MonoidHom.range_eq_map, ← PresentedGroup.closure_range_of, MonoidHom.map_closure,
+  rw [MonoidHom.range_eq_map, ← PresentedGroup.closure_range_of, Subgroup.map_closure,
     ← Set.range_comp]
   simp [Function.comp_def]
 

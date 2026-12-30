@@ -212,7 +212,7 @@ instance dirac.innerRegular (x : α) : (dirac x).InnerRegular where
   innerRegular U hU r hr := by
     by_cases hx : x ∈ U
     · exact ⟨{x}, singleton_subset_iff.2 hx, isCompact_singleton,
-        by rwa [dirac_apply_of_mem (mem_singleton x), ← dirac_apply_of_mem hx]⟩
+        by rwa [dirac_apply_of_mem (mem_singleton_self x), ← dirac_apply_of_mem hx]⟩
     · simp [dirac_apply' x hU, hx] at hr
 
 /-- Dirac masses on a `T1` space are regular. -/

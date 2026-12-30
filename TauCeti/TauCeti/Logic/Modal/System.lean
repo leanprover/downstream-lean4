@@ -192,7 +192,7 @@ def frameClass : ModalSystem → (W : Type*) → (W → W → Prop) → Prop
   | K4, _, R => ∀ x y z, R x y → R y z → R x z
   | S4, _, R => (∀ x, R x x) ∧ ∀ x y z, R x y → R y z → R x z
   | KTB, _, R => (∀ x, R x x) ∧ ∀ x y, R x y → R y x
-  | S5, _, R => Equivalence R
+  | S5, _, R => Std.Equiv R
 
 variable (W : Type*) (R : W → W → Prop)
 
@@ -209,11 +209,11 @@ variable (W : Type*) (R : W → W → Prop)
 @[simp] theorem frameClass_KTB :
     KTB.frameClass W R ↔ (∀ x, R x x) ∧ ∀ x y, R x y → R y x := (Iff.rfl)
 
-@[simp] theorem frameClass_S5 : S5.frameClass W R ↔ Equivalence R := (Iff.rfl)
+@[simp] theorem frameClass_S5 : S5.frameClass W R ↔ Std.Equiv R := (Iff.rfl)
 
 /-- Every S5 frame belongs to the frame class of each of the six systems. -/
 theorem frameClass_of_equivalence (L : ModalSystem) {W : Type*} {R : W → W → Prop}
-    (hR : Equivalence R) : L.frameClass W R := by
+    (hR : Std.Equiv R) : L.frameClass W R := by
   have ht : ∀ x y z, R x y → R y z → R x z := fun _ _ _ => hR.trans
   cases L with
   | K => exact frameClass_K W R

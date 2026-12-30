@@ -138,7 +138,7 @@ private theorem isChain_initialChain {w : Fin (Fintype.card Q) ≃ Q} (hw : Stri
   classical
   have hmono : Monotone (initialLowerSet hw) := fun a b hab x hx =>
     lt_of_lt_of_le ((mem_initialLowerSet hw).1 hx) hab
-  refine hmono.isChain_range.mono ?_
+  refine hmono.isLEChain_range.mono ?_
   rw [initialChain, coe_image]
   exact Set.image_subset_range _ _
 

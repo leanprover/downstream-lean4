@@ -94,7 +94,7 @@ theorem hull_image_coe_addSubmonoid_closure {R N V : Type*} [Semiring R] [Partia
     [IsOrderedRing R] [AddCommMonoid N] [AddCommMonoid V] [Module R V]
     (i : N →+ V) (s : Set N) :
     hull R (i '' (AddSubmonoid.closure s : Set N)) = hull R (i '' s) := by
-  rw [← AddSubmonoid.coe_map, AddMonoidHom.map_mclosure]
+  rw [← AddSubmonoid.coe_map, AddSubmonoid.map_closure]
   exact Submodule.span_closure
 
 end AddMonoidHom

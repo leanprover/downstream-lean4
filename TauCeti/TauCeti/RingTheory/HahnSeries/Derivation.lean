@@ -87,8 +87,8 @@ noncomputable def weightDerivation (w : Γ →+ R) :
     simp only [smul_eq_mul, coeff_add]
     -- Expand all three products over the antidiagonal of the supports of `x` and `y`.
     rw [coeff_weightLinearMap, coeff_mul,
-      coeff_mul_right' y.isPWO_support (support_weightLinearMap_subset w y), mul_comm y,
-      coeff_mul_left' x.isPWO_support (support_weightLinearMap_subset w x), Finset.mul_sum,
+      coeff_mul_right y.isPWO_support (support_weightLinearMap_subset w y), mul_comm y,
+      coeff_mul_left x.isPWO_support (support_weightLinearMap_subset w x), Finset.mul_sum,
       ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun ij hij ↦ ?_
     rw [coeff_weightLinearMap, coeff_weightLinearMap, ← (Finset.mem_antidiagonal.mp hij).2.2,

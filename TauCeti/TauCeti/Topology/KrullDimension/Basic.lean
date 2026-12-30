@@ -129,7 +129,7 @@ theorem isClosed_singleton_of_forall_coheight_le_of_coheight_eq {α : Type*}
   -- strict such `y` would be a proper specialization of `x`, hence of codimension above `n`.
   have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
   rcases eq_or_ne y x with rfl | hne
-  · exact Set.mem_singleton _
+  · exact Set.mem_singleton_self _
   refine absurd (hdim y) (not_le.mpr ?_)
   simpa [hx] using Order.coheight_strictAnti (lt_of_le_of_ne hyx hne) (by simp [hx])
 

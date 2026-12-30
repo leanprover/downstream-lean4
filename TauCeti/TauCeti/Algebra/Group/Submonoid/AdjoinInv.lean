@@ -65,7 +65,7 @@ theorem le_adjoinInv : M ≤ M.adjoinInv u :=
 /-- `u⁻¹` lies in `M.adjoinInv u`. -/
 @[simp]
 theorem inv_mem_adjoinInv : u⁻¹ ∈ M.adjoinInv u :=
-  subset_closure (Set.mem_insert _ _)
+  subset_closure (Set.mem_insert_self _ _)
 
 /-- `M.adjoinInv u` is the smallest submonoid containing `M` and `u⁻¹`. -/
 theorem adjoinInv_le_iff {N : Submonoid G} : M.adjoinInv u ≤ N ↔ M ≤ N ∧ u⁻¹ ∈ N := by

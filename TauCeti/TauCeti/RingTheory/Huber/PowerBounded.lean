@@ -324,7 +324,7 @@ theorem isBounded_submonoidClosure {C : Set A} (hC : C.Finite) (h : ∀ c ∈ C,
   | empty => exact fun _ ↦ isBounded_pair_zero_one.subset (by simp)
   | @insert gen s _ _ ih =>
     intro h
-    refine (IsBounded.mul (h gen (Set.mem_insert gen s))
+    refine (IsBounded.mul (h gen (Set.mem_insert_self gen s))
       (ih fun c hc ↦ h c (Set.mem_insert_of_mem gen hc))).subset ?_
     rw [← Set.singleton_union, Submonoid.closure_union]
     rintro x hx
@@ -599,7 +599,7 @@ theorem isPowerBounded_iff_mem_of_isReduced_quotient (hBo : IsOpen (B : Set A))
   obtain ⟨n, hn⟩ :=
     (isPowerBounded_iff.mp hx).exists_pow_mul_subset hϖ (hBo.mem_nhds B.zero_mem)
   have hn : ∀ k, (ϖ : A) ^ n * x ^ k ∈ B := fun k ↦
-    hn (Set.mul_mem_mul (Set.mem_singleton _) ⟨k, rfl⟩)
+    hn (Set.mul_mem_mul (Set.mem_singleton_self _) ⟨k, rfl⟩)
   -- Lower the exponent of `ϖ` one step at a time.
   have key : ∀ m, (∀ k, (ϖ : A) ^ m * x ^ k ∈ B) → ∀ k, x ^ k ∈ B := by
     intro m
@@ -751,7 +751,7 @@ bundled form of `TauCeti.Huber.isPowerBounded_ringEquiv_iff`. -/
 theorem map_powerBoundedSubring (e : A ≃+* B) (he : Continuous e) (he' : Continuous e.symm) :
     (powerBoundedSubring A).map (e : A →+* B) = powerBoundedSubring B := by
   apply SetLike.coe_injective
-  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingHom.coe_coe] using
+  simpa only [Subring.coe_map, coe_powerBoundedSubring, RingHom.coe_ofClass] using
     image_ringEquiv_setOf_isPowerBounded e he he'
 
 /-- A topological ring isomorphism restricts to an isomorphism `A° ≃+* B°`. -/

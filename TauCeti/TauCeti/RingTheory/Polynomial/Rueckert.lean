@@ -122,7 +122,7 @@ theorem exists_nonempty_ringEquiv_quotient_span_singleton {b : B} (hb : b ≠ 0)
   obtain ⟨α, u, w, hw, hu⟩ := h.exists_mul_eq hb
   have hspan : Ideal.span {φ w} = (Ideal.span {b}).map (α : B →+* B) := by
     rw [Ideal.map_span, Set.image_singleton, ← hu, Ideal.span_singleton_mul_left_unit u.isUnit,
-      RingHom.coe_coe]
+      RingHom.coe_ofClass]
   exact ⟨w, hw, ⟨(h.quotientEquiv hw).trans (Ideal.quotientEquiv _ _ α hspan).symm⟩⟩
 
 /-- **Finite-quotient descent.** For every nonzero ideal `I` of `B` there is a ring automorphism

@@ -336,7 +336,7 @@ theorem skeletonLT_sphereCWComplex {k : ℕ∞} (hk : 1 ≤ k) (hkn : k ≤ n) :
   · have hp : spherePole h ∈ closedCell (C := sphere (0 : EuclideanSpace ℝ ι) 1) 0
         (⟨.inl ⟨rfl⟩⟩ : SphereCell.{u} n 0) := by
       rw [closedCell_zero_eq_singleton, map_sphereCWComplex_inl]
-      exact mem_singleton _
+      exact mem_singleton_self _
     exact skeletonLT_mono (by exact_mod_cast hk) (closedCell_subset_skeletonLT _ _ hp)
 
 /-- The unit sphere of a finite-dimensional real normed space has finite CW type: it is

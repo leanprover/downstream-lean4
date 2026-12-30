@@ -730,7 +730,7 @@ theorem _root_.IsCompact.exists_isOpen_eventually_preimage_prodMk_subset {P : Ty
     rintro ⟨p, ⟨hpK, hpV⟩, rfl⟩
     exact hpV (hK₀V ⟨p, ⟨hpK, rfl⟩, rfl⟩)
   refine ⟨V, hV, ?_⟩
-  filter_upwards [hu.mem_nhds (hw₀u (mem_singleton w₀)), hB.isOpen_compl.mem_nhds hw₀B]
+  filter_upwards [hu.mem_nhds (hw₀u (mem_singleton_self w₀)), hB.isOpen_compl.mem_nhds hw₀B]
     with w hwu hwB
   refine ⟨fun x hx ↦ ?_, fun x hx ↦ huV ⟨hwu, hx⟩⟩
   by_contra hxV

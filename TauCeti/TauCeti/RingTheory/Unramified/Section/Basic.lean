@@ -76,7 +76,7 @@ theorem ker_eq_map_ker_sup_pow_two [FormallyUnramified P B] (σ : B →ₐ[R] R)
           rw [IsScalarTower.algebraMap_apply R P B, ← map_sub]
           exact le_sup_left (b := RingHom.ker (σ : B →+* R) ^ 2)
             (Ideal.mem_map_of_mem (algebraMap P B) hp)
-        simp only [AlgHom.toRingHom_eq_coe, ← Ideal.Quotient.mk_algebraMap]
+        simp only [AlgHom.toRingHom_eq_ofClass, ← Ideal.Quotient.mk_algebraMap]
         exact (Ideal.Quotient.eq.mpr hmem).symm }
   have hg (b : B) : g b = algebraMap R (B ⧸ N) (σ b) := rfl
   -- The two maps agree modulo `J`, so they agree by formal unramifiedness.

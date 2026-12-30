@@ -170,7 +170,7 @@ support. -/
 theorem exists_isSupportMinimal_support_subset (hv : v ∈ S) (hv0 : v ≠ 0) :
     ∃ w, S.IsSupportMinimal w ∧ w.support ⊆ v.support := by
   -- Take a nonzero vector of `S` supported inside `v.support` of least support size.
-  obtain ⟨w, ⟨hw, hw0, hwv⟩, hmin⟩ := (measure fun u : ι →₀ R ↦ u.support.card).wf.has_min
+  obtain ⟨w, ⟨hw, hw0, hwv⟩, hmin⟩ := (WellFoundedRelation.measure fun u : ι →₀ R ↦ u.support.card).wellFounded.has_min
     {u | u ∈ S ∧ u ≠ 0 ∧ u.support ⊆ v.support} ⟨v, hv, hv0, subset_rfl⟩
   refine ⟨w, ⟨hw, hw0, fun u hu hu0 huw ↦ ?_⟩, hwv⟩
   by_contra hne

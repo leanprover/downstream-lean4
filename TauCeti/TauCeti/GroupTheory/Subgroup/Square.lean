@@ -117,7 +117,7 @@ theorem squareSubgroup_top_eq_square (G : Type*) [CommGroup G] :
 /-- The image of the square subgroup is the square subgroup of the image. -/
 theorem map_squareSubgroup (f : G →* G') (H : Subgroup G) :
     H.squareSubgroup.map f = (H.map f).squareSubgroup := by
-  rw [squareSubgroup, squareSubgroup, MonoidHom.map_closure, coe_map, Set.image_image,
+  rw [squareSubgroup, squareSubgroup, map_closure, coe_map, Set.image_image,
     Set.image_image]
   simp only [map_pow]
 

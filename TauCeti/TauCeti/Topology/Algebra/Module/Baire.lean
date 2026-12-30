@@ -60,7 +60,7 @@ theorem dense_iInter_compl [Finite ι] {p : ι → Submodule A M}
   · exact (hcl i).isOpen_compl
   · -- A proper submodule has empty interior.
     refine interior_eq_empty_iff_dense_compl.1 (not_nonempty_iff_eq_empty.1 fun h ↦ ?_)
-    exact hp i ((p i).eq_top_of_nonempty_interior' h)
+    exact hp i ((p i).eq_top_of_nonempty_interior h)
 
 /-- **Vectors avoiding countably many proper closed submodules are dense.** Over a ring in which
 zero is a limit of units, the vectors of a Baire topological module lying outside each member of
@@ -71,7 +71,7 @@ theorem dense_setOf_forall_notMem_of_isClosed [BaireSpace M] [Countable ι] (p :
   -- Each complement is open, and dense because a proper submodule has empty interior.
   refine dense_iInter_of_isOpen (fun i ↦ (hc i).isOpen_compl) fun i ↦
     interior_eq_empty_iff_dense_compl.1 (Set.not_nonempty_iff_eq_empty.1 fun hi ↦ ?_)
-  exact hp i ((p i).eq_top_of_nonempty_interior' hi)
+  exact hp i ((p i).eq_top_of_nonempty_interior hi)
 
 /-- **A Baire module is not a countable union of proper closed submodules.** Over a ring in
 which zero is a limit of units, some vector of a Baire topological module lies outside each

@@ -109,7 +109,7 @@ theorem charpolyEvalPoly_map_aeval {K : Type*} [CommRing K] [Algebra R K] (A : M
   -- The first two rewrites present entrywise evaluation as the ring hom `φ.mapMatrix`, the form
   -- in which `map_aeval_eq_aeval_map` moves it inside `aeval`; `charpoly_map` then moves it inside
   -- `charpoly`, and `hA`, `hB` identify the evaluated generic matrices.
-  rw [← RingHom.coe_coe, ← RingHom.mapMatrix_apply, charpolyEvalPoly, map_aeval_eq_aeval_map h,
+  rw [← RingHom.coe_ofClass, ← RingHom.mapMatrix_apply, charpolyEvalPoly, map_aeval_eq_aeval_map h,
     ← charpoly_map, RingHom.mapMatrix_apply, hA, hB]
 
 /-- Entrywise form of `Matrix.charpolyEvalPoly_map_aeval`: evaluating the `(i, j)` entry of

@@ -136,7 +136,7 @@ theorem natCast_dvd_val_sub_of_unitsMap_eq {N d : ℕ} {hd : d ∣ N}
     (d : ℤ) ∣ (((u : ZMod N).val : ℤ) - ((u' : ZMod N).val : ℤ)) := by
   rcases eq_or_ne N 0 with rfl | hN
   · -- `ZMod 0 = ℤ`, where `val` is `Int.natAbs`: both units have `val = 1`
-    simp [val_unit'.mp u.isUnit, val_unit'.mp u'.isUnit]
+    simp [val_unit.mp u.isUnit, val_unit.mp u'.isUnit]
   have : NeZero N := ⟨hN⟩
   have h_cast : ((u : ZMod N).val : ZMod d) = ((u' : ZMod N).val : ZMod d) := by
     simpa only [unitsMap_val, cast_eq_val] using congr_arg Units.val h_eq

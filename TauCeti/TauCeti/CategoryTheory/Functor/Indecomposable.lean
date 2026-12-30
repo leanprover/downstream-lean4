@@ -38,7 +38,7 @@ theorem indecomposable_of_indecomposable_obj_of_reflects_isZero_retract (F : C �
     Indecomposable X :=
   ⟨fun h0 ↦ hX.1 (F.map_isZero h0), fun Y Z e ↦
     (hX.2 _ _ (F.mapIso e ≪≫ F.mapBiprod Y Z)).imp
-      (hF ((BinaryBiproduct.bicone Y Z).retract_left.trans e.symm.retract))
-      (hF ((BinaryBiproduct.bicone Y Z).retract_right.trans e.symm.retract))⟩
+      (hF ((BinaryBiproduct.bicone Y Z).retractLeft.trans e.symm.retract))
+      (hF ((BinaryBiproduct.bicone Y Z).retractRight.trans e.symm.retract))⟩
 
 end CategoryTheory.Functor

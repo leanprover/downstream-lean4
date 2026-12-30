@@ -54,7 +54,7 @@ theorem exists_isOpen_disjoint_of_discreteTopology (p : Submodule R E)
   obtain ⟨V, hV, hVp⟩ := discreteTopology_subtype_iff'.mp
     (inferInstance : DiscreteTopology (p : Set E)) 0 p.zero_mem
   have hV0 : (0 : E) ∈ V := by
-    have : (0 : E) ∈ V ∩ (p : Set E) := hVp.symm ▸ Set.mem_singleton 0
+    have : (0 : E) ∈ V ∩ (p : Set E) := hVp.symm ▸ Set.mem_singleton_self 0
     exact this.1
   obtain ⟨U, hU, hUV⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp
     (hV.mem_nhds hV0)

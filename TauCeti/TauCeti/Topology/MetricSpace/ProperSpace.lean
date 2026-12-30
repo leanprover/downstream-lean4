@@ -167,7 +167,7 @@ theorem _root_.ContinuousOn.exists_closedBall_subset_and_le_dist [ProperSpace α
   have hcont : ContinuousOn (fun z ↦ dist (f z) (f x)) (sphere x (R / 2)) :=
     (continuous_id.dist (continuous_const (y := f x))).comp_continuousOn
       (hf.mono (sphere_subset_closedBall.trans hU'))
-  obtain ⟨δ, hδ, hfδ⟩ := (isCompact_sphere x (R / 2)).exists_forall_le' hcont
+  obtain ⟨δ, hδ, hfδ⟩ := (isCompact_sphere x (R / 2)).exists_forall_le hcont
     fun z hz ↦ dist_pos.2 fun h ↦
       hr.ne' (by rw [← mem_sphere.1 hz, hiso' z (sphere_subset_closedBall hz) h, dist_self])
   exact ⟨R / 2, hr, δ, hδ, hU', hfδ, hiso'⟩

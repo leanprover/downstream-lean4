@@ -140,7 +140,7 @@ theorem exists_collarPart_subset [CompactSpace N]
   obtain ⟨V, W, _, hW, hNV, hzeroW, hVW⟩ :=
     generalized_tube_lemma isCompact_univ isCompact_singleton
       (hU.preimage hc.isOpenEmbedding.continuous) hzero
-  have hzW : zero ∈ W := hzeroW (mem_singleton zero)
+  have hzW : zero ∈ W := hzeroW (mem_singleton_self zero)
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hW zero hzW
   refine ⟨min r 1, lt_min hr zero_lt_one, min_le_right _ _, ?_⟩
   intro q hq

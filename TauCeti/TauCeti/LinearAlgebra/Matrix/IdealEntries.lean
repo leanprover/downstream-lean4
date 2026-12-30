@@ -143,7 +143,7 @@ theorem mul_eq_zero_of_mul_eq_bot [Semiring S] [Fintype m] {I J : Ideal S} (hIJ 
 theorem forall_mem_ker_iff_map_eq_zero {R : Type*} [Semiring R] [Semiring S] {F : Type*}
     [FunLike F R S] [RingHomClass F R S] {f : F} {D : Matrix m n R} :
     (∀ i j, D i j ∈ RingHom.ker (f : R →+* S)) ↔ D.map f = 0 := by
-  simp only [RingHom.mem_ker, RingHom.coe_coe, ← Matrix.ext_iff, map_apply, Matrix.zero_apply]
+  simp only [RingHom.mem_ker, RingHom.coe_ofClass, ← Matrix.ext_iff, map_apply, Matrix.zero_apply]
 
 /-- A matrix lies in `I • M_n(R)` exactly when all its entries lie in the ideal `I`. -/
 theorem mem_ideal_smul_top_iff {R : Type*} [CommSemiring R] [Finite n] (I : Ideal R)

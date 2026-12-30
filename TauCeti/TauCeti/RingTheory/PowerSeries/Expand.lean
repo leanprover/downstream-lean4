@@ -298,7 +298,7 @@ theorem linearIndependent_expand_of_exists_coeff_ne_zero [NoZeroDivisors R] {f :
     exact Finsupp.mem_support_iff.mp hd₀ ((mul_eq_zero.mp hsum).resolve_right hfn₀)
   · intro d hd hne
     have hlt : (d₀ : ℕ) < d :=
-      lt_of_le_of_ne (Finset.min'_le _ d hd) (PNat.coe_inj.not.mpr hne.symm)
+      lt_of_le_of_ne (Finset.min'_le _ d hd) (PNat.val_inj.not.mpr hne.symm)
     rw [coeff_expand]
     split_ifs with hdvd
     · have hm0 : (d₀ : ℕ) * n₀ / d ≠ 0 := by

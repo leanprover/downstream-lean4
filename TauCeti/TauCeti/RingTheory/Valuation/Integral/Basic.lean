@@ -46,7 +46,7 @@ variable {R : Type*} [CommRing R] {Γ₀ : Type*} [LinearOrderedCommGroupWithZer
 ring of integers for the valuation `v` on `R`, every element of `R` integral over `O` lies in
 the image of `O`. -/
 theorem Integers.isIntegrallyClosedIn {v : Valuation R Γ₀} {O : Type*} [CommRing O]
-    [Algebra O R] (hv : v.Integers O) : IsIntegrallyClosedIn O R :=
+    [Algebra O R] (hv : v.IsIntegers O) : IsIntegrallyClosedIn O R :=
   (IsIntegrallyClosedIn.integralClosure_eq_bot_iff R hv.hom_inj).mp hv.integralClosure
 
 /-- **The integers of a valuation are integrally closed in the ambient ring**: an element of `R`
@@ -57,14 +57,14 @@ goal; that is how a bound on a generating subring is upgraded to a bound on its 
 in `R`. -/
 instance integer.isIntegrallyClosedIn (v : Valuation R Γ₀) :
     IsIntegrallyClosedIn v.integer R :=
-  (integer.integers v).isIntegrallyClosedIn
+  (isIntegers v).isIntegrallyClosedIn
 
 /-- For a valuation `v` of a field `F` and a nontrivial `F`-algebra `E`, the image in `E` of an
 element `a` of `F` is integral over the valuation ring of `v` exactly when `v a ≤ 1`. -/
 theorem isIntegral_algebraMap_iff_le_one {F : Type*} [Field F] (v : Valuation F Γ₀)
     {E : Type*} [Ring E] [Nontrivial E] [Algebra F E] {a : F} :
     IsIntegral v.valuationSubring (algebraMap F E a) ↔ v a ≤ 1 := by
-  rw [isIntegral_algebraMap_iff, (valuationSubring.integers v).isIntegral_iff_v_le_one]
+  rw [isIntegral_algebraMap_iff, (valuationSubring.isIntegers v).isIntegral_iff_v_le_one]
 
 end Valuation
 

@@ -159,7 +159,7 @@ ideal. -/
 theorem span_range_comp_eq_top {R S F ι : Type*} [Semiring R] [Semiring S] [FunLike F R S]
     [RingHomClass F R S] (f : F) {g : ι → R} (hg : Ideal.span (Set.range g) = ⊤) :
     Ideal.span (Set.range fun i ↦ f (g i)) = ⊤ := by
-  rw [Set.range_comp' f g, ← RingHom.coe_coe f, ← Ideal.map_span, hg, Ideal.map_top]
+  rw [Set.range_comp' f g, ← RingHom.coe_ofClass f, ← Ideal.map_span, hg, Ideal.map_top]
 
 /-- An element belongs to `I.map f` if and only if it is a finite `S`-linear combination of images
 of elements of `I`. -/
@@ -204,7 +204,7 @@ relation `r φ(a) ∈ J B`. -/
 theorem algebraMap_mul_mem_map_of_mem {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
     [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) {J : Ideal A} {r : R} {a : A}
     (h : algebraMap R A r * a ∈ J) : algebraMap R B r * φ a ∈ J.map (φ : A →+* B) := by
-  simpa only [RingHom.coe_coe, map_mul, AlgHom.commutes] using mem_map_of_mem (φ : A →+* B) h
+  simpa only [RingHom.coe_ofClass, map_mul, AlgHom.commutes] using mem_map_of_mem (φ : A →+* B) h
 
 section AlgebraMap
 
@@ -415,7 +415,7 @@ theorem apply_mem_span_algebraMap_pow {R A B F : Type*} [CommSemiring R] [CommSe
     (φ : F) {r : R} {n : ℕ} {x : A} (hx : x ∈ span {algebraMap R A r} ^ n) :
     φ x ∈ span {algebraMap R B r} ^ n := by
   have h : (span {algebraMap R A r} ^ n).map (φ : A →+* B) = span {algebraMap R B r} ^ n := by
-    rw [Ideal.map_pow, map_span, Set.image_singleton, RingHom.coe_coe, AlgHomClass.commutes]
+    rw [Ideal.map_pow, map_span, Set.image_singleton, RingHom.coe_ofClass, AlgHomClass.commutes]
   exact h ▸ mem_map_of_mem (φ : A →+* B) hx
 
 open scoped Pointwise in
@@ -533,7 +533,7 @@ theorem map_eq_span_singleton_and_annihilator {A L L' : Type*} [CommSemiring A]
   rw [hmap, h𝔟, ← hspan]
   ext x
   simp only [Ideal.mem_comap, Submodule.mem_annihilator, smul_eq_mul,
-    RingHom.coe_coe, coe_toRingEquiv]
+    RingHom.coe_ofClass, coe_toRingEquiv]
   constructor
   · intro hx y hy
     exact e.injective (by simpa only [map_mul, map_zero] using hx (e y) hy)

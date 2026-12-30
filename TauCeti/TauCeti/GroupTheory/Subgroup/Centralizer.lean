@@ -290,7 +290,7 @@ theorem exists_subset_forall_disjoint_inf_centralizer {N : Subgroup G} [Finite N
     (hs.le ⟨Set.insert_subset hc hs.prop.1, hdis'⟩)
   refine hcC (mem_centralizer_iff.mpr fun y hy ↦ ?_)
   have hy' : y ∈ N ⊓ centralizer (insert c s) := heq ▸ hy
-  exact (mem_centralizer_iff.mp hy'.2 c (Set.mem_insert c s)).symm
+  exact (mem_centralizer_iff.mp hy'.2 c (Set.mem_insert_self c s)).symm
 
 variable {γ : G}
 

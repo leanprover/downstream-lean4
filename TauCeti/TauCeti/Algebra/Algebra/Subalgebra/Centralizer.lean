@@ -66,7 +66,7 @@ theorem center_tensorProduct_eq_range_of_free (R A B : Type*) [CommSemiring R] [
   apply le_antisymm
   · rw [← centralizer_range_includeRight_eq_center_tensorProduct, ← centralizer_univ]
     exact centralizer_le R _ _ (Set.subset_univ _)
-  · rw [Algebra.TensorProduct.map_range, AlgHom.range_comp, AlgHom.range_comp, Algebra.range_id,
+  · rw [Algebra.TensorProduct.map_range, AlgHom.range_comp, AlgHom.range_comp, AlgHom.range_id,
       range_val, ← center_eq_top R A]
     exact sup_le (Algebra.TensorProduct.includeLeft_map_center_le R A B)
       (Algebra.TensorProduct.includeRight_map_center_le R A B)

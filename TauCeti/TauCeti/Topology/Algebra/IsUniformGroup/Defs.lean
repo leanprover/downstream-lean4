@@ -31,7 +31,7 @@ theorem IsTopologicalGroup.isRightUniformGroup (G : Type*) [Group G] [Topologica
     [IsTopologicalGroup G] :
     @IsRightUniformGroup G (IsTopologicalGroup.rightUniformSpace G) _ := by
   let : UniformSpace G := IsTopologicalGroup.rightUniformSpace G
-  exact ⟨uniformity_eq_comap_nhds_one' G⟩
+  exact ⟨uniformity_eq_comap_nhds_one_right G⟩
 
 variable {G H F : Type*} [Group G] [UniformSpace G] [IsRightUniformGroup G]
   [Group H] [UniformSpace H] [IsRightUniformGroup H] [FunLike F G H] [MonoidHomClass F G H]

@@ -77,7 +77,7 @@ theorem im_div_pos_of_mem_interior_convexHull_triangle {p q r z : ℂ}
     (hz : z ∈ interior (convexHull ℝ {p, q, r})) : 0 < ((z - p) / (q - p)).im := by
   by_cases hpq : q - p = 0
   · -- The triangle is contained in a line, so its interior is empty.
-    rw [sub_eq_zero.1 hpq, Set.insert_eq_of_mem (Set.mem_insert p {r})] at hz
+    rw [sub_eq_zero.1 hpq, Set.insert_eq_of_mem (mem_insert_self p {r})] at hz
     have h := interior_convexHull_nonempty_iff_affineSpan_eq_top.1 ⟨z, hz⟩
     have hv : vectorSpan ℝ (Set.range ![p, r]) = ⊤ := by
       rw [show Set.range ![p, r] = {p, r} by simp [Set.pair_comm], ← direction_affineSpan, h,

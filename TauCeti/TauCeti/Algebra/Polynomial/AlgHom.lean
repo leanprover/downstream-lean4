@@ -76,7 +76,7 @@ theorem mem_mapAlgHom_range {R A B : Type*} [CommSemiring R] [Semiring A] [Semir
     [Algebra R A] [Algebra R B] {f : A →ₐ[R] B} (p : B[X]) :
     p ∈ (Polynomial.mapAlgHom f).range ↔ ∀ n, p.coeff n ∈ f.range := by
   simpa only [AlgHom.mem_range, RingHom.mem_rangeS, Polynomial.coe_mapAlgHom,
-    Polynomial.coe_mapRingHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using
+    Polynomial.coe_mapRingHom, AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom] using
     Polynomial.mem_map_rangeS f.toRingHom (p := p)
 
 end Polynomial

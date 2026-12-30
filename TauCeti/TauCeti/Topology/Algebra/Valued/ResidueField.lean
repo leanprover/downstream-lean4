@@ -49,7 +49,7 @@ instance instIsAlgClosedResidueField [IsAlgClosed K] : IsAlgClosed 𝓀[K] := by
     exact_mod_cast (natDegree_pos_iff_degree_pos.2 (degree_pos_of_irreducible hirr)).ne'
   obtain ⟨α, hα⟩ := IsAlgClosed.exists_root _ hdeg
   rw [IsRoot.def, eval_map] at hα
-  set a : 𝒪[K] := ⟨α, (Valuation.integer.integers _).mem_of_integral ⟨f, hfm, hα⟩⟩
+  set a : 𝒪[K] := ⟨α, (Valuation.integer.isIntegers _).mem_of_integral ⟨f, hfm, hα⟩⟩
   have haα : algebraMap 𝒪[K] K a = α := Algebra.algebraMap_ofSubsemiring_apply _ a
   have ha : f.eval a = 0 :=
     hinj (by rw [map_zero, ← eval₂_at_apply, haα, hα])

@@ -247,7 +247,7 @@ theorem indicator_finsetSup {ι : Type*} {t : Finset ι} {K : ι → Clopens s}
     rw [Finset.coe_insert] at hK
     rw [Finset.sup_insert, Finset.sum_insert hit,
       indicator_sup_of_disjoint (Finset.disjoint_sup_right.mpr fun j hj ↦
-        hK (mem_insert i _) (mem_insert_of_mem _ hj) (ne_of_mem_of_not_mem hj hit).symm),
+        hK (mem_insert_self i _) (mem_insert_of_mem _ hj) (ne_of_mem_of_not_mem hj hit).symm),
       ih (hK.subset (subset_insert _ _))]
 
 /-- For a finite family of pairwise disjoint clopen parts covering `s`, the indicator germs sum

@@ -114,7 +114,7 @@ theorem _root_.Continuous.isQuasilocalFun [TopologicalSpace S] [DiscreteTopology
   choose Δ hΔ using hloc
   -- finitely many of the open sets `{η | ∀ i ∈ Δ ω, η i = ω i}` cover the compact space `I → S`
   obtain ⟨F, hF⟩ := exists_finset_forall_exists_mem_set_pi Δ (fun ω i ↦ {ω i})
-    fun ω i _ ↦ ⟨isOpen_discrete _, mem_singleton _⟩
+    fun ω i _ ↦ ⟨isOpen_discrete _, mem_singleton_self _⟩
   classical
   refine ⟨F.biUnion Δ, fun ω η h ↦ ?_⟩
   obtain ⟨ω₀, hω₀F, hω₀⟩ := hF ω

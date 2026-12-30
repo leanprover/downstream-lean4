@@ -35,7 +35,7 @@ namespace IsPrimitiveRoot
 `n ≠ 0`, then `n` is nonzero in `K`. -/
 theorem neZero_natCast_of_algebra (K : Type*) {M : Type*} [CommSemiring K] [CommRing M] [IsDomain M]
     [Algebra K M] {n : ℕ} [NeZero n] {ζ : M} (hζ : IsPrimitiveRoot ζ n) : NeZero (n : K) :=
-  have := hζ.neZero'
+  have := hζ.neZero
   .of_map (algebraMap K M) (neZero := by rwa [map_natCast])
 
 /-- A separably closed field `E` that is a faithful algebra over a commutative semiring `K` (for

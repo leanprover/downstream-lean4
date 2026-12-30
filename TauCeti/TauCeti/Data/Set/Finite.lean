@@ -64,8 +64,8 @@ theorem exists_isGreatest_image_and_gap_of_finite_superlevel {α β : Type*} [Li
     exact (le_or_gt (f x) a).elim (·.trans haM.le) fun h ↦ hmax x ⟨hx, h⟩
   let t := insert a ((f '' {x ∈ s | a < f x}) ∩ Iio (f m))
   have ht : t.Finite := ((hfin.image f).inter_of_left _).insert a
-  obtain ⟨r, hr, hbound⟩ := exists_max_image t id ht ⟨a, mem_insert _ _⟩
-  have har : a ≤ r := hbound a (mem_insert _ _)
+  obtain ⟨r, hr, hbound⟩ := exists_max_image t id ht ⟨a, mem_insert_self _ _⟩
+  have har : a ≤ r := hbound a (mem_insert_self _ _)
   have hrM : r < f m := (mem_insert_iff.mp hr).elim (fun h ↦ h.symm ▸ haM) (·.2)
   refine ⟨r, f m, har, hrM, hM, hfin.subset (fun x hx ↦ ⟨hx.1, hx.2.symm ▸ haM⟩), ?_⟩
   intro x hx hne

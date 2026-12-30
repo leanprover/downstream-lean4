@@ -176,7 +176,7 @@ theorem mem_voronoiCellNC_self (A : Set X) (x : X) : x ∈ voronoiCellNC A x := 
   · rw [← SetLike.mem_coe, coe_voronoiCellNC h]
     exact mem_voronoiCellSet_self A x
   · rw [voronoiCellNC_of_not_isCompact h]
-    exact mem_singleton x
+    exact mem_singleton_self x
 
 /-- The set of the nonempty compact sets that are Voronoi cells of points of `A`. Points of `A`
 whose cell is not compact contribute nothing. -/

@@ -120,7 +120,7 @@ theorem exists_inghamExponent_eq (hηc : ContinuousOn η (Ici 3)) (hη : ∀ t, 
     calc f 3 = Real.log (Real.exp (f 3)) := (Real.log_exp _).symm
       _ ≤ Real.log t := Real.log_le_log (Real.exp_pos _) ht
       _ ≤ f t := log_le_mul_log_add_log hη hx h3
-  obtain ⟨t, ht, hmin⟩ := hfc.exists_isMinOn' isClosed_Ici self_mem_Ici hc
+  obtain ⟨t, ht, hmin⟩ := hfc.exists_isMinOn isClosed_Ici self_mem_Ici hc
   exact ⟨t, ht, le_antisymm (inghamExponent_le hη hx ht) (le_inghamExponent fun _ hs ↦ hmin hs)⟩
 
 /-- **`ω_η(x)` is nondecreasing in `x ≥ 1`** for `η` nonnegative on `[3, ∞)`. -/

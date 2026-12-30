@@ -299,7 +299,7 @@ theorem finitePresentation_expand [Finite σ] (n : ℕ) :
     (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.FinitePresentation := by
   refine .of_comp_finiteType (algebraMap R (MvPolynomial σ R)) ?_
     (RingHom.finiteType_algebraMap.2 inferInstance)
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
+  rw [AlgHom.toRingHom_eq_ofClass, AlgHom.comp_algebraMap]
   exact RingHom.finitePresentation_algebraMap.2 inferInstance
 
 /-- **The rank of `MvPolynomial.expand n`**: for `0 < n` and finitely many variables, the rank

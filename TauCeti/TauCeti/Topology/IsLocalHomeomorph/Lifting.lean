@@ -101,7 +101,7 @@ theorem IsLocalHomeomorphOn.exists_isOpen_isOpenEmbedding_domRestrict
       IsOpenEmbedding (U.domRestrict f) := by
   -- Keep the other points of `Z`, a finite and hence closed set, out of the source of a chart.
   obtain ⟨e, hxe, hes, hfe⟩ := hf.exists_openPartialHomeomorph_source_subset
-    hZ.sdiff.isClosed.isOpen_compl hx fun h ↦ h.2 (mem_singleton x)
+    hZ.sdiff.isClosed.isOpen_compl hx fun h ↦ h.2 (mem_singleton_self x)
   refine ⟨e.source, e.open_source, hxe, fun z hz hzZ ↦ by_contra fun hzx ↦ hes hz ⟨hzZ, hzx⟩, ?_⟩
   rw [show e.source.domRestrict f = e.source.domRestrict e from funext fun z ↦ hfe z.property]
   exact e.isOpenEmbedding_restrict

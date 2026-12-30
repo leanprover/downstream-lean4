@@ -35,11 +35,11 @@ variable {R K Γ₀ O : Type*} [CommRing R] [CommRing K] [LinearOrderedCommGroup
   {v : Valuation K Γ₀} [CommRing O] [Algebra O K] [Algebra R K]
 
 /-- The values on `O` of a derivation of `K` preserving `O`, as elements of `O`. -/
-private noncomputable def restrictIntegersFun (D : Derivation R K K) (hv : v.Integers O)
+private noncomputable def restrictIntegersFun (D : Derivation R K K) (hv : v.IsIntegers O)
     (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) (x : O) : O :=
   (hv.exists_of_le_one (hD _ (hv.map_le_one x))).choose
 
-private theorem algebraMap_restrictIntegersFun (D : Derivation R K K) (hv : v.Integers O)
+private theorem algebraMap_restrictIntegersFun (D : Derivation R K K) (hv : v.IsIntegers O)
     (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) (x : O) :
     algebraMap O K (restrictIntegersFun D hv hD x) = D (algebraMap O K x) :=
   (hv.exists_of_le_one (hD _ (hv.map_le_one x))).choose_spec
@@ -48,7 +48,7 @@ variable [Algebra R O] [IsScalarTower R O K]
 
 /-- The restriction to a ring of integers `O` of a derivation of `K` mapping elements of valuation
 at most `1` to elements of valuation at most `1`. -/
-noncomputable def restrictIntegers (D : Derivation R K K) (hv : v.Integers O)
+noncomputable def restrictIntegers (D : Derivation R K K) (hv : v.IsIntegers O)
     (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) : Derivation R O O where
   toFun := restrictIntegersFun D hv hD
   map_add' x y := hv.hom_inj (by simp only [algebraMap_restrictIntegersFun, map_add])
@@ -64,7 +64,7 @@ noncomputable def restrictIntegers (D : Derivation R K K) (hv : v.Integers O)
 
 /-- The restriction of `D` to the ring of integers agrees with `D`. -/
 @[simp]
-theorem algebraMap_restrictIntegers (D : Derivation R K K) (hv : v.Integers O)
+theorem algebraMap_restrictIntegers (D : Derivation R K K) (hv : v.IsIntegers O)
     (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) (x : O) :
     algebraMap O K (D.restrictIntegers hv hD x) = D (algebraMap O K x) :=
   algebraMap_restrictIntegersFun D hv hD x

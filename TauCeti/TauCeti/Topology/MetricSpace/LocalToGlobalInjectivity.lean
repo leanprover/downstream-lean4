@@ -51,7 +51,7 @@ theorem exists_pos_forall_injective_of_injOn_cover (hf : Continuous f) (hinj : I
     have hx : p.1 ∈ ⋃ i, U i := hcover.symm ▸ mem_univ _
     obtain ⟨i, hi⟩ := mem_iUnion.mp hx
     exact hp (mem_iUnion.mpr ⟨i, hi, heq ▸ hi⟩)
-  obtain ⟨δ, hδ, hδS⟩ := hS.isCompact.exists_forall_le'
+  obtain ⟨δ, hδ, hδS⟩ := hS.isCompact.exists_forall_le
     (((hf.comp continuous_fst).dist (hf.comp continuous_snd)).continuousOn) hsep
   refine ⟨δ / 3, by positivity, fun g hclose hlocal x y hxy ↦ ?_⟩
   by_cases hpatch : ∃ i, x ∈ U i ∧ y ∈ U i

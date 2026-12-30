@@ -250,8 +250,8 @@ def arrowEquiv (D : Type*) [CommRing D] [Algebra B D] :
     ext
     · simp [C.prop.left]
     all_goals
-      simp only [universalChange, VariableChange.map, r, s, t, AlgHom.toRingHom_eq_coe,
-        RingHom.coe_coe]
+      simp only [universalChange, VariableChange.map, r, s, t, AlgHom.toRingHom_eq_ofClass,
+        RingHom.coe_ofClass]
       rw [← Ideal.Quotient.mkₐ_eq_mk B, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
       simp
 
@@ -633,7 +633,7 @@ private theorem rep_a₂ :
     rep a₁ a₃ (strictChange B • (gammaOneThreeForm a₁ a₃).map C).a₂ = 0 := by
   have h := congrArg WeierstrassCurve.a₂ (map_strictChange_smul a₁ a₃ (rep a₁ a₃))
   simp only [WeierstrassCurve.map_a₂, variableChange_gammaOneThreeForm_a₂, rep_X_zero,
-    rep_X_one, rep_X_two, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+    rep_X_one, rep_X_two, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at h
   rw [h]
   linear_combination (repS a₁ a₃ ^ 2 + algebraMap B _ a₁ * repS a₁ a₃) *
     three_mul_algebraMap_invOf B (RepAlg a₁ a₃)
@@ -642,7 +642,7 @@ private theorem repVec_a₄ :
     repVec a₁ a₃ (strictChange B • (gammaOneThreeForm a₁ a₃).map C).a₄ = 0 := by
   have h := congrArg WeierstrassCurve.a₄ (map_strictChange_smul a₁ a₃ (rep a₁ a₃))
   simp only [WeierstrassCurve.map_a₄, variableChange_gammaOneThreeForm_a₄, rep_X_zero,
-    rep_X_one, rep_X_two, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+    rep_X_one, rep_X_two, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at h
   rw [repVec, h]
   simp only [repVal, map_add, map_sub, map_mul, map_pow, map_neg, map_ofNat, AlgHom.commutes,
     repVal_repS, repVal_repT₉]
@@ -666,7 +666,7 @@ private theorem repVec_a₆ :
     repVec a₁ a₃ (strictChange B • (gammaOneThreeForm a₁ a₃).map C).a₆ = 0 := by
   have h := congrArg WeierstrassCurve.a₆ (map_strictChange_smul a₁ a₃ (rep a₁ a₃))
   simp only [WeierstrassCurve.map_a₆, variableChange_gammaOneThreeForm_a₆, rep_X_zero,
-    rep_X_one, rep_X_two, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+    rep_X_one, rep_X_two, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at h
   rw [repVec, h]
   simp only [repVal, map_add, map_sub, map_mul, map_pow, AlgHom.commutes, repVal_repS,
     repVal_repT₉]

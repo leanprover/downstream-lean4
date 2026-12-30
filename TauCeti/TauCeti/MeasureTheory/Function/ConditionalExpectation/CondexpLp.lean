@@ -107,7 +107,7 @@ theorem aestronglyMeasurable_condExpLpCLM (f : Lp F p μ) :
 theorem condExpLpCLM_of_aestronglyMeasurable' (hm : m ≤ m0) {f : Lp F p μ}
     (hf : AEStronglyMeasurable[m] f μ) : condExpLpCLM 𝕜 p m μ f = f :=
   Lp.ext <| (coeFn_condExpLpCLM f).trans <|
-    condExp_of_aestronglyMeasurable' hm hf ((Lp.memLp f).integrable Fact.out)
+    condExp_of_aestronglyMeasurable hm hf ((Lp.memLp f).integrable Fact.out)
 
 /-- The conditional expectation on `Lᵖ` is idempotent. -/
 @[simp]

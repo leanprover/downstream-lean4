@@ -101,7 +101,7 @@ theorem sum_Ico_min_max_add_sum_Ico_min_max (g : ℤ → M) (a b c : ℤ) :
 `a ≤ j < b` add up to `g a + g b`. -/
 theorem sum_Ico_add_add_one_of_le (g : ℤ → M) {a b : ℤ} (h : a ≤ b) :
     ∑ j ∈ Ico a b, (g j + g (j + 1)) = g a + g b := by
-  obtain ⟨n, rfl⟩ := Int.le.dest h
+  obtain ⟨n, rfl⟩ := Int.exists_add_eq_of_le h
   induction n with
   | zero => simp [ZModModule.add_self]
   | succ n ih =>

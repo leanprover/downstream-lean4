@@ -75,7 +75,7 @@ theorem _root_.IsAssociatedPrime.isWeaklyAssociatedPrime (h : IsAssociatedPrime 
   have := h.toIsPrime
   refine ⟨x, ?_⟩
   rw [← Ideal.radical_minimalPrimes, ← hx, Ideal.minimalPrimes_eq_subsingleton_self]
-  exact Set.mem_singleton I
+  exact Set.mem_singleton_self I
 
 /-- Over a Noetherian ring, the weakly associated primes are the associated primes (Stacks,
 Tag 058A). -/

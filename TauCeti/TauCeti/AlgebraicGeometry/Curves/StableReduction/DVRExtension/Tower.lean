@@ -78,7 +78,7 @@ instance finiteDVRExtensionCategory : Category (FiniteDVRExtension R K) where
       localMap := AlgHom.id R E.localRing
       field_local := fun x ↦ by simp
       isLocalHom_localMap := by
-        rw [AlgHom.toRingHom_eq_coe, AlgHom.id_toRingHom]
+        rw [AlgHom.toRingHom_eq_ofClass, AlgHom.id_toRingHom]
         exact isLocalHom_id E.localRing }
   comp f g :=
     { field := g.field.comp f.field
@@ -89,7 +89,7 @@ instance finiteDVRExtensionCategory : Category (FiniteDVRExtension R K) where
       isLocalHom_localMap := by
         have hg := g.isLocalHom_localMap
         have hf := f.isLocalHom_localMap
-        rw [AlgHom.toRingHom_eq_coe] at hg hf ⊢
+        rw [AlgHom.toRingHom_eq_ofClass] at hg hf ⊢
         rw [AlgHom.comp_toRingHom]
         exact RingHom.isLocalHom_comp _ _ }
 
@@ -132,7 +132,7 @@ chosen prime of the source. -/
 theorem comap_prime (T : E ⟶ F) :
     F.prime.comap (T.field.restrictScalars R).mapIntegralClosure = E.prime := by
   ext x
-  rw [Ideal.mem_comap, RingHom.coe_coe,
+  rw [Ideal.mem_comap, RingHom.coe_ofClass,
     ← IsLocalization.AtPrime.to_map_mem_maximal_iff F.localRing F.prime, ← localMap_algebraMap,
     ← IsLocalization.AtPrime.to_map_mem_maximal_iff E.localRing E.prime,
     ← IsLocalRing.maximalIdeal_comap T.localMap.toRingHom, Ideal.mem_comap]
@@ -174,7 +174,7 @@ noncomputable def ofAlgHom (φ : E.extensionField →ₐ[K] F.extensionField)
         (j := φ.toRingHom.comp (algebraMap E.localRing E.extensionField))
         (k := (algebraMap F.localRing F.extensionField).comp l.toRingHom)
         (RingHom.ext fun c => by
-          simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hl, ψ,
+          simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, hl, ψ,
             AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', ← IsScalarTower.algebraMap_apply]
           -- both sides are `φ c`: the algebra maps out of the integral closures are the inclusions
           rfl)) x
@@ -184,7 +184,7 @@ noncomputable def ofAlgHom (φ : E.extensionField →ₐ[K] F.extensionField)
         Ideal.map_le_iff_le_comap]
       intro x hx
       rw [← hφ, Ideal.mem_comap] at hx
-      rw [Ideal.mem_comap, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hl,
+      rw [Ideal.mem_comap, Ideal.mem_comap, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, hl,
         AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
         IsLocalization.AtPrime.to_map_mem_maximal_iff F.localRing F.prime]
       exact hx }

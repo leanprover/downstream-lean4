@@ -477,8 +477,8 @@ theorem restrictSymbolsSet_insert (φ : L.BoundedFormulaInf ι α n)
     (hF : functionsInSet (insert φ S) ⊆ F) (hR : relationsInSet (insert φ S) ⊆ R) :
     restrictSymbolsSet (insert φ S) hF hR =
       insert
-        (φ.restrictSymbols ((Set.subset_biUnion_of_mem (Set.mem_insert φ S)).trans hF)
-          ((Set.subset_biUnion_of_mem (Set.mem_insert φ S)).trans hR))
+        (φ.restrictSymbols ((Set.subset_biUnion_of_mem (Set.mem_insert_self φ S)).trans hF)
+          ((Set.subset_biUnion_of_mem (Set.mem_insert_self φ S)).trans hR))
         (restrictSymbolsSet S
           ((Set.biUnion_subset_biUnion_left (Set.subset_insert φ S)).trans hF)
           ((Set.biUnion_subset_biUnion_left (Set.subset_insert φ S)).trans hR)) := by

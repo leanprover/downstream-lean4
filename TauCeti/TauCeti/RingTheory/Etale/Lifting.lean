@@ -76,7 +76,7 @@ theorem existsUnique_lift_kerSquareLift
     ∃! ρ : K →ₐ[A] R ⧸ RingHom.ker (θ : R →+* B) ^ 2, θ.kerSquareLift.comp ρ = s :=
   Algebra.FormallyEtale.existsUnique_lift_of_surjective θ.kerSquareLift
     (fun b ↦ let ⟨r, hr⟩ := hθ b; ⟨Ideal.Quotient.mk _ r, (θ.kerSquareLift_mk r).trans hr⟩)
-    ⟨2, by rw [← AlgHom.toRingHom_eq_coe, θ.ker_kerSquareLift, Ideal.cotangentIdeal_square,
+    ⟨2, by rw [← toRingHom_eq_ofClass, θ.ker_kerSquareLift, Ideal.cotangentIdeal_square,
       Ideal.zero_eq_bot]⟩ s
 
 end AlgHom

@@ -36,7 +36,7 @@ theorem isBounded_fstHom (S R M : Type*) [CommSemiring S] [SeminormedRing R]
     [IsBoundedSMul R M] [IsBoundedSMul Rᵐᵒᵖ M] :
     (fstHom S R M).toRingHom.IsBounded :=
   ⟨1, zero_lt_one, fun y ↦ by
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, fstHom_apply, one_mul, norm_def]
+    simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, fstHom_apply, one_mul, norm_def]
     exact le_add_of_nonneg_right (norm_nonneg _)⟩
 
 end TrivSqZeroExt

@@ -116,7 +116,7 @@ theorem exists_common_subseq_markedGHConverges
     simpa using hε
   filter_upwards [hsmall] with n hn
   refine ⟨insert (b i (φ n), c i) (R i (φ n)), (hR i (φ n)).mono (subset_insert _ _),
-    mem_insert _ _, ?_⟩
+    mem_insert_self _ _, ?_⟩
   calc
     distortion (insert (b i (φ n), c i) (R i (φ n))) ≤
         distortion (R i (φ n)) + edist (c i) (near i (φ n)) :=

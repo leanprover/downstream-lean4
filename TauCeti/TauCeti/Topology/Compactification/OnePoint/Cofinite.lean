@@ -57,7 +57,7 @@ noncomputable def onePointHomeomorphInsert
     (h : Tendsto ((↑) : s → X) cofinite (𝓝 a)) : OnePoint ↥(s \ {a}) ≃ₜ ↥(insert a s) :=
   haveI : CompactSpace ↥(insert a s) := isCompact_iff_compactSpace.mp
     (by simpa only [Subtype.range_coe] using h.isCompact_insert_range_of_cofinite)
-  OnePoint.equivOfIsEmbeddingOfRangeEq ⟨a, mem_insert a s⟩
+  OnePoint.equivOfIsEmbeddingOfRangeEq ⟨a, mem_insert_self a s⟩
     (inclusion (sdiff_subset.trans (subset_insert a s))) (IsEmbedding.inclusion _) (by
       ext
       simp only [range_inclusion]
@@ -74,7 +74,7 @@ theorem onePointHomeomorphInsert_apply_coe
 @[simp]
 theorem onePointHomeomorphInsert_apply_infty
     (h : Tendsto ((↑) : s → X) cofinite (𝓝 a)) :
-    h.onePointHomeomorphInsert ∞ = ⟨a, mem_insert a s⟩ :=
+    h.onePointHomeomorphInsert ∞ = ⟨a, mem_insert_self a s⟩ :=
   (rfl)
 
 /-- The inverse of the homeomorphism `(s \ {a})⁺ ≃ₜ insert a s` sends `a` to the point at
@@ -82,7 +82,7 @@ infinity. -/
 @[simp]
 theorem onePointHomeomorphInsert_symm_apply_left
     (h : Tendsto ((↑) : s → X) cofinite (𝓝 a)) :
-    h.onePointHomeomorphInsert.symm ⟨a, mem_insert a s⟩ = ∞ := by
+    h.onePointHomeomorphInsert.symm ⟨a, mem_insert_self a s⟩ = ∞ := by
   rw [Homeomorph.symm_apply_eq, h.onePointHomeomorphInsert_apply_infty]
 
 /-- The inverse of the homeomorphism `(s \ {a})⁺ ≃ₜ insert a s` is the inclusion on the points

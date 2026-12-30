@@ -72,7 +72,7 @@ theorem exists_realizes_iff {P S : Type*} [Finite P] [Finite S] [Nontrivial S]
     refine isPrivateOn_iff.mpr fun s t v ↦ congrArg _ (Set.ext fun r ↦ ?_)
     exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
   | @insert B 𝒜 _ _ ih =>
-    obtain ⟨D, hD⟩ := principal B (by rintro rfl; exact hempty (Set.mem_insert _ _))
+    obtain ⟨D, hD⟩ := principal B (by rintro rfl; exact hempty (Set.mem_insert_self _ _))
     obtain ⟨E, hE⟩ := ih fun h ↦ hempty (Set.mem_insert_of_mem _ h)
     rw [← Set.singleton_union, upperClosure_union, UpperSet.coe_inf, upperClosure_singleton,
       UpperSet.coe_Ici]

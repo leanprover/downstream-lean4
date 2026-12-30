@@ -47,7 +47,7 @@ theorem det_ne_zero_of_forall_infinite_orbit [IsDomain R] {M : Matrix ι ι R}
   refine h v hv (((Set.finite_singleton 0).insert v).subset ?_)
   rintro _ ⟨k, rfl⟩
   rcases k with _ | k
-  · exact Set.mem_insert _ _
+  · exact Set.mem_insert_self _ _
   · refine Set.mem_insert_of_mem _ (Set.mem_singleton_iff.2 ?_)
     simp only [Function.iterate_succ_apply, hker]
     exact Function.iterate_fixed (mulVec_zero _) k

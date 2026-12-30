@@ -112,7 +112,7 @@ theorem of_length_le_of_radical_ofList_eq [IsNoetherianRing R]
   classical
   have hmin : maximalIdeal R ∈ (ofList xs).minimalPrimes := by
     rw [← Ideal.radical_minimalPrimes, hrad, Ideal.minimalPrimes_eq_subsingleton_self]
-    exact Set.mem_singleton _
+    exact Set.mem_singleton_self _
   have hcard : ({x | x ∈ xs} : Set R).encard ≤ xs.length := by
     rw [← List.coe_toFinset, Set.encard_coe_eq_coe_finsetCard]
     exact_mod_cast xs.toFinset_card_le

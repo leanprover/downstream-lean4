@@ -82,7 +82,7 @@ of the `v`-adic valuation. This gives the valuation bound on its elements as `ma
 and makes the unit and divisibility API of `Valuation.Integers` available. -/
 theorem integers_valuation_of_isLocalizationAtPrime (S : Type*) [CommRing S]
     [Algebra O S] [IsLocalization.AtPrime S v.asIdeal] [Algebra S K] [IsScalarTower O S K] :
-    (v.valuation K).Integers S where
+    (v.valuation K).IsIntegers S where
   hom_inj := by
     let := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization v.asIdeal.primeCompl S K
     exact IsFractionRing.injective S K

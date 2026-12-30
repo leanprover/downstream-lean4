@@ -151,7 +151,7 @@ of `q`. -/
 representative of `q`. -/]
 theorem mul_mk_eq_mk_out_mul {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (q : G ⧸ H)
     (a : G) : q * (a : G ⧸ H) = ((q.out * a : G) : G ⧸ H) := by
-  rw [mk_mul, out_eq']
+  rw [mk_mul, out_eq]
 
 end QuotientGroup
 
@@ -185,7 +185,7 @@ theorem groupEquivQuotientProdSubgroup_symm_apply (q : α ⧸ s) (x : s) :
     Equiv.sigmaCongrRight_symm, Equiv.sigmaCongrRight_apply, eq_mpr_eq_cast, id_eq, cast_cast]
   -- The middle step is the identity of the fibre over `q`, cast to the coset `q.out • s`.
   refine (coe_cast_refl_symm_apply (funext fun y ↦ ?_) _ _).trans (rfl)
-  rw [← QuotientGroup.eq_class_eq_leftCoset, Set.mem_ofPred_eq, QuotientGroup.out_eq']
+  rw [← QuotientGroup.eq_class_eq_leftCoset, Set.mem_ofPred_eq, QuotientGroup.out_eq]
 
 /-- **The decomposition of a group into cosets and a subgroup:** an element `g` goes to its left
 coset `⟦g⟧` and the element `⟦g⟧.out⁻¹ * g` of the subgroup. -/
@@ -193,7 +193,7 @@ coset `⟦g⟧` and the element `⟦g⟧.out⁻¹ * g` of the subgroup. -/
 theorem groupEquivQuotientProdSubgroup_apply (g : α) :
     groupEquivQuotientProdSubgroup g =
       ((g : α ⧸ s), ⟨(g : α ⧸ s).out⁻¹ * g, QuotientGroup.leftRel_apply.1
-        (Quotient.exact' (QuotientGroup.out_eq' (g : α ⧸ s)))⟩) := by
+        (Quotient.exact' (QuotientGroup.out_eq (g : α ⧸ s)))⟩) := by
   refine groupEquivQuotientProdSubgroup.symm.injective ?_
   rw [Equiv.symm_apply_apply, groupEquivQuotientProdSubgroup_symm_apply, mul_inv_cancel_left]
 
@@ -449,7 +449,7 @@ theorem mk_out_mul_out_bijective {G : Type*} [Group G] {H K : Subgroup G} (hKH :
       fun i : (G ⧸ H) × (H ⧸ K.subgroupOf H) ↦ ((i.1.out * (i.2.out : G) : G) : G ⧸ K) := by
   convert (quotientEquivProdOfLE hKH).symm.bijective with ⟨p, k⟩
   -- The inverse of `quotientEquivProdOfLE` sends `(p, ⟦k.out⟧)` to `⟦p.out * k.out⟧`.
-  conv_rhs => rw [quotientEquivProdOfLE_symm_apply, ← QuotientGroup.out_eq' k, Quotient.map'_mk'']
+  conv_rhs => rw [quotientEquivProdOfLE_symm_apply, ← QuotientGroup.out_eq k, Quotient.map'_mk'']
 
 /-- **Summing an `H`-invariant orbit map along a tower.** For subgroups `K ≤ H` of `G` with finitely
 many cosets and an element `m` of an additive commutative monoid on which `G` acts that is fixed by
@@ -464,7 +464,7 @@ theorem sum_out_smul_eq_relIndex_nsmul {G : Type*} [Group G] {H K : Subgroup G}
   rw [← sum_comp_quotientMapOfLE hKH fun p : G ⧸ H ↦ p.out • m]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   -- The image of `q` in `G ⧸ H` is the coset of `q.out`, and `g ↦ g • m` is right `H`-invariant.
-  conv_rhs => rw [← QuotientGroup.out_eq' q, quotientMapOfLE_apply_mk]
+  conv_rhs => rw [← QuotientGroup.out_eq q, quotientMapOfLE_apply_mk]
   exact (QuotientGroup.apply_out_mk (f := fun g : G ↦ g • m)
     (fun g h hh ↦ by rw [mul_smul, hm h hh]) q.out).symm
 
@@ -501,7 +501,7 @@ theorem mk_mulEquiv_out_bijective {G G' : Type*} [Group G] [Group G'] {H : Subgr
   have hmk : ∀ a b : G, ((e a : G') : G' ⧸ H') = e b ↔ (a : G ⧸ H) = b := by
     simp [QuotientGroup.eq, ← he]
   exact ⟨fun q q' h ↦ by simpa using (hmk _ _).1 h,
-    fun q' ↦ ⟨e.symm q'.out, by simpa using (hmk _ (e.symm q'.out)).2 (QuotientGroup.out_eq' _)⟩⟩
+    fun q' ↦ ⟨e.symm q'.out, by simpa using (hmk _ (e.symm q'.out)).2 (QuotientGroup.out_eq _)⟩⟩
 
 /-- **Transversals multiply along an injective homomorphism.** For an injective homomorphism
 `c : G →* G'` and a subgroup `H ≤ G`, the products `r.out * c s.out` of the chosen
@@ -516,16 +516,16 @@ theorem mk_out_mul_map_out_bijective {G G' : Type*} [Group G] [Group G'] {c : G 
   · obtain ⟨z, hz, hcz⟩ := Subgroup.mem_map.1 (QuotientGroup.eq.1 h)
     -- The two products lie in the same coset of `c.range`, so `r = r'`.
     obtain rfl : r = r' := by
-      rw [← QuotientGroup.out_eq' r, ← QuotientGroup.out_eq' r', QuotientGroup.eq]
+      rw [← QuotientGroup.out_eq r, ← QuotientGroup.out_eq r', QuotientGroup.eq]
       exact ⟨s.out * z * s'.out⁻¹, by simp [hcz, mul_assoc]⟩
     -- Cancelling `r.out`, the element `z ∈ H` is `s.out⁻¹ * s'.out`, so `s = s'`.
     obtain rfl : z = s.out⁻¹ * s'.out := hc (by simp [hcz, mul_assoc])
-    rw [← QuotientGroup.out_eq' s, ← QuotientGroup.out_eq' s']
+    rw [← QuotientGroup.out_eq s, ← QuotientGroup.out_eq s']
     exact Prod.ext rfl (QuotientGroup.eq.2 hz)
-  · obtain ⟨y, hy⟩ := QuotientGroup.eq.1 (QuotientGroup.out_eq' (q.out : G' ⧸ c.range))
+  · obtain ⟨y, hy⟩ := QuotientGroup.eq.1 (QuotientGroup.out_eq (q.out : G' ⧸ c.range))
     refine ⟨((q.out : G' ⧸ c.range), (y : G ⧸ H)), ?_⟩
-    rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]
-    exact ⟨_, QuotientGroup.eq.1 (QuotientGroup.out_eq' (y : G ⧸ H)),
+    rw [← QuotientGroup.out_eq q, QuotientGroup.eq]
+    exact ⟨_, QuotientGroup.eq.1 (QuotientGroup.out_eq (y : G ⧸ H)),
       by simp [hy, mul_assoc]⟩
 
 section FiniteImage
@@ -782,7 +782,7 @@ theorem sum_ite_out_inv_mul_mem {M : Type*} [AddCommMonoid M] {T : Finset (G ⧸
     (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H) ∈ T) (a : G) :
     ∑ q ∈ T, (if q.out⁻¹ * a ∈ H then f a else 0) = f a := by
   have hq (q : G ⧸ H) : q.out⁻¹ * a ∈ H ↔ (a : G ⧸ H) = q := by
-    rw [← QuotientGroup.eq, QuotientGroup.out_eq', eq_comm]
+    rw [← QuotientGroup.eq, out_eq, eq_comm]
   simp_rw [hq, Finset.sum_ite_eq]
   split_ifs with h
   · rfl
@@ -808,7 +808,7 @@ theorem inv_smul_of_mk_eq {g : G} {q : G ⧸ H} (h : (g : G ⧸ H) = q) :
 @[to_additive (attr := simp) /-- The negative of the chosen representative of a left coset `q`
 translates `q` to the base point `⟦0⟧`. -/]
 theorem out_inv_smul (q : G ⧸ H) : q.out⁻¹ • q = ((1 : G) : G ⧸ H) :=
-  inv_smul_of_mk_eq (QuotientGroup.out_eq' q)
+  inv_smul_of_mk_eq (out_eq q)
 
 /-- The orbit map `g ↦ g • ⟦1⟧` of the base point of `G ⧸ H` is the projection `G → G ⧸ H`. -/
 @[to_additive /-- The orbit map `g ↦ g +ᵥ ⟦0⟧` of the base point of `G ⧸ H` is the projection
@@ -927,7 +927,7 @@ theorem pairwise_disjoint_out_smul (hdisj : ∀ g ∉ H, Disjoint (g • V) V) :
   intro q q' hqq'
   have hmem : ((q'.out : G))⁻¹ * q.out ∉ H := fun hm => by
     have h := (QuotientGroup.eq (s := H) (a := q'.out) (b := q.out)).2 hm
-    rw [out_eq', out_eq'] at h
+    rw [out_eq, out_eq] at h
     exact hqq' h.symm
   have := (Set.disjoint_smul_set (a := (q'.out : G))).2 (hdisj _ hmem)
   rwa [smul_smul, mul_inv_cancel_left] at this

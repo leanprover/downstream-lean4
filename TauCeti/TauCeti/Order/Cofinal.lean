@@ -92,7 +92,7 @@ theorem isCoinitial_setOf_le_or_not_compatible (q : α) :
 the order dual of `IsCofinal.image`. -/
 theorem IsCoinitial.image {f : α → β} {s : Set α} (hs : IsCoinitial s) (hf : Monotone f)
     (hf' : IsCoinitial (range f)) : IsCoinitial (f '' s) :=
-  IsCofinal.image (α := αᵒᵈ) (β := βᵒᵈ) hs hf.dual hf'
+  IsCofinal.image_of_monotone (α := αᵒᵈ) (β := βᵒᵈ) hs hf.dual hf'
 
 /-- The composite of two monotone maps with coinitial range has coinitial range. -/
 theorem IsCoinitial.range_comp {ι : Sort*} {f : ι → β} {g : β → γ} (hg : IsCoinitial (range g))

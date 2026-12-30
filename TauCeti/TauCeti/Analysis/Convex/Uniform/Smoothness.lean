@@ -96,7 +96,7 @@ theorem modulusOfSmoothness_le_iff {t a : ℝ} :
   rw [modulusOfSmoothness, csSup_le_iff (smoothness_bddAbove E t) (insert_nonempty _ _)]
   constructor
   · intro h
-    exact ⟨h _ (mem_insert _ _), fun x y hx hy ↦
+    exact ⟨h _ (mem_insert_self _ _), fun x y hx hy ↦
       h _ (mem_insert_of_mem _ ⟨x, y, hx, hy, rfl⟩)⟩
   · rintro ⟨ha, h⟩ r (rfl | ⟨x, y, hx, hy, rfl⟩)
     · exact ha
@@ -109,7 +109,7 @@ theorem le_modulusOfSmoothness {t : ℝ} {x y : E} (hx : ‖x‖ = 1) (hy : ‖y
 
 /-- The modulus of smoothness is nonnegative. -/
 theorem modulusOfSmoothness_nonneg (t : ℝ) : 0 ≤ modulusOfSmoothness E t :=
-  le_csSup (smoothness_bddAbove E t) (mem_insert _ _)
+  le_csSup (smoothness_bddAbove E t) (mem_insert_self _ _)
 
 /-- The modulus of smoothness at `t` is at most `|t|`. -/
 theorem modulusOfSmoothness_le_abs (t : ℝ) : modulusOfSmoothness E t ≤ |t| :=

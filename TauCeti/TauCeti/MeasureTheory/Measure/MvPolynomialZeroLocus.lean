@@ -89,7 +89,7 @@ private theorem measure_pi_setOfPred_eval_eq_zero_fin :
     have hslice : ∀ s : Fin n → R, ((fun y : R => (y, s)) ⁻¹' T) =
         {y : R | Polynomial.eval y (Polynomial.map (eval s) Q) = 0} := fun s => by
       ext y
-      simp [hTdef, Fin.consEquiv, ← eval_eq_eval_mv_eval', hQdef]
+      simp [hTdef, Fin.consEquiv, ← eval_eq_eval_mv_eval, hQdef]
     -- Off the null zero locus of the leading coefficient, the slice polynomial is nonzero, so
     -- the slice is finite and hence null.
     have hae : (fun s => μ 0 ((fun y : R => (y, s)) ⁻¹' T))

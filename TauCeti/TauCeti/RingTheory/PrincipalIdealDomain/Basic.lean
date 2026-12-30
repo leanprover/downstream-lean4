@@ -37,7 +37,7 @@ theorem isPrincipalIdealRing_of_forall_exists_sub_mul_lt {S : Type*} [Ring S] (N
   refine ⟨fun I => ?_⟩
   by_cases hI : I = ⊥
   · exact hI ▸ bot_isPrincipal
-  obtain ⟨β, ⟨hβI, hβ₀⟩, hmin⟩ := (measure N).wf.has_min {x | x ∈ I ∧ x ≠ 0}
+  obtain ⟨β, ⟨hβI, hβ₀⟩, hmin⟩ := (WellFoundedRelation.measure N).wellFounded.has_min {x | x ∈ I ∧ x ≠ 0}
     (Submodule.exists_mem_ne_zero_of_ne_bot hI)
   refine ⟨β, le_antisymm (fun α hα => ?_) ((Ideal.span_singleton_le_iff_mem I).2 hβI)⟩
   -- the remainder of `α` by `β` lies in `I` and has smaller `N` than `β`, so it is zero

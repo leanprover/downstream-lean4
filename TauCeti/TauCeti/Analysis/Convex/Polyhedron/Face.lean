@@ -248,7 +248,7 @@ theorem TauCeti.IsConvexPolyhedron.finite_setOf_convex_isExtreme {P : Set V}
     {x | (∀ j, g j x ≤ 0) ∧ ∀ j ∈ I, g j x = 0}).insert ∅).subset ?_
   rintro F ⟨hconv, hF⟩
   rcases F.eq_empty_or_nonempty with rfl | hne
-  · exact Set.mem_insert _ _
+  · exact mem_insert_self _ _
   · obtain ⟨I, hI⟩ := hF.eq_setOf_active (fun j => (g j).toAffineMap) hconv hne
     exact Set.mem_insert_of_mem _ ⟨I, hI.symm⟩
 

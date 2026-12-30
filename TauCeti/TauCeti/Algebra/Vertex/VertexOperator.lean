@@ -243,7 +243,7 @@ theorem isLocalOfOrder_zero_iff {A B : VertexOperator R V} :
 
 /-- The identity field `Y(|0⟩, z) = id`, with `id₍₋₁₎ = 1` and all other modes zero. -/
 def idField : VertexOperator R V :=
-  of_coeff (fun m ↦ if m = 0 then 1 else 0) fun _ ↦
+  ofCoeff (fun m ↦ if m = 0 then 1 else 0) fun _ ↦
     ((Set.finite_singleton (0 : ℤ)).subset fun m hm ↦ by
       by_contra h
       exact hm (by simp_all)).bddBelow
@@ -252,7 +252,7 @@ def idField : VertexOperator R V :=
 @[simp]
 theorem ncoeff_idField (n : ℤ) :
     (idField : VertexOperator R V)[[n]] = if n = -1 then 1 else 0 := by
-  rw [idField, ncoeff_of_coeff]
+  rw [idField, ncoeff_ofCoeff]
   exact if_congr (by omega) rfl rfl
 
 /-- The identity field is local of order `0` with every field. -/

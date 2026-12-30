@@ -242,7 +242,7 @@ theorem HasCauchyPVWith.of_integrable {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ �
   have hsm : ∀ ε : ℝ, MeasureTheory.AEStronglyMeasurable
       (fun t => if ∃ s ∈ S, ‖γ t - s‖ ≤ ε then 0 else g t)
       (MeasureTheory.volume.restrict (Set.uIoc a b)) := fun ε =>
-    (aestronglyMeasurable_indicator_excision (γ := γ) h_int.def'.aestronglyMeasurable
+    (aestronglyMeasurable_indicator_excision (γ := γ) h_int.def.aestronglyMeasurable
       (Filter.Eventually.of_forall fun t ht => by
         simp [_hg, deriv_zero_of_not_differentiableAt fun hd => ht hd.continuousAt]) S ε).congr
       (Filter.Eventually.of_forall fun t => by

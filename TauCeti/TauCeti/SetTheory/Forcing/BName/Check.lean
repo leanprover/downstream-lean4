@@ -374,7 +374,7 @@ namespace PSet
 /-- The canonical name of a pre-set denotes the set it represents. -/
 @[simp]
 theorem toZFSet_toBName (x : PSet.{w}) : (x.toBName : BName.{0, w} Prop).toZFSet = ZFSet.mk x :=
-  ZFSet.sound (x.toBName_val_equiv (Set.mem_singleton _))
+  ZFSet.sound (x.toBName_val_equiv (Set.mem_singleton_self _))
 
 end PSet
 

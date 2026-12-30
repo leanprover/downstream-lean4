@@ -150,7 +150,7 @@ private theorem exists_iExs_imp_of_realize {α : Type w} {φ : L.Formula α}
         exact ⟨N, z, Formula.realize_not.2 (by rwa [Formula.realize_relabel]), h₁⟩
     obtain ⟨g, hg⟩ := exists_embedding_eq_of_isQF_realize fun ψ hψ h =>
       hz ψ (Set.mem_insert_of_mem _ ⟨hψ, h⟩)
-    have hnot := Formula.realize_not.1 (hz _ (Set.mem_insert _ _))
+    have hnot := Formula.realize_not.1 (hz _ (Set.mem_insert_self _ _))
     rw [Formula.realize_relabel, ← hg] at hnot
     exact hnot (hφ g x hx)
   exact exists_iExs_imp_of_isQF (IsQF.iInf fun ψ => (hs ψ.property).1)
@@ -183,7 +183,7 @@ private theorem exists_iExs_iff_of_realize {α : Type w} {φ : L.Formula α}
         rw [← hχψ, Formula.realize_not]
         exact hty χ hχ
     obtain ⟨k, θ, hθ, hθx, hθφ⟩ :=
-      exists_iExs_imp_of_realize @hφ (hx φ (Set.mem_insert _ _))
+      exists_iExs_imp_of_realize @hφ (hx φ (Set.mem_insert_self _ _))
     exact Formula.realize_not.1 (hx _ (Set.mem_insert_of_mem _ ⟨_, ⟨k, θ, hθ, rfl, hθφ⟩, rfl⟩)) hθx
   choose k θ hθ hθeq hθφ using fun χ : s => hs χ.property
   -- The disjunction of the members of `s`, with disjoint blocks of quantified variables.

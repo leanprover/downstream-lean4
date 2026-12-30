@@ -240,7 +240,7 @@ theorem adjoin_range_cfcHom (a : H →L[ℂ] H) [IsStarNormal a] :
   rw [hrange]
   refine le_antisymm (adjoin_le_iff.2 ?_) (adjoin_mono ?_)
   · exact SetLike.coe_subset_coe.2 <| StarAlgebra.elemental.le_of_mem (adjoin {a}).isClosed
-      (subset_adjoin {a} (Set.mem_singleton a))
+      (subset_adjoin {a} (Set.mem_singleton_self a))
   · rw [Set.singleton_subset_iff]
     exact StarAlgebra.elemental.self_mem ℂ a
 

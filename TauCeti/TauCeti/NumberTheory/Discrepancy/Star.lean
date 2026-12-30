@@ -97,7 +97,7 @@ theorem abs_card_filter_sub_mul_le_mul_starDiscrepancy {n : ℕ} (x : Fin n → 
     simp
   have hpos : 0 < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
   rw [← div_le_iff₀' hpos]
-  simpa only [div_sub' hpos.ne', abs_div, abs_of_pos hpos] using
+  simpa only [div_sub hpos.ne', abs_div, abs_of_pos hpos] using
     abs_card_filter_div_sub_le_starDiscrepancy x hn ht
 
 /-- A bound on the sample size times `starDiscrepancy` is equivalent to the same bound on
@@ -116,7 +116,7 @@ theorem mul_starDiscrepancy_le_iff {n : ℕ} (x : Fin n → ℝ) {c : ℝ} :
   rw [← le_div_iff₀' hpos]
   apply starDiscrepancy_le_of_forall
   intro t ht
-  rw [div_sub' hpos.ne', abs_div, abs_of_pos hpos]
+  rw [div_sub hpos.ne', abs_div, abs_of_pos hpos]
   exact div_le_div_of_nonneg_right (h t ht) hpos.le
 
 /-- The size-weighted star discrepancy is subadditive under `Fin.append`.

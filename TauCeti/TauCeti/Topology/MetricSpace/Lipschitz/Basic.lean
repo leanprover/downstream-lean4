@@ -130,7 +130,7 @@ theorem lipschitzWith_of_monotone_sub_mul {f : ℝ → ℝ} {a b : ℝ}
     have hB := mul_nonneg (sub_nonneg.2 (le_max_right (-a) b)) (sub_nonneg.2 hst)
     rw [abs_le]
     constructor <;> linarith
-  refine LipschitzWith.of_dist_le' fun s t => ?_
+  refine LipschitzWith.of_dist_le fun s t => ?_
   rw [Real.dist_eq, Real.dist_eq]
   rcases le_total s t with hst | hst
   · rw [abs_sub_comm, abs_sub_comm s, abs_of_nonneg (sub_nonneg.2 hst)]

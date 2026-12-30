@@ -64,7 +64,7 @@ theorem centralCharacterModules_iff_ker_smul_eq_zero (M : ModuleCat.{v} A) :
       ∀ z : Subalgebra.center R A, z ∈ RingHom.ker (χ : _ →+* R) → ∀ m : M, (z : A) • m = 0 := by
   constructor
   · intro h z hz m
-    rw [RingHom.mem_ker, RingHom.coe_coe] at hz
+    rw [RingHom.mem_ker, RingHom.coe_ofClass] at hz
     simpa only [hz, map_zero, zero_smul] using h z m
   · intro h z m
     have hz : z - algebraMap R (Subalgebra.center R A) (χ z) ∈ RingHom.ker (χ : _ →+* R) := by

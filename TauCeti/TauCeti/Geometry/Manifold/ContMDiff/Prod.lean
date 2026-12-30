@@ -213,7 +213,7 @@ theorem exists_isOpen_prod_contMDiffOn [IsManifold I' n (X × Y)] [IsManifold J 
     exact hf y hy
   obtain ⟨U, V, hUo, hVo, hU, hV, hUV⟩ :=
     generalized_tube_lemma isCompact_singleton hK (isOpen_setOfPred_contMDiffAt hn) hsub
-  exact ⟨U, V, hUo, hVo, hU (mem_singleton x), hV, fun z hz ↦ (hUV hz).contMDiffWithinAt⟩
+  exact ⟨U, V, hUo, hVo, hU (mem_singleton_self x), hV, fun z hz ↦ (hUV hz).contMDiffWithinAt⟩
 
 /-- A jointly `C^n` family along a compact slice has `C^n` nearby slices at every point of
 the compact set when `n ≠ ∞`. -/

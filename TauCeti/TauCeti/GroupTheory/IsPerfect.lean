@@ -81,7 +81,7 @@ theorem Group.isPerfect_of_normal_le_center {B : Type*} [Group B]
   -- If the commutator subgroup is central, every centralizer is normal.
   have hn := Subgroup.Normal.of_commutator_le B (hc.trans (center_le_centralizer {b}))
   by_cases he : centralizer {b} = ⊤
-  · exact centralizer_eq_top_iff_subset.mp he (Set.mem_singleton b)
+  · exact centralizer_eq_top_iff_subset.mp he (Set.mem_singleton_self b)
   exact hB _ hn he (mem_centralizer_singleton_iff.mpr (Commute.refl b))
 
 namespace Group.IsPerfect

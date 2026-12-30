@@ -117,7 +117,7 @@ theorem iIndep.indep_elim_none_iSup_lt (h : iIndep (fun o : Option ℕ => o.elim
     (hℬ : ℬ ≤ mΩ) (h𝓛 : ∀ i, 𝓛 i ≤ mΩ) (j : ℕ) : Indep ℬ (⨆ i < j, 𝓛 i) μ :=
   indep_of_indep_of_le (indep_iSup_of_disjoint (Option.elim_le hℬ h𝓛) h
       (S := {none}) (T := {none}ᶜ) disjoint_compl_right)
-    (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) none (Set.mem_singleton _))
+    (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) none (Set.mem_singleton_self _))
     (iSup₂_le fun i _ => le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some i) (by simp))
 
 /-- If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `𝓛 j` is independent of `ℬ` together with the
@@ -128,7 +128,7 @@ theorem iIndep.indep_sup_iSup_lt_elim_some (h : iIndep (fun o : Option ℕ => o.
       (S := {some j}ᶜ) (T := {some j}) disjoint_compl_left)
     (sup_le (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) none (by simp))
       (iSup₂_le fun i hi => le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some i) (by simp [hi.ne])))
-    (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some j) (Set.mem_singleton _))
+    (le_iSup₂ (f := fun o _ => o.elim ℬ 𝓛) (some j) (Set.mem_singleton_self _))
 
 end OptionElim
 

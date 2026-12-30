@@ -167,7 +167,7 @@ theorem coe_subtypeEmbedding (M : ZFSet.{u}) : ⇑M.subtypeEmbedding = Subtype.v
 theorem realize_foundation_coe (M : ZFSet.{u}) : M ⊨ set.foundation :=
   set.realize_foundation_of_wellFounded <| by
     simp only [relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one]
-    exact InvImage.wf Subtype.val mem_wf
+    exact WellFounded.invImage Subtype.val mem_wf
 
 /-- An element `s` of a transitive set `M` is equal to a set `y` of elements of `M` as soon as
 it has the same elements of `M` as `y`: all elements of `s` lie in `M`. -/
@@ -262,7 +262,7 @@ theorem realize_foundation_substructure (S : Language.set.Substructure ZFSet.{u}
     S ⊨ set.foundation :=
   set.realize_foundation_of_wellFounded <| by
     simp only [relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one]
-    exact InvImage.wf Subtype.val mem_wf
+    exact WellFounded.invImage Subtype.val mem_wf
 
 /-- A nonempty substructure of the universe of sets satisfies the Empty Set Axiom. -/
 theorem realize_emptySet_substructure (hS : (S : Set ZFSet.{u}).Nonempty) : S ⊨ set.emptySet := by

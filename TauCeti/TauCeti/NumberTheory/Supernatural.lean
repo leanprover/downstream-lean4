@@ -339,7 +339,7 @@ theorem ofNatMonoidHom_apply (n : ℕ+) : ofNatMonoidHom n = ofNat n :=
 theorem ofNat_gcd (m n : ℕ+) : ofNat (PNat.gcd m n) = ofNat m ⊓ ofNat n := by
   ext p
   rw [inf_apply, ofNat_apply_eq_factorization, ofNat_apply_eq_factorization,
-    ofNat_apply_eq_factorization, PNat.gcd_coe, Nat.factorization_gcd m.ne_zero n.ne_zero]
+    ofNat_apply_eq_factorization, PNat.val_gcd, Nat.factorization_gcd m.ne_zero n.ne_zero]
   exact Nat.mono_cast.map_min
 
 /-- The positive-natural embedding takes lcm to the supernatural lcm. -/
@@ -347,7 +347,7 @@ theorem ofNat_gcd (m n : ℕ+) : ofNat (PNat.gcd m n) = ofNat m ⊓ ofNat n := b
 theorem ofNat_lcm (m n : ℕ+) : ofNat (PNat.lcm m n) = ofNat m ⊔ ofNat n := by
   ext p
   rw [sup_apply, ofNat_apply_eq_factorization, ofNat_apply_eq_factorization,
-    ofNat_apply_eq_factorization, PNat.lcm_coe, Nat.factorization_lcm m.ne_zero n.ne_zero]
+    ofNat_apply_eq_factorization, PNat.val_lcm, Nat.factorization_lcm m.ne_zero n.ne_zero]
   exact Nat.mono_cast.map_max
 
 /-- The supernatural number of a prime power `p ^ k` is the supernatural prime power. -/
@@ -356,7 +356,7 @@ theorem ofNat_prime_pow (p : Nat.Primes) (k : ℕ) :
     ofNat ((p : ℕ+) ^ k) = primePower p k := by
   ext q
   refine (ofNat_apply_eq_factorization _ q).trans ?_
-  rw [PNat.pow_coe, Nat.Primes.coe_pnat_nat, p.prop.factorization_pow]
+  rw [Pos.val_pow, Nat.Primes.val_coe_pnat, p.prop.factorization_pow]
   by_cases hq : q = p
   · subst hq
     simp
@@ -381,7 +381,7 @@ theorem ofNat_le_primePower_top_iff {p : Nat.Primes} {b : ℕ+} :
       ((le_iff.1 hb ⟨q, hq⟩).trans_eq (primePower_apply_of_ne hqp ⊤))
     exact (hq.factorization_pos_of_dvd b.ne_zero hqb).ne' (by exact_mod_cast nonpos_iff_eq_zero.1 h)
   · rintro ⟨k, hk⟩
-    rw [show b = (p : ℕ+) ^ k from PNat.eq (by rw [hk, PNat.pow_coe, Nat.Primes.coe_pnat_nat]),
+    rw [show b = (p : ℕ+) ^ k from Pos.ext (by rw [hk, Pos.val_pow, Nat.Primes.val_coe_pnat]),
       ofNat_prime_pow]
     exact (primePower_le_primePower_iff p).2 le_top
 

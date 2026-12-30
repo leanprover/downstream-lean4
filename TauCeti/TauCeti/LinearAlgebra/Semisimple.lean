@@ -93,7 +93,7 @@ theorem isSemisimple_of_forall_exists_isSemisimple_restrict {f : End R M}
   refine isSemisimpleModule_of_isSemisimpleModule_submodule'
     (p := fun i : {p : f.invtSubmodule // IsSemisimple (f.restrict p.property)} ↦
       AEval.mapSubmodule R M f i.val) (fun i ↦ ?_) (eq_top_iff.2 fun x _ ↦ ?_)
-  · exact (AEval.restrict_equiv_mapSubmodule f i.val.val i.val.property).isSemisimpleModule_iff.1
+  · exact (AEval.restrictEquivMapSubmodule f i.val.val i.val.property).isSemisimpleModule_iff.1
       i.property
   · obtain ⟨p, hp, hx, hs⟩ := h ((AEval'.of f).symm x)
     exact Submodule.mem_iSup_of_mem ⟨⟨p, hp⟩, hs⟩ ((AEval.mem_mapSubmodule_apply R M f).2 hx)

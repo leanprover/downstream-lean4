@@ -133,7 +133,7 @@ theorem closure_range_quotient_mk_eq_top_of_le {ι : Type*} {N N' : Subgroup G}
     (hx : Subgroup.closure (Set.range fun i ↦ (_root_.QuotientGroup.mk (x i) : G ⧸ N')) = ⊤) :
     Subgroup.closure (Set.range fun i ↦ (_root_.QuotientGroup.mk (x i) : G ⧸ N)) = ⊤ := by
   have hmap := congrArg (Subgroup.map (mapOfLE h)) hx
-  rw [MonoidHom.map_closure, ← Set.range_comp,
+  rw [Subgroup.map_closure, ← Set.range_comp,
     Subgroup.map_top_of_surjective _ (mapOfLE_surjective h)] at hmap
   simpa only [Function.comp_def, mapOfLE_mk] using hmap
 

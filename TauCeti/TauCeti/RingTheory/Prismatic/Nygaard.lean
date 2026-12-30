@@ -162,7 +162,7 @@ filtration of `(d)` is the `e`-adic filtration: `Fil^i_N B = (e ^ i)`. -/
 theorem fil_span_singleton_of_ringEquiv (φ : B ≃+* B) {d e : B} (he : φ e = d) (i : ℕ) :
     fil (φ : B →+* B) (span {d}) i = span {e ^ i} := by
   rw [← he, ← span_singleton_pow, ← fil_map_ringEquiv φ, map_span, Set.image_singleton,
-    RingHom.coe_coe]
+    RingHom.coe_ofClass]
 
 section DividedFrobenius
 

@@ -51,7 +51,7 @@ theorem adjoin_range_ι :
     Algebra.adjoin R (Set.range (ι R : L →ₗ⁅R⁆ U)) = ⊤ := by
   have hcomp : (⇑(ι R) : L → U) = mkAlgHom R L ∘ TensorAlgebra.ι R :=
     funext fun x => ι_apply R x
-  rw [hcomp, Set.range_comp, ← AlgHom.map_adjoin, TensorAlgebra.adjoin_range_ι,
+  rw [hcomp, Set.range_comp, ← Algebra.map_adjoin, TensorAlgebra.adjoin_range_ι,
     Algebra.map_top]
   -- The quotient map `mkAlgHom` is `RingCon.mkₐ` for the enveloping algebra relations.
   exact (AlgHom.range_eq_top _).2 (RingCon.mkₐ_surjective _)

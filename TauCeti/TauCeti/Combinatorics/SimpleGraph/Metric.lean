@@ -170,7 +170,7 @@ theorem finite_ball (hfin : ∀ v, (G.neighborSet v).Finite) (x : V) (n : ℕ) :
     obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (mem_ball.mp hv).ne_top
     obtain ⟨p, hp⟩ := exists_walk_of_edist_eq_coe hk.symm
     cases p with
-    | nil => exact Set.mem_insert _ _
+    | nil => exact Set.mem_insert_self _ _
     | cons h q =>
       refine Set.mem_insert_of_mem _ (Set.mem_biUnion (mem_ball.mpr ?_) h.symm)
       have hv' := mem_ball.mp hv

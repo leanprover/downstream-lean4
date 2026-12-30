@@ -39,7 +39,7 @@ theorem northcott_comp_of_injective {Γ Γ' β : Type*} [AddCommGroup Γ] [AddCo
   obtain ⟨S, rfl, hS⟩ := (AddSubgroup.fg_iff H).mp hH
   set K := (AddSubgroup.closure S).map f
   have := hh K ((AddSubgroup.fg_iff K).mpr
-    ⟨f '' S, (AddMonoidHom.map_closure f S).symm, hS.image f⟩)
+    ⟨f '' S, (AddSubgroup.map_closure f S).symm, hS.image f⟩)
   let g : AddSubgroup.closure S → K := fun x ↦ ⟨f x, AddSubgroup.mem_map_of_mem f x.property⟩
   have hg : Function.Injective g := fun x y h ↦ Subtype.ext (hf (congrArg Subtype.val h))
   exact ⟨fun c ↦ (Northcott.finite_le (h := fun x : K ↦ h x) c).preimage hg.injOn⟩

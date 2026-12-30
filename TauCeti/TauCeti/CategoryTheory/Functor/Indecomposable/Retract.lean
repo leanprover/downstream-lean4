@@ -37,8 +37,8 @@ theorem indecomposable_obj_of_lifts_retract (G : A ⥤ B) {X : A} (hX : Indecomp
     Indecomposable (G.obj X) := by
   refine ⟨fun h ↦ hX.1 ((IsZero.iff_id_eq_zero X).mpr (hinj (h.eq_of_src _ _))),
     fun Y Z e ↦ ?_⟩
-  let r := (BinaryBiproduct.bicone Y Z).retract_left.trans e.symm.retract
-  let s := (BinaryBiproduct.bicone Y Z).retract_right.trans e.symm.retract
+  let r := (BinaryBiproduct.bicone Y Z).retractLeft.trans e.symm.retract
+  let s := (BinaryBiproduct.bicone Y Z).retractRight.trans e.symm.retract
   obtain ⟨Y', r', hr⟩ := hlift r
   obtain ⟨Z', s', hs⟩ := hlift s
   -- The composite of the lifted projections maps to zero, so zero itself maps to zero.

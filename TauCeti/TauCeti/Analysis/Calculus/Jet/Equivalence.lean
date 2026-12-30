@@ -81,7 +81,7 @@ instance : Trans (SameJetAt 𝕜 n x (F := F)) (SameJetAt 𝕜 n x) (SameJetAt �
   ⟨trans⟩
 
 /-- Equality of finite jets at a fixed point is an equivalence relation. -/
-theorem equivalence : Equivalence (SameJetAt 𝕜 n x (F := F)) :=
+theorem equivalence : Std.Equiv (SameJetAt 𝕜 n x (F := F)) :=
   ⟨fun f ↦ refl f x, symm, trans⟩
 
 variable (𝕜 F) in

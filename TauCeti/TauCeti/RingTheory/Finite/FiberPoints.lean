@@ -133,7 +133,7 @@ theorem finite_of_surjective_of_comp_eq {f : A →ₐ[k] B} {y : A →ₐ[k] k} 
   have hxf : (x.comp f).Finite := (AlgHom.Finite.of_surjective x hx).comp hf
   rw [h] at hxf
   have hofId := AlgHom.Finite.of_comp_finite hxf
-  rw [AlgHom.Finite, AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId] at hofId
+  rw [AlgHom.Finite, toRingHom_eq_ofClass, Algebra.toRingHom_ofId] at hofId
   exact RingHom.finite_algebraMap.mp hofId
 
 /-- The fiber algebra `B ⧸ (ker y) B` of a finite map `f` over a `k`-point `y` is a finite

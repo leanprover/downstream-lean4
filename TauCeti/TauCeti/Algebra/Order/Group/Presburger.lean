@@ -248,7 +248,7 @@ theorem isPresburgerGroup_iff_exists_isLeast {Γ : Type*} [CommGroup Γ] [Linear
     [IsOrderedMonoid Γ] [MulArchimedean Γ] :
     IsPresburgerGroup Γ ↔ ∃ ϖ : Γ, IsLeast {γ : Γ | 1 < γ} ϖ :=
   ⟨IsPresburgerGroup.exists_isLeast, fun ⟨_, hϖ⟩ ↦
-    (LinearOrderedCommGroup.multiplicative_int_orderMonoidIso_of_isLeast_one_lt
+    (LinearOrderedCommGroup.multiplicativeIntOrderMonoidIsoOfIsLeastOneLT
       hϖ).isPresburgerGroup.2 isPresburgerGroup_multiplicative_int⟩
 
 /-! ### Lexicographic products

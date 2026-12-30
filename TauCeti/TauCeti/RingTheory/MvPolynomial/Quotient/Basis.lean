@@ -228,9 +228,9 @@ theorem aeval_eq_zero_of_quotientBasisCoord
   intro x hx
   refine (Ideal.span_le (I := RingHom.ker (aeval (R := R) v : _ →+* A))).2 ?_ hx
   rintro _ (⟨⟨l, k⟩, rfl⟩ | ⟨⟨i, m, k⟩, rfl⟩)
-  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, aeval_quotientBasisCoord, ha,
+  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_ofClass, map_sub, aeval_quotientBasisCoord, ha,
       apply_ite (aeval v), map_one, map_zero, sub_self]
-  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, map_sum, sub_eq_zero,
+  · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_ofClass, map_sub, map_sum, sub_eq_zero,
       aeval_X, hb]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [map_mul (aeval v), aeval_X, aeval_quotientBasisCoord]

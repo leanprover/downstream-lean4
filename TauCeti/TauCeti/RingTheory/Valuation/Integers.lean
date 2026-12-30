@@ -90,11 +90,11 @@ variable {R Γ₀ O : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀]
   [CommRing O] [Algebra O R]
 
 /-- **The ring of integers of a domain is a domain**, as it embeds into it. -/
-theorem isDomain [IsDomain R] (hv : v.Integers O) : IsDomain O :=
+theorem isDomain [IsDomain R] (hv : v.IsIntegers O) : IsDomain O :=
   Function.Injective.isDomain _ hv.hom_inj
 
 /-- A ring of integers for a valuation is isomorphic to its integer subring. -/
-noncomputable def equivInteger (hv : v.Integers O) : O ≃+* v.integer := by
+noncomputable def equivInteger (hv : v.IsIntegers O) : O ≃+* v.integer := by
   let j := (algebraMap O R).codRestrict v.integer fun x ↦
     (v.mem_integer_iff _).mpr (hv.map_le_one x)
   refine RingEquiv.ofBijective j ⟨RingHom.injective_codRestrict.mpr hv.hom_inj, ?_⟩
@@ -104,7 +104,7 @@ noncomputable def equivInteger (hv : v.Integers O) : O ≃+* v.integer := by
 
 /-- The integer-subring equivalence induces the structural map into the valued ring. -/
 @[simp]
-theorem coe_equivInteger_apply (hv : v.Integers O) (x : O) :
+theorem coe_equivInteger_apply (hv : v.IsIntegers O) (x : O) :
     (hv.equivInteger x : R) = algebraMap O R x := by
   unfold equivInteger
   exact (congrArg Subtype.val (RingEquiv.ofBijective_apply _ _ x)).trans
@@ -112,13 +112,13 @@ theorem coe_equivInteger_apply (hv : v.Integers O) (x : O) :
 
 /-- The inverse integer-subring equivalence recovers the underlying element in the valued ring. -/
 @[simp]
-theorem algebraMap_equivInteger_symm_apply (hv : v.Integers O) (y : v.integer) :
+theorem algebraMap_equivInteger_symm_apply (hv : v.IsIntegers O) (y : v.integer) :
     algebraMap O R (hv.equivInteger.symm y) = (y : R) := by
   rw [← hv.coe_equivInteger_apply, RingEquiv.apply_symm_apply]
 
 /-- **The ring of integers of a perfect ring is perfect.** If `O` is a ring of integers for a
 valuation on a ring `R` that is perfect for the exponent `p`, then `O` is perfect for `p`. -/
-theorem perfectRing (hv : v.Integers O) (p : ℕ) [PerfectRing R p] : PerfectRing O p := by
+theorem perfectRing (hv : v.IsIntegers O) (p : ℕ) [PerfectRing R p] : PerfectRing O p := by
   have hR := PerfectRing.bijective_frobenius (R := R) (p := p)
   refine ⟨⟨fun x y hxy ↦ hv.hom_inj <| hR.1 ?_, fun x ↦ ?_⟩⟩
   · simpa only [map_pow] using congrArg (algebraMap O R) hxy
@@ -139,7 +139,7 @@ to an element of `F` with `0 < v (algebraMap O F ϖ) < 1`. That `F` is a field i
 trivial valuation. -/
 theorem isNontrivial_of_ne_zero_of_not_isUnit {F Γ₀ O : Type*} [Field F]
     [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} [CommRing O] [Algebra O F]
-    (hv : v.Integers O) {ϖ : O} (hϖ0 : ϖ ≠ 0) (hϖu : ¬ IsUnit ϖ) : v.IsNontrivial where
+    (hv : v.IsIntegers O) {ϖ : O} (hϖ0 : ϖ ≠ 0) (hϖu : ¬ IsUnit ϖ) : v.IsNontrivial where
   exists_val_nontrivial := by
     have hϖF : algebraMap O F ϖ ≠ 0 := (map_ne_zero_iff _ hv.hom_inj).mpr hϖ0
     exact ⟨algebraMap O F ϖ, (Valuation.ne_zero_iff _).mpr hϖF,
@@ -154,7 +154,7 @@ variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommGroupWithZero Γ₀] {
 /-- **A ring is the ring of integers of a valuation on it exactly when the valuation is at most
 `1` everywhere.** For instance a domain is the ring of integers of its trivial valuation
 (`Valuation.one_apply_le_one`). -/
-theorem integers_self_iff : v.Integers R ↔ ∀ x, v x ≤ 1 :=
+theorem integers_self_iff : v.IsIntegers R ↔ ∀ x, v x ≤ 1 :=
   ⟨fun hv ↦ hv.map_le_one, fun h ↦ ⟨Function.injective_id, h, fun r _ ↦ ⟨r, rfl⟩⟩⟩
 
 open scoped Pointwise in

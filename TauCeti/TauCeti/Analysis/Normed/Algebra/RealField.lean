@@ -61,7 +61,7 @@ theorem norm_apply_of_complex {F : Type*} [NormedRing F] [NormMulClass F] [Norme
     (f := e.symm.toRingHom) e.symm.injective).eq_norm_of_apply_ofReal
     (fun r ↦ by
       simp only [AbsoluteValue.comp_apply, IsAbsoluteValue.toAbsoluteValue_apply,
-        RingEquiv.toRingHom_eq_coe, AlgEquiv.coe_toRingEquiv, RingHom.coe_coe]
+        RingEquiv.toRingHom_eq_ofClass, AlgEquiv.coe_toRingEquiv, RingHom.coe_ofClass]
       have hr : (r : ℂ) = algebraMap ℝ ℂ r := rfl
       rw [hr, e.symm.commutes, norm_algebraMap', Real.norm_eq_abs]) (e x)
   simpa using h.symm

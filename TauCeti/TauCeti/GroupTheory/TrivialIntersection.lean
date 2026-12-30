@@ -444,7 +444,7 @@ private theorem IsTISet.conjugatesOfSetParam_injective (hS : IsTISet S H) :
   have hCD : C = D := by
     have h1 : (QuotientGroup.mk C.out : G ⧸ H) = QuotientGroup.mk D.out :=
       (QuotientGroup.eq.2 hmem).symm
-    rwa [QuotientGroup.out_eq', QuotientGroup.out_eq'] at h1
+    rwa [QuotientGroup.out_eq, QuotientGroup.out_eq] at h1
   subst hCD
   have hss : s = s' := mul_left_cancel (mul_right_cancel hEq)
   subst hss

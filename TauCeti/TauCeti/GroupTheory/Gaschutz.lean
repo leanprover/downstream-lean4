@@ -111,7 +111,7 @@ theorem card_comp_eq_and_closure_range_eq_congr (K : Subgroup G) {h h' : ι → 
         Nat.card {x : ι → G // f ∘ x = h ∧ Subgroup.closure (Set.range x) = K} = 0 := by
       intro h hh
       refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨x, hx, hxK⟩ ↦ hK ?_⟩)
-      rw [← hxK, MonoidHom.map_closure, ← Set.range_comp, hx, hh]
+      rw [← hxK, Subgroup.map_closure, ← Set.range_comp, hx, hh]
     rw [hzero hh, hzero hh']
 
 /-- **Gaschütz's lemma.** Let `f : G →* H` be a surjective homomorphism from a finite group, and
@@ -122,7 +122,7 @@ theorem exists_comp_eq_and_closure_range_eq_top_of_surjective (hf : Function.Sur
     (hh : Subgroup.closure (Set.range h) = ⊤) :
     ∃ g' : ι → G, f ∘ g' = h ∧ Subgroup.closure (Set.range g') = ⊤ := by
   have hfg : Subgroup.closure (Set.range (f ∘ g)) = ⊤ := by
-    rw [Set.range_comp, ← MonoidHom.map_closure, hg, Subgroup.map_top_of_surjective f hf]
+    rw [Set.range_comp, ← Subgroup.map_closure, hg, Subgroup.map_top_of_surjective f hf]
   -- `g` itself witnesses that `f ∘ g` has a generating lift, so `h` has one too.
   have : Nonempty {x : ι → G // f ∘ x = f ∘ g ∧ Subgroup.closure (Set.range x) = ⊤} :=
     ⟨⟨g, rfl, hg⟩⟩

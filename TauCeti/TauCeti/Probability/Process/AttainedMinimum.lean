@@ -104,7 +104,7 @@ theorem exists_countable_range_isStoppingTime_ae_eq_iInf
     rintro _ ⟨ω, rfl⟩
     rcases hvalue ω with ⟨n, hn, _⟩ | ⟨hn, _⟩
     · exact mem_insert_of_mem _ (mem_iUnion.2 ⟨n, ⟨ω, hn.symm⟩⟩)
-    · exact hn ▸ mem_insert _ _
+    · exact hn ▸ mem_insert_self _ _
   refine ⟨ρ, hρ, ((countable_iUnion hcount).insert ⊤).mono hrange, ?_⟩
   have hevent := ae_eventually_notMem hmiss
   filter_upwards [hlim, hbound, hevent] with ω hlimω hboundω heventω

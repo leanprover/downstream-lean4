@@ -75,7 +75,7 @@ theorem IsLocallyBoundedOn.comp {κ : Type*} (hb : IsLocallyBoundedOn F s)
 theorem IsLocallyBoundedOn.exists_forall_norm_le (hb : IsLocallyBoundedOn F s) {z : X}
     (hz : z ∈ s) : ∃ C, ∀ i, ‖F i z‖ ≤ C := by
   obtain ⟨C, hC⟩ := hb {z} (singleton_subset_iff.2 hz) isCompact_singleton
-  exact ⟨C, fun i => hC i z (mem_singleton z)⟩
+  exact ⟨C, fun i => hC i z (mem_singleton_self z)⟩
 
 /-- A family bounded by a single constant on all of `s` is locally bounded on `s`. -/
 theorem isLocallyBoundedOn_of_forall_norm_le {C : ℝ}

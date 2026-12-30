@@ -166,7 +166,7 @@ theorem neZero_two_of_two_lt (R : Type*) [CommRing R] [IsDomain R]
     [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod n)ˣ)] (hn : 2 < n) : NeZero (2 : R) := by
   have := two_of_two_lt R hn
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot R 2
-  exact_mod_cast hζ.neZero'
+  exact_mod_cast hζ.neZero
 
 end HasEnoughRootsOfUnity
 

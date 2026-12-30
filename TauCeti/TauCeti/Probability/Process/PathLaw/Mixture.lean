@@ -137,7 +137,7 @@ Giry bind with the measurable power kernel `P ↦ P^{⊗ℕ}`. -/
 @[fun_prop]
 theorem measurable_deFinettiBarycenter :
     Measurable (deFinettiBarycenter : Measure (ProbabilityMeasure α) → Measure (ℕ → α)) :=
-  Measure.measurable_bind' TauCeti.MeasureTheory.measurable_infinitePi_const
+  measurable_bind TauCeti.MeasureTheory.measurable_infinitePi_const
 
 /-- **The barycenter is natural in the state space.** Pushing every coordinate of a barycenter
 forward by a measurable `f : α → β` gives the barycenter of the mixing law pushed forward by

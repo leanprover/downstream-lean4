@@ -59,7 +59,7 @@ theorem TendstoDistZero.trans (h₁ : TendstoDistZero l x y) (h₂ : TendstoDist
 /-- Having distances tending to zero along a filter is an equivalence relation on families of
 points. -/
 theorem TendstoDistZero.equivalence (l : Filter ι) :
-    Equivalence (TendstoDistZero (M := M) l) :=
+    Std.Equiv (TendstoDistZero (M := M) l) :=
   ⟨.refl l, .symm, .trans⟩
 
 /-- Families which eventually coincide are asymptotic. -/

@@ -148,7 +148,7 @@ theorem isEmbedding_toContinuousMap : IsEmbedding fun e : α ≃ᵢ β ↦ Conti
 convergence, since isometries form an equicontinuous family. -/
 theorem isInducing_coe : IsInducing ((⇑) : (α ≃ᵢ β) → α → β) := by
   rw [← EquicontinuousOn.isInducing_uniformOnFun_iff_pi (𝔖 := {K : Set α | IsCompact K})
-    (eq_univ_of_forall fun x ↦ mem_sUnion_of_mem (mem_singleton x) isCompact_singleton)
+    (eq_univ_of_forall fun x ↦ mem_sUnion_of_mem (mem_singleton_self x) isCompact_singleton)
     (fun _ ↦ id) fun K _ ↦ ((LipschitzWith.uniformEquicontinuous _ 1
       fun e : α ≃ᵢ β ↦ e.isometry.lipschitzWith).equicontinuous).equicontinuousOn K]
   exact ContinuousMap.isUniformEmbedding_toUniformOnFunIsCompact.isInducing.comp

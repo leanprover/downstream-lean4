@@ -90,7 +90,7 @@ theorem exists_lipschitzOnWith_forall_fixedPt {α P : Type*} [MetricSpace α]
   refine ⟨y, LipschitzOnWith.of_dist_le_mul fun r hr r' hr' ↦ ?_, fun r hr ↦
     ⟨(hy r hr).1, (hy r hr).2, fun v hv hfv ↦ ?_⟩⟩
   · -- The fixed points of the restrictions of `T r` and `T r'` to `s`, uniformly close.
-    have h := (hcontr r hr).dist_fixedPoint_fixedPoint_of_dist_le'
+    have h := (hcontr r hr).dist_fixedPoint_fixedPoint_of_dist_le
       ((hmaps r' hr').restrict _ s s) (x := ⟨y r, (hy r hr).1⟩) (y := ⟨y r', (hy r' hr').1⟩)
       (Subtype.ext (hy r hr).2) (Subtype.ext (hy r' hr').2) fun v ↦ hTr r hr r' hr' v v.property
     rw [Subtype.dist_eq] at h

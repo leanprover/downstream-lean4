@@ -313,7 +313,7 @@ def lattice : Submodule ℤ M := span ℤ (insert s.δ (Set.range s.f))
 /-- Unfold the lattice as the span of `δ` and `f₁, …, f₁₀`. -/
 theorem lattice_def : s.lattice = span ℤ (insert s.δ (Set.range s.f)) := (rfl)
 
-theorem δ_mem_lattice : s.δ ∈ s.lattice := subset_span (Set.mem_insert _ _)
+theorem δ_mem_lattice : s.δ ∈ s.lattice := subset_span (Set.mem_insert_self _ _)
 
 theorem f_mem_lattice (i : Fin 10) : s.f i ∈ s.lattice :=
   subset_span (Set.mem_insert_of_mem _ ⟨i, rfl⟩)

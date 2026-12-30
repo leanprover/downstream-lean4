@@ -75,7 +75,7 @@ theorem addMonoidAlgebraSpecBaseChangeIso_hom_fst (K R S : Type u)
     intro p
     apply (AddMonoidAlgebra.scalarTensorEquiv K R (M := S)).injective
     ext s
-    simp [AddMonoidAlgebra.algebraMap_def, RingHom.coe_coe]
+    simp [AddMonoidAlgebra.algebraMap_def, RingHom.coe_ofClass]
   simp only [Spec.algebraMap]
   rw [Category.assoc, Category.assoc, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, h]

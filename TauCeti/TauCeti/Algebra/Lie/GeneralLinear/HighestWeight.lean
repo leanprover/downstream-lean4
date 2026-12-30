@@ -253,7 +253,7 @@ theorem IsGlDominantIntegral.exists_antitone_natCast_add_const (hmu : IsGlDomina
       push_cast
       rw [← key i, ← key j, ← hk]
       ring
-    exact Nat.le.intro (Nat.cast_injective hcast)
+    exact Nat.le_of_add_eq (Nat.cast_injective hcast)
   · exact sub_eq_iff_eq_add.mp (key i)
 
 /-- If a dominant integral weight is already expressed as a common translate of a natural tuple,
@@ -273,7 +273,7 @@ theorem IsGlDominantIntegral.antitone_of_eq_natCast_add_const
     calc
       (a j : R) + (d : R) = (d : R) + (a j : R) := add_comm _ _
       _ = (a i : R) := (sub_eq_iff_eq_add.mp hdiff).symm
-  exact Nat.le.intro (Nat.cast_injective hcast)
+  exact Nat.le_of_add_eq (Nat.cast_injective hcast)
 
 /-- Over an index type with at most one element there is no consecutive pair, so every tuple is
 dominant. -/

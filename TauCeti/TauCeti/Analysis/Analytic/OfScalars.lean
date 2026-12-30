@@ -809,7 +809,7 @@ theorem hasFPowerSeriesOnBall_tsum_div_mul_pow_succ {𝕜 : Type*} [RCLike 𝕜]
       fun z ↦ ∑' n : ℕ, c n / n * z ^ n := by
     funext z
     by_cases hz : Summable fun n : ℕ ↦ c (n + 1) / (n + 1 : ℕ) * z ^ (n + 1)
-    · rw [tsum_eq_zero_add' (f := fun n : ℕ ↦ c n / n * z ^ n) hz]
+    · rw [tsum_eq_zero_add (f := fun n : ℕ ↦ c n / n * z ^ n) hz]
       simp
     · rw [tsum_eq_zero_of_not_summable, tsum_eq_zero_of_not_summable]
       · exact fun h ↦ hz ((summable_nat_add_iff 1).2 h)

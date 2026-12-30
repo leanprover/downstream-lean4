@@ -76,7 +76,7 @@ theorem IsLocalHomeomorph.bijOn_preimage_of_isPreconnected_of_preimage_subset
     (hD : IsPreconnected D) (hcover : B₀ ⊆ range g) (hcore : g ⁻¹' B₀ ⊆ D) :
     BijOn g (g ⁻¹' B₀) B₀ := by
   refine ⟨mapsTo_preimage g B₀, fun x hx y hy hxy ↦ ?_, ?_⟩
-  · have hxfiber : x ∈ g ⁻¹' {g x} := mem_preimage.mpr (mem_singleton _)
+  · have hxfiber : x ∈ g ⁻¹' {g x} := mem_preimage.mpr (mem_singleton_self _)
     obtain ⟨z, hz, hzmax⟩ :=
       (hproper.isCompact_preimage (isCompact_singleton (x := g x))).exists_isMaxOn
         ⟨x, hxfiber⟩ hh.continuousOn

@@ -53,7 +53,7 @@ theorem range_map_sub_of_reflected_law {Ω E ι : Type*} [MeasurableSpace Ω]
   rw [Measure.map_apply_of_aemeasurable (hX i) hC.measurableSet.compl]
   have htail : μ (S ⁻¹' Kᶜ) ≤ ε / 2 := by
     rw [← Measure.map_apply_of_aemeasurable (hr i).aemeasurable_snd hK.measurableSet.compl]
-    exact hKt _ (mem_singleton _)
+    exact hKt _ (mem_singleton_self _)
   calc
     _ ≤ μ (S ⁻¹' Kᶜ ∪ (fun ω ↦ S ω - (2 : ℝ) • X i ω) ⁻¹' Kᶜ) := by
       apply measure_mono

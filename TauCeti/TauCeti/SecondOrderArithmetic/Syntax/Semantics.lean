@@ -572,7 +572,7 @@ theorem entailsTheory_def {T₁ T₂ : Theory L} :
 theorem isSatisfiable_empty (L : FirstOrder.Language.{u, v}) : IsSatisfiable (∅ : Theory L) :=
   letI : L.Structure PUnit.{max u v + 1} := FirstOrder.Language.Inhabited.trivialStructure (L := L)
   ⟨PUnit.{max u v + 1}, inferInstance,
-    { sets := {Set.univ}, nonempty_sets := ⟨Set.univ, Set.mem_singleton _⟩ }, model_empty _⟩
+    { sets := {Set.univ}, nonempty_sets := ⟨Set.univ, Set.mem_singleton_self _⟩ }, model_empty _⟩
 
 /-- Every subtheory of a satisfiable theory is satisfiable. -/
 theorem IsSatisfiable.mono {T T' : Theory L} (h : T'.IsSatisfiable) (hs : T ⊆ T') :

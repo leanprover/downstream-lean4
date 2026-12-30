@@ -154,7 +154,7 @@ theorem asIdeal_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
     (I : TwoSidedIdeal A) : (I.map f).asIdeal = I.asIdeal.map f := by
   ext y
   simp only [mem_asIdeal, mem_map_iff_of_surjective hf,
-    Ideal.mem_map_iff_of_surjective (f : A →+* B) hf, RingHom.coe_coe]
+    Ideal.mem_map_iff_of_surjective (f : A →+* B) hf, RingHom.coe_ofClass]
 
 section MulOpposite
 

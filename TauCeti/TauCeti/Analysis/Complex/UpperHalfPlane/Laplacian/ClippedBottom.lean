@@ -42,7 +42,7 @@ public theorem clippedBottom_empty : (∅ : Set ℝ).clippedBottom = 1 / 4 := by
 public theorem clippedBottom_le_quarter {S : Set ℝ} : S.clippedBottom ≤ 1 / 4 := by
   rw [clippedBottom_eq_sInf_insert]
   by_cases hS : BddBelow (insert (1 / 4 : ℝ) S)
-  · exact csInf_le hS (Set.mem_insert _ _)
+  · exact csInf_le hS (mem_insert_self _ _)
   · rw [Real.sInf_of_not_bddBelow hS]
     positivity
 

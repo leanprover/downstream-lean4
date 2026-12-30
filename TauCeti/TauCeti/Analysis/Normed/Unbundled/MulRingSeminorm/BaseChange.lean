@@ -173,7 +173,7 @@ private theorem extend_comp_includeRight (z : MulRingSeminorm (K ⊗[k] A))
     (isometry_residueFieldMap _ _).comp <|
       AddMonoidHomClass.isometry_of_norm _ (norm_baseToResidueField hK y hy)
   have hι (a : A) : ι (y.residueMap a) = z.residueMap (1 ⊗ₜ a) := by
-    rw [residueFieldMap_residueMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    rw [residueFieldMap_residueMap, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       Algebra.TensorProduct.includeRight_apply]
   have key : ι.comp (tensorToResidueField hK y hy) = z.residueMap := by
     refine Algebra.TensorProduct.ringHom_ext ?_ ?_

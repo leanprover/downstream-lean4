@@ -63,7 +63,7 @@ theorem separable_expand_iff (hn : 1 < n) (hnF : (n : F) ≠ 0) :
     fun ⟨hf, h0⟩ ↦ ?_⟩
   -- the derivative of `f (X ^ n)` is `f' (X ^ n) * (n * X ^ (n - 1))`, and `n` is a unit
   have h1 := ((separable_def f).mp hf).map (expand F n).toRingHom
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h1
+  simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at h1
   have h2 : IsCoprime (expand F n f) ((n : F[X]) * X ^ (n - 1)) := by
     rw [← C_eq_natCast, isCoprime_mul_unit_left_right (isUnit_C.mpr hnF.isUnit),
       IsCoprime.pow_right_iff (by omega), isCoprime_expand_X_iff (by omega)]

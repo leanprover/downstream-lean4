@@ -108,7 +108,7 @@ theorem IsMaximalTotallyReal.exists_pos_of_injective_domRestrict
     (by rintro _ rfl; exact hJ) (by simpa using hLs)
   refine ⟨ε, hε, fun K hK => ?_⟩
   simpa only [Submodule.toLinearMap_subtypeL, Submodule.range_subtype] using
-    he (L.subtypeL, J) (mem_singleton _) L.subtypeL K (by simpa using hε) hK
+    he (L.subtypeL, J) (mem_singleton_self _) L.subtypeL K (by simpa using hε) hK
 
 /-- Maximal total reality for a complex structure persists under small operator-norm
 perturbations. The new endomorphism is not required to satisfy the square identity. -/

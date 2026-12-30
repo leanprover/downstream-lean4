@@ -454,7 +454,7 @@ theorem MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul (hf : MeromorphicAt f
     ∃ c : 𝕜, meromorphicOrderAt g x < meromorphicOrderAt (fun z ↦ f z - c * g z) x := by
   have hq : MeromorphicAt (fun z ↦ f z / g z) x := hf.fun_div hg
   have hq' : 0 ≤ meromorphicOrderAt (fun z ↦ f z / g z) x := by
-    rw [fun_meromorphicOrderAt_div hf hg,
+    rw [meromorphicOrderAt_fun_div hf hg,
       ← LinearOrderedAddCommGroupWithTop.sub_self_eq_zero_of_ne_top hg']
     exact (LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top hg').mpr hle
   obtain ⟨c, hc⟩ := tendsto_nhds_of_meromorphicOrderAt_nonneg hq hq'
@@ -466,7 +466,7 @@ theorem MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul (hf : MeromorphicAt f
     rw [sub_mul, div_mul_cancel₀ _ hz]
   refine ⟨c, ?_⟩
   rw [meromorphicOrderAt_congr hEq,
-    fun_meromorphicOrderAt_mul (hq.fun_sub analyticAt_const.meromorphicAt) hg]
+    meromorphicOrderAt_fun_mul (hq.fun_sub analyticAt_const.meromorphicAt) hg]
   simpa only [zero_add] using WithTop.add_lt_add_right hg' hd
 
 /-- **Matching a principal part.** If `g j` has a pole of order exactly `j + 1` at `x` for every
@@ -537,7 +537,7 @@ theorem TauCeti.eq_zero_of_meromorphicOrderAt_sum_mul_nonneg {g : ℕ → 𝕜 �
         (fun j hj ↦ (MeromorphicAt.const _ x).fun_mul (hgm j (by simp at hj; omega)))
         fun j hj ↦ ?_
       have hj : j < n := Finset.mem_range.1 hj
-      rw [fun_meromorphicOrderAt_mul (MeromorphicAt.const _ x) (hgm j (by omega)),
+      rw [meromorphicOrderAt_fun_mul (MeromorphicAt.const _ x) (hgm j (by omega)),
         hg j (by omega), meromorphicOrderAt_const]
       split_ifs
       · simp
@@ -548,7 +548,7 @@ theorem TauCeti.eq_zero_of_meromorphicOrderAt_sum_mul_nonneg {g : ℕ → 𝕜 �
       have hlt : meromorphicOrderAt (fun z ↦ c n * g n z) x <
           meromorphicOrderAt (fun z ↦ ∑ j ∈ Finset.range n, c j * g j z) x := by
         refine lt_of_lt_of_le ?_ hS
-        rw [fun_meromorphicOrderAt_mul (MeromorphicAt.const _ x) (hgm n n.lt_succ_self),
+        rw [meromorphicOrderAt_fun_mul (MeromorphicAt.const _ x) (hgm n n.lt_succ_self),
           hg n n.lt_succ_self, meromorphicOrderAt_const]
         simp only [hcn, ↓reduceIte, zero_add, WithTop.coe_lt_coe]
         omega
@@ -559,7 +559,7 @@ theorem TauCeti.eq_zero_of_meromorphicOrderAt_sum_mul_nonneg {g : ℕ → 𝕜 �
       rw [hsum, meromorphicOrderAt_add_eq_left_of_lt
         (MeromorphicAt.fun_sum fun j hj ↦ (MeromorphicAt.const _ x).fun_mul
           (hgm j (by simp at hj; omega))) hlt,
-        fun_meromorphicOrderAt_mul (MeromorphicAt.const _ x) (hgm n n.lt_succ_self),
+        meromorphicOrderAt_fun_mul (MeromorphicAt.const _ x) (hgm n n.lt_succ_self),
         hg n n.lt_succ_self, meromorphicOrderAt_const] at h
       simp only [hcn, ↓reduceIte, zero_add] at h
       exact absurd h (by norm_cast)

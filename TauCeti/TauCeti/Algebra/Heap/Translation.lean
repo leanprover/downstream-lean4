@@ -71,7 +71,7 @@ def translationSetoid : Setoid (α × α) where
 
 /-- `(a, b)` and `(c, d)` are related by `translationSetoid` exactly when `heap a b d = c`. -/
 theorem translationSetoid_rel {p q : α × α} :
-    (translationSetoid α).r p q ↔ heap p.1 p.2 q.2 = q.1 :=
+    (translationSetoid α).Rel p q ↔ heap p.1 p.2 q.2 = q.1 :=
   Iff.rfl
 
 variable (α) in

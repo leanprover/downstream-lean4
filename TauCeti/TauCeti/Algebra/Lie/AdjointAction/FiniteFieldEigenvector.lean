@@ -68,7 +68,7 @@ theorem exists_ne_zero_mul_sub_mul_eq_mul {D K : Type*} [Ring D] [Field K]
     rw [hcard, ← TauCeti.LieAlgebra.ad_pow_expChar_pow p u k, ← hcard,
       ← Nat.card_eq_fintype_card, hq]
   have hL : ∀ a, L a = LinearMap.mulLeft ℤ a := fun a => LinearMap.ext fun y => by
-    simp only [L, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.coe_lmul_eq_mul,
+    simp only [L, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, Algebra.coe_lmul_eq_mul,
       LinearMap.mul_apply', LinearMap.mulLeft_apply]
   have hcomm : ∀ c, Commute ((L.comp ι) c) δ := fun c => by
     rw [RingHom.comp_apply, hδL, ← hL u]

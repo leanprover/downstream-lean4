@@ -174,7 +174,7 @@ theorem Maximal.image_subset_span_of_eventually_apply_eq {ι : Type*} {v : ι �
   -- Either `i` can be added to `s`, or some `r • v i` with `r ≠ 0` is a combination of `v '' s`.
   by_cases h : ∀ r : B, r • v i ∈ span B (v '' s) → r = 0
   · exact subset_span <| Set.mem_image_of_mem v <| hs.2 ⟨Set.insert_subset hi hs.1.1,
-      hs.1.2.insert' h⟩ (Set.subset_insert _ _) (Set.mem_insert _ _)
+      hs.1.2.insert' h⟩ (Set.subset_insert _ _) (Set.mem_insert_self _ _)
   · push Not at h
     obtain ⟨r, hr, hr0⟩ := h
     exact mem_span_of_linearIndepOn hs.1.2.id_image hfrac

@@ -114,7 +114,7 @@ private theorem exists_slab {R r : ℝ} (hrR : r < R) (hcd : ContDiffOn ℝ 1 F 
   -- inequality.
   have hslice (z : Eᵤ) (hz : z ∈ closedBall (0 : Eᵤ) r) :
       (x, z) ∈ ball (0 : Eₛ × Eᵤ) R ∩ φ ⁻¹' ball 0 η := by
-    refine hδK (mem_thickening_iff.2 ⟨(0, z), ⟨mem_singleton _, hz⟩, ?_⟩)
+    refine hδK (mem_thickening_iff.2 ⟨(0, z), ⟨mem_singleton_self _, hz⟩, ?_⟩)
     rw [Prod.dist_eq, dist_self, dist_zero_right, max_eq_left (norm_nonneg _)]
     exact hx.trans_lt (half_lt_self hδ)
   exact (convex_closedBall (0 : Eᵤ) r).norm_image_sub_le_of_norm_hasFDerivWithin_le

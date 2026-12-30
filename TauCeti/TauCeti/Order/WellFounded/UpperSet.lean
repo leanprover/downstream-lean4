@@ -74,7 +74,7 @@ theorem exists_frequently_subset_and_agree_on_finite {ι : Type*} {l : Filter ι
     rw [← Set.mem_singleton_iff.1 (Set.mem_pi.1 hm a ha), decide_eq_true_iff]
   refine ⟨{a | x a = true}, fun a b hab ha ↦ ?_, fun s hs ↦ ?_⟩
   · obtain ⟨m, hm⟩ := (hagree (Set.toFinite {a, b})).exists
-    have haD := (hm a (Set.mem_insert a {b})).2 ha
+    have haD := (hm a (Set.mem_insert_self a {b})).2 ha
     exact (hm b (Set.mem_insert_of_mem a rfl)).1 (hD m hab haD)
   -- Agreement on the finitely many elements `t` below `E` puts `E` inside `D m`.
   obtain ⟨t, htE, hcov⟩ := Set.PartiallyWellOrderedOn.exists_finset_subset_forall_exists

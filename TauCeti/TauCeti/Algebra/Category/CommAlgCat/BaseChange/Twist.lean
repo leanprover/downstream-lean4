@@ -79,7 +79,7 @@ noncomputable def extendScalarsTwist {τ : R →+* R'} (σ : S →+* S')
     · ext x
       have hnat := ConcreteCategory.congr_hom (s.naturality f) x
       simp only [Functor.comp_obj, Functor.comp_map, forget₂_commRingCat_map,
-        CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom, RingHom.coe_coe] at hnat
+        CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom, RingHom.coe_ofClass] at hnat
       simp [Algebra.TensorProduct.mapRingHom_tmul, hnat]
 
 /-- `extendScalarsTwist` sends a pure tensor `a ⊗ₜ x` to `σ a ⊗ₜ s.app c x`. -/

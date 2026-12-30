@@ -64,9 +64,9 @@ theorem ker_dualNumberGraphAlgHom_eq_span_singleton
   refine φ.dualNumberGraphAlgHom.toRingHom.ker_eq_span_singleton_of_ker_scalar_eq_span_singleton
     φ.dualNumberGraphAlgHom_eps ?_ ht ?_
   · intro a
-    simp only [dualNumberGraphAlgHom_inl, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+    simp only [dualNumberGraphAlgHom_inl, RingHom.comp_apply, toRingHom_eq_ofClass,
       AlgHom.coe_toRingHom, fstHom_apply]
-  · simpa only [algebraMap_eq_inl, fst_inl, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+  · simpa only [algebraMap_eq_inl, fst_inl, RingHom.comp_apply, toRingHom_eq_ofClass,
       AlgHom.coe_toRingHom, dualNumberGraphAlgHom_inl, fstHom_apply]
       using congrArg TrivSqZeroExt.fst (φ.commutes (φ t).snd)
 

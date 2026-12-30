@@ -60,7 +60,7 @@ theorem decreasingRearrangement_def (r : ι → ℝ) (n : ℕ) :
 
 private theorem nonempty_rearrangementBounds (r : ι → ℝ) (n : ℕ) :
     (rearrangementBounds r n).Nonempty :=
-  ⟨0, Set.mem_insert _ _⟩
+  ⟨0, Set.mem_insert_self _ _⟩
 
 private theorem bddAbove_rearrangementBounds (hr : BddAbove (Set.range r)) (n : ℕ) :
     BddAbove (rearrangementBounds r n) := by
@@ -94,7 +94,7 @@ theorem decreasingRearrangement_eq_zero_of_not_bddAbove
 
 /-- Rearranged bounds are nonnegative, even when there are no indices. -/
 theorem decreasingRearrangement_nonneg (n : ℕ) : 0 ≤ decreasingRearrangement r n :=
-  Real.sSup_nonneg' ⟨0, Set.mem_insert _ _, le_rfl⟩
+  Real.sSup_nonneg' ⟨0, Set.mem_insert_self _ _, le_rfl⟩
 
 /-- A lower bound on `n + 1` distinct entries is bounded by the `n`-th rearranged entry. -/
 theorem le_decreasingRearrangement (hr : BddAbove (Set.range r))

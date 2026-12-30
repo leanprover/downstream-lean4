@@ -112,7 +112,7 @@ theorem hookLength_add_eq_betaNumber (hr : μ.colLen c ≤ r) (hc : c < μ.rowLe
 /-- A hook length of row `i` is at most the beta-number of row `i`. -/
 theorem hookLength_le_betaNumber (hr : μ.colLen c ≤ r) (hc : c < μ.rowLen i) :
     μ.hookLength (i, c) ≤ μ.betaNumber r i :=
-  Nat.le.intro (hookLength_add_eq_betaNumber hr hc)
+  le_of_add_eq (hookLength_add_eq_betaNumber hr hc)
 
 /-- The complement of a hook length of row `i` inside its beta-number, in the closed form supplied
 by `YoungDiagram.hookLength_add_eq_betaNumber`. -/

@@ -136,7 +136,7 @@ theorem exists_fg_of_subset_locallyFinitePart {s : Set M} (hs : s.Finite)
   induction s, hs using Set.Finite.induction_on with
   | empty => exact ⟨⊥, by simp [fg_bot], Set.empty_subset _⟩
   | @insert v s _ _ ih =>
-    obtain ⟨N, hN, hv⟩ := h (Set.mem_insert v s)
+    obtain ⟨N, hN, hv⟩ := h (Set.mem_insert_self v s)
     obtain ⟨N', hN', hs⟩ := ih ((Set.subset_insert v s).trans h)
     exact ⟨N ⊔ N', hN.restrictScalars_sup hN',
       Set.insert_subset (mem_sup_left hv) (hs.trans fun _ ↦ mem_sup_right)⟩

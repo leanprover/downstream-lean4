@@ -163,7 +163,7 @@ theorem DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall {F : Type*}
   have hbdd := (hf.continuousOn_ball.mono sphere_subset_closedBall).bddAbove_range_norm_sphere
   rcases eq_or_ne R 0 with rfl | hR
   · rw [closedBall_zero, mem_singleton_iff] at hz
-    exact le_ciSup hbdd ⟨z, by rw [hz, sphere_zero]; exact mem_singleton z₀⟩
+    exact le_ciSup hbdd ⟨z, by rw [hz, sphere_zero]; exact mem_singleton_self z₀⟩
   · refine Complex.norm_le_of_forall_mem_frontier_norm_le isBounded_ball hf (fun w hw => ?_)
       (by rwa [closure_ball z₀ hR])
     rw [frontier_ball z₀ hR] at hw

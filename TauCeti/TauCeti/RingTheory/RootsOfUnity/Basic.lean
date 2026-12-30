@@ -340,7 +340,7 @@ theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDom
     obtain ⟨g, hg⟩ := Monoid.exists_orderOf_eq_exponent (G := rootsOfUnity (n i) K)
       (Monoid.exponent_ne_zero.1 Monoid.exponent_ne_zero_of_finite)
     exact (IsPrimitiveRoot.coe_units_iff.2 <| IsPrimitiveRoot.coe_submonoidClass_iff.2 <|
-      IsPrimitiveRoot.iff_orderOf.2 hg).neZero'.out
+      IsPrimitiveRoot.iff_orderOf.2 hg).neZero.out
   -- The exponent of the product is the least common multiple of these exponents, which divides
   -- their product.
   rw [Monoid.exponent_pi]
@@ -413,7 +413,7 @@ theorem natCast_card_ne_zero_of_hasEnoughRootsOfUnity (R : Type*) [CommRing R] [
   have : HasEnoughRootsOfUnity K (Monoid.exponent G) :=
     HasEnoughRootsOfUnity.of_injective (IsFractionRing.injective R K)
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (Monoid.exponent G)
-  have h := (isUnit_natCard_of_isUnit_exponent (G := G) hζ.neZero'.out.isUnit).ne_zero
+  have h := (isUnit_natCard_of_isUnit_exponent (G := G) hζ.neZero.out.isUnit).ne_zero
   exact fun h0 ↦ h (by rw [← map_natCast (algebraMap R K), h0, map_zero])
 
 /-- For a prime `p`, the `p`th roots of unity of a commutative monoid are trivial exactly when it

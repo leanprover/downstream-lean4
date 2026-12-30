@@ -37,7 +37,7 @@ theorem norm_le_max_mul_rpow_of_mem_verticalClosedStrip {E : Type*}
   set θ := (z.re - a) / (b - a)
   have hC : 0 ≤ max A B := (nonneg_of_mul_nonneg_left
     ((norm_nonneg _).trans (ha a (ofReal_re a))) (Real.rpow_pos_of_pos hT _)).trans (le_max_left ..)
-  refine (norm_le_interp_of_mem_verticalClosedStrip' hab hz hd hbounded
+  refine (norm_le_interp_of_mem_verticalClosedStrip hab hz hd hbounded
     (fun w hw ↦ (ha w hw).trans (mul_le_mul_of_nonneg_right (le_max_left A B) (by positivity)))
     (fun w hw ↦ (hb w hw).trans (mul_le_mul_of_nonneg_right (le_max_right A B) (by positivity))))
     |>.trans_eq ?_

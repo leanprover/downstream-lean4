@@ -356,7 +356,7 @@ theorem commute_commutatorElement_of_inv_mul_mul_mem_zpowers {g x y : G}
 into that subgroup lands back inside it. -/
 private theorem map_conj_closure_le {g : G} (h : ∀ y ∈ Y, g * y * g⁻¹ ∈ closure Y) :
     (closure Y).map (MulAut.conj g) ≤ closure Y := by
-  rw [MonoidHom.map_closure, MonoidHom.coe_ofClass, closure_le]
+  rw [map_closure, MonoidHom.coe_ofClass, closure_le]
   rintro - ⟨y, hy, rfl⟩
   exact h y hy
 

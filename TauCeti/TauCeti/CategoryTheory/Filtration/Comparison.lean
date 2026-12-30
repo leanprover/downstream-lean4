@@ -75,7 +75,7 @@ noncomputable def IsExhaustive.isColimit [Abelian C] [IsConnected I] [HasColimit
     simpa using P.fac (Cocone.mk F.X F.filtration.ι) i
   have : Mono F.filtration.ι := NatTrans.mono_of_mono_app _
   have : Mono (P.desc (Cocone.mk F.X F.filtration.ι)) :=
-    colim.map_mono' F.filtration.ι P (isColimitConstCocone I F.X) _
+    colim.map_mono F.filtration.ι P (isColimitConstCocone I F.X) _
       fun i ↦ (P.fac (Cocone.mk F.X F.filtration.ι) i).trans (Category.comp_id _).symm
   have : IsIso (P.desc (Cocone.mk F.X F.filtration.ι)) :=
     (Subobject.isIso_iff_mk_eq_top (P.desc (Cocone.mk F.X F.filtration.ι))).2 <|

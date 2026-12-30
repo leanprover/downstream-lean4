@@ -53,7 +53,7 @@ theorem exists_isOpen_isCompact_closure_superset (hU : IsPreconnected U)
   have hVproper : closure V ≠ univ := by
     apply (ne_univ_iff_exists_notMem (closure V)).2
     refine ⟨z, fun hzV ↦ ?_⟩
-    exact hOavoid (hVclO hzV) (mem_singleton z)
+    exact hOavoid (hVclO hzV) (mem_singleton_self z)
   refine ⟨V, hVo, isPreconnected_connectedComponentIn, hVc, hUV, ?_, hVproper⟩
   by_contra hnone
   have hVU : V ⊆ closure U := by

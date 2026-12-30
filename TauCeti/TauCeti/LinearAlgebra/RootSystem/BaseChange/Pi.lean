@@ -87,7 +87,7 @@ theorem mem_closure_image_piAlgebraMap {ι : Type*} {g : ι → (κ → R)} {s :
     Pi.algebraMap κ R S x ∈
       AddSubmonoid.closure ((fun i => Pi.algebraMap κ R S (g i)) '' s) := by
   have h := AddSubmonoid.mem_map_of_mem (Pi.algebraMap κ R S).toAddMonoidHom hx
-  rwa [AddMonoidHom.map_mclosure, ← image_comp] at h
+  rwa [AddSubmonoid.map_closure, ← image_comp] at h
 
 /-- A family of vectors spanning the standard lattice still spans after entrywise base change. -/
 theorem span_range_piAlgebraMap_eq_top [Finite κ] {ι : Type*} {v : ι → (κ → R)}

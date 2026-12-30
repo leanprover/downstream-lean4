@@ -73,7 +73,7 @@ variable {R : Type*} [CommSemiring R] [Algebra R B]
 /-- `R[u]` lies in `R[u, u⁻¹]`. -/
 theorem adjoin_singleton_le_adjoin_insert_inv :
     adjoin R {(u : B)} ≤ adjoin R {(u : B), ((u⁻¹ : Bˣ) : B)} :=
-  adjoin_mono (Set.singleton_subset_iff.mpr (Set.mem_insert _ _))
+  adjoin_mono (Set.singleton_subset_iff.mpr (Set.mem_insert_self _ _))
 
 /-- **Every element of `R[u, u⁻¹]` becomes an element of `R[u]` after multiplying by a power of
 `u`.** -/
@@ -237,7 +237,7 @@ theorem inv_algebraMap_mem_adjoin_inv_of_dvd {R F : Type*} [CommSemiring R] [Sem
     apply mul_left_cancel₀ hx
     rw [mul_inv_cancel₀ hx, ← mul_assoc, ← map_mul, mul_inv_cancel₀ ha]
   rw [hinv]
-  exact mul_mem (Subalgebra.algebraMap_mem _ _) (Algebra.subset_adjoin (Set.mem_singleton _))
+  exact mul_mem (Subalgebra.algebraMap_mem _ _) (Algebra.subset_adjoin (Set.mem_singleton_self _))
 
 /-- For a finite family of nonzero elements `x_i ∈ R`, the Laurent algebra `C[x_i^{±1}]` inside
 `F` is contained in `R[(∏_i x_i)⁻¹]`. -/

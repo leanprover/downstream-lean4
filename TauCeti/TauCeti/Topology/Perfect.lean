@@ -218,7 +218,7 @@ theorem perfectSpace_pi_iff {ι : Type*} {π : ι → Type*} [∀ i, Topological
       rw [perfectSpace_iff_forall_not_isolated] at hi
       push Not at hi
       obtain ⟨a, ha⟩ := hi
-      exact ⟨a, (isOpen_singleton_iff_punctured_nhds a).2 ha⟩
+      exact ⟨a, (isOpen_singleton_iff_nhdsNE a).2 ha⟩
     choose x hx using hiso
     have hopen : IsOpen ({x} : Set (∀ i, π i)) := by
       have heq : ({x} : Set (∀ i, π i)) = Set.pi {i | Nontrivial (π i)} fun i ↦ {x i} := by
@@ -229,7 +229,7 @@ theorem perfectSpace_pi_iff {ι : Type*} {π : ι → Type*} [∀ i, Topological
         · exact (not_nontrivial_iff_subsingleton.1 hi).elim _ _
       rw [heq]
       exact isOpen_set_pi hfin fun i _ ↦ hx i
-    exact (PerfectSpace.not_isolated x).ne ((isOpen_singleton_iff_punctured_nhds x).1 hopen)
+    exact (PerfectSpace.not_isolated x).ne ((isOpen_singleton_iff_nhdsNE x).1 hopen)
   · intro h
     refine ⟨preperfect_iff_nhds.2 fun x _ U hU ↦ ?_⟩
     rw [nhds_pi, Filter.mem_pi] at hU

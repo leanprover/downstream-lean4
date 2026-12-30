@@ -88,7 +88,7 @@ theorem _root_.AddSubgroup.smul_mem_closure_orbits {ι : Type*} (v : ι → M) (
     g • b ∈ AddSubgroup.closure (Set.range fun x : G × ι ↦ x.1 • v x.2) := by
   -- `g •` maps the closure onto the closure of the translated generators, which are generators
   have h := AddSubgroup.mem_map_of_mem (DistribSMul.toAddMonoidHom M g) hb
-  rw [AddMonoidHom.map_closure] at h
+  rw [AddSubgroup.map_closure] at h
   refine AddSubgroup.closure_mono ?_ h
   rintro _ ⟨_, ⟨⟨g', i⟩, rfl⟩, rfl⟩
   exact ⟨⟨g * g', i⟩, mul_smul g g' (v i)⟩

@@ -299,7 +299,7 @@ theorem AlgHom.ker_isMaximal_residueField {A B : Type*} [CommRing A] [IsLocalRin
   RingHom.ker_isMaximal_of_surjective _ fun y ↦ by
     obtain ⟨a, rfl⟩ := IsLocalRing.residue_surjective y
     exact ⟨algebraMap A _ a, by
-      rw [RingHom.coe_coe, AlgHom.commutes, IsLocalRing.ResidueField.algebraMap_eq]⟩
+      rw [RingHom.coe_ofClass, AlgHom.commutes, IsLocalRing.ResidueField.algebraMap_eq]⟩
 
 namespace AlgHom
 

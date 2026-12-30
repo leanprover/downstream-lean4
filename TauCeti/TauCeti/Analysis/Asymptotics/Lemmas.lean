@@ -357,7 +357,7 @@ theorem IsBigO.isBigO_principal_Ici_of_isBigO_principal_Icc {ι E F : Type*} [Li
   rcases hgx.lt_or_eq with hgx | hgx
   · rw [← le_div_iff_of_neg hgx]
     exact csSup_le (Set.insert_nonempty _ _) fun s hs' ↦ (le_div_iff_of_neg hgx).mpr (hs s hs')
-  · simpa [hgx] using hs _ (Set.mem_insert _ _)
+  · simpa [hgx] using hs _ (Set.mem_insert_self _ _)
 
 /-- **An eventual big-O bound holds on a whole half-line.** If `f = O(g)` at `atTop` and, on
 every interval `[a, b]`, `‖g‖` is bounded below by a positive constant and `f` is bounded, then
@@ -391,7 +391,7 @@ theorem IsBigO.isBigO_principal_Ici_of_continuousOn {ι E F : Type*} [LinearOrde
   -- on the compact `[a, b]`, the continuous positive `‖g‖` has a positive lower bound, and the
   -- continuous `f` is bounded
   exact h.isBigO_principal_Ici
-    (fun b ↦ isCompact_Icc.exists_forall_le' (hg.norm.mono Set.Icc_subset_Ici_self)
+    (fun b ↦ isCompact_Icc.exists_forall_le (hg.norm.mono Set.Icc_subset_Ici_self)
       fun x hx ↦ (norm_nonneg _).lt_of_ne' (hg0 x hx.1))
     fun b ↦ isCompact_Icc.exists_bound_of_continuousOn (hf.mono Set.Icc_subset_Ici_self)
 

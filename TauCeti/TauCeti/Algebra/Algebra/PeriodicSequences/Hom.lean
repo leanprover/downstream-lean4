@@ -93,7 +93,7 @@ theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
   · obtain ⟨N, hN_pos, hN_per⟩ := exists_periodic_of_finite w
     let ιN := (ofFin R S N hN_pos).toRingHom
     obtain ⟨k, f, hf⟩ :=
-      ((RingHomClass.toRingHom ψ).comp ιN).toNatAlgHom.exists_eq_comp_piEvalAlgHom
+      ((RingHom.ofClass ψ).comp ιN).toNatAlgHom.exists_eq_comp_piEvalAlgHom
     refine ⟨k.val, fun i ↦ ?_⟩
     have hw : ιN (fun j ↦ (w i).val j.val) = w i :=
       Subtype.ext (funext fun n ↦ by simpa [ιN] using (hN_per i).map_mod_nat n)
@@ -101,7 +101,7 @@ theorem exists_eq_eval [Finite ι] (ψ : F) (w : ι → periodicSequences R S) :
       ofFin_const N hN_pos ((w i).val k.val)
     have h1 := AlgHom.congr_fun hf (fun j ↦ (w i).val j.val)
     have h2 := AlgHom.congr_fun hf (Function.const (Fin N) ((w i).val k.val))
-    simp only [RingHom.toNatAlgHom_apply, RingHom.coe_comp, RingHom.coe_coe,
+    simp only [RingHom.toNatAlgHom_apply, RingHom.coe_comp, RingHom.coe_ofClass,
       Function.comp_apply] at h1 h2
     simpa [hw, hc] using h1.trans h2.symm
   · rw [not_nontrivial_iff_subsingleton] at hD

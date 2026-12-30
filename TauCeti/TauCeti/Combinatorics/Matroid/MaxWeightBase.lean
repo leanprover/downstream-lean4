@@ -129,7 +129,7 @@ theorem IsBase.isBasis_inter_preimage_of_forall_exchange [LE R] (hB : M.IsBase B
   -- so it contains some `f ∈ B` with weight outside `U`; exchanging `f` for `e` contradicts `h`.
   have hC := hB.fundCircuit_isCircuit heE heB
   obtain ⟨f, hfC, hfI⟩ := not_subset.1 fun hsub ↦ hC.not_indep (hind.subset hsub)
-  have hfe : f ≠ e := fun hfe ↦ hfI (hfe ▸ mem_insert _ _)
+  have hfe : f ≠ e := fun hfe ↦ hfI (hfe ▸ mem_insert_self _ _)
   have hfB : f ∈ B := ((M.fundCircuit_subset_insert e B) hfC).resolve_left hfe
   rw [hB.mem_fundCircuit_iff_isBase_exchange heE heB hfe] at hfC
   exact hfI <| mem_insert_of_mem _ ⟨hfB, hU (h heB hfB hfC) heU⟩
@@ -175,7 +175,7 @@ theorem IsBase.exists_bijOn_of_forall_exchange [M.RankFinite] (hB : M.IsBase B)
     refine ⟨φ ∘ Equiv.swap e f, hφ.comp (Equiv.swap_bijOn_exchange heB' hfB'), fun x hx ↦ ?_⟩
     by_cases hxe : x = e
     · subst hxe
-      simpa using (h heB hfB hBe).trans (hφw f (mem_insert _ _))
+      simpa using (h heB hfB hBe).trans (hφw f (mem_insert_self _ _))
     · have hxf : x ≠ f := by rintro rfl; exact hfB' hx
       simpa [Equiv.swap_apply_of_ne_of_ne hxe hxf] using hφw x (mem_insert_of_mem _ ⟨hx, hxe⟩)
 
@@ -184,7 +184,7 @@ private theorem le_of_forall_isBasis_inter
     (h : ∀ t, M.IsBasis (B ∩ {e | t ≤ w e}) (M.E ∩ {e | t ≤ w e})) (he : e ∉ B)
     (hB' : M.IsBase (insert e (B \ {f}))) : w e ≤ w f := by
   by_contra hlt
-  have heE : e ∈ M.E := hB'.subset_ground (mem_insert _ _)
+  have heE : e ∈ M.E := hB'.subset_ground (mem_insert_self _ _)
   -- The elements of `B` at least as heavy as `e` span `e` and avoid `f`.
   have hsub : B ∩ {x | w e ≤ w x} ⊆ B \ {f} :=
     fun x hx ↦ ⟨hx.1, by rintro rfl; exact hlt hx.2⟩
@@ -298,7 +298,7 @@ theorem IsMaxWeightBase.of_forall_le_imp_le {S : Type*} [AddCommMonoid S] [Parti
     [IsOrderedAddMonoid S] [M.RankFinite] (hB : M.IsMaxWeightBase w B) {v : α → S}
     (h : ∀ ⦃e⦄, e ∈ M.E → ∀ ⦃f⦄, f ∈ M.E → w e ≤ w f → v e ≤ v f) : M.IsMaxWeightBase v B :=
   hB.isBase.isMaxWeightBase_of_forall_exchange fun _ _ he hf hB' ↦
-    h (hB'.subset_ground (mem_insert _ _)) (hB.isBase.subset_ground hf)
+    h (hB'.subset_ground (mem_insert_self _ _)) (hB.isBase.subset_ground hf)
       (hB.le_of_isBase_exchange he hf hB')
 
 /-- In a matroid of finite rank, the bases of maximum weight depend only on how the weight orders

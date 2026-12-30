@@ -110,7 +110,7 @@ theorem closure_tuple_induction {S : Set G} (h1 : 1 ∈ S)
     | empty => exact fun u hu ↦ base u fun i ↦ by simpa only [Set.empty_union] using hu i
     | insert _ _ ih =>
       rw [Set.insert_union]
-      exact tuple_insert step h1 (hS (Set.mem_insert _ _)) _ Set.subset_union_right
+      exact tuple_insert step h1 (hS (Set.mem_insert_self _ _)) _ Set.subset_union_right
         (ih ((Set.subset_insert _ _).trans hS))
   exact key _ (Set.finite_range t) (Set.range_subset_iff.mpr ht) t fun j ↦ .inl ⟨j, rfl⟩
 

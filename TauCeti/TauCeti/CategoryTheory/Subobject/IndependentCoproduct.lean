@@ -97,7 +97,7 @@ theorem mono_sigmaDesc_of_forall_supIndep {ι : Type w} (S : ι → Subobject X)
     exact (Finset.supIndep_map.mp (h (J.map discreteEquiv.toEmbedding))).attach
   have : Mono α := NatTrans.mono_of_mono_app α
   let : IsConnected (Finset (Discrete ι)) := IsFiltered.isConnected _
-  exact colim.map_mono' α (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone A)
+  exact colim.map_mono α (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone A)
     (isColimitConstCocone _ X) f (by intro J; simp [α, c])
 
 end TauCeti

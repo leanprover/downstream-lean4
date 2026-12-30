@@ -65,7 +65,7 @@ theorem mem_closure_insert_inv_iff (S : Subring A) {z : Aˣ} (hz : (z : A) ∈ S
   · rintro ⟨n, hn'⟩
     have h := (closure (insert (↑z⁻¹ : A) (S : Set A))).mul_mem
       (subset_closure (Set.mem_insert_of_mem _ hn'))
-      (pow_mem (subset_closure (Set.mem_insert _ _)) n)
+      (pow_mem (subset_closure (Set.mem_insert_self _ _)) n)
     rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
       Units.mul_inv_cancel_right] at h
     exact h

@@ -87,8 +87,8 @@ theorem SemiconjBy.mul_cfcₙ_real {x a b : A} (h : SemiconjBy x a b) (g : ℝ �
     ⟨⟨Set.inclusion Set.subset_union_left, continuous_inclusion _⟩, rfl⟩
   let ιb : C(quasispectrum ℝ b, K)₀ :=
     ⟨⟨Set.inclusion Set.subset_union_right, continuous_inclusion _⟩, rfl⟩
-  let φa := (cfcₙHom ha).comp (ContinuousMapZero.nonUnitalStarAlgHom_precomp ℝ ιa)
-  let φb := (cfcₙHom hb).comp (ContinuousMapZero.nonUnitalStarAlgHom_precomp ℝ ιb)
+  let φa := (cfcₙHom ha).comp (ContinuousMapZero.nonUnitalStarAlgHomPrecomp ℝ ιa)
+  let φb := (cfcₙHom hb).comp (ContinuousMapZero.nonUnitalStarAlgHomPrecomp ℝ ιb)
   have hφa : Continuous φa :=
     (cfcₙHom_continuous ha).comp (ContinuousMapZero.continuous_precomp ιa)
   have hφb : Continuous φb :=

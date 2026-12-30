@@ -177,10 +177,10 @@ theorem linearCombination_root_mem_closure_iff_of_pairingIn {s : Set ι} {z : ι
   let C := AddSubmonoid.closure ((fun i ↦ Finsupp.single i (1 : ℤ)) '' s)
   have h₁ : AddSubmonoid.closure (P.root '' s) =
       C.map (Finsupp.linearCombination ℤ P.root) := by
-    simp [C, AddMonoidHom.map_mclosure, image_image]
+    simp [C, AddSubmonoid.map_closure, image_image]
   have h₂ : AddSubmonoid.closure (P₂.root '' (e '' s)) =
       C.map (Finsupp.linearCombination ℤ (P₂.root ∘ e)) := by
-    simp [C, AddMonoidHom.map_mclosure, image_image]
+    simp [C, AddSubmonoid.map_closure, image_image]
   rw [h₁, h₂, AddSubmonoid.mem_map, AddSubmonoid.mem_map]
   refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
   simpa only [map_sub, sub_eq_zero] using

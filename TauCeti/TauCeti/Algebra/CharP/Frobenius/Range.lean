@@ -156,7 +156,7 @@ theorem iterateFrobeniusRange_eq_adjoin {s : Set A} (hs : Algebra.adjoin k s = �
   have hs' := congrArg Subalgebra.toSubsemiring hs
   rw [Algebra.adjoin_toSubsemiring, Algebra.top_toSubsemiring] at hs'
   refine Subalgebra.toSubsemiring_injective ?_
-  rw [iterateFrobeniusRange_toSubsemiring, RingHom.rangeS_eq_map, ← hs', RingHom.map_closureS,
+  rw [iterateFrobeniusRange_toSubsemiring, RingHom.rangeS_eq_map, ← hs', Subsemiring.map_closure,
     Set.image_union, hk, hpow, Algebra.adjoin_toSubsemiring]
 
 /-- The subalgebra of `p ^ n`-th powers of an algebra of finite type over a perfect ring is of

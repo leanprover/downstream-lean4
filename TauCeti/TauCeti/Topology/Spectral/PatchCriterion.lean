@@ -165,7 +165,7 @@ lemma quasiSober_of_isClopen_generateFrom (htU : t = generateFrom U)
   -- basic open around a point `w ∈ Z` meets `Z`, so contains `x`, putting `w` in that closure
   refine ⟨x, isGenericPoint_def.mpr <| subset_antisymm
     (closure_minimal (Set.singleton_subset_iff.mpr hxZ) hZc) fun w hw ↦ ?_⟩
-  exact hB.mem_closure_iff.mpr fun o ho hwo ↦ ⟨x, hx o ⟨ho, w, hw, hwo⟩, Set.mem_singleton x⟩
+  exact hB.mem_closure_iff.mpr fun o ho hwo ↦ ⟨x, hx o ⟨ho, w, hw, hwo⟩, mem_singleton_self x⟩
 
 /-- **Wedhorn, Proposition 3.31** (*Adic Spaces*, arXiv:1910.05934v1): a T0 topology generated
 by a family of clopen subsets of a compact space is spectral. -/

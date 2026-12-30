@@ -43,12 +43,12 @@ variable (R : Type*) [CommRing R]
 
 /-- `Polynomial.divX` as an `R`-linear endomorphism of `R[X]`. -/
 noncomputable def divXLinear : Module.End R R[X] where
-  __ := divX_hom
+  __ := divXHom
   map_smul' a p := by simp [smul_eq_C_mul]
 
 @[simp]
 theorem divXLinear_apply (p : R[X]) : divXLinear R p = divX p :=
-  divX_hom_toFun
+  divXHom_toFun
 
 /-- `divX` is a left inverse of multiplication by `X`. -/
 theorem divXLinear_comp_mulLeft_X : divXLinear R ∘ₗ LinearMap.mulLeft R (X : R[X]) = .id :=

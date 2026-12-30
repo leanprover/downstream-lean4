@@ -207,7 +207,7 @@ theorem universalResolvent_map_rename (Φ : MvPolynomial σ R) (e : Equiv.Perm �
 /-- Every coefficient of the universal resolvent is symmetric in the formal roots. -/
 theorem isSymmetric_universalResolvent_coeff (Φ : MvPolynomial σ R) (k : ℕ) :
     ((universalResolvent Φ).coeff k).IsSymmetric := fun e => by
-  simpa only [Polynomial.coeff_map, RingHom.coe_coe] using
+  simpa only [Polynomial.coeff_map, RingHom.coe_ofClass] using
     congrArg (fun p : (MvPolynomial σ R)[X] ↦ p.coeff k) (universalResolvent_map_rename Φ e)
 
 end Resolvent

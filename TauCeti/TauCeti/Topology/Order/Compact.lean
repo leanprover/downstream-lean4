@@ -143,7 +143,7 @@ theorem IsCompact.exists_isOpen_forall_lt_of_forall_lt {Y Z α : Type*} [Topolog
     (hKS : K ×ˢ S ⊆ D) {a : α} (ha : ∀ p ∈ K ×ˢ S, a < f p) :
     ∃ U : Set Y, IsOpen U ∧ K ⊆ U ∧ ∃ b, a < b ∧ ∀ x ∈ U, ∀ s ∈ S, b < f (x, s) := by
   -- A lower bound `c > a` of `f` on `K × S`; then `f > b` on a tube `U × S`, for `a < b < c`.
-  obtain ⟨c, hac, hc⟩ := (hK.prod hS).exists_forall_le' (hf.mono hKS) ha
+  obtain ⟨c, hac, hc⟩ := (hK.prod hS).exists_forall_le (hf.mono hKS) ha
   obtain ⟨b, hab, hbc⟩ := exists_between hac
   obtain ⟨U, S', hU, -, hKU, hSS', hUS'⟩ :=
     generalized_tube_lemma hK hS (hf.isOpen_inter_preimage hD (isOpen_Ioi (a := b)))

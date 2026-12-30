@@ -131,7 +131,7 @@ theorem closure_range_residueFieldMap_eq_top (t : ↑(pullback f g))
       (pullback.snd f g).residueFieldMap t :=
     pushout.inr_desc _ _ _
   rw [← (RingHom.range_eq_top (f := (ofPointTensor t).hom)).mpr (ofPointTensor_surjective t h),
-    RingHom.range_eq_map, ← H, RingHom.map_closure, Set.image_union, ← Set.range_comp,
+    RingHom.range_eq_map, ← H, Subring.map_closure, Set.image_union, ← Set.range_comp,
     ← Set.range_comp, ← RingHom.coe_comp, ← RingHom.coe_comp, ← CommRingCat.hom_comp,
     ← CommRingCat.hom_comp, h₁, h₂]
   -- `ConcreteCategory.hom` and `CommRingCat.Hom.hom` agree definitionally.

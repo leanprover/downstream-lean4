@@ -279,7 +279,7 @@ theorem IsCompact.exists_pos_forall_mul_norm_le {X V E : Type*} [TopologicalSpac
     ((hA.comp continuous_fst.continuousOn
       (fun p (hp : p ∈ K ×ˢ sphere (0 : V) 1) ↦ hp.1)).clm_apply
       continuous_snd.continuousOn).norm
-  obtain ⟨c, hc, hbound⟩ := (hK.prod (isCompact_sphere (0 : V) 1)).exists_forall_le'
+  obtain ⟨c, hc, hbound⟩ := (hK.prod (isCompact_sphere (0 : V) 1)).exists_forall_le
     hcont (a := 0) fun p hp ↦ by
       have hp₂ : ‖p.2‖ = 1 := by simpa [mem_sphere] using hp.2
       apply norm_pos_iff.mpr

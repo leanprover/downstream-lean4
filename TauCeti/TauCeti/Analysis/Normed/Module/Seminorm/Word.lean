@@ -249,7 +249,7 @@ theorem endWordSeminorm_subfamily_le (p : Seminorm 𝕜 M) (D : ι → Module.En
   have h := Finset.single_le_sum (f := fun w' : BoundedWord ι k ↦
     p (((List.ofFn w'.2).map D).prod x)) (fun _ _ ↦ apply_nonneg _ _)
     (Finset.mem_univ ⟨w.1, a ∘ w.2⟩)
-  simpa only [List.ofFn_comp', List.map_map, Function.comp_def] using h
+  simpa only [List.ofFn_comp, List.map_map, Function.comp_def] using h
 
 /-- **Comparison of the word seminorms along two families of operators.** If
 `D' j = ∑ i, c j i • D i` for every `j`, then `P^{D'}_k ≤ (1 + ∑ j, ∑ i, ‖c j i‖)^k P^D_k`. -/

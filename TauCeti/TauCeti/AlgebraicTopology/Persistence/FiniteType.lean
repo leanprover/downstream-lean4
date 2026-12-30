@@ -323,7 +323,7 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
   let c := pointwiseBinaryBicone B U
   let e' : W ≅ c.pt :=
     e ≪≫ (biprod.uniqueUpToIso _ _ (pointwiseBinaryBicone.isBilimit B U)).symm
-  let r := c.retract_right.trans e'.symm.retract
+  let r := c.retractRight.trans e'.symm.retract
   have hU : IsPFD U := by
     apply isPFD_iff.mpr
     intro x

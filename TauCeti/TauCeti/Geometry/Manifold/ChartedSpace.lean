@@ -255,7 +255,7 @@ theorem ChartedSpace.isEmpty_of_discreteTopology (H X : Type*) [TopologicalSpace
   have := ChartedSpace.perfectSpace (H := H) (X := X)
   obtain ⟨x⟩ := ‹Nonempty X›
   exact (PerfectSpace.not_isolated x).ne
-    ((isOpen_singleton_iff_punctured_nhds x).1 (isOpen_discrete _))
+    ((isOpen_singleton_iff_nhdsNE x).1 (isOpen_discrete _))
 
 /-- A charted space over a Hausdorff model space is locally Hausdorff: each point lies in an open
 set, the source of its preferred chart, which is Hausdorff in the subspace topology. -/

@@ -88,7 +88,7 @@ theorem sum_quotient_subgroupOf_out {G 𝕜 : Type*} [CommGroup G] [CommRing �
   have hN' : N.subgroupOf K ≤ (χ.comp K.subtype).ker := fun g hg ↦
     MonoidHom.mem_ker.2 (hN g (Subgroup.mem_subgroupOf.1 hg))
   have hχ' (b : K ⧸ N.subgroupOf K) : QuotientGroup.lift _ _ hN' b = χ (b.out : G) := by
-    conv_lhs => rw [← QuotientGroup.out_eq' b]
+    conv_lhs => rw [← QuotientGroup.out_eq b]
     rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, Subgroup.coe_subtype]
   simp_rw [← hχ']
   split_ifs with hK

@@ -151,7 +151,7 @@ theorem eval₂_periodLinearExt_eq_zero_of_pairing {R : Type*} [Semiring R]
         (((Module.End.baseChangeHom F B V₁).toRingHom.comp c₁) r u) v =
       (LinearMap.baseChangeHom F B V₂ V₃ ∘ₗ Φ).liftBaseChange B u
         (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r v) := fun r u v ↦ by
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       Module.End.baseChangeHom_apply_apply]
     exact Φ.liftBaseChange_baseChange_adjoint (c₁ r) (c₂ r) (hcΦ r) u v
   have hcomm : ∀ r : R, Commute (((Module.End.baseChangeHom F B V₂).toRingHom.comp c₂) r)

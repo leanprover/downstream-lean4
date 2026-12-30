@@ -69,7 +69,7 @@ theorem isSemisimple_of_iSup_eigenspace_eq_top (hf : ⨆ μ : R, f.eigenspace μ
     f.eigenspace_mem_invtSubmodule μ
   set e := AEval.mapSubmodule R M f
   have hss (μ : R) : IsSemisimpleModule R[X] (e ⟨f.eigenspace μ, hinv μ⟩) := by
-    refine (AEval.restrict_equiv_mapSubmodule f _ (hinv μ)).isSemisimpleModule_iff.mp ?_
+    refine (AEval.restrictEquivMapSubmodule f _ (hinv μ)).isSemisimpleModule_iff.mp ?_
     -- `f` restricts to the scalar `μ` on its `μ`-eigenspace
     have : End.IsSemisimple (f.restrict (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp
         (f.eigenspace_mem_invtSubmodule μ))) := by

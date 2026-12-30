@@ -27,7 +27,7 @@ variable {α : Type*} {f : Equiv.Perm α} {a b : α}
 /-- A permutation which is a single cycle on a set `{a, b}` of two distinct points sends `a` to
 `b`. Since `{a, b} = {b, a}`, it also sends `b` to `a`. -/
 theorem apply_eq_of_pair (hf : f.IsCycleOn {a, b}) (hab : a ≠ b) : f a = b := by
-  have hmem : a ∈ ({a, b} : Set α) := Set.mem_insert a {b}
+  have hmem : a ∈ ({a, b} : Set α) := Set.mem_insert_self a {b}
   rcases hf.1.mapsTo hmem with h | h
   · exact absurd h (hf.apply_ne (Set.nontrivial_pair hab) hmem)
   · exact h

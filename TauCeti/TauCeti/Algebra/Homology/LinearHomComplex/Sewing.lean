@@ -298,13 +298,13 @@ along that pairing. Its operator is the composite of the operators of `F` and `G
 noncomputable def linearHomComplexSewing (F : A ⊗ linearDual R B ⟶ 𝟙_ _)
     (G : B ⊗ linearDual R C ⟶ 𝟙_ _) : A ⊗ linearDual R C ⟶ 𝟙_ _ :=
   @ExactPairing.sewing _ _ _ A (linearDual R B) B (linearDual R C)
-    (@exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) F G
+    (@exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) F G
 
 /-- The evaluation of the braided exact pairing `(B∨, B)`, obtained from `(B, B∨)` by
 `CategoryTheory.BraidedCategory.exactPairing_swap`, is the right evaluation of `B`. -/
 lemma exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation :
     @ExactPairing.evaluation _ _ _ (linearDual R B) B
-        (@exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) =
+        (@exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) =
       linearHomComplexRightEvaluation R B :=
   (rfl)
 
@@ -313,7 +313,7 @@ lemma exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation :
 interchange of the factors. -/
 lemma exactPairing_swap_coevaluation_eq_linearHomComplexCoevaluation_comp :
     @ExactPairing.coevaluation _ _ _ (linearDual R B) B
-        (@exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) =
+        (@exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) =
       linearHomComplexCoevaluation R B ≫ (β_ (linearDual R B) B).inv :=
   (rfl)
 
@@ -347,7 +347,7 @@ lemma linearHomComplexSewing_def (F : A ⊗ linearDual R B ⟶ 𝟙_ _)
     (G : B ⊗ linearDual R C ⟶ 𝟙_ _) :
     linearHomComplexSewing F G =
       @ExactPairing.sewing _ _ _ A (linearDual R B) B (linearDual R C)
-        (@exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) F G :=
+        (@exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)) F G :=
   (rfl)
 
 /-- **Sewing with the functional of an operator on the left.** Sewing the functional
@@ -358,7 +358,7 @@ theorem linearHomComplexSewing_whiskerRight_comp_linearHomComplexRightEvaluation
     (G : B ⊗ linearDual R C ⟶ 𝟙_ _) :
     linearHomComplexSewing (T ▷ linearDual R B ≫ linearHomComplexRightEvaluation R B) G =
       T ▷ linearDual R C ≫ G := by
-  let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
+  let := @exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
   rw [linearHomComplexSewing_def, ← exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation,
     ExactPairing.sewing_whiskerRight_comp_evaluation]
 
@@ -382,7 +382,7 @@ identity functional on `B ⊗ B∨`, with a functional `G` on `B ⊗ C∨` gives
 theorem linearHomComplexSewing_linearHomComplexRightEvaluation_left
     (G : B ⊗ linearDual R C ⟶ 𝟙_ _) :
     linearHomComplexSewing (linearHomComplexRightEvaluation R B) G = G := by
-  let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
+  let := @exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
   rw [linearHomComplexSewing_def, ← exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation,
     ExactPairing.sewing_evaluation_left]
 
@@ -392,7 +392,7 @@ the right evaluation of `B`, the identity functional on `B ⊗ B∨`, gives `F`.
 theorem linearHomComplexSewing_linearHomComplexRightEvaluation_right
     (F : A ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewing F (linearHomComplexRightEvaluation R B) = F := by
-  let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
+  let := @exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
   rw [linearHomComplexSewing_def, ← exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation,
     ExactPairing.sewing_evaluation_right]
 
@@ -405,8 +405,8 @@ theorem linearHomComplexSewing_assoc {D : CochainComplex (ModuleCat.{v} R) ℤ}
     (H : C ⊗ linearDual R D ⟶ 𝟙_ _) :
     linearHomComplexSewing (linearHomComplexSewing F G) H =
       linearHomComplexSewing F (linearHomComplexSewing G H) :=
-  let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
-  let := @exactPairing_swap _ _ _ _ C (linearDual R C) (exactPairingLinearHomComplex C)
+  let := @exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
+  let := @exactPairingSwap _ _ _ _ C (linearDual R C) (exactPairingLinearHomComplex C)
   ExactPairing.sewing_assoc F G H
 
 end Sewing
@@ -424,7 +424,7 @@ that pairing. Its operator is the operator of `G` on the first factor followed b
 noncomputable def linearHomComplexSewingFst (G : A ⊗ linearDual R X ⟶ 𝟙_ _)
     (F : (X ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _) : (A ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _ :=
   @ExactPairing.sewingFst _ _ _ A (linearDual R X) X (linearDual R B)
-    (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F
+    (@exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F
 
 /-- Sewing into the first input of a functional on `(X ⊗ W) ⊗ B∨` is the sewing into the first
 input along the braided exact pairing `(X∨, X)`. -/
@@ -432,7 +432,7 @@ lemma linearHomComplexSewingFst_def (G : A ⊗ linearDual R X ⟶ 𝟙_ _)
     (F : (X ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingFst G F =
       @ExactPairing.sewingFst _ _ _ A (linearDual R X) X (linearDual R B)
-        (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F :=
+        (@exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F :=
   (rfl)
 
 /-- **Sewing the functional of an operator into the first input.** Sewing the functional
@@ -443,7 +443,7 @@ theorem linearHomComplexSewingFst_whiskerRight_comp_linearHomComplexRightEvaluat
     (F : (X ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingFst (T ▷ linearDual R X ≫ linearHomComplexRightEvaluation R X) F =
       (T ▷ W) ▷ linearDual R B ≫ F := by
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
   rw [linearHomComplexSewingFst_def,
     ← exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation,
     ExactPairing.sewingFst_whiskerRight_comp_evaluation]
@@ -481,7 +481,7 @@ the operator of `G` on the second factor followed by the operator of `F`
 noncomputable def linearHomComplexSewingSnd (G : A ⊗ linearDual R X ⟶ 𝟙_ _)
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) : (W ⊗ A) ⊗ linearDual R B ⟶ 𝟙_ _ :=
   @ExactPairing.sewingSnd _ _ _ A (linearDual R X) X (linearDual R B)
-    (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F
+    (@exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F
 
 /-- Sewing into the second input of a functional on `(W ⊗ X) ⊗ B∨` is the sewing into the second
 input along the braided exact pairing `(X∨, X)`. -/
@@ -489,7 +489,7 @@ lemma linearHomComplexSewingSnd_def (G : A ⊗ linearDual R X ⟶ 𝟙_ _)
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingSnd G F =
       @ExactPairing.sewingSnd _ _ _ A (linearDual R X) X (linearDual R B)
-        (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F :=
+        (@exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F :=
   (rfl)
 
 /-- **Sewing the functional of an operator into the second input.** Sewing the functional
@@ -500,7 +500,7 @@ theorem linearHomComplexSewingSnd_whiskerRight_comp_linearHomComplexRightEvaluat
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingSnd (T ▷ linearDual R X ≫ linearHomComplexRightEvaluation R X) F =
       (W ◁ T) ▷ linearDual R B ≫ F := by
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
   rw [linearHomComplexSewingSnd_def,
     ← exactPairing_swap_evaluation_eq_linearHomComplexRightEvaluation,
     ExactPairing.sewingSnd_whiskerRight_comp_evaluation]
@@ -537,8 +537,8 @@ theorem linearHomComplexSewingFst_linearHomComplexSewing {C : CochainComplex (Mo
     (F : (X ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _) (H : B ⊗ linearDual R C ⟶ 𝟙_ _) :
     linearHomComplexSewingFst G (linearHomComplexSewing F H) =
       linearHomComplexSewing (linearHomComplexSewingFst G F) H :=
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
-  let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
   ExactPairing.sewingFst_sewing G F H
 
 /-- **Sewing into the second input commutes with sewing at the output.** For functionals `G` on
@@ -550,8 +550,8 @@ theorem linearHomComplexSewingSnd_linearHomComplexSewing {C : CochainComplex (Mo
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) (H : B ⊗ linearDual R C ⟶ 𝟙_ _) :
     linearHomComplexSewingSnd G (linearHomComplexSewing F H) =
       linearHomComplexSewing (linearHomComplexSewingSnd G F) H :=
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
-  let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
   ExactPairing.sewingSnd_sewing G F H
 
 /-- **Sewing a sewn functional into the first input.** For functionals `G'` on `A ⊗ X'∨`, `G` on
@@ -564,8 +564,8 @@ theorem linearHomComplexSewingFst_linearHomComplexSewing_left
     (F : (X ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingFst (linearHomComplexSewing G' G) F =
       linearHomComplexSewingFst G' (linearHomComplexSewingFst G F) :=
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
-  let := @exactPairing_swap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
   ExactPairing.sewingFst_sewing_left G' G F
 
 /-- **Sewing a sewn functional into the second input.** For functionals `G'` on `A ⊗ X'∨`, `G` on
@@ -578,8 +578,8 @@ theorem linearHomComplexSewingSnd_linearHomComplexSewing_left
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingSnd (linearHomComplexSewing G' G) F =
       linearHomComplexSewingSnd G' (linearHomComplexSewingSnd G F) :=
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
-  let := @exactPairing_swap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
   ExactPairing.sewingSnd_sewing_left G' G F
 
 /-- **Sewing into the two inputs commutes.** For functionals `F` on `(X ⊗ X') ⊗ B∨`, `G` on
@@ -591,8 +591,8 @@ theorem linearHomComplexSewingFst_linearHomComplexSewingSnd
     (F : (X ⊗ X') ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingFst G (linearHomComplexSewingSnd G' F) =
       linearHomComplexSewingSnd G' (linearHomComplexSewingFst G F) :=
-  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
-  let := @exactPairing_swap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
+  let := @exactPairingSwap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairingSwap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
   ExactPairing.sewingFst_sewingSnd G G' F
 
 end InputSewing

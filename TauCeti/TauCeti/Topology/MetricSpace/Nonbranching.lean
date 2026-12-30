@@ -91,7 +91,7 @@ theorem isNonbranchingGeodesics_empty :
 @[simp]
 theorem isNonbranchingGeodesics_singleton {γ : C(I, X)} :
     ({γ} : Set C(I, X)).IsNonbranchingGeodesics ↔ γ ∈ TauCeti.geodesicPaths X := by
-  refine ⟨fun h ↦ h.1 (mem_singleton γ), fun h ↦
+  refine ⟨fun h ↦ h.1 (mem_singleton_self γ), fun h ↦
     Set.subsingleton_singleton.isNonbranchingGeodesics ?_⟩
   simpa only [singleton_subset_iff]
 

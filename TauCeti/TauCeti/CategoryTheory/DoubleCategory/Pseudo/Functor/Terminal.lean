@@ -81,7 +81,7 @@ instance subsingletonToTerminal :
     apply ext_toLax
     refine LaxDoubleFunctor.hext ?_ (fun _ ↦ heq_of_eq (Subsingleton.elim _ _))
       (fun _ _ ↦ heq_of_eq (Subsingleton.elim _ _))
-    exact PrelaxDoubleFunctor.hext (Functor.punit_ext' _ _)
+    exact PrelaxDoubleFunctor.hext (Functor.punit_ext _ _)
       (fun _ ↦ heq_of_eq (Subsingleton.elim _ _))
       (fun _ ↦ heq_of_eq (Subsingleton.elim _ _))
 

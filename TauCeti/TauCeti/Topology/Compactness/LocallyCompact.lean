@@ -222,7 +222,7 @@ theorem exists_gt_setOf_lt_subset_and_isCompact {X α : Type*} [TopologicalSpace
     ∃ m, a < m ∧ {x | q x < m} ⊆ U ∧ ∀ δ < m, IsCompact {x | q x ≤ δ} := by
   obtain ⟨N, hNc, hZN, hNU⟩ := exists_compact_between hZ hU hZU
   obtain ⟨m, hm, hmN⟩ : ∃ m, a < m ∧ ∀ x ∈ N \ interior N, m ≤ q x :=
-    (hNc.diff isOpen_interior).exists_forall_le' hq.continuousOn fun x hx ↦
+    (hNc.diff isOpen_interior).exists_forall_le hq.continuousOn fun x hx ↦
       not_le.1 fun hle ↦ hx.2 (hZN (hqZ x hle))
   -- A point with `q < m` is joined to `Z` without crossing the boundary of `N`.
   have hqN (x : X) (hx : q x < m) : x ∈ interior N := by

@@ -85,7 +85,7 @@ theorem mem_support_iff_measure_singleton_pos {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] {μ : Measure X} {x : X} (hx : IsOpen {x}) :
     x ∈ μ.support ↔ 0 < μ {x} := by
   rw [mem_support_iff_forall]
-  exact ⟨fun h ↦ h _ (hx.mem_nhds (Set.mem_singleton x)),
+  exact ⟨fun h ↦ h _ (hx.mem_nhds (mem_singleton_self x)),
     fun h _ hU ↦ h.trans_le (measure_mono (Set.singleton_subset_iff.mpr (mem_of_mem_nhds hU)))⟩
 
 /-- On a discrete topological space, the support of a measure consists exactly of the points with

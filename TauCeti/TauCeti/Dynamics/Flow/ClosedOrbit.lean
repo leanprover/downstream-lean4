@@ -725,13 +725,13 @@ theorem multiplicity_mul_minimalPeriod (γ : ClosedOrbit ϕ) :
   rw [zsmul_eq_mul] at hn
   have hn₀ : (0 : ℝ) < n := (pos_iff_pos_of_mul_pos (hn ▸ γ.period_pos)).2 hT
   lift n to ℕ using (by exact_mod_cast hn₀.le)
-  simp only [multiplicity, PNat.mk_coe, period_mk, minimalPeriod_mk, ← hn, Int.cast_natCast]
+  simp only [multiplicity, Pos.val_mk, period_mk, minimalPeriod_mk, ← hn, Int.cast_natCast]
   rw [mul_div_cancel_right₀ _ hT.ne', Nat.floor_natCast]
 
 theorem multiplicity_eq_iff {γ : ClosedOrbit ϕ} {k : ℕ+} :
     γ.multiplicity = k ↔ (k : ℝ) * γ.minimalPeriod = γ.period := by
   rw [← γ.multiplicity_mul_minimalPeriod, mul_left_inj' γ.minimalPeriod_pos.ne', Nat.cast_inj,
-    PNat.coe_inj, eq_comm]
+    PNat.val_inj, eq_comm]
 
 @[simp]
 theorem multiplicity_iterate (γ : ClosedOrbit ϕ) (k : ℕ+) :
@@ -742,7 +742,7 @@ theorem multiplicity_iterate (γ : ClosedOrbit ϕ) (k : ℕ+) :
 
 theorem isPrimitive_iff_multiplicity_eq_one {γ : ClosedOrbit ϕ} :
     γ.IsPrimitive ↔ γ.multiplicity = 1 := by
-  rw [multiplicity_eq_iff, PNat.one_coe, Nat.cast_one, one_mul, isPrimitive_iff, eq_comm]
+  rw [multiplicity_eq_iff, PNat.val_one, Nat.cast_one, one_mul, isPrimitive_iff, eq_comm]
 
 /-- The primitive closed orbit underlying a closed orbit: the same loop, run once. -/
 def primitive (γ : ClosedOrbit ϕ) : ClosedOrbit ϕ :=
@@ -939,7 +939,7 @@ theorem mem_reparamSubgroup_iff_nsmul_eq_zero {γ : ClosedOrbit ϕ} {θ : AddCir
 /-- The reparametrization subgroup of `γ` is trivial if and only if `γ` is primitive. -/
 theorem reparamSubgroup_eq_bot_iff {γ : ClosedOrbit ϕ} :
     γ.reparamSubgroup = ⊥ ↔ γ.IsPrimitive := by
-  rw [AddSubgroup.eq_bot_iff_card, γ.natCard_reparamSubgroup, PNat.coe_eq_one_iff,
+  rw [AddSubgroup.eq_bot_iff_card, γ.natCard_reparamSubgroup, PNat.val_eq_one_iff,
     ← isPrimitive_iff_multiplicity_eq_one]
 
 /-- The reparametrization subgroup of the underlying primitive closed orbit is trivial. -/
@@ -1141,7 +1141,7 @@ theorem injective_circleMap_iff {γ : PeriodicTrajectory ϕ} :
       @AddCircle.addOrderOf_coe_of_eq_mul _ _ ⟨γ.period_pos⟩ _
         γ.multiplicity_mul_minimalPeriod.symm
     rw [h0, addOrderOf_zero] at hord
-    exact ClosedOrbit.isPrimitive_iff_multiplicity_eq_one.2 (PNat.coe_inj.1 hord.symm)
+    exact ClosedOrbit.isPrimitive_iff_multiplicity_eq_one.2 (PNat.val_inj.1 hord.symm)
   · intro hprim θ₁ θ₂ h
     have hmem :
         θ₁ - θ₂ ∈ AddSubgroup.zmultiples (ϕ.minimalPeriod γ.point : AddCircle γ.period) :=

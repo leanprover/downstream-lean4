@@ -187,7 +187,7 @@ theorem exists_apply_one_eq_and_forall_pow_eq {G : Type*} [Monoid G] [IsRootable
       ← Nat.div_div_eq_div_mul, Nat.div_mul_cancel (Nat.dvd_div_of_mul_dvd hN)]
   -- Unfold the `fun n ↦ …` applications of the family.
   beta_reduce
-  rw [PNat.mul_coe, ← pow_factorial_div_factorial_eq (factorialRoots_succ_pow x) hle, ← pow_mul,
+  rw [PNat.val_mul, ← pow_factorial_div_factorial_eq (factorialRoots_succ_pow x) hle, ← pow_mul,
     ← pow_mul, hexp]
 
 /-- Every element of an `ℕ`-divisible additive monoid admits a compatible `ℕ+`-indexed

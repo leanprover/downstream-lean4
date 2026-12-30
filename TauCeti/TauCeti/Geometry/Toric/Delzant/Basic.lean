@@ -428,7 +428,7 @@ finite-dimensional; for finite-dimensional `V`, `IsDelzant.isPrimitive` gives mo
 theorem ne_zero (j : ι) : u j ≠ 0 := fun h0 ↦ by
   obtain ⟨x, -, hxj⟩ := hΔ.irredundant j
   have hcj : c j = 0 := by
-    have := (mem_activeSet.1 (hxj ▸ mem_singleton j) : facetPairing i u j x = c j)
+    have := (mem_activeSet.1 (hxj ▸ mem_singleton_self j) : facetPairing i u j x = c j)
     simpa [h0] using this.symm
   -- If `u j = 0`, the constraint `j` is active everywhere, so by irredundancy `j` is the only
   -- facet.
@@ -508,7 +508,7 @@ theorem extremePoints_nonempty : ((facetPolyhedron i u c).extremePoints ℝ).Non
 theorem exists_mem_extremePoints_mem_activeSet (j : ι) :
     ∃ x ∈ (facetPolyhedron i u c).extremePoints ℝ, j ∈ activeSet (facetPairing i u) c x := by
   obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
-  exact Toric.exists_mem_extremePoints_mem_activeSet hΔ.isCompact hx (hxj ▸ mem_singleton j)
+  exact Toric.exists_mem_extremePoints_mem_activeSet hΔ.isCompact hx (hxj ▸ mem_singleton_self j)
 
 /-- The facets through a point of a Delzant polytope pass through a smooth vertex. In particular
 the active normals at every point are part of a lattice basis. -/
@@ -686,7 +686,7 @@ theorem isDelzant_nsmul_iff [FiniteDimensional ℝ V] (hm : ∀ j, m j ≠ 0) :
       -- The facet `j` is the only constraint active at some point, hence active at some vertex.
       obtain ⟨y, hy, hjy⟩ := hirr.1 hj j
       obtain ⟨v, hv', hjv⟩ := exists_mem_extremePoints_mem_activeSet
-        (isCompact_facetPolyhedron_of_isBounded hb) hy (hjy ▸ mem_singleton j)
+        (isCompact_facetPolyhedron_of_isBounded hb) hy (hjy ▸ mem_singleton_self j)
       exact ((isSmoothVertex_nsmul_iff hm).1 (hv v hv')).1 j hjv
     exact ⟨hm1, hb, fun y hy ↦ ((isSmoothVertex_nsmul_iff hm).1 (hv y hy)).2, hirr.1 hj⟩
   · rintro ⟨h1, hb, hv, hj⟩

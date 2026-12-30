@@ -48,6 +48,6 @@ theorem finite_support_indicator_doubleCoset {A G : Type*} [Zero A] [One A] [Gro
   have h_cpt : IsCompact (DoubleCoset.doubleCoset g (K : Set G) K) :=
     (hK.mul isCompact_singleton).mul hK
   refine ((h_cpt.image QuotientGroup.continuous_mk).finite_of_discrete).subset fun q hq ↦ ?_
-  exact ⟨q.out, support_indicator_subset hq, QuotientGroup.out_eq' q⟩
+  exact ⟨q.out, support_indicator_subset hq, out_eq q⟩
 
 end QuotientGroup

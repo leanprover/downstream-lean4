@@ -80,7 +80,7 @@ theorem prod_univ_eq_one_iff {G : Type*} [CommGroup G] [Fintype G] :
             mul_mem' := fun {u v} hu hv ↦ by
               simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hv ⊢
               rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> simp [ha2]
-            one_mem' := Set.mem_insert 1 {a} }
+            one_mem' := Set.mem_insert_self 1 {a} }
         have hP : ∏ g ∈ S, g ∈ P :=
           Finset.prod_mem_of_involution (S := P) S (a * ·)
             (fun g hg ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
@@ -89,7 +89,7 @@ theorem prod_univ_eq_one_iff {G : Type*} [CommGroup G] [Fintype G] :
             (fun g _ hg ↦ absurd (mul_eq_right.mp hg) ha1)
             (fun g hg _ ↦ by
               rw [mul_left_comm, (Finset.mem_filter.mp hg).2, mul_one]
-              exact Submonoid.mem_carrier.mp (Set.mem_insert_of_mem 1 (Set.mem_singleton a)))
+              exact Submonoid.mem_carrier.mp (Set.mem_insert_of_mem 1 (Set.mem_singleton_self a)))
         simpa only [← Submonoid.mem_carrier, P, Set.mem_insert_iff,
           Set.mem_singleton_iff] using hP
       exact (hmem x hx1 hx2).elim id fun hx' ↦ (hmem y hy1 (Finset.mem_filter.mp hyS).2).elim id

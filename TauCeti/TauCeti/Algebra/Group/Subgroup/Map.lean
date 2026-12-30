@@ -211,7 +211,7 @@ theorem _root_.MonoidHom.closure_preimage_eq_of_injective (f : G →* H)
     (hf : Function.Injective f) {s : Set H} (hs : s ⊆ Set.range f) :
     Subgroup.closure (f ⁻¹' s) = (Subgroup.closure s).comap f := by
   rw [← Subgroup.comap_map_eq_self_of_injective hf (Subgroup.closure _),
-    MonoidHom.map_closure, Set.image_preimage_eq_of_subset hs]
+    Subgroup.map_closure, Set.image_preimage_eq_of_subset hs]
 
 /-! ## Restricting an isomorphism to a subgroup -/
 

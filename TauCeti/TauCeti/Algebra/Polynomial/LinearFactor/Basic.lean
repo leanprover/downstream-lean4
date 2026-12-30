@@ -351,7 +351,7 @@ theorem pow_mul_pow_mul_hasseDeriv_div_pow (f : K[X]) (N ℓ : ℕ) (B : K[X]) :
     refine (pow_dvd_pow f (by omega : N ≤ ℓ + (N - ℓ))).trans ?_
     rw [pow_add]
     exact mul_dvd_mul_left _ (pow_sub_dvd_hasseDeriv_of_pow_dvd ℓ (dvd_mul_right _ _))
-  exact EuclideanDomain.mul_div_cancel' hN hdvd
+  exact EuclideanDomain.mul_div_cancel hN hdvd
 
 /-- The characteristic identity of `Polynomial.hasseDerivCofactor`:
 `f ^ N * hasseDerivCofactor f N ℓ B = f ^ ℓ * hasseDeriv ℓ (f ^ N * B)`. It determines the map

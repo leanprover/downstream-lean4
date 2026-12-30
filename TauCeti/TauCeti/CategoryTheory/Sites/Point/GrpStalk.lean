@@ -114,7 +114,7 @@ theorem grpGerm_eq_iff' (X : C) (x : Φ.fiber.obj X) (a b : P.obj (op X)) :
     Φ.grpGerm P X x a = Φ.grpGerm P X x b ↔
       ∃ (Y : C) (f : Y ⟶ X) (y : Φ.fiber.obj Y), Φ.fiber.map f y = x ∧
         P.map f.op a = P.map f.op b :=
-  Φ.toPresheafFiber_eq_iff' (P := P ⋙ forget GrpCat) X x a b
+  Φ.toPresheafFiber_eq_iff (P := P ⋙ forget GrpCat) X x a b
 
 /-- Every element of the stalk is a germ. -/
 theorem exists_grpGerm_eq (p : Φ.GrpStalk P) :

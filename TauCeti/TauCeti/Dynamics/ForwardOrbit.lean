@@ -118,7 +118,7 @@ theorem forwardOrbit_eq_insert (f : α → α) (x : α) :
     forwardOrbit f x = insert x (forwardOrbit f (f x)) := by
   refine (insert_subset (self_mem_forwardOrbit f x) (forwardOrbit_apply_subset f x)).antisymm' ?_
   rintro _ ⟨_ | n, rfl⟩
-  · exact mem_insert _ _
+  · exact mem_insert_self _ _
   · exact mem_insert_of_mem _ ⟨n, (iterate_succ_apply f n x).symm⟩
 
 /-- A point `x ≠ y` reaches `y` under iteration of `f` exactly when its image `f x` does. -/

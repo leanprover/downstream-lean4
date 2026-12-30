@@ -288,7 +288,7 @@ private theorem normalClosure_adjoin_eq_split : Subgroup.normalClosure
     have huv : mk (Set.range (fun _ : Unit ↦ d * (ι v)⁻¹) ∪ ι '' insert (u * v) R) (ι u) *
         mk _ (ι v) = 1 := by
       rw [← map_mul, ← map_mul]
-      exact one_of_mem (Or.inr ⟨_, Set.mem_insert _ _, rfl⟩)
+      exact one_of_mem (Or.inr ⟨_, Set.mem_insert_self _ _, rfl⟩)
     rintro _ ((rfl | rfl) | ⟨r, hr, rfl⟩)
     · rw [SetLike.mem_coe, ← mk_eq_one_iff, map_mul, hd, huv]
     · rw [SetLike.mem_coe, ← mk_eq_one_iff, map_mul, map_inv, hd, inv_mul_cancel]

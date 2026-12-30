@@ -42,7 +42,7 @@ open scoped NNReal
 namespace Tilt
 
 variable (K : Type*) [Field K] (v : Valuation K ℝ≥0) (O : Type*) [CommRing O] [Algebra O K]
-  (hv : v.Integers O) (p : ℕ) [Fact p.Prime] [Fact (v p ≠ 1)] [Fact ¬IsUnit (p : O)]
+  (hv : v.IsIntegers O) (p : ℕ) [Fact p.Prime] [Fact (v p ≠ 1)] [Fact ¬IsUnit (p : O)]
 
 /-- Mathlib's tilt `Tilt K v O hv p` is, by definition, the fraction field of `PreTilt O p`; this is
 the algebra structure of the fraction field. -/

@@ -101,7 +101,7 @@ theorem ker_aeval_c₄_c₆_Δ {R : Type*} [CommRing R] [Algebra ℤ R] (W : Wei
       Matrix.tail_cons]
     linear_combination -W.c_relation
   refine le_antisymm (fun P hP ↦ ?_) ((Ideal.span_le (α := MvPolynomial (Fin 3) ℤ)).mpr ?_)
-  · rw [RingHom.mem_ker, RingHom.coe_coe] at hP
+  · rw [RingHom.mem_ker, RingHom.coe_ofClass] at hP
     rw [Ideal.mem_span_singleton]
     obtain ⟨n, Q, k, hk⟩ := exists_relation_dvd P
     -- Evaluating at the invariants, the polynomial `Q` in `C₄` and `C₆` vanishes.

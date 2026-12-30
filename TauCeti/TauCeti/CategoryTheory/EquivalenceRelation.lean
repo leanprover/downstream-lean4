@@ -77,7 +77,7 @@ variable {C : Type*} [Category* C] {R X : C} {p₁ p₂ : R ⟶ X}
 /-- The relation on morphisms `T ⟶ X` given by an internal equivalence relation is an equivalence
 relation. -/
 theorem EquivalenceRelation.equivalence_ofPairHom (e : EquivalenceRelation p₁ p₂) (T : C) :
-    _root_.Equivalence (Rel.ofPairHom p₁ p₂ T) where
+    Std.Equiv (Rel.ofPairHom p₁ p₂ T) where
   refl a := ⟨a ≫ e.r, by simp [e.reflexivity₁], by simp [e.reflexivity₂]⟩
   symm := fun ⟨r, h₁, h₂⟩ ↦ ⟨r ≫ e.s, by simp [e.symmetry₁, h₂], by simp [e.symmetry₂, h₁]⟩
   trans := fun ⟨r, h₁, h₂⟩ ⟨r', h₁', h₂'⟩ ↦
@@ -97,7 +97,7 @@ equivalence relation if and only if it is jointly monic and, for every `T`, the 
 on `T ⟶ X` is an equivalence relation. -/
 theorem isEquivalenceRelation_iff [HasPullback p₂ p₁] :
     IsEquivalenceRelation p₁ p₂ ↔
-      JointlyMono₂ p₁ p₂ ∧ ∀ T : C, _root_.Equivalence (Rel.ofPairHom p₁ p₂ T) := by
+      JointlyMono₂ p₁ p₂ ∧ ∀ T : C, Std.Equiv (Rel.ofPairHom p₁ p₂ T) := by
   refine ⟨fun ⟨⟨e⟩⟩ ↦ ⟨e.toJointlyMono₂, e.equivalence_ofPairHom⟩, fun ⟨hm, h⟩ ↦ ?_⟩
   obtain ⟨r, hr₁, hr₂⟩ := (h X).refl (𝟙 X)
   obtain ⟨s, hs₁, hs₂⟩ := (h R).symm ⟨𝟙 R, Category.id_comp _, Category.id_comp _⟩
@@ -162,7 +162,7 @@ private noncomputable def equivalenceRelation (h : IsEquivalenceRelation p₁ p�
 /-- The relation on morphisms `T ⟶ X` given by an internal equivalence relation is an equivalence
 relation. -/
 theorem equivalence_ofPairHom (h : IsEquivalenceRelation p₁ p₂) (T : C) :
-    _root_.Equivalence (Rel.ofPairHom p₁ p₂ T) :=
+    Std.Equiv (Rel.ofPairHom p₁ p₂ T) :=
   h.equivalenceRelation.equivalence_ofPairHom T
 
 /-- Morphisms into the total space of an internal equivalence relation agree when their composites

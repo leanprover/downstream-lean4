@@ -56,7 +56,7 @@ private theorem zpow_den_num_eq_zpow (n : ℕ+) {q : ℚ} {k : ℤ} (h : (k : �
     (Rat.den_dvd_of_intCast_eq_mul_intCast q (by rw [h, Int.cast_natCast]))
   have hc0 : 0 < c := Nat.pos_of_mul_pos_left (hc ▸ n.pos)
   have hn : n = c.toPNat hc0 * q.pnatDen :=
-    PNat.eq (by rw [PNat.mul_coe, Rat.coe_pnatDen]; exact hc.trans (mul_comm _ _))
+    Pos.ext (by rw [PNat.val_mul, Rat.val_pnatDen]; exact hc.trans (mul_comm _ _))
   have hk : k = c * q.num := by
     have : (k : ℚ) = c * q.num := by
       rw [h, hc, Nat.cast_mul, ← mul_assoc, Rat.mul_den_eq_num, mul_comm]
@@ -77,10 +77,10 @@ def ratHomOfCompatibleRoots : Multiplicative ℚ →* G where
     set b := r.toAdd
     let N : ℕ+ := a.pnatDen * b.pnatDen
     have ha : ((a.num * b.den : ℤ) : ℚ) = a * (N : ℕ) := by
-      push_cast [N, PNat.mul_coe, Rat.coe_pnatDen]
+      push_cast [N, PNat.val_mul, Rat.val_pnatDen]
       rw [← mul_assoc, Rat.mul_den_eq_num]
     have hb : ((b.num * a.den : ℤ) : ℚ) = b * (N : ℕ) := by
-      push_cast [N, PNat.mul_coe, Rat.coe_pnatDen]
+      push_cast [N, PNat.val_mul, Rat.val_pnatDen]
       rw [mul_left_comm, Rat.mul_den_eq_num, mul_comm]
     rw [toAdd_mul, zpow_den_num_eq_zpow z hz N ha, zpow_den_num_eq_zpow z hz N hb,
       zpow_den_num_eq_zpow z hz N (k := a.num * b.den + b.num * a.den)
@@ -117,7 +117,7 @@ theorem eq_ratHomOfCompatibleRoots {f : Multiplicative ℚ →* G}
   refine MonoidHom.ext fun q ↦ ?_
   -- Write `q = q.num • q.den⁻¹` and use that `f` commutes with integer powers.
   have hq : q = ofAdd (q.toAdd.num • ((q.toAdd.pnatDen : ℕ) : ℚ)⁻¹) := by
-    rw [Rat.coe_pnatDen, zsmul_eq_mul, ← div_eq_mul_inv, Rat.num_div_den, ofAdd_toAdd]
+    rw [Rat.val_pnatDen, zsmul_eq_mul, ← div_eq_mul_inv, Rat.num_div_den, ofAdd_toAdd]
   conv_lhs => rw [hq, ofAdd_zsmul, map_zpow]
   exact congrArg (· ^ q.toAdd.num) (hf q.toAdd.pnatDen)
 

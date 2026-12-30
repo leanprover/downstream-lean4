@@ -363,7 +363,7 @@ theorem pdFiltration_le_iff_of_eq_span {S : Set R} (hS : I = Ideal.span S) {n : 
 powers `hI.dpow m a` with `m ≥ n`. -/
 theorem pdFiltration_eq_span_of_eq_span_singleton {a : R} (ha : I = Ideal.span {a}) (n : ℕ) :
     hI.pdFiltration n = Ideal.span ((fun m ↦ hI.dpow m a) '' Set.Ici n) := by
-  have haI : a ∈ I := ha ▸ Ideal.subset_span (Set.mem_singleton a)
+  have haI : a ∈ I := ha ▸ Ideal.subset_span (Set.mem_singleton_self a)
   refine le_antisymm ?_ ?_
   · rw [hI.pdFiltration_le_iff_of_eq_span ha]
     intro l hl hn

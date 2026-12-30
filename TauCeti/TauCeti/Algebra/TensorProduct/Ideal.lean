@@ -227,7 +227,7 @@ theorem mem_smul_top_iff_tensorProduct_map_quotient_id_eq_zero (I : Ideal A) {m 
     m ∈ I • (⊤ : Submodule A (A ⊗[R] B)) ↔
       Algebra.TensorProduct.map (Quotient.mkₐ R I) (AlgHom.id R B) m = 0 := by
   -- Both conditions say that `m` lies in the image of `I ⊗[R] B`.
-  rw [← RingHom.coe_coe, ← RingHom.mem_ker, ker_tensorProduct_map_quotient_id,
+  rw [← RingHom.coe_ofClass, ← RingHom.mem_ker, ker_tensorProduct_map_quotient_id,
     mem_leftTensorIdeal_iff]
   refine ⟨fun hm ↦ ?_, ?_⟩
   · have key (a : A) (ha : a ∈ I) (t : A ⊗[R] B) :

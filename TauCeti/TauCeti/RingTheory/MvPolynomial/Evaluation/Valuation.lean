@@ -81,7 +81,7 @@ theorem exists_isUnit_eval_and_map_sum_mul_eval_eq_sup {K Γ σ ι : Type*} [Fie
     have hcoe : (a k : K) = c k / c i := rfl
     rw [hcoe, ← mul_assoc, mul_comm (c i), div_mul_cancel₀ _ hi₀]
   have hval : v (eval x Q : K) = 1 :=
-    (Valuation.valuationSubring.integers v).isUnit_iff_valuation_eq_one.mp hx.1
+    (valuationSubring.isIntegers v).isUnit_iff_valuation_eq_one.mp hx.1
   refine ⟨x, hx.2, ?_⟩
   rw [heval, map_mul, hval, mul_one]
   exact le_antisymm (Finset.le_sup (f := fun k ↦ v (c k)) (Finset.mem_univ i))

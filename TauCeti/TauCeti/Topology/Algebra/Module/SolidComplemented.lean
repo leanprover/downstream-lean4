@@ -259,7 +259,7 @@ theorem IsSolidOfRank.subspaceRank_closure_compl_eq [FiniteDimensional 𝕜 E]
     intro v hv
     by_cases hv0 : v = 0
     · subst hv0
-      have := Module.punctured_nhds_neBot 𝕜 H 0
+      have := nhdsNE_neBot 𝕜 H 0
       have ht : Tendsto (Subtype.val : H → E) (𝓝[≠] 0) (𝓝 0) := by
         simpa using (continuous_subtypeVal.tendsto (0 : H)).mono_left nhdsWithin_le_nhds
       refine mem_closure_of_tendsto ht ?_

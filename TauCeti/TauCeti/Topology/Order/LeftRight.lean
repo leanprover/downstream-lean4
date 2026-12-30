@@ -80,7 +80,7 @@ theorem Dense.exists_mem_insert_inter_Iic_lt {D : Set ι} (hD : Dense D) {g : ι
         hsub ⟨hs.1, hs.2.trans_le (min_le_left _ _)⟩⟩
     · exact ⟨t, Or.inr ⟨Or.inr ⟨_, covBy_iff_Ioo_eq.2
         ⟨lt_min hu htT, not_nonempty_iff_eq_empty.1 hne⟩⟩, htT.le⟩, ha⟩
-  · exact ⟨t, mem_insert _ _, ha⟩
+  · exact ⟨t, mem_insert_self _ _, ha⟩
 
 /-- In a second countable space, every `T` has a countable set `S` of points `≤ T` such that
 whenever `g` is right-continuous at every point before `T` and `a < g t` for some `t ≤ T`, also

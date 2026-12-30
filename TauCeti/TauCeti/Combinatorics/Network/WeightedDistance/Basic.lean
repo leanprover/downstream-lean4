@@ -216,7 +216,7 @@ theorem IsDist.le_walkWeight {x : WithTop R} (h : IsDist w s t x) (p : ArrowWalk
 @[simp]
 theorem isDist_top_iff : IsDist w s t ⊤ ↔ IsEmpty (ArrowWalk Q s t) := by
   refine ⟨fun h ↦ ⟨fun p ↦ WithTop.not_top_le_coe _ (h.le_walkWeight p)⟩,
-    fun h ↦ ⟨Set.mem_insert _ _, ?_⟩⟩
+    fun h ↦ ⟨Set.mem_insert_self _ _, ?_⟩⟩
   rintro _ (rfl | ⟨p, rfl⟩)
   · exact le_top
   · exact isEmptyElim p

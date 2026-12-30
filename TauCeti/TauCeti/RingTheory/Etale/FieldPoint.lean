@@ -102,7 +102,7 @@ theorem exists_etale_closure_range_eq_top (ψ : A →+* k)
   rintro _ (⟨y, rfl⟩ | hx)
   · have hy : algebraMap k K y ∈ (Subfield.closure (Set.range ψ)).map (algebraMap k K) :=
       ⟨y, hψ ▸ Subfield.mem_top y, rfl⟩
-    rw [RingHom.map_field_closure] at hy
+    rw [Subfield.map_closure] at hy
     refine Subfield.closure_mono ?_ hy
     rintro _ ⟨_, ⟨r, rfl⟩, rfl⟩
     exact ⟨θ r, congr($hφθ r)⟩
