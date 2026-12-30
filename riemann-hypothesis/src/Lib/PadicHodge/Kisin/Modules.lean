@@ -728,7 +728,7 @@ private lemma thetaBdR_formsOfTypeCoeff_eq {μ : L.formsOfType i u} {t : Rep.of 
 map `L → ℂ_p` sending `t` to `θ (formsOfTypeCoeff i u μ t)`, the residue in `ℂ_p` of the
 coefficient of `tUnit ^ (-u)` in `μ (letterProj i (1 ⊗ t))`. -/
 private def leadingSymbol (μ : L.formsOfType i u) :
-    L.Carrier →ₛₗ[(ofId ℤ_[p] ℂ_[p] : ℤ_[p] →+* ℂ_[p])] ℂ_[p] where
+    L.Carrier →ₛₗ[RingHom.ofClass (ofId ℤ_[p] ℂ_[p])] ℂ_[p] where
   toFun := thetaBdR ∘ L.formsOfTypeCoeff i u μ
   map_add' _ _ := thetaBdR_formsOfTypeCoeff_eq
     (by simp [add_smul, ← L.formsOfTypeCoeff_smul i u]) (map_add ..)

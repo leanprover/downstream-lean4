@@ -505,7 +505,11 @@ these. -/
 lemma mem_range_finAdeleIncl_of_adeleMap_eq (hσ : σ ≠ 1) [Fact (finrank E E').Prime] ⦃x : 𝔸f E'⦄
     (hx : adeleMap σ x = x) : x ∈ (finAdeleIncl E E').range := by
   rw [mem_range_finAdeleIncl_iff, (bijective_pow_of_ne_one_of_prime_finrank hσ).surjective.forall]
-  simp [← adeleMap_gal_pow, iterate_fixed hx]
+  have h_pow (i : ℕ) : adeleMap σ.toRingEquiv.toRingHom ^ i =
+      adeleMap (σ ^ i).toRingEquiv.toRingHom :=
+    adeleMap_gal_pow i
+  simp only [AlgEquiv.toRingHom_toAlgHom] at hx
+  simp [← h_pow, iterate_fixed hx]
 
 /-- Hasse principle for `H¹(⟨σ⟩, U(n))`, with `U(n) = {g | gᴴ g = 1}`, where `E' / E` is a Galois
 extension of CM fields of prime degree `p` and `σ ≠ 1` is in its Galois group. Let `s` be a point
@@ -548,8 +552,8 @@ lemma U.hasse_principle_coboundary [IsCMField E']
   -- `gᴴ g` is fixed by `σ`, since `s` is unitary; so it comes from `E` too.
   have h_fixed_form : (star g * 1 * g).map (σ : E' →+* E') = star g * 1 * g := by
     refine Units.ext ?_
-    simpa [star, conjTranspose_map _ (map_star_CM _), ← inv_val_eq_conjTranspose, mul_assoc,
-      -RingHom.coe_coe] using congrArg (fun M : Matrix n n E' ↦ Mᴴ * M) hg
+    simpa [star, conjTranspose_map (⇑σ) (map_star_CM (RingHom.ofClass σ)), ← inv_val_eq_conjTranspose,
+      mul_assoc] using congrArg (fun M : Matrix n n E' ↦ Mᴴ * M) hg
   obtain ⟨J, hJ⟩ : ∃ J : GL n E, J.map (algebraMap E E') = star g * 1 * g :=
     exists_gl_map_eq_of_fixed (RingHom.injective _) (mem_range_algebraMap_of_fixed_of_prime hσ)
       h_fixed_form
@@ -575,7 +579,7 @@ lemma U.hasse_principle_coboundary [IsCMField E']
   · simp [← map_conjTranspose_mul_mul, map_star_CM, hl, stdSpace]
   · -- `σ` fixes `l`, so `s σ(g l) = s σ(g) l = g l`.
     ext
-    simp only [RingHom.coe_ofClass] at hg
+    simp only [AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom] at hg
     simp [U.map, ← mul_assoc, comp_def, hg]
 
 end New

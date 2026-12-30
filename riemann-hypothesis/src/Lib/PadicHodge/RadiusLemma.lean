@@ -285,8 +285,8 @@ lemma exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul
     (hW : ∀ j : d, W j ∈ c.bicommutant)
     (hA : ∀ j : d, ainfToBPlus (A j) = q • Y i j - ainfToBPlus c.z ^ (n + 1) * W j) (j : d) :
     ∃ s : c.S, ∃ W' ∈ c.bicommutant,
-      ainfToBPlus s = p ^ (padicValNat p (n + 1) + 1) * W j - ainfToBPlus c.z * W' := by
-  set v : ℕ := padicValNat p (n + 1)
+      ainfToBPlus s = p ^ (multiplicity p (n + 1) + 1) * W j - ainfToBPlus c.z * W' := by
+  set v : ℕ := multiplicity p (n + 1)
   -- Lifting the exponent for `[ε]`.
   obtain ⟨α, β, hα⟩ :
       ∃ α β : Ainf, tau * c.E * (p ^ v + β * c.z) = α * (teichmuller p epsTilt ^ (n + 1) - 1) :=
@@ -342,14 +342,14 @@ private lemma exists_frobEnd_pow_approx_step {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c
     ∃ (f : c.S⟦X⟧) (W' : d → BPlus) (q' : ℕ) (A' : d → Ainf),
       (∀ k : d, W' k ∈ c.bicommutant) ∧
       (∀ k : d, ainfToBPlus (A' k) = q' • Y i k - ainfToBPlus c.z ^ (n + 1 + 1) * W' k) ∧
-      p ^ (n - padicValNat p n ! + 2) * (frobEnd ^ l) (W_row j) =
-        ev f + ev X * (p ^ (n + 1 - padicValNat p (n + 1)! + 2) * (frobEnd ^ l) (W' j)) := by
+      p ^ (n - multiplicity p n ! + 2) * (frobEnd ^ l) (W_row j) =
+        ev f + ev X * (p ^ (n + 1 - multiplicity p (n + 1)! + 2) * (frobEnd ^ l) (W' j)) := by
   choose s W' hW' hs using exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul ht_fixes ht_z hY hG hW_row hA
-  set v : ℕ := padicValNat p (n + 1)
-  set a : ℕ := n + 1 - padicValNat p (n + 1)!
+  set v : ℕ := multiplicity p (n + 1)
+  set a : ℕ := n + 1 - multiplicity p (n + 1)!
   -- The exponents match because `v_p (n + 1)! = v + v_p n! ≤ n + 1`.
-  have h_exp : n - padicValNat p n ! + 2 = a + v + 1 := by
-    simp only [a, v, Nat.padicValNat_def]
+  have h_exp : n - multiplicity p n ! + 2 = a + v + 1 := by
+    simp only [a, v]
     have h1 : multiplicity p (n + 1)! = multiplicity p (n + 1) + multiplicity p n ! := by
       rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
     have h2 : multiplicity p (n + 1)! ≤ n + 1 := multiplicity_factorial_le (p := p) (n + 1)
@@ -401,7 +401,7 @@ lemma exists_ev_eq_frobEnd_pow {l : ℕ}
       ∃ q : ℕ, ∃ A : d → Ainf, ∀ j : d,
         ainfToBPlus (A j) = q • Y i j - ainfToBPlus c.z ^ (x.fst + 1) * x.snd j}
   let g (x : Row) : BPlus :=
-    p ^ (x.val.fst - padicValNat p x.val.fst ! + 2) * (frobEnd ^ l) (x.val.snd j)
+    p ^ (x.val.fst - multiplicity p x.val.fst ! + 2) * (frobEnd ^ l) (x.val.snd j)
   have h_start :
       ∀ k : d, ainfToBPlus (row 1 i k) = 1 • Y i k - ainfToBPlus c.z ^ (0 + 1) * W i k := by
     simp [hYW, Matrix.one_apply, apply_ite, -algebraMap_smul]

@@ -617,7 +617,7 @@ lemma New.multiplicity_star_differentIdeal {L : Type} [Field L] [CMType L] (u : 
       (RingEquiv.refl ℚ) e σ (fun _ ↦ rfl) (fun x ↦ (coe_ringOfIntegersComplexConj L x).symm)
       (Subsingleton.elim _ _)
   have hu : eI u.asIdeal = (star u).asIdeal := by
-    change Ideal.map (RingHom.ofClass e : 𝓞 L →+* 𝓞 L) u.asIdeal = _
+    change Ideal.map e.toRingHom u.asIdeal = _
     rw [Ideal.map_comap_of_equiv]
     ext x
     have hx : e.symm x = star x := e.symm_apply_eq.mpr (by change x = star (star x); simp)

@@ -172,7 +172,7 @@ lemma exists_reduction_eq_of_invAdjoint {u u' : Matrix 𝔰.BesselIndex 𝔰.Bes
   have hM : Mᴴ * (S.latticeMiddle (Ô E)).splitGram * M = (S.latticeMiddle (Ô E)).splitGram :=
     conjTranspose_one_add_smul_sub_one_mul_mul_eq Floors.IsHermitianUnit.conjTranspose_eq he he_star
       h_adj
-  let g : (S.latticeMiddle (Ô E)).G := U.of Floors.IsHermitianUnit.isUnit M hM
+  let g : (S.latticeMiddle (Ô E)).G := U.of (@Floors.IsHermitianUnit.isUnit _ _ _ _ _ inferInstance _ _) M hM
   let k : S.GFin := U.map (Ô E).subtype coe_star_Ô (S.map_splitGram_latticeMiddle _) g
   refine ⟨⟨k, g, rfl⟩, fun a b hu hu' ↦ ?_, fun p ↦ ?_⟩
   · change (Ô E).subtype (M a b) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) a b
@@ -208,7 +208,8 @@ theorem mem_reducedImage_besselU {s : S.ResidueGL} :
     (fun t ↦ (S.exists_reduceAboveM_eq fun x ↦ t x.1).imp fun y hy p ↦ hy (p, false))
     _ fun p ↦ hs p.1 p.2
   obtain ⟨u', h_adj, hu'⟩ :=
-    exists_invAdjoint_unitriangular (T := S.latticeMiddle (Ô E)) Floors.IsHermitianUnit.isUnit hu
+    exists_invAdjoint_unitriangular (T := S.latticeMiddle (Ô E))
+      (@Floors.IsHermitianUnit.isUnit _ _ _ _ _ inferInstance _ _) hu
   obtain ⟨k, hk_one, hk_red⟩ := S.exists_reduction_eq_of_invAdjoint Set.univ h_adj
   refine ⟨k, fun a b hab ↦ hk_one a b (hu a b hab) (hu' a b hab), funext₂ fun i w ↦ Units.ext ?_⟩
   simpa [hk_red ⟨i, w⟩] using congrArg Units.val (hu_red ⟨i, w⟩)

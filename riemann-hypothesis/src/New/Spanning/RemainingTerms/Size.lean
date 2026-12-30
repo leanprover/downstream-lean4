@@ -183,7 +183,7 @@ lemma card_residueGL_mul_b_pow_le :
       add_assoc, add_comm, add_left_comm]
   have h_exp : 23 * (2 * 𝔰.ϱ + k + 1) ^ 2 * f + 40 ≤ k ^ 3 * f * 2 := by
     have hkf : k ≤ f := S.k_le_f
-    obtain ⟨r, hr : 1000 * (2 * 𝔰.ϱ + 2) + r = k⟩ := S.thousand_mul_le_k.dest
+    obtain ⟨r, hr : 1000 * (2 * 𝔰.ϱ + 2) + r = k⟩ := Nat.exists_add_eq_of_le S.thousand_mul_le_k
     rw [← hr] at hkf ⊢
     lia
   calc

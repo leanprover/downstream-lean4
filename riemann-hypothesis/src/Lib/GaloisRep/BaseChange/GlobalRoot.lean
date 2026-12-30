@@ -702,7 +702,7 @@ private lemma New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod {E
         IsUnit ((principalIdele (y q)).val * θ q (T c)) ∧
           IsSelfAdjoint (star (θ q c) * ((principalIdele (y q)).val * θ q (T c))) := by
   -- `σ` induces `g q : L q ≃ L (τ q)`, which carries `T` to a twisted multiplication by `z`
-  have τ_map (q : primeFactors P) : Associated (q.val.map σ) (τ q).val := by
+  have τ_map (q : primeFactors P) : Associated (q.val.map σ.toRingHom) (τ q).val := by
     have h_smul : σ • q.val = (τ q).val := hτ q
     rw [smul_eq_map E' σ] at h_smul
     exact .of_eq h_smul

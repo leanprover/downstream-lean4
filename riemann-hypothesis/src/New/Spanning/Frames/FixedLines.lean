@@ -589,7 +589,7 @@ lemma toFibers_surjective : Function.Surjective (S.toFibers T blk) := by
       (S.latticeMiddle (LocProd T)).splitGram := by
     ext a b : 1
     exact (eq_iff_evalFiber_eq blk).2 fun i ↦ congr_fun₂ (h_fiber i) a b
-  refine ⟨U.of IsHermitianUnit.isUnit M h_unitary, ?_⟩
+  refine ⟨U.of (@IsHermitianUnit.isUnit _ _ _ _ _ inferInstance _ _) M h_unitary, ?_⟩
   ext i : 2
   exact hM i
 
