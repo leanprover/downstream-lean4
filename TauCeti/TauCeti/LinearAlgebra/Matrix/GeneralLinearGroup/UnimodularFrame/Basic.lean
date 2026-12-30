@@ -182,7 +182,7 @@ theorem smul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}
 
 /-- `GL n R` acts on the unimodular `k`-frames of `Rⁿ` by left multiplication. -/
 instance : MulAction (GL n R) (unimodularFrames R n k) where
-  smul g A := ⟨g • (A : Matrix n k R), smul_mem_unimodularFrames g A.property⟩
+  sMul g A := ⟨g • (A : Matrix n k R), smul_mem_unimodularFrames g A.property⟩
   one_smul A := Subtype.ext (one_smul _ (A : Matrix n k R))
   mul_smul g h A := Subtype.ext (mul_smul g h (A : Matrix n k R))
 

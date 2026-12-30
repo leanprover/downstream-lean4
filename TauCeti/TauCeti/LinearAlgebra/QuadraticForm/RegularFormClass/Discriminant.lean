@@ -539,7 +539,7 @@ theorem exists_equivalent_weightedSumSquares_isSquare_div_prod {n : ℕ} (φ : K
       IsSquare (Units.map φ.toMonoidHom d / ∏ i, a i) := by
   classical
   obtain ⟨a, ha⟩ := by
-    have h := Q.equivalent_weightedSumSquares_units_of_nondegenerate'
+    have h := Q.equivalent_weightedSumSquares_units_of_nondegenerate
       (QuadraticMap.nondegenerate_associated_iff.mpr hQ).1
     rw [Module.finrank_fin_fun] at h
     exact h

@@ -567,7 +567,7 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
     intro n
     rw [← LinearMap.ker_eq_bot]
     apply IsDerivedComplete.eq_bot_of_le_pointwise_smul (h_source_full n)
-      (Ideal.subset_span (Set.mem_singleton a))
+      (Ideal.subset_span (Set.mem_singleton_self a))
     intro y hy
     obtain ⟨z, hz⟩ := (TauCeti.isSMulDivisible_iff a _).mp (ker_div n) ⟨y, hy⟩
     refine ⟨z.val, z.property, ?_⟩
@@ -598,7 +598,7 @@ theorem IsExtComparisonBijective.of_mod {φ : C' ⥤ C} {G : C ⥤ AddCommGrpCat
           LinearMap.range (extComparisonLinearMap β α n) := by
         apply IsDerivedComplete.subset_range_of_subset_range_add_smul
           (h_source_full n) (h_target n)
-          (Ideal.subset_span (Set.mem_singleton a)) (extComparisonLinearMap β α n)
+          (Ideal.subset_span (Set.mem_singleton_self a)) (extComparisonLinearMap β α n)
         intro Z _
         obtain ⟨x, z', hz'⟩ := surj_mod n (ExtWithAction.toExt _ Z)
         refine ⟨extComparisonLinearMap β α n ((ExtWithAction.toExt _).symm x),

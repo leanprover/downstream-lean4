@@ -144,7 +144,7 @@ theorem det_polarUnitary_of_det_eq_one (hA : (A : Matrix n n 𝕜).det = 1) :
 entrywise conjugate of the unitary factor `U` of `A = P U`. -/
 private theorem inv_transpose_sqrt_mul_map_star_polarUnitary :
     (CFC.sqrt ((A : Matrix n n 𝕜) * star (A : Matrix n n 𝕜)))⁻¹ᵀ *
-        (UnitaryGroup.map_star (Units.polarUnitary A) : Matrix n n 𝕜) =
+        (UnitaryGroup.mapStar (Units.polarUnitary A) : Matrix n n 𝕜) =
       (inverseTranspose A : Matrix n n 𝕜) := by
   set P := CFC.sqrt ((A : Matrix n n 𝕜) * star (A : Matrix n n 𝕜))
   set U := Units.polarUnitary A
@@ -153,7 +153,7 @@ private theorem inv_transpose_sqrt_mul_map_star_polarUnitary :
     inv_eq_left_inv (Unitary.star_mul_self_of_mem U.property)
   -- `(A⁻¹)ᵀ = ((P U)⁻¹)ᵀ = (U⋆ P⁻¹)ᵀ = (P⁻¹)ᵀ (U⋆)ᵀ`, and `(U⋆)ᵀ` is the conjugate of `U`
   rw [coe_inverseTranspose, coe_units_inv, ← hPU, mul_inv_rev, hU, transpose_mul,
-    star_eq_conjTranspose, conjTranspose_transpose, UnitaryGroup.map_star_coe]
+    star_eq_conjTranspose, conjTranspose_transpose, UnitaryGroup.mapStar_coe]
 
 /-- The matrix `(P⁻¹)ᵀ`, for the positive factor `P` of `A`, is positive semidefinite. -/
 private theorem inv_transpose_sqrt_mul_star_nonneg :
@@ -172,7 +172,7 @@ theorem sqrt_inverseTranspose :
 conjugate of the unitary factor of `A`; over `ℝ` the two coincide. -/
 @[simp]
 theorem polarUnitary_inverseTranspose :
-    Units.polarUnitary (inverseTranspose A) = UnitaryGroup.map_star (Units.polarUnitary A) :=
+    Units.polarUnitary (inverseTranspose A) = UnitaryGroup.mapStar (Units.polarUnitary A) :=
   Units.polarUnitary_eq_of_mul_eq _ (inv_transpose_sqrt_mul_star_nonneg A)
     (inv_transpose_sqrt_mul_map_star_polarUnitary A)
 

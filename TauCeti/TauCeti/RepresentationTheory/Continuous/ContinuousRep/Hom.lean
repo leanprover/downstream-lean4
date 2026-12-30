@@ -324,7 +324,7 @@ theorem toContinuousLinearMap_add (f g : Hom ρ σ) :
   (rfl)
 
 instance : SMul ℕ (Hom ρ σ) where
-  smul n f :=
+  sMul n f :=
     { toIntertwiningMap := n • f.toIntertwiningMap
       cont := f.cont.const_smul n }
 
@@ -389,7 +389,7 @@ theorem toIntertwiningMap_sub (f g : Hom ρ σ') :
   (rfl)
 
 instance : SMul ℤ (Hom ρ σ') where
-  smul z f :=
+  sMul z f :=
     { toIntertwiningMap := z • f.toIntertwiningMap
       cont := f.cont.const_smul z }
 
@@ -437,7 +437,7 @@ variable {R : Type*} [CommSemiring R]
   {ρ₁ : ContinuousRep Γ R V₁} {ρ₂ : ContinuousRep Γ R V₂}
 
 instance : SMul R (Hom ρ₁ ρ₂) where
-  smul r f :=
+  sMul r f :=
     { toIntertwiningMap := r • f.toIntertwiningMap
       cont := f.cont.const_smul r }
 

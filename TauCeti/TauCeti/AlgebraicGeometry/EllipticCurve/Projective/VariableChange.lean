@@ -218,7 +218,7 @@ induced by the change of variables `C`: the class of `p(X, Y, Z)` goes to the cl
 noncomputable def variableChangeEquiv :
     W.toProjective.CoordinateRing ≃ₐ[R] (C • W).toProjective.CoordinateRing :=
   Ideal.quotientEquivAlg _ _ (linearSubstAlgEquiv (toMatrixGL C)) <| by
-    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, linearSubstAlgEquiv_apply,
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_ofClass, linearSubstAlgEquiv_apply,
       val_toMatrixGL, linearSubst_polynomial, Ideal.span_singleton_mul_left_unit
       ((C.u.isUnit.pow 6).map MvPolynomial.C)]
 

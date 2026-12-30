@@ -314,7 +314,7 @@ noncomputable def AlgHom.liftRationalPDPreEnvelope (h : T →ₐ[S] B)
   { (liftRationalPDPreEnvelopeInt h.toRingHom.toIntAlgHom
       (toIntAlgHom_mem_factorialDvdPowIdeal hJ)).toRingHom with
     commutes' := fun s => by
-      dsimp only [RingHom.toFun_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      dsimp only [RingHom.toFun_eq_coe, toRingHom_eq_ofClass, RingHom.coe_ofClass]
       rw [IsScalarTower.algebraMap_apply S T (rationalPDPreEnvelope T J)]
       exact (liftRationalPDPreEnvelopeInt_algebraMap h.toRingHom.toIntAlgHom
         (toIntAlgHom_mem_factorialDvdPowIdeal hJ) (algebraMap S T s)).trans (h.commutes s) }

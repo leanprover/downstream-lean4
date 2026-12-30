@@ -210,7 +210,7 @@ theorem perfectRing [CharP A p] [IsIntegralPerfectoid p A] : PerfectRing A p := 
   have := isReduced_of_perfectRing (PreTilt A p) p
   let e := RingEquiv.ofBijective _ ⟨hinj, hsurj⟩
   have : IsReduced A := isReduced_of_injective
-    ((e.symm : ModP A p →+* PreTilt A p).comp (Ideal.Quotient.mk _))
+    ((RingHom.ofClass e.symm : ModP A p →+* PreTilt A p).comp (Ideal.Quotient.mk _))
     (e.symm.injective.comp (ModP.mk_bijective (CharP.cast_eq_zero A p)).1)
   refine PerfectRing.ofSurjective A p fun x ↦ ?_
   obtain ⟨y, hy⟩ := exists_natCast_dvd_sub_pow (p := p) x

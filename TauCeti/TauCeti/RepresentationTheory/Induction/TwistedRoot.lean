@@ -185,7 +185,7 @@ theorem indClassFun_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
       TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk]
   rw [(Fintype.sum_equiv e (fun c ↦ Function.indTerm f rγ (SemidirectProduct.inl c.out)) _ fun c ↦
     Function.indTerm_eq_of_mk_eq_of_conj f hf rγ _ _ <| by
-      rw [QuotientGroup.out_eq', ← he_mk, QuotientGroup.out_eq']).symm]
+      rw [QuotientGroup.out_eq, ← he_mk, QuotientGroup.out_eq]).symm]
   let ι : Nσ ⧸ H₀ → N ⧸ H := TauCeti.QuotientGroup.mapComap Nσ.subtype H
   refine (Fintype.sum_of_injective ι (TauCeti.QuotientGroup.injective_mapComap Nσ.subtype H)
     _ _ ?_ ?_).symm
@@ -195,10 +195,10 @@ theorem indClassFun_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
       by_contra fun hnot ↦ hne (by simp [Function.indTerm_apply, hnot])
     obtain ⟨v, hv⟩ := h.exists_fixed_mk_eq_of_mem hS hρ γ hmem
     exact hc ⟨QuotientGroup.mk v,
-      (TauCeti.QuotientGroup.mapComap_mk Nσ.subtype H v).trans (hv.trans (QuotientGroup.out_eq' c))⟩
+      (TauCeti.QuotientGroup.mapComap_mk Nσ.subtype H v).trans (hv.trans (QuotientGroup.out_eq c))⟩
   · intro d
     have hNH : (QuotientGroup.mk (ι d).out : N ⧸ H) = QuotientGroup.mk (d.out : N) :=
-      ((QuotientGroup.out_eq' (ι d)).trans (congrArg ι (QuotientGroup.out_eq' d).symm)).trans
+      ((QuotientGroup.out_eq (ι d)).trans (congrArg ι (QuotientGroup.out_eq d).symm)).trans
         (TauCeti.QuotientGroup.mapComap_mk Nσ.subtype H d.out)
     rw [Function.indTerm_eq_of_mk_eq_of_conj f hf rγ _ (SemidirectProduct.inl (d.out : N))
       (by rw [← he_mk, ← he_mk, hNH])]

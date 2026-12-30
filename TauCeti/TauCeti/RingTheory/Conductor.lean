@@ -230,7 +230,7 @@ theorem conductor_eq_map_of_ringEquiv {A' B' : Type*} [CommRing A'] [Ring B'] [A
     (eA : A ≃+* A') (eB : B ≃+* B')
     (h : ∀ a : A, algebraMap A' B' (eA a) = eB (algebraMap A B a)) :
     conductor A' B' = (conductor A B).map eA.toRingHom := by
-  rw [RingEquiv.toRingHom_eq_coe, Ideal.map_comap_of_equiv eA]
+  rw [RingEquiv.toRingHom_eq_ofClass, Ideal.map_comap_of_equiv eA]
   ext a'
   obtain ⟨a, rfl⟩ := eA.surjective a'
   simp only [Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply, mem_conductor_iff]

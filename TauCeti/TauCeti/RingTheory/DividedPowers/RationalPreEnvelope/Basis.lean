@@ -61,15 +61,15 @@ variable {B T I : Type*} [CommRing B] [CommRing T] [Algebra B T]
 
 private noncomputable abbrev mulDpowGen (u : I → T) (z : T) (j : I × ℕ) :
     rationalPDPreEnvelope T {z} :=
-  algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd
+  algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton_self z) j.snd
 
 private lemma map_mulRight_span_mulDpowGen_le (u : I → T) (z : T) (m : ℕ) :
     (Submodule.span B (Set.range (mulDpowGen u z))).map
-        (LinearMap.mulRight B (dpowGen (Set.mem_singleton z) m)) ≤
+        (LinearMap.mulRight B (dpowGen (Set.mem_singleton_self z) m)) ≤
       Submodule.span B (Set.range (mulDpowGen u z)) := by
   refine (Submodule.map_span_le _ _ _).mpr ?_
   rintro _ ⟨⟨a, n⟩, rfl⟩
-  have heq : mulDpowGen u z (a, n) * dpowGen (Set.mem_singleton z) m =
+  have heq : mulDpowGen u z (a, n) * dpowGen (Set.mem_singleton_self z) m =
       ((n + m).choose n : ℕ) • mulDpowGen u z (a, n + m) := by
     dsimp only [mulDpowGen]
     rw [mul_assoc, mul_dpowGen, ← nsmul_eq_mul, mul_smul_comm]
@@ -88,7 +88,7 @@ private lemma algebraMap_mem_span_mulDpowGen (u : I → T) (z : T)
     have heq : algebraMap T (rationalPDPreEnvelope T {z}) (u a * z ^ n) =
         n ! • mulDpowGen u z (a, n) := by
       dsimp only [mulDpowGen]
-      rw [map_mul, map_pow, ← factorial_mul_dpowGen (Set.mem_singleton z) n,
+      rw [map_mul, map_pow, ← factorial_mul_dpowGen (Set.mem_singleton_self z) n,
         ← nsmul_eq_mul, mul_smul_comm]
     rw [AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply, heq]
     exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n))) _
@@ -101,7 +101,7 @@ theorem span_mul_dpowGen_eq_top (u : I → T) (z : T)
     (hspan : Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd) = ⊤) :
     Submodule.span B (Set.range fun j : I × ℕ =>
       algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
-        dpowGen (Set.mem_singleton z) j.snd) = ⊤ := by
+        dpowGen (Set.mem_singleton_self z) j.snd) = ⊤ := by
   let S : Submodule B (rationalPDPreEnvelope T {z}) :=
     Submodule.span B (Set.range (mulDpowGen u z))
   have h_mul_T : ∀ t : T,
@@ -143,7 +143,7 @@ theorem linearIndependent_mul_dpowGen [Module.IsTorsionFree ℤ B]
     (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * z ^ n) :
     LinearIndependent B (fun j : I × ℕ =>
       algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
-        dpowGen (Set.mem_singleton z) j.snd) := by
+        dpowGen (Set.mem_singleton_self z) j.snd) := by
   refine LinearIndependent.of_comp ((rationalPDPreEnvelope T {z}).val.restrictScalars B).toLinearMap
     ?_
   convert Algebra.TensorProduct.linearIndependent_basis_tmul
@@ -176,7 +176,7 @@ theorem basisOfMulPow_apply [Module.IsTorsionFree ℤ B]
     (b : Module.Basis (I × ℕ) B T) (u : I → T) (z : T)
     (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * z ^ n) (a : I) (n : ℕ) :
     basisOfMulPow b u z hb (a, n) =
-      algebraMap T (rationalPDPreEnvelope T {z}) (u a) * dpowGen (Set.mem_singleton z) n :=
+      algebraMap T (rationalPDPreEnvelope T {z}) (u a) * dpowGen (Set.mem_singleton_self z) n :=
   Module.Basis.mk_apply (linearIndependent_mul_dpowGen b u z hb)
     (span_mul_dpowGen_eq_top u z (span_mul_pow_eq_top b u z hb)).ge (a, n)
 
@@ -229,7 +229,7 @@ theorem basisOfShift_apply [Module.IsTorsionFree ℤ B]
     (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * v ^ n) (hz : algebraMap B T t - v = z)
     (a : I) (n : ℕ) :
     basisOfShift b u z hb hz (a, n) =
-      algebraMap T (rationalPDPreEnvelope T {z}) (u a) * dpowGen (Set.mem_singleton z) n :=
+      algebraMap T (rationalPDPreEnvelope T {z}) (u a) * dpowGen (Set.mem_singleton_self z) n :=
   basisOfMulPow_apply _ u z _ a n
 
 end Basis

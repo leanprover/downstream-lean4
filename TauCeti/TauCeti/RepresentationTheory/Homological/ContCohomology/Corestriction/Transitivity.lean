@@ -328,8 +328,8 @@ private theorem finsum_smul_quotient_trans (hVU : V ≤ U) (W : Subgroup G) (hUW
     -- The representative of `e r` differs from that of `r` by an element of `V`.
     obtain ⟨v, hv⟩ := QuotientGroup.mk_out_eq_mul (V.subgroupOf U)
       (Subgroup.subgroupOfEquivOfLe hUW r.out)
-    rw [← QuotientGroup.out_eq' r, QuotientGroup.congrOfMapEq_mk, hv,
-      QuotientGroup.out_eq' r, Subgroup.coe_mul, mul_smul,
+    rw [← QuotientGroup.out_eq r, QuotientGroup.congrOfMapEq_mk, hv,
+      QuotientGroup.out_eq r, Subgroup.coe_mul, mul_smul,
       hm _ (Subgroup.mem_subgroupOf.mp v.property), Subgroup.subgroupOfEquivOfLe_apply_coe]
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
     finsum_eq_sum_of_fintype]

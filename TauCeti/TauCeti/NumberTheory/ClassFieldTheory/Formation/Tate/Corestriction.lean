@@ -248,7 +248,7 @@ theorem tateCor_zero_H0π (T : LayerRestriction small big) (F : Formation G)
       (TauCeti.TateCohomology.mapInvariants (MulEquiv.surjective _)
         (T.isIntertwiningMap_repIso_range F).toRes x).property)
     (a := (e q).out)
-    (b := QuotientGroup.mk (s := big.relativeTop) q.out) (by rw [QuotientGroup.out_eq']; exact hq),
+    (b := QuotientGroup.mk (s := big.relativeTop) q.out) (by rw [QuotientGroup.out_eq]; exact hq),
     NormalLayer.rep_ρ_mk_apply_coe, TauCeti.TateCohomology.mapInvariants_apply_coe,
     Representation.IsIntertwiningMap.toRes_hom_toLinearMap, NormalLayer.groundLevelEquiv_apply_coe]
   exact congrArg _ (T.repIso_hom_apply_coe F x)

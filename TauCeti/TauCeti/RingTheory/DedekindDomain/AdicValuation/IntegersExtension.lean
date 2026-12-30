@@ -228,7 +228,7 @@ theorem exists_smul_eq_adicCompletionIntegers_iff_valued_le {π : v.adicCompleti
     (∃ q : w.adicCompletionIntegers L, π • q = z) ↔
       Valued.v (z : w.adicCompletion L) ≤ WithZero.exp (-(w.asIdeal.ramificationIdx R : ℤ)) := by
   simp only [Algebra.smul_def, eq_comm (b := z), ← dvd_def,
-    (adicCompletionIntegers.integers L w).dvd_iff_le,
+    (adicCompletionIntegers.isIntegers L w).dvd_iff_le,
     ← IsScalarTower.algebraMap_apply (v.adicCompletionIntegers K) (w.adicCompletionIntegers L),
     v.valued_algebraMap_adicCompletion_of_irreducible (L := L) w hπ,
     ValuationSubring.algebraMap_apply]
@@ -261,7 +261,7 @@ theorem finrank_residueField_adicCompletionIntegers :
     (w.residueFieldEquivAdicCompletionIntegers (K := L))
     (RingHom.ext fun x ↦ ?_)).symm
   obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass,
     Ideal.Quotient.algebraMap_mk_of_liesOver,
     v.residueFieldEquivAdicCompletionIntegers_apply_mk,
     w.residueFieldEquivAdicCompletionIntegers_apply_mk,

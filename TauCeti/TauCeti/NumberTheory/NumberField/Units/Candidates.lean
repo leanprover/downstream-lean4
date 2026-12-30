@@ -113,13 +113,13 @@ has its minimal polynomial in `unitCandidates K B` when the unit rank is one. -/
 theorem minpoly_mem_unitCandidates_of_adjoin_eq_top (hr : rank K = 1)
     {w : InfinitePlace K} (hw : w.IsReal) (v : (𝓞 K)ˣ)
     (hgen : Algebra.adjoin ℚ {((v : 𝓞 K) : K)} = ⊤) {B : ℝ}
-    (hlo : 1 < w.embedding_of_isReal hw (v : K))
-    (hhi : w.embedding_of_isReal hw (v : K) ≤ B) :
+    (hlo : 1 < w.embeddingOfIsReal hw (v : K))
+    (hhi : w.embeddingOfIsReal hw (v : K) ≤ B) :
     minpoly ℤ (v : 𝓞 K) ∈ unitCandidates K B := by
   classical
   set n := Module.finrank ℚ K
-  have hwv : w v = w.embedding_of_isReal hw v := by
-    rw [← norm_embedding_of_isReal hw, Real.norm_eq_abs, abs_of_pos (zero_lt_one.trans hlo)]
+  have hwv : w v = w.embeddingOfIsReal hw v := by
+    rw [← norm_embeddingOfIsReal hw, Real.norm_eq_abs, abs_of_pos (zero_lt_one.trans hlo)]
   have hw1 : 1 < w v := hwv ▸ hlo
   have hwB : w v ≤ B := hwv ▸ hhi
   let θ : IntegralPrimitiveElement K := ⟨v, hgen⟩
@@ -154,14 +154,14 @@ theorem minpoly_mem_unitCandidates_of_adjoin_eq_top (hr : rank K = 1)
 in `unitCandidates K B` when the unit rank is one. -/
 theorem minpoly_mem_unitCandidates (hr : rank K = 1) {w : InfinitePlace K} (hw : w.IsReal)
     (v : (𝓞 K)ˣ) {B : ℝ}
-    (hlo : 1 < w.embedding_of_isReal hw (v : K))
-    (hhi : w.embedding_of_isReal hw (v : K) ≤ B) :
+    (hlo : 1 < w.embeddingOfIsReal hw (v : K))
+    (hhi : w.embeddingOfIsReal hw (v : K) ≤ B) :
     minpoly ℤ (v : 𝓞 K) ∈ unitCandidates K B := by
   have hnot : v ∉ torsion K := by
     intro hv
     have hvone := (NumberField.Units.mem_torsion (x := v)).mp hv w
-    have hval : w v = w.embedding_of_isReal hw (v : K) := by
-      rw [← InfinitePlace.norm_embedding_of_isReal hw, Real.norm_eq_abs,
+    have hval : w v = w.embeddingOfIsReal hw (v : K) := by
+      rw [← norm_embeddingOfIsReal hw, Real.norm_eq_abs,
         abs_of_pos (lt_trans zero_lt_one hlo)]
     exact (ne_of_gt hlo) (hval ▸ hvone)
   exact minpoly_mem_unitCandidates_of_adjoin_eq_top hr hw v

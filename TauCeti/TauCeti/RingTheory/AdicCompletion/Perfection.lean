@@ -248,8 +248,8 @@ theorem isAdicComplete_span_singleton {ϖ : PreTilt A p} (hdvd : ϖ.untilt ∣ (
     exact mem_span_singleton_self _
   have hc : IsAdicComplete (span {e ϖ}) (Perfection (A ⧸ J) p) :=
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero he0
-  have hmap : (span {ϖ}).map (e : PreTilt A p →+* Perfection (A ⧸ J) p) = span {e ϖ} := by
-    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+  have hmap : (span {ϖ}).map (RingHom.ofClass e : PreTilt A p →+* Perfection (A ⧸ J) p) = span {e ϖ} := by
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_ofClass]
   exact (IsAdicComplete.congr_ringEquiv (span {ϖ}) e).mp (hmap.symm ▸ hc)
 
 /-- **`PreTilt A p` is `(ϖ)`-adically complete when a positive power of `ϖ.untilt` divides `p`.** -/

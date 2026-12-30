@@ -343,7 +343,7 @@ theorem norm_rpow_le_circleAverage (hf : AnalyticOnNhd ℂ f (closedBall c |r|))
   have hae : ∀ᵐ θ ∂volume.restrict (Ι 0 (2 * π)),
       Real.exp (Real.log ‖f (circleMap c r θ)‖ * p) = ‖f (circleMap c r θ)‖ ^ p :=
     ae_restrict_le_codiscreteWithin measurableSet_uIoc
-      (codiscreteWithin_mono (by tauto) (circleMap_preimage_codiscrete hr hcod))
+      (codiscreteWithin_mono (by tauto) (tendsto_circleMap_codiscrete_codiscreteWithin hr hcod))
   have hlog : CircleIntegrable (fun z ↦ Real.log ‖f z‖) c r :=
     (hf.mono sphere_subset_closedBall).meromorphicOn.circleIntegrable_log_norm
   have hcont : Continuous fun θ ↦ ‖f (circleMap c r θ)‖ ^ p :=
@@ -359,8 +359,8 @@ theorem norm_rpow_le_circleAverage (hf : AnalyticOnNhd ℂ f (closedBall c |r|))
     _ ≤ circleAverage (fun z ↦ Real.exp (Real.log ‖f z‖ * p)) c r := by
       simp only [circleAverage_eq_intervalAverage]
       exact ConvexOn.map_set_average_le convexOn_exp continuous_exp.continuousOn isClosed_univ hvol
-        (by simp [ENNReal.mul_eq_top]) (by simp) (hlog.mul_const p).def'
-        ((hcont.intervalIntegrable 0 (2 * π)).def'.congr (hae.mono fun _ h ↦ h.symm))
+        (by simp [ENNReal.mul_eq_top]) (by simp) (hlog.mul_const p).def
+        ((hcont.intervalIntegrable 0 (2 * π)).def.congr (hae.mono fun _ h ↦ h.symm))
     _ = circleAverage (fun z ↦ ‖f z‖ ^ p) c r := circleAverage_congr_codiscreteWithin hcod hr
 
 /-- **Sub-mean-value inequality for `‖f‖ ^ p` on discs.** If `f` is analytic on a neighbourhood

@@ -138,17 +138,17 @@ variable (p) in
 /-- The ring isomorphism of tilts `A♭ ≃+* B♭` induced by a ring isomorphism `e : A ≃+* B`: it is
 `PreTilt.map p e`, with inverse `PreTilt.map p e.symm`. -/
 noncomputable def mapEquiv (e : A ≃+* B) : PreTilt A p ≃+* PreTilt B p :=
-  .ofRingHom (map p e) (map p e.symm)
+  .ofRingHom (map p (RingHom.ofClass e)) (map p (RingHom.ofClass e.symm))
     (by rw [← map_comp, RingEquiv.comp_symm, map_id])
     (by rw [← map_comp, RingEquiv.symm_comp, map_id])
 
 @[simp]
 theorem coe_mapEquiv (e : A ≃+* B) :
-    (mapEquiv p e : PreTilt A p →+* PreTilt B p) = map p e :=
+    (RingHom.ofClass (mapEquiv p e) : PreTilt A p →+* PreTilt B p) = map p (RingHom.ofClass e) :=
   (rfl)
 
 @[simp]
-theorem mapEquiv_apply (e : A ≃+* B) (x : PreTilt A p) : mapEquiv p e x = map p e x :=
+theorem mapEquiv_apply (e : A ≃+* B) (x : PreTilt A p) : mapEquiv p e x = map p (RingHom.ofClass e) x :=
   (rfl)
 
 @[simp]
@@ -213,7 +213,7 @@ For `p`-adically complete `A` and `B` and `e : A ≃+* B`, the isomorphism `W(A�
 by `e` carries `ker θ_A` onto `ker θ_B`, by naturality of `θ`. -/
 theorem map_mapEquiv_ker_fontaineTheta (e : A ≃+* B) :
     (RingHom.ker (fontaineTheta A p)).map
-      (mapEquiv (p := p) (PreTilt.mapEquiv p e) : WittVector p (PreTilt A p) →+* _) =
+      (RingHom.ofClass (mapEquiv (p := p) (PreTilt.mapEquiv p e)) : WittVector p (PreTilt A p) →+* _) =
       RingHom.ker (fontaineTheta B p) := by
   ext w
   rw [← Ideal.comap_symm]

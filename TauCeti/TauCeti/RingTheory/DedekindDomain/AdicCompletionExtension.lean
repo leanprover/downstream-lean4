@@ -149,7 +149,7 @@ theorem valuation_maximalIdeal_adicCompletionIntegers (x : v.adicCompletion K) :
     simp [IsDiscreteValuationRing.maximalIdeal]
   have hu2 : Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)
       (u : v.adicCompletionIntegers K)) = 1 :=
-    (adicCompletionIntegers.integers K v).valuation_unit u
+    (adicCompletionIntegers.isIntegers K v).valuation_unit u
   have hπ1 : (IsDiscreteValuationRing.maximalIdeal
       (v.adicCompletionIntegers K)).intValuation π = exp (-1) :=
     (IsDiscreteValuationRing.maximalIdeal _).intValuation_singleton hπ.ne_zero
@@ -164,10 +164,10 @@ valuation of that unit. This is the form the square-class conditions of the `2`-
 stated in. -/
 theorem valuationOfNeZero_maximalIdeal_adicCompletionIntegers (u : Kˣ) :
     (IsDiscreteValuationRing.maximalIdeal
-        (v.adicCompletionIntegers K)).valuationOfNeZero
+        (v.adicCompletionIntegers K)).unitValuation
       (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom u) =
-      v.valuationOfNeZero u := by
-  rw [valuationOfNeZero_eq_iff, valuationOfNeZero_eq,
+      v.unitValuation u := by
+  rw [unitValuation_eq_iff, coe_unitValuation,
     valuation_maximalIdeal_adicCompletionIntegers]
   exact v.valuedAdicCompletion_eq_valuation' _
 
@@ -202,7 +202,7 @@ theorem span_singleton_eq_maximalIdeal_pow {x : v.adicCompletionIntegers K} {e :
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx0 hπ
   have hu : Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)
       (u : v.adicCompletionIntegers K)) = 1 :=
-    (adicCompletionIntegers.integers K v).valuation_unit u
+    (adicCompletionIntegers.isIntegers K v).valuation_unit u
   have hval : Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)
       (↑u * π ^ n)) = exp (-(n : ℤ)) := by
     rw [map_mul, map_mul, hu, one_mul, map_pow, map_pow,
@@ -245,7 +245,7 @@ theorem exists_unit_not_isSquare [Finite (R ⧸ v.asIdeal)] (hv2 : (2 : R) ∉ v
     Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   -- `𝒪_v` is the ring of integers of the valuation of `K_v`; that supplies both the
   -- injectivity of `𝒪_v → K_v` and the characterization of its units by valuation `1`
-  have hint := adicCompletionIntegers.integers K v
+  have hint := adicCompletionIntegers.isIntegers K v
   obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare
     (v.ringChar_residueField_adicCompletionIntegers_ne_two (K := K) hv2)
   have ha0 : a ≠ 0 := fun h ↦ ha (h ▸ IsSquare.zero)

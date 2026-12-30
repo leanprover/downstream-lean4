@@ -255,7 +255,7 @@ theorem adjoin_rat_halfGen_eq_top (hmin : minpoly ℤ θ = X ^ 2 - C d)
   rw [eq_top_iff, ← hgen, Algebra.adjoin_le_iff, Set.singleton_subset_iff]
   have hθ : (θ : K) = 2 * (halfGen hmin hd4 : K) - 1 := by rw [coe_halfGen]; ring
   rw [hθ]
-  exact sub_mem (mul_mem (ofNat_mem _ 2) (Algebra.subset_adjoin (Set.mem_singleton _))) (one_mem _)
+  exact sub_mem (mul_mem (ofNat_mem _ 2) (Algebra.subset_adjoin (Set.mem_singleton_self _))) (one_mem _)
 
 /-- The minimal polynomial of the half-integer generator `(1+θ)/2` over `ℤ` is
 `X² - X + (1 - d)/4`. -/
@@ -345,7 +345,7 @@ theorem adjoin_halfGen_eq_top_of_mod_four_eq_one (hmin : minpoly ℤ θ = X ^ 2 
   obtain ⟨k, l, hkl⟩ := exists_int_repr_one hmin hgen hsf hd4 z
   rw [hkl]
   exact add_mem (zsmul_mem (one_mem _) k)
-    (zsmul_mem (Algebra.subset_adjoin (Set.mem_singleton _)) l)
+    (zsmul_mem (Algebra.subset_adjoin (Set.mem_singleton_self _)) l)
 
 end NumberField
 
@@ -474,7 +474,7 @@ theorem adjoin_gen_eq_top_of_mod_four_ne_one :
     (TauCeti.Int.emod_four_eq_two_or_three_of_squarefree hsf hd4) z
   rw [hkl]
   exact add_mem (zsmul_mem (one_mem _) k)
-    (zsmul_mem (Algebra.subset_adjoin (Set.mem_singleton θ)) l)
+    (zsmul_mem (Algebra.subset_adjoin (Set.mem_singleton_self θ)) l)
 
 include hmin hgen hsf hd4 in
 /-- **The discriminant of `ℚ(√d)` when `d ≢ 1 (mod 4)`.** For squarefree `d` with `d % 4 ≠ 1`
@@ -580,7 +580,7 @@ theorem norm_ne_neg_one_of_mod_four_eq_three_of_dvd (hmin : minpoly ℤ θ = X ^
   obtain ⟨q, hq, hq3⟩ : ∃ q ∈ p.primeFactors, q % 4 = 3 := by
     by_contra h
     push Not at h
-    exact (ZMod.isSquare_neg_one_iff' hsqf).mp
+    exact (ZMod.isSquare_neg_one_iff hsqf).mp
       ((ZMod.isSquare_neg_one_iff_forall_mem_primeFactors_mod_four_ne_three hsqf).mpr h) dvd_rfl hp
   have : Fact q.Prime := ⟨Nat.prime_of_mem_primeFactors hq⟩
   have hqd : (q : ℤ) ∣ d :=

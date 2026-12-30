@@ -51,7 +51,7 @@ private theorem unit_mul_sub_one_mem {𝔪 : Modulus K} {u : (𝓞 K)ˣ}
 of the infinite part of `𝔪`. -/
 private theorem pos_preimageOfMemRayIntegerSet {𝔪 : Modulus K} (a : rayIntegerSet 𝔪)
     {w : {w : InfinitePlace K // w.IsReal}} (hw : w ∈ 𝔪.infinitePart) :
-    0 < InfinitePlace.embedding_of_isReal w.property
+    0 < InfinitePlace.embeddingOfIsReal w.property
       (algebraMap (𝓞 K) K (preimageOfMemRayIntegerSet a)) := by
   have h := mem_posRegion.mp
     (mem_posRegion_of_mem_rayFundamentalDomain (mem_rayIntegerSet.mp a.prop).1) w hw
@@ -80,7 +80,7 @@ private theorem exists_smul_eq_of_span_eq {𝔪 : Modulus K} {a b : rayIntegerSe
     simpa [← hu, mul_sub, mul_comm] using sub_mem hb (Ideal.mul_mem_left _ (u : 𝓞 K) ha)
   -- `u` has the sign of `β / α`, which is positive at the real places of `𝔪`
   have hupos : ∀ w ∈ 𝔪.infinitePart,
-      0 < InfinitePlace.embedding_of_isReal w.property (algebraMap (𝓞 K) K u) := fun w hw ↦
+      0 < InfinitePlace.embeddingOfIsReal w.property (algebraMap (𝓞 K) K u) := fun w hw ↦
     (pos_iff_pos_of_mul_pos (by simpa [← hu] using pos_preimageOfMemRayIntegerSet b hw)).mp
       (pos_preimageOfMemRayIntegerSet a hw)
   refine (exists_unitsCongruenceTorsion_smul_iff a b).mpr ⟨u,

@@ -59,7 +59,7 @@ noncomputable def adicCompletionIntegersConj (w : HeightOneSpectrum (𝓞 E)) (h
   (adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h)).toRingHom.restrict _ _
     fun x hx ↦ by
       rw [mem_adicCompletionIntegers] at hx ⊢
-      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+      simp only [RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass]
       rwa [valued_adicCompletionCongr]
 
 /-- Restricting conjugation to the completion integers agrees with conjugation in the field. -/
@@ -132,18 +132,18 @@ theorem not_isSquare_algebraMap_adicCompletion {w : HeightOneSpectrum (𝓞 E)}
   have hcoe (y : E) : (y : w.adicCompletion E) = algebraMap E (w.adicCompletion E) y := by
     rw [algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply]
   -- conjugation on `E_w` fixes the image of `E⁺_v`, which is the closure of `E⁺`
-  have hτι : (adicCompletionCongr w w _ hτ : w.adicCompletion E →+* w.adicCompletion E).comp
+  have hτι : (RingHom.ofClass (adicCompletionCongr w w _ hτ) : w.adicCompletion E →+* w.adicCompletion E).comp
       (adicCompletionExtension (maximalRealSubfield E) E (w.under (𝓞 (maximalRealSubfield E))) w) =
       adicCompletionExtension (maximalRealSubfield E) E (w.under (𝓞 (maximalRealSubfield E))) w :=
     eq_adicCompletionExtension_of_continuous _ _ _ _
       ((continuous_adicCompletionCongr _).comp (continuous_adicCompletionExtension _ _ _ _))
       fun x ↦ by
-        rw [RingHom.comp_apply, adicCompletionExtension_coe, RingHom.coe_coe, hcoe,
+        rw [RingHom.comp_apply, adicCompletionExtension_coe, RingHom.coe_ofClass, hcoe,
           adicCompletionCongr_algebraMap, AlgEquiv.coe_toRingEquiv,
           AlgEquiv.commutes]
   rintro ⟨s, hs⟩
   have hτs := DFunLike.congr_fun hτι s
-  rw [RingHom.comp_apply, RingHom.coe_coe] at hτs
+  rw [RingHom.comp_apply, RingHom.coe_ofClass] at hτs
   have hd : adicCompletionExtension (maximalRealSubfield E) E
       (w.under (𝓞 (maximalRealSubfield E))) w s *
       adicCompletionExtension (maximalRealSubfield E) E (w.under (𝓞 (maximalRealSubfield E))) w s =

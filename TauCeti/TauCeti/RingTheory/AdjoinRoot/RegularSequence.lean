@@ -39,7 +39,7 @@ theorem isWeaklyRegular_adjoinRoot_quot_of_cons_cons {R : Type*} [CommRing R]
     rw [Ideal.map_span, Set.image_pair, Ideal.Quotient.eq_zero_iff_mem.mpr
       (Ideal.subset_span rfl), Ideal.span_insert, Ideal.span_singleton_zero, bot_sup_eq]
   have hle : Ideal.span {a} ≤ Ideal.span {a, b} :=
-    (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span (Set.mem_insert a {b}))
+    (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span (Set.mem_insert_self a {b}))
   let e0 : ((R ⧸ Ideal.span {a}) ⧸ Ideal.span {Ideal.Quotient.mk (Ideal.span {a}) b}) ≃+*
       (R ⧸ Ideal.span {a, b}) :=
     ((Ideal.quotEquivOfEq hmap).symm).trans (DoubleQuot.quotQuotEquivQuotOfLE hle)

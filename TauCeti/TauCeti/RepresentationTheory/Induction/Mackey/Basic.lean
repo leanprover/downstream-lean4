@@ -127,7 +127,7 @@ theorem mackeyCoset_mk (s : G) (H K : Subgroup G) (u : K) :
 theorem mackeyCoset_out (s : G) (H K : Subgroup G)
     (u : K ⧸ (mackeySubgroup s H K).subgroupOf K) :
     mackeyCoset s H K u = QuotientGroup.mk ((u.out : G) * s) := by
-  rw [← mackeyCoset_mk s H K u.out, QuotientGroup.out_eq']
+  rw [← mackeyCoset_mk s H K u.out, QuotientGroup.out_eq]
 
 /-- `TauCeti.mackeyCoset` is `K`-equivariant for the translation actions of `K` on
 `K ⧸ (K ⊓ sHs⁻¹)` and on `G ⧸ H`. -/
@@ -158,7 +158,7 @@ private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
   subst hD
   -- With one representative fixed, the two cosets of the Mackey subgroup agree.
   have huv : u = v := by
-    rw [← QuotientGroup.out_eq' u, ← QuotientGroup.out_eq' v, QuotientGroup.eq,
+    rw [← QuotientGroup.out_eq u, ← QuotientGroup.out_eq v, QuotientGroup.eq,
       Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
     refine ⟨?_, ?_⟩
     · exact SetLike.coe_mem _
@@ -182,7 +182,7 @@ private theorem mackeyCoset_sigma_surjective (H K : Subgroup G)
     DoubleCoset.eq.mp (hr (DoubleCoset.mk K H t.out))
   refine ⟨⟨DoubleCoset.mk K H t.out, QuotientGroup.mk ⟨a, ha⟩⟩, ?_⟩
   simp only [mackeyCoset_mk]
-  conv_rhs => rw [← QuotientGroup.out_eq' t]
+  conv_rhs => rw [← QuotientGroup.out_eq t]
   rw [QuotientGroup.eq]
   -- `t.out = a * s * b` with `b ∈ H`, so the two cosets differ by `b`.
   have hrw : (a * r (DoubleCoset.mk K H t.out))⁻¹ * t.out = b :=
@@ -422,7 +422,7 @@ theorem _root_.Subgroup.indClassFun_mackey (H : Subgroup G) {K : Subgroup G}
         refine Finset.sum_congr rfl fun D _ => Finset.sum_congr rfl fun u _ => ?_
         -- The two representatives `(Φ ⟨D, u⟩).out` and `u.out * D.out` span one coset of `H`.
         refine Function.indTerm_eq_of_mk_eq f hf _ _ _ ?_
-        rw [QuotientGroup.out_eq']
+        rw [QuotientGroup.out_eq]
         exact (mackeyQuotientEquiv_apply H K _ _ ⟨D, u⟩).trans (mackeyCoset_out _ _ _ _)
     _ = ∑ D : DoubleCoset.Quotient (K : Set G) (H : Set G),
           ∑ u : K ⧸ (mackeySubgroup D.out H K).subgroupOf K,

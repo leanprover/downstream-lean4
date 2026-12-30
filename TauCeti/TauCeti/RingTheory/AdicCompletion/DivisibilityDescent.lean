@@ -93,7 +93,7 @@ theorem IsAdicComplete.dvd_of_map_dvd {R A B : Type*} [CommRing R] [CommSemiring
   have hmem : ∀ n : ℕ, p ^ k * a ∈ Ideal.span {y, p ^ n} := fun n ↦ by
     obtain ⟨F, hF⟩ := hlift n
     have hy0 : Ideal.Quotient.mk (Ideal.span {y, p ^ n}) y = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_insert y _))
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_insert_self y _))
     have hF' : ∀ x, F (f x) = Ideal.Quotient.mk (Ideal.span {y, p ^ n}) x := RingHom.congr_fun hF
     exact Ideal.Quotient.eq_zero_iff_mem.mp <| by
       rw [← hF', hA, map_mul, hF', hy0, zero_mul]

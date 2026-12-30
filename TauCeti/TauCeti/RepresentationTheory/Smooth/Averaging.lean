@@ -431,6 +431,6 @@ theorem smoothAverage_eq_averageMap [Fintype K] [TopologicalSpace K] [Separately
   -- which sends `g` to its coset.
   refine (Fintype.sum_bijective _ QuotientGroup.quotientBot.symm.bijective _ _ fun g ↦ ?_).symm
   rw [QuotientGroup.quotientBot_symm_apply]
-  exact σ.apply_eq_apply_of_quotientGroup_mk_eq hbot (QuotientGroup.out_eq' _).symm
+  exact σ.apply_eq_apply_of_quotientGroup_mk_eq hbot (QuotientGroup.out_eq _).symm
 
 end Representation

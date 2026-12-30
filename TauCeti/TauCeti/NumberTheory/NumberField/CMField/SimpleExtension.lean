@@ -85,7 +85,7 @@ theorem of_aeval_eq_zero_of_forall_star_mul_self_eq {E L : Type*} [Field E] [Cha
   have hroot : φ (algebraMap E L a / α) = conj (φ α) := by
     rw [map_div₀, starRingEnd_apply, TauCeti.star_eq_div_of_star_mul_self_eq
       (TauCeti.star_apply_mul_apply_of_aeval_eq_zero hP hα ha φ)]
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_def, hom_eval₂, eval₂_map, hroot,
+  simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, aeval_def, hom_eval₂, eval₂_map, hroot,
     ← RingHom.comp_assoc, hE]
 
 /-- In a CM field `L` extending `E`, a root `α : L` of a nonzero polynomial `P : E[X]` whose

@@ -685,10 +685,10 @@ theorem orderAt_eq_ite_of_separable_map_finSuccEquiv [Nontrivial R] {n : ℕ}
   classical
   split_ifs with hp
   · apply orderAt_eq_one_of_eval_pderiv_ne_zero hp (i := 0)
-    rw [← Fin.cons_self_tail a, eval_eq_eval_mv_eval', ← finSuccEquiv'_zero,
+    rw [← Fin.cons_self_tail a, eval_eq_eval_mv_eval, ← finSuccEquiv'_zero,
       finSuccEquiv'_pderiv, finSuccEquiv'_zero, ← Polynomial.derivative_map]
     have hroot : ((finSuccEquiv R n p).map (eval (Fin.tail a))).eval (a 0) = 0 := by
-      rwa [← eval_eq_eval_mv_eval', Fin.cons_self_tail]
+      rwa [← eval_eq_eval_mv_eval, Fin.cons_self_tail]
     simpa using hsep.eval₂_derivative_ne_zero (RingHom.id R) hroot
   · exact orderAt_eq_zero_iff.mpr hp
 

@@ -139,10 +139,10 @@ theorem mem_unitFiltration_zero (x : Kˣ) :
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨u, -, hu⟩
     rw [← hu]
-    exact (Valuation.integer.integers (valuation K)).valuation_unit u
+    exact (Valuation.integer.isIntegers (valuation K)).valuation_unit u
   · have hx' : (x : K) ∈ 𝒪[K] := (Valuation.mem_integer_iff (valuation K) (x : K)).mpr hx.le
     have hu : IsUnit (⟨(x : K), hx'⟩ : 𝒪[K]) :=
-      (Valuation.integer.integers (valuation K)).isUnit_of_one' hx
+      (Valuation.integer.isIntegers (valuation K)).isUnit_of_one' hx
     exact ⟨hu.unit, by simp, by rw [hu.unit_spec]⟩
 
 /-- The depth-zero step of the unit filtration is Mathlib's unit group of the valuation subring
@@ -165,12 +165,12 @@ theorem mem_unitFiltration_iff_valuation_le {i : ℕ} {x : Kˣ} {π : 𝒪[K]} (
   constructor
   · rintro ⟨u, hu, hux⟩
     rw [← hux]
-    exact ⟨(Valuation.integer.integers (valuation K)).valuation_unit u,
+    exact ⟨(Valuation.integer.isIntegers (valuation K)).valuation_unit u,
       by simpa using (hmem _).mp hu⟩
   · rintro ⟨hx, hx1⟩
     have hx' : (x : K) ∈ 𝒪[K] := (Valuation.mem_integer_iff (valuation K) (x : K)).mpr hx.le
     have hu : IsUnit (⟨(x : K), hx'⟩ : 𝒪[K]) :=
-      (Valuation.integer.integers (valuation K)).isUnit_of_one' hx
+      (Valuation.integer.isIntegers (valuation K)).isUnit_of_one' hx
     refine ⟨hu.unit, (hmem _).mpr ?_, by rw [hu.unit_spec]⟩
     simpa [hu.unit_spec] using hx1
 

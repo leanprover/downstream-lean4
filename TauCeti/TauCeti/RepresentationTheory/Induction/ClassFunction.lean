@@ -259,7 +259,7 @@ theorem indClassFun_eq_sum_of_smul_eq_self_mem (S : Subgroup G) [S.FiniteIndex]
   let := Fintype.ofFinite (G ⧸ S)
   refine ((Finset.sum_subset (Finset.subset_univ T) fun t _ ht => ?_).trans rfl).symm
   refine Function.indTerm_eq_zero_of_smul_mk_ne f fun hfix => ht (hT t ?_)
-  rwa [QuotientGroup.out_eq'] at hfix
+  rwa [QuotientGroup.out_eq] at hfix
 
 /-- **An induced class function from a normal subgroup vanishes off the subgroup.**  For `g ∉ S`
 no conjugate `t⁻¹ g t` lies in the normal subgroup `S`, so every summand of the coset formula is
@@ -474,7 +474,7 @@ theorem indClassFun_mulEquiv (S : Subgroup G) [S.FiniteIndex] {G' : Type*} [Grou
   simp only [Subgroup.indClassFun]
   rw [← hb.sum_comp]
   refine Finset.sum_congr rfl fun q _ => ?_
-  rw [Function.indTerm_eq_of_mk_eq_of_conj f' hf' _ _ _ (QuotientGroup.out_eq' _)]
+  rw [Function.indTerm_eq_of_mk_eq_of_conj f' hf' _ _ _ (QuotientGroup.out_eq _)]
   have hconj : (φ q.out)⁻¹ * φ g * φ q.out = φ (q.out⁻¹ * g * q.out) := by simp
   simp only [Function.indTerm_apply, hconj, hφ]
 
@@ -506,8 +506,8 @@ theorem indClassFun_map_mk' (H N : Subgroup G) [H.FiniteIndex] [N.Normal] (hNH :
   simp only [Function.comp_apply, ← Function.indTerm_apply]
   have ht : (QuotientGroup.mk (q t.out) : (G ⧸ N) ⧸ H.map q) = e t := by
     simpa only [e, q, QuotientGroup.coe_mk', QuotientGroup.quotientEquivQuotientMapOfLE_mk] using
-      congrArg e (QuotientGroup.out_eq' t)
-  rw [Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ((QuotientGroup.out_eq' _).trans ht.symm)]
+      congrArg e (QuotientGroup.out_eq t)
+  rw [Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ((QuotientGroup.out_eq _).trans ht.symm)]
   have hconj : (q t.out)⁻¹ * q g * q t.out = q (t.out⁻¹ * g * t.out) := by simp
   simp only [Function.indTerm_apply, hconj]
   by_cases ht' : t.out⁻¹ * g * t.out ∈ H
@@ -532,7 +532,7 @@ theorem natCard_nsmul_indClassFun (S : Subgroup G) [Fintype G] {f : S → k}
       Function.indTerm f g q.out := by
     refine Function.indTerm_eq_of_mk_eq_of_conj f hf _ _ _ ?_
     simpa only [e, groupEquivQuotientProdSubgroup_apply_fst,
-      QuotientGroup.out_eq'] using congrArg Prod.fst (e.apply_symm_apply (q, s))
+      QuotientGroup.out_eq] using congrArg Prod.fst (e.apply_symm_apply (q, s))
   calc Nat.card S • indClassFun S f g
       = ∑ q : G ⧸ S, ∑ _s : S, Function.indTerm f g q.out := by
         simp [indClassFun, Finset.sum_nsmul]

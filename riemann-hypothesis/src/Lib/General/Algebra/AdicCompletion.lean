@@ -139,7 +139,7 @@ lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) �
 
 /-- Divisibility `x ∣ y` in `valRingCp p` is equivalent to the norm inequality `‖y‖ ≤ ‖x‖`. -/
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
-  (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
+  (Valuation.integer.isIntegers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
 /-- Mathlib's `Valued.integer.isUnit_iff_norm_eq_one` for `valRingCp p`, with the norm taken in
 `ℂ_[p]`. -/
@@ -337,7 +337,7 @@ the identity and f(ab) = f(a)∘f(b). -/
 abbrev actionOfHoms (h_one : f 1 = 1) (h_mul : ∀ a b : M, f (a * b) = f a * f b) :
     MulSemiringAction M B :=
   { MulSemiringAction.compHom B { toFun := f, map_one' := h_one, map_mul' := h_mul } with
-    smul := fun m ↦ f m }
+    sMul := fun m ↦ f m }
 
 /-- Each `m` fixes the image of a natural number: `m • (n : R) = n`. -/
 @[simp]

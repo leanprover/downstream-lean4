@@ -118,7 +118,7 @@ theorem nondegenerate_hyperbolicPlane [Invertible (2 : R)] :
     (hyperbolicPlane R).Nondegenerate := by
   rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, Submodule.eq_bot_iff]
   intro x hx
-  rw [QuadraticMap.mem_radical_iff'] at hx
+  rw [mem_radical_iff] at hx
   have hxQ := hx.1
   rw [hyperbolicPlane_apply] at hxQ
   have h0 : x 0 = 0 := by

@@ -204,8 +204,8 @@ noncomputable def _root_.QuadraticForm.orthogonalPairIsometryEquiv
 different ranks may be compared; `TauCeti.fst_eq_of_presentedForm_equivalent` shows that only
 presentations of equal rank are ever related. -/
 instance regularFormSetoid (K : Type u) [Field K] : Setoid (RegularFormPresentation K) where
-  r p q := (presentedForm p).Equivalent (presentedForm q)
-  iseqv :=
+  Rel p q := (presentedForm p).Equivalent (presentedForm q)
+  equiv :=
     { refl := fun p => QuadraticMap.Equivalent.refl (presentedForm p)
       symm := fun h => h.symm
       trans := fun h h' => h.trans h' }
@@ -712,7 +712,7 @@ variable [Invertible (2 : K)] {V : Type v} [AddCommGroup V] [Module K V] [Finite
 /-- Every regular form on a finite-dimensional space has a diagonal presentation. -/
 theorem exists_presentedForm_equivalent (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) :
     ∃ p : RegularFormPresentation K, Q.Equivalent (presentedForm p) := by
-  obtain ⟨w, hw⟩ := Q.equivalent_weightedSumSquares_units_of_nondegenerate'
+  obtain ⟨w, hw⟩ := Q.equivalent_weightedSumSquares_units_of_nondegenerate
     (QuadraticMap.nondegenerate_associated_iff.mpr hQ).1
   exact ⟨⟨Module.finrank K V, w⟩, by
     rwa [presentedForm_eq_weightedSumSquares]⟩

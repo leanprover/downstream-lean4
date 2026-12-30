@@ -315,12 +315,12 @@ theorem _root_.AlgebraicIndependent.natCard_le_ringKrullDim {ι A : Type*} [Comm
   -- algebraically independent, and `dim (A ⧸ Q)` is the transcendence degree of `A ⧸ Q`.
   obtain ⟨Q, _, hQ⟩ := Ideal.exists_comap_eq_of_mem_minimalPrimes_of_injective
     (f := (MvPolynomial.aeval x).toRingHom) hx ⊥
-    (by rw [IsDomain.minimalPrimes_eq_singleton_bot]; exact Set.mem_singleton _)
+    (by rw [IsDomain.minimalPrimes_eq_singleton_bot]; exact Set.mem_singleton_self _)
   have hxQ : AlgebraicIndependent k fun i ↦ Ideal.Quotient.mkₐ k Q (x i) := by
     refine algebraicIndependent_iff.mpr fun p hp ↦ ?_
     rw [← MvPolynomial.comp_aeval_apply, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at hp
-    rwa [← RingHom.coe_coe, ← AlgHom.toRingHom_eq_coe, ← Ideal.mem_comap, hQ, Ideal.mem_bot] at hp
+    rwa [← RingHom.coe_ofClass, ← AlgHom.toRingHom_eq_ofClass, ← Ideal.mem_comap, hQ, Ideal.mem_bot] at hp
   have hle : Nat.card ι ≤ (Algebra.trdeg k (A ⧸ Q)).toNat := by
     have := Cardinal.toNat_le_toNat hxQ.lift_cardinalMk_le_trdeg
       (Cardinal.lift_lt_aleph0.mpr trdeg_lt_aleph0_of_finiteType)
@@ -411,7 +411,7 @@ theorem _root_.MvPolynomial.height_eq_natCard_of_isMaximal {ι : Type*} [Finite 
     rename_i α _
     intro M _
     let e := (MvPolynomial.optionEquivLeft k α).toRingEquiv
-    let P := M.map (e : MvPolynomial (Option α) k →+* Polynomial (MvPolynomial α k))
+    let P := M.map (RingHom.ofClass e : MvPolynomial (Option α) k →+* Polynomial (MvPolynomial α k))
     have : P.IsMaximal := Ideal.map_isMaximal_of_equiv e
     have : (P.under (MvPolynomial α k)).IsMaximal :=
       Polynomial.isMaximal_comap_C_of_isJacobsonRing P

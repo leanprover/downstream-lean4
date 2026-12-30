@@ -365,8 +365,8 @@ theorem isAdicComplete_preTilt_iff {t : PreTilt A p} (ht : t.untilt ∣ (p : A))
       (RingHom.quotientKerEquivOfSurjective (surjective_fontaineTheta (p := p) (A := A)))
   have he : e x = t.untilt := by
     simp [e, x, fontaineTheta_teichmuller]
-  have hmap : (span {x}).map (e : _ →+* A) = span {t.untilt} := by
-    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, he]
+  have hmap : (span {x}).map (RingHom.ofClass e : _ →+* A) = span {t.untilt} := by
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_ofClass, he]
   exact hmap ▸ (IsAdicComplete.congr_ringEquiv (span {x}) e).mpr hx
 
 /-- **Generators of `ker θ` are nonzerodivisors** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge

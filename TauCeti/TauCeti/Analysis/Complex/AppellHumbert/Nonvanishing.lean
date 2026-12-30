@@ -131,7 +131,7 @@ theorem exists_factor_of_automorphy {f : V → ℂ} (hf_ne : ∀ z : V, f z ≠ 
   refine ⟨B, factor, fun u v ↦ ?_⟩
   have hspan : ∀ x : V, x ∈ span ℝ (L : Set V) := eq_top_iff'.mp IsZLattice.span_top
   induction hspan u, hspan v using span_induction₂ with
-  | mem_mem x y hx hy => exact re_symm x hx y hy
+  | mem x y hx hy => exact re_symm x hx y hy
   | zero_left => simp
   | zero_right => simp
   | add_left _ _ _ _ _ _ ih₁ ih₂ => simp [ih₁, ih₂]

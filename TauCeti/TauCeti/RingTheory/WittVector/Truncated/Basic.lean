@@ -142,7 +142,7 @@ them. -/
 @[simp]
 theorem map_map_algebraMap {F : Type*} [Algebra A B] [Algebra A C] [FunLike F B C]
     [AlgHomClass F A B C] (n : ℕ) (σ : F) (a : TruncatedWittVector p n A) :
-    map n (σ : B →+* C) (map n (algebraMap A B) a) = map n (algebraMap A C) a := by
+    map n (RingHom.ofClass σ : B →+* C) (map n (algebraMap A B) a) = map n (algebraMap A C) a := by
   ext i
   simp [AlgHomClass.commutes]
 
@@ -193,12 +193,12 @@ theorem map_mk_eq_map_iterateFrobenius [ExpChar A p] {n : ℕ} (m : ℕ) (ψ : A
 Witt coordinates by `e`. -/
 def mapEquiv (n : ℕ) (e : A ≃+* B) :
     TruncatedWittVector p n A ≃+* TruncatedWittVector p n B :=
-  RingEquiv.ofRingHom (map n e) (map n e.symm)
+  RingEquiv.ofRingHom (map n (RingHom.ofClass e)) (map n (RingHom.ofClass e.symm))
     (RingHom.ext fun x ↦ ext fun i ↦ by simp) (RingHom.ext fun x ↦ ext fun i ↦ by simp)
 
 @[simp]
 theorem mapEquiv_apply (n : ℕ) (e : A ≃+* B) (x : TruncatedWittVector p n A) :
-    mapEquiv n e x = map n e x :=
+    mapEquiv n e x = map n (RingHom.ofClass e) x :=
   (rfl)
 
 @[simp]

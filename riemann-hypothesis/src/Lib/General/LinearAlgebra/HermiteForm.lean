@@ -217,7 +217,7 @@ lemma New.mem_intGL_iff_det {Γ₀ n F : Type*} [LinearOrderedCommGroupWithZero 
     g ∈ intGL n 𝒪[F] ↔ (∀ a b : n, v (g a b) ≤ 1) ∧ v g.val.det = 1 := by
   have unit_iff (A : Matrix n n 𝒪[F]) : IsUnit A.det ↔ v (𝒪[F].subtype.mapMatrix A).det = 1 := by
     rw [← 𝒪[F].subtype.map_det]
-    exact (Valuation.integer.integers v).isUnit_iff_valuation_eq_one
+    exact (Valuation.integer.isIntegers v).isUnit_iff_valuation_eq_one
   refine ⟨?_, fun ⟨h_int, h_det⟩ ↦ ?_⟩
   · rintro ⟨u, rfl⟩
     exact ⟨fun a b ↦ (u a b).prop, (unit_iff u.val).1 ((Matrix.isUnit_iff_isUnit_det _).1 u.isUnit)⟩

@@ -520,7 +520,7 @@ theorem sigPos_comp_of_surjective (Q : _root_.QuadraticForm K N) {f : M →ₗ[K
     (hf : Function.Surjective f) : sigPos (Q.comp f) = sigPos Q := by
   have hker : LinearMap.ker f ≤ (Q.comp f).radical := fun v hv ↦ by
     rw [LinearMap.mem_ker] at hv
-    simp [QuadraticMap.mem_radical_iff', hv]
+    simp [mem_radical_iff, hv]
   have hequiv : ((Q.comp f).lift (LinearMap.ker f) hker).Equivalent Q :=
     ⟨{ f.quotKerEquivOfSurjective hf with
       map_app' := fun x ↦ by

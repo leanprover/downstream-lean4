@@ -168,11 +168,11 @@ private lemma tsum_quotient_eq_add_of_mem_iff (hu : u ∉ L.lattice)
   congr 1
   · apply hf
     have hq : (((((Equiv.ofBijective b hb) false).out : M.lattice.toAddSubgroup)) : Q) = 0 :=
-      (QuotientAddGroup.out_eq' _).trans (by simp [b])
+      (QuotientAddGroup.out_eq _).trans (by simp [b])
     simpa using AddSubgroup.mem_addSubgroupOf.mp ((QuotientAddGroup.eq_zero_iff _).mp hq)
   · apply hf
     have hq : (((((Equiv.ofBijective b hb) true).out : M.lattice.toAddSubgroup)) : Q) = v :=
-      (QuotientAddGroup.out_eq' _).trans (by simp [b])
+      (QuotientAddGroup.out_eq _).trans (by simp [b])
     exact AddSubgroup.mem_addSubgroupOf.mp (QuotientAddGroup.eq_iff_sub_mem.mp hq)
 
 /-- **`℘` of the lattice `Λ ∪ (Λ - u)`**: if `u ∉ Λ` and the lattice of `M` consists of the `x`

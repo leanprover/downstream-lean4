@@ -206,7 +206,7 @@ private theorem bijective_quotientMap_toLocalization (hJ : J.FG) {K : Ideal S}
     fun t ↦ ?_⟩
   · -- if `s = r / m` lies in `J ^ n T`, then `m₀ r ∈ J ^ n` for some `m₀ ∈ M`
     obtain ⟨⟨r, m⟩, rfl⟩ := IsLocalization.mk'_surjective M s
-    rw [Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hs
+    rw [Ideal.mem_comap, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at hs
     have hr : algebraMap R (LocalizedCompletion J M) r ∈
         (J.map (algebraMap R (LocalizedCompletion J M))) ^ n := by
       rw [← AlgHom.commutes (toLocalization (S := S) J M), ← IsLocalization.mk'_spec S r m,
@@ -237,7 +237,7 @@ private theorem bijective_quotientMap_toLocalization (hJ : J.FG) {K : Ideal S}
       rw [← AlgHom.commutes (toLocalization (S := S) J M) m₀, ← map_mul, IsLocalization.mk'_spec,
         AlgHom.commutes]
     rw [Ideal.quotientMap_mk, Ideal.Quotient.eq, ← Ideal.mul_unit_mem_iff_mem _
-      (isUnit_algebraMap J M ⟨m₀, hm₀⟩), sub_mul, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hs, ht]
+      (isUnit_algebraMap J M ⟨m₀, hm₀⟩), sub_mul, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, hs, ht]
     exact algebraMap_sub_algebraMap_mem_map_pow J M hr
 
 include M in
@@ -266,7 +266,7 @@ theorem flat_mapₐ_of_isLocalization [IsNoetherianRing R] {K : Ideal S}
     have hx : evalₐ J n x = Ideal.Quotient.mk _ r := by
       rw [← ker_evalₐ_eq_map_pow hJ, RingHom.mem_ker, map_sub, sub_eq_zero] at hr
       simpa [algebraMap_apply] using hr
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, evalₐ_mapₐ, hx,
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, evalₐ_mapₐ, hx,
       algebraMap_apply, evalₐ_of, Ideal.quotientMap_mk, Algebra.algebraMap_self, RingHom.id_apply,
       Algebra.ofId_apply, AlgHom.commutes, Ideal.Quotient.eq]
     exact algebraMap_sub_algebraMap_mem_map_pow J M hr
@@ -290,7 +290,7 @@ private theorem quotientMap_ofId_pow_bijective (hM : ∀ m ∈ M, IsUnit (Ideal.
       ((Ideal.pow_right_mono (hJ ▸ Ideal.le_comap_map : I ≤ J.comap (Algebra.ofId R S)) n).trans
         (Ideal.le_comap_pow _ n))) := by
   -- `Algebra.ofId R S` is `algebraMap R S` as a ring homomorphism
-  simp only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId]
+  simp only [AlgHom.toRingHom_eq_ofClass, Algebra.toRingHom_ofId]
   refine IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ ?_) (by rw [Ideal.map_pow, hJ])
   -- a unit modulo `I` stays a unit modulo `I ^ n`, as `I / I ^ n` is nilpotent
   rcases eq_or_ne n 0 with rfl | hn

@@ -439,7 +439,7 @@ theorem exists_isotropic_polar_eq_one_of_radical_eq_bot
     push Not at h
     apply hx
     have hxrad : x ∈ Q.radical := by
-      rw [mem_radical_iff']
+      rw [mem_radical_iff]
       refine ⟨hxQ, fun z ↦ ?_⟩
       rw [QuadraticMap.map_add Q, hxQ, h z, zero_add, add_zero]
     rw [hQ] at hxrad

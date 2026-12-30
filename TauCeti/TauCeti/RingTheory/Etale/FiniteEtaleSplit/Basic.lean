@@ -193,11 +193,11 @@ theorem quotient_span_singleton (h : IsTotallySplit R T) {ε : T} (hε : IsIdemp
   have hle (j : Fin m) : Ideal.span {1 - e j} ≤ Ideal.span {1 - e' j} :=
     Ideal.span_singleton_le_span_singleton.mpr
       ⟨1 - e j, by linear_combination (a j - 1) * (he j).eq⟩
-  have hker : RingHom.ker (RingHomClass.toRingHom (Ideal.Quotient.piFactorₐ R hle)) =
+  have hker : RingHom.ker (RingHom.ofClass (Ideal.Quotient.piFactorₐ R hle)) =
       Ideal.span {ε'} := by
     rw [← Ideal.pi_span]
     ext x
-    simp only [RingHom.mem_ker, RingHom.coe_coe, Ideal.mem_pi, funext_iff, Pi.zero_apply,
+    simp only [RingHom.mem_ker, RingHom.coe_ofClass, Ideal.mem_pi, funext_iff, Pi.zero_apply,
       Ideal.Quotient.piFactorₐ_apply]
     refine forall_congr' fun j ↦ ?_
     rw [← RingHom.mem_ker, Ideal.Quotient.factor_ker, Ideal.map_span, Set.image_singleton]
@@ -212,7 +212,7 @@ theorem of_prod_fst {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algeb
     (h : IsTotallySplit R (A × B)) : IsTotallySplit R A := by
   have hfst : RingHom.ker (AlgHom.fst R A B : A × B →+* A) = Ideal.span {((0, 1) : A × B)} := by
     ext ⟨a, b⟩
-    simp only [RingHom.mem_ker, RingHom.coe_coe, AlgHom.fst_apply, Ideal.mem_span_singleton']
+    simp only [RingHom.mem_ker, RingHom.coe_ofClass, AlgHom.fst_apply, Ideal.mem_span_singleton']
     refine ⟨fun ha ↦ ⟨(0, b), by simp [ha]⟩, fun ⟨⟨_, c⟩, hc⟩ ↦ ?_⟩
     simpa using (congrArg Prod.fst hc).symm
   exact (h.quotient_span_singleton (ε := ((0, 1) : A × B)) (by ext <;> simp)).of_algEquiv

@@ -163,7 +163,7 @@ integral elements. -/
 theorem IsRingOfIntegralElements.map {B : Type*} [CommRing B] [TopologicalSpace B]
     [NonarchimedeanRing A] [NonarchimedeanRing B] {Aplus : Subring A}
     (h : IsRingOfIntegralElements Aplus) (e : A ≃+* B) (he : Continuous e)
-    (he' : Continuous e.symm) : IsRingOfIntegralElements (Aplus.map (e : A →+* B)) where
+    (he' : Continuous e.symm) : IsRingOfIntegralElements (Aplus.map (RingHom.ofClass e : A →+* B)) where
   isOpen := by
     rw [Subring.map_equiv_eq_comap_symm, Subring.coe_comap]
     exact h.isOpen.preimage he'
@@ -171,8 +171,8 @@ theorem IsRingOfIntegralElements.map {B : Type*} [CommRing B] [TopologicalSpace 
     refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ ?_
     -- `e.symm x` is integral over `A⁺`, through the restriction of `e.symm` to the plus rings
     have hx' : IsIntegral Aplus (e.symm x) := hx.map_of_comp_eq
-      ((e.symm : B →+* A).restrict _ Aplus fun _ hy ↦ Subring.mem_map_equiv.mp hy)
-      (e.symm : B →+* A) (RingHom.ext fun _ ↦ rfl)
+      ((RingHom.ofClass e.symm : B →+* A).restrict _ Aplus fun _ hy ↦ Subring.mem_map_equiv.mp hy)
+      (RingHom.ofClass e.symm : B →+* A) (RingHom.ext fun _ ↦ rfl)
     exact ⟨e.symm x, Subring.isIntegrallyClosedIn_iff.mp h.isIntegrallyClosedIn hx',
       e.apply_symm_apply x⟩
   le_powerBoundedSubring := by

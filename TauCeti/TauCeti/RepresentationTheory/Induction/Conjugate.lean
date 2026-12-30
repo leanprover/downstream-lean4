@@ -664,7 +664,7 @@ theory's inertia group of `A` is the stabilizer of the isomorphism class of `A`,
 `{g | {}^g A ≅ A}`, rather than `MulAction.stabilizer G A`, which asks for `{}^g A = A` on the
 nose; the induced action on isomorphism classes is not constructed here. -/
 instance conjNormalRepMulAction : MulAction G (Rep k N) where
-  smul := conjNormalRep
+  sMul := conjNormalRep
   one_smul := conjNormalRep_one
   mul_smul := conjNormalRep_mul
 
@@ -768,7 +768,7 @@ theorem conjNormalFDRepEquiv_inverse (g : G) :
 /-- Conjugation is a left action of `G` on `FDRep k N`.  The `FDRep` mirror of the `MulAction` on
 `Rep k N`. -/
 instance conjNormalFDRepMulAction : MulAction G (FDRep k N) where
-  smul := conjNormalFDRep
+  sMul := conjNormalFDRep
   one_smul := conjNormalFDRep_one
   mul_smul := conjNormalFDRep_mul
 
@@ -808,7 +808,7 @@ theorem _root_.FDRep.conjNormalIso_inv_hom (A : FDRep k N) (n : N) :
 descent of the conjugation functor to the skeleton is Mathlib's
 `CategoryTheory.Functor.mapSkeleton`. -/
 noncomputable instance conjNormalFDRepSkeletonSMul : SMul G (Skeleton (FDRep k N)) where
-  smul g := (conjNormalFDRepFunctor g).mapSkeleton.obj
+  sMul g := (conjNormalFDRepFunctor g).mapSkeleton.obj
 
 /-- The action on isomorphism classes is induced by the action on representations. -/
 @[simp]

@@ -66,7 +66,7 @@ theorem explicitCor0_pullback (m : H0 U M) :
   let t : G ⧸ U → G := fun q ↦ φ (e.symm q).out
   have ht (q : G ⧸ U) : (t q : G ⧸ U) = q :=
     (he (e.symm q).out).symm.trans
-      ((congrArg e (QuotientGroup.out_eq' (e.symm q))).trans (e.apply_symm_apply q))
+      ((congrArg e (QuotientGroup.out_eq (e.symm q))).trans (e.apply_symm_apply q))
   have hst (q : H ⧸ V) : t (e q) = φ q.out := by simp [t]
   rw [explicitCor0_eq_transversal G M U t ht]
   apply Subtype.ext
@@ -135,7 +135,7 @@ theorem explicitCor1_pullback (x : H1 U M) :
   let t : G ⧸ U → G := fun q ↦ φ (e.symm q).out
   have ht (q : G ⧸ U) : (t q : G ⧸ U) = q :=
     (he (e.symm q).out).symm.trans
-      ((congrArg e (QuotientGroup.out_eq' (e.symm q))).trans (e.apply_symm_apply q))
+      ((congrArg e (QuotientGroup.out_eq (e.symm q))).trans (e.apply_symm_apply q))
   have hst (q : H ⧸ V) : t (e q) = φ q.out := by simp [t]
   rw [explicitCor1_eq_transversal G M U t ht]
   induction x using QuotientAddGroup.induction_on with
@@ -166,7 +166,7 @@ theorem explicitCor2_pullback (x : H2 U M) :
   let t : G ⧸ U → G := fun q ↦ φ (e.symm q).out
   have ht (q : G ⧸ U) : (t q : G ⧸ U) = q :=
     (he (e.symm q).out).symm.trans
-      ((congrArg e (QuotientGroup.out_eq' (e.symm q))).trans (e.apply_symm_apply q))
+      ((congrArg e (QuotientGroup.out_eq (e.symm q))).trans (e.apply_symm_apply q))
   have hst (q : H ⧸ V) : t (e q) = φ q.out := by simp [t]
   rw [explicitCor2_eq_transversal G M U t ht]
   induction x using QuotientAddGroup.induction_on with

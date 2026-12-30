@@ -131,7 +131,7 @@ instance subsingleton_continuousCohomology_discreteCoind_discreteCoind_bot (n : 
   -- `Coind_1^G A` needs an action of the trivial subgroup of `G` on `A`; any one will do, and
   -- `A` carries none by default, so the trivial action is supplied.
   letI : DistribMulAction (⊥ : Subgroup G) A :=
-    { smul := fun _ a => a
+    { sMul := fun _ a => a
       one_smul := fun _ => rfl
       mul_smul := fun _ _ _ => rfl
       smul_zero := fun _ => rfl

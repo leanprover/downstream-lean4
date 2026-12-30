@@ -99,9 +99,9 @@ private theorem mono_HInfRes_f_and_exact (n : ℕ) : ∀ A : Rep k G,
       (isZero_quotientToInvariants_coindBot_succ S A.V n)
       (isZero_quotientToInvariants_coindBot_succ S A.V (n + 1))
     let Φ : (X.map (quotientToInvariantsFunctor k S)).map (resFunctor (QuotientGroup.mk' S)) ⟶ X :=
-      { τ₁ := ofHom (A.ρ.quotientToInvariants_lift S)
-        τ₂ := ofHom ((coindBot k G A.V).ρ.quotientToInvariants_lift S)
-        τ₃ := ofHom ((dimensionShiftUp A).ρ.quotientToInvariants_lift S)
+      { τ₁ := ofHom (A.ρ.quotientToInvariantsLift S)
+        τ₂ := ofHom ((coindBot k G A.V).ρ.quotientToInvariantsLift S)
+        τ₃ := ofHom ((dimensionShiftUp A).ρ.quotientToInvariantsLift S)
         -- `quotientToInvariantsFunctor.map` acts by the underlying representation map.
         comm₁₂ := by ext; rfl
         comm₂₃ := by ext; rfl }
@@ -191,7 +191,7 @@ private def quotientIso (m : ℕ) :
 /-- Inflation along `π` is inflation along `G → G ⧸ ker π` after `quotientIso`. -/
 private theorem map_eq_quotientIso_hom_comp (n : ℕ) :
     (map π φ (n + 1)).hom =
-      (map (QuotientGroup.mk' π.ker) (ofHom <| A.ρ.quotientToInvariants_lift π.ker) (n + 1)).hom ∘ₗ
+      (map (QuotientGroup.mk' π.ker) (ofHom <| A.ρ.quotientToInvariantsLift π.ker) (n + 1)).hom ∘ₗ
         (quotientIso hπ hφ hφA (n + 1)).hom.hom := by
   rw [← ModuleCat.hom_comp, quotientIso, mapIso_hom]
   refine congrArg ModuleCat.Hom.hom ?_

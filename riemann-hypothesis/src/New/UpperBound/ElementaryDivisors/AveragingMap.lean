@@ -210,7 +210,7 @@ lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈
     rw [conjFrobGenericMatrix]
     refine congrArg (T'.letterConj g s) (Matrix.ext fun b c ↦ ?_)
     rw [Matrix.map_apply, frobGenericMatrix, of_apply, Matrix.map_apply,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_pow, h_entry]
+      AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, map_pow, h_entry]
   -- After `conj`, the operator is a conjugate of the operator `F` in the frame `g`.
   set F := T.substitutionOperator (k := k) r ℓ n (T.conjFrobGenericMatrix g)
   have h_op : (T.substitutionOperator r ℓ n T.frobGenericMatrix).map conj.toRingHom =
@@ -220,7 +220,7 @@ lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈
   have h_contraction : T.frobContraction n r ℓ m =
       T.letterRep n g⁻¹ * F.map (blockTensorDual l) * T.letterRep n g := by
     rw [← map_C_mul_mul_C, ← h_op, frobContraction, h_forms, Matrix.map_map, LinearMap.coe_comp,
-      AlgHom.coe_toLinearMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      AlgHom.coe_toLinearMap, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
   rw [h_contraction, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← MonoidHom.map_mul, mul_inv_cancel,
     MonoidHom.map_one, Matrix.one_mul]
 

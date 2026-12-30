@@ -272,7 +272,7 @@ theorem adicCompletionSemilocalHom_surjective :
   have hπ0 : (π : v.adicCompletion K) ≠ 0 := ZeroMemClass.coe_eq_zero.not.mpr hπ.ne_zero
   choose N hN using fun w : {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} ↦
     v.exists_forall_pow_smul_mem_adicCompletionIntegers w.val
-      ((adicCompletionIntegers.integers K v).valuation_irreducible_lt_one hπ) (y w)
+      ((adicCompletionIntegers.isIntegers K v).valuation_irreducible_lt_one hπ) (y w)
   let M : ℕ := Finset.univ.sup N
   obtain ⟨t, ht⟩ := v.adicCompletionIntegersSemilocalHom_surjective (K := K) (L := L)
     fun w ↦ ⟨_, hN w M (Finset.le_sup (Finset.mem_univ w))⟩
@@ -296,7 +296,7 @@ theorem finrank_adicCompletionIntegers_of_finite (w : HeightOneSpectrum B)
     v.map_maximalIdeal_adicCompletionIntegers_eq_pow (K := K) (L := L) w ▸ pow_ne_zero _ hQ0
   have hs : p.primesOver (w.adicCompletionIntegers L) = {Q} := IsLocalRing.primesOver_eq _ hp0
   rw [← Ideal.sum_ramification_inertia_eq_finrank p (w.adicCompletionIntegers L),
-    Finset.sum_eq_single ⟨Q, by rw [hs]; exact Set.mem_singleton _⟩
+    Finset.sum_eq_single ⟨Q, by rw [hs]; exact Set.mem_singleton_self _⟩
       (fun P _ hPQ ↦ absurd (Subtype.ext (by simpa [hs] using P.property)) hPQ) (by simp)]
   refine congrArg₂ (· * ·) ?_ (TauCeti.IsLocalRing.inertiaDeg_maximalIdeal.trans
     (v.finrank_residueField_adicCompletionIntegers (K := K) (L := L) w))

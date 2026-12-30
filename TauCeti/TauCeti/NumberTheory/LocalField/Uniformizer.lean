@@ -53,14 +53,14 @@ variable {K : Type*} [Field K] [ValuativeRel K]
 /-- An element of `𝒪[K]` with the valuation of an irreducible element is irreducible. -/
 theorem irreducible_of_valuation_eq {ϖ c : 𝒪[K]} (hϖ : Irreducible ϖ)
     (h : valuation K (c : K) = valuation K (ϖ : K)) : Irreducible c :=
-  have hv := Valuation.integer.integers (valuation K)
+  have hv := Valuation.integer.isIntegers (valuation K)
   (associated_of_dvd_dvd (hv.dvd_iff_le.2 h.le) (hv.dvd_iff_le.2 h.ge)).irreducible hϖ
 
 /-- An irreducible element of `𝒪[K]` has valuation `ValuativeRel.uniformizer K`, the largest
 value below `1`. -/
 theorem valuation_eq_uniformizer_of_irreducible [IsDiscrete K] {ϖ : 𝒪[K]} (hϖ : Irreducible ϖ) :
     valuation K (ϖ : K) = uniformizer K := by
-  have hv := Valuation.integer.integers (valuation K)
+  have hv := Valuation.integer.isIntegers (valuation K)
   refine le_antisymm (le_uniformizer_iff.2 (Valuation.integer.v_irreducible_lt_one hϖ)) ?_
   obtain ⟨y, hy⟩ := valuation_surjective (uniformizer K)
   have hy1 : valuation K y < 1 := hy ▸ uniformizer_lt_one

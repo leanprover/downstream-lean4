@@ -161,7 +161,7 @@ def exteriorAlg : HodgeTest k ⥤ AlgCat k where
   map f :=
     AlgCat.ofHom <|
       AlgHom.mk' (exteriorMap f.2) fun r x ↦ by
-        simpa only [algebraMap_smul, RingHom.coe_coe, AlgHom.commutes] using
+        simpa only [algebraMap_smul, RingHom.coe_ofClass, AlgHom.commutes] using
           exteriorMap_smul f.2 (algebraMap k _ r) x
   map_id _ := by
     apply AlgCat.hom_ext

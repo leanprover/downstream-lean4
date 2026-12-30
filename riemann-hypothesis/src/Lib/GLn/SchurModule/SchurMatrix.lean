@@ -565,7 +565,7 @@ lemma schur_map (h_fits : FitsRanks n n' κ) (z : ∀ τ : Φ, Matrix (n' τ) (n
   -- Apply `φ` to the coefficients in the expansion `sum_schur_smul_nablaBasis`.
   refine schur_eq_of_expansion fun i ↦ ?_
   simpa [rowSubst, map_aeval_eq_aeval_map_map, minor, ← C_mul', RingHom.map_det] using
-    congrArg (MvPolynomial.map (φ : R →+* S)) (sum_schur_smul_nablaBasis h_fits z i)
+    congrArg (MvPolynomial.map (RingHom.ofClass φ : R →+* S)) (sum_schur_smul_nablaBasis h_fits z i)
 
 omit [(τ : Φ) → DecidableEq (n' τ)] in
 /-- Entrywise form of `New.schur_map`: φ applied to an entry of S_κ(z) is the same entry of the

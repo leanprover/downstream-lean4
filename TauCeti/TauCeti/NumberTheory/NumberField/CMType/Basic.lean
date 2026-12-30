@@ -473,45 +473,45 @@ variable [StarCompCommute E]
 /-- `σ ∈ Aut(ℂ)` sends a CM type `Φ` to `σΦ = {σ ∘ φ : φ ∈ Φ}`, written as
 `{ψ | σ⁻¹ ∘ ψ ∈ Φ}`. -/
 instance : SMul (RingAut ℂ) (CMType E) where
-  smul σ Φ :=
-    { carrier := {ψ | (σ.symm : ℂ →+* ℂ).comp ψ ∈ Φ}
+  sMul σ Φ :=
+    { carrier := {ψ | (RingHom.ofClass σ.symm : ℂ →+* ℂ).comp ψ ∈ Φ}
       star_mem_iff' ψ := by
         rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← StarCompCommute.star_comp, star_mem_iff] }
 
 /-- `ψ ∈ σΦ` exactly when `σ⁻¹ ∘ ψ ∈ Φ`. -/
 theorem mem_smul {σ : RingAut ℂ} {Φ : CMType E} {ψ : E →+* ℂ} :
-    ψ ∈ σ • Φ ↔ (σ.symm : ℂ →+* ℂ).comp ψ ∈ Φ :=
+    ψ ∈ σ • Φ ↔ (RingHom.ofClass σ.symm : ℂ →+* ℂ).comp ψ ∈ Φ :=
   Iff.rfl
 
 /-- The action `σΦ = {σ ∘ φ : φ ∈ Φ}` of `Aut(ℂ)` on CM types. -/
 instance : MulAction (RingAut ℂ) (CMType E) where
   one_smul Φ := ext fun ψ ↦ by simp [mem_smul, RingAut.one_eq_refl]
   mul_smul σ τ Φ := ext fun ψ ↦ by
-    have h : ((σ * τ).symm : ℂ →+* ℂ).comp ψ =
-        (τ.symm : ℂ →+* ℂ).comp ((σ.symm : ℂ →+* ℂ).comp ψ) := by
+    have h : (RingHom.ofClass ((σ * τ).symm) : ℂ →+* ℂ).comp ψ =
+        (RingHom.ofClass τ.symm : ℂ →+* ℂ).comp ((RingHom.ofClass σ.symm : ℂ →+* ℂ).comp ψ) := by
       ext; simp [← RingAut.inv_apply]
     rw [mem_smul, mem_smul, mem_smul, h]
 
 /-- `σ ∘ φ ∈ σΦ` exactly when `φ ∈ Φ`. -/
 @[simp]
 theorem comp_mem_smul_iff {σ : RingAut ℂ} {Φ : CMType E} {φ : E →+* ℂ} :
-    (σ : ℂ →+* ℂ).comp φ ∈ σ • Φ ↔ φ ∈ Φ := by
+    (RingHom.ofClass σ : ℂ →+* ℂ).comp φ ∈ σ • Φ ↔ φ ∈ Φ := by
   rw [mem_smul, ← RingHom.comp_assoc]
   simp
 
 /-- As a set, `σΦ` is the image of `Φ` under `φ ↦ σ ∘ φ`. -/
 theorem coe_smul (σ : RingAut ℂ) (Φ : CMType E) :
-    ((σ • Φ : CMType E) : Set (E →+* ℂ)) = RingHom.comp (σ : ℂ →+* ℂ) '' (Φ : Set (E →+* ℂ)) := by
+    ((σ • Φ : CMType E) : Set (E →+* ℂ)) = RingHom.comp (RingHom.ofClass σ : ℂ →+* ℂ) '' (Φ : Set (E →+* ℂ)) := by
   ext ψ
-  refine ⟨fun h ↦ ⟨(σ.symm : ℂ →+* ℂ).comp ψ, mem_smul.mp h, RingHom.ext fun x ↦ by simp⟩, ?_⟩
+  refine ⟨fun h ↦ ⟨(RingHom.ofClass σ.symm : ℂ →+* ℂ).comp ψ, mem_smul.mp h, RingHom.ext fun x ↦ by simp⟩, ?_⟩
   rintro ⟨φ, hφ, rfl⟩
   exact comp_mem_smul_iff.mpr hφ
 
 /-- An automorphism of `ℂ` fixing every complex embedding of `E` acts trivially on CM types. -/
 theorem smul_eq_self_of_forall_comp_eq {σ : RingAut ℂ}
-    (h : ∀ φ : E →+* ℂ, (σ : ℂ →+* ℂ).comp φ = φ) (Φ : CMType E) : σ • Φ = Φ :=
+    (h : ∀ φ : E →+* ℂ, (RingHom.ofClass σ : ℂ →+* ℂ).comp φ = φ) (Φ : CMType E) : σ • Φ = Φ :=
   SetLike.coe_injective <| by
-    rw [coe_smul, show RingHom.comp (σ : ℂ →+* ℂ) = id from funext h, Set.image_id]
+    rw [coe_smul, show RingHom.comp (RingHom.ofClass σ : ℂ →+* ℂ) = id from funext h, Set.image_id]
 
 /-- Taking the complementary type commutes with the action of `Aut(ℂ)`: `ι(σΦ) = σ(ιΦ)`. -/
 theorem star_smul (σ : RingAut ℂ) (Φ : CMType E) : star (σ • Φ) = σ • star Φ := by
@@ -522,7 +522,7 @@ theorem star_smul (σ : RingAut ℂ) (Φ : CMType E) : star (σ • Φ) = σ •
 @[simp]
 theorem starRingAut_smul (Φ : CMType E) : (starRingAut : RingAut ℂ) • Φ = star Φ := by
   ext ψ
-  have h : ((starRingAut : RingAut ℂ).symm : ℂ →+* ℂ).comp ψ = star ψ :=
+  have h : (RingHom.ofClass ((starRingAut : RingAut ℂ).symm) : ℂ →+* ℂ).comp ψ = star ψ :=
     RingHom.ext fun _ ↦ by simp [RingEquiv.symm_apply_eq, RingHom.star_apply]
   rw [mem_smul, h, mem_star, ← star_mem_iff]
 

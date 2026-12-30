@@ -691,10 +691,10 @@ def quotientToInvariantsCoindBotIso :
         exact congrArg F.val (QuotientGroup.mk_mul_of_mem g s.property)⟩
       left_inv f := by
         ext g
-        exact coindBot_apply_eq_of_mem_invariants S X f.property (QuotientGroup.out_eq' _)
+        exact coindBot_apply_eq_of_mem_invariants S X f.property (QuotientGroup.out_eq _)
       right_inv F := by
         ext y
-        exact congrArg F.val (QuotientGroup.out_eq' y) }
+        exact congrArg F.val (QuotientGroup.out_eq y) }
     fun y => by
       induction y using QuotientGroup.induction_on with | H g => ?_
       ext f y
@@ -715,7 +715,7 @@ the forward isomorphism on cosets of representatives. -/
 theorem quotientToInvariants_coindBot_apply_out_mk
     (f : (coindBot k G X).quotientToInvariants S) (g : G) :
     f.val.val (QuotientGroup.mk g : G ⧸ S).out = f.val.val g :=
-  coindBot_apply_eq_of_mem_invariants S X f.property (QuotientGroup.out_eq' _)
+  coindBot_apply_eq_of_mem_invariants S X f.property (QuotientGroup.out_eq _)
 
 /-- A function on `G ⧸ S`, as an `S`-invariant function on `G`: `F ↦ (g ↦ F ⟦g⟧)`. -/
 @[simp]

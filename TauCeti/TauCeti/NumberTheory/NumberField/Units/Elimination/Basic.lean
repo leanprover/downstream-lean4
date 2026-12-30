@@ -81,18 +81,18 @@ unit rank is one. -/
 theorem no_unit_between_real {B : ℝ} (h : UnitCandidateEliminationCertificate K B)
     (hr : rank K = 1) {w : InfinitePlace K} (hw : w.IsReal) :
     ¬ ∃ v : (𝓞 K)ˣ,
-      1 < w.embedding_of_isReal hw (v : K) ∧ w.embedding_of_isReal hw (v : K) < B := by
+      1 < w.embeddingOfIsReal hw (v : K) ∧ w.embeddingOfIsReal hw (v : K) < B := by
   intro ⟨v, hlo, hhi⟩
   have hmem := minpoly_mem_unitCandidates hr hw v hlo hhi.le
   rcases (unitCandidateEliminationCertificate_iff B).mp h _ hmem with hroot | hfield
   · apply hroot _ ⟨hlo, hhi⟩
     exact minpoly.aeval_algHom ℤ
-      ((w.embedding_of_isReal hw).comp (algebraMap (𝓞 K) K)).toIntAlgHom (v : 𝓞 K)
+      ((w.embeddingOfIsReal hw).comp (algebraMap (𝓞 K) K)).toIntAlgHom (v : 𝓞 K)
   · have hnot : v ∉ torsion K := by
       intro hv
       have hone := (NumberField.Units.mem_torsion (x := v)).mp hv w
-      have hval : w v = w.embedding_of_isReal hw (v : K) := by
-        rw [← norm_embedding_of_isReal hw, Real.norm_eq_abs,
+      have hval : w v = w.embeddingOfIsReal hw (v : K) := by
+        rw [← norm_embeddingOfIsReal hw, Real.norm_eq_abs,
           abs_of_pos (zero_lt_one.trans hlo)]
       exact (ne_of_gt hlo) (hval ▸ hone)
     exact hfield ⟨v, adjoin_eq_top_of_finrank_prime

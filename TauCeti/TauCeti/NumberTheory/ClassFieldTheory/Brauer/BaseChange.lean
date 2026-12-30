@@ -329,7 +329,7 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
       (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
         (σ'.restrictNormalHom g) := by
     refine σ.restrictNormalHom_eq_iff.2 fun x ↦ τ.injective ?_
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
+    rw [AlgHom.toRingHom_eq_ofClass, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
       ← AlgHom.restrictNormalHom_commutes]
     congr 1
     exact (AlgEquiv.restrictNormal_commutes ((σ'.restrictNormalHom g).restrictScalars K) L x).symm

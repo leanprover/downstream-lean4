@@ -59,9 +59,9 @@ private theorem ker_succQuotMap (a b : R) (m : ℕ) :
   have hcomp : (succQuotMap a b m : _ →+* MvPolynomial (Fin m) (AdjoinRoot p₀)) =
       (MvPolynomial.map (σ := Fin m) (AdjoinRoot.mk p₀)).comp e.toRingHom :=
     RingHom.ext fun p ↦ by
-      simp only [succQuotMap, RingHom.coe_coe, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
+      simp only [succQuotMap, RingHom.coe_ofClass, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
         Function.comp_apply, mapAlgHom_apply, AdjoinRoot.mkₐ_toRingHom, RingHom.comp_apply,
-        RingEquiv.toRingHom_eq_coe, AlgEquiv.coe_toRingEquiv, e, p₀]
+        RingEquiv.toRingHom_eq_ofClass, AlgEquiv.coe_toRingEquiv, e, p₀]
   -- `e` sends `C a * X 0 - C b` to the constant polynomial `C p₀`.
   have heq : e.toRingEquiv.symm (C (σ := Fin m) p₀) = C a * X (0 : Fin (m + 1)) - C b :=
     e.toRingEquiv.symm_apply_eq.mpr (by simp [e, p₀])
@@ -69,7 +69,7 @@ private theorem ker_succQuotMap (a b : R) (m : ℕ) :
     rw [MvPolynomial.ker_map, AdjoinRoot.ker_mk, map_span, Set.image_singleton]
   -- The kernel of the composite is the preimage of `(C p₀)` under `e`, i.e. its image under
   -- `e.symm`.
-  rw [hcomp, ← RingHom.comap_ker, hker, RingEquiv.toRingHom_eq_coe, ← map_symm]
+  rw [hcomp, ← RingHom.comap_ker, hker, RingEquiv.toRingHom_eq_ofClass, ← map_symm]
   simp only [map_span, Set.image_singleton, RingHom.coe_coe, heq]
 
 private theorem succQuotMap_apply_C_mul_X_sub_C_zero (a b : R) (m : ℕ) :
@@ -101,7 +101,7 @@ private theorem map_succQuotMap_span (a : R) {m : ℕ} (g : Fin (m + 1) → R) :
   · rintro _ ⟨i, rfl⟩
     refine Fin.cases ?_ (fun j ↦
       subset_span ⟨j, (succQuotMap_apply_C_mul_X_sub_C_succ a (g 0) _ j).symm⟩) i
-    simp only [Function.comp_apply, RingHom.coe_coe, succQuotMap_apply_C_mul_X_sub_C_zero]
+    simp only [Function.comp_apply, RingHom.coe_ofClass, succQuotMap_apply_C_mul_X_sub_C_zero]
     exact Ideal.zero_mem J₁
   · rintro _ ⟨j, rfl⟩
     exact subset_span ⟨j.succ, succQuotMap_apply_C_mul_X_sub_C_succ a (g 0) (g j.succ) j⟩

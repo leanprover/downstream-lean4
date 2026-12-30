@@ -54,9 +54,9 @@ theorem exists_pow_dvd_untilt_eval [IsAbsolutelyIntegrallyClosed (ModP A p)]
     ∃ x, (p : A) ^ m ∣ (Q.eval x).untilt := by
   -- Write `Q = Q'.map F` for the Frobenius power `F = (· ^ p ^ m)`.
   set F := iterateFrobeniusEquiv (PreTilt A p) p m
-  set Q' := Q.map (F.symm : PreTilt A p →+* PreTilt A p)
+  set Q' := Q.map (RingHom.ofClass F.symm : PreTilt A p →+* PreTilt A p)
   have hQ' : Q'.Monic := hQ.map _
-  have hQQ' : Q'.map (F : PreTilt A p →+* PreTilt A p) = Q := by
+  have hQQ' : Q'.map (RingHom.ofClass F : PreTilt A p →+* PreTilt A p) = Q := by
     rw [Polynomial.map_map]
     simp
   -- A root of the reduction of `Q'` modulo `p` lifts along the surjective zeroth coordinate.
@@ -73,7 +73,7 @@ theorem exists_pow_dvd_untilt_eval [IsAbsolutelyIntegrallyClosed (ModP A p)]
   -- Then `Q(F y) = F (Q'(y)) = Q'(y) ^ p ^ m`, whose untilt is divisible by `p ^ p ^ m`.
   have hev : Q.eval (F y) = F (Q'.eval y) := by
     rw [← hQQ']
-    exact eval_map_apply (p := Q') (f := (F : PreTilt A p →+* PreTilt A p)) y
+    exact eval_map_apply (p := Q') (f := (RingHom.ofClass F : PreTilt A p →+* PreTilt A p)) y
   refine ⟨F y, ?_⟩
   rw [hev, iterateFrobeniusEquiv_apply, iterateFrobenius_def, map_pow]
   exact (pow_dvd_pow _ (Nat.lt_pow_self hp.out.one_lt).le).trans (pow_dvd_pow_of_dvd hpy _)

@@ -357,7 +357,7 @@ theorem pointSpectrumIn_pointSpectralSubspace (A : Module.End 𝕜 E) (Ω : Set 
   obtain ⟨x, hxΩ, hx0, hx⟩ := mem_restrictedPointSpectrum_iff.mp hμ
   by_contra hμΩ
   exact hx0 ((disjoint_pointSpectralSubspace (Set.disjoint_singleton_left.mpr hμΩ)).le_bot
-    ⟨eigenspace_le_pointSpectralSubspace (Set.mem_singleton μ) (mem_eigenspace_iff.mpr hx), hxΩ⟩)
+    ⟨eigenspace_le_pointSpectralSubspace (Set.mem_singleton_self μ) (mem_eigenspace_iff.mpr hx), hxΩ⟩)
 
 /-- The point-spectral subspace of `-A` selected by `Ω` is the point-spectral subspace of `A`
 selected by `-Ω`. -/

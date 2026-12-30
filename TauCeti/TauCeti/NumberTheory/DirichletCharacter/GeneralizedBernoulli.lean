@@ -123,7 +123,7 @@ theorem map_generalizedBernoulli [NeZero N] {S : Type*} [CommRing S] [Algebra �
     f (χ.generalizedBernoulli n) =
       generalizedBernoulli (χ.ringHomComp (f : R →+* S) : DirichletCharacter S N) n := by
   simp only [generalizedBernoulli, map_mul, AlgHom.commutes, map_sum, MulChar.ringHomComp_apply,
-    RingHom.coe_coe]
+    RingHom.coe_ofClass]
 
 /-- At modulus one, generalized Bernoulli numbers are the images of the positive-first-convention
 Bernoulli numbers. Thus degree one is `1 / 2`; in every other degree this agrees with Mathlib's

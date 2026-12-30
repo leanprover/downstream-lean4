@@ -53,7 +53,7 @@ theorem exists_natCast_mul_mem_integralAdeles (a : 𝔸ᶠ[K]) :
     ∃ m : ℕ, m ≠ 0 ∧ (m : 𝔸ᶠ[K]) * a ∈ integralAdeles (𝓞 K) K := by
   obtain ⟨m, hm, hma⟩ := exists_natCast_mul_mem_integralAdeles_of_isCompact
     (isCompact_singleton (x := a))
-  exact ⟨m, hm, hma a (Set.mem_singleton a)⟩
+  exact ⟨m, hm, hma a (Set.mem_singleton_self a)⟩
 
 /-- Some positive integer multiple of each of finitely many finite adeles is integral, with one
 integer for all of them. -/

@@ -226,8 +226,8 @@ theorem MvPolynomial.isCohenMacaulay_localization_atPrime {σ : Type v} [Finite 
   -- Reduce to the variables `Fin n`, so that the polynomial ring lies in the universe of `R`.
   obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin σ
   let e := (MvPolynomial.renameEquiv R f).toRingEquiv
-  let p := (q.comap (e.symm : MvPolynomial (Fin n) R →+* MvPolynomial σ R)).under R
-  refine (Localization.localRingEquiv (q.comap e.symm) q e.symm rfl).isCohenMacaulay_self_iff.1 ?_
+  let p := (q.comap (RingHom.ofClass e.symm : MvPolynomial (Fin n) R →+* MvPolynomial σ R)).under R
+  refine (Localization.localRingEquiv (q.comap (RingHom.ofClass e.symm)) q e.symm rfl).isCohenMacaulay_self_iff.1 ?_
   exact isCohenMacaulay_localization_atPrime_of_flat (R := R) (S := MvPolynomial (Fin n) R)
     p _ (h _) fun _ _ _ ↦
       have : IsRegularRing (p.Fiber (MvPolynomial (Fin n) R)) :=

@@ -49,7 +49,7 @@ private theorem card_unitsCongruenceTorsion_mul_rayClassIdealMainTerm (𝔪 : Mo
   -- the correction product is the proportion of residues modulo `𝔪₀` that are units
   rw [rayClassIdealMainTerm_eq, ← mul_div_cancel_left₀ (∏ v ∈ 𝔪.support, _) h𝔪,
     ← Ideal.card_units_quotient_eq_absNorm_mul_prod 𝔪.finitePart 𝔪.mem_support_iff,
-    dedekindZeta_residue_def, classNumber, ← Nat.card_eq_fintype_card]
+    dedekindZetaResidue_def, classNumber, ← Nat.card_eq_fintype_card]
   field_simp [discr_ne_zero, torsionOrder_ne_zero, Nat.card_pos.ne']
   -- `h_𝔪 · [E : E_𝔪] = h · #(𝓞 K ⧸ 𝔪₀)ˣ · 2 ^ s` and `[E : E_𝔪] · w_𝔪 = [E : E_𝔪 μ_K] · w_K`
   grind [congrArg (Nat.cast : ℕ → ℝ) (card_rayClassGroup_mul_index 𝔪),

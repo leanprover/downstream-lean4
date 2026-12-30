@@ -96,7 +96,7 @@ theorem exists_linearIsometryEquiv_inner_eq_norm_mul_eval {𝕜 E : Type*} [RCLi
     (Fintype.card_fin _).symm (v := fun _ ↦ (‖v‖⁻¹ : 𝕜) • v) (s := {i})
     (orthonormal_subsingleton_iff.mpr fun _ ↦ norm_smul_inv_norm (𝕜 := 𝕜) hv)
   refine ⟨b.repr, fun x ↦ ?_⟩
-  rw [b.repr_apply_apply, hb i (Set.mem_singleton i), inner_smul_left, ← mul_assoc]
+  rw [b.repr_apply_apply, hb i (Set.mem_singleton_self i), inner_smul_left, ← mul_assoc]
   simp [hv]
 
 end TauCeti

@@ -161,7 +161,7 @@ theorem algHom_locallyConstantAlgHom {S' : Type*} [CommRing S'] [Algebra R S'] (
     (x : LocallyConstant (PrimeSpectrum S) R) :
     φ (locallyConstantAlgHom R S x) = locallyConstantAlgHom R S'
       (x.comap ⟨PrimeSpectrum.comap φ.toRingHom, PrimeSpectrum.continuous_comap φ.toRingHom⟩) := by
-  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_id,
+  simpa only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, RingHom.coe_id,
     LocallyConstant.map_id, id_eq] using
     map_locallyConstantAlgHom (RingHom.id R) φ.toRingHom (by ext r; simp) x
 

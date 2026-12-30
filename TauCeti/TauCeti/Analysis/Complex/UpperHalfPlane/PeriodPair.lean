@@ -279,7 +279,7 @@ lemma ext {L L' : PeriodPair} (h₁ : L.ω₁ = L'.ω₁) (h₂ : L.ω₂ = L'.�
 /-- Multiplying a period pair by a nonzero complex number: `c • (ω₁, ω₂) = (c ω₁, c ω₂)`. Its
 lattice is `c Λ` (`PeriodPair.lattice_smul`). -/
 instance instSMulUnitsComplex : SMul ℂˣ PeriodPair where
-  smul c L :=
+  sMul c L :=
     { ω₁ := c * L.ω₁
       ω₂ := c * L.ω₂
       indep := by

@@ -188,7 +188,7 @@ theorem norm_regularizedLFunction_le_sq (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
     have g_bdd : BddAbove ((norm ∘ g) '' verticalClosedStrip a (a + 1 / 3)) :=
       ⟨rexp l ^ 3, forall_mem_image.2 fun z ⟨hz, _⟩ ↦ g_le z hz⟩
     rw [← weight]
-    exact norm_le_interp_of_mem_verticalClosedStrip' (by linarith) hs_strip g_diff g_bdd
+    exact norm_le_interp_of_mem_verticalClosedStrip (by linarith) hs_strip g_diff g_bdd
       (fun z hz ↦ g_le z hz.ge) right_edge
   have left_factor : (rexp l ^ 3) ^ (1 - (1 - 6 / l)) ≤ 3 ^ 18 := by
     have h_exp : ((3 : ℕ) * l) * (1 - (1 - 6 / l)) = (18 : ℕ) * 1 := by field

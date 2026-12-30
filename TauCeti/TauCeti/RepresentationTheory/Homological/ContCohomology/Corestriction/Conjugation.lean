@@ -474,7 +474,7 @@ theorem explicitCor1_explicitMap1_of_conj (g : G) (κ : V →ₜ* U)
   -- Compute the corestriction from `V` with the transversal transported from `Quotient.out`.
   let t' : G ⧸ V → G := fun q => (E.symm q).out * g⁻¹
   have ht' (q : G ⧸ V) : (QuotientGroup.mk (t' q) : G ⧸ V) = q := by
-    rw [← hE, QuotientGroup.out_eq', Equiv.apply_symm_apply]
+    rw [← hE, QuotientGroup.out_eq, Equiv.apply_symm_apply]
   rw [explicitCor1_eq_transversal G M V t' ht' hV]
   induction x using QuotientAddGroup.induction_on with
   | _ c =>

@@ -328,7 +328,7 @@ theorem meromorphicOrderAt_weierstrassZeta_zero :
     meromorphicOrderAt L.weierstrassZeta 0 = ((-1 : ℤ) : WithTop ℤ) := by
   have ha := L.analyticAt_weierstrassZeta_sub_inv_zero
   have hinv : meromorphicOrderAt (fun z : ℂ ↦ z⁻¹) 0 = ((-1 : ℤ) : WithTop ℤ) := by
-    simpa using fun_meromorphicOrderAt_zpow_id_sub_const (𝕜 := ℂ) (x := 0) (n := -1)
+    simpa using meromorphicOrderAt_fun_zpow_id_sub_const (𝕜 := ℂ) (x := 0) (n := -1)
   have h : L.weierstrassZeta = (fun z : ℂ ↦ z⁻¹) + fun z ↦ L.weierstrassZeta z - z⁻¹ := by
     ext z
     simp

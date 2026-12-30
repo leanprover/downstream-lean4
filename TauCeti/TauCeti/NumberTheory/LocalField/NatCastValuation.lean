@@ -113,7 +113,7 @@ theorem valuation_natCast_eq_one_of_residueField_natCast_ne_zero {L : Type*} [Fi
     (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by rwa [map_natCast])
   rw [← map_natCast (algebraMap K L),
     Valuation.HasExtension.val_map_eq_one_iff (vR := valuation K) (vA := valuation L)]
-  simpa using (Valuation.integer.integers (valuation K)).isUnit_iff_valuation_eq_one.mp hu
+  simpa using (Valuation.integer.isIntegers (valuation K)).isUnit_iff_valuation_eq_one.mp hu
 
 variable [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 

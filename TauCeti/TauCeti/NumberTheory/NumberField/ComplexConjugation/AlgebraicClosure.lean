@@ -252,7 +252,7 @@ theorem isTotallyReal_or_isCMField_iff (τ : F →+* Ω) :
         ⟨ComplexEmbedding.lift Ω φ, ComplexEmbedding.lift_comp_algebraMap Ω φ⟩
       obtain ⟨c, hc⟩ := exists_isConj ι
       refine RingHom.ext fun x ↦ ?_
-      simp only [conjugate_coe_eq, RingHom.comp_apply, RingHom.coe_coe, hs']
+      simp only [conjugate_coe_eq, RingHom.comp_apply, RingHom.coe_ofClass, hs']
       rw [apply_eq_of_apply_eq_of_mem_complexConjugations hc₀ (h _ hc₀ _ ⟨ι, hc⟩ x), hc.eq,
         Complex.star_def]
     by_cases hs1 : s = 1

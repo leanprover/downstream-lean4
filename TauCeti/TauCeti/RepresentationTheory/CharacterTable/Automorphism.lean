@@ -126,7 +126,7 @@ theorem _root_.Representation.isIrreducible_of_character_comp_mem_irreducibleCha
 a left action, the same convention as `arrowAction`. -/
 instance instMulActionMulAutIrreducibleCharacters :
     MulAction (MulAut G) (irreducibleCharacters k G) where
-  smul σ χ := ⟨fun g ↦ (χ : G → k) (σ⁻¹ g),
+  sMul σ χ := ⟨fun g ↦ (χ : G → k) (σ⁻¹ g),
     (σ⁻¹ : MulAut G).comp_mem_irreducibleCharacters_iff.2 χ.property⟩
   one_smul _ := rfl
   mul_smul _ _ _ := rfl

@@ -176,7 +176,7 @@ theorem toAddMonoidHom_norm : (L.norm F).toAddMonoidHom = F.levelNorm L.top_le_g
   -- Both sides sum over the cosets `U ⧸ V`, which is the Galois group of the layer; the term of a
   -- coset is the action of any of its representatives.
   refine Fintype.sum_equiv (Equiv.refl _) _ _ fun γ ↦ ?_
-  conv_lhs => rw [← QuotientGroup.out_eq' γ]
+  conv_lhs => rw [← QuotientGroup.out_eq γ]
   rw [Equiv.refl_apply, NormalLayer.rep_ρ_mk_apply_coe]
 
 end NormalLayer

@@ -472,7 +472,7 @@ multiplication (for instance `R` acting on itself) makes the series on the open 
 `R₀` a module under coefficientwise scalar multiplication. -/
 noncomputable instance instModuleSubring {S : Type*} [Semiring S] [Module S R]
     [IsScalarTower S R R] : Module S (OnOpenDisc.subring R R₀) where
-  smul s f := ⟨s • (f : R⟦X⟧),
+  sMul s f := ⟨s • (f : R⟦X⟧),
     OnOpenDisc.mem_subring.mpr ((OnOpenDisc.mem_subring.mp f.property).smul_of_tower s)⟩
   one_smul f := Subtype.ext (one_smul S (f : R⟦X⟧))
   mul_smul s t f := Subtype.ext (mul_smul s t (f : R⟦X⟧))

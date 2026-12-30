@@ -377,7 +377,7 @@ and let `O` be any ring of integers of `K`, that is, `(valuation K).Integers O`.
 `M` is integral over `O` exactly when its valuation is at most `1`; see Neukirch, Chapter II,
 §4 and §6. -/
 theorem _root_.Valuation.Integers.isIntegral_iff_valuation_le_one {O : Type*} [CommRing O]
-    [Algebra O K] [Algebra O M] [IsScalarTower O K M] (hO : (valuation K).Integers O) (x : M) :
+    [Algebra O K] [Algebra O M] [IsScalarTower O K M] (hO : (valuation K).IsIntegers O) (x : M) :
     IsIntegral O x ↔ valuation M x ≤ 1 := by
   have hw := ValuativeRel.isEquiv ((valuation M).comap (algebraMap K M)) (valuation K)
   constructor
@@ -409,7 +409,7 @@ theorem integerRing_eq_integralClosure :
   ext x
   rw [Subalgebra.mem_toSubring, mem_integralClosure_iff,
     Valuation.Integers.isIntegral_iff_valuation_le_one
-      (Valuation.integer.integers (valuation K)),
+      (Valuation.integer.isIntegers (valuation K)),
     Valuation.mem_integer_iff]
 
 end IntegralClosure

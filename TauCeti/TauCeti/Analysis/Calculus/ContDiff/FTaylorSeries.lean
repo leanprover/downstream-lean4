@@ -217,7 +217,7 @@ theorem exists_contDiffOn_tendstoLocallyUniformlyOn_iteratedFDeriv [IsRCLikeNorm
   set Q : (i : ℕ) → D → D [×i]→L[𝕜] F := fun i x ↦ limUnder l fun m ↦ iteratedFDeriv 𝕜 i (f m) x
   have hpt : ∀ i ≤ k, ∀ x ∈ s, Tendsto (fun m ↦ iteratedFDeriv 𝕜 i (f m) x) l (𝓝 (Q i x)) :=
     fun i hi x hx ↦ tendsto_nhds_limUnder (CompleteSpace.complete
-      ((hc i hi {x} isCompact_singleton (singleton_subset_iff.2 hx)).cauchy_map (mem_singleton x)))
+      ((hc i hi {x} isCompact_singleton (singleton_subset_iff.2 hx)).cauchy_map (mem_singleton_self x)))
   have hloc : ∀ i ≤ k, TendstoLocallyUniformlyOn (fun m ↦ iteratedFDeriv 𝕜 i (f m)) (Q i) l s :=
     fun i hi ↦ (tendstoLocallyUniformlyOn_iff_forall_isCompact hs).2 fun K hKs hK ↦
       (hc i hi K hK hKs).tendstoUniformlyOn_of_tendsto fun x hx ↦ hpt i hi x (hKs hx)

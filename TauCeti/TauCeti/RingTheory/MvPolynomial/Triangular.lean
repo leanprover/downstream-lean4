@@ -374,7 +374,7 @@ theorem isWeaklyRegular_map_X_inl_sub_X_inr (l : List σ) (hl : l.Nodup) :
   let prec : σ ⊕ σ → σ ⊕ σ → Prop :=
     fun j i ↦ (if j.isLeft then (1 : ℕ) else 0) < (if i.isLeft then 1 else 0)
   have hwf : WellFounded prec :=
-    (measure fun i : σ ⊕ σ ↦ if i.isLeft then (1 : ℕ) else 0).wf
+    (WellFoundedRelation.measure fun i : σ ⊕ σ ↦ if i.isLeft then (1 : ℕ) else 0).wellFounded
   let f : σ ⊕ σ → MvPolynomial (σ ⊕ σ) R :=
     Sum.elim (fun i ↦ X (Sum.inl i) - X (Sum.inr i)) (fun i ↦ X (Sum.inr i))
   have hf : IsTriangular prec f := by

@@ -165,8 +165,8 @@ theorem mem_maximalIdeal_integer_pow_iff {x : 𝒪[v.adicCompletion K]} {n : ℕ
       Valued.v (x : v.adicCompletion K) ≤ WithZero.exp (-(n : ℤ)) := by
   let e := v.integerEquivAdicCompletionIntegers (K := K)
   rw [← coe_integerEquivAdicCompletionIntegers v x, ← mem_maximalIdeal_pow_iff,
-    ← IsLocalRing.map_ringEquiv_maximalIdeal e, ← Ideal.map_pow, ← RingHom.coe_coe,
-    ← Ideal.mem_comap, Ideal.comap_map_of_bijective (RingHomClass.toRingHom e) e.bijective]
+    ← IsLocalRing.map_ringEquiv_maximalIdeal e, ← Ideal.map_pow, ← RingHom.coe_ofClass,
+    ← Ideal.mem_comap, Ideal.comap_map_of_bijective (RingHom.ofClass e) e.bijective]
 
 /-- An element of `K_v` lies in `𝒪_v` exactly when the valuation of the valuative relation is at
 most `1`. This is Mathlib's `mem_adicCompletionIntegers`, which is stated for the adic valuation
@@ -183,7 +183,7 @@ theorem mem_adicCompletionIntegers_iff_valuation_le_one (x : v.adicCompletion K)
 `Valuation.Integers` for the valuation of the valuative relation of `K_v`, which is the form in
 which the theory of local fields consumes a ring of integers. -/
 theorem valuation_integers_adicCompletionIntegers :
-    (ValuativeRel.valuation (v.adicCompletion K)).Integers (v.adicCompletionIntegers K) where
+    (ValuativeRel.valuation (v.adicCompletion K)).IsIntegers (v.adicCompletionIntegers K) where
   hom_inj := Subtype.val_injective
   map_le_one x := (v.mem_adicCompletionIntegers_iff_valuation_le_one (K := K) x.val).mp x.property
   exists_of_le_one {r} hr :=
@@ -357,12 +357,12 @@ theorem mem_unitFiltration_adicCompletion_iff [IsNonarchimedeanLocalField (v.adi
   · rintro ⟨w, hw, hwu⟩
     rw [← hwu]
     refine ⟨hequiv.eq_one_iff_eq_one.mp
-      ((Valuation.integer.integers (ValuativeRel.valuation _)).valuation_unit w), ?_⟩
+      ((Valuation.integer.isIntegers (ValuativeRel.valuation _)).valuation_unit w), ?_⟩
     simpa using (mem_maximalIdeal_integer_pow_iff v).mp hw
   · rintro ⟨h1, h2⟩
     have h1' := hequiv.eq_one_iff_eq_one.mpr h1
     have hu : IsUnit (⟨u, (Valuation.mem_integer_iff _ _).mpr h1'.le⟩ : 𝒪[v.adicCompletion K]) :=
-      (Valuation.integer.integers (ValuativeRel.valuation _)).isUnit_of_one' h1'
+      (Valuation.integer.isIntegers (ValuativeRel.valuation _)).isUnit_of_one' h1'
     refine ⟨hu.unit, (mem_maximalIdeal_integer_pow_iff v).mpr ?_, by rw [hu.unit_spec]⟩
     simpa [hu.unit_spec] using h2
 
@@ -498,7 +498,7 @@ theorem isUnit_integer_adicCompletion_iff_valuation_eq_one
     (hy : algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K) y =
       algebraMap K (v.adicCompletion K) x) :
     IsUnit y ↔ v.valuation K x = 1 := by
-  rw [(Valuation.integer.integers _).isUnit_iff_valuation_eq_one,
+  rw [(Valuation.integer.isIntegers _).isUnit_iff_valuation_eq_one,
     (ValuativeRel.isEquiv (ValuativeRel.valuation (v.adicCompletion K))
       (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰)).eq_one_iff_eq_one, hy]
   simp only [IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletion,

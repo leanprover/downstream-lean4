@@ -160,9 +160,9 @@ variable {R : Type*} [NormedRing R] [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R
 /-- **The Mahler coefficients of `χ_t` are the powers `tⁿ`.** If a continuous function `f` on `ℤ_p`
 evaluates to the character `χ_t(x) = (1 + t) ^ x`, its `n`-th Mahler coefficient is `tⁿ`. -/
 theorem mahlerEquiv_eq_pow_of_coe_eq_addChar {t : R} (hr : Tendsto (t ^ ·) atTop (𝓝 0))
-    {f : C(ℤ_[p], R)} (hf : ⇑f = addChar_of_value_at_one t hr) (n : ℕ) :
+    {f : C(ℤ_[p], R)} (hf : ⇑f = addCharOfValueAtOne t hr) (n : ℕ) :
     mahlerEquiv R f n = t ^ n := by
-  rw [mahlerEquiv_apply, hf, coe_addChar_of_value_at_one]
+  rw [mahlerEquiv_apply, hf, coe_addCharOfValueAtOne]
   exact fwdDiff_mahlerSeries hr n
 
 /-- **The Mahler coefficients of `x ↦ (x choose n) • χ_t(x)`.** If a continuous function `f` on
@@ -170,7 +170,7 @@ theorem mahlerEquiv_eq_pow_of_coe_eq_addChar {t : R} (hr : Tendsto (t ^ ·) atTo
 `(m choose n) • (1 + t) ^ n t ^ (m - n)`, the coefficient of `Tⁿ` in `(t + (1 + t) T) ^ m`. -/
 theorem mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul {t : R}
     (hr : Tendsto (t ^ ·) atTop (𝓝 0)) (n : ℕ) {f : C(ℤ_[p], R)}
-    (hf : ∀ x, f x = mahler n x • addChar_of_value_at_one t hr x) (m : ℕ) :
+    (hf : ∀ x, f x = mahler n x • addCharOfValueAtOne t hr x) (m : ℕ) :
     mahlerEquiv R f m = m.choose n • ((1 + t) ^ n * t ^ (m - n)) := by
   have ha : Tendsto (fun m ↦ m.choose n • ((1 + t) ^ n * t ^ (m - n))) atTop (𝓝 0) := by
     have h0 : Tendsto (fun m ↦ (1 + t) ^ n * t ^ (m - n)) atTop (𝓝 0) := by
@@ -192,7 +192,7 @@ theorem mahlerEquiv_eq_choose_smul_of_coe_eq_mahler_smul {t : R}
       (funext fun k ↦ ?_)
     simp only [Function.comp_apply, hf, mahler_natCast_eq, mahlerSeries_apply_nat ha le_rfl,
       hsum, Nat.cast_smul_eq_nsmul]
-    rw [← nsmul_one, AddChar.map_nsmul_eq_pow, addChar_of_value_at_one_def]
+    rw [← nsmul_one, AddChar.map_nsmul_eq_pow, addCharOfValueAtOne_def]
   rw [mahlerEquiv_apply, hfa]
   exact fwdDiff_mahlerSeries ha m
 

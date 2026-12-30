@@ -399,7 +399,7 @@ on the dense subfield `ℚ`. -/
 theorem ext_padic_of_continuous (f g : F) (hf : Continuous f) (hg : Continuous g) : f = g := by
   have hℚ : ∀ r : ℚ, f r = g r := fun r ↦ by
     simpa using DFunLike.congr_fun (RingHom.ext_rat
-      ((f : ℚ_[p] →+* L).comp (Rat.castHom ℚ_[p])) ((g : ℚ_[p] →+* L).comp (Rat.castHom ℚ_[p]))) r
+      ((RingHom.ofClass f : ℚ_[p] →+* L).comp (Rat.castHom ℚ_[p])) ((RingHom.ofClass g : ℚ_[p] →+* L).comp (Rat.castHom ℚ_[p]))) r
   exact DFunLike.coe_injective ((Padic.denseRange_ratCast p).equalizer hf hg (funext hℚ))
 
 end RingHom

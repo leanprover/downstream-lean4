@@ -91,9 +91,9 @@ field `K` with `Module.finrank ℚ K = 1`. -/
 theorem ideal_span_absNorm_eq_self_of_finrank_eq_one (hK : Module.finrank ℚ K = 1)
     (J : Ideal (𝓞 K)) : Ideal.span {(Ideal.absNorm J : 𝓞 K)} = J := by
   let e := intRingEquivOfFinrankEqOne hK
-  have h := Int.ideal_span_absNorm_eq_self (J.comap e)
+  have h := Int.ideal_span_absNorm_eq_self (J.comap (RingHom.ofClass e))
   rw [Ideal.absNorm_comap_of_ringEquiv] at h
-  have h' := congrArg (Ideal.map (e : ℤ →+* 𝓞 K)) h
+  have h' := congrArg (Ideal.map (RingHom.ofClass e : ℤ →+* 𝓞 K)) h
   rwa [Ideal.map_span, Set.image_singleton, map_natCast,
     Ideal.map_comap_of_surjective _ e.surjective] at h'
 
