@@ -82,7 +82,7 @@ theorem mem_quadraticNormSubgroup_iff_of_isUniformizer {a b : Kˣ}
       simpa [QuadraticAlgebra.norm_def, sq, mul_assoc] using hz
     obtain ⟨hx, hy⟩ := (valuation_sq_sub_mul_sq_eq_one_iff ha z.re z.im).mp (hz' ▸ hb)
     let x : 𝒪[K] := ⟨z.re, (Valuation.mem_integer_iff _ _).mpr hx.le⟩
-    have hxu : IsUnit x := (Valuation.Integers.isUnit_iff_valuation_eq_one
+    have hxu : IsUnit x := (Valuation.IsIntegers.isUnit_iff_valuation_eq_one
       (Valuation.integer.isIntegers (valuation K))).mpr hx
     have hx0 : z.re ≠ 0 := by intro h; simp [h] at hx
     let t : 𝒪[K] := ⟨z.im / z.re, (Valuation.mem_integer_iff _ _).mpr

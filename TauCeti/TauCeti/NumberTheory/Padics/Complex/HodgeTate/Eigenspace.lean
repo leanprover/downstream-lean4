@@ -123,7 +123,7 @@ theorem hodgeTateMaps.forall_apply_smul_eq_iff (u : ℤ) (ζ : R) (w : ℂ_[p])
       refine Finset.sum_congr rfl fun ψ _ ↦ ?_
       rw [(g ψ).val.map_smulₛₗ ζ (r • t), (g ψ).val.map_smulₛₗ r t]
       simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply, RingHom.comp_apply,
-        RingHom.coe_ofClass]
+        AlgHom.coe_toRingHom]
       ring
     exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hφ)
   · rw [hsum (ζ • t), hsum t, Finset.mul_sum]

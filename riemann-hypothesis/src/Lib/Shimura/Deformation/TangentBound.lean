@@ -696,7 +696,7 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
     simpa [hρ, ← comp_assoc] using hz.baseHom_eq_comp
   have hq : IsPullbackAlong (sqZeroReduction k k) x₀ z := by
     -- `using!`: `hp` names the reduction `sqZeroReduction`, which the simplified goal unfolds
-    simpa [m, ← hz, IsPullbackAlong, ← map_comp_assoc, ← ofHom_comp, ← AlgHom.comp_toRingHom]
+    simpa [m, ← hz, IsPullbackAlong, ← map_comp_assoc, ← ofHom_comp, ← AlgHom.toRingHom_comp]
       using! hp
   have hq₀ : IsPullbackAlong (sqZeroReduction k k) x₀ z₀ := by
     simp [← hz₀, IsPullbackAlong, ← map_comp_assoc, ← ofHom_comp]

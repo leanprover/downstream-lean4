@@ -532,7 +532,7 @@ theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
   rw [V.finiteRationalPoints_def] at ha hb
   obtain ⟨γ, rfl⟩ := ha
   obtain ⟨δ, rfl⟩ := hb
-  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := (RingHom.ofClass FiniteAdeleRing.proj E w)
+  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := RingHom.ofClass (FiniteAdeleRing.proj E w)
   have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
     RingHom.ext fun x ↦ by
       simp only [RingHom.comp_apply, f, RingHom.coe_ofClass, FiniteAdeleRing.proj_apply]

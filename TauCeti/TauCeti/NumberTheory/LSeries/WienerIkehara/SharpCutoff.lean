@@ -134,10 +134,10 @@ theorem tendsto_inv_mul_tsum_mul_div_atTop
   set W : 𝓢(ℝ, ℂ) := (hasCompactSupport_expWeight hΨc hΨpos).toSchwartzMap
     (contDiff_expWeight hΨ)
   have hFg : 𝓕 ((𝓕⁻ W : 𝓢(ℝ, ℂ)) : ℝ → ℂ) = expWeight Ψ := by
-    rw [← SchwartzMap.fourier_coe, fourier_fourierInv_eq]
+    rw [SchwartzMap.fourier_coe, fourier_fourierInv_eq]
     rfl
   have hg0 : (𝓕⁻ W : 𝓢(ℝ, ℂ)) 0 = (2 * π : ℂ)⁻¹ * ∫ y in Ioi 0, Ψ y := by
-    rw [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, ← integral_expWeight]
+    rw [← SchwartzMap.fourierInv_coe, Real.fourierInv_eq, ← integral_expWeight]
     simp [W]
   have hΨ0 : Ψ 0 = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl (0 : ℝ) (hΨpos h)
   have key := tendsto_tsum_term_mul_fourier_schwartz_atTop hcheby hG hG' (𝓕⁻ W)

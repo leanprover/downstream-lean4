@@ -546,7 +546,7 @@ lemma transpose_splitGram : (S.latticeMiddle F).splitGramᵀ = (S.latticeMiddle 
 Gram matrix in the lattice basis. -/
 def invAdjoint : MulAut (Matrix 𝔰.BesselIndex 𝔰.BesselIndex F)ˣ :=
   letI : StarRing F := starRingOfComm
-  MulAut.conj (isUnit (J := (S.latticeMiddle F).splitGram)).unit⁻¹ * invTransposeGL
+  MulAut.conj (@isUnit _ _ _ _ _ this (S.latticeMiddle F).splitGram _).unit⁻¹ * invTransposeGL
 
 /-- The automorphism s ↦ J⁻¹s⁻ᵀJ of the general linear group over F if b is true, else the
 identity; J is the Gram matrix in the lattice basis. -/
@@ -577,7 +577,8 @@ lemma exists_map_eq_of_mem_latticeStabilizer {k : S.GFin} (hk : k ∈ S.latticeS
       U.map (Ô E).subtype coe_star_Ô (S.map_splitGram_latticeMiddle (Ô E).subtype) g = k := by
   obtain ⟨k₀, hk₀⟩ :
       ∃ k₀ : GL 𝔰.BesselIndex (Ô E), GeneralLinearGroup.map (Ô E).subtype k₀ = k := hk
-  obtain ⟨g, -, hg⟩ := U.mem_range_map coe_star_Ô (Ô E).subtype_injective isUnit
+  obtain ⟨g, -, hg⟩ := U.mem_range_map coe_star_Ô (Ô E).subtype_injective
+    (@isUnit _ _ _ _ _ (inferInstance : StarRing (Ô E)) _ _)
     (S.map_splitGram_latticeMiddle (Ô E).subtype) (congrArg Units.val hk₀)
   exact ⟨g, hg⟩
 

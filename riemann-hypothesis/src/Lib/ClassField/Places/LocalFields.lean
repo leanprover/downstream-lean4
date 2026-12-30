@@ -637,6 +637,7 @@ lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) �
   have hq : 1 < residueCard k A := Finite.one_lt_card
   have hN_pos : 0 < residueCard k A ^ addOrderOf r - 1 := by simp [hq, r.isAddTorsion]
   let N : ℕ+ := ⟨residueCard k A ^ addOrderOf r - 1, hN_pos⟩
+  have : NeZero (N : ℕ) := ⟨N.ne_zero⟩
   -- `N` is a unit of `A`, as `q` lies in the maximal ideal.
   have hN : A N = 1 := by
     simp [N, Valuation.map_sub_eq_of_lt_right, pow_lt_one, r.isAddTorsion,

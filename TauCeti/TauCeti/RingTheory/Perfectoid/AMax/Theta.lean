@@ -257,7 +257,7 @@ theorem dvd_of_forall_theta_iterate_frobenius_eq_zero (hA : (p : A) ∈ nonZeroD
   have hinj : Function.Injective (algebraMap A (Localization.Away (p : A))) :=
     IsLocalization.injective _ (Submonoid.powers_le.mpr hA)
   refine RingHom.dvd_of_forall_iterate_map_eq_zero _
-    (frobeniusEquiv p (PreTilt A p) : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p))
+    (RingHom.ofClass (frobeniusEquiv p (PreTilt A p)))
     (frobenius p ε) (fun a ↦ ?_) ((algebraMap A (Localization.Away (p : A))).comp
       (fontaineTheta A p)) (theta p ε hξ hθ) (theta_algebraMap_wittVector p ε hξ hθ)
     (p := (p : WittVector p (PreTilt A p))) (μ := mu p ε) ?_ (fun j ↦ ?_)

@@ -235,7 +235,9 @@ lemma adeleMap_idem_placesAbove {E E' : Type _} [Field E] [CMType E] [Field E'] 
     adeleMap σ (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
   -- A place `u` and its pullback under `σ` lie above the same place of `E`.
   ext1 u
-  aesop (add simp [adeleMap_apply, idem_apply, placesAbove])
+  have h_below := below_comap (E := E) σ
+  simp only [AlgEquiv.toRingHom_toAlgHom] at h_below
+  aesop (add simp [adeleMap_apply, idem_apply, placesAbove, h_below])
 
 namespace IsStep
 

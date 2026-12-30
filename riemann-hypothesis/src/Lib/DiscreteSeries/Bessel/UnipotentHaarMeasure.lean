@@ -176,7 +176,7 @@ private lemma exists_normalizer_norm_le_and_map_eq
     simp_rw [hS, d_entry, Matrix.one_apply]
     congr! 3
     -- The factor is `1` on the diagonal and nonzero elsewhere.
-    split <;> simp [*, zpow_ne_zero]
+    split <;> simp [*]
   -- As `χ` has commuting values, `χ (u * h) = χ (h * (d⁻¹ * u * d))`, and this last element
   -- `z` has norm at most `1 + 𝔰.r ^ 2`.
   let u' : normalizer (S : Set 𝔰.G₁) :=
@@ -741,6 +741,7 @@ lemma eichlerMatrix_mul (ω ω' : Matrix 𝔰.κ (Fin 𝔰.ϱ) ℂ) (μ μ' : Ma
   -- `1` that survives is that of the term with `ωᴴ` and the term with `ω'`.
   simp [eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
     Matrix.add_mul, Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero]
+  simp only [sub_eq_add_neg]
   abel
 
 /-- For q = (a, b), the element `New.RealPlace.unipotentOf q` is the Eichler map with ω = aᴴ and

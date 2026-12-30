@@ -358,7 +358,7 @@ lemma Space.rho_add_of_mem_adelicPoints {V : Space E n s} {Z : Submodule E (n �
   -- The form vanishes on rational points, hence by sesquilinearity on their adelic span.
   have h_form : star y ⬝ᵥ stdForm E s *ᵥ x = 0 := by
     induction hx, hy using Submodule.span_induction₂ with
-    | mem_mem _ _ hx hy =>
+    | mem _ _ hx hy =>
       obtain ⟨η, hη, rfl⟩ := hx
       obtain ⟨γ, hγ, rfl⟩ := hy
       rw [V.stdForm_vecAtPoint, h_iso γ hγ η hη, map_zero]

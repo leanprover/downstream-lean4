@@ -186,7 +186,7 @@ theorem ideleClassNormMap_kummerField_surjective_of_forall_exists_mem_unit
   · -- Outside `S ∪ T` the radicands and `n` are units, so the Kummer field is unramified.
     obtain ⟨w, _⟩ := hw v
     have hur := isUnramifiedIn_kummerField_of_valuation_eq_one (E := E) (Δ := Δ)
-      (fun h ↦ hvS (hnS v h)) fun a ha ↦ (Set.mem_unit_iff _ K).mp (hΔ ha) v (by simp [hvS, hvT])
+      (fun h ↦ hvS (hnS v h)) fun a ha ↦ (Set.mem_unit_iff _ K _).mp (hΔ ha) v (by simp [hvS, hvT])
     exact ⟨⟨w, ‹_›⟩, hur w.asIdeal w.isPrime ‹_›⟩
 
 /-- **Idele classes are norms from the Kummer field of local powers.** Let `S` be a finite set of
