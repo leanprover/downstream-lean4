@@ -125,7 +125,7 @@ theorem unitsMap_subtype_mem_range_powMonoidHom_iff {n : ℕ} (hn : IsUnit (n : 
     Units.map_injective Subtype.val_injective
   have hmem : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u ∈ unitFiltration K 0 :=
     (mem_unitFiltration_zero _).mpr
-      ((Valuation.integer.integers (valuation K)).valuation_unit u)
+      ((Valuation.integer.isIntegers (valuation K)).valuation_unit u)
   constructor
   · rintro ⟨z, hz⟩
     rw [powMonoidHom_apply] at hz
@@ -342,7 +342,7 @@ instance finiteIndex_range_powMonoidHom_of_hasEnoughRootsOfUnity {n : ℕ} [NeZe
     [HasEnoughRootsOfUnity K n] :
     (powMonoidHom n : Kˣ →* Kˣ).range.FiniteIndex :=
   finiteIndex_range_powMonoidHom
-    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n).choose_spec.neZero'.out
+    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n).choose_spec.neZero.out
 
 /-- When `K` contains the `n`-th roots of unity (`n ≠ 0`), every subgroup `B ≤ Kˣ` has finite
 relative index over `B ∩ (Kˣ)ⁿ`. -/

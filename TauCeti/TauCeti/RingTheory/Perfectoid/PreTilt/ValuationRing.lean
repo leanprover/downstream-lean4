@@ -235,7 +235,7 @@ theorem norm_untilt_lt_one_iff {c : PreTilt (𝒪[C]) p} : ‖(c.untilt : C)‖ 
 divides some power of every nonunit `c`, because `‖c♯‖ ^ n ≤ ‖d♯‖` for large `n`. -/
 theorem exists_dvd_pow_of_not_isUnit {c d : PreTilt (𝒪[C]) p} (hc : ¬IsUnit c) (hd : d ≠ 0) :
     ∃ n, d ∣ c ^ n := by
-  obtain ⟨n, hn⟩ := (Valuation.integer.integers (NormedField.valuation (K := C))
+  obtain ⟨n, hn⟩ := (Valuation.integer.isIntegers (NormedField.valuation (K := C))
     ).mem_radical_span_singleton_of_norm_lt_one (norm_untilt_lt_one_iff.mpr hc)
       (untilt_ne_zero_iff.mpr hd)
   exact ⟨n, untilt_dvd_untilt_iff.mp (by simpa [map_pow, Ideal.mem_span_singleton] using hn)⟩
@@ -245,7 +245,7 @@ theorem exists_dvd_pow_of_not_isUnit {c d : PreTilt (𝒪[C]) p} (hc : ¬IsUnit 
 theorem isAdicComplete_span_singleton_of_not_isUnit (hp : (p : C) ≠ 0) {c : PreTilt (𝒪[C]) p}
     (hc : ¬IsUnit c) : IsAdicComplete (Ideal.span {c}) (PreTilt (𝒪[C]) p) := by
   have hp' : (p : 𝒪[C]) ≠ 0 := fun h ↦ hp (by simpa using congrArg ((↑) : 𝒪[C] → C) h)
-  obtain ⟨n, hn⟩ := (Valuation.integer.integers (NormedField.valuation (K := C))
+  obtain ⟨n, hn⟩ := (Valuation.integer.isIntegers (NormedField.valuation (K := C))
     ).mem_radical_span_singleton_of_norm_lt_one (norm_untilt_lt_one_iff.mpr hc) hp'
   exact isAdicComplete_span_singleton_of_dvd_untilt_pow (n := n)
     (by simpa [Ideal.mem_span_singleton] using hn)

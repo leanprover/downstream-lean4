@@ -187,14 +187,14 @@ lemma volÔ_eq : (volÔ E : ℝ) = ((rootDiscr E / 2) ^ Core.numInfPlaces E)⁻�
 `equivInfinitePlace E v` of `maximalRealSubfield E` maps `a` to `(Φ v (a : E)).re`. -/
 private lemma embedding_of_isReal_equivInfinitePlace_eq {E : Type*} [Field E] [CMType E]
     (v : InfinitePlace E) (a : maximalRealSubfield E) :
-    embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (Φ v (a : E)).re := by
+    embeddingOfIsReal (isReal (equivInfinitePlace E v)) a = (Φ v (a : E)).re := by
   let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
   have h_below : equivInfinitePlace E v = .mk φ := by
     simp [φ, ← comap_mk, mk_Φ]
   have h_emb : (equivInfinitePlace E v).embedding = φ := by
     rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
-  change embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (φ a).re
-  rw [← h_emb, ← embedding_of_isReal_apply (isReal (equivInfinitePlace E v)), Complex.ofReal_re]
+  change embeddingOfIsReal (isReal (equivInfinitePlace E v)) a = (φ a).re
+  rw [← h_emb, ← embeddingOfIsReal_apply (isReal (equivInfinitePlace E v)), Complex.ofReal_re]
 
 open scoped Classical in
 /-- Let `E` be a CM field with a chosen complex embedding `Φ v` at each infinite place `v`. There is

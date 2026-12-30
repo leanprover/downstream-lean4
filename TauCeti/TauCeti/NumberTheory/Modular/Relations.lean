@@ -108,7 +108,7 @@ theorem orderOf_coe_T : orderOf (T : PSL(2, ℤ)) = 0 := by
 theorem closure_coe_S_coe_T : Subgroup.closure {(S : PSL(2, ℤ)), (T : PSL(2, ℤ))} = ⊤ := by
   have h := congrArg (Subgroup.map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))))
     _root_.SpecialLinearGroup.SL2Z_generators
-  rwa [MonoidHom.map_closure, Set.image_pair,
+  rwa [Subgroup.map_closure, Set.image_pair,
     Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] at h
 
 /-- The class of `S` is its own inverse in `PSL(2, ℤ)`. -/
@@ -138,7 +138,7 @@ theorem closure_coe_S_coe_T_mul_coe_S :
     Subgroup.closure {(S : PSL(2, ℤ)), (T : PSL(2, ℤ)) * S} = ⊤ := by
   have h := congrArg (Subgroup.map (QuotientGroup.mk' (Subgroup.center SL(2, ℤ))))
     TauCeti.Matrix.SpecialLinearGroup.closure_S_T_mul_S
-  rwa [MonoidHom.map_closure, Set.image_pair,
+  rwa [Subgroup.map_closure, Set.image_pair,
     Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] at h
 
 /-- The classes of `S` and `U = T * S` generate `PSL(2, ℤ)ᵐᵒᵖ`, the group acting on the right. -/

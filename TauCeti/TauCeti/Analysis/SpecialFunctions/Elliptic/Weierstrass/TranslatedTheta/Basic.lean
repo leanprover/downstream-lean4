@@ -350,7 +350,7 @@ theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow (ht : t ∉ L.lattic
       (fun w ↦ L.translatedTheta t (a * w) / L.translatedTheta t w ^ q) z =
         meromorphicOrderAt (L.translatedTheta t ∘ fun w : ℂ ↦ a * w) z -
           meromorphicOrderAt (L.translatedTheta t ^ q) z :=
-    fun_meromorphicOrderAt_div hcomp.meromorphicAt ((hθ z).pow q).meromorphicAt
+    meromorphicOrderAt_fun_div hcomp.meromorphicAt ((hθ z).pow q).meromorphicAt
   have horder : analyticOrderAt (L.translatedTheta t ∘ fun w : ℂ ↦ a * w) z =
       analyticOrderAt (L.translatedTheta t) (a * z) := by
     obtain rfl | ha := eq_or_ne a 0

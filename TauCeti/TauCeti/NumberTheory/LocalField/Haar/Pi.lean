@@ -42,7 +42,7 @@ theorem image_pi_integer_nonunits :
   have hunit (x : ∀ i, 𝒪[K i]) : IsUnit x ↔ ∀ i, valuation (K i) (x i : K i) = 1 := by
     rw [Pi.isUnit_iff]
     exact forall_congr' fun i ↦
-      (Valuation.valuationSubring.integers (valuation (K i))).isUnit_iff_valuation_eq_one
+      (Valuation.valuationSubring.isIntegers (valuation (K i))).isUnit_iff_valuation_eq_one
   ext x
   simp only [mem_image, mem_ofPred_eq, mem_sdiff, mem_univ_pi]
   constructor

@@ -219,7 +219,7 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
 of `K`. -/
 theorem IsUnramified.exists_associated_algebraMap [IsUnramified K L] (a : 𝒪[L]) :
     ∃ s : 𝒪[K], Associated (algebraMap 𝒪[K] 𝒪[L] s) a := by
-  have hintL := Valuation.integer.integers (valuation L)
+  have hintL := Valuation.integer.isIntegers (valuation L)
   obtain ⟨r, hr⟩ := exists_algebraMap_veq_of_isUnramified (K := K) (L := L) (a : L)
   have hrle : r ≤ᵥ 1 := by
     rw [← ValuativeExtension.vle_iff_vle (B := L), map_one]

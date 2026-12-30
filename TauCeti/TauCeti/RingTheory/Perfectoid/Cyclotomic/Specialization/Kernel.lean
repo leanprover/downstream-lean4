@@ -90,7 +90,7 @@ private theorem pow_pow_dvd_coeff_zero_mu (ε : PreTilt (𝒪[C]) p)
       (mu p ε).coeff 0 = a.coeff 0 * c → c ^ p ^ n ∣ (mu p ε).coeff 0 := by
   -- Writing `a = ξ * b` gives `φ^(-1)(μ)₀ = b₀ * c`, hence `μ₀ = φ(b)₀ * c ^ p` with `φ(b)` again
   -- killed by every `θ ∘ φ^j`.
-  have hp0 : (p : 𝒪[C]) ≠ 0 := hε.neZero'.out
+  have hp0 : (p : 𝒪[C]) ≠ 0 := hε.neZero.out
   induction n with
   | zero =>
     intro a c _ h
@@ -130,10 +130,10 @@ theorem mu_dvd_of_forall_fontaineTheta_iterate_eq_zero (ε : PreTilt (𝒪[C]) p
     mu p ε ∣ a := by
   set φ := frobeniusEquiv p (PreTilt (𝒪[C]) p)
   let I : Ideal (WittVector p (PreTilt (𝒪[C]) p)) :=
-    ⨅ j : ℕ, RingHom.ker ((fontaineTheta (𝒪[C]) p).comp ((φ : _ →+* _) ^ j))
+    ⨅ j : ℕ, RingHom.ker ((fontaineTheta (𝒪[C]) p).comp ((RingHom.ofClass φ : _ →+* _) ^ j))
   have hmem (x) : x ∈ I ↔ ∀ j, fontaineTheta (𝒪[C]) p ((φ^[j]) x) = 0 := by
     simp [I, RingHom.coe_pow]
-  have hp0 : (p : 𝒪[C]) ≠ 0 := hε.neZero'.out
+  have hp0 : (p : 𝒪[C]) ≠ 0 := hε.neZero.out
   have hI : I = Ideal.span {mu p ε} := by
     -- `I` contains `μ`, is saturated for `p`, and `μ₀` divides the zeroth coordinates of `I`
     refine eq_span_singleton_of_coeff_zero_dvd (mu p ε)

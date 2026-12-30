@@ -86,7 +86,7 @@ private theorem exists_isRoot_of_resultant_ne_zero [IsAlgClosed C] {Q : (PreTilt
   obtain ⟨ϖ, hϖ⟩ := untilt_surjective
     (fun x ↦ IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x hp.out.pos) c
   have : IsAdicComplete (span {ϖ.untilt}) 𝒪[C] := hϖ ▸
-    (Valuation.integer.integers (NormedField.valuation (K := C))).isAdicComplete_span_singleton hc1
+    (Valuation.integer.isIntegers (NormedField.valuation (K := C))).isAdicComplete_span_singleton hc1
   have : IsAdicComplete (span {ϖ}) (PreTilt 𝒪[C] p) := isAdicComplete_span_singleton (hϖ ▸ hcp)
   have hϖ0 : ϖ ≠ 0 := by
     rintro rfl
@@ -179,7 +179,7 @@ instance instIsAbsolutelyIntegrallyClosed : IsAbsolutelyIntegrallyClosed (PreTil
     ⟨tendsto_pow_atTop_nhds_zero_of_norm_lt_one Valued.integer.norm_natCast_lt_one⟩
   have : IsAbsolutelyIntegrallyClosed 𝒪[tiltField p C] :=
     .of_isIntegrallyClosed_of_isAlgClosed (tiltField p C)
-  exact .of_surjective (tiltField.integerEquivPreTilt p C : 𝒪[tiltField p C] →+* PreTilt 𝒪[C] p)
+  exact .of_surjective (RingHom.ofClass (tiltField.integerEquivPreTilt p C) : 𝒪[tiltField p C] →+* PreTilt 𝒪[C] p)
     (tiltField.integerEquivPreTilt p C).surjective
 
 end PreTilt

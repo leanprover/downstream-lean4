@@ -242,9 +242,9 @@ theorem mem_range_integralGL_iff_forall_place {g : GL ι (FiniteAdeleRing R K)} 
       (v.adicCompletionIntegers K).toSubring).mp (h v)
     rw [mem_range_integralGL_iff]
     constructor <;> intro i j <;> apply mem_integralAdeles.mpr <;> intro v
-    · simpa only [GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply,
+    · simpa only [GeneralLinearGroup.map_apply, RingHom.coe_ofClass, proj_apply,
         ValuationSubring.mem_toSubring] using (he v).1 i j
-    · simpa only [← map_inv, GeneralLinearGroup.map_apply, RingHom.coe_coe, proj_apply,
+    · simpa only [← map_inv, GeneralLinearGroup.map_apply, RingHom.coe_ofClass, proj_apply,
         ValuationSubring.mem_toSubring] using (he v).2 i j
 
 variable (K ι) in
@@ -278,7 +278,7 @@ theorem eventually_map_proj_mem_range (g : GL ι 𝔸ᶠ[R, K]) :
   filter_upwards [hent g, hent ↑g⁻¹] with v h₁ h₂
   simpa only [Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective
     (ValuationSubring.subtype_injective _), hS, ← map_inv, Matrix.GeneralLinearGroup.map_apply,
-    Matrix.map_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ContinuousAlgHom.coe_coe,
+    Matrix.map_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, ContinuousAlgHom.coe_coe,
     proj_apply] using And.intro h₁ h₂
 
 variable (K ι) in
@@ -297,7 +297,7 @@ def ofLocalIntegralGL :
 theorem map_proj_ofLocalIntegralGL
     (k : ∀ v : HeightOneSpectrum R, GL ι (v.adicCompletionIntegers K))
     (v : HeightOneSpectrum R) :
-    Matrix.GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)
+    Matrix.GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K)
       (ofLocalIntegralGL K ι k) =
       Matrix.GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype (k v) :=
   Units.ext <| Matrix.ext fun i j ↦ by
@@ -317,7 +317,7 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
     {v : HeightOneSpectrum R}
     (hg : ∀ i j, ((g : Matrix ι ι 𝔸ᶠ[R, K]) i j) v ∈ v.adicCompletionIntegers K) :
     Valued.v ((Matrix.GeneralLinearGroup.det u : 𝔸ᶠ[R, K]) v) = 1 := by
-  let f : 𝔸ᶠ[R, K] →+* v.adicCompletion K := proj K v
+  let f : 𝔸ᶠ[R, K] →+* v.adicCompletion K := (RingHom.ofClass proj K v)
   have hf (x : 𝔸ᶠ[R, K]) : f x = x v := proj_apply v x
   -- Fix the `Algebra ℤ` instance on `v.adicCompletion K` to `Ring.toIntAlgebra` so
   -- `subalgebraOfSubring` and `IsSaturating` agree instead of synthesizing

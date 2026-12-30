@@ -150,7 +150,7 @@ noncomputable def affineBlowupQuotEquivPolynomial (hag : IsWeaklyRegular R [a, g
       (R ⧸ span {a, g})[X] :=
   let e := adjoinRootEquivAffineBlowup S hag
   (quotientEquivAlg _ _ e.symm (by
-    simp only [map_span, Set.image_singleton, RingHom.coe_coe, e.symm.commutes,
+    simp only [map_span, Set.image_singleton, RingHom.coe_ofClass, e.symm.commutes,
       AdjoinRoot.algebraMap_eq])).trans (AdjoinRoot.quotSpanEquivPolynomial a g)
 
 /-- The isomorphism `R[g/a] ⧸ (a) ≃ₐ[R] (R ⧸ (a, g))[X]` sends the class of `g/a` to `X`. -/

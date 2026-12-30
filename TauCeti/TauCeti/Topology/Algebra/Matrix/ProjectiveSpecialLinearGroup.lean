@@ -87,7 +87,7 @@ theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
         (SpecialLinear.map_center_le_comap_center 2 _ haz))))
   · rintro (rfl : x = 1)
     have h₁ : (1 : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
-      hpre.symm ▸ Set.mem_singleton _
+      hpre.symm ▸ Set.mem_singleton_self _
     exact ⟨1, by simpa [v] using Set.mem_preimage.mp h₁, map_one q⟩
 
 /-- The natural injection `PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding.

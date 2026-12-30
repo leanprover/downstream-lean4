@@ -85,7 +85,7 @@ theorem conjTranspose_apply_mem_integralAdeles {m : Type*} {M : Matrix m n 𝔸�
 /-- The conjugate transpose over the finite adeles of a CM field is the transpose of the entrywise
 complex conjugate `finiteAdeleConj`. -/
 theorem star_eq_transpose_map_finiteAdeleConj (M : Matrix n n 𝔸ᶠ[E]) :
-    star M = (M.map (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))ᵀ := by
+    star M = (M.map (RingHom.ofClass (finiteAdeleConj E) : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))ᵀ := by
   simp [star_eq_conjTranspose, conjTranspose_eq_transpose_map_finiteAdeleConj]
 
 /-- **Placewise column Gram equation over the infinite adeles**: for any rectangular matrix `M`

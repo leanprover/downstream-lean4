@@ -148,7 +148,7 @@ Install this definition as a local instance to select the action. -/
 @[instance_reducible]
 noncomputable def symmetricAlgebraMulAction (ρ : G →* (M ≃ₗ[R] M)) :
     MulAction G (Proj (homogeneousSubmodule R M)) where
-  smul g x := (symmetricAlgebraMapIso R (ρ g).symm).hom x
+  sMul g x := (symmetricAlgebraMapIso R (ρ g).symm).hom x
   one_smul x := by
     -- Expose the action field being constructed; its computation lemma is not yet available.
     change (symmetricAlgebraMapIso R (ρ 1).symm).hom x = x

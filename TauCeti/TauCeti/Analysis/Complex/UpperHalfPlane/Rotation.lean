@@ -149,7 +149,7 @@ theorem coe_rotation_inv_smul (θ : ℝ) (τ : ℍ) :
 theorem coe_rotation_inv_smul_add_I (θ : ℝ) (τ : ℍ) :
     (((rotation θ)⁻¹ • τ : ℍ) : ℂ) + Complex.I =
       exp (θ * Complex.I) * (τ + Complex.I) / (Real.sin θ * τ + Real.cos θ) := by
-  rw [coe_rotation_inv_smul, div_add' _ _ _ (sin_mul_add_cos_ne_zero θ τ), exp_mul_I,
+  rw [coe_rotation_inv_smul, div_add _ _ _ (sin_mul_add_cos_ne_zero θ τ), exp_mul_I,
     ← ofReal_cos, ← ofReal_sin]
   congr 1
   linear_combination (-(Real.sin θ : ℂ)) * I_sq

@@ -322,7 +322,7 @@ theorem isFundamentalDomain_iUnion_out_inv_smul_fdo_withCenter (Γ : Subgroup SL
         (QuotientGroup.quotientQuotientEquivQuotientSup Γ (Subgroup.center SL(2, ℤ))).symm) := by
     funext q
     rw [hr_def, inv_inv]
-    conv_rhs => rw [← QuotientGroup.out_eq' q]
+    conv_rhs => rw [← QuotientGroup.out_eq q]
     rw [Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
       QuotientGroup.quotientQuotientEquivQuotientSup_symm_mk]
   rw [hfun]

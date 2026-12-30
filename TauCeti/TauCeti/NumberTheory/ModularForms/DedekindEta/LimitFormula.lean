@@ -152,7 +152,7 @@ private theorem tprod_one_sub_eta_q (τ : ℍ) :
     refine .of_norm_bounded ((summable_prod_mul_pow 0
       (TauCeti.ModularForm.norm_eta_q_lt_one 0 τ.im_pos)).norm.comp_injective
         (Nat.succPNat_injective.prodMap Nat.succPNat_injective)) fun ⟨a, b⟩ ↦ ?_
-    simp only [pow_zero, one_mul, norm_pow, comp_apply, Prod.map_fst, Nat.succPNat_coe,
+    simp only [pow_zero, one_mul, norm_pow, comp_apply, Prod.map_fst, Nat.val_succPNat,
       Nat.succ_eq_add_one, Prod.map_snd, uncurry_apply_pair, c, norm_div, eta_q, ← pow_mul,
       zero_add, one_mul]
     refine div_le_self (by positivity) ?_
@@ -216,7 +216,7 @@ private theorem tendstoUniformlyOn_sum_meanError (τ : ℍ) :
   let w (p : ℕ+ × ℤ) (u : ℝ) : ℝ := ‖p.1 * (τ : ℂ) + (ofReal u + p.2)‖
   have h_major : Summable fun p : ℕ+ × ℤ ↦ (2⁻¹ * w p 0) ^ (-3 : ℝ) := by
     refine (((summable_norm_mul_add_rpow τ (r := -3) (by norm_num)).comp_injective
-      ((Nat.cast_injective.comp PNat.coe_injective).prodMap injective_id)).mul_left
+      ((Nat.cast_injective.comp Pos.val_injective).prodMap injective_id)).mul_left
         ((2⁻¹ : ℝ) ^ (-3 : ℝ))).congr fun p ↦ ?_
     rw [mul_rpow (by norm_num) (norm_nonneg _)]
     simp
@@ -317,7 +317,7 @@ private theorem tsum_meanError_row_one (τ : ℍ) (m : ℕ) :
   have h_im (n : ℕ) : (cotTerm z n).im = -m.succ * τ.im * (F ↑(n + 1) + F (-↑(n + 1))) := by
     simp only [Nat.succ_eq_add_one, Nat.cast_add, Nat.cast_one, add_im, one_div, inv_im, sub_im,
       mul_im, add_re, natCast_re, one_re, coe_im, natCast_im, one_im, add_zero, coe_re, zero_mul,
-      sub_zero, normSq_apply, sub_re, mul_re, neg_add_rev, shiftedTerm, Nat.succPNat_coe,
+      sub_zero, normSq_apply, sub_re, mul_re, neg_add_rev, shiftedTerm, Nat.val_succPNat,
       ofReal_zero, zero_add, mul_one, rpow_neg_ofNat, Int.reduceNeg, zpow_neg, zpow_ofNat,
       Complex.sq_norm, intCast_re, intCast_im, Int.cast_add, Int.cast_natCast, Int.cast_one,
       Int.cast_neg, F, z]

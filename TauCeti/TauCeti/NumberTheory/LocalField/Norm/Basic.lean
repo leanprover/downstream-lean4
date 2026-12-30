@@ -112,14 +112,14 @@ theorem normalizedValuation_norm_eq_one_of_eq_one (x : Lˣ)
   have := finite_of_valuativeExtension K L
   have hint (y : Lˣ) (hy : normalizedValuation L y = 1) : IsIntegral 𝒪[K] (y : L) := by
     apply (Valuation.Integers.isIntegral_iff_valuation_le_one
-      (Valuation.integer.integers (valuation K)) (y : L)).2
+      (Valuation.integer.isIntegers (valuation K)) (y : L)).2
     rw [(normalizedValuation_eq_one_iff y).1 hy]
   have hnorm (y : Lˣ) (hy : normalizedValuation L y = 1) :
       0 ≤ (normalizedValuation K (Algebra.normUnits K y)).toAdd := by
     apply (mem_integer_iff_toAdd_normalizedValuation_nonneg _).1
     rw [Valuation.mem_integer_iff, Algebra.coe_normUnits]
     exact (Valuation.Integers.isIntegral_iff_v_le_one
-      (Valuation.integer.integers (valuation K))).1
+      (Valuation.integer.isIntegers (valuation K))).1
         (Algebra.isIntegral_norm K (hint y hy))
   have hxinv : normalizedValuation L x⁻¹ = 1 := by simp [hx]
   have h₁ := hnorm x hx
@@ -301,15 +301,15 @@ theorem exists_integerRing_eq_and_isUnit_norm {z : L}
   let w : 𝒪[L] :=
     ⟨z, (Valuation.mem_integer_iff _ _).mpr (valuation_norm_eq_one_iff.mp hz).le⟩
   refine ⟨w, rfl, (Valuation.Integers.isUnit_iff_valuation_eq_one
-    (Valuation.integer.integers (valuation K))).mpr ?_⟩
+    (Valuation.integer.isIntegers (valuation K))).mpr ?_⟩
   simpa only [Algebra.algebraMap_ofSubsemiring_apply, coe_norm_integerRing] using hz
 
 /-- An integer of `L` has unit norm in `𝒪[K]` exactly when it is a unit of `𝒪[L]`. -/
 -- Not a simp lemma: the general simp lemma `Algebra.isUnit_norm_iff` subsumes it.
 theorem isUnit_norm_integerRing_iff {w : 𝒪[L]} :
     IsUnit (Algebra.norm 𝒪[K] w) ↔ IsUnit w := by
-  rw [(Valuation.integer.integers (valuation K)).isUnit_iff_valuation_eq_one,
-    (Valuation.integer.integers (valuation L)).isUnit_iff_valuation_eq_one]
+  rw [(Valuation.integer.isIntegers (valuation K)).isUnit_iff_valuation_eq_one,
+    (Valuation.integer.isIntegers (valuation L)).isUnit_iff_valuation_eq_one]
   simpa only [Algebra.algebraMap_ofSubsemiring_apply, coe_norm_integerRing] using
     valuation_norm_eq_one_iff
 

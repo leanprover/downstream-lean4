@@ -153,7 +153,7 @@ instance instSub {R : Type*} [Sub R] : Sub (BinaryQuadraticForm R) where
 
 /-- Scalar multiplication acts coefficientwise on binary quadratic forms. -/
 instance instSMul {S R : Type*} [SMul S R] : SMul S (BinaryQuadraticForm R) where
-  smul s f := ⟨s • f.a, s • f.b, s • f.c⟩
+  sMul s f := ⟨s • f.a, s • f.b, s • f.c⟩
 
 /-- Addition of binary quadratic forms is coefficientwise. -/
 instance instAddCommMonoid {R : Type*} [AddCommMonoid R] :
@@ -484,7 +484,7 @@ instance neZero_of_fact_not_isSquare {D : ℤ} [Fact (¬ IsSquare D)] : NeZero D
 of the adjugate `γ⁻¹ = !![s, -q; -r, p]` of `γ = !![p, q; r, s]`, so each is a polynomial in the
 entries of `γ`. -/
 instance : SMul SL(2, R) (BinaryQuadraticForm R) where
-  smul γ f :=
+  sMul γ f :=
     { a := f.a * γ 1 1 ^ 2 - f.b * γ 1 0 * γ 1 1 + f.c * γ 1 0 ^ 2
       b := f.b * (γ 0 0 * γ 1 1 + γ 0 1 * γ 1 0) - 2 * f.a * γ 0 1 * γ 1 1 -
         2 * f.c * γ 0 0 * γ 1 0

@@ -262,7 +262,7 @@ noncomputable instance residueFieldSMulCommClass :
 integers. -/
 noncomputable instance maximalIdealDistribMulAction :
     DistribMulAction (L ≃ₐ[K] L) (𝓂[L]) where
-  smul σ := σ.maximalIdealEquiv
+  sMul σ := σ.maximalIdealEquiv
   one_smul x := by
     -- These laws define the same structure as `smul`, so its characterization lemma is not
     -- available until this instance has been constructed.

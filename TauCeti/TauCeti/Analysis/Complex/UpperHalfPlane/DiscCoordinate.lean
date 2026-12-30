@@ -221,7 +221,7 @@ def discCoordinateHomeomorph (z : ℍ) : ℍ ≃ₜ 𝔻 where
     have hz := coe_sub_conj_ne_zero z z
     ext
     simp only [Complex.UnitDisc.coe_mk, discCoordinate_def]
-    rw [div_sub' h1, div_sub' h1, div_div_div_cancel_right₀ h1, div_eq_iff]
+    rw [div_sub h1, div_sub h1, div_div_div_cancel_right₀ h1, div_eq_iff]
     · ring
     · convert hz using 1
       ring

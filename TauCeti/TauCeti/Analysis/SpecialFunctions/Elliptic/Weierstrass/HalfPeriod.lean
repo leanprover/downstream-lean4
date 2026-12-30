@@ -375,7 +375,7 @@ private lemma scaledDiscr_mul_scaledDiscr_eq_of_mem_iff (hu₁ : u₁ ∉ L.latt
   rw [h₁₃', hden]
   -- `s_Λ(u₁) = 16 (e₁ + 2 e₂)² / ((e₁ - e₂) (2 e₁ + e₂))` and its inverse times `2¹²` is `s_M(u₂)`;
   -- `field_simp` leaves the factor `(e₁ + 2 e₂)⁻²` uncleared, so clear the denominators by hand
-  rw [div_sub' (mul_ne_zero n₁₂ n), div_sub' (mul_ne_zero two_ne_zero (pow_ne_zero 2 n')),
+  rw [div_sub (mul_ne_zero n₁₂ n), div_sub (mul_ne_zero two_ne_zero (pow_ne_zero 2 n')),
     div_mul_div_comm, div_eq_iff (mul_ne_zero (mul_ne_zero n₁₂ n)
       (mul_ne_zero two_ne_zero (pow_ne_zero 2 n')))]
   ring

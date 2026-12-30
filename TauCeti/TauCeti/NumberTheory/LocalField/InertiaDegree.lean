@@ -159,7 +159,7 @@ local fields with compatible valuations. -/
 theorem ramificationIndex_mul_inertiaDegree :
     ramificationIndex K L * inertiaDegree K L = Module.finrank K L := by
   have hs := primesOver_maximalIdeal_eq_singleton K L
-  have hmem : 𝓂[L] ∈ Ideal.primesOver 𝓂[K] 𝒪[L] := by rw [hs]; exact Set.mem_singleton _
+  have hmem : 𝓂[L] ∈ Ideal.primesOver 𝓂[K] 𝒪[L] := by rw [hs]; exact Set.mem_singleton_self _
   -- The sum below is indexed by the primes above `𝓂[K]`, a singleton; any `Fintype` will do.
   let : Fintype ↥(Ideal.primesOver 𝓂[K] 𝒪[L]) := by rw [hs]; infer_instance
   rw [ramificationIndex_eq_ramificationIdx, inertiaDegree_eq_inertiaDeg, ← finrank_integerRing K L,

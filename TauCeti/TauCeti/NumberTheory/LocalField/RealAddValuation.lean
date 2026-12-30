@@ -115,7 +115,7 @@ theorem eq_normalizedRealAddVal_valuation {v : AddValuation K (WithTop ℝ)}
 @[simp]
 theorem normalizedRealAddVal_valuation_irreducible {π : 𝒪[K]} (hπ : Irreducible π) :
     (valuation K).normalizedRealAddVal (π : K) = 1 :=
-  ((Valuation.integer.integers (valuation K)).isUniformizer_algebraMap_of_irreducible
+  ((Valuation.integer.isIntegers (valuation K)).isUniformizer_algebraMap_of_irreducible
     hπ).normalizedRealAddVal_eq_one
 
 /-- On `𝒪[K]`, `(valuation K).normalizedRealAddVal` is `IsDiscreteValuationRing.addVal 𝒪[K]` cast to
@@ -124,14 +124,14 @@ theorem normalizedRealAddVal_valuation_coe_integer (a : 𝒪[K]) :
     (valuation K).normalizedRealAddVal (a : K) =
       (IsDiscreteValuationRing.addVal 𝒪[K] a).map ((↑) : ℕ → ℝ) := by
   rw [← Algebra.algebraMap_ofSubsemiring_apply]
-  exact (Valuation.integer.integers (valuation K)).normalizedRealAddVal_algebraMap_eq_map_addVal a
+  exact (Valuation.integer.isIntegers (valuation K)).normalizedRealAddVal_algebraMap_eq_map_addVal a
 
 /-- An element of `𝒪[K]` is a unit if and only if its `(valuation K).normalizedRealAddVal` is `0`.
 -/
 theorem isUnit_iff_normalizedRealAddVal_valuation_eq_zero {a : 𝒪[K]} :
     IsUnit a ↔ (valuation K).normalizedRealAddVal (a : K) = 0 :=
   (Valuation.Integers.isUnit_iff_valuation_eq_one
-    (Valuation.integer.integers (valuation K))).trans
+    (Valuation.integer.isIntegers (valuation K))).trans
       (valuation K).normalizedRealAddVal_eq_zero_iff.symm
 
 /-- A unit of `𝒪[K]` has `(valuation K).normalizedRealAddVal` equal to `0`. -/

@@ -340,7 +340,7 @@ lemma exists_smul_thetaNorm_eq (h_le : L ≤ L₀) [IsFullRankLattice L₀]
   -- kills the dual of L₀ modulo L₀.
   obtain ⟨n, hn_val, hn_kills⟩ := G.dual_torsion
   have hn_unit : IsUnit (n : v.valuationSubring) :=
-    (valuationSubring.integers v).isUnit_of_one' hn_val
+    (valuationSubring.isIntegers v).isUnit_of_one' hn_val
   obtain ⟨γ, γ0, h_scale⟩ := hAH.exists_proportional_orbit_lattice ![⟨g, hg_L₀⟩] ![⟨f, hf_L₀⟩]
     0 0 1 hn_unit (fun u hu ↦ h_le (hn_kills u (h_dual hu))) (by simpa using g0)
     (by simpa using hf_ne) (by simp)

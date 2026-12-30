@@ -122,7 +122,7 @@ end TauCeti
 
 /-- The structure map `ℤ → 𝓞 ℚ` is the inverse of `Rat.ringOfIntegersEquiv`. -/
 theorem Rat.algebraMap_int_ringOfIntegers_eq :
-    algebraMap ℤ (𝓞 ℚ) = (Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ) :=
+    algebraMap ℤ (𝓞 ℚ) = (RingHom.ofClass Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ) :=
   Subsingleton.elim _ _
 
 /-- The structure map `ℤ → 𝓞 ℚ` is bijective. -/
@@ -237,8 +237,8 @@ theorem prime_absNorm_asIdeal (v : HeightOneSpectrum (𝓞 ℚ)) :
 theorem natCast_mem_iff_absNorm_asIdeal_dvd (v : HeightOneSpectrum (𝓞 ℚ)) {n : ℕ} :
     (n : 𝓞 ℚ) ∈ v.asIdeal ↔ Ideal.absNorm v.asIdeal ∣ n := by
   rw [absNorm_asIdeal, natGenerator_dvd_iff, ← map_natCast (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)),
-    ← RingHom.coe_coe, ← Ideal.mem_comap, Ideal.comap_map_of_bijective
-      (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ) : 𝓞 ℚ →+* ℤ)
+    ← RingHom.coe_ofClass, ← Ideal.mem_comap, Ideal.comap_map_of_bijective
+      (RingHom.ofClass (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)) : 𝓞 ℚ →+* ℤ)
       (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
 
 /-- A rational prime ideal whose norm `ℓ` does not divide `n` does not contain `n`. -/

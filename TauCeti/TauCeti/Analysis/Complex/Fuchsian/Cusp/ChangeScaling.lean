@@ -71,7 +71,7 @@ theorem cuspDatum_exists_scaling_smul_eq_affine {k : Γ} (hk : k • D.cusp = D'
   -- The affine normal form reuses Mathlib's
   -- `UpperHalfPlane.exists_SL2_smul_eq_of_apply_zero_one_eq_zero`.
   obtain ⟨a, b, hab⟩ := exists_SL2_smul_eq_of_apply_zero_one_eq_zero g hg
-  refine ⟨a, b, a.property, fun z ↦ ?_⟩
+  refine ⟨a, b, a.val_pos, fun z ↦ ?_⟩
   have heq : g • (D.scaling • z) = D'.scaling • k • z := by
     rw [← UpperHalfPlane.pslMk_smul, hgeq, mul_smul, mul_smul, inv_smul_smul, Subgroup.smul_def]
   rw [← heq, congrFun hab]

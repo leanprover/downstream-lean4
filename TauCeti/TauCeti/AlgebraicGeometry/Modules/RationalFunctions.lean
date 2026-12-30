@@ -908,7 +908,7 @@ theorem range_germToFunctionField_Spec_basicOpen (R : CommRingCat.{u}) [IsDomain
     rw [← g.commutes, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
   have hg := congrArg (fun A : Subalgebra R Γ(Spec R, U) ↦ A.map g)
     (TauCeti.Localization.adjoin_invSelf_eq_top a (S := Γ(Spec R, U)))
-  simp only [AlgHom.map_adjoin_singleton, hinv, Algebra.map_top] at hg
+  simp only [Algebra.map_adjoin_singleton, hinv, Algebra.map_top] at hg
   exact (congrArg Subalgebra.toSubring hg).symm
 
 /-- The global sections of `Spec R` in its function field form the image of `R`. -/
@@ -918,7 +918,7 @@ theorem range_germToFunctionField_Spec_top (R : CommRingCat.{u}) [IsDomain R] :
   ext f
   refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
   · refine ⟨(Scheme.ΓSpecIso R).hom s, ?_⟩
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply,
+    rw [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, Algebra.ofId_apply,
       ← germToFunctionField_Spec_algebraMap R ⊤]
     have hs' : algebraMap R Γ(Spec R, ⊤) ((Scheme.ΓSpecIso R).hom s) = s := by
       rw [IsAffineOpen.algebraMap_Spec_obj]

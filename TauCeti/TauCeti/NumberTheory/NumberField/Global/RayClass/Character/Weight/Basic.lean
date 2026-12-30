@@ -183,8 +183,8 @@ place of `𝔪.infinitePart`. -/
 theorem toMultiplicativeIdealWeight_span_eq_of_sub_mem (χ : RayClassCharacter 𝔪) {a b : 𝓞 K}
     (ha0 : a ≠ 0) (hb0 : b ≠ 0) (hsub : b - a ∈ 𝔪.finitePart)
     (hsign : ∀ w ∈ 𝔪.infinitePart,
-      0 < InfinitePlace.embedding_of_isReal w.property (a : K) *
-        InfinitePlace.embedding_of_isReal w.property (b : K)) :
+      0 < InfinitePlace.embeddingOfIsReal w.property (a : K) *
+        InfinitePlace.embeddingOfIsReal w.property (b : K)) :
     χ.toMultiplicativeIdealWeight (Ideal.span {b}) =
       χ.toMultiplicativeIdealWeight (Ideal.span {a}) := by
   by_cases ha : (Ideal.span {a}).IsPrimeTo 𝔪.support

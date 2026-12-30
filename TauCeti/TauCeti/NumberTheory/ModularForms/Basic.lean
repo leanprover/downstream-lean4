@@ -148,7 +148,7 @@ reverses the order — hence the `ᵐᵒᵖ`. The weight is a parameter rather t
 this is a `def` introduced by `let` at its one use site rather than an instance. -/
 @[instance_reducible]
 private noncomputable def slashMulAction (k : ℤ) : MulAction (GL (Fin 2) ℝ)ᵐᵒᵖ (ℍ → ℂ) where
-  smul A f := f ∣[k] A.unop
+  sMul A f := f ∣[k] A.unop
   one_smul f := SlashAction.slash_one k f
   mul_smul A B f := SlashAction.slash_mul k B.unop A.unop f
 
@@ -267,7 +267,7 @@ theorem sum_slash_out_inv_slash_eq_self {Γ : Subgroup SL(2, ℤ)} [Fintype (SL(
   refine Fintype.sum_equiv (MulAction.toPerm σ⁻¹) _ _ fun q ↦ ?_
   obtain ⟨γ, hγ⟩ := QuotientGroup.mk_out_eq_mul Γ (σ⁻¹ * q.out)
   have hq : σ⁻¹ • q = QuotientGroup.mk (σ⁻¹ * q.out) := by
-    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, QuotientGroup.out_eq']
+    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, QuotientGroup.out_eq]
   rw [MulAction.toPerm_apply, hq, hγ, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv,
     SlashAction.slash_mul, hf _ (inv_mem γ.property), SlashAction.slash_mul]
 
