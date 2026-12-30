@@ -97,7 +97,7 @@ theorem AlgEquiv.comap_algebraMap_derivationIdeal (e : A ≃ₐ[R] B) :
     (derivationIdeal R B).comap (algebraMap R B) =
       (derivationIdeal R A).comap (algebraMap R A) := by
   ext r
-  rw [Ideal.mem_comap, Ideal.mem_comap, ← e.map_derivationIdeal, ← e.toRingEquiv_toRingHom,
+  rw [Ideal.mem_comap, Ideal.mem_comap, ← e.map_derivationIdeal, ← e.ringHomOfClass_ringEquivOfClass,
     Ideal.mem_map_of_equiv]
   constructor
   · rintro ⟨x, hx, hxr⟩

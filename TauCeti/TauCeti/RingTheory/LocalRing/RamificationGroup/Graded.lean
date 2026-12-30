@@ -688,7 +688,7 @@ theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRin
     have hord : orderOf ((tameCharacterGraded G S x : (ResidueField S)ˣ) : ResidueField S) = p := by
       rw [orderOf_units, orderOf_injective _ (tameCharacterGraded_injective R) x, hx]
     have : NeZero p := ⟨hp.ne_zero⟩
-    exact (hord ▸ IsPrimitiveRoot.orderOf _).neZero'.out (CharP.cast_eq_zero _ p)
+    exact (hord ▸ IsPrimitiveRoot.orderOf _).neZero.out (CharP.cast_eq_zero _ p)
   · rw [zero_dvd_iff]
     exact Nat.card_pos.ne'
 
@@ -891,7 +891,7 @@ theorem eq_ramificationGroupOneSylow (p : ℕ) [Fact p.Prime] [CharP (ResidueFie
       (ramificationGroupOneSylow G S R p : Subgroup (ramificationGroup G S 0)).Normal := by
     rw [ramificationGroupOneSylow_coe]
     infer_instance
-  let _ := Sylow.unique_of_normal _ hnormal
+  let _ := Sylow.uniqueOfNormal _ hnormal
   exact Subsingleton.elim _ _
 
 /-- The order of `G_1` is the `p`-part of the order of `G_0`: `#G_1 = p ^ (v_p #G_0)`. -/

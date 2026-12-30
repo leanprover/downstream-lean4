@@ -840,7 +840,7 @@ variable (k) (k' : Type) [CommRing k'] [Algebra k k'] (R : CommRingCat.{0}) [Alg
 k-algebra. -/
 def restrictAlg : CommAlg k' ⥤ CommAlg k :=
   CategoryTheory.Functor.mk
-    (id (@CommAlgCat.of k _ · _ {Algebra.restrictScalars .. with smul := (algebraMap k k' · • ·)}))
+    (id (@CommAlgCat.of k _ · _ {Algebra.restrictScalars .. with sMul := (algebraMap k k' · • ·)}))
     (@id _ fun f ↦ CommAlg.homOfRingHom f.hom'.toRingHom fun _ ↦ f.hom'.commutes' _)
 
 /-- For an R-algebra k, the contravariant functor from commutative k-algebras to schemes over

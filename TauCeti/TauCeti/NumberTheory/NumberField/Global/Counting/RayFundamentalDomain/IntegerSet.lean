@@ -140,7 +140,7 @@ theorem unitsCongruenceTorsion_smul_mem_rayIntegerSet {𝔪 : Modulus K} {ζ : (
 @[simps]
 noncomputable instance rayIntegerSetUnitsCongruenceTorsionSMul (𝔪 : Modulus K) :
     SMul (unitsCongruenceTorsion 𝔪) (rayIntegerSet 𝔪) where
-  smul := fun ⟨ζ, hζ⟩ ⟨a, ha⟩ ↦ ⟨ζ • a, unitsCongruenceTorsion_smul_mem_rayIntegerSet hζ ha⟩
+  sMul := fun ⟨ζ, hζ⟩ ⟨a, ha⟩ ↦ ⟨ζ • a, unitsCongruenceTorsion_smul_mem_rayIntegerSet hζ ha⟩
 
 /-- The scalar action of the congruence roots of unity is a group action, which is what
 `stabilizer_rayIntegerSet_eq_bot` below speaks about.  It is transported along the injection

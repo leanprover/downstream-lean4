@@ -116,7 +116,7 @@ theorem isTotallyPositive_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) 
   · obtain ⟨w₁, hw₁, e₁⟩ := InfinitePlace.exists_embedding_of_isReal_eq v₁
     obtain ⟨w₂, hw₂, e₂⟩ := InfinitePlace.exists_embedding_of_isReal_eq v₂
     exact ⟨e₁ ▸ isTotallyPositive_iff.1 h w₁ hw₁, e₂ ▸ isTotallyPositive_iff.1 h w₂ hw₂⟩
-  · rcases eq_or_eq_of_finrank_eq_two hK hv (InfinitePlace.embedding_of_isReal hw) with e | e <;>
+  · rcases eq_or_eq_of_finrank_eq_two hK hv (InfinitePlace.embeddingOfIsReal hw) with e | e <;>
       rw [e] <;> assumption
 
 end NumberField

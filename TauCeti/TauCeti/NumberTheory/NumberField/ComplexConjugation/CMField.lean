@@ -156,7 +156,7 @@ theorem isCMField_of_forall_exists_conj [IsTotallyComplex K]
   have hτ (φ : K →+* ℂ) : IsConj φ τ := by
     ext x
     have hτx : (τ : K →+* K) x = f x := by
-      simp only [τ, σ, RingHom.coe_coe, RingEquiv.coe_toRatAlgEquiv, RingEquiv.ofRingHom_apply,
+      simp only [τ, σ, RingHom.coe_ofClass, RingEquiv.coe_toRatAlgEquiv, RingEquiv.ofRingHom_apply,
         RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
     rw [ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, hτx]
     exact (hf x φ).symm

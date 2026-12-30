@@ -279,8 +279,8 @@ theorem map_maximalIdeal_valuationSubring :
       SubmonoidClass.coe_pow,
       map_pow]
   exact associated_of_dvd_dvd
-    ((Valuation.valuationSubring.integers w).dvd_iff_le.mpr hval.ge)
-    ((Valuation.valuationSubring.integers w).dvd_iff_le.mpr hval.le)
+    ((valuationSubring.isIntegers w).dvd_iff_le.mpr hval.ge)
+    ((valuationSubring.isIntegers w).dvd_iff_le.mpr hval.le)
 
 /-- **Agreement of value-group and ideal-theoretic ramification indices.** For rank-one discrete
 valuations on a field extension `L / K` with `v.HasExtension w`, `w.ramificationIdx K` equals

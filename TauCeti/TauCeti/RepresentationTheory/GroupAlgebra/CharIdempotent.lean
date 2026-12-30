@@ -390,7 +390,7 @@ theorem isInternal_charEigenspace [DecidableEq (H →* kˣ)] (hH : IsUnit (Nat.c
   have hrange (χ : H →* kˣ) :
       (ρ.asAlgebraHom (charIdempotent χ)) • (⊤ : Submodule k V) = ρ.charEigenspace χ :=
     (Module.End.smul_top_eq_range _).trans (ρ.range_asAlgebraHom_charIdempotent hH χ)
-  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hrange] using
+  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, hrange] using
     isInternal_smul_top (S := k) (M := V) he
 
 end CommGroup

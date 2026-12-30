@@ -111,7 +111,7 @@ theorem map_newtonMvPolynomial {S : Type*} [CommRing S] (f : R →+* S) :
       (map f).comp (aeval fun j : Fin n => esymm (Fin n) R (j + 1)).toRingHom := by
     ext <;> simp [map_esymm]
   have h' := congrArg (fun φ => φ (newtonMvPolynomial R n k)) h
-  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h'
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass] at h'
   rw [h', aeval_esymm_newtonMvPolynomial]
   simp [psum]
 

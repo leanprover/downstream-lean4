@@ -237,7 +237,7 @@ theorem isPowerBounded_iff_norm_le_one {x : K} : IsPowerBounded x ↔ ‖x‖ �
       (Metric.ball_mem_nhds 0 one_pos)
     have hone : x⁻¹ ^ m * x ^ m = 1 := by
       rw [inv_pow, inv_mul_cancel₀ (pow_ne_zero m hx0)]
-    have hmem := hm (Set.mul_mem_mul (Set.mem_singleton _) ⟨m, rfl⟩)
+    have hmem := hm (Set.mul_mem_mul (Set.mem_singleton_self _) ⟨m, rfl⟩)
     rw [hone, mem_ball_zero_iff, norm_one] at hmem
     exact lt_irrefl _ hmem
   · exact IsPowerBounded.of_norm_le_one hx

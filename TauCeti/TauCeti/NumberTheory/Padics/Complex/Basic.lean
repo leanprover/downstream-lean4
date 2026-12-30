@@ -97,7 +97,7 @@ theorem _root_.PadicComplexInt.mem_iff_norm_le_one {x : ℂ_[p]} : x ∈ 𝓞_�
 
 /-- `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]` for the valuation induced by its norm. -/
 theorem _root_.PadicComplexInt.integers_normedFieldValuation :
-    (NormedField.valuation (K := ℂ_[p])).Integers 𝓞_ℂ_[p] :=
+    (NormedField.valuation (K := ℂ_[p])).IsIntegers 𝓞_ℂ_[p] :=
   have hmem (x : ℂ_[p]) : x ∈ 𝓞_ℂ_[p] ↔ NormedField.valuation x ≤ 1 :=
     PadicComplexInt.mem_iff_norm_le_one.trans
       (Valued.integer.mem_iff.symm.trans (Valuation.mem_integer_iff _ _))
@@ -305,9 +305,9 @@ theorem mem_nonunits_integerValuationSubring {x : PadicAlgCl p} :
 /-- The ring of integers of `PadicAlgCl p` is the ring of integers of its valued-field
 valuation. -/
 theorem integers_integerValuationSubring :
-    Valuation.Integers (Valued.v : Valuation (PadicAlgCl p) _)
+    Valuation.IsIntegers (Valued.v : Valuation (PadicAlgCl p) _)
       (integerValuationSubring p).toSubring :=
-  Valuation.integer.integers _
+  Valuation.integer.isIntegers _
 
 /-- The integer valuation subring of `PadicAlgCl p` equals the valuation subring of
 `NormedField.valuation`. -/

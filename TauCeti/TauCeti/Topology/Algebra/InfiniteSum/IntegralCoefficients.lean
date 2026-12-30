@@ -250,9 +250,9 @@ theorem evalIntSeries_subst {K : Type*} [NormedCommRing K] [CompleteSpace K]
     ⟨‖(1 : K)‖, fun _ ↦ norm_evalIntSeries_le_norm_one _ _ _⟩
     (fun r ↦ by simp)
     (by simp [substAlgHom_X])
-    (by simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    (by simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       substAlgHom_X] using hgq)
-  simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+  simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
     coe_substAlgHom] using RingHom.congr_fun h f
 
 /-- Multiplication by an integral formal unit evaluated inside the open unit ball preserves norms

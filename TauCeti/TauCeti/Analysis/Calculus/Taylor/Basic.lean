@@ -179,7 +179,7 @@ theorem taylor_isBigO {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f 
   have hs' : Convex ℝ s' := Real.convex_iff_isPreconnected.2 <|
     (Real.convex_iff_isPreconnected.1 hs).subset_closure (subset_insert _ _)
       (insert_subset hcl subset_closure)
-  have hx₀s : x₀ ∈ s' := mem_insert _ _
+  have hx₀s : x₀ ∈ s' := mem_insert_self _ _
   replace hf : ContDiffWithinAt ℝ (n + 1) f s' x₀ := contDiffWithinAt_insert_self.2 hf
   have hs's (k : ℕ) (x : ℝ) : taylorWithinEval f k s' x₀ x = taylorWithinEval f k s x₀ x := by
     simp only [s', taylorWithinEval, taylorWithin, taylorCoeffWithin,
@@ -290,7 +290,7 @@ theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le {f : ℝ → ℝ} {a b
         (m := 0) (by norm_num)).continuousAt.comp continuousAt_snd).continuousWithinAt
   obtain ⟨δ, hδ, hTaylor⟩ := exists_pos_forall_abs_sub_taylorWithinEval_two_le_param
     (isCompact_singleton (x := (0 : ℝ))) (f := fun _ ↦ f) (fun _ _ ↦ hf) h₂ hε
-  exact ⟨δ, hδ, hTaylor 0 (mem_singleton 0)⟩
+  exact ⟨δ, hδ, hTaylor 0 (mem_singleton_self 0)⟩
 
 /-- Uniform second-order Taylor remainder estimate for a function C² near a compact set.
 The function need only be C² in a neighborhood of each point of the set, rather than across

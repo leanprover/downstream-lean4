@@ -433,7 +433,7 @@ theorem exists_mem_doubleCoset_permutationGL (g : GL (Fin m) k) :
     rcases hx with hx | ⟨σ, rfl⟩
     · exact hB hx ih
     · exact hperm σ ih
-  | inv_mul_cancel x hx y _ ih =>
+  | inv_mul_left x hx y _ ih =>
     rcases hx with hx | ⟨σ, rfl⟩
     · exact hB (inv_mem hx) ih
     · rw [← map_inv]

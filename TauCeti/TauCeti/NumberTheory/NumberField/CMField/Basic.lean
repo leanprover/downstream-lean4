@@ -318,7 +318,7 @@ variable {K} in
 /-- The unit map induced by complex conjugation sends `u` to `unitsComplexConj K u`. -/
 @[simp]
 theorem units_map_mapRingEquiv_complexConj_apply (u : (𝓞 K)ˣ) :
-    Units.map ((RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv : 𝓞 K →+* 𝓞 K) :
+    Units.map ((RingHom.ofClass (RingOfIntegers.mapRingEquiv (complexConj K).toRingEquiv) : 𝓞 K →+* 𝓞 K) :
       𝓞 K →* 𝓞 K) u = unitsComplexConj K u :=
   -- Mathlib defines `unitsComplexConj K` as `Units.mapEquiv` of this ring isomorphism.
   rfl

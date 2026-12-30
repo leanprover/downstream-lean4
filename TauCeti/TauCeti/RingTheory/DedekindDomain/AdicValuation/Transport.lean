@@ -92,13 +92,13 @@ variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedek
 of `R'` is the image of the height one prime `v` of `R` under `e`, then the `w`-adic valuation of
 `e r` is the `v`-adic valuation of `r`. -/
 theorem intValuation_ringEquiv (e : R ≃+* R') {v : HeightOneSpectrum R} {w : HeightOneSpectrum R'}
-    (hvw : w.asIdeal = Ideal.map e v.asIdeal) (r : R) :
+    (hvw : w.asIdeal = Ideal.map (RingHom.ofClass e) v.asIdeal) (r : R) :
     w.intValuation (e r) = v.intValuation r := by
   rcases eq_or_ne r 0 with rfl | hr
   · simp
   · have her : e r ≠ 0 := by simp [hr]
-    have hspan : Ideal.span {e r} = Ideal.map e (Ideal.span {r}) := by
-      rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+    have hspan : Ideal.span {e r} = Ideal.map (RingHom.ofClass e) (Ideal.span {r}) := by
+      rw [Ideal.map_span, Set.image_singleton, RingHom.coe_ofClass]
     rw [w.intValuation_if_neg her, v.intValuation_if_neg hr, hvw, hspan,
       Ideal.count_factors_map_of_ringEquiv e]
 
@@ -108,7 +108,7 @@ variable {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] 
 /-- The fraction-field adic valuation transports on the image of `R`, which is the building block
 for `valuation_ringEquivOfRingEquiv`. -/
 private theorem valuation_ringEquivOfRingEquiv_algebraMap (e : R ≃+* R') {v : HeightOneSpectrum R}
-    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (r : R) :
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map (RingHom.ofClass e) v.asIdeal) (r : R) :
     w.valuation K' (IsFractionRing.ringEquivOfRingEquiv e (algebraMap R K r)) =
       v.valuation K (algebraMap R K r) := by
   rw [IsFractionRing.ringEquivOfRingEquiv_algebraMap e r, valuation_of_algebraMap,
@@ -120,7 +120,7 @@ private theorem valuation_ringEquivOfRingEquiv_algebraMap (e : R ≃+* R') {v : 
 image of `v` under `e`, the `w`-adic valuation of `σ f` is the `v`-adic valuation of `f`. This is
 the algebraic engine of divisor Galois descent. -/
 theorem valuation_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
-    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (f : K) :
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map (RingHom.ofClass e) v.asIdeal) (f : K) :
     w.valuation K' (IsFractionRing.ringEquivOfRingEquiv e f) = v.valuation K f := by
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := R) f
   rw [map_div₀, Valuation.map_div, Valuation.map_div,

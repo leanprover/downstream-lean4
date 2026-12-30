@@ -54,13 +54,13 @@ residue of `K`, divided by the order of the ray class group of `𝔪`, times one
 `1 - (N 𝔭)⁻¹` — the reciprocal Euler factor at `s = 1` — for each prime `𝔭` in the support of
 `𝔪`. -/
 noncomputable def rayClassIdealMainTerm (𝔪 : Modulus K) : ℝ :=
-  dedekindZeta_residue K / (Nat.card (RayClassGroup 𝔪) : ℝ) *
+  dedekindZetaResidue K / (Nat.card (RayClassGroup 𝔪) : ℝ) *
     ∏ v ∈ 𝔪.support, (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹)
 
 /-- **The coefficient, written out.**  The Dedekind-zeta residue divided by the order of the ray
 class group, times the correction factors at the primes dividing the finite part of the modulus. -/
 theorem rayClassIdealMainTerm_eq (𝔪 : Modulus K) :
-    rayClassIdealMainTerm 𝔪 = dedekindZeta_residue K / (Nat.card (RayClassGroup 𝔪) : ℝ) *
+    rayClassIdealMainTerm 𝔪 = dedekindZetaResidue K / (Nat.card (RayClassGroup 𝔪) : ℝ) *
       ∏ v ∈ 𝔪.support, (1 - (Ideal.absNorm v.asIdeal : ℝ)⁻¹) :=
   (rfl)
 
@@ -70,14 +70,14 @@ Dedekind-zeta residue over the class number. -/
 @[simp]
 theorem rayClassIdealMainTerm_one :
     rayClassIdealMainTerm (Modulus.one K) =
-      dedekindZeta_residue K / (Nat.card (ClassGroup (𝓞 K)) : ℝ) := by
+      dedekindZetaResidue K / (Nat.card (ClassGroup (𝓞 K)) : ℝ) := by
   rw [rayClassIdealMainTerm_eq, Modulus.support_one, Finset.prod_empty, mul_one,
     Nat.card_congr oneEquivClassGroup.toEquiv]
 
 /-- **The main term is positive.** -/
 theorem rayClassIdealMainTerm_pos (𝔪 : Modulus K) : 0 < rayClassIdealMainTerm 𝔪 := by
   rw [rayClassIdealMainTerm_eq]
-  refine mul_pos (div_pos (dedekindZeta_residue_pos K) (mod_cast Nat.card_pos))
+  refine mul_pos (div_pos (dedekindZetaResidue_pos K) (mod_cast Nat.card_pos))
     (Finset.prod_pos fun v _ ↦ ?_)
   -- a height-one prime has absolute norm at least two, so its correction factor is positive
   exact sub_pos.mpr

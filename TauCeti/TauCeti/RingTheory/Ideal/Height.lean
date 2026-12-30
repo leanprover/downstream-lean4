@@ -270,7 +270,7 @@ theorem isUnit_iff_forall_notMem_of_height_le_one {R : Type*} [CommRing R]
   obtain ⟨p, hp⟩ := (Ideal.span {x}).nonempty_minimalPrimes (by simpa using hx)
   have := hp.isPrime
   exact h p (Ideal.height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hp)
-    (hp.le (Ideal.subset_span (Set.mem_singleton x)))
+    (hp.le (Ideal.subset_span (Set.mem_singleton_self x)))
 
 /-- A Noetherian domain in which some nonzero element `f` lies in every nonzero prime has Krull
 dimension at most one: every nonzero prime is maximal. -/

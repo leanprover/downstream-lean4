@@ -371,7 +371,7 @@ theorem gaussianDirichletTheta_def (j : ℕ) (a : ℕ → ℂ) (t : ℝ) :
 theorem gaussianTheta_eq_gaussianDirichletTheta (j : Fin 2) (a : ℕ → ℂ) (t : ℝ) :
     gaussianTheta j a t = gaussianDirichletTheta j.val a t := by
   rw [gaussianTheta_def, gaussianDirichletTheta_def]
-  simpa only [gaussianMonomial, PNat.mk_coe] using
+  simpa only [gaussianMonomial, Pos.val_mk] using
     (tsum_pnat_eq_tsum_succ (f := fun n : ℕ ↦ a n * (gaussianMonomial j (n * t) : ℂ)))
 
 /-- The theta sum with the zero coefficient sequence vanishes. -/

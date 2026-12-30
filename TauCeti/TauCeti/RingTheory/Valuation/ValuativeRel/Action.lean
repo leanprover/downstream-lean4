@@ -53,17 +53,17 @@ private theorem valuation_smul_integer (σ : G) (x : 𝒪[L]) :
       ⟨uniformizerChangeUnit (σ • π) π hσπ hπ, mul_uniformizerChangeUnit (σ • π) π hσπ hπ⟩
     have h := congrArg (fun y : 𝒪[L] ↦ valuation L (y : L)) hu
     have hu1 : valuation L ((u : 𝒪[L]) : L) = 1 :=
-      (Valuation.integer.integers (valuation L)).valuation_unit u
+      (Valuation.integer.isIntegers (valuation L)).valuation_unit u
     simpa [hu1, coe_smul_integer] using h
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[L]
   rcases eq_or_ne x 0 with rfl | h0
   · simp
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible h0 hπ
   have hu : valuation L ((σ • (u : 𝒪[L]) : 𝒪[L]) : L) = 1 :=
-    (Valuation.integer.integers (valuation L)).one_of_isUnit
+    (Valuation.integer.isIntegers (valuation L)).one_of_isUnit
       (u.isUnit.map (MulSemiringAction.toRingAut G 𝒪[L] σ))
   have hu' : valuation L ((u : 𝒪[L]) : L) = 1 :=
-    (Valuation.integer.integers (valuation L)).valuation_unit u
+    (Valuation.integer.isIntegers (valuation L)).valuation_unit u
   rw [← coe_smul_integer, smul_mul', smul_pow']
   simp only [Subring.coe_mul, Subring.coe_pow, map_mul, map_pow, hu, hu', one_mul]
   rw [coe_smul_integer, hirr π hπ]

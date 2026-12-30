@@ -46,7 +46,7 @@ theorem exists_unit_norm_eq_one_and_div_complexConj_eq {K E : Type*} [Field K] [
     rintro rfl
     simp at hirr
   have : NeZero n := ⟨hn₀⟩
-  obtain ⟨ζ, hζ⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot K E (Set.mem_singleton n) hn₀
+  obtain ⟨ζ, hζ⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot K E (Set.mem_singleton_self n) hn₀
   have := IsCyclotomicExtension.finiteDimensional {n} K E
   have := IsCyclotomicExtension.isGalois {n} K E
   have hn : 4 ≤ n := Nat.le_of_dvd (NeZero.pos n) hfour

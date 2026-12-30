@@ -179,7 +179,7 @@ private theorem eq_of_valuation_inv_mul_classRep_sub_le {u : GL m K}
     simp [D, classRep_apply, hij.ne, hij]
   have hv := h ⟨(i, j), hij⟩
   rw [hsub] at hv
-  rw [← QuotientAddGroup.out_eq' (c _), ← QuotientAddGroup.out_eq' (d _),
+  rw [← QuotientAddGroup.out_eq (c _), ← QuotientAddGroup.out_eq (d _),
     Valuation.quotientMk_eq_iff_map_sub_le]
   exact hv
 

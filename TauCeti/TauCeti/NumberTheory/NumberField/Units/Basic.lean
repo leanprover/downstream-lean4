@@ -82,10 +82,10 @@ variable {K : Type*} [Field K]
 theorem exists_torsion_mul_embedding_eq_abs (w : InfinitePlace K) (hw : w.IsReal)
     (v : (𝓞 K)ˣ) :
     ∃ ε : torsion K,
-      embedding_of_isReal hw ((ε.val * v : (𝓞 K)ˣ) : K) = w v := by
-  let φ := embedding_of_isReal hw
+      embeddingOfIsReal hw ((ε.val * v : (𝓞 K)ˣ) : K) = w v := by
+  let φ := embeddingOfIsReal hw
   have hv : |φ (v : K)| = w v := by
-    simpa [Real.norm_eq_abs] using (norm_embedding_of_isReal hw (v : K))
+    simpa [Real.norm_eq_abs] using (norm_embeddingOfIsReal hw (v : K))
   by_cases h : 0 ≤ φ (v : K)
   · refine ⟨1, ?_⟩
     simpa [φ, abs_of_nonneg h] using hv
@@ -197,7 +197,7 @@ theorem torsionOrder_eq_two_of_isSemireal [IsSemireal K] : torsionOrder K = 2 :=
 /-- In a field with a real infinite place, the torsion order is `2`. -/
 theorem torsionOrder_eq_two_of_isReal {w : InfinitePlace K} (hw : w.IsReal) :
     torsionOrder K = 2 :=
-  have : IsSemireal K := .of_ringHom (embedding_of_isReal hw)
+  have : IsSemireal K := .of_ringHom (embeddingOfIsReal hw)
   torsionOrder_eq_two_of_isSemireal
 
 /-- In a field with torsion order `2`, every torsion unit is `1` or `-1`. -/

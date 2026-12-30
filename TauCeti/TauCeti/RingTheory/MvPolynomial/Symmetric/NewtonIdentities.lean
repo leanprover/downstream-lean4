@@ -100,7 +100,7 @@ theorem _root_.Multiset.mul_esymm_eq_sum {R : Type*} [CommRing R] (s : Multiset 
 theorem _root_.Multiset.sum_map_pow_two_eq_esymm {R : Type*} [CommRing R] (s : Multiset R) :
     (s.map (· ^ 2)).sum = s.esymm 1 ^ 2 - 2 * s.esymm 2 := by
   induction s using Multiset.induction_on with
-  | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  | zero => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
   | cons x s ih =>
     simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.esymm_cons, Multiset.esymm_zero, ih]
     ring
@@ -110,7 +110,7 @@ theorem _root_.Multiset.sum_map_pow_two_eq_esymm {R : Type*} [CommRing R] (s : M
 theorem _root_.Multiset.sum_map_pow_three_eq_esymm {R : Type*} [CommRing R] (s : Multiset R) :
     (s.map (· ^ 3)).sum = s.esymm 1 ^ 3 - 3 * s.esymm 1 * s.esymm 2 + 3 * s.esymm 3 := by
   induction s using Multiset.induction_on with
-  | empty => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  | zero => simp [Multiset.esymm, Multiset.powersetCard_zero_right]
   | cons x s ih =>
     simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.esymm_cons, Multiset.esymm_zero, ih]
     ring

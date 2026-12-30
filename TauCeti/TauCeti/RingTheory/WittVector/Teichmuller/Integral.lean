@@ -53,7 +53,7 @@ theorem isIntegral_teichmuller_of_isIntegral {k K : Type*} [Field k] [Finite k]
   let F := IntermediateField.adjoin k ({x} : Set K)
   have : Finite F :=
     Module.finite_iff_finite.mp (IntermediateField.adjoin.finiteDimensional hx)
-  let x' : F := ⟨x, IntermediateField.subset_adjoin k {x} (Set.mem_singleton x)⟩
+  let x' : F := ⟨x, IntermediateField.subset_adjoin k {x} (Set.mem_singleton_self x)⟩
   have hx' : x ^ Nat.card F = x := by
     simpa only [IntermediateField.coe_pow] using
       congrArg (fun a : F ↦ (a : K)) (TauCeti.pow_natCard x')

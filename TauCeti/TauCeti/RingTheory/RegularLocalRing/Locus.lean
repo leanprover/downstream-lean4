@@ -97,11 +97,11 @@ theorem regularLocus_eq_univ_iff [IsNoetherianRing R] :
 /-- A ring isomorphism `e : R ≃+* S` identifies the regular loci: a prime `p` of `S` is in the
 regular locus of `S` exactly when its contraction to `R` is in the regular locus of `R`. -/
 theorem regularLocus_ringEquiv {S : Type*} [CommRing S] (e : R ≃+* S) :
-    PrimeSpectrum.comap (e : R →+* S) ⁻¹' regularLocus R = regularLocus S := by
+    PrimeSpectrum.comap (RingHom.ofClass e : R →+* S) ⁻¹' regularLocus R = regularLocus S := by
   ext p
   -- The prime of `R` below `p` is `p.asIdeal.comap e` by `PrimeSpectrum.comap_asIdeal`, a `rfl`
   -- lemma, so `e.map_primeCompl_comap_eq` applies to its complement as stated.
-  let q := PrimeSpectrum.comap (e : R →+* S) p
+  let q := PrimeSpectrum.comap (RingHom.ofClass e : R →+* S) p
   let f : Localization.AtPrime q.asIdeal ≃+* Localization.AtPrime p.asIdeal :=
     IsLocalization.ringEquivOfRingEquiv (M := q.asIdeal.primeCompl) _ _ e
       (e.map_primeCompl_comap_eq p.asIdeal)

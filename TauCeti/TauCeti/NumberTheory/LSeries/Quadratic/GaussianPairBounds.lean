@@ -178,7 +178,7 @@ theorem exists_summable_and_mul_tsum_gaussianMonomial_isSquare_ordCompl_le {δ :
       (fun _ ↦ zero_le_one) (fun _ ↦ by positivity)
   have hinj : Function.Injective (fun m : S ↦ (d m, k m)) := by
     intro x y h
-    exact Subtype.ext (PNat.coe_injective ((hdk x).trans <|
+    exact Subtype.ext (Pos.val_injective ((hdk x).trans <|
       (congrArg (fun p : Fin 2 × ℕ+ ↦ (2 : ℕ) ^ p.1.val * (p.2 : ℕ) ^ 2) h).trans (hdk y).symm))
   have hbound := Summable.tsum_le_tsum_of_inj (fun m : S ↦ (d m, k m)) hinj
     (fun p _ ↦ by dsimp [b]; positivity)

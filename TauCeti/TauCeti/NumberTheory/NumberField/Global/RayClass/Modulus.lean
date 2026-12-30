@@ -177,7 +177,7 @@ which each term is a proper divisor of the previous one.  Along a proper divisor
 of the finite part plus the number of real places strictly decreases.  In particular every nonempty
 set of moduli has a member none of whose proper divisors lies in the set. -/
 theorem wellFounded_dvd_and_ne : WellFounded fun 𝔪 𝔫 : Modulus K ↦ 𝔪 ∣ 𝔫 ∧ 𝔪 ≠ 𝔫 := by
-  refine Subrelation.wf (fun {𝔪 𝔫} h ↦ ?_) (InvImage.wf
+  refine WellFounded.subrelation (fun {𝔪 𝔫} h ↦ ?_) (WellFounded.invImage
     (fun 𝔪 : Modulus K ↦ Ideal.absNorm 𝔪.finitePart + 𝔪.infinitePart.card) wellFounded_lt)
   obtain ⟨⟨⟨L, hL⟩, hinf⟩, hne⟩ := h
   have hnorm : Ideal.absNorm 𝔫.finitePart = Ideal.absNorm 𝔪.finitePart * Ideal.absNorm L := by
@@ -469,13 +469,13 @@ conditions imposed by the trivial modulus.  The condition is also not unqualifie
 def IsCongrOne (𝔪 : Modulus K) (x : Kˣ) : Prop :=
   (∀ v : HeightOneSpectrum (𝓞 K), v.asIdeal ∣ 𝔪.finitePart →
       v.valuation K ((x : K) - 1) ≤ WithZero.exp (-(𝔪.exponent v : ℤ))) ∧
-    ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K)
+    ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K)
 
 theorem isCongrOne_iff {𝔪 : Modulus K} {x : Kˣ} :
     IsCongrOne 𝔪 x ↔
       (∀ v : HeightOneSpectrum (𝓞 K), v.asIdeal ∣ 𝔪.finitePart →
           v.valuation K ((x : K) - 1) ≤ WithZero.exp (-(𝔪.exponent v : ℤ))) ∧
-        ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K) :=
+        ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K) :=
   Iff.rfl
 
 /-- Multiplicative congruence is the finite ideal congruence together with the selected
@@ -483,7 +483,7 @@ real-place positivity conditions. -/
 theorem isCongrOne_iff_mem_congruenceSubgroup_and_pos {𝔪 : Modulus K} {x : Kˣ} :
     IsCongrOne 𝔪 x ↔
       x ∈ Ideal.congruenceSubgroup 𝔪.finitePart K 𝔪.finitePart_ne_bot ∧
-        ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K) := by
+        ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K) := by
   simp only [isCongrOne_iff, Ideal.mem_congruenceSubgroup_iff, Modulus.exponent_def]
 
 namespace IsCongrOne
@@ -495,7 +495,7 @@ theorem valuation_sub_one_le (hx : IsCongrOne 𝔪 x) {v : HeightOneSpectrum (�
     v.valuation K ((x : K) - 1) ≤ WithZero.exp (-(𝔪.exponent v : ℤ)) := hx.1 v hv
 
 theorem pos (hx : IsCongrOne 𝔪 x) {w : {w : InfinitePlace K // w.IsReal}}
-    (hw : w ∈ 𝔪.infinitePart) : 0 < InfinitePlace.embedding_of_isReal w.property (x : K)
+    (hw : w ∈ 𝔪.infinitePart) : 0 < InfinitePlace.embeddingOfIsReal w.property (x : K)
         := hx.2 w hw
 
 /-- An element congruent to one modulo `𝔪` has `v`-adic valuation strictly less than one at

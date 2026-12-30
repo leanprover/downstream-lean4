@@ -461,7 +461,7 @@ theorem locallyIntegrableOn_iff_forall_isCompact_closure :
     obtain ⟨V, hVo, hxV, hVΩ, hVc⟩ :=
       exists_open_between_and_isCompact_closure isCompact_singleton Ω.isOpen
         (singleton_subset_iff.mpr hx)
-    exact ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds (hxV (mem_singleton x))),
+    exact ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds (hxV (mem_singleton_self x))),
       h ⟨V, hVo⟩ hVc hVΩ⟩
 
 end RelativelyCompactSubdomains

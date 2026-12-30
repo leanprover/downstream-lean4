@@ -374,7 +374,7 @@ variable {p : ℕ} [Fact p.Prime] {K O : Type*} [NormedField K] [IsUltrametricDi
 perfect nonarchimedean field `K` of characteristic `p`, and let `ϖ ∈ O` have norm less than one.
 Then `O` is perfect of characteristic `p` and `ϖ`-adically complete, so its Witt vectors are
 complete for the `(p, [ϖ])`-adic filtration. -/
-theorem isAdicComplete_span_p_teichmuller (hv : (NormedField.valuation (K := K)).Integers O)
+theorem isAdicComplete_span_p_teichmuller (hv : (NormedField.valuation (K := K)).IsIntegers O)
     {ϖ : O} (hϖ : ‖algebraMap O K ϖ‖ < 1) :
     IsAdicComplete (Ideal.span {(p : WittVector p O), WittVector.teichmuller p ϖ})
       (WittVector p O) :=

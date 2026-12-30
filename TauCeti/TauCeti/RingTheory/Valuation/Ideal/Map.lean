@@ -99,7 +99,7 @@ any `f : V →+* W` of a radical ideal of `V` is radical. -/
 theorem IsRadical.map_of_isAbsolutelyIntegrallyClosed [IsAbsolutelyIntegrallyClosed V]
     [IsDomain W] [ValuationRing W] {p : Ideal V} (hp : p.IsRadical) (f : V →+* W) :
     (p.map f).IsRadical := by
-  have := (ValuationRing.integers W (FractionRing W)).isIntegrallyClosed
+  have := (ValuationRing.isIntegers W (FractionRing W)).isIntegrallyClosed
   rintro x ⟨_ | n, hx⟩
   · rw [pow_zero] at hx
     simp [eq_top_of_isUnit_mem _ hx isUnit_one]

@@ -419,7 +419,7 @@ noncomputable instance : Sub (AppellHumbertData L) where
 
 /-- The `n`-th multiple of a datum: `(n • B, χ ^ n)`. -/
 noncomputable instance : SMul ℕ (AppellHumbertData L) where
-  smul n D :=
+  sMul n D :=
     { form := n • D.form
       re_form_comm u v := by simp [D.re_form_comm u v]
       semichar := D.semichar ^ n
@@ -429,7 +429,7 @@ noncomputable instance : SMul ℕ (AppellHumbertData L) where
 
 /-- The `n`-th multiple of a datum, for an integer `n`: `(n • B, χ ^ n)`. -/
 noncomputable instance : SMul ℤ (AppellHumbertData L) where
-  smul n D :=
+  sMul n D :=
     { form := n • D.form
       re_form_comm u v := by simp [D.re_form_comm u v]
       semichar := D.semichar ^ n

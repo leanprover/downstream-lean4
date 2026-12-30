@@ -298,9 +298,9 @@ Hilbert symbol unchanged. -/
 @[simp↓]
 theorem hilbertSymbolOnSquareClasses_squareClassMap {K L : Type*} [Field K] [Field L]
     (e : K ≃+* L) (x y : SquareClassGroup K) :
-    hilbertSymbolOnSquareClasses ((e : K →+* L).squareClassMap x) ((e : K →+* L).squareClassMap y) =
+    hilbertSymbolOnSquareClasses ((RingHom.ofClass e : K →+* L).squareClassMap x) ((RingHom.ofClass e : K →+* L).squareClassMap y) =
       hilbertSymbolOnSquareClasses x y := by
-  have hmap : (e : K →+* L).toMonoidHom = (e : K →* L) := MonoidHom.ext fun _ ↦ by simp
+  have hmap : (RingHom.ofClass e : K →+* L).toMonoidHom = (e : K →* L) := MonoidHom.ext fun _ ↦ by simp
   rw [← squareClass_toMul_out x, ← squareClass_toMul_out y, RingHom.squareClassMap_apply,
     RingHom.squareClassMap_apply, hilbertSymbolOnSquareClasses_squareClass,
     hilbertSymbolOnSquareClasses_squareClass, hmap]

@@ -94,16 +94,16 @@ noncomputable def InfiniteAdeleRing.homeomorphMixedSpace :
           (Homeomorph.piCongrLeft (Y := fun _ : {w : InfinitePlace K // w.IsComplex} ↦ ℂ)
             (Equiv.subtypeEquivRight fun _ ↦ InfinitePlace.not_isReal_iff_isComplex))))
   have h (x : InfiniteAdeleRing K) :
-      isom x = InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+      isom x = ringEquivMixedSpace K x := by
     -- Both equivalences use the same real and complex completion maps; compare them through
     -- Mathlib's public evaluation theorem instead of asking the structure fields to be defeq.
-    rw [InfiniteAdeleRing.ringEquiv_mixedSpace_apply]
+    rw [ringEquivMixedSpace_apply]
     rfl
   have hsymm (x : mixedEmbedding.mixedSpace K) :
-      isom.symm x = (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+      isom.symm x = (ringEquivMixedSpace K).symm x := by
     apply isom.injective
     rw [isom.apply_symm_apply, h, RingEquiv.apply_symm_apply]
-  { toEquiv := (InfiniteAdeleRing.ringEquiv_mixedSpace K).toEquiv
+  { toEquiv := (ringEquivMixedSpace K).toEquiv
     continuous_toFun := isom.continuous.congr h
     continuous_invFun := isom.symm.continuous.congr hsymm }
 
@@ -147,7 +147,7 @@ theorem InfiniteAdeleRing.norm_algebraMap_apply (x : K) (w : InfinitePlace K) :
 theorem InfiniteAdeleRing.homeomorphMixedSpace_apply
     (x : InfiniteAdeleRing K) :
     InfiniteAdeleRing.homeomorphMixedSpace K x =
-      InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
+      ringEquivMixedSpace K x :=
   by
     rw [InfiniteAdeleRing.homeomorphMixedSpace]
     rfl
@@ -155,7 +155,7 @@ theorem InfiniteAdeleRing.homeomorphMixedSpace_apply
 @[simp]
 theorem InfiniteAdeleRing.coe_homeomorphMixedSpace :
     ⇑(InfiniteAdeleRing.homeomorphMixedSpace K) =
-      ⇑(InfiniteAdeleRing.ringEquiv_mixedSpace K) :=
+      ⇑(ringEquivMixedSpace K) :=
   by
     rw [InfiniteAdeleRing.homeomorphMixedSpace]
     rfl
@@ -164,7 +164,7 @@ theorem InfiniteAdeleRing.coe_homeomorphMixedSpace :
 theorem InfiniteAdeleRing.homeomorphMixedSpace_symm_apply
     (x : mixedEmbedding.mixedSpace K) :
     (InfiniteAdeleRing.homeomorphMixedSpace K).symm x =
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x :=
+      (ringEquivMixedSpace K).symm x :=
   by
     rw [InfiniteAdeleRing.homeomorphMixedSpace]
     rfl
@@ -172,7 +172,7 @@ theorem InfiniteAdeleRing.homeomorphMixedSpace_symm_apply
 @[simp]
 theorem InfiniteAdeleRing.coe_homeomorphMixedSpace_symm :
     ⇑(InfiniteAdeleRing.homeomorphMixedSpace K).symm =
-      ⇑(InfiniteAdeleRing.ringEquiv_mixedSpace K).symm :=
+      ⇑(ringEquivMixedSpace K).symm :=
   by
     rw [InfiniteAdeleRing.homeomorphMixedSpace]
     rfl
@@ -183,13 +183,13 @@ noncomputable def InfiniteAdeleRing.continuousAddEquivMixedSpace :
     InfiniteAdeleRing K ≃ₜ+ mixedEmbedding.mixedSpace K :=
   ContinuousAddEquiv.mk' (InfiniteAdeleRing.homeomorphMixedSpace K) fun x y ↦ by
     simpa only [InfiniteAdeleRing.homeomorphMixedSpace_apply] using
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).map_add x y
+      (ringEquivMixedSpace K).map_add x y
 
 /-- The continuous additive equivalence agrees with the standard ring equivalence. -/
 @[simp]
 theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_apply (x : InfiniteAdeleRing K) :
     InfiniteAdeleRing.continuousAddEquivMixedSpace K x =
-      InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+      ringEquivMixedSpace K x := by
   unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
   exact InfiniteAdeleRing.homeomorphMixedSpace_apply K x
 
@@ -198,7 +198,7 @@ theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_apply (x : InfiniteAdeleR
 theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply
     (x : mixedEmbedding.mixedSpace K) :
     (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm x =
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+      (ringEquivMixedSpace K).symm x := by
   unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
   exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
 
@@ -208,13 +208,13 @@ noncomputable def InfiniteAdeleRing.continuousMulEquivMixedSpace :
     InfiniteAdeleRing K ≃ₜ* mixedEmbedding.mixedSpace K :=
   ContinuousMulEquiv.mk' (InfiniteAdeleRing.homeomorphMixedSpace K) fun x y ↦ by
     simpa only [InfiniteAdeleRing.homeomorphMixedSpace_apply] using
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).map_mul x y
+      (ringEquivMixedSpace K).map_mul x y
 
 /-- The continuous multiplicative equivalence agrees with the standard ring equivalence. -/
 @[simp]
 theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_apply (x : InfiniteAdeleRing K) :
     InfiniteAdeleRing.continuousMulEquivMixedSpace K x =
-      InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+      ringEquivMixedSpace K x := by
   unfold InfiniteAdeleRing.continuousMulEquivMixedSpace
   exact InfiniteAdeleRing.homeomorphMixedSpace_apply K x
 
@@ -223,7 +223,7 @@ theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_apply (x : InfiniteAdeleR
 theorem InfiniteAdeleRing.continuousMulEquivMixedSpace_symm_apply
     (x : mixedEmbedding.mixedSpace K) :
     (InfiniteAdeleRing.continuousMulEquivMixedSpace K).symm x =
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+      (ringEquivMixedSpace K).symm x := by
   unfold InfiniteAdeleRing.continuousMulEquivMixedSpace
   exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
 
@@ -242,7 +242,7 @@ theorem AdeleRing.continuousAddEquivMixedSpace_algebraMap_fst [NumberField K] (x
 continuous. -/
 @[continuity, fun_prop]
 theorem InfiniteAdeleRing.continuous_ringEquiv_mixedSpace :
-    Continuous (InfiniteAdeleRing.ringEquiv_mixedSpace K) :=
+    Continuous (ringEquivMixedSpace K) :=
   (InfiniteAdeleRing.homeomorphMixedSpace K).continuous.congr fun x ↦
     InfiniteAdeleRing.homeomorphMixedSpace_apply K x
 
@@ -250,7 +250,7 @@ theorem InfiniteAdeleRing.continuous_ringEquiv_mixedSpace :
 adele ring is continuous. -/
 @[continuity, fun_prop]
 theorem InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm :
-    Continuous (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm :=
+    Continuous (ringEquivMixedSpace K).symm :=
   (InfiniteAdeleRing.homeomorphMixedSpace K).symm.continuous.congr fun x ↦
     InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
 

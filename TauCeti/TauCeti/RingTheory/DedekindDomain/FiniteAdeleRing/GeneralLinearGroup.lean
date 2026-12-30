@@ -94,14 +94,14 @@ theorem generalLinearGroup_ext {g h : GL ι (FiniteAdeleRing R K)}
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when their components commute at every place**. -/
 theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
     (h : ∀ v : HeightOneSpectrum R,
-      Commute (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x)
-        (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y)) : Commute x y :=
+      Commute (GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) x)
+        (GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) y)) : Commute x y :=
   generalLinearGroup_ext fun v ↦ by
     -- `generalLinearGroup_ext` reads components through `(proj K v).toRingHom`, which factors
     -- through `ContinuousAlgHom.toAlgHom`; no rewrite lemma (not even `AlgHom.toRingHom_eq_coe`)
     -- turns it into the `RingHomClass` coercion used here, but the two are definitionally equal.
-    change GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (x * y) =
-      GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (y * x)
+    change GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) (x * y) =
+      GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) (y * x)
     rw [map_mul, map_mul]
     exact (h v).eq
 
@@ -109,8 +109,8 @@ theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
 for instance two elements trivial away from two different places. -/
 theorem commute_of_forall_map_proj_eq_one_or {x y : GL ι (FiniteAdeleRing R K)}
     (h : ∀ v : HeightOneSpectrum R,
-      GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x = 1 ∨
-        GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y = 1) : Commute x y :=
+      GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) x = 1 ∨
+        GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) y = 1) : Commute x y :=
   commute_of_forall_commute_map_proj fun v ↦ by
     rcases h v with hv | hv
     · rw [hv]
@@ -153,7 +153,7 @@ def ofAdicCompletionMatrix (v : HeightOneSpectrum R) :
   toFun A := (A - 1).map (single K v) + 1
   map_one' := by simp
   map_mul' A B := matrix_ext fun u ↦ by
-    rw [← RingHom.coe_coe (proj K u), Matrix.map_mul, RingHom.coe_coe]
+    rw [← RingHom.coe_ofClass (proj K u), Matrix.map_mul, RingHom.coe_ofClass]
     rcases eq_or_ne u v with rfl | hu
     · simp only [map_proj_sub_one_map_single_add_one_self]
     · simp only [map_proj_sub_one_map_single_add_one_of_ne hu, one_mul]
@@ -197,7 +197,7 @@ theorem coe_ofAdicCompletionGL (v : HeightOneSpectrum R) (g : GL ι (v.adicCompl
 @[simp]
 theorem map_proj_ofAdicCompletionGL_self (v : HeightOneSpectrum R)
     (g : GL ι (v.adicCompletion K)) :
-    GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) (ofAdicCompletionGL K v g) = g :=
+    GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) (ofAdicCompletionGL K v g) = g :=
   GeneralLinearGroup.ext fun i j ↦ by
     simpa using congr_fun₂ (map_proj_ofAdicCompletionMatrix_self (K := K) v g.val) i j
 
@@ -205,13 +205,13 @@ theorem map_proj_ofAdicCompletionGL_self (v : HeightOneSpectrum R)
 @[simp]
 theorem map_proj_ofAdicCompletionGL_of_ne {u v : HeightOneSpectrum R} (h : u ≠ v)
     (g : GL ι (v.adicCompletion K)) :
-    GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) (ofAdicCompletionGL K v g) = 1 :=
+    GeneralLinearGroup.map (RingHom.ofClass (proj K u) : _ →+* u.adicCompletion K) (ofAdicCompletionGL K v g) = 1 :=
   GeneralLinearGroup.ext fun i j ↦ by
     simpa using congr_fun₂ (map_proj_ofAdicCompletionMatrix_of_ne (K := K) h g.val) i j
 
 /-- The projection to the component at `v` is a left inverse of `ofAdicCompletionGL K v`. -/
 theorem leftInverse_map_proj_ofAdicCompletionGL (v : HeightOneSpectrum R) :
-    Function.LeftInverse (GeneralLinearGroup.map (n := ι) (proj K v : _ →+* v.adicCompletion K))
+    Function.LeftInverse (GeneralLinearGroup.map (n := ι) (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K))
       (ofAdicCompletionGL K v) :=
   map_proj_ofAdicCompletionGL_self v
 
@@ -224,16 +224,16 @@ theorem ofAdicCompletionGL_injective (v : HeightOneSpectrum R) :
 component at every place other than `v` is `1`. -/
 theorem range_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     Set.range (ofAdicCompletionGL (ι := ι) K v) =
-      {x | ∀ u ≠ v, GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) x = 1} := by
+      {x | ∀ u ≠ v, GeneralLinearGroup.map (RingHom.ofClass (proj K u) : _ →+* u.adicCompletion K) x = 1} := by
   ext x
-  refine ⟨?_, fun hx ↦ ⟨GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x,
+  refine ⟨?_, fun hx ↦ ⟨GeneralLinearGroup.map (RingHom.ofClass (proj K v) : _ →+* v.adicCompletion K) x,
     generalLinearGroup_ext fun u ↦ ?_⟩⟩
   · rintro ⟨g, rfl⟩ u hu
     exact map_proj_ofAdicCompletionGL_of_ne hu g
   · -- As in `commute_of_forall_commute_map_proj`: pass from `(proj K u).toRingHom` to the
     -- definitionally equal `RingHomClass` coercion, for which no rewrite lemma exists.
-    change GeneralLinearGroup.map (proj K u : FiniteAdeleRing R K →+* u.adicCompletion K) _ =
-      GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) x
+    change GeneralLinearGroup.map (RingHom.ofClass (proj K u) : FiniteAdeleRing R K →+* u.adicCompletion K) _ =
+      GeneralLinearGroup.map (RingHom.ofClass (proj K u) : _ →+* u.adicCompletion K) x
     rcases eq_or_ne u v with rfl | hu
     · exact map_proj_ofAdicCompletionGL_self u _
     · rw [map_proj_ofAdicCompletionGL_of_ne hu, hx u hu]

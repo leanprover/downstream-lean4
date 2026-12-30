@@ -92,9 +92,9 @@ theorem differentiable_intervalIntegral_mul_cexp_neg_mul {a b : ℝ} :
   refine (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F' := fun z t ↦ f t * (cexp (-z * t) * (-(t : ℂ))))
     (bound := fun t ↦ C * K * ‖f t‖) (ball_mem_nhds z₀ one_pos)
-    (.of_forall fun z ↦ hf.def'.aestronglyMeasurable.mul (hcont z).aestronglyMeasurable)
+    (.of_forall fun z ↦ hf.def.aestronglyMeasurable.mul (hcont z).aestronglyMeasurable)
     (hf.mul_continuousOn (hcont z₀).continuousOn)
-    (hf.def'.aestronglyMeasurable.mul (by fun_prop : Continuous fun t : ℝ ↦
+    (hf.def.aestronglyMeasurable.mul (by fun_prop : Continuous fun t : ℝ ↦
       cexp (-z₀ * t) * (-(t : ℂ))).aestronglyMeasurable)
     (.of_forall fun t ht z hz ↦ ?_) (hf.norm.const_mul _)
     (.of_forall fun t _ z _ ↦ ?_)).2.differentiableAt

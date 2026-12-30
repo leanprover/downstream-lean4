@@ -341,7 +341,7 @@ theorem span_insert_range_pderiv_dehomogenize_eq_top {p : MvPolynomial (Fin (n +
       ⟨l, by rwa [pderiv_map, ← aeval_eq_eval, aeval_map_algebraMap K]⟩
     refine ⟨_, Set.mem_insert_of_mem _ ⟨j, rfl⟩, ?_⟩
     rwa [← map_dehomogenize, pderiv_map, ← aeval_eq_eval, aeval_map_algebraMap K] at hj
-  · exact ⟨_, Set.mem_insert _ _, ha⟩
+  · exact ⟨_, Set.mem_insert_self _ _, ha⟩
 
 /-- The gradient is nonzero at every nonzero geometric zero of a homogeneous polynomial
 if and only if each dehomogenization generates the unit ideal together with its partials. -/

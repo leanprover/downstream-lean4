@@ -140,7 +140,7 @@ theorem exists_mem_maximalIdeal_notMem_sq_forall_notMem {S : Set (Ideal R)} (hS 
   have hsub : (maximalIdeal R : Set R) ⊆ ⋃ i ∈ insert (maximalIdeal R ^ 2) S, (i : Set R) := by
     intro x hx
     by_cases hx2 : x ∈ maximalIdeal R ^ 2
-    · exact Set.mem_biUnion (Set.mem_insert _ _) hx2
+    · exact Set.mem_biUnion (Set.mem_insert_self _ _) hx2
     · obtain ⟨p, hp, hxp⟩ := H x hx hx2
       exact Set.mem_biUnion (Set.mem_insert_of_mem _ hp) hxp
   obtain ⟨i, hi, hmi⟩ := (subset_union_prime_finite (hS.insert _) (f := id)

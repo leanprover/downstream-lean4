@@ -518,7 +518,7 @@ theorem exists_continuous_smul_conj_sub_eq_d0 (hN : IsCompact (N : Set G)) {c : 
   refine ⟨fun g => m (g : G ⧸ V).out,
     (continuous_of_discreteTopology (f := fun q : G ⧸ V => m q.out)).comp
       QuotientGroup.continuous_mk, fun g n => ?_⟩
-  have hx : (g : G ⧸ V).out⁻¹ * g ∈ V := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
+  have hx : (g : G ⧸ V).out⁻¹ * g ∈ V := QuotientGroup.eq.1 (QuotientGroup.out_eq _)
   have hψ := hψV (g : G ⧸ V).out ⟨_, hx⟩ n
   simp only [mul_inv_cancel_left] at hψ
   beta_reduce

@@ -168,7 +168,7 @@ theorem summable_norm_weierstrassFactor_div_sub_one
     (hsum : ∀ R : ℝ, 0 < R → Summable fun i ↦ (R / ‖a i‖) ^ (p i + 1)) (z : ℂ) :
     Summable fun i ↦ ‖weierstrassFactor (p i) (z / a i) - 1‖ :=
   (summableUniformlyOn_norm_weierstrassFactor_div_sub_one hsum isCompact_singleton).summable
-    (mem_singleton z)
+    (mem_singleton_self z)
 
 /-- The primary product vanishes at `z` if and only if `z` occurs as a nonzero value in the root
 family `a`. -/
@@ -176,7 +176,7 @@ theorem tprod_weierstrassFactor_div_eq_zero_iff
     (hsum : ∀ R : ℝ, 0 < R → Summable fun i ↦ (R / ‖a i‖) ^ (p i + 1)) (z : ℂ) :
     (∏' i, weierstrassFactor (p i) (z / a i)) = 0 ↔ ∃ i, a i ≠ 0 ∧ a i = z := by
   have h := (summableUniformlyOn_norm_weierstrassFactor_div_sub_one hsum
-    (isCompact_singleton (x := z))).tprod_one_add_eq_zero_iff (mem_singleton z)
+    (isCompact_singleton (x := z))).tprod_one_add_eq_zero_iff (mem_singleton_self z)
   simp only [add_sub_cancel, weierstrassFactor_div_eq_zero_iff] at h
   exact h
 
@@ -187,7 +187,7 @@ theorem finite_setOf_ne_zero_and_eq_of_summable_div_pow
     {i | a i ≠ 0 ∧ a i = z}.Finite := by
   have hf := (summableUniformlyOn_norm_weierstrassFactor_div_sub_one hsum
     (isCompact_singleton (x := z))).finite_setOf_exists_mem_one_add_eq_zero
-  refine hf.subset fun i hi ↦ ⟨z, mem_singleton z, ?_⟩
+  refine hf.subset fun i hi ↦ ⟨z, mem_singleton_self z, ?_⟩
   simp only [add_sub_cancel, weierstrassFactor_div_eq_zero_iff]
   exact hi
 
@@ -253,7 +253,7 @@ theorem tprod_weierstrassFactor_div_pow_eq_sigma
     (∏' i, weierstrassFactor (p i) (z / a i) ^ m i) =
       ∏' q : Σ i, Fin (m i), weierstrassFactor (p q.1) (z / a q.1) :=
   ((hasProdUniformlyOn_weierstrassFactor_div_pow_sigma hm
-    (isCompact_singleton (x := z))).hasProd (mem_singleton z)).tprod_eq
+    (isCompact_singleton (x := z))).hasProd (mem_singleton_self z)).tprod_eq
 
 /-- Weighted primary products with natural multiplicities converge uniformly on compact sets. -/
 theorem hasProdUniformlyOn_weierstrassFactor_div_pow

@@ -172,7 +172,7 @@ theorem Valued.integer.residue_eq_residue_iff_norm_sub_lt_one {x y : Valued.inte
 `‖a‖ ≤ ‖b‖`. -/
 theorem Valued.integer.dvd_iff_norm_le {a b : Valued.integer K} :
     b ∣ a ↔ ‖(a : K)‖ ≤ ‖(b : K)‖ := by
-  rw [(Valuation.integer.integers _).dvd_iff_le]
+  rw [(Valuation.integer.isIntegers _).dvd_iff_le]
   simp [TauCeti.NormedField.v_eq_valuation, Algebra.algebraMap_ofSubsemiring_apply,
     ← NNReal.coe_le_coe]
 

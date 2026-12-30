@@ -311,7 +311,7 @@ theorem le_div_add_rpow_mul_of_le_add_mul_rpow_mul_rpow {M A B N θ : ℝ} (hθ0
     calc M ≤ A + B * M ^ θ * N ^ (1 - θ) := h
       _ = A + M ^ θ * D ^ (1 - θ) := by rw [← hBN]; ring
       _ ≤ _ := by gcongr
-  rw [div_add' _ _ _ (by linarith), le_div_iff₀ (by linarith)]
+  rw [div_add _ _ _ (by linarith), le_div_iff₀ (by linarith)]
   nlinarith
 
 /-- **Young's inequality for absorption.**

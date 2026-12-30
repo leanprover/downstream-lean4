@@ -98,12 +98,12 @@ variable {K : Type*} [Field K]
 real embedding `K →+* ℝ` (equivalently, at every real infinite place `w`). For a totally complex
 field the condition is vacuous; the content is at the real places. -/
 def IsTotallyPositive (x : K) : Prop :=
-  ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embedding_of_isReal hw x
+  ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embeddingOfIsReal hw x
 
 /-- Introduction and elimination form of `IsTotallyPositive`: total positivity is exactly strict
 positivity at every real infinite place. -/
 @[simp, grind =] theorem isTotallyPositive_iff {x : K} :
-    IsTotallyPositive x ↔ ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embedding_of_isReal hw x :=
+    IsTotallyPositive x ↔ ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embeddingOfIsReal hw x :=
   Iff.rfl
 
 /-- The element `1` is totally positive: every real embedding sends it to `1 > 0`. -/
@@ -129,7 +129,7 @@ theorem IsTotallyPositive.of_forall_re_pos {L : Type*} [Field L] [Algebra K L]
     IsTotallyPositive x := by
   refine isTotallyPositive_iff.2 fun w hw ↦ ?_
   obtain ⟨v, rfl⟩ := InfinitePlace.comap_surjective (k := K) (K := L) w
-  rw [← Complex.ofReal_re (embedding_of_isReal hw x), embedding_of_isReal_apply,
+  rw [← Complex.ofReal_re (embeddingOfIsReal hw x), embeddingOfIsReal_apply,
     InfinitePlace.comap_embedding_of_isReal _ hw, RingHom.comp_apply]
   exact hx v
 
@@ -170,7 +170,7 @@ place. The hypothesis `x ≠ 0` is needed: `0` is not totally positive, yet no r
 sends it to a negative number. -/
 theorem not_isTotallyPositive_iff_exists_lt_zero {x : K} (hx : x ≠ 0) :
     ¬IsTotallyPositive x ↔
-      ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw x < 0 := by
+      ∃ (w : InfinitePlace K) (hw : w.IsReal), embeddingOfIsReal hw x < 0 := by
   simp only [isTotallyPositive_iff, not_forall, not_lt]
   exact exists_congr fun w ↦ exists_congr fun hw ↦ ((map_ne_zero _).mpr hx).le_iff_lt
 
@@ -179,7 +179,7 @@ theorem not_isTotallyPositive_iff_exists_lt_zero {x : K} (hx : x ≠ 0) :
 embedding at `w`. The hypothesis `v ≠ 0` is needed, since `v = 0` gives the pairing `0`. -/
 theorem IsTotallyPositive.sum_mul_pos [NumberField K] [IsTotallyReal K] {x : K}
     (hx : IsTotallyPositive x) {v : InfinitePlace K → ℝ} (hv : 0 ≤ v) (hv₀ : v ≠ 0) :
-    0 < ∑ w, embedding_of_isReal (IsTotallyReal.isReal w) x * v w := by
+    0 < ∑ w, embeddingOfIsReal (IsTotallyReal.isReal w) x * v w := by
   obtain ⟨w, hw⟩ := Function.ne_iff.mp hv₀
   exact Finset.sum_pos' (fun w _ ↦ mul_nonneg (hx w _).le (hv w))
     ⟨w, Finset.mem_univ w, mul_pos (hx w _) ((hv w).lt_of_ne' hw)⟩
@@ -192,12 +192,12 @@ the trace pairing `Tr_{K/ℚ}(ξ v)` is a positive integer, so it is at least `1
 theorem IsTotallyPositive.one_le_trace_mul_of_mem_traceDual [NumberField K] [IsTotallyReal K]
     {A : Submodule ℤ K} {ξ v : K} (hξ : IsTotallyPositive ξ) (hξA : ξ ∈ A)
     (hvA : v ∈ Submodule.traceDual ℤ ℚ A) (hv₀ : v ≠ 0)
-    (hv : ∀ w : InfinitePlace K, 0 ≤ embedding_of_isReal (IsTotallyReal.isReal w) v) :
+    (hv : ∀ w : InfinitePlace K, 0 ≤ embeddingOfIsReal (IsTotallyReal.isReal w) v) :
     1 ≤ Algebra.trace ℚ K (ξ * v) := by
   obtain ⟨k, hk⟩ := Submodule.mem_traceDual.mp hvA ξ hξA
   rw [algebraMap_int_eq, eq_intCast, Algebra.traceForm_apply, mul_comm] at hk
   -- Over the real places the trace is the pairing of `ξ` with the weights `τ_w(v)`.
-  have hv' : (fun w : InfinitePlace K ↦ embedding_of_isReal (IsTotallyReal.isReal w) v) ≠ 0 := by
+  have hv' : (fun w : InfinitePlace K ↦ embeddingOfIsReal (IsTotallyReal.isReal w) v) ≠ 0 := by
     obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
     exact Function.ne_iff.mpr ⟨w, (map_ne_zero _).mpr hv₀⟩
   have hpos := hξ.sum_mul_pos hv hv'
@@ -213,7 +213,7 @@ kernel of the sign (signature) map on units, and controls the comparison between
 group `Cl⁺(K)` and the ordinary class group `Cl(K)`. -/
 noncomputable def totallyPositiveUnits : Subgroup Kˣ :=
   ⨅ (w : InfinitePlace K) (hw : w.IsReal),
-    (Units.posSubgroup ℝ).comap (Units.map (embedding_of_isReal hw).toMonoidHom)
+    (Units.posSubgroup ℝ).comap (Units.map (embeddingOfIsReal hw).toMonoidHom)
 
 /-- A unit lies in `totallyPositiveUnits` exactly when its underlying field element is totally
 positive. -/
@@ -290,29 +290,29 @@ theorem exists_isTotallyPositive_sub_mem {H : Ideal (𝓞 K)} (hH : H ≠ ⊥) (
     simpa only [map_pow] using
       isTotallyPositive_sq (K := K) (RingOfIntegers.coe_ne_zero_iff.mpr hq0)
   set B : ℝ := ∑ w : {w : InfinitePlace K // w.IsReal},
-    |embedding_of_isReal w.property (a : K)| / embedding_of_isReal w.property
+    |embeddingOfIsReal w.property (a : K)| / embeddingOfIsReal w.property
         ((q ^ 2 : 𝓞 K) : K) with hB
   -- Any natural number exceeding `B` clears the negative values of `a` at every real place.
   have key : ∀ m : ℕ, B < m → IsTotallyPositive ((a + (m : 𝓞 K) * q ^ 2 : 𝓞 K) : K) := by
     intro m hm w hw
-    have hpw : 0 < embedding_of_isReal hw ((q ^ 2 : 𝓞 K) : K) := hppos w hw
-    have hle : |embedding_of_isReal hw (a : K)| /
-        embedding_of_isReal hw ((q ^ 2 : 𝓞 K) : K) ≤ B := by
+    have hpw : 0 < embeddingOfIsReal hw ((q ^ 2 : 𝓞 K) : K) := hppos w hw
+    have hle : |embeddingOfIsReal hw (a : K)| /
+        embeddingOfIsReal hw ((q ^ 2 : 𝓞 K) : K) ≤ B := by
       rw [hB]
       exact Finset.single_le_sum (f := fun v : {w : InfinitePlace K // w.IsReal} =>
-          |embedding_of_isReal v.property (a : K)| / embedding_of_isReal v.property
+          |embeddingOfIsReal v.property (a : K)| / embeddingOfIsReal v.property
               ((q ^ 2 : 𝓞 K) : K))
         (fun v _ => div_nonneg (abs_nonneg _) (hppos v.val v.property).le)
         (a := (⟨w, hw⟩ : {w : InfinitePlace K // w.IsReal})) (Finset.mem_univ _)
-    have hlt : |embedding_of_isReal hw (a : K)| <
-        m * embedding_of_isReal hw ((q ^ 2 : 𝓞 K) : K) :=
+    have hlt : |embeddingOfIsReal hw (a : K)| <
+        m * embeddingOfIsReal hw ((q ^ 2 : 𝓞 K) : K) :=
       (div_lt_iff₀ hpw).mp (hle.trans_lt hm)
-    have hval : embedding_of_isReal hw ((a + (m : 𝓞 K) * q ^ 2 : 𝓞 K) : K) =
-        embedding_of_isReal hw (a : K) + m * embedding_of_isReal hw ((q ^ 2 : 𝓞 K) : K) := by
+    have hval : embeddingOfIsReal hw ((a + (m : 𝓞 K) * q ^ 2 : 𝓞 K) : K) =
+        embeddingOfIsReal hw (a : K) + m * embeddingOfIsReal hw ((q ^ 2 : 𝓞 K) : K) := by
       push_cast
       simp
     rw [hval]
-    have := neg_abs_le (embedding_of_isReal hw (a : K))
+    have := neg_abs_le (embeddingOfIsReal hw (a : K))
     linarith
   obtain ⟨n, hn⟩ := exists_nat_gt B
   -- One of two consecutive shifts is nonzero, and both are large enough.
@@ -336,13 +336,13 @@ theorem exists_isTotallyPositive_sub_mem {H : Ideal (𝓞 K)} (hH : H ≠ ⊥) (
 open Classical in
 /-- The real places at which an element of a number field is negative. -/
 noncomputable def negativeRealPlaces (x : K) : Finset (InfinitePlace K) :=
-  Finset.univ.filter fun w ↦ ∃ hw : w.IsReal, embedding_of_isReal hw x < 0
+  Finset.univ.filter fun w ↦ ∃ hw : w.IsReal, embeddingOfIsReal hw x < 0
 
 /-- A place is a negative real place of `x` when it is real and its real embedding takes `x` to a
 negative number. -/
 @[simp]
 theorem mem_negativeRealPlaces {x : K} {w : InfinitePlace K} :
-    w ∈ negativeRealPlaces x ↔ ∃ hw : w.IsReal, embedding_of_isReal hw x < 0 := by
+    w ∈ negativeRealPlaces x ↔ ∃ hw : w.IsReal, embeddingOfIsReal hw x < 0 := by
   classical
   simp [negativeRealPlaces]
 
@@ -353,7 +353,7 @@ merely its absolute value as in `InfinitePlace.prod_eq_abs_norm`: a real place h
 embedding above it, and a complex place contributes a conjugate pair, whose product is a square. -/
 theorem ratCast_norm_eq_prod_dite (x : K) :
     ((Algebra.norm ℚ x : ℚ) : ℝ) =
-      ∏ w : InfinitePlace K, if hw : w.IsReal then embedding_of_isReal hw x else w x ^ 2 := by
+      ∏ w : InfinitePlace K, if hw : w.IsReal then embeddingOfIsReal hw x else w x ^ 2 := by
   classical
   -- Compare in `ℂ`, where the norm is the product over all the embeddings, then descend to `ℝ`.
   apply Complex.ofReal_injective
@@ -371,7 +371,7 @@ theorem ratCast_norm_eq_prod_dite (x : K) :
     rw [Finset.eq_singleton_iff_unique_mem.mpr
         ⟨hmem, fun y hy => Finset.card_le_one.mp hcard.le y hy _ hmem⟩,
       Finset.prod_singleton]
-    simp only [hw, ↓reduceDIte, embedding_of_isReal_apply]
+    simp only [hw, ↓reduceDIte, embeddingOfIsReal_apply]
   · -- A complex place has the conjugate pair `embedding w`, `conj (embedding w)` above it.
     have hne : embedding w ≠ ComplexEmbedding.conjugate (embedding w) := fun h =>
       hw (isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm))
@@ -398,10 +398,10 @@ theorem norm_pos_iff_even_card_negativeRealPlaces {x : K} (hx : x ≠ 0) :
   -- Each factor of the signed product formula is `±` its absolute value, with the sign `-`
   -- exactly at the negative real places.
   set f : InfinitePlace K → ℝ := fun w ↦
-    if hw : w.IsReal then embedding_of_isReal hw x else w x ^ 2 with hf_def
+    if hw : w.IsReal then embeddingOfIsReal hw x else w x ^ 2 with hf_def
   have hf (w : InfinitePlace K) : f w = (if w ∈ negativeRealPlaces x then -1 else 1) * |f w| := by
     by_cases hw : w.IsReal
-    · by_cases hneg : embedding_of_isReal hw x < 0
+    · by_cases hneg : embeddingOfIsReal hw x < 0
       · simp [hf_def, hw, hneg, abs_of_neg hneg]
       · simp [hf_def, hw, hneg, abs_of_nonneg (not_lt.mp hneg)]
     · simp [hf_def, hw]

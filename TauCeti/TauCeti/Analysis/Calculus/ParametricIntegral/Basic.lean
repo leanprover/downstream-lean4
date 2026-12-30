@@ -121,7 +121,7 @@ theorem hasDerivAt_intervalIntegral_of_contDiffOn {G : ℝ × ℝ → F}
         (∫ t in a..b, fderiv ℝ G (x₀, t) (1, 0)) x₀ := by
   obtain ⟨u, v, huo, _, hu, hv, huv⟩ :=
     generalized_tube_lemma isCompact_singleton isCompact_uIcc hU hsub
-  have hx₀u : x₀ ∈ u := hu (Set.mem_singleton x₀)
+  have hx₀u : x₀ ∈ u := hu (Set.mem_singleton_self x₀)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (huo.mem_nhds hx₀u)
   have hK : Metric.closedBall x₀ (ε / 2) ×ˢ Set.uIcc a b ⊆ U := fun z hz ↦
     huv ⟨hball (Metric.closedBall_subset_ball (half_lt_self hε) hz.1), hv hz.2⟩
@@ -189,7 +189,7 @@ theorem hasDerivAt_deriv_intervalIntegral_of_contDiffOn {G : ℝ × ℝ → F}
         (∫ t in a..b, deriv (deriv fun x ↦ G (x, t)) x₀) x₀ := by
   obtain ⟨u, v, huo, _, hu, hv, huv⟩ :=
     generalized_tube_lemma isCompact_singleton isCompact_uIcc hU hsub
-  have hx₀u : x₀ ∈ u := hu (Set.mem_singleton x₀)
+  have hx₀u : x₀ ∈ u := hu (Set.mem_singleton_self x₀)
   have hsub' {x : ℝ} (hx : x ∈ u) : {x} ×ˢ Set.uIcc a b ⊆ U := by
     rintro ⟨y, t⟩ ⟨hy, ht⟩
     rw [Set.mem_singleton_iff] at hy

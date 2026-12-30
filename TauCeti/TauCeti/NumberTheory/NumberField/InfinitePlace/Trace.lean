@@ -106,20 +106,20 @@ theorem sum_re_embedding_mul_re_embedding_eq_trace_div_two [IsTotallyComplex K]
 /-- **The trace of a totally real field as a sum over its real embeddings**: `∑_w τ_w x` is the
 trace `Tr_{K/ℚ} x`, where `τ_w` is the real embedding of the place `w`. -/
 theorem sum_embedding_of_isReal_eq_trace [IsTotallyReal K] (x : K) :
-    ∑ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
+    ∑ w : InfinitePlace K, embeddingOfIsReal (IsTotallyReal.isReal w) x =
       Algebra.trace ℚ K x := by
   classical
   rw [← sum_mult_mul_re_embedding_eq_trace]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [(IsTotallyReal.isReal w).mult_eq_one, Nat.cast_one, one_mul,
-    ← embedding_of_isReal_apply (IsTotallyReal.isReal w), Complex.ofReal_re]
+    ← embeddingOfIsReal_apply (IsTotallyReal.isReal w), Complex.ofReal_re]
 
 /-- **The norm of a totally real field as a product over its real embeddings**: `∏_w τ_w x` is
 the norm `N_{K/ℚ} x`, with its sign, where `τ_w` is the real embedding of the place `w`. This is
 the signed refinement of Mathlib's `NumberField.InfinitePlace.prod_eq_abs_norm` for totally real
 fields. -/
 theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
-    ∏ w : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal w) x =
+    ∏ w : InfinitePlace K, embeddingOfIsReal (IsTotallyReal.isReal w) x =
       Algebra.norm ℚ x := by
   classical
   apply Complex.ofReal_injective
@@ -129,9 +129,9 @@ theorem prod_embedding_of_isReal_eq_norm [IsTotallyReal K] (x : K) :
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   -- The only embedding above the real place `w` is `w.embedding`.
   have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
-      φ x = embedding_of_isReal (IsTotallyReal.isReal w) x := by
+      φ x = embeddingOfIsReal (IsTotallyReal.isReal w) x := by
     have hmk := (mem_filter.mp hφ).2
-    rw [embedding_of_isReal_apply, ← hmk,
+    rw [embeddingOfIsReal_apply, ← hmk,
       embedding_mk_eq_of_isReal (isReal_mk_iff.mp (hmk ▸ IsTotallyReal.isReal w))]
   rw [Finset.prod_congr rfl hφ, Finset.prod_const, card_filter_mk_eq,
     (IsTotallyReal.isReal w).mult_eq_one, pow_one]

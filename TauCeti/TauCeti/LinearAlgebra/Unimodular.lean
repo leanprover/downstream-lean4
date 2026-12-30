@@ -286,7 +286,7 @@ theorem RingEquiv.isUnimodular_comp_iff {R S ι : Type*} [Semiring R] [Semiring 
     Module.IsUnimodular S (e ∘ v) ↔ Module.IsUnimodular R v := by
   have := RingHomInvPair.of_ringEquiv e
   have := RingHomInvPair.of_ringEquiv e.symm
-  let rows : (ι → R) ≃ₛₗ[(e : R →+* S)] (ι → S) :=
+  let rows : (ι → R) ≃ₛₗ[(RingHom.ofClass e : R →+* S)] (ι → S) :=
     { AddEquiv.piCongrRight (fun _ ↦ e.toAddEquiv) with
       map_smul' := fun a w ↦ funext fun i ↦ e.map_mul a (w i) }
   let transport : ((ι → R) →ₗ[R] R) ≃+ ((ι → S) →ₗ[S] S) :=

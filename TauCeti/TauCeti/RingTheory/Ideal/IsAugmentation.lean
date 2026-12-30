@@ -127,7 +127,7 @@ theorem augmentationProjection_one {R A : Type*} [CommSemiring R] [Ring A] [Alge
 theorem augmentationProjection_of_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     (ε : A →ₐ[R] R) {x : A} (hx : x ∈ RingHom.ker (ε : A →+* R)) :
     ε.augmentationProjection x = ⟨x, hx⟩ := by
-  rw [RingHom.mem_ker, RingHom.coe_coe] at hx
+  rw [RingHom.mem_ker, RingHom.coe_ofClass] at hx
   ext
   simp [hx]
 
@@ -184,7 +184,7 @@ theorem apply_eq_zero_of_mem_ker_of_comp_augmentation {V S k : Type*} [CommSemir
     [Algebra V S] [Semiring k] [Algebra V k] (o : S →ₐ[V] k) {x : S →ₐ[V] V}
     (ho : (Algebra.ofId V k).comp x = o) {s : S} (hs : s ∈ RingHom.ker (x : S →+* V)) :
     o s = 0 := by
-  rw [RingHom.mem_ker, RingHom.coe_coe] at hs
+  rw [RingHom.mem_ker, RingHom.coe_ofClass] at hs
   rw [← o.apply_algebraMap_eq_of_comp_augmentation ho s, hs, map_zero, map_zero]
 
 section Retraction
@@ -252,7 +252,7 @@ noncomputable def equivProdKer : A ≃ₗ[R] R × RingHom.ker (ε : A →+* R) w
   left_inv x := by simp
   right_inv p := by
     obtain ⟨r, u, hu⟩ := p
-    rw [RingHom.mem_ker, RingHom.coe_coe] at hu
+    rw [RingHom.mem_ker, RingHom.coe_ofClass] at hu
     ext
     · simp [hu]
     · simp [hu]
@@ -296,7 +296,7 @@ theorem map_algebraMap_inf_ker_eq_mul (I : Ideal R) :
     I.map (algebraMap R A) ⊓ RingHom.ker (ε : A →+* R) =
       I.map (algebraMap R A) * RingHom.ker (ε : A →+* R) := by
   refine le_antisymm (fun x ⟨hxI, hxε⟩ ↦ ?_) Ideal.mul_le_inf
-  rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe] at hxε
+  rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_ofClass] at hxε
   simpa [hxε] using ε.sub_algebraMap_apply_mem_map_mul_ker hxI
 
 

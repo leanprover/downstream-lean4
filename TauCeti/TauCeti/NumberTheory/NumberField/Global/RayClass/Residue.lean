@@ -116,7 +116,7 @@ theorem residue_eq_one_iff {𝔪 : Modulus K} (x : primeToSubgroup 𝔪) :
 /-- **An element reducing to one and positive at the real places of `𝔪` is congruent to one.** -/
 theorem isCongrOne_of_residue_eq_one {𝔪 : Modulus K} {x : Kˣ} (hx : x ∈ primeToSubgroup 𝔪)
     (hres : residue 𝔪 ⟨x, hx⟩ = 1)
-    (hpos : ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K)) :
+    (hpos : ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K)) :
     IsCongrOne 𝔪 x :=
   isCongrOne_iff.mpr ⟨(residue_eq_one_iff ⟨x, hx⟩).mp hres, hpos⟩
 
@@ -127,7 +127,7 @@ the finite conditions of one modulus are read off the reduction attached to anot
 theorem isCongrOne_iff_residueHom_eq_one_of_finitePart_eq {𝔪 𝔫 : Modulus K}
     (hfin : 𝔪.finitePart = 𝔫.finitePart) {x : Kˣ} (hx : x ∈ primeToSubgroup 𝔫) :
     IsCongrOne 𝔪 x ↔ residueHom 𝔫 ⟨x, hx⟩ = 1 ∧
-      ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K) := by
+      ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K) := by
   have hexp : ∀ v, 𝔪.exponent v = 𝔫.exponent v := fun v ↦ by
     rw [Modulus.exponent_def, Modulus.exponent_def, hfin]
   rw [isCongrOne_iff, Units.ext_iff, coe_residueHom, Units.val_one, residue_eq_one_iff]

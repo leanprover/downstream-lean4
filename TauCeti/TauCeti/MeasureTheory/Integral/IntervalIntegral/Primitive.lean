@@ -125,7 +125,7 @@ theorem continuousOn_primitive_interval_of_locallyIntegrableOn {μ : Measure ℝ
   -- `f` is integrable on a compact interval `[α, β] ⊆ (a, b)` whose interior contains `x, t₀`.
   obtain ⟨α, β, hsub, hαβ⟩ := (Set.toFinite {x, t₀}).isCompact.exists_Icc_between
     (insert_nonempty _ _) (insert_subset hx (singleton_subset_iff.2 ht₀))
-  have hx' := hsub (mem_insert _ _)
+  have hx' := hsub (mem_insert_self _ _)
   have ht₀' := hsub (mem_insert_of_mem _ rfl)
   have hle : α ≤ β := (hx'.1.trans hx'.2).le
   have hint : IntervalIntegrable f μ α β :=

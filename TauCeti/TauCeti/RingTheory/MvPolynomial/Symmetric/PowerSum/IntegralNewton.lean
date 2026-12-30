@@ -100,7 +100,7 @@ lemma _root_.Multiset.eval_integralNewtonPolynomial (s : Multiset k) :
     induction j generalizing m <;> simp_all [integralNewtonPolynomial_succ]
   intro j
   induction s using Multiset.induction generalizing j with
-  | empty =>
+  | zero =>
     -- all power sums are zero, so only the constant coefficient is left
     cases j with
     | zero => simp

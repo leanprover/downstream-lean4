@@ -749,7 +749,7 @@ theorem UnitaryGroup.continuous_toLinearIsometryEquiv_symm :
   -- The inverse of a unitary matrix is its conjugate transpose.
   refine (continuous_toEuclideanCLM.comp continuous_subtypeVal.star).congr fun A ↦ ?_
   ext1 x
-  rw [LinearIsometryEquiv.coe_coe'', ← UnitaryGroup.toLinearIsometryEquiv_inv_apply,
+  rw [LinearIsometryEquiv.coe_coe', ← UnitaryGroup.toLinearIsometryEquiv_inv_apply,
     UnitaryGroup.toLinearIsometryEquiv_apply, UnitaryGroup.inv_val]
   simp [toLpLin_apply]
 

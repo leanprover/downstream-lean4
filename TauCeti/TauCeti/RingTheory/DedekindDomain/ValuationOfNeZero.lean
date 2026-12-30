@@ -73,8 +73,8 @@ attribute [simp] valuationOfNeZero_eq_iff
 -- Deliberately not `@[simp]`: `valuationOfNeZero_eq_iff` carries the annotation, and with both
 -- marked `simpNF` rejects this one — "simp can prove this" — since the general form subsumes it.
 theorem valuationOfNeZero_eq_one_iff (v : HeightOneSpectrum R) (x : Kˣ) :
-    v.valuationOfNeZero x = 1 ↔ v.valuation K x = 1 := by
-  simp only [valuationOfNeZero_eq_iff, WithZero.coe_one]
+    v.unitValuation x = 1 ↔ v.valuation K x = 1 := by
+  simp only [unitValuation_eq_iff, WithZero.coe_one]
 
 section Transport
 
@@ -89,8 +89,8 @@ ramification index of `w` over that contraction. -/
 theorem exists_valuationOfNeZero_map_eq (φ : L →+* N) (ψ : B →+* C)
     (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L)) (w : HeightOneSpectrum C)
     (hne : w.asIdeal.comap ψ ≠ ⊥) :
-    ∃ e : ℕ, ∀ u : Lˣ, w.valuationOfNeZero (Units.map (φ : L →* N) u) =
-      (comapOfNeBot ψ w hne).valuationOfNeZero u ^ e := by
+    ∃ e : ℕ, ∀ u : Lˣ, w.unitValuation (Units.map (φ : L →* N) u) =
+      (comapOfNeBot ψ w hne).unitValuation u ^ e := by
   -- the tower of algebras that `valuation_liesOver` compares the two valuations along
   let _ : Algebra B C := ψ.toAlgebra
   let _ : Algebra L N := φ.toAlgebra
@@ -103,7 +103,7 @@ theorem exists_valuationOfNeZero_map_eq (φ : L →+* N) (ψ : B →+* C)
   have : Module.IsTorsionFree B C := Module.isTorsionFree_iff_algebraMap_injective.mpr hψ
   have : w.asIdeal.LiesOver (comapOfNeBot ψ w hne).asIdeal := ⟨comapOfNeBot_asIdeal ψ w hne⟩
   refine ⟨w.asIdeal.ramificationIdx B, fun u ↦ ?_⟩
-  rw [valuationOfNeZero_eq_iff, WithZero.coe_pow, valuationOfNeZero_eq]
+  rw [unitValuation_eq_iff, WithZero.coe_pow, coe_unitValuation]
   exact (valuation_liesOver N (comapOfNeBot ψ w hne) w (u : L)).symm
 
 /-- Divisibility of adic valuations transports along compatible embeddings: if the valuation of
@@ -116,8 +116,8 @@ directions. -/
 theorem dvd_toAdd_valuationOfNeZero_map (φ : L →+* N) (ψ : B →+* C)
     (hcomp : (algebraMap C N).comp ψ = φ.comp (algebraMap B L)) (w : HeightOneSpectrum C)
     (hne : w.asIdeal.comap ψ ≠ ⊥) {n : ℤ} (u : Lˣ)
-    (h : n ∣ Multiplicative.toAdd ((comapOfNeBot ψ w hne).valuationOfNeZero u)) :
-    n ∣ Multiplicative.toAdd (w.valuationOfNeZero (Units.map (φ : L →* N) u)) := by
+    (h : n ∣ Multiplicative.toAdd ((comapOfNeBot ψ w hne).unitValuation u)) :
+    n ∣ Multiplicative.toAdd (w.unitValuation (Units.map (φ : L →* N) u)) := by
   obtain ⟨e, he⟩ := exists_valuationOfNeZero_map_eq φ ψ hcomp w hne
   simpa only [he u, toAdd_pow, nsmul_eq_mul] using h.mul_left _
 
@@ -134,20 +134,20 @@ variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedek
 multiplicative `w`-adic valuation `valuationOfNeZero` of the unit `σ u` agrees with
 `v.valuationOfNeZero u`. -/
 theorem valuationOfNeZero_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R}
-    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (u : Kˣ) :
-    w.valuationOfNeZero
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map (RingHom.ofClass e) v.asIdeal) (u : Kˣ) :
+    w.unitValuation
         (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv u) =
-      v.valuationOfNeZero u := by
+      v.unitValuation u := by
   apply WithZero.coe_injective
-  rw [valuationOfNeZero_eq, valuationOfNeZero_eq, Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe,
+  rw [coe_unitValuation, coe_unitValuation, Units.coe_mapEquiv, RingEquiv.toMulEquiv_eq_coe,
     RingEquiv.coe_toMulEquiv]
   exact valuation_ringEquivOfRingEquiv e hvw (u : K)
 
 /-- **The nonzero adic valuation transports to the transported prime `equivOfRingEquiv e v`.** -/
 theorem valuationOfNeZero_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) (u : Kˣ) :
-    (equivOfRingEquiv e v).valuationOfNeZero
+    (equivOfRingEquiv e v).unitValuation
         (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv (L := K') e).toMulEquiv u) =
-      v.valuationOfNeZero u :=
+      v.unitValuation u :=
   valuationOfNeZero_ringEquivOfRingEquiv e (asIdeal_equivOfRingEquiv e v) u
 
 end RingEquivTransport

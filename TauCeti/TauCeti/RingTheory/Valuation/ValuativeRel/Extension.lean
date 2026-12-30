@@ -162,7 +162,7 @@ integers of `L` exactly when it does in the integers of `K`, since both say that
 at least the other's. -/
 theorem algebraMap_integerRing_dvd_iff {x y : 𝒪ᵥ[K]} :
     algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L] x ∣ algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L] y ↔ x ∣ y := by
-  rw [(Valuation.integer.integers _).dvd_iff_le, (Valuation.integer.integers _).dvd_iff_le,
+  rw [(Valuation.integer.isIntegers _).dvd_iff_le, (Valuation.integer.isIntegers _).dvd_iff_le,
     ← RingHom.comp_apply, ← RingHom.comp_apply, ← IsScalarTower.algebraMap_eq]
   simp only [IsScalarTower.algebraMap_apply 𝒪ᵥ[K] K L]
   exact Valuation.HasExtension.val_map_le_iff (vR := valuation K) (vA := valuation L) _ _
@@ -190,7 +190,7 @@ theorem aroots_eq_map_roots_integerRing {p : 𝒪ᵥ[K][X]} (hp : p.Monic) :
     rw [map_map, map_map, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
   rw [aroots_def, hPL, ← filter_roots_map_range_eq_map_roots hι, Multiset.filter_eq_self.2]
   intro x hx
-  have hv := Valuation.integer.integers (valuation L)
+  have hv := Valuation.integer.isIntegers (valuation L)
   exact RingHom.mem_range.2 <| hv.exists_of_le_one <| hv.isIntegral_iff_v_le_one.1 <|
     roots_mem_integralClosure (hp.map _) (by rwa [aroots_def])
 
@@ -210,7 +210,7 @@ theorem IsAlgebraic.exists_ne_zero_vle {y : L} (halg : IsAlgebraic K y) (hy : y 
     (nonZeroDivisors v.integer) y⁻¹
   have hai : IsIntegral (valuation L).integer (a • y⁻¹) := ha.tower_top
   have hav : valuation L (a • y⁻¹) ≤ 1 :=
-    (Valuation.integer.integers (valuation L)).isIntegral_iff_v_le_one.mp hai
+    (Valuation.integer.isIntegers (valuation L)).isIntegral_iff_v_le_one.mp hai
   have hyv : 0 < valuation L y := pos_iff_ne_zero.mpr (by simpa using hy)
   refine ⟨a, ?_, ?_⟩
   · exact_mod_cast (nonZeroDivisors.ne_zero a.property)

@@ -206,11 +206,11 @@ open scoped Classical in
 logarithmic embedding by `log B`. -/
 theorem norm_logEmbedding_le_log_of_interval (hr : rank K = 1)
     {w : InfinitePlace K} (hw : w.IsReal) (v : (𝓞 K)ˣ) {B : ℝ}
-    (hlo : 1 < w.embedding_of_isReal hw (v : K))
-    (hhi : w.embedding_of_isReal hw (v : K) ≤ B) :
+    (hlo : 1 < w.embeddingOfIsReal hw (v : K))
+    (hhi : w.embeddingOfIsReal hw (v : K) ≤ B) :
     ‖logEmbedding K (Additive.ofMul v)‖ ≤ Real.log B := by
-  have hval : w v = w.embedding_of_isReal hw (v : K) := by
-    rw [← InfinitePlace.norm_embedding_of_isReal hw, Real.norm_eq_abs,
+  have hval : w v = w.embeddingOfIsReal hw (v : K) := by
+    rw [← norm_embeddingOfIsReal hw, Real.norm_eq_abs,
       abs_of_pos (lt_trans zero_lt_one hlo)]
   rw [norm_logEmbedding_eq_mult_abs_log hr v w, hw.mult_eq_one, Nat.cast_one, one_mul,
     abs_of_pos (Real.log_pos (hval ▸ hlo))]

@@ -147,13 +147,13 @@ theorem toFiniteIdele_unitEmbedding (x : Kˣ) :
 /-- The infinite component of an idele, read as a unit of the mixed space `ℝ^{r₁} × ℂ^{r₂}`
 through `InfiniteAdeleRing.ringEquiv_mixedSpace`. -/
 def toMixedUnits : IdeleGroup R K →* (mixedEmbedding.mixedSpace K)ˣ :=
-  Units.map ((InfiniteAdeleRing.ringEquiv_mixedSpace K).toMonoidHom.comp
+  Units.map ((InfiniteAdeleRing.ringEquivMixedSpace K).toMonoidHom.comp
     (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)))
 
 @[simp]
 theorem coe_toMixedUnits (x : IdeleGroup R K) :
     (toMixedUnits R K x : mixedEmbedding.mixedSpace K) =
-      InfiniteAdeleRing.ringEquiv_mixedSpace K (x : AdeleRing R K).1 :=
+      InfiniteAdeleRing.ringEquivMixedSpace K (x : AdeleRing R K).1 :=
   (rfl)
 
 /-- The idele with the given finite component and all infinite components equal to `1`. -/
@@ -613,7 +613,7 @@ variable {K}
 theorem coe_infiniteIdeleContinuousMulEquiv_fst_apply (x : (InfiniteAdeleRing K)ˣ)
     (w : {w : InfinitePlace K // IsReal w}) :
     ((infiniteIdeleContinuousMulEquiv K x).1 w : ℝ) =
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).1 w := by
+      (InfiniteAdeleRing.ringEquivMixedSpace K x).1 w := by
   simp [infiniteIdeleContinuousMulEquiv]
 
 /-- The complex coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
@@ -621,7 +621,7 @@ theorem coe_infiniteIdeleContinuousMulEquiv_fst_apply (x : (InfiniteAdeleRing K)
 theorem coe_infiniteIdeleContinuousMulEquiv_snd_apply (x : (InfiniteAdeleRing K)ˣ)
     (w : {w : InfinitePlace K // IsComplex w}) :
     ((infiniteIdeleContinuousMulEquiv K x).2 w : ℂ) =
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).2 w := by
+      (InfiniteAdeleRing.ringEquivMixedSpace K x).2 w := by
   simp [infiniteIdeleContinuousMulEquiv]
 
 /-- The inverse of `infiniteIdeleContinuousMulEquiv` reads a family of real and complex units as
@@ -630,7 +630,7 @@ an infinite adele through the mixed space. -/
 theorem coe_infiniteIdeleContinuousMulEquiv_symm_apply
     (y : ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ)) :
     ((infiniteIdeleContinuousMulEquiv K).symm y : InfiniteAdeleRing K) =
-      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
+      (InfiniteAdeleRing.ringEquivMixedSpace K).symm
         (fun w ↦ (y.1 w : ℝ), fun w ↦ (y.2 w : ℂ)) := by
   simp [infiniteIdeleContinuousMulEquiv]
 

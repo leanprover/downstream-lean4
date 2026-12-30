@@ -729,7 +729,7 @@ theorem finrank_quotient_span_root_X_pow_pow [Nontrivial R] {n p : ℕ} (hp : p 
       Ideal.span {root (X ^ n : R[X]) ^ p} := by
     ext c
     obtain ⟨q, rfl⟩ := mk_surjective c
-    rw [RingHom.mem_ker, RingHom.coe_coe, hφ, mk_eq_zero, Ideal.mem_span_singleton, ← mk_X,
+    rw [RingHom.mem_ker, RingHom.coe_ofClass, hφ, mk_eq_zero, Ideal.mem_span_singleton, ← mk_X,
       ← map_pow]
     refine ⟨map_dvd _, fun ⟨d, hd⟩ ↦ ?_⟩
     obtain ⟨r, rfl⟩ := mk_surjective d

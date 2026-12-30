@@ -234,7 +234,7 @@ theorem IsUniform.nilradical_le_closure_bot_of_isPseudoUniformizer [IsUniform A]
         ((Commute.all _ a).isNilpotent_mul_left ha).isTopologicallyNilpotent
     have heq : (u : A) ^ n * ((↑u⁻¹ : A) ^ n * a) = a := by
       rw [← mul_assoc, ← mul_pow, Units.mul_inv, one_pow, one_mul]
-    exact heq ▸ hn (Set.mul_mem_mul (Set.mem_singleton _) hpb)
+    exact heq ▸ hn (Set.mul_mem_mul (Set.mem_singleton_self _) hpb)
   rw [← SetLike.mem_coe, Ideal.coe_closure, Submodule.bot_coe, ← specializes_iff_mem_closure]
   exact hspec.symm
 

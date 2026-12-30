@@ -242,7 +242,7 @@ theorem aeval_subst {a : σ → MvPowerSeries τ S} {ε : MvPowerSeries τ S →
       aeval (HasEval.X.map h2') := by
     apply DFunLike.ext'
     rw [coe_aeval, coe_aeval]
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.coe_comp, Function.comp_apply,
+    simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, AlgHom.coe_comp, Function.comp_apply,
       substAlgHom_X, hx]
   simpa only [AlgHom.coe_comp, Function.comp_apply, substAlgHom_apply] using DFunLike.congr_fun
     ((aeval_unique h1).symm.trans (mid.trans (aeval_unique h2'))) f

@@ -226,16 +226,16 @@ theorem algebraMap_integer_of_surjective_mapValueGroupWithZero {π : (valuation 
         by_cases hle : valuation K r ≤ valuation K (π : K)
         · exact hle
         have hd : (⟨r, hr.le⟩ : (valuation K).integer) ∣ π :=
-          (Valuation.integer.integers (valuation K)).dvd_iff_le.mpr (le_of_not_ge hle)
+          (Valuation.integer.isIntegers (valuation K)).dvd_iff_le.mpr (le_of_not_ge hle)
         have hn : ¬IsUnit (⟨r, hr.le⟩ : (valuation K).integer) :=
           Valuation.Integer.not_isUnit_iff_valuation_lt_one.mpr hr
-        exact (Valuation.integer.integers (valuation K)).dvd_iff_le.mp
+        exact (Valuation.integer.isIntegers (valuation K)).dvd_iff_le.mp
           (((hπ.dvd_iff.mp hd).resolve_left hn).dvd)
       have hxπ : valuation L (x : L) ≤ valuation L (π' : L) := by
         rw [Valuation.HasExtension.val_algebraMap, ← hγ]
         simpa only [Valuation.comap_apply] using (he r (π : K)).mpr hle
       rw [Ideal.mem_span_singleton]
-      exact (Valuation.integer.integers (valuation L)).dvd_iff_le.mpr hxπ
+      exact (Valuation.integer.isIntegers (valuation L)).dvd_iff_le.mpr hxπ
     · exact (Ideal.span_singleton_le_iff_mem _).mpr
         ((valuation L).mem_maximalIdeal_iff.mpr hπ')
 

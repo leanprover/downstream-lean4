@@ -185,10 +185,10 @@ unit is positive at every real place prescribed by `𝔪`. -/
 theorem unitSMul_mem_posRegion {𝔪 : Modulus K} {x : mixedSpace K} (hx : x ∈ posRegion 𝔪)
     {u : (𝓞 K)ˣ} (hu : u ∈ unitsCongruenceSubgroup 𝔪) : u • x ∈ posRegion 𝔪 := by
   refine fun w hw ↦ ?_
-  have hcoord : (u • x).1 w = InfinitePlace.embedding_of_isReal w.property (u : K) * x.1 w := by
+  have hcoord : (u • x).1 w = InfinitePlace.embeddingOfIsReal w.property (u : K) * x.1 w := by
     rw [unitSMul_smul]
     simp
-  have hupos : 0 < InfinitePlace.embedding_of_isReal w.property (u : K) := by
+  have hupos : 0 < InfinitePlace.embeddingOfIsReal w.property (u : K) := by
     simpa using (mem_unitsCongruenceSubgroup.mp hu).pos hw
   rw [hcoord]
   exact mul_pos hupos (hx w hw)
@@ -226,7 +226,7 @@ theorem rayUnitRepresentative_mk (𝔪 : Modulus K)
   by_cases hq : q = 1
   · subst q
     simp
-  · simpa only [rayUnitRepresentative, hq, ↓reduceIte] using QuotientGroup.out_eq' q
+  · simpa only [rayUnitRepresentative, hq, ↓reduceIte] using QuotientGroup.out_eq q
 
 /-- The **ray fundamental domain** associated to a modulus: the points of the mixed space that
 carry the signs prescribed by the infinite part of `𝔪` and that one chosen unit-coset
@@ -384,7 +384,7 @@ theorem exists_unitsCongruenceSubgroup_smul_mem_rayFundamentalDomain (𝔪 : Mod
 /-- For the trivial modulus every unit coset is the identity coset. -/
 private theorem quotient_unitsCongruenceSubgroupSupTorsion_one_eq_one
     (q : (𝓞 K)ˣ ⧸ unitsCongruenceSubgroupSupTorsion (Modulus.one K)) : q = 1 := by
-  rw [← QuotientGroup.out_eq' q, ← QuotientGroup.mk_one]
+  rw [← QuotientGroup.out_eq q, ← QuotientGroup.mk_one]
   exact QuotientGroup.eq.mpr (by simp)
 
 /-- The ray fundamental domain for the trivial modulus is Mathlib's fundamental cone. -/

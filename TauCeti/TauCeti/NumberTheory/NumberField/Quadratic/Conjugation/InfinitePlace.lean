@@ -86,7 +86,7 @@ theorem isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quad
     IsTotallyPositive z ∨ IsTotallyPositive (-z) := by
   by_cases hsome : ∃ w : InfinitePlace K, w.IsReal
   · obtain ⟨w₀, hw₀⟩ := hsome
-    set φ₀ := embedding_of_isReal hw₀
+    set φ₀ := embeddingOfIsReal hw₀
     -- At the chosen place the values of `z` and `σ z` have the same, nonzero, sign.
     have hsame : 0 < φ₀ z * φ₀ (quadraticConj hmin hgen z) := by
       have hdiv := isTotallyPositive_iff.mp h w₀ hw₀
@@ -95,9 +95,9 @@ theorem isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quad
         fun hh => mul_pos_of_neg_of_neg hh.1 hh.2
     have hne : φ₀ z ≠ 0 := fun h0 => by rw [h0, zero_mul] at hsame; exact lt_irrefl 0 hsame
     -- Every real embedding is `φ₀` or `φ₀ ∘ σ`, so it gives `z` the sign that `φ₀` does.
-    have hall : ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < φ₀ z * embedding_of_isReal hw z := by
+    have hall : ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < φ₀ z * embeddingOfIsReal hw z := by
       intro w hw
-      rcases realRingHom_eq_or_eq_comp_quadraticConj hmin hgen φ₀ (embedding_of_isReal hw) with
+      rcases realRingHom_eq_or_eq_comp_quadraticConj hmin hgen φ₀ (embeddingOfIsReal hw) with
         hcase | hcase
       · rw [hcase]; exact mul_self_pos.mpr hne
       · rw [hcase z]; exact hsame

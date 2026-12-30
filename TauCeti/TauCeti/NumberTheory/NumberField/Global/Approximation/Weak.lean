@@ -440,7 +440,7 @@ theorem denseRange_algebraMap_embedding_of_isReal
     (S : Finset (HeightOneSpectrum (𝓞 K))) (T : Finset {w : InfinitePlace K // w.IsReal}) :
     DenseRange fun x : K =>
       ((fun v : S => algebraMap K (v.val.adicCompletion K) x),
-        fun w : T => embedding_of_isReal w.val.property x) := by
+        fun w : T => embeddingOfIsReal w.val.property x) := by
   classical
   let Sinf : Finset (InfinitePlace K) := T.map (Function.Embedding.subtype _)
   have hmem (w : T) : w.val.val ∈ Sinf := Finset.mem_map_of_mem _ w.property
@@ -545,7 +545,7 @@ prescribed set.  Signs are not the only datum a prescription can impose on a fie
 `exists_fieldUnit_valuation_eq_and_signHom_eq` prescribes finite-place valuations as well — but
 they are the one datum that a single element of `Kˣ` realizes at every real place at once. -/
 theorem exists_fieldUnit_negative_at :
-    ∃ x : Kˣ, ∀ w : {w : InfinitePlace K // w.IsReal}, embedding_of_isReal w.property (x : K) < 0 :=
+    ∃ x : Kˣ, ∀ w : {w : InfinitePlace K // w.IsReal}, embeddingOfIsReal w.property (x : K) < 0 :=
   ⟨-1, fun _ => by simp⟩
 
 end TauCeti.GlobalNumberFields

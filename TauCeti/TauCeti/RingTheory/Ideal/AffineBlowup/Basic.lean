@@ -372,12 +372,12 @@ private theorem map_affineBlowup_le_range (hI : I.map (algebraMap A B) ≤ span 
     (I.affineBlowup a S).map
         (IsLocalization.Away.mapₐ S (Localization.Away (algebraMap A B a)) (Algebra.ofId A B) a) ≤
       (IsScalarTower.toAlgHom A B (Localization.Away (algebraMap A B a))).range := by
-  rw [affineBlowup_def, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+  rw [affineBlowup_def, Algebra.map_adjoin, Algebra.adjoin_le_iff]
   rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
   obtain ⟨b, hb⟩ := mem_span_singleton'.mp (hI (mem_map_of_mem _ hi))
   refine ⟨b, ?_⟩
   simp only [IsLocalization.Away.mapₐ_apply, RingHom.awayMap_divBy,
-    AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId]
+    AlgHom.toRingHom_eq_ofClass, Algebra.toRingHom_ofId]
   rw [← hb, divBy_mul_cancel_right]
   rfl
 

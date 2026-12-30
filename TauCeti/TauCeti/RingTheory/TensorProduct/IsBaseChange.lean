@@ -781,5 +781,5 @@ lemma Subalgebra.ker_algebraMap_eq_comap_comap_tensorProductMap_val
   -- Use the same explicit inclusion to normalize the contracted kernel equality.
   change (RingHom.ker (algebraMap A K)).comap R₁.val.toRingHom =
     (prime.comap Algebra.TensorProduct.includeLeftRingHom).comap R₁.val.toRingHom at h
-  simpa only [RingHom.comap_ker, Ideal.comap_comap, ι, AlgHom.toRingHom_eq_coe,
+  simpa only [RingHom.comap_ker, Ideal.comap_comap, ι, AlgHom.toRingHom_eq_ofClass,
     Algebra.TensorProduct.map_comp_includeLeftRingHom] using h

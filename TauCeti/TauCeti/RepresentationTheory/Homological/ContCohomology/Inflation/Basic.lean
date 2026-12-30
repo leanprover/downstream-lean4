@@ -547,7 +547,7 @@ private theorem exists_sub_mem_B2_vanishing_snd (hN : IsOpen (N : Set G)) (f : Z
   -- The chosen representative `r g` of the coset `g N`, and the `N`-part `m g = (r g)⁻¹ g`.
   let r : G → G := fun g => (g : G ⧸ N).out
   have hr : Continuous r := continuous_of_discreteTopology.comp QuotientGroup.continuous_mk
-  have hrN (g : G) : (r g)⁻¹ * g ∈ N := QuotientGroup.eq.1 (QuotientGroup.out_eq' (g : G ⧸ N))
+  have hrN (g : G) : (r g)⁻¹ * g ∈ N := QuotientGroup.eq.1 (QuotientGroup.out_eq (g : G ⧸ N))
   let m : G → N := fun g => ⟨(r g)⁻¹ * g, hrN g⟩
   -- Inversion is applied only to the chosen representatives of the discrete quotient.
   have hr_inv : Continuous (fun g => (r g)⁻¹) :=
@@ -620,9 +620,9 @@ private theorem exists_sub_mem_B2_vanishing (hN : IsOpen (N : Set G)) [Subsingle
   have he_N (n : N) : e n = 0 := by
     simp only [e, (QuotientGroup.eq_one_iff _).2 n.property, sub_self]
   have hσ : ((1 : G ⧸ N).out : G) ∈ N := by
-    rw [← QuotientGroup.eq_one_iff, QuotientGroup.out_eq']
+    rw [← QuotientGroup.eq_one_iff, QuotientGroup.out_eq]
   have hs (g : G) : ((g : G ⧸ N).out)⁻¹ * g ∈ N :=
-    QuotientGroup.eq.1 (QuotientGroup.out_eq' (g : G ⧸ N))
+    QuotientGroup.eq.1 (QuotientGroup.out_eq (g : G ⧸ N))
   refine ⟨f - ⟨d1 G M e, B2_le_Z2 G M (mem_B2_iff.2 ⟨e, he, rfl⟩)⟩, ?_, fun g n => ?_,
     fun n g => ?_⟩
   · simpa using mem_B2_iff.2 ⟨e, he, rfl⟩

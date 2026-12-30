@@ -121,7 +121,7 @@ theorem IsUniform.of_perfectRing (p : ℕ) [Fact p.Prime] [CharP R p] [PerfectRi
   obtain ⟨c, hc⟩ := hb.exists_pow_mul_subset hϖ hφ
   have hroot (x : R) (hx : ϖ ^ c * x ^ p ∈ R₀) : ϖ ^ c * x ∈ R₀ := by
     have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
-    obtain ⟨y, hy, hyx⟩ := hc (Set.mul_mem_mul (Set.mem_singleton _)
+    obtain ⟨y, hy, hyx⟩ := hc (Set.mul_mem_mul (Set.mem_singleton_self _)
       (R₀.mul_mem (R₀.pow_mem hϖR₀ (c * (p - 2))) hx))
     suffices y = ϖ ^ c * x from this ▸ hy
     refine injective_frobenius R p ?_

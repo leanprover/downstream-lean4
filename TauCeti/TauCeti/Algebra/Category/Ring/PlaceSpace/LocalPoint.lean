@@ -190,7 +190,7 @@ private theorem exists_valuationSubring_factor {α : D →+* P}
     have h_eq : (U.subtype.comp f₀.hom) m =
         algebraMap B L (algebraMap (∀ j : ResiduePlace α, j.valuationSubring) B m.val) := by
       simp only [RingHom.comp_apply, ValuationSubring.coe_subtype, f₀, e,
-        CommRingCat.hom_ofHom, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+        CommRingCat.hom_ofHom, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass]
       exact ValuationRing.coe_equivInteger_apply B L _
     rw [h_eq]
     exact IsLocalization.map_units L (⟨_, hm_B⟩ : nonZeroDivisors B)

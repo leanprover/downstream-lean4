@@ -180,7 +180,7 @@ noncomputable def explicitConj1 (N : Subgroup G) [N.Normal] (g : G) : H1 N M →
 /-- The conjugation/coefficient action on explicit first cohomology, defined by
 `explicitConj1`. -/
 noncomputable instance (N : Subgroup G) [N.Normal] : SMul G (H1 N M) where
-  smul g := explicitConj1 (M := M) N g
+  sMul g := explicitConj1 (M := M) N g
 
 /-- The installed scalar action is the map `explicitConj1`. -/
 @[simp]

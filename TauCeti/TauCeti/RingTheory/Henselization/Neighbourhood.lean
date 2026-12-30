@@ -188,19 +188,19 @@ theorem reducedMap_bijective_of_le {J : Ideal R} (hIJ : I ≤ J) (B : Type v) [C
     [Algebra R B] (hB : Function.Bijective (reducedMap I B)) :
     Function.Bijective (reducedMap J B) := by
   let e := RingEquiv.ofBijective (reducedMap I B) hB
-  have he : (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)).comp (Ideal.Quotient.mk I) =
+  have he : (RingHom.ofClass e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)).comp (Ideal.Quotient.mk I) =
       (Ideal.Quotient.mk (I.map (algebraMap R B))).comp (algebraMap R B) := by
     ext r
     exact reducedMap_mk I B r
   -- Modulo `IB`, the ideal `JB` is the image of `J ⧸ I` under `e`.
-  have hJ : (J.map (Ideal.Quotient.mk I)).map (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) =
+  have hJ : (J.map (Ideal.Quotient.mk I)).map (RingHom.ofClass e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) =
       (J.map (algebraMap R B)).map (Ideal.Quotient.mk (I.map (algebraMap R B))) := by
     rw [Ideal.map_map, Ideal.map_map, he]
   refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
     rw [reducedMap_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
     have hr : e (Ideal.Quotient.mk I r) ∈
-        (J.map (Ideal.Quotient.mk I)).map (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
+        (J.map (Ideal.Quotient.mk I)).map (RingHom.ofClass e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
       rw [hJ, RingEquiv.ofBijective_apply, reducedMap_mk]
       exact Ideal.mem_map_of_mem _ hx
     rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply,

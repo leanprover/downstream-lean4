@@ -356,7 +356,7 @@ namespace TauCeti
 theorem isIntegral_int_map_iff {A B F : Type*} [Ring A] [Ring B] [FunLike F A B]
     [RingHomClass F A B] (f : F) (hf : Function.Injective f) {x : A} :
     IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
-  isIntegral_algHom_iff (f : A →+* B).toIntAlgHom hf
+  isIntegral_algHom_iff (RingHom.ofClass f : A →+* B).toIntAlgHom hf
 
 /-- If every element of `P` maps to an element of `L` integral over `R`, then every element of `L`
 integral over `P` is integral over `R`. No algebra structure between `R` and `P` is needed. -/
@@ -477,8 +477,8 @@ theorem IsIntegral.of_sq_add_mul_add_eq_zero {R A : Type*} [CommRing R] [Ring A]
     (Set.toFinite {b, c}).fg_adjoin_of_pairwise_commute
       (Set.pairwise_pair_of_symm_of_refl.mpr hbc)
       (by simpa only [Set.forall_mem_insert, Set.forall_mem_singleton] using And.intro hb hc)
-  have hbS : b ∈ S := Algebra.subset_adjoin (Set.mem_insert b {c})
-  have hcS : c ∈ S := Algebra.subset_adjoin (Set.mem_insert_of_mem b (Set.mem_singleton c))
+  have hbS : b ∈ S := Algebra.subset_adjoin (Set.mem_insert_self b {c})
+  have hcS : c ∈ S := Algebra.subset_adjoin (Set.mem_insert_of_mem b (Set.mem_singleton_self c))
   -- Right multiplication by `y` preserves the finitely generated `R`-module `M = S + S * y`,
   -- which contains `1`.
   let M := Subalgebra.toSubmodule S ⊔ (Subalgebra.toSubmodule S).map (LinearMap.mulRight R y)

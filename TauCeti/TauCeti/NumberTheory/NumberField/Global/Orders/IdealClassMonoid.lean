@@ -72,9 +72,9 @@ abbrev nonzeroFractionalIdeals := (FractionalIdeal (nonZeroDivisors O.toSubalgeb
 /-- Two nonzero fractional ideals of an order are homothetic when one is a nonzero scalar multiple
 of the other. Homothety is a congruence on the monoid of nonzero fractional ideals. -/
 def homothetyCon : Con O.nonzeroFractionalIdeals where
-  r I J := ∃ x : Kˣ, spanSingleton (nonZeroDivisors O.toSubalgebra) (x : K) *
+  Rel I J := ∃ x : Kˣ, spanSingleton (nonZeroDivisors O.toSubalgebra) (x : K) *
     (I : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) = J
-  iseqv :=
+  equiv :=
     { refl I := ⟨1, by rw [Units.val_one, map_one (spanSingleton _), one_mul]⟩
       symm := by
         rintro I J ⟨x, hx⟩

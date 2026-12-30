@@ -543,7 +543,7 @@ theorem isAlgebraic_of_aeval_algebraMap_eq_zero {k F : Type*} [CommRing k] [Comm
     simp [RingHom.algebraMap_toAlgebra]
   have h := aeval_equivMvPolynomial (R := k) (A := F) y q
   rw [AlgEquiv.apply_symm_apply, RingHom.algebraMap_toAlgebra] at h
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X, hy] at h
+  simp only [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, aeval_X, hy] at h
   rw [aeval_def, eval₂_map]
   rw [aeval_def] at h
   convert h.symm using 2

@@ -47,8 +47,8 @@ theorem exists_normalized_unit_between (B : ℝ) (v : (𝓞 K)ˣ)
     (hv : w v ≠ 1) (hvbound : |Real.log (w v)| < Real.log B) :
     ∃ (ε : torsion K) (δ : (𝓞 K)ˣ),
       (δ = v ∨ δ = v⁻¹) ∧
-      1 < embedding_of_isReal hw ((ε.val * δ : (𝓞 K)ˣ) : K) ∧
-      embedding_of_isReal hw ((ε.val * δ : (𝓞 K)ˣ) : K) < B := by
+      1 < embeddingOfIsReal hw ((ε.val * δ : (𝓞 K)ˣ) : K) ∧
+      embeddingOfIsReal hw ((ε.val * δ : (𝓞 K)ˣ) : K) < B := by
   have hvlog : 0 < |Real.log (w v)| := by
     exact abs_pos.mpr (Real.log_ne_zero_of_pos_of_ne_one (Units.pos_at_place v w) hv)
   have hB : 1 < B :=
@@ -91,17 +91,17 @@ theorem generates_mod_torsion_iff_no_unit_between_real (hr : rank K = 1)
     (u : (𝓞 K)ˣ) (w : InfinitePlace K) (hw : w.IsReal) (hu : 1 < w u) :
     Subgroup.closure {u} ⊔ torsion K = ⊤ ↔
       ¬ ∃ v : (𝓞 K)ˣ,
-        1 < embedding_of_isReal hw (v : K) ∧
-          embedding_of_isReal hw (v : K) < w u := by
+        1 < embeddingOfIsReal hw (v : K) ∧
+          embeddingOfIsReal hw (v : K) < w u := by
   have hut : u ∉ torsion K := by
     intro h
     exact (ne_of_gt hu) ((mem_torsion K).mp h w)
   rw [generates_mod_torsion_iff_no_smaller_logEmbedding hr u hut]
   constructor
   · intro h ⟨v, hvlo, hvhi⟩
-    have hvpos : 0 < embedding_of_isReal hw (v : K) := zero_lt_one.trans hvlo
-    have hvw : w v = embedding_of_isReal hw (v : K) := by
-      rw [← norm_embedding_of_isReal hw (v : K), Real.norm_eq_abs,
+    have hvpos : 0 < embeddingOfIsReal hw (v : K) := zero_lt_one.trans hvlo
+    have hvw : w v = embeddingOfIsReal hw (v : K) := by
+      rw [← norm_embeddingOfIsReal hw (v : K), Real.norm_eq_abs,
         abs_of_pos hvpos]
     have hvlog : 0 < Real.log (w v) := by
       rw [hvw]

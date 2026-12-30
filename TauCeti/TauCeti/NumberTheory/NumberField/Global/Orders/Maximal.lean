@@ -74,7 +74,7 @@ theorem ringEquivOfRingEquiv_maximalOrderRingEquiv :
       RingEquiv.refl K := by
   refine RingEquiv.toRingHom_injective (IsLocalization.ringHom_ext
     (maximalNumberFieldOrder K).toSubalgebra⁰ (RingHom.ext fun a => ?_))
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass,
     IsFractionRing.ringEquivOfRingEquiv_algebraMap, RingEquiv.refl_apply]
   exact algebraMap_maximalOrderRingEquiv a
 

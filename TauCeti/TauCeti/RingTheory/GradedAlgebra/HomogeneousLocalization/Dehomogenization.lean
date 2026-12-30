@@ -120,7 +120,7 @@ variable (i : Fin (n + 1))
 private noncomputable def quotientDehomogenize :
     MvPolynomial (Fin (n + 1)) R ⧸ I.toIdeal →ₐ[R]
       MvPolynomial (Fin n) R ⧸ I.toIdeal.map
-        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)) :=
+        (RingHom.ofClass (TauCeti.dehomogenize (R := R) i)) :=
   Ideal.quotientMapₐ _ (TauCeti.dehomogenize i) Ideal.le_comap_map
 
 private theorem quotientDehomogenize_mk (p : MvPolynomial (Fin (n + 1)) R) :
@@ -137,7 +137,7 @@ private theorem isUnit_quotientDehomogenize_mk_X_self :
 private noncomputable def awayToDehomogenize :
     Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) →+*
       MvPolynomial (Fin n) R ⧸ I.toIdeal.map
-        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)) :=
+        (RingHom.ofClass (TauCeti.dehomogenize (R := R) i)) :=
   Away.lift I.quotientGrading (I.quotientDehomogenize i).toRingHom
     (I.isUnit_quotientDehomogenize_mk_X_self i)
 
@@ -148,13 +148,13 @@ private theorem awayToDehomogenize_mk {m : ℕ} {a : MvPolynomial (Fin (n + 1)) 
   have hu : (I.isUnit_quotientDehomogenize_mk_X_self i).unit = 1 :=
     Units.ext ((I.quotientDehomogenize_mk i _).trans (by simp))
   rw [awayToDehomogenize, Away.lift_mk, hu, one_pow, inv_one, Units.val_one, mul_one,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
 
 private theorem awayToDehomogenize_algebraMap (r : R) :
     I.awayToDehomogenize i (algebraMap R _ r) = algebraMap R _ r := by
   -- the algebra map of `A_(Xᵢ)` factors through the degree-zero part of the quotient
   refine (Away.lift_algebraMap _ _ (algebraMap R (I.quotientGrading 0) r)).trans ?_
-  rw [SetLike.GradeZero.coe_algebraMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes]
+  rw [SetLike.GradeZero.coe_algebraMap, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, AlgHom.commutes]
 
 /-- The fraction `Xⱼ / Xᵢ` in `A_(Xᵢ)`. -/
 private noncomputable def awayCoord (j : Fin (n + 1)) :
@@ -226,13 +226,13 @@ private theorem aeval_awayCoord_eq_zero {p : MvPolynomial (Fin (n + 1)) R} (hp :
 `X_{i.succAbove j} / Xᵢ`. -/
 private noncomputable def dehomogenizeToAway :
     (MvPolynomial (Fin n) R ⧸
-        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i))) →ₐ[R]
+        I.toIdeal.map (RingHom.ofClass (TauCeti.dehomogenize (R := R) i))) →ₐ[R]
       Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) :=
   Ideal.Quotient.liftₐ _ (aeval (I.awayCoord i ∘ i.succAbove)) fun p hp ↦ by
     have : I.toIdeal ≤
-        (RingHom.ker (RingHomClass.toRingHom (aeval (R := R) (I.awayCoord i ∘ i.succAbove)))).comap
-          (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)) := fun q hq ↦ by
-      rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+        (RingHom.ker (RingHom.ofClass (aeval (R := R) (I.awayCoord i ∘ i.succAbove)))).comap
+          (RingHom.ofClass (TauCeti.dehomogenize (R := R) i)) := fun q hq ↦ by
+      rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_ofClass, RingHom.coe_ofClass,
         aeval_awayCoord_succAbove_dehomogenize]
       exact I.aeval_awayCoord_eq_zero i hq
     exact (Ideal.map_le_iff_le_comap.mpr this) hp
@@ -244,7 +244,7 @@ private theorem dehomogenizeToAway_mk (p : MvPolynomial (Fin n) R) :
 private theorem awayToDehomogenize_comp_dehomogenizeToAway :
     (I.awayToDehomogenize i).comp (I.dehomogenizeToAway i).toRingHom = RingHom.id _ := by
   refine Ideal.Quotient.ringHom_ext (MvPolynomial.ringHom_ext (fun r ↦ ?_) fun j ↦ ?_)
-  · simp only [RingHom.comp_apply, RingHom.id_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  · simp only [RingHom.comp_apply, RingHom.id_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass]
     rw [dehomogenizeToAway_mk, aeval_C, awayToDehomogenize_algebraMap, ← MvPolynomial.algebraMap_eq,
       Ideal.Quotient.mk_algebraMap]
   · simp [dehomogenizeToAway_mk, awayCoord, awayToDehomogenize_mk, quotientDehomogenize_mk]
@@ -255,8 +255,8 @@ private theorem dehomogenizeToAway_comp_awayToDehomogenize :
   obtain ⟨m, a, ha, rfl⟩ := Away.mk_surjective I.quotientGrading (I.mk_X_mem_quotientGrading i) z
   obtain ⟨p, hp, rfl⟩ := (TauCeti.GradedAlgebra.mem_quotientPiece_iff _ _).mp ha
   rw [smul_eq_mul, mul_one] at hp
-  rw [RingHom.comp_apply, awayToDehomogenize_mk, quotientDehomogenize_mk, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, dehomogenizeToAway_mk, aeval_awayCoord_succAbove_dehomogenize,
+  rw [RingHom.comp_apply, awayToDehomogenize_mk, quotientDehomogenize_mk, AlgHom.toRingHom_eq_ofClass,
+    RingHom.coe_ofClass, dehomogenizeToAway_mk, aeval_awayCoord_succAbove_dehomogenize,
     I.aeval_awayCoord i hp, RingHom.id_apply]
 
 /-- **The standard chart `D₊(Xᵢ)`.** The degree-zero part `A_(Xᵢ)` of the localization of
@@ -265,7 +265,7 @@ private theorem dehomogenizeToAway_comp_awayToDehomogenize :
 noncomputable def awayEquivDehomogenize :
     Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i)) ≃ₐ[R]
       MvPolynomial (Fin n) R ⧸ I.toIdeal.map
-        (RingHomClass.toRingHom (TauCeti.dehomogenize (R := R) i)) :=
+        (RingHom.ofClass (TauCeti.dehomogenize (R := R) i)) :=
   (AlgEquiv.ofAlgHom (I.dehomogenizeToAway i)
     { I.awayToDehomogenize i with commutes' := I.awayToDehomogenize_algebraMap i }
     (AlgHom.ext fun z ↦ congr($(I.dehomogenizeToAway_comp_awayToDehomogenize i) z))

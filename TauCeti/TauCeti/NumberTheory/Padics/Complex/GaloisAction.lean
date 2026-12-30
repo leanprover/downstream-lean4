@@ -345,7 +345,7 @@ theorem galoisEquiv_symm_sub_pow_mem_maximalIdeal {σ : PadicAlgCl p ≃ₐ[K] P
       have hnu := ValuationSubring.IsFrob.sub_pow_mem_nonunits _ _ hσ hx'
       have hv : ‖σ⁻¹ x - x ^ p ^ n‖ < 1 := by
         have hlt :=
-          (Valuation.valuationSubring.integers NormedField.valuation).norm_algebraMap_lt_one_iff.mpr
+          (Valuation.valuationSubring.isIntegers NormedField.valuation).norm_algebraMap_lt_one_iff.mpr
             ((ValuationSubring.coe_mem_nonunits_iff
               (a := ⟨_, ValuationSubring.nonunits_subset hnu⟩)).mp hnu)
         simpa [AlgEquiv.smul_def] using hlt

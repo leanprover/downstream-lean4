@@ -63,7 +63,7 @@ theorem exists_injective_of_isAlgebraic (k K L : Type*) [Field k] [Finite k]
       (RingHom.ker_eq_comap_bot (emb : R →+* L)).trans (Ideal.eq_bot_of_liesOver_bot ℤ _)
   refine ⟨lift.ringHomComp emb.toRingHom, fun x y h ↦ ?_⟩
   have hlift : lift x = lift y :=
-    hemb (by simpa only [MulChar.ringHomComp_apply, AlgHom.toRingHom_eq_coe,
+    hemb (by simpa only [MulChar.ringHomComp_apply, AlgHom.toRingHom_eq_ofClass,
       AlgHom.coe_toRingHom] using h)
   -- By construction of `lift`, its underlying Witt vector is the Teichmüller lift.
   have lift_coe : ∀ z, ((lift z : R) : WittVector p K) = WittVector.teichmuller p z := fun _ ↦ rfl

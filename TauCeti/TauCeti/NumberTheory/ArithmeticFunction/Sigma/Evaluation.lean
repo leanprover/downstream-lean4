@@ -119,11 +119,11 @@ theorem norm_divisorSumAt_le_tsum_div_one_sub [NormOneClass K] (k : ℕ) {q : K}
   rw [← tsum_pnat_eq_tsum_of_eq_zero (f := fun n : ℕ ↦ (σ k n : ℝ) * r ^ n) (by simp),
     ← tsum_pow_div_one_sub_eq_tsum_sigma hr k,
     hpow.tsum_eq_zero_add, ← tsum_pnat_eq_tsum_succ (f := fun n : ℕ ↦ (n : ℝ) ^ k * r ^ n)]
-  have hpnat := hpow.comp_injective PNat.coe_injective
+  have hpnat := hpow.comp_injective Pos.val_injective
   calc ∑' n : ℕ+, (n : ℝ) ^ k * r ^ (n : ℕ) / (1 - r ^ (n : ℕ))
       ≤ ∑' n : ℕ+, (n : ℝ) ^ k * r ^ (n : ℕ) / (1 - r) := by
         refine ((summable_norm_pow_mul_geometric_div_one_sub k hr).comp_injective
-          PNat.coe_injective).tsum_le_tsum (fun n ↦ ?_) (hpnat.div_const _)
+          Pos.val_injective).tsum_le_tsum (fun n ↦ ?_) (hpnat.div_const _)
         have : r ^ (n : ℕ) ≤ r := pow_le_of_le_one hr0 hq.le n.ne_zero
         gcongr
     _ = (∑' n : ℕ+, (n : ℝ) ^ k * r ^ (n : ℕ)) / (1 - r) := tsum_div_const

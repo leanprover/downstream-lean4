@@ -604,7 +604,7 @@ theorem exists_algHom_adjoin_apply_eq_of_baseChange_apply_eq_smul {ι : Type*}
   have hline (h : H) : ∃ c : k, ρ h f = c • f := by
     have hmem : Module.End.baseChangeHom O k M h ∈
         Algebra.adjoin O (Module.End.baseChangeHom O k M '' Set.range T) := by
-      rw [← AlgHom.map_adjoin]
+      rw [← Algebra.map_adjoin]
       exact Subalgebra.mem_map.2 ⟨h, h.property, rfl⟩
     refine exists_smul_eq_of_mem_adjoin ?_ hmem
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩

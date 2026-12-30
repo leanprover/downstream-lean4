@@ -96,7 +96,7 @@ noncomputable def modulusSignHom (𝔪 : Modulus K) : Kˣ →* (𝔪.infinitePar
 /-- **The prescribed signs are trivial exactly at an element positive on the infinite part.** -/
 @[simp] theorem modulusSignHom_eq_one_iff {𝔪 : Modulus K} (x : Kˣ) :
     modulusSignHom 𝔪 x = 1 ↔
-      ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K) := by
+      ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K) := by
   rw [funext_iff]
   refine ⟨fun h w hw ↦ ?_, fun h w ↦ ?_⟩
   · exact (signHom_apply_eq_one_iff x ⟨w, w.property⟩).mp (h ⟨w, hw⟩)

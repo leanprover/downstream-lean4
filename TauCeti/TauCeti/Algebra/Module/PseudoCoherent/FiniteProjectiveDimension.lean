@@ -105,10 +105,10 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 /-- **Finite projective dimension transports along ring isomorphisms.** If `σ : R ≃+* S` and
 `e : M → N` is a `σ`-semilinear equivalence, then `N` is `m`-fpd over `S` when `M` is over `R`. -/
 theorem of_ringEquiv {S : Type*} [Ring S] [Module S N] (σ : R ≃+* S)
-    (e : M ≃ₛₗ[(σ : R →+* S)] N) (h : IsFPD R M m) : IsFPD S N m := by
+    (e : M ≃ₛₗ[(RingHom.ofClass σ : R →+* S)] N) (h : IsFPD R M m) : IsFPD S N m := by
   obtain ⟨n, d, ε, hε, h₀, hd, hM, hk⟩ := h
   -- Apply `σ` coordinatewise to the terms of the resolution.
-  let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
+  let c (k : ℕ) : (Fin k → R) ≃ₛₗ[(RingHom.ofClass σ : R →+* S)] (Fin k → S) :=
     LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
   let d' (i : ℕ) := (c (n i)).toLinearMap ∘ₛₗ d i ∘ₛₗ (c (n (i + 1))).symm.toLinearMap
   have hrange (i : ℕ) : (range (d i)).map (c (n i)).toLinearMap = range (d' i) := by

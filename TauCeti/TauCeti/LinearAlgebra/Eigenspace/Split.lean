@@ -110,7 +110,7 @@ factors. See also `Module.End.iSup_eigenspace_pow_eq_top_of_pow_eq_one` and
 projectors. -/
 theorem iSup_eigenspace_eq_top_of_pow_eq_one {f : End K V} {n : ℕ} [NeZero n] {ζ : K}
     (hζ : IsPrimitiveRoot ζ n) (hf : f ^ n = 1) : ⨆ μ : K, f.eigenspace μ = ⊤ := by
-  have := hζ.neZero'
+  have := hζ.neZero
   refine iSup_eigenspace_eq_top_of_aeval_eq_zero (X_pow_sub_one_splits hζ)
     (separable_X_pow_sub_C 1 (NeZero.ne _) one_ne_zero) ?_
   simp [hf]

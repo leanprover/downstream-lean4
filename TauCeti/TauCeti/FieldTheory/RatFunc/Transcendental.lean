@@ -559,7 +559,7 @@ theorem _root_.Transcendental.isFractionRing_adjoin_simple {R K E : Type*} [Comm
   let : Algebra R[X] K[X] := Polynomial.algebra R K
   have : IsScalarTower R[X] K[X] K⟮y⟯ := .of_algebraMap_eq fun f ↦ by
     simp only [RingHom.algebraMap_toAlgebra, coe_mapRingHom,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_map_algebraMap]
+      AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, aeval_map_algebraMap]
   have := Polynomial.isLocalization (nonZeroDivisors R) K
   exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing ((nonZeroDivisors R).map C)
     K[X] _ (map_le_nonZeroDivisors_of_injective C C_injective le_rfl)

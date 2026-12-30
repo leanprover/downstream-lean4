@@ -101,7 +101,7 @@ theorem eq_of_changeLevel_eq [NeZero L] {ψ ψ' : PrimitiveDirichletCharacter}
   obtain ⟨n, χ, hχ⟩ := ψ
   obtain ⟨n', χ', hχ'⟩ := ψ'
   obtain ⟨hn, hχeq⟩ := (hχ.changeLevel_eq_changeLevel_iff hχ' h h').1 hψ
-  obtain rfl : n = n' := PNat.eq hn
+  obtain rfl : n = n' := Pos.ext hn
   obtain rfl : χ = χ' := hχeq
   rfl
 

@@ -104,14 +104,14 @@ theorem aeval_awayXRatio {n : ℕ} {p : MvPolynomial σ R}
         MvPolynomial.eval₂Hom (φ.comp (C : R →+* MvPolynomial σ R)) (fun j ↦ c * φ (X j)) := by
     apply ringHom_ext
     · intro r
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
         aeval_C, eval₂Hom_C]
       rw [HomogeneousLocalization.algebraMap_apply]
       exact (HomogeneousLocalization.val_algebraMap (homogeneousSubmodule σ R)
         (Submonoid.powers (X i)) r).trans
           (IsScalarTower.algebraMap_apply R (MvPolynomial σ R) L r)
     · intro j
-      simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
         aeval_X, eval₂Hom_X'] using val_awayXRatio (R := R) i j
   have heval : MvPolynomial.eval₂Hom (φ.comp (C : R →+* MvPolynomial σ R))
       (fun j : σ ↦ φ (X j)) = φ := by
@@ -202,7 +202,7 @@ theorem lift_comp_aeval_awayXRatio (φ : MvPolynomial σ R →+* B) (i : σ)
     Units.ext (((h ▸ isUnit_one : IsUnit (φ (X i))).unit_spec).trans h)
   apply ringHom_ext
   · intro r
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_C]
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, aeval_C]
     -- The localization scalar law uses degree-zero coefficients, before scalar-tower transport.
     change Away.lift _ φ _ (algebraMap (homogeneousSubmodule σ R 0)
       (Away (homogeneousSubmodule σ R) (X i))
@@ -210,7 +210,7 @@ theorem lift_comp_aeval_awayXRatio (φ : MvPolynomial σ R →+* B) (i : σ)
     rw [Away.lift_algebraMap]
     rfl
   · intro j
-    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       aeval_X, awayXRatio_def]
     rw [Away.lift_mk]
     simp only [hu, one_pow, inv_one, Units.val_one, mul_one]

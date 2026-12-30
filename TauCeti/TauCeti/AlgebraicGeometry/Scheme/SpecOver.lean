@@ -389,7 +389,7 @@ theorem existsUnique_spec_map_comp_eq_of_range_subset {X : Scheme.{u}}
     rw [Scheme.Hom.isOver_iff, ← comp_over f, IsOpenImmersion.lift_fac_assoc, comp_over]
   refine ⟨specOverHomEquivAlgHom ⟨_, hlift⟩, ?_, fun ψ hψ ↦ ?_⟩
   · beta_reduce
-    rw [AlgHom.toRingHom_eq_coe, spec_map_specOverHomEquivAlgHom, IsOpenImmersion.lift_fac]
+    rw [AlgHom.toRingHom_eq_ofClass, spec_map_specOverHomEquivAlgHom, IsOpenImmersion.lift_fac]
   · rw [← Equiv.symm_apply_eq]
     exact Subtype.ext <|
       (coe_specOverHomEquivAlgHom_symm_apply ψ).trans (IsOpenImmersion.lift_uniq f p h _ hψ)

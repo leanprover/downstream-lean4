@@ -439,7 +439,7 @@ variable [IsUltrametricDist R]
 /-- Restricted series act on restricted families by convolution. -/
 noncomputable instance : SMul (IsRestricted.subring (R := R) c)
     (IsRestrictedFamily.addSubgroup E c) where
-  smul f a := ⟨MvPowerSeries.convSMul (f : MvPowerSeries σ R) a,
+  sMul f a := ⟨MvPowerSeries.convSMul (f : MvPowerSeries σ R) a,
     mem_addSubgroup.mpr (IsRestrictedFamily.convSMul f.property (mem_addSubgroup.mp a.property))⟩
 
 @[simp]

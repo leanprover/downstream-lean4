@@ -121,7 +121,7 @@ theorem homogenize_multiset_prod_X_sub_C (s : Multiset R) :
     (s.map fun a ↦ X - C a).prod.homogenize (Multiset.card s) =
       (s.map fun a ↦ MvPolynomial.X 0 - MvPolynomial.C a * MvPolynomial.X 1).prod := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, add_comm,
       homogenize_mul _ _ (natDegree_X_sub_C_le a) (natDegree_multiset_prod_X_sub_C_le s), ih,

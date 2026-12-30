@@ -322,7 +322,7 @@ theorem zeroAbscissa_le {σ : ℝ} (hσ : 1 / 2 ≤ σ) (h : ∀ η, ZeroFreeRig
 the hypothesis it fails: the family consisting of the zero function has zero abscissa `0`. -/
 theorem one_half_le_zeroAbscissa {σ : ℝ} (h : ∀ η, ZeroFreeRightOf σ (L η)) :
     1 / 2 ≤ zeroAbscissa L :=
-  le_csSup (bddAbove_of_zeroFreeRightOf h) (Set.mem_insert _ _)
+  le_csSup (bddAbove_of_zeroFreeRightOf h) (Set.mem_insert_self _ _)
 
 /-- In a family zero-free right of a common `σ`, every zero of a member has real part at most the
 zero abscissa: zeros with `1 / 2 ≤ re ρ` are counted by it, and the others lie left of

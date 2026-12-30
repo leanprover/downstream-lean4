@@ -161,13 +161,13 @@ variable {R ι : Type*} [CommSemiring R] [Fintype ι]
 /-- Swapping the arguments and inverting the automorphism applies the inverse automorphism
 to the value of the standard sesquilinear form. -/
 theorem sesquilinearForm_symm_swap (σ : R ≃+* R) (x y : ι → R) :
-    (σ.symm : R →+* R).sesquilinearForm y x = σ.symm ((σ : R →+* R).sesquilinearForm x y) := by
+    (RingHom.ofClass σ.symm : R →+* R).sesquilinearForm y x = σ.symm ((RingHom.ofClass σ : R →+* R).sesquilinearForm x y) := by
   simp [mul_comm]
 
 /-- The second argument of the standard sesquilinear form identifies the coordinate space
 with its dual. -/
 theorem sesquilinearForm_flip_bijective (σ : R ≃+* R) :
-    Function.Bijective ((σ : R →+* R).sesquilinearForm (ι := ι)).flip := by
+    Function.Bijective ((RingHom.ofClass σ : R →+* R).sesquilinearForm (ι := ι)).flip := by
   classical
   constructor
   · intro x y h

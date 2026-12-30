@@ -79,7 +79,7 @@ by the exponent divides the finite part (`Modulus.pow_exponent_dvd_finitePart`);
 conditions are carried over unchanged. -/
 theorem isCongrOne_of_sub_one_mem {𝔪 : Modulus K} {x : Kˣ} {a : 𝓞 K} (hxa : (x : K) = a)
     (hmem : a - 1 ∈ 𝔪.finitePart)
-    (hpos : ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (x : K)) :
+    (hpos : ∀ w ∈ 𝔪.infinitePart, 0 < InfinitePlace.embeddingOfIsReal w.property (x : K)) :
     IsCongrOne 𝔪 x := by
   exact isCongrOne_iff_mem_congruenceSubgroup_and_pos.mpr
     ⟨(Ideal.mem_congruenceSubgroup_iff_sub_one_mem hxa).mpr hmem, hpos⟩
@@ -288,7 +288,7 @@ part and positive at every real place of the infinite part.  This differs from
 spelled out instead of packaged as `IsCongrOne`. -/
 theorem idealClass_eq_one_iff_exists_generator {𝔪 : Modulus K} (J : integralIdealsPrimeTo 𝔪) :
     idealClass 𝔪 J = 1 ↔ ∃ α : 𝓞 K, α - 1 ∈ 𝔪.finitePart ∧ (∀ w ∈ 𝔪.infinitePart,
-      0 < InfinitePlace.embedding_of_isReal w.property (algebraMap (𝓞 K) K α)) ∧
+      0 < InfinitePlace.embeddingOfIsReal w.property (algebraMap (𝓞 K) K α)) ∧
       (J : Ideal (𝓞 K)) = Ideal.span {α} := by
   rw [idealClass_eq_one_iff]
   constructor
@@ -357,8 +357,8 @@ theorem idealClass_span_eq_of_sub_mem {𝔪 : Modulus K} {a b : 𝓞 K}
     (ha : Ideal.span {a} ∈ integralIdealsPrimeTo 𝔪)
     (hb : Ideal.span {b} ∈ integralIdealsPrimeTo 𝔪) (hsub : b - a ∈ 𝔪.finitePart)
     (hsign : ∀ w ∈ 𝔪.infinitePart,
-      0 < InfinitePlace.embedding_of_isReal w.property (a : K) *
-        InfinitePlace.embedding_of_isReal w.property (b : K)) :
+      0 < InfinitePlace.embeddingOfIsReal w.property (a : K) *
+        InfinitePlace.embeddingOfIsReal w.property (b : K)) :
     idealClass 𝔪 ⟨Ideal.span {b}, hb⟩ = idealClass 𝔪 ⟨Ideal.span {a}, ha⟩ := by
   let Ia : integralIdealsPrimeTo 𝔪 := ⟨Ideal.span {a}, ha⟩
   let Ib : integralIdealsPrimeTo 𝔪 := ⟨Ideal.span {b}, hb⟩
@@ -379,7 +379,7 @@ theorem idealClass_span_eq_of_sub_mem {𝔪 : Modulus K} {a b : 𝓞 K}
   have hbd0 : ((b * d : 𝓞 K) : K) ≠ 0 := by push_cast; exact mul_ne_zero hb0 hd0
   have hy : IsCongrOne 𝔪 (Units.mk0 ((b * d : 𝓞 K) : K) hbd0) := by
     refine isCongrOne_of_sub_one_mem rfl hbd1 fun w hw ↦ ?_
-    let σ := InfinitePlace.embedding_of_isReal w.property
+    let σ := InfinitePlace.embeddingOfIsReal w.property
     have hpos_ad : 0 < σ (a : K) * σ (d : K) := by
       simpa [σ, hxc] using (isCongrOne_iff_mem_congruenceSubgroup_and_pos.mp hx).2 w hw
     have hpos_sq : 0 < σ (a : K) ^ 2 * (σ (b : K) * σ (d : K)) := by
