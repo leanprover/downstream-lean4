@@ -697,7 +697,7 @@ private lemma frobEUnit_pow_smul_phi_smul_mem_kisinModule (F : Frame L) {x : L.A
   refine F.span_n_eq_kisinModule.le ((mem_span_range_iff_exists_fun k.S).mpr ⟨F.B *ᵥ k.φ ∘ c, ?_⟩)
   simpa [mul_comm _ F.v.val, mul_comm _ tau, phi_smul_ainf, F.map_frobEnd_Q,
     ← F.isPeriodMatrixOf.E_mul_tau_mul, ← F.tau_pow_smul_sum_eq_latticeVec, ← mulVec_mulVec,
-    mul_pow, ↓frobEUnit_pow_smul, Units.smul_def, smul_sum (r := φ), Chart.φ, frobE, comb, mulVec,
+    mul_pow, ↓frobEUnit_pow_smul, Units.smul_def, smul_sum (r := φ), k.coe_phi_apply, frobE, comb, mulVec,
     dotProduct, smul_eq_val_smul, frobGroup_smul_smul, smul_mulVec, Fintype.linearCombination_apply,
     mul_smul] using
     (F.smul_comb_eq_latticeVec 1 fun i ↦ φ • (c i : Ainf)).symm

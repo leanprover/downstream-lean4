@@ -210,7 +210,7 @@ lemma exists_isEigenQuotient [Fintype ι] [∀ i, Module.Finite ℚ_[ℓ] (V i)]
 `(ℚ_ℓ → ℂ_ℓ)`-semilinear forms on `W`, sending `(e ⊗ₜ x, φ)` to `e * φ x`. -/
 private noncomputable def semilinearPairing (W : ModuleCat ℚ_[ℓ]) :
     ℂ_[ℓ] ⊗[ℤ_[ℓ]] W →ₗ[ℂ_[ℓ]]
-      (W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ]) →ₗ[ℂ_[ℓ]] ℂ_[ℓ] :=
+      (W →ₛₗ[RingHom.ofClass (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ])] ℂ_[ℓ]) →ₗ[ℂ_[ℓ]] ℂ_[ℓ] :=
   liftBaseChange ℂ_[ℓ]
     { toFun x :=
         { toFun φ := φ x
@@ -220,14 +220,14 @@ private noncomputable def semilinearPairing (W : ModuleCat ℚ_[ℓ]) :
       map_smul' a x := by
         ext φ
         simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, smul_eq_mul,
-          ← _root_.algebraMap_smul ℚ_[ℓ] a x, LinearMap.map_smulₛₗ, coe_toAlgHom,
+          ← _root_.algebraMap_smul ℚ_[ℓ] a x, LinearMap.map_smulₛₗ, RingHom.coe_ofClass, coe_toAlgHom',
           ← IsScalarTower.algebraMap_apply ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ], RingHom.id_apply,
           Algebra.smul_def] }
 
 /-- Evaluating `semilinearPairing W` on a pure tensor `e ⊗ₜ x` and a semilinear form `φ` gives
 `e * φ x`. -/
 private lemma semilinearPairing_tmul {W : ModuleCat ℚ_[ℓ]} (e : ℂ_[ℓ]) (x : W)
-    (φ : W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ]) :
+    (φ : W →ₛₗ[RingHom.ofClass (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ])] ℂ_[ℓ]) :
     semilinearPairing W (e ⊗ₜ[ℤ_[ℓ]] x) φ = e * φ x := by
   simp [semilinearPairing]
 
@@ -321,14 +321,17 @@ private lemma sum_baseChange_eq_zero_of_kill_hodgeTateMaps [OverGp Γ ℓ] {W : 
   have := Module.Free.of_divisionRing ℂ_[ℓ] (ℂ_[ℓ] ⊗[ℤ_[ℓ]] W)
   refine (forall_dual_apply_eq_zero_iff ℂ_[ℓ] _).1 fun φ ↦ ?_
   -- The form on `W` that `φ` restricts to, as a `ℚ_ℓ`-semilinear map.
-  let ψ : W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ] :=
+  let ψ : W →ₛₗ[RingHom.ofClass (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ])] ℂ_[ℓ] :=
     ⟨(((liftBaseChangeEquiv _).symm φ).extendScalarsOfIsLocalization ℤ_[ℓ]⁰ ℚ_[ℓ]).toAddHom,
       by simp [Algebra.smul_def]⟩
   have hφ : φ = (semilinearPairing W).flip ψ := by
     ext x
     simp [semilinearPairing_tmul, ψ]
-  rw [hφ, flip_apply, b.ext (f₁ := semilinearPairing W (cS y)) (f₂ := 0) h_basis,
-    LinearMap.zero_apply]
+    rfl
+  rw [hφ, flip_apply]
+  exact LinearMap.congr_fun (b.ext (f₁ := (semilinearPairing W (cS y) :
+    (W →ₛₗ[(toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ] : ℚ_[ℓ] →+* ℂ_[ℓ])] ℂ_[ℓ]) →ₗ[ℂ_[ℓ]] ℂ_[ℓ]))
+    (f₂ := 0) h_basis) ψ
 
 variable {θ r F} (h : IsEigenQuotient ρ T θ r F) {s : Finset ℕ} {m : ℕ → ℤ} {d : ℕ → ℕ}
   (t : ℕ → σ) [OverGp Γ ℓ] (hρ : ∀ i : ι, IsCrystalline (ρ i))
@@ -407,14 +410,14 @@ private lemma IsEigenQuotient.eq_zero_of_hodgeTateMaps_eigenvector
   -- By the universal property of the quotient, `f` factors through a `γ`-semilinear form `φ`,
   -- which has weight `u` for `r` and so vanishes.
   obtain ⟨h_equiv, h_span, -, h_univ⟩ := h
-  obtain ⟨φ, hφ⟩ : ∃ φ : (Fin N → PadicAlgCl ℓ) →ₛₗ[(γ : PadicAlgCl ℓ →+* ℂ_[ℓ])] ℂ_[ℓ],
+  obtain ⟨φ, hφ⟩ : ∃ φ : (Fin N → PadicAlgCl ℓ) →ₛₗ[RingHom.ofClass γ] ℂ_[ℓ],
       ∀ (i : ι) (x : V i), φ (F i x) = (f i).val x := by
     -- let `ℚ̄_ℓ` act on `ℂ_ℓ` through `γ`, so that a `γ`-semilinear form is linear
     let := γ.toModule
     -- the instances are passed by hand, since `ℂ_ℓ` carries another action of `ℚ̄_ℓ`
     obtain ⟨φ, hφ⟩ := @h_univ ℂ_[ℓ] _ _ _ (.of_algHom (γ.extendScalarsOfIsLocalization _ _⁰))
       (fun i ↦ ⟨(f i).val.toAddHom, by
-        simp only [AddHom.toFun_eq_coe, coe_toAddHom, LinearMap.map_smulₛₗ, coe_toAlgHom,
+        simp only [AddHom.toFun_eq_coe, coe_toAddHom, LinearMap.map_smulₛₗ, RingHom.coe_ofClass, coe_toAlgHom',
           smul_eq_mul, RingHom.id_apply, Algebra.smul_def, implies_true]⟩) h_eig
     exact ⟨⟨φ.toAddHom, φ.map_smul'⟩, hφ⟩
   have h_mem : φ ∈ hodgeTateMaps (matrixRep r) γ u :=
@@ -560,13 +563,13 @@ lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CM
       MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul, cosetSum, legPullback,
       AddMonoidHom.mk'_apply, ← hΘ]
   · have h_kill := hc_kill n v hv_weight
-    simpa only [cosetSum, Finsupp.linearCombination, legPullback, AddMonoidHom.mk'_apply,
+    simpa only [cosetSum, Finsupp.linearCombination_apply, legPullback, AddMonoidHom.mk'_apply,
       restrictScalars_comp, baseChange_comp, coe_comp, Function.comp_apply, Finsupp.coe_lsum,
       Finsupp.sum, coe_smulRight, id_coe, id_eq, smul_sum, smul_comm (ε.symm _),
       c.support.sum_comm, LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
       map_sum, map_smul_of_tower, LinearMap.map_smulₛₗ, RingHom.coe_ofClass, map_zero, smulRight_zero,
-      LinearMap.zero_apply, sum_const_zero] using
-      congr(cosetSum (fun g ↦ Θ (LinearMap.baseChange _ _ $h_kill)) b.val)
+      LinearMap.zero_apply, smul_zero, sum_const_zero] using
+      congr(cosetSum (K := levelGU (Fin a) 𝔑) (fun g ↦ Θ (LinearMap.baseChange _ _ $h_kill)) b.val)
 
 open scoped Classical in
 /-- Let `T` be Hecke operators on the cohomology groups `V^n(Z)` of the model `X` that
@@ -607,7 +610,10 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
   obtain ⟨h_emb, hu_mem⟩ : algebraMap E ℂ =
       RingHom.comp (RingHom.ofClass ιℓ.symm) (RingHom.comp ((s⁻¹ : Gp ℓ) : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
         (place.e.comp (algebraMap E Ω))) ∧ u ∈ J := by
-    simpa [apply_ite] using hu
+    dsimp only at hu
+    split_ifs at hu with hc
+    · exact ⟨hc, Multiset.count_ne_zero.mp hu⟩
+    · simp at hu
   lift u to ℕ using hJ_nonneg u hu_mem with h
   let ε : ℂ ≃+* PadicAlgCl ℓ := ιℓ.trans s.toRingEquiv
   have hε (y : E) : ε (algebraMap E ℂ y) = place.e (algebraMap E Ω y) := by simp [h_emb, ε]

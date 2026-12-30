@@ -427,9 +427,9 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
     -- Schur matrices and determinants are products over the places, reindexed by `e`; the two
     -- sides then agree entrywise by the definitions of `e`, `A` and `κ.baseChange`.
     simp only [weylRep, ← hi, GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply,
-      MonoidHom.coe_mk, OneHom.coe_mk, GeneralLinearGroup.val_map_apply, coe_coe, AlgEquiv.coe_pow,
+      MonoidHom.coe_mk, OneHom.coe_mk, GeneralLinearGroup.val_map_apply, RingHom.coe_ofClass,
       Matrix.map_map, Matrix.smul_apply, FitsRanks.refl, schur_apply_eq_prod (Φ := InfinitePlace _),
-      RingEquiv.toRingHom_eq_ofClass, AlgEquiv.ringHomOfClass_ringEquivOfClass, MonoidHom.coe_comp,
+      RingEquiv.toRingHom_eq_ofClass, MonoidHom.coe_comp,
       Function.comp_apply, MonoidHom.pi_apply, prod_smul, ← Fintype.prod_sigma', ← e.prod_comp,
       submatrix_apply, kroneckerPi_apply, A.forall_congr_left, apply_symm_apply, G]
     exact fun _ _ ↦ rfl

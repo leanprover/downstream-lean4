@@ -337,7 +337,7 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
       .ofReal ((1 + S.b⁻¹ ^ 6) * card S.Classes * S.siegelConst *
         (∏ v : InfinitePlace E, (‖Φ v t‖ ^ 2 - S.N ^ 2)) ^ (𝔰.k - 1)) := by
   have hN₀ : 0 < S.N := S.N_prime.pos
-  obtain ⟨d, h_rank : 1000 * (2 * 𝔰.ϱ + 2) + d = 𝔰.k⟩ := S.thousand_mul_le_k.dest
+  obtain ⟨d, h_rank : 1000 * (2 * 𝔰.ϱ + 2) + d = 𝔰.k⟩ := Nat.exists_add_eq_of_le S.thousand_mul_le_k
   -- The product formula for `N = u ū` gives `P.modulus u` as a power of `N⁻¹`.
   have h_formula : P.modulus (evalPlaces T ((S.N : E) : 𝔸f E)) ^ (2⁻¹ : ℝ) =
       (∏ v : InfinitePlace E, ‖Φ v (S.N : E)‖ₑ)⁻¹ :=

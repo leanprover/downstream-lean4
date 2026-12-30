@@ -183,8 +183,9 @@ theorem New.Parameters.exists_isJetConjugation {P : Parameters} {s : ℕ} {n : T
   have hL (x : n → 𝔸f (E P s)) : L (V.ϱ (finVec x) F) = V.ϱ (finVec (B σ • x)) F' := by
     have h_jet : conjJet (V.ϱ (finVec x) F) =
         renamedJet ⟨_, rho_finVec_mem_finitePart (B σ • x) hF'⟩ := by
-      simpa [conjJet, renamedJet, IsJetConjugate] using hJ x
-    simp [L, h_jet, leftInverse_apply_of_inj h_inj]
+      exact hJ x
+    change (renamedJet.leftInverse (conjJet _) : 𝒮 V) = _
+    rw [h_jet, leftInverse_apply_of_inj h_inj]
   -- The law for `selfDualAddChar` comes from the generator in rank one.
   obtain ⟨F₁, hF₁, hθ, -, hσ₁⟩ := hB (stdSpace _ Unit)
   obtain ⟨_, _, hF₁', -, hJ₁⟩ := hσ₁ σ
@@ -194,16 +195,19 @@ theorem New.Parameters.exists_isJetConjugation {P : Parameters} {s : ℕ} {n : T
   refine ⟨t, B σ, V.finitePart.subtype ∘ₛₗ L, ht,
     { map_selfDualAddChar := hχ, map_mem := fun _ ↦ (L _).property, map_rho := ?_ }, ?_⟩
   · intro f hf
-    refine Submodule.span_induction ?_ (by simp) (by simp +contextual) (by simp +contextual)
-      (h_span hf)
+    refine Submodule.span_induction ?_ (by simp [-AlgEquiv.toRingHom_toAlgHom])
+      (by simp +contextual [-AlgEquiv.toRingHom_toAlgHom])
+      (by simp +contextual [-AlgEquiv.toRingHom_toAlgHom]) (h_span hf)
     rintro _ ⟨w, rfl⟩ x
-    simp [hL, hχ, rho_finVec_rho_finVec, mul_left_comm stdLattice.half, mul_assoc]
+    simp [hL, hχ, rho_finVec_rho_finVec, mul_left_comm stdLattice.half, mul_assoc,
+      -AlgEquiv.toRingHom_toAlgHom]
   · intro f hf
-    refine Submodule.span_induction ?_ (by simp [IsJetConjugate])
-      (by simp +contextual [IsJetConjugate])
-      (by simp +contextual [IsJetConjugate, smul_eq_C_mul]) (h_span hf)
+    refine Submodule.span_induction ?_ (by simp [IsJetConjugate, -AlgEquiv.toRingHom_toAlgHom])
+      (by simp +contextual [IsJetConjugate, -AlgEquiv.toRingHom_toAlgHom])
+      (by simp +contextual [IsJetConjugate, smul_eq_C_mul, -AlgEquiv.toRingHom_toAlgHom])
+      (h_span hf)
     rintro _ ⟨w, rfl⟩
-    simpa [hL] using hJ w
+    simpa [hL, -AlgEquiv.toRingHom_toAlgHom] using hJ w
 
 /-- For an automorphism `σ` of `ℂ` over `K` and a finite unitary matrix `g`, the number
 `multiplierRatio σ g = σ (Δ g) / Δ g` has modulus `1`. Here `Δ = New.finMultiplier` is the finite
@@ -230,7 +234,8 @@ lemma eq_zero_of_map_eq_zero [hV : V.IsStd] {f : 𝒮 V} (hf : f ∈ V.finitePar
   -- The conjugates of the jets of `f` vanish, and the jets determine `f`.
   obtain rfl : ε = 1 := hV.signs_eq_one
   have h_series : V.jetSeries (P.jetScale s) f = 0 := MvPowerSeries.ext fun m ↦ by
-    simpa [h_zero] using congrArg (coeff m) (hL.isJetConjugate f hf)
+    simpa [h_zero, -AlgEquiv.toRingHom_toAlgHom] using
+      congrArg (coeff m) (hL.isJetConjugate f hf)
   exact eq_zero_of_jetSeries_eq_zero hf jetScale_ne_zero h_series
 
 /-- Let `V` be a hermitian space over `E P s`, a cyclotomic extension of `K P = ℚ(√-d)`, and let
@@ -248,7 +253,8 @@ lemma map_apply_finVec {f : 𝒮 V} (hf : f ∈ V.finitePart) (x : n → 𝔸f (
     rw [← hL.scalesTranslations.map_rho hf]
     exact hL.isJetConjugate _ (rho_finVec_mem_finitePart x hf)
   simpa [constantCoeff_jetSeries, rho_finVec_mem_finitePart, hf,
-    hL.scalesTranslations.map_mem hf] using congrArg constantCoeff h_jet
+    hL.scalesTranslations.map_mem hf, -AlgEquiv.toRingHom_toAlgHom] using
+    congrArg constantCoeff h_jet
 
 /-- Let `V` be a standard hermitian space over `E P s`, a cyclotomic extension of `K P = ℚ(√-d)`.
 Let the `σ`-semilinear map `L` conjugate jets on the space `𝒮 V` of the Weil representation `V.ω`,
@@ -472,7 +478,7 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
   let C : ℕ := P.vacuumBoundConst
   have h_mem : intVacuum V ∈ V.finitePart := V.finitePart.smul_mem _ V.vacElem_mem_finitePart
   have h_image : L (intVacuum V) = a • V.ω (1, scalarFin n u) V.vacElem := by
-    simp [a, intVacuum, h_vac, smul_smul]
+    simp [a, intVacuum, h_vac, smul_smul, -AlgEquiv.toRingHom_toAlgHom]
   have h_value (w : n → 𝔸f (E P s)) :
       ‖L (intVacuum V) (finVec w)‖ ≤ exp (C * P.q₁ s ^ 2) ^ card n := by
     obtain ⟨w', rfl⟩ := hL.scalesTranslations.isUnit.smul_bijective.surjective w
@@ -480,7 +486,8 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
   have ha : ‖a‖ ≤ exp (C * P.q₁ s ^ 2) ^ card n := by
     have h_norm : ‖V.dataInner (L (intVacuum V)) (L (intVacuum V))‖ ≤
         (exp (C * P.q₁ s ^ 2) ^ card n) ^ 2 := norm_dataInner_self_le h_value
-    exact (sq_le_sq₀ (norm_nonneg a) (by positivity)).1 (by simpa [h_image, sq] using h_norm)
+    exact (sq_le_sq₀ (norm_nonneg a) (by positivity)).1
+      (by simpa [h_image, sq, -AlgEquiv.toRingHom_toAlgHom] using h_norm)
   have h_rank : (card n * P.q₁ s ^ 2 : ℝ) ≤ (P.q₁ s * card n + 1) ^ 2 := by
     have h_sq : (card n : ℝ) ≤ card n ^ 2 := mod_cast Nat.le_self_pow two_ne_zero _
     calc (card n * P.q₁ s ^ 2 : ℝ) ≤ (P.q₁ s * card n) ^ 2 := by grw [mul_pow, ← h_sq, mul_comm]
@@ -488,7 +495,8 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
   calc _ = ‖a‖ * ‖V.ω (1, g * scalarFin n u) V.vacElem (y + finVec (b • x))‖ := by
         rw [hL.scalesTranslations.map_rho (omega_mem_finitePart g h_mem),
           hL.scalesTranslations.map_omega g h_mem, h_image]
-        simp [norm_multiplierRatio, rep_apply_apply, Heisenberg.norm_eq_one]
+        simp [norm_multiplierRatio, rep_apply_apply, Heisenberg.norm_eq_one,
+          -AlgEquiv.toRingHom_toAlgHom]
     _ ≤ exp (C * P.q₁ s ^ 2) ^ card n * exp ((2 * P.d + 6) * (P.q₁ s * card n + 1) ^ 2) := by
         grw [ha, norm_omega_vac_le]
     _ ≤ exp ((C + (2 * P.d + 6)) * (P.q₁ s * card n + 1) ^ 2) := by
@@ -882,7 +890,7 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
     (Finset.sum_le_sum fun τ _ ↦ h_row τ).trans (by simpa [sum_prod_type] using hz)
   have h_map : σ ∘ (schur κ Z *ᵥ ξ) = schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ) := by
     rw [schur_map h_fits]
-    exact funext ((σ : ℂ →+* ℂ).map_mulVec _ ξ)
+    exact funext ((RingHom.ofClass σ).map_mulVec _ ξ)
   calc ‖σ (eval z (schurCoeffPoly y ξ))‖
     _ ≤ √(weylNormSq (schur κ (fun τ ↦ (Z τ).map σ) *ᵥ (σ ∘ ξ))) := by
         grw [eval_schurCoeffPoly h_fits, hy, h_map]

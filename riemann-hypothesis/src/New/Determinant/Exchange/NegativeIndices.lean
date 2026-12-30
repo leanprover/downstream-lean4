@@ -208,7 +208,7 @@ lemma New.Exchange.eval_eq_zero_of_rotation_fixed {τ : InfinitePlace E}
   -- At `z` the rotation by `conj η` brings in only nonnegative powers of `η`, and the vacuum a
   -- positive power. So `eval z P` is the value on the unit circle of a polynomial `g` with
   -- `g 0 = 0`, which is zero by the mean value property.
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, μ τ + M.succ = negCount (-t) := hμ.dest
+  obtain ⟨M, hM⟩ : ∃ M : ℕ, μ τ + M.succ = negCount (-t) := Int.exists_add_add_one_eq_of_lt hμ
   -- the substitution moves `z` to `z + (η - 1) • z'`
   let z' : InfinitePlace E × n × a → ℂ := fun (w, k, j) ↦
     if w ≠ τ ∨ t j = -1 then 0 else conj (r k) * ∑ i : n, r i * z (τ, i, j)
