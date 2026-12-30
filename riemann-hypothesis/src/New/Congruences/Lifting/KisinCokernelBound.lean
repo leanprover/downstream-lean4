@@ -503,7 +503,7 @@ private lemma exists_monomial_lowering (c n : ℕ) :
   intro f
   obtain ⟨t, ht : toGp t.val • k.z.val = WittVector.teichmuller p epsTilt ^ 1 * k.z.val⟩ :=
     k.exists_smul_z 1
-  obtain ⟨α, β, h_lift : tau * k.E * (p ^ padicValNat p (n + 1) + β * k.z) =
+  obtain ⟨α, β, h_lift : tau * k.E * (p ^ multiplicity p (n + 1) + β * k.z) =
       α * (WittVector.teichmuller p epsTilt ^ (n + 1) - 1)⟩ :=
     k.exists_tau_mul_E_eq_mul_epsTilt_pow_sub_one n.add_one_ne_zero
   have h_smul : toGp t.val • f.val =
@@ -513,6 +513,7 @@ private lemma exists_monomial_lowering (c n : ℕ) :
   change _ = α * (toGp t.val • f.val - f)
   simp only [h_smul, f, zTau]
   push_cast
+  rw [Nat.padicValNat_def]
   linear_combination ↑p ^ c * k.z.val ^ (n + 1) * h_lift
 
 /-- Passing from `n!` to `(n + 1)!` adds the valuation of `n + 1` to the cost. -/

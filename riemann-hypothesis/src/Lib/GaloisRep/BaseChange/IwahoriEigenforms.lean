@@ -451,14 +451,14 @@ lemma exists_local_norm_eq
     simp [v.map_one_add_of_lt, ← reduceAt_eq_zero, ha_red]
   obtain ⟨z, hz_one, -, hz⟩ := (h_tame a ha_fixed fun o _ _ ↦
     ha_red o).exists_prod_range_pow_apply_eq
-    (.inr isProfiniteRing_intAdeles) h_unit (by simp [ha_fixed]) (by simp)
+    (.inr isProfiniteRing_intAdeles) h_unit (by simp [ha_fixed, -AlgEquiv.toRingHom_toAlgHom]) (by simp)
   refine ⟨z.map ((evalAt u).domRestrict (Ô E')).toMonoidHom, ?_, ?_⟩
   · -- `z ≡ 1` modulo `a`, and `a` reduces to `0` at `u`
     have h_red : reduceAt u a ∣ reduceAt u ((z : Ô E') - 1) := map_dvd (reduceAt u) hz_one
     rw [ha_red u, zero_dvd_iff, reduceAt_eq_zero] at h_red
     simpa using h_red
   · -- read the norm equation `∏ (τ ^ i) z = 1 + a` at `u`
-    simpa [iterate_adeleMap_apply hs, a] using congrArg (fun b : Ô E' ↦ evalAt u (b : 𝔸f E')) hz
+    simpa [iterate_adeleMap_apply hs, a, -AlgEquiv.toRingHom_toAlgHom] using congrArg (fun b : Ô E' ↦ evalAt u (b : 𝔸f E')) hz
 
 include hμ in
 /-- At a place `u` of `E'` fixed by `τ`, the local action `locMap τ hs` of `τ` on the completion
@@ -467,7 +467,7 @@ private lemma locMap_pow_finrank_eq_one {τ : Gal(E'/E)} (hs : u.comap τ = u) :
     locMap (τ : E' →+* E') hs ^ Module.finrank E E' = 1 := by
   -- Read `adeleMap τ ^ [E' : E] = 1` at `u` on the adele that is `x` at `u` and `0` elsewhere.
   refine RingHom.ext fun x ↦ ?_
-  simpa [iterate_adeleMap_apply hs] using congrArg
+  simpa [iterate_adeleMap_apply hs, -AlgEquiv.toRingHom_toAlgHom] using congrArg
     (fun φ : 𝔸f E' →+* 𝔸f E' ↦ φ (singleAdele u x) u) (adeleMap_pow_finrank_eq_one (σ := τ))
 
 include hμ in
@@ -485,10 +485,10 @@ private lemma mem_range_locMap_of_locMap_eq_self
   have h_single : adeleMap (τ : E' →+* E') (singleAdele u x) = singleAdele u x := by
     ext1 o
     obtain rfl | ho := eq_or_ne o u
-    · simp [hx, hs, adeleMap_apply]
+    · simp [hx, hs, adeleMap_apply, -AlgEquiv.toRingHom_toAlgHom]
     · have h_comap_ne : FinPlace.comap (τ : E' →+* E') o ≠ u := by
         rwa [Ne, ← h_unique, below_comap, h_unique]
-      simp [h_comap_ne, ho, adeleMap_apply]
+      simp [h_comap_ne, ho, adeleMap_apply, -AlgEquiv.toRingHom_toAlgHom]
   obtain ⟨y, _⟩ : singleAdele u x ∈ (finAdeleIncl E E').range :=
     mem_range_finAdeleIncl_of_adeleMap_eq hτ h_single
   exact ⟨y (u.below E), by simp_all [← adeleMap_apply]⟩
@@ -507,7 +507,7 @@ private lemma locMap_localNorm_eq_prod {τ : Gal(E'/E)} (hτ : τ ≠ 1) (hs : u
       adeleNorm E E' (locIdele u y : 𝔸f E') (u.below E) := rfl
   rw [h_unfold, ← adeleMap_apply, finAdeleIncl_adeleNorm, ← evalAt_apply, map_prod (evalAt u),
     prod_range, ← (bijective_pow_of_ne_one_of_prime_finrank hτ).prod_comp]
-  simp [← adeleMap_gal_pow, iterate_adeleMap_apply hs]
+  simp [← adeleMap_gal_pow, iterate_adeleMap_apply hs, -AlgEquiv.toRingHom_toAlgHom]
 
 include hμ in
 /-- Cocycles split at pro-`p` Iwahori level at a place `u` fixed by `τ ≠ 1`, along a step `E'/E`.
@@ -531,7 +531,7 @@ private lemma cocyclesSplit_comap_proIwahori {τ : Gal(E'/E)} (hτ : τ ≠ 1) (
   have hc_sum : ∑ i ∈ range (Module.finrank E E'), (intAdeleMap (τ : E' →+* E') ^ i) c = 1 := by
     rwa [zero_dvd_iff, sub_eq_zero] at hc_dvd
   have h_trace : ∑ i ∈ range (Module.finrank E E'), (σ ^ i) (c.val u) = 1 := by
-    simpa [iterate_adeleMap_apply hs] using congrArg (fun b : Ô E' ↦ evalAt u (b : 𝔸f E')) hc_sum
+    simpa [iterate_adeleMap_apply hs, -AlgEquiv.toRingHom_toAlgHom] using congrArg (fun b : Ô E' ↦ evalAt u (b : 𝔸f E')) hc_sum
   have hδ_norm : twistedNorm (.map σ) (Module.finrank E E') (ρ δ) = 1 := by
     rw [← map_twistedNorm ρ hρ_gal, h_cocycle, map_one]
   obtain ⟨t, _, ht_eq⟩ : ∃ t ∈ proIwahori, ρ δ * t.map σ = t :=
@@ -560,7 +560,7 @@ private lemma map_evalAt_twistedNorm_one_add_idem_smul {τ : Gal(E'/E)} (hs : u.
   simp only [twistedNorm_map_eq_prod, Polynomial.map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   ext k
-  simp [iterate_adeleMap_apply hs]
+  simp [iterate_adeleMap_apply hs, -AlgEquiv.toRingHom_toAlgHom]
 
 variable (hw) in
 include hμ hw in
@@ -677,7 +677,7 @@ private lemma isMatchingPairAbove_proIwahori
   refine ⟨?_, ?_⟩
   · -- The indicator of `iwahoriDoubleCoset t` is invariant under twisted conjugation by
     -- `proIwahori`.
-    simp +contextual [hρ_gal, hσ_v, map_mem_proIwahori_iff_of_isometry,
+    simp +contextual [-AlgEquiv.toRingHom_toAlgHom, hρ_gal, hσ_v, map_mem_proIwahori_iff_of_isometry,
       (isHeckeFunction_doubleCoset isOpen_proIwahori _).2]
   · rintro _ ⟨g, hg, rfl⟩ -
     have hNt_mono : StrictMono fun i ↦ v ((localNorm E u ∘ t) i : LocField (u.below E)) := by

@@ -324,12 +324,15 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
   obtain rfl : FinPlace.below E u = w := (h_unique u).2 rfl
   refine ⟨fun (k : Gf E' n) hk (δ : Gf E' n) ↦ ?_, fun P hP hPσ ↦ ?_⟩
   · -- Twisted conjugation by `x` is conjugation by `inl x⁻¹` on the coset of `φ`.
-    have h_conj (δ x : GL n (ResField u)) : S ⟨x⁻¹ * δ * x.map φ, φ⟩ = S ⟨δ, φ⟩ := hS ⟨δ, φ⟩ (inl _)
+    have h_conj (δ x : GL n (ResField u)) :
+        S ⟨x⁻¹ * δ * x.map φ.toRingEquiv.toRingHom, φ⟩ = S ⟨δ, φ⟩ := hS ⟨δ, φ⟩ (inl _)
     have h_inv (a : GL n (LocField u)) ha : reduceGL ⟨a⁻¹, inv_mem ha⟩ = (reduceGL ⟨a, ha⟩)⁻¹ :=
       reduceGL.map_inv ⟨a, ha⟩
     have hk_int : k.atPlace u ∈ intGL n Valued.v.integer := hk
     change (inflateConj (fun g ↦ S ⟨g, φ⟩) ∘ Gf.atPlace u) (k⁻¹ * δ * galoisGf σ k) = _
-    simp +contextual [hk_int, hσ_u, reduceGL_map_locMap hσ_u φ hσ, h_conj, h_inv,
+    have hσ_u' := hσ_u
+    simp only [AlgEquiv.toRingHom_toAlgHom] at hσ_u'
+    simp +contextual [hk_int, hσ_u', reduceGL_map_locMap hσ_u' φ hσ, h_conj, h_inv,
       -SemidirectProduct.mk_eq_inl_mul_inr, inflateConj, atPlace_galoisGf, mul_mem_cancel_left,
       map_locMap_mem_intGL_iff, mul_mem_cancel_right, ← MulMemClass.mk_mul_mk]
   · -- Both functions vanish off `K`, so the root `z` for the indicator functions of `K` serves.
@@ -417,7 +420,9 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
         by simp +contextual [mem_localCongruence_zero, inflateConj,
           mul_mem_cancel_right, ← MulMemClass.mk_mul_mk, mul_mem_cancel_left]⟩
   · -- The principal level at `u` is stable under `σ`,
-    simp +contextual [hσ_u, reduceGL_map_locMap hσ_u φ hσ, EmbeddingLike.map_eq_one_iff, eq_ite_iff,
+    have hσ_u' := hσ_u
+    simp only [AlgEquiv.toRingHom_toAlgHom] at hσ_u'
+    simp +contextual [hσ_u', reduceGL_map_locMap hσ_u' φ hσ, EmbeddingLike.map_eq_one_iff, eq_ite_iff,
       Matrix.GeneralLinearGroup.ext_iff, Matrix.one_apply, atPlace_galoisGf,
       mem_localCongruence_zero, map_locMap_mem_intGL_iff]
   · -- and its preimage over `E` is the principal level below.
