@@ -71,7 +71,7 @@ theorem exists_surjective_projective_ker_of_semilinearEquiv {R R' : Type*} [Semi
       left_inv _ := funext fun _ ↦ Φ.symm_apply_apply _
       right_inv _ := funext fun _ ↦ Φ.apply_symm_apply _ }
   let f : (ι → R) →ₗ[R] M := e.symm.toLinearMap.comp (f'.comp PΦ.toLinearMap)
-  have hker' : (LinearMap.ker f).map (PΦ : (ι → R) →ₛₗ[(Φ : R →+* R')] (ι → R')) =
+  have hker' : (LinearMap.ker f).map (PΦ : (ι → R) →ₛₗ[(RingHom.ofClass Φ : R →+* R')] (ι → R')) =
       LinearMap.ker f' := by
     ext v
     rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker]
@@ -79,7 +79,7 @@ theorem exists_surjective_projective_ker_of_semilinearEquiv {R R' : Type*} [Semi
     change e.symm (f' (PΦ (PΦ.symm v))) = 0 ↔ _
     rw [LinearEquiv.apply_symm_apply, LinearEquiv.map_eq_zero_iff]
   exact ⟨f, e.symm.surjective.comp (hf'.comp PΦ.surjective),
-    .of_equiv (σ := (Φ.symm : R' →+* R)) (σ' := (Φ : R →+* R'))
+    .of_equiv (σ := (RingHom.ofClass Φ.symm : R' →+* R)) (σ' := (RingHom.ofClass Φ : R →+* R'))
       (PΦ.ofSubmodules _ _ hker').symm⟩
 
 end Module

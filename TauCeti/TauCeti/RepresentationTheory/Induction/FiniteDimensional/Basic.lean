@@ -325,7 +325,7 @@ theorem _root_.Representation.IntertwiningMap.indVEquivPi_ind [S.FiniteIndex] {V
         f (Representation.indVEquivPi σ (Representation.IndV.mk S.subtype σ g a) q) := by
     rw [Representation.IntertwiningMap.ind_mk, Representation.indVEquivPi_mk,
       Representation.indVEquivPi_mk]
-    by_cases h : (QuotientGroup.rightRel S).r q.out g
+    by_cases h : (QuotientGroup.rightRel S).Rel q.out g
     · -- `q.out = s * g` for some `s : S`, where both sides are `s` acting on the coordinate `a`.
       obtain ⟨s, hs⟩ := h
       rw [← show (s : G) * g = q.out from hs, _root_.Rep.indToCoindAux_mul_snd,

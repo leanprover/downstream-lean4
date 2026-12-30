@@ -298,7 +298,7 @@ end ContinuousLinearMap
 /-- A linear isometry between complete inner product spaces is a bounded partial isometry. -/
 theorem LinearIsometry.isPartialIsometry_toContinuousLinearMap [CompleteSpace E] [CompleteSpace F]
     (f : E →ₗᵢ[𝕜] F) : f.toContinuousLinearMap.IsPartialIsometry := by
-  rw [ContinuousLinearMap.isPartialIsometry_iff, f.adjoint_comp_self,
+  rw [ContinuousLinearMap.isPartialIsometry_iff, f.adjoint_comp_toContinuousLinearMap,
     ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id]
 
 /-- A linear isometry `f` between complete inner product spaces satisfies `f f† y = y` on its
@@ -314,9 +314,9 @@ theorem LinearIsometry.adjoint_comp_comp_comp_adjoint_comp [CompleteSpace E] [Co
     (f : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
     f.toContinuousLinearMap† ∘L (f.toContinuousLinearMap ∘L T ∘L f.toContinuousLinearMap†) ∘L
       f.toContinuousLinearMap = T := by
-  simp only [← ContinuousLinearMap.comp_assoc, f.adjoint_comp_self, ContinuousLinearMap.one_def,
+  simp only [← ContinuousLinearMap.comp_assoc, f.adjoint_comp_toContinuousLinearMap, ContinuousLinearMap.one_def,
     ContinuousLinearMap.id_comp]
-  simp only [ContinuousLinearMap.comp_assoc, f.adjoint_comp_self, ContinuousLinearMap.one_def,
+  simp only [ContinuousLinearMap.comp_assoc, f.adjoint_comp_toContinuousLinearMap, ContinuousLinearMap.one_def,
     ContinuousLinearMap.comp_id]
 
 namespace ContinuousLinearMap
@@ -470,7 +470,7 @@ end LinearMap
 /-- A linear isometry between finite-dimensional inner product spaces is a partial isometry. -/
 theorem LinearIsometry.isPartialIsometry_toLinearMap [FiniteDimensional 𝕜 E]
     [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) : f.toLinearMap.IsPartialIsometry := by
-  rw [LinearMap.isPartialIsometry_iff, f.adjoint_comp_self', LinearMap.comp_id]
+  rw [LinearMap.isPartialIsometry_iff, f.adjoint_comp_toLinearMap, LinearMap.comp_id]
 
 namespace Submodule
 

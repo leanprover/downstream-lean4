@@ -144,7 +144,7 @@ theorem PowerBasis.span_range_basis_eq_restrictScalars_one {R K S E : Type*} [Co
     (hgen : algebraMap S E x = pb.gen) (htop : Algebra.adjoin R {x} = ⊤) :
     Submodule.span R (Set.range pb.basis) = (1 : Submodule S E).restrictScalars R := by
   have ha : Algebra.adjoin R {pb.gen} = (IsScalarTower.toAlgHom R S E).range := by
-    rw [← hgen, ← IsScalarTower.toAlgHom_apply R S E, ← AlgHom.map_adjoin_singleton, htop,
+    rw [← hgen, ← IsScalarTower.toAlgHom_apply R S E, ← Algebra.map_adjoin_singleton, htop,
       Algebra.map_top]
   rw [pb.span_range_basis_eq_adjoin hint, ha]
   ext y

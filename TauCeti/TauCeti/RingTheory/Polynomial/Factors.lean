@@ -508,8 +508,8 @@ theorem map_mem_primeFactors_map_iff (σ : K ≃+* K') {P q : K[X]} :
   have he' : ∀ x : K'[X], normalize (mapEquiv σ.symm x) = mapEquiv σ.symm (normalize x) :=
     fun x ↦ (Polynomial.map_normalize (f := (RingHom.ofClass σ.symm : K' →+* K)) x).symm
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h' : (q.map (σ : K →+* K')).map (σ.symm : K' →+* K) ∈
-        primeFactors ((P.map (σ : K →+* K')).map (σ.symm : K' →+* K)) := by
+  · have h' : (q.map (RingHom.ofClass σ : K →+* K')).map (RingHom.ofClass σ.symm : K' →+* K) ∈
+        primeFactors ((P.map (RingHom.ofClass σ : K →+* K')).map (RingHom.ofClass σ.symm : K' →+* K)) := by
       rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
       exact (normalizedFactorsEquiv he' (P.map (σ : K →+* K'))
         ⟨q.map (σ : K →+* K'), mem_primeFactors.mp h⟩).property

@@ -521,11 +521,11 @@ of a rectangular matrix `e` and of `e.map σ`, using `rangeVecMulLinearMap` in b
 def rangeVecMulLinearEquiv {B : Type*} [Semiring B] (e : Matrix ι ι' A) (σ : A ≃+* B) :
     haveI := RingHomInvPair.of_ringEquiv σ
     haveI := RingHomInvPair.of_ringEquiv_symm σ
-    range e.vecMulLinear ≃ₛₗ[(σ : A →+* B)] range (e.map σ).vecMulLinear :=
+    range e.vecMulLinear ≃ₛₗ[(RingHom.ofClass σ : A →+* B)] range (e.map σ).vecMulLinear :=
   haveI := RingHomInvPair.of_ringEquiv σ
   haveI := RingHomInvPair.of_ringEquiv_symm σ
-  let f := e.rangeVecMulLinearMap (σ : A →+* B)
-  let g := (e.map σ).rangeVecMulLinearMap (σ.symm : B →+* A)
+  let f := e.rangeVecMulLinearMap (RingHom.ofClass σ : A →+* B)
+  let g := (e.map σ).rangeVecMulLinearMap (RingHom.ofClass σ.symm : B →+* A)
   { toFun := fun v ↦ ⟨(f v : ι' → B), (f v).property⟩
     invFun := fun w ↦ ⟨(g w : ι' → A), by
       simpa [Matrix.map_map, Function.comp_def] using (g w).property⟩

@@ -143,7 +143,7 @@ def placeSpaceSetoid (C : CommRingCat.{u}) : Setoid (prodValuationRing α ⟶ C)
 
 @[simp]
 theorem placeSpaceSetoid_r {C : CommRingCat.{u}} (f g : prodValuationRing α ⟶ C) :
-    (placeSpaceSetoid (RingHom.ofClass Z) α z C).r f g ↔
+    (placeSpaceSetoid (RingHom.ofClass Z) α z C).Rel f g ↔
       Z.map f z = Z.map g z ∧
       ∀ t : P, f.hom (numerator α t) * g.hom (denominator α t) =
         g.hom (numerator α t) * f.hom (denominator α t) :=

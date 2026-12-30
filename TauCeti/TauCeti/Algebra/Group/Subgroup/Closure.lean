@@ -144,7 +144,7 @@ theorem mem_closure_pair_iff_of_tetrahedral {G : Type*} [Group G] {τ σ g : G} 
     | inv_mul_left x hx y _ ih =>
       rcases hx with hx | hx <;> subst x
       · rw [hτi, pow_two, mul_assoc]
-        exact key _ (Set.mem_insert _ _) _ (key _ (Set.mem_insert _ _) y ih)
+        exact key _ (Set.mem_insert_self _ _) _ (key _ (Set.mem_insert_self _ _) y ih)
       · rw [hσi]
         exact key _ (Set.mem_insert_of_mem _ rfl) y ih
   · have hτmem : τ ∈ closure {τ, σ} := subset_closure (Set.mem_insert_self _ _)

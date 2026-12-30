@@ -116,7 +116,7 @@ private theorem mergeRel_attach (hxy : σ.SameCycle x y)
   hy.imp hxy.trans hxy.trans
 
 omit [DecidableEq α] in
-private theorem equivalence_mergeRel (σ : Perm α) (a b : α) : Equivalence (MergeRel σ a b) := by
+private theorem equivalence_mergeRel (σ : Perm α) (a b : α) : Std.Equiv (MergeRel σ a b) := by
   refine ⟨fun u => Or.inl (SameCycle.refl σ u), ?_, ?_⟩
   · rintro u v (huv | ⟨hu, hv⟩)
     · exact Or.inl huv.symm
@@ -849,8 +849,8 @@ theorem orbitCount_swap_mul_add_orbitCount_add_orbitCount_mul_swap_mul_eq [Finit
     have hK : K ≤ Subgroup.closure (insert (Equiv.swap a b) (K : Set (Perm α))) :=
       fun g hg ↦ Subgroup.subset_closure (Set.mem_insert_of_mem _ hg)
     have hm : Equiv.swap a b * (Equiv.swap a b * ρ) ∈ _ :=
-      mul_mem (Subgroup.subset_closure (Set.mem_insert _ _))
-        (hK (Subgroup.subset_closure (Set.mem_insert _ _)))
+      mul_mem (Subgroup.subset_closure (Set.mem_insert_self _ _))
+        (hK (Subgroup.subset_closure (Set.mem_insert_self _ _)))
     rw [swap_mul_self_mul] at hm
     exact (Subgroup.closure_le _).2
       (Set.pair_subset_iff.2 ⟨hm, hK (Subgroup.subset_closure (by simp))⟩)

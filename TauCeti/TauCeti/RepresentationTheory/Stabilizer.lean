@@ -530,7 +530,7 @@ theorem finsum_mem_range_eq_finsum_out :
     ∑ᶠ w ∈ Set.range fun g : G ↦ ρ g v, w = ∑ᶠ q : G ⧸ ρ.stabilizer v, ρ q.out v := by
   rw [← range_orbitMap, finsum_mem_range (ρ.orbitMap_injective v)]
   refine finsum_congr fun q ↦ ?_
-  conv_lhs => rw [← QuotientGroup.out_eq' q]
+  conv_lhs => rw [← QuotientGroup.out_eq q]
   exact ρ.orbitMap_mk v _
 
 /-- **Orbit–stabilizer**: the orbit of `v` has as many points as the cosets of its stabilizer. -/

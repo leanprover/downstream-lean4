@@ -228,7 +228,7 @@ theorem irreducible_cyclotomic_of_coprime_finrank
       obtain rfl := Set.mem_singleton_iff.mp hx
       apply IntermediateField.subset_adjoin K (M : Set (AlgebraicClosure K))
       dsimp only [M]
-      exact IntermediateField.subset_adjoin F _ (Set.mem_singleton x)
+      exact IntermediateField.subset_adjoin F _ (Set.mem_singleton_self x)
   have : FiniteDimensional F M := IntermediateField.adjoin.finiteDimensional hintF
   have hrank := hdis.adjoin_rank_eq_rank_left_of_isAlgebraic_left
   have : FiniteDimensional K L := IntermediateField.adjoin.finiteDimensional hintK

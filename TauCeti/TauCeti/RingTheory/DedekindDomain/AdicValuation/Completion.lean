@@ -261,7 +261,7 @@ Generalizes a local divisibility lemma of @weiwensangsang in TauCeti PR #54325. 
 theorem algebraMap_dvd_algebraMap_adicCompletionIntegers_iff {x y : R} :
     algebraMap R (v.adicCompletionIntegers K) x ∣ algebraMap R (v.adicCompletionIntegers K) y ↔
       v.intValuation y ≤ v.intValuation x := by
-  rw [(adicCompletionIntegers.integers K v).dvd_iff_le]
+  rw [(adicCompletionIntegers.isIntegers K v).dvd_iff_le]
   simp only [ValuationSubring.algebraMap_apply, algebraMap_adicCompletionIntegers_apply,
     valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
 
@@ -351,7 +351,7 @@ theorem mem_maximalIdeal_pow_iff {x : v.adicCompletionIntegers K} {n : ℕ} :
     x ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n ↔
       Valued.v (x : v.adicCompletion K) ≤ exp (-(n : ℤ)) := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (v.adicCompletionIntegers K)
-  have hint := Valuation.valuationSubring.integers (v := (Valued.v : Valuation
+  have hint := Valuation.valuationSubring.isIntegers (v := (Valued.v : Valuation
     (v.adicCompletion K) ℤᵐ⁰))
   have hπn : Valued.v (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) π) ^ n =
       exp (-(n : ℤ)) := by

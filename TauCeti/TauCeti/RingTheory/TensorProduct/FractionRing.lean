@@ -146,7 +146,7 @@ theorem adjoin_range_right_eq_top_of_isFractionRing_tensorProduct :
       Subring.closure (Set.range (algebraMap F Q) ∪ Set.range (algebraMap K Q)) := by
     rw [RingHom.range_eq_map,
       ← Algebra.TensorProduct.closure_range_union_range_eq_top k F K,
-      RingHom.map_closure, Set.image_union, ← Set.range_comp, ← Set.range_comp,
+      Subring.map_closure, Set.image_union, ← Set.range_comp, ← Set.range_comp,
       hleft, hright]
   have h := IsFractionRing.ringHom_fieldRange_eq_of_comp_eq_of_range_eq
     (f := RingHom.id Q) (g := algebraMap (F ⊗[k] K) Q) rfl hs

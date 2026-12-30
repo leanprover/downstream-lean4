@@ -133,12 +133,12 @@ variable {K : Type*} [Field K]
 /-- The real embedding corresponding to an infinite place of a totally real field. -/
 noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
     K →+* ℝ :=
-  embedding_of_isReal (IsTotallyReal.isReal w)
+  embeddingOfIsReal (IsTotallyReal.isReal w)
 
 /-- Every ring homomorphism `σ : K →+* ℝ` is the real embedding of a real infinite place: the
 place of `σ` followed by `ℝ → ℂ`. -/
 theorem InfinitePlace.exists_embedding_of_isReal_eq (σ : K →+* ℝ) :
-    ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw = σ := by
+    ∃ (w : InfinitePlace K) (hw : w.IsReal), embeddingOfIsReal hw = σ := by
   have hφ : ComplexEmbedding.IsReal (Complex.ofRealHom.comp σ) :=
     ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ by simp)
   exact ⟨mk _, isReal_iff.mpr (by rwa [embedding_mk_eq_of_isReal hφ]),
@@ -208,7 +208,7 @@ theorem isTotallyReal_of_sq_ratCast_of_nonneg [Algebra ℚ K] {x : K} {r : ℚ}
 @[simp]
 theorem InfinitePlace.embedding_of_isReal_comap {k : Type*} [Field k] (f : k →+* K)
     {w : InfinitePlace K} (hw : w.IsReal) :
-    embedding_of_isReal (hw.comap f) = (embedding_of_isReal hw).comp f :=
+    embeddingOfIsReal (hw.comap f) = (embeddingOfIsReal hw).comp f :=
   RingHom.ext fun x ↦ Complex.ofReal_injective <| by
     simp [comap_embedding_of_isReal _ (hw.comap f)]
 
@@ -217,7 +217,7 @@ is negative at every real place of `k` and its image in the extension `K` is an 
 `n` even, then every infinite place of `K` is complex. -/
 theorem isTotallyComplex_of_pow_eq_of_neg {k : Type*} [Field k] [Algebra k K] {n : ℕ}
     (hn : Even n) {b : k}
-    (hb : ∀ (w : InfinitePlace k) (hw : w.IsReal), embedding_of_isReal hw b < 0)
+    (hb : ∀ (w : InfinitePlace k) (hw : w.IsReal), embeddingOfIsReal hw b < 0)
     {x : K} (hx : x ^ n = algebraMap k K b) : IsTotallyComplex K := by
   -- A real embedding would carry `x` to a real `n`-th root of a negative number.
   refine ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦ ?_⟩
@@ -386,8 +386,8 @@ end NumberField
 may be complex, as for a place of a CM field restricted to its maximal real subfield. -/
 theorem InfinitePlace.embedding_of_isReal_comap_mk_apply {k : Type*} [Field k] (f : k →+* K)
     {φ : K →+* ℂ} (h : ((mk φ).comap f).IsReal) (x : k) :
-    (embedding_of_isReal h x : ℂ) = φ (f x) := by
-  rw [embedding_of_isReal_apply, comap_mk,
+    (embeddingOfIsReal h x : ℂ) = φ (f x) := by
+  rw [embeddingOfIsReal_apply, comap_mk,
     embedding_mk_eq_of_isReal (isReal_mk_iff.mp (comap_mk φ f ▸ h)), RingHom.comp_apply]
 
 /-- An infinite place of `K` lies over its restriction to `k`.

@@ -277,7 +277,7 @@ instance finiteDimensional_mapIntermediateField (ρ : Ω ≃+* Ω') (σ : K ≃+
     FiniteDimensional K' (ρ.mapIntermediateField σ hρ F) := by
   have : RingHomSurjective (RingHom.ofClass σ : K →+* K') := ⟨σ.surjective⟩
   let e := ρ.intermediateFieldMap σ hρ F
-  let f : F →ₛₗ[(σ : K →+* K')] ρ.mapIntermediateField σ hρ F :=
+  let f : F →ₛₗ[(RingHom.ofClass σ : K →+* K')] ρ.mapIntermediateField σ hρ F :=
     { e.toAddMonoidHom with
       map_smul' := fun c x ↦ by
         simp [Algebra.smul_def, e, intermediateFieldMap_algebraMap] }

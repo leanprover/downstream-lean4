@@ -448,7 +448,7 @@ variable [Group G] [DistribMulAction G M] [DistribMulAction G N]
 
 /-- The conjugation action of `G` on the internal hom. -/
 instance : SMul G (InternalHom G M N) where
-  smul g φ := of G (homAction g φ.toAddMonoidHom)
+  sMul g φ := of G (homAction g φ.toAddMonoidHom)
 
 @[simp]
 theorem toAddMonoidHom_smul (g : G) (φ : InternalHom G M N) :

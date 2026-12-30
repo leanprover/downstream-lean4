@@ -93,7 +93,7 @@ theorem _root_.Polynomial.meromorphicAt_eval_inv_sub (P : 𝕜[X]) (a : 𝕜) :
 theorem meromorphicOrderAt_eval_inv_sub {P : 𝕜[X]} (hP : P ≠ 0) (a : 𝕜) :
     meromorphicOrderAt (fun z ↦ P.eval (z - a)⁻¹) a = ((-P.natDegree : ℤ) : WithTop ℤ) := by
   rw [meromorphicOrderAt_polynomial_eval (n := -1) ?_ (by norm_num) hP, neg_one_mul]
-  rw [fun_meromorphicOrderAt_inv, meromorphicOrderAt_id_sub_const]
+  rw [meromorphicOrderAt_fun_inv, meromorphicOrderAt_id_sub_const]
   norm_cast
 
 /-- A polynomial without constant term in the inverse coordinate `(z - a)⁻¹` agrees with a function
@@ -163,7 +163,7 @@ theorem multiset_prod_X_sub_C_dvd_of_forall_eval_eq_mul {D : Multiset 𝕜} {Q :
     (h : ∀ z, Q.eval z = (D.map fun a ↦ X - C a).prod.eval z * g z) :
     (D.map fun a ↦ X - C a).prod ∣ Q := by
   induction D using Multiset.induction_on generalizing Q with
-  | empty => simp
+  | zero => simp
   | cons a D ih =>
     simp only [Multiset.map_cons, Multiset.prod_cons, eval_mul, eval_sub, eval_X, eval_C] at h ⊢
     have hQ : (X - C a) * (Q /ₘ (X - C a)) = Q :=

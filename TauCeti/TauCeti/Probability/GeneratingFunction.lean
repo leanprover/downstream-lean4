@@ -710,8 +710,8 @@ theorem strictConvexOn_pgf_of_add_lt_one (ν : Measure ℕ) [IsProbabilityMeasur
     have htail : ∑' n, ν {n + 2} = 0 := tsum_eq_zero_iff.2 fun n => h0 _ (by omega)
     have huniv : ν Set.univ = ∑' n, ν {n} := by
       simpa using lintegral_countable' (μ := ν) (fun _ => (1 : ℝ≥0∞))
-    rw [measure_univ, tsum_eq_zero_add' CompleteLattice.summable,
-      tsum_eq_zero_add' CompleteLattice.summable] at huniv
+    rw [measure_univ, tsum_eq_zero_add CompleteLattice.summable,
+      tsum_eq_zero_add CompleteLattice.summable] at huniv
     simp only [zero_add, htail, add_zero] at huniv
     exact h.ne huniv.symm
   exact strictConvexOn_pgf ν hk hνk
@@ -783,7 +783,7 @@ theorem tendsto_ofReal_deriv_pgf_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure 
   refine hlim.congr' ?_
   filter_upwards [hev] with t ht
   have hsum := hasSum_deriv_pgf ν (abs_lt_one_of_mem_Ico ht)
-  rw [lintegral_countable', tsum_eq_zero_add' CompleteLattice.summable, ← hsum.tsum_eq,
+  rw [lintegral_countable', tsum_eq_zero_add CompleteLattice.summable, ← hsum.tsum_eq,
     ENNReal.ofReal_tsum_of_nonneg (fun n => by have := ht.1; positivity) hsum.summable]
   simp only [Nat.cast_zero, zero_mul, zero_add]
   refine tsum_congr fun n ↦ ?_

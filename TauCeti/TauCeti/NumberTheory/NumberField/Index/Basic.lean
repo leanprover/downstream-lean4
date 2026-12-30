@@ -266,11 +266,11 @@ theorem adjoin_addIntCast (θ : IntegralPrimitiveElement K) (n : ℤ) :
   apply le_antisymm
   · rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
     exact (Algebra.adjoin ℤ {θ.val}).add_mem
-      (Algebra.subset_adjoin (Set.mem_singleton θ.val))
+      (Algebra.subset_adjoin (Set.mem_singleton_self θ.val))
       ((Algebra.adjoin ℤ {θ.val}).algebraMap_mem n)
   · rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
     simpa using (Algebra.adjoin ℤ {θ.val + algebraMap ℤ (𝓞 K) n}).sub_mem
-      (Algebra.subset_adjoin (Set.mem_singleton (θ.val + algebraMap ℤ (𝓞 K) n)))
+      (Algebra.subset_adjoin (Set.mem_singleton_self (θ.val + algebraMap ℤ (𝓞 K) n)))
       ((Algebra.adjoin ℤ {θ.val + algebraMap ℤ (𝓞 K) n}).algebraMap_mem n)
 
 /-- Translating an integral primitive element by an integer preserves its index. -/
@@ -310,10 +310,10 @@ theorem adjoin_neg (θ : IntegralPrimitiveElement K) : (-θ).adjoin = θ.adjoin 
   apply le_antisymm
   · rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
     exact (Algebra.adjoin ℤ {θ.val}).neg_mem
-      (Algebra.subset_adjoin (Set.mem_singleton θ.val))
+      (Algebra.subset_adjoin (Set.mem_singleton_self θ.val))
   · rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
     simpa using (Algebra.adjoin ℤ {-θ.val}).neg_mem
-      (Algebra.subset_adjoin (Set.mem_singleton (-θ.val)))
+      (Algebra.subset_adjoin (Set.mem_singleton_self (-θ.val)))
 
 /-- Negating an integral primitive element preserves its index. -/
 @[simp]

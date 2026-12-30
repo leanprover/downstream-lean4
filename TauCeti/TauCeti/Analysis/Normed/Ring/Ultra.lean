@@ -308,7 +308,7 @@ the submonoid `Submonoid.unitClosedBall` and the open additive subgroup
 `IsUltrametricDist.closedBall_openAddSubgroup`. -/
 def Subring.unitClosedBall : Subring R :=
   { Submonoid.unitClosedBall R,
-    (IsUltrametricDist.closedBall_openAddSubgroup R one_pos : AddSubgroup R) with }
+    (IsUltrametricDist.closedBallOpenAddSubgroup R one_pos : AddSubgroup R) with }
 
 variable {R} in
 /-- An element lies in the closed unit ball exactly when its norm is at most one. -/
@@ -325,7 +325,7 @@ theorem Subring.coe_unitClosedBall :
 
 /-- The closed unit ball of an ultrametric seminormed ring is open. -/
 theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R) :=
-  (IsUltrametricDist.closedBall_openAddSubgroup R one_pos).isOpen'
+  (IsUltrametricDist.closedBallOpenAddSubgroup R one_pos).isOpen'
 
 end UnitClosedBall
 

@@ -223,7 +223,7 @@ theorem exists_linearIndependent_quotient_valueGroup :
     simpa only [coe_toMonoidWithZeroHom] using mem_valueGroup_iff.mp q.out.property
   refine ⟨fun q ↦ (hex q).choose, w.linearIndependent_of_quotient_valueGroup
     (fun q ↦ (hex q).choose_spec) fun q₁ q₂ hq ↦ by simpa using hq,
-    fun q ↦ ⟨q.out, (hex q).choose_spec, QuotientGroup.out_eq' q⟩⟩
+    fun q ↦ ⟨q.out, (hex q).choose_spec, QuotientGroup.out_eq q⟩⟩
 
 end DivisionRing
 

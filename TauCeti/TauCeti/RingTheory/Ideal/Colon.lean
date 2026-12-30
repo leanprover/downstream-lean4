@@ -86,7 +86,7 @@ theorem comap_colon_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
     (I.colon (J : Set S)).comap (RingHom.ofClass f : R →+* S) =
       (I.comap (RingHom.ofClass f : R →+* S)).colon (J.comap (RingHom.ofClass f : R →+* S) : Set R) := by
   ext x
-  simp only [mem_comap, Submodule.mem_colon, smul_eq_mul, SetLike.mem_coe, RingHom.coe_coe]
+  simp only [mem_comap, Submodule.mem_colon, smul_eq_mul, SetLike.mem_coe, RingHom.coe_ofClass]
   refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
   · simpa only [map_mul] using h (f y) hy
   · obtain ⟨z, rfl⟩ := hf y

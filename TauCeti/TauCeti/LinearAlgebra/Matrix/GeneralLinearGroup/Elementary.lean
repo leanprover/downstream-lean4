@@ -996,7 +996,7 @@ theorem elementarySubgroup_eq_map_closure_range_toSpecialLinearGroup :
     elementarySubgroup n R =
       (Subgroup.closure (Set.range (TransvectionStruct.toSpecialLinearGroup :
         TransvectionStruct n R → SpecialLinearGroup n R))).map SpecialLinearGroup.toGL := by
-  rw [elementarySubgroup_def, MonoidHom.map_closure, ← Set.range_comp]
+  rw [elementarySubgroup_def, Subgroup.map_closure, ← Set.range_comp]
   congr 1
   ext g
   constructor
@@ -1034,7 +1034,7 @@ variable {n m : Type*} [DecidableEq n] [Fintype n] [DecidableEq m] [Fintype m] {
 subgroup. -/
 theorem map_reindexGL_elementarySubgroup (e : n ≃ m) :
     (elementarySubgroup n A).map (e.reindexGL A).toMonoidHom = elementarySubgroup m A := by
-  rw [elementarySubgroup_def, elementarySubgroup_def, MonoidHom.map_closure]
+  rw [elementarySubgroup_def, elementarySubgroup_def, Subgroup.map_closure]
   congr 1
   ext g
   simp only [Set.mem_image, Set.mem_ofPred_eq, MulEquiv.coe_toMonoidHom]

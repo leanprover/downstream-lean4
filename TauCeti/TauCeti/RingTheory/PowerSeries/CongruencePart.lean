@@ -264,7 +264,7 @@ theorem natCast_smul_congruencePart_eq_sum (hζ : IsPrimitiveRoot ζ m) (r : ℕ
 `ζ` with `m ≠ 0`, `f_[r] = m⁻¹ ∑_{a < m} ζ^{-a r} f(ζ^a z)`. -/
 theorem congruencePart_eq_sum [NeZero m] (hζ : IsPrimitiveRoot ζ m) (r : ℕ) (f : K⟦X⟧) :
     congruencePart m r f = (m : K)⁻¹ • ∑ a ∈ range m, ((ζ ^ a)⁻¹) ^ r • rescale (ζ ^ a) f := by
-  have : NeZero (m : K) := hζ.neZero'
+  have : NeZero (m : K) := hζ.neZero
   rw [← natCast_smul_congruencePart_eq_sum hζ, smul_smul, inv_mul_cancel₀ (NeZero.ne _), one_smul]
 
 end RootsOfUnity

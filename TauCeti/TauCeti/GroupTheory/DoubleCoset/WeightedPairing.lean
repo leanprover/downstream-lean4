@@ -399,7 +399,7 @@ theorem levelTrace_levelTrace {W V U : Subgroup G} (hWV : W ≤ V) (hVU : V ≤ 
       (Equiv.ofBijective _ (Subgroup.mk_out_mul_out_bijective (Subgroup.subgroupOf_mono U hWV))),
     finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [← QuotientGroup.out_eq' c, orbitOfCosetTranslate_mk, levelTrace_mk,
+  rw [← QuotientGroup.out_eq c, orbitOfCosetTranslate_mk, levelTrace_mk,
     ← finsum_comp_equiv (Equiv.ofBijective _ (Subgroup.mk_mulEquiv_out_bijective e he)),
     finsum_eq_sum_of_fintype]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
@@ -523,7 +523,7 @@ theorem heckeOperator_mk (U : Subgroup G) (g : G) (f : orbitRel.Quotient U α �
   rw [heckeOperator, levelTrace_mk]
   refine finsum_congr fun c ↦ ?_
   -- write `c` as the class of its chosen representative, which occurs on the right
-  have hc := QuotientGroup.out_eq' c
+  have hc := QuotientGroup.out_eq c
   generalize c.out = u at hc ⊢
   subst hc
   simp only [Function.comp_apply, orbitOfCosetTranslate_mk, MulAction.orbitRelQuotientSMulEquiv_mk,

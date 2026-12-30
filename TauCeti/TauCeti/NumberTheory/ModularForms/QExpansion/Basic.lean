@@ -421,9 +421,9 @@ theorem UpperHalfPlane.meromorphicOrderAt_pow_mul_cuspFunction {k : ℕ}
     meromorphicOrderAt (fun q ↦ q ^ k * cuspFunction h f q) 0 =
       k + meromorphicOrderAt (cuspFunction h f) 0 := by
   have hq : MeromorphicAt (fun q : ℂ ↦ q ^ k) 0 := (analyticAt_id.pow k).meromorphicAt
-  rw [fun_meromorphicOrderAt_mul hq hf]
+  rw [meromorphicOrderAt_fun_mul hq hf]
   congr 1
-  simpa using fun_meromorphicOrderAt_pow_id_sub_const (x := (0 : ℂ)) (n := k)
+  simpa using meromorphicOrderAt_fun_pow_id_sub_const (x := (0 : ℂ)) (n := k)
 
 end CuspFunction
 

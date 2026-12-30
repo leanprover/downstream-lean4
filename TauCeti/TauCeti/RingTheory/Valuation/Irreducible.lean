@@ -44,7 +44,7 @@ irreducible element of `v.integer`, without assuming discreteness of `v`. -/
 theorem valuation_le_of_mem_maximalIdeal {c m : v.integer} (hc : Irreducible c)
     (hm : m ∈ IsLocalRing.maximalIdeal v.integer) : v (m : K) ≤ v (c : K) := by
   by_contra! hlt
-  obtain ⟨-, d, hdu, hcd⟩ := (Valuation.integer.integers v).dvdNotUnit_iff_lt.mpr hlt
+  obtain ⟨-, d, hdu, hcd⟩ := (Valuation.integer.isIntegers v).dvdNotUnit_iff_lt.mpr hlt
   exact (hc.isUnit_or_isUnit hcd).elim ((IsLocalRing.mem_maximalIdeal m).mp hm) hdu
 
 /-- For irreducible `c : v.integer` and `0 < v y`, `v (x / y) < 1` implies `v x ≤ v c * v y`. -/
@@ -78,7 +78,7 @@ theorem exists_valuation_eq_pow_irreducible (v : Valuation K Γ₀) [IsDiscreteV
     {c x : v.integer} (hx : x ≠ 0) (hc : Irreducible c) :
     ∃ n : ℕ, v (x : K) = v (c : K) ^ n := by
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hx hc
-  have hu : v ((u : v.integer) : K) = 1 := (Valuation.integer.integers v).valuation_unit u
+  have hu : v ((u : v.integer) : K) = 1 := (Valuation.integer.isIntegers v).valuation_unit u
   exact ⟨n, by simp [hu]⟩
 
 end TauCeti

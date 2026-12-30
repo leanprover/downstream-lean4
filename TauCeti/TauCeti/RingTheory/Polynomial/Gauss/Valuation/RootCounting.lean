@@ -115,7 +115,7 @@ theorem sum_card_roots_valuation_mul_le (g : K[X])
       (g.roots.filter fun a ↦ v a = r).card • ((r : ℝ) : WithTop ℝ) =
         (g.roots.map fun a ↦ if v a = r then ((r : ℝ) : WithTop ℝ) else 0).sum := by
     induction g.roots using Multiset.induction_on with
-    | empty => simp
+    | zero => simp
     | cons a t ih => by_cases ha : v a = r <;> simp [ha, ← ih, add_nsmul, add_comm]
   calc
     ((∑ r ∈ s, ((g.roots.filter fun a ↦ v a = r).card : ℝ) * r : ℝ) : WithTop ℝ)

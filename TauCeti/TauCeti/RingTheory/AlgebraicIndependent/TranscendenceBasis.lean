@@ -65,7 +65,7 @@ theorem RingHom.lift_trdeg_bot_le {K : Type u} {L : Type v} [Field K] [Field L] 
       f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
     ext x
     simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
-      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingHom.botSubfieldEquiv_apply_coe]
+      RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass, RingHom.botSubfieldEquiv_apply_coe]
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
   rw [← congrArg Cardinal.lift.{v} hs.cardinalMk_eq_trdeg]
   exact (hs.1.ringHom_of_comp_eq f.botSubfieldEquiv.toRingHom f
@@ -150,8 +150,8 @@ theorem Transcendental.exists_isTranscendenceBasis_mem {R A : Type*} [CommRing R
     [Algebra R A] {x : A} (hx : Transcendental R x) :
     ∃ s : Set A, x ∈ s ∧ IsTranscendenceBasis R ((↑) : s → A) := by
   obtain ⟨s, hxs, hs⟩ := exists_isTranscendenceBasis_superset (s := {x})
-    ((algebraicIndependent_singleton_iff ⟨x, Set.mem_singleton x⟩).2 hx)
-  exact ⟨s, hxs (Set.mem_singleton x), hs⟩
+    ((algebraicIndependent_singleton_iff ⟨x, Set.mem_singleton_self x⟩).2 hx)
+  exact ⟨s, hxs (Set.mem_singleton_self x), hs⟩
 
 /-- An algebraically independent family in a field that generates the field together with
 the image of the coefficients forms a transcendence basis. -/

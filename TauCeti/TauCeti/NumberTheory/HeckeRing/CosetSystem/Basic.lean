@@ -289,7 +289,7 @@ theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
     (isCosetSystem_out_mul H K g)
   -- Equal decomposition classes give equal left cosets after right multiplication by `g`.
   simpa only [_root_.mul_inv_rev, mul_assoc] using
-    conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
+    conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq _).symm)
 
 /-- **A right-coset decomposition inverts to a coset system.** If the right cosets `H aᵢ` are
 pairwise distinct and cover `HgK`, then the inverses `aᵢ⁻¹` form a coset system for
@@ -362,7 +362,7 @@ theorem finite_support_indicator [Finite ι] (h : IsCosetSystem H K g reps)
   have hfinite : (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite :=
     h.finite_iff.mp inferInstance
   exact hfinite.subset fun q hq ↦
-    ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
+    ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq q⟩
 
 /-- **Counting the members of a coset system that lie in a union of cosets.** If `S` is a union
 of left cosets of `K`, the members of a coset system of `HgK` lying in `S` are as many as the left

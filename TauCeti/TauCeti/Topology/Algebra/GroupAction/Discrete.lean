@@ -91,7 +91,7 @@ theorem exists_openNormalSubgroup_smul_eq_self (m : M) :
     ∃ U : OpenNormalSubgroup G, ∀ u ∈ U, u • m = m := by
   obtain ⟨U, hU⟩ :=
     (Set.finite_singleton m).exists_openNormalSubgroup_smul_eq_self (G := G)
-  exact ⟨U, fun u hu ↦ hU u hu m (Set.mem_singleton m)⟩
+  exact ⟨U, fun u hu ↦ hU u hu m (Set.mem_singleton_self m)⟩
 
 /-- A finite family in a discrete continuous action of a compact group has a common open
 normal stabilizer. This is the form used for the finite image of a locally constant cochain. -/

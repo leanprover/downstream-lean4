@@ -27,7 +27,7 @@ variable {G K X Y : Type*}
 @[to_additive /-- The independent product additive action, scoped to avoid competing with
  diagonal actions. -/]
 scoped instance smul [SMul G X] [SMul K Y] : SMul (G × K) (X × Y) where
-  smul g x := (g.1 • x.1, g.2 • x.2)
+  sMul g x := (g.1 • x.1, g.2 • x.2)
 
 open scoped TauCeti.IndependentProd
 

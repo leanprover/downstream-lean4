@@ -225,7 +225,7 @@ automorphism `c` of `L` restricts on `B` to a ring automorphism `τ`, then the t
 centred at the image `τ(P)`. Here `c` need not fix `B`. -/
 theorem ringEquiv_smul (h : A.IsCenteredAt P) {c : L ≃+* L} {τ : B ≃+* B}
     (hc : ∀ b, c (algebraMap B L b) = algebraMap B L (τ b)) :
-    (c • A).IsCenteredAt (P.map (τ : B →+* B)) where
+    (c • A).IsCenteredAt (P.map (RingHom.ofClass τ : B →+* B)) where
   algebraMap_mem b := by
     rw [← τ.apply_symm_apply b, ← hc, ← RingAut.smul_def, smul_mem_pointwise_smul_iff]
     exact h.algebraMap_mem _

@@ -78,7 +78,7 @@ variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
 
 /-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
 theorem normalizedTrace_eq_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp f = (g : L →+* L').comp (algebraMap K L)) (x : L) :
+    (hcomp : (algebraMap K' L').comp (RingHom.ofClass f) = (RingHom.ofClass g : L →+* L').comp (algebraMap K L)) (x : L) :
     normalizedTrace K' L' (g x) = f (normalizedTrace K L x) := by
   rw [normalizedTrace_minpoly, normalizedTrace_minpoly, ← minpoly.map_eq_of_equiv_equiv hcomp,
     Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq]
@@ -106,10 +106,10 @@ theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ
     have hg : (g y : L) = (σ.toAlgHom.comp E.val) y :=
       AlgHom.coe_codRestrict _ _ hmem y
     rw [hg, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, IntermediateField.coe_val]
-  have hcomp : (algebraMap E L).comp f.toRingEquiv =
-      (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
+  have hcomp : (algebraMap E L).comp (RingHom.ofClass f.toRingEquiv) =
+      (RingHom.ofClass σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
     ext y
-    simp only [RingHom.comp_apply, IntermediateField.algebraMap_apply, RingHom.coe_coe,
+    simp only [RingHom.comp_apply, IntermediateField.algebraMap_apply, RingHom.coe_ofClass,
       AlgEquiv.coe_toRingEquiv, hf]
   have h := TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
   simpa only [AlgEquiv.coe_toRingEquiv, hf] using congrArg (fun y : E ↦ (y : L)) h

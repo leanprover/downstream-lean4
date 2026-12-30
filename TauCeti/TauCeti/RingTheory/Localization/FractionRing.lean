@@ -165,7 +165,7 @@ noncomputable def fractionRingQuotientComap (f : A ≃+* B) (p : Ideal B) :
 /-- The identification of fraction rings reduces `f`. -/
 @[simp]
 theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a : A) :
-    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap (f : A →+* B)) a)) =
+    f.fractionRingQuotientComap p (algebraMap _ _ (Ideal.Quotient.mk (p.comap (RingHom.ofClass f : A →+* B)) a)) =
       algebraMap _ _ (Ideal.Quotient.mk p (f a)) := by
   rw [fractionRingQuotientComap, IsFractionRing.ringEquivOfRingEquiv_algebraMap]
   exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)

@@ -135,7 +135,7 @@ theorem map_dvd_map_iff_of_ringEquiv (e : R ≃+* R') (I J : Ideal R) :
   refine ⟨fun h ↦ ?_, fun h ↦ by
     simpa only [mapHom_apply] using map_dvd (mapHom (RingHom.ofClass e : R →+* R')) h⟩
   simpa only [mapHom_apply, Ideal.map_of_equiv] using
-    map_dvd (mapHom (e.symm : R' →+* R)) h
+    map_dvd (mapHom (RingHom.ofClass e.symm : R' →+* R)) h
 
 /-- The prime-power divisibility `p ^ n ∣ I` is unchanged by pushing forward along a ring
 isomorphism. -/
@@ -165,14 +165,14 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
   by_cases hp : Prime p
   · have hpmap : Prime (Ideal.map (RingHom.ofClass e : R →+* R') p) := Ideal.map_prime_of_equiv e hp hp.ne_zero
     have hI0 : I ≠ 0 := by simpa only [zero_eq_bot] using hI
-    have hmkImap : Associates.mk (Ideal.map (e : R →+* R') I) ≠ 0 := Associates.mk_ne_zero.mpr
+    have hmkImap : Associates.mk (Ideal.map (RingHom.ofClass e : R →+* R') I) ≠ 0 := Associates.mk_ne_zero.mpr
       (by simpa only [ne_eq, zero_eq_bot,
-        map_eq_bot_iff_of_injective (f := (e : R →+* R')) e.injective] using hI)
+        map_eq_bot_iff_of_injective (f := (RingHom.ofClass e : R →+* R')) e.injective] using hI)
     have hmkI : Associates.mk I ≠ 0 := Associates.mk_ne_zero.mpr hI0
     -- Both counts are pinned by the same `n ≤ ·` characterisation, through
     -- `prime_pow_dvd_iff_le`.
-    have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map (e : R →+* R') p)).count
-          (Associates.mk (Ideal.map (e : R →+* R') I)).factors ↔
+    have key : ∀ n : ℕ, n ≤ (Associates.mk (Ideal.map (RingHom.ofClass e : R →+* R') p)).count
+          (Associates.mk (Ideal.map (RingHom.ofClass e : R →+* R') I)).factors ↔
         n ≤ (Associates.mk p).count (Associates.mk I).factors := fun n ↦ by
       rw [← Associates.prime_pow_dvd_iff_le hmkImap
           (Associates.irreducible_mk.mpr hpmap.irreducible),
@@ -573,9 +573,9 @@ theorem isPrimeTo_comap_iff {A : Type*} [CommRing A] (e : R ≃+* A)
   have hbot : I.comap (RingHom.ofClass e : R →+* A) = ⊥ ↔ I = ⊥ := by
     rw [← Ideal.map_symm, Ideal.map_eq_bot_iff_of_injective e.symm.injective]
   have hdvd (𝔭 : HeightOneSpectrum R) :
-      𝔭.asIdeal ∣ I.comap (e : R →+* A) ↔ (HeightOneSpectrum.equivOfRingEquiv e 𝔭).asIdeal ∣ I := by
+      𝔭.asIdeal ∣ I.comap (RingHom.ofClass e : R →+* A) ↔ (HeightOneSpectrum.equivOfRingEquiv e 𝔭).asIdeal ∣ I := by
     rw [← Ideal.map_dvd_map_iff_of_ringEquiv e, ← HeightOneSpectrum.asIdeal_equivOfRingEquiv,
-      Ideal.map_comap_of_surjective (e : R →+* A) e.surjective I]
+      Ideal.map_comap_of_surjective (RingHom.ofClass e : R →+* A) e.surjective I]
   simp only [isPrimeTo_iff, ne_eq, hbot, Set.forall_mem_image, hdvd]
 
 /-- The intersection of the height-one primes containing a nonzero ideal `I` is the radical of

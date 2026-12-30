@@ -42,7 +42,7 @@ theorem mem_algebraAdjoin_of_pow_eq_one {R S : Type*} [CommSemiring R]
     (hζ : IsPrimitiveRoot ζ n) {μ : S} (hμ : μ ^ n = 1) :
     μ ∈ Algebra.adjoin R ({ζ} : Set S) := by
   obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hμ
-  exact Subalgebra.pow_mem _ (Algebra.subset_adjoin (Set.mem_singleton ζ)) i
+  exact Subalgebra.pow_mem _ (Algebra.subset_adjoin (Set.mem_singleton_self ζ)) i
 
 /-- **A primitive `(q - 1)`-st root of unity generates a finite field with `q` elements**, as an
 algebra over any commutative semiring: every nonzero element is one of its powers. -/
@@ -75,6 +75,6 @@ theorem mem_adjoin_of_pow_eq_one {F K : Type*} [Field F] [Field K]
     [Algebra F K] {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) {μ : K}
     (hμ : μ ^ n = 1) : μ ∈ IntermediateField.adjoin F ({ζ} : Set K) := by
   obtain ⟨i, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hμ
-  exact pow_mem (IntermediateField.subset_adjoin F _ (Set.mem_singleton ζ)) i
+  exact pow_mem (IntermediateField.subset_adjoin F _ (Set.mem_singleton_self ζ)) i
 
 end IsPrimitiveRoot

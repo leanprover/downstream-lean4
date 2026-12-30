@@ -1256,7 +1256,7 @@ theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
     Module.length B (B ⧸ I.map (RingHom.ofClass ψ : A →+* B)) =
       Module.length A (A ⧸ (I ⊔ RingHom.ker (RingHom.ofClass ψ : A →+* B))) := by
   rw [Module.length_quotient, Module.length_quotient,
-    ← coheight_comap_of_surjective (ψ : A →+* B) hψ, comap_map_of_surjective' (ψ : A →+* B) hψ I]
+    ← coheight_comap_of_surjective (RingHom.ofClass ψ : A →+* B) hψ, comap_map_of_surjective' (RingHom.ofClass ψ : A →+* B) hψ I]
 
 end Ideal
 

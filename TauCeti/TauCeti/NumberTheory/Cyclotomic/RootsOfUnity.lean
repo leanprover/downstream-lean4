@@ -61,7 +61,7 @@ theorem mem_iff_dvd_of_isCyclotomicExtension_even {L : Type*} [Field L] [CharZer
     exact h.dvd_of_isCyclotomicExtension_even (NeZero.ne n) hm
   · intro hnm
     have hζm : ζ ^ m = 1 := (hζ.pow_eq_one_iff_dvd _).mpr hnm
-    exact IsCyclotomicExtension.mem_of_pow_eq_one {m} F.toSubalgebra (Set.mem_singleton m)
+    exact IsCyclotomicExtension.mem_of_pow_eq_one {m} F.toSubalgebra (Set.mem_singleton_self m)
       (NeZero.ne m) hζm
 
 /-- Let `p` be prime with `np` even. If a field embeds in the `np`-th rational cyclotomic

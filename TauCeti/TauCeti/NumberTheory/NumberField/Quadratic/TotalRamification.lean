@@ -203,7 +203,7 @@ theorem map_eq_self_of_mem_ramifiedPrimes (σ : 𝓞 K ≃+* 𝓞 K) :
     Ideal.map (RingHom.ofClass σ : 𝓞 K →+* 𝓞 K) 𝔭 = 𝔭 := by
   have hlo : (Ideal.map (RingHom.ofClass σ : 𝓞 K →+* 𝓞 K) 𝔭).LiesOver (span {(p : ℤ)}) :=
     Ideal.LiesOver.of_eq_map_equiv (span {(p : ℤ)}) σ.toIntAlgEquiv rfl
-  have hmemset : Ideal.map (σ : 𝓞 K →+* 𝓞 K) 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) :=
+  have hmemset : Ideal.map (RingHom.ofClass σ : 𝓞 K →+* 𝓞 K) 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) :=
     ⟨inferInstance, hlo⟩
   rwa [primesOver_eq_singleton_of_mem_ramifiedPrimes hK hmem 𝔭, Set.mem_singleton_iff] at hmemset
 

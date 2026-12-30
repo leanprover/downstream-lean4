@@ -226,7 +226,7 @@ theorem continuous_quotientKerAlgEquivOfSurjective (f : A →A[R] B)
     rw [Ideal.quotientKerAlgEquivOfSurjective_mk]
     exact (Ideal.Quotient.liftA_mk _ f _ a).symm
   rw [h]
-  exact (Ideal.Quotient.liftA (RingHom.ker (f : A →+* B)) f fun _ ↦ id).continuous
+  exact (Ideal.Quotient.liftA (RingHom.ker (RingHom.ofClass f : A →+* B)) f fun _ ↦ id).continuous
 
 end ContinuousAlgHom
 
@@ -236,7 +236,7 @@ namespace RingHom
 theorem isClosed_ker {R S F : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
     [TopologicalSpace S] [T1Space S] [FunLike F R S] [RingHomClass F R S] {f : F}
     (hf : Continuous f) : IsClosed (ker (RingHom.ofClass f : R →+* S) : Set R) :=
-  ker_eq (f : R →+* S) ▸ isClosed_singleton.preimage hf
+  ker_eq (RingHom.ofClass f : R →+* S) ▸ isClosed_singleton.preimage hf
 
 /-- A homomorphism with dense range induces a map with dense range on ideal quotients. -/
 theorem denseRange_quotientMap {A B : Type*} [CommRing A] [CommRing B]
@@ -373,7 +373,7 @@ namespace RingEquiv
 theorem isOpen_map_ideal {R S : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
     [TopologicalSpace S] (e : R ≃+* S) (he' : Continuous e.symm) (J : Ideal R)
     (hJ : IsOpen (J : Set R)) : IsOpen (Ideal.map (RingHom.ofClass e : R →+* S) J : Set S) := by
-  rw [Ideal.map_eq_image_of_surjective (e : R →+* S) e.surjective]
+  rw [Ideal.map_eq_image_of_surjective (RingHom.ofClass e : R →+* S) e.surjective]
   exact (IsOpenMap.of_inverse he' e.apply_symm_apply e.symm_apply_apply) J hJ
 
 end RingEquiv

@@ -383,7 +383,7 @@ variable [MeasurableSingletonClass X]
 theorem integrable_sum_map_dirac (s : Multiset X) (g : X → E) :
     Integrable g (s.map Measure.dirac).sum := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     simpa only [map_cons, sum_cons] using (integrable_dirac eNorm_lt_top).add_measure ih
 
@@ -392,7 +392,7 @@ theorem integrable_sum_map_dirac (s : Multiset X) (g : X → E) :
 theorem integral_sum_map_dirac [NormedSpace ℝ E] [CompleteSpace E] (s : Multiset X) (g : X → E) :
     ∫ x, g x ∂(s.map Measure.dirac).sum = (s.map g).sum := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons a s ih =>
     simp only [map_cons, sum_cons]
     rw [integral_add_measure (integrable_dirac eNorm_lt_top) (integrable_sum_map_dirac s g),

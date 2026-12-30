@@ -268,7 +268,7 @@ theorem tendsto_tprod_one_sub_pow_mul {α : Type*} {l : Filter α} {q w : α →
 /-- Shifting the product: `∏_{n ≥ 1} (1 - qⁿ w) = (1 - q w) ∏_{n ≥ 1} (1 - qⁿ (q w))`. -/
 theorem tprod_one_sub_pow_mul_eq {q : 𝕜} (hq : ‖q‖ < 1) (w : 𝕜) :
     ∏' n : ℕ, (1 - q ^ (n + 1) * w) = (1 - q * w) * ∏' n : ℕ, (1 - q ^ (n + 1) * (q * w)) := by
-  rw [tprod_eq_zero_mul' (by simpa [pow_succ, mul_assoc] using
+  rw [tprod_eq_zero_mul (by simpa [pow_succ, mul_assoc] using
     multipliable_one_sub_pow_mul hq (q * w))]
   simp [pow_succ, mul_assoc]
 
@@ -280,7 +280,7 @@ theorem tprod_one_sub_pow_mul_inv_eq {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q �
     rw [mul_inv, pow_succ]
     field_simp
   simp_rw [h]
-  rw [tprod_eq_zero_mul' (f := fun n ↦ 1 - q ^ n * w⁻¹) (multipliable_one_sub_pow_mul hq w⁻¹)]
+  rw [tprod_eq_zero_mul (f := fun n ↦ 1 - q ^ n * w⁻¹) (multipliable_one_sub_pow_mul hq w⁻¹)]
   simp
 
 omit [CompleteSpace 𝕜] in
@@ -576,7 +576,7 @@ theorem qTheta_sq_self {s : 𝕜} (hs : ‖s‖ < 1) :
   -- The factors `1 - s^{2n+1}` with `n ≥ 1`, together with `1 - s`.
   have h₁ : (1 - s) * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1) * s) =
       ∏' n : ℕ, (1 - s ^ (2 * n + 1)) := by
-    rw [tprod_eq_zero_mul' (f := fun n ↦ 1 - s ^ (2 * n + 1)) hf]
+    rw [tprod_eq_zero_mul (f := fun n ↦ 1 - s ^ (2 * n + 1)) hf]
     exact congrArg₂ (· * ·) (by norm_num) (tprod_congr fun n ↦ by ring)
   -- The factors `1 - s^{2n+1}` with `n ≥ 0`, from `s^{2n+2} s⁻¹ = s^{2n+1}`.
   have h₂ : ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1) * s⁻¹) = ∏' n : ℕ, (1 - s ^ (2 * n + 1)) :=
@@ -611,7 +611,7 @@ theorem qTheta_pow_three_self_mul {s : 𝕜} (hs : ‖s‖ < 1) :
       ring_nf
   -- `(1 - s) ∏_{n ≥ 1} (1 - s^{3n+1}) = ∏_{n ≥ 0} (1 - s^{3n+1})`.
   have h₄ : (1 - s) * ∏' n : ℕ, (1 - (s ^ 3) ^ (n + 1) * s) = ∏' n : ℕ, (1 - s ^ (3 * n + 1)) := by
-    rw [tprod_eq_zero_mul' (f := fun n ↦ 1 - s ^ (3 * n + 1))
+    rw [tprod_eq_zero_mul (f := fun n ↦ 1 - s ^ (3 * n + 1))
       (by simpa only [← pow_mul, ← pow_succ] using multipliable_one_sub_pow_mul hs3 s)]
     exact congrArg₂ (· * ·) (by norm_num) (tprod_congr fun n ↦ by ring)
   -- The three residue-class products multiply to the product of the blockwise factors.
@@ -707,7 +707,7 @@ theorem tprod_one_add_inv_pow_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (hq₀ : q �
 `‖q‖ < 1`. -/
 theorem tprod_one_add_pow_zero_eq_two_mul {q : 𝕜} (hq : ‖q‖ < 1) :
     ∏' n : ℕ, (1 + q ^ n) = 2 * ∏' n : ℕ, (1 + q ^ (n + 1)) := by
-  rw [tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 + q ^ n) (multipliable_one_add_pow hq)]
+  rw [tprod_eq_zero_mul (f := fun n : ℕ ↦ 1 + q ^ n) (multipliable_one_add_pow hq)]
   norm_num
 
 /-- For real `q` with `|q| < 1` the product `∏_{n ≥ 0} (1 + qⁿ)`, starting at `n = 0`, is
@@ -911,7 +911,7 @@ theorem hasProd_qTheta_mul_tprod_one_sub_pow {q : 𝕜} (hq : ‖q‖ < 1) (w : 
   have h₃ := multipliable_one_sub_pow_mul hq w⁻¹
   -- split off the factor `1 - w` of `∏_{n ≥ 0} (1 - w qⁿ)`
   have h₂' : ∏' n : ℕ, (1 - w * q ^ n) = (1 - w) * ∏' n : ℕ, (1 - q ^ (n + 1) * w) := by
-    rw [tprod_eq_zero_mul' ((multipliable_one_sub_pow_mul hq w).congr fun n ↦ by ring), pow_zero,
+    rw [tprod_eq_zero_mul ((multipliable_one_sub_pow_mul hq w).congr fun n ↦ by ring), pow_zero,
       mul_one]
     exact congrArg _ (tprod_congr fun n ↦ by ring)
   have hval : qTheta q w * ∏' n : ℕ, (1 - q ^ (n + 1)) = (∏' n : ℕ, (1 - q ^ (n + 1))) *
@@ -963,7 +963,7 @@ theorem hasDerivAt_tprod_one_sub_pow_odd :
     linarith [le_abs_self (Real.exp (∑' n : ℕ, ‖-s ^ (2 * n + 3)‖) - 1)]
   have hsplit : ∏' n : ℕ, (1 - s ^ (2 * n + 1)) =
       (1 - s) * ∏' n : ℕ, (1 + -s ^ (2 * n + 3)) := by
-    rw [tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 - s ^ (2 * n + 1))
+    rw [tprod_eq_zero_mul (f := fun n : ℕ ↦ 1 - s ^ (2 * n + 1))
       (by simpa [sub_eq_add_neg, mul_add, add_assoc] using
         multipliable_one_add_of_summable hsum)]
     simp [sub_eq_add_neg, mul_add, add_assoc]

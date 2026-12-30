@@ -349,7 +349,7 @@ lemma eq_one_of_prod_quotient.{u, v} (Δ : Type (max u v)) {X : Type u} [Group �
   -- A set over `Δ ⧸ K` has orbits `Δ ⧸ K'` with `K' ≤ K`, so `f` of it is a power of `f (Δ ⧸ K)`.
   have mem_powers : ∀ (Y : Type (max u v)) [Finite Y] [MulAction Δ Y],
       (Y →[Δ] Δ ⧸ K) → f Y ∈ Submonoid.powers (f (Δ ⧸ K)) := by
-    refine (measure Nat.card).wf.fix fun Y ihY _ _ p ↦ ?_
+    refine (WellFoundedRelation.measure Nat.card).wellFounded.fix fun Y ihY _ _ p ↦ ?_
     obtain hY | ⟨⟨y₀⟩⟩ := isEmpty_or_nonempty Y
     · simp [h_empty Y hY]
     -- move `y₀` to a point `y` over the base point, whose stabilizer lies in `K`
@@ -437,7 +437,7 @@ the sum of the values. This is its action on the hyperplane of functions with th
 moved to the functions of sum zero by letting `x` stand for `e + x`. -/
 abbrev hyperplaneAction {Δ M : Type} [Group Δ] [Fintype Δ] [AddCommGroup M] (e : Δ → M) :
     MulAction Δ (sumValuesHom Δ M).ker where
-  smul g x := ⟨fun d : Δ ↦ -e d + (e (g⁻¹ * d) + x.val (g⁻¹ * d)), by
+  sMul g x := ⟨fun d : Δ ↦ -e d + (e (g⁻¹ * d) + x.val (g⁻¹ * d)), by
     have h_sum (a : Δ → M) : ∑ d : Δ, a (g⁻¹ * d) = ∑ d : Δ, a d := sum_comp (.mulLeft g⁻¹) a
     simp [sumValuesHom, sum_add_distrib, h_sum, show ∑ d : Δ, x.val d = 0 from x.property]⟩
   one_smul x := Subtype.ext <| funext fun d ↦

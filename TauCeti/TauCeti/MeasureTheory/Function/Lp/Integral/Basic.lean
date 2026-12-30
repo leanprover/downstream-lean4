@@ -72,7 +72,7 @@ theorem MemLp.lipschitzWith_integral_L1_smul {α 𝕜 E : Type*} [MeasurableSpac
     LipschitzWith (Real.toNNReal (lpNorm F ∞ μ)) (fun k : Lp 𝕜 1 μ => ∫ u, k u • F u ∂μ) := by
   have hk_int (k : Lp 𝕜 1 μ) : Integrable (fun u => k u • F u) μ :=
     (L1.integrable_coeFn k).smul_of_top_left hF
-  refine LipschitzWith.of_dist_le' fun k₁ k₂ => ?_
+  refine LipschitzWith.of_dist_le fun k₁ k₂ => ?_
   rw [dist_eq_norm, dist_eq_norm, ← integral_sub (hk_int k₁) (hk_int k₂)]
   have hsub : ∀ᵐ u ∂μ, k₁ u • F u - k₂ u • F u = (k₁ - k₂) u • F u :=
     (Lp.coeFn_sub k₁ k₂).mono fun u hu => by rw [hu, Pi.sub_apply, sub_smul]

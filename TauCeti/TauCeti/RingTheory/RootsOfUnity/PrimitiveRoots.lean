@@ -215,7 +215,7 @@ theorem _root_.IsPrimitiveRoot.exists_algEquiv_apply_eq_pow_of_coprime
     {n j : ℕ} [NeZero n] {ζ : L} (hζ : IsPrimitiveRoot ζ n) (hj : n.Coprime j)
     (hirr : Irreducible (Polynomial.cyclotomic n K)) :
     ∃ σ : L ≃ₐ[K] L, σ ζ = ζ ^ j := by
-  have := hζ.neZero'
+  have := hζ.neZero
   have : NeZero (n : K) := ⟨fun hn ↦
     (NeZero.ne (n : L)) (by simpa using congrArg (algebraMap K L) hn)⟩
   have hpow : IsPrimitiveRoot (ζ ^ j) n := hζ.pow_of_coprime j hj.symm
@@ -514,7 +514,7 @@ theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} 
     ∏ μ ∈ nthRootsFinset n (1 : R), (s.map fun α ↦ X - C α).prod.comp (C μ * X) =
       (-1) ^ ((n - 1) * Multiset.card s) * (s.map fun α ↦ X - C (α ^ n)).prod.comp (X ^ n) := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons α s ih =>
     simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
       Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hn, ih, Multiset.card_cons]

@@ -273,9 +273,9 @@ theorem map (p : ℕ) [Fact p.Prime] [ExpChar R p] [PerfectRing R p] [ExpChar S 
     [PerfectRing S p] (hI : I.IsRadical) (φ : F) : (I.map (RingHom.ofClass φ : R →+* S)).IsRadical := by
   refine (isRadical_iff_frobeniusEquiv_symm_mem p).mpr fun y hy ↦ ?_
   -- Taking `p`-th roots commutes with `φ` and preserves `I`, hence preserves `I.map φ`.
-  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map (φ : R →+* S) ≤ (I.map (φ : R →+* S)).comap
-    ((frobeniusEquiv S p).symm : S →+* S)) hy
-  rw [mem_comap, mem_comap, RingHom.coe_coe (frobeniusEquiv S p).symm,
+  refine (map_le_iff_le_comap.mpr fun x hx ↦ ?_ : I.map (RingHom.ofClass φ : R →+* S) ≤ (I.map (RingHom.ofClass φ : R →+* S)).comap
+    (RingHom.ofClass ((frobeniusEquiv S p).symm) : S →+* S)) hy
+  rw [mem_comap, mem_comap, RingHom.coe_ofClass (frobeniusEquiv S p).symm,
     ← RingHom.map_frobeniusEquiv_symm]
   exact mem_map_of_mem _ ((isRadical_iff_frobeniusEquiv_symm_mem p).mp hI x hx)
 

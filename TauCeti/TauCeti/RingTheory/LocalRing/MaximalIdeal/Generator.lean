@@ -282,7 +282,7 @@ variable {R : Type*} [CommSemiring R] [IsLocalRing R]
 /-- The first element of a pair generating the maximal ideal lies in the maximal ideal. -/
 theorem mem_maximalIdeal_of_span_pair_eq_maximalIdeal {x y : R}
     (hxy : span {x, y} = maximalIdeal R) : x ∈ maximalIdeal R :=
-  hxy ▸ subset_span (Set.mem_insert x {y})
+  hxy ▸ subset_span (Set.mem_insert_self x {y})
 
 /-- If the maximal ideal is not principal, neither element of a pair generating it generates it
 alone. -/

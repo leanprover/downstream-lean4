@@ -184,7 +184,7 @@ theorem rightCosetPerm_out (H : Subgroup G) (g : G)
 as a left action of the opposite group: `op g` sends the right coset `H x` to `H (x * g)`. -/
 instance instMulActionOpQuotientRightRel (H : Subgroup G) :
     MulAction Gᵐᵒᵖ (Quotient (QuotientGroup.rightRel H)) where
-  smul g q := H.rightCosetPerm g.unop q
+  sMul g q := H.rightCosetPerm g.unop q
   one_smul q := DFunLike.congr_fun H.rightCosetPerm_one q
   mul_smul g₁ g₂ q := DFunLike.congr_fun (H.rightCosetPerm_mul g₁.unop g₂.unop) q
 

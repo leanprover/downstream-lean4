@@ -319,7 +319,7 @@ theorem map_ker_toSemilinearEquiv {A B S : Type*} [Semiring A] [Semiring B] [Sem
     Submodule.map (Φ.toSemilinearEquiv : A →ₛₗ[(RingHom.ofClass Φ : A →+* B)] B) (RingHom.ker g) =
       RingHom.ker h := by
   have : RingHomInvPair (RingHom.ofClass Φ : A →+* B) (RingHom.ofClass Φ.symm : B →+* A) := .of_ringEquiv Φ
-  have : RingHomInvPair (Φ.symm : B →+* A) (Φ : A →+* B) := .of_ringEquiv_symm Φ
+  have : RingHomInvPair (RingHom.ofClass Φ.symm : B →+* A) (RingHom.ofClass Φ : A →+* B) := .of_ringEquiv_symm Φ
   ext y
   rw [Submodule.mem_map_equiv, RingHom.mem_ker, RingHom.mem_ker, ← hΦ]
   exact Iff.of_eq (congrArg (· = 0) (congrArg _ (Φ.apply_symm_apply y)))

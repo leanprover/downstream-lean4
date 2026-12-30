@@ -74,7 +74,7 @@ theorem canonicalEquiv_eq_ringEquivOfRingEquiv (K K' : Type*) [CommRing K] [Comm
     canonicalEquiv R⁰ K K' = ringEquivOfRingEquiv K K' (RingEquiv.refl R) := by
   let : RingHomInvPair (RingHom.ofClass (RingEquiv.refl R) : R →+* R) (RingEquiv.refl R).symm :=
     RingHomInvPair.of_ringEquiv (RingEquiv.refl R)
-  let : RingHomInvPair ((RingEquiv.refl R).symm : R →+* R) (RingEquiv.refl R) :=
+  let : RingHomInvPair (RingHom.ofClass ((RingEquiv.refl R).symm) : R →+* R) (RingEquiv.refl R) :=
     RingHomInvPair.of_ringEquiv (RingEquiv.refl R).symm
   ext I x
   rw [FractionalIdeal.mem_canonicalEquiv_apply]
@@ -109,8 +109,8 @@ theorem ringEquivOfRingEquiv_coeIdeal (K L : Type*)
       (Ideal.map (RingHom.ofClass f : R →+* R') I : FractionalIdeal R'⁰ L) := by
   -- Pin the `RingHomInvPair` instances to resolve an `f`/`f.symm.symm` defeq diamond, so the `erw`
   -- rewrites below fire without a transparency option.
-  let : RingHomInvPair (f : R →+* R') (f.symm : R' →+* R) := RingHomInvPair.of_ringEquiv f
-  let : RingHomInvPair (f.symm : R' →+* R) (f : R →+* R') := RingHomInvPair.of_ringEquiv f.symm
+  let : RingHomInvPair (RingHom.ofClass f : R →+* R') (RingHom.ofClass f.symm : R' →+* R) := RingHomInvPair.of_ringEquiv f
+  let : RingHomInvPair (RingHom.ofClass f.symm : R' →+* R) (RingHom.ofClass f : R →+* R') := RingHomInvPair.of_ringEquiv f.symm
   apply FractionalIdeal.coeToSubmodule_injective
   dsimp only
   rw [← FractionalIdeal.val_eq_coe, FractionalIdeal.ringEquivOfRingEquiv_apply_val,

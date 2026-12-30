@@ -132,7 +132,7 @@ theorem finrank_eq_totient (K M : Type*) [Field K] [NumberField K] [Field M]
   have : FiniteDimensional K M := IsCyclotomicExtension.finiteDimensional (S := {m}) (K := K) M
   have : NumberField M := NumberField.of_module_finite (K := K) (L := M)
   obtain ⟨ζ, hζ⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot (S := {m}) K M
-    (Set.mem_singleton m) (NeZero.ne m)
+    (Set.mem_singleton_self m) (NeZero.ne m)
   set K₁ : IntermediateField ℚ M := IntermediateField.adjoin ℚ {ζ}
   set K₂ : IntermediateField ℚ M := (IsScalarTower.toAlgHom ℚ K M).fieldRange
   have : IsCyclotomicExtension {m} ℚ K₁ :=

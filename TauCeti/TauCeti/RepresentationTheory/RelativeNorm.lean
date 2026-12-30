@@ -230,7 +230,7 @@ theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → 
     relNorm ρ H x = ∑ i, ρ (f i) x := by
   rw [relNorm_apply]
   exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
-    ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
+    ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq _).symm).symm
 
 /-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
 theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
@@ -386,7 +386,7 @@ theorem relTransfer_mem_coinvariantsKer {x : V} (hx : x ∈ Coinvariants.ker ρ)
   have hmem : ∀ (g : G) (q : G ⧸ H), (g * ((g⁻¹ • q).out : G))⁻¹ * (q.out : G) ∈ H := by
     intro g q
     refine QuotientGroup.eq.mp ?_
-    rw [← QuotientGroup.mk_out_smul, smul_inv_smul, QuotientGroup.out_eq']
+    rw [← QuotientGroup.mk_out_smul, smul_inv_smul, QuotientGroup.out_eq]
   have hgrp : ∀ (g : G) (q : G ⧸ H),
       ((g * ((g⁻¹ • q).out : G))⁻¹ * (q.out : G))⁻¹ * ((g⁻¹ • q).out : G)⁻¹ =
         (q.out : G)⁻¹ * g := fun g q => by group
@@ -492,7 +492,7 @@ theorem sum_inv_relNorm_apply
     rw [hc, map_smul, inv_self_apply]
   -- The trivial coset is the only one whose representative is orthogonal to `K_Q`.
   have hone (a : KP ⧸ NP.subgroupOf KP) : (∀ q ∈ KQ, c (a.out : P) q = 1) ↔ a = 1 := by
-    conv_rhs => rw [← QuotientGroup.out_eq' a]
+    conv_rhs => rw [← QuotientGroup.out_eq a]
     rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
     exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
   simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,

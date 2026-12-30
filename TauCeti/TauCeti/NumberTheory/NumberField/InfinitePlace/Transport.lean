@@ -68,8 +68,8 @@ variable {K L M : Type*} [Field K] [Field L] [Field M]
 /-- The bijection between the infinite places of two fields induced by a ring isomorphism
 `e : K ≃+* L`, sending `w` to `w.comap e.symm`. -/
 def equivOfRingEquiv (e : K ≃+* L) : InfinitePlace K ≃ InfinitePlace L where
-  toFun w := w.comap (e.symm : L →+* K)
-  invFun w := w.comap (e : K →+* L)
+  toFun w := w.comap (RingHom.ofClass e.symm : L →+* K)
+  invFun w := w.comap (RingHom.ofClass e : K →+* L)
   left_inv w := by
     dsimp only
     rw [← comap_comp]
@@ -87,20 +87,20 @@ def equivOfRingEquiv (e : K ≃+* L) : InfinitePlace K ≃ InfinitePlace L where
 -- lemmas out of simp normal form.
 /-- `equivOfRingEquiv e` sends an infinite place `w` to `w.comap e.symm`. -/
 theorem equivOfRingEquiv_eq_comap (e : K ≃+* L) (w : InfinitePlace K) :
-    equivOfRingEquiv e w = w.comap (e.symm : L →+* K) :=
+    equivOfRingEquiv e w = w.comap (RingHom.ofClass e.symm : L →+* K) :=
   (rfl)
 
 /-- Evaluating `equivOfRingEquiv e w` at `x : L` evaluates `w` at `e.symm x`. -/
 @[simp]
 theorem equivOfRingEquiv_apply (e : K ≃+* L) (w : InfinitePlace K) (x : L) :
     equivOfRingEquiv e w x = w (e.symm x) := by
-  rw [equivOfRingEquiv_eq_comap, comap_apply, RingHom.coe_coe]
+  rw [equivOfRingEquiv_eq_comap, comap_apply, RingHom.coe_ofClass]
 
 /-- Transporting the infinite place of a complex embedding `φ : K →+* ℂ` along `e : K ≃+* L` gives
 the infinite place of `φ ∘ e.symm`. -/
 @[simp]
 theorem equivOfRingEquiv_mk (e : K ≃+* L) (φ : K →+* ℂ) :
-    equivOfRingEquiv e (mk φ) = mk (φ.comp (e.symm : L →+* K)) := by
+    equivOfRingEquiv e (mk φ) = mk (φ.comp (RingHom.ofClass e.symm : L →+* K)) := by
   rw [equivOfRingEquiv_eq_comap, comap_mk]
 
 /-- The identity ring isomorphism induces the identity on infinite places. -/
@@ -159,9 +159,9 @@ original place composed with `e.symm`. -/
 @[simp]
 theorem embedding_of_isReal_equivOfRingEquiv (e : K ≃+* L) {w : InfinitePlace K}
     (hw : (equivOfRingEquiv e w).IsReal) :
-    embedding_of_isReal hw =
-      (embedding_of_isReal ((isReal_equivOfRingEquiv_iff e w).mp hw)).comp (e.symm : L →+* K) :=
-  embedding_of_isReal_comap (e.symm : L →+* K) ((isReal_equivOfRingEquiv_iff e w).mp hw)
+    embeddingOfIsReal hw =
+      (embeddingOfIsReal ((isReal_equivOfRingEquiv_iff e w).mp hw)).comp (RingHom.ofClass e.symm : L →+* K) :=
+  embedding_of_isReal_comap (RingHom.ofClass e.symm : L →+* K) ((isReal_equivOfRingEquiv_iff e w).mp hw)
 
 /-- The bijection between the real places of two fields induced by a ring isomorphism
 `e : K ≃+* L`. -/
@@ -220,7 +220,7 @@ theorem eq_equivOfRingEquiv_iff {e : K ≃+* L} {w : InfinitePlace K} {w' : Infi
 /-- **Unramifiedness of an infinite place transports across compatible field isomorphisms.** -/
 theorem isUnramified_equivOfRingEquiv_iff {K' L' : Type*} [Field K'] [Field L']
     [Algebra K L] [Algebra K' L'] (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp (f : K →+* K') = (g : L →+* L').comp (algebraMap K L))
+    (hcomp : (algebraMap K' L').comp (RingHom.ofClass f : K →+* K') = (RingHom.ofClass g : L →+* L').comp (algebraMap K L))
     (w : InfinitePlace L) :
     (equivOfRingEquiv g w).IsUnramified K' ↔ w.IsUnramified K := by
   have hsub : (equivOfRingEquiv g w).comap (algebraMap K' L') =
@@ -234,7 +234,7 @@ theorem isUnramified_equivOfRingEquiv_iff {K' L' : Type*} [Field K'] [Field L']
 theorem _root_.IsUnramifiedAtInfinitePlaces.of_equiv_equiv {K' L' : Type*} [Field K'] [Field L']
     [Algebra K L] [Algebra K' L'] [IsUnramifiedAtInfinitePlaces K L]
     (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp (f : K →+* K') = (g : L →+* L').comp (algebraMap K L)) :
+    (hcomp : (algebraMap K' L').comp (RingHom.ofClass f : K →+* K') = (RingHom.ofClass g : L →+* L').comp (algebraMap K L)) :
     IsUnramifiedAtInfinitePlaces K' L' :=
   ⟨fun w' ↦ by
     obtain ⟨w, rfl⟩ := (equivOfRingEquiv g).surjective w'
@@ -243,7 +243,7 @@ theorem _root_.IsUnramifiedAtInfinitePlaces.of_equiv_equiv {K' L' : Type*} [Fiel
 /-- **Unramifiedness at all infinite places is invariant under compatible field isomorphisms.** -/
 theorem _root_.IsUnramifiedAtInfinitePlaces.iff_of_equiv_equiv {K' L' : Type*}
     [Field K'] [Field L'] [Algebra K L] [Algebra K' L'] (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp (f : K →+* K') = (g : L →+* L').comp (algebraMap K L)) :
+    (hcomp : (algebraMap K' L').comp (RingHom.ofClass f : K →+* K') = (RingHom.ofClass g : L →+* L').comp (algebraMap K L)) :
     IsUnramifiedAtInfinitePlaces K L ↔ IsUnramifiedAtInfinitePlaces K' L' :=
   ⟨fun _ ↦ .of_equiv_equiv f g hcomp,
     fun _ ↦ .of_equiv_equiv f.symm g.symm <| RingHom.ext fun x ↦

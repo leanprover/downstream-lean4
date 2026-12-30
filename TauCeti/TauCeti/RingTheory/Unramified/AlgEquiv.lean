@@ -88,7 +88,7 @@ theorem of_equiv_equiv [Algebra.FormallyUnramified R₁ A₁] (e₁ : R₁ ≃+*
   let _ : Algebra R₁ A₂ := ((algebraMap R₂ A₂).comp (RingHom.ofClass e₁ : R₁ →+* R₂)).toAlgebra
   have : IsScalarTower R₁ R₂ A₂ := IsScalarTower.of_algebraMap_eq' rfl
   let φ : A₁ →ₐ[R₁] A₂ :=
-    { (e₂ : A₁ →+* A₂) with commutes' r := (RingHom.congr_fun he r).symm }
+    { (RingHom.ofClass e₂ : A₁ →+* A₂) with commutes' r := (RingHom.congr_fun he r).symm }
   have : Algebra.FormallyUnramified R₁ A₂ := .of_surjective φ e₂.surjective
   exact .of_restrictScalars R₁ R₂ A₂
 
@@ -120,7 +120,7 @@ theorem isUnramifiedAt_iff_of_eq_comap (e₁ : R₁ ≃+* R₂) (e₂ : A₁ ≃
       (Localization.AtPrime q) e₂ (e₂.map_primeCompl_comap_eq q)
   refine Algebra.FormallyUnramified.iff_of_equiv_equiv e₁ eLoc (RingHom.ext fun r ↦ ?_)
   rw [RingHom.comp_apply, RingHom.comp_apply,
-    IsScalarTower.algebraMap_apply R₁ A₁ (Localization.AtPrime (q.comap (e₂ : A₁ →+* A₂))),
+    IsScalarTower.algebraMap_apply R₁ A₁ (Localization.AtPrime (q.comap (RingHom.ofClass e₂ : A₁ →+* A₂))),
     IsScalarTower.algebraMap_apply R₂ A₂ (Localization.AtPrime q)]
   exact (congrArg (algebraMap A₂ (Localization.AtPrime q)) (RingHom.congr_fun he r)).trans
     (IsLocalization.ringEquivOfRingEquiv_eq _ (algebraMap R₁ A₁ r)).symm
