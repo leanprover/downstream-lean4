@@ -165,7 +165,7 @@ theorem card_pic_intAddMulOrder_eq_card_primitiveReducedForms (hK : Module.finra
   have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
   obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.isSquare_intCast_discr K
   have hfδ : ((f : K) * δ) ^ 2 = ((-n : ℤ) : K) := by
-    rw [mul_pow, hδ, ← hn]
+    rw [mul_pow, sq δ, ← hδ, ← hn]
     push_cast
     ring
   rw [← QuadraticOrder.numberFieldOrderOfSqrt_eq_intAddMulOrder hK hn4 hn.symm _ hfδ,

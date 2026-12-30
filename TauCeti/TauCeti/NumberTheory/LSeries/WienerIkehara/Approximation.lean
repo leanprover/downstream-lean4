@@ -315,7 +315,7 @@ private lemma LSeriesSummable_mul_fourier_of_sum_Icc_le {psi : ℝ → ℂ}
   have hu : (u : ℝ → ℂ) = psi := funext (hsupp.toSchwartzMap_toFun hpsi)
   refine LSeriesSummable_mul_comp_log_div hC
     (M := SchwartzMap.seminorm ℝ 0 0 (𝓕 u) + SchwartzMap.seminorm ℝ 2 0 (𝓕 u)) (fun v ↦ ?_) hx
-  rw [← hu, ← SchwartzMap.fourier_coe, ← sq_abs v, ← Real.norm_eq_abs]
+  rw [← hu, SchwartzMap.fourier_coe, ← sq_abs v, ← Real.norm_eq_abs]
   exact (𝓕 u).norm_le_add_seminorm_mul_inv_one_add_norm_pow (𝕜 := ℝ) 2 v
 
 /-- The smoothed Wiener--Ikehara asymptotic for a smooth compactly supported test function, under
@@ -456,7 +456,7 @@ theorem tendsto_tsum_term_mul_fourier_schwartz_atTop
           SchwartzMap.seminorm ℝ 2 0 (𝓕 (u R) - 𝓕 g)) * (1 + v ^ 2)⁻¹ := by
       simpa [Real.norm_eq_abs, sq_abs] using
         (𝓕 (u R) - 𝓕 g).norm_le_add_seminorm_mul_inv_one_add_norm_pow (𝕜 := ℝ) 2 v
-    rw [sub_apply, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, norm_sub_rev] at hv
+    rw [sub_apply, ← SchwartzMap.fourier_coe, ← SchwartzMap.fourier_coe, norm_sub_rev] at hv
     exact hv.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
   · -- The truncation does not change the value at the origin.
     rw [SchwartzMap.smulLeftCLM_comp_inv_smul_apply

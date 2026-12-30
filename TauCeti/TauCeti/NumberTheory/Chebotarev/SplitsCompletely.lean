@@ -196,7 +196,7 @@ theorem inertia_eq_bot_and_exists_isArithFrobAt_of_mem_frobeniusPrimeSet {F E N 
     (absNorm_eq_of_ncard_primesOver_eq_finrank _ hsplit) 𝔔 hψ
   have heq : ψ.restrictScalars ℚ = γ * σ * γ⁻¹ := by
     have := hψℤ.mul_inv_mem_inertia ((isArithFrobAt_ringOfIntegers_rat_iff _ 𝔔).mp hγ)
-    rwa [(isUnramifiedAt_iff_inertia_eq_bot (K := ℚ) 𝔔).mp hur, Subgroup.mem_bot,
+    rwa [(isUnramifiedAt_iff_inertia_eq_bot (N ≃ₐ[ℚ] N) 𝔔).mp hur, Subgroup.mem_bot,
       mul_inv_eq_one] at this
   -- Read over `F`, `ψ` is a Frobenius element at `γ • Q₀`, a prime above `p`.
   have hψF : IsArithFrobAt (𝓞 F) ψ (γ • Q₀) :=
@@ -205,7 +205,7 @@ theorem inertia_eq_bot_and_exists_isArithFrobAt_of_mem_frobeniusPrimeSet {F E N 
   -- `Q` is unramified over `F`, so `τ` is the restriction of `ψ` and inertia is trivial.
   have : Algebra.IsUnramifiedAt (𝓞 F) 𝔔 := Algebra.IsUnramifiedAt.of_restrictScalars (𝓞 ℚ) 𝔔
   have : Algebra.IsUnramifiedAt (𝓞 F) Q := Algebra.IsUnramifiedAt.of_liesOver (𝓞 F) Q 𝔔
-  have hbot := (isUnramifiedAt_iff_inertia_eq_bot (K := F) Q).mp inferInstance
+  have hbot := (isUnramifiedAt_iff_inertia_eq_bot (R := 𝓞 F) (E ≃ₐ[F] E) Q).mp inferInstance
   have hres : IsArithFrobAt (𝓞 F) (ψ.restrictNormal E) Q := by
     rw [𝔔.over_def Q]
     exact hψ.restrictNormal

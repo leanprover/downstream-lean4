@@ -364,7 +364,8 @@ theorem fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime (hK : finrank �
   obtain ⟨σ⟩ := nonempty_algEquiv_quadraticAlgebra hK hmin
   have hχ := fundamentalDiscriminantChar_discr_apply_eq_of_algEquiv hK σ p
   rw [Int.cast_natCast, Int.cast_natCast] at hχ
-  have hspan : (span {(p : 𝓞 K)}).map (RingOfIntegers.mapRingEquiv σ.toRingEquiv) =
+  have hspan :
+      (span {(p : 𝓞 K)}).map (RingHom.ofClass (RingOfIntegers.mapRingEquiv σ.toRingEquiv)) =
       span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0))} := by
     rw [map_span, Set.image_singleton, map_natCast]
   rw [hχ, ← isPrime_map_iff_of_bijective _ (RingOfIntegers.mapRingEquiv σ.toRingEquiv).bijective,

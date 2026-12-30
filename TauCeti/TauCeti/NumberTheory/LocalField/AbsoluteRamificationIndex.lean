@@ -166,7 +166,7 @@ theorem natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat
         (by
           have := FinitePadicExtension.charZero K p
           exact Nat.cast_ne_zero.mpr hn) =
-      absoluteRamificationIndex K p * padicValNat p n := by
+      absoluteRamificationIndex K p * multiplicity p n := by
   rw [natCastValuation_eq_ramificationIndex_mul (K := ℚ_[p]) n (Nat.cast_ne_zero.mpr hn),
     Padic.natCastValuation_eq_padicValNat, absoluteRamificationIndex]
 
@@ -176,7 +176,7 @@ variable {K} in
 theorem valuation_natCast_eq_pow_mul_padicValNat {π : 𝒪[K]} (hπ : Irreducible π)
     {n : ℕ} (hn : n ≠ 0) :
     valuation K (n : K) =
-      valuation K (π : K) ^ (absoluteRamificationIndex K p * padicValNat p n) := by
+      valuation K (π : K) ^ (absoluteRamificationIndex K p * multiplicity p n) := by
   have := FinitePadicExtension.charZero K p
   rw [valuation_natCast_eq_pow hπ n (Nat.cast_ne_zero.mpr hn),
     natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat K p n hn]
@@ -187,7 +187,7 @@ of `K/ℚ_[p]`, the ideal `n 𝒪[K]` is the `e · v_p(n)`-th power of the maxim
 field has `p ^ f` elements, and `e · f = [K : ℚ_[p]]`. -/
 theorem natCard_quotient_span_natCast_eq_pow_finrank_mul_padicValNat (n : ℕ) (hn : n ≠ 0) :
     Nat.card (𝒪[K] ⧸ Ideal.span {(n : 𝒪[K])}) =
-      p ^ (Module.finrank ℚ_[p] K * padicValNat p n) := by
+      p ^ (Module.finrank ℚ_[p] K * multiplicity p n) := by
   have := FinitePadicExtension.charZero K p
   rw [natCard_quotient_span_natCast K n (Nat.cast_ne_zero.mpr hn),
     natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat K p n hn,
@@ -203,7 +203,7 @@ theorem absoluteRamificationIndex_eq_natCastValuation :
       (by
         have := FinitePadicExtension.charZero K p
         exact Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) := by
-  have hpval : padicValNat p p = 1 := by
+  have hpval : multiplicity p p = 1 := by
     simpa only [Padic.natCastValuation_eq_padicValNat] using
       (Padic.natCastValuation_self (p := p))
   rw [natCastValuation_eq_absoluteRamificationIndex_mul_padicValNat K p p

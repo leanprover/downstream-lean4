@@ -336,7 +336,7 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
     (NumberField.discr_emod_four_eq_zero_or_one K) f
   have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
   obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.isSquare_intCast_discr K
-  have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow, hδ]; push_cast [D]; ring
+  have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow]; push_cast [D]; rw [hδ]; ring
   rw [← numberFieldOrderOfSqrt_eq_intAddMulOrder hK hD4 rfl ((f : K) * δ) hfδ,
     numberFieldOrderOfSqrt_toSubalgebra, Subalgebra.map_map]
   have hcomp :

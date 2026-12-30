@@ -343,7 +343,7 @@ theorem tsum_periodic_gaussian_eq_invDFT {N : ℕ} [NeZero N] (Φ : ZMod N → �
         h₁, pow_one, Real.inner_apply,
         mul_one]
   have hfourier (x : ℝ) : (𝓕 f) x = (-I) ^ j * W j x := by
-    rw [SchwartzMap.fourier_coe, funext hf, funext hw,
+    rw [← SchwartzMap.fourier_coe, funext hf, funext hw,
       TauCeti.fourier_pow_mul_cexp_neg_mul_norm_sq_real hb hj]
     have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
     have harg : -(π : ℂ) ^ 2 * ‖x‖ ^ 2 / π = -(π : ℂ) * ‖x‖ ^ 2 := by field_simp

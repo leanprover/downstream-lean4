@@ -222,10 +222,10 @@ conjugation of `E`: `((x*)⁻¹)_{conj w} = (σ(x_w)⁻¹)ᵀ`. For `x ∈ G_f`,
 `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`. -/
 theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_inv (x : GL ι 𝔸ᶠ[E])
     (w : HeightOneSpectrum (𝓞 E)) :
-    GeneralLinearGroup.map (FiniteAdeleRing.proj E w.conjPlace :
+    GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w.conjPlace) :
         _ →+* w.conjPlace.adicCompletion E) (star x)⁻¹ =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
-        (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
+        (RingHom.ofClass (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w)) :
           w.adicCompletion E →+* w.conjPlace.adicCompletion E)
         (GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w) : _ →+* w.adicCompletion E) x)) := by
   refine GeneralLinearGroup.ext fun i j ↦ ?_
@@ -239,7 +239,7 @@ the conjugate place `conj w`. -/
 theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_eq_one {x : GL ι 𝔸ᶠ[E]}
     {w : HeightOneSpectrum (𝓞 E)}
     (hx : GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w) : _ →+* w.adicCompletion E) x = 1) :
-    GeneralLinearGroup.map (FiniteAdeleRing.proj E w.conjPlace :
+    GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w.conjPlace) :
       _ →+* w.conjPlace.adicCompletion E) (star x) = 1 := by
   rw [← _root_.inv_inj, ← map_inv, FiniteAdeleRing.map_proj_conjPlace_star_inv, hx, map_one,
     map_one, inv_one]
@@ -253,7 +253,7 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace (g : finiteAdelicUnitaryGroup E 
     (w : HeightOneSpectrum (𝓞 E)) :
     finiteAdelicUnitaryGroup.proj E ι w.conjPlace g =
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
-        (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
+        (RingHom.ofClass (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w)) :
           w.adicCompletion E →+* w.conjPlace.adicCompletion E)
         (finiteAdelicUnitaryGroup.proj E ι w g)) := by
   rw [proj_eq_map, proj_eq_map, ← FiniteAdeleRing.map_proj_conjPlace_star_inv,
@@ -284,7 +284,7 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicU
   have h := GeneralLinearGroup.map_mem_range_map_subtype_iff (n := ι)
     (r := (w.adicCompletionIntegers E).toSubring)
     (s := (w.conjPlace.adicCompletionIntegers E).toSubring)
-    (f := (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
+    (f := (RingHom.ofClass (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w)) :
       w.adicCompletion E →+* w.conjPlace.adicCompletion E))
     (fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff _)
     (g := finiteAdelicUnitaryGroup.proj E ι w g)
@@ -649,8 +649,11 @@ variable (ι) in
 `e : K ≃+* L` of CM fields, entry by entry through `finiteAdeleEquiv K L e`. -/
 def mapEquiv (e : K ≃+* L) : finiteAdelicUnitaryGroup K ι ≃* finiteAdelicUnitaryGroup L ι :=
   MonoidHom.toMulEquiv
-    (map ι (finiteAdeleEquiv K L e).toRingHom (RingEquiv.finiteAdeleEquiv_star e))
-    (map ι (finiteAdeleEquiv L K e.symm).toRingHom (RingEquiv.finiteAdeleEquiv_star e.symm))
+    (map ι (finiteAdeleEquiv K L e).toRingHom fun x ↦
+      show (finiteAdeleEquiv K L e).toRingHom _ = _ from RingEquiv.finiteAdeleEquiv_star e x)
+    (map ι (finiteAdeleEquiv L K e.symm).toRingHom fun x ↦
+      show (finiteAdeleEquiv L K e.symm).toRingHom _ = _ from
+        RingEquiv.finiteAdeleEquiv_star e.symm x)
     (MonoidHom.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by
       simp [← finiteAdeleEquiv_symm])
     (MonoidHom.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by

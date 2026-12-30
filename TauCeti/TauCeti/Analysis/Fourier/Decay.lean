@@ -112,7 +112,7 @@ theorem exists_norm_pow_mul_norm_fourier_le (hf : ContDiff ℝ ∞ f) (hsupp : H
     ext u
     simp
   have h := hC v
-  rwa [norm_iteratedFDeriv_zero, SchwartzMap.fourier_coe, hcoe0] at h
+  rwa [norm_iteratedFDeriv_zero, ← SchwartzMap.fourier_coe, hcoe0] at h
 
 /-- The Fourier transform of a smooth compactly supported function decays faster than every power
 of `(1 + ‖v‖)⁻¹`, because it is a Schwartz function. -/
@@ -123,7 +123,7 @@ theorem exists_one_add_norm_pow_mul_norm_fourier_le (hf : ContDiff ℝ ∞ f)
   refine ⟨2 ^ k * (Finset.Iic (k, 0)).sup (fun m ↦ SchwartzMap.seminorm ℂ m.1 m.2) g,
     fun v ↦ ?_⟩
   have h := SchwartzMap.one_add_le_sup_seminorm_apply (𝕜 := ℂ) (m := (k, 0)) le_rfl le_rfl g v
-  rwa [norm_iteratedFDeriv_zero, SchwartzMap.fourier_coe, hcoe] at h
+  rwa [norm_iteratedFDeriv_zero, ← SchwartzMap.fourier_coe, hcoe] at h
 
 open MeasureTheory in
 open scoped RealInnerProductSpace in
@@ -132,7 +132,32 @@ and a frequency `w ≠ 0`, `‖𝓕 f w‖ ≤ ½ ∫ ‖f (v + h) - f v‖ dv` 
 `h = (2 ‖w‖²)⁻¹ w`, a vector of length `(2 ‖w‖)⁻¹` with `⟪h, w⟫ = 1 / 2`. -/
 theorem norm_fourier_le_integral_norm_half_period_translate_sub (hf : Integrable f) {w : V}
     (hw : w ≠ 0) : ‖𝓕 f w‖ ≤ 2⁻¹ * ∫ v, ‖f (v + (2 * ‖w‖ ^ 2)⁻¹ • w) - f v‖ := by
-  rw [Real.fourier_eq, fourierIntegral_eq_half_sub_half_period_translate hw hf, norm_smul]
+  have hiw : ⟪(1 / (2 * ‖w‖ ^ 2) : ℝ) • w, w⟫ = 1 / 2 := by
+    rw [inner_smul_left, inner_self_eq_norm_sq_to_K, RCLike.ofReal_real_eq_id, id,
+      RCLike.conj_to_real, ← div_div, div_mul_cancel₀]
+    rwa [Ne, sq_eq_zero_iff, norm_eq_zero]
+  have htrans : (∫ v : V, 𝐞 (-⟪v, w⟫) • f (v + (1 / (2 * ‖w‖ ^ 2) : ℝ) • w)) =
+      -∫ v : V, 𝐞 (-⟪v, w⟫) • f v := by
+    have : (fun v : V ↦ 𝐞 (-⟪v, w⟫) • f (v + (1 / (2 * ‖w‖ ^ 2) : ℝ) • w)) =
+        fun v : V ↦ (fun x : V ↦ -(𝐞 (-⟪x, w⟫) • f x)) (v + (1 / (2 * ‖w‖ ^ 2) : ℝ) • w) := by
+      ext1 v
+      simp_rw [inner_add_left, hiw, Circle.smul_def, Real.fourierChar_apply, neg_add, mul_add,
+        Complex.ofReal_add, add_mul, Complex.exp_add]
+      match_scalars
+      have H : Complex.exp (-(Real.pi * Complex.I)) = (-1)⁻¹ := by
+        rw [Complex.exp_neg, Complex.exp_pi_mul_I]
+      linear_combination (norm := ring_nf) Complex.exp (-2 * Real.pi * ⟪v, w⟫ * Complex.I) * H
+    rw [this, integral_add_right_eq_self (fun x : V ↦ -(𝐞 (-⟪x, w⟫) • f x))]
+    simp only [integral_neg]
+  have hhalf : ∫ v : V, 𝐞 (-⟪v, w⟫) • f v = (1 / (2 : ℂ)) •
+      ∫ v : V, 𝐞 (-⟪v, w⟫) • (f v - f (v + (1 / (2 * ‖w‖ ^ 2) : ℝ) • w)) := by
+    simp_rw [smul_sub]
+    rw [integral_sub, htrans, sub_eq_add_neg, neg_neg, ← two_smul ℂ _,
+      ← @smul_assoc _ _ _ _ _ _ (IsScalarTower.left ℂ), smul_eq_mul]
+    · simp
+    exacts [(Real.fourierIntegral_convergent_iff w).2 hf,
+      (Real.fourierIntegral_convergent_iff w).2 (hf.comp_add_right _)]
+  rw [Real.fourier_eq, hhalf, norm_smul]
   simp only [one_div, norm_inv, Complex.norm_ofNat]
   gcongr
   refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (.of_forall fun v ↦ ?_))

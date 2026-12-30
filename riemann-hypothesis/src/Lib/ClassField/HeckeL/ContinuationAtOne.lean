@@ -561,7 +561,7 @@ private theorem _root_.Valuation.map_eq_one_of_one_lt_of_mul_map_sub_one_le {R �
     [Ring R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) {a x : R} (ha : 1 < v a)
     (h_mul : v a * v (x - 1) ≤ 1) : v x = 1 := by
   have h_sub : v (x - 1) < 1 := lt_of_mul_lt_mul_of_le₀
-    (h_mul.trans_lt (ha.trans_eq (mul_one _).symm)) (zero_lt_one.trans ha) le_rfl
+    (h_mul.trans_lt (ha.trans_eq (mul_one _).symm)) le_rfl
   exact (v.map_eq_of_sub_lt (h_sub.trans_eq v.map_one.symm)).trans v.map_one
 
 /-- Let `v` be a valuation and `a`, `x` elements with `v a ≤ 1` and `v x ≤ 1`. Then

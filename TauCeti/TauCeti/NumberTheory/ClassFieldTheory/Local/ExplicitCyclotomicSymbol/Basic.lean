@@ -103,10 +103,10 @@ private theorem unitsEquivIntProd_eq_of_padic_decomposition (p : ℕ) [Fact p.Pr
 
 private def cyclotomicSymbolComponents (m p : ℕ) [NeZero m] [Fact p.Prime] :
     Multiplicative ℤ × unitFiltration ℚ_[p] 0 →*
-      (ZMod (p ^ padicValNat p m))ˣ × (ZMod (m / p ^ padicValNat p m))ˣ :=
-  ((padicUnitReduction p (padicValNat p m))⁻¹.comp (MonoidHom.snd _ _)).prod
+      (ZMod (p ^ multiplicity p m))ˣ × (ZMod (m / p ^ multiplicity p m))ˣ :=
+  ((padicUnitReduction p (multiplicity p m))⁻¹.comp (MonoidHom.snd _ _)).prod
     ((zpowersHom _ (ZMod.unitOfCoprime p (by
-      simpa [Nat.padicValNat_def, Nat.factorization_def m (Fact.out : p.Prime)] using
+      simpa [Nat.factorization_def m (Fact.out : p.Prime)] using
         Nat.coprime_ordCompl (Fact.out : p.Prime) (NeZero.ne m)))).comp
       (MonoidHom.fst _ _))
 
@@ -118,8 +118,8 @@ The two components are recorded by `unitsMap_cyclotomicSymbol_primePow` and
 `unitsMap_cyclotomicSymbol_of_coprime`. -/
 def cyclotomicSymbol (m : ℕ) [NeZero m] (p : ℕ) [Fact p.Prime] :
     ℚ_[p]ˣ →* (ZMod m)ˣ :=
-  have hprimary : p ^ padicValNat p m ∥ m := by
-    simpa [Nat.padicValNat_def, Nat.factorization_def m (Fact.out : p.Prime)] using
+  have hprimary : p ^ multiplicity p m ∥ m := by
+    simpa [Nat.factorization_def m (Fact.out : p.Prime)] using
       (Nat.isExactDivisor_primePow (N := m) (p := p))
   hprimary.unitsEquivProd.symm.toMonoidHom.comp <|
     (cyclotomicSymbolComponents m p).comp <|
@@ -133,13 +133,12 @@ theorem unitsMap_cyclotomicSymbol_primePow (m : ℕ) [NeZero m] (p : ℕ) [Fact 
     (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * ((w : ℤ_[p]) : ℚ_[p])) :
     ZMod.unitsMap hj (cyclotomicSymbol m p x) =
       (Units.map (PadicInt.toZModPow j : ℤ_[p] →+* ZMod (p ^ j)).toMonoidHom w)⁻¹ := by
-  have hprimary : p ^ padicValNat p m ∥ m := by
-    simpa [Nat.padicValNat_def, Nat.factorization_def m (Fact.out : p.Prime)] using
+  have hprimary : p ^ multiplicity p m ∥ m := by
+    simpa [Nat.factorization_def m (Fact.out : p.Prime)] using
       (Nat.isExactDivisor_primePow (N := m) (p := p))
-  have hjle : j ≤ padicValNat p m := by
-    simpa only [Nat.padicValNat_def] using
-      (multiplicity_dvd_iff_le (p := p) (NeZero.ne m)).mp hj
-  have hjprimary : p ^ j ∣ p ^ padicValNat p m := pow_dvd_pow p hjle
+  have hjle : j ≤ multiplicity p m :=
+    (multiplicity_dvd_iff_le (p := p) (NeZero.ne m)).mp hj
+  have hjprimary : p ^ j ∣ p ^ multiplicity p m := pow_dvd_pow p hjle
   have hsplit :
       (unitsEquivIntProd ℚ_[p] (padicPrimeUnit p)
         (normalizedValuation_padicPrimeUnit p)).toMulEquiv x =
@@ -158,7 +157,7 @@ theorem unitsMap_cyclotomicSymbol_primePow (m : ℕ) [NeZero m] (p : ℕ) [Fact 
   congr 1
   apply Units.ext
   simp only [ZMod.unitsMap_val, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    PadicInt.cast_toZModPow j (padicValNat p m) hjle]
+    PadicInt.cast_toZModPow j (multiplicity p m) hjle]
 
 /-- On a divisor `d` of the modulus coprime to `p`, the explicit local cyclotomic symbol is
 `p ^ k`, where `k` is the normalized valuation. -/
@@ -166,11 +165,11 @@ theorem unitsMap_cyclotomicSymbol_of_coprime (m : ℕ) [NeZero m] (p : ℕ) [Fac
     (hd : d ∣ m) (hcop : Nat.Coprime p d) (x : ℚ_[p]ˣ) (k : ℤ) (w : ℤ_[p]ˣ)
     (hx : (x : ℚ_[p]) = (p : ℚ_[p]) ^ k * ((w : ℤ_[p]) : ℚ_[p])) :
     ZMod.unitsMap hd (cyclotomicSymbol m p x) = ZMod.unitOfCoprime p hcop ^ k := by
-  have hprimary : p ^ padicValNat p m ∥ m := by
-    simpa [Nat.padicValNat_def, Nat.factorization_def m (Fact.out : p.Prime)] using
+  have hprimary : p ^ multiplicity p m ∥ m := by
+    simpa [Nat.factorization_def m (Fact.out : p.Prime)] using
       (Nat.isExactDivisor_primePow (N := m) (p := p))
-  have hcop' : Nat.Coprime (p ^ padicValNat p m) d := hcop.pow_left _
-  have hdcomp : d ∣ m / p ^ padicValNat p m :=
+  have hcop' : Nat.Coprime (p ^ multiplicity p m) d := hcop.pow_left _
+  have hdcomp : d ∣ m / p ^ multiplicity p m :=
     (Nat.dvd_div_iff_mul_dvd hprimary.dvd).mpr
       (hcop'.mul_dvd_of_dvd_of_dvd hprimary.dvd hd)
   have hsplit :
@@ -259,20 +258,20 @@ dividing `m`. -/
 theorem cyclotomicSymbol_eq_one_of_norm_sub_one_lt (m : ℕ) [NeZero m] (p : ℕ) [Fact p.Prime]
     (x : ℚ_[p]ˣ) (hx : ‖(x : ℚ_[p]) - 1‖ < ‖(m : ℚ_[p])‖) :
     cyclotomicSymbol m p x = 1 := by
-  have hm : ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(padicValNat p m : ℤ)) := by
+  have hm : ‖(m : ℚ_[p])‖ = (p : ℝ) ^ (-(multiplicity p m : ℤ)) := by
     rw [Padic.norm_eq_zpow_neg_valuation (Nat.cast_ne_zero.mpr (NeZero.ne m)),
-      Padic.valuation_natCast, Nat.padicValNat_def]
+      Padic.valuation_natCast]
   have hx1 : ‖(x : ℚ_[p])‖ = 1 := by
     have := Padic.norm_eq_of_norm_sub_lt_right (z1 := (x : ℚ_[p])) (z2 := 1)
       (hx.trans_le ((IsUltrametricDist.norm_natCast_le_one ℚ_[p] m).trans_eq norm_one.symm))
     simpa using this
   have hw : (x : ℚ_[p]) = (p : ℚ_[p]) ^ (0 : ℤ) * ((PadicInt.mkUnits hx1 : ℤ_[p]) : ℚ_[p]) := by
     rw [zpow_zero, one_mul, PadicInt.mkUnits_eq]
-  have hprimary : p ^ padicValNat p m ∥ m := by
-    simpa [Nat.padicValNat_def, Nat.factorization_def m (Fact.out : p.Prime)] using
+  have hprimary : p ^ multiplicity p m ∥ m := by
+    simpa [Nat.factorization_def m (Fact.out : p.Prime)] using
       (Nat.isExactDivisor_primePow (N := m) (p := p))
-  have hcop : Nat.Coprime p (m / p ^ padicValNat p m) := by
-    simpa [Nat.padicValNat_def, Nat.factorization_def m (Fact.out : p.Prime)] using
+  have hcop : Nat.Coprime p (m / p ^ multiplicity p m) := by
+    simpa [Nat.factorization_def m (Fact.out : p.Prime)] using
       Nat.coprime_ordCompl (Fact.out : p.Prime) (NeZero.ne m)
   apply hprimary.unitsEquivProd.injective
   rw [map_one]

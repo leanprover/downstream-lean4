@@ -136,7 +136,6 @@ lemma CutsOutLocus.preimage_fieldLocus_not (h : CutsOutLocus X P x g) :
     rw [map_span, ← range_comp]
     rfl
   rw [h_left, h_right]
-  simp only [AlgHom.toRingHom_eq_ofClass]
   rw [map_eq_top_iff_forall_isField]
 
 end CutsOut

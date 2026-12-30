@@ -149,7 +149,7 @@ private noncomputable def hodgeTateMaps.restrictScalarsSum (u : ℤ) :
        map_smul' := fun r₀ x ↦ by
          rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun φ _ ↦ ?_
          rw [← algebraMap_smul R r₀ x, (g φ).val.map_smulₛₗ]
-         simp only [RingHom.comp_apply, RingHom.coe_ofClass,
+         simp only [RingHom.comp_apply, AlgHom.coe_toRingHom,
            AlgHom.commutes, RingHomCompTriple.comp_apply] },
       mem_hodgeTateMaps.mpr fun x ↦
         (eventually_all.mpr fun φ ↦ mem_hodgeTateMaps.mp (g φ).property x).mono fun g' hg' ↦ by
@@ -205,8 +205,8 @@ private theorem hodgeTateMaps.restrictScalarsSum_surjective (u : ℤ) :
        map_add' := fun x y ↦ map_add _ x y
        map_smul' := fun r x ↦ by
          simpa only [hodgeTateMaps.restrictScalarsPrecomp_apply, Submodule.coe_smul_of_tower,
-           LinearMap.smul_apply, Algebra.smul_def, RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass,
-           RingHom.coe_ofClass, Algebra.algebraMap_self, RingHom.id_apply] using
+           LinearMap.smul_apply, Algebra.smul_def, RingHom.comp_apply,
+           AlgHom.coe_toRingHom, Algebra.algebraMap_self, RingHom.id_apply] using
            congrArg (fun h : hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u ↦ h.val x)
              (hodgeTateMaps.restrictScalarsPrecomp_proj u φ r f) },
      mem_hodgeTateMaps.mpr fun x ↦ by

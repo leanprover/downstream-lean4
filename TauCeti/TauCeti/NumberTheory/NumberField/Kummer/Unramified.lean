@@ -85,7 +85,7 @@ theorem ramifiedSupport_kummerField_subset
   by_contra hvS
   have hur := isUnramifiedIn_kummerField_of_valuation_eq_one
     (E := E) (n := n) (Δ := Δ) (fun hn ↦ hvS (hS v hn))
-    (fun a ha ↦ (Set.mem_unit_iff _ K).mp (hΔ ha) v hvS)
+    (fun a ha ↦ (Set.mem_unit_iff _ K _).mp (hΔ ha) v hvS)
   rw [mem_ramifiedSupport, dvd_relDiscr_iff_exists_not_isUnramifiedAt] at hv
   obtain ⟨P, hP⟩ := hv
   exact hP (hur P P.property.1 P.property.2)

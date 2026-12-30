@@ -629,7 +629,8 @@ theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin
         𝔰.definiteCols * -q.1ᴴ := by
   simp [val_unipotentOf_coe, Matrix.mul_add, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub,
     Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
-  abel
+  abel_nf
+  exact (congrArg _ (add_comm _ _)).trans (add_assoc _ _ _).symm
 
 /-- If the columns of `C` span an isotropic subspace for `𝔰.J₁` and are dual to `𝔰.frameCols`, then
 the `e*_a` rows of `C` form the identity matrix, the `z` row vanishes, and the hermitian part of the

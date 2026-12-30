@@ -82,9 +82,8 @@ theorem galEquivZMod_symm_pow_inertiaDeg_mem_fixingSubgroup (hp : p.Coprime n)
 `K` of the `n`-th cyclotomic field and `p ∤ n`. -/
 theorem galEquivZMod_symm_pow_padicValNat_absNorm_mem_fixingSubgroup (hp : p.Coprime n)
     (K : IntermediateField ℚ F) (I : Ideal (𝓞 K)) :
-    (Rat.galEquivZMod n F).symm (ZMod.unitOfCoprime p hp ^ padicValNat p (absNorm I)) ∈
+    (Rat.galEquivZMod n F).symm (ZMod.unitOfCoprime p hp ^ multiplicity p (absNorm I)) ∈
       K.fixingSubgroup := by
-  simp only [Nat.padicValNat_def]
   induction I using UniqueFactorizationMonoid.induction_on_prime with
   | h₁ =>
     rw [Submodule.zero_eq_bot, absNorm_bot, _root_.multiplicity_zero_right, pow_zero, map_one]
@@ -124,9 +123,8 @@ theorem galEquivZMod_symm_zpow_padicValRat_norm_mem_fixingSubgroup (hp : p.Copri
       K.fixingSubgroup := by
   -- On integers the valuation of the norm is that of the absolute norm of the principal ideal.
   have hint (z : 𝓞 K) : padicValRat p (Algebra.norm ℚ (z : K)) =
-      padicValNat p (absNorm (span {z})) := by
-    rw [← Algebra.coe_norm_int, padicValRat.of_int, absNorm_span_singleton, padicValInt,
-      Nat.padicValNat_def]
+      multiplicity p (absNorm (span {z})) := by
+    rw [← Algebra.coe_norm_int, padicValRat.of_int, absNorm_span_singleton, padicValInt]
   have hmem (z : 𝓞 K) : (Rat.galEquivZMod n F).symm
       (ZMod.unitOfCoprime p hp ^ padicValRat p (Algebra.norm ℚ (z : K))) ∈ K.fixingSubgroup := by
     rw [hint, zpow_natCast]

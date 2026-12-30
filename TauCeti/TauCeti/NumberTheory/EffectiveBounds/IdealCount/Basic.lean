@@ -302,7 +302,7 @@ valuation of the `primeCoord P` coordinate of the encoding.
 -/
 private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
     (hP : P.IsPrime) (hP0 : P ≠ ⊥) : (normalizedFactors I).count P =
-      padicValNat (absNormUnder F P)
+      multiplicity (absNormUnder F P)
         (encodeIdeal F I ⟨primeCoord F P, primeCoord_lt F hP hP0⟩) := by
   classical
   have := hP
@@ -318,7 +318,7 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
     have := hQp
     have : NeZero Q := ⟨hQ0⟩
     exact pow_ne_zero _ (by simpa [absNormUnder] using (Nat.absNorm_under_prime Q).pos.ne')
-  rw [Nat.padicValNat_def, eq_comm, ← Nat.factorization_def _ hpp]
+  rw [eq_comm, ← Nat.factorization_def _ hpp]
   simp only [encodeIdeal]
   rw [Nat.factorization_prod hfact]
   rw [sum_apply]

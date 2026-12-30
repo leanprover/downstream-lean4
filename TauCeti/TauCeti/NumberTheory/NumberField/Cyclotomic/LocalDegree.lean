@@ -126,7 +126,7 @@ theorem eventually_pow_dvd_finrank_adicCompletion {ℓ : ℕ} (hℓ : ℓ.Prime)
       [IsCyclotomicExtension {ℓ ^ r} K F] (w : HeightOneSpectrum (𝓞 F))
       [w.asIdeal.LiesOver v.asIdeal],
       ℓ ^ j ∣ Module.finrank (v.adicCompletion K) (w.adicCompletion F) := by
-  filter_upwards [eventually_pow_dvd_ramificationIdx_mul_inertiaDeg.{u} hℓ j v] with r hr F _ _ _ _
+  filter_upwards [eventually_pow_dvd_ramificationIdx_mul_inertiaDeg.{u} hℓ j v] with _ hr F _ _ _ _
     w _
   have : Finite (𝓞 F ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
   rw [HeightOneSpectrum.finrank_adicCompletion]
@@ -143,7 +143,7 @@ theorem eventually_pow_dvd_finrank_adicCompletion_of_finrank_le {ℓ : ℕ} (h�
       [IsCyclotomicExtension {ℓ ^ r} K F] (E : IntermediateField K F),
       Module.finrank E F ≤ d → ∀ (w : HeightOneSpectrum (𝓞 E)) [w.asIdeal.LiesOver v.asIdeal],
       ℓ ^ j ∣ Module.finrank (v.adicCompletion K) (w.adicCompletion E) := by
-  filter_upwards [eventually_pow_dvd_ramificationIdx_mul_inertiaDeg.{u} hℓ (j + d) v] with r hr F
+  filter_upwards [eventually_pow_dvd_ramificationIdx_mul_inertiaDeg.{u} hℓ (j + d) v] with _ hr F
     _ _ _ _ E hE w _
   have : Finite (𝓞 E ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
   rw [HeightOneSpectrum.finrank_adicCompletion]

@@ -76,7 +76,7 @@ noncomputable def finProjAction :
         x y *
         finVac (x + y) ∂latticeMeasure E ι ∂latticeMeasure E ι
   snd :=
-    { beta_smul := by simp [finHeisenberg, HSMul.hSMul, SMul.smul]
+    { beta_smul := by simp [finHeisenberg, HSMul.hSMul, SMul.sMul]
       -- `g` scales Haar measure by the inverse idele norm of its determinant, which is `1`.
       measurePreserving g :=
         ⟨by fun_prop, (map_mulVec_haar_finAdele ..).trans (by simp [g.finIdeleAbs_det])⟩
@@ -101,7 +101,7 @@ lemma cocycleIntegrand_eq (g s : Gf E ι) (x y : ι → 𝔸f E) :
         selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) else 0 := by
   -- The function `semichar` is invariant under unitary matrices and squares to `1` on the lattice.
   have h_smul (h : Gf E ι) (z : ι → 𝔸f E) : semichar (h • z) = semichar z := by
-    simp [semichar, HSMul.hSMul, SMul.smul]
+    simp [semichar, HSMul.hSMul, SMul.sMul]
   split_ifs with h
   · obtain ⟨h_sum, hx, hy⟩ := h
     calc _ = semichar (s • x) * semichar ((g * s) • y) * (finHeisenberg E ι).β x y *
