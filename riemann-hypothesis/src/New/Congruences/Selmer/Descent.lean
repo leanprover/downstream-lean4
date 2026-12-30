@@ -579,7 +579,7 @@ lemma exists_isTiedPrimes_length_tiedSelmer_le [Fintype ι] {ϖ : O} (hϖ : Irre
     {p | IsTiedPrimes ℓ S₀ V W N P₀ p.1 p.2 ∧
       #p.1 + totalTiedLength T ϖ e p.1 p.2 ≤ #J + totalTiedLength T ϖ e J x}
   obtain ⟨⟨J', x'⟩, ⟨hJ', h_total⟩, h_min⟩ :=
-    (InvImage.wf (fun p ↦ totalTiedLength T ϖ e p.1 p.2) wellFounded_lt).has_min Good
+    (WellFounded.invImage (fun p ↦ totalTiedLength T ϖ e p.1 p.2) wellFounded_lt).has_min Good
       ⟨(J, x), hJ, le_rfl⟩
   refine ⟨J', x', hJ', le_of_add_le_left h_total, fun i ↦
     (T i).length_tiedSelmer_pow_le hϖ hJ' (hV i) hN he fun k hk P l hl ↦ ?_⟩

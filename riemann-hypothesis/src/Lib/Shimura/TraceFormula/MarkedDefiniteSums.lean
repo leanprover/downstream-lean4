@@ -344,7 +344,7 @@ def markedTriple (x : GL n (𝔸f E)) (y : GL n E) (μ : n) : MarkedTriple K n :
 
 /-- A triple `p = (q, y, μ)` is the triple of the chosen representative of its coset `q`. -/
 lemma markedTriple_out (p : MarkedTriple K n) : markedTriple K p.1.out p.2.1 p.2.2 = p :=
-  Prod.ext (QuotientGroup.out_eq' p.1) rfl
+  Prod.ext (QuotientGroup.out_eq p.1) rfl
 
 /-- The triples `(xK, y, μ)` and `(x'K, y', μ)` are equal if and only if `xK = x'K` and `y = y'`. -/
 lemma markedTriple_eq_iff {x x' : GL n (𝔸f E)} {y y' : GL n E} {μ : n} :

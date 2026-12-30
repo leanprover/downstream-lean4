@@ -462,7 +462,7 @@ lemma JumpsRelAt.twist {R : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multise
     JumpsRelAt r' A R fun τ : E →+* ℂ ↦ (J τ).map fun v : ℤ ↦ v + u τ := by
   -- Fix a chart `L` at `A`, an embedding `γ` given by `g ∈ Gal(ℚ̄_ℓ/ℚ_ℓ)`, and an integer `v`.
   intro L γ g hg v
-  set τ : E →+* ℂ := .comp ιℓ.symm (.comp ↑g⁻¹ (L.e.comp (algebraMap E Ω)) : E →+* PadicAlgCl ℓ)
+  set τ : E →+* ℂ := .comp (RingHom.ofClass ιℓ.symm) (.comp ↑g⁻¹ (L.e.comp (algebraMap E Ω)) : E →+* PadicAlgCl ℓ)
   have h_one : jump (decompRep ((GeneralLinearGroup.scalar (Fin 1)).comp μ) A) γ (u τ) = 1 :=
     (hμ hg (u τ)).symm.trans (count_singleton_self (u τ))
   change R (((J τ).map fun v : ℤ ↦ v + u τ).count v) (jump (decompRep r' A) γ v)
@@ -1023,7 +1023,7 @@ lemma JumpsRelAt.congr {r : GalRep ℓ E m} {R : ℕ → ℕ → Prop} {J J' : (
   -- The chart `L.e` induces `A` and `g⁻¹` keeps norms, so `g⁻¹ ∘ L.e` induces `w` on `E`.
   have hw : w = placeOfEmb (L.e.comp (algebraMap E Ω)) :=
     hA.unique (by simpa [L.inducesPlace.1.1] using isPlaceOver_placeOfEmb L.e)
-  let τ : E →+* ℂ := .comp ιℓ.symm (.comp ↑g⁻¹ (L.e.comp (algebraMap E Ω)) : E →+* PadicAlgCl ℓ)
+  let τ : E →+* ℂ := .comp (RingHom.ofClass ιℓ.symm) (.comp ↑g⁻¹ (L.e.comp (algebraMap E Ω)) : E →+* PadicAlgCl ℓ)
   have hτ : inducedPrime τ = w := by
     ext x
     simp [τ, hw]

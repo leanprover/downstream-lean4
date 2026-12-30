@@ -112,7 +112,7 @@ lemma New.exists_sq_add_sq_quadraticAlgebra {E : Type} [Field E] [CMType E]
   obtain ⟨a, b, c, d, h_sum, h_cross⟩ :=
     NumberField.IsCMField.exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot h₄ h₇ B
       (NumberField.isTotallyPositive_iff.mpr fun _ hw ↦
-        hp_pos (NumberField.InfinitePlace.embedding_of_isReal hw)) hpq
+        hp_pos (InfinitePlace.embeddingOfIsReal hw)) hpq
   refine ⟨⟨⟨a, b⟩, ⟨c, d⟩⟩, ?_⟩
   ext : 1
   · simp [norm_def]
@@ -575,7 +575,7 @@ lemma U.hasse_principle_coboundary [IsCMField E']
   · simp [← map_conjTranspose_mul_mul, map_star_CM, hl, stdSpace]
   · -- `σ` fixes `l`, so `s σ(g l) = s σ(g) l = g l`.
     ext
-    simp only [RingHom.coe_coe] at hg
+    simp only [RingHom.coe_ofClass] at hg
     simp [U.map, ← mul_assoc, comp_def, hg]
 
 end New

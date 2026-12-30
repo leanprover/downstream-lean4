@@ -561,7 +561,7 @@ lemma exists_sum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
   have h_di : d * i ≤ S.discriminantBound := h_disc.ge.trans h_small
   have h_exponents : i * ((d * i) ^ 𝔰.k)⁻¹ ≤
       S.discriminantBound ^ (μ + 2) * ((d ^ (𝔰.k + 1))⁻¹ * (i : ℝ)⁻¹ ^ (finrank E V + μ)) :=
-    mul_inv_pow_le_of_mul_le hd hi h_di (Nat.le.intro h_rank) μ
+    mul_inv_pow_le_of_mul_le hd hi h_di (Nat.le_of_add_eq h_rank) μ
   have h_disc_nonneg : 0 ≤ S.discriminantBound := S.discriminantBound_nonneg
   calc ∑ φ : S.LatticeStabilizerCoset, S.discWeightIfRowVanishes u (y φ) (finrank E V) L
     _ = {φ : S.LatticeStabilizerCoset | S.RowVanishesModPiN u (y φ) L}.encard *

@@ -611,13 +611,13 @@ lemma New.multiplicity_star_differentIdeal {L : Type} [Field L] [CMType L] (u : 
   let σ := (complexConj L).toRingEquiv
   let eI : Ideal (𝓞 L) ≃* Ideal (𝓞 L) :=
     { e.idealComapOrderIso.symm.toEquiv with
-      map_mul' := Ideal.map_mul (e : 𝓞 L →+* 𝓞 L) }
+      map_mul' := Ideal.map_mul (RingHom.ofClass e : 𝓞 L →+* 𝓞 L) }
   have hD : eI (differentIdeal ℤ (𝓞 L)) = differentIdeal ℤ (𝓞 L) :=
     (RingEquiv.refl ℤ).map_differentIdeal_of_equiv
       (RingEquiv.refl ℚ) e σ (fun _ ↦ rfl) (fun x ↦ (coe_ringOfIntegersComplexConj L x).symm)
       (Subsingleton.elim _ _)
   have hu : eI u.asIdeal = (star u).asIdeal := by
-    change Ideal.map (e : 𝓞 L →+* 𝓞 L) u.asIdeal = _
+    change Ideal.map (RingHom.ofClass e : 𝓞 L →+* 𝓞 L) u.asIdeal = _
     rw [Ideal.map_comap_of_equiv]
     ext x
     have hx : e.symm x = star x := e.symm_apply_eq.mpr (by change x = star (star x); simp)
