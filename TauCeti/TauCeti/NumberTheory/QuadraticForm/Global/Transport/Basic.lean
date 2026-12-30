@@ -104,7 +104,8 @@ theorem units_map_adicCompletionCongr_unitAtFinitePlace
 number fields carrying `v` to `w`. -/
 theorem isSquare_unitAtFinitePlace_iff_of_ringEquiv (e : K ≃+* L)
     {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
-    (hvw : w.asIdeal = Ideal.map (RingOfIntegers.mapRingEquiv e) v.asIdeal) (a : Kˣ) :
+    (hvw : w.asIdeal = Ideal.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) v.asIdeal)
+    (a : Kˣ) :
     IsSquare (w.unitAtFinitePlace (Units.map (e : K →* L) a)) ↔
       IsSquare (v.unitAtFinitePlace a) := by
   have he := e.valuation_apply_of_asIdeal_eq hvw
@@ -130,7 +131,8 @@ theorem isSquare_unitAtFinitePlace_equivOfRingEquiv (e : K ≃+* L)
 `e : K ≃+* L` of number fields carrying `v` to `w`. -/
 theorem hilbertSymbol_unitAtFinitePlace_of_ringEquiv (e : K ≃+* L)
     {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
-    (hvw : w.asIdeal = Ideal.map (RingOfIntegers.mapRingEquiv e) v.asIdeal) (a b : Kˣ) :
+    (hvw : w.asIdeal = Ideal.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) v.asIdeal)
+    (a b : Kˣ) :
     hilbertSymbol (w.unitAtFinitePlace (Units.map (e : K →* L) a))
         (w.unitAtFinitePlace (Units.map (e : K →* L) b)) =
       hilbertSymbol (v.unitAtFinitePlace a) (v.unitAtFinitePlace b) := by
@@ -169,7 +171,7 @@ local Hasse invariant at `w` of a transported global regular-form class equals t
 invariant at `v` of the original class. -/
 theorem RegularFormClass.localHasse_baseChange_adicCompletion_mapRingEquiv (e : K ≃+* L)
     {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
-    (hvw : w.asIdeal = Ideal.map (RingOfIntegers.mapRingEquiv e) v.asIdeal)
+    (hvw : w.asIdeal = Ideal.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) v.asIdeal)
     (x : RegularFormClass K) :
     letI : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
     letI : Finite (𝓞 L ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
@@ -220,7 +222,8 @@ theorem finiteHasse_eq_of_semilinearEquiv
     (f : V ≃ₛₗ[σ] W) (hf : ∀ u, Q' (f u) = σ (Q u))
     {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
     (hvw : w.asIdeal =
-      Ideal.map (RingOfIntegers.mapRingEquiv (RingHomInvPair.toRingEquiv σ σ')) v.asIdeal) :
+      Ideal.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv (RingHomInvPair.toRingEquiv σ σ')))
+        v.asIdeal) :
     Q'.finiteHasse hQ' w = Q.finiteHasse hQ v :=
   finiteHasse_eq_of_semilinearEquiv_of_valuation_eq hQ hQ' f hf
     ((RingHomInvPair.toRingEquiv σ σ').valuation_apply_of_asIdeal_eq hvw)
@@ -262,7 +265,8 @@ namespace RingEquiv
 `e : K ≃+* L` of number fields carrying `v` to `w`. -/
 theorem exists_sq_sub_mul_sq_adicCompletion_iff_of_ringEquiv (e : K ≃+* L)
     {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)}
-    (hvw : w.asIdeal = Ideal.map (RingOfIntegers.mapRingEquiv e) v.asIdeal) (d a : K) :
+    (hvw : w.asIdeal = Ideal.map (RingHom.ofClass (RingOfIntegers.mapRingEquiv e)) v.asIdeal)
+    (d a : K) :
     (∃ x y : w.adicCompletion L,
         algebraMap L (w.adicCompletion L) (e a) =
           x ^ 2 - algebraMap L (w.adicCompletion L) (e d) * y ^ 2) ↔

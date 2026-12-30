@@ -409,7 +409,7 @@ lemma exists_isKilledBy_tateDual_tensor (h : InClass F K U Y) (h' : InClass F K'
   -- expanding the characteristic polynomial in powers of `A` turns `cayley` into the goal
   simp_all [Φ, coeffEnd, A, B, baseChangePairing, (Matrix.charpoly _).aeval_eq_sum_range,
     aeval_modByMonic_eq_self_of_root, eval₂_map, ← mk_X, -map_eq_zero, ← aeval_def, ← map_pow,
-    aeval_X_pow, LinearMap.ext_iff, ← linearFrob_pow]
+    aeval_X_pow, LinearMap.ext_iff, ← linearFrob_pow, ← AlgHom.toRingHom_eq_ofClass]
 
 end New.Lift
 

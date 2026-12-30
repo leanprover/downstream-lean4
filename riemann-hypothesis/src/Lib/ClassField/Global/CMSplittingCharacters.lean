@@ -183,9 +183,9 @@ lemma exists_maximalRealSubfield_sign_eq {L : Type*} [Field L] [NumberField L] [
     exact RingHom.congr_fun (embedding_mk_eq_of_isReal h_real) a.val
   rw [← h_eval]
   rcases Int.units_eq_one_or (r (InfinitePlace.mk φ)) with hr | hr <;> rw [hr] at h_sign ⊢
-  · simpa [Complex.lt_def, -embedding_of_isReal_apply] using
+  · simpa [Complex.lt_def, -embeddingOfIsReal_apply] using
       (signHom_apply_eq_one_iff a v).mp h_sign
-  · simpa [Complex.lt_def, -embedding_of_isReal_apply] using
+  · simpa [Complex.lt_def, -embeddingOfIsReal_apply] using
       (signHom_apply_eq_neg_one_iff a v).mp h_sign
 
 section CMTypeField

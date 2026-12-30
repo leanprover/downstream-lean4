@@ -135,7 +135,7 @@ private lemma PadicTest.exists_lift_generic_point {Y : Over (Spec R)}
       Spec.map (j i) ≫ l = Spec.map (ofHom (c.toCellFrac i)) ≫ z ∧
         l ≫ Y.hom = Spec.map (π i) ≫ a := by
     have h_val : ValuativeCriterion.Existence Y.hom :=
-      (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1
+      (UniversallyClosed.eq_valuativeCriterion.le _ inferInstance).1
     -- the valuative square: the cell, its fraction field, `z` after `c.toCellFrac i` on top, `a` on
     -- the cell
     let S : ValuativeCommSq Y.hom :=

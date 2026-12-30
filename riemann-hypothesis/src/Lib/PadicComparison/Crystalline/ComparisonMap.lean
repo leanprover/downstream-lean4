@@ -374,8 +374,9 @@ lemma hasCrysComparison_of_witt (b : FullSubcategory IsPerfectTorsionFree)
     (isBijective_crysComparison_periodAlg b)
   · -- The square commutes: both ways send `x` in `W b` to the class of `1 ⊗ₜ x`
     -- (`testToPdReduction_theta`).
-    ext
-    refine up_inj.mpr (ext_apply fun _ ↦ (congrArg _ (thetaIso_hom_one_tmul ..)).trans ?_)
+    ext c f
+    refine up_inj.mpr (ext_apply fun _ ↦
+      (congrArg (testToPdReduction c) (thetaIso_hom_one_tmul ..)).trans ?_)
     exact (testToPdReduction_theta ..).trans (congrArg _ (.symm (adicMap_algebraMap ..)))
   · -- `Hom(periodAlg b, E) = Hom(Amax ⊗ W b, E) = Hom(W b, E) = Hom(W b, E / 𝔡) = Hom(T, E / 𝔡)`;
     -- the ring `E / 𝔡` is complete because `p = 0` there.

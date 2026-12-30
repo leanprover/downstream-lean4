@@ -93,7 +93,7 @@ with p·f(x − 1)·f(v) dividing f(x − 1)^p. For n ≠ 0, f(x^n − 1) divide
 lemma lifting_the_exponent {R : Type*} [CommRing R] {f : Ainf →+* R} (hf : Surjective f)
     (x v : Ainf) {n : ℕ} (hv : ¬IsUnit v) (hvx : v ∣ x - 1)
     (h_dvd : p * f (x - 1) * f v ∣ f (x - 1) ^ p) (hn : n ≠ 0) :
-    f (x ^ n - 1) ∣ p ^ padicValNat p n * f (x - 1) := by
+    f (x ^ n - 1) ∣ p ^ multiplicity p n * f (x - 1) := by
   have := isAdicComplete_span_singleton hv
   obtain ⟨u, hu⟩ := TauCeti.exists_map_pow_sub_one_eq_mul_unit hf out
     (IsAdicComplete.le_jacobson (span {v}) (subset_span rfl)) hvx h_dvd
@@ -135,7 +135,7 @@ for `n ≠ 0`, the element `[ε] ^ n - 1` of `A_inf` is associated to the produc
 lift of `epsTilt`, ε = (1, ζ_p, ζ_{p²}, …) ∈ O^♭. -/
 lemma associated_teichmuller_pow_sub_one {n : ℕ} (hn : n ≠ 0) :
     Associated (WittVector.teichmuller p epsTilt ^ n - 1)
-      (tau * ∏ a ∈ Finset.range (padicValNat p n + 1), (c.frobE a).val) := by
+      (tau * ∏ a ∈ Finset.range (multiplicity p n + 1), (c.frobE a).val) := by
   simp_rw [frobE, c.coe_phi_pow]
   exact (frobEnd : Ainf →+* Ainf).associated_pow_sub_one_mul_prod_of_isUnit_geom_sum
     (frobEnd_teichmuller epsTilt) (frobEnd_tau.trans mu_eq)
@@ -147,7 +147,7 @@ lemma associated_teichmuller_pow_sub_one {n : ℕ} (hn : n ≠ 0) :
 `β`. -/
 lemma exists_tau_mul_E_eq_mul_epsTilt_pow_sub_one {n : ℕ} (hn : n ≠ 0) :
     ∃ α β : Ainf,
-      tau * c.E * (p ^ padicValNat p n + β * c.z) = α * (.teichmuller p epsTilt ^ n - 1) := by
+      tau * c.E * (p ^ multiplicity p n + β * c.z) = α * (.teichmuller p epsTilt ^ n - 1) := by
   rw [show c.E.val = (c.frobE 0).val by simp [frobE]]
   exact TauCeti.exists_mul_pow_add_mul_eq_mul (f := fun a ↦ (c.frobE a).val)
     (c.associated_teichmuller_pow_sub_one hn).dvd
@@ -892,7 +892,7 @@ private lemma IsChartOf.exists_frob_of_hasInvariantColumns (hc : IsChartOf c �
     (fun _ ↦ by simp [FrobGal.smul_def]) (map_mul ainfToBPlus c.E.val tau ▸ hU_map)
     (by simp [FrobGal.smul_def, ← hv, ← IsScalarTower.algebraMap_apply])
     (c.frobEnd_mem_bicommutant (c.ainfToBPlus_mem_bicommutant c.E)) hw
-    (by convert hwe using 2; simp [φ]) hXm hX'm hX hX'X (v := ainfToBPlus v.val)
+    (by convert hwe using 2; simp [c.coe_phi_apply]) hXm hX'm hX hX'X (v := ainfToBPlus v.val)
   exact ⟨F, F', hF, hF'F, by
     rw [hUφ, ← map_pow, ← Units.val_pow_eq_pow_val, Units.smul_def, algebraMap_smul]⟩
 

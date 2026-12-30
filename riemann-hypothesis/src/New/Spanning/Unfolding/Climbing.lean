@@ -167,8 +167,8 @@ lemma mem_vectorFixer_true {i : Fin 2} {w : S.chosenPlaces i}
         (S.latticeMiddle (ResField (w : FinPlace E))).splitGram *ᵥ frameImage 1 *ᵥ v.val := by
   let : StarRing (ResField (w : FinPlace E)) := starRingOfComm
   let J : GL 𝔰.BesselIndex (ResField (w : FinPlace E)) :=
-    (Floors.IsHermitianUnit.isUnit (J := (S.latticeMiddle
-      (ResField (w : FinPlace E))).splitGram)).unit
+    (@Floors.IsHermitianUnit.isUnit _ _ _ _ _ this (S.latticeMiddle
+      (ResField (w : FinPlace E))).splitGram _).unit
   set x : 𝔰.BesselIndex → ResField (w : FinPlace E) := frameImage 1 *ᵥ v.val
   -- The inverse adjoint is the conjugate of the inverse transpose by `J⁻¹`.
   change (J⁻¹ * invTransposeGL (s i w) * J⁻¹⁻¹) • x = x ↔ invTransposeGL (s i w) • J • x = J • x

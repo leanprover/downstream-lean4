@@ -450,7 +450,7 @@ private lemma valuation_comap_eq_one (hℓ : A.valuation ℓ = 1) :
 lemma isFiniteTypeAt_of_retract (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x))
     (hφ_open : IsOpenEmbedding φ) (hS : S ∈ 𝓝 1)
     (h_comm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val) (hP : P' * P = 1)
-    (h_finite : IsFiniteTypeAt r' (A.comap ↑c)) : IsFiniteTypeAt r A := by
+    (h_finite : IsFiniteTypeAt r' (A.comap c.toRingHom)) : IsFiniteTypeAt r A := by
   obtain ⟨h_inertia_r', h_potCrys_r'⟩ := h_finite
   refine ⟨fun hℓ ↦ ?_, ?_⟩
   · -- Away from `ℓ`: `r (φ g) = P' r'(g) P = 1` for `g` in `S` and in inertia near `1`.
@@ -463,7 +463,7 @@ lemma isFiniteTypeAt_of_retract (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x)
       _ = 1 := by rw [h_r'_one, Units.val_one, Matrix.one_mul, hP]
   · -- Above `ℓ`: read `r'` along the local datum `L.comap c hφ` at `A.comap c`.
     intro L
-    let _ : PadicPlaceEmbedding E' (A.comap ↑c) ℓ := L.comap c hφ
+    let _ : PadicPlaceEmbedding E' (A.comap c.toRingHom) ℓ := L.comap c hφ
     exact L.isPotentiallyCrystalline_decompRep_of_comap c hφ hS h_comm hP h_potCrys_r'
 
 /-- Let `φ`, `P`, `P'` and `S` be as in `New.GaloisRep.isFiniteTypeAt_of_retract`, without asking
@@ -475,17 +475,17 @@ lemma jumpsRelAt_of_retract [PadicIso ℓ] (i : E →+* E')
     (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x)) (hS : S ∈ 𝓝 1)
     (h_comm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val) (hP : P' * P = 1)
     (hP_right : P * P' = 1) {R : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ}
-    (h_jumps : JumpsRelAt r' (A.comap ↑c) R (fun σ : E' →+* ℂ ↦ J (σ.comp i))) :
+    (h_jumps : JumpsRelAt r' (A.comap c.toRingHom) R (fun σ : E' →+* ℂ ↦ J (σ.comp i))) :
     JumpsRelAt r A R J := by
   -- Read the hypothesis along `L.comap c hφ`, whose embedding `e ∘ c` restricts along `i` to `e`.
   intro L γ g hg u
-  let L' : PadicPlaceEmbedding E' (A.comap ↑c) ℓ := L.comap c hφ
+  let L' : PadicPlaceEmbedding E' (A.comap c.toRingHom) ℓ := L.comap c hφ
   let ιg : PadicAlgCl ℓ →+* ℂ := RingHom.comp (RingHom.ofClass ιℓ.symm) ((g⁻¹ : Gp ℓ) : PadicAlgCl ℓ →+* PadicAlgCl ℓ)
-  have h_emb : ((L.e.comp ↑c).comp (algebraMap E' Ω)).comp i = L.e.comp (algebraMap E Ω) :=
+  have h_emb : ((L.e.comp (RingHom.ofClass c)).comp (algebraMap E' Ω)).comp i = L.e.comp (algebraMap E Ω) :=
     RingHom.ext fun x ↦ by simp [hi x]
-  have h_r' : R ((J ((ιg.comp ((L.e.comp ↑c).comp (algebraMap E' Ω))).comp i)).count u)
-      (jump (decompRep r' (A.comap ↑c)) γ u) := h_jumps (L := L') hg u
-  have h_jump : jump (decompRep r' (A.comap ↑c)) γ u = jump (decompRep r A) γ u :=
+  have h_r' : R ((J ((ιg.comp ((L.e.comp (RingHom.ofClass c)).comp (algebraMap E' Ω))).comp i)).count u)
+      (jump (decompRep r' (A.comap c.toRingHom)) γ u) := h_jumps (L := L') hg u
+  have h_jump : jump (decompRep r' (A.comap c.toRingHom)) γ u = jump (decompRep r A) γ u :=
     L.jump_decompRep_comap c hφ hS h_comm hP hP_right γ u
   rwa [RingHom.comp_assoc, h_emb, h_jump] at h_r'
 
@@ -495,7 +495,7 @@ lemma jumpsRelAt_of_retract [PadicIso ℓ] (i : E →+* E')
 lemma polyKillsAt_of_retract (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x))
     (hS : S ∈ 𝓝 1) (h_comm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val) (hP : P' * P = 1)
     {s : Gal(Ω/E')} (hs : s ∈ S) {Q : Polynomial (PadicAlgCl ℓ)}
-    (h_kills : PolyKillsAt r' (A.comap ↑c) s Q) : PolyKillsAt r A (φ s) Q := by
+    (h_kills : PolyKillsAt r' (A.comap c.toRingHom) s Q) : PolyKillsAt r A (φ s) Q := by
   obtain ⟨h_kills_away, h_kills_above⟩ := h_kills
   refine ⟨fun hℓ ↦ ?_, ?_⟩
   · -- Away from `ℓ`: `Q (r (φ s)) = P' Q (r' s) P = 0`.
@@ -507,7 +507,7 @@ lemma polyKillsAt_of_retract (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = 
             Matrix.mul_zero]
   · -- Above `ℓ`: `Q` kills `s` on `r'` along `L.comap c hφ`, hence `φ s` on `r` along `L`.
     intro L hφs k hk
-    let L' : PadicPlaceEmbedding E' (A.comap ↑c) ℓ := L.comap c hφ
+    let L' : PadicPlaceEmbedding E' (A.comap c.toRingHom) ℓ := L.comap c hφ
     have hk' : IsWeilPair (L'.toGp ⟨s, (apply_mem_decompGroup_iff c hφ s).mp hφs⟩) k := hk
     exact L.isKilledBy_decompRep_of_comap c hφ hS h_comm hP hs hk' (h_kills_above hk')
 
@@ -533,15 +533,15 @@ lemma New.GaloisRep.local_clauses_of_retract {ℓ : ℕ} [ThePrime ℓ] [PadicIs
     (hφ_open : IsOpenEmbedding φ) {S : Set Gal(Ω/E')} (hS : S ∈ 𝓝 1)
     (h_comm : ∀ g ∈ S, (r' g).val * P = P * (r (φ g)).val) (hP : P' * P = 1) :
     -- (a)
-    (IsFiniteTypeAt r' (A.comap ↑c) → IsFiniteTypeAt r A) ∧
+    (IsFiniteTypeAt r' (A.comap c.toRingHom) → IsFiniteTypeAt r A) ∧
     -- (b)
     (P * P' = 1 →
      ∀ {R : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset ℤ},
-       JumpsRelAt r' (A.comap ↑c) R (fun σ : E' →+* ℂ ↦ J (σ.comp i)) →
+       JumpsRelAt r' (A.comap c.toRingHom) R (fun σ : E' →+* ℂ ↦ J (σ.comp i)) →
        JumpsRelAt r A R J) ∧
     -- (c)
     ∀ s ∈ S, ∀ {Q : Polynomial (PadicAlgCl ℓ)},
-      PolyKillsAt r' (A.comap ↑c) s Q → PolyKillsAt r A (φ s) Q :=
+      PolyKillsAt r' (A.comap c.toRingHom) s Q → PolyKillsAt r A (φ s) Q :=
   ⟨isFiniteTypeAt_of_retract c hφ hφ_open hS h_comm hP,
     fun hP_right _ _ h_jumps ↦ jumpsRelAt_of_retract c i hi hφ hS h_comm hP hP_right h_jumps,
     fun _ hs _ h_kills ↦ polyKillsAt_of_retract c hφ hS h_comm hP hs h_kills⟩
