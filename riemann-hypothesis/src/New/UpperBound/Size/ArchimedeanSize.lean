@@ -401,7 +401,7 @@ lemma weylNormSq_restrictedChain_le {Ψ : D.Translations →₀ ℂ}
     _ ≤ exp (D.x ^ 70 - (∑ τ : D.Φ, D.branchExponent τ : ℝ) * log D.N) *
         √(weylNormSq (σ ∘ ψ.val (D.borderU y))) ^ 2 := by
       rw [sq_sqrt (weylNormSq_nonneg _)]
-      exact D.weylNormSq_restrictToY_le σ ψ y
+      exact D.weylNormSq_restrictToY_le (RingHom.ofClass σ) ψ y
     _ ≤ exp (D.x ^ 70 - (#D.aPlaces * D.a - D.f * (D.m * D.halfGap)) * log D.N) *
         (exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * kernelProductBound D B)) ^ 2 := by
       grw [sum_branchExponent, h_chain]
@@ -522,7 +522,7 @@ private lemma sqrt_weylNormSq_lowerChainAtLevel_goodProjTranslate_le {σ : ℂ �
   -- The coefficients of the central idempotent `σ e₀` have norm at most `1`, since `|𝖦| σ e₀` is
   -- the character of a representation of dimension at most `|𝖦|`.
   have h_coeff (t : D.chosenGL) : ‖σ (D.e₀.coeff t)‖ ≤ 1 := by
-    simpa using (D.isCentralProj_e₀.map σ).norm_coeff_le_one t
+    simpa using (D.isCentralProj_e₀.map (RingHom.ofClass σ)).norm_coeff_le_one t
   -- So each value is a sum of `|𝖦|` terms, each of norm at most `|𝖦| * √(exp B)`.
   let v (t : D.chosenGL) : WeylIndex (D.Y D.m) D.columnsY → ℂ :=
     (lowerChain TameChar.one z).val (g * firstBlockLift TameChar.one (t * s))

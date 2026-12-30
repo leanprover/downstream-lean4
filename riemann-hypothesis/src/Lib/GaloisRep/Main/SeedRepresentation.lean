@@ -276,7 +276,7 @@ private lemma New.GaloisRep.mem_range_of_jumpsRelAt {ℓ : ℕ} {E : Type} {b : 
     (hk : ∀ n : ℤ,
       jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) n =
         Multiset.count n (Finset.univ.val.map k))
-    {m : ℤ} (hm : m ∈ J (RingHom.comp ιℓ.symm (L.e.comp (algebraMap E Ω)))) :
+    {m : ℤ} (hm : m ∈ J (RingHom.comp (RingHom.ofClass ιℓ.symm) (L.e.comp (algebraMap E Ω)))) :
     m ∈ Set.range k := by
   have h_jump_ne :
       jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) m ≠ 0 := by
@@ -302,7 +302,7 @@ private lemma New.GaloisRep.card_eq_and_eventually_charpoly_eq_of_hasNoSmallRela
     (h_kill : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E,
       (P y.place).aeval (r y.frob).val = 0 ∧ (P y.place).IsMonicOfDegree a)
     {ε : Ω →+* PadicAlgCl ℓ} {e : Fin a → ℤ} (he_free : HasNoSmallRelations e)
-    (he_jumps : ∀ i : Fin a, e i ∈ jumps κ a (RingHom.comp ιℓ.symm (ε.comp (algebraMap E Ω))))
+    (he_jumps : ∀ i : Fin a, e i ∈ jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) (ε.comp (algebraMap E Ω))))
     (h_good : IsGoodAt r ((intQpBar ℓ).comap ε))
     (h_jump : JumpsRelAt r ((intQpBar ℓ).comap ε) OccursIn (jumps κ a)) :
     Fintype.card (Fin b) = a ∧
@@ -360,7 +360,7 @@ lemma New.GaloisRep.exists_galRep_charpoly_eq_of_forall_embedding {ℓ : ℕ} {E
     (h_monic : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E,
       ↑ℓ ∉ y.place.asIdeal ∧ (P y.place).IsMonicOfDegree a)
     {ε : Ω →+* PadicAlgCl ℓ} {e : Fin a → ℤ} (he_free : HasNoSmallRelations e)
-    (he_jumps : ∀ i : Fin a, e i ∈ jumps κ a (RingHom.comp ιℓ.symm (ε.comp (algebraMap E Ω))))
+    (he_jumps : ∀ i : Fin a, e i ∈ jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) (ε.comp (algebraMap E Ω))))
     {F : Filter (FinPlace E)} (hF : pure (placeOfEmb (ε.comp (algebraMap E Ω))) ≤ F)
     (h_one : ∀ τ₀ : E →+* ℂ, ∃ ρ : PadicRep Gal(Ω/E) ℓ,
       Continuous ρ.rep ∧
@@ -387,10 +387,10 @@ lemma New.GaloisRep.exists_galRep_charpoly_eq_of_forall_embedding {ℓ : ℕ} {E
   -- The `a` distinct jumps of `κ` occur among the jumps of `r`, of which there are only `a`.
   obtain ⟨K, hK_card, hK⟩ := h_good'.right.isPotentiallyCrystalline.exists_hasJumps γ
   let σ : E →+* PadicAlgCl ℓ := .comp ↑g⁻¹ (L.e.comp (algebraMap E Ω))
-  have h_le : jumps κ a (RingHom.comp ιℓ.symm σ) ≤ K :=
+  have h_le : jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) σ) ≤ K :=
     (Multiset.le_iff_subset (κ.nodup_jumps ..)).mpr fun z ↦ by
       simpa [hK _, OccursIn] using h_occ hγ z
-  have h_card_le : K.card ≤ (jumps κ a (RingHom.comp ιℓ.symm σ)).card := by simp [hK_card, jumps]
+  have h_card_le : K.card ≤ (jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) σ)).card := by simp [hK_card, jumps]
   rw [hK, Multiset.eq_of_le_of_card_le h_le h_card_le]
 
 /-- The submonoid of the integers of `E` that lie in no place `u` with `G u` is disjoint from the
@@ -748,7 +748,7 @@ private lemma New.GaloisRep.exists_padicRep_of_pel_twist {ℓ : ℕ} {E : Type} 
     ∃ ρ' : PadicRep Gal(Ω/E) ℓ,
       Continuous ρ'.rep ∧
       ∀ w : FinPlace E, IsSafe D.level w →
-        IsSphericalAbove ρ'.rep OccursIn (Set.indicator {τ₀} jumps₀) w ((P w).map ιℓ) := by
+        IsSphericalAbove ρ'.rep OccursIn (Set.indicator {τ₀} jumps₀) w ((P w).map (RingHom.ofClass ιℓ)) := by
   let θ (w : SafePlace D.level) (j : ℕ) : ℂ := t w j * (ω (uniformizerNorm w.val))⁻¹ ^ j
   -- `J`: the jumps at `τ₀` shifted by `μ` if `τ₀` lies over `s₀`, and no condition otherwise.
   let J : Multiset ℤ :=
@@ -798,7 +798,7 @@ private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ :
       Continuous ρ.rep ∧
       ∀ᶠ w : FinPlace E in (mostFrobenii E).map (fun y : FrobeniusDatum E ↦ y.place) ⊔
           (pure v ⊔ Filter.principal {w : FinPlace E | w' = w ∧ w' ∉ S ∧ star w' ∉ S}),
-        IsSphericalAbove ρ.rep OccursIn (Set.indicator {τ₀} (jumps κ a)) w ((P w).map ιℓ) := by
+        IsSphericalAbove ρ.rep OccursIn (Set.indicator {τ₀} (jumps κ a)) w ((P w).map (RingHom.ofClass ιℓ)) := by
   classical
   have : NeZero a := .of_pos ha.pos
   obtain ⟨hf_ne, hf_off, h_eig⟩ := hP
@@ -920,15 +920,15 @@ lemma New.GaloisRep.exists_rep_of_cuspidal_type {ℓ : ℕ} {E : Type} {a d : �
     (hv : v ∉ S ∧ star v ∉ S ∧ v.below (QuadField d) = w₀.below (QuadField d))
     {ε : Ω →+* PadicAlgCl ℓ} (hε : placeOfEmb (ε.comp (algebraMap E Ω)) = v) {e : Fin a → ℤ}
     (he_free : HasNoSmallRelations e)
-    (he_jumps : ∀ i : Fin a, e i ∈ jumps κ a (RingHom.comp ιℓ.symm (ε.comp (algebraMap E Ω))))
+    (he_jumps : ∀ i : Fin a, e i ∈ jumps κ a (RingHom.comp (RingHom.ofClass ιℓ.symm) (ε.comp (algebraMap E Ω))))
     (w' : FinPlace E) (hw' : IsSplitPrimeToDisc (w'.below (QuadField d)) ∧
       (↑ℓ ∈ w'.asIdeal → w'.below (QuadField d) = w₀.below (QuadField d))) :
     ∃ r : GalRep ℓ E (Fin a),
       Continuous r ∧
       -- (a) characteristic polynomials along the filter `mostFrobenii E`
-      (∀ᶠ y : FrobeniusDatum E in mostFrobenii E, (r y.frob).val.charpoly = (P y.place).map ιℓ) ∧
+      (∀ᶠ y : FrobeniusDatum E in mostFrobenii E, (r y.frob).val.charpoly = (P y.place).map (RingHom.ofClass ιℓ)) ∧
       -- (b) local behaviour at `w'`
-      (w' ∉ S ∧ star w' ∉ S → IsSphericalAbove r Eq (jumps κ a) w' ((P w').map ιℓ)) := by
+      (w' ∉ S ∧ star w' ∉ S → IsSphericalAbove r Eq (jumps κ a) w' ((P w').map (RingHom.ofClass ιℓ))) := by
   -- For each embedding `τ₀`, transfer `f` to a form `ψ` on the definite frames, realize its
   -- eigenvalues in the cohomology of a PEL model and twist: this gives a representation with the
   -- jumps at `τ₀` (`exists_padicRep_of_cuspidal_type_at_embedding`).
@@ -938,7 +938,7 @@ lemma New.GaloisRep.exists_rep_of_cuspidal_type {ℓ : ℕ} {E : Type} {a d : �
     exists_padicRep_of_cuspidal_type_at_embedding ha hf hP hS hw₀_split hχ_type hχ hv hε w' hw'
   obtain ⟨hf_ne, -, h_eig⟩ := hP
   have h_monic : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E,
-      ↑ℓ ∉ y.place.asIdeal ∧ ((P y.place).map (ιℓ : ℂ →+* PadicAlgCl ℓ)).IsMonicOfDegree a := by
+      ↑ℓ ∉ y.place.asIdeal ∧ ((P y.place).map (RingHom.ofClass ιℓ : ℂ →+* PadicAlgCl ℓ)).IsMonicOfDegree a := by
     refine eventually_mostFrobenii (eventually_notMem_star_notMem ℓ S) fun y ⟨hyS, hyS', hyℓ⟩ ↦ ?_
     obtain ⟨h_deg, h_lead⟩ :=
       (h_eig _ (isSplit_of_q_prime y.prime_q) hyS hyS').isMonicOfDegree hf_ne

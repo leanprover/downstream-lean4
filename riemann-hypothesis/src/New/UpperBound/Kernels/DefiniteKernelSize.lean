@@ -247,10 +247,10 @@ lemma norm_map_eval_le_of_isHomogeneous {𝕜' 𝕜 ι : Type*} [CommSemiring �
     (hB : ∀ z : ι → 𝕜', (∀ i : ι, ‖σ (z i)‖ ≤ ρ) → ‖σ (Q.eval z)‖ ≤ B) {t : ℝ} (ht : 0 < t)
     {z : ι → 𝕜'} (hz : ∀ i : ι, ‖σ (z i)‖ ≤ t * ρ) :
     ‖σ (Q.eval z)‖ ≤ B * t ^ d := by
-  have eval_map (w : ι → 𝕜') : σ (Q.eval w) = (Q.map (σ : 𝕜' →+* 𝕜)).eval (σ ∘ w) :=
-    map_eval (σ : 𝕜' →+* 𝕜) w Q
+  have eval_map (w : ι → 𝕜') : σ (Q.eval w) = (Q.map (RingHom.ofClass σ : 𝕜' →+* 𝕜)).eval (σ ∘ w) :=
+    map_eval (RingHom.ofClass σ : 𝕜' →+* 𝕜) w Q
   rw [eval_map]
-  refine (hQ.map (σ : 𝕜' →+* 𝕜)).norm_eval_le_mul_pow (fun w hw ↦ ?_) ht hz
+  refine (hQ.map (RingHom.ofClass σ : 𝕜' →+* 𝕜)).norm_eval_le_mul_pow (fun w hw ↦ ?_) ht hz
   simpa [eval_map, Function.comp_def] using hB (σ.symm ∘ w) (by simpa using hw)
 
 section ConjugateBounds

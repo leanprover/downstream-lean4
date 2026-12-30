@@ -808,7 +808,7 @@ lemma inFirstCols_stackedDetProd_mem_range (j : D.LiftIndex) (i : D.RowChoice)
       cases k <;> simp [apply_ite, hA, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply]
     exact ⟨C (C ⟨_, h_entry (posEquiv j b)⟩), by simp [inFirstCols]⟩
   · -- a row of variables
-    simp only [AlgHom.toRingHom_eq_coe, Subring.mem_comap, submatrix_apply]
+    simp only [AlgHom.toRingHom_eq_ofClass, Subring.mem_comap, submatrix_apply]
     rcases posEquiv j b with b | b
     · exact ⟨MvPolynomial.X (⟨τ, a⟩, b.val), by simp [inFirstCols]⟩
     · exact ⟨C (MvPolynomial.X (τ, a, b)), by simp [inFirstCols]⟩

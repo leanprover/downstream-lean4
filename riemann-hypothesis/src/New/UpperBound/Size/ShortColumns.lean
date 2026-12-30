@@ -352,7 +352,7 @@ lemma span_isShort_eq_top {K : Subgroup (Gf E n)} [IsLevel K] [Nonempty n]
     have norm_le {R : Type} [NormedField R] (f : ℂ →+* R) (x : (Σ _ : InfinitePlace E, n) × ℕ) :
         ‖f (y x)‖ ≤ 1 := (f.isOfFinOrder (by simpa using hy x)).norm_eq_one.le
     exact subset_span <| isShort_deltaForm free (fun p _ _ ↦ ev_int p y (norm_le _))
-      fun σ ↦ ev_le σ y (norm_le _)
+      fun σ ↦ ev_le (RingHom.ofClass σ) y (norm_le _)
   -- As `A` is invertible, every delta form at `c` lies in the span of the short forms.
   have h_unit : IsUnit (A (.id ℂ)) := ((Group.isUnit _).map _).smul _
   have h_surj : Function.Surjective (A (.id ℂ)).mulVecLin :=

@@ -455,8 +455,8 @@ lemma sqrt_weylNormSq_smul_eval_stackedDetProdCoords_le (i : D.RowChoice) {q : �
       ‖ψ (D.shortRows i x y)‖ ≤ Space.shortBasisConst D.E D.FlatIndex (P.q₁ D.towerExp * P.d) :=
     (Space.exists_short_basis_stdSpace P.conductor_mem_differentIdeal i.1.out).choose_spec.2 ψ y x
   have hY_le (τ : D.Φ) (x y : D.FlatIndex) : ‖σ (Φ τ (D.shortRows i x y))‖ ≤ D.M ^ 4 :=
-    (hY_small (.comp σ (Φ τ)) x y).trans (by simpa using D.le_of_hasLogBound)
-  have h_coords : weylNormSq ((σ : ℂ →+* ℂ) ∘ eval z ∘ stackedDetProdCoords j i (D.shortRows i)) ≤
+    (hY_small (.comp (RingHom.ofClass σ) (Φ τ)) x y).trans (by simpa using D.le_of_hasLogBound)
+  have h_coords : weylNormSq ((RingHom.ofClass σ : ℂ →+* ℂ) ∘ eval z ∘ stackedDetProdCoords j i (D.shortRows i)) ≤
       ↑(D.M ^ 9) ^ ((12 * D.m + 1) * ∑ τ : D.Φ, card (DetIndex j τ)) :=
     weylNormSq_comp_eval_stackedDetProdCoords_le j i (D.shortRows i) hY_le hz
   have h_smul : eval z ∘ (H • stackedDetProdCoords j i (D.shortRows i)) =

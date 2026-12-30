@@ -350,7 +350,7 @@ lemma sum_quotient_chosenLevel_eq_sum_cutPoints
   · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective c
     let x' : D.chosenLevel := ⟨x, (mk_mem_cutPoints_zero ϑ).1 hc⟩
     have h_mem : (x' : D.chosenLevel ⧸ J.subgroupOf D.chosenLevel).out⁻¹ * x' ∈
-        J.subgroupOf D.chosenLevel := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
+        J.subgroupOf D.chosenLevel := QuotientGroup.eq.1 (QuotientGroup.out_eq _)
     exact ⟨x', mem_univ _, QuotientGroup.eq.2 h_mem⟩
 
 /-- Let `ϑ` be a tame character, `t` a linear form on the values of forms on `X_0`, `g` an
@@ -504,8 +504,8 @@ lemma exists_integral_mul_lowerChainUpTo_eq_cutSum
         unfoldedPeriod ϑ t φ (update 1 0 g) (update 1 0 c.out) 0 hk Y z =
           a (update 1 0 g) * (cutMultiplicity ϑ 0 hk c : ℂ)⁻¹ •
             S (update (fun i : ℕ ↦ ↑(1 : Gf D.E (D.Y i))) 0 c) := by
-      rw [h_period _ _ ((mk_mem_cutPoints_zero ϑ).1 (by rwa [update_self, QuotientGroup.out_eq']))
-        rfl, mk_update_levelY, QuotientGroup.out_eq']
+      rw [h_period _ _ ((mk_mem_cutPoints_zero ϑ).1 (by rwa [update_self, QuotientGroup.out_eq]))
+        rfl, mk_update_levelY, QuotientGroup.out_eq]
       simp [cutMultiplicity]
     refine (integral_mul_liftY_poincareAt ϑ t φ g Y z).trans ?_
     rw [mul_assoc, cutSum, cutSum, cutSumAt, mul_sum _ _ (a _)]
