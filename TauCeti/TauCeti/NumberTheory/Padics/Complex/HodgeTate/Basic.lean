@@ -133,7 +133,7 @@ theorem eq_span_of_forall_eventually_cyclotomicCharacter_zpow_mul_smul_mem (hF :
   · rw [(Submodule.mem_bot _).mp hw]
     exact zero_mem _
   -- A nonzero vector `a₀ ∈ W` of minimal support, and a coordinate `k` where `‖a₀ k‖` is largest.
-  obtain ⟨a₀, ⟨ha₀W, ha₀⟩, hmin⟩ := (measure fun b : ι → ℂ_[p] ↦ b.support.ncard).wf.has_min
+  obtain ⟨a₀, ⟨ha₀W, ha₀⟩, hmin⟩ := (WellFoundedRelation.measure fun b : ι → ℂ_[p] ↦ b.support.ncard).wellFounded.has_min
     {b | b ∈ W ∧ b ≠ 0} (by simpa [Set.Nonempty, Submodule.ne_bot_iff] using hW0)
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp ha₀
   have : Nonempty ι := ⟨i₀⟩

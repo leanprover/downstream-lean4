@@ -107,16 +107,16 @@ private theorem card_idealsLE_eq_sum_rayClassIdealCountingFunction
 /-- **The ideal count with a power saving.** The number of nonzero integral ideals of `𝓞 K` of
 absolute norm at most `x` is `dedekindZeta_residue K * x + O(x ^ (1 - 1 / [K : ℚ]))`. -/
 theorem isBigO_card_idealsLE_sub :
-    (fun x : ℝ ↦ ((idealsLE K x).card : ℝ) - dedekindZeta_residue K * x) =O[atTop]
+    (fun x : ℝ ↦ ((idealsLE K x).card : ℝ) - dedekindZetaResidue K * x) =O[atTop]
       fun x : ℝ ↦ x ^ (1 - (Module.finrank ℚ K : ℝ)⁻¹) := by
   have : Fintype (RayClassGroup (Modulus.one K)) := Fintype.ofFinite _
   -- Each of the `#Cl(K)` classes of the trivial modulus has main term `ρ / #Cl(K)`.
   have hmain : ∑ _c : RayClassGroup (Modulus.one K), rayClassIdealMainTerm (Modulus.one K) =
-      dedekindZeta_residue K := by
+      dedekindZetaResidue K := by
     rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul,
       rayClassIdealMainTerm_eq, Modulus.support_one, Finset.prod_empty, mul_one,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
-  have heq (x : ℝ) : ((idealsLE K x).card : ℝ) - dedekindZeta_residue K * x =
+  have heq (x : ℝ) : ((idealsLE K x).card : ℝ) - dedekindZetaResidue K * x =
       ∑ c : RayClassGroup (Modulus.one K),
         ((rayClassIdealCountingFunction (Modulus.one K) c x : ℝ) -
           rayClassIdealMainTerm (Modulus.one K) * x) := by
@@ -128,15 +128,15 @@ theorem isBigO_card_idealsLE_sub :
 -- The partial sums of the Dirichlet coefficients of `ζ_K` are `ρ n + O(n ^ (1 - 1 / [K : ℚ]))`.
 private theorem isBigO_sum_Icc_dedekindZetaCoeff_sub :
     (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) -
-        (dedekindZeta_residue K : ℂ) * n) =O[atTop]
+        (dedekindZetaResidue K : ℂ) * n) =O[atTop]
       fun n : ℕ ↦ (n : ℝ) ^ (1 - 1 / (Module.finrank ℚ K : ℝ)) := by
   -- The partial sums of the coefficients of `ζ_K` count the ideals of norm at most `n`.
   have hcount (n : ℕ) : ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) =
       ((idealsLE K n).card : ℂ) := by
     rw [card_idealsLE_eq_sum_Icc_dedekindZetaCoeff, Nat.floor_natCast, Nat.cast_sum]
   have hsum (n : ℕ) : ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) -
-      (dedekindZeta_residue K : ℂ) * n =
-      (((idealsLE K n).card : ℝ) - dedekindZeta_residue K * n : ℝ) := by
+      (dedekindZetaResidue K : ℂ) * n =
+      (((idealsLE K n).card : ℝ) - dedekindZetaResidue K * n : ℝ) := by
     simp [hcount]
   simp_rw [hsum, one_div]
   exact Complex.isBigO_ofReal_left.mpr
@@ -148,7 +148,7 @@ half-plane `Re s > 1 - 1 / [K : ℚ]` that agrees with `ζ_K(s) - ρ / (s - 1)` 
 single pole, simple with residue `ρ`, at `s = 1`. -/
 theorem exists_differentiableOn_eq_dedekindZeta_sub : ∃ G : ℂ → ℂ,
     DifferentiableOn ℂ G {s | 1 - 1 / (Module.finrank ℚ K : ℝ) < s.re} ∧
-      ∀ s : ℂ, 1 < s.re → G s = dedekindZeta K s - dedekindZeta_residue K / (s - 1) := by
+      ∀ s : ℂ, 1 < s.re → G s = dedekindZeta K s - dedekindZetaResidue K / (s - 1) := by
   obtain ⟨G, hG, hGζ⟩ := TauCeti.LSeries.exists_differentiableOn_eq_LSeries_sub_div_of_isBigO _ _
     (isBigO_sum_Icc_dedekindZetaCoeff_sub K)
     fun s hs ↦ (LSeriesSummable_dedekindZetaCoeff_iff K).mpr hs
@@ -165,14 +165,14 @@ theorem exists_differentiableOn_eq_LSeries_ofBadPrimes_sub (S : Finset (HeightOn
       ∀ s : ℂ, 1 < s.re → G s = LSeries (normCoeff K
           (MultiplicativeIdealWeight.ofBadPrimes (S : Set (HeightOneSpectrum (𝓞 K)))
             S.finite_toSet).toIdealArithmeticFunction) s -
-        dedekindZeta_residue K * (∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-1 : ℂ))) /
+        dedekindZetaResidue K * (∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-1 : ℂ))) /
           (s - 1) := by
   obtain ⟨G, hG, hGζ⟩ := exists_differentiableOn_eq_dedekindZeta_sub K
   set E : ℂ → ℂ := fun s ↦ ∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-s))
   have hE : Differentiable ℂ E := Differentiable.fun_finsetProd fun P _ ↦
     (differentiable_id.neg.const_cpow (Or.inl P.natCast_absNorm_ne_zero)).const_sub 1
   -- `L_S = ζ_K E = G E + ρ E / (s - 1)`, and `E(s) / (s - 1) = E(1) / (s - 1) + dslope E 1 s`.
-  refine ⟨fun s ↦ G s * E s + dedekindZeta_residue K * dslope E 1 s,
+  refine ⟨fun s ↦ G s * E s + dedekindZetaResidue K * dslope E 1 s,
     (hG.mul hE.differentiableOn).add ((Complex.differentiableOn_dslope Filter.univ_mem).mpr
       hE.differentiableOn |>.const_mul _ |>.mono (Set.subset_univ _)), fun s hs ↦ ?_⟩
   have hs0 : s - 1 ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [h] at hs
@@ -191,7 +191,7 @@ theorem ne_zero_of_eqOn_dedekindZeta {f : ℂ → ℂ} {s : ℂ} (hs : s.re = 1)
     f s ≠ 0 := by
   obtain ⟨G, hG, hGζ⟩ := exists_differentiableOn_eq_dedekindZeta_sub K
   -- `ζ_K` continues to `T = G + ρ / (s - 1)`, which is continuous at `2s - 1 ≠ 1`.
-  set T : ℂ → ℂ := fun z ↦ G z + dedekindZeta_residue K / (z - 1)
+  set T : ℂ → ℂ := fun z ↦ G z + dedekindZetaResidue K / (z - 1)
   have hs₂1 : 2 * s - 1 ≠ 1 := fun h ↦ hs1 (by linear_combination h / 2)
   have hT : ContinuousAt T (2 * s - 1) := by
     have hmem : {z : ℂ | 1 - 1 / (Module.finrank ℚ K : ℝ) < z.re} ∈ 𝓝 (2 * s - 1) :=
@@ -222,7 +222,7 @@ theorem exists_continuousOn_eq_neg_deriv_dedekindZeta_div_sub : ∃ G : ℂ → 
   have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
   have hUs {s : ℂ} (hs : 1 ≤ s.re) : U ∈ 𝓝 s :=
     hU.mem_nhds (setOf_one_le_re_subset_setOf_one_sub_one_div_finrank_lt_re K hs)
-  set ρ : ℂ := (dedekindZeta_residue K : ℂ)
+  set ρ : ℂ := (dedekindZetaResidue K : ℂ)
   -- `H(s) = (s - 1) ζ_K(s)` continues holomorphically to `U`, with value `ρ` at `s = 1`.
   set H : ℂ → ℂ := fun s ↦ (s - 1) * G s + ρ
   have hH : DifferentiableOn ℂ H U := ((differentiableOn_id.sub_const 1).mul hG).add_const ρ
@@ -238,7 +238,7 @@ theorem exists_continuousOn_eq_neg_deriv_dedekindZeta_div_sub : ∃ G : ℂ → 
     · rw [hHζ hs]
       exact mul_ne_zero (hsub hs) (dedekindZeta_ne_zero_of_one_lt_re hs)
     rcases eq_or_ne s 1 with rfl | hs1
-    · simpa [H, ρ] using dedekindZeta_residue_ne_zero K
+    · simpa [H, ρ] using dedekindZetaResidue_ne_zero K
     -- Elsewhere on the line, `H(s) / (s - 1)` is a continuation of `ζ_K` differentiable at `s`.
     have hne := ne_zero_of_eqOn_dedekindZeta (K := K) (f := fun z ↦ H z / (z - 1)) hs.symm hs1
       ((hH.differentiableAt (hUs hs.le)).div (differentiableAt_id.sub_const 1)

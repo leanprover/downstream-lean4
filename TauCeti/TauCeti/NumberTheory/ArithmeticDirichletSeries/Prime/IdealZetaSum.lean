@@ -118,14 +118,14 @@ real logarithm of `ζ_K(s)` and `log (1 / (s - 1))` tends to the logarithm of th
 `NumberField.tendsto_sub_one_mul_dedekindZeta_nhdsGT`. -/
 theorem tendsto_log_dedekindZeta_re_sub_log_one_div_sub_one :
     Tendsto (fun s : ℝ ↦ Real.log (dedekindZeta K s).re - Real.log (1 / (s - 1))) (𝓝[>] 1)
-      (𝓝 (Real.log (dedekindZeta_residue K))) := by
+      (𝓝 (Real.log (dedekindZetaResidue K))) := by
   have hre : Tendsto (fun s : ℝ ↦ (s - 1) * (dedekindZeta K s).re) (𝓝[>] 1)
-      (𝓝 (dedekindZeta_residue K)) := by
+      (𝓝 (dedekindZetaResidue K)) := by
     have h := (Complex.continuous_re.tendsto _).comp (tendsto_sub_one_mul_dedekindZeta_nhdsGT K)
-    refine (Complex.ofReal_re (dedekindZeta_residue K) ▸ h).congr fun s ↦ ?_
+    refine (Complex.ofReal_re (dedekindZetaResidue K) ▸ h).congr fun s ↦ ?_
     simp only [Function.comp_apply]
     rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.re_ofReal_mul]
-  refine (hre.log (dedekindZeta_residue_ne_zero K)).congr' ?_
+  refine (hre.log (dedekindZetaResidue_ne_zero K)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with s hs
   have hs' : 0 < s - 1 := sub_pos.mpr hs
   rw [Real.log_mul hs'.ne' (dedekindZeta_re_pos hs).ne', one_div, Real.log_inv]
@@ -136,11 +136,11 @@ private theorem exists_abs_primeIdealZetaSum_univ_sub_log_one_div_sub_one_le :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ),
       |(Set.univ : Set (HeightOneSpectrum (𝓞 K))).primeIdealZetaSum s -
         Real.log (1 / (s - 1))| ≤ C := by
-  refine ⟨|Real.log (dedekindZeta_residue K)| + 1 +
+  refine ⟨|Real.log (dedekindZetaResidue K)| + 1 +
     2 * Module.finrank ℚ K, ?_⟩
   have hnear : ∀ᶠ s : ℝ in 𝓝[>] (1 : ℝ),
       |Real.log (dedekindZeta K s).re - Real.log (1 / (s - 1))| ≤
-        |Real.log (dedekindZeta_residue K)| + 1 := by
+        |Real.log (dedekindZetaResidue K)| + 1 := by
     refine (tendsto_log_dedekindZeta_re_sub_log_one_div_sub_one (K := K)).abs.eventually
       (ge_mem_nhds ?_)
     linarith

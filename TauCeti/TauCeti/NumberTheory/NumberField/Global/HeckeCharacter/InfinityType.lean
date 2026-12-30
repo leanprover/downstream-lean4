@@ -150,7 +150,7 @@ theorem realComponent_apply (χ : HeckeCharacter K) (w : {w : InfinitePlace K //
 theorem infiniteComponent_map_algebraMap_eq_realComponent (χ : HeckeCharacter K)
     (w : {w : InfinitePlace K // w.IsReal}) (x : Kˣ) :
     χ.infiniteComponent w.val (Units.map (algebraMap K w.val.Completion).toMonoidHom x) =
-      χ.realComponent w (Units.map (embedding_of_isReal w.property).toMonoidHom x) := by
+      χ.realComponent w (Units.map (embeddingOfIsReal w.property).toMonoidHom x) := by
   rw [realComponent_apply]
   congr 1
   rw [ContinuousMulEquiv.eq_symm_apply]

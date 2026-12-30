@@ -180,9 +180,9 @@ theorem prod_one_sub_absNorm_cpow_neg_ne_zero (S : Finset (HeightOneSpectrum (�
 Euler factors at `s = 1`. -/
 theorem dedekindZeta_residue_mul_prod_one_sub_absNorm_cpow_neg_one_ne_zero
     (S : Finset (HeightOneSpectrum (𝓞 K))) :
-    (NumberField.dedekindZeta_residue K : ℂ) *
+    (NumberField.dedekindZetaResidue K : ℂ) *
       ∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-1 : ℂ)) ≠ 0 :=
-  mul_ne_zero (by exact_mod_cast (NumberField.dedekindZeta_residue_pos K).ne')
+  mul_ne_zero (by exact_mod_cast (NumberField.dedekindZetaResidue_pos K).ne')
     (prod_one_sub_absNorm_cpow_neg_ne_zero S (by simp))
 
 /-- **The Dedekind zeta function with the Euler factors at `S` deleted.** For a finite set `S` of
@@ -212,7 +212,7 @@ theorem tendsto_sub_one_mul_LSeries_ofBadPrimes (S : Finset (HeightOneSpectrum (
     Tendsto (fun s : ℝ ↦ (s - 1) * LSeries (normCoeff K
         (MultiplicativeIdealWeight.ofBadPrimes (S : Set (HeightOneSpectrum (𝓞 K)))
           S.finite_toSet).toIdealArithmeticFunction) s) (𝓝[>] 1)
-      (𝓝 (NumberField.dedekindZeta_residue K *
+      (𝓝 (NumberField.dedekindZetaResidue K *
         ∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-1 : ℂ)))) := by
   have hcont : Continuous fun s : ℝ ↦ ∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-(s : ℂ))) :=
     continuous_finsetProd _ fun P _ ↦ continuous_const.sub <|
@@ -303,7 +303,7 @@ theorem IsNormTwistOnGood.tendsto_sub_one_mul_LSeries {χ : MultiplicativeIdealW
     (hS : χ.badPrimes = (S : Set (HeightOneSpectrum (𝓞 K)))) :
     Tendsto (fun t : ℝ ↦ ((t : ℂ) - 1) *
         LSeries (normCoeff K χ.toIdealArithmeticFunction) ((t : ℂ) + (u : ℂ) * Complex.I))
-      (𝓝[>] 1) (𝓝 (NumberField.dedekindZeta_residue K *
+      (𝓝[>] 1) (𝓝 (NumberField.dedekindZetaResidue K *
         ∏ P ∈ S, (1 - (Ideal.absNorm P.asIdeal : ℂ) ^ (-1 : ℂ)))) :=
   (tendsto_sub_one_mul_LSeries_ofBadPrimes S).congr fun t ↦ by
     rw [h.LSeries_normCoeff hS, add_sub_cancel_right]

@@ -141,7 +141,7 @@ characteristic: `(Frob ^ m) x = x ^ q ^ m`. -/
 theorem frobeniusAlgEquiv_pow_apply_of_pow_eq_one [IsUnramified K L] {n : ℕ}
     (hn : IsUnit (n : 𝒪[L])) {x : L} (hx : x ^ n = 1) (m : ℕ) :
     (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
-  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_coe] using
+  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_ofClass] using
     TauCeti.pow_apply_of_apply_eq_pow (φ := (frobeniusAlgEquiv (K := K) (L := L) : L →+* L))
       (frobeniusAlgEquiv_apply_of_pow_eq_one hn hx) m
 
@@ -165,7 +165,7 @@ theorem frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g
 theorem frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g : ℕ}
     (hg : g ≠ 0) {x : L} (hx : x ^ Nat.card 𝓀[K] ^ g = x) (m : ℕ) :
     (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
-  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_coe] using
+  simpa only [AlgEquiv.coe_pow, RingHom.coe_pow, RingHom.coe_ofClass] using
     TauCeti.pow_apply_of_apply_eq_pow (φ := (frobeniusAlgEquiv (K := K) (L := L) : L →+* L))
       (frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hg hx) m
 

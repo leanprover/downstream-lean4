@@ -142,7 +142,7 @@ theorem mem_complexOrder_iff (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4
 /-- `complexOrder D` is generated over `ℤ` by `complexGenerator D`. -/
 theorem complexOrder_eq_adjoin (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     complexOrder D hD0 hD = Algebra.adjoin ℤ {complexGenerator D} := by
-  rw [complexOrder_def, toSubalgebra_eq_adjoin, AlgHom.map_adjoin, Set.image_singleton,
+  rw [complexOrder_def, toSubalgebra_eq_adjoin, Algebra.map_adjoin, Set.image_singleton,
     AlgHom.restrictScalars_apply, complexEmbedding_generator]
 
 /-- Every ring homomorphism `QuadraticAlgebra ℚ (D : ℚ) 0 →+* ℂ` maps `toSubalgebra D hD` onto
@@ -150,7 +150,7 @@ theorem complexOrder_eq_adjoin (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D %
 theorem map_toSubalgebra_eq_complexOrder {D : ℤ} (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4 = 1)
     (φ : QuadraticAlgebra ℚ (D : ℚ) 0 →+* ℂ) :
     (toSubalgebra D hD).map φ.toIntAlgHom = complexOrder D hD0 hD := by
-  rw [toSubalgebra_eq_adjoin, AlgHom.map_adjoin, Set.image_singleton, complexOrder_eq_adjoin]
+  rw [toSubalgebra_eq_adjoin, Algebra.map_adjoin, Set.image_singleton, complexOrder_eq_adjoin]
   rcases φ.toRatAlgHom.eq_or_eq_comp_starAlgEquiv
       (complexEmbedding (Int.cast_nonpos.mpr hD0)) with h | h
   · have hφ : φ (generator D) = complexGenerator D := by
@@ -335,7 +335,7 @@ theorem map_toSubalgebra_intAddMulOrder_eq_complexOrder {K : Type*} [Field K] [N
   have hD4 := Int.sq_mul_emod_four_eq_zero_or_one
     (NumberField.discr_emod_four_eq_zero_or_one K) f
   have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
-  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.isSquare_intCast_discr K
   have hfδ : ((f : K) * δ) ^ 2 = (D : K) := by rw [mul_pow, hδ]; push_cast [D]; ring
   rw [← numberFieldOrderOfSqrt_eq_intAddMulOrder hK hD4 rfl ((f : K) * δ) hfδ,
     numberFieldOrderOfSqrt_toSubalgebra, Subalgebra.map_map]

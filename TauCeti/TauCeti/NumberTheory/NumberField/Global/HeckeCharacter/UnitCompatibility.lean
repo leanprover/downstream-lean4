@@ -58,7 +58,7 @@ private theorem coe_infiniteComponent_real (χ : HeckeCharacter K) (n : Algebrai
     (w : {w : InfinitePlace K // w.IsReal}) (x : Kˣ) :
     (χ.infiniteComponent w.val (Units.map (algebraMap K w.val.Completion).toMonoidHom x) : ℂ) =
       w.val.embedding (x : K) ^ n w.val.embedding *
-        (SignType.sign (InfinitePlace.embedding_of_isReal w.property (x : K)) : ℂ) ^
+        (SignType.sign (InfinitePlace.embeddingOfIsReal w.property (x : K)) : ℂ) ^
           (e w).val := by
   rw [infiniteComponent_map_algebraMap_eq_realComponent, realComponent_eq, hn]
   simp only [ContinuousInfinityType.add_realExponent, ContinuousInfinityType.add_realParity,
@@ -72,7 +72,7 @@ private theorem coe_infiniteComponent_real (χ : HeckeCharacter K) (n : Algebrai
   rw [hsplit, mul_apply, Units.val_mul, coe_realUnitsCharacter_intCast,
     coe_realUnitsCharacter_apply, Complex.cpow_zero, one_mul]
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  rw [InfinitePlace.embedding_of_isReal_apply]
+  rw [InfinitePlace.embeddingOfIsReal_apply]
 
 private theorem coe_infiniteComponent_complex (χ : HeckeCharacter K)
     (n : AlgebraicInfinityType K)
@@ -107,7 +107,7 @@ theorem coe_prod_infiniteComponent_eq_embeddingCharacter_mul_sign (χ : HeckeCha
     ((∏ w : InfinitePlace K,
       χ.infiniteComponent w (Units.map (algebraMap K w.Completion).toMonoidHom x)) : ℂ) =
       (n.embeddingCharacter x : ℂ) * ∏ w : {w : InfinitePlace K // w.IsReal},
-        (SignType.sign (InfinitePlace.embedding_of_isReal w.property (x : K)) : ℂ) ^
+        (SignType.sign (InfinitePlace.embeddingOfIsReal w.property (x : K)) : ℂ) ^
           (χ.infinityType.realParity w -
             (AlgebraicInfinityType.toContinuous n).realParity w).val := by
   obtain ⟨e, he⟩ :=
@@ -119,9 +119,9 @@ theorem coe_prod_infiniteComponent_eq_embeddingCharacter_mul_sign (χ : HeckeCha
       FiniteOrderInfinityType.toContinuous_realParity, add_sub_cancel_left]
   -- Extend the sign factor by `1` at the complex places, and compare place by place.
   let sgn (w : InfinitePlace K) : ℂ := if h : w.IsReal then
-    (SignType.sign (InfinitePlace.embedding_of_isReal h (x : K)) : ℂ) ^ (e ⟨w, h⟩).val else 1
+    (SignType.sign (InfinitePlace.embeddingOfIsReal h (x : K)) : ℂ) ^ (e ⟨w, h⟩).val else 1
   have hsgn : ∏ w : {w : InfinitePlace K // w.IsReal},
-      (SignType.sign (InfinitePlace.embedding_of_isReal w.property (x : K)) : ℂ) ^
+      (SignType.sign (InfinitePlace.embeddingOfIsReal w.property (x : K)) : ℂ) ^
         (χ.infinityType.realParity w - (AlgebraicInfinityType.toContinuous n).realParity w).val =
       ∏ w, sgn w := by
     simp only [sgn, Fintype.prod_dite, Finset.prod_const_one, mul_one, hparity]
@@ -161,7 +161,7 @@ theorem coe_prod_infiniteComponent_eq_embeddingCharacter_of_realParity (χ : Hec
     (hn : χ.infinityType.AgreesOnIdentityComponent (AlgebraicInfinityType.toContinuous n))
     (x : Kˣ) (hx : ∀ w : {w : InfinitePlace K // w.IsReal},
       χ.infinityType.realParity w ≠ (AlgebraicInfinityType.toContinuous n).realParity w →
-        0 < InfinitePlace.embedding_of_isReal w.property (x : K)) :
+        0 < InfinitePlace.embeddingOfIsReal w.property (x : K)) :
     ((∏ w : InfinitePlace K,
       χ.infiniteComponent w (Units.map (algebraMap K w.Completion).toMonoidHom x)) : ℂ) =
       (n.embeddingCharacter x : ℂ) := by

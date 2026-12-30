@@ -131,7 +131,7 @@ private theorem normCoeff_one_apply_prime_pow_of_split (hK : finrank ℚ K = 2) 
   classical
   obtain ⟨𝔭, 𝔮, hne, hT⟩ := Set.ncard_eq_two.mp
     ((fundamentalDiscriminantChar_discr_eq_one_iff hK p).mp h)
-  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_insert _ _
+  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_insert_self _ _
   have h𝔮 : 𝔮 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ by simp
   have := h𝔭.1; have := h𝔭.2; have := h𝔮.1; have := h𝔮.2
   have hN𝔭 := absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one hK p 𝔭 (by rw [h]; decide)
@@ -286,7 +286,7 @@ theorem dedekindZeta_eq_riemannZeta_mul_LFunction {s : ℂ} (hs : 1 < s.re) :
 `dedekindZeta_residue K`, the limit of `(s - 1) ζ_K(s)` as `s → 1⁺`, is the value at `1` of the
 `L`-function of the complex quadratic character `χ_D` of the discriminant `D` of `K`. -/
 theorem dedekindZeta_residue_eq_LFunction_one :
-    (dedekindZeta_residue K : ℂ) = DirichletCharacter.LFunction
+    (dedekindZetaResidue K : ℂ) = DirichletCharacter.LFunction
       ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 := by
   set χ : DirichletCharacter ℂ (discr K).natAbs :=
@@ -341,7 +341,7 @@ theorem classNumber_eq_card_units_mul_LFunction_one :
     (sqrt_abs_cast_discr_pos K).ne'
   have hw0 : (NumberField.Units.torsionOrder K : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (NumberField.Units.torsionOrder_pos K).ne'
-  rw [← dedekindZeta_residue_eq_LFunction_one hK, dedekindZeta_residue_def,
+  rw [← dedekindZeta_residue_eq_LFunction_one hK, dedekindZetaResidue_def,
     IsTotallyComplex.nrRealPlaces_eq_zero, hc,
     NumberField.Units.regulator_eq_one_of_isTotallyComplex_of_finrank_eq_two K hK, hw]
   push_cast
@@ -487,7 +487,7 @@ theorem classNumber_mul_regulator_eq_LFunction_one :
     Units.torsionOrder_eq_two_of_isReal (IsTotallyReal.isReal v)
   have hD : ((√|(discr K : ℝ)| : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (sqrt_abs_cast_discr_pos K).ne'
-  rw [← dedekindZeta_residue_eq_LFunction_one hK, dedekindZeta_residue_def,
+  rw [← dedekindZeta_residue_eq_LFunction_one hK, dedekindZetaResidue_def,
     hr, IsTotallyReal.nrComplexPlaces_eq_zero, hw]
   push_cast
   field_simp

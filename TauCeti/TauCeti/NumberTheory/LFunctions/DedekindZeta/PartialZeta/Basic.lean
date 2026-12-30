@@ -311,7 +311,7 @@ ideal counts is the Dedekind-zeta residue times the finite Euler correction at `
 the order of the ray class group. -/
 theorem ofReal_rayClassIdealMainTerm (𝔪 : Modulus K) :
     (rayClassIdealMainTerm 𝔪 : ℂ) =
-      dedekindZeta_residue K * finiteEulerCorrection 𝔪 1 / Nat.card (RayClassGroup 𝔪) := by
+      dedekindZetaResidue K * finiteEulerCorrection 𝔪 1 / Nat.card (RayClassGroup 𝔪) := by
   rw [rayClassIdealMainTerm_eq, finiteEulerCorrection_def]
   push_cast
   simp_rw [Complex.cpow_neg_one]

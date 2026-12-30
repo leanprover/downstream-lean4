@@ -126,12 +126,12 @@ theorem normPow_neg (s : ℂ) : normPow K (-s) = (normPow K s)⁻¹ :=
 its idele norm is `exp t ^ [K : ℚ]`. -/
 private def diagonalIdele (t : ℝ) : IdeleGroup (𝓞 K) K :=
   Units.map ((MonoidHom.inl _ _).comp
-    ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm.toMonoidHom.comp
+    ((InfiniteAdeleRing.ringEquivMixedSpace K).symm.toMonoidHom.comp
       (algebraMap ℝ (mixedSpace K)).toMonoidHom)) (Units.mk0 (Real.exp t) (Real.exp_pos t).ne')
 
 private lemma coe_diagonalIdele (t : ℝ) :
     ((diagonalIdele (K := K) t : IdeleGroup (𝓞 K) K) : AdeleRing (𝓞 K) K) =
-      ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
+      ((InfiniteAdeleRing.ringEquivMixedSpace K).symm
         (algebraMap ℝ (mixedSpace K) (Real.exp t)), 1) :=
   by
     unfold diagonalIdele

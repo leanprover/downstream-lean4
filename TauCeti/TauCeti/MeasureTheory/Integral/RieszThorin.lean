@@ -347,7 +347,7 @@ private theorem norm_integral_mul_le_of_le_one (T : SimpleFunc α ℂ →ₗ[ℂ
     exact norm_integral_mul_le_of_eLpNorm_le_one T h₁
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_one f hκ hf hz)
       (eLpNorm_map_powSign_expo_le_one_of_re_eq_one g hκ' hg hz)
-  have key := Complex.HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip'
+  have key := HadamardThreeLines.norm_le_interp_of_mem_verticalClosedStrip
     (z := (θ : ℂ)) zero_lt_one (by simp [Complex.HadamardThreeLines.verticalClosedStrip,
       hθ.1.le, hθ.2.le]) hdiff.diffContOnCl hbdd hb₀ hb₁
   rw [hΦ, hP, hQ, expo_self, expo_self, map_powSign_one, map_powSign_one] at key

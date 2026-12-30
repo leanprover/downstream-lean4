@@ -663,7 +663,7 @@ lemma affinePt_eq_map (x : B')
     (h_ratio : f (unimodularRow q).fst = f (unimodularRow q).snd * x) :
     affinePt x = projLine.map f q := by
   -- The pair `(x - 1, 1)` and the image of the representative of `q` have proportional rows.
-  have h_rel : (TauCeti.projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
+  have h_rel : (TauCeti.projLineSetoid B').Rel (x - 1, 1) (q.down.out.map f f) := by
     rw [TauCeti.projLineSetoid_r]
     simp only [unimodularRow, map_add, map_mul, map_one] at h_ratio
     change (1 + (x - 1) * 1) * f q.down.out.snd = 1 * (1 + f q.down.out.fst * f q.down.out.snd)

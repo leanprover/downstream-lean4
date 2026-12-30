@@ -350,7 +350,7 @@ lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : 
   have h_sum : A.natDegree + B.natDegree = (Finset.univ : Finset n).card := by
     rw [← natDegree_mul (ne_zero_of_natDegree_gt hA_pos) (ne_zero_of_natDegree_gt hB_pos), ← hy,
       charpoly_natDegree_eq_dim, Finset.card_univ]
-  obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (Nat.le.intro h_sum)
+  obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (Nat.le_of_add_eq h_sum)
   exact ⟨T, by grind, by grind, hT⟩
 
 end Projector

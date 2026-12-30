@@ -77,19 +77,19 @@ deriving instance PolishSpace for mixedSpace K
 `IdeleGroup (𝓞 K) K`. -/
 private def toIdele : (mixedSpace K)ˣ × (𝔸f K)ˣ →* IdeleGroup (𝓞 K) K :=
   ((IdeleGroup.ofInfiniteIdele (𝓞 K) K).comp
-    (Units.map (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm.toMonoidHom)).coprod
+    (Units.map (InfiniteAdeleRing.ringEquivMixedSpace K).symm.toMonoidHom)).coprod
     (IdeleGroup.ofFiniteIdele (𝓞 K) K)
 
 private lemma coe_toIdele (b : (mixedSpace K)ˣ × (𝔸f K)ˣ) :
     (toIdele b : AdeleRing (𝓞 K) K) =
-      ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm b.fst.val, b.snd.val) :=
+      ((InfiniteAdeleRing.ringEquivMixedSpace K).symm b.fst.val, b.snd.val) :=
   Prod.ext (by simp [toIdele]) (by simp [toIdele])
 
 private lemma toIdele_injective : Function.Injective (toIdele (K := K)) := fun b₁ b₂ h ↦ by
   have hval := congrArg Units.val h
   rw [coe_toIdele, coe_toIdele] at hval
   exact Prod.ext
-    (Units.ext ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm.injective (congrArg Prod.fst hval)))
+    (Units.ext ((InfiniteAdeleRing.ringEquivMixedSpace K).symm.injective (congrArg Prod.fst hval)))
     (Units.ext (congrArg Prod.snd hval))
 
 private lemma continuous_toIdele : Continuous (toIdele (K := K)) :=
@@ -103,7 +103,7 @@ private lemma toIdele_principal (x : Kˣ) :
   apply Units.ext
   rw [coe_toIdele, IdeleGroup.val_unitEmbedding_apply]
   refine Prod.ext ?_ rfl
-  change (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm (mixedEmbedding K x) = _
+  change (InfiniteAdeleRing.ringEquivMixedSpace K).symm (mixedEmbedding K x) = _
   rw [InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp, RingEquiv.symm_apply_apply]
   rfl
 

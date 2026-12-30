@@ -818,19 +818,19 @@ lemma exists_conj (h : μ.HasWeight e ψ) {σ : ℂ ≃+* ℂ}
     (hσp : ∀ (v : NumberField.InfinitePlace E) (x : E), σ (Φ v x) = Φ (p v) x) :
     ∃ ν : AutChar E,
       -- (a) the weight is permuted by p and the tame part is composed with σ
-      HasWeight ν (e ∘ p.symm) (fun w : FinPlace E ↦ (ψ w).ringHomComp σ) ∧
+      HasWeight ν (e ∘ p.symm) (fun w : FinPlace E ↦ (ψ w).ringHomComp (RingHom.ofClass σ)) ∧
       -- (b) where the archimedean part is 1, the values are those of μ moved by σ
       ∀ u : unitary (𝔸 E), (u : 𝔸 E).fst = 1 → ν.val u = σ (μ.val u) := by
   -- Permute the archimedean monomial by p and apply σ to the rest of μ.
   let χ : unitary (𝔸 E) →* ℂ := conjHom μ e σ p
   have h_level : ∀ w : FinPlace E, w ∉ h.finite_ramification.toFinset →
-      (ψ w).ringHomComp (σ : ℂ →+* ℂ) = 1 := by
+      (ψ w).ringHomComp (RingHom.ofClass σ : ℂ →+* ℂ) = 1 := by
     simp +contextual
   -- `exists_hasWeight` makes χ a unitary character once it has the right formula on integral
   -- points; there μ divided by its monomial is the tame product.
   have h_formula : ∀ (u : unitary (𝔸 E)) (hu : (u : 𝔸 E).snd ∈ Ô E),
       χ u = (∏ v : NumberField.InfinitePlace E, (u : 𝔸 E).fst v ^ (e ∘ p.symm) v) *
-        ∏ᶠ w : FinPlace E, (ψ w).ringHomComp (σ : ℂ →+* ℂ) (reduceAt w ⟨(u : 𝔸 E).snd, hu⟩) := by
+        ∏ᶠ w : FinPlace E, (ψ w).ringHomComp (RingHom.ofClass σ : ℂ →+* ℂ) (reduceAt w ⟨(u : 𝔸 E).snd, hu⟩) := by
     intro u hu
     simp only [χ, conjHom, MonoidHom.coe_mk, OneHom.coe_mk]
     rw [← p.symm.prod_comp]

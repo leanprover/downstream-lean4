@@ -326,7 +326,7 @@ def tilt : PadicTest ⥤ CommAlg OFlat where
   obj c := CommAlgCat.of OFlat c.TiltRing
   map {c c'} f :=
     CommAlgCat.ofHom
-      { toRingHom := PreTilt.map p (RingHomClass.toRingHom (F := c.ProdRing →ₐ[OC] c'.ProdRing) f)
+      { toRingHom := PreTilt.map p (RingHom.ofClass (F := c.ProdRing →ₐ[OC] c'.ProdRing) f)
         commutes' a := by
           have h_comp : f.toRingHom.comp c.structureMap = c'.structureMap := f.comp_algebraMap
           exact (RingHom.congr_fun (PreTilt.map_comp p _ c.structureMap) a).symm.trans

@@ -223,10 +223,10 @@ lemma exists_preEnvelope_basis (z : T) (b : Basis (I × ℕ) B T) (u : I → T) 
       -- (b) the `y n` are the divided powers of `z`
       ∀ n : ℕ, z ^ n = n ! * y n := by
   rw [preEnvelope_eq_rationalPDPreEnvelope]
-  exact ⟨fun n ↦ TauCeti.rationalPDPreEnvelope.dpowGen (Set.mem_singleton z) n,
+  exact ⟨fun n ↦ TauCeti.rationalPDPreEnvelope.dpowGen (Set.mem_singleton_self z) n,
     TauCeti.rationalPDPreEnvelope.basisOfShift b u z hb hz,
     TauCeti.rationalPDPreEnvelope.basisOfShift_apply b u z hb hz,
-    fun n ↦ (TauCeti.rationalPDPreEnvelope.factorial_mul_dpowGen (Set.mem_singleton z) n).symm⟩
+    fun n ↦ (TauCeti.rationalPDPreEnvelope.factorial_mul_dpowGen (Set.mem_singleton_self z) n).symm⟩
 
 /-- If the B-algebra E is p-torsion-free and p-adically complete, then 1 − p • W is bijective for
 every B-linear endomorphism W of E. -/

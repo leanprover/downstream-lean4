@@ -125,7 +125,7 @@ theorem rankPart_labelChar (c : k[X]) : rankPart c.natDegree (labelChar T c) = l
   have h_prod (s : Multiset k[X]) :
       rankPart (s.map natDegree).sum ((s.map (greenTau T)).prod) = (s.map (greenTau T)).prod := by
     induction s using Multiset.induction with
-    | empty =>
+    | zero =>
       simp only [Multiset.map_zero, Multiset.sum_zero, Multiset.prod_zero]
       rw [one_eq_rankPart, rankPart_rankPart_self]
     | cons a s ih =>

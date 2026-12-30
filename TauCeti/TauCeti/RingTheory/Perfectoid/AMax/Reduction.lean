@@ -160,7 +160,7 @@ theorem natCast_dvd_iff_reductionModP_eq_zero (y : AMax p ε) :
     rw [SetLike.mem_coe, Ideal.mem_comap, ← natCast_mul_xiDivP]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
   have h := Ideal.mem_map_of_mem (aeval (xiDivP p ε)).toRingHom hP
-  rw [← Polynomial.algebraMap_eq, Ideal.map_map, AlgHom.toRingHom_eq_coe,
+  rw [← Polynomial.algebraMap_eq, Ideal.map_map, AlgHom.toRingHom_eq_ofClass,
     AlgHom.comp_algebraMap] at h
   exact Ideal.mem_span_singleton.mp (hle h)
 

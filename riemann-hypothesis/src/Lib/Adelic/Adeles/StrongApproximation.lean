@@ -562,7 +562,7 @@ lemma IsDualFamily.quotMean_stdAddChar_mul_integral {F : 𝔸 E → ℝ} (hF : I
       ((isDualFamily_ratAdeles.periodic ξ).integrable_out.aestronglyMeasurable.comp_fst.mul
         (by fun_prop)) (.of_forall fun p ↦ by simpa [ψ, norm_coe] using η.norm_coe_le_norm _)
   -- exchange the mean over `z` and the integral over `x`, then apply `h_shift`
-  simp only [ψ, quotMean, mk_add, out_eq'] at h_shift ⊢
+  simp only [ψ, quotMean, mk_add, out_eq] at h_shift ⊢
   simp only [← integral_const_mul, ← mul_assoc]
   rw [integral_integral_swap h_int]
   simp only [integral_mul_const, h_shift]

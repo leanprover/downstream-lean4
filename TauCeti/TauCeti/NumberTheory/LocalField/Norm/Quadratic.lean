@@ -96,7 +96,7 @@ theorem exists_integerRing_eq_div_of_sq_eq {x : L} {a b s : K} {t c : 𝒪[K]}
         IsScalarTower.algebraMap_apply 𝒪[K] K L, Algebra.algebraMap_ofSubsemiring_apply]
       rw [map_neg] at hsq
       linear_combination hsq
-  exact ⟨⟨y, (Valuation.integer.integers (valuation L)).mem_of_integral hint.tower_top⟩,
+  exact ⟨⟨y, (Valuation.integer.isIntegers (valuation L)).mem_of_integral hint.tower_top⟩,
     rfl, htr, hn⟩
 
 end TauCeti

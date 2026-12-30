@@ -207,7 +207,7 @@ element `x ∈ Kˣ` that is positive at the infinite place `w` when `w` is real 
 `K_w ⊗[K] L`: it is an `[L : K]`-th power in `K_w`. At a complex place the hypothesis is empty;
 compare `isInfiniteLocalNorm_of_isComplex`. -/
 theorem isInfiniteLocalNorm_of_pos {w : InfinitePlace K} {x : Kˣ}
-    (hx : ∀ hw : w.IsReal, 0 < embedding_of_isReal hw (x : K)) : IsInfiniteLocalNorm K L w x :=
+    (hx : ∀ hw : w.IsReal, 0 < embeddingOfIsReal hw (x : K)) : IsInfiniteLocalNorm K L w x :=
   mem_range_normUnits_completion_of_pos L _ fun hw ↦ by simpa using hx hw
 
 omit [NumberField K] in

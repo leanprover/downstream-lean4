@@ -189,7 +189,7 @@ preserves the principal ideles. It is a definition rather than a global instance
 instance in the scope `AdeleGaloisAction`. -/
 abbrev ideleClassMulDistribMulAction :
     MulDistribMulAction (L ≃ₐ[K] L) (IdeleClassGroup (𝓞 L) L) where
-  smul σ := QuotientGroup.map (IdeleGroup.principalSubgroup (𝓞 L) L)
+  sMul σ := QuotientGroup.map (IdeleGroup.principalSubgroup (𝓞 L) L)
     (IdeleGroup.principalSubgroup (𝓞 L) L)
     (MulDistribMulAction.toMonoidHom (IdeleGroup (𝓞 L) L) σ)
     fun _ hx ↦ Subgroup.mem_comap.2 (smul_mem_principalSubgroup σ hx)

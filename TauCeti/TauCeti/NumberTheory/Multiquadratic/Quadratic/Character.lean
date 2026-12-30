@@ -234,7 +234,7 @@ theorem exists_span_natCast_eq_mul_of_fundamentalDiscriminantChar_discr_eq_one
     (by rw [h]; exact one_ne_zero)
   obtain ⟨𝔭, 𝔮, hne, hT⟩ := Set.ncard_eq_two.mp
     ((fundamentalDiscriminantChar_discr_eq_one_iff hK p).mp h)
-  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)}).primesOver (𝓞 K) := hT ▸ Set.mem_insert _ _
+  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)}).primesOver (𝓞 K) := hT ▸ Set.mem_insert_self _ _
   have h𝔮 : 𝔮 ∈ (span {(p : ℤ)}).primesOver (𝓞 K) := hT ▸ by simp
   have := h𝔭.1; have := h𝔭.2; have := h𝔮.1; have := h𝔮.2
   have he𝔭 := Algebra.IsUnramifiedIn.ramificationIdx_eq_one (R := ℤ) hun h𝔭.2

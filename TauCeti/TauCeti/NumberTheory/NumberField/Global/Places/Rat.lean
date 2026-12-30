@@ -176,7 +176,7 @@ theorem adicAbv_eq_finitePlaceRatEquiv (v : IsDedekindDomain.HeightOneSpectrum �
     adicAbv ℚ v q = finitePlaceRatEquiv v q := by
   let w : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ) :=
     (IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv Rat.ringOfIntegersEquiv).symm v
-  have hvw : v.asIdeal = Ideal.map Rat.ringOfIntegersEquiv w.asIdeal := by
+  have hvw : v.asIdeal = Ideal.map (RingHom.ofClass Rat.ringOfIntegersEquiv) w.asIdeal := by
     rw [← IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv Rat.ringOfIntegersEquiv w,
       Equiv.apply_symm_apply]
   have hnorm : Ideal.absNorm w.asIdeal = Ideal.absNorm v.asIdeal := by

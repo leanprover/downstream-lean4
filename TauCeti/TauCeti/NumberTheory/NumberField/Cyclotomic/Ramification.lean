@@ -86,7 +86,7 @@ theorem natCast_mem_differentIdeal (K M : Type*) [Field K] [NumberField K] [Fiel
     simp
   have : NeZero m := ⟨hm.ne'⟩
   obtain ⟨ζ, hζ⟩ := IsCyclotomicExtension.exists_isPrimitiveRoot (S := {m}) K M
-    (Set.mem_singleton m) (NeZero.ne m)
+    (Set.mem_singleton_self m) (NeZero.ne m)
   -- `M = K(ζ)` is generated over `K` by a root `ζ` of `X ^ m - 1`, so `m · 1` lies in the
   -- different.
   simpa using natCast_mul_mem_differentIdeal_of_pow_eq (K := K) (L := M) (x := hζ.toInteger)
@@ -113,7 +113,7 @@ theorem natCast_mul_natAbs_discr_mem_differentIdeal (K E : Type*) [Field K] [Num
     ((n * (discr K).natAbs : ℕ) : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E) := by
   have hbase := (differentIdeal ℤ (𝓞 K)).absNorm_mem
   rw [absNorm_differentIdeal K (𝓞 K)] at hbase
-  have h := Ideal.mul_mem_mul (Ideal.subset_span (Set.mem_singleton (n : 𝓞 E)))
+  have h := Ideal.mul_mem_mul (Ideal.subset_span (Set.mem_singleton_self (n : 𝓞 E)))
     (Ideal.mem_map_of_mem (algebraMap (𝓞 K) (𝓞 E)) hbase)
   exact span_natCast_mul_map_differentIdeal_le K E n
     (by simpa only [Nat.cast_mul, map_natCast] using h)

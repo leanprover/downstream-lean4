@@ -124,7 +124,7 @@ theorem valuation_apply_eq_of_asIdeal_eq_smul (σ : L ≃ₐ[K] L)
     apply RingEquiv.toRingHom_injective
     refine IsLocalization.ringHom_ext (nonZeroDivisors (𝒪 L)) (S := L) (RingHom.ext fun r ↦ ?_)
     simp [e]
-  have hw : w'.asIdeal = Ideal.map e w.asIdeal := by
+  have hw : w'.asIdeal = Ideal.map (RingHom.ofClass e) w.asIdeal := by
     rw [h, Ideal.pointwise_smul_def]
     -- `e` and `MulSemiringAction.toRingHom _ _ σ` bundle the same map, as an equivalence and as
     -- a homomorphism respectively

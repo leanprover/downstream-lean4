@@ -1035,7 +1035,7 @@ lemma New.exists_sorted_of_detChar {F : Type*} [Field F] [Valued F ℤᵐ⁰] [C
       b (e.symm i) = b (e.symm j) := by
     refine eq_of_forall_mulChar_residue_eq hχ fun a ↦ ?_
     let u : Fˣ := Units.map (𝒪[F].subtype : 𝒪[F] →+* F).toMonoidHom a
-    have hu : v u.val = 1 := (Valuation.integer.integers _).valuation_unit a
+    have hu : v u.val = 1 := (Valuation.integer.isIntegers _).valuation_unit a
     simpa [hτ_single, ← hR_apply, u] using hij u hu
   -- So a permutation that preserves `τ` on units preserves the blocks, and acts on `y` by a scalar.
   have h_perm (σ : Equiv.Perm (Fin N))

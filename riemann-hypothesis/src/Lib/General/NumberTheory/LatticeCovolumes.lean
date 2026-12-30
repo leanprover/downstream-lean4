@@ -669,7 +669,7 @@ lemma Filling.existsUnique_mul_mem_box {G ι : Type*} [Group G] [Fintype ι] {V 
   -- induction on the degree.
   obtain ⟨δ, rfl⟩ := mul_left_surjective γ γ'
   have h_coord (i : ι) : c δ i = c 1 i := by
-    induction i using (measure deg).wf.induction with | _ i ih => ?_
+    induction i using (WellFoundedRelation.measure deg).wellFounded.induction with | _ i ih => ?_
     have h_box : c δ i + c (x * γ) i ∈ F i := by
       simpa [← h_transl δ i ih (x * γ), mul_assoc] using hγ' i
     have h_zero : (⟨c δ i, h_mem δ i ih⟩ : L i) = 0 :=

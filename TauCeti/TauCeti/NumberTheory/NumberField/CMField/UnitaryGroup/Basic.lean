@@ -183,8 +183,8 @@ theorem finiteAdelicUnitaryGroup.proj_apply (w : HeightOneSpectrum (𝓞 E))
     (g : finiteAdelicUnitaryGroup E ι) (i j : ι) :
     (finiteAdelicUnitaryGroup.proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j =
       ((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j w := by
-  simp only [finiteAdelicUnitaryGroup.proj, AlgHom.toRingHom_eq_coe, MonoidHom.coe_comp,
-    Subgroup.coe_subtype, Function.comp_apply, GeneralLinearGroup.map_apply, RingHom.coe_coe,
+  simp only [finiteAdelicUnitaryGroup.proj, AlgHom.toRingHom_eq_ofClass, MonoidHom.coe_comp,
+    Subgroup.coe_subtype, Function.comp_apply, GeneralLinearGroup.map_apply, RingHom.coe_ofClass,
     ContinuousAlgHom.coe_coe, FiniteAdeleRing.proj_apply]
 
 /-- The component `g ↦ g_w` at a finite place is continuous. -/
@@ -199,11 +199,11 @@ theorem finiteAdelicUnitaryGroup.continuous_proj (w : HeightOneSpectrum (𝓞 E)
 theorem finiteAdelicUnitaryGroup.proj_eq_map (w : HeightOneSpectrum (𝓞 E))
     (g : finiteAdelicUnitaryGroup E ι) :
     finiteAdelicUnitaryGroup.proj E ι w g =
-      GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E)
+      GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w) : _ →+* w.adicCompletion E)
         (g : GL ι 𝔸ᶠ[E]) :=
   GeneralLinearGroup.ext fun i j ↦ by
     simp only [finiteAdelicUnitaryGroup.proj_apply, GeneralLinearGroup.map_apply,
-      RingHom.coe_coe, FiniteAdeleRing.proj_apply]
+      RingHom.coe_ofClass, FiniteAdeleRing.proj_apply]
 
 /-- At each finite place, the component of a scalar matrix is the scalar of the local idele. -/
 theorem finiteAdelicUnitaryGroup.proj_eq_scalar {g : finiteAdelicUnitaryGroup E ι}
@@ -227,10 +227,10 @@ theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_inv (x :
       GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
         (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
           w.adicCompletion E →+* w.conjPlace.adicCompletion E)
-        (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) x)) := by
+        (GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w) : _ →+* w.adicCompletion E) x)) := by
   refine GeneralLinearGroup.ext fun i j ↦ ?_
   rw [← star_inv, GeneralLinearGroup.coe_inverseTranspose, transpose_apply, ← map_inv, ← map_inv]
-  simp only [GeneralLinearGroup.map_apply, RingHom.coe_coe, FiniteAdeleRing.proj_apply,
+  simp only [GeneralLinearGroup.map_apply, RingHom.coe_ofClass, FiniteAdeleRing.proj_apply,
     Units.coe_star, star_apply]
   exact FiniteAdeleRing.star_apply_conjPlace _ w
 
@@ -238,7 +238,7 @@ theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_inv (x :
 the conjugate place `conj w`. -/
 theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_eq_one {x : GL ι 𝔸ᶠ[E]}
     {w : HeightOneSpectrum (𝓞 E)}
-    (hx : GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) x = 1) :
+    (hx : GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E w) : _ →+* w.adicCompletion E) x = 1) :
     GeneralLinearGroup.map (FiniteAdeleRing.proj E w.conjPlace :
       _ →+* w.conjPlace.adicCompletion E) (star x) = 1 := by
   rw [← _root_.inv_inj, ← map_inv, FiniteAdeleRing.map_proj_conjPlace_star_inv, hx, map_one,
@@ -270,7 +270,7 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_apply (g : finiteAdelicUnitaryGr
       adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w)
         ((↑(finiteAdelicUnitaryGroup.proj E ι w g)⁻¹ : Matrix ι ι (w.adicCompletion E)) j i) := by
   rw [proj_conjPlace, GeneralLinearGroup.coe_inverseTranspose, transpose_apply, ← map_inv,
-    GeneralLinearGroup.map_apply, RingHom.coe_coe]
+    GeneralLinearGroup.map_apply, RingHom.coe_ofClass]
 
 /-- **Integrality at conjugate places.** For `g ∈ G_f` and a finite place `w`, the component
 `g_{conj w}` lies in `GL_n(𝒪_{conj w})` exactly when `g_w` lies in `GL_n(𝒪_w)`. -/
@@ -506,9 +506,9 @@ theorem integralAdelicUnitaryGroup.proj_ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
     (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
     (hcomm : Commute y (star y)) (u : HeightOneSpectrum (𝓞 E)) :
     finiteAdelicUnitaryGroup.proj E ι u (integralAdelicUnitaryGroup.ofMulStarInv hy hcomm) =
-      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E) y *
+      GeneralLinearGroup.map (RingHom.ofClass (FiniteAdeleRing.proj E u) : _ →+* u.adicCompletion E) y *
         (GeneralLinearGroup.map
-          (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E) (star y))⁻¹ := by
+          (RingHom.ofClass (FiniteAdeleRing.proj E u) : _ →+* u.adicCompletion E) (star y))⁻¹ := by
   rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_ofMulStarInv, map_mul, map_inv]
 
 variable (E ι) in
@@ -661,7 +661,7 @@ applied to its entries. -/
 @[simp]
 theorem coe_mapEquiv (e : K ≃+* L) (g : finiteAdelicUnitaryGroup K ι) :
     (mapEquiv ι e g : GL ι 𝔸ᶠ[L]) =
-      GeneralLinearGroup.map (finiteAdeleEquiv K L e : 𝔸ᶠ[K] →+* 𝔸ᶠ[L]) (g : GL ι 𝔸ᶠ[K]) :=
+      GeneralLinearGroup.map (RingHom.ofClass (finiteAdeleEquiv K L e) : 𝔸ᶠ[K] →+* 𝔸ᶠ[L]) (g : GL ι 𝔸ᶠ[K]) :=
   coe_map _ _ _
 
 /-- Transport along a field isomorphism is continuous. -/
@@ -692,10 +692,10 @@ extending `e`. -/
 theorem proj_mapEquiv (e : K ≃+* L) {w : HeightOneSpectrum (𝓞 K)} {w' : HeightOneSpectrum (𝓞 L)}
     (hw : ∀ x, w'.valuation L (e x) = w.valuation K x) (g : finiteAdelicUnitaryGroup K ι) :
     proj L ι w' (mapEquiv ι e g) =
-      GeneralLinearGroup.map (adicCompletionCongr w w' e hw : _ →+* w'.adicCompletion L)
+      GeneralLinearGroup.map (RingHom.ofClass (adicCompletionCongr w w' e hw) : _ →+* w'.adicCompletion L)
         (proj K ι w g) :=
   GeneralLinearGroup.ext fun i j ↦ by
-    simp only [proj_apply, coe_mapEquiv, GeneralLinearGroup.map_apply, RingHom.coe_coe]
+    simp only [proj_apply, coe_mapEquiv, GeneralLinearGroup.map_apply, RingHom.coe_ofClass]
     exact finiteAdeleEquiv_apply_eq_adicCompletionCongr e hw _
 
 /-- Transport along a field isomorphism preserves the integral subgroup `K₀`. -/

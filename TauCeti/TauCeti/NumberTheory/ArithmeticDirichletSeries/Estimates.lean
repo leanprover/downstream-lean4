@@ -162,16 +162,16 @@ The constants are not optimal and are not meant to be: `idealCount_linearBounds`
 some positive multiples of `x` sandwich the count above the cutoff. -/
 private theorem exists_le_card_and_card_le_of_le :
     ∃ X : ℝ, 1 ≤ X ∧ ∀ x : ℝ, X ≤ x →
-      NumberField.dedekindZeta_residue K / 2 * x ≤
+      NumberField.dedekindZetaResidue K / 2 * x ≤
           Nat.card {I : (Ideal (𝓞 K))⁰ // (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ x} ∧
         (Nat.card {I : (Ideal (𝓞 K))⁰ // (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ x} : ℝ) ≤
-          (NumberField.dedekindZeta_residue K + 1) * x := by
-  set r : ℝ := NumberField.dedekindZeta_residue K with hr
-  have hpos : 0 < r := NumberField.dedekindZeta_residue_pos K
+          (NumberField.dedekindZetaResidue K + 1) * x := by
+  set r : ℝ := NumberField.dedekindZetaResidue K with hr
+  have hpos : 0 < r := NumberField.dedekindZetaResidue_pos K
   have htend : Tendsto (fun x : ℝ ↦
       (Nat.card {I : (Ideal (𝓞 K))⁰ // (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ x} : ℝ) / x)
       atTop (𝓝 r) := by
-    rw [hr, NumberField.dedekindZeta_residue_def]
+    rw [hr, NumberField.dedekindZetaResidue_def]
     exact NumberField.Ideal.tendsto_norm_le_div_atTop₀ K
   obtain ⟨X₀, hX₀⟩ := eventually_atTop.mp
     (((htend.eventually_const_lt (by linarith : r / 2 < r)).and
@@ -197,8 +197,8 @@ Both constants come from Mathlib's asymptotic `NumberField.Ideal.tendsto_norm_le
 whose limit is positive by `NumberField.dedekindZeta_residue_pos`; below the threshold produced by
 that limit the bounds are secured by the unit ideal and by monotonicity of the count. -/
 theorem idealCount_linearBounds : Nonempty (IdealCountingLinearBounds K) := by
-  set r : ℝ := NumberField.dedekindZeta_residue K
-  have hpos : 0 < r := NumberField.dedekindZeta_residue_pos K
+  set r : ℝ := NumberField.dedekindZetaResidue K
+  have hpos : 0 < r := NumberField.dedekindZetaResidue_pos K
   obtain ⟨X, hX1, hmain⟩ := exists_le_card_and_card_le_of_le K
   have hXpos : 0 < X := lt_of_lt_of_le zero_lt_one hX1
   set M : ℝ :=

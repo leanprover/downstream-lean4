@@ -236,7 +236,7 @@ gives `f(𝔭) = [K : ℚ]`, so `N(𝔭) = p ^ [K : ℚ]`. -/
 theorem absNorm_eq_pow_finrank_of_primesOver_eq_singleton {p : ℕ} (𝔭 : Ideal (𝓞 K))
     (hT : (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) = {𝔭}) (he : 𝔭.ramificationIdx ℤ = 1) :
     absNorm 𝔭 = p ^ Module.finrank ℚ K := by
-  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_singleton 𝔭
+  have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_singleton_self 𝔭
   have := h𝔭.1
   have := h𝔭.2
   rw [← pow_inertiaDeg p 𝔭, ← _root_.NumberField.RingOfIntegers.rank K,
@@ -476,7 +476,7 @@ theorem isPrime_span_natCast_iff_of_eq_prod_primesOverFinset_pow {p e : ℕ}
     obtain ⟨Q, hQ⟩ := Set.ncard_eq_one.mp hg
     have hS : IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K) = {Q} :=
       Finset.coe_injective (by rw [hcoe, hQ, Finset.coe_singleton])
-    have hQmem : Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) := hQ ▸ Set.mem_singleton Q
+    have hQmem : Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) := hQ ▸ Set.mem_singleton_self Q
     rw [hfac, hS, Finset.prod_singleton, pow_one]
     exact hQmem.1
 

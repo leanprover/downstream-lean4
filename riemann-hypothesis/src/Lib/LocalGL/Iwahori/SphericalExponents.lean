@@ -83,8 +83,8 @@ lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (F
     ∃ r : Fin N, v (k⁻¹ m r) = 1 ∧ v (k r m) = 1 := by
   obtain ⟨k₀, rfl⟩ := hk
   obtain ⟨r, hr₁, hr₂⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply k₀ m
-  exact ⟨r, by rw [← map_inv]; exact (Valuation.integer.integers v).valuation_unit hr₁.unit,
-    (Valuation.integer.integers v).valuation_unit hr₂.unit⟩
+  exact ⟨r, by rw [← map_inv]; exact (Valuation.integer.isIntegers v).valuation_unit hr₁.unit,
+    (Valuation.integer.isIntegers v).valuation_unit hr₂.unit⟩
 
 open scoped Classical in
 /-- Let `κ` be a finite type with a distinguished zero and cardinality `q`. Let `j(c)` be the last
@@ -415,7 +415,7 @@ lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {x : ρ} (hϖ : v ϖ.val = 
     let d i := (TauCeti.isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
       (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge hk₀ i).unit
     let dF i := Units.map (𝒪[F].subtype : 𝒪[F] →* F) (d i)
-    have hv i : v (dF i).val = 1 := (Valuation.integer.integers v).valuation_unit (d i)
+    have hv i : v (dF i).val = 1 := (Valuation.integer.isIntegers v).valuation_unit (d i)
     rw [← one_mul (l (ρ _ z)), ← show (torusChar θ dF⁻¹ : ℂ) = 1 by
         simp [torusChar, monoidHomMulEquiv, hθ_unit, hv, normAbsChar],
       ← hl.apply_diagGL_unit (by simp [hv]), ← mul_apply_eq_comp, ← map_mul]

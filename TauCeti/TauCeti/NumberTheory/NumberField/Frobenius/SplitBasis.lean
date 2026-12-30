@@ -98,7 +98,7 @@ private theorem closure_artinElementAway_image_eq_range
   · rintro _ ⟨v, ⟨hv, Q, hQ, h1⟩, rfl⟩
     obtain ⟨τ, hτ⟩ := exists_isArithFrobAt L Q.asIdeal Q.ne_bot
     exact ⟨τ, by rw [hfrob hv Q hτ, h1, pow_one]⟩
-  · rw [MonoidHom.range_eq_map, ← hgen, MonoidHom.map_closure, Subgroup.closure_le]
+  · rw [MonoidHom.range_eq_map, ← hgen, Subgroup.map_closure, Subgroup.closure_le]
     rintro _ ⟨τ, ⟨v, hv, ⟨Q, hQ⟩, hτ⟩, rfl⟩
     rw [SetLike.mem_coe, hfrob hv Q hτ]
     -- `f(w/v)` divides `f(Q/v)`, the order of `Frob_v`, which divides `p`.

@@ -155,7 +155,7 @@ private lemma existsUnique_inv_mul_mem_proIwahori {t : Fin N → (LocField w)ˣ}
     rw [← mul_assoc u⁻¹, mem_proIwahori_iff_of_unitriangular h_conj_tri]
     have h_entry (i j : Fin N) (hij : i < j) :
         v (((diagGL t)⁻¹ * (u⁻¹ * r c * diagGL t)).val i j) ≤ 1 ↔ Ψ c ⟨(i, j), hij⟩ = 0 := by
-      rw [Ideal.Quotient.eq_zero_iff_dvd, (Valuation.integer.integers v).dvd_iff_le]
+      rw [Ideal.Quotient.eq_zero_iff_dvd, (Valuation.integer.isIntegers v).dvd_iff_le]
       have h_val : ((diagGL t)⁻¹ * (u⁻¹ * r c * diagGL t)).val i j =
           (u⁻¹ * r c).val i j / (t i / t j).val := by
         rw [Units.val_mul, Units.val_mul, ← map_inv, coe_diagGL, coe_diagGL, diagonal_mul,

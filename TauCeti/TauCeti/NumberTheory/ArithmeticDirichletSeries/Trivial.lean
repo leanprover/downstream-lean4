@@ -182,7 +182,7 @@ private theorem rat_normFiber_subsingleton (n : ℕ) :
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by
-  refine ⟨⟨(Ideal.span {(n : ℤ)}).map (Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ), ?_⟩⟩
+  refine ⟨⟨(Ideal.span {(n : ℤ)}).map (RingHom.ofClass Rat.ringOfIntegersEquiv.symm : ℤ →+* 𝓞 ℚ), ?_⟩⟩
   rw [Ideal.absNorm_map_of_ringEquiv, Ideal.absNorm_span_singleton]
   simp
 
@@ -227,7 +227,7 @@ theorem dedekindZeta_rat (s : ℂ) : NumberField.dedekindZeta ℚ s = LSeries 1 
 
 /-- The Dedekind zeta function of `ℚ` has residue `1` at `s = 1`. -/
 @[simp]
-theorem dedekindZeta_residue_rat : NumberField.dedekindZeta_residue ℚ = 1 := by
+theorem dedekindZeta_residue_rat : NumberField.dedekindZetaResidue ℚ = 1 := by
   have hsum : Filter.Tendsto (fun n : ℕ ↦ (∑ _k ∈ Finset.Icc 1 n, (1 : ℝ)) / (n : ℝ))
       Filter.atTop (nhds 1) := by
     refine tendsto_const_nhds.congr' ?_

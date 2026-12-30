@@ -85,7 +85,7 @@ theorem prod_greenTau_ofEnd_one_mul (T : MulChar K ℂ) (s : Multiset k[X])
         (s.map fun P ↦ ((Nat.card k : ℂ) ^ P.natDegree - 1)).prod =
       Nat.card (GL (Fin (s.map Polynomial.natDegree).sum) k) := by
   induction s using Multiset.induction_on with
-  | empty =>
+  | zero =>
     rw [Multiset.map_zero, Multiset.prod_zero, one_apply, dim_ofEnd, Module.finrank_fin_fun]; simp
   | cons P s ih =>
     obtain ⟨hP, x, hx⟩ := hs P (Multiset.mem_cons_self P s)

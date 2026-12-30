@@ -164,7 +164,7 @@ theorem natCast_pow_dvd_frobeniusTwistHom_mu (k : ℕ) :
     rw [← mu_eq, mu_eq_xi_mul_frobeniusEquiv_symm]
     exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))
   have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p)
-    (Ideal.subset_span (Set.mem_insert (p : WittVector p S) _)) (Commute.all _ _) hbase k
+    (Ideal.subset_span (Set.mem_insert_self (p : WittVector p S) _)) (Commute.all _ _) hbase k
   rw [frobeniusTwistHom_apply, iterate_frobeniusEquiv_mu, mu_eq, map_pow]
   simpa only [one_pow] using natCast_pow_dvd_algebraMap_of_mem_span_pow p ε hpow
 

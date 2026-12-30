@@ -154,7 +154,7 @@ theorem adjoin_xiDivP_eq_top (ε : S) :
     Algebra.adjoin (WittVector p S) {xiDivP p ε} = ⊤ := by
   have hval : (Algebra.adjoin (WittVector p S) {xiDivP p ε}).map (AMaxPre p ε).val =
       AMaxPre p ε := by
-    rw [AlgHom.map_adjoin, Set.image_singleton]
+    rw [Algebra.map_adjoin, Set.image_singleton]
     exact (Ideal.affineBlowup_span_pair_eq_adjoin _ _ _).symm
   refine eq_top_iff.mpr fun x _ ↦ ?_
   have hx : (x : Localization.Away (p : WittVector p S)) ∈

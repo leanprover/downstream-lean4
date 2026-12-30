@@ -180,7 +180,7 @@ private theorem exists_sq_add_mul_add_eq_zero_of_sq_eq (hx2 : x ^ 2 = algebraMap
     · simpa [IsScalarTower.algebraMap_apply 𝒪[K] K L, Algebra.algebraMap_ofSubsemiring_apply]
         using hy
   refine ⟨⟨y, (Valuation.Integers.isIntegral_iff_valuation_le_one
-    (Valuation.integer.integers (valuation K)) _).1 hint⟩, rfl, Subtype.ext ?_⟩
+    (Valuation.integer.isIntegers (valuation K)) _).1 hint⟩, rfl, Subtype.ext ?_⟩
   simpa [IsScalarTower.algebraMap_apply 𝒪[K] K L] using hy
 
 /-- **The integral basis `(1, (x - b)/s)`.** Let `x ∈ L` be a square root of `a ∈ K`, and let
