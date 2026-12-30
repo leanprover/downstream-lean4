@@ -271,7 +271,7 @@ the coefficients of `expand R d f` produces `f ^ (d : ℕ)`. -/
 theorem mapRingHom_frobenius_expand (d : ℕ+) [ExpChar R d] (f : R⸨X⸩) :
     mapRingHom (frobenius R d) (expand R d f) = f ^ (d : ℕ) := by
   rcases (expChar_iff R d).mp ‹ExpChar R d› with ⟨_, hd1⟩ | ⟨hp, hchar⟩
-  · obtain rfl : d = 1 := PNat.eq hd1
+  · obtain rfl : d = 1 := Pos.ext hd1
     ext k
     simp [frobenius_def]
   · have : CharP R d := hchar
@@ -625,7 +625,7 @@ theorem ramifiedEmbedding_expand (n d : ℕ+) (f : R⸨X⸩) :
   ext k
   have hd : ((d : ℕ) : ℚ) ≠ 0 := by exact_mod_cast d.ne_zero
   simp only [RelEmbedding.trans_apply, Int.mulOrderEmbedding_apply, divOrderEmbedding_apply,
-    PNat.mul_coe, Int.cast_mul, Int.cast_natCast, Nat.cast_mul]
+    PNat.val_mul, Int.cast_mul, Int.cast_natCast, Nat.cast_mul]
   field_simp
 
 /-- `ramifiedEmbedding_expand` as an equality of algebra maps. -/
@@ -654,7 +654,7 @@ theorem range_ramifiedEmbedding_inf (n m : ℕ+) :
     (ramifiedEmbedding R n).range ⊓ (ramifiedEmbedding R m).range =
       (ramifiedEmbedding R (n.gcd m)).range := by
   ext x
-  simp only [Algebra.mem_inf, mem_range_ramifiedEmbedding_iff, PNat.gcd_coe, Nat.dvd_gcd_iff]
+  simp only [Algebra.mem_inf, mem_range_ramifiedEmbedding_iff, PNat.val_gcd, Nat.dvd_gcd_iff]
   exact forall₂_and.symm
 
 end LaurentSeries

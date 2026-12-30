@@ -257,7 +257,7 @@ theorem isClosed_ker_detCircle :
 `Uᵀ conj(U) = 1`. -/
 theorem transpose_mul_map_star {α : Type*} [CommRing α] [StarRing α] (U : unitaryGroup n α) :
     (U : Matrix n n α)ᵀ * (U : Matrix n n α).map star = 1 := by
-  simpa [transpose_inv_eq_map_star] using
+  simpa [transpose_inv_eq_mapStar] using
     congrArg Subtype.val (mul_inv_cancel (UnitaryGroup.transpose U))
 
 section Sum
@@ -297,15 +297,15 @@ end Sum
 
 /-- Conjugating the entries of a unitary matrix (`Matrix.UnitaryGroup.map_star`) is continuous. -/
 theorem continuous_map_star {α : Type*} [CommRing α] [StarRing α] [TopologicalSpace α]
-    [ContinuousStar α] : Continuous (map_star : unitaryGroup n α → unitaryGroup n α) :=
+    [ContinuousStar α] : Continuous (mapStar : unitaryGroup n α → unitaryGroup n α) :=
   Continuous.subtype_mk (continuous_subtypeVal.matrix_map continuous_star) _
 
 /-- The determinant of the complex conjugate of a unitary matrix is the inverse of its
 determinant. -/
 @[simp]
-theorem detCircle_map_star (U : unitaryGroup n ℂ) : detCircle (map_star U) = (detCircle U)⁻¹ := by
+theorem detCircle_map_star (U : unitaryGroup n ℂ) : detCircle (mapStar U) = (detCircle U)⁻¹ := by
   refine Circle.ext ?_
-  rw [coe_detCircle, map_star_coe, map_star_eq_map_starRingEnd, Circle.coe_inv_eq_conj,
+  rw [coe_detCircle, mapStar_coe, map_star_eq_map_starRingEnd, Circle.coe_inv_eq_conj,
     coe_detCircle, RingHom.map_det, RingHom.mapMatrix_apply]
 
 end Matrix.UnitaryGroup

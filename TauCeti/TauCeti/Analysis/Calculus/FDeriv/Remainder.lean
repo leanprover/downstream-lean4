@@ -305,7 +305,7 @@ theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G
     (fun p _ ↦ by
       simpa [Function.uncurry_def, Function.comp_def] using hf.comp (p, x₀) contDiffAt_snd)
     continuousOn_const
-  exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
+  exact ⟨δ, hδ, L, hL 0 (mem_singleton_self 0)⟩
 
 end CompactFamily
 

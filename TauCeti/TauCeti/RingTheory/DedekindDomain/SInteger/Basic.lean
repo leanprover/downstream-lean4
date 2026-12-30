@@ -94,14 +94,14 @@ lemma _root_.Set.mem_integerSubalgebra {S T : Set (HeightOneSpectrum R)}
 /-- The integers outside the empty set of primes are exactly the images of the base ring. -/
 lemma _root_.Set.mem_integer_empty_iff {x : K} :
     x ∈ (∅ : Set (HeightOneSpectrum R)).integer K ↔ ∃ a : R, algebraMap R K a = x := by
-  rw [integer_empty, Algebra.mem_bot, Set.mem_range]
+  rw [Set.integer_empty, Algebra.mem_bot, Set.mem_range]
 
 variable (R) in
 /-- The canonical ring isomorphism `(∅ : Set (HeightOneSpectrum R)).integer K ≃+* R`: the
 `∅`-integers are the image of the base ring (`IsDedekindDomain.integer_empty`), which is a copy
 of `R` because `algebraMap R K` is injective. -/
 noncomputable def integerEmptyEquiv : (∅ : Set (HeightOneSpectrum R)).integer K ≃+* R :=
-  ((Subalgebra.equivOfEq _ _ (integer_empty R K)).trans
+  ((Subalgebra.equivOfEq _ _ (Set.integer_empty R K)).trans
     (Algebra.botEquivOfInjective (IsFractionRing.injective R K))).toRingEquiv
 
 /-- `integerEmptyEquiv` keeps the image in `K`: an `∅`-integer and the element of `R` it
@@ -110,7 +110,7 @@ corresponds to are the same element of `K`. -/
 theorem algebraMap_integerEmptyEquiv (x : (∅ : Set (HeightOneSpectrum R)).integer K) :
     algebraMap R K (integerEmptyEquiv R K x) = x :=
   Algebra.algebraMap_botEquivOfInjective (IsFractionRing.injective R K)
-    (Subalgebra.equivOfEq _ _ (integer_empty R K) x)
+    (Subalgebra.equivOfEq _ _ (Set.integer_empty R K) x)
 
 /-- The inverse of `integerEmptyEquiv` sends `r : R` to the `∅`-integer `algebraMap R K r`. -/
 @[simp]

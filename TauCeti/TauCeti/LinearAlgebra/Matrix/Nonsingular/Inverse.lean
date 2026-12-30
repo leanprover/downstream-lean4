@@ -85,8 +85,8 @@ variable {n R S F : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
 @[simp]
 theorem map_nonsing_inv (f : F) [IsLocalHom f] (A : Matrix n n R) :
     A⁻¹.map f = (A.map f)⁻¹ := by
-  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
-  have hadj : A.adjugate.map f = (A.map f).adjugate := RingHom.map_adjugate (f : R →+* S) A
+  have hdet : f A.det = (A.map f).det := RingHom.map_det (RingHom.ofClass f : R →+* S) A
+  have hadj : A.adjugate.map f = (A.map f).adjugate := RingHom.map_adjugate (RingHom.ofClass f : R →+* S) A
   rw [inv_def, inv_def, ← hdet, ← hadj, ← map_ringInverse f]
   ext i j
   simp
@@ -96,7 +96,7 @@ if and only if the original determinant is a unit. -/
 @[simp]
 theorem isUnit_det_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
     IsUnit (A.map f).det ↔ IsUnit A.det := by
-  have hdet : f A.det = (A.map f).det := RingHom.map_det (f : R →+* S) A
+  have hdet : f A.det = (A.map f).det := RingHom.map_det (RingHom.ofClass f : R →+* S) A
   rw [← hdet, _root_.isUnit_map_iff]
 
 /-- A local ring homomorphism applied entrywise preserves and reflects invertibility of a square

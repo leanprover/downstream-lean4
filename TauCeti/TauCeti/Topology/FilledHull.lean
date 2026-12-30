@@ -413,7 +413,7 @@ theorem exists_isCompact_finite_connectedComponents_compl [LocallyConnectedSpace
   have hF (x : X) (hx : x ∈ Lᶜ) :
       ∃ z ∈ F, connectedComponentIn L₀ᶜ z = connectedComponentIn L₀ᶜ x :=
     hcover x (connectedComponentIn_compl_inter_frontier_nonempty hL₀.isClosed hM hL₀M
-      ⟨x₀, interior_subset (hKL₀ (mem_insert x₀ K))⟩ hx)
+      ⟨x₀, interior_subset (hKL₀ (mem_insert_self x₀ K))⟩ hx)
   classical
   refine Finite.of_surjective
     (fun z : {z : F // (z : X) ∈ Lᶜ} ↦ ConnectedComponents.mk (⟨z.val, z.property⟩ : ↥Lᶜ)) ?_

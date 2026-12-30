@@ -161,7 +161,7 @@ private theorem IsCosetSelection.exists_lt [CompactSpace G] [TotallyDisconnected
   obtain ⟨ρ, hρmem, hρconst⟩ : ∃ ρ : (G ⧸ N) → (G ⧸ N), (∀ t, t⁻¹ * ρ t ∈ Kbar) ∧
       ∀ t u, t⁻¹ * u ∈ Kbar → ρ t = ρ u := by
     refine ⟨fun t => (QuotientGroup.mk t : (G ⧸ N) ⧸ Kbar).out, fun t => ?_, fun t u htu => ?_⟩
-    · exact QuotientGroup.eq.mp (QuotientGroup.out_eq' _).symm
+    · exact QuotientGroup.eq.mp (QuotientGroup.out_eq _).symm
     · exact congrArg Quotient.out (QuotientGroup.eq.mpr htu)
   have hρidem : ∀ t, ρ (ρ t) = ρ t := fun t => hρconst _ _ (by
     simpa using Kbar.inv_mem (hρmem t))

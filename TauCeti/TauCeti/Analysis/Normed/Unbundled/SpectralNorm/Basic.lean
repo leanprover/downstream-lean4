@@ -204,16 +204,16 @@ theorem spectralNorm_eq_of_norm_eq {K K' L L' : Type*}
     (hcomp : (algebraMap K' L').comp e.toRingHom = g.toRingHom.comp (algebraMap K L)) (x : L) :
     spectralNorm K' L' (g x) = spectralNorm K L x := by
   by_cases hx : IsIntegral K x
-  · have hmin : Polynomial.map (e : K →+* K') (minpoly K x) = minpoly K' (g x) :=
+  · have hmin : Polynomial.map (RingHom.ofClass e : K →+* K') (minpoly K x) = minpoly K' (g x) :=
       minpoly.eq_of_irreducible_of_monic
         (by rw [← Polynomial.mapEquiv_apply, MulEquiv.irreducible_iff]
             exact minpoly.irreducible hx)
         (by simpa using (Polynomial.map_aeval_eq_aeval_map hcomp (minpoly K x) x).symm)
         ((minpoly.monic hx).map _)
-    rw [spectralNorm, ← hmin, (e : K →+* K').spectralValue_map_of_norm_eq he, ← spectralNorm]
+    rw [spectralNorm, ← hmin, (RingHom.ofClass e : K →+* K').spectralValue_map_of_norm_eq he, ← spectralNorm]
   · have hgx : ¬ IsIntegral K' (g x) := by
       rintro ⟨P, hPm, hP0⟩
-      refine hx ⟨P.map (e.symm : K' →+* K), hPm.map _, ?_⟩
+      refine hx ⟨P.map (RingHom.ofClass e.symm : K' →+* K), hPm.map _, ?_⟩
       have hcomp' : (algebraMap K L).comp e.symm.toRingHom =
           g.symm.toRingHom.comp (algebraMap K' L') := by
         ext b
@@ -222,7 +222,7 @@ theorem spectralNorm_eq_of_norm_eq {K K' L L' : Type*}
       rw [← Polynomial.aeval_def] at hP0 ⊢
       simpa [hP0] using (Polynomial.map_aeval_eq_aeval_map hcomp' P (g x)).symm
     rw [spectralNorm, spectralNorm, minpoly.eq_zero hx, minpoly.eq_zero hgx,
-      ← Polynomial.map_zero (e : K →+* K'), (e : K →+* K').spectralValue_map_of_norm_eq he]
+      ← Polynomial.map_zero (RingHom.ofClass e : K →+* K'), (RingHom.ofClass e : K →+* K').spectralValue_map_of_norm_eq he]
 
 end RingEquiv
 

@@ -166,7 +166,7 @@ theorem meromorphicPolarOrderAt_div_sub_pow_le {f : ℂ → ℂ} {s : ℂ} {m n 
   rw [meromorphicPolarOrderAt_le_iff]
   have hd : MeromorphicAt (fun z : ℂ ↦ (z - s) ^ n) s :=
     ((MeromorphicAt.id s).sub (.const s s)).pow n
-  rw [fun_meromorphicOrderAt_div hf hd, fun_meromorphicOrderAt_pow_id_sub_const]
+  rw [meromorphicOrderAt_fun_div hf hd, meromorphicOrderAt_fun_pow_id_sub_const]
   cases hx : meromorphicOrderAt f s with
   | top => simp
   | coe j =>

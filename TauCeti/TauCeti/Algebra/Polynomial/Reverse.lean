@@ -531,7 +531,7 @@ theorem reverse_multiset_prod_of_monic [CommSemiring R] {s : Multiset R[X]}
     (hs : ∀ p ∈ s, p.Monic) : s.prod.reverse = (s.map reverse).prod := by
   nontriviality R
   induction s using Multiset.induction_on with
-  | empty => rw [Multiset.prod_zero, Multiset.map_zero, Multiset.prod_zero, ← C_1, reverse_C]
+  | zero => rw [Multiset.prod_zero, Multiset.map_zero, Multiset.prod_zero, ← C_1, reverse_C]
   | cons p s ih =>
     have hp : p.Monic := hs p (Multiset.mem_cons_self p s)
     have hs' : ∀ q ∈ s, q.Monic := fun q hq => hs q (Multiset.mem_cons_of_mem hq)
@@ -586,7 +586,7 @@ theorem eval_zero_reverse_ne_zero [Semiring R] {p : R[X]} (hp : p ≠ 0) : p.rev
 theorem eval_reverse_of_ne_zero [Field R] (p : R[X]) {w : R} (hw : w ≠ 0) :
     p.reverse.eval w = w ^ p.natDegree * p.eval w⁻¹ := by
   let : Invertible w⁻¹ := invertibleOfNonzero (inv_ne_zero hw)
-  have h := eval₂_reverse_mul_pow (RingHom.id R) w⁻¹ p
+  have h := eval₂_reverse_invOf_mul_pow (RingHom.id R) w⁻¹ p
   rw [invOf_eq_inv, inv_inv, eval₂_id, eval₂_id, inv_pow] at h
   rw [← h, mul_comm, inv_mul_cancel_right₀ (pow_ne_zero _ hw)]
 

@@ -254,7 +254,7 @@ theorem Subgroup.IsHeckeFunction.dual {K : Subgroup G} {f : G → A} (hf : K.IsH
       by dsimp only; rw [hinv g k hk]⟩⟩
   have h1 : f (e (e.symm q)).out⁻¹ = f (e.symm q).out := by
     have heq : e (e.symm q) = ((τ (e.symm q).out : G) : G ⧸ K) := by
-      simpa only [QuotientGroup.out_eq'] using
+      simpa only [out_eq] using
         TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap (e.symm q).out
     rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f g⁻¹) hinv, ← map_inv,
       apply_map_inv_of_doubleCoset hf τ hτg]
@@ -280,7 +280,7 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint {K : Subgroup G} {f : G → A}
   have hq_term (q : G ⧸ K) :
       f (e q).out⁻¹ = f q.out ∧ B v (π' (e q).out v') = B (π q.out v) v' := by
     have heq : e q = ((τ q.out : G) : G ⧸ K) := by
-      simpa only [QuotientGroup.out_eq'] using
+      simpa only [out_eq] using
         TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap q.out
     obtain ⟨a, ha, b, hb, hg⟩ := hτg q.out⁻¹
     rw [inv_inv] at hg
@@ -503,7 +503,7 @@ theorem Subgroup.IsHeckeFunction.heckeConv_comm {K : Subgroup G} {f f' : G → A
   let e := TauCeti.QuotientGroup.congrOfMapEq τ hmap
   refine (finsum_congr fun q ↦ ?_).trans (finsum_comp_equiv e)
   have heq : e q = ((τ q.out : G) : G ⧸ K) := by
-    simpa only [QuotientGroup.out_eq'] using
+    simpa only [out_eq] using
       TauCeti.QuotientGroup.congrOfMapEq_mk τ hmap q.out
   rw [heq, QuotientGroup.apply_out_mk (f := fun g ↦ f' (x * b * g) * f ((x * b * g)⁻¹ * x))
     fun g k hk ↦ by rw [← mul_assoc]; exact hF (x * b * g) k hk]

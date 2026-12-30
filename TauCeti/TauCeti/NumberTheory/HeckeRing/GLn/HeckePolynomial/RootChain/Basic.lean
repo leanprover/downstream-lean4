@@ -446,7 +446,7 @@ theorem isRoot_glnHeckePolynomial_mul_pow_of_norm_sq_mul_pow_eq {N k : ℕ} {q :
     (glnHeckePolynomial N (q : ℂ) t).IsRoot (c * (q : ℂ) ^ i) := by
   have hq0 : q ≠ 0 := (zero_lt_one.trans hq).ne'
   induction i using Nat.strongRec with | ind i ih => ?_
-  obtain ⟨j, rfl⟩ : ∃ j : ℕ, i + 1 + j = k := Nat.le.dest hi
+  obtain ⟨j, rfl⟩ : ∃ j : ℕ, i + 1 + j = k := Nat.exists_add_eq_of_le hi
   obtain hji | hij : j < i ∨ i ≤ j := lt_or_ge j i
   · refine isRoot_glnHeckePolynomial_of_star_mul_eq hq0 hb₀ h_dual ?_ (ih j hji (by omega))
     have hC : (‖c‖ : ℂ) ^ 2 * (q : ℂ) ^ (i + 1 + j) = (q : ℂ) ^ N := by exact_mod_cast h_norm

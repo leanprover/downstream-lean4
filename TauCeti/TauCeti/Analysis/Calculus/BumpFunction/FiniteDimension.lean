@@ -108,7 +108,7 @@ theorem ContDiffOn.exists_contDiff_eventuallyEq_of_finiteDimensional
   obtain ⟨g, hg, hgc, -, -, hgf⟩ :=
     (hfs.mono hUs).exists_contDiff_eventuallyEq_on_isCompact isCompact_singleton hU
       (Set.singleton_subset_iff.mpr hxU)
-  exact ⟨g, hg, hgc, hgf x (Set.mem_singleton x)⟩
+  exact ⟨g, hg, hgc, hgf x (Set.mem_singleton_self x)⟩
 
 /-- A finite-order smooth germ on a finite-dimensional real normed space has a compactly supported
 globally smooth representative of the same order. -/

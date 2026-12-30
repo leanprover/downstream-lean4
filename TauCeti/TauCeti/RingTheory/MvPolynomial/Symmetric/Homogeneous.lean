@@ -81,7 +81,7 @@ theorem _root_.Multiset.prod_map_mem_symmetricHomogeneousSubmodule {ι : Type*} 
     (hf : ∀ i ∈ s, f i ∈ symmetricHomogeneousSubmodule σ R (d i)) :
     (s.map f).prod ∈ symmetricHomogeneousSubmodule σ R (s.map d).sum := by
   induction s using Multiset.induction_on with
-  | empty => exact mem_symmetricHomogeneousSubmodule.mpr ⟨IsSymmetric.one, isHomogeneous_one σ R⟩
+  | zero => exact mem_symmetricHomogeneousSubmodule.mpr ⟨IsSymmetric.one, isHomogeneous_one σ R⟩
   | cons i s ih =>
     rw [Multiset.map_cons, Multiset.map_cons, Multiset.prod_cons, Multiset.sum_cons]
     have hi := mem_symmetricHomogeneousSubmodule.mp (hf i (Multiset.mem_cons_self i s))
@@ -108,7 +108,7 @@ theorem isHomogeneous_hsymm [Fintype σ] [DecidableEq σ] (k : ℕ) :
     (hsymm σ R k).IsHomogeneous k := by
   have h (t : Multiset σ) : ((t.map X).prod : MvPolynomial σ R).IsHomogeneous t.card := by
     induction t using Multiset.induction_on with
-    | empty => simpa using isHomogeneous_one σ R
+    | zero => simpa using isHomogeneous_one σ R
     | cons a t ih => simpa [add_comm] using (isHomogeneous_X R a).mul ih
   exact IsHomogeneous.sum _ _ _ fun s _ => by simpa [s.property] using h s.val
 
@@ -117,7 +117,7 @@ theorem isHomogeneous_hsymm [Fintype σ] [DecidableEq σ] (k : ℕ) :
 theorem IsHomogeneous.multiset_prod {k : ℕ} (u : Multiset (MvPolynomial σ R))
     (hu : ∀ x ∈ u, x.IsHomogeneous k) : u.prod.IsHomogeneous (Multiset.card u * k) := by
   induction u using Multiset.induction_on with
-  | empty => simpa using isHomogeneous_one σ R
+  | zero => simpa using isHomogeneous_one σ R
   | cons a u ih =>
     rw [Multiset.prod_cons, Multiset.card_cons, add_mul, one_mul, add_comm]
     exact (hu a (Multiset.mem_cons_self a u)).mul

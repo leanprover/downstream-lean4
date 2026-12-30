@@ -137,7 +137,7 @@ theorem meromorphicOrderAt_div_of_zero_deriv_ne_zero (hg : MeromorphicAt g z₀)
   have hord : meromorphicOrderAt h z₀ = 1 := by
     rw [hh.meromorphicOrderAt_eq, hh.analyticOrderAt_eq_one_of_zero_deriv_ne_zero hh0 hh']
     simp
-  rw [fun_meromorphicOrderAt_div hg hh.meromorphicAt, hord]
+  rw [meromorphicOrderAt_fun_div hg hh.meromorphicAt, hord]
 
 /-- **A non-vanishing numerator over a simple zero is an exactly simple pole.** If `g` and `h` are
 analytic at `z₀` with `g z₀ ≠ 0`, `h z₀ = 0` and `deriv h z₀ ≠ 0`, then

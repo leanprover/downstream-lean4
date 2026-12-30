@@ -186,7 +186,7 @@ theorem rank_single_le_one.{u} {R : Type u} {m n : Type*} [CommSemiring R]
     intro k
     rw [← row_transpose, transpose_single, row_single, Pi.single_apply]
     split_ifs
-    · exact Submodule.subset_span (Set.mem_singleton _)
+    · exact Submodule.subset_span (Set.mem_singleton_self _)
     · exact Submodule.zero_mem _
   rw [← finrank_span_range_col]
   apply Module.finrank_le_of_rank_le

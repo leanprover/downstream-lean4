@@ -78,7 +78,7 @@ def glBlockSpan (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Boo
 theorem self_mem_glBlockSpan (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) (x : M) :
     x ∈ glBlockSpan ρ ε x := by
   rw [glBlockSpan, Submodule.restrictScalars_mem]
-  exact Submodule.subset_span (Set.mem_singleton x)
+  exact Submodule.subset_span (Set.mem_singleton_self x)
 
 /-- The `K`-span of `x` is stable under every compact matrix unit `ρ (E a b)` (`ε a = ε b`). -/
 theorem map_single_mem_glBlockSpan (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {ε : n → Bool} {x y : M}

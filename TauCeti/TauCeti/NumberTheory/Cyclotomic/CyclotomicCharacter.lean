@@ -119,7 +119,7 @@ theorem cyclotomicCharacter_algAutCongr {R R' : Type*} [CommSemiring R] [CommSem
     (heL : ∀ c : R, eL (algebraMap R A c) = algebraMap R' B (e c)) (σ : A ≃ₐ[R] A) :
     cyclotomicCharacter B p (e.algAutCongr eL heL σ).toRingEquiv =
       cyclotomicCharacter A p σ.toRingEquiv :=
-  cyclotomicCharacter_eq_of_injective p (f := (eL : A →+* B)) eL.injective (fun _ _ _ ↦ by simp)
+  cyclotomicCharacter_eq_of_injective p (f := (RingHom.ofClass eL : A →+* B)) eL.injective (fun _ _ _ ↦ by simp)
     fun hB i ↦ let ⟨ζ, hζ⟩ := hB i; ⟨eL.symm ζ, hζ.map_of_injective eL.symm.injective⟩
 
 /-- **The cyclotomic character is invariant under transport of automorphisms.** An isomorphism

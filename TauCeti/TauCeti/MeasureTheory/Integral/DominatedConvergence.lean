@@ -567,7 +567,7 @@ theorem tendsto_intervalIntegral_norm_sub_of_dominated {Z F : Type*} [Topologica
       (Measure.restrict_mono hIoc le_rfl))
     (Eventually.of_forall fun n ↦ by
       filter_upwards [hbound (v n) (mem_insert_of_mem _ (mem_range_self n)),
-        hbound z₀ (mem_insert _ _)] with t ht ht₀ htI
+        hbound z₀ (mem_insert_self _ _)] with t ht ht₀ htI
       rw [norm_norm]
       exact (norm_sub_le _ _).trans (add_le_add (ht (hIoc htI)) (ht₀ (hIoc htI))))
     (intervalIntegrable_iff.2 ((hm.add hm).mono_set hIoc))

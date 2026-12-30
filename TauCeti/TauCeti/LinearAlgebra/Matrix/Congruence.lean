@@ -156,7 +156,7 @@ theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] 
     [CommRing R] [FunLike S R R] [RingHomClass S R R] (σ : S) (J : Matrix m m R)
     (k : Matrix m n R) (C : Matrix n n R) :
     det (((k * C).map σ)ᵀ * J * (k * C)) = σ C.det * det ((k.map σ)ᵀ * J * k) * C.det := by
-  rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
+  rw [← RingHom.coe_ofClass σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
 
 /-- The congruence `g* f(J) g` of the image of a matrix `J` under a ring homomorphism `f` by a

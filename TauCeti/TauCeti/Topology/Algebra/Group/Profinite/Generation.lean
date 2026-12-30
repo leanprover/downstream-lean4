@@ -229,7 +229,7 @@ theorem topologicalClosure_closure_eq_top_iff {s : Set G} :
     (Subgroup.closure s).topologicalClosure = ⊤ ↔
       ∀ U : OpenNormalSubgroup G,
         Subgroup.closure ((QuotientGroup.mk' U.toSubgroup) '' s) = ⊤ := by
-  simp_rw [Subgroup.topologicalClosure_eq_top_iff_forall_map_mk', MonoidHom.map_closure]
+  simp_rw [Subgroup.topologicalClosure_eq_top_iff_forall_map_mk', Subgroup.map_closure]
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
 /-- If `γ` topologically generates the topological group `G`, then its class generates every
@@ -238,7 +238,7 @@ theorem forall_mem_zpowers_mk_of_topologicalClosure_closure_eq_top {γ : G}
     (hγ : (Subgroup.closure ({γ} : Set G)).topologicalClosure = ⊤) (U : OpenNormalSubgroup G)
     (x : G ⧸ U.toSubgroup) : x ∈ Subgroup.zpowers (γ : G ⧸ U.toSubgroup) := by
   have h := congrArg (Subgroup.map (QuotientGroup.mk' U.toSubgroup)) hγ
-  rw [Subgroup.map_topologicalClosure_quotient_eq, MonoidHom.map_closure, Set.image_singleton,
+  rw [Subgroup.map_topologicalClosure_quotient_eq, Subgroup.map_closure, Set.image_singleton,
     QuotientGroup.mk'_apply, ← Subgroup.zpowers_eq_closure,
     Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _)] at h
   rw [h]
@@ -713,7 +713,7 @@ private theorem out_mem (a : ConvergingGenData G) (U : OpenNormalSubgroup G) {q 
     (hq : q ∈ ((↑) : G → G ⧸ a.K) '' (a.S \ (a.K ⊔ U.toSubgroup : Subgroup G))) :
     q.out ∈ a.S ∧ q.out ∉ a.K ⊔ U.toSubgroup := by
   obtain ⟨z, hz, rfl⟩ := hq
-  have h := QuotientGroup.eq.mp (QuotientGroup.out_eq' (z : G ⧸ a.K)).symm
+  have h := QuotientGroup.eq.mp (QuotientGroup.out_eq (z : G ⧸ a.K)).symm
   refine ⟨by simpa only [mul_inv_cancel_left] using a.mul_mem z hz.1 _ h, fun hmem ↦ hz.2 ?_⟩
   simpa only [SetLike.mem_coe, mul_inv_rev, inv_inv, mul_inv_cancel_left] using
     (a.K ⊔ U.toSubgroup).mul_mem hmem ((a.K ⊔ U.toSubgroup).inv_mem (le_sup_left (a := a.K) h))
@@ -756,7 +756,7 @@ private theorem exists_mem_refineSet (a : ConvergingGenData G) (U : OpenNormalSu
       ⟨x, ⟨hx, hxW⟩, rfl⟩
     refine ⟨(x : G ⧸ a.K).out, ⟨(a.out_mem U hq).1, Or.inr ?_⟩, ?_⟩
     · exact Set.mem_iUnion₂.mpr ⟨_, hq, (mem_leftCoset_iff _).mpr (by simp)⟩
-    · exact QuotientGroup.eq.mp (QuotientGroup.out_eq' _)
+    · exact QuotientGroup.eq.mp (QuotientGroup.out_eq _)
 
 /-- Two kept points outside `K` that are congruent modulo `K` are congruent modulo `K ⊓ U`. -/
 private theorem mem_inf_of_mem_refineSet (a : ConvergingGenData G) (U : OpenNormalSubgroup G)
@@ -785,9 +785,9 @@ private theorem mem_inf_of_mem_refineSet (a : ConvergingGenData G) (U : OpenNorm
     · obtain ⟨q, _, hyq⟩ := a.exists_of_mem_reps U hyR
       obtain ⟨q', hq', hy'q⟩ := a.exists_of_mem_reps U hy'R
       have hqy : (y : G ⧸ a.K) = q :=
-        ((QuotientGroup.eq.mpr (Subgroup.mem_inf.mp hyq).1).symm).trans (QuotientGroup.out_eq' q)
+        ((QuotientGroup.eq.mpr (Subgroup.mem_inf.mp hyq).1).symm).trans (QuotientGroup.out_eq q)
       have hq'y : (y' : G ⧸ a.K) = q' :=
-        ((QuotientGroup.eq.mpr (Subgroup.mem_inf.mp hy'q).1).symm).trans (QuotientGroup.out_eq' q')
+        ((QuotientGroup.eq.mpr (Subgroup.mem_inf.mp hy'q).1).symm).trans (QuotientGroup.out_eq q')
       obtain rfl : q = q' := hqy.symm.trans ((QuotientGroup.eq.mpr h).trans hq'y)
       have := (a.K ⊓ U.toSubgroup).mul_mem ((a.K ⊓ U.toSubgroup).inv_mem hyq) hy'q
       simp only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at this

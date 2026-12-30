@@ -103,9 +103,9 @@ function. -/
 theorem ofSupportedInCLM_of_support_subset (𝕜 : Type*) [NontriviallyNormedField 𝕜]
     [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {K : Compacts E} (hK : (K : Set E) ⊆ Ω)
     (φ : 𝓓^{n}(Ω, F)) (hφ : Function.support φ ⊆ (K : Set E)) :
-    ofSupportedInCLM 𝕜 hK (ContDiffMapSupportedIn.of_support_subset φ.contDiff hφ) = φ := by
+    ofSupportedInCLM 𝕜 hK (ContDiffMapSupportedIn.ofSupportSubset φ.contDiff hφ) = φ := by
   ext x
-  simp [ContDiffMapSupportedIn.coe_of_support_subset]
+  simp [ContDiffMapSupportedIn.coe_ofSupportSubset]
 
 /-- Extension by zero from `Ω` to itself is the identity, for any nontrivially normed field `𝕜`
 over `ℝ` acting compatibly on `F`. -/

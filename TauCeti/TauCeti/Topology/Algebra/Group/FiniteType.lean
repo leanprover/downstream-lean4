@@ -53,7 +53,7 @@ theorem finite_doubleCoset_of_compactSpace_quotient
   have hcover : (univ : Set (G ⧸ Γ)) ⊆ ⋃ g, U g := by
     intro q _
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    exact mem_iUnion.mpr ⟨g, g, ⟨1, K.one_mem, g, mem_singleton _, one_mul g⟩, rfl⟩
+    exact mem_iUnion.mpr ⟨g, g, ⟨1, K.one_mem, g, mem_singleton_self _, one_mul g⟩, rfl⟩
   obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover U hU hcover
   have himage : (fun g : G ↦ DoubleCoset.mk Γ K g⁻¹) '' (S : Set G) = univ := by
     apply eq_univ_of_forall
@@ -87,7 +87,7 @@ theorem exists_isCompact_mul_eq_univ_of_finite_doubleCoset (Γ K : Subgroup G)
   refine ⟨γ⁻¹, Γ.inv_mem hγ, γ * g, ?_, inv_mul_cancel_left γ g⟩
   apply mem_iUnion.mpr
   refine ⟨DoubleCoset.mk Γ K g, ?_⟩
-  exact ⟨_, mem_singleton _, k⁻¹, K.inv_mem hk, by rw [hout]; simp⟩
+  exact ⟨_, mem_singleton_self _, k⁻¹, K.inv_mem hk, by rw [hout]; simp⟩
 
 /-- For a compact subgroup `K`, finiteness of `Γ \ G / K` implies compactness of `G ⧸ Γ`. -/
 theorem compactSpace_quotient_of_finite_doubleCoset
@@ -105,9 +105,9 @@ theorem finite_mackeySubgroup_of_isCompact (Γ K : Subgroup G) [DiscreteTopology
   let f : TauCeti.mackeySubgroup g K Γ →
       {γ : Γ // (γ : G) ∈ ({g} * (K : Set G)) * {g⁻¹}} := fun x ↦
     ⟨⟨x, (TauCeti.mem_mackeySubgroup_iff.mp x.property).1⟩,
-      ⟨g * (g⁻¹ * x * g), ⟨g, mem_singleton _, g⁻¹ * x * g,
+      ⟨g * (g⁻¹ * x * g), ⟨g, mem_singleton_self _, g⁻¹ * x * g,
         (TauCeti.mem_mackeySubgroup_iff.mp x.property).2, rfl⟩,
-        g⁻¹, mem_singleton _, by simp [mul_assoc]⟩⟩
+        g⁻¹, mem_singleton_self _, by simp [mul_assoc]⟩⟩
   have : Finite {γ : Γ // (γ : G) ∈ ({g} * (K : Set G)) * {g⁻¹}} := hfin.to_subtype
   exact Finite.of_injective f fun x y h ↦ Subtype.ext (congrArg (fun z ↦ (z.val : G)) h)
 

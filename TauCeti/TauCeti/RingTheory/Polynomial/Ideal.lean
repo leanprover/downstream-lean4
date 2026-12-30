@@ -57,8 +57,8 @@ theorem inf_eq_comap_C (I J : Ideal R) :
     simpa only [evalRingHom] using eval₂RingHom_comp_C (RingHom.id R) r
   apply le_antisymm
   · intro x hx
-    have hI := mul_mem_mul (subset_span (Set.mem_singleton X)) (mem_map_of_mem C hx.1)
-    have hJ := mul_mem_mul (subset_span (Set.mem_singleton (1 - X))) (mem_map_of_mem C hx.2)
+    have hI := mul_mem_mul (subset_span (Set.mem_singleton_self X)) (mem_map_of_mem C hx.1)
+    have hJ := mul_mem_mul (subset_span (Set.mem_singleton_self (1 - X))) (mem_map_of_mem C hx.2)
     have hsum := add_mem (mem_sup_left hI) (mem_sup_right hJ)
     simpa [mem_comap, sub_mul] using hsum
   · intro x hx

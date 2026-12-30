@@ -438,7 +438,7 @@ variable {S M A : Type*} [Semiring S] [Semiring A] [AddCommMonoid M] [Module S M
 
 /-- The corner ring `eAe` acts on the piece `e • M` by restricting the action of `A`. -/
 instance instSMulCornerSmulTop : SMul he.Corner ↥(e • (⊤ : Submodule S M)) where
-  smul b x := ⟨b.val • x.val, TauCeti.smul_mem_smul_top_of_mul_eq_self (he.mul_corner_val b) _⟩
+  sMul b x := ⟨b.val • x.val, TauCeti.smul_mem_smul_top_of_mul_eq_self (he.mul_corner_val b) _⟩
 
 @[simp]
 theorem Corner.coe_smul (b : he.Corner) (x : ↥(e • (⊤ : Submodule S M))) :

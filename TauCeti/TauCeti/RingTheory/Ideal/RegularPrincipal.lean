@@ -83,7 +83,7 @@ lemma comap_mem_spanSubmonoid_nonZeroDivisors_of_bijective {J : Ideal S}
     (hJ : J ∈ spanSubmonoid (nonZeroDivisors S))
     {f : R →+* S} (hf : Function.Bijective f) :
     J.comap f ∈ spanSubmonoid (nonZeroDivisors R) := by
-  have hmap : J.map ((RingEquiv.ofBijective f hf).symm : S →+* R) = J.comap f :=
+  have hmap : J.map (RingHom.ofClass ((RingEquiv.ofBijective f hf).symm) : S →+* R) = J.comap f :=
     map_symm (RingEquiv.ofBijective f hf)
   rw [← hmap]
   exact map_mem_spanSubmonoid_nonZeroDivisors_of_bijective hJ (RingEquiv.bijective _)

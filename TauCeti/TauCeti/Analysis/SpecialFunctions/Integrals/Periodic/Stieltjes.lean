@@ -180,7 +180,7 @@ theorem integrableOn_Ioi_fract_sub_fract_sq_div_add_pow_iff {z : ℂ} {j : ℕ} 
       isCompact_singleton (singleton_subset_iff.mpr hz) j
     refine hg.mono' (aestronglyMeasurable_stieltjesIntegrand hz j) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    exact hle z (mem_singleton z) t ht
+    exact hle z (mem_singleton_self z) t ht
 
 /-- Differentiation under the integral sign for the periodic-quadratic Stieltjes family on
 `slitPlane`. -/

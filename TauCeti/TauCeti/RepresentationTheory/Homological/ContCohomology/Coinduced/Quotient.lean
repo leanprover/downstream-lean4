@@ -113,7 +113,7 @@ instance [Finite (DiscreteCoind G U M)] : Finite (CoindQuotient G U M) :=
 /-- Right translation on `Coind_U^G M`, descended to the quotient; the image of `M` is preserved
 because the embedding is equivariant. -/
 instance : DistribMulAction G (CoindQuotient G U M) where
-  smul g := QuotientAddGroup.map _ _ (DistribSMul.toAddMonoidHom (DiscreteCoind G U M) g) <| by
+  sMul g := QuotientAddGroup.map _ _ (DistribSMul.toAddMonoidHom (DiscreteCoind G U M) g) <| by
     rintro _ ⟨m, rfl⟩
     exact ⟨g • m, _root_.map_smul (DiscreteCoind.unit G U M) g m⟩
   one_smul q := induction_on q fun f => congrArg (mk G U M) (one_smul G f)

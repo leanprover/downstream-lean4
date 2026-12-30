@@ -626,7 +626,7 @@ theorem trace_map_single (f : A →ₗ[R] M) (hf : ∀ (u : U) (a : A), f (u •
     intro hmem
     apply hx
     rw [inv_one, mul_one] at hmem
-    rw [← QuotientGroup.out_eq' x]
+    rw [← QuotientGroup.out_eq x]
     exact QuotientGroup.eq.2 (by simpa using hmem)
 
 end Trace
@@ -701,7 +701,7 @@ theorem trace_conj (g : G) (hVU : V = U.map (MulAut.conj g).toMonoidHom)
     rw [hconj]
   have hE (x : G) : E (x : G ⧸ U) = ((x * g⁻¹ : G) : G ⧸ V) := rfl
   rw [trace_eq_sum_transversal (fun q => (E.symm q).out * g⁻¹)
-    (fun q => by rw [← hE, QuotientGroup.out_eq', Equiv.apply_symm_apply]), trace_apply]
+    (fun q => by rw [← hE, QuotientGroup.out_eq, Equiv.apply_symm_apply]), trace_apply]
   refine (E.symm.sum_comp (fun p : G ⧸ U => (p.out * g⁻¹) • conj U V M g hVU.le f
     (p.out * g⁻¹)⁻¹)).trans (Finset.sum_congr rfl fun p _ => ?_)
   simp [smul_smul]

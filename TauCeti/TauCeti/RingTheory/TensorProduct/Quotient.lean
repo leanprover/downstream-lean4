@@ -169,7 +169,7 @@ noncomputable def tensorQuotientEquivOfLeMap (I : Ideal R) {J : Ideal T}
     (hJ : J ≤ I.map (algebraMap R T)) :
     (R ⧸ I) ⊗[R] (T ⧸ J) ≃ₐ[R ⧸ I] (R ⧸ I) ⊗[R] T :=
   tensorQuotientEquivOfLeKer (R ⧸ I) fun x hx ↦ by
-    rw [RingHom.mem_ker, RingHom.coe_coe, includeRight_apply,
+    rw [RingHom.mem_ker, RingHom.coe_ofClass, includeRight_apply,
       ← quotIdealMapEquivQuotTensor_mk T I x,
       Ideal.Quotient.eq_zero_iff_mem.mpr (hJ hx), map_zero]
 
@@ -202,7 +202,7 @@ theorem ker_includeRight_of_surjective {S : Type*} [CommRing S] [Algebra R S]
   ext t
   have he : e (Ideal.Quotient.mk _ t) = includeRight (R := R) (A := S) (B := T) t := by
     simp [e]
-  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← he,
+  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, ← he,
     map_eq_zero_iff e e.injective, Ideal.Quotient.eq_zero_iff_mem]
 
 end Map

@@ -169,13 +169,13 @@ theorem embedding_of_isReal_neg_of_complexConj_eq_neg {d : K} (hd : complexConj 
     (hd0 : d ≠ 0) {b : maximalRealSubfield K}
     (hb : algebraMap (maximalRealSubfield K) K b = d * d)
     (v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal}) :
-    embedding_of_isReal v.property b < 0 := by
+    embeddingOfIsReal v.property b < 0 := by
   obtain ⟨v, hv⟩ := v
   -- `v` is the restriction of a place `mk φ` of `K`, so its real embedding is `φ` on `K⁺`.
   obtain ⟨w, rfl⟩ := InfinitePlace.comap_surjective (K := K) v
   obtain ⟨φ, rfl⟩ : ∃ φ, mk φ = w := ⟨w.embedding, mk_embedding w⟩
   have hφd : starRingEnd ℂ (φ d) = -φ d := by rw [← complexEmbedding_complexConj, hd, map_neg]
-  have h : (embedding_of_isReal hv b : ℂ) = ((-Complex.normSq (φ d) : ℝ) : ℂ) := by
+  have h : (embeddingOfIsReal hv b : ℂ) = ((-Complex.normSq (φ d) : ℝ) : ℂ) := by
     rw [embedding_of_isReal_comap_mk_apply _ hv, hb]
     simp [← Complex.mul_conj, hφd]
   rw [Complex.ofReal_injective h]
@@ -188,7 +188,7 @@ of a CM field `K` has a unit `b`, negative at every real place, that is a square
 theorem exists_isSquare_algebraMap_and_neg :
     ∃ b : (maximalRealSubfield K)ˣ, IsSquare (algebraMap (maximalRealSubfield K) K b) ∧
       ∀ v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal},
-        embedding_of_isReal v.property (b : maximalRealSubfield K) < 0 := by
+        embeddingOfIsReal v.property (b : maximalRealSubfield K) < 0 := by
   obtain ⟨d, hd, hconj⟩ := exists_ne_zero_complexConj_eq_neg (K := K)
   obtain ⟨b, hb⟩ := exists_unit_algebraMap_eq_mul_self hd hconj
   exact ⟨b, ⟨d, hb⟩, embedding_of_isReal_neg_of_complexConj_eq_neg hconj hd hb⟩
@@ -215,10 +215,10 @@ theorem mem_maximalRealSubfield_iff_star_eq (φ : K →+* ℂ) (x : K) :
   obtain ⟨σ, rfl⟩ :=
     ComplexEmbedding.exists_comp_symm_eq_of_comp_eq (k := ℚ) φ ψ (Subsingleton.elim _ _)
   have hconj (y : K) : φ (c.symm y) = star (φ y) := by
-    simpa only [RingHom.comp_apply, RingHom.coe_coe, starRingEnd_apply] using congr($hc y)
+    simpa only [RingHom.comp_apply, RingHom.coe_ofClass, starRingEnd_apply] using congr($hc y)
   have hcomm : c.symm (σ.symm x) = σ.symm (c.symm x) := by
     simpa only [AlgEquiv.mul_apply] using congr($(mul_comm' c.symm σ.symm) x)
-  simp only [RingHom.comp_apply, RingHom.coe_coe]
+  simp only [RingHom.comp_apply, RingHom.coe_ofClass]
   rw [← hconj, hcomm, φ.injective ((hconj x).trans hx)]
 
 end IsAbelianGalois
@@ -254,12 +254,12 @@ theorem maximalRealSubfield_le_comap {K K' : Type*} [Field K] [Field K'] (σ : K
 /-- **An isomorphism of fields carries the maximal real subfield onto the maximal real
 subfield.** -/
 theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+* K') :
-    (maximalRealSubfield K).map (σ : K →+* K') = maximalRealSubfield K' := by
+    (maximalRealSubfield K).map (RingHom.ofClass σ : K →+* K') = maximalRealSubfield K' := by
   ext y
   refine ⟨?_, fun hy ↦ ⟨σ.symm y, fun φ ↦ ?_, σ.apply_symm_apply y⟩⟩
   · rintro ⟨x, hx, rfl⟩ ψ
-    exact hx (ψ.comp (σ : K →+* K'))
-  · have := hy (φ.comp (σ.symm : K' →+* K))
+    exact hx (ψ.comp (RingHom.ofClass σ : K →+* K'))
+  · have := hy (φ.comp (RingHom.ofClass σ.symm : K' →+* K))
     simpa using this
 
 /-- A field isomorphism preserves the rational degree of the maximal real subfield. -/

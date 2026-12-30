@@ -657,7 +657,7 @@ left action. For affine `X`, this is the ring action whose invariant quotient
 @[instance_reducible]
 noncomputable def Scheme.globalSectionsMulSemiringAction {X : Scheme.{u}} {G : Type*} [Group G]
     (σ : G →* Aut X) : MulSemiringAction G Γ(X, ⊤) where
-  smul g a := (σ g⁻¹).asIso.hom.appTop a
+  sMul g a := (σ g⁻¹).asIso.hom.appTop a
   -- In the two proofs below, `g • a` is `(σ g⁻¹)^*(a)` by the `smul` field above, and `show`
   -- states the goal in that form.
   one_smul a := show (σ 1⁻¹).asIso.hom.appTop a = a by simp

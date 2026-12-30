@@ -417,7 +417,7 @@ space for every additive Haar measure. -/
 theorem integrable_sum_map_exp_neg_mul_norm_sub {a : ℝ} (ha : 0 < a) (S : Multiset E) :
     Integrable (fun z ↦ (S.map fun x ↦ Real.exp (-(a * ‖z - x‖))).sum) μ := by
   induction S using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons x S ih =>
     simp only [Multiset.map_cons, Multiset.sum_cons]
     exact ((integrable_exp_neg_mul_norm μ ha).comp_sub_right x).add ih
@@ -429,7 +429,7 @@ theorem integral_sum_map_exp_neg_mul_norm_sub {a : ℝ} (ha : 0 < a) (S : Multis
     ∫ z, (S.map fun x ↦ Real.exp (-(a * ‖z - x‖))).sum ∂μ =
       Multiset.card S * ∫ z, Real.exp (-(a * ‖z‖)) ∂μ := by
   induction S using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons x S ih =>
     simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons]
     rw [integral_add ((integrable_exp_neg_mul_norm μ ha).comp_sub_right x)

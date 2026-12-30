@@ -74,7 +74,7 @@ lemma _root_.ClassGroup.mk_mem_closure_of_count_eq_zero {T : Set (HeightOneSpect
     funext v
     rw [v.classGroupMk_eq_mk K]
     exact congrArg _ (Units.ext (v.coe_unitOfPrime K))
-  simpa only [MonoidHom.map_closure, Set.image_image, hmk] using Subgroup.mem_map_of_mem
+  simpa only [Subgroup.map_closure, Set.image_image, hmk] using Subgroup.mem_map_of_mem
     (ClassGroup.mk K) (FractionalIdeal.mem_closure_unitOfPrime_of_count_eq_zero h)
 
 /-- If the `v`-adic multiplicities of a unit fractional ideal agree outside a set `T` of height

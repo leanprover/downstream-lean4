@@ -210,7 +210,7 @@ variable {O : NumberFieldOrder K}
 /-- An element of `K` lies in the fractional ideal of `O` attached to an ideal `I` of
 `O.toRingOfIntegers` exactly when it is an element of `I`. -/
 theorem mem_coeIdeal_map_toRingOfIntegersEquiv {I : Ideal O.toRingOfIntegers} {y : K} :
-    y ∈ ((I.map O.toRingOfIntegersEquiv : Ideal O.toSubalgebra) :
+    y ∈ ((I.map (RingHom.ofClass O.toRingOfIntegersEquiv) : Ideal O.toSubalgebra) :
         FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) ↔
       ∃ x ∈ I, ((x : 𝓞 K) : K) = y := by
   rw [FractionalIdeal.mem_coeIdeal]
@@ -225,13 +225,13 @@ theorem mem_coeIdeal_map_toRingOfIntegersEquiv {I : Ideal O.toRingOfIntegers} {y
 `𝓞 K`. -/
 theorem _root_.Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one
     (I : Ideal O.toRingOfIntegers) :
-    (((I.map O.toRingOfIntegersEquiv : Ideal O.toSubalgebra) :
+    (((I.map (RingHom.ofClass O.toRingOfIntegersEquiv) : Ideal O.toSubalgebra) :
         FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) :
           Submodule O.toSubalgebra K).restrictScalars ℤ *
         (1 : Submodule (𝓞 K) K).restrictScalars ℤ =
       (((I.map (O.toRingOfIntegers.val : O.toRingOfIntegers →+* 𝓞 K) : Ideal (𝓞 K)) :
         FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K).restrictScalars ℤ := by
-  set i := (((I.map O.toRingOfIntegersEquiv : Ideal O.toSubalgebra) :
+  set i := (((I.map (RingHom.ofClass O.toRingOfIntegersEquiv) : Ideal O.toSubalgebra) :
     FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) :
       Submodule O.toSubalgebra K).restrictScalars ℤ
   -- The extension of `I` is the `𝓞 K`-span of the elements of `I`.

@@ -72,7 +72,7 @@ theorem exists_differentiableOn_eqOn_mul_exp_of_divisor_eq {U : Set ℂ} {f g : 
   have hqorder (z : ℂ) (hz : z ∈ U) : meromorphicOrderAt q z = 0 := by
     dsimp only [q]
     rw [meromorphicOrderAt_toMeromorphicNFOn hqm hz,
-      fun_meromorphicOrderAt_div (hf z hz).meromorphicAt (hg z hz).meromorphicAt, horder z hz]
+      meromorphicOrderAt_fun_div (hf z hz).meromorphicAt (hg z hz).meromorphicAt, horder z hz]
     lift meromorphicOrderAt g z to ℤ using hgn z hz with n hn
     simp
   have hqa : AnalyticOnNhd ℂ q U := fun z hz ↦

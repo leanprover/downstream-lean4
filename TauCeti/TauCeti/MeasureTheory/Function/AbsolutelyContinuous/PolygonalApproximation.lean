@@ -108,7 +108,7 @@ private theorem exists_polygonal_error_le [FiniteDimensional ℝ E] {γ : ℝ �
       (∫ t in a..b, ‖deriv p t - deriv γ t‖) ≤ 2 * ε := by
   have hγi := hγ.intervalIntegrable_deriv_of_finiteDimensional
   have hγi' : IntegrableOn (deriv γ) (Ioc a b) := by
-    simpa only [uIoc_of_le hab.le] using hγi.def'
+    simpa only [uIoc_of_le hab.le] using hγi.def
   -- Approximate the velocity by a step function on a uniform subdivision.
   obtain ⟨N, hN, g, hg⟩ := hγi'.exists_intervalStep_integral_norm_sub_le hε
   let δ := (b - a) / N

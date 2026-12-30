@@ -174,7 +174,7 @@ theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
     (w : σ → M) (s : Multiset σ) :
     weight w s.toFinsupp = (s.map w).sum := by
   induction s using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons i s ih =>
     rw [← Multiset.singleton_add, Multiset.toFinsupp_add,
       Multiset.toFinsupp_singleton, map_add, weight_single]
@@ -191,7 +191,7 @@ theorem exists_add_eq_of_weight_le_add {σ κ : Type*} {w : κ → σ → ℕ} (
   classical
   obtain ⟨s, rfl⟩ := Multiset.toFinsupp.surjective u
   induction s using Multiset.induction_on generalizing D E with
-  | empty => exact ⟨0, 0, by simp, by simp, by simp⟩
+  | zero => exact ⟨0, 0, by simp, by simp, by simp⟩
   | cons i s ih =>
     simp only [← Multiset.singleton_add, map_add, Multiset.toFinsupp_singleton,
       Finsupp.weight_single, smul_eq_mul, one_mul] at hu ⊢

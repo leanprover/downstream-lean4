@@ -284,7 +284,7 @@ variable {K L : Type*} [Field K] [Field L]
 identity. -/
 @[simp]
 theorem squareClassMap_symm_squareClassMap (e : K ≃+* L) (x : SquareClassGroup K) :
-    (e.symm : L →+* K).squareClassMap ((e : K →+* L).squareClassMap x) = x := by
+    (RingHom.ofClass e.symm : L →+* K).squareClassMap ((RingHom.ofClass e : K →+* L).squareClassMap x) = x := by
   rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.symm_comp,
     RingHom.squareClassMap_id, LinearMap.id_apply]
 
@@ -292,7 +292,7 @@ theorem squareClassMap_symm_squareClassMap (e : K ≃+* L) (x : SquareClassGroup
 isomorphism is the identity. -/
 @[simp]
 theorem squareClassMap_squareClassMap_symm (e : K ≃+* L) (y : SquareClassGroup L) :
-    (e : K →+* L).squareClassMap ((e.symm : L →+* K).squareClassMap y) = y := by
+    (RingHom.ofClass e : K →+* L).squareClassMap ((RingHom.ofClass e.symm : L →+* K).squareClassMap y) = y := by
   rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.comp_symm,
     RingHom.squareClassMap_id, LinearMap.id_apply]
 

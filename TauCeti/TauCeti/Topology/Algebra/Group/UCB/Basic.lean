@@ -114,7 +114,7 @@ theorem uniformContinuous_rightUniformSpace_iff (f : G → β) :
      UniformContinuous f) ↔
       ∀ ε > 0, ∀ᶠ u in 𝓝 (1 : G), ∀ x, dist (f (u * x)) (f x) < ε := by
   let : UniformSpace G := IsTopologicalGroup.rightUniformSpace G
-  rw [UniformContinuous, uniformity_eq_comap_nhds_one',
+  rw [UniformContinuous, uniformity_eq_comap_nhds_one_right,
     ((𝓝 (1 : G)).basis_sets.comap _).tendsto_iff Metric.uniformity_basis_dist]
   refine forall₂_congr fun ε _ => ⟨fun ⟨U, hU, h⟩ => ?_, fun h => ?_⟩
   · filter_upwards [hU] with u hu x

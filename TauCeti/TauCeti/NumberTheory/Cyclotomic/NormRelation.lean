@@ -135,7 +135,7 @@ theorem norm_norm_one_sub_mul_autEquivPow_symm_inv_apply
   set τ := (IsCyclotomicExtension.autEquivPow K h).symm
     (ZMod.unitOfCoprime ℓ (hcop.coprime_dvd_right hmn))⁻¹
   have he :
-      (algebraMap K M).comp τ.toRingEquiv = (σ.toRingEquiv : M →+* M).comp (algebraMap K M) :=
+      (algebraMap K M).comp (RingHom.ofClass τ.toRingEquiv) = (RingHom.ofClass σ.toRingEquiv : M →+* M).comp (algebraMap K M) :=
     RingHom.ext fun x ↦ by
       have := IsCyclotomicExtension.algebraMap_autEquivPow_symm_unitsMap_apply (L := M) h hM hmn
         (ZMod.unitOfCoprime ℓ hcop)⁻¹ x

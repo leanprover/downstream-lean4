@@ -245,7 +245,7 @@ theorem IsBounded.image_of_isPseudoUniformizer {A B F : Type*} [MonoidWithZero A
     (continuous_id.mul continuous_const).continuousAt.preimage_mem_nhds (by simpa using hW₁), ?_⟩
   rintro _ ⟨b, hb, _, ⟨s, hs, rfl⟩, rfl⟩
   have hmem₂ : (v : B) * φ s ∈ W₂ := by
-    simpa [v, hu, ← map_pow, ← map_mul] using hm (Set.mul_mem_mul (Set.mem_singleton _) hs)
+    simpa [v, hu, ← map_pow, ← map_mul] using hm (Set.mul_mem_mul (Set.mem_singleton_self _) hs)
   simpa [mul_assoc] using hW (Set.mk_mem_prod hb hmem₂)
 
 /-- **Out of a topological monoid with zero admitting a pseudouniformiser, any morphism continuous
@@ -445,7 +445,7 @@ theorem isOpen_closure_zero_of_eventually_constant_powers [IsTopologicalRing A]
         ⟨a, by rw [hn (n + k) (Nat.le_add_right n k)]; exact ha, rfl⟩
     have hneg : -x ∈ P.idealImage k :=
       (P.idealImage_anti (Nat.le_add_left k n)) ((P.idealImage (n + k)).neg_mem hx')
-    refine ⟨0, ?_, Set.mem_singleton 0⟩
+    refine ⟨0, ?_, Set.mem_singleton_self 0⟩
     simpa using hk hneg
   rw [Set.Subset.antisymm hclosure_le himage_le]
   exact P.isOpen_idealImage n
@@ -680,7 +680,7 @@ noncomputable def comap {B : Type*} [CommRing B] [TopologicalSpace B]
     (hf.isInducing.comp IsInducing.subtypeVal).codRestrict fun b ↦ b.property
   { ringOfDefinition := P.ringOfDefinition.comap f
     isOpen_ringOfDefinition := P.isOpen_ringOfDefinition.preimage hf.continuous
-    idealOfDefinition := P.idealOfDefinition.comap (e : P.ringOfDefinition.comap f →+* _)
+    idealOfDefinition := P.idealOfDefinition.comap (RingHom.ofClass e : P.ringOfDefinition.comap f →+* _)
     fg_idealOfDefinition := by
       rw [← Ideal.map_symm]
       exact P.fg_idealOfDefinition.map (RingHomClass.toRingHom e.symm)
@@ -721,7 +721,7 @@ theorem comap_idealImage {B : Type*} [CommRing B] [TopologicalSpace B]
   let e : (P.comap f hf hP).ringOfDefinition ≃+* P.ringOfDefinition :=
     P.comapRingOfDefinitionEquiv f hf.injective hP
   -- The ideal of definition of the pullback is, by construction, the preimage under `e`.
-  have hI : (P.comap f hf hP).idealOfDefinition = P.idealOfDefinition.comap e := rfl
+  have hI : (P.comap f hf hP).idealOfDefinition = P.idealOfDefinition.comap (RingHom.ofClass e) := rfl
   ext x
   simp only [mem_idealImage, AddSubgroup.mem_comap, AddMonoidHom.coe_ofClass]
   rw [hI, ← Ideal.comap_pow_of_ringEquiv]
@@ -732,7 +732,7 @@ theorem comap_idealImage {B : Type*} [CommRing B] [TopologicalSpace B]
     have hx : f x ∈ P.ringOfDefinition := hzx ▸ z.property
     have hez : e ⟨x, hx⟩ = z := Subtype.ext <|
       (P.coe_comapRingOfDefinitionEquiv_apply f hf.injective hP ⟨x, hx⟩).trans hzx.symm
-    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, RingHom.coe_coe, hez], rfl⟩
+    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, RingHom.coe_ofClass, hez], rfl⟩
 
 
 end PairOfDefinition

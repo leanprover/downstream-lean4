@@ -92,14 +92,14 @@ theorem exists_algHom_apply_eq {E : Type*} [CommRing E] [IsDomain E] [Algebra R 
   let : Algebra (Algebra.adjoin R (Set.range v)) Ω := ψ.toRingHom.toAlgebra
   have : Module.IsTorsionFree (Algebra.adjoin R (Set.range v)) Ω :=
     Module.isTorsionFree_iff_algebraMap_injective.2 (by
-      simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass,
         AlgHom.coe_toRingHom] using hψ)
   have := hv.isAlgebraic
   -- `E` is algebraic over `R[v]`, so `ψ` extends to `E`.
   let f : E →ₐ[Algebra.adjoin R (Set.range v)] Ω := IsAlgClosed.lift
   let : Algebra E Ω := f.toRingHom.toAlgebra
   have hf_inj : Function.Injective f := by
-    simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+    simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_ofClass,
       AlgHom.coe_toRingHom] using Algebra.IsAlgebraic.injective_tower_top E hψ
   have hf (a : Algebra.adjoin R (Set.range v)) : f a = ψ a := f.commutes a
   refine ⟨{ f.toRingHom with commutes' := fun r ↦ (hf (algebraMap R _ r)).trans (ψ.commutes r) },
@@ -190,7 +190,7 @@ theorem exists_ringHom_extend_of_cardinal_le {D : Type*} {K : Type u} {E : Type 
     exact (lift_le.2 (TauCeti.trdeg_le_cardinalMk D K)).trans h_le
   obtain ⟨ψ, hψ_inj⟩ := exists_algHom_injective_of_lift_trdeg_le htr
   exact ⟨ψ.toRingHom, hψ_inj, RingHom.ext fun d ↦ by
-    simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass,
       RingHom.algebraMap_toAlgebra] using ψ.commutes d⟩
 
 end TauCeti.IsAlgClosed

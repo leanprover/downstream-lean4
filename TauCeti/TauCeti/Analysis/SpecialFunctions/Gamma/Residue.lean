@@ -92,7 +92,7 @@ theorem residue_Gamma_zero : TauCeti.Contour.residue Gamma 0 = 1 := by
 theorem analyticAt_update_add_natCast_mul_Gamma (n : ℕ) :
     AnalyticAt ℂ (Function.update (fun z : ℂ ↦ (z + n) * Gamma z) (-(n : ℂ))
       ((-1) ^ n / (n.factorial : ℂ))) (-(n : ℂ)) := by
-  refine analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt ?_
+  refine analyticAt_of_eventually_nhdsNE_differentiableAt_of_continuousAt ?_
     (continuousAt_update_same.mpr (tendsto_add_natCast_mul_Gamma n))
   filter_upwards [(Meromorphic.Gamma (-(n : ℂ))).eventually_analyticAt, eventually_mem_nhdsWithin]
     with z hz hzn

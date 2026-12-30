@@ -174,7 +174,7 @@ theorem isIso_doubleDualMap_of_exactPairing (D : C) [ExactPairing D Y] :
     IsIso (doubleDualMap Y) := by
   -- `(Y ⟶[C] 𝟙_ C)` is a left dual of `Y` with the internal-hom evaluation; swap it.
   let := exactPairingIhomUnit D Y
-  let := exactPairing_swap (Y ⟶[C] 𝟙_ C) Y
+  let := exactPairingSwap (Y ⟶[C] 𝟙_ C) Y
   have h : doubleDualMap Y = (ihomUnitIso Y (Y ⟶[C] 𝟙_ C)).inv := by
     rw [ihomUnitIso_inv, doubleDualMap]
     congr 1

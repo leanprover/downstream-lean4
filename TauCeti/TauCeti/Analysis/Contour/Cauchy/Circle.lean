@@ -93,7 +93,7 @@ theorem
     simp only [ball_zero, sdiff_empty, closedBall_zero] at hw hc hd
     exact Complex.two_pi_I_inv_smul_circleIntegral_sub_inv_smul_of_differentiable_on_off_countable
       (hs.insert c) hw.1 hc fun z hz ↦
-        hd z ⟨⟨hz.1, fun h ↦ hz.2 (h ▸ mem_insert z s)⟩, fun h ↦ hz.2 (mem_insert_of_mem c h)⟩
+        hd z ⟨⟨hz.1, fun h ↦ hz.2 (h ▸ mem_insert_self z s)⟩, fun h ↦ hz.2 (mem_insert_of_mem c h)⟩
   have hrw : r < dist w c := lt_of_not_ge hw.2
   have hrR : r ≤ R := (hrw.trans hw.1).le
   have hR : 0 < R := hr.trans_le hrR
@@ -114,7 +114,7 @@ theorem
   have hid := Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable
     hr hrR (hs.insert w) hcd (fun z hz =>
       (differentiableAt_dslope_of_ne
-        (ne_of_mem_of_not_mem (mem_insert w s) hz.2).symm).2
+        (ne_of_mem_of_not_mem (mem_insert_self w s) hz.2).symm).2
           (hd z (sdiff_subset_sdiff_right (subset_insert w s) hz)))
   have hwR : w ∉ sphere c |R| := fun h => (ne_of_lt hw.1) (abs_of_pos hR ▸ mem_sphere.mp h)
   have hwr : w ∉ sphere c |r| := fun h => hw.2 (sphere_subset_closedBall (abs_of_pos hr ▸ h))

@@ -120,7 +120,7 @@ from a field algebraic over `ℚ` to an algebraically closed field `Ω` of chara
 by a ring automorphism of `Ω`. For `Ω = ℂ`, the automorphisms of `ℂ` act transitively on the
 complex embeddings of a number field. -/
 theorem exists_ringEquiv_comp_eq_of_isAlgebraic {K : Type*} [Field K] [CharZero K]
-    [Algebra.IsAlgebraic ℚ K] (φ ψ : K →+* Ω) : ∃ τ : Ω ≃+* Ω, (τ : Ω →+* Ω).comp φ = ψ := by
+    [Algebra.IsAlgebraic ℚ K] (φ ψ : K →+* Ω) : ∃ τ : Ω ≃+* Ω, (RingHom.ofClass τ : Ω →+* Ω).comp φ = ψ := by
   obtain ⟨τ, hτ⟩ := φ.toRatAlgHom.exists_algEquiv_comp_eq_of_isAlgebraic ψ.toRatAlgHom
   exact ⟨τ.toRingEquiv, RingHom.ext fun x ↦ AlgHom.congr_fun hτ x⟩
 

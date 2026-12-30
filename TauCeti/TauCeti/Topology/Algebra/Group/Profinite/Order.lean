@@ -261,7 +261,7 @@ theorem profiniteOrder_eq_of_finite :
   apply le_antisymm
   · refine iSup_le fun U ↦ (Supernatural.ofNat_le_ofNat_iff).2 ?_
     apply PNat.dvd_iff.mpr
-    simpa only [PNat.mk_coe, U.toSubgroup.index_eq_card] using
+    simpa only [Pos.val_mk, U.toSubgroup.index_eq_card] using
       U.toSubgroup.index_dvd_card
   · let U : OpenNormalSubgroup G := ⊥
     refine le_iSup_of_le U ?_

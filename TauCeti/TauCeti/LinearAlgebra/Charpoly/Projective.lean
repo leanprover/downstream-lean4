@@ -506,7 +506,7 @@ theorem projectiveCharpolyRev_lmul_rTensor (φ : A →ₐ[R] A') (x : A ⊗[R] S
   let := φ.toRingHom.toAlgebra
   have : IsScalarTower R A A' := .of_algHom φ
   have hφ : IsScalarTower.toAlgHom R A A' = φ := AlgHom.ext fun a ↦ by
-    rw [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+    rw [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra, toRingHom_eq_ofClass,
       AlgHom.coe_toRingHom]
   -- `A' ⊗[R] S` is the base change of `A ⊗[R] S` along `φ`
   rw [← AlgEquiv.projectiveCharpolyRev_lmul

@@ -158,7 +158,7 @@ theorem isGalois_of_pow_eq_of_adjoin_eq_top (hs : s ^ n = algebraMap K L b)
   · exact IsGalois.of_algEquiv (AlgEquiv.ofBijective (Algebra.ofId K L)
       (eq_zero_and_bijective_algebraMap_of_pow_eq_zero hs hgen).2)
   have := isSplittingField_X_pow_sub_C_of_adjoin_eq_top hζ hs hgen
-  exact IsGalois.of_separable_splitting_field (separable_X_pow_sub_C b hζ.neZero'.out hb)
+  exact IsGalois.of_separable_splitting_field (separable_X_pow_sub_C b hζ.neZero.out hb)
 
 /-- **The ratio character of a radical generator.** If `L = K(s)` with `sⁿ = b ≠ 0` and `K` contains
 a primitive `n`-th root of unity, then `σ ↦ σ s / s` is an injective homomorphism from the

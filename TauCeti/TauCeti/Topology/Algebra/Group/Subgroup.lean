@@ -593,7 +593,7 @@ theorem topologicalClosure_commutator_le_of_forall_commutatorElement_mem {s : Se
   -- The images of the generators commute pairwise in `G ⧸ N`, so the closed subgroup they
   -- generate, which is all of `G ⧸ N`, is commutative.
   have hcomm : IsMulCommutative ((closure s).map (QuotientGroup.mk' N)) := by
-    rw [MonoidHom.map_closure]
+    rw [map_closure]
     refine isMulCommutative_closure ?_
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
     rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, QuotientGroup.mk'_apply,

@@ -898,7 +898,7 @@ theorem orbitCount_add_orbitCount_reconnect_add_orbitCount_reconnect_mul_eq
       Subgroup.closure (insert (swap (D.val a) (T a)) (K : Set (Perm α))) := by
     have hK : K ≤ Subgroup.closure (insert (swap (D.val a) (T a)) (K : Set (Perm α))) :=
       fun g hg ↦ Subgroup.subset_closure (Set.mem_insert_of_mem _ hg)
-    have hs := Subgroup.subset_closure (Set.mem_insert (swap (D.val a) (T a)) (K : Set (Perm α)))
+    have hs := Subgroup.subset_closure (Set.mem_insert_self (swap (D.val a) (T a)) (K : Set (Perm α)))
     have hr : (D.reconnect a (T a)).val ∈ K := Subgroup.subset_closure (by simp)
     have hval : swap (D.val a) (T a) * (D.reconnect a (T a)).val * swap (D.val a) (T a) =
         D.val := by

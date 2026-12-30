@@ -223,7 +223,7 @@ theorem map_det_eq_det_of_transpose_map_eq {n R S : Type*} [Fintype n] [Decidabl
     [CommRing R] [FunLike S R R] [RingHomClass S R R] {σ : S} {M : Matrix n n R}
     (hM : (M.map σ)ᵀ = M) : σ M.det = M.det :=
   calc σ M.det
-    _ = (M.map σ).det := by simpa using RingHom.map_det (σ : R →+* R) M
+    _ = (M.map σ).det := by simpa using RingHom.map_det (RingHom.ofClass σ : R →+* R) M
     _ = M.det := by rw [← det_transpose, hM]
 
 section DiagonalForm

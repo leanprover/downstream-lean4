@@ -72,7 +72,7 @@ theorem tendsto_laurentSeries_iff_coeff {ι : Type*} {l : Filter ι}
         have hz : Tendsto (fun i ↦ (f i).coeff z) l (nhds (g.coeff z)) :=
           by simpa only [Function.comp_def] using
             (LaurentSeries.uniformContinuous_coeff z).continuous.tendsto g |>.comp h
-        exact hz.eventually ((isOpen_discrete {g.coeff z}).mem_nhds (Set.mem_singleton _))
+        exact hz.eventually ((isOpen_discrete {g.coeff z}).mem_nhds (Set.mem_singleton_self _))
     · rintro ⟨⟨b, hlb⟩, hcoeff⟩
       intro U hU
       obtain ⟨γ, hγ⟩ := Valued.mem_nhds.mp hU

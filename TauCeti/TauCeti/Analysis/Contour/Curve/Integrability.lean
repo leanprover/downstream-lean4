@@ -75,7 +75,7 @@ theorem _root_.IntervalIntegrable.norm_intervalIntegral_deriv_smul_le
     rw [norm_smul]
     exact mul_le_mul_of_nonneg_left (hM _ ⟨t, uIoc_subset_uIcc ht, rfl⟩) (norm_nonneg _)
   rw [norm_integral_eq_norm_integral_uIoc, ← MeasureTheory.integral_mul_const]
-  exact MeasureTheory.norm_integral_le_of_norm_le (hγ.norm.mul_const M).def' hbound
+  exact MeasureTheory.norm_integral_le_of_norm_le (hγ.norm.mul_const M).def hbound
 
 end TauCeti.Contour
 

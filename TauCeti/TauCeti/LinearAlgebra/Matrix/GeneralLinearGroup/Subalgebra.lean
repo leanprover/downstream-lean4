@@ -103,7 +103,7 @@ theorem mem_range_map_val_iff_inv_det_mem (S : Subalgebra R A)
         ← Matrix.GeneralLinearGroup.val_det_apply, Units.mul_inv]))
     refine ⟨Matrix.GeneralLinearGroup.mk'' G hunit, Units.ext ?_⟩
     rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_mk'',
-      RingHom.coe_coe, hG]
+      RingHom.coe_ofClass, hG]
 
 /-- The image in `GL_n(A)` of an invertible matrix over a subalgebra `S` has its entries in `S`. -/
 theorem coe_map_val_mem_matrix {S : Subalgebra R A} (k : Matrix.GeneralLinearGroup ι S) :

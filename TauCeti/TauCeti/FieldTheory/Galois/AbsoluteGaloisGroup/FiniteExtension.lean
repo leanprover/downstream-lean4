@@ -561,7 +561,7 @@ theorem prod_restrictNormal_out {M : Type*} [CommMonoid M]
       (quotientFixingSubgroupEquiv K (SeparableClosure K) E).toEquiv
   refine Fintype.prod_equiv e _ _ fun q ↦ congrArg f ?_
   -- `e` sends the class of `q.out`, which is `q`, to the restriction of `q.out`.
-  conv_rhs => rw [← QuotientGroup.out_eq' q]
+  conv_rhs => rw [← QuotientGroup.out_eq q]
   rw [Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk]
   exact (quotientFixingSubgroupEquiv_mk _).symm
 

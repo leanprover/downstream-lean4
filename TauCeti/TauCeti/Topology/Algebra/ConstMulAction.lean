@@ -618,7 +618,7 @@ theorem countable_of_properlyDiscontinuousSMul (G : Type*) {T : Type*} [Topologi
     (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := G) (hK n) (hK n)).countable).mono
       fun g _ ↦ ?_
   obtain ⟨n, hn⟩ := mem_iUnion.mp (iUnion_compactCovering T ▸ mem_univ (g • x₀))
-  exact mem_iUnion.mpr ⟨n, g • x₀, ⟨x₀, mem_insert _ _, rfl⟩, mem_insert_of_mem _ hn⟩
+  exact mem_iUnion.mpr ⟨n, g • x₀, ⟨x₀, mem_insert_self _ _, rfl⟩, mem_insert_of_mem _ hn⟩
 
 section LocallyFinite
 
@@ -713,7 +713,7 @@ theorem invariantCore_eq_self_iff {U : Opens X} :
 
 /-- A monoid acting continuously on `X` acts on the invariant core of every open subset. -/
 instance (U : Opens X) : MulAction G (U.invariantCore G) where
-  smul g x := ⟨g • (x : X), smul_mem_invariantCore x.property g⟩
+  sMul g x := ⟨g • (x : X), smul_mem_invariantCore x.property g⟩
   one_smul x := Subtype.ext (one_smul G (x : X))
   mul_smul g h x := Subtype.ext (mul_smul g h (x : X))
 

@@ -164,7 +164,7 @@ theorem eVariationOn_eq_lintegral_metricDerivative (hγ : AbsolutelyContinuousOn
         filter_upwards [hnonneg'] with t ht
         exact Real.eNorm_eq_ofReal ht
       _ = ENNReal.ofReal (∫ t in a..b, deriv V t) := by
-        rw [← ofReal_integral_eq_lintegral_ofReal hV.intervalIntegrable_deriv.def' hnonneg',
+        rw [← ofReal_integral_eq_lintegral_ofReal hV.intervalIntegrable_deriv.def hnonneg',
           uIoc_of_le hab, ← intervalIntegral.integral_of_le hab]
       _ = eVariationOn γ (uIcc a b) := by
         rw [hV.integral_deriv_eq_sub, hchange, ENNReal.ofReal_toReal hBV]
@@ -200,7 +200,7 @@ theorem integral_norm_deriv_eq_eVariationOn_toReal
       rw [uIoc_of_le hab, intervalIntegral.integral_of_le hab]
     _ = (∫⁻ t in uIoc a b, ‖deriv γ t‖ₑ).toReal :=
       integral_norm_eq_lintegral_eNorm
-        hγ.intervalIntegrable_deriv_of_finiteDimensional.def'.aestronglyMeasurable
+        hγ.intervalIntegrable_deriv_of_finiteDimensional.def.aestronglyMeasurable
     _ = (eVariationOn γ (uIcc a b)).toReal :=
       congrArg ENNReal.toReal hγ.eVariationOn_eq_lintegral_enorm_deriv.symm
 

@@ -97,7 +97,7 @@ theorem normSq_le {K : α → α → 𝕜}
   have hA := finTwo_posSemidef hK a b
   have hdet := (RCLike.nonneg_iff.1 hA.det_nonneg).1
   rw [hA.isHermitian.det_fin_two, RCLike.ofReal_re] at hdet
-  simpa [RCLike.normSq_eq_def'] using hdet
+  simpa [RCLike.normSq_eq_def] using hdet
 
 /-- A zero diagonal entry forces the corresponding row entry to vanish. -/
 theorem eq_zero_of_apply_self_eq_zero_left {K : α → α → 𝕜}
@@ -124,7 +124,7 @@ theorem norm_le_one_of_apply_self_eq_one {K : α → α → 𝕜}
     (hK : Matrix.PosSemidef K) {a b : α} (ha : K a a = 1) (hb : K b b = 1) :
     ‖K a b‖ ≤ 1 := by
   refine le_of_sq_le_sq ?_ zero_le_one
-  simpa [RCLike.normSq_eq_def', pow_two, ha, hb] using hK.normSq_le a b
+  simpa [RCLike.normSq_eq_def, pow_two, ha, hb] using hK.normSq_le a b
 
 /-- **The diagonal of a positive-semidefinite matrix bounds all of its entries.** Cauchy--Schwarz
 turns a uniform bound on the (nonnegative real) diagonal entries into the same bound everywhere. -/
@@ -133,7 +133,7 @@ theorem norm_le_of_norm_apply_self_le {K : α → α → 𝕜} {C : ℝ}
   have hnonneg : ∀ i : α, 0 ≤ RCLike.re (K i i) := hK.re_apply_self_nonneg
   have hre : ∀ i : α, RCLike.re (K i i) ≤ C := fun i => (RCLike.re_le_norm _).trans (hdiag i)
   refine le_of_sq_le_sq ?_ ((hnonneg a).trans (hre a))
-  calc ‖K a b‖ ^ 2 = RCLike.normSq (K a b) := (RCLike.normSq_eq_def' _).symm
+  calc ‖K a b‖ ^ 2 = RCLike.normSq (K a b) := (RCLike.normSq_eq_def _).symm
     _ ≤ RCLike.re (K a a) * RCLike.re (K b b) := hK.normSq_le a b
     _ ≤ C * C := mul_le_mul (hre a) (hre b) (hnonneg b) ((hnonneg a).trans (hre a))
     _ = C ^ 2 := (sq C).symm

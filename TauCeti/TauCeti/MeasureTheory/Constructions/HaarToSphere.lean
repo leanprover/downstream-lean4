@@ -637,7 +637,7 @@ theorem map_toSphere (f : E ≃ₗᵢ[ℝ] F) (μ : Measure E) :
   -- Pushing forward along `f` evaluates any set through its preimage, measurable or not.
   have hmap : ∀ t : Set F, μ.map f t = μ (f ⁻¹' t) := fun t ↦ by
     simpa using f.toHomeomorph.toMeasurableEquiv.map_apply (μ := μ) t
-  rw [Measure.map_apply hg hs, Measure.toSphere_apply' _ (hg hs), Measure.toSphere_apply' _ hs,
+  rw [Measure.map_apply hg hs, Measure.toSphere_apply _ (hg hs), Measure.toSphere_apply _ hs,
     hmap, hcone, f.toLinearEquiv.finrank_eq]
 
 end Isometry
@@ -673,7 +673,7 @@ theorem integral_coe_toSphere [μ.IsNegInvariant] :
 theorem toSphere_singleton [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
     (hE : 1 < finrank ℝ E) (p : sphere (0 : E) 1) :
     μ.toSphere {p} = 0 := by
-  rw [μ.toSphere_apply' (measurableSet_singleton p), image_singleton]
+  rw [μ.toSphere_apply (measurableSet_singleton p), image_singleton]
   have hp : (p : E) ≠ 0 := ne_zero_of_mem_unit_sphere p
   have hspan : (ℝ ∙ (p : E)) ≠ ⊤ := by
     intro htop

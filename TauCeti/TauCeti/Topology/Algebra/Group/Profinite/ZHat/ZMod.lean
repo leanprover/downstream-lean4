@@ -245,8 +245,8 @@ theorem exists_eq_of_forall_exists_toZMod_eq {X : Type*} [TopologicalSpace X] [C
     simp only [t, Set.mem_ofPred_eq] at hx ⊢
     rw [← cast_toZMod hmn, hx, cast_toZMod hmn]
   have htd : Directed (· ⊇ ·) t := fun m n ↦
-    ⟨m * n, hmono (Dvd.intro _ (PNat.mul_coe m n).symm),
-      hmono (Dvd.intro_left _ (PNat.mul_coe m n).symm)⟩
+    ⟨m * n, hmono (Dvd.intro _ (PNat.val_mul m n).symm),
+      hmono (Dvd.intro_left _ (PNat.val_mul m n).symm)⟩
   obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed t htd h
     (fun n ↦ (htcl n).isCompact) htcl
   exact ⟨x, ext_of_toZMod (Set.mem_iInter.mp hx)⟩
@@ -257,7 +257,7 @@ instance : CharZero (Additive zHat.{u}) :=
   charZero_of_inj_zero fun k hk ↦ by
     -- Reduce modulo `k + 1`.
     have h := congrArg (toZMod ⟨k + 1, k.succ_pos⟩) hk
-    rw [map_natCast, map_zero, PNat.mk_coe, ZMod.natCast_eq_zero_iff] at h
+    rw [map_natCast, map_zero, Pos.val_mk, ZMod.natCast_eq_zero_iff] at h
     exact Nat.eq_zero_of_dvd_of_lt h k.lt_succ_self
 
 /-- The canonical homomorphism from `ℤ` to the profinite integers is injective. -/
@@ -285,8 +285,8 @@ theorem existsUnique_forall_toZMod_eq (x : ∀ n : ℕ+, ZMod n)
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at ha ⊢
     rw [← RingHom.congr_fun (castHom_comp_toZMod h) a, RingHom.comp_apply, ha, hx]
   have hdir : Directed (· ⊇ ·) fun n : ℕ+ ↦ (toZMod n ⁻¹' {x n} : Set (Additive zHat.{u})) :=
-    fun m n ↦ ⟨m * n, hsub (PNat.mul_coe m n ▸ dvd_mul_right (m : ℕ) n),
-      hsub (PNat.mul_coe m n ▸ dvd_mul_left (n : ℕ) m)⟩
+    fun m n ↦ ⟨m * n, hsub (PNat.val_mul m n ▸ dvd_mul_right (m : ℕ) n),
+      hsub (PNat.val_mul m n ▸ dvd_mul_left (n : ℕ) m)⟩
   obtain ⟨a, ha⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _ hdir hne
     (fun n ↦ (hcl n).isCompact) hcl
   refine ⟨a, fun n ↦ Set.mem_iInter.mp ha n, fun b hb ↦ ext_of_toZMod fun n ↦ ?_⟩

@@ -297,9 +297,9 @@ theorem spanFinrank_le_spanFinrank_map_add_spanFinrank {I J : Ideal R} (hIJ : I 
 surjective. -/
 theorem isMaximal_comap_of_surjective_quotient_mk_comp {A S F : Type*} [Ring A] [CommRing S]
     [FunLike F A S] [RingHomClass F A S] (f : F) {m : Ideal S} [m.IsMaximal]
-    (hf : Function.Surjective (Quotient.mk m ∘ f)) : (m.comap (f : A →+* S)).IsMaximal := by
+    (hf : Function.Surjective (Quotient.mk m ∘ f)) : (m.comap (RingHom.ofClass f : A →+* S)).IsMaximal := by
   let := Quotient.field m
-  have := RingHom.ker_isMaximal_of_surjective ((Quotient.mk m).comp (f : A →+* S)) hf
+  have := RingHom.ker_isMaximal_of_surjective ((Quotient.mk m).comp (RingHom.ofClass f : A →+* S)) hf
   rwa [← RingHom.comap_ker, mk_ker] at this
 
 /-- If every class modulo an ideal `M` of `S` is the image of an element under `g`, then the
@@ -420,7 +420,7 @@ end Ideal
 namespace MonoidHom
 
 variable {H : Type*} [Monoid H] {A : Type*} [Ring A] (a : H →* RingAut A) (I : Ideal A)
-  [I.IsTwoSided] (hI : ∀ h, I.map (a h : A →+* A) = I)
+  [I.IsTwoSided] (hI : ∀ h, I.map (RingHom.ofClass (a h) : A →+* A) = I)
 
 /-- An action of a monoid `H` on a ring `A` by ring automorphisms that preserve a two-sided ideal
 `I` descends to an action on `A ⧸ I`: the element `h` acts by `Ideal.quotientEquiv I I (a h)`,

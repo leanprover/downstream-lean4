@@ -160,7 +160,7 @@ theorem scalarOn_mem_adjoin_singleton (F : End K V) (hF : IsIntegral K F) (s : K
   obtain ⟨p, hp⟩ := Ideal.exists_forall_sub_mem_ideal hI (fun μ ↦ C (s μ.val))
   rw [Algebra.adjoin_singleton_eq_range_aeval]
   refine ⟨p, Submodule.hom_ext_of_iSup_eq_top hspan fun μ v hv ↦ ?_⟩
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, scalarOn_apply hspan s hv]
+  rw [AlgHom.toRingHom_eq_ofClass, RingHom.coe_ofClass, scalarOn_apply hspan s hv]
   have hdiv : (X - C μ) ^ (minpoly K F).rootMultiplicity μ ∣ p - C (s μ) := by
     by_cases hμ : (minpoly K F).IsRoot μ
     · exact Ideal.mem_span_singleton.mp

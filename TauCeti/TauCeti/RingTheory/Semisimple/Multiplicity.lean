@@ -540,8 +540,8 @@ theorem _root_.IsSemisimpleModule.nonempty_linearEquiv_of_jordanHolderMultiplici
   have (i : Fin n) : IsSimpleModule R (R ⧸ a i) := hc (.inl i)
   have (j : Fin m) : IsSimpleModule R (R ⧸ b j) := hc (.inr j)
   let s : Setoid (Fin n ⊕ Fin m) :=
-    { r x y := Nonempty ((R ⧸ c y) ≃ₗ[R] R ⧸ c x)
-      iseqv := ⟨fun _ ↦ ⟨LinearEquiv.refl R _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
+    { Rel x y := Nonempty ((R ⧸ c y) ≃ₗ[R] R ⧸ c x)
+      equiv := ⟨fun _ ↦ ⟨LinearEquiv.refl R _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
         fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e'.trans e⟩⟩ }
   have hcount (x : Fin n ⊕ Fin m) :
       Nat.card {i // Quotient.mk s (.inl i) = Quotient.mk s x} =
@@ -588,8 +588,8 @@ private theorem jordanHolderMultiplicity_quotient_eq_of_natCard_linearMap_mul_eq
     rintro (i | j)
     exacts [inferInstanceAs (Finite (R ⧸ a i)), inferInstanceAs (Finite (R ⧸ b j))]
   let s : Setoid (Fin n ⊕ Fin m) :=
-    { r x y := Nonempty ((R ⧸ c y) ≃ₗ[R] R ⧸ c x)
-      iseqv := ⟨fun _ ↦ ⟨LinearEquiv.refl R _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
+    { Rel x y := Nonempty ((R ⧸ c y) ≃ₗ[R] R ⧸ c x)
+      equiv := ⟨fun _ ↦ ⟨LinearEquiv.refl R _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩,
         fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e'.trans e⟩⟩ }
   let κ : Fin n ⊕ Fin m → Quotient s := Quotient.mk s
   -- The size of the endomorphism ring of a class of simple factors, and the numbers `A q` and

@@ -621,7 +621,7 @@ theorem _root_.IsCompact.exists_le_norm_one_sub_ofReal_mul {K : Set ℂ} (hK : I
     ∃ δ > 0, ∀ z ∈ K, ∀ t ∈ Set.Icc (0 : ℝ) 1, δ ≤ ‖1 - (t : ℂ) * z‖ := by
   have hpos : ∀ p ∈ Set.Icc (0 : ℝ) 1 ×ˢ K, 0 < ‖1 - (p.1 : ℂ) * p.2‖ := fun p hp =>
     norm_pos_iff.2 (slitPlane_ne_zero (one_sub_ofReal_mul_mem_slitPlane (hKΩ hp.2) hp.1))
-  obtain ⟨δ, hδ, h⟩ := (isCompact_Icc.prod hK).exists_forall_le' (by fun_prop) hpos
+  obtain ⟨δ, hδ, h⟩ := (isCompact_Icc.prod hK).exists_forall_le (by fun_prop) hpos
   exact ⟨δ, hδ, fun z hz t ht => h (t, z) ⟨ht, hz⟩⟩
 
 /-- The principal cut plane `{z : ℂ | 1 - z ∈ slitPlane}` contains the open unit disc. -/

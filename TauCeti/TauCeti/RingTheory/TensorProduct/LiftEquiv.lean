@@ -141,7 +141,7 @@ theorem liftEquiv_injective_iff [Ring A] [Algebra R A] (φ : A →ₐ[R] B)
           A →+* S ⊗[R] A) := by
   have hφ (a : A) : liftEquiv R S A B φ (1 ⊗ₜ a) = φ a := by rw [liftEquiv_tmul, one_smul]
   refine ⟨fun h a ha ↦ ?_, fun h z z' hz ↦ ?_⟩
-  · rw [RingHom.mem_ker, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
+  · rw [RingHom.mem_ker, RingHom.coe_ofClass, Algebra.TensorProduct.includeRight_apply]
     exact h (by rw [hφ, map_zero]; exact RingHom.mem_ker.mp ha)
   · obtain ⟨a, rfl⟩ := hinc z
     obtain ⟨a', rfl⟩ := hinc z'

@@ -209,8 +209,8 @@ theorem RingEquiv.continuous_algAutCongr {K' L' : Type*} [Field K'] [Field L'] [
     have : _root_.Finite ((fun x : F ↦ eL.symm x) '' s) := (s.finite_toSet.image _).to_subtype
     refine IntermediateField.finiteDimensional_adjoin ?_
     rintro _ ⟨x, -, rfl⟩
-    exact ((IsIntegral.of_finite K' x).map F.val).map_of_comp_eq (e.symm : K' →+* K)
-      (eL.symm : L' →+* L) (RingHom.ext fun c ↦ (heL' c).symm)
+    exact ((IsIntegral.of_finite K' x).map F.val).map_of_comp_eq (RingHom.ofClass e.symm : K' →+* K)
+      (RingHom.ofClass eL.symm : L' →+* L) (RingHom.ext fun c ↦ (heL' c).symm)
   refine Filter.mem_map.2 <| (krullTopology_mem_nhds_one_iff K L _).2
     ⟨F', inferInstance, fun σ hσ ↦ hFU ?_⟩
   -- the conjugate of `σ` fixes the spanning set `s`, hence all of `F`

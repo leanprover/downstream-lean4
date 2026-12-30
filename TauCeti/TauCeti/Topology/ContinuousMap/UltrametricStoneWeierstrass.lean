@@ -100,7 +100,7 @@ private lemma exists_maximal_ideal_of_far (N : Submodule k C(X, k)) (φ : C(X, k
   obtain ⟨ball, hball⟩ : ∃ ball : Submodule B C(X, k), ∀ f, f ∈ ball ↔ ‖f‖ ≤ ε := by
     rcases hε.eq_or_lt with rfl | hpos
     · exact ⟨⊥, fun f ↦ by rw [Submodule.mem_bot, norm_le_zero_iff]⟩
-    · refine ⟨{ (IsUltrametricDist.closedBall_openAddSubgroup C(X, k) hpos :
+    · refine ⟨{ (IsUltrametricDist.closedBallOpenAddSubgroup C(X, k) hpos :
           AddSubgroup C(X, k)) with smul_mem' := ?_ }, fun _ ↦ mem_closedBall_zero_iff⟩
       intro c f hf
       apply mem_closedBall_zero_iff.2

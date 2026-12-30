@@ -787,7 +787,7 @@ theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [A
   obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : B), x * algebraMap B D t ^ n = algebraMap B D a :=
     IsLocalization.Away.surj t x
   filter_upwards [Filter.mem_atTop (n : ℤ)] with j hj
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (n : ℤ) + m = j := Int.le.dest hj
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (n : ℤ) + m = j := Int.exists_add_eq_of_le hj
   refine ⟨a * t ^ m, ?_⟩
   simp only [map_mul, map_pow, hτ, zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val]
   rw [← ha, hτ]

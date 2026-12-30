@@ -247,13 +247,13 @@ variable {R K} in
 divisible by `n` at every height-one prime `v` of `R`. -/
 lemma mem_unitsNDivisible_iff_forall_dvd {n : ℕ} {u : Kˣ} :
     u ∈ unitsNDivisible R K n ↔
-      ∀ v : HeightOneSpectrum R, (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
+      ∀ v : HeightOneSpectrum R, (n : ℤ) ∣ Multiplicative.toAdd (v.unitValuation u) := by
   rw [mem_unitsNDivisible]
   refine forall_congr' fun v ↦ ?_
-  have hv : Multiplicative.toAdd (v.valuationOfNeZero u) =
+  have hv : Multiplicative.toAdd (v.unitValuation u) =
       -count K v (spanSingleton R⁰ (u : K)) := by
     have h := adicOrd_eq_fractionalIdeal_count (R := R) (K := K) v (Additive.ofMul u)
-    rw [coe_toPrincipalIdeal, toMul_ofMul, adicOrd_ofMul, ← valuationOfNeZero_eq] at h
+    rw [coe_toPrincipalIdeal, toMul_ofMul, adicOrd_ofMul, ← coe_unitValuation] at h
     rw [← h, neg_neg]
     rfl
   rw [hv, Int.dvd_neg]

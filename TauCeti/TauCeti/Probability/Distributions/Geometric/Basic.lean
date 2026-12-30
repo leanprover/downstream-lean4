@@ -185,7 +185,7 @@ theorem lintegral_sub_geometricMeasure (p : unitInterval) (N : ℕ) :
   | succ N ih =>
     rw [pow_succ', mul_assoc, ← ih, lintegral_countable', lintegral_countable',
       ← ENNReal.tsum_mul_left]
-    rw [tsum_eq_zero_add' CompleteLattice.summable]
+    rw [tsum_eq_zero_add CompleteLattice.summable]
     simp only [Nat.zero_sub, Nat.cast_zero, zero_mul, zero_add]
     apply tsum_congr
     intro n

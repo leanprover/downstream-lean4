@@ -127,7 +127,7 @@ theorem _root_.AlgEquiv.restrictNormal_smul_comap [Normal K F] (σ : L ≃ₐ[K]
     rw [← AlgEquiv.aut_inv, ← map_inv, AlgEquiv.aut_inv]
     exact AlgEquiv.restrictNormal_commutes σ.symm F x
   ext x
-  simp only [smul_eq_comap, comap_apply, RingHom.coe_coe]
+  simp only [smul_eq_comap, comap_apply, RingHom.coe_ofClass]
   exact congrArg w (bridge x)
 
 /-- **A complex induced place above a real place is ramified.** The place `w` induces on `F` lies

@@ -125,7 +125,7 @@ theorem heckeOperator_apply_eq_sum (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
   classical
   have h_supp (q : G ⧸ K) (hq : f q.out ≠ 0) : q ∈ s.image fun i ↦ (r i : G ⧸ K) := by
     obtain ⟨i, hi, h⟩ := hs _ hq
-    exact Finset.mem_image.2 ⟨i, hi, by rw [h, QuotientGroup.out_eq']⟩
+    exact Finset.mem_image.2 ⟨i, hi, by rw [h, QuotientGroup.out_eq]⟩
   -- the chosen representative of `g K` is some `g k`, and `k` does not change `f g • ρ g v`
   have hvK (k : G) (hk : k ∈ K) : ρ k v = v := by simpa using mem_weightSpace.1 hv ⟨k, hk⟩
   have h_term (g : G) : f (g : G ⧸ K).out • ρ (g : G ⧸ K).out v = f g • ρ g v := by
@@ -179,9 +179,9 @@ theorem heckeOperator_apply_comp_inv_mul (hf : ∀ g, ∀ k ∈ K, f (g * k) = f
   let e : Equiv.Perm (G ⧸ K) := MulAction.toPerm x⁻¹
   have hmem (q : G ⧸ K) : (x * (e q).out)⁻¹ * q.out ∈ K := by
     have h : ((x * (e q).out : G) : G ⧸ K) = q := by
-      rw [← smul_eq_mul, ← MulAction.Quotient.smul_coe, QuotientGroup.out_eq',
+      rw [← smul_eq_mul, ← MulAction.Quotient.smul_coe, QuotientGroup.out_eq,
         MulAction.toPerm_apply, smul_inv_smul]
-    exact QuotientGroup.eq.mp (by rw [h, QuotientGroup.out_eq'])
+    exact QuotientGroup.eq.mp (by rw [h, QuotientGroup.out_eq])
   refine heckeOperator_apply_eq_map_of_equiv e (ρ x)
     (fun q ↦ (QuotientGroup.apply_out_smul hf x⁻¹ q).symm) (fun q ↦ ?_)
   have hvK : ρ ((x * (e q).out)⁻¹ * q.out) v = v := by
@@ -223,7 +223,7 @@ theorem asAlgebraHom_apply_eq_heckeOperator (a : MonoidAlgebra A G)
   classical
   set f : G → A := fun g ↦ Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff g
   have h_out (q : G ⧸ K) : f q.out = Finsupp.mapDomain QuotientGroup.mk a.coeff q :=
-    congrArg (Finsupp.mapDomain QuotientGroup.mk a.coeff) (QuotientGroup.out_eq' q)
+    congrArg (Finsupp.mapDomain QuotientGroup.mk a.coeff) (QuotientGroup.out_eq q)
   have h_fin : (support fun q : G ⧸ K ↦ f q.out).Finite :=
     (Finsupp.mapDomain QuotientGroup.mk a.coeff).support.finite_toSet.subset fun q hq ↦ by
       simpa [h_out] using hq
@@ -233,7 +233,7 @@ theorem asAlgebraHom_apply_eq_heckeOperator (a : MonoidAlgebra A G)
       simp [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum]
     _ = ∑ g ∈ a.coeff.support, a.coeff g • ρ (QuotientGroup.mk g : G ⧸ K).out v := by
       refine Finset.sum_congr rfl fun g _ ↦ congrArg (a.coeff g • ·) ?_
-      exact (ρ.apply_eq_apply_of_quotientGroup_mk_eq hfix (QuotientGroup.out_eq' _)).symm
+      exact (ρ.apply_eq_apply_of_quotientGroup_mk_eq hfix (QuotientGroup.out_eq _)).symm
     _ = (Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff).sum fun q c ↦ c • ρ q.out v := by
       rw [Finsupp.sum_mapDomain_index (fun q ↦ zero_smul A (ρ q.out v))
         (fun q _ _ ↦ add_smul _ _ (ρ q.out v)), Finsupp.sum]
@@ -343,7 +343,7 @@ theorem heckeOperator_indicator_eq_zero_of_infinite {S : Set G}
   -- each coset `q K ⊆ S` contributes the term `ρ(q) ≠ 0`
   refine finsum_of_infinite_support (hinf.mono fun q hq ↦ ?_)
   have hq' : (q.out : G) ∈ S := by
-    rw [← QuotientGroup.out_eq' q] at hq
+    rw [← QuotientGroup.out_eq q] at hq
     exact (Subgroup.mk_mem_image_iff_of_forall_mul_mem hS).mp hq
   rw [mem_support, Set.indicator_of_mem hq', Pi.one_apply, one_smul]
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
@@ -527,6 +527,6 @@ theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
     (r c),
     Set.indicator_of_mem (hr.mem_doubleCoset c), Pi.one_apply, one_mul]
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.inv_mul_mem_doubleCoset_iff_of_mem
-    (QuotientGroup.eq.mp (QuotientGroup.out_eq' (r c : G ⧸ K)))]
+    (QuotientGroup.eq.mp (QuotientGroup.out_eq (r c : G ⧸ K)))]
 
 end Representation

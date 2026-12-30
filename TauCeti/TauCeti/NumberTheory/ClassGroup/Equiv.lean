@@ -231,15 +231,15 @@ variable {R : Type*} [CommRing R]
 Dedekind domain makes `I · (Ideal.map f I)` principal for every nonzero ideal `I`, then the induced
 map on the class group is inversion: `ClassGroup.mulEquiv f C = C⁻¹`. -/
 theorem mulEquiv_apply_eq_inv_of_isPrincipal_mul_map [IsDedekindDomain R] {f : R ≃+* R}
-    (hf : ∀ I : (Ideal R)⁰, ((I : Ideal R) * Ideal.map (f : R →+* R) (I : Ideal R)).IsPrincipal)
+    (hf : ∀ I : (Ideal R)⁰, ((I : Ideal R) * Ideal.map (RingHom.ofClass f : R →+* R) (I : Ideal R)).IsPrincipal)
     (C : ClassGroup R) : ClassGroup.mulEquiv f C = C⁻¹ := by
   obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective C
   rw [mulEquiv_mk0, ClassGroup.mk0_eq_mk0_inv_iff]
   obtain ⟨x, hx⟩ := (hf I).principal
   have hIne : (I : Ideal R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp I.property
-  have hmapne : Ideal.map (f : R →+* R) (I : Ideal R) ≠ 0 := by
+  have hmapne : Ideal.map (RingHom.ofClass f : R →+* R) (I : Ideal R) ≠ 0 := by
     rw [ne_eq, Ideal.zero_eq_bot,
-      Ideal.map_eq_bot_iff_of_injective (f := (f : R →+* R)) f.injective, ← Ideal.zero_eq_bot]
+      Ideal.map_eq_bot_iff_of_injective (f := (RingHom.ofClass f : R →+* R)) f.injective, ← Ideal.zero_eq_bot]
     exact hIne
   refine ⟨x, ?_, ?_⟩
   · intro hx0

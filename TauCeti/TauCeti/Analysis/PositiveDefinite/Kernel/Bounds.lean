@@ -78,7 +78,7 @@ theorem norm_apply_le_map_zero_re [AddGroup V]
     (hpd : Matrix.PosSemidef fun a b : V => ψ (a - b)) (z : V) :
     ‖ψ z‖ ≤ RCLike.re (ψ 0) := by
   refine le_of_sq_le_sq ?_ hpd.map_zero_re_nonneg
-  simpa only [sub_zero, sub_self, RCLike.normSq_eq_def', pow_two] using hpd.normSq_le z 0
+  simpa only [sub_zero, sub_self, RCLike.normSq_eq_def, pow_two] using hpd.normSq_le z 0
 
 end PosSemidef
 

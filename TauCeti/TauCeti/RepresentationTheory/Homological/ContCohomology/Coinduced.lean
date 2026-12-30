@@ -145,7 +145,7 @@ variable {R G A : Type*} [Semiring R] [Group G] [TopologicalSpace G] {U : Subgro
 
 /-- Pointwise scalar multiplication by a ring commuting with the `U`-action. -/
 instance instSMulCoindScalar : SMul R (coind G U A) where
-  smul r f :=
+  sMul r f :=
     ⟨fun g => r • f.val g,
       mem_coind_iff.2 ⟨(isLocallyConstant_of_mem_coind f.property).comp (fun a => r • a),
           fun u g => by
@@ -174,7 +174,7 @@ theorem rightTranslation_mem_coind {f : G → A} (hf : f ∈ coind G U A) (g : G
 
 /-- The right-translation action `(g • f) x = f (x * g)`. -/
 instance instSMulCoind : SMul G (coind G U A) where
-  smul g f := ⟨fun x => (f : G → A) (x * g), rightTranslation_mem_coind f.property g⟩
+  sMul g f := ⟨fun x => (f : G → A) (x * g), rightTranslation_mem_coind f.property g⟩
 
 @[simp]
 theorem coind_smul_apply (g : G) (f : coind G U A) (x : G) :
@@ -299,7 +299,7 @@ theorem coindTraceTerm_mk (f : coind G U M) (g : G) :
 /-- The summand of the trace, computed at the canonical representative of a coset. -/
 theorem coindTraceTerm_out (f : coind G U M) (x : G ⧸ U) :
     coindTraceTerm U f x = x.out • (f : G → M) x.out⁻¹ := by
-  conv_lhs => rw [← QuotientGroup.out_eq' x]
+  conv_lhs => rw [← QuotientGroup.out_eq x]
   rw [coindTraceTerm_mk]
 
 @[simp]

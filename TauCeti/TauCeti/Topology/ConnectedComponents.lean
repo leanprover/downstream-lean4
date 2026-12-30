@@ -180,7 +180,7 @@ variable {G X : Type*} [Monoid G] [TopologicalSpace X] [MulAction G X]
 /-- An action by continuous maps induces an action on connected components. -/
 noncomputable instance instMulActionOfContinuousConstSMul :
     MulAction G (ConnectedComponents X) where
-  smul g := (continuous_const_smul g : Continuous (fun x : X ↦ g • x)).connectedComponentsMap
+  sMul g := (continuous_const_smul g : Continuous (fun x : X ↦ g • x)).connectedComponentsMap
   one_smul x := by
     obtain ⟨x, rfl⟩ := surjective_coe x
     exact congrArg ConnectedComponents.mk (one_smul G x)
@@ -1119,7 +1119,7 @@ theorem isPreconnected_compl_of_isDiscrete [PreconnectedSpace X] {s : Set X} (hs
   have hV : ∀ x ∈ s, ∃ V ∈ 𝓝 x, V \ {x} ⊆ sᶜ ∧ IsConnected (V \ {x}) := by
     intro x hx
     obtain ⟨u, hu, hus⟩ := isDiscrete_iff_forall_mem_exists_isOpen.1 hd x hx
-    have hxu : x ∈ u := (hus.symm ▸ mem_singleton x : x ∈ u ∩ s).1
+    have hxu : x ∈ u := (hus.symm ▸ mem_singleton_self x : x ∈ u ∩ s).1
     obtain ⟨V, hV, hVu, hc⟩ := h x hx u (hu.mem_nhds hxu)
     refine ⟨V, hV, fun y hy hys ↦ hy.2 ?_, hc⟩
     simpa [← hus] using And.intro (hVu hy.1) hys
@@ -1233,7 +1233,7 @@ theorem connectedComponentsSigmaHomeomorph_apply [DiscreteTopology (ConnectedCom
 theorem connectedComponentsSigmaHomeomorph_symm_apply
     [DiscreteTopology (ConnectedComponents X)] (x : X) :
     connectedComponentsSigmaHomeomorph.symm x =
-      ⟨ConnectedComponents.mk x, ⟨x, Set.mem_singleton _⟩⟩ :=
+      ⟨ConnectedComponents.mk x, ⟨x, mem_singleton_self _⟩⟩ :=
   (rfl)
 
 /-- A continuous surjection from a space with finitely many connected components has a target

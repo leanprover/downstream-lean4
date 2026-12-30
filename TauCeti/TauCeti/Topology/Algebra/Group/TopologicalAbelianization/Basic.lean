@@ -345,7 +345,7 @@ action of `G` by conjugation, which factors through `G ⧸ N` because `N` acts t
 (`mk_smul_mk`). -/
 instance instMulDistribMulActionQuotient :
     MulDistribMulAction (G ⧸ N) (TopologicalAbelianization N) where
-  smul γ x := conjAut N γ x
+  sMul γ x := conjAut N γ x
   one_smul x := congrArg (fun e : MulAut (TopologicalAbelianization N) => e x) (map_one (conjAut N))
   mul_smul γ δ x :=
     congrArg (fun e : MulAut (TopologicalAbelianization N) => e x) (map_mul (conjAut N) γ δ)

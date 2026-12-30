@@ -69,8 +69,8 @@ open Filter WithZeroTopology MonoidWithZeroHom MonoidWithZeroHom.ValueGroup₀
 /-- A ring of integers for `v` is also a ring of integers for the canonical valuation on
 `WithVal v`. -/
 theorem Valuation.Integers.withVal {O R Γ₀ : Type*} [CommRing O] [CommRing R] [Algebra O R]
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation R Γ₀} (hv : v.Integers O) :
-    (Valued.v (R := WithVal v)).Integers O where
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation R Γ₀} (hv : v.IsIntegers O) :
+    (Valued.v (R := WithVal v)).IsIntegers O where
   hom_inj := WithVal.algebraMap_right_injective v hv.hom_inj
   map_le_one := hv.map_le_one
   exists_of_le_one := fun {x} hx ↦ by
@@ -87,7 +87,7 @@ variable (O) in
 `WithVal (ValuationRing.valuation O K)`. -/
 noncomputable def equivIntegerWithVal :
     O ≃+* (Valued.v : Valuation (WithVal (ValuationRing.valuation O K)) _).integer :=
-  (ValuationRing.integers O K).withVal.equivInteger
+  (isIntegers O K).withVal.equivInteger
 
 @[simp]
 theorem coe_equivIntegerWithVal (a : O) :
@@ -95,7 +95,7 @@ theorem coe_equivIntegerWithVal (a : O) :
       (Valued.v : Valuation (WithVal (ValuationRing.valuation O K)) _).integer) :
         WithVal (ValuationRing.valuation O K)) =
       algebraMap O (WithVal (ValuationRing.valuation O K)) a :=
-  (ValuationRing.integers O K).withVal.coe_equivInteger_apply a
+  (isIntegers O K).withVal.coe_equivInteger_apply a
 
 end ValuationRing
 
@@ -210,7 +210,7 @@ theorem congr_trans {τ : K' ≃+* K''} (hτ : ∀ y, u (τ y) = w y) :
       congr (σ.trans τ) (fun x ↦ by rw [RingEquiv.trans_apply, hτ, hσ]) := by
   refine RingEquiv.toRingHom_injective <| eq_congr_of_continuous _
     ((continuous_congr hτ).comp (continuous_congr hσ)) fun x ↦ ?_
-  rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.trans_apply]
+  rw [RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass, RingEquiv.trans_apply]
   rw [congr_coe, congr_coe, RingEquiv.trans_apply]
 
 /-- The inverse of `Valuation.Completion.congr` is `Valuation.Completion.congr` of the inverse. -/
@@ -219,7 +219,7 @@ theorem congr_symm :
     (congr σ hσ).symm = congr σ.symm (Valuation.apply_symm_eq_of_apply_eq hσ) := by
   refine RingEquiv.toRingHom_injective <| eq_congr_of_continuous _
     (UniformSpace.Completion.continuous_mapRingEquiv_symm _ _ _) fun y ↦ ?_
-  rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_eq, congr_coe,
+  rw [RingEquiv.toRingHom_eq_ofClass, RingHom.coe_ofClass, RingEquiv.symm_apply_eq, congr_coe,
     RingEquiv.apply_symm_apply]
 
 section ValuativeRel

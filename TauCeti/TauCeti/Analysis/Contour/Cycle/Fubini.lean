@@ -55,7 +55,7 @@ private theorem integrableOn_deriv_smul_deriv_smul
   have hderiv : IntegrableOn (fun p : ℝ × ℝ ↦ deriv γ p.1 * deriv η p.2)
       (Ι γ.a γ.b ×ˢ Ι η.a η.b) := by
     rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
-    exact γ.intervalIntegrable_deriv.def'.mul_prod η.intervalIntegrable_deriv.def'
+    exact γ.intervalIntegrable_deriv.def.mul_prod η.intervalIntegrable_deriv.def
   simpa only [mul_smul] using hderiv.smul_continuousOn_of_subset hcont
     (measurableSet_uIoc.prod measurableSet_uIoc) (isCompact_uIcc.prod isCompact_uIcc)
     (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc)

@@ -348,7 +348,7 @@ theorem closure_range_Γevaluation_residueFieldMap_eq_top {R : CommRingCat.{u}} 
     Subfield.closure
       (Set.range ((ΓSpecIso R).inv ≫ (Spec R).Γevaluation (g y) ≫ g.residueFieldMap y)) = ⊤ := by
   rw [← Category.assoc, ConcreteCategory.coe_comp, Set.range_comp,
-    ← RingHom.map_field_closure (g.residueFieldMap y).hom,
+    ← Subfield.map_closure (g.residueFieldMap y).hom,
     Spec.closure_range_Γevaluation_eq_top, Subfield.map_top]
   exact RingHom.fieldRange_eq_top_iff.mpr
     (ConcreteCategory.bijective_of_isIso (g.residueFieldMap y)).surjective

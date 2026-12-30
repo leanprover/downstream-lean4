@@ -599,7 +599,7 @@ theorem span_singleton_smul_monomial_eq_homogeneousSubmodule_iff {ℓ : ℕ} {μ
     Submodule.span R {c • monomial μ (1 : R)} = homogeneousSubmodule σ R ℓ ↔ IsUnit c := by
   have hhom : homogeneousSubmodule σ R ℓ = Submodule.span R {monomial μ (1 : R)} :=
     le_antisymm (homogeneousSubmodule_le_iff.mpr fun γ hγ ↦
-      huniq γ hγ ▸ Submodule.subset_span (Set.mem_singleton _))
+      huniq γ hγ ▸ Submodule.subset_span (Set.mem_singleton_self _))
       (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr
         ((mem_homogeneousSubmodule ℓ _).mpr (isHomogeneous_monomial 1 hμ))))
   rw [hhom]
@@ -683,7 +683,7 @@ theorem eval_eq_sum_homogeneousComponent_of_eval_smul {K : Type*} [Field K]
     (x : σ → K) (hx : ∀ j : ℕ, eval ((ζ ^ j) • x) P = (ζ ^ j) ^ a * eval x P) :
     eval x P = ∑ d ∈ (Finset.range (P.totalDegree + 1)).filter (fun d : ℕ => (n : ℤ) ∣ d - a),
       eval x (homogeneousComponent d P) := by
-  have : NeZero (n : K) := hζ.neZero'
+  have : NeZero (n : K) := hζ.neZero
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne n)
   have hn : (n : K) ≠ 0 := NeZero.ne _
   set E : ℕ → K := fun d => eval x (homogeneousComponent d P)

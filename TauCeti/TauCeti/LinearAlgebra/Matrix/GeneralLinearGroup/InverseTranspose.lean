@@ -171,7 +171,7 @@ theorem bijective_coe_inv_of_isSymm {S : Type*} [CommRing S] {s : Subring S}
   · rw [← hr p, ← hr q, ← heq, hinv, hinv]
     exact hpq
   · have h := (heq (r _) (inverseTranspose q.out)).mpr (hr _)
-    rwa [inverseTranspose_inverseTranspose, QuotientGroup.out_eq', hinv] at h
+    rwa [inverseTranspose_inverseTranspose, QuotientGroup.out_eq, hinv] at h
 
 end Matrix.GeneralLinearGroup
 

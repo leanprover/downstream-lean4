@@ -399,7 +399,7 @@ variable [IsOpenUnits R]
 invertible matrices form an open set on which inversion is continuous. -/
 instance instIsOpenUnits : IsOpenUnits (Matrix n n R) where
   isOpenEmbedding_unitsVal := by
-    refine ⟨Units.isEmbedding_val_mk' (f := Inv.inv) (fun A hA ↦ ?_)
+    refine ⟨Units.isEmbedding_val_mk (f := Inv.inv) (fun A hA ↦ ?_)
       fun u ↦ (coe_units_inv u).symm, ?_⟩
     · obtain ⟨u, hu⟩ := (isUnit_iff_isUnit_det A).1 hA
       exact (continuousAt_matrix_inv A

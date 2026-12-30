@@ -321,7 +321,7 @@ theorem factorizationTransversal_def (x : G ⧸ U) :
 @[simp]
 theorem factorizationTransversal_mk (x : G ⧸ U) :
     (QuotientGroup.mk (factorizationTransversal w x) : G ⧸ U) = x := by
-  rw [factorizationTransversal, QuotientGroup.mk_mul_of_mem _ (w _).property, QuotientGroup.out_eq']
+  rw [factorizationTransversal, QuotientGroup.mk_mul_of_mem _ (w _).property, QuotientGroup.out_eq]
 
 include hwmul
 

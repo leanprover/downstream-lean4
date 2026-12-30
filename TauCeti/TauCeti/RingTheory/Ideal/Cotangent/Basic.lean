@@ -207,7 +207,7 @@ noncomputable def kerSquareMul : B →+ R ⧸ RingHom.ker (θ : R →+* B) ^ 2 :
 theorem kerSquareMul_apply (x : R) :
     θ.kerSquareMul hθ μ hμ (θ x) = Ideal.Quotient.mk _ (μ * x) := by
   rw [kerSquareMul, ← AlgHom.kerSquareLift_mk θ x, ← AlgHom.coe_toRingHom θ.kerSquareLift,
-    ← AlgHom.toRingHom_eq_coe θ.kerSquareLift]
+    ← toRingHom_eq_ofClass θ.kerSquareLift]
   exact (RingHom.squareZeroMul_apply _ _ _ _ _ (Ideal.Quotient.mk _ x)).trans (map_mul _ μ x).symm
 
 -- Cannot be `@[simp]` for the same reason as `AlgHom.kerSquareLift_mk`: `RingHom.ker θ.toRingHom`
@@ -216,7 +216,7 @@ theorem kerSquareMul_apply (x : R) :
 theorem kerSquareLift_kerSquareMul (t : B) :
     θ.kerSquareLift (θ.kerSquareMul hθ μ hμ t) = 0 := by
   rw [kerSquareMul, ← AlgHom.coe_toRingHom θ.kerSquareLift,
-    ← AlgHom.toRingHom_eq_coe θ.kerSquareLift]
+    ← toRingHom_eq_ofClass θ.kerSquareLift]
   exact RingHom.map_squareZeroMul _ _ _ _ _ t
 
 /-- Multiplication in `R ⧸ (ker θ)²` acts on `kerSquareMul` through `AlgHom.kerSquareLift`. -/
@@ -224,7 +224,7 @@ theorem kerSquareLift_kerSquareMul (t : B) :
 theorem mul_kerSquareMul (b : R ⧸ RingHom.ker (θ : R →+* B) ^ 2) (t : B) :
     b * θ.kerSquareMul hθ μ hμ t = θ.kerSquareMul hθ μ hμ (θ.kerSquareLift b * t) := by
   rw [kerSquareMul, ← AlgHom.coe_toRingHom θ.kerSquareLift,
-    ← AlgHom.toRingHom_eq_coe θ.kerSquareLift]
+    ← toRingHom_eq_ofClass θ.kerSquareLift]
   exact RingHom.mul_squareZeroMul _ _ _ _ _ b t
 
 end Mul
@@ -232,7 +232,7 @@ end Mul
 /-- If `ker θ = (ξ)`, then `θ` annihilates every multiple `ξ * τ`. -/
 theorem map_mul_eq_zero_of_ker_eq_span {θ : R →ₐ[A] B} {ξ : R}
     (hker : RingHom.ker (θ : R →+* B) = Ideal.span {ξ}) (τ : R) : θ (ξ * τ) = 0 := by
-  rw [map_mul, ← RingHom.coe_coe θ,
+  rw [map_mul, ← RingHom.coe_ofClass θ,
     RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul]
 
 /-- When `ker θ = (ξ)` with `ξ` regular, `ξ * x` and `ξ * y` have the same image in
@@ -246,7 +246,7 @@ theorem mk_mul_eq_mk_mul_iff {θ : R →ₐ[A] B} {ξ : R}
     rw [Ideal.Quotient.eq, hker, Ideal.span_singleton_pow,
       Ideal.mem_span_singleton, pow_two, ← mul_sub, hξ.left.dvd_cancel_left]
   rw [hsub, ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, sub_eq_zero,
-    RingHom.coe_coe]
+    RingHom.coe_ofClass]
 
 /-- When `ker θ = (ξ)` with `ξ` regular, `kerSquareMul` for `ξ * τ` sends `a` to the class of
 `ξ * y` if and only if `θ τ * a = θ y`. -/

@@ -194,7 +194,7 @@ namespace Multiset
 theorem prod_map_cpow_sub (a : Multiset ℂ) (c : ℂ) {w : ℂ} (hw : w ≠ 0) :
     (a.map fun x => w ^ (x - c)).prod = w ^ (a.sum - a.card * c) := by
   induction a using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons x a ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, ih, ← Complex.cpow_add _ _ hw, Multiset.sum_cons,
       Multiset.card_cons]

@@ -110,9 +110,9 @@ theorem algebraMap_norm_eq_prod_algHom [Algebra.IsSeparable K L] (b : L) :
     algebraMap K (SeparableClosure K) (Algebra.norm K b) =
       ∏ τ : L →ₐ[K] SeparableClosure K, τ b := by
   let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [algebraMap_norm_eq_prod_transversal K L σ Quotient.out (fun u ↦ QuotientGroup.out_eq' u) b]
+  rw [algebraMap_norm_eq_prod_transversal K L σ Quotient.out (fun u ↦ QuotientGroup.out_eq u) b]
   refine Fintype.prod_equiv (FieldTheory.fixingSubgroupQuotientEquivAlgHom σ) _ _ fun u ↦ ?_
-  conv_rhs => rw [← QuotientGroup.out_eq' u, FieldTheory.fixingSubgroupQuotientEquivAlgHom_mk]
+  conv_rhs => rw [← QuotientGroup.out_eq u, FieldTheory.fixingSubgroupQuotientEquivAlgHom_mk]
   rfl
 
 section Relative
@@ -175,7 +175,7 @@ theorem coe_norm_eq_prod_quotient_out (hW : fixedField W.toSubgroup = E)
     ← IsScalarTower.algebraMap_apply E (SeparableClosure K),
     Algebra.norm_eq_prod_embeddings (K := E) (L := E') (E := AlgebraicClosure (SeparableClosure K))]
   refine (Fintype.prod_equiv f _ _ fun q ↦ ?_).symm
-  conv_rhs => rw [← QuotientGroup.out_eq' q]
+  conv_rhs => rw [← QuotientGroup.out_eq q]
   -- `f` sends the coset of `g` to the embedding `e g ∘ φ`, read in the algebraic closure; the
   -- first step, the coset of `g` to the coset of `e g`, is `Quotient.congr` on a representative,
   -- and `e g` acts on `Kˢ` as `g` by `he`.

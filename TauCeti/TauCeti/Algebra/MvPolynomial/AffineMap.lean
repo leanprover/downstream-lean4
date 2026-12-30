@@ -281,7 +281,7 @@ variable {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 `eval x (e • p) = eval (e.symm x) p`. -/
 noncomputable instance instMulSemiringActionAffineEquiv :
     MulSemiringAction ((σ → R) ≃ᵃ[R] (σ → R)) (MvPolynomial σ R) where
-  smul e p := e.symm.toAffineMap.compMvPolynomial p
+  sMul e p := e.symm.toAffineMap.compMvPolynomial p
   -- In the two fields below `•` is the `smul` field just given; `change` unfolds it, using that
   -- the inverse of `1` and of `e * e'` are, as affine maps, `id` and `e'⁻¹.comp e⁻¹`.
   one_smul p := by

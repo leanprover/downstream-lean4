@@ -62,7 +62,7 @@ homeomorphisms: `g • K` is the translate of `K` by `g`. This is available in t
 scope. -/
 @[instance_reducible, expose]
 protected def pointwiseMulAction : MulAction G (CompactOpens α) where
-  smul g K := ⟨⟨g • (K : Set α), K.isCompact.smul g⟩, K.isOpen.smul g⟩
+  sMul g K := ⟨⟨g • (K : Set α), K.isCompact.smul g⟩, K.isOpen.smul g⟩
   one_smul K := CompactOpens.ext (one_smul G (K : Set α))
   mul_smul g h K := CompactOpens.ext (mul_smul g h (K : Set α))
 
@@ -158,7 +158,7 @@ theorem mem_out_smul_toCompactOpens_iff [ContinuousConstSMul G G] (U : OpenSubgr
         rw [TopologicalSpace.CompactOpens.mem_smul_iff_inv_smul_mem, mem_toCompactOpens,
           smul_eq_mul, ← mem_toSubgroup]
     _ ↔ (q.out : G ⧸ (U : Subgroup G)) = x := QuotientGroup.eq.symm
-    _ ↔ (x : G ⧸ (U : Subgroup G)) = q := by rw [QuotientGroup.out_eq', eq_comm]
+    _ ↔ (x : G ⧸ (U : Subgroup G)) = q := by rw [QuotientGroup.out_eq, eq_comm]
 
 /-- The translates `q.out • U` of a compact open subgroup `U` by representatives of distinct left
 cosets are pairwise disjoint. -/

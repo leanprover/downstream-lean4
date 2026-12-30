@@ -91,7 +91,7 @@ theorem exists_isUnit_mul_diagonal_zpow {π : R} (hπ : Irreducible π)
     obtain ⟨W₀, k₀, hU₀⟩ := hπ.exists_eq_mul_diagonal_zpow U
     exact ⟨W₀, 1, k₀, H.one_mem, by simp [hU₀]⟩
   obtain ⟨W, ⟨Y, k, hY, hUY⟩, h_min⟩ :=
-    (InvImage.wf Matrix.det wellFounded_dvdNotUnit).has_min S hS
+    (WellFounded.invImage Matrix.det wellFounded_dvdNotUnit).has_min S hS
   refine ⟨Y, W, k, hY, ?_, hUY⟩
   by_contra hW_nu
   have hW_det : W.det ≠ 0 := hU.det_ne_zero_of_mul_eq_mul_diagonal_zpow hUY

@@ -109,7 +109,7 @@ is again a topological generating set. -/
 theorem topologicalClosure_closure_image_eq_top {s : Set G}
     (hs : (Subgroup.closure s).topologicalClosure = ⊤) {f : G →* H} (hf : Continuous f)
     (hf' : DenseRange f) : (Subgroup.closure (f '' s)).topologicalClosure = ⊤ := by
-  rw [← MonoidHom.map_closure]
+  rw [← Subgroup.map_closure]
   exact hf'.topologicalClosure_map_subgroup hf hs
 
 /-- The image of a topological generating set under a continuous surjective homomorphism onto a
@@ -137,7 +137,7 @@ theorem _root_.MonoidHom.ker_eq_topologicalClosure_normalClosure_insert_pow_of_o
     · rw [SetLike.mem_coe, MonoidHom.mem_ker, map_pow, ← ha, pow_orderOf_eq_one]
     · exact MonoidHom.mem_ker.2 (hS x hx)
   have haN : a ^ m ∈ N :=
-    Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure (Set.mem_insert _ _))
+    Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure (Set.mem_insert_self _ _))
   have hSN : S ⊆ N := fun s hs ↦
     Subgroup.le_topologicalClosure _
       (Subgroup.subset_normalClosure (Set.mem_insert_of_mem _ hs))
@@ -266,7 +266,7 @@ theorem topologicalClosure_closure_sup_eq_top_iff {s : Set G} {K : Subgroup G} [
   -- is everything exactly when the set is.
   have hcomap : (Subgroup.closure (QuotientGroup.mk' K '' s)).comap (QuotientGroup.mk' K) =
       Subgroup.closure s ⊔ K := by
-    rw [← MonoidHom.map_closure, Subgroup.comap_map_eq, QuotientGroup.ker_mk']
+    rw [← Subgroup.map_closure, Subgroup.comap_map_eq, QuotientGroup.ker_mk']
   simp only [← Subgroup.coe_eq_univ, Subgroup.topologicalClosure_coe]
   rw [← hcomap, Subgroup.coe_comap, QuotientGroup.coe_mk',
     ← QuotientGroup.isOpenMap_coe.preimage_closure_eq_closure_preimage QuotientGroup.continuous_mk,

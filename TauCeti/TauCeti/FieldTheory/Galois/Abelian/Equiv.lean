@@ -38,7 +38,7 @@ variable {K L K' L' : Type*} [Field K] [Field L] [Algebra K L]
 isomorphisms `f : K ≃+* K'` and `g : L ≃+* L'` commuting with `algebraMap`, if `L/K` is abelian
 Galois then so is `L'/K'`. -/
 theorem of_equiv_equiv [IsAbelianGalois K L] (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp (f : K →+* K') = (g : L →+* L').comp (algebraMap K L)) :
+    (hcomp : (algebraMap K' L').comp (RingHom.ofClass f : K →+* K') = (RingHom.ofClass g : L →+* L').comp (algebraMap K L)) :
     IsAbelianGalois K' L' :=
   have := IsGalois.of_equiv_equiv (f := f) (g := g) hcomp
   have := (RingEquiv.algAutCongr f g fun c ↦ (RingHom.congr_fun hcomp c).symm)
@@ -47,7 +47,7 @@ theorem of_equiv_equiv [IsAbelianGalois K L] (f : K ≃+* K') (g : L ≃+* L')
 
 /-- **Abelian Galoisness is invariant under compatible ring equivalences.** -/
 theorem iff_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp (f : K →+* K') = (g : L →+* L').comp (algebraMap K L)) :
+    (hcomp : (algebraMap K' L').comp (RingHom.ofClass f : K →+* K') = (RingHom.ofClass g : L →+* L').comp (algebraMap K L)) :
     IsAbelianGalois K L ↔ IsAbelianGalois K' L' :=
   ⟨fun _ ↦ of_equiv_equiv f g hcomp,
     fun _ ↦ of_equiv_equiv f.symm g.symm <| RingHom.ext fun x ↦

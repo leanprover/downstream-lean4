@@ -351,7 +351,7 @@ private theorem zeroExtend_comap (e : K ≃+* L) (f : IdealArithmeticFunction K)
       f.zeroExtend (Ideal.comap (RingOfIntegers.mapRingEquiv e) I) := by
   rcases eq_or_ne I ⊥ with rfl | hI
   · rw [zeroExtend_bot, Ideal.comap_bot_of_injective
-      (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L) (RingOfIntegers.mapRingEquiv e).injective,
+      (RingHom.ofClass (RingOfIntegers.mapRingEquiv e) : 𝓞 K →+* 𝓞 L) (RingOfIntegers.mapRingEquiv e).injective,
       zeroExtend_bot]
   · rw [zeroExtend_of_ne _ hI]
 

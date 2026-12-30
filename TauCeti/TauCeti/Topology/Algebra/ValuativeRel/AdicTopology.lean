@@ -91,7 +91,7 @@ theorem _root_.IsTopologicallyNilpotent.isAdic_span_singleton
   have hmem (n : ℕ) (x : 𝒪[K]) :
       x ∈ Ideal.span {ϖ} ^ n ↔ valuation K (x : K) ≤ valuation K (ϖ : K) ^ n := by
     rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton,
-      (Valuation.integer.integers (valuation K)).dvd_iff_le]
+      (Valuation.integer.isIntegers (valuation K)).dvd_iff_le]
     simp [Algebra.algebraMap_ofSubsemiring_apply]
   have hϖv : valuation K (ϖ : K) ≠ 0 := by simpa using hϖ0
   have hbasis := IsValuativeTopology.hasBasis_nhds_zero K
@@ -155,7 +155,7 @@ theorem _root_.Irreducible.exists_valuation_pow_lt {π : 𝒪[K]} (hπ : Irreduc
       exact γ.ne_zero (by simpa [this] using hc.symm)
     obtain ⟨m, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hc0 hπ
     have hu1 : valuation K ((u : 𝒪[K]) : K) = 1 :=
-      (Valuation.integer.integers (valuation K)).valuation_unit u
+      (Valuation.integer.isIntegers (valuation K)).valuation_unit u
     have hcu : valuation K c = valuation K (π : K) ^ m := by
       have := congrArg (fun x : 𝒪[K] ↦ valuation K (x : K)) hu
       simpa [hu1] using this

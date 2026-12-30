@@ -510,7 +510,7 @@ theorem posDef_of_det_ne_zero {n R : Type*} [Fintype n] [CommRing R] [LinearOrde
   have hs := isSymm_toBilin'_iff_isSymm.mpr hA.isHermitian.isSymm
   have hq (x : n → R) : 0 ≤ A.toBilin' x x := by
     simpa only [toBilin'_apply', star_trivial] using hA.dotProduct_mulVec_nonneg x
-  have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' A hdet
+  have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero A hdet
   refine PosDef.of_dotProduct_mulVec_pos hA.isHermitian fun x hx ↦ ?_
   simpa only [toBilin'_apply', star_trivial] using
     (A.toBilin'.nondegenerate_iff' hq (LinearMap.BilinForm.isSymm_iff.mp hs)).mp hnd x hx

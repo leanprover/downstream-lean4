@@ -137,7 +137,7 @@ theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [Decidab
     m.esymm n = ((m.count 1).choose n : R) := by
   nontriviality R
   induction m using Multiset.induction_on generalizing n with
-  | empty =>
+  | zero =>
     cases n with
     | zero => simp
     | succ n => rw [Multiset.esymm_of_card_lt (by simp)]; simp
@@ -183,7 +183,7 @@ theorem Multiset.esymm_one_map_mul_product {R : Type*} [CommSemiring R] (s t : M
     ((s ×ˢ t).map fun x => x.1 * x.2).esymm 1 = s.esymm 1 * t.esymm 1 := by
   simp only [Multiset.esymm_one]
   induction t using Multiset.induction_on with
-  | empty => simp
+  | zero => simp
   | cons b t ih => simp [Multiset.sum_map_mul_right, ih, mul_add]
 
 /-- Elementary symmetric functions commute with ring homomorphisms:
@@ -232,7 +232,7 @@ theorem Multiset.esymm_eq_zero_of_le {R : Type*} [CommSemiring R] [PartialOrder 
       simpa using congrArg (s.esymm 1 * ·) this
     clear hj
     induction s using Multiset.induction_on with
-    | empty => exact Multiset.esymm_of_card_lt (by simp)
+    | zero => exact Multiset.esymm_of_card_lt (by simp)
     | cons a s ihs =>
       have hs' : ∀ b ∈ s, 0 ≤ b := fun b hb ↦ hs b (Multiset.mem_cons_of_mem hb)
       have ha : 0 ≤ a := hs a (Multiset.mem_cons_self a s)
@@ -305,7 +305,7 @@ theorem Multiset.esymm_map_inv_mul_prod {K : Type*} [Semifield K] (s : Multiset 
     (hs : (0 : K) ∉ s) {j : ℕ} (hj : j ≤ Multiset.card s) :
     (s.map (·⁻¹)).esymm j * s.prod = s.esymm (Multiset.card s - j) := by
   induction s using Multiset.induction_on generalizing j with
-  | empty =>
+  | zero =>
     obtain rfl : j = 0 := by simpa using hj
     simp
   | cons a t ih =>
@@ -490,7 +490,7 @@ theorem _root_.Multiset.mk_esymm_eq_prod_one_add_X (s : Multiset R) :
     PowerSeries.mk (fun n => s.esymm n) =
       (s.map fun a => 1 + PowerSeries.C a * PowerSeries.X).prod := by
   induction s using Multiset.induction_on with
-  | empty =>
+  | zero =>
     ext (_ | n)
     · simp
     · simpa using Multiset.esymm_of_card_lt (s := (0 : Multiset R)) (n := n + 1) (by simp)

@@ -68,7 +68,7 @@ variable {R Γ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ]
 /-- The canonical `ℤᵐ⁰`-valued normalization attached to a rank-one discrete valuation `v`: it sends
 an element of value `(IsRankOneDiscrete.generator v) ^ m` to `WithZero.exp (-m)`. -/
 noncomputable def discreteNormalization : Valuation R ℤᵐ⁰ :=
-  v.restrict.map (.ofClass (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v))
+  v.restrict.map (.ofClass (IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt v))
 
 /-- The normalized integer additive valuation attached to `v`, with value `1` on uniformizers. -/
 noncomputable def intAddVal : AddValuation R (WithTop ℤ) := v.discreteNormalization.addVal
@@ -83,12 +83,12 @@ noncomputable def normalizedRealAddVal : AddValuation R (WithTop ℝ) :=
 /-- The defining formula of `Valuation.discreteNormalization`. -/
 theorem discreteNormalization_def :
     v.discreteNormalization =
-      v.restrict.map (.ofClass (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v)) := (rfl)
+      v.restrict.map (.ofClass (IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt v)) := (rfl)
 
 /-- Pointwise evaluation of `Valuation.discreteNormalization`. -/
 theorem discreteNormalization_apply (x : R) :
     v.discreteNormalization x =
-      IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v (v.restrict x) := (rfl)
+      IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt v (v.restrict x) := (rfl)
 
 /-- The defining formula of `Valuation.intAddVal`. -/
 theorem intAddVal_def : v.intAddVal = v.discreteNormalization.addVal := (rfl)
@@ -113,7 +113,7 @@ theorem normalizedRealAddVal_eq_map (x : R) : v.normalizedRealAddVal x =
 /-- The discrete normalization of `v` is equivalent to `v`. -/
 theorem isEquiv_discreteNormalization : v.discreteNormalization.IsEquiv v :=
   (isEquiv_map_self_of_strictMono _
-    (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_strictMono v).injective).trans
+    (IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt_strictMono v).injective).trans
     v.isEquiv_restrict.symm
 
 /-- `v.discreteNormalization` is rank-one discrete. -/
@@ -160,8 +160,8 @@ theorem discreteNormalization_eq_one_iff {x : R} : v.discreteNormalization x = 1
 theorem discreteNormalization_eq_exp_neg_iff {x : R} {m : ℤ} :
     v.discreteNormalization x = WithZero.exp (-m) ↔ v x = (hv.generator : Γ) ^ m := by
   rw [discreteNormalization_apply,
-    ← IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow v m,
-    (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_strictMono v).injective.eq_iff,
+    ← IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt_apply_zpow v m,
+    (IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt_strictMono v).injective.eq_iff,
     ← ValueGroup₀.embedding_inj, v.embedding_restrict, map_zpow₀,
     IsRankOneDiscrete.embedding_generator']
 
@@ -327,8 +327,8 @@ theorem IsEquiv.valueGroup₀_equiv_withZeroMulInt_orderMonoidIso₀
     {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
     [hv₁ : v₁.IsRankOneDiscrete] [hv₂ : v₂.IsRankOneDiscrete] (h : v₁.IsEquiv v₂)
     (g : v₁.ValueGroup₀) :
-    IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₂ (h.orderMonoidIso₀ g) =
-      IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₁ g := by
+    IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt v₂ (h.orderMonoidIso₀ g) =
+      IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt v₁ g := by
   rcases eq_or_ne g 0 with rfl | hg
   · simp
   obtain ⟨u, rfl⟩ := WithZero.ne_zero_iff_exists.mp hg
@@ -340,8 +340,8 @@ theorem IsEquiv.valueGroup₀_equiv_withZeroMulInt_orderMonoidIso₀
       hv₂.generator'_lt_one hv₂.generator'_zpowers_eq_top]
     exact h.orderMonoidIso.map_genLTOne'
   rw [← hk, WithZero.coe_zpow, map_zpow₀, h.orderMonoidIso₀_coe, hgen,
-    IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow,
-    IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow]
+    IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt_apply_zpow,
+    IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt_apply_zpow]
 
 /-- **Equivalent rank-one discrete valuations on a ring have equal `discreteNormalization`.** -/
 theorem IsEquiv.discreteNormalization_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
@@ -372,7 +372,7 @@ section SurjectiveWithZeroMulInt
 theorem discreteNormalization_eq_self_of_surjective {u : Valuation R ℤᵐ⁰} [u.IsRankOneDiscrete]
     (hu : Function.Surjective u) : u.discreteNormalization = u :=
   Valuation.ext fun x ↦
-    IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective hu x
+    IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt_restrict_apply_of_surjective hu x
 
 /-- The normalized integer additive valuation of a surjective `ℤᵐ⁰`-valued valuation is `u.addVal`.
 -/
@@ -392,7 +392,7 @@ variable {F Γ : Type*} [DivisionRing F] [LinearOrderedCommGroupWithZero Γ]
 
 /-- On a division ring, `v.discreteNormalization` is surjective onto `ℤᵐ⁰`. -/
 theorem discreteNormalization_surjective : Function.Surjective v.discreteNormalization :=
-  (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v).surjective.comp
+  (IsRankOneDiscrete.valueGroup₀EquivWithZeroMulInt v).surjective.comp
     (ValueGroup₀.restrict₀_surjective (f := (v : F →*₀ Γ)))
 
 /-- On a division ring, `v.intAddVal` is surjective onto `WithTop ℤ`. -/
@@ -435,13 +435,13 @@ theorem valuationSubring_discreteNormalization :
 to a uniformizer of `v` in `K`. -/
 theorem Integers.isUniformizer_algebraMap_of_irreducible [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
-    (hvR : v.Integers R) {ϖ : R} (hϖ : Irreducible ϖ) :
+    (hvR : v.IsIntegers R) {ϖ : R} (hϖ : Irreducible ϖ) :
     v.IsUniformizer (algebraMap R K ϖ) := by
   refine isUniformizer_of_maximalIdeal_eq_span v (r := ⟨algebraMap R K ϖ, hvR.map_le_one ϖ⟩) ?_
   ext x
   obtain ⟨r, hr⟩ := hvR.exists_of_le_one x.property
   rw [Valuation.mem_maximalIdeal_iff, Ideal.mem_span_singleton,
-    (Valuation.valuationSubring.integers v).dvd_iff_le,
+    (valuationSubring.isIntegers v).dvd_iff_le,
     ValuationSubring.algebraMap_apply, ValuationSubring.algebraMap_apply, ← hr]
   refine ⟨fun hlt ↦ hvR.dvd_iff_le.mp ?_,
     fun hle ↦ hle.trans_lt (hvR.valuation_irreducible_lt_one hϖ)⟩
@@ -453,7 +453,7 @@ integers for `v` on `K`, `v.intAddVal` on `algebraMap R K r` agrees with
 `IsDiscreteValuationRing.addVal R r` cast from `ℕ` to `ℤ`. -/
 theorem Integers.intAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
-    (hvR : v.Integers R) (r : R) :
+    (hvR : v.IsIntegers R) (r : R) :
     v.intAddVal (algebraMap R K r) = (IsDiscreteValuationRing.addVal R r).map ((↑) : ℕ → ℤ) := by
   rcases eq_or_ne r 0 with rfl | hr
   · simp
@@ -467,7 +467,7 @@ integers for `v` on `K`, `v.normalizedRealAddVal` on `algebraMap R K r` agrees w
 `IsDiscreteValuationRing.addVal R r` cast from `ℕ` to `ℝ`. -/
 theorem Integers.normalizedRealAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
-    (hvR : v.Integers R) (r : R) :
+    (hvR : v.IsIntegers R) (r : R) :
     v.normalizedRealAddVal (algebraMap R K r) =
       (IsDiscreteValuationRing.addVal R r).map ((↑) : ℕ → ℝ) := by
   rw [normalizedRealAddVal_eq_map, hvR.intAddVal_algebraMap_eq_map_addVal]
@@ -478,14 +478,14 @@ theorem Integers.normalizedRealAddVal_algebraMap_eq_map_addVal [CommRing R] [IsD
 theorem intAddVal_coe_valuationSubring (x : v.valuationSubring) :
     v.intAddVal (x : K) =
       (IsDiscreteValuationRing.addVal v.valuationSubring x).map ((↑) : ℕ → ℤ) :=
-  (Valuation.valuationSubring.integers v).intAddVal_algebraMap_eq_map_addVal x
+  (valuationSubring.isIntegers v).intAddVal_algebraMap_eq_map_addVal x
 
 /-- On `v.valuationSubring`, `v.normalizedRealAddVal` is `IsDiscreteValuationRing.addVal` cast to
 `ℝ`. -/
 theorem normalizedRealAddVal_coe_valuationSubring (x : v.valuationSubring) :
     v.normalizedRealAddVal (x : K) =
       (IsDiscreteValuationRing.addVal v.valuationSubring x).map ((↑) : ℕ → ℝ) :=
-  (Valuation.valuationSubring.integers v).normalizedRealAddVal_algebraMap_eq_map_addVal x
+  (valuationSubring.isIntegers v).normalizedRealAddVal_algebraMap_eq_map_addVal x
 
 end Field
 

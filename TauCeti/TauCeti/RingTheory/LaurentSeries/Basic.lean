@@ -349,7 +349,7 @@ variable {K : Type*} [Field K]
 /-- A unit of `K⟦X⟧`, that is a power series of nonzero constant coefficient, has valuation one
 in `K⸨X⸩`. -/
 theorem valuation_coe_of_isUnit {h : K⟦X⟧} (hh : IsUnit h) : Valued.v (h : K⸨X⸩) = 1 :=
-  Valuation.Integers.one_of_isUnit' hh fun g ↦ (_root_.LaurentSeries.val_le_one_iff_eq_coe K _).mpr
+  Valuation.IsIntegers.one_of_isUnit' hh fun g ↦ (_root_.LaurentSeries.val_le_one_iff_eq_coe K _).mpr
     ⟨g, rfl⟩
 
 /-- A power series has Laurent valuation strictly below one exactly when its constant

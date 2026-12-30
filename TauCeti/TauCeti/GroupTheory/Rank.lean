@@ -230,7 +230,7 @@ theorem rank_eq_finrank_modN {p : ℕ} (hp : p.Prime) {G : Type*} [AddCommGroup 
   let T : Finset G := S.image (Function.surjInv hsurj)
   have hmap : (AddSubgroup.closure (T : Set G)).map (ModN.mkQ p) = ⊤ := by
     dsimp only [T]
-    rw [AddMonoidHom.map_closure, Finset.coe_image, ← Set.image_comp,
+    rw [AddSubgroup.map_closure, Finset.coe_image, ← Set.image_comp,
       Function.comp_surjInv hsurj, Set.image_id, hS]
   exact (AddGroup.rank_le (S := T) (hG.eq_top_of_map_mkQ_eq_top hmap)).trans
     (Finset.card_image_le.trans_eq hScard)
@@ -270,7 +270,7 @@ theorem rank_sup_le {G : Type*} [Group G] (H K : Subgroup G) [Group.FG H] [Group
   obtain ⟨T, hT, hTc⟩ := Group.rank_spec K
   -- the images in `G` of minimal generating sets of `H` and `K` generate `H ⊔ K`
   have h : closure ↑(S.image H.subtype ∪ T.image K.subtype) = H ⊔ K := by
-    simp [closure_union, ← MonoidHom.map_closure, hSc, hTc, ← MonoidHom.range_eq_map, -coe_subtype]
+    simp [closure_union, ← map_closure, hSc, hTc, ← MonoidHom.range_eq_map, -coe_subtype]
   rw [← rank_congr h, ← hS, ← hT]
   exact (rank_closure_finset_le_card _).trans
     ((Finset.card_union_le _ _).trans (add_le_add Finset.card_image_le Finset.card_image_le))

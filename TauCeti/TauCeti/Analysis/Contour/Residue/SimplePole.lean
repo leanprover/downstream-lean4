@@ -205,7 +205,7 @@ theorem meromorphicAt_of_tendsto_sub_mul {L : ℂ}
   classical
   set g : ℂ → ℂ := Function.update (fun z => (z - z₀) * f z) z₀ L with hg_def
   have hg : AnalyticAt ℂ g z₀ := by
-    refine Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt ?_
+    refine Complex.analyticAt_of_eventually_nhdsNE_differentiableAt_of_continuousAt ?_
       (continuousAt_update_same.mpr h)
     filter_upwards [hd, self_mem_nhdsWithin] with z hz hne
     have heq : (fun w => (w - z₀) * f w) =ᶠ[𝓝 z] g := by

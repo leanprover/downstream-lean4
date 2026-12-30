@@ -320,7 +320,7 @@ theorem ringEquivFrobeniusFixedSubring_symm_apply {k : Type*} [Field k] [Finite 
 theorem subtype_comp_ringEquivFrobeniusFixedSubring {k : Type*} [Field k] [Finite k] (σ : k →+* A)
     (hcard : Nat.card k = p ^ n) :
     (frobeniusFixedSubring A p n).subtype.comp
-      (ringEquivFrobeniusFixedSubring A p σ hcard : k →+* frobeniusFixedSubring A p n) = σ :=
+      (RingHom.ofClass (ringEquivFrobeniusFixedSubring A p σ hcard) : k →+* frobeniusFixedSubring A p n) = σ :=
   RingHom.ext fun x ↦ ringEquivFrobeniusFixedSubring_apply A p σ hcard x
 
 /-- Composing `σ` with the inverse of `ringEquivFrobeniusFixedSubring` recovers the subring

@@ -69,7 +69,7 @@ additive, sign-flipped form of Mathlib's multiplicative valuation
 chosen so that a uniformizer at `v` has order `+1` (a simple zero) and a pole has negative
 order. -/
 noncomputable def adicOrd (v : HeightOneSpectrum R) : Additive Kˣ →+ ℤ :=
-  -MonoidHom.toAdditiveLeft (v.valuationOfNeZero (K := K))
+  -MonoidHom.toAdditiveLeft (v.unitValuation (K := K))
 
 variable {R K}
 
@@ -93,7 +93,7 @@ function is `(Additive.toMul u : Kˣ) : K`. The minus sign makes a uniformizer h
 lemma adicOrd_apply (v : HeightOneSpectrum R) (u : Additive Kˣ) :
     adicOrd R K v u = -WithZero.log (v.valuation K ((Additive.toMul u : Kˣ) : K)) := by
   rw [adicOrd, neg_apply, MonoidHom.coe_toAdditiveLeft, Function.comp_apply,
-    Function.comp_apply, ← valuationOfNeZero_eq]
+    Function.comp_apply, ← coe_unitValuation]
   rfl
 
 /-- The computational form of `adicOrd` applied to `Additive.ofMul u` for a multiplicative unit
