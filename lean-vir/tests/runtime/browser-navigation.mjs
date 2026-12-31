@@ -176,11 +176,54 @@ async function checkNavigation(runtime) {
     }
   }
 
+  // Recover the chain, not the original transport rejection. Neither bridge
+  // should read properties of a thrown value, even to construct an error.
+  let inspected = 0;
+  const opaque = { get message() { inspected++; throw Error("unexpected message read"); } };
+  for (const thrown of [null, undefined, opaque]) {
+    for (const fulfill of [true, false]) {
+      const seen = [];
+      const input = fulfill ? Promise.resolve(receiver) : Promise.reject(reason);
+      const handled = call("onSettledThrowing", input, { kind: "some", value: live.signal },
+        fulfill, thrown, value => seen.push(value));
+      const recovered = call("onRejected", handled, live.signal, value => seen.push(value));
+      check(await recovered === undefined, "recovery fulfills with undefined");
+      check(seen.length === (fulfill ? 1 : 2) && seen.at(-1) === thrown &&
+        (fulfill || seen[0] === reason), "original rejection and handler failure stay distinct");
+    }
+  }
+  check(inspected === 0, "rejection reasons stay opaque");
+  const [failed] = await Promise.allSettled([
+    call("onRejected", Promise.reject(reason), live.signal, () => { throw thrownRejected; }),
+  ]);
+  check(failed.status === "rejected" && failed.reason === thrownRejected,
+    "recovery cannot catch its own exception");
+
   // Already aborted signal skips both callbacks and fulfills with undefined.
   const alreadyAborted = new AbortController();
   alreadyAborted.abort();
   let abortedCalls = 0;
   const countAborted = () => { abortedCalls++; };
+  const queued = new AbortController();
+  const originalCall = runtime.callClosure;
+  let entries = 0;
+  runtime.callClosure = function (...args) {
+    entries++;
+    return originalCall.apply(this, args);
+  };
+  try {
+    const success = call("onRejected", Promise.resolve(), live.signal, countAborted);
+    const skipped = call("onRejected", Promise.reject(reason), alreadyAborted.signal, countAborted);
+    const late = call("onRejected", Promise.reject(reason), queued.signal, countAborted);
+    queued.abort();
+    check((await Promise.all([success, skipped, late])).every(v => v === undefined),
+      "success and cancelled recovery fulfill with undefined");
+    check(entries === 0, "success and cancelled recovery never enter Lean");
+    await call("onRejected", Promise.reject(reason), live.signal, () => {});
+    check(entries === 1, "live recovery enters Lean exactly once");
+  } finally {
+    runtime.callClosure = originalCall;
+  }
   check(await call("onSettledWithSignal", Promise.resolve(receiver), alreadyAborted.signal,
     countAborted, countAborted) === undefined, "already aborted fulfilled chain fulfills undefined");
   check(await call("onSettledWithSignal", Promise.reject(reason), alreadyAborted.signal,
@@ -493,6 +536,7 @@ async function checkRetiredOnSettled(createRuntime) {
   const deferredOk3 = Promise.withResolvers();
   const deferredErr3 = Promise.withResolvers();
   const retiredOnlyPending = [
+    callRetiredOnly("onRejected", deferredErr3.promise, neverAborted.signal, unexpected),
     callRetiredOnly("onSettledWithSignal", deferredOk3.promise, neverAborted.signal, unexpected, unexpected),
     callRetiredOnly("onSettledWithSignal", deferredErr3.promise, neverAborted.signal, unexpected, unexpected),
   ];

@@ -91,6 +91,54 @@ private def packetDescriptor : Vir.Interface.StructureDescriptor := {
     throw <| IO.userError "typed expected signature accepted a different result"
   unless !expectedStringCall.matches { (actualStringCall "input") with effect := .runtime } do
     throw <| IO.userError "typed expected signature accepted a different effect"
+  -- Direct `Lean.Json` projection must match parsing the canonical wire string
+  -- without a round-trip, and ignore omitted display/binder labels identically.
+  for sig in #[expectedStringCall, expectedCallback, expectedPacket,
+      { args := #[.nat, .bool, .array .uint32, .byteArray, .floatArray, .json, .expr],
+        result := .simpleEnum `InterfaceReduction.Mode #[`InterfaceReduction.Mode.a, `InterfaceReduction.Mode.b],
+        effect := .runtime }] do
+    let direct := sig.toJsonValue
+    unless Lean.toJson sig == direct do
+      throw <| IO.userError "ToJson ExpectedSignature disagreed with toJsonValue"
+    let .ok parsed := Lean.Json.parse sig.toJson
+      | throw <| IO.userError "ExpectedSignature.toJson produced invalid JSON"
+    unless parsed == direct do
+      throw <| IO.userError "ExpectedSignature.toJsonValue disagreed with parsed toJson"
+  unless expectedCallback.toJsonValue == actualCallback.toExpectedSignatureJsonValue do
+    throw <| IO.userError "ExpectedSignature.toJsonValue distinguished omitted callback binder names"
+  unless expectedPacket.toJsonValue == actualPacket.toExpectedSignatureJsonValue do
+    throw <| IO.userError "ExpectedSignature.toJsonValue distinguished omitted structure display labels"
+  let .ok parsedTy := Lean.Json.parse (Vir.Interface.InterfaceType.array .nat).toJson
+    | throw <| IO.userError "InterfaceType.toJson produced invalid JSON"
+  unless Lean.toJson (Vir.Interface.InterfaceType.array .nat) == parsedTy &&
+      (Vir.Interface.InterfaceType.array .nat).toJsonValue == parsedTy do
+    throw <| IO.userError "InterfaceType.toJsonValue / ToJson disagreed with parsed toJson"
+  let .ok parsedEff := Lean.Json.parse Vir.Interface.InterfaceEffect.runtime.toJson
+    | throw <| IO.userError "InterfaceEffect.toJson produced invalid JSON"
+  unless Lean.toJson Vir.Interface.InterfaceEffect.runtime == parsedEff &&
+      Vir.Interface.InterfaceEffect.runtime.toJsonValue == parsedEff do
+    throw <| IO.userError "InterfaceEffect.toJsonValue / ToJson disagreed with parsed toJson"
+  -- Pin one nested literal independently of both renderers to guard exact wire
+  -- key order and schema across records, callbacks, and effects.
+  let nestedSig : Vir.Interface.ExpectedSignature := {
+    args := #[
+      .structure `InterfaceReduction.Packet "Packet" packetDescriptor,
+      callbackContract "ignoredName"
+    ]
+    result := .unit
+    effect := .runtime
+  }
+  let nestedLiteral :=
+    "{\"args\":[" ++
+      "{\"native\":{\"type\":{\"tag\":\"leanObject\"},\"metadata\":{\"declaration\":\"InterfaceReduction.Packet\",\"constructors\":[{\"name\":\"InterfaceReduction.Packet.mk\",\"representation\":\"object\",\"storage\":{\"objectFieldCount\":1,\"usizeFieldCount\":0,\"scalarByteSize\":0},\"fields\":[{\"name\":\"value\",\"type\":{\"type\":{\"tag\":\"string\"}},\"location\":{\"tag\":\"object\",\"index\":0}}]}]}},\"value\":{\"tag\":\"record\",\"fields\":[{\"key\":\"value\",\"path\":[0],\"value\":{\"tag\":\"string\"}}]}}," ++
+      "{\"native\":{\"type\":{\"tag\":\"leanObject\"},\"metadata\":{\"signature\":{\"args\":[{\"type\":{\"tag\":\"string\"}}],\"result\":{\"type\":{\"tag\":\"string\"}},\"effect\":\"pure\"}}},\"value\":{\"tag\":\"function\",\"args\":[{\"tag\":\"string\"}],\"result\":{\"tag\":\"string\"}}}" ++
+    "],\"result\":{\"native\":{\"type\":{\"tag\":\"leanObject\"},\"metadata\":{\"declaration\":\"Unit\",\"constructors\":[{\"name\":\"Unit.unit\",\"representation\":\"immediate\",\"fields\":[]}]}},\"value\":{\"tag\":\"unit\"}},\"effect\":\"runtime\"}"
+  unless nestedSig.toJson == nestedLiteral do
+    throw <| IO.userError s!"nested ExpectedSignature.toJson drifted: {nestedSig.toJson}"
+  let .ok parsedNested := Lean.Json.parse nestedLiteral
+    | throw <| IO.userError "nested literal is invalid JSON"
+  unless nestedSig.toJsonValue == parsedNested && Lean.toJson nestedSig == parsedNested do
+    throw <| IO.userError "nested ExpectedSignature.toJsonValue disagreed with literal JSON"
 
 structure Carrier where
   type : Type

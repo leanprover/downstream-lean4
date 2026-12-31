@@ -8,6 +8,7 @@ module
 
 public import Vir.Infoview
 public import VirNativeInfoview.Composition
+meta import VirNativeInfoview.Composition
 
 public section
 

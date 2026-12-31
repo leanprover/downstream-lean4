@@ -34,6 +34,10 @@ namespace Mathlib.Tactic.Abel
 meta section
 
 open Lean Elab Meta Tactic
+open scoped Qq
+
+initialize registerTraceClass `abel
+initialize registerTraceClass `abel.detail
 
 /-- Set this to `false` to disable warnings about the planned deprecation of the transparency
 controls for `abel`. -/

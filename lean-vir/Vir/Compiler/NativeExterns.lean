@@ -406,6 +406,10 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     generateBoxedWrapper := true
   },
   {
+    name := `isExclusiveUnsafe,
+    generateBoxedWrapper := true
+  },
+  {
     name := `IO.initializing,
     generateBoxedWrapper := true
   },

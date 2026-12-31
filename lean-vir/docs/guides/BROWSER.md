@@ -60,7 +60,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Checked downcasts:** Narrow any `Js.ObjectRef` view with
   `x.as? View` (e.g. `target.as? Element`, `event.as? KeyboardEvent`,
   `event.as? PointerEvent`, `event.as? WheelEvent`,
-  `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`), or
+  `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`,
+  `element.as? HTMLSelectElement`, `element.as? HTMLOptionElement`), or
   narrow `Js.Any` with `Js.cast?`. For a nullable target,
   `(← event.getTarget).as? HTMLInputElement` gives `none` for null or a
   different kind of target. `Event.inputElement?` tries the event target only when
@@ -87,6 +88,12 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `(← root.querySelector "a" (as := Element)).as? HTMLAnchorElement`.
   A typed `querySelectorAll` checks every match before returning the list.
   Use `(as := Element)` to skip that traversal when you only need the count.
+  `Js.Nullable` and `Js.NodeList` are invariant in their element type: if a tag
+  has its own view (such as `"select"` or `"option"`), a bare query returns that
+  specific view (`Js.Nullable HTMLSelectElement`, `Js.NodeList HTMLOptionElement`)
+  and will not widen automatically to `HTMLElement`. Prefer inferred types, or pass
+  `(as := HTMLElement)` when a helper expects `Js.Nullable HTMLElement` or
+  `Js.NodeList HTMLElement`.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
   with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
@@ -283,8 +290,9 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `f`. Pass `(signal := signal)` to guard both callbacks with
   `AbortSignal.unlessAborted` before entering Lean; when aborted or once the
   runtime is disposed, neither callback runs and the returned promise fulfills
-  with `undefined`. `DomM.domCallback` and `DomM.domAction` build raw native
-  callbacks.
+  with `undefined`. To [handle exceptions from either callback](REACT.md#cancellation),
+  pass the returned promise and the same signal to `DomM.onRejected`.
+  `DomM.domCallback` and `DomM.domAction` build raw native callbacks.
 - **Parsing & URLs:** `DOMParser.create` + `parseFromString source mime`
   (both `Js.String`, e.g. `text/html` or `application/xml`) returns a native
   `Document`. `URL.createAbsolute url` and `URL.create relative base` construct

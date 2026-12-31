@@ -835,6 +835,32 @@ private opaque hasBrand
 
 end HTMLInputElement
 
+namespace HTMLOptionElement
+
+/-- Native getter `HTMLOptionElement.label`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20053). -/
+@[vir_js "browser.htmlOptionElement.getLabel"]
+opaque getLabel
+    (htmlOptionElement : @& HTMLOptionElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native getter `HTMLOptionElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20071). -/
+@[vir_js "browser.htmlOptionElement.getValue"]
+opaque getValue
+    (htmlOptionElement : @& HTMLOptionElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.htmlOptionElement.hasBrand`. -/
+@[vir_js "browser.htmlOptionElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLOptionElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLOptionElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLOptionElement" hasBrand
+
+end HTMLOptionElement
+
 namespace HTMLOrSVGElement
 
 /-- Native getter `HTMLOrSVGElement.tabIndex`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20128). -/
@@ -851,6 +877,33 @@ opaque setTabIndex
     DomM Unit
 
 end HTMLOrSVGElement
+
+namespace HTMLSelectElement
+
+/-- Native getter `HTMLSelectElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20574). -/
+@[vir_js "browser.htmlSelectElement.getValue"]
+opaque getValue
+    (htmlSelectElement : @& HTMLSelectElement) :
+    DomM (Lean.Vir.Js.String)
+
+/-- Native setter `HTMLSelectElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20574). -/
+@[vir_js "browser.htmlSelectElement.setValue"]
+opaque setValue
+    (htmlSelectElement : @& HTMLSelectElement)
+    (value : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+/-- Native protocol operation `browser.htmlSelectElement.hasBrand`. -/
+@[vir_js "browser.htmlSelectElement.hasBrand"]
+private opaque hasBrand
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Bool)
+
+/-- Checks the native `HTMLSelectElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLSelectElement :=
+  Lean.Vir.Js.Cast.ofPredicate "HTMLSelectElement" hasBrand
+
+end HTMLSelectElement
 
 namespace HTMLVideoElement
 

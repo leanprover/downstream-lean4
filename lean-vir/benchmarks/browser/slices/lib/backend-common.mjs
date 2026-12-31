@@ -220,6 +220,56 @@ export function inspectEmscriptenIlluminatePackage(rawPkgDir) {
   );
 }
 
+export function inspectFirConLechePackage(rawPkgDir) {
+  const pkgDir = resolve(rawPkgDir);
+  const manifestCandidates = [
+    join(pkgDir, "con-leche.wasm.manifest.json"),
+    join(pkgDir, "con-leche.wasm.json"),
+    join(pkgDir, "manifest.json"),
+  ];
+  const manifestPath = manifestCandidates.find((p) => isRegularFile(p)) ?? null;
+  const manifestRead = manifestPath ? readJsonObjectSync(manifestPath) : { ok: true, value: {} };
+  const manifest = manifestRead.value ?? {};
+  const rawWasmFile = manifest.wasmFile !== undefined ? manifest.wasmFile : manifest.wasm;
+  const wasmRel = resolveManifestRelativePath(pkgDir, rawWasmFile, "con-leche.wasm");
+  const wasmPath = wasmRel.path;
+  const rtOpsPath = wasmPath ? `${wasmPath}.rt-ops.json` : null;
+  const sidecarPath = wasmPath ? `${wasmPath}.functions.json` : null;
+  const checks = {
+    ...(manifestPath ? { manifest: { path: manifestPath, exists: manifestRead.ok && wasmRel.ok } } : {}),
+    wasm: { path: wasmPath, exists: wasmRel.ok && isRegularFile(wasmPath) },
+  };
+  return buildPackageInspection(pkgDir, checks, {
+    manifestPath,
+    manifest,
+    wasmPath,
+    rtOpsPath,
+    hasRtOps: isRegularFile(rtOpsPath),
+    sidecarPath,
+    hasSidecar: isRegularFile(sidecarPath),
+  });
+}
+
+export function inspectEmscriptenConLechePackage(rawPkgDir) {
+  const pkgDir = resolve(rawPkgDir);
+  const manifestPath = join(pkgDir, "con-leche.manifest.json");
+  const adapterPath = join(pkgDir, "con-leche-emscripten-adapter.mjs");
+  const manifestRead = readJsonObjectSync(manifestPath);
+  const manifest = manifestRead.value;
+  const wasmRel = resolveManifestRelativePath(pkgDir, manifest?.artifacts?.wasm?.file, "con-leche.wasm");
+  const jsRel = resolveManifestRelativePath(pkgDir, manifest?.artifacts?.module?.file, "con-leche.mjs");
+  return buildPackageInspection(
+    pkgDir,
+    {
+      manifest: { path: manifestPath, exists: manifestRead.ok && wasmRel.ok && jsRel.ok },
+      adapterJs: { path: adapterPath, exists: isRegularFile(adapterPath) },
+      wasm: { path: wasmRel.path, exists: wasmRel.ok && isRegularFile(wasmRel.path) },
+      moduleJs: { path: jsRel.path, exists: jsRel.ok && isRegularFile(jsRel.path) },
+    },
+    { manifestPath, manifest, adapterPath, wasmPath: wasmRel.path, moduleJsPath: jsRel.path },
+  );
+}
+
 export function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }

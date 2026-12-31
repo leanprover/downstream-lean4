@@ -486,10 +486,17 @@ namespace Promise
 @[no_expose] instance [CallbackResult α β] : CallbackResult (UndefinedOr α) (UndefinedOr β) where
   chain := chainView
   recover := recoverView
+
+/-- Attach a native rejection handler that returns `undefined`. A successful
+promise passes through without invoking a callback. -/
+@[inline] def catchVoid (promise : Promise Undefined) (onRejected : Function1 Any Unit) :
+    RuntimeM (Promise Undefined) :=
+  -- Native void callbacks return JS undefined, represented by Unit on the Lean side.
+  promise.catchValue (JsHandleView.unsafeCast onRejected : Function1 Any Undefined)
+
 @[no_expose] instance : CallbackResult Unit Undefined where
   chain promise run := do promise.thenVoid (← Function.ofLeanVoid run)
-  recover promise run := do
-    promise.catchValue (JsHandleView.unsafeCast (← Function.ofLeanVoid run) : Function1 Any Undefined)
+  recover promise run := do promise.catchVoid (← Function.ofLeanVoid run)
 
 /-- What JavaScript resolves a `result` to. This is `CallbackResult` without its defaults. -/
 class Follows (result : Type) (value : outParam Type) : Prop where

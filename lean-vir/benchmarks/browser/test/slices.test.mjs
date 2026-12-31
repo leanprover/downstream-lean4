@@ -9,6 +9,14 @@ import { appRoot } from "../scripts/package-root.mjs";
 import { assertPathsDisjointFromSources } from "../slices/path-guard.mjs";
 import { collectSliceProvenance, computeDirectoryDigest } from "../slices/provenance.mjs";
 import {
+  CON_LECHE_ALL_FIXTURES,
+  CON_LECHE_PARITY_FIXTURES,
+  CON_LECHE_SCALE_FIXTURES,
+  canonicalVerdictBytes,
+  parseConLecheCaseSpec,
+  verifyConLecheVerdict,
+} from "../slices/con-leche/vectors.mjs";
+import {
   makeBenchmarkInput,
   sha256Bytes,
   verifyIndependentInflate,
@@ -210,6 +218,63 @@ test("illuminate upstream-direct slice descriptor pins exact unmodified upstream
   assert.equal(slice.entry.virExport, "VirSliceIlluminate.renderSceneSvgExport");
   assert.ok(slice.studies.quick.some((v) => v.id === "badge-1"));
   assert.ok(slice.studies.suite.some((v) => v.id === "ring-64"));
+});
+
+test("con-leche upstream-direct slice descriptor, extern manifest, and 30-fixture corpus are valid", async () => {
+  const slice = JSON.parse(
+    await readFile(join(appRoot, "slices/con-leche/slice.json"), "utf8"),
+  );
+  assert.equal(slice.schemaVersion, 1);
+  assert.equal(slice.kind, "bench-slice/v1");
+  assert.equal(slice.id, "con-leche");
+  assert.equal(slice.notFrozenCatalogSet, true);
+  assert.equal(
+    slice.sources["con-leche"].repository,
+    "https://github.com/leanprover/con-leche",
+  );
+  assert.match(slice.sources["con-leche"].revision, revisionPattern);
+  assert.equal(slice.entry.upstream, "ConLeche.Cached.checkDecls");
+  assert.equal(slice.entry.virClientNativeExport, "VirSliceConLeche.checkNdjsonCodeExport");
+  assert.equal(slice.entry.firExport, "FirSliceConLeche.checkNdjsonCode");
+  assert.equal(slice.studies.suite.length, 19);
+  assert.equal(slice.studies.scale.length, 11);
+  assert.equal(CON_LECHE_PARITY_FIXTURES.length, 19);
+  assert.equal(CON_LECHE_SCALE_FIXTURES.length, 11);
+  assert.equal(CON_LECHE_ALL_FIXTURES.length, 30);
+
+  // Monotonic byte sizes across the 11-point scalability ladder
+  for (let i = 1; i < CON_LECHE_SCALE_FIXTURES.length; i += 1) {
+    assert.ok(
+      CON_LECHE_SCALE_FIXTURES[i].bytes > CON_LECHE_SCALE_FIXTURES[i - 1].bytes,
+      `scale fixture ${CON_LECHE_SCALE_FIXTURES[i].id} must be strictly larger than ${CON_LECHE_SCALE_FIXTURES[i - 1].id}`,
+    );
+  }
+  for (const f of CON_LECHE_ALL_FIXTURES) {
+    assert.match(f.sha256, /^[0-9a-f]{64}$/);
+    const parsed = parseConLecheCaseSpec(f.id);
+    assert.equal(parsed.id, f.id);
+    assert.equal(parsed.bytes, f.bytes);
+    assert.equal(parsed.expectedVerdict, f.expectedVerdict);
+    assert.equal(parseConLecheCaseSpec(`${f.id}.ndjson`).id, f.id);
+  }
+
+  const okVer = verifyConLecheVerdict(0, 0, "self-check");
+  assert.equal(okVer.label, "ok");
+  assert.deepEqual(okVer.bytes, canonicalVerdictBytes(0));
+  assert.throws(() => verifyConLecheVerdict(1, 0, "mismatch"), /verdict mismatch/);
+  assert.throws(() => verifyConLecheVerdict(4, null, "oob"), /invalid verdict code/);
+
+  const manifest = JSON.parse(
+    await readFile(
+      join(appRoot, "slices/con-leche/externs/vir-native-externs.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(manifest.format, "lean-vir-client-native-externs");
+  assert.equal(manifest.version, 1);
+  assert.deepEqual(manifest.modules, ["ConLeche.Kernel.NatHash"]);
+  assert.deepEqual(manifest.externs, ["ConLeche.natHash"]);
+  assert.deepEqual(manifest.providerSources, ["c/con_leche_nat_hash_provider.c"]);
 });
 
 test("slice path guard rejects equal, nested ignored, and symlinked source paths", async () => {

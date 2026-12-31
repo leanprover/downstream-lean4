@@ -37,9 +37,11 @@ meta-import `Vir.GeneratePackage`.
 `createProgram({ expectedExports })`, independently of any produced manifest.
 Use `expected.matches actual` to check a classified export or
 `a.sameContract b` to compare two expectations. Encode a contract with
-`toJson` at the JavaScript boundary. The meta-only `ToExpr` module can embed a
-typed contract directly in generated Lean code; `toExpectedSignatureJson`
-remains available for contracts that must be stored as JSON strings:
+`toJson` (compact `String`) or `toJsonValue` / `Lean.toJson` (direct
+`Lean.Json` without a parse round-trip) at the JavaScript boundary. The
+meta-only `ToExpr` module can embed a typed contract directly in generated Lean
+code; `toExpectedSignatureJson` and `toExpectedSignatureJsonValue` remain
+available directly on `ClassifiedSignature`:
 
 ```lean
 elab "expected_signature% " entry:ident : term => do
@@ -50,6 +52,8 @@ elab "expected_signature% " entry:ident : term => do
 
 def greetContract : Vir.Interface.ExpectedSignature := expected_signature% MyProgram.greet
 def greetSignature : String := greetContract.toJson
+def expectedExportsPayload : Lean.Json :=
+  Lean.Json.mkObj [("MyProgram.greet", Lean.toJson greetContract)]
 ```
 
 ```js
@@ -96,7 +100,7 @@ modules still import `Vir.Js.Types` (owned by `Vir`) and `Package` imports
 - `InterfaceType` stores physical storage and field metadata in named records:
   - `.customInductive`: `InductiveConstructor` (`ConstructorStorage`, `InductiveField`)
   - `.structure name label descriptor`: `StructureDescriptor` (`fields`, `trivialField?`, `storage`)
-- `InterfaceArg` carries `arg.name` and `arg.type`. `ClassifiedSignature.toExpectedSignature` drops display names and erased implementation slots; `ExpectedSignature.matches` compares the typed call contract through the canonical wire projection. The meta-only `Vir.Compiler.Interface.ToExpr` module embeds `ExpectedSignature` values without serializing them first. `InterfaceType.toJson` encodes a complete `{ native, value }` pair; `ExpectedSignature.toJson` and `ClassifiedSignature.toExpectedSignatureJson` encode ordered pairs + effect without package-local numbering. See [IRPKG_FORMAT.md](../reference/IRPKG_FORMAT.md#interface-descriptors).
+- `InterfaceArg` carries `arg.name` and `arg.type`. `ClassifiedSignature.toExpectedSignature` drops display names and erased implementation slots; `ExpectedSignature.matches` compares the typed call contract through the canonical wire projection. The meta-only `Vir.Compiler.Interface.ToExpr` module embeds `ExpectedSignature` values without serializing them first. `InterfaceType.toJson` / `InterfaceType.toJsonValue` encode a complete `{ native, value }` pair; `ExpectedSignature.toJson` / `ExpectedSignature.toJsonValue` (also `Lean.ToJson`) and `ClassifiedSignature.toExpectedSignatureJson` / `toExpectedSignatureJsonValue` encode ordered pairs + effect without package-local numbering. See [IRPKG_FORMAT.md](../reference/IRPKG_FORMAT.md#interface-descriptors).
 - **Recursion keys:** Fully applied Lean expressions compared by `ExprStructEq` (outer metadata stripped; binder names/annotations, nested metadata, and universe levels participate). Exact enclosing matches become lexical references; finite descent through permitted abbreviations and closed-record projections is supported, while growing applications and mutual inductive families are not.
 - **Recursive callbacks:** Callbacks cannot reference an enclosing aggregate owner (`InterfaceClassifierError.recursiveCallback owner`); self-contained recursive callback arguments/results remain supported.
 

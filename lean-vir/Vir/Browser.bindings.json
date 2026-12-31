@@ -12,7 +12,7 @@
     "views": {
       "output": "Vir/Browser/Views.lean",
       "imports": ["Vir.Js"],
-      "objects": ["AbortController", "AbortSignal", "Blob", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "CustomEvent", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "ErrorEvent", "Event", "EventListener", "EventTarget", "FocusEvent", "FormData", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "Headers", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MessageChannel", "MessageEvent", "MessagePort", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "Performance", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "Storage", "TextMetrics", "URL", "URLSearchParams", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window", "Worker"],
+      "objects": ["AbortController", "AbortSignal", "Blob", "CSSStyleDeclaration", "DOMException", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "CustomEvent", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMParser", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "ErrorEvent", "Event", "EventListener", "EventTarget", "FocusEvent", "FormData", "HTMLAnchorElement", "HTMLCanvasElement", "History", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLFormElement", "HTMLImageElement", "HTMLInputElement", "HTMLOptionElement", "HTMLSelectElement", "HTMLVideoElement", "Headers", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MessageChannel", "MessageEvent", "MessagePort", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "Performance", "PointerEvent", "PopStateEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "Storage", "TextMetrics", "URL", "URLSearchParams", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window", "Worker"],
       "standalone": ["AnimationFrame", "Interval", "Timeout"],
       "unions": {
         "CanvasImageSource": {"declaration": "CanvasImageSource", "arms": ["HTMLImageElement", "SVGImageElement", "HTMLVideoElement", "HTMLCanvasElement", "ImageBitmap", "OffscreenCanvas", "VideoFrame"]},
@@ -57,6 +57,8 @@
         "SVGImageElement": { "getter": "width" },
         "HTMLDetailsElement": { "getter": "open" },
         "HTMLInputElement": { "getter": "value" },
+        "HTMLOptionElement": { "getter": "value" },
+        "HTMLSelectElement": { "getter": "value" },
         "SVGElement": { "getter": "ownerSVGElement" },
         "SVGGraphicsElement": { "getter": "transform" },
         "SVGSVGElement": { "getter": "viewBox" },
@@ -191,6 +193,8 @@
       "EventTarget": {"lean": "EventTarget", "representation": "view", "semantics": "preserving", "reason": "Preserves the native EventTarget value."},
       "HTMLCanvasElement": {"lean": "HTMLCanvasElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLCanvasElement value."},
       "HTMLInputElement": {"lean": "HTMLInputElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLInputElement value."},
+      "HTMLOptionElement": {"lean": "HTMLOptionElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLOptionElement value."},
+      "HTMLSelectElement": {"lean": "HTMLSelectElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLSelectElement value."},
       "KeyboardEvent": {"lean": "KeyboardEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native KeyboardEvent value."},
       "TextMetrics": {"lean": "TextMetrics", "representation": "view", "semantics": "preserving", "reason": "Preserves the native TextMetrics value."}
     },
@@ -1395,15 +1399,18 @@
     {
       "id": "html-element",
       "title": "HTML element",
-      "targets": ["browser.htmlElement.*", "browser.domStringMap.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*", "browser.htmlDivElement.*", "browser.htmlFormElement.*", "browser.htmlImageElement.*", "browser.htmlVideoElement.*"],
-      "lean": {"public": ["Lean.Vir.Browser.HTMLElement", "Lean.Vir.Browser.HiddenState", "Lean.Vir.Browser.DOMStringMap"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLFormElement", "HTMLImageElement", "HTMLVideoElement"]},
+      "targets": ["browser.htmlElement.*", "browser.domStringMap.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*", "browser.htmlDivElement.*", "browser.htmlFormElement.*", "browser.htmlImageElement.*", "browser.htmlOptionElement.*", "browser.htmlSelectElement.*", "browser.htmlVideoElement.*"],
+      "lean": {"public": ["Lean.Vir.Browser.HTMLElement", "Lean.Vir.Browser.HiddenState", "Lean.Vir.Browser.DOMStringMap", "Lean.Vir.Browser.HTMLOptionElement", "Lean.Vir.Browser.HTMLSelectElement"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLFormElement", "HTMLImageElement", "HTMLOptionElement", "HTMLSelectElement", "HTMLVideoElement"]},
       "mappings": [
         {"typescript": "HTMLElement.offsetHeight", "accessors": {"get": {"target": "browser.htmlElement.getOffsetHeight", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetHeight"}}},
         {"typescript": "HTMLElement.offsetWidth", "accessors": {"get": {"target": "browser.htmlElement.getOffsetWidth", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetWidth"}}},
         {"typescript": "HTMLElement.offsetParent", "accessors": {"get": {"target": "browser.htmlElement.getOffsetParent", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetParent"}}},
         {"typescript": "HTMLOrSVGElement.tabIndex", "accessors": {"get": {"target": "browser.htmlOrSvgElement.getTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.getTabIndex"}, "set": {"target": "browser.htmlOrSvgElement.setTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.setTabIndex"}}},
         {"typescript": "HTMLDetailsElement.open", "accessors": {"get": {"target": "browser.htmlDetailsElement.getOpen", "lean": "Lean.Vir.Browser.HTMLDetailsElement.getOpen"}, "set": {"target": "browser.htmlDetailsElement.setOpen", "lean": "Lean.Vir.Browser.HTMLDetailsElement.setOpen"}}},
+        {"typescript": "HTMLOptionElement.value", "accessors": {"get": {"target": "browser.htmlOptionElement.getValue", "lean": "Lean.Vir.Browser.HTMLOptionElement.getValue"}, "set": {"missing": true, "note": "Option mutation is outside the selected read surface."}}},
+        {"typescript": "HTMLOptionElement.label", "accessors": {"get": {"target": "browser.htmlOptionElement.getLabel", "lean": "Lean.Vir.Browser.HTMLOptionElement.getLabel"}, "set": {"missing": true, "note": "Option mutation is outside the selected read surface."}}},
+        {"typescript": "HTMLSelectElement.value", "accessors": {"get": {"target": "browser.htmlSelectElement.getValue", "lean": "Lean.Vir.Browser.HTMLSelectElement.getValue"}, "set": {"target": "browser.htmlSelectElement.setValue", "lean": "Lean.Vir.Browser.HTMLSelectElement.setValue"}}},
         {"typescript": "HTMLElement.hidden", "accessors": {"get": {"target": "browser.htmlElement.getHidden", "lean": "Lean.Vir.Browser.HTMLElement.getHidden"}, "set": {"target": "browser.htmlElement.setHidden", "lean": "Lean.Vir.Browser.HTMLElement.setHidden"}}},
         {"typescript": "HTMLOrSVGElement.dataset", "accessors": {"get": {"target": "browser.htmlElement.getDataset", "lean": "Lean.Vir.Browser.HTMLElement.getDataset"}}},
         {"typescript": "HTMLElement.focus", "targets": ["browser.htmlElement.focus"], "lean": ["Lean.Vir.Browser.HTMLElement.focus"]},

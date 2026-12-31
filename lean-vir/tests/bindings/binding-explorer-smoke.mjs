@@ -219,6 +219,7 @@ assert.equal(
 );
 const expectedReadOnlyMembers = [
   "Document.body", "Element.outerHTML", "Element.scrollLeft", "Element.scrollTop",
+  "HTMLOptionElement.label", "HTMLOptionElement.value",
   ...["HTMLHyperlinkElementUtils", "Location", "URL"].flatMap((owner) =>
     ["host", "hostname", "pathname", "port", "protocol", "search"].map(
       (member) => `${owner}.${member}`,

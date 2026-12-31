@@ -33,6 +33,9 @@ run_meta do
       Lean.throwError "unexpected interface for {name}"
     let .ok encoded := Lean.Json.parse signature.toExpectedSignatureJson
       | Lean.throwError "invalid native-loaded signature encoding"
+    unless signature.toExpectedSignatureJsonValue == encoded &&
+        Lean.toJson signature.toExpectedSignature == encoded do
+      Lean.throwError "direct ExpectedSignature Lean.Json projection disagreed with parsed JSON"
     let .ok encodedArgs := encoded.getObjValAs? (Array Lean.Json) "args"
       | Lean.throwError "missing native-loaded argument types"
     let #[encodedType] := encodedArgs

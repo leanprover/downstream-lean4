@@ -83,7 +83,7 @@ private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : R
     ClientRequestOptions.setAbortSignal options signal
     let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions session
       (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") info options
-    let publish (result : PopupResult) : RuntimeM Unit := do
+    let publish (result : PopupResult) : Browser.DomM Unit := do
       let update ← Js.Function.ofLean fun previous => do
         let saved : PopupState ← LeanRef.fromJSL previous
         unless ← Js.strictEqual saved.key key do return previous

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "kind": "bench-slice/v1",
+  "id": "con-leche",
+  "variant": "upstream-437-v1",
+  "notFrozenCatalogSet": true,
+  "title": "ConLeche verified Lean 4 kernel checker (upstream-direct v4.37.0)",
+  "sources": {
+    "con-leche": {
+      "kind": "git",
+      "repository": "https://github.com/leanprover/con-leche",
+      "revision": "441d63e48b1f2cca06757332e5c9b988435ba1bc",
+      "upstreamLeanToolchain": "leanprover/lean4:v4.37.0"
+    }
+  },
+  "entry": {
+    "upstream": "ConLeche.Cached.checkDecls",
+    "virClientNativeExport": "VirSliceConLeche.checkNdjsonCodeExport",
+    "firExport": "FirSliceConLeche.checkNdjsonCode",
+    "signature": "ByteArray -> UInt32"
+  },
+  "contracts": {
+    "benchmark": "con-leche/check-ndjson/v1",
+    "input": "ndjson-proof-stream-bytes/v1",
+    "output": "verdict-code-json/v1",
+    "oracle": "native-lean-exact-verdict-code"
+  },
+  "ffiPolicy": {
+    "upstreamCFfiFiles": [],
+    "routes": {
+      "native-oracle": "compiles unmodified upstream leanprover/con-leche via out-of-tree srcDir Lake",
+      "native": "in-process steady-state native Lean C executable (perf/samply profileable; warms builtinPreludeE once)",
+      "vir-client-native": "links ConLeche.natHash (lean_nat_hash from lean.h) via slice-owned externs/vir-native-externs.json",
+      "fir-native": "FIR module-resident Wasm package via integration/wasm-runtime/fir-wasm-runtime.mjs (warms builtinPreludeE once)",
+      "emscripten": "Lean C -> LLVM -> Emscripten Wasm differential control"
+    },
+    "clientNativeExterns": [
+      "ConLeche.natHash"
+    ]
+  },
+  "studies": {
+    "quick": [
+      "prop_proj",
+      "budget_block",
+      "basis_eq_rec_swapped_names_bad",
+      "sorry_use"
+    ],
+    "suite": [
+      "indexed_vec",
+      "prop_proj",
+      "nat_ops",
+      "prop_proj_raw",
+      "sorry_unused",
+      "sorry_use",
+      "tolerated_axiom_unused",
+      "tolerated_axiom_use",
+      "custom_axiom_declined",
+      "native_decide_axiom",
+      "decide_native_axiom",
+      "sorry_use_midstream",
+      "sorry_use_before_invalid",
+      "trust_family",
+      "trust_native_use",
+      "trust_reduce_perturbed",
+      "unit_sizeof_rescue",
+      "basis_eq_rec_swapped_names_bad",
+      "basis_eq_refl_other_name_bad"
+    ],
+    "scale": [
+      "budget_block",
+      "basis_binderinfo",
+      "acc_rec_opaque",
+      "proj_cheap_struct",
+      "delta_chain",
+      "binder_shared_local",
+      "inmodel_nested",
+      "nat_divmod_ok",
+      "str_lits",
+      "byte_lits",
+      "oflist_lits"
+    ]
+  }
+}

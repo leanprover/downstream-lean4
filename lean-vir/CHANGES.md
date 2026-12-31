@@ -1,6 +1,22 @@
 # unreleased
 ------------------------------
 
+ - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
+   and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
+   `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
+   or `Js.NodeList HTMLElement` annotation on `"select"`/`"option"` can pass
+   `(as := HTMLElement)` or omit the annotation. Also aligns `browser.event.formValue`
+   for cross-realm `<select>` and `<textarea>` elements (#441).
+ - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
+   `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
+   and `Lean.ToJson` instances so callers can embed the canonical wire projection
+   as `Lean.Json` without parsing `toJson` (#443).
+ - [runtime] Register `isExclusiveUnsafe` (`lean_is_exclusive_obj`) in the
+   built-in native extern table; programs using `isExclusiveUnsafe` require a
+   Wasm runtime built from this revision or later (#442).
+ - [browser] Use `Browser.DomM.onRejected` with an abort signal to recover
+   exceptions from either `onSettled` handler. Successful requests skip the
+   recovery callback. Use `Js.Promise.catchVoid` for native void handlers (#438).
  - [browser] Scroll an element into view with `element.scrollIntoView`, or only as
    far as needed with `(block := .nearest)`. Read an element's layout size with
    `getOffsetHeight` and `getOffsetWidth` (#433).
@@ -38,6 +54,10 @@
    `{Html.text s}`. Bare attributes pass `true`. For macros, replace the
    retired `virProofWidgetsJsx*` categories, the `jsxTag` and `jsxText`
    parsers, and their helpers with `Lean.Html.Syntax` views (#197, #424).
+ - [infoview] In the file declaring `vir_proof_widget`, pair the ordinary
+   import of each application root with a plain `meta import` so Lake
+   refreshes the embedded program when a private helper changes. On Lean
+   4.37.1, `meta import all` can miss these changes (#439).
  - [infoview] Import `acquireRuntimeWasm` from VIR's widget module to read
    verified embedded Wasm or raw bytes from a project path. Concurrent reads
    with the same session and expected runtime ID share one RPC. Each caller
