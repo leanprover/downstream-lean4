@@ -11,6 +11,10 @@
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection
    as `Lean.Json` without parsing `toJson` (#443).
+ - [infoview] Lake precompiles the asset and package RPCs to speed up widget
+   edits. Clean builds now compile native dependencies. `VirInfoviewCore`
+   builds only the handle types. Use `VirInfoviewAssets` for asset serving
+   or `VirInfoviewServer` for package generation (#448).
  - [runtime] Register `isExclusiveUnsafe` (`lean_is_exclusive_obj`) in the
    built-in native extern table; programs using `isExclusiveUnsafe` require a
    Wasm runtime built from this revision or later (#442).

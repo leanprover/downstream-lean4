@@ -91,6 +91,8 @@ try {
       'require lean_vir from "../producer"',
       "@[default_target] lean_exe native_imports where",
       "  root := `NativeImports",
+      "lean_lib HandleImports",
+      "lean_lib AssetImports",
       "lean_lib BrowserImports",
       "lean_lib WidgetImports",
       "lean_lib WidgetBodyFixtures where",
@@ -101,6 +103,15 @@ try {
     ].join("\n"),
   );
   for (const [module, lines] of [
+    ["HandleImports", [
+      "import Vir.Infoview.Panel.Types",
+      "#check Lean.Vir.Infoview.PanelWidgetProps",
+      "#check Lean.Vir.Infoview.RpcSession",
+    ]],
+    ["AssetImports", [
+      "import Vir.Infoview.Assets",
+      '#guard Lean.Vir.Infoview.base64Encode "widget".toUTF8 == "d2lkZ2V0"',
+    ]],
     ["NativeImports", [
       "import Vir.Infoview.Client.Types",
       "import Vir.Infoview.Panel.Types",
@@ -110,8 +121,6 @@ try {
       "#check Lean.Vir.Infoview.prepareWidgetPackage",
       "#check Lean.Vir.Infoview.WidgetPackagePreparationError",
       "#check Vir.Interface.ExpectedSignature.matches",
-      "#check Lean.Vir.Infoview.RpcSession",
-      "#check Lean.Vir.Infoview.PanelWidgetProps",
       'def main : IO Unit := IO.println "native Infoview imports ok"',
     ]],
     ["BrowserImports", [
@@ -170,7 +179,30 @@ try {
     assert.ok(!existsSync(staged));
     assert.ok(!existsSync(path.join(leanArtifacts, "Shell.olean")));
   }
+  // Check which libraries Lean loads for each consumer. A shared library
+  // can still be on disk after its precompilation setting is removed.
+  function importedLibraries(module) {
+    const setup = path.join(consumer, ".lake/build/ir", module + ".setup.json");
+    return JSON.parse(readFileSync(setup, "utf8")).dynlibs.map(file => path.basename(file));
+  }
+  function buildWithoutCompiler(module) {
+    buildWithoutPack([module]);
+    const libraries = importedLibraries(module);
+    assert.ok(libraries.every(name => !/VirInfoviewServer|VirCompiler|VirPackage\./.test(name)),
+      `${module} must not load the package compiler`);
+    assert.ok(!existsSync(path.join(leanArtifacts, "Package.olean")));
+    assert.ok(!existsSync(path.join(leanArtifacts, "..", "GeneratePackage.olean")));
+    return libraries;
+  }
+  const handles = buildWithoutCompiler("HandleImports");
+  assert.ok(!handles.some(name => name.includes("VirInfoviewAssets")),
+    "handle-only clients must not load the asset RPC");
+  assert.ok(!existsSync(path.join(leanArtifacts, "Assets.olean")));
+  const assets = buildWithoutCompiler("AssetImports");
+  assert.ok(assets.some(name => name.includes("VirInfoviewAssets")), "asset RPC must load natively");
   buildWithoutPack([]);
+  assert.ok(importedLibraries("NativeImports").some(name => name.includes("VirInfoviewServer")),
+    "package RPC must load natively");
   for (const module of ["Client", "Panel"]) {
     assert.ok(existsSync(path.join(leanArtifacts, module, "Types.olean")));
     assert.ok(!existsSync(path.join(leanArtifacts, module, "Generated.olean")));
