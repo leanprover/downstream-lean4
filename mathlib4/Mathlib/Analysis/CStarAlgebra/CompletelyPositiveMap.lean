@@ -194,7 +194,7 @@ instance : IsAddApply (A₁ →CP A₂) where
   add_apply _ _ _ := rfl
 
 instance : SMul ℕ (A₁ →CP A₂) where
-  smul n f := .mk (n • f.toLinearMap) fun k M h => by
+  sMul n f := .mk (n • f.toLinearMap) fun k M h => by
     induction n with
     | zero =>
       simp only [zero_nsmul, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
