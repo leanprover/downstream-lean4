@@ -72,6 +72,10 @@ boxed-ABI stem conflicts with built-ins, missing provider files/symbols, Wasm
 signature mismatches, and duplicate/unresolved symbols at strict link (native
 lookup stays closed to selected symbols only).
 
+When two declarations share a [lookup stem](UPSTREAM_BOUNDARY.md#native-boxed-wrappers),
+the generator reports the first mismatch in declaration order. Parameter
+numbers start at one and include erased proof arguments.
+
 ```bash
 npm run check:client-native-externs
 node tests/native/client-native-provider-cache.mjs   # builds & executes; run npm run build:demo after to restore generic Wasm

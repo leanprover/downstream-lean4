@@ -64,6 +64,7 @@ async function expectManifestFailure(tempRoot, name, manifest, pattern) {
 }
 
 run("lake", virIrpkgLakeBuildArgs(["vir_native_wrappers"]));
+run("lake", ["env", "lean", "tests/native/SharedLookupStems.lean"]);
 const virIrpkgPath = resolveVirIrpkgPathSync();
 run("lake", ["-d", fixtureRoot, "build"]);
 
@@ -227,7 +228,7 @@ try {
         "ClientNativeFixture.incompatibleIncrement",
       ],
     },
-    /share lookup stem `vir_client_native_increment` with incompatible boxed ABIs/,
+    /share lookup stem `vir_client_native_increment` with incompatible boxed ABIs \(parameter count 1 vs 2\)/,
   );
   await expectManifestFailure(
     tempRoot,

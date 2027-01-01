@@ -78,6 +78,12 @@ overridden via `symbolOverride?`).
   also takes an erased proof, so `proofNatConversion` uses its mangled Lean
   name for lookup. Native constants register symbol addresses such as
   `l_ByteArray_empty`.
+- The [generator](../../tools/GenerateNativeWrappers.lean) checks every pair
+  sharing a lookup stem for matching parameter types, borrow flags and result
+  types. Three built-in pairs pass through the same provider result with
+  different IR annotations (`tagged` and `tobject`). These are `String.length`
+  and `String.Internal.length`, plus the `toNat` and `toBitVec` wrappers for
+  `UInt8` and `UInt16`. Client aliases must match every result type exactly.
 - **Handwritten boxed allowlist (5 entries):** Only five handwritten `___boxed`
   adapters remain in [`native_symbols.cpp`](../../wasm/upstream_shim/runtime/native_symbols.cpp)
   (enforced by `scripts/native/inventory-native-wrappers.mjs`): the three
