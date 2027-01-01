@@ -28,6 +28,7 @@ export type {
 export { LeanArgumentError, LeanError, ProgramCreationError } from "./vir-runtime.js";
 
 export interface ProgramProgress {
+  /** Track bytes per phase. Events for `program-pack` and `runtime-payloads` can interleave. */
   readonly phase:
     | "runtime-manifest"
     | "program-pack"

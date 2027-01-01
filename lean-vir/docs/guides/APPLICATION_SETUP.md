@@ -216,10 +216,12 @@ Pass `onProgress` to `createProgram` or `prepareProgramAssets`. It receives
 | `runtime-payloads` | Combined decoded bytes of the runtime JS and Wasm (total from verified inventory). |
 | `program-validation`, `compile`, `instantiate` | Start of validation, Wasm compilation, or instantiation (`loaded` and `total` are `null`). |
 
-`total` is `null` when decoded length is unknown (for example, compressed
-responses without an inventory size). Non-streaming platforms report bytes once
-the response completes. Callback errors are ignored and return values are not
-awaited; use `signal` to cancel.
+Track each phase separately because `program-pack` and `runtime-payloads`
+events can interleave once the loader checks both descriptors. `total` is `null`
+when decoded length is unknown (for example, compressed responses without an
+inventory size). Non-streaming platforms report bytes once the response
+completes. Callback errors are ignored and return values are not awaited; use
+`signal` to cancel.
 
 ### Prepare once for interaction or workers
 

@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Lean.Data.Name
+public import Vir.Compiler.Interface.Model
 
 public section
 
@@ -54,3 +55,14 @@ public def decodeExternSymbol? (symbol : String) : Option HostImportMetadata :=
     none
 
 end Vir.HostMetadata
+
+namespace Vir.HostValidation
+
+open Vir.Interface
+
+/-- A host-import signature together with its validated runtime boundary. -/
+public structure HostImportAnalysis where
+  signature : ClassifiedSignature
+  boundary : HostImportBoundary
+
+end Vir.HostValidation

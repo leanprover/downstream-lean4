@@ -12,6 +12,7 @@ import Vir.Host
 public meta import Vir.GeneratePackage.Inputs
 public meta import Vir.Host
 public meta import Lean.Compiler.IR.Format
+public meta import Lean.Compiler.InitAttr
 public meta import Lean.Util.Path
 
 meta section

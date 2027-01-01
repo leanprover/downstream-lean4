@@ -276,6 +276,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   // Bypass the attribute callbacks to exercise the final package-time contract guards.
   await writeFile(packageFallbackMarkerSource, [
     "module",
+    "meta import Lean.Meta.Basic",
     "public meta import Vir.Attributes",
     "public import Vir.Browser",
     "",

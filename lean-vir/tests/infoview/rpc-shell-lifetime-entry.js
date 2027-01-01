@@ -46,8 +46,9 @@ globalThis.__rpcShell = {
         defaultHostBindings: () =>
           Object.assign(options.defaultHostBindings(), {
             "test.shell.label": () => state.label,
-            "test.shell.context": () => {
+            "test.shell.context": props => {
               state.contexts.push(React.useContext(inheritedContext));
+              state.pageHost = props.pageHost;
             },
             "test.shell.record": (event) => {
               state.events.push(event);
@@ -198,10 +199,13 @@ async function run() {
     root = createRoot(container, {
       onUncaughtError: (error) => unexpected.push(error),
     });
+    const reads = method => calls.filter(call => call.params.method === "Lean.Vir.Infoview." + method);
+    const generatedEntry = "Vir.Fixtures.RpcShellLifetime.createComponent";
     const baseDescriptor = await generatedProps(a, config.a, "Vir.Fixtures.RegisteredLifetime.createComponent");
     const entry = baseDescriptor.irPackage.entry;
     function renderWidget(session, position, entryName = entry, {
       Component = VirInfoviewWidget,
+      runtimeContentId,
       wasmPath,
       setupHint = "",
       editorConnection = editor,
@@ -213,7 +217,7 @@ async function run() {
           React.createElement(inheritedContext.Provider, { value: inheritedContextValue },
           React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(Component, {
             pos: { uri: config.uri, ...position },
-            ...(Component === VirInfoviewWidget ? { wasmPath, irPackage, setupHint } : {}),
+            ...(Component === BarePanel ? {} : { wasmPath, irPackage, setupHint, runtimeContentId }),
           }))),
         ),
       );
@@ -267,8 +271,13 @@ async function run() {
     }
     async function generatedProps(session, position, entry) {
       const result = await Widget_getWidgets(session, position);
-      const props = result.widgets.find((widget) => widget.props.irPackage?.entry === entry)?.props;
+      const panel = result.widgets.find(widget => widget.props.irPackage?.entry === entry);
+      const props = panel?.props;
       check(typeof props?.irPackage.fingerprint === "string", `generated fingerprint for ${entry}: ${JSON.stringify(result)}`);
+      if (entry === generatedEntry) {
+        check(panel.javascriptHash === embedded.javascriptHash, "program edits preserve the wrapper hash");
+        return { ...props, Component: ClientPanel };
+      }
       return props;
     }
     async function begin(state, session, kind, suffix, held = true) {
@@ -379,16 +388,14 @@ async function run() {
       ];
     }
 
-    const reads = method => calls.filter(call => call.params.method === "Lean.Vir.Infoview." + method);
     // Resolve the two imports as the Infoview does, keeping React and the
     // instrumented shell shared with the rest of this test.
     const { widgets } = await Widget_getWidgets(a, config.a);
     const bare = widgets.find(w => w.id === "Vir.Fixtures.RegisteredLifetime.widget");
     const shell = widgets.find(w => w.props.irPackage?.entry === entry);
     check(bare && shell && !bare.props.irPackage, `bare panel registration: ${JSON.stringify(widgets)}`);
-    const { sourcetext } = await Widget_getWidgetSource(a, config.a, bare.javascriptHash);
+    const embedded = widgets.find(w => w.id === "Lean.Vir.Infoview.embeddedWidget");
     const shellSpecifier = `widget_module:hash,${shell.javascriptHash}`;
-    check(sourcetext.includes(shellSpecifier), "generated panel imports the shared shell");
     globalThis.__rpcShell.modules = { React, VirInfoviewWidget };
     const map = document.createElement("script");
     map.type = "importmap";
@@ -397,15 +404,25 @@ async function run() {
       [shellSpecifier]: "data:text/javascript,export default globalThis.__rpcShell.modules.VirInfoviewWidget",
     } });
     document.head.append(map);
-    const url = URL.createObjectURL(new Blob([sourcetext], { type: "text/javascript" }));
-    let Component;
-    try {
-      ({ default: Component } = await import(url));
-    } finally {
-      URL.revokeObjectURL(url);
-      delete globalThis.__rpcShell.modules;
+    async function importPanel(panel) {
+      const { sourcetext } = await Widget_getWidgetSource(a, config.a, panel.javascriptHash);
+      check(sourcetext.includes(shellSpecifier), "panel imports the shared shell");
+      const url = URL.createObjectURL(new Blob([sourcetext], { type: "text/javascript" }));
+      try {
+        return (await import(url)).default;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
-    const first = await mount(a, config.a, entry, { Component });
+    const BarePanel = await importPanel(bare);
+    const EmbeddedPanel = await importPanel(embedded);
+    delete globalThis.__rpcShell.modules;
+    function ClientPanel(props) {
+      // The client owns this native component across program and session changes.
+      const [pageHost] = React.useState(() => function PageHost() { return null; });
+      return React.createElement(EmbeddedPanel, { ...props, pageHost });
+    }
+    const first = await mount(a, config.a, entry, { Component: BarePanel });
     check(reads("readRuntime").length === 1 && reads("readAsset").length === 0,
       "the bare panel uses only the embedded runtime RPC");
     check(first.contexts.length > 0 && first.contexts.every((value) => value === inheritedContextValue),
@@ -427,7 +444,7 @@ async function run() {
       "exact server reference remains usable after original UI cleanup",
     );
 
-    const previous = await mount(a, config.a, entry, baseDescriptor);
+    const previous = await mount(a, config.a, entry, { ...baseDescriptor, Component: EmbeddedPanel });
     check(reads("readAsset").length === 1 && reads("readRuntime").length === 1,
       "an explicit disk path reads only the project asset");
     const refreshed = await pendingPair(
@@ -439,7 +456,7 @@ async function run() {
     check(alternate.wasmPath === "", "Lean encodes the default wasmPath as an empty string");
     const current = await mount(b, config.b, alternate.irPackage.entry, alternate);
     check(reads("readRuntime").length === 2 && reads("readAsset").length === 1,
-      "the Lean default uses only the embedded runtime RPC");
+      "direct shell props have no pin and must read the worker's runtime");
     check(
       previous.runtime !== current.runtime &&
         !previous.runtime.disposed &&
@@ -519,6 +536,18 @@ async function run() {
     check(errorText.includes(setupHint), "setup hint remains visible");
     check(!errorText.includes("[object Object]"), "plain RPC error is readable");
     check(states.length === 3, "invalid package entry installs no runtime");
+    // Keep the entry and session unchanged. An explicit null must invalidate
+    // the previous unpinned request, and a path must never suppress a pin.
+    const beforeInvalidSource = calls.length;
+    await renderWidget(a, config.a, invalidEntry, { runtimeContentId: null });
+    await waitFor("null runtime identity rejected", () =>
+      container.textContent.includes("expectedRuntimeContentId must be"));
+    await renderWidget(a, config.a, invalidEntry, {
+      wasmPath: "local.wasm", runtimeContentId: reads("readRuntime")[0].value.contentId,
+    });
+    await waitFor("conflicting runtime sources rejected", () =>
+      container.textContent.includes("cannot combine expectedRuntimeContentId"));
+    check(calls.length === beforeInvalidSource, "invalid runtime sources issue no RPCs");
     await unmountUI();
 
     let missingIdentityError;
@@ -637,11 +666,14 @@ async function run() {
       "edit refresh preserves runtime, native component, DOM and Lean hook state");
 
     // Actual unsaved edits acquire the descriptions published by widget elaboration.
-    const generatedEntry = "Vir.Fixtures.RpcShellLifetime.createComponent";
+    const runtimeReads = reads("readRuntime").length;
     let descriptor = await generatedProps(a, config.a, generatedEntry);
     await renderWidget(a, config.a, descriptor.irPackage.entry, descriptor);
     await waitForLiveText("initial editable implementation", "implementation-v1");
+    check(reads("readRuntime").length === runtimeReads, "the dynamic panel reuses the bare panel's verified code");
     const liveInitial = states.at(-1);
+    check(typeof liveInitial.pageHost === "function", "Lean receives the native page host");
+    const editMark = calls.length;
     async function editGenerated(before, after) {
       await editText(before, after);
       descriptor = await generatedProps(a, config.a, generatedEntry);
@@ -677,6 +709,10 @@ async function run() {
     await editGenerated('"implementation-v4"', '"implementation-v5"');
     await waitForLiveText("next implementation edit", "implementation-v5");
 
+    const edits = calls.slice(editMark);
+    const editPrograms = edits.filter(c => c.params.method === "Lean.Vir.Infoview.buildIRPackage");
+    const editRuntimes = edits.filter(c => c.params.method === "Lean.Vir.Infoview.readRuntime");
+    check(editPrograms.length === 4 && editRuntimes.length === 0, "implementation edits fetch only program bytes");
     const beforePosition = states.at(-1);
     const positionStart = calls.length;
     await renderWidget(a, config.b, descriptor.irPackage.entry, descriptor);
@@ -729,7 +765,10 @@ async function run() {
       "stale descriptor is rejected instead of packaging different code");
     await renderWidget(reconnected, config.a, changedDescriptor.irPackage.entry, changedDescriptor);
     await waitForLiveText("generated fingerprint publishes changed helper code", "implementation-v6");
-    check(states.at(-1) !== generatedState, "generated widget helper edit replaces the runtime");
+    const updated = states.at(-1);
+    check(updated.runtime !== generatedState.runtime && updated.contexts.includes(inheritedContextValue),
+      "the new program gets fresh runtime state and bindings after reconnect");
+    check(updated.pageHost === liveInitial.pageHost, "the outer owner survives program and session changes");
     descriptor = changedDescriptor;
     const beforeWhitespace = packageCalls().length;
     await editText(':= "implementation-v6"', ':=  "implementation-v6"');
@@ -854,6 +893,8 @@ async function run() {
       ).length === 2,
       "reconnected generated descriptor retries one failed initial acquisition",
     );
+    check(reads("readRuntime").length === runtimeReads,
+      "generated edits and session reconnects reuse the verified module");
     check(!calls.some((call) => call.params.method === "Lean.Vir.Infoview.statIRPackage"),
       "the entire shell lifecycle uses no package stat requests");
     await unmountUI();
@@ -885,6 +926,8 @@ async function run() {
       liveImplementationEdits: {
         initial: "implementation-v1",
         final: "implementation-v7",
+        editRuntimeRequests: editRuntimes.length,
+        editProgramSizes: editPrograms.map(c => c.value.dataBase64.length),
         proofEditPackageRequests,
         whitespacePackageRequests,
       },

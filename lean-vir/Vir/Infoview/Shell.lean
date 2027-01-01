@@ -32,19 +32,37 @@ structure WidgetProps where
   setupHint : String := ""
   deriving Server.RpcEncodable
 
+private def shellSource : String × String :=
+  include_vir_runtime_js_with_id "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
+
 @[widget_module]
 def widget : Widget.Module where
-  javascript :=
-    include_vir_runtime_js "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
+  javascript := shellSource.2
+
+private def shellImports : String :=
+  "import { createElement } from 'react';\n" ++
+  s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n"
+
+/-- Stable default component for custom panels that pass the current program
+and host props at render time. Leave `runtimeContentId` to the wrapper, which
+pins the embedded runtime to the pack that supplied the shell. An explicit
+Wasm path still selects the project asset. -/
+@[widget_module]
+def embeddedWidget : Widget.Module where
+  javascript := shellImports ++
+    "const runtimeContentId = " ++ (Json.str shellSource.1).compress ++ ";\n" ++
+    "export default props => createElement(Shell, props.wasmPath ? props : { ...props, runtimeContentId });\n"
 
 /-- A small Infoview module that supplies fixed, reference-free props to the
 shared shell. Lean sends empty props for a bare `show_panel_widgets` entry. -/
 def widgetModule (props : WidgetProps) : Widget.Module where
   javascript :=
-    let config := ((Server.RpcEncodable.rpcEncode props).run' {}).compress
-    "import { createElement } from 'react';\n" ++
-    s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n" ++
-    "const config = " ++ config ++ ";\n" ++
+    let encoded := (Server.RpcEncodable.rpcEncode props).run' {}
+    let config := if props.wasmPath.isEmpty then
+      encoded.setObjVal! "runtimeContentId" (.str shellSource.1)
+    else encoded
+    shellImports ++
+    "const config = " ++ config.compress ++ ";\n" ++
     "export default props => createElement(Shell, { ...props, ...config });\n"
 
 end Lean.Vir.Infoview

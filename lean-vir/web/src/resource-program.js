@@ -11,7 +11,7 @@ import {
   creationError, openOwnedProgram, readOwnedProgramRoot, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
-  decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile,
+  decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
 } from "./resources/descriptor.js";
 import { snapshotExpectedExports } from "./resources/program-exports.js";
 import { assertResourceCompatibility } from "./resources/compatibility.js";
@@ -40,7 +40,7 @@ function requireResourceUrl(value) {
   return new URL(value.href);
 }
 
-async function fetchBounded(url, limit, signal, mediaType = null, progress) {
+async function fetchBounded(url, limit, signal, mediaType = null, progress, observe) {
   const response = await fetch(url, {
     credentials: "omit",
     redirect: "error",
@@ -92,6 +92,7 @@ async function fetchBounded(url, limit, signal, mediaType = null, progress) {
         throw new Error(`resource ${url}: length exceeds ${limit}`);
       chunks.push(value);
       progress?.(size, total !== null && total >= size ? total : null);
+      if (size !== total) observe?.(chunks, size);
     }
   } catch (error) {
     await reader.cancel().catch(() => {});
@@ -129,10 +130,11 @@ async function fetchRuntimeManifest(url, { signal, perform }, report) {
   return manifest;
 }
 
-async function fetchProgramPack(url, { signal, perform }, report) {
+async function fetchProgramPack(url, { signal, perform }, report, ready) {
   const bytes = await perform("program-pack", () =>
     fetchBounded(url, RESOURCE_PACK_LIMIT, signal, null,
-      report && ((loaded, total) => report("program-pack", loaded, total))),
+      report && ((loaded, total) => report("program-pack", loaded, total)),
+      watchPackDescriptor(ready)),
   );
   const pack = await perform("integrity", () => decodeResourcePack(bytes, signal), { bundle: "program" });
   await perform("program-pack", () => {
@@ -194,26 +196,36 @@ function programMembers(pack, programUrl) {
   };
 }
 
-async function acquireProgram(runtimeUrl, programUrl, operation, report) {
-  const { perform, checkStopped } = operation;
-  await perform("runtime-creation", requireSha256);
-  const [engine, program] = await Promise.all([
-    fetchRuntimeManifest(runtimeUrl, operation, report),
-    fetchProgramPack(programUrl, operation, report),
-  ]);
+async function acquireRuntime(engine, program, runtimeUrl, operation, report) {
   const compatibility = engine.descriptor.compatibility;
   const moduleUrl = new URL(rolePath(engine.descriptor, "runtimeModule"), runtimeUrl);
-  await perform("compatibility", () => {
-    if (compatibility.virVersion !== program.descriptor.compatibility.virVersion ||
-        compatibility.leanRevision !== program.descriptor.compatibility.leanRevision)
+  await operation.perform("compatibility", () => {
+    if (compatibility.virVersion !== program.compatibility.virVersion ||
+        compatibility.leanRevision !== program.compatibility.leanRevision)
       throw new Error("incompatible runtime and program resource bundles");
     assertResourceCompatibility(compatibility);
-    if (engine.descriptor.logicalId === program.descriptor.logicalId)
+    if (engine.descriptor.logicalId === program.logicalId)
       throw new Error("runtime and program resource logical identities conflict");
     if (moduleUrl.href !== import.meta.url)
       throw new Error("runtimeModule role does not identify the executing resource module");
   });
-  const wasmBytes = await fetchRuntimePayloads(engine, runtimeUrl, operation, report);
+  return fetchRuntimePayloads(engine, runtimeUrl, operation, report);
+}
+
+async function acquireProgram(runtimeUrl, programUrl, operation, report) {
+  const { perform, checkStopped } = operation;
+  await perform("runtime-creation", requireSha256);
+  const runtime = fetchRuntimeManifest(runtimeUrl, operation, report);
+  let ready;
+  const preview = new Promise(resolve => { ready = resolve; });
+  const pack = fetchProgramPack(programUrl, operation, report, ready);
+  // Only downloads can overlap. Non-streaming and single-chunk packs take
+  // the fully checked path. Never compile or install from a partial pack.
+  const descriptor = Promise.race([preview, pack.then(value => value.descriptor)]);
+  const payloads = Promise.all([runtime, descriptor]).then(([engine, program]) =>
+    acquireRuntime(engine, program, runtimeUrl, operation, report));
+  const [engine, program, wasmBytes] = await Promise.all([runtime, pack, payloads]);
+  const compatibility = engine.descriptor.compatibility;
   return perform("program-validation", () => {
     report?.("program-validation");
     checkStopped();

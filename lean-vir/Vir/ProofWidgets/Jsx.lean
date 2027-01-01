@@ -8,10 +8,13 @@ Authors: Emilio J. Gallego Arias, Wojciech Nawrocki, Sebastian Ullrich,
 module
 
 public import Vir.ProofWidgets.Html
+public meta import Lean.Elab.SyntheticMVars
+public meta import Lean.PrettyPrinter.Formatter
+public meta import Lean.PrettyPrinter.Parenthesizer
 meta import Vir.Compiler.Interface.Classify.JsInterface
 public meta import Vir.Compiler.Interface.Classify.Reduce
 public meta import Lean.Data.Html.Syntax
-meta import Lean.Data.Html.Elab
+public meta import Lean.Data.Html.Elab
 
 public section
 

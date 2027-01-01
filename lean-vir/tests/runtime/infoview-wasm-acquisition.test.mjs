@@ -260,19 +260,36 @@ test("assets require a matching path and an independent manifest to prepare", as
   }), { phase: "integrity" });
 });
 
+test("concurrent module loads compile shared bytes without cloning them", async t => {
+  const pack = await makeEmbeddedReply(wasmReturning(12));
+  const rpc = heldSession();
+  const clone = t.mock.method(globalThis, "structuredClone");
+  const load = () => loadWasmModule(rpc, "", pack.contentId);
+  const modules = Promise.all([load(), load()]);
+  assert.equal(rpc.calls.length, 1);
+  rpc.calls[0].resolve(pack);
+  const [first, second] = await modules;
+  assert.equal(first, second);
+  assert.equal(new WebAssembly.Instance(first).exports.f(), 12);
+  assert.equal(clone.mock.callCount(), 0);
+});
+
 test("only concurrent peers with the same session and pin share, with independently transferable results", async () => {
   const a = await makeEmbeddedReply(wasmReturning(7));
   const b = await makeEmbeddedReply(wasmReturning(8));
   const rpc = heldSession();
   const other = heldSession();
-  const callers = [pinned(rpc, a), pinned(rpc, a), pinned(rpc, b), pinned(other, a), loadWasmModule(rpc)];
+  const callers = [
+    pinned(rpc, a), pinned(rpc, a), pinned(rpc, b), pinned(other, a),
+    loadWasmModule(rpc), loadWasmModule(rpc, "", a.contentId),
+  ];
   assert.equal(rpc.calls.length, 3);
   assert.equal(other.calls.length, 1);
   rpc.calls[0].resolve(a);
   rpc.calls[1].resolve(b);
   rpc.calls[2].resolve(b);
   other.calls[0].resolve(a);
-  const [first, peer, changed, separate, shell] = await Promise.all(callers);
+  const [first, peer, changed, separate, shell, sharedModule] = await Promise.all(callers);
   assert.equal(changed.contentId, b.contentId);
   assert.equal(separate.contentId, a.contentId);
   assert.equal(new WebAssembly.Instance(shell).exports.f(), 8);
@@ -281,6 +298,7 @@ test("only concurrent peers with the same session and pin share, with independen
   const workerBytes = structuredClone(first.wasmBytes, { transfer: [first.wasmBytes.buffer] });
   assert.equal(first.wasmBytes.byteLength, 0);
   assert.deepEqual(workerBytes, a.wasmBytes);
+  assert.equal(new WebAssembly.Instance(sharedModule).exports.f(), 7);
   first.runtimeManifest.descriptor.logicalId = "changed";
   assert.deepEqual(peer.wasmBytes, a.wasmBytes);
   const runtime = await prepareRuntime({

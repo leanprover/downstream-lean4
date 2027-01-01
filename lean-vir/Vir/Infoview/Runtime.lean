@@ -8,8 +8,7 @@ module
 
 public import Vir.Infoview.Assets
 public meta import Vir.Infoview.Assets
-public meta import Vir.Resources.Runtime
-public meta import Vir.Resources.Members
+meta import Vir.Infoview.RuntimeData
 
 public section
 
@@ -23,19 +22,11 @@ meta structure RuntimeResponse where
   wasmBase64 : String
   deriving Server.RpcEncodable
 
--- Lake already checked the complete pack. The shell alone does not retain the carrier.
-private meta def encodeRuntime : Except String RuntimeResponse := do
-  let payload ← _root_.Vir.Resources.Runtime.bundle.runtimePayload
-  return {
-    contentId := payload.contentId
-    descriptor := payload.descriptor
-    wasmBase64 := base64Encode payload.wasm.bytes
-  }
-
--- The pack is immutable for the life of the imported module. Keep encoding
--- lazy for non-widget users and share the result across RPC sessions.
+-- Only parse the small structural descriptor on first use in this worker.
 private meta initialize runtimeResponse : Thunk (Except String RuntimeResponse) ←
-  pure (Thunk.mk fun _ => encodeRuntime)
+  pure <| Thunk.mk fun _ => do
+    let (contentId, descriptor, wasmBase64) := Internal.runtimeFields
+    return { contentId, descriptor := ← Json.parse descriptor, wasmBase64 }
 
 /-- Serve the runtime embedded with this build. The request takes no path. -/
 @[server_rpc_method]
