@@ -36,6 +36,16 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
   stale `m_env = lean_box(0)` entries across package reloads,
   `scope_restore_num_heartbeats` delegates to `alloc.cpp`, and single-threaded
   thread-finalizer hooks stay inert.
+- **Reference operations:** The ABI guard checks the argument types and
+  ownership in `lean.h`. On compilers that inline `ST.Ref`, release builds
+  omit the inline assertions. For generated VIR wrappers,
+  [checked_st_ref.h](../../wasm/upstream_shim/runtime/checked_st_ref.h)
+  routes even ordinary references through the checked `*_mt` hooks in
+  [io_stubs.cpp](../../wasm/upstream_shim/runtime/io_stubs.cpp). These hooks
+  use direct slot access because the Wasm runtime is single-threaded.
+  The pinned compiler calls the same implementation under its original
+  symbol names. Both paths retain the result of a read and transfer the
+  previous value on `swap` or `take`.
 - **Closed native lookup:** `dlsym` admits only the generated native registry
   and fixed host dispatchers; project C/C++ extensions use
   [CLIENT_NATIVE_EXTERNS.md](CLIENT_NATIVE_EXTERNS.md). `Expr.bvar` rejects
@@ -151,7 +161,7 @@ with a fresh factory instance; see
 | Stack, budget & tracing | `check_system` throws C++ `lean::throwable` (`"deep recursion was detected ..."`) when < 64 KiB (or ¼ of a smaller stack) remains on the shadow stack, recording the diagnostic and **trapping/retiring** the Wasm instance rather than producing an anonymous out-of-bounds trap; `scope_restore_num_heartbeats` restores `alloc.cpp`'s counter; heartbeat enforcement, stack-info, thread finalizers, `time_task`, and `scope_trace_env` are inert (use a worker/process for interruption). |
 | Options & environment metadata | `options::get_bool` returns its default (no option store); `lean_decl_get_sorry_dep` / `lean_ir_get_sorry_dep_at` and `lean_get_export_name_for` / `_at` return `none`; `lean_environment_imports_permanent` returns `0`; `lean_eval_check_meta` always accepts; `lean_is_reserved_name` delegates to packaged IR; `elab_environment::to_kernel_env` retains the fixed env. |
 | Lazy constants (`once.cpp`) | Eight single-threaded `*_once_cold` providers implement Lean's [`lean_once_cell_t` ABI](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/include/lean/lean.h#L3815) ([upstream `lean_obj_once_cold`](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/runtime/object.cpp#L3001)) without atomic waits or WASI clocks; same-cell recursion traps and retires the instance. |
-| `ST.Ref` & local IO | Single-threaded `mkRef`/`get`/`swap`/`put`/`take` (reading an empty slot panics); `IO.initializing` is `true` only during `run_init`; `lean_io_eprintln`, which reports Lean panics, writes to WASI stderr (`console.error` with the default JS imports). |
+| `ST.Ref` & local IO | Single-threaded `mkRef`/`get`/`swap`/`put`/`take`, plus `getField` when the compiler supplies it. Reading an empty slot through a VIR wrapper panics. `IO.initializing` is `true` only during `run_init`. `lean_io_eprintln` reports Lean panics to WASI stderr (`console.error` with the default JS imports). |
 | C++ exceptions & `ppExpr` | C++ exceptions/assertions trap and retire the instance (capturing `what()` text); `Std.Format.pretty` is supported, not `Lean.PrettyPrinter.ppExpr` ([EXAMPLES_AND_FIXTURES.md](../development/EXAMPLES_AND_FIXTURES.md#known-pretty-printer-boundary)). |
 
 ## Validation

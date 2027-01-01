@@ -209,9 +209,14 @@ O * lean_get_symbol_stem(O *, O *);
 double lean_float_of_nat(O *);
 float lean_float32_of_nat(O *);
 O * lean_float_of_nat___boxed(O *);
-O * lean_st_mk_ref(O *);
-O * lean_st_ref_get(O *);
-O * lean_st_ref_take(O *);
+// Exercise the actual generated call sites, including their consuming ref argument.
+O * l_ST_Prim_Ref_get___boxed(O *, O *, O *, O *);
+O * l_ST_Prim_Ref_take___boxed(O *, O *, O *, O *);
+O * l_ST_Prim_Ref_put___boxed(O *, O *, O *, O *, O *);
+O * l_ST_Prim_Ref_swap___boxed(O *, O *, O *, O *, O *);
+#if VIR_RUNTIME_INLINE_ST_REF
+O * l_ST_Prim_Ref_getField___boxed(O *, O *, O *, O *, O *);
+#endif
 #if VIR_IR_REUSABLE_CACHES
 uint8_t lean_environment_imports_permanent(O *);
 #endif
@@ -329,16 +334,57 @@ static void wasm_shim_safety_checks() {
     lean_dec(large);
 }
 
-static void taken_ref_read(bool use_take) {
-    O * ref = lean_st_mk_ref(lean_mk_string("value"));
-    O * taken = lean_st_ref_take(ref);
-    lean_dec(taken);
-    if (use_take) {
-        (void)lean_st_ref_take(ref);
-    } else {
-        (void)lean_st_ref_get(ref);
-    }
-    // Returning here reaches main()'s exit 0 so the WASI driver fails if no panic occurred.
+// Mark the ref before storing the payload. Freezing the payload would make its
+// reference counts insensitive to a missing retain in get or getField.
+static void ref_ownership(bool persistent) {
+    O * unit = lean_box(0);
+    O * ref = lean_st_mk_ref(unit);
+    if (persistent) lean_mark_persistent(ref);
+    O * payload = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(payload, 0, unit);
+    lean_ctor_set(payload, 1, lean_mk_string("field"));
+    check(l_ST_Prim_Ref_swap___boxed(unit, unit, copy(ref), payload, unit) == unit, "initial swap");
+    O * got = l_ST_Prim_Ref_get___boxed(unit, unit, copy(ref), unit);
+    check(got == payload, "get retains payload");
+    rc(got, 2);
+    lean_dec(got);
+    O * taken = l_ST_Prim_Ref_take___boxed(unit, unit, copy(ref), unit);
+    check(taken == payload, "take transfers payload");
+    rc(taken, 1);
+    lean_dec(l_ST_Prim_Ref_put___boxed(unit, unit, copy(ref), taken, unit));
+#if VIR_RUNTIME_INLINE_ST_REF
+    O * field = l_ST_Prim_Ref_getField___boxed(unit, unit, copy(ref), lean_box_uint32(1), unit);
+    check(field == lean_ctor_get(payload, 1), "getField projects the requested field");
+    rc(field, 2);
+#endif
+    O * previous = l_ST_Prim_Ref_swap___boxed(unit, unit, ref, unit, unit);
+    check(previous == payload, "swap transfers payload");
+    rc(previous, 1);
+    lean_dec(previous);
+#if VIR_RUNTIME_INLINE_ST_REF
+    rc(field, 1);
+    check(std::strcmp(lean_string_cstr(field), "field") == 0, "projected field outlives parent");
+    lean_dec(field);
+#endif
+}
+
+static void taken_ref_read(char const * operation, bool persistent) {
+    O * unit = lean_box(0);
+    O * ref = lean_st_mk_ref(unit);
+    if (persistent) lean_mark_persistent(ref);
+    lean_dec(l_ST_Prim_Ref_take___boxed(unit, unit, copy(ref), unit));
+    if (std::strcmp(operation, "--taken-ref-take") == 0)
+        (void)l_ST_Prim_Ref_take___boxed(unit, unit, ref, unit);
+    else if (std::strcmp(operation, "--taken-ref-get") == 0)
+        (void)l_ST_Prim_Ref_get___boxed(unit, unit, ref, unit);
+    else if (std::strcmp(operation, "--taken-ref-swap") == 0)
+        (void)l_ST_Prim_Ref_swap___boxed(unit, unit, ref, unit, unit);
+#if VIR_RUNTIME_INLINE_ST_REF
+    else if (std::strcmp(operation, "--taken-ref-get-field") == 0)
+        (void)l_ST_Prim_Ref_getField___boxed(unit, unit, ref, lean_box_uint32(0), unit);
+#endif
+    else
+        check(false, "unknown taken-ref operation");
 }
 #endif
 
@@ -351,10 +397,9 @@ int main(int argc, char ** argv) {
 #endif
         return 0;
     }
-    if (argc > 1 && (std::strcmp(argv[1], "--taken-ref-get") == 0 ||
-                     std::strcmp(argv[1], "--taken-ref-take") == 0)) {
+    if (argc > 1 && std::strncmp(argv[1], "--taken-ref-", 12) == 0) {
 #if defined(__wasm32__)
-        taken_ref_read(std::strcmp(argv[1], "--taken-ref-take") == 0);
+        taken_ref_read(argv[1], argc > 2 && std::strcmp(argv[2], "--persistent") == 0);
 #else
         check(false, "taken-ref checks are Wasm-only tests");
 #endif
@@ -362,6 +407,8 @@ int main(int argc, char ** argv) {
     }
 #if defined(__wasm32__)
     wasm_shim_safety_checks();
+    ref_ownership(false);
+    ref_ownership(true);
 #endif
     once_providers();
     O * prefix = name("αβ₁");

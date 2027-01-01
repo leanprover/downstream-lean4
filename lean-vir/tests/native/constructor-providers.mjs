@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { WASI } from "node:wasi";
 
 const wasm = await readFile(process.argv[2]);
+const abi = await readFile(process.argv[3], "utf8");
 
 async function run(args = [], { captureStderr = false } = {}) {
   const wasi = new WASI({
@@ -48,16 +49,13 @@ await assert.rejects(
   "same-cell initialization must trap before re-entering the initializer",
 );
 
-for (const flag of ["--taken-ref-get", "--taken-ref-take"]) {
-  const { exitCode, stderr } = await run([flag], { captureStderr: true });
-  assert.notEqual(
-    exitCode,
-    0,
-    `${flag} must panic instead of reading a null ST.Ref`,
-  );
-  assert.match(
-    stderr,
-    /null reference read/,
-    `${flag} must report the null reference read panic diagnostic`,
-  );
+const reads = ["get", "take", "swap"];
+if (abi.includes("#define VIR_RUNTIME_INLINE_ST_REF 1")) reads.push("get-field");
+for (const op of reads) {
+  for (const flags of [[], ["--persistent"]]) {
+    const args = [`--taken-ref-${op}`, ...flags];
+    const { exitCode, stderr } = await run(args, { captureStderr: true });
+    assert.notEqual(exitCode, 0, `${args.join(" ")} must panic on an empty ST.Ref`);
+    assert.match(stderr, /null reference read/, args.join(" "));
+  }
 }

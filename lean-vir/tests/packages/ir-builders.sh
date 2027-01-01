@@ -17,6 +17,7 @@ node "$repo_root/scripts/native/check-ir-codec-tags.mjs" --write
 node "$repo_root/scripts/native/interpreter-abi.mjs" \
   "$lean_src/src/library/ir_interpreter.cpp" \
   "$lean_src/src/runtime/io.h" \
+  "$lean_src/src/include/lean/lean.h" \
   "$test_dir/vir_interpreter_abi.h"
 
 compile_flags=(

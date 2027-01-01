@@ -224,6 +224,7 @@ jobs:
             build/nightly-selection/
             build/logs/nightly-*.log
             build/upstream-probe/boundary.md
+            build/upstream-probe/include/vir_interpreter_abi.h
             build/upstream-probe/strict-link.log
             build/upstream-probe/unresolved-symbols.txt
             build/artifacts/runtime/*.virres
@@ -231,6 +232,7 @@ jobs:
             build/artifacts/runtime/payloads/bundle.json
             build/artifacts/lean-vir-sdk.tar.gz
             build/fixtures/summary.json
+            build/fixtures/boundary-st-ref-field.report.md
             build/resource-client-*/*.log
             build/quickstart-*/*.log
             build/resources-browser/

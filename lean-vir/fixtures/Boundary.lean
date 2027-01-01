@@ -437,6 +437,23 @@ unsafe def ioRefModifyBoundaryScore : Nat :=
 @[noinline] private def refPayload (seed : Nat) : String :=
   "value:" ++ toString seed
 
+-- Keep the projection next to the read so Lean can fuse them into Ref.getField.
+@[noinline] private def readRefField {σ : Type} (ref : ST.Ref σ (String × String)) : ST σ String := do
+  return (← ref.get).2
+
+/-- The projected string must survive replacement of its parent pair. -/
+def stRefFieldBoundaryScore : Nat := runST fun σ => do
+  -- Read the seed at runtime so the string cannot become a persistent constant.
+  let counter ← ST.mkRef (σ := σ) 42
+  let seed ← counter.get
+  let ref ← ST.mkRef (σ := σ) ("label", refPayload seed)
+  let retained ← readRefField ref
+  ref.set ("changed", "replacement")
+  let fresh ← readRefField ref
+  return if retained == "value:42" && fresh == "replacement" then seed else 0
+
+#guard stRefFieldBoundaryScore == 42
+
 @[noinline] private def forceString (thunk : @& Thunk String) : String :=
   thunk.get
 

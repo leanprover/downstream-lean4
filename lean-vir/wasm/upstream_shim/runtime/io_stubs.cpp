@@ -10,7 +10,7 @@ Author: Emilio J. Gallego Arias
 
 #include "runtime/io.h"
 #include "runtime/object.h"
-#include "vir_interpreter_abi.h"
+#include "checked_st_ref.h"
 
 static uint8_t g_vir_io_initializing = 0;
 
@@ -49,25 +49,38 @@ extern "C" lean_obj_res lean_st_mk_ref(lean_obj_arg value) {
     return reinterpret_cast<lean_object *>(ref);
 }
 
-extern "C" lean_obj_res lean_st_ref_get(b_lean_obj_arg ref) {
+// A read borrows the slot. get and getField retain their result, whereas
+// swap and take transfer the slot's ownership to the caller.
+static lean_object * checked_ref_value(b_lean_obj_arg ref) {
     lean_object * value = lean_to_ref(ref)->m_value;
     if (value == nullptr) lean_internal_panic("null reference read");
+    return value;
+}
+
+extern "C" lean_obj_res lean_st_ref_get(b_lean_obj_arg ref) {
+    lean_object * value = checked_ref_value(ref);
     lean_inc(value);
     return value;
 }
 
-// Single-threaded WASI equivalents of the pinned upstream ST primitives.
-// swap transfers the old owning reference to its caller; put also accepts the
-// empty slot left by take. Ref.set is now Lean code that discards swap's result.
+#if VIR_RUNTIME_INLINE_ST_REF
+extern "C" lean_obj_res lean_st_ref_get_field(b_lean_obj_arg ref, uint32_t idx) {
+    lean_object * result = lean_ctor_get(checked_ref_value(ref), idx);
+    lean_inc(result);
+    return result;
+}
+#endif
+
 extern "C" lean_obj_res lean_st_ref_swap(b_lean_obj_arg ref, lean_obj_arg value) {
-    lean_ref_object * ref_obj = lean_to_ref(ref);
-    lean_object * old_value = ref_obj->m_value;
-    if (old_value == nullptr) lean_internal_panic("null reference read");
-    ref_obj->m_value = value;
+    lean_object * old_value = checked_ref_value(ref);
+    if (!lean_is_st(ref)) lean_mark_mt(value);
+    lean_to_ref(ref)->m_value = value;
     return old_value;
 }
 
+// put also accepts the empty slot left by take.
 extern "C" lean_obj_res lean_st_ref_put(b_lean_obj_arg ref, lean_obj_arg value) {
+    if (!lean_is_st(ref)) lean_mark_mt(value);
     lean_ref_object * ref_obj = lean_to_ref(ref);
     lean_object * old_value = ref_obj->m_value;
     ref_obj->m_value = value;
@@ -76,10 +89,8 @@ extern "C" lean_obj_res lean_st_ref_put(b_lean_obj_arg ref, lean_obj_arg value) 
 }
 
 extern "C" lean_obj_res lean_st_ref_take(b_lean_obj_arg ref) {
-    lean_ref_object * ref_obj = lean_to_ref(ref);
-    lean_object * value = ref_obj->m_value;
-    if (value == nullptr) lean_internal_panic("null reference read");
-    ref_obj->m_value = nullptr;
+    lean_object * value = checked_ref_value(ref);
+    lean_to_ref(ref)->m_value = nullptr;
     return value;
 }
 

@@ -88,7 +88,9 @@ private def compilerDependentExternNames : Array Name := by
       -- Lean 4.39 CoalesceRC exclusive-array primitives.
       `Array.ensureExclusive, `Array.setExclusiveNoDec, `Array.usetExclusiveNoDec,
       -- Lean 4.39 quicksort swaps elements using USize indices.
-      mkPrivateNameCore `Init.Data.Array.QSort.Basic `Array.uswap
+      mkPrivateNameCore `Init.Data.Array.QSort.Basic `Array.uswap,
+      -- Lean 4.39 ST.Ref single-field projection primitive.
+      `ST.Prim.Ref.getField
     ]
     let names := candidates.filter fun name => (getExternNameFor env `c name).isSome
     Lean.Elab.Tactic.closeMainGoal `compilerDependentExternNames (toExpr names)
