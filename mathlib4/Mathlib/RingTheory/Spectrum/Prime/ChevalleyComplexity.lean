@@ -81,6 +81,7 @@ variable (n) in
 of Chevalley's theorem with complexity bound. -/
 private abbrev DegreeType := (Fin n → WithBot ℕ) ×ₗ Prop
 
+set_option backward.privateInPublic true in
 variable (R n) in
 /-- A type synonym for families of polynomials. This is used in the induction for the case of
 `C : R → R[X]` of Chevalley's theorem with complexity bound. -/

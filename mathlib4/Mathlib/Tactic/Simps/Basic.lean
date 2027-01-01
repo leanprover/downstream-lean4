@@ -1106,9 +1106,13 @@ private partial def addProjections (nm : NameStruct) (type lhs rhs : Expr)
   instead of the application of the attribute to arguments. -/
   let stxProj := stx?.getD ref[0]
   let strInfo? := getStructureInfo? env str
-  /- Don't recursively continue if `str` is not a structure or if the structure is in
-  `notRecursive`. -/
-  if strInfo?.isNone ||
+  -- The constructor is not available if it is private to another module.
+  let ctor? := match env.find? str with
+    | some (.inductInfo { isRec := false, ctors := [ctor], .. }) => some ctor
+    | _ => none
+  /- Don't recursively continue if `str` is not a structure, if its constructor is not available,
+  or if the structure is in `notRecursive`. -/
+  if strInfo?.isNone || ctor?.isNone ||
     (todo.isEmpty && str ∈ cfg.notRecursive && !mustBeStr && toApply.isEmpty) then
     if mustBeStr then
       throwError "Invalid `simps` attribute. Target {str} is not a structure"
@@ -1123,7 +1127,7 @@ private partial def addProjections (nm : NameStruct) (type lhs rhs : Expr)
       addProjection stxProj univs nm.toName type lhs rhs args cfg
     return #[nm.toName]
   -- if the type is a structure
-  let some (.inductInfo { isRec := false, ctors := [ctor], .. }) := env.find? str | unreachable!
+  let some ctor := ctor? | unreachable!
   trace[simps.debug] "{str} is a structure with constructor {ctor}."
   let rhsEta ← headStructureEtaReduce rhsAp
   -- did the user ask to add this projection?
