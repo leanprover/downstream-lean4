@@ -14,6 +14,7 @@ mapfile -t objects < build/upstream-probe/objects.txt
   -Ibuild/upstream-probe/include -I"$lean_prefix/include" "$source" "${objects[@]}" \
   -Wl,--gc-sections -Wl,--fatal-warnings \
   -o "$out/wasm.wasm"
-node tests/native/constructor-providers.mjs "$out/wasm.wasm" > "$out/wasm.txt"
+node tests/native/constructor-providers.mjs "$out/wasm.wasm" \
+  build/upstream-probe/include/vir_interpreter_abi.h > "$out/wasm.txt"
 diff -u "$out/native.txt" "$out/wasm.txt"
 echo "pinned native/Wasm constructor metadata and ownership agree"

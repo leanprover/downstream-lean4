@@ -6,10 +6,11 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Lean
+public import Lean.Attributes
 public import Lean.Compiler.ExternAttr
-public import Vir.Compiler.HostValidation
+public import Vir.Compiler.HostMetadata
 public import Vir.Compiler.Interface.Classify.JsInterface
+import Vir.Compiler.HostValidation
 
 public section
 

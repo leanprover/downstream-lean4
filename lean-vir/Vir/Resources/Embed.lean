@@ -53,17 +53,20 @@ private def preparedPath (path : String) : TermElabM System.FilePath := do
   if relative.isAbsolute then throwError "expected a source-relative resource pack path"
   return source.parent.getD "." / relative
 
+/-- Validate a prepared pack relative to the including Lean source before
+projecting the fields needed by a consumer. Lake owns the input trace. -/
+public def readSourcePack (path : String) : TermElabM Bundle := do
+  readPreparedPack (← preparedPath path)
+
 /-- Embed an explicitly prepared source-relative pack. Low-level tools can use
 this form without library preparation; ordinary clients use include_vir_assets. -/
 elab "include_vir_bundle " path:str : term => do
   embedPrepared (← preparedPath path.getString)
 
-/-- Embed just the UTF-8 JavaScript at a role of a prepared runtime pack. -/
-elab "include_vir_runtime_js " path:str role:str : term => do
-  let bundle ← readPreparedPack (← preparedPath path.getString)
+private def runtimeJS (path role : String) : TermElabM (String × String) := do
+  let bundle ← readSourcePack path
   unless bundle.descriptor.kind == .runtime do
     throwError "expected a runtime resource pack"
-  let role := role.getString
   let some member := bundle.entryPath? role
     | throwError "runtime resource pack is missing role {role}"
   unless bundle.descriptor.files.any (fun file =>
@@ -71,7 +74,15 @@ elab "include_vir_runtime_js " path:str role:str : term => do
     throwError "runtime resource role {role} ({member}) requires text/javascript"
   let some text := (bundle.file? member).bind (String.fromUTF8? ·.bytes)
     | throwError "runtime resource role {role} ({member}) requires valid UTF-8"
-  return mkStrLit text
+  return (bundle.contentId, text)
+
+/-- Embed just the UTF-8 JavaScript at a role of a prepared runtime pack. -/
+elab "include_vir_runtime_js " path:str role:str : term => do
+  return mkStrLit (← runtimeJS path.getString role.getString).2
+
+/-- Pin the shell and Wasm to the same validated pack in one read. -/
+elab "include_vir_runtime_js_with_id " path:str role:str : term => do
+  return toExpr (← runtimeJS path.getString role.getString)
 
 end
 end Vir.Resources

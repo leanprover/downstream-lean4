@@ -490,6 +490,114 @@ for (const fault of ["compatibility", "logicalId", "payload digest"]) {
   }));
 }
 
+// Exercise a split header and descriptor while withholding all program payloads.
+function holdProgram(s, { incompatible = false, holdWasm = false } = {}) {
+  const descriptor = structuredClone(s.programDescriptor);
+  if (incompatible) descriptor.compatibility.virVersion--;
+  const bytes = packFixture(descriptor, s.programFiles);
+  const end = 12 + bytes.readUInt32LE(8);
+  const wasmStarted = deferred();
+  let stream;
+  s.fetchOverride = (url, { signal }) => {
+    const path = new URL(url).pathname;
+    if (path === "/program.virres") {
+      return new Response(new ReadableStream({
+        start(controller) {
+          stream = controller;
+          signal.addEventListener("abort", () => stream.error(signal.reason), { once: true });
+          stream.enqueue(bytes.subarray(0, 5));
+          stream.enqueue(bytes.subarray(5, 17));
+          stream.enqueue(bytes.subarray(17, end));
+        },
+      }));
+    }
+    if (path === "/runtime/runtime.wasm") {
+      wasmStarted.resolve(signal);
+      if (holdWasm)
+        return new Promise((_, reject) =>
+          signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+    }
+    return s.respond(url);
+  };
+  return {
+    wasmStarted: wasmStarted.promise,
+    finish({ corrupt = false } = {}) {
+      if (corrupt) bytes[bytes.length - 1] ^= 1;
+      stream.enqueue(bytes.subarray(end));
+      stream.close();
+    },
+  };
+}
+
+test("streamed program descriptor gates runtime downloads: success", { timeout: 5000 }, async () =>
+  fixture(async s => {
+    const pack = holdProgram(s);
+    const compile = mock.method(WebAssembly, "compile");
+    const downloaded = deferred();
+    s.creation.resolve(s.runtime);
+    const pending = createProgram({ ...s.options, onProgress({ phase, loaded, total }) {
+      if (phase === "runtime-payloads" && loaded === total) downloaded.resolve();
+    } });
+    await downloaded.promise;
+    assert.equal(s.instances, 0);
+    assert.equal(compile.mock.callCount(), 0);
+    pack.finish();
+    const program = await pending;
+    try { assert.equal(program.call("Root.run"), 42n); }
+    finally { program.dispose(); }
+  }));
+
+test("an incompatible streamed descriptor stops both runtime downloads", { timeout: 5000 }, async () =>
+  fixture(async s => {
+    holdProgram(s, { incompatible: true });
+    await assert.rejects(createProgram(s.options), error => error.phase === "compatibility");
+    assert.ok(!s.requests.some(({ path }) => /runtime\.(wasm|js)$/.test(path)));
+    assert.equal(s.instances, 0);
+  }));
+
+test("runtime fetch failure aborts the unfinished program stream", { timeout: 5000 }, async () =>
+  fixture(async s => {
+    holdProgram(s);
+    const compile = mock.method(WebAssembly, "compile");
+    const failure = new Error("Wasm download failed");
+    const respond = s.respond;
+    s.respond = url => {
+      if (new URL(url).pathname === "/runtime/runtime.wasm") throw failure;
+      return respond(url);
+    };
+    await assert.rejects(createProgram(s.options), error => {
+      const { signal } = s.requests.find(({ path }) => path === "/program.virres");
+      assert.equal(signal.aborted, true);
+      assert.equal(signal.reason, error);
+      return error.phase === "resource-fetch" && error.cause === failure;
+    });
+    assert.equal(compile.mock.callCount(), 0);
+    assert.equal(s.instances, 0);
+  }));
+
+for (const fault of ["abort", "corrupt payload"]) {
+  test(`overlapping downloads stop on ${fault}`, { timeout: 5000 }, async () =>
+    fixture(async s => {
+      const pack = holdProgram(s, { holdWasm: true });
+      const abort = new AbortController();
+      const compile = mock.method(WebAssembly, "compile");
+      const pending = createProgram({ ...s.options, signal: abort.signal });
+      const signal = await pack.wasmStarted;
+      if (fault === "abort") {
+        abort.abort();
+        await assert.rejects(pending, error =>
+          error.name === "AbortError" && error.phase === "resource-fetch" && error.cause === abort.signal.reason);
+      } else {
+        pack.finish({ corrupt: true });
+        await assert.rejects(pending, error =>
+          error.phase === "integrity" && error.context.bundle === "program");
+      }
+      assert.equal(signal.aborted, true);
+      assert.equal(compile.mock.callCount(), 0);
+      assert.equal(s.instances, 0);
+    }));
+}
+
 for (const source of ["length header", "body stream"]) {
   test(`program pack bounds the ${source}`, async () => fixture(async s => {
     let cancelled = false;

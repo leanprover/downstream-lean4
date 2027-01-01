@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Lean
+public import Lean.Message
 
 public section
 

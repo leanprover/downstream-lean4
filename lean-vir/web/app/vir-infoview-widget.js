@@ -86,11 +86,13 @@ function useWidget(props, rpcSession) {
   const [loaded, setLoaded] = React.useState(null);
   const [prepared, setPrepared] = React.useState(null);
   const acquisitionRef = React.useRef(null);
-  const configurationKey = JSON.stringify([
-    props.pos?.uri,
-    props.wasmPath === undefined ? "" : props.wasmPath,
-    props.irPackage?.entry,
-  ]);
+  // An omitted runtime ID selects an unpinned read. Explicit null is invalid.
+  const configurationKey = JSON.stringify({
+    uri: props.pos?.uri,
+    wasmPath: props.wasmPath === undefined ? "" : props.wasmPath,
+    entry: props.irPackage?.entry,
+    runtimeContentId: props.runtimeContentId,
+  });
   const requestKey = JSON.stringify([configurationKey, props.irPackage?.fingerprint]);
   const displayed = loaded?.configurationKey === configurationKey ? loaded : null;
   // Keep observing the displayed generation until the replacement is accepted.
@@ -428,6 +430,7 @@ function widgetRuntimeConfigFromProps(props) {
   const irPackage = requiredIRPackage(props.irPackage, "irPackage");
   return {
     wasmPath: props.wasmPath,
+    runtimeContentId: props.runtimeContentId,
     irPackage,
     position: requiredPosition(props.pos, "pos"),
     setupHint: optionalString(props.setupHint, "setupHint"),
@@ -472,7 +475,7 @@ export async function loadRuntimeService({ rpcSession, config, previous = null }
   if (position === null || position === undefined) {
     throw new Error("VIR widget irPackage requires an infoview position");
   }
-  const wasmModule = await loadWasmModule(rpcSession, wasmPath);
+  const wasmModule = await loadWasmModule(rpcSession, wasmPath, config.runtimeContentId);
   const builtPackage = await buildIRPackage(rpcSession, irPackage, position);
   const packageBytes = decodeBase64Bytes(builtPackage.dataBase64);
   const packageDigest = await sha256Hex(packageBytes);

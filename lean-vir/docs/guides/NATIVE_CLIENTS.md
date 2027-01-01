@@ -75,11 +75,12 @@ import the `Vir` umbrella, browser, or React modules (which contain JS-only
 externs) in native-precompiled code. Use only the native-safe libraries:
 
 ```text
-VirPackage       -> VirCompiler, VirPackageFormat
-VirCompiler      -> VirPackageFormat
-VirResourceCore  -> VirPackageFormat
-VirResourceEmbed -> VirResourceCore
-VirRuntime       -> VirCompiler
+VirPackage        -> VirCompiler, VirPackageFormat
+VirCompiler       -> VirPackageFormat
+VirResourceCore   -> VirPackageFormat
+VirResourceEmbed  -> VirResourceCore
+VirRuntime        -> VirCompiler
+VirInfoviewServer -> VirPackage, VirInfoviewAssets
 ```
 
 - `VirCompiler`: markers, classifier, host metadata, interface encoding, import cache.
@@ -88,10 +89,19 @@ VirRuntime       -> VirCompiler
 - `VirPackage`: package generation without resource preparation or Wasm builds.
 - `VirResourceCore` / `VirResourceEmbed`: pure resource-bundle values and embedding macros without runtime acquisition.
 
-`VirInfoviewCore` (`Vir.Infoview.{Client,Panel}.Types`, `Assets`, `Package`)
-avoids `virRuntimePack` acquisition and widget JS bundling, but its handle-type
-modules still import `Vir.Js.Types` (owned by `Vir`) and `Package` imports
-`VirPackage`—so it is **bundle-free**, not `Vir`-free.
+Three Infoview libraries work without a runtime pack or widget JS bundle.
+
+- `VirInfoviewCore` owns the handle types in `Vir.Infoview.{Client,Panel}.Types`.
+  They import `Vir.Js.Types` and stay outside the native server libraries.
+- `VirInfoviewAssets` owns `Vir.Infoview.Assets`. An asset-only client can
+  serve files and encode bytes without building the package compiler.
+- `VirInfoviewServer` owns `Vir.Infoview.Package`. Importing it builds native
+  shared libraries for the package generator and its compiler dependencies.
+
+Lake loads the last two libraries natively in downstream imports via
+`precompileLibrary`. This adds work to a clean build and speeds up repeated
+widget preparation, binary emission and Base64 encoding in the Lean server.
+No precompilation setting is required in the importing project.
 
 ## Classifier and descriptor API
 

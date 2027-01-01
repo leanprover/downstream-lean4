@@ -72,12 +72,25 @@ lean_lib VirResourceEmbed where
 lean_lib VirResourceBrowserFixture where
   roots := #[`tests.resources.BrowserProgram, `tests.resources.BrowserCompat10Program]
 
-/-- Infoview server helpers and handle types without browser bindings. -/
+/-- Infoview handle types depend on browser declarations and stay out of native libraries. -/
 @[default_target]
 lean_lib VirInfoviewCore where
   roots := #[]
-  globs := #[.one `Vir.Infoview.Assets, .one `Vir.Infoview.Package,
-    .one `Vir.Infoview.Client.Types, .one `Vir.Infoview.Panel.Types]
+  globs := #[.one `Vir.Infoview.Client.Types, .one `Vir.Infoview.Panel.Types]
+
+/-- Serve assets and encode bytes natively without pulling in the package compiler. -/
+@[default_target]
+lean_lib VirInfoviewAssets where
+  precompileLibrary := true
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Assets]
+
+/-- Run live package analysis and emission natively in downstream elaborators and RPCs. -/
+@[default_target]
+lean_lib VirInfoviewServer where
+  precompileLibrary := true
+  roots := #[]
+  globs := #[.one `Vir.Infoview.Package]
 
 /-- Infoview client and panel bindings without the widget shell. -/
 @[default_target]
@@ -569,9 +582,10 @@ lean_lib VirInfoview where
 /-- Optional server RPC for widgets backed by the embedded runtime. -/
 lean_lib VirInfoviewRuntime where
   roots := #[]
-  globs := #[.one `Vir.Infoview.Runtime]
+  globs := #[.one `Vir.Infoview.Runtime, .one `Vir.Infoview.RuntimeData]
+  needs := #[virRuntimePack]
 
-/-- Optional carrier shared by resource applications and the Infoview runtime RPC. -/
+/-- Complete runtime carrier for resource applications. -/
 lean_lib VirResourceRuntime where
   roots := #[]
   globs := #[.one `Vir.Resources.Runtime, .one `Vir.Resources.Assets]

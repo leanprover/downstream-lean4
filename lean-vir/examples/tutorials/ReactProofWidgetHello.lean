@@ -11,9 +11,12 @@ public import Vir.React
 public import Vir.ProofWidgets.Jsx
 
 /-!
-A minimal live widget: the shell reuses the component factory's result and
-passes native infoview panel props when the cursor moves. For a complete goal
-and local-context viewer, see `examples/VirNativeInfoview.lean`.
+The shell reuses the component factory's result and passes native Infoview
+panel props when the cursor moves. To watch the heading change as you edit
+`View`, [pin the preview](../../docs/guides/INFOVIEW.md#keep-a-preview-visible-while-editing-the-same-file)
+at `intro h` below.
+
+For a complete goal and local-context viewer, see `examples/VirNativeInfoview.lean`.
 -/
 
 public section

@@ -8,7 +8,14 @@ commands in [HARNESS.md](../../docs/HARNESS.md#native-and-host-boundaries):
 - `check-ir-codec-tags.mjs`, `ir-codec-tags.mjs` — validate the IR tag map and generate its C++ header.
 - `demo-host-import-targets.mjs` — records the demo host-import surface.
 - `object-abi-linker-flags.mjs` — derives linker exports from `web/src/runtime/object-abi-exports.js`.
-- `interpreter-abi.mjs` — validates upstream interpreter lookup and Float argument ownership and emits the build ABI header.
+- `interpreter-abi.mjs` — checks interpreter hooks and literal layouts in
+  `library/ir_interpreter.cpp`, exit hooks in `runtime/io.h` and reference
+  operations in `include/lean/lean.h` from the selected Lean source tree.
+  The nightly runtime artifact includes the generated
+  `upstream-probe/include/vir_interpreter_abi.h` and
+  `fixtures/boundary-st-ref-field.report.md`. The header records the available
+  ABI. Look for `ST.Prim.Ref.getField` in the report to confirm Lean fused
+  the projection. The fixture also reads a seed with `ST.Prim.Ref.get`.
 
 Generated headers stay under `build/`. Shim sources live in
 `wasm/upstream_shim/`, policy in `Vir/Compiler/NativeExterns.lean`, and wire

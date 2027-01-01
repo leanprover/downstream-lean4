@@ -54,7 +54,7 @@ end Vir.Fixtures.RpcShellLifetime
 show_panel_widgets [Vir.Fixtures.RegisteredLifetime.widget,
   Lean.Vir.Infoview.widget with Vir.Fixtures.RegisteredLifetime.projectProps,
   Lean.Vir.Infoview.widget with Vir.Fixtures.AlternateLifetime.widgetProps,
-  Lean.Vir.Infoview.widget with Vir.Fixtures.RpcShellLifetime.widgetProps,
+  Lean.Vir.Infoview.embeddedWidget with Vir.Fixtures.RpcShellLifetime.widgetProps,
   Lean.Vir.Infoview.widget with RpcReferenceWidget.widgetProps]
 
 -- Reuse the actual RPC methods and Lean stale-guard component unchanged.

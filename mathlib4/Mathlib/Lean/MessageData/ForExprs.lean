@@ -65,6 +65,7 @@ where
         f ({ ppCtx with env := ppCtx.env.setExporting false }, .mvar m) s
       else
         return .yield s
+    | .ofFormat _ => return .yield s
     | .ofFormatWithInfos fwi => do
       let some ppCtx := ctx?.map (mkPPContext nctx) | return .yield s
       goFmt ppCtx fwi.infos s fwi.fmt

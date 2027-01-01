@@ -180,16 +180,16 @@ export async function verifyResourceFile(bytes, info) {
     throw new Error(`resource integrity mismatch: ${info.path}`);
 }
 
-// The v1 pack contains its canonical descriptor and concatenated payloads.
-// As in Lean's decoder, the descriptor determines the content identity.
-export async function decodeResourcePack(bytes, signal) {
-  signal?.throwIfAborted();
-  if (bytes.length > RESOURCE_PACK_LIMIT) fail("PACK_LIMIT");
+function packDescriptorEnd(bytes) {
   if (bytes.length < PACK_HEADER_BYTES) fail("TRUNCATED_PACK");
   if (!PACK_MAGIC.every((byte, index) => byte === bytes[index])) fail("PACK_VERSION");
   const descriptorLength = new DataView(bytes.buffer, bytes.byteOffset, PACK_HEADER_BYTES).getUint32(8, true);
   if (descriptorLength > MAX_DESCRIPTOR_BYTES) fail("DESCRIPTOR_LIMIT");
-  const descriptorEnd = PACK_HEADER_BYTES + descriptorLength;
+  return PACK_HEADER_BYTES + descriptorLength;
+}
+
+function readPackDescriptor(bytes) {
+  const descriptorEnd = packDescriptorEnd(bytes);
   if (descriptorEnd > bytes.length) fail("TRUNCATED_PACK");
 
   const raw = bytes.subarray(PACK_HEADER_BYTES, descriptorEnd);
@@ -198,6 +198,48 @@ export async function decodeResourcePack(bytes, signal) {
     fail("NONCANONICAL_DESCRIPTOR");
 
   const expectedSize = descriptor.files.reduce((end, info) => end + info.byteLength, descriptorEnd);
+  return { descriptor, encoded, descriptorEnd, expectedSize };
+}
+
+// Inspect only the bounded prefix for scheduling. The complete pack decoder
+// remains authoritative for framing errors, byte counts and payload digests.
+export function watchPackDescriptor(ready) {
+  let needed = PACK_HEADER_BYTES;
+  return (chunks, size) => {
+    if (size < needed) return;
+    function prefix(length) {
+      if (chunks[0].length >= length) return chunks[0].subarray(0, length);
+      const bytes = new Uint8Array(length);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk.subarray(0, length - offset), offset);
+        offset += chunk.length;
+        if (offset >= length) break;
+      }
+      return bytes;
+    }
+    let preview;
+    try {
+      if (needed === PACK_HEADER_BYTES) needed = packDescriptorEnd(prefix(needed));
+      if (size < needed) return;
+      preview = readPackDescriptor(prefix(needed));
+    } catch {
+      // Defer malformed input to the normal integrity check.
+      needed = Infinity;
+      return;
+    }
+    needed = Infinity;
+    if (size < preview.expectedSize && preview.descriptor.kind === "program")
+      ready(preview.descriptor);
+  };
+}
+
+// The v1 pack contains its canonical descriptor and concatenated payloads.
+// As in Lean's decoder, the descriptor determines the content identity.
+export async function decodeResourcePack(bytes, signal) {
+  signal?.throwIfAborted();
+  if (bytes.length > RESOURCE_PACK_LIMIT) fail("PACK_LIMIT");
+  const { descriptor, encoded, descriptorEnd, expectedSize } = readPackDescriptor(bytes);
   if (expectedSize > bytes.length) fail("TRUNCATED_PACK");
   if (expectedSize < bytes.length) fail("TRAILING_PACK_DATA");
 

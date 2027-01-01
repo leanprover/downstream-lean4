@@ -34,7 +34,10 @@ const moduleOnly = new Set(moduleLookups.map(([name]) => name)
   .filter(name => !legacyLookups.some(([legacy]) => legacy === name)));
 const legacyOnly = new Set(legacyLookups.map(([name]) => name)
   .filter(name => !moduleLookups.some(([current]) => current === name)));
-const floatConversions = ["lean_float_of_nat", "lean_float32_of_nat"];
+const floatConversions = [
+  ["lean_float_of_nat", 1, /^double$/],
+  ["lean_float32_of_nat", 1, /^float$/],
+];
 const fixedOwnedHooks = [
   ["lean_mk_mangled_boxed_name", 1],
   ["lean_ir_format_fn_body_head", 1],
@@ -44,24 +47,29 @@ function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ");
 }
 
-function parseDeclarations(source) {
-  const code = stripComments(source);
+function parseDeclarations(code) {
   return [...code.matchAll(
     /^\s*extern\s+"C"\s+(?<returnType>object\s*\*|\w+)\s*(?<name>lean_\w+)\s*\((?<params>[^()]*)\)\s*;/gm,
   )].map(({ groups }) => ({
     returnType: groups.returnType.replace(/\s+/g, " ").trim(),
     name: groups.name,
-    params: groups.params.split(",").map(param => param.trim()),
+    params: groups.params.trim() === "" ? [] : groups.params.split(",").map(param => param.trim()),
   }));
 }
 
-function exactHook(declarations, [name, arity]) {
+// Ownership is erased in Wasm. Reject borrowed results even when the pointer type still links.
+const ownedResult = /^(?:object\s*\*|(?:lean_)?obj_res)$/;
+
+function exactHook(declarations, [name, arity, result = ownedResult]) {
   const matches = declarations.filter(declaration => declaration.name === name);
   if (matches.length !== 1) {
     throw new Error(`expected one interpreter declaration for ${name}, found ${matches.length}`);
   }
   if (matches[0].params.length !== arity) {
     throw new Error(`expected ${arity} arguments for ${name}, found ${matches[0].params.length}`);
+  }
+  if (!result.test(matches[0].returnType)) {
+    throw new Error(`unexpected return type for ${name}: ${matches[0].returnType}`);
   }
   return matches[0];
 }
@@ -114,8 +122,7 @@ function runtimeExitFlag(runtimeHeader) {
   throw new Error("unsupported runtime exit hook declarations");
 }
 
-function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) {
-  const code = stripComments(source);
+function initModArgFlag(code, declarations, hasModuleLookup, lookupOwnership) {
   const sorryAt = declarations.filter(({ name }) => name === "lean_ir_get_sorry_dep_at");
   if (sorryAt.length === 0 && /\blean_ir_get_sorry_dep_at\s*\(/.test(code)) {
     throw new Error("unsupported lean_ir_get_sorry_dep_at declaration");
@@ -127,10 +134,6 @@ function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) 
   const checkSorryAt = () => {
     if (!hasModuleLookup) {
       throw new Error("interpreter source mixes module-scoped init hooks with legacy lookups");
-    }
-    const hook = exactHook(declarations, ["lean_ir_get_sorry_dep_at", 3]);
-    if (!/^(?:object\s*\*|(?:lean_)?obj_res)$/.test(hook.returnType)) {
-      throw new Error(`unexpected return type for ${hook.name}: ${hook.returnType}`);
     }
     if (ownershipFlag(declarations, [["lean_ir_get_sorry_dep_at", 3]], "lookup") !== lookupOwnership) {
       throw new Error("mixed argument ownership in lookup group at lean_ir_get_sorry_dep_at");
@@ -161,27 +164,24 @@ function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) 
   throw new Error(`unsupported interpreter::run_init arity: ${params.length}`);
 }
 
-function reusableCachesFlag(source, declarations) {
-  const code = stripComments(source);
-  const matches = declarations.filter(({ name }) => name === "lean_environment_imports_permanent");
-  if (matches.length === 0) {
-    if (/\blean_environment_imports_permanent\s*\(/.test(code)) {
-      throw new Error("unsupported lean_environment_imports_permanent declaration");
-    }
-    return 0;
+function optionalByteHook(code, declarations, name, arity) {
+  if (!new RegExp("\\b" + name + "\\s*\\(").test(code)) return null;
+  if (!declarations.some(hook => hook.name === name)) {
+    throw new Error("unsupported " + name + " declaration");
   }
-  const hook = exactHook(declarations, ["lean_environment_imports_permanent", 1]);
-  if (!/^uint8(?:_t)?$/.test(hook.returnType)) {
-    throw new Error(`unexpected return type for ${hook.name}: ${hook.returnType}`);
-  }
+  return exactHook(declarations, [name, arity, /^uint8(?:_t)?$/]);
+}
+
+function reusableCachesFlag(code, declarations) {
+  const hook = optionalByteHook(code, declarations, "lean_environment_imports_permanent", 1);
+  if (!hook) return 0;
   if (ownedArgument(hook.params[0], hook.name)) {
     throw new Error(`expected borrowed interpreter argument for ${hook.name}: ${hook.params[0]}`);
   }
   return 1;
 }
 
-function floatLiteralsFlag(source) {
-  const code = stripComments(source);
+function floatLiteralsFlag(code) {
   const enumMatches = [...code.matchAll(/\benum\s+class\s+lit_val_kind\s*\{(?<body>[^}]*)\}\s*;/g)];
   const hasFloatGetter = /\blit_val_float_bits\s*\(/.test(code);
   const hasFloat32Getter = /\blit_val_float32_bits\s*\(/.test(code);
@@ -224,8 +224,37 @@ function floatLiteralsFlag(source) {
   return 1;
 }
 
-export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
-  const declarations = parseDeclarations(interpreterSource);
+// The generated wrappers borrow the ref, consume new values and pass a
+// UInt32 field index. Verify both profiles before selecting the WASI symbols.
+const stRefParams = {
+  get: ["b_lean_obj_arg"],
+  get_field: ["b_lean_obj_arg", "uint32_t"],
+  put: ["b_lean_obj_arg", "lean_obj_arg"],
+  take: ["b_lean_obj_arg"],
+  swap: ["b_lean_obj_arg", "lean_obj_arg"],
+};
+
+function inlineStRefFlag(leanHeader) {
+  const code = stripComments(leanHeader);
+  const inline = /\blean_st_ref_(?:\w+_mt|get_field)\s*\(/.test(code) ||
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_/.test(code);
+  for (const [op, types] of Object.entries(stRefParams)) {
+    if (!inline && op === "get_field") continue;
+    const name = "lean_st_ref_" + op;
+    const params = types.map(type => type + "(?:\\s+\\w+)?").join("\\s*,\\s*");
+    const args = "\\s*\\(\\s*" + params + "\\s*\\)\\s*";
+    const symbol = inline ? name + "_mt" : name;
+    const exported = new RegExp("\\bLEAN_EXPORT\\s+lean_obj_res\\s+" + symbol + args + ";");
+    const fastPath = new RegExp("\\bstatic\\s+inline\\s+lean_obj_res\\s+" + name + args + "\\{");
+    if (!exported.test(code) || (inline && !fastPath.test(code)))
+      throw new Error("unsupported ST.Ref header declarations for " + name);
+  }
+  return Number(inline);
+}
+
+export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", leanHeader) {
+  const code = stripComments(interpreterSource);
+  const declarations = parseDeclarations(code);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
   const hasLegacyLookup = declarations.some(({ name }) => legacyOnly.has(name));
   if (hasModuleLookup && hasLegacyLookup) {
@@ -234,14 +263,15 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
 
   const lookups = hasModuleLookup ? moduleLookups : legacyLookups;
   const lookupOwnership = ownershipFlag(declarations, lookups, "lookup");
-  const floatOwnership = ownershipFlag(declarations,
-    floatConversions.map(name => [name, 1]), "Float conversion");
+  const floatOwnership = ownershipFlag(declarations, floatConversions, "Float conversion");
   requireOwnedArguments(declarations, fixedOwnedHooks);
   const appModuleLookups = Number(hasModuleLookup);
-  const initModArg = initModArgFlag(interpreterSource, declarations, hasModuleLookup, lookupOwnership);
-  const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
-  const floatLiterals = floatLiteralsFlag(interpreterSource);
+  const initModArg = initModArgFlag(code, declarations, hasModuleLookup, lookupOwnership);
+  optionalByteHook(code, declarations, "lean_is_meta_restricted", 0);
+  const reusableCaches = reusableCachesFlag(code, declarations);
+  const floatLiterals = floatLiteralsFlag(code);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
+  const inlineStRef = leanHeader === undefined ? 0 : inlineStRefFlag(leanHeader);
 
   return [
     "#pragma once",
@@ -252,18 +282,20 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
     `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
     `#define VIR_IR_FLOAT_LITERALS ${floatLiterals}`,
     `#define VIR_RUNTIME_EXIT_HOOKS ${runtimeExitHooks}`,
+    `#define VIR_RUNTIME_INLINE_ST_REF ${inlineStRef}`,
     "",
   ].join("\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const [, , interpreterPath, runtimeHeaderPath, outputPath] = process.argv;
-  if (!interpreterPath || !runtimeHeaderPath || !outputPath) {
-    throw new Error("usage: interpreter-abi.mjs <ir_interpreter.cpp> <runtime/io.h> <header>");
+  const [, , interpreterPath, runtimeHeaderPath, leanHeaderPath, outputPath] = process.argv;
+  if (!interpreterPath || !runtimeHeaderPath || !leanHeaderPath || !outputPath) {
+    throw new Error("usage: interpreter-abi.mjs <ir_interpreter.cpp> <runtime/io.h> <lean/lean.h> <header>");
   }
-  const [interpreterSource, runtimeHeader] = await Promise.all([
+  const [interpreterSource, runtimeHeader, leanHeader] = await Promise.all([
     readFile(interpreterPath, "utf8"),
     readFile(runtimeHeaderPath, "utf8"),
+    readFile(leanHeaderPath, "utf8"),
   ]);
-  await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader));
+  await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader, leanHeader));
 }

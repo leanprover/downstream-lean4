@@ -10,6 +10,9 @@ import {
 } from "../src/resources/descriptor.js";
 
 const wasmModuleCache = new Map();
+// One generated shell normally serves a single pack. Keep only the last
+// verified identity. Mutable runtimes and transferable bytes stay per caller.
+let lastVerifiedRuntime;
 const pendingBySession = new WeakMap();
 const HEX64_RE = /^[0-9a-f]{64}$/;
 const ACQUIRE_RUNTIME_WASM_KEYS = new Set([
@@ -177,8 +180,7 @@ function subscribe(request) {
     }
     readWasm(request, controller.signal).then(
       value => {
-        // A sole consumer owns the original. Clone only on fan-out, before
-        // anyone can transfer the bytes or mutate the manifest.
+        // A sole consumer can take ownership. Module loaders only read.
         const shared = consumers.size > 1;
         finish(consumer => consumer.resolve({ value, shared }));
       },
@@ -188,23 +190,26 @@ function subscribe(request) {
   return result;
 }
 
+async function acquireValidatedWasm(request) {
+  const { signal, expectedRuntimeContentId } = request;
+  if (signal?.aborted) throw abortError(signal.reason);
+  if (expectedRuntimeContentId !== undefined || signal) return subscribe(request);
+  return { value: await readWasm(request), shared: false };
+}
+
 /**
  * Read verified embedded Wasm, or raw project asset bytes and their digest.
  * Each caller owns its transferable buffer. The last cancellation signals the RPC.
  */
 export async function acquireRuntimeWasm(options) {
   const request = validateAcquireRuntimeWasmOptions(options);
-  const { signal, expectedRuntimeContentId, path } = request;
-  if (signal?.aborted) throw abortError(signal.reason);
-  // Ordinary shell reads have no peers or cancellation listeners.
-  const { value, shared } = expectedRuntimeContentId === undefined && !signal
-    ? { value: await readWasm(request), shared: false }
-    : await subscribe(request);
-  if (signal?.aborted) throw abortError(signal.reason);
+  const { value, shared } = await acquireValidatedWasm(request);
+  if (request.signal?.aborted) throw abortError(request.signal.reason);
+  // Only callers receiving the bytes can transfer them or mutate the manifest.
   const { wasmBytes, wasmSha256, runtimeManifest } = shared ? structuredClone(value) : value;
   return Object.freeze({
     source: runtimeManifest ? "runtime" : "asset",
-    wasmPath: path || null,
+    wasmPath: request.path || null,
     wasmBytes,
     wasmSha256,
     runtimeManifest,
@@ -213,10 +218,16 @@ export async function acquireRuntimeWasm(options) {
   });
 }
 
-export async function loadWasmModule(rpcSession, path) {
-  // Relative paths and file metadata cannot identify bytes across projects.
-  // Read only on acquisition; ordinary proof/context updates never get here.
-  const { wasmBytes, wasmSha256 } = await acquireRuntimeWasm({ rpcSession, wasmPath: path });
+export async function loadWasmModule(rpcSession, path, expectedRuntimeContentId) {
+  const request = validateAcquireRuntimeWasmOptions({
+    rpcSession, wasmPath: path, expectedRuntimeContentId,
+  });
+  // Unpinned workers and project files can change under the same name.
+  if (expectedRuntimeContentId !== undefined && lastVerifiedRuntime?.contentId === expectedRuntimeContentId) {
+    return lastVerifiedRuntime.module;
+  }
+  const { value } = await acquireValidatedWasm(request);
+  const { wasmBytes, wasmSha256 } = value;
   let module = wasmModuleCache.get(wasmSha256);
   if (module === undefined) {
     module = WebAssembly.compile(wasmBytes);
@@ -227,5 +238,8 @@ export async function loadWasmModule(rpcSession, path) {
       }
     });
   }
-  return module;
+  const compiled = await module;
+  if (expectedRuntimeContentId !== undefined)
+    lastVerifiedRuntime = { contentId: expectedRuntimeContentId, module: compiled };
+  return compiled;
 }

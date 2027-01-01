@@ -64,8 +64,9 @@ Reserve those names in the namespace. If you already declare a custom
 `@[widget_module] def widget` there, rename it and update its activations.
 The generated module imports the shared shell by hash and supplies the package
 identity. Its source changes with the fingerprint, so the editor may remount
-the panel after a code change. Use the shared shell with explicit props below
-when the shell itself must keep its identity across factory changes.
+the panel after a code change. Use
+[`embeddedWidget`](#keeping-a-custom-panel-mounted) when the shell must keep
+its identity across factory changes.
 For each package generation, the shell creates a fresh runtime with its own
 browser bindings, invokes `irPackage.entry`, and renders the returned component
 inside the Infoview tree so all surrounding React contexts are inherited
@@ -76,9 +77,10 @@ updates reuse the component; configuration or package-byte changes remount it.
 ### Building `VirInfoview`
 
 - Import `Vir.Infoview.Client.Types` or `Vir.Infoview.Panel.Types` for
-  bundle-free handle types (owned by `VirInfoviewCore` alongside
-  `Vir.Infoview.Assets` and `Vir.Infoview.Package`, with no widget shell or
-  `virRuntimePack` acquisition).
+  bundle-free handle types owned by `VirInfoviewCore`.
+- `Vir.Infoview.Assets` and `Vir.Infoview.Package` provide the
+  [native server helpers](NATIVE_CLIENTS.md) without a runtime pack. Import
+  just `Assets` to avoid building the compiler.
 - `Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
   without building the widget shell.
 - `Vir.Infoview` provides the widget shell and the embedded runtime RPC.
@@ -95,15 +97,21 @@ updates reuse the component; configuration or package-byte changes remount it.
 ### Serving Wasm from the runtime pack
 
 `Vir.Infoview` includes `Vir.Infoview.Runtime`, which registers
-`Lean.Vir.Infoview.readRuntime` and embeds the selected pack in the Lean
-server. The first request encodes the Wasm payload. Subsequent sessions in
-that server reuse the encoded response while the module stays loaded.
+`Lean.Vir.Infoview.readRuntime`. During the build, Lean validates the selected
+pack and embeds its content ID, descriptor JSON and Base64 Wasm in a separate
+data module. Each file worker parses the descriptor on first use and shares the
+response across sessions. Changing the selected pack rebuilds the data module.
+
+For access to the complete bundle, import `Vir.Resources.Runtime` explicitly.
+Import `Vir.Resources.Members` for bundle projections. Applications that need
+both the complete bundle and the RPC embed both representations.
+
 The generated `MyWidget.widgetProps` leaves `wasmPath` empty.
 Existing activations with the shared shell and those props also use the RPC.
 
 For a project-relative Wasm file from the same build, pass explicit props to
 the shared shell. This also supports projects that import only
-`Vir.Infoview.Widget` to avoid embedding the full runtime.
+`Vir.Infoview.Widget` to omit the embedded Wasm response.
 
 ```lean
 def projectProps : Lean.Vir.Infoview.WidgetProps :=
@@ -115,6 +123,57 @@ show_panel_widgets [local Lean.Vir.Infoview.widget with projectProps]
 A nonempty path uses `readAsset`. An omitted path or `""` selects
 `readRuntime`. The shell never falls back between sources. If the runtime RPC
 is missing, import `Vir.Infoview` and restart the Lean server.
+
+### Keeping a custom panel mounted
+
+Use `Lean.Vir.Infoview.embeddedWidget` with dynamic props when the panel owns
+document state that should survive program edits. Import `Vir.Infoview` for
+the embedded runtime RPC. For a panel without custom JS, write
+
+```lean
+show_panel_widgets [local Lean.Vir.Infoview.embeddedWidget with MyWidget.widgetProps]
+```
+
+For a custom React owner, mark `__VIR_SHELL__` as external in the bundler.
+Resolve it once in the owner's module, independently of the current program.
+
+```lean
+@[widget_module]
+def preview : Lean.Widget.Module where
+  javascript := (include_str "preview.js").replace "__VIR_SHELL__"
+    s!"widget_module:hash,{Lean.Vir.Infoview.embeddedWidget.javascriptHash.val}"
+
+show_panel_widgets [local preview with MyWidget.widgetProps]
+```
+
+The default component forwards the current props, including native values
+such as a React component supplied by the owner. Leave `runtimeContentId`
+out of your props. The wrapper reserves that name and takes the pack ID from
+the same validated input as the shell. Its module hash stays stable across
+program edits and changes when the pack rotates.
+
+A nonempty `wasmPath` still requests a project asset. If a separate worker
+needs that path, keep it in the owner and pass `wasmPath: ""` to the panel
+to use the embedded runtime. Use `Lean.Vir.Infoview.widget` for unpinned reads
+or the named loader exports below.
+
+#### Tracking JavaScript changes in Lake
+
+`include_str` reads a file relative to the Lean source. Lake can reuse the old
+compiled module when only that file changes. Declare the JavaScript file as
+an input to the library that embeds it. For example, with `Preview.lean` and
+`preview.js` at the package root, use this in `lakefile.lean`.
+
+```lean
+input_file previewJs where
+  path := "preview.js"
+
+lean_lib Preview where
+  needs := #[previewJs]
+```
+
+The `input_file` path is relative to the package root. If a Lake target
+generates the bundle, put that target in the library's `needs` instead.
 
 ### Opening other programs from a custom widget module
 
@@ -170,8 +229,9 @@ async function openRuntime(rpcSession, props, build, signal) {
   signals the transport and the next retry starts a new request immediately.
   A caller that omits the signal can keep a stalled request open indefinitely.
 
-Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
-module that the Infoview already loads:
+Mark `__VIR_WIDGET__` as external in your bundler and
+[track `widget.js` in Lake](#tracking-javascript-changes-in-lake).
+Let Lean fill in the module that the Infoview already loads.
 
 ```lean
 @[widget_module]
@@ -191,6 +251,24 @@ The module also exports `LeanError`, `LeanArgumentError` and
 `ProgramCreationError`. A Web Worker cannot import widget modules, so its script
 still needs its own copy of the SDK. Treat other named exports as internal.
 
+### Keep a preview visible while editing the same file
+
+The current Infoview follows the cursor. Moving above `show_panel_widgets`
+leaves the region where the widget is active. Pin a position inside that
+region to keep a live preview next to the current goals.
+
+1. Open [ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)
+   in VS Code. Put the cursor on `intro h` below `show_panel_widgets`.
+2. Run **Lean 4: InfoView: Toggle Pin** from the Command Palette.
+3. Move up to `View` and change `Hello from` in the heading. The pinned
+   preview updates when Lean rechecks the file, even before you save.
+   Undo the edit to see the original heading again.
+
+The extension pins a source position. Moving the cursor alone keeps the
+pinned widget mounted. Changing its implementation can remount the component
+and reset local React state. If you remove the activation or the file no
+longer elaborates at the pin, the widget may disappear.
+
 ### Package identity and live editing
 
 `vir_proof_widget` analyzes its factory and closure once at elaboration time,
@@ -203,22 +281,33 @@ transitive implementations even when the public API stays the same.
 On Lean 4.37.1, `meta import all MyApp.View` can load the same code during
 elaboration but miss a private helper edit on the next `lake build`.
 
-- **On-demand emission:** Ordinary proof edits, goals, cursor moves, and
-  position-specific RPC session changes update a healthy widget with zero
-  package/asset fetches. When code identity changes, the shell calls
-  `buildIRPackage` (returning `{ entry, fingerprint, dataBase64 }`) and rejects
-  any mismatched entry/fingerprint. Put package-affecting annotations **before**
-  `vir_proof_widget`; later declarations never alter the retained program.
-- **Fingerprint & Wasm cache:** The fingerprint covers emitted IR, native extern
-  signatures, initializers, and full manifest metadata using Lean's
-  non-cryptographic hash (a local change detector, not an authenticity check).
-  The browser also compares full package SHA-256 and compiled Wasm module
-  identity to avoid redundant remounts. Wasm compilations are cached by Wasm
-  SHA-256 for the page lifetime (repeated Wasm rebuilds grow the cache; relative
-  paths/timestamps are never cache keys).
-- **Asset protocol:** `readAsset` returns only the requested path and base64
-  bytes (no stat/timestamp/MIME metadata). Rebuild the Lean provider and
-  generated Infoview JS bundle together on protocol changes.
+Put package-affecting annotations **before** `vir_proof_widget`. Later
+declarations never alter the retained program. Ordinary proof edits, cursor
+moves and position-specific RPC session changes update a healthy widget
+without fetching a package or runtime.
+
+The shell uses three identities to decide what work to repeat.
+
+| Identity | What it identifies | When the shell uses it |
+|---|---|---|
+| Program fingerprint | Lean's non-cryptographic hash of the IR, extern signatures, initializers and manifest | A changed fingerprint requests a fresh program. The shell checks the entry and fingerprint returned by `buildIRPackage`. |
+| Runtime pack content ID | The validated pack that supplied the generated widget's shell | The shell remembers the last ID it verified and compiled. A match skips `readRuntime` across edits and RPC sessions, even after a worker restart. |
+| Wasm SHA-256 | The exact Wasm bytes | The shell reuses compiled code for equal bytes, including across different packs. Distinct Wasm builds grow this cache for the lifetime of the loaded shell. |
+
+For example, editing a heading can change the program fingerprint while the
+pack ID stays the same. Changing only the pack descriptor requires a fresh
+verified runtime response, but identical Wasm bytes can reuse the compiled
+module. Within the same widget configuration, the shell compares the full
+package SHA-256 and compiled module identity before replacing a healthy
+component. Each changed program gets fresh runtime state and browser bindings.
+
+Direct activations of `Lean.Vir.Infoview.widget` with `widgetProps` and all
+explicit file paths read from the server on each acquisition. `readAsset`
+returns the path and Base64 bytes only. Paths and timestamps never identify
+compiled code.
+Calling `acquireRuntimeWasm` explicitly still retrieves independently
+transferable bytes even when the shell already has the compiled module.
+Rebuild the Lean provider and generated Infoview JS together on protocol changes.
 
 Meta tooling that prepares a live widget directly can call
 `prepareWidgetPackage` for typed admission diagnostics. Its failure

@@ -64,8 +64,9 @@ Keep generated artifacts out of Git **except** generated bindings written by
 | Stripped release + unstripped debug Wasm | `npm run build:demo:release` (required by SDK/local archives and SDK smokes). |
 | Content-named runtime pack (`build/artifacts/runtime/`) | `lake build vir_resource_pack && npm run package:runtime` (maintainer only; destination must not exist). |
 | `web/dist/` (site, SDK/local archives, analysis pages) | `npm run build:site` (required before `test:pages:browser`). |
+| Native Infoview server libraries | `lake build VirInfoviewAssets:shared` builds the asset RPC alone. `lake build VirInfoviewServer:shared` also builds the package compiler. Neither needs a runtime pack. |
 | Infoview widgets (`VirInfoview`) | `lake build VirInfoview` builds the widget shell and the embedded runtime RPC without npm. `lake build Vir.Infoview.Widget` embeds only the `infoviewWidget` JS from the pack. `VirInfoviewCore` and `VirInfoviewBindings` need no pack. |
-| Embedded runtime RPC (`VirInfoviewRuntime`) | `lake build VirInfoviewRuntime` embeds the full pack for widgets that omit `wasmPath`, without building the widget shell. |
+| Embedded runtime RPC (`VirInfoviewRuntime`) | `lake build VirInfoviewRuntime` embeds the content ID, descriptor JSON and Base64 Wasm without building the widget shell or full bundle carrier. |
 | Local `.irpkg` packages | [PACKAGE_TOOLING.md](reference/PACKAGE_TOOLING.md#generate-a-local-package-prepareirpkg). |
 
 Ignored diagnostic outputs live under `build/` (`upstream-probe/boundary.md`,

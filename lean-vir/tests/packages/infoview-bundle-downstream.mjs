@@ -21,6 +21,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { encodeDescriptor } from "../../web/src/resources/descriptor.js";
+import { readRuntimeExpectation } from "../resources/expected-runtime.mjs";
 import { replaceFixture } from "../resources/fixture-edit.mjs";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -36,15 +37,18 @@ const roles = [
 const compatibility = JSON.parse(readFileSync(path.join(repo, "vir-resources/compatibility.json")));
 
 // The runtime bytes are a size control. This smoke exercises elaboration, not Wasm execution.
-function makePack(name, widget, { mediaType = "text/javascript", corrupt = false } = {}) {
+function makePack(name, widget, {
+  logicalId = "test/infoview-runtime", mediaType = "text/javascript",
+  corrupt = false, wasm = Buffer.alloc(1024 * 1024),
+} = {}) {
   const members = [
     ["runtime.js", Buffer.from("export {};"), "text/javascript"],
-    ["runtime.wasm", Buffer.alloc(1024 * 1024), "application/wasm"],
+    ["runtime.wasm", wasm, "application/wasm"],
   ];
   if (widget !== undefined) members.push([shellPath, widget, mediaType]);
   const descriptor = encodeDescriptor({
     schemaVersion: 2,
-    logicalId: "test/infoview-runtime",
+    logicalId,
     kind: "runtime",
     compatibility,
     fileEntries: widget === undefined ? roles : [...roles, { role: "infoviewWidget", path: shellPath }],
@@ -91,16 +95,28 @@ try {
       'require lean_vir from "../producer"',
       "@[default_target] lean_exe native_imports where",
       "  root := `NativeImports",
+      "lean_lib HandleImports",
+      "lean_lib AssetImports",
       "lean_lib BrowserImports",
       "lean_lib WidgetImports",
       "lean_lib WidgetBodyFixtures where",
       "  roots := #[`WidgetBodyHelper, `WidgetBodyFacade]",
       "lean_lib InfoviewImports",
+      "lean_lib RuntimeOnly",
       "lean_lib RuntimeImports",
       "",
     ].join("\n"),
   );
   for (const [module, lines] of [
+    ["HandleImports", [
+      "import Vir.Infoview.Panel.Types",
+      "#check Lean.Vir.Infoview.PanelWidgetProps",
+      "#check Lean.Vir.Infoview.RpcSession",
+    ]],
+    ["AssetImports", [
+      "import Vir.Infoview.Assets",
+      '#guard Lean.Vir.Infoview.base64Encode "widget".toUTF8 == "d2lkZ2V0"',
+    ]],
     ["NativeImports", [
       "import Vir.Infoview.Client.Types",
       "import Vir.Infoview.Panel.Types",
@@ -110,8 +126,6 @@ try {
       "#check Lean.Vir.Infoview.prepareWidgetPackage",
       "#check Lean.Vir.Infoview.WidgetPackagePreparationError",
       "#check Vir.Interface.ExpectedSignature.matches",
-      "#check Lean.Vir.Infoview.RpcSession",
-      "#check Lean.Vir.Infoview.PanelWidgetProps",
       'def main : IO Unit := IO.println "native Infoview imports ok"',
     ]],
     ["BrowserImports", [
@@ -120,12 +134,18 @@ try {
       "#check Lean.Vir.Infoview.RpcSession.call",
       "#check Lean.Vir.Infoview.InteractiveGoals.goals",
     ]],
-    ["RuntimeImports", [
+    ["RuntimeOnly", [
       "import Vir.Infoview.Runtime",
       "#check Lean.Vir.Infoview.readRuntime",
       "example : True := by",
       "  fail_if_success have _ := Lean.Vir.Infoview.widget",
       "  trivial",
+    ]],
+    ["RuntimeImports", [
+      "import Vir.Infoview.RuntimeData",
+      "run_cmd do",
+      "  let (id, descriptor, wasm) := Lean.Vir.Infoview.Internal.runtimeFields",
+      '  IO.FS.writeFile "runtime-fields.json" (Lean.toJson [id, descriptor, wasm]).compress',
     ]],
   ]) {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
@@ -170,7 +190,30 @@ try {
     assert.ok(!existsSync(staged));
     assert.ok(!existsSync(path.join(leanArtifacts, "Shell.olean")));
   }
+  // Check which libraries Lean loads for each consumer. A shared library
+  // can still be on disk after its precompilation setting is removed.
+  function importedLibraries(module) {
+    const setup = path.join(consumer, ".lake/build/ir", module + ".setup.json");
+    return JSON.parse(readFileSync(setup, "utf8")).dynlibs.map(file => path.basename(file));
+  }
+  function buildWithoutCompiler(module) {
+    buildWithoutPack([module]);
+    const libraries = importedLibraries(module);
+    assert.ok(libraries.every(name => !/VirInfoviewServer|VirCompiler|VirPackage\./.test(name)),
+      `${module} must not load the package compiler`);
+    assert.ok(!existsSync(path.join(leanArtifacts, "Package.olean")));
+    assert.ok(!existsSync(path.join(leanArtifacts, "..", "GeneratePackage.olean")));
+    return libraries;
+  }
+  const handles = buildWithoutCompiler("HandleImports");
+  assert.ok(!handles.some(name => name.includes("VirInfoviewAssets")),
+    "handle-only clients must not load the asset RPC");
+  assert.ok(!existsSync(path.join(leanArtifacts, "Assets.olean")));
+  const assets = buildWithoutCompiler("AssetImports");
+  assert.ok(assets.some(name => name.includes("VirInfoviewAssets")), "asset RPC must load natively");
   buildWithoutPack([]);
+  assert.ok(importedLibraries("NativeImports").some(name => name.includes("VirInfoviewServer")),
+    "package RPC must load natively");
   for (const module of ["Client", "Panel"]) {
     assert.ok(existsSync(path.join(leanArtifacts, module, "Types.olean")));
     assert.ok(!existsSync(path.join(leanArtifacts, module, "Generated.olean")));
@@ -204,20 +247,53 @@ try {
   // Only a private dependency of the imported view changes. Keep every Lake artifact.
   const fingerprint = () => readFileSync(path.join(consumer, "widget-fingerprint.txt"), "utf8");
   const before = fingerprint();
+  const fixedWrapper = () => readFileSync(path.join(consumer, "generated-widget.js"), "utf8");
+  const originalFixed = fixedWrapper();
+  const dynamicWrapper = () => readFileSync(path.join(consumer, "dynamic-widget.js"), "utf8");
+  const originalDynamic = dynamicWrapper();
   const helper = path.join(consumer, "WidgetBodyHelper.lean");
   const original = readFileSync(helper, "utf8");
   writeFileSync(helper, replaceFixture(original, "initial widget text", "updated widget text"));
   lakeBuild(["WidgetImports"], selected);
-  assert.notEqual(fingerprint(), before, "the retained widget must include the updated helper body");
+  const after = fingerprint();
+  assert.notEqual(after, before, "the retained widget must include the updated helper body");
+  assert.equal(fixedWrapper(), replaceFixture(originalFixed, before, after),
+    "only the program fingerprint should change in the fixed wrapper");
+  assert.equal(dynamicWrapper(), originalDynamic, "the dynamic wrapper must survive program edits");
   writeFileSync(helper, original);
   lakeBuild(["WidgetImports"], selected);
   assert.equal(fingerprint(), before, "reverting the helper must restore the original widget fingerprint");
+  assert.equal(fixedWrapper(), originalFixed, "reverting the helper must restore the fixed wrapper");
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
-  lakeBuild(["InfoviewImports"], selected);
-  assert.ok(existsSync(carrier), "the umbrella provides the embedded runtime");
-  lakeBuild(["RuntimeImports", "@lean_vir/VirInfoview"], selected);
+  const runtimeData = path.join(leanArtifacts, "RuntimeData.olean");
+  assert.ok(!existsSync(runtimeData), "shell pulled in RPC data");
+  function checkRuntime(pack) {
+    // The public import must prepare the data before the inspection fixture names it.
+    lakeBuild(["RuntimeOnly"], pack);
+    assert.ok(existsSync(runtimeData), "the runtime RPC did not build its data module");
+    lakeBuild(["RuntimeImports"], pack);
+    const expected = readRuntimeExpectation(pack);
+    const [id, descriptor, wasm] = JSON.parse(readFileSync(path.join(consumer, "runtime-fields.json")));
+    assert.equal(id, expected.contentId);
+    assert.deepEqual(JSON.parse(descriptor), expected.descriptor);
+    assert.ok(wasm === expected.files.get("runtime.wasm").toString("base64"), "stale or incorrect Wasm");
+    return id;
+  }
+  const originalId = checkRuntime(selected);
+  lakeBuild(["InfoviewImports", "@lean_vir/VirInfoview"], selected);
+  assert.ok(!existsSync(carrier), "Infoview unexpectedly built the full runtime carrier");
+
+  // Change only the descriptor. The wrapper must follow the RPC's new pack ID
+  // even when the shared shell, Wasm bytes and Lean program are unchanged.
+  const rotated = makePack("rotated", widget, { logicalId: "test/rotated-runtime" });
+  const rotatedId = checkRuntime(rotated);
+  lakeBuild(["WidgetImports"], rotated);
+  assert.deepEqual(readFileSync(embedded), widget);
+  assert.equal(fingerprint(), before);
+  assert.equal(fixedWrapper(), replaceFixture(originalFixed, originalId, rotatedId));
+  assert.equal(dynamicWrapper(), replaceFixture(originalDynamic, originalId, rotatedId));
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),
@@ -226,8 +302,13 @@ try {
     /infoviewWidget .*requires valid UTF-8/);
   lakeBuild(["WidgetImports"], makePack("corrupt", widget, { corrupt: true }),
     /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
+  lakeBuild(["RuntimeOnly"], makePack("bad-runtime", widget, { corrupt: true }),
+    /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
   const replacement = Buffer.from('export default "replacement";\n');
-  lakeBuild(["WidgetImports"], makePack("replacement", replacement));
+  const updated = makePack("replacement", replacement, { wasm: Buffer.from([255, 0, 1, 2, 3]) });
+  // Rebuild just the RPC first. Its trace must be independent of the shell.
+  checkRuntime(updated);
+  lakeBuild(["WidgetImports"], updated);
   assert.deepEqual(readFileSync(embedded), replacement);
   for (const checkout of [producer, consumer])
     assert.ok(!existsSync(path.join(checkout, "node_modules")));

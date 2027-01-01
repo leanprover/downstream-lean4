@@ -186,6 +186,24 @@ private def uint8OfNatLTToNat (n : Nat) (h : n < UInt8.size) : Nat :=
 def uint8OfNatLTScore : Nat :=
   uint8OfNatLTToNat 197 (by decide)
 
+-- Keep both call shapes in the package. The proof is erased but still occupies
+-- an argument in the boxed wrapper, unlike the ordinary ofNat conversion.
+@[noinline] private def checkUInt16Bound (n : Nat) (h : n < UInt16.size) : Bool :=
+  let x := UInt16.ofNatLT n h
+  x.toNat == n && x == UInt16.ofNat n
+
+@[noinline] private def checkUSizeBound (n : Nat) (h : n < 4294967296) : Bool :=
+  let x := USize.ofNat32 n h
+  x.toNat == n && x == USize.ofNat n
+
+/-- The largest 32-bit input is a heap-allocated Nat on wasm32. -/
+def boundedNatConversionsScore : Nat :=
+  if checkUInt16Bound 0 (by decide) && checkUInt16Bound 65535 (by decide) &&
+      checkUSizeBound 0 (by decide) && checkUSizeBound 4294967295 (by decide)
+  then 1 else 0
+
+#guard boundedNatConversionsScore == 1
+
 def uint16OperationsScore : Nat :=
   let a : UInt16 := 65000
   let b : UInt16 := 1234
@@ -436,6 +454,23 @@ unsafe def ioRefModifyBoundaryScore : Nat :=
 
 @[noinline] private def refPayload (seed : Nat) : String :=
   "value:" ++ toString seed
+
+-- Keep the projection next to the read so Lean can fuse them into Ref.getField.
+@[noinline] private def readRefField {σ : Type} (ref : ST.Ref σ (String × String)) : ST σ String := do
+  return (← ref.get).2
+
+/-- The projected string must survive replacement of its parent pair. -/
+def stRefFieldBoundaryScore : Nat := runST fun σ => do
+  -- Read the seed at runtime so the string cannot become a persistent constant.
+  let counter ← ST.mkRef (σ := σ) 42
+  let seed ← counter.get
+  let ref ← ST.mkRef (σ := σ) ("label", refPayload seed)
+  let retained ← readRefField ref
+  ref.set ("changed", "replacement")
+  let fresh ← readRefField ref
+  return if retained == "value:42" && fresh == "replacement" then seed else 0
+
+#guard stRefFieldBoundaryScore == 42
 
 @[noinline] private def forceString (thunk : @& Thunk String) : String :=
   thunk.get
