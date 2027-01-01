@@ -12,6 +12,7 @@ public import Vir.ProofWidgets.Jsx
 public import Vir.UI.React
 public meta import Lean.Elab.Command
 import Vir
+meta import Vir.Compiler.Interface.Classify.Signature
 import BindingImports
 
 open Lean.Vir

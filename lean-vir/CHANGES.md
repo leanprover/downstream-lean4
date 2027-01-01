@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [lean] The bindings no longer re-export the full `Lean` module or
+   `Vir.Compiler.HostValidation`. Files using Lean compiler APIs or
+   `Vir.Compiler.HostValidation` through a VIR import should import those
+   modules directly (#446).
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
@@ -26,6 +30,10 @@
    edits. Clean builds now compile native dependencies. `VirInfoviewCore`
    builds only the handle types. Use `VirInfoviewAssets` for asset serving
    or `VirInfoviewServer` for package generation (#448).
+ - [resources] Overlap runtime module and Wasm downloads with streaming program
+   pack retrieval once the verified runtime manifest and canonical program
+   descriptor pass compatibility checks, cancelling outstanding downloads on
+   the first failure (#445).
  - [runtime] Register `isExclusiveUnsafe` (`lean_is_exclusive_obj`) in the
    built-in native extern table; programs using `isExclusiveUnsafe` require a
    Wasm runtime built from this revision or later (#442).

@@ -87,11 +87,6 @@ public def HostImportValidationError.toMessageData : HostImportValidationError â
   | .signature error => m!"unsupported JavaScript import signature: {error.toMessageData}"
   | .boundary error => error.toMessageData
 
-/-- A host-import signature together with its validated runtime boundary. -/
-public structure HostImportAnalysis where
-  signature : ClassifiedSignature
-  boundary : HostImportBoundary
-
 private def isJsResource : InterfaceType â†’ Bool
   | .resource .. => true
   | _ => false

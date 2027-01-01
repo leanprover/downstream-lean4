@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Lean
+public import Lean.CoreM
 public import Vir.Compiler.Interface.Classify.Error
 public import Vir.Compiler.Interface.Model
 import Vir.Compiler.Interface.Classify.Basic

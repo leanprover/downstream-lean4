@@ -212,6 +212,16 @@ try {
 
 ### Admission and integrity rules
 
+When the program descriptor arrives before the rest of the pack, the loader
+can start fetching the runtime module and Wasm as soon as the verified runtime
+manifest and the canonical program descriptor pass compatibility checks.
+This uses the prefix of the same response, without a separate range request.
+The first failure stops outstanding downloads and determines the reported
+error. For example, a pack with an incompatible descriptor and a corrupt
+payload can fail during `compatibility` before the payload arrives. If the
+whole pack is already buffered, `integrity` can fail first. Compilation
+waits for verification of both bundles.
+
 - Requires WebCrypto SHA-256 in a secure context (HTTPS or loopback/localhost;
   remote plain HTTP is rejected before fetching).
 - `runtimeModule` accepts `text/javascript` or `application/javascript` (with
