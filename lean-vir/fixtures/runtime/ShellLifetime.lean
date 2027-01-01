@@ -26,7 +26,7 @@ def record (event : String) : RuntimeM Unit := do
   recordJs (← JsValue.ofString event)
 
 @[vir_js "test.shell.context"]
-opaque context : RuntimeM Unit
+opaque context (props : Lean.Vir.Infoview.PanelWidgetProps) : RuntimeM Unit
 
 @[vir_js "test.shell.capture"]
 opaque capture
@@ -52,8 +52,8 @@ def createComponent : RuntimeM (FunctionComponent Lean.Vir.Infoview.PanelWidgetP
   capture (← Js.Function.ofLeanVoid (continuation stale owner "success"))
     (← Js.Function.ofLeanVoid (continuation stale owner "failure"))
     (← EventListener.ofLean (schedule owner)) (← LeanRef.toJSL owner)
-  FunctionComponent.ofLean fun _ => do
-    context
+  FunctionComponent.ofLean fun props => do
+    context props
     let effect ← Js.Function.ofLean0 do
       record ("setup:" ++ owner)
       let cleanup ← Js.Function.ofLean0Void do

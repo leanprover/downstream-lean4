@@ -247,14 +247,23 @@ try {
   // Only a private dependency of the imported view changes. Keep every Lake artifact.
   const fingerprint = () => readFileSync(path.join(consumer, "widget-fingerprint.txt"), "utf8");
   const before = fingerprint();
+  const fixedWrapper = () => readFileSync(path.join(consumer, "generated-widget.js"), "utf8");
+  const originalFixed = fixedWrapper();
+  const dynamicWrapper = () => readFileSync(path.join(consumer, "dynamic-widget.js"), "utf8");
+  const originalDynamic = dynamicWrapper();
   const helper = path.join(consumer, "WidgetBodyHelper.lean");
   const original = readFileSync(helper, "utf8");
   writeFileSync(helper, replaceFixture(original, "initial widget text", "updated widget text"));
   lakeBuild(["WidgetImports"], selected);
-  assert.notEqual(fingerprint(), before, "the retained widget must include the updated helper body");
+  const after = fingerprint();
+  assert.notEqual(after, before, "the retained widget must include the updated helper body");
+  assert.equal(fixedWrapper(), replaceFixture(originalFixed, before, after),
+    "only the program fingerprint should change in the fixed wrapper");
+  assert.equal(dynamicWrapper(), originalDynamic, "the dynamic wrapper must survive program edits");
   writeFileSync(helper, original);
   lakeBuild(["WidgetImports"], selected);
   assert.equal(fingerprint(), before, "reverting the helper must restore the original widget fingerprint");
+  assert.equal(fixedWrapper(), originalFixed, "reverting the helper must restore the fixed wrapper");
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
@@ -278,14 +287,13 @@ try {
 
   // Change only the descriptor. The wrapper must follow the RPC's new pack ID
   // even when the shared shell, Wasm bytes and Lean program are unchanged.
-  const wrapper = () => readFileSync(path.join(consumer, "generated-widget.js"), "utf8");
-  const originalWrapper = wrapper();
   const rotated = makePack("rotated", widget, { logicalId: "test/rotated-runtime" });
   const rotatedId = checkRuntime(rotated);
   lakeBuild(["WidgetImports"], rotated);
   assert.deepEqual(readFileSync(embedded), widget);
   assert.equal(fingerprint(), before);
-  assert.equal(wrapper(), replaceFixture(originalWrapper, originalId, rotatedId));
+  assert.equal(fixedWrapper(), replaceFixture(originalFixed, originalId, rotatedId));
+  assert.equal(dynamicWrapper(), replaceFixture(originalDynamic, originalId, rotatedId));
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),

@@ -29,4 +29,5 @@ example : True := by trivial
 
 #eval IO.FS.writeBinFile "embedded-widget.js" Lean.Vir.Infoview.widget.javascript.toUTF8
 #eval IO.FS.writeFile "generated-widget.js" Demo.widget.javascript
+#eval IO.FS.writeFile "dynamic-widget.js" Lean.Vir.Infoview.embeddedWidget.javascript
 #eval IO.FS.writeFile "widget-fingerprint.txt" Demo.widgetProps.irPackage.fingerprint

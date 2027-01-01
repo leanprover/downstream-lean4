@@ -15,6 +15,9 @@
    and reconnects when the embedded pack ID matches. Each program still gets
    its own runtime. Explicit file paths and unpinned requests still read
    their source (#449).
+ - [infoview] Use `Lean.Vir.Infoview.embeddedWidget` to keep a custom panel
+   mounted across program edits while reusing verified embedded Wasm. The
+   panel accepts dynamic props and still honors explicit project paths.
  - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection

@@ -317,6 +317,14 @@ assert.equal(await loadWasmModule(otherSession, "", alternate.contentId), change
 assert.equal(await loadWasmModule(pinned, "", pack.contentId), fromRuntime);
 assert.equal(pinnedReads, 2, "switching back verifies the displaced identity again");
 
+// A descriptor-only change invalidates the pack pin, even with identical Wasm.
+const rotatedDescriptor = { ...pack.descriptor, logicalId: "test/rotated-runtime" };
+const rotatedId = await descriptorContentId(rotatedDescriptor);
+await assert.rejects(loadWasmModule(runtimeSession(), "", rotatedId), /content ID mismatch/);
+const rotated = { ...embedded, descriptor: rotatedDescriptor, contentId: rotatedId };
+assert.equal(await loadWasmModule(runtimeSession(rotated), "", rotatedId), fromRuntime);
+assert.equal(await loadWasmModule(otherSession, "", rotatedId), fromRuntime);
+
 async function rejectManifest(change, expected) {
   const descriptor = structuredClone(pack.descriptor);
   change(descriptor);

@@ -46,8 +46,9 @@ globalThis.__rpcShell = {
         defaultHostBindings: () =>
           Object.assign(options.defaultHostBindings(), {
             "test.shell.label": () => state.label,
-            "test.shell.context": () => {
+            "test.shell.context": props => {
               state.contexts.push(React.useContext(inheritedContext));
+              state.pageHost = props.pageHost;
             },
             "test.shell.record": (event) => {
               state.events.push(event);
@@ -216,7 +217,7 @@ async function run() {
           React.createElement(inheritedContext.Provider, { value: inheritedContextValue },
           React.createElement(EditorContext.Provider, { value: editorConnection }, React.createElement(Component, {
             pos: { uri: config.uri, ...position },
-            ...(Component === VirInfoviewWidget ? { wasmPath, irPackage, setupHint, runtimeContentId } : {}),
+            ...(Component === BarePanel ? {} : { wasmPath, irPackage, setupHint, runtimeContentId }),
           }))),
         ),
       );
@@ -270,18 +271,12 @@ async function run() {
     }
     async function generatedProps(session, position, entry) {
       const result = await Widget_getWidgets(session, position);
-      const props = result.widgets.find((widget) => widget.props.irPackage?.entry === entry)?.props;
+      const panel = result.widgets.find(widget => widget.props.irPackage?.entry === entry);
+      const props = panel?.props;
       check(typeof props?.irPackage.fingerprint === "string", `generated fingerprint for ${entry}: ${JSON.stringify(result)}`);
-      // Feed the real generated configuration into the stable shell so we can
-      // observe its lifecycle across unsaved edits independently of React keys.
       if (entry === generatedEntry) {
-        const widget = result.widgets.find(w => w.id === "Vir.Fixtures.RpcShellLifetime.widget");
-        const { sourcetext } = await Widget_getWidgetSource(session, position, widget.javascriptHash);
-        const generated = JSON.parse(sourcetext.match(/^const config = (.*);$/m)[1]);
-        check(generated.irPackage.fingerprint === props.irPackage.fingerprint &&
-          generated.runtimeContentId === reads("readRuntime")[0].value.contentId,
-          "generated wrapper carries the current program and its shell's pack ID");
-        return generated;
+        check(panel.javascriptHash === embedded.javascriptHash, "program edits preserve the wrapper hash");
+        return { ...props, Component: ClientPanel };
       }
       return props;
     }
@@ -399,9 +394,8 @@ async function run() {
     const bare = widgets.find(w => w.id === "Vir.Fixtures.RegisteredLifetime.widget");
     const shell = widgets.find(w => w.props.irPackage?.entry === entry);
     check(bare && shell && !bare.props.irPackage, `bare panel registration: ${JSON.stringify(widgets)}`);
-    const { sourcetext } = await Widget_getWidgetSource(a, config.a, bare.javascriptHash);
+    const embedded = widgets.find(w => w.id === "Lean.Vir.Infoview.embeddedWidget");
     const shellSpecifier = `widget_module:hash,${shell.javascriptHash}`;
-    check(sourcetext.includes(shellSpecifier), "generated panel imports the shared shell");
     globalThis.__rpcShell.modules = { React, VirInfoviewWidget };
     const map = document.createElement("script");
     map.type = "importmap";
@@ -410,15 +404,25 @@ async function run() {
       [shellSpecifier]: "data:text/javascript,export default globalThis.__rpcShell.modules.VirInfoviewWidget",
     } });
     document.head.append(map);
-    const url = URL.createObjectURL(new Blob([sourcetext], { type: "text/javascript" }));
-    let Component;
-    try {
-      ({ default: Component } = await import(url));
-    } finally {
-      URL.revokeObjectURL(url);
-      delete globalThis.__rpcShell.modules;
+    async function importPanel(panel) {
+      const { sourcetext } = await Widget_getWidgetSource(a, config.a, panel.javascriptHash);
+      check(sourcetext.includes(shellSpecifier), "panel imports the shared shell");
+      const url = URL.createObjectURL(new Blob([sourcetext], { type: "text/javascript" }));
+      try {
+        return (await import(url)).default;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
-    const first = await mount(a, config.a, entry, { Component });
+    const BarePanel = await importPanel(bare);
+    const EmbeddedPanel = await importPanel(embedded);
+    delete globalThis.__rpcShell.modules;
+    function ClientPanel(props) {
+      // The client owns this native component across program and session changes.
+      const [pageHost] = React.useState(() => function PageHost() { return null; });
+      return React.createElement(EmbeddedPanel, { ...props, pageHost });
+    }
+    const first = await mount(a, config.a, entry, { Component: BarePanel });
     check(reads("readRuntime").length === 1 && reads("readAsset").length === 0,
       "the bare panel uses only the embedded runtime RPC");
     check(first.contexts.length > 0 && first.contexts.every((value) => value === inheritedContextValue),
@@ -440,7 +444,7 @@ async function run() {
       "exact server reference remains usable after original UI cleanup",
     );
 
-    const previous = await mount(a, config.a, entry, baseDescriptor);
+    const previous = await mount(a, config.a, entry, { ...baseDescriptor, Component: EmbeddedPanel });
     check(reads("readAsset").length === 1 && reads("readRuntime").length === 1,
       "an explicit disk path reads only the project asset");
     const refreshed = await pendingPair(
@@ -666,8 +670,9 @@ async function run() {
     let descriptor = await generatedProps(a, config.a, generatedEntry);
     await renderWidget(a, config.a, descriptor.irPackage.entry, descriptor);
     await waitForLiveText("initial editable implementation", "implementation-v1");
-    check(reads("readRuntime").length === runtimeReads, "another generated widget reuses verified code");
+    check(reads("readRuntime").length === runtimeReads, "the dynamic panel reuses the bare panel's verified code");
     const liveInitial = states.at(-1);
+    check(typeof liveInitial.pageHost === "function", "Lean receives the native page host");
     const editMark = calls.length;
     async function editGenerated(before, after) {
       await editText(before, after);
@@ -760,7 +765,10 @@ async function run() {
       "stale descriptor is rejected instead of packaging different code");
     await renderWidget(reconnected, config.a, changedDescriptor.irPackage.entry, changedDescriptor);
     await waitForLiveText("generated fingerprint publishes changed helper code", "implementation-v6");
-    check(states.at(-1) !== generatedState, "generated widget helper edit replaces the runtime");
+    const updated = states.at(-1);
+    check(updated.runtime !== generatedState.runtime && updated.contexts.includes(inheritedContextValue),
+      "the new program gets fresh runtime state and bindings after reconnect");
+    check(updated.pageHost === liveInitial.pageHost, "the outer owner survives program and session changes");
     descriptor = changedDescriptor;
     const beforeWhitespace = packageCalls().length;
     await editText(':= "implementation-v6"', ':=  "implementation-v6"');

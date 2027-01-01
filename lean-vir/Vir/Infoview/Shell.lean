@@ -39,17 +39,29 @@ private def shellSource : String × String :=
 def widget : Widget.Module where
   javascript := shellSource.2
 
+private def shellImports : String :=
+  "import { createElement } from 'react';\n" ++
+  s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n"
+
+/-- Stable default component for custom panels that pass the current program
+and host props at render time. Leave `runtimeContentId` to the wrapper, which
+pins the embedded runtime to the pack that supplied the shell. An explicit
+Wasm path still selects the project asset. -/
+@[widget_module]
+def embeddedWidget : Widget.Module where
+  javascript := shellImports ++
+    "const runtimeContentId = " ++ (Json.str shellSource.1).compress ++ ";\n" ++
+    "export default props => createElement(Shell, props.wasmPath ? props : { ...props, runtimeContentId });\n"
+
 /-- A small Infoview module that supplies fixed, reference-free props to the
 shared shell. Lean sends empty props for a bare `show_panel_widgets` entry. -/
 def widgetModule (props : WidgetProps) : Widget.Module where
   javascript :=
     let encoded := (Server.RpcEncodable.rpcEncode props).run' {}
-    -- Only generated wrappers for the embedded source know the pack identity.
     let config := if props.wasmPath.isEmpty then
       encoded.setObjVal! "runtimeContentId" (.str shellSource.1)
     else encoded
-    "import { createElement } from 'react';\n" ++
-    s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n" ++
+    shellImports ++
     "const config = " ++ config.compress ++ ";\n" ++
     "export default props => createElement(Shell, { ...props, ...config });\n"
 
