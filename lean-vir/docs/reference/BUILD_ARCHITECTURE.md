@@ -54,8 +54,14 @@ Implemented in [lakefile.lean](../../lakefile.lean):
 
 ### Runtime acquisition is a separate branch
 
-`VirResourceRuntime` (`Vir.Resources.Runtime.bundle`) depends on
-`virRuntimePack` (`vir_resource_pack`), which resolves either the owning VIR
+Three libraries depend directly on the same `virRuntimePack` target.
+`VirResourceRuntime` embeds the complete bundle for resource applications.
+`VirInfoview` embeds the widget JavaScript and its umbrella imports the RPC.
+`VirInfoviewRuntime` prepares just the RPC fields in `Vir.Infoview.RuntimeData`,
+so handler edits can reuse the encoded Wasm. Shell-only and RPC-only imports
+can each build independently of the complete bundle carrier.
+
+The target uses `vir_resource_pack` to resolve either the owning VIR
 Git commit (`v<Lean version>/runtime-REV.virres`) or an explicit
 `VIR_RUNTIME_PACK` candidate:
 

@@ -582,9 +582,10 @@ lean_lib VirInfoview where
 /-- Optional server RPC for widgets backed by the embedded runtime. -/
 lean_lib VirInfoviewRuntime where
   roots := #[]
-  globs := #[.one `Vir.Infoview.Runtime]
+  globs := #[.one `Vir.Infoview.Runtime, .one `Vir.Infoview.RuntimeData]
+  needs := #[virRuntimePack]
 
-/-- Optional carrier shared by resource applications and the Infoview runtime RPC. -/
+/-- Complete runtime carrier for resource applications. -/
 lean_lib VirResourceRuntime where
   roots := #[]
   globs := #[.one `Vir.Resources.Runtime, .one `Vir.Resources.Assets]

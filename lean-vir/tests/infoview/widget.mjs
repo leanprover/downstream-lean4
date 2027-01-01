@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
-import { decodeResourcePack, descriptorContentId } from "../../web/src/resources/descriptor.js";
+import { decodeResourcePack, descriptorContentId, sha256Hex } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -278,6 +278,45 @@ const damaged = Buffer.from(packedBytes);
 damaged[damaged.length - 1] ^= 1;
 await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") })),
   /resource integrity mismatch/, "cached modules must not mask corrupt replies");
+// Even a warm digest entry cannot establish a pack identity. Failed
+// verification cannot seed the verified module cache.
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") }), "", pack.contentId),
+  /resource integrity mismatch/);
+await assert.rejects(loadWasmModule(runtimeSession(), "", "0".repeat(64)), /content ID mismatch/);
+let pinnedReads = 0;
+const pinned = { async call() { pinnedReads++; return embedded; } };
+const both = await Promise.all([loadWasmModule(pinned, "", pack.contentId), loadWasmModule(pinned, "", pack.contentId)]);
+assert.equal(pinnedReads, 1);
+assert.ok(both.every(module => module === fromRuntime));
+const otherSession = { call() { throw new Error("unexpected repeated read"); } };
+assert.equal(await loadWasmModule(otherSession, "", pack.contentId), fromRuntime);
+await assert.rejects(loadWasmModule(otherSession, "local.wasm", pack.contentId), /cannot combine/);
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") })),
+  /resource integrity mismatch/, "unpinned requests still verify every reply");
+
+// A different pack must load its own bytes even in the same shell. Verification
+// alone is insufficient to cache a failed compilation.
+async function runtimeWithWasm(bytes) {
+  const descriptor = structuredClone(pack.descriptor);
+  const info = descriptor.files.find(file => file.path === wasmFile);
+  info.byteLength = bytes.length;
+  info.sha256 = await sha256Hex(bytes);
+  return {
+    descriptor, contentId: await descriptorContentId(descriptor),
+    wasmBase64: Buffer.from(bytes).toString("base64"),
+  };
+}
+const malformed = await runtimeWithWasm(Uint8Array.of(42));
+await assert.rejects(loadWasmModule(runtimeSession(malformed), "", malformed.contentId), WebAssembly.CompileError);
+await assert.rejects(loadWasmModule(runtimeSession(), "", malformed.contentId), /content ID mismatch/);
+assert.equal(await loadWasmModule(otherSession, "", pack.contentId), fromRuntime);
+const alternate = await runtimeWithWasm(wasmReturning(5));
+const changed = await loadWasmModule(runtimeSession(alternate), "", alternate.contentId);
+assert.notEqual(changed, fromRuntime);
+assert.equal(await loadWasmModule(otherSession, "", alternate.contentId), changed);
+assert.equal(await loadWasmModule(pinned, "", pack.contentId), fromRuntime);
+assert.equal(pinnedReads, 2, "switching back verifies the displaced identity again");
+
 async function rejectManifest(change, expected) {
   const descriptor = structuredClone(pack.descriptor);
   change(descriptor);
@@ -426,9 +465,10 @@ assert.equal(
 // Another widget module can acquire the verified Wasm and open its own program
 // with this module's loader without duplicating readRuntime/readAsset logic.
 const acquired = await acquireRuntimeWasm({
-  rpcSession: runtimeSession(),
+  rpcSession: pinned,
   expectedRuntimeContentId: pack.contentId,
 });
+assert.equal(pinnedReads, 3, "byte acquisition still reads the runtime after module reuse");
 assert.equal(acquired.source, "runtime");
 assert.equal(acquired.contentId, pack.contentId);
 assert.equal(Buffer.compare(acquired.wasmBytes, packedBytes), 0);

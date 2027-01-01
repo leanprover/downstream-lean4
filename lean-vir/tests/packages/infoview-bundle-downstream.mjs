@@ -21,6 +21,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { encodeDescriptor } from "../../web/src/resources/descriptor.js";
+import { readRuntimeExpectation } from "../resources/expected-runtime.mjs";
 import { replaceFixture } from "../resources/fixture-edit.mjs";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -36,15 +37,18 @@ const roles = [
 const compatibility = JSON.parse(readFileSync(path.join(repo, "vir-resources/compatibility.json")));
 
 // The runtime bytes are a size control. This smoke exercises elaboration, not Wasm execution.
-function makePack(name, widget, { mediaType = "text/javascript", corrupt = false } = {}) {
+function makePack(name, widget, {
+  logicalId = "test/infoview-runtime", mediaType = "text/javascript",
+  corrupt = false, wasm = Buffer.alloc(1024 * 1024),
+} = {}) {
   const members = [
     ["runtime.js", Buffer.from("export {};"), "text/javascript"],
-    ["runtime.wasm", Buffer.alloc(1024 * 1024), "application/wasm"],
+    ["runtime.wasm", wasm, "application/wasm"],
   ];
   if (widget !== undefined) members.push([shellPath, widget, mediaType]);
   const descriptor = encodeDescriptor({
     schemaVersion: 2,
-    logicalId: "test/infoview-runtime",
+    logicalId,
     kind: "runtime",
     compatibility,
     fileEntries: widget === undefined ? roles : [...roles, { role: "infoviewWidget", path: shellPath }],
@@ -98,6 +102,7 @@ try {
       "lean_lib WidgetBodyFixtures where",
       "  roots := #[`WidgetBodyHelper, `WidgetBodyFacade]",
       "lean_lib InfoviewImports",
+      "lean_lib RuntimeOnly",
       "lean_lib RuntimeImports",
       "",
     ].join("\n"),
@@ -129,12 +134,18 @@ try {
       "#check Lean.Vir.Infoview.RpcSession.call",
       "#check Lean.Vir.Infoview.InteractiveGoals.goals",
     ]],
-    ["RuntimeImports", [
+    ["RuntimeOnly", [
       "import Vir.Infoview.Runtime",
       "#check Lean.Vir.Infoview.readRuntime",
       "example : True := by",
       "  fail_if_success have _ := Lean.Vir.Infoview.widget",
       "  trivial",
+    ]],
+    ["RuntimeImports", [
+      "import Vir.Infoview.RuntimeData",
+      "run_cmd do",
+      "  let (id, descriptor, wasm) := Lean.Vir.Infoview.Internal.runtimeFields",
+      '  IO.FS.writeFile "runtime-fields.json" (Lean.toJson [id, descriptor, wasm]).compress',
     ]],
   ]) {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
@@ -247,9 +258,34 @@ try {
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
-  lakeBuild(["InfoviewImports"], selected);
-  assert.ok(existsSync(carrier), "the umbrella provides the embedded runtime");
-  lakeBuild(["RuntimeImports", "@lean_vir/VirInfoview"], selected);
+  const runtimeData = path.join(leanArtifacts, "RuntimeData.olean");
+  assert.ok(!existsSync(runtimeData), "shell pulled in RPC data");
+  function checkRuntime(pack) {
+    // The public import must prepare the data before the inspection fixture names it.
+    lakeBuild(["RuntimeOnly"], pack);
+    assert.ok(existsSync(runtimeData), "the runtime RPC did not build its data module");
+    lakeBuild(["RuntimeImports"], pack);
+    const expected = readRuntimeExpectation(pack);
+    const [id, descriptor, wasm] = JSON.parse(readFileSync(path.join(consumer, "runtime-fields.json")));
+    assert.equal(id, expected.contentId);
+    assert.deepEqual(JSON.parse(descriptor), expected.descriptor);
+    assert.ok(wasm === expected.files.get("runtime.wasm").toString("base64"), "stale or incorrect Wasm");
+    return id;
+  }
+  const originalId = checkRuntime(selected);
+  lakeBuild(["InfoviewImports", "@lean_vir/VirInfoview"], selected);
+  assert.ok(!existsSync(carrier), "Infoview unexpectedly built the full runtime carrier");
+
+  // Change only the descriptor. The wrapper must follow the RPC's new pack ID
+  // even when the shared shell, Wasm bytes and Lean program are unchanged.
+  const wrapper = () => readFileSync(path.join(consumer, "generated-widget.js"), "utf8");
+  const originalWrapper = wrapper();
+  const rotated = makePack("rotated", widget, { logicalId: "test/rotated-runtime" });
+  const rotatedId = checkRuntime(rotated);
+  lakeBuild(["WidgetImports"], rotated);
+  assert.deepEqual(readFileSync(embedded), widget);
+  assert.equal(fingerprint(), before);
+  assert.equal(wrapper(), replaceFixture(originalWrapper, originalId, rotatedId));
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),
@@ -258,8 +294,13 @@ try {
     /infoviewWidget .*requires valid UTF-8/);
   lakeBuild(["WidgetImports"], makePack("corrupt", widget, { corrupt: true }),
     /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
+  lakeBuild(["RuntimeOnly"], makePack("bad-runtime", widget, { corrupt: true }),
+    /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
   const replacement = Buffer.from('export default "replacement";\n');
-  lakeBuild(["WidgetImports"], makePack("replacement", replacement));
+  const updated = makePack("replacement", replacement, { wasm: Buffer.from([255, 0, 1, 2, 3]) });
+  // Rebuild just the RPC first. Its trace must be independent of the shell.
+  checkRuntime(updated);
+  lakeBuild(["WidgetImports"], updated);
   assert.deepEqual(readFileSync(embedded), replacement);
   for (const checkout of [producer, consumer])
     assert.ok(!existsSync(path.join(checkout, "node_modules")));

@@ -32,19 +32,25 @@ structure WidgetProps where
   setupHint : String := ""
   deriving Server.RpcEncodable
 
+private def shellSource : String × String :=
+  include_vir_runtime_js_with_id "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
+
 @[widget_module]
 def widget : Widget.Module where
-  javascript :=
-    include_vir_runtime_js "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
+  javascript := shellSource.2
 
 /-- A small Infoview module that supplies fixed, reference-free props to the
 shared shell. Lean sends empty props for a bare `show_panel_widgets` entry. -/
 def widgetModule (props : WidgetProps) : Widget.Module where
   javascript :=
-    let config := ((Server.RpcEncodable.rpcEncode props).run' {}).compress
+    let encoded := (Server.RpcEncodable.rpcEncode props).run' {}
+    -- Only generated wrappers for the embedded source know the pack identity.
+    let config := if props.wasmPath.isEmpty then
+      encoded.setObjVal! "runtimeContentId" (.str shellSource.1)
+    else encoded
     "import { createElement } from 'react';\n" ++
     s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n" ++
-    "const config = " ++ config ++ ";\n" ++
+    "const config = " ++ config.compress ++ ";\n" ++
     "export default props => createElement(Shell, { ...props, ...config });\n"
 
 end Lean.Vir.Infoview

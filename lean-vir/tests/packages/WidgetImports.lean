@@ -28,4 +28,5 @@ show_panel_widgets [local Lean.Vir.Infoview.widget with Demo.props]
 example : True := by trivial
 
 #eval IO.FS.writeBinFile "embedded-widget.js" Lean.Vir.Infoview.widget.javascript.toUTF8
+#eval IO.FS.writeFile "generated-widget.js" Demo.widget.javascript
 #eval IO.FS.writeFile "widget-fingerprint.txt" Demo.widgetProps.irPackage.fingerprint
