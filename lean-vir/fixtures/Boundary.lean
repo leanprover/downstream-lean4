@@ -186,6 +186,24 @@ private def uint8OfNatLTToNat (n : Nat) (h : n < UInt8.size) : Nat :=
 def uint8OfNatLTScore : Nat :=
   uint8OfNatLTToNat 197 (by decide)
 
+-- Keep both call shapes in the package. The proof is erased but still occupies
+-- an argument in the boxed wrapper, unlike the ordinary ofNat conversion.
+@[noinline] private def checkUInt16Bound (n : Nat) (h : n < UInt16.size) : Bool :=
+  let x := UInt16.ofNatLT n h
+  x.toNat == n && x == UInt16.ofNat n
+
+@[noinline] private def checkUSizeBound (n : Nat) (h : n < 4294967296) : Bool :=
+  let x := USize.ofNat32 n h
+  x.toNat == n && x == USize.ofNat n
+
+/-- The largest 32-bit input is a heap-allocated Nat on wasm32. -/
+def boundedNatConversionsScore : Nat :=
+  if checkUInt16Bound 0 (by decide) && checkUInt16Bound 65535 (by decide) &&
+      checkUSizeBound 0 (by decide) && checkUSizeBound 4294967295 (by decide)
+  then 1 else 0
+
+#guard boundedNatConversionsScore == 1
+
 def uint16OperationsScore : Nat :=
   let a : UInt16 := 65000
   let b : UInt16 := 1234

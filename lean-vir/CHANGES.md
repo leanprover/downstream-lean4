@@ -1,6 +1,8 @@
 # unreleased
 ------------------------------
 
+ - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
+   these conversions need a Wasm runtime built with the new registrations.
  - [lean] The bindings no longer re-export the full `Lean` module or
    `Vir.Compiler.HostValidation`. Files using Lean compiler APIs or
    `Vir.Compiler.HostValidation` through a VIR import should import those

@@ -73,8 +73,11 @@ overridden via `symbolOverride?`).
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,
   `Char.ofNatAux`). Distinct boxed arities or erased-proof parameters require
-  separate lookup stems (e.g. `UInt8.ofNatLT` vs `UInt8.ofNat`). Native
-  constants register symbol addresses (`l_ByteArray_empty`), not nullary calls.
+  separate lookup stems. For example, `USize.ofNat32` and `USize.ofNat`
+  share the raw `lean_usize_of_nat` provider. The boxed `USize.ofNat32`
+  also takes an erased proof, so `proofNatConversion` uses its mangled Lean
+  name for lookup. Native constants register symbol addresses such as
+  `l_ByteArray_empty`.
 - **Handwritten boxed allowlist (5 entries):** Only five handwritten `___boxed`
   adapters remain in [`native_symbols.cpp`](../../wasm/upstream_shim/runtime/native_symbols.cpp)
   (enforced by `scripts/native/inventory-native-wrappers.mjs`): the three
@@ -157,7 +160,7 @@ with a fresh factory instance; see
 | --- | --- |
 | Tasks & blocking IO | `Task.pure`/`get`/`map` only (synchronous already-resolved); no scheduler or blocking IO. |
 | Native thunks | `Thunk.pure` allocates an already-evaluated thunk (`m_closure = null`); `Thunk.mk`/`get` cannot force an interpreter closure as a compiled function pointer. |
-| Proof-bearing natives | `Int.divExact`, `Nat.divExact`, `String.Internal.ugetUTF8Byte`, `String.get'`, `String.getUtf8Byte`, `String.next'`, `UInt16.ofNatLT`, `USize.ofNat32` remain unsupported pending calling-convention verification. |
+| Proof-bearing natives | `Int.divExact`, `Nat.divExact`, `String.Internal.ugetUTF8Byte`, `String.get'`, `String.getUtf8Byte`, `String.next'` remain unsupported pending calling-convention verification. |
 | Stack, budget & tracing | `check_system` throws C++ `lean::throwable` (`"deep recursion was detected ..."`) when < 64 KiB (or ¼ of a smaller stack) remains on the shadow stack, recording the diagnostic and **trapping/retiring** the Wasm instance rather than producing an anonymous out-of-bounds trap; `scope_restore_num_heartbeats` restores `alloc.cpp`'s counter; heartbeat enforcement, stack-info, thread finalizers, `time_task`, and `scope_trace_env` are inert (use a worker/process for interruption). |
 | Options & environment metadata | `options::get_bool` returns its default (no option store); `lean_decl_get_sorry_dep` / `lean_ir_get_sorry_dep_at` and `lean_get_export_name_for` / `_at` return `none`; `lean_environment_imports_permanent` returns `0`; `lean_eval_check_meta` always accepts; `lean_is_reserved_name` delegates to packaged IR; `elab_environment::to_kernel_env` retains the fixed env. |
 | Lazy constants (`once.cpp`) | Eight single-threaded `*_once_cold` providers implement Lean's [`lean_once_cell_t` ABI](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/include/lean/lean.h#L3815) ([upstream `lean_obj_once_cold`](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/runtime/object.cpp#L3001)) without atomic waits or WASI clocks; same-cell recursion traps and retires the instance. |
