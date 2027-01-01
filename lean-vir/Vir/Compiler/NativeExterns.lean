@@ -251,16 +251,15 @@ wrappers preserve Lean's ownership-aware call shapes.
 private def byteArrayRuntimeFrontierExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `ByteArray #["emptyWithCapacity", "decEq", "uget", "set", "data", "hash"]
 
+-- These conversions share a raw C provider with a unary ofNat. Their boxed
+-- wrappers also take an erased proof, so give each its own Lean lookup stem.
+private def proofNatConversion (name : Name) : NativeExternSpec :=
+  { name, symbolOverride? := some name.mangle, generateBoxedWrapper := true }
+
 /-- Runtime operations reached by the LeanUI editor and effects packages. -/
 private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `ByteArray #["usize", "uset", "beq"] ++
-  boxedExternSpecs `Float #["toUInt8", "toInt64"] ++ #[{
-    name := `Char.ofNatAux
-    -- UInt32.ofNat shares the raw provider, but has no erased proof parameter.
-    -- Give the compiler-generated two-argument wrapper its own lookup stem.
-    symbolOverride? := some "l_Char_ofNatAux"
-    generateBoxedWrapper := true
-  }]
+  boxedExternSpecs `Float #["toUInt8", "toInt64"] ++ #[proofNatConversion `Char.ofNatAux]
 
 def nativeExternSpecs : Array NativeExternSpec := #[
   {
@@ -604,11 +603,8 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `USize.ofNat,
     generateBoxedWrapper := true
   },
-  {
-    name := `USize.ofNatLT,
-    symbolOverride? := some "l_USize_ofNatLT",
-    generateBoxedWrapper := true
-  },
+  proofNatConversion `USize.ofNatLT,
+  proofNatConversion `USize.ofNat32,
   {
     name := `USize.add,
     generateBoxedWrapper := true
@@ -832,11 +828,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt8.toNat,
     generateBoxedWrapper := true
   },
-  {
-    name := `UInt8.ofNatLT,
-    symbolOverride? := some "l_UInt8_ofNatLT",
-    generateBoxedWrapper := true
-  },
+  proofNatConversion `UInt8.ofNatLT,
   {
     name := `UInt8.toUInt32,
     generateBoxedWrapper := true
@@ -901,6 +893,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt8.decLe,
     generateBoxedWrapper := true
   },
+  proofNatConversion `UInt16.ofNatLT,
   {
     name := `UInt16.toNat,
     generateBoxedWrapper := true
@@ -973,11 +966,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt32.ofNat,
     generateBoxedWrapper := true
   },
-  {
-    name := `UInt32.ofNatLT,
-    symbolOverride? := some "l_UInt32_ofNatLT",
-    generateBoxedWrapper := true
-  },
+  proofNatConversion `UInt32.ofNatLT,
   {
     name := `UInt32.toNat,
     generateBoxedWrapper := true
@@ -1070,11 +1059,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `mixHash32,
     generateBoxedWrapper := true
   },
-  {
-    name := `UInt64.ofNatLT,
-    symbolOverride? := some "l_UInt64_ofNatLT",
-    generateBoxedWrapper := true
-  },
+  proofNatConversion `UInt64.ofNatLT,
   {
     name := `UInt64.toNat,
     generateBoxedWrapper := true
