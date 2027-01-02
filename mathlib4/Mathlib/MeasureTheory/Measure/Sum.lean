@@ -23,6 +23,7 @@ measure, sum
 public section
 
 open Function Filter CompleteLattice
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -165,5 +166,10 @@ theorem sum_add_sum (μ ν : ι → Measure α) : sum μ + sum ν = sum fun n =>
     sum (Function.extend f μ 0) = sum μ := by
   ext s hs
   simp [*, Function.apply_extend (fun μ : Measure α ↦ μ s)]
+
+lemma sum_eq_top_smul_of_infinite {μ : Measure α} (ι : Type*) [Infinite ι] :
+    Measure.sum (fun (_ : ι) ↦ μ) = ∞ • μ := by
+  ext s hs
+  simp [hs]
 
 end MeasureTheory.Measure
