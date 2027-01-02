@@ -10,6 +10,8 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
+import { leanObject } from "./wasm-size-report/lean-object.mjs";
+
 const DEFAULT_WASM_PATHS = [
   "web/public/vir-upstream.wasm",
   "web/public/vir-upstream.dev.wasm",
@@ -201,17 +203,11 @@ function mapAreaFor(input) {
   if (input.includes("libc++.a(") || input.includes("libc++abi.a(")) return "WASI SDK C++ runtime";
   if (input.includes("libc.a(") || input.includes("crt1-")) return "WASI libc / startup";
   if (input.includes("libclang_rt.builtins")) return "compiler-rt builtins";
-  if (input.endsWith("/ir_interpreter.o") || input.endsWith("build/upstream-probe/obj/ir_interpreter.o") ||
-      input === "build/upstream-probe/obj/ir_interpreter.o") {
-    return "Lean upstream IR interpreter";
-  }
-  if (input.includes("third_party_lean4-src_src_runtime_")) return "Lean C runtime";
+  const lean = leanObject(mapDetailFor(input));
+  if (lean) return lean.area;
   if (input.endsWith("/native_support.o") || input === "build/upstream-probe/obj/native_support.o") {
     return "Lean compiled native support";
   }
-  if (input.includes("third_party_lean4-src_src_kernel_")) return "Lean kernel support";
-  if (input.includes("third_party_lean4-src_src_util_")) return "Lean utility support";
-  if (input.includes("third_party_lean4-src_stage0_stdlib_Lean_")) return "Lean generated library support";
   if (input.includes("wasm_upstream_shim_runtime_native_symbols.cpp.o")) return "VIR native extern wrappers";
   if (input.includes("wasm_upstream_shim_runtime_native_symbol_lookup.cpp.o")) return "VIR native extern registry";
   if (input.includes("wasm_upstream_shim_package_")) return "VIR package loader and metadata";

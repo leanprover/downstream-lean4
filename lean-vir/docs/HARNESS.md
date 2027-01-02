@@ -143,7 +143,7 @@ Tests: `npm run test:quiet`.
 | Constructor providers | `npm run test:constructor-providers` | After `npm run build:demo` (`WASI_SDK_PATH` if custom). |
 | Wasm resource root allocator | `npm run test:resource-roots`, `npm run test:runtime -- resource-roots` | Allocation/growth failure injection + trap-clearing. |
 | Native externs & client extern manifests | `npm run check:native-externs`, `npm run check:client-native-externs`, `npm run test:native:unit` | Lean + Node. |
-| Boundary registry & boxed wrappers | `npm run generate:boundary-registry`, `npm run check:boundary-registry`, `npm run check:native-wrappers` | Add `test:upstream` for boxed wrapper changes ([scripts/native/README.md](../scripts/native/README.md)). |
+| Boundary registry & boxed wrappers | `npm run check:native-wrappers` | Add `test:upstream` for boxed wrapper changes ([scripts/native/README.md](../scripts/native/README.md)). |
 | Interpreter & WASI behavior | `npm run test:upstream` (or `:no-build`) | Demo artifacts. |
 | Lean bindings, JS providers & type fidelity | `npm run check:bindings` (fast start: `test:bindings:unit`, `test:bindings:lean`) | No Wasm/temp project for unit+Lean checks. |
 | External `lean-zip` acceptance | `npm run accept:lean-zip -- /path/to/lean-zip` | For interpreter/ABI/lookup/conversion changes ([acceptance contract](../scripts/packages/lean-zip/README.md)). |

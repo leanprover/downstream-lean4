@@ -88,6 +88,20 @@ def scalarPrimitiveFrontierScore : Nat :=
 def stringPrimitiveFrontierScore : Nat :=
   stringPrimitiveScore "Aé∀Z"
 
+-- Exercise both adapters and reuse the heap-allocated raw offset on wasm32.
+-- The score checks observable results, including the out-of-bounds case.
+@[noinline] private def checkStringSet (i : String.Pos.Raw) : Bool :=
+  let s := "L∃∀N"
+  let p := s.pos ⟨4⟩ (by decide)
+  let typed := p.set 'X' (by decide)
+  let raw := String.Pos.Raw.set s i 'X'
+  typed == "L∃XN" && raw == s && i.byteIdx == 2147483648
+
+def stringSetAdaptersScore : Nat :=
+  if checkStringSet ⟨2147483648⟩ then 1 else 0
+
+#guard stringSetAdaptersScore == 1
+
 @[noinline]
 private def stringSliceOrderCase (lhs rhs : String) (expected : Ordering) : Nat :=
   let left := (("[" ++ lhs ++ "]").toSlice.drop 1).take lhs.length

@@ -68,22 +68,33 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 
 [`NativeExternSpec`](../../Vir/Compiler/NativeExterns.lean) holds VIR policy
 (Lean IR metadata supplies parameter borrow bits, types, and C symbols unless
-overridden via `symbolOverride?`).
+overridden via `symbolOverride?`). The Lean wrapper generator emits a single
+registry for handwritten adapters, constants and compiler-generated adapters.
+`npm run check:native-wrappers` checks the emitted lookup targets against
+the catalog and the handwritten implementations.
 
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,
-  `Char.ofNatAux`). Distinct boxed arities or erased-proof parameters require
-  separate lookup stems. For example, `USize.ofNat32` and `USize.ofNat`
-  share the raw `lean_usize_of_nat` provider. The boxed `USize.ofNat32`
-  also takes an erased proof, so `proofNatConversion` uses its mangled Lean
-  name for lookup. Native constants register symbol addresses such as
-  `l_ByteArray_empty`.
-- The [generator](../../tools/GenerateNativeWrappers.lean) checks every pair
-  sharing a lookup stem for matching parameter types, borrow flags and result
-  types. Three built-in pairs pass through the same provider result with
-  different IR annotations (`tagged` and `tobject`). These are `String.length`
-  and `String.Internal.length`, plus the `toNat` and `toBitVec` wrappers for
-  `UInt8` and `UInt16`. Client aliases must match every result type exactly.
+  `Char.ofNatAux`). The interpreter looks up each adapter by Lean's
+  `getSymbolStem` for the declaration. For example, `USize.ofNat32` takes
+  an erased proof and `USize.ofNat` takes just a Nat. Their distinct adapters
+  both call the unary C provider `lean_usize_of_nat`. The catalog and package
+  report name the provider. The only supported native constant is
+  `ByteArray.empty`. Its registry entry points to the initialized object slot
+  `l_ByteArray_empty`. The interpreter dereferences that slot directly.
+- The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
+  lookup stems, including those of handwritten adapters. When comparing
+  declarations that call the same C provider, it omits void and erased
+  parameters as Lean's C emitter does.
+  Built-in adapters can pass through the same `lean_object*` result with
+  `tagged` and `tobject` annotations. The proof-bearing `String.Pos.set`
+  takes an owned, in-bounds position. `String.Pos.Raw.set` and `String.set`
+  borrow a potentially out-of-bounds offset. The C provider
+  `lean_string_utf8_set` borrows the index. Only this parameter may differ
+  in ownership, and each adapter retains Lean's own reference handling.
+  Neither exception applies to [client declarations](CLIENT_NATIVE_EXTERNS.md#validation).
+  Agreement between declarations alone cannot verify the C implementation's
+  reference counting.
 - **Handwritten boxed allowlist (5 entries):** Only five handwritten `___boxed`
   adapters remain in [`native_symbols.cpp`](../../wasm/upstream_shim/runtime/native_symbols.cpp)
   (enforced by `scripts/native/inventory-native-wrappers.mjs`): the three

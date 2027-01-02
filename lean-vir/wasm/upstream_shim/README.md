@@ -46,7 +46,6 @@ upstream links live in
 ```bash
 npm run check:native-externs
 npm run check:native-wrappers
-npm run generate:boundary-registry && npm run check:boundary-registry
 npm run probe:upstream
 npm test
 ```

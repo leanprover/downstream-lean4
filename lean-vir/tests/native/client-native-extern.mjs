@@ -64,7 +64,7 @@ async function expectManifestFailure(tempRoot, name, manifest, pattern) {
 }
 
 run("lake", virIrpkgLakeBuildArgs(["vir_native_wrappers"]));
-run("lake", ["env", "lean", "tests/native/SharedLookupStems.lean"]);
+run("lake", ["env", "lean", "tests/native/NativeSymbols.lean"]);
 const virIrpkgPath = resolveVirIrpkgPathSync();
 run("lake", ["-d", fixtureRoot, "build"]);
 
@@ -89,7 +89,7 @@ try {
   );
   assert.match(
     await readFile(registryPath, "utf8"),
-    /s436c69656e744e617469766546697874757265\/s696e6372656d656e74\/.*vir_client_native_increment/,
+    /s436c69656e744e617469766546697874757265\/s696e6372656d656e74\/", "([^"]+)", \1___boxed\)/,
   );
   assert.equal(
     (await readFile(sourcesPath, "utf8")).trim(),
@@ -99,6 +99,7 @@ try {
     (await readFile(symbolsPath, "utf8")).trim(),
     [
       "ClientNativeFixture.increment\tvir_client_native_increment",
+      "ClientNativeFixture.incrementWithProof\tvir_client_native_increment",
       "ClientNativeFixture.«quoted.dot»\tvir_client_native_quoted_dot",
       "ClientNativeFixture.«1»\tvir_client_native_quoted_numeral",
       "ClientNativeFixture.café\tvir_client_native_cafe",
@@ -137,6 +138,7 @@ try {
     assert.deepEqual(manifest.exports.map((entry) => entry.entry).sort(), [
       "ClientNativeFixture.exportedCafe",
       "ClientNativeFixture.exportedIncrement",
+      "ClientNativeFixture.exportedIncrementWithProof",
       "ClientNativeFixture.exportedQuotedDot",
       "ClientNativeFixture.exportedQuotedNumeral",
     ]);
@@ -146,7 +148,9 @@ try {
       const factory = createVirRuntimeFactory({ wasmBytes: await readFile(process.env.VIR_CLIENT_NATIVE_WASM) });
       const runtime = await factory.createRuntime({ irPackageSet: [await readFile(packagePath)] });
       try {
-        for (const [name, increment] of [["Increment", 1], ["QuotedDot", 10], ["QuotedNumeral", 20], ["Cafe", 30]]) {
+        for (const [name, increment] of [
+          ["Increment", 1], ["IncrementWithProof", 1], ["QuotedDot", 10], ["QuotedNumeral", 20], ["Cafe", 30],
+        ]) {
           const label = `${native ? "native" : "fallback"} ${name}`;
           let value;
           assert.doesNotThrow(() => { value = runtime.call(`ClientNativeFixture.exported${name}`, 1); }, label);
@@ -157,6 +161,7 @@ try {
     const report = await readFile(reportPath, "utf8");
     for (const [name, symbol] of [
       ["increment", "vir_client_native_increment"],
+      ["incrementWithProof", "vir_client_native_increment"],
       ["«quoted.dot»", "vir_client_native_quoted_dot"],
       ["«1»", "vir_client_native_quoted_numeral"],
       ["café", "vir_client_native_cafe"],
@@ -220,7 +225,13 @@ try {
   );
   await expectManifestFailure(
     tempRoot,
-    "incompatible-shared-stem",
+    "constant",
+    { ...baseManifest, externs: ["ClientNativeFixture.unsupportedConstant"] },
+    /unsupportedConstant.*must be a function/,
+  );
+  await expectManifestFailure(
+    tempRoot,
+    "incompatible-shared-provider",
     {
       ...baseManifest,
       externs: [
@@ -228,7 +239,7 @@ try {
         "ClientNativeFixture.incompatibleIncrement",
       ],
     },
-    /share lookup stem `vir_client_native_increment` with incompatible boxed ABIs \(parameter count 1 vs 2\)/,
+    /share provider `vir_client_native_increment` with incompatible ABIs \(parameter count 1 vs 2\)/,
   );
   await expectManifestFailure(
     tempRoot,

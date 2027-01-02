@@ -4,6 +4,7 @@
   "modules": ["ClientNativeFixture"],
   "externs": [
     "ClientNativeFixture.increment",
+    "ClientNativeFixture.incrementWithProof",
     "ClientNativeFixture.«quoted.dot»",
     "ClientNativeFixture.«1»",
     "ClientNativeFixture.café"

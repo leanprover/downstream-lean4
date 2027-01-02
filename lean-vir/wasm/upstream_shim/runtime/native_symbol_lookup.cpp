@@ -19,20 +19,14 @@ Author: Emilio J. Gallego Arias
 #include "runtime/native_symbol_lookup.h"
 #include "util/name.h"
 
-// Generated from Vir/Compiler/NativeExterns.lean nativeExterns.
-#include "native_symbols_registry.inc"
-// Generated at build time by vir_native_wrappers using Lean's compiler pipeline.
+// One registry covers compiler adapters, handwritten adapters and constants.
 #include "native_wrappers_registry.inc"
-
-#define VIR_ALL_NATIVE_SYMBOLS(X, X_CONST) \
-    VIR_NATIVE_SYMBOLS(X, X_CONST) \
-    VIR_COMPILER_NATIVE_SYMBOLS(X)
 
 extern "C" lean_object * l_ByteArray_empty;
 
 #define VIR_DECLARE_NATIVE_BOXED(lean_name, stem, fn) extern "C" lean_object * fn(...);
 #define VIR_DECLARE_NATIVE_CONST(lean_name, stem, ptr)
-VIR_ALL_NATIVE_SYMBOLS(VIR_DECLARE_NATIVE_BOXED, VIR_DECLARE_NATIVE_CONST)
+VIR_NATIVE_SYMBOLS(VIR_DECLARE_NATIVE_BOXED, VIR_DECLARE_NATIVE_CONST)
 #undef VIR_DECLARE_NATIVE_CONST
 #undef VIR_DECLARE_NATIVE_BOXED
 
@@ -51,11 +45,10 @@ static NativeSymbol const g_native_symbols[] = {
     { lean_name, stem, stem "___boxed", reinterpret_cast<void *>(fn) },
 #define VIR_NATIVE_CONST_ENTRY(lean_name, stem, ptr) \
     { lean_name, stem, stem, reinterpret_cast<void *>(ptr) },
-    VIR_ALL_NATIVE_SYMBOLS(VIR_NATIVE_BOXED_ENTRY, VIR_NATIVE_CONST_ENTRY)
+    VIR_NATIVE_SYMBOLS(VIR_NATIVE_BOXED_ENTRY, VIR_NATIVE_CONST_ENTRY)
 #undef VIR_NATIVE_CONST_ENTRY
 #undef VIR_NATIVE_BOXED_ENTRY
 };
-#undef VIR_NATIVE_SYMBOLS
 
 static char const * registered_symbol_stem(lean::name const & n) {
     std::string key = lean::vir::name_key(n);
@@ -76,8 +69,6 @@ static NativeSymbol const * find_native_symbol(char const * symbol) {
 
 } // namespace
 
-#undef VIR_ALL_NATIVE_SYMBOLS
-#undef VIR_COMPILER_NATIVE_SYMBOLS
 #undef VIR_NATIVE_SYMBOLS
 
 bool lean::vir::has_native_implementation(lean::name const & declaration) {

@@ -6,8 +6,15 @@ public section
 
 namespace ClientNativeFixture
 
+@[extern "vir_client_native_constant"]
+opaque unsupportedConstant : UInt32
+
 @[extern "vir_client_native_increment"]
 def increment (value : UInt32) : UInt32 := value + 1
+
+-- A leading proof shifts the boxed value argument but disappears from the C call.
+@[extern "vir_client_native_increment"]
+def incrementWithProof (_ : True) (value : UInt32) : UInt32 := value + 1
 
 @[extern "vir_client_native_quoted_dot"]
 def «quoted.dot» (value : UInt32) : UInt32 := value + 10
@@ -37,12 +44,16 @@ def reactAction (n : UInt32) : Lean.Vir.React.ReactM UInt32 := pure n
 def ioAction (n : UInt32) : IO UInt32 := pure n
 
 vir_extern_fallback ClientNativeFixture.increment
+vir_extern_fallback ClientNativeFixture.incrementWithProof
 vir_extern_fallback ClientNativeFixture.«quoted.dot»
 vir_extern_fallback ClientNativeFixture.«1»
 vir_extern_fallback ClientNativeFixture.café
 
 @[vir_export]
 def exportedIncrement (value : UInt32) : UInt32 := increment value
+
+@[vir_export]
+def exportedIncrementWithProof (value : UInt32) : UInt32 := incrementWithProof trivial value
 
 @[vir_export]
 def exportedQuotedDot (value : UInt32) : UInt32 := «quoted.dot» value

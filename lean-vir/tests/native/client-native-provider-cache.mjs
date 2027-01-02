@@ -70,6 +70,7 @@ async function check(label, expected, timing) {
   });
   try {
     assert.equal(runtime.call("ClientNativeFixture.exportedIncrement", 1), expected, label);
+    assert.equal(runtime.call("ClientNativeFixture.exportedIncrementWithProof", 1), expected, label);
   } finally {
     runtime.dispose();
   }

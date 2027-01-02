@@ -194,7 +194,7 @@ async function buildRuntimeContext(
           `no Lean source provenance for ${file} member ${member.name} occurrence ${occurrence}`,
         );
       }
-      const boundary = boundaryObjects.get(`${file}/${member.name}`);
+      const boundary = boundaryObjects.get(source.path);
       memberCount += 1;
       sourceMemberCount += 1;
       if (source.layer === "native") nativeMemberCount += 1;
@@ -792,16 +792,7 @@ function addSourceCandidate(result, archive, member, source) {
 function runtimeBoundaryObjects(root) {
   const result = new Map();
   visitTree(root, (node) => {
-    if (node.kind !== "object") return;
-    let key = null;
-    if (node.name.startsWith("Lean/runtime/")) {
-      key = `libleanrt.a/${basename(node.name)}.o`;
-    } else if (node.name.startsWith("Lean/kernel/") || node.name.startsWith("Lean/util/")) {
-      key = `libleancpp.a/${basename(node.name)}.o`;
-    } else if (node.name === "ir_interpreter.o") {
-      key = "libleancpp.a/ir_interpreter.cpp.o";
-    }
-    if (key) result.set(key, node);
+    if (node.kind === "object" && node.meta.source) result.set(node.meta.source, node);
   });
   return result;
 }

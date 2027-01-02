@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import { basename } from "node:path";
+import { leanObject } from "./lean-object.mjs";
 
 export function binaryPayload(report, path) {
   return {
@@ -58,7 +59,13 @@ export function buildOwnershipTree(report) {
     }
     let object = area.objects.get(symbol.input);
     if (!object) {
-      object = { input: symbol.input, name: cleanObjectName(symbol.object), symbols: new Map() };
+      const lean = leanObject(symbol.object);
+      object = {
+        input: symbol.input,
+        name: lean?.label ?? cleanObjectName(symbol.object),
+        source: lean?.source,
+        symbols: new Map(),
+      };
       area.objects.set(symbol.input, object);
     }
     const symbolKey = `${symbol.section}\t${symbol.name}`;
@@ -93,7 +100,7 @@ export function buildOwnershipTree(report) {
         name: object.name,
         kind: "object",
         bytes: sumChildren(symbols),
-        meta: { input: object.input },
+        meta: { input: object.input, source: object.source },
         children: symbols,
       };
     }).sort(compareBytesThenName);
@@ -308,10 +315,7 @@ export function visitTree(node, visit) {
 
 function cleanObjectName(name) {
   return name
-    .replace(/^_home_.*?_third_party_lean4-src_src_/, "Lean/")
-    .replace(/^_home_.*?_third_party_lean4-src_stage0_stdlib_/, "Lean stage0/")
     .replace(/^wasm_upstream_shim_/, "VIR/")
-    .replace(/^Lean\/(runtime|kernel|util)_/, "Lean/$1/")
     .replace(/^VIR\/(abi|interpreter|package|runtime)_/, "VIR/$1/")
     .replace(/\.(?:cpp|c)\.o$/, (suffix) => suffix.slice(0, -2));
 }

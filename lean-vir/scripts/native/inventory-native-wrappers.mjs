@@ -8,11 +8,7 @@ Author: Emilio J. Gallego Arias
 import { readFile } from "node:fs/promises";
 
 import { repositoryPath } from "../repository-paths.mjs";
-import { loadNativeExterns } from "./native-externs.mjs";
-import {
-  generateNativeSymbolRegistry,
-  parseNativeSymbolRegistry,
-} from "./native-symbol-registry.mjs";
+import { loadNativeRegistry } from "./native-externs.mjs";
 
 const nativeSymbolsPath = repositoryPath("wasm", "upstream_shim", "runtime", "native_symbols.cpp");
 
@@ -82,21 +78,7 @@ function parseWrappers(source) {
   return wrappers;
 }
 
-function entriesByWrapper(entries) {
-  const grouped = new Map();
-  for (const entry of entries) {
-    const group = grouped.get(entry.wrapper) ?? [];
-    group.push(entry);
-    grouped.set(entry.wrapper, group);
-  }
-  return grouped;
-}
-
-function callsRegisteredSymbol(body, entries) {
-  return entries.some((entry) => new RegExp(`\\b${escapeRegExp(entry.symbol)}\\s*\\(`).test(body));
-}
-
-function classifyWrapper(wrapper, entries) {
+function classifyWrapper(wrapper, symbol) {
   if (!wrapper) {
     return { kind: "missing", reason: "registry entry has no boxed wrapper definition" };
   }
@@ -106,7 +88,7 @@ function classifyWrapper(wrapper, entries) {
     return { kind: "custom-alias", reason: "forwards to another boxed wrapper" };
   }
 
-  if (callsRegisteredSymbol(wrapper.body, entries)) {
+  if (new RegExp(`\\b${escapeRegExp(symbol)}\\s*\\(`).test(wrapper.body)) {
     if (/\blean_inc\s*\(\s*result\s*\)/.test(wrapper.body)) {
       return { kind: "regular-direct-retain", reason: "direct native call plus result retain" };
     }
@@ -116,73 +98,38 @@ function classifyWrapper(wrapper, entries) {
   return { kind: "custom", reason: "implements behavior beyond a direct registered-symbol adapter" };
 }
 
-function formatEntryNames(entries) {
-  if (entries.length <= 3) {
-    return entries.map((entry) => `\`${entry.leanName}\``).join(", ");
-  }
-  const first = entries.slice(0, 3).map((entry) => `\`${entry.leanName}\``).join(", ");
-  return `${first}, ... (${entries.length} entries)`;
-}
-
-function formatSymbols(entries) {
-  const symbols = [...new Set(entries.map((entry) => entry.symbol))];
-  return symbols.map((symbol) => `\`${symbol}\``).join(", ");
-}
-
-const [nativeExterns, nativeSymbols] = await Promise.all([
-  loadNativeExterns(),
+const [{ entries, constants, generated }, nativeSymbols] = await Promise.all([
+  loadNativeRegistry(),
   readFile(nativeSymbolsPath, "utf8"),
 ]);
 
-const compilerGeneratedExterns = nativeExterns.filter((nativeExtern) => nativeExtern.generateBoxedWrapper);
-const registryEntries = parseNativeSymbolRegistry(generateNativeSymbolRegistry(nativeExterns));
-const nativeExternByKey = new Map(nativeExterns.map((nativeExtern) => [nativeExtern.nameKey, nativeExtern]));
-const entries = registryEntries.filter((entry) => entry.kind === "X").map(inventoryRegistryEntry);
-const constants = registryEntries.filter((entry) => entry.kind === "X_CONST").map(inventoryRegistryEntry);
 const wrappers = parseWrappers(nativeSymbols);
-const grouped = entriesByWrapper(entries);
 const inventory = [];
-
-function inventoryRegistryEntry({ nameKey, symbol, wrapper }) {
-  return {
-    nameKey,
-    leanName: nativeExternByKey.get(nameKey)?.name ?? nameKey,
-    symbol,
-    wrapper,
-  };
-}
-
-for (const [wrapperName, groupEntries] of grouped.entries()) {
+for (const entry of entries) {
   inventory.push({
-    wrapper: wrapperName,
-    entries: groupEntries,
-    ...classifyWrapper(wrappers.get(wrapperName), groupEntries),
+    wrapper: entry.wrapper,
+    entries: [entry],
+    ...classifyWrapper(wrappers.get(entry.wrapper), entry.symbol),
   });
+  wrappers.delete(entry.wrapper);
 }
 
-for (const nativeExtern of compilerGeneratedExterns) {
+for (const entry of generated) {
   inventory.push({
-    wrapper: `${nativeExtern.name}._boxed`,
-    entries: [{
-      nameKey: nativeExtern.nameKey,
-      leanName: nativeExtern.name,
-      symbol: nativeExtern.symbol,
-      wrapper: `${nativeExtern.name}._boxed`,
-    }],
+    wrapper: entry.wrapper,
+    entries: [entry],
     kind: "compiler-generated",
     reason: "emitted by Lean's standard LCNF boxing and C emission pipeline",
   });
 }
 
-for (const wrapperName of wrappers.keys()) {
-  if (!grouped.has(wrapperName)) {
-    inventory.push({
-      wrapper: wrapperName,
-      entries: [],
-      kind: "extra",
-      reason: "boxed wrapper is not referenced by the native registry",
-    });
-  }
+for (const wrapper of wrappers.keys()) {
+  inventory.push({
+    wrapper,
+    entries: [],
+    kind: "extra",
+    reason: "boxed wrapper is not referenced by the native registry",
+  });
 }
 
 const kindOrder = [
@@ -209,9 +156,9 @@ if (args.has("--json")) {
   console.log(JSON.stringify({ constants, inventory }, null, 2));
 } else {
   console.log(
-    `native wrapper inventory: ${inventory.length} boxed wrappers, ${entries.length} boxed registry entries, ` +
-      `${compilerGeneratedExterns.length} compiler-generated registry entries, ` +
-      `${constants.length} native constants`,
+    `native wrapper inventory: ${inventory.length} boxed wrappers, ${entries.length} handwritten registry entries, ` +
+      `${generated.length} compiler-generated registry entries, ` +
+      `${constants.length} native constant(s)`,
   );
   for (const kind of kindOrder) {
     const group = byKind.get(kind) ?? [];
@@ -233,9 +180,9 @@ if (args.has("--json")) {
     }
     console.log(`\n## ${kind}`);
     for (const item of group) {
-      const names = item.entries.length === 0 ? "(none)" : formatEntryNames(item.entries);
-      const symbols = item.entries.length === 0 ? "(none)" : formatSymbols(item.entries);
-      console.log(`- \`${item.wrapper}\`: ${names}; symbols ${symbols}; ${item.reason}`);
+      const [entry] = item.entries;
+      const label = entry ? `\`${entry.leanName}\` calls \`${entry.symbol}\`` : "(unregistered)";
+      console.log(`- \`${item.wrapper}\` ${label} — ${item.reason}`);
     }
   }
 }

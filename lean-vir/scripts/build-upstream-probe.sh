@@ -125,7 +125,6 @@ mkdir -p web/public
 
 node scripts/packages/check-package-abi.mjs --write
 npm run --silent generate:ir-codec-tags
-npm run --silent generate:boundary-registry
 
 cat > "$allowed_undefined" <<'EOF'
 vir_js_call_objects
@@ -391,7 +390,6 @@ common_flags=(
   "-I$src/src"
   "-I$generated_dir"
   -Ibuild/generated/wasm/package
-  -Ibuild/generated/wasm/runtime
   -Iwasm/upstream_shim
   -ffunction-sections
   -fdata-sections
