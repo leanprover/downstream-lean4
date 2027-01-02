@@ -71,6 +71,8 @@ yet.
 -/
 meta partial def countNewSlotsOfHashMapNode {α β : Type} [CountNewArraySlots β] :
     PersistentHashMap.Node α β → StateT (Std.HashSet USize) IO Nat
+  -- An empty node holds no arrays.
+  | .empty => return 0
   | .entries es => do
     let n ← countNewSlotsOfArray es
     -- The entries of an array that has been counted have been counted too.
