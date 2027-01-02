@@ -26,8 +26,8 @@ open scoped Lean.Vir.Js
 def startTileWorker (url : Js.String) (pixels : ByteArray) : DomM Worker := do
   let buffer ← Js.ArrayBuffer.ofBytes pixels
   let payload ← Js.Object.empty
-  payload.set (← js#"kind") (← js#"render")
-  payload.set (← js#"pixels") buffer
+  payload.set js#"kind" js#"render"
+  payload.set js#"pixels" buffer
   let transfer : TransferList ← js#[buffer]
   let worker ← Worker.createModule url
   try

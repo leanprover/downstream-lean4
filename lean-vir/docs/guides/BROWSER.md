@@ -162,7 +162,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Your own events:** Create a target with `EventTarget.create`, or use an element.
   A `CustomEvent` carries a JavaScript value:
   ```lean
-  let event ← CustomEvent.create (← js#"todo-added") (detail := title)
+  let event ← CustomEvent.create js#"todo-added" (detail := title)
   discard <| target.dispatchEvent event
   ```
   Its listener receives an `Event`. Narrow it to read the value. For a listener owned
@@ -173,15 +173,15 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
     let some title ← (← ev.getDetail).as? Js.String | return
     render title
   ```
-  `Event.create` makes a plain event, such as `Event.create (← js#"change") (bubbles := true)`.
+  `Event.create` makes a plain event, such as `Event.create js#"change" (bubbles := true)`.
 - **Classes, dataset and markup:** `classList.toggle name (force := isDone)` adds or
-  removes a class. `(← element.getDataset).get (← js#"itemId")` reads the `data-item-id`
+  removes a class. `(← element.getDataset).get js#"itemId"` reads the `data-item-id`
   attribute, and `set` and `delete` change it.
   `list.insertAdjacentHTML .beforeend html` parses HTML, so escape any text that comes
   from a user or a server.
-- **Scrolling and layout size:** `element.scrollIntoView (block := .nearest)` scrolls
-  only as far as needed. `inline` and `behavior` are optional too. It starts the scroll
-  and does not wait for a smooth one to finish. For an `HTMLElement`,
+- **Scrolling and layout size:** `element.scrollIntoView (← js%{ block := .nearest })`
+  scrolls only as far as needed. It starts the scroll and does not wait for a smooth one
+  to finish. `element.focus (← js%{ preventScroll := true })` focuses without scrolling. For an `HTMLElement`,
   `getOffsetHeight` and `getOffsetWidth` give the layout size in whole CSS pixels,
   borders included. It ignores transforms, unlike `getBoundingClientRect`, and is 0
   when the element is not displayed.
@@ -189,8 +189,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `Js.JSON.stringify` and `Js.JSON.parse` convert JavaScript values:
   ```lean
   let storage ← (← Window.current).getLocalStorage
-  storage.setItem (← js#"todos") (← Js.JSON.stringify todos)
-  let some text := (← storage.getItem (← js#"todos")).toOption | return
+  storage.setItem js#"todos" (← Js.JSON.stringify todos)
+  let some text := (← storage.getItem js#"todos").toOption | return
   ```
   `setItem` throws a `QuotaExceededError` when the storage is full, and
   `getLocalStorage` throws a `SecurityError` if the browser blocks storage.
@@ -238,12 +238,12 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   outside dismissal can dismiss another layer in a separate `focusin` event.
   Call `layer.remove` or abort `signal` to unregister without invoking `onDismiss`.
   An already aborted `signal` skips registration.
-- **Requests:** `fetch` takes its options by name:
+- **Requests:** `fetch` takes an options object, as in JavaScript:
   ```lean
   let headers ← Headers.create
-  headers.set (← js#"Content-Type") (← js#"application/json")
-  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
-    (headers := headers) (credentials := .include) (signal := signal)
+  headers.set js#"Content-Type" js#"application/json"
+  let response ← fetch js#"/api/items" (← js%{
+    method := .post, body := ← text.toJs, headers, credentials := .include, signal })
   let data ← response.then fun r => do
     if !(← r.getOk) then throw (.new "Request failed")
     r.json
@@ -251,22 +251,24 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   The URL is a `Js.String` or a `URL`. The body is a `Js.String`, `FormData`,
   `URLSearchParams`, a `Blob`, or a JavaScript buffer. Copying Lean text or
   bytes to JavaScript takes time, so `fetch` never does it for you. Write
-  `← text.toJs` or `← Js.Uint8Array.ofBytes bytes`. HTTP methods (`RequestMethod`,
-  such as `.post`) and other fixed choices such as `.include` are checked by
-  Lean. VIR forwards supplied optional values (`headers`, `body`, `signal`,
-  `integrity`, `referrer`) and enum or flag choices that differ from the
-  browser defaults. As in JavaScript, the promise resolves for any HTTP status,
-  so check `getOk`. `Fetch.fetchWithInit url init` takes custom HTTP verbs or
-  options as a JavaScript object, which Lean does not check.
+  `← text.toJs` or `← Js.Uint8Array.ofBytes bytes`. Lean checks the names of the
+  options and choices such as `.post` and `.include`, and editors complete them.
+  JavaScript gets exactly the options you write. For another HTTP method, pass a
+  `Js.String`, as in `method := js#"PROPFIND"`. An `Option` such as
+  `signal := signal?` writes no property for `none`. The type of the object is `RequestInit`, so a function can
+  take or return one, and `js%{ ...base, method := .put }` changes a copy. For an
+  option that `RequestInit` lacks, declare
+  `js_object MyInit extends RequestInit where duplex? : Js.String`. As in
+  JavaScript, the promise resolves for any HTTP status, so check `getOk`.
   To send a form, find it with `root.querySelector "form"` and pass
-  `(body := ← FormData.ofForm form)`, which includes its files. Create empty
+  `body := ← FormData.ofForm form`, which includes its files. Create empty
   native containers with `Headers.create`, `URLSearchParams.create`, and
   `FormData.create` (matching JavaScript's zero-argument constructors) and add
   entries with `append` or `set` (or parse a query string with
   `URLSearchParams.parse`). Build a `Blob` from native JavaScript parts with
-  `Blob.create (← js#[part1, part2]) (type := ← js#"text/csv")` (for mixed
+  `Blob.create (← js#[part1, part2]) (type := js#"text/csv")` (for mixed
   part types, annotate `let parts : Js.Array BlobPart ← js#[text, blob]`),
-  or convert Lean data explicitly with `Blob.ofString text (type := ← js#"text/csv")`
+  or convert Lean data explicitly with `Blob.ofString text (type := js#"text/csv")`
   and `Blob.ofBytes bytes`. Invalid header names or values throw a `TypeError`
   synchronously in `Headers.append` and `Headers.set` (wrap dynamic header
   updates in `try`), whereas network or invalid-request errors reject the
@@ -274,7 +276,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `let data ← FormData.ofForm form`. `data.append` and `data.set` take a
   `Js.String` or a `Blob`. To name the file, use
   `data.appendFile name blob filename` or `data.setFile`.
-- **Responses:** read a header with `(← response.getHeaders).get (← js#"content-type")`,
+- **Responses:** read a header with `(← response.getHeaders).get js#"content-type"`,
   which is null if the header is missing. As in JavaScript, changing these headers
   throws a `TypeError`. Read the body with `text`, `json`, `blob`,
   `arrayBuffer` or `bytes`, and convert the last two with `toBytes`. As in
@@ -306,7 +308,7 @@ them by position or name:
 ```lean
 ctx.fill
 ctx.fill .evenodd
-let url ← canvas.toDataURL (← js#"image/jpeg") (quality := some 0.8)
+let url ← canvas.toDataURL js#"image/jpeg" (quality := some 0.8)
 worker.postMessage message (transfer := buffers)
 ```
 
@@ -370,7 +372,7 @@ runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resou
 - **Canvas 2D:** Acquire a nullable context with
   `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Pass a string,
   gradient or pattern as a style, as in `ctx.setFillStyle gradient` or
-  `ctx.setFillStyle (← js#"#2563eb")`, and any image, video or canvas as an
+  `ctx.setFillStyle js#"#2563eb"`, and any image, video or canvas as an
   image source, as in `ctx.drawImage canvas 0 0`. Drawing
   operations take positional numbers and booleans; use `drawImage`,
   `drawImageScaled`, or `drawImageRegion` for the three image overloads, and

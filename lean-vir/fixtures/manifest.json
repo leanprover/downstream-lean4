@@ -505,6 +505,12 @@
       "result": { "type": "Nat" }
     },
     {
+      "id": "boundary-string-set-adapters",
+      "source": "fixtures/Boundary.lean",
+      "entry": "Vir.Fixtures.Boundary.stringSetAdaptersScore",
+      "result": { "type": "Nat" }
+    },
+    {
       "id": "boundary-string-slice-order",
       "source": "fixtures/Boundary.lean",
       "entry": "Vir.Fixtures.Boundary.stringSliceOrderScore",

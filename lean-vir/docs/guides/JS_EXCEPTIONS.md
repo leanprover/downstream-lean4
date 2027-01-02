@@ -16,7 +16,7 @@ def parseOrEmpty (text : Js.String)
     Js.JSON.parse text
   catch
     | .js value =>
-      if ← shouldRecover value then Js.JSON.parse (← js#"[]")
+      if ← shouldRecover value then Js.JSON.parse js#"[]"
       else throw (.js value)
     | e => throw e
 ```

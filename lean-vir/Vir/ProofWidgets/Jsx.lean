@@ -8,6 +8,7 @@ Authors: Emilio J. Gallego Arias, Wojciech Nawrocki, Sebastian Ullrich,
 module
 
 public import Vir.ProofWidgets.Html
+public meta import Vir.Js.Literal
 public meta import Lean.Elab.SyntheticMVars
 public meta import Lean.PrettyPrinter.Formatter
 public meta import Lean.PrettyPrinter.Parenthesizer
@@ -37,14 +38,6 @@ open Lean Parser
 open Lean.Html.Syntax (Content Element ElementView TagName Attr rawSymbol content
   decodeCharacterReferences)
 
-/-- Marks a schema projection as optional in JSX. Its declared type describes
-present values; reading it with `js_field%` additionally admits `undefined`.
-This is schema metadata only: omitted fields are not written or defaulted. -/
-meta initialize jsOptionalAttr : TagAttribute ←
-  registerTagAttribute `js_optional "optional native JSX props schema field" fun name => do
-    unless (← getEnv).getProjectionFnInfo? name |>.isSome do
-      throwError "`js_optional` applies only to a props schema field projection"
-
 /-- Reconstruct the view established by the props schema or constructor. -/
 private meta def knownView (value : Term) : MacroM Term :=
   `(Lean.Vir.JsHandleView.unsafeCast $value)
@@ -64,14 +57,22 @@ meta def «jsx%» : Parser :=
   -- The opening brace is a `rawSymbol` so that `content` receives leading whitespace.
   leading_parser "jsx%" >> rawSymbol "{" >> content >> "}"
 
-/-- Reads one declared field from a typed native props object. -/
-syntax:max "js_field% " term:arg str : term
-
 -- Internal elaboration node: only JSX interpolation inserts this syntax.
 syntax (name := nativeChild) "vir_native_child% " term : term
 
--- React's key is element metadata, not a field in the component's props schema.
+-- React's key is element metadata, not a property of the component.
 syntax (name := nativeKey) "vir_native_key% " term : term
+
+-- An object literal in `style` is an open object, also when `do` has already bound it to
+-- a variable. A value that has a type keeps it.
+syntax (name := nativeStyle) "vir_native_style% " term : term
+
+elab_rules : term
+  | `(vir_native_style% $style) => do
+    let value ← Lean.Elab.Term.elabTerm style none
+    if (← Lean.instantiateMVars (← Lean.Meta.inferType value)).getAppFn.isMVar then
+      discard <| Lean.Meta.isDefEq (← Lean.Meta.inferType value) (mkConst ``Lean.Vir.Js.Object)
+    return value
 
 private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool := do
   let type ← Lean.Meta.whnf type
@@ -79,7 +80,7 @@ private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool :
     return true
   if type.isAppOfArity ``Lean.Vir.Js 1 then
     return #[``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
-  for constructor in #[``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
+  for constructor in #[``Option, ``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
     if type.isAppOfArity constructor 1 then
       return ← isNativeKeyShape type.appArg!
   return false
@@ -102,6 +103,8 @@ elab_rules : term
     let action := Lean.mkApp (Lean.mkConst ``Lean.Vir.React.ReactM) node
     let lowered ← if ← isNativeView type then do
         Lean.Elab.liftMacroM `(pure (Lean.Vir.React.Node.ofJs $valueSyntax))
+      else if type.isAppOfArity ``Option 1 then do
+        Lean.Elab.liftMacroM `(return Lean.Vir.React.Node.ofJs (← Lean.Vir.Js.UndefinedOr.ofOption $valueSyntax))
       else
         let result ← Lean.Meta.mkFreshTypeMVar
         let runtimeAction := mkApp (mkConst ``Lean.Vir.RuntimeM) result
@@ -143,8 +146,13 @@ private meta def checkEndTag (elem : ElementView) : CoreM Unit := do
 private meta structure NamedAttr where
   /-- The whole attribute, for error reporting. -/
   ref : Syntax
+  nameRef : Syntax
   name : String
   value : Term
+  /-- Written without a value, which means `true`. -/
+  isFlag : Bool := false
+  /-- The declared type, for a property of a `js_object`. -/
+  declared? : Option Lean.Vir.Js.PropertyInfo := none
 
 /-- The props written on a start tag. -/
 private meta inductive AttrsView where
@@ -166,132 +174,85 @@ private meta def viewAttrs (attrs : Array Attr) : Lean.Elab.Term.TermElabM Attrs
         return .exact (← value.view).term
       let value ← match ← val.view with
         | .str text =>
-          withRef text `(← Lean.Vir.JsValue.ofString $(quote (← decodeCharacterReferences text)))
+          withRef text `(Lean.Vir.JsValue.Internal.literal $(quote (← decodeCharacterReferences text)))
         | .interp value =>
-          Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstructionString (← value.view).term)
-      named := named.push { ref := attr, name, value }
+          Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstruction (← value.view).term)
+      named := named.push { ref := attr, nameRef := nameStx, name, value }
     | .bool nameStx =>
       let name ← nameStx.view
       if name == "@props" then
         throwErrorAt attr "`@props` expects an interpolated native props object `@props=\{value}`"
       -- As in React JSX, an attribute without a value is `true`.
       let value ← withRef nameStx `(← Lean.Vir.JsValue.ofBool true)
-      named := named.push { ref := attr, name, value }
+      named := named.push { ref := attr, nameRef := nameStx, name, value, isFlag := true }
     | .interp true _ =>
       throwErrorAt attr "JSX object spread is not implemented; use @props=\{value} to pass exact native props"
     | .interp false _ =>
       throwErrorAt attr "JSX attributes must be named; use @props=\{value} to pass exact native props"
+  let mut names : Array String := #[]
   for attr in named do
+    if names.contains attr.name then throwErrorAt attr.ref "duplicate JSX prop `{attr.name}`"
+    names := names.push attr.name
     if attr.name == "__proto__" then
       throwErrorAt attr.ref "JSX attributes do not support `__proto__`; use explicit property operations for prototype semantics"
   return .named named
 
--- Only plain phantom markers can describe a structural props schema.
-private meta def checkPropsObject (ref : Syntax) (type : Lean.Expr) :
-    Lean.Elab.Term.TermElabM Unit := do
-  if let .error error ← (Vir.Interface.resourceInterfaceType? (← getEnv) type).run then
-    throwErrorAt ref "{error.toMessageData}"
+/-- React takes `key` out of the props, and children between the tags replace the
+`children` property, however the props were given. -/
+private meta def checkComponent (type : Name) (table : Array Lean.Vir.Js.PropertyInfo)
+    (tag : TagName) (hasChildren : Bool) : Lean.Elab.Term.TermElabM Unit := do
+  if table.any (·.name == "key") then
+    throwErrorAt tag "React keeps `key` for itself, so a component never sees it. \
+      Give the property of `{.ofConstName type}` another name"
+  if hasChildren then
+    let some info := table.find? (·.name == "children") |
+      throwErrorAt tag "`{.ofConstName type}` has no `children` property"
+    let children ← Lean.Meta.whnfR (← Lean.Vir.Js.withoutAbsence info.type).1
+    unless #[``Lean.Vir.React.Node, ``Lean.Vir.Js.Any].any children.isConstOf do
+      throwErrorAt tag "children between tags are a `Node`, but `children` of `{.ofConstName type}` \
+        has type `{info.type}`"
 
-private meta def propsSchema? (component : Ident) : Lean.Elab.Term.TermElabM (Option Name) := do
-  let value ← Lean.Elab.Term.elabTerm component none
-  let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
-  if !type.isAppOfArity ``Lean.Vir.Js.Function1 2 then
-    return none
-  let argument ← Lean.Meta.whnf (type.getArg! 0)
-  if !argument.isAppOfArity ``Lean.Vir.Js 1 then
-    return none
-  checkPropsObject component argument
-  let props := argument.appArg!
-  if props.getAppNumArgs != 0 then
-    return none
-  let some name := props.constName? | return none
-  if (Lean.getStructureInfo? (← Lean.getEnv) name).isNone then
-    return none
-  return some name
-
-private meta def schemaFields (schema : Name) :
-    Lean.Elab.Term.TermElabM (Array (String × Lean.Expr × Bool)) := do
-  let info := Lean.getStructureInfo (← Lean.getEnv) schema
-  unless info.parentInfo.isEmpty do
-    throwError "JSX props schemas do not support inherited fields"
-  info.fieldNames.mapIdxM fun index field => do
-    let fieldText := field.getString!
-    if fieldText == "__proto__" || fieldText == "key" || fieldText == "children" then
-      throwError "JSX props schema `{schema}` uses reserved field `{fieldText}`"
-    let some projection := info.getProjFn? index |
-      throwError "JSX props schema `{schema}` has no projection for field `{fieldText}`"
-    let declaration ← Lean.getConstInfo projection
-    Lean.Meta.forallTelescopeReducing declaration.type fun arguments result => do
-      let result ← Lean.Meta.whnf result
-      if arguments.size != 1 || result.hasFVar then
-        throwError "JSX props schema `{schema}` has dependent field `{field}`; dependent schemas are unsupported"
-      match ← (Vir.Interface.resourceInterfaceType? (← getEnv) result).run with
-      | .ok (some _) => pure ()
-      | .ok none =>
-        throwError "JSX props schema `{schema}` field `{field}` must have a JavaScript view type"
-      | .error error =>
-        throwError "JSX props schema `{schema}` field `{field}`: {error.toMessageData}"
-      pure (field.getString!, result, jsOptionalAttr.hasTag (← Lean.getEnv) projection)
-
-private meta def typedAttributes (schema : Name) (attrs : Array NamedAttr) :
+/-- Checks attributes against a component whose props are declared with `js_object`. -/
+private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.PropertyInfo)
+    (tag : TagName) (attrs : Array NamedAttr) (hasChildren : Bool) :
     Lean.Elab.Term.TermElabM (Array NamedAttr) := do
-  let fields ← schemaFields schema
-  let mut names : Array String := #[]
+  -- Editor completion, on a name and in the space before each attribute.
+  let mut start? := tag.raw.getTailPos?
+  for attr in attrs do
+    if let (some start, some stop) := (start?, attr.ref.getPos?) then
+      if start.byteIdx + 1 < stop.byteIdx then
+        Lean.Vir.Js.addGapCompletion ⟨start.byteIdx + 1⟩ ⟨stop.byteIdx - 1⟩ type
+    start? := attr.ref.getTailPos?
+    Lean.Vir.Js.addPropertyCompletion attr.nameRef attr.name type
+  if let some start := start? then
+    -- White space after the last attribute, up to `>` or `/>`.
+    let source := (← getFileMap).source
+    let mut stop := start
+    while !stop.atEnd source && (stop.get source).isWhitespace do stop := stop.next source
+    if start < stop then Lean.Vir.Js.addGapCompletion ⟨start.byteIdx + 1⟩ stop type
+  checkComponent type table tag hasChildren
+  let names := attrs.map (·.name)
   let mut checked := #[]
   for attr in attrs do
     let name := attr.name
-    if names.contains name then
-      throwErrorAt attr.ref s!"duplicate JSX prop `{name}`"
-    names := names.push name
     if name == "key" then
       checked := checked.push { attr with value := ← withRef attr.ref `(vir_native_key% $(attr.value)) }
       continue
-    if name == "children" then
-      throwErrorAt attr.ref "supply children between the JSX tags, or use the native exact-props escape hatch"
-    let some (_, expected, _) := fields.find? fun (field, _, _) => field == name |
-      throwErrorAt attr.ref s!"unknown JSX prop `{name}` for schema `{schema}`"
-    -- Constrain the actual emitted expression, including monadic lifts. A
-    -- separate preflight elaboration could choose different implicit types.
-    let expectedSyntax ← Lean.Elab.Term.exprToSyntax expected
-    checked := checked.push { attr with value := ← withRef attr.ref `(($(attr.value) : $expectedSyntax)) }
-  for (field, _, isOptional) in fields do
-    unless isOptional || names.contains field do
-      throwError "missing required JSX prop `{field}` for schema `{schema}`"
+    if name == "children" then throwErrorAt attr.ref "supply children between the JSX tags"
+    let some info := Lean.Vir.Js.findProperty? table name |
+      throwErrorAt attr.ref "`{name}` is not a property of `{.ofConstName type}`{Lean.Vir.Js.suggestProperty table name}"
+    let value ← if attr.isFlag && (← Lean.Meta.whnfR info.type).isConstOf ``Bool then `(true)
+      else pure attr.value
+    checked := checked.push { attr with value, declared? := some info }
+  Lean.Vir.Js.checkMissing type table (if hasChildren then names.push "children" else names)
   return checked
 
-private meta def schemaOfObject (object : Term) : Lean.Elab.Term.TermElabM Name := do
-  let value ← Lean.Elab.Term.elabTerm object none
+private meta def propsTable? (component : Ident) :
+    Lean.Elab.Term.TermElabM (Option (Name × Array Lean.Vir.Js.PropertyInfo)) := do
+  let value ← Lean.Elab.Term.elabTerm component none
   let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
-  unless type.isAppOfArity ``Lean.Vir.Js 1 do
-    throwErrorAt object "`js_field%` expects a JavaScript-owned typed props object"
-  checkPropsObject object type
-  let schema := type.appArg!
-  if schema.getAppNumArgs != 0 then
-    throwErrorAt object "`js_field%` does not support parameterized or dependent props schemas"
-  let some name := schema.constName? |
-    throwErrorAt object "`js_field%` expects a declared props schema structure"
-  unless (Lean.getStructureInfo? (← Lean.getEnv) name).isSome do
-    throwErrorAt object "`js_field%` expects a declared props schema structure"
-  return name
-
-elab_rules : term
-  | `(js_field% $object $field:str) => do
-    let schema ← schemaOfObject object
-    let name := field.getString
-    let fields ← schemaFields schema
-    let some (_, fieldType, isOptional) := fields.find? fun (candidate, _, _) => candidate == name |
-      throwErrorAt field s!"unknown declared JSX prop `{name}` for schema `{schema}`"
-    let fieldType := if isOptional && !fieldType.isAppOfArity ``Lean.Vir.Js.UndefinedOr 1 then
-        Lean.mkApp (Lean.mkConst ``Lean.Vir.Js.UndefinedOr) fieldType
-      else fieldType
-    let resultType := Lean.mkApp (Lean.mkConst ``Lean.Vir.RuntimeM) fieldType
-    let objectType ← Lean.Elab.Term.exprToSyntax
-      (Lean.mkApp (Lean.mkConst ``Lean.Vir.Js) (Lean.mkConst schema))
-    let valueId ← Lean.Elab.liftMacroM (mkIdent <$> Macro.addMacroScope `value)
-    let narrowed ← Lean.Elab.liftMacroM (knownView valueId)
-    Lean.Elab.Term.elabTermEnsuringType (← Lean.Elab.liftMacroM `(term| do
-      let $valueId ← Lean.Vir.Js.Object.get ($object : $objectType) (← Lean.Vir.JsValue.ofString $(quote name))
-      pure $narrowed)) resultType
+  unless type.isAppOfArity ``Lean.Vir.Js.Function1 2 do return none
+  Lean.Vir.Js.objectTable? (type.getArg! 0)
 
 -- Keep the dependency on the upstream text token layout in one place.
 private meta def sourceText (text : Lean.Html.Syntax.Text) : String :=
@@ -341,7 +302,7 @@ private meta def childActions (elem : ElementView) : Lean.Elab.Term.TermElabM (A
       let value ← jsxText text
       if value.isEmpty then continue
       actions := actions.push
-        (← withRef text.getSyntax `(Lean.Vir.React.Node.text (← Lean.Vir.JsValue.ofString $(quote value))))
+        (← withRef text.getSyntax `(Lean.Vir.React.Node.text (Lean.Vir.JsValue.Internal.literal $(quote value))))
     | .interp false value =>
       actions := actions.push (← withRef value `(vir_native_child% $((← value.view).term)))
     | .interp true value =>
@@ -352,7 +313,7 @@ private meta def childActions (elem : ElementView) : Lean.Elab.Term.TermElabM (A
   return actions
 
 private meta def transformElement (elem : ElementView) (attrs : AttrsView)
-    (sealProps : Bool) : Lean.Elab.Term.TermElabM Term := do
+    (children : Array Term) (sealProps : Bool) : Lean.Elab.Term.TermElabM Term := do
   let tag ← elem.startTag.name.view
   let propsId := mkIdent (← MonadQuotation.addMacroScope `props)
   let childrenId := mkIdent (← MonadQuotation.addMacroScope `children)
@@ -361,14 +322,22 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
   | .exact value =>
     writes := writes.push <| ← `(doElem| let $propsId := $value)
   | .named attrs =>
-    let fields ← attrs.mapM fun attr =>
-      `(term| ($(quote attr.name), Lean.Vir.Js.erase $(attr.value)))
+    let mut values := #[]
+    for attr in attrs do
+      let value := mkIdent (← MonadQuotation.addMacroScope (.mkSimple s!"attr{values.size}"))
+      writes := writes.push <| ← withRef attr.ref do match attr.declared? with
+        | some info =>
+          let type ← Lean.Elab.Term.exprToSyntax info.type
+          if info.optional then `(doElem| let $value ← vir_js_optional% $(attr.value) $type)
+          else `(doElem| let $value ← Lean.Vir.Js.Property.Internal.write ($(attr.value) : $type))
+        | none => `(doElem| let $value ← vir_js_optional% $(attr.value) _)
+      values := values.push value
     -- One host call batches construction, but changes failure ordering:
     -- all attribute effects run before any field is defined. If definition
     -- fails, later attribute effects have already run; children have not.
     writes := writes.push <| ← `(doElem|
-      let $propsId ← Lean.Vir.Js.Construction.objectFromFields #[$[$fields],*])
-  let childValues ← (← childActions elem).mapM fun action => `(← ($action))
+      let $propsId ← $(← Lean.Vir.Js.createObjectTerm (attrs.map (·.name)) values):term)
+  let childValues ← children.mapM fun action => `(← ($action))
   -- Likewise, all child effects run before structural lifting defines any
   -- child-array index. A lifting failure can follow later child effects than
   -- the former per-child path. Keep this policy explicit in JSX tests.
@@ -384,7 +353,7 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
         (with_annotate_term $closingComponent $component) $props $childrenId)
     else
       `(Lean.Vir.React.Node.createElement
-        (← Lean.Vir.React.ElementType.tag (← Lean.Vir.JsValue.ofString $(quote tag)))
+        (← Lean.Vir.React.ElementType.tag (Lean.Vir.JsValue.Internal.literal $(quote tag)))
         $propsId $childrenId)
   `(show Lean.Vir.React.ReactM Lean.Vir.React.Node from do
     $[$writes:doElem]*
@@ -398,15 +367,24 @@ private meta def elabElement (stx : Element) : Lean.Elab.Term.TermElabM Lean.Exp
   unless isComponent do
     stx.checkNoVoidChildren
   let attrs ← viewAttrs elem.startTag.attrs
+  let children ← childActions elem
   let (attrs, sealProps) ← match attrs with
     | .named named =>
       if isComponent then
-        if let some schema ← propsSchema? (← componentIdent elem.startTag.name) then
-          pure (.named (← typedAttributes schema named), true)
+        if let some (type, table) ← propsTable? (← componentIdent elem.startTag.name) then
+          pure (.named (← tableAttributes type table elem.startTag.name named !children.isEmpty), true)
         else pure (attrs, false)
-      else pure (attrs, false)
-    | .exact _ => pure (attrs, false)
-  Lean.Elab.Term.elabTerm (← transformElement elem attrs sealProps) none
+      else
+        let named ← named.mapM fun attr => do
+          unless attr.name == "style" do return attr
+          return { attr with value := ← withRef attr.ref `(vir_native_style% $(attr.value)) }
+        pure (.named named, false)
+    | .exact _ =>
+      if isComponent then
+        if let some (type, table) ← propsTable? (← componentIdent elem.startTag.name) then
+          checkComponent type table elem.startTag.name !children.isEmpty
+      pure (attrs, false)
+  Lean.Elab.Term.elabTerm (← transformElement elem attrs children sealProps) none
 
 /-- Returns the root element of a `jsx%{...}` literal. Surrounding whitespace and
 HTML comments are allowed; any other content is an error. -/

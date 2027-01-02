@@ -12,6 +12,13 @@ scratch="$(mktemp -d "${TMPDIR:-/tmp}/vir-wasm-deps.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 cp scripts/wasm-compile-common.sh "$scratch/compile-helper.sh"
 cd "$scratch"
+for root in third_party/lean4-src ./third_party/lean4-src ../lean4 "/tmp/lean checkout"; do
+  for source in src/runtime/object.cpp src/library/const_cache.cpp src/library/const/cache.cpp stage0/stdlib/Lean/Data/KVMap.c; do
+    test "$(wasm_object_path obj "$root" "$root/$source")" = "obj/lean/$source.o"
+  done
+done
+echo "Lean object paths preserve source identity independently of the checkout"
+
 mkdir "client headers"
 printf '#include "value.h"\n' > "client headers/provider.h"
 printf '#define VALUE 7\n' > "client headers/value.h"

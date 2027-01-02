@@ -12,6 +12,7 @@ import Vir.Compiler.InterfaceValidation
 meta import Lean.Elab.Tactic.ElabTerm
 meta import all Init.Data.Array.QSort.Basic
 meta import all Init.Data.Repr
+meta import all Init.Meta.Defs
 
 public section
 
@@ -21,15 +22,25 @@ namespace Vir.GeneratePackage
 
 open Lean.IR
 
+inductive NativeExternOrigin where
+  | builtin
+  | client
+  deriving BEq
+
 structure NativeExternSpec where
   name : Name
+  origin : NativeExternOrigin := .builtin
   symbolOverride? : Option String := none
   generateBoxedWrapper : Bool := false
   deps : Array Name := #[]
 
+def NativeExternSpec.client (name : Name) : NativeExternSpec :=
+  { name, origin := .client, generateBoxedWrapper := true }
+
 structure NativeExtern extends NativeExternSpec where
   params : Array Param
   resultType : IRType
+  /-- Native provider symbol. Generated wrappers have their own Lean lookup stems. -/
   symbol : String
 
 def nativeIRTypeLabel : IRType → String
@@ -57,6 +68,8 @@ def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Exc
     if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
       throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
         error layout. Return an ordinary value, such as `Except String α`, and handle it in Lean."
+  if spec.origin == .client && decl.params.isEmpty then
+    throw s!"client-native extern `{spec.name}` must be a function with at least one IR parameter"
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
   return {
@@ -85,6 +98,7 @@ private def compilerDependentExternNames : Array Name := by
     let candidates := #[
       -- Lean 4.38 BigRuntime decimal formatting and parsing.
       mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?,
+      mkPrivateNameCore `Init.Meta.Defs `Lean.Syntax.decodeDecimalLit,
       -- Lean 4.39 CoalesceRC exclusive-array primitives.
       `Array.ensureExclusive, `Array.setExclusiveNoDec, `Array.usetExclusiveNoDec,
       -- Lean 4.39 quicksort swaps elements using USize indices.
@@ -251,15 +265,10 @@ wrappers preserve Lean's ownership-aware call shapes.
 private def byteArrayRuntimeFrontierExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `ByteArray #["emptyWithCapacity", "decEq", "uget", "set", "data", "hash"]
 
--- These conversions share a raw C provider with a unary ofNat. Their boxed
--- wrappers also take an erased proof, so give each its own Lean lookup stem.
-private def proofNatConversion (name : Name) : NativeExternSpec :=
-  { name, symbolOverride? := some name.mangle, generateBoxedWrapper := true }
-
 /-- Runtime operations reached by the LeanUI editor and effects packages. -/
 private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `ByteArray #["usize", "uset", "beq"] ++
-  boxedExternSpecs `Float #["toUInt8", "toInt64"] ++ #[proofNatConversion `Char.ofNatAux]
+  boxedExternSpecs `Float #["toUInt8", "toInt64"] ++ boxedExternSpecs `Char #["ofNatAux"]
 
 def nativeExternSpecs : Array NativeExternSpec := #[
   {
@@ -461,12 +470,10 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   },
   {
     name := `Array.mkEmpty,
-    symbolOverride? := some "lean_array_mk_empty",
     generateBoxedWrapper := true
   },
   {
     name := `Array.emptyWithCapacity,
-    symbolOverride? := some "lean_array_mk_empty",
     generateBoxedWrapper := true
   },
   {
@@ -603,8 +610,8 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `USize.ofNat,
     generateBoxedWrapper := true
   },
-  proofNatConversion `USize.ofNatLT,
-  proofNatConversion `USize.ofNat32,
+  { name := `USize.ofNatLT, generateBoxedWrapper := true },
+  { name := `USize.ofNat32, generateBoxedWrapper := true },
   {
     name := `USize.add,
     generateBoxedWrapper := true
@@ -703,17 +710,14 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   },
   {
     name := `String.Pos.set,
-    symbolOverride? := some "l_String_Pos_set",
     generateBoxedWrapper := true
   },
   {
     name := `String.Pos.Raw.set,
-    symbolOverride? := some "l_String_Pos_Raw_set",
     generateBoxedWrapper := true
   },
   {
     name := `String.set,
-    symbolOverride? := some "l_String_set",
     generateBoxedWrapper := true
   },
   {
@@ -828,7 +832,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt8.toNat,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt8.ofNatLT,
+  { name := `UInt8.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt8.toUInt32,
     generateBoxedWrapper := true
@@ -893,7 +897,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt8.decLe,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt16.ofNatLT,
+  { name := `UInt16.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt16.toNat,
     generateBoxedWrapper := true
@@ -966,7 +970,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt32.ofNat,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt32.ofNatLT,
+  { name := `UInt32.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt32.toNat,
     generateBoxedWrapper := true
@@ -1059,7 +1063,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `mixHash32,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt64.ofNatLT,
+  { name := `UInt64.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt64.toNat,
     generateBoxedWrapper := true
@@ -1239,8 +1243,7 @@ def resolveExtraNativeExterns (env : Environment) (builtins : Array NativeExtern
   for name in extraNames do
     if externs.any (·.name == name) then
       throw s!"extra native extern `{name}` is already registered"
-    let spec : NativeExternSpec := { name, generateBoxedWrapper := true }
-    externs := externs.push (← spec.resolve env)
+    externs := externs.push (← (NativeExternSpec.client name).resolve env)
   return externs
 
 def resolveNativeExternsWithExtras

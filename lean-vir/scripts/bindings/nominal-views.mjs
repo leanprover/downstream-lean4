@@ -11,7 +11,7 @@ import { validateLeanIdentifier } from "./lean-syntax.mjs";
 import { planTagNames, renderTagNames } from "./tag-names.mjs";
 import { planStringEnums, planUnions, renderStringEnums, renderUnions } from "./unions.mjs";
 
-function readHierarchy(config) {
+export function readHierarchy(config) {
   const files = [...new Set(config.roots.flatMap(root => root.upstream?.declarations ?? [])
     .map(file => resolve(repositoryRoot, file)))];
   const program = ts.createProgram(files, { noLib: true, noResolve: true });

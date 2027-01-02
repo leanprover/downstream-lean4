@@ -133,6 +133,32 @@
             }
           }
         },
+        "objects": {
+          "description": "TypeScript option objects, generated as `js_object` types with the same properties. Every property needs a type that VIR maps: a primitive, a string enum, or an object view. For any other type, `properties` gives the Lean type or leaves the property out, with a reason and the TypeScript type that was reviewed.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["output", "imports", "interfaces"],
+          "properties": {
+            "output": { "type": "string", "minLength": 1 },
+            "imports": { "$ref": "#/$defs/nonemptyNames" },
+            "interfaces": { "$ref": "#/$defs/nonemptyNames" },
+            "properties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["typescript", "reason"],
+                "properties": {
+                  "typescript": { "type": "string", "minLength": 1 },
+                  "type": { "type": "string", "minLength": 1 },
+                  "omit": { "const": true },
+                  "reason": { "type": "string", "minLength": 1 }
+                },
+                "oneOf": [{ "required": ["type"] }, { "required": ["omit"] }]
+              }
+            }
+          }
+        },
         "providers": {
           "description": "Generated JavaScript module of host providers for operations whose behavior is the exact TypeScript member access.",
           "type": "object",

@@ -132,6 +132,20 @@
           ]
         },
         {
+          "module": "JsObjects",
+          "roots": [
+            "Vir.Fixtures.JsObjects.openOnce", "Vir.Fixtures.JsObjects.openFrom", "Vir.Fixtures.JsObjects.openLater",
+            "Vir.Fixtures.JsObjects.copyThenRun", "Vir.Fixtures.JsObjects.openValues",
+            "Vir.Fixtures.JsObjects.constantText",
+            "Vir.Fixtures.JsObjects.createButton", "Vir.Fixtures.JsObjects.buttonStyle",
+            "Vir.Fixtures.JsObjects.withHeldStyle", "Vir.Fixtures.JsObjects.withInlineStyle",
+            "Vir.Fixtures.JsObjects.propsObject", "Vir.Fixtures.JsObjects.sameProps",
+            "Vir.Fixtures.JsObjects.copyProps", "Vir.Fixtures.JsObjects.debugProps",
+            "Vir.Fixtures.JsObjects.manyOptional", "Vir.Fixtures.JsObjects.rewritten",
+            "Vir.Fixtures.JsObjects.passOn", "Vir.Fixtures.JsObjects.copyRequest"
+          ]
+        },
+        {
           "module": "fixtures.ReactCounter",
           "roots": [
             "ReactCounter.mount",

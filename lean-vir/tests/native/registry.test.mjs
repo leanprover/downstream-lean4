@@ -7,54 +7,67 @@ Author: Emilio J. Gallego Arias
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  generateNativeSymbolRegistry,
-  nativeSymbolRegistryEntry,
-  parseNativeSymbolRegistry,
-} from "../../scripts/native/native-symbol-registry.mjs";
+import { checkNativeRegistry } from "../../scripts/native/native-externs.mjs";
 
-test("native registry separates wrappers, constants, and compiler-owned entries", () => {
-  const wrapper = {
-    name: "Demo.run",
-    nameKey: "s44656d6f/s72756e/",
-    symbol: "lean_demo_run",
-    params: [{}],
-    generateBoxedWrapper: false,
-  };
-  const constant = {
-    name: "Demo.constant",
-    nameKey: "s44656d6f/s636f6e7374616e74/",
-    symbol: "l_Demo_constant",
-    params: [],
-    generateBoxedWrapper: false,
-  };
-  const compilerOwned = {
-    name: "Demo.compilerOwned",
-    nameKey: "s44656d6f/s636f6d70696c65724f776e6564/",
-    symbol: "lean_demo_compiler_owned",
-    params: [{}],
-    generateBoxedWrapper: true,
-  };
+const shim = {
+  name: "D.run", nameKey: "s44/s72756e/", symbol: "demo_run", params: [{}],
+  lookupStem: "demo_run", lookupTarget: "demo_run___boxed",
+};
+const constant = {
+  name: "D.c", nameKey: "s44/s63/", symbol: "l_D_c", params: [],
+  lookupStem: "l_D_c", lookupTarget: "l_D_c",
+};
+const generated = {
+  name: "D.f", nameKey: "s44/s66/", symbol: "demo_run", params: [{}],
+  generateBoxedWrapper: true, lookupStem: "lp_pkg_D_f", lookupTarget: "lp_pkg_D_f___boxed",
+};
+const catalog = [shim, constant, generated];
+const source = [
+  'X("s44/s72756e/", "demo_run", demo_run___boxed)',
+  'X_CONST("s44/s63/", "l_D_c", &l_D_c)',
+  'X("s44/s66/", "lp_pkg_D_f", lp_pkg_D_f___boxed)',
+].join("\n");
 
-  assert.deepEqual(nativeSymbolRegistryEntry(wrapper), {
-    kind: "X",
-    nameKey: "s44656d6f/s72756e/",
-    symbol: "lean_demo_run",
-    wrapper: "lean_demo_run___boxed",
-    dlsymSymbol: "lean_demo_run___boxed",
-  });
-  assert.deepEqual(nativeSymbolRegistryEntry(constant), {
-    kind: "X_CONST",
-    nameKey: "s44656d6f/s636f6e7374616e74/",
-    symbol: "l_Demo_constant",
-    wrapper: "l_Demo_constant",
-    dlsymSymbol: "l_Demo_constant",
-  });
+test("registry keeps shim, constant and compiler targets distinct even for shared providers", () => {
+  const groups = checkNativeRegistry(catalog, source);
+  assert.equal(groups.entries[0].wrapper, "demo_run___boxed");
+  assert.equal(groups.constants[0].wrapper, "l_D_c");
+  assert.deepEqual(groups.generated, [{
+    nameKey: generated.nameKey, leanName: generated.name, symbol: "demo_run", wrapper: "lp_pkg_D_f___boxed",
+  }]);
+});
 
-  const generated = generateNativeSymbolRegistry([wrapper, constant, compilerOwned]);
-  assert.doesNotMatch(generated, /Demo\.compilerOwned/);
-  assert.deepEqual(parseNativeSymbolRegistry(generated), [
-    nativeSymbolRegistryEntry(wrapper),
-    nativeSymbolRegistryEntry(constant),
-  ]);
+test("registry rejects missing, duplicate and inconsistent entries", () => {
+  const check = (changed, error) => assert.throws(() => checkNativeRegistry(catalog, changed), error);
+  check(source.split("\n").slice(1).join("\n"), /missing native registration for D.run/);
+  check(source + "\n" + source, /duplicate registry key/);
+  assert.throws(() => checkNativeRegistry([...catalog, shim], source), /duplicate catalog/);
+  check(source.replaceAll("lp_pkg_D_f", "demo_run"), /duplicate native target/);
+  check(source.replace("lp_pkg_D_f", "demo_run"), /lookup stem/);
+  check(source.replaceAll("demo_run", "demo_other"), /D\.run.*demo_other.*demo_run/);
+  check(source.replace("&", ""), /constant registration/);
+  check(source + '\nX("unexpected", broken)', /malformed native registry row/);
+  assert.throws(() => checkNativeRegistry([
+    shim, { ...constant, generateBoxedWrapper: true }, generated,
+  ], source), /constant registration/);
+});
+
+test("registry rejects swapped compiler adapters even when both call the same provider", () => {
+  const other = {
+    ...generated, name: "D.g", nameKey: "s44/s67/", lookupStem: "lp_pkg_D_g",
+    lookupTarget: "lp_pkg_D_g___boxed",
+  };
+  const rows = source + '\nX("s44/s67/", "lp_pkg_D_g", lp_pkg_D_g___boxed)';
+  const both = [...catalog, other];
+  assert.equal(checkNativeRegistry(both, rows).generated.length, 2);
+  const swapped = rows.replaceAll(/lp_pkg_D_[fg]/g, (stem) =>
+    stem === generated.lookupStem ? other.lookupStem : generated.lookupStem);
+  assert.throws(() => checkNativeRegistry(both, swapped), /D\.f.*lp_pkg_D_g.*lp_pkg_D_f/);
+});
+
+test("an escaped boxed suffix comes from Lean even for a package-qualified stem", () => {
+  const ext = { ...generated, lookupStem: "lp_pkg_D_f__", lookupTarget: "lp_pkg_D_f___00__boxed" };
+  const row = `X("${ext.nameKey}", "${ext.lookupStem}", ${ext.lookupTarget})`;
+  assert.equal(checkNativeRegistry([ext], row).generated[0].wrapper, ext.lookupTarget);
+  assert.throws(() => checkNativeRegistry([ext], row.replace("_00__", "___")), /found target/);
 });

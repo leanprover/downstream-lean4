@@ -8,7 +8,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Browser.Types
+public import Vir.Browser.Objects
 
 public section
 

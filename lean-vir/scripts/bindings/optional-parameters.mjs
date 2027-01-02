@@ -47,6 +47,8 @@ function planOperation(operation) {
   }
   const prefix = operation.host.target.slice(0, operation.host.target.lastIndexOf("."));
   const policy = operation.typescript.signaturePolicy;
+  // A call reports the parameters it leaves out by their TypeScript names.
+  const declared = new Map(Object.entries(policy?.parameterRenames ?? {}).map(([name, lean]) => [lean, name]));
   const calls = targets.map((target, count) => {
     if (!target.startsWith(`${prefix}.`)) {
       throw new Error(`${operation.id} host target ${target} is outside ${prefix}`);
@@ -68,7 +70,8 @@ function planOperation(operation) {
       ...(policy === undefined ? {} : {
         omittedOptionalParameters: Object.freeze([
           ...policy.omittedOptionalParameters,
-          ...optional.slice(count).map((argument) => plain(argument.name)),
+          ...optional.slice(count).map((argument) => plain(argument.name))
+            .map((name) => declared.get(name) ?? name),
         ]),
       }),
     });
@@ -124,9 +127,9 @@ export function optionalWrapper(operation, args) {
     type: `${argument.publicType} := _root_.Option.none`,
   });
   const value = ({ name, optional: { enum: choice } }) =>
-    choice === undefined ? name : `(← Lean.Vir.JsValue.ofString ${name}.toString)`;
+    choice === undefined ? name : `${name}.toJs`;
   const maybe = ({ name, optional: { enum: choice } }) =>
-    `(← Lean.Vir.Js.UndefinedOr.ofOption ${choice === undefined ? name : `(← ${name}.mapM (Lean.Vir.JsValue.ofString ·.toString))`})`;
+    `(← Lean.Vir.Js.UndefinedOr.ofOption ${choice === undefined ? name : `(${name}.map (·.toJs))`})`;
   let body = "";
   for (let count = optional.length; count > 0; count--) {
     const last = optional[count - 1];

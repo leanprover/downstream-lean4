@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Type grammar for manifest 17 / resource compatibility 27.
+// Type grammar for manifest 17 / resource compatibility 28.
 // Regenerate packages with the matching SDK when upgrading.
 // Normative constraints: docs/reference/IRPKG_FORMAT.md#interface-descriptors.
 // These types describe manifests and expectedExports. There is no matching

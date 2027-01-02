@@ -20,7 +20,7 @@ def externalComponentProbe : RuntimeM (FunctionComponent Props) :=
     let initial ← JsValue.ofString "unset"
     let ref ← Hooks.useRef initial
     let text ← Node.text (← Lean.Vir.JsValue.ofString "external child")
-    let props ← js%{ "id" := (← js#"react-external-badge"), "ref" := ref }
+    let props ← js%{ "id" := js#"react-external-badge", "ref" := ref }
     let children ← js#[text]
     Node.createElement component props children
 

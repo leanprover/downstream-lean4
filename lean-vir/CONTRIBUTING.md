@@ -48,8 +48,8 @@ Follow three rules for Lean↔JavaScript conversions in `Vir`:
    explicit converters still take JavaScript types (such as `Blob.ofString`'s
    optional MIME `type : Option Js.String`).
 3. **Bounded constant keys and enum tags are separate from caller conversions.**
-   Small O(1) internal key/enum string conversions in wrappers such as `fetch`
-   and `addEventListener` are kept simple for now and tracked separately as a
+   Small O(1) internal key/enum string conversions in wrappers such as
+   `addEventListener`, and of choices such as `.post` in option objects, are kept simple for now and tracked separately as a
    future runtime/codegen optimization once core infrastructure stabilizes.
 
 `BindingApi.lean` carries targeted regression tripwires scanning imported

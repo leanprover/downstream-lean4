@@ -389,21 +389,21 @@ def liveTickMs : UInt32 :=
   1000
 
 def widgetStyle : RuntimeM Js.Object := js%{
-  "display" := (← js#"grid"), "gap" := (← js#"8px"), "minWidth" := (← js#"0"),
-  "maxWidth" := (← js#"360px"), "padding" := (← js#"10px"),
-  "border" := (← js#"1px solid var(--vscode-editorWidget-border, #d0d7de)"),
-  "borderRadius" := (← js#"8px"), "background" := (← js#"var(--vscode-editorWidget-background, #ffffff)"),
-  "color" := (← js#"var(--vscode-editor-foreground, #24292f)"), "colorScheme" := (← js#"light dark"),
-  "fontFamily" := (← js#"Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif")
+  "display" := js#"grid", "gap" := js#"8px", "minWidth" := js#"0",
+  "maxWidth" := js#"360px", "padding" := js#"10px",
+  "border" := js#"1px solid var(--vscode-editorWidget-border, #d0d7de)",
+  "borderRadius" := js#"8px", "background" := js#"var(--vscode-editorWidget-background, #ffffff)",
+  "color" := js#"var(--vscode-editor-foreground, #24292f)", "colorScheme" := js#"light dark",
+  "fontFamily" := js#"Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
 }
 
 def bodyStyle : RuntimeM Js.Object := js%{
-  "display" := (← js#"grid"), "gap" := (← js#"8px"), "minWidth" := (← js#"0")
+  "display" := js#"grid", "gap" := js#"8px", "minWidth" := js#"0"
 }
 
 def petStageStyle : RuntimeM Js.Object := js%{
-  "display" := (← js#"grid"), "placeItems" := (← js#"center"), "gap" := (← js#"6px"),
-  "padding" := (← js#"2px 0 0")
+  "display" := js#"grid", "placeItems" := js#"center", "gap" := js#"6px",
+  "padding" := js#"2px 0 0"
 }
 
 def petShell : Tamagotchi.Mood → String
@@ -437,60 +437,60 @@ def deviceStyle (state : Tamagotchi.PetState) : RuntimeM Js.Object := do
   let shell := petShell state.mood
   let shellDark := petShellDark state.mood
   js%{
-    "position" := (← js#"relative"), "width" := (← js#"126px"), "height" := (← js#"154px"),
-    "margin" := (← js#"0 auto"), "border" := (← js#"3px solid #6d2b34"),
-    "borderRadius" := (← js#"52% 52% 44% 44% / 58% 58% 42% 42%"),
+    "position" := js#"relative", "width" := js#"126px", "height" := js#"154px",
+    "margin" := js#"0 auto", "border" := js#"3px solid #6d2b34",
+    "borderRadius" := js#"52% 52% 44% 44% / 58% 58% 42% 42%",
     "background" := (← JsValue.ofString ("radial-gradient(circle at 32% 18%, rgba(255, 255, 255, 0.46) 0 12%, transparent 13%), " ++
       "linear-gradient(145deg, #f06b73 0%, " ++ shell ++ " 58%, " ++ shellDark ++ " 100%)")),
-    "boxShadow" := (← js#"inset 0 -10px 0 rgba(0, 0, 0, 0.08), 0 12px 18px rgba(52, 64, 54, 0.14)"),
+    "boxShadow" := js#"inset 0 -10px 0 rgba(0, 0, 0, 0.08), 0 12px 18px rgba(52, 64, 54, 0.14)",
     "filter" := (← JsValue.ofString (if state.mood == .dead then "saturate(0.35)" else "none")),
-    "transition" := (← js#"filter 180ms ease, background 180ms ease"), "padding" := (← js#"0")
+    "transition" := js#"filter 180ms ease, background 180ms ease", "padding" := js#"0"
   }
 
 def screenStyle (state : Tamagotchi.PetState) : RuntimeM Js.Object := do
   let screen := petScreen state.mood
   js%{
-    "position" := (← js#"absolute"),
-    "top" := (← js#"32px"), "left" := (← js#"21px"), "right" := (← js#"21px"),
-    "height" := (← js#"72px"), "display" := (← js#"grid"), "placeItems" := (← js#"center"),
-    "gap" := (← js#"2px"), "overflow" := (← js#"hidden"), "border" := (← js#"3px solid #263d2c"),
-    "borderRadius" := (← js#"10px"), "background" := (← JsValue.ofString
+    "position" := js#"absolute",
+    "top" := js#"32px", "left" := js#"21px", "right" := js#"21px",
+    "height" := js#"72px", "display" := js#"grid", "placeItems" := js#"center",
+    "gap" := js#"2px", "overflow" := js#"hidden", "border" := js#"3px solid #263d2c",
+    "borderRadius" := js#"10px", "background" := (← JsValue.ofString
       ("linear-gradient(rgba(38, 61, 44, 0.07) 1px, transparent 1px), " ++
        "linear-gradient(90deg, rgba(38, 61, 44, 0.07) 1px, transparent 1px), " ++ screen)),
-    "backgroundSize" := (← js#"10px 10px"), "boxShadow" := (← js#"inset 0 0 0 2px rgba(255, 255, 255, 0.34)"),
-    "color" := (← js#"#17201a"), "fontWeight" := (← js#"800"), "fontSize" := (← js#"0.68rem"),
-    "textAlign" := (← js#"center")
+    "backgroundSize" := js#"10px 10px", "boxShadow" := js#"inset 0 0 0 2px rgba(255, 255, 255, 0.34)",
+    "color" := js#"#17201a", "fontWeight" := js#"800", "fontSize" := js#"0.68rem",
+    "textAlign" := js#"center"
   }
 
 def actionGridStyle : RuntimeM Js.Object := js%{
-  "display" := (← js#"grid"), "gridTemplateColumns" := (← js#"repeat(5, minmax(0, 1fr))"), "gap" := (← js#"5px")
+  "display" := js#"grid", "gridTemplateColumns" := js#"repeat(5, minmax(0, 1fr))", "gap" := js#"5px"
 }
 
 def buttonStyle : RuntimeM Js.Object := js%{
-  "minHeight" := (← js#"31px"), "padding" := (← js#"0 8px"), "border" := (← js#"1px solid rgba(49, 79, 120, 0.28)"),
-  "borderRadius" := (← js#"8px"), "background" := (← js#"linear-gradient(180deg, var(--vscode-button-background, #f7fbf6), var(--vscode-editorWidget-background, #edf5ea))"),
-  "color" := (← js#"var(--vscode-button-foreground, #17201a)"), "boxShadow" := (← js#"inset 0 -2px 0 rgba(49, 79, 120, 0.14), 0 1px 2px rgba(31, 45, 36, 0.12)"),
-  "fontSize" := (← js#"0.72rem"), "fontWeight" := (← js#"800"), "textTransform" := (← js#"capitalize"),
-  "transition" := (← js#"transform 120ms ease, filter 120ms ease, box-shadow 120ms ease"), "cursor" := (← js#"pointer")
+  "minHeight" := js#"31px", "padding" := js#"0 8px", "border" := js#"1px solid rgba(49, 79, 120, 0.28)",
+  "borderRadius" := js#"8px", "background" := js#"linear-gradient(180deg, var(--vscode-button-background, #f7fbf6), var(--vscode-editorWidget-background, #edf5ea))",
+  "color" := js#"var(--vscode-button-foreground, #17201a)", "boxShadow" := js#"inset 0 -2px 0 rgba(49, 79, 120, 0.14), 0 1px 2px rgba(31, 45, 36, 0.12)",
+  "fontSize" := js#"0.72rem", "fontWeight" := js#"800", "textTransform" := js#"capitalize",
+  "transition" := js#"transform 120ms ease, filter 120ms ease, box-shadow 120ms ease", "cursor" := js#"pointer"
 }
 
 def resetButtonStyle : RuntimeM Js.Object := js%{
-  "minHeight" := (← js#"26px"), "padding" := (← js#"0 9px"),
-  "border" := (← js#"1px solid var(--vscode-editorWidget-border, #d0d7de)"), "borderRadius" := (← js#"8px"),
-  "background" := (← js#"var(--vscode-editor-background, #ffffff)"), "color" := (← js#"var(--vscode-descriptionForeground, #53645a)"),
-  "fontSize" := (← js#"0.7rem"), "fontWeight" := (← js#"800"), "transition" := (← js#"transform 120ms ease, filter 120ms ease"),
-  "cursor" := (← js#"pointer")
+  "minHeight" := js#"26px", "padding" := js#"0 9px",
+  "border" := js#"1px solid var(--vscode-editorWidget-border, #d0d7de)", "borderRadius" := js#"8px",
+  "background" := js#"var(--vscode-editor-background, #ffffff)", "color" := js#"var(--vscode-descriptionForeground, #53645a)",
+  "fontSize" := js#"0.7rem", "fontWeight" := js#"800", "transition" := js#"transform 120ms ease, filter 120ms ease",
+  "cursor" := js#"pointer"
 }
 
 def progressWrapStyle : RuntimeM Js.Object := js%{
-  "display" := (← js#"grid"), "gridTemplateColumns" := (← js#"minmax(0, 1fr) auto"),
-  "alignItems" := (← js#"center"), "gap" := (← js#"6px"), "width" := (← js#"100%"), "maxWidth" := (← js#"138px")
+  "display" := js#"grid", "gridTemplateColumns" := js#"minmax(0, 1fr) auto",
+  "alignItems" := js#"center", "gap" := js#"6px", "width" := js#"100%", "maxWidth" := js#"138px"
 }
 
 def progressStyle : RuntimeM Js.Object := js%{
-  "height" := (← js#"8px"), "minWidth" := (← js#"0"), "overflow" := (← js#"hidden"),
-  "borderRadius" := (← js#"999px"), "border" := (← js#"1px solid rgba(38, 61, 44, 0.18)"),
-  "background" := (← js#"var(--vscode-editorWidget-border, #d0d7de)")
+  "height" := js#"8px", "minWidth" := js#"0", "overflow" := js#"hidden",
+  "borderRadius" := js#"999px", "border" := js#"1px solid rgba(38, 61, 44, 0.18)",
+  "background" := js#"var(--vscode-editorWidget-border, #d0d7de)"
 }
 
 def progressPercent (secondsLeft : Nat) : Nat :=
@@ -501,15 +501,15 @@ def progressLabel (secondsLeft : Nat) : String :=
   s!"{secondsLeft}s"
 
 def progressFillStyle (secondsLeft : Nat) : RuntimeM Js.Object := js%{
-  "width" := (← JsValue.ofString (toString (progressPercent secondsLeft) ++ "%")), "height" := (← js#"100%"),
-  "borderRadius" := (← js#"inherit"), "background" := (← js#"linear-gradient(90deg, #5f9e6f, #d68f3b, #bd3c38)"),
-  "transformOrigin" := (← js#"left center"), "transition" := (← js#"width 260ms linear")
+  "width" := (← JsValue.ofString (toString (progressPercent secondsLeft) ++ "%")), "height" := js#"100%",
+  "borderRadius" := js#"inherit", "background" := js#"linear-gradient(90deg, #5f9e6f, #d68f3b, #bd3c38)",
+  "transformOrigin" := js#"left center", "transition" := js#"width 260ms linear"
 }
 
 def progressCounterStyle : RuntimeM Js.Object := js%{
-  "minWidth" := (← js#"28px"), "textAlign" := (← js#"right"), "fontSize" := (← js#"0.7rem"),
-  "fontWeight" := (← js#"900"), "lineHeight" := (← js#"1"), "fontVariantNumeric" := (← js#"tabular-nums"),
-  "color" := (← js#"var(--vscode-descriptionForeground, #53645a)")
+  "minWidth" := js#"28px", "textAlign" := js#"right", "fontSize" := js#"0.7rem",
+  "fontWeight" := js#"900", "lineHeight" := js#"1", "fontVariantNumeric" := js#"tabular-nums",
+  "color" := js#"var(--vscode-descriptionForeground, #53645a)"
 }
 
 def widgetCss : String :=
@@ -544,17 +544,17 @@ def pixelPart (classes : Array String) (style : RuntimeM Js.Object) : ReactM Nod
   emptySpanWith classes (← style)
 
 def petPixelStyle : RuntimeM Js.Object := js%{
-  "position" := (← js#"relative"), "width" := (← js#"60px"), "height" := (← js#"54px"), "margin" := (← js#"0 auto")
+  "position" := js#"relative", "width" := js#"60px", "height" := js#"54px", "margin" := js#"0 auto"
 }
 
 def bodyStyleFor (state : Tamagotchi.PetState) (ink : String) : RuntimeM Js.Object :=
   if Tamagotchi.normalizeArtwork state.artwork == "octopus" then
-    js%{ "position" := (← js#"absolute"), "left" := (← js#"14px"), "top" := (← js#"9px"),
-      "width" := (← js#"32px"), "height" := (← js#"30px"), "borderRadius" := (← js#"48% 48% 42% 42%"),
+    js%{ "position" := js#"absolute", "left" := js#"14px", "top" := js#"9px",
+      "width" := js#"32px", "height" := js#"30px", "borderRadius" := js#"48% 48% 42% 42%",
       "background" := (← JsValue.ofString ink) }
   else
-    js%{ "position" := (← js#"absolute"), "left" := (← js#"11px"), "top" := (← js#"15px"),
-      "width" := (← js#"38px"), "height" := (← js#"31px"), "borderRadius" := (← js#"9px 9px 12px 12px"),
+    js%{ "position" := js#"absolute", "left" := js#"11px", "top" := js#"15px",
+      "width" := js#"38px", "height" := js#"31px", "borderRadius" := js#"9px 9px 12px 12px",
       "background" := (← JsValue.ofString ink) }
 
 def eyeStyleFor (state : Tamagotchi.PetState) (screen : String) (left : Bool) : RuntimeM Js.Object := do
@@ -570,14 +570,14 @@ def eyeStyleFor (state : Tamagotchi.PetState) (screen : String) (left : Bool) : 
   let horizontal := if left then "left" else "right"
   let horizontalValue := if left then baseLeft else baseRight
   let style ← js%{
-    "position" := (← js#"absolute"), "top" := (← JsValue.ofString baseTop)
+    "position" := js#"absolute", "top" := (← JsValue.ofString baseTop)
   }
   Js.Object.set style (← JsValue.ofString horizontal) (← JsValue.ofString horizontalValue)
-  Js.Object.set style (← js#"background") (← JsValue.ofString screen)
-  Js.Object.set style (← js#"borderRadius") (← js#"1px")
-  Js.Object.set style (← js#"width") (← JsValue.ofString width)
-  Js.Object.set style (← js#"height") (← JsValue.ofString height)
-  if !transform.isEmpty then Js.Object.set style (← js#"transform") (← JsValue.ofString transform)
+  Js.Object.set style js#"background" (← JsValue.ofString screen)
+  Js.Object.set style js#"borderRadius" js#"1px"
+  Js.Object.set style js#"width" (← JsValue.ofString width)
+  Js.Object.set style js#"height" (← JsValue.ofString height)
+  if !transform.isEmpty then Js.Object.set style js#"transform" (← JsValue.ofString transform)
   pure style
 
 def mouthStyleFor (state : Tamagotchi.PetState) (screen : String) : RuntimeM Js.Object := do
@@ -594,11 +594,11 @@ def mouthStyleFor (state : Tamagotchi.PetState) (screen : String) : RuntimeM Js.
       (baseLeft, if artwork == "octopus" then "32px" else "38px", "11px", "0", none, some ("2px solid " ++ screen), "0")
   | _ =>
       (baseLeft, baseTop, "11px", "6px", none, some ("2px solid " ++ screen), "0 0 8px 8px")
-  let style ← js%{ "position" := (← js#"absolute"), "left" := (← JsValue.ofString left), "top" := (← JsValue.ofString top),
+  let style ← js%{ "position" := js#"absolute", "left" := (← JsValue.ofString left), "top" := (← JsValue.ofString top),
     "width" := (← JsValue.ofString width), "height" := (← JsValue.ofString height) }
-  if let some border := border then Js.Object.set style (← js#"border") (← JsValue.ofString border)
-  if let some borderBottom := borderBottom then Js.Object.set style (← js#"borderBottom") (← JsValue.ofString borderBottom)
-  Js.Object.set style (← js#"borderRadius") (← JsValue.ofString borderRadius)
+  if let some border := border then Js.Object.set style js#"border" (← JsValue.ofString border)
+  if let some borderBottom := borderBottom then Js.Object.set style js#"borderBottom" (← JsValue.ofString borderBottom)
+  Js.Object.set style js#"borderRadius" (← JsValue.ofString borderRadius)
   pure style
 
 def signalText : Tamagotchi.Mood → String
@@ -610,14 +610,14 @@ def signalText : Tamagotchi.Mood → String
 
 def tentacle (index left transform : String) (ink : String) : ReactM Node :=
   pixelPart #["pet-tentacle", "pet-tentacle-" ++ index] (js%{
-    "position" := (← js#"absolute"), "top" := (← js#"34px"), "left" := (← JsValue.ofString left),
-    "width" := (← js#"7px"), "height" := (← js#"14px"), "background" := (← JsValue.ofString ink),
-    "borderRadius" := (← js#"0 0 7px 7px"), "transform" := (← JsValue.ofString transform) })
+    "position" := js#"absolute", "top" := js#"34px", "left" := (← JsValue.ofString left),
+    "width" := js#"7px", "height" := js#"14px", "background" := (← JsValue.ofString ink),
+    "borderRadius" := js#"0 0 7px 7px", "transform" := (← JsValue.ofString transform) })
 
 def foot (left : String) (ink : String) : ReactM Node :=
-  pixelPart #["pet-foot"] (js%{ "position" := (← js#"absolute"), "left" := (← JsValue.ofString left),
-    "top" := (← js#"43px"), "width" := (← js#"10px"), "height" := (← js#"7px"),
-    "background" := (← JsValue.ofString ink), "borderRadius" := (← js#"0 0 5px 5px") })
+  pixelPart #["pet-foot"] (js%{ "position" := js#"absolute", "left" := (← JsValue.ofString left),
+    "top" := js#"43px", "width" := js#"10px", "height" := js#"7px",
+    "background" := (← JsValue.ofString ink), "borderRadius" := js#"0 0 5px 5px" })
 
 def pixelPet (state : Tamagotchi.PetState) : ReactM Node := do
   let artwork := Tamagotchi.normalizeArtwork state.artwork
@@ -628,11 +628,11 @@ def pixelPet (state : Tamagotchi.PetState) : ReactM Node := do
   let eyeRight ← pixelPart #["pet-eye", "pet-eye-right"] (eyeStyleFor state screen false)
   let mouth ← pixelPart #["pet-mouth"] (mouthStyleFor state screen)
   let signalText ← Node.text (← Lean.Vir.JsValue.ofString (signalText state.mood))
-  let signalStyle ← js%{ "position" := (← js#"absolute"), "top" := (← js#"0"), "right" := (← js#"2px"),
-    "color" := (← JsValue.ofString ink), "fontFamily" := (← js#"SFMono-Regular, Consolas, Liberation Mono, monospace"),
-    "fontSize" := (← js#"0.82rem"), "fontWeight" := (← js#"900"), "lineHeight" := (← js#"1") }
+  let signalStyle : Js.Object ← js%{ "position" := js#"absolute", "top" := js#"0", "right" := js#"2px",
+    "color" := (← JsValue.ofString ink), "fontFamily" := js#"SFMono-Regular, Consolas, Liberation Mono, monospace",
+    "fontSize" := js#"0.82rem", "fontWeight" := js#"900", "lineHeight" := js#"1" }
   let signalProps ← js%{
-    "className" := (← js#"pet-signal"),
+    "className" := js#"pet-signal",
     "aria-hidden" := (← JsValue.ofBool true),
     "style" := signalStyle
   }
@@ -646,30 +646,30 @@ def pixelPet (state : Tamagotchi.PetState) : ReactM Node := do
       let tentacle5 ← tentacle "5" "45px" "rotate(-12deg)" ink
       pure #[body, tentacle1, tentacle2, tentacle3, tentacle4, tentacle5, eyeLeft, eyeRight, mouth, signal]
     else do
-      let earLeft ← pixelPart #["pet-ear", "pet-ear-left"] (js%{ "position" := (← js#"absolute"), "top" := (← js#"7px"),
-        "left" := (← js#"14px"), "width" := (← js#"12px"), "height" := (← js#"12px"),
-        "background" := (← JsValue.ofString ink), "transform" := (← js#"rotate(45deg)") })
-      let earRight ← pixelPart #["pet-ear", "pet-ear-right"] (js%{ "position" := (← js#"absolute"), "top" := (← js#"7px"),
-        "right" := (← js#"14px"), "width" := (← js#"12px"), "height" := (← js#"12px"),
-        "background" := (← JsValue.ofString ink), "transform" := (← js#"rotate(45deg)") })
+      let earLeft ← pixelPart #["pet-ear", "pet-ear-left"] (js%{ "position" := js#"absolute", "top" := js#"7px",
+        "left" := js#"14px", "width" := js#"12px", "height" := js#"12px",
+        "background" := (← JsValue.ofString ink), "transform" := js#"rotate(45deg)" })
+      let earRight ← pixelPart #["pet-ear", "pet-ear-right"] (js%{ "position" := js#"absolute", "top" := js#"7px",
+        "right" := js#"14px", "width" := js#"12px", "height" := js#"12px",
+        "background" := (← JsValue.ofString ink), "transform" := js#"rotate(45deg)" })
       let footLeft ← foot "17px" ink
       let footRight ← foot "33px" ink
       pure #[earLeft, earRight, body, footLeft, footRight, eyeLeft, eyeRight, mouth, signal]
   let props ← js%{
-    "className" := (← js#"pet-pixel-pet vir-pet-dance"),
+    "className" := js#"pet-pixel-pet vir-pet-dance",
     "aria-hidden" := (← JsValue.ofBool true),
     "style" := (← petPixelStyle)
   }
   Node.createElement
-    (← ElementType.tag (← js#"div")) props (← Js.Array.ofArray children)
+    (← ElementType.tag js#"div") props (← Js.Array.ofArray children)
 
 def deviceButtonStyle (left right : Option String) : RuntimeM Js.Object := do
-  let style ← js%{ "position" := (← js#"absolute"), "bottom" := (← js#"18px"), "width" := (← js#"16px"),
-    "height" := (← js#"16px"), "border" := (← js#"2px solid #6d2b34"), "borderRadius" := (← js#"50%"),
-    "background" := (← js#"#ffe6c9"), "boxShadow" := (← js#"inset 0 -3px 0 rgba(109, 43, 52, 0.16)") }
+  let style ← js%{ "position" := js#"absolute", "bottom" := js#"18px", "width" := js#"16px",
+    "height" := js#"16px", "border" := js#"2px solid #6d2b34", "borderRadius" := js#"50%",
+    "background" := js#"#ffe6c9", "boxShadow" := js#"inset 0 -3px 0 rgba(109, 43, 52, 0.16)" }
   match left, right with
-  | some value, _ => Js.Object.set style (← js#"left") (← JsValue.ofString value)
-  | none, some value => Js.Object.set style (← js#"right") (← JsValue.ofString value)
+  | some value, _ => Js.Object.set style js#"left" (← JsValue.ofString value)
+  | none, some value => Js.Object.set style js#"right" (← JsValue.ofString value)
   | none, none => pure ()
   pure style
 
@@ -680,7 +680,7 @@ def device (state : Tamagotchi.PetState) : ReactM Node := do
   let screenLabelText ← Node.text (← Lean.Vir.JsValue.ofString (displayName state ++ " / " ++ moodLabel))
   let screenLabel ← jsx%{<span>{pure screenLabelText}</span>}
   let screenProps ← js%{
-    "className" := (← js#"pet-screen"),
+    "className" := js#"pet-screen",
     "style" := (← screenStyle state)
   }
   let screen ← jsx%{<div @props={screenProps}>{pure pet}{pure screenLabel}</div>}
@@ -691,9 +691,9 @@ def device (state : Tamagotchi.PetState) : ReactM Node := do
   let rightButton ← emptySpanWith #["pet-device-button", "pet-device-button-right"]
     (← deviceButtonStyle none (some "30px"))
   let props ← js%{
-    "id" := (← js#"react-pet-device"),
-    "className" := (← js#"pet-device"),
-    "role" := (← js#"img"),
+    "id" := js#"react-pet-device",
+    "className" := js#"pet-device",
+    "role" := js#"img",
     "aria-label" := (← JsValue.ofString s!"{Tamagotchi.artLabel artwork} {displayName state} mood {moodLabel}"),
     "data-art" := (← JsValue.ofString artwork),
     "data-mood" := (← JsValue.ofString moodLabel),
@@ -801,16 +801,16 @@ def widgetStyleNode : ReactM Node := do
 
 def progressBar (secondsLeft : Nat) : ReactM Node := do
   let fillProps ← js%{
-    "id" := (← js#"react-pet-progress-fill"),
-    "className" := (← js#"react-pet-progress-fill"),
+    "id" := js#"react-pet-progress-fill",
+    "className" := js#"react-pet-progress-fill",
     "style" := (← progressFillStyle secondsLeft)
   }
   let fill ← jsx%{<div @props={fillProps}/>}
   let barProps ← js%{
-    "id" := (← js#"react-pet-progress"),
-    "className" := (← js#"react-pet-progress"),
-    "role" := (← js#"progressbar"),
-    "aria-label" := (← js#"Time until next mood change"),
+    "id" := js#"react-pet-progress",
+    "className" := js#"react-pet-progress",
+    "role" := js#"progressbar",
+    "aria-label" := js#"Time until next mood change",
     "title" := (← JsValue.ofString s!"Next mood change in {progressLabel secondsLeft}"),
     "aria-valuemin" := (← JsValue.ofFloat 0),
     "aria-valuemax" := (← JsValue.ofFloat liveTickSeconds.toFloat),
@@ -820,14 +820,14 @@ def progressBar (secondsLeft : Nat) : ReactM Node := do
   let bar ← jsx%{<div @props={barProps}>{pure fill}</div>}
   let counterText ← Node.text (← Lean.Vir.JsValue.ofString (progressLabel secondsLeft))
   let counterProps ← js%{
-    "id" := (← js#"react-pet-progress-counter"),
-    "className" := (← js#"react-pet-progress-counter"),
+    "id" := js#"react-pet-progress-counter",
+    "className" := js#"react-pet-progress-counter",
     "aria-hidden" := (← JsValue.ofBool true),
     "style" := (← progressCounterStyle)
   }
   let counter ← jsx%{<span @props={counterProps}>{pure counterText}</span>}
   let wrapProps ← js%{
-    "className" := (← js#"react-pet-progress-wrap"),
+    "className" := js#"react-pet-progress-wrap",
     "style" := (← progressWrapStyle)
   }
   jsx%{<div @props={wrapProps}>{pure bar}{pure counter}</div>}
@@ -844,8 +844,8 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
     let props ← js%{
       "key" := (← JsValue.ofString action.label),
       "id" := (← JsValue.ofString ("react-pet-action-" ++ action.label)),
-      "className" := (← js#"react-pet-action-button"),
-      "type" := (← js#"button"),
+      "className" := js#"react-pet-action-button",
+      "type" := js#"button",
       "disabled" := (← JsValue.ofBool (state.mood == .dead)),
       "aria-label" := (← JsValue.ofString ("Tamagotchi action " ++ action.label)),
       "style" := (← buttonStyle),
@@ -862,72 +862,72 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
           let checked ← Lean.Vir.Browser.HTMLInputElement.getChecked input
           dispatchViewAction hook (.artwork checked)
     let props ← js%{
-      "id" := (← js#"react-pet-art-toggle"),
-      "type" := (← js#"checkbox"),
+      "id" := js#"react-pet-art-toggle",
+      "type" := js#"checkbox",
       "checked" := (← JsValue.ofBool (state.artwork == "octopus")),
       "onChange" := onChange
     }
     jsx%{<input @props={props}/>}
   let artText ← Node.text (← Lean.Vir.JsValue.ofString "Octopus")
   let artSpan ← jsx%{<span>{pure artText}</span>}
-  let artLabelStyle ← js%{ "display" := (← js#"inline-flex"), "alignItems" := (← js#"center"),
-    "gap" := (← js#"5px"), "fontSize" := (← js#"0.72rem"), "fontWeight" := (← js#"800"),
-    "color" := (← js#"var(--vscode-descriptionForeground, #53645a)") }
+  let artLabelStyle : Js.Object ← js%{ "display" := js#"inline-flex", "alignItems" := js#"center",
+    "gap" := js#"5px", "fontSize" := js#"0.72rem", "fontWeight" := js#"800",
+    "color" := js#"var(--vscode-descriptionForeground, #53645a)" }
   let artLabelProps ← js%{
-    "htmlFor" := (← js#"react-pet-art-toggle"),
-    "className" := (← js#"react-pet-toggle"),
+    "htmlFor" := js#"react-pet-art-toggle",
+    "className" := js#"react-pet-toggle",
     "style" := artLabelStyle
   }
   let artLabel ← jsx%{<label @props={artLabelProps}>{pure artInput}{pure artSpan}</label>}
   let deviceNode ← device state
   let moodText ← Node.text (← Lean.Vir.JsValue.ofString state.mood.label)
-  let moodStyle ← js%{ "fontSize" := (← js#"1.32rem"), "fontWeight" := (← js#"900"),
-    "lineHeight" := (← js#"1"), "color" := (← js#"var(--vscode-editor-foreground, #20384a)") }
+  let moodStyle : Js.Object ← js%{ "fontSize" := js#"1.32rem", "fontWeight" := js#"900",
+    "lineHeight" := js#"1", "color" := js#"var(--vscode-editor-foreground, #20384a)" }
   let moodProps ← js%{
-    "id" := (← js#"react-pet-mood"),
+    "id" := js#"react-pet-mood",
     "style" := moodStyle
   }
   let moodValueNode ← jsx%{<span @props={moodProps}>{pure moodText}</span>}
   let progress ← progressBar view.secondsLeft
   let petStateProps ← js%{
-    "className" := (← js#"pet-state"),
+    "className" := js#"pet-state",
     "style" := (← petStageStyle)
   }
   let petState ← jsx%{<div @props={petStateProps}>{pure deviceNode}{pure moodValueNode}{pure progress}</div>}
   let actionButtons ← actions.mapM actionButton
   let actionsProps ← js%{
-    "className" := (← js#"action-grid react-pet-actions"),
+    "className" := js#"action-grid react-pet-actions",
     "style" := (← actionGridStyle)
   }
   let actionsNode ← Node.createElement
-    (← ElementType.tag (← js#"div")) actionsProps (← Js.Array.ofArray actionButtons)
+    (← ElementType.tag js#"div") actionsProps (← Js.Array.ofArray actionButtons)
   let resetText ← Node.text (← Lean.Vir.JsValue.ofString "Reset")
   let resetClick ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) =>
     DomM.toRuntime (dispatchViewAction hook .reset)
   let resetProps ← js%{
-    "id" := (← js#"react-pet-reset"),
-    "className" := (← js#"react-pet-reset-button"),
-    "type" := (← js#"button"),
+    "id" := js#"react-pet-reset",
+    "className" := js#"react-pet-reset-button",
+    "type" := js#"button",
     "style" := (← resetButtonStyle),
     "onClick" := resetClick
   }
   let reset ← jsx%{<button @props={resetProps}>{pure resetText}</button>}
-  let controlsStyle ← js%{ "display" := (← js#"flex"), "alignItems" := (← js#"center"),
-    "justifyContent" := (← js#"space-between"), "gap" := (← js#"8px") }
+  let controlsStyle : Js.Object ← js%{ "display" := js#"flex", "alignItems" := js#"center",
+    "justifyContent" := js#"space-between", "gap" := js#"8px" }
   let controlsProps ← js%{
-    "className" := (← js#"react-pet-controls"),
+    "className" := js#"react-pet-controls",
     "style" := controlsStyle
   }
   let controls ← jsx%{<div @props={controlsProps}>{pure artLabel}{pure reset}</div>}
   let bodyProps ← js%{
-    "className" := (← js#"react-pet-body"),
+    "className" := js#"react-pet-body",
     "style" := (← bodyStyle)
   }
   let body ← jsx%{<div @props={bodyProps}>{pure petState}{pure actionsNode}{pure controls}</div>}
   let css ← widgetStyleNode
   let widgetProps ← js%{
-    "id" := (← js#"react-pet-widget"),
-    "className" := (← js#"react-pet-widget"),
+    "id" := js#"react-pet-widget",
+    "className" := js#"react-pet-widget",
     "data-mood" := (← JsValue.ofString state.mood.label),
     "style" := (← widgetStyle)
   }

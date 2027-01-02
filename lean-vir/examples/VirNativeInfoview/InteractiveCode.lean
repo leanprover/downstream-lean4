@@ -82,7 +82,7 @@ private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : R
     let options ← ClientRequestOptions.empty
     ClientRequestOptions.setAbortSignal options signal
     let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions session
-      (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") info options
+      js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive" info options
     let publish (result : PopupResult) : Browser.DomM Unit := do
       let update ← Js.Function.ofLean fun previous => do
         let saved : PopupState ← LeanRef.fromJSL previous
@@ -98,12 +98,12 @@ private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : R
   return next.result
 
 private def separator (key : Js.String) : Html := do
-  jsx%{<hr key={key} style={(← js%{ "margin" := (← js#"4px 0"), "border" := (← js#"0"),
-    "borderTop" := (← js#"1px solid var(--vscode-editorHoverWidget-border, #888)") })}/>}
+  jsx%{<hr key={key} style={(← js%{ "margin" := js#"4px 0", "border" := js#"0",
+    "borderTop" := js#"1px solid var(--vscode-editorHoverWidget-border, #888)" })}/>}
 
 private def keyed (key : Js.String) (child : Html) : Html := do
   let props ← Js.Object.empty
-  Js.Object.set props (← js#"key") key
+  Js.Object.set props js#"key" key
   Node.fragment props (← js#[← child])
 
 private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
@@ -137,10 +137,10 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
     -- buttons handle Enter/Space themselves; Escape dismisses the popup.
     let popupKeyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
-      if (← optionalString (← Js.Object.get event (← js#"key"))) == "Escape" then
+      if (← optionalString (← Js.Object.get event js#"key")) == "Escape" then
         Hover.close hover
     let keyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
-      let key ← optionalString (← Js.Object.get event (← js#"key"))
+      let key ← optionalString (← Js.Object.get event js#"key")
       if key == "Escape" then
         Browser.Event.stopPropagation event
         Hover.close hover
@@ -150,33 +150,33 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
         Hover.toggle hover
     -- Keep two child slots even while hidden. Switching a sole unkeyed fragment
     -- to an array when its popup opens would remount the nested term components.
-    let mut popup : Html := Node.text (← js#"")
+    let mut popup : Html := Node.text js#""
     if current.visible then
       let mut contents ← Js.Array.empty (α := Node)
       match result with
       | .ready reply =>
         if let some expr ← popupField (← InfoPopup.exprExplicit reply) then
-          let _ ← Js.Array.push contents (← keyed (← js#"expr")
+          let _ ← Js.Array.push contents (← keyed js#"expr"
             (props.render (Hover.asParent hover) expr))
         let _ ← Js.Array.push contents (← Html.text " : ")
         if let some type ← popupField (← InfoPopup.type reply) then
-          let _ ← Js.Array.push contents (← keyed (← js#"type")
+          let _ ← Js.Array.push contents (← keyed js#"type"
             (props.render (Hover.asParent hover) type))
         let code := contents
         let wrapped ←
           jsx%{<div key="code" className="font-code tl pre-wrap" style={(← js%{
-            "whiteSpace" := (← js#"pre-wrap"),
-            "fontFamily" := (← js#"var(--vscode-editor-font-family, monospace)") })}>{code}</div>}
+            "whiteSpace" := js#"pre-wrap",
+            "fontFamily" := js#"var(--vscode-editor-font-family, monospace)" })}>{code}</div>}
         contents ← Js.Array.empty
         let _ ← Js.Array.push contents wrapped
-        if let some value ← popupField (Js.UndefinedOr.ofJs (← Js.Object.get reply (← js#"doc"))) then
+        if let some value ← popupField (Js.UndefinedOr.ofJs (← Js.Object.get reply js#"doc")) then
           let doc ← Js.String.fromAny value
           if (← Js.String.length doc) != 0 then
-            let _ ← Js.Array.push contents (← separator (← js#"doc-separator"))
+            let _ ← Js.Array.push contents (← separator js#"doc-separator")
             let _ ← Js.Array.push contents (← jsx%{<span key="doc" className="vir-native-infoview-doc" style={(← js%{
-                "display" := (← js#"block"), "whiteSpace" := (← js#"pre-wrap") })}>{Node.text doc}</span>})
+                "display" := js#"block", "whiteSpace" := js#"pre-wrap" })}>{Node.text doc}</span>})
         if !props.diff.isEmpty then
-          let _ ← Js.Array.push contents (← separator (← js#"diff-separator"))
+          let _ ← Js.Array.push contents (← separator js#"diff-separator")
           let _ ← Js.Array.push contents (← jsx%{<div key="diff" className="vir-native-infoview-diff-description">{Html.text (diffDescription props.diff)}</div>})
       | .loading =>
         let _ ← Js.Array.push contents (← Html.text "Loading…")
@@ -187,38 +187,38 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
             onPointerEnter={popupEnter} onPointerLeave={popupLeave}
             onPointerOver={popupOver} onPointerOut={popupOver} onKeyDown={popupKeyboard}
             data-pinned={(← JsValue.ofBool current.pinned)}
-            style={(← js%{ "position" := (← js#"fixed"), "display" := (← js#"block"),
-              "visibility" := (← js#"hidden"), "padding" := (← js#"4px 48px 4px 8px"),
-              "zIndex" := (← js#"1000"), "maxWidth" := (← js#"min(70vw, calc(100vw - 20px))"),
-              "maxHeight" := (← js#"min(300px, calc(100vh - 20px))"),
-              "boxSizing" := (← js#"border-box"), "overflow" := (← js#"auto"),
-              "overscrollBehavior" := (← js#"contain"), "whiteSpace" := (← js#"normal"),
-              "fontFamily" := (← js#"var(--vscode-font-family, system-ui)"),
-              "fontSize" := (← js#"var(--vscode-font-size, 13px)"),
-              "lineHeight" := (← js#"var(--vscode-editor-line-height, 1.5)"),
-              "color" := (← js#"var(--vscode-editorHoverWidget-foreground, #333)"),
-              "borderRadius" := (← js#"4px"),
-              "boxShadow" := (← js#"1px 1px 5px var(--vscode-widget-shadow, #0003)"),
-              "border" := (← js#"1px solid var(--vscode-editorHoverWidget-border, #888)"),
-              "background" := (← js#"var(--vscode-editorHoverWidget-background, #eee)") })}>
+            style={(← js%{ "position" := js#"fixed", "display" := js#"block",
+              "visibility" := js#"hidden", "padding" := js#"4px 48px 4px 8px",
+              "zIndex" := js#"1000", "maxWidth" := js#"min(70vw, calc(100vw - 20px))",
+              "maxHeight" := js#"min(300px, calc(100vh - 20px))",
+              "boxSizing" := js#"border-box", "overflow" := js#"auto",
+              "overscrollBehavior" := js#"contain", "whiteSpace" := js#"normal",
+              "fontFamily" := js#"var(--vscode-font-family, system-ui)",
+              "fontSize" := js#"var(--vscode-font-size, 13px)",
+              "lineHeight" := js#"var(--vscode-editor-line-height, 1.5)",
+              "color" := js#"var(--vscode-editorHoverWidget-foreground, #333)",
+              "borderRadius" := js#"4px",
+              "boxShadow" := js#"1px 1px 5px var(--vscode-widget-shadow, #0003)",
+              "border" := js#"1px solid var(--vscode-editorHoverWidget-border, #888)",
+              "background" := js#"var(--vscode-editorHoverWidget-background, #eee)" })}>
           <div className="tooltip-code-content">{contents}</div>
           <button type="button" className="vir-native-infoview-pin link pointer dim"
             aria-label="Pin type information" aria-pressed={(← JsValue.ofBool current.pinned)}
             title={(← JsValue.ofString (if current.pinned then "Pinned — click to unpin and close" else "Pin type information"))}
             onClick={toggle}
-            style={(← js%{ "position" := (← js#"absolute"), "top" := (← js#"4px"),
-              "right" := (← js#"24px"), "padding" := (← js#"0"), "margin" := (← js#"0"),
-              "border" := (← js#"0"), "background" := (← js#"transparent"),
-              "color" := (← js#"inherit"), "lineHeight" := (← js#"1") })}>
+            style={(← js%{ "position" := js#"absolute", "top" := js#"4px",
+              "right" := js#"24px", "padding" := js#"0", "margin" := js#"0",
+              "border" := js#"0", "background" := js#"transparent",
+              "color" := js#"inherit", "lineHeight" := js#"1" })}>
             <span aria-hidden={(← JsValue.ofBool true)} className={(← JsValue.ofString
               (if current.pinned then "codicon codicon-pinned" else "codicon codicon-pin"))}/>
           </button>
           <button type="button" aria-label="Close type information" title="Close type information" onClick={close}
-            style={(← js%{ "position" := (← js#"absolute"), "top" := (← js#"4px"),
-              "right" := (← js#"4px"), "padding" := (← js#"0 2px"), "margin" := (← js#"0"),
-              "border" := (← js#"0"), "background" := (← js#"transparent"),
-              "color" := (← js#"inherit"), "font" := (← js#"inherit"),
-              "lineHeight" := (← js#"1"), "cursor" := (← js#"pointer") })}>×</button>
+            style={(← js%{ "position" := js#"absolute", "top" := js#"4px",
+              "right" := js#"4px", "padding" := js#"0 2px", "margin" := js#"0",
+              "border" := js#"0", "background" := js#"transparent",
+              "color" := js#"inherit", "font" := js#"inherit",
+              "lineHeight" := js#"1", "cursor" := js#"pointer" })}>×</button>
           </div>}
         HoverDom.portal node
     jsx%{<span id={anchorId} className={(← JsValue.ofString ("vir-native-infoview-code-tag " ++
@@ -245,26 +245,26 @@ private partial def renderTaggedText (TagComponent : FunctionComponent ((Props.W
   if let some tag ← Js.UndefinedOr.toOption (← CodeWithInfos.tag fmt) then
     let data ← Js.Tuple2.first tag
     let body ← Js.Tuple2.second tag
-    let info ← Js.Object.get data (← js#"info")
+    let info ← Js.Object.get data js#"info"
     if ← Js.UndefinedOr.isUndefined (Js.UndefinedOr.ofJs info) then
       if (← JsValue.toString (← Js.String.fromAny data)) == "highlighted" then
         return ← jsx%{<span className="highlighted-text">{renderTaggedText TagComponent session parent body}</span>}
       else return ← malformed
-    let diff ← optionalString (← Js.Object.get data (← js#"diffStatus"))
+    let diff ← optionalString (← Js.Object.get data js#"diffStatus")
     let props ← Props.WithData.make (← LeanRef.toJSL ({
       info, fmt := body, diff, session, parent, render := renderTaggedText TagComponent session } : TagProps))
     return ← jsx%{<TagComponent @props={props}/>}
   malformed
 
-/-- Compile-time schema only: JSX carries the exact native tagged text, not a Lean record. -/
-structure CodeProps where
+/-- JSX carries the exact native tagged text, not a Lean record. -/
+js_object CodeProps where
   fmt : CodeWithInfos
 
 /-- Native tagged-text traversal and popup lifecycle; the upstream session owns RPC transport. -/
-def View : RuntimeM (FunctionComponent (Js CodeProps)) := do
+def View : RuntimeM (FunctionComponent CodeProps) := do
   let tag ← Tag
   FunctionComponent.ofLean fun props => do
-    let fmt ← js_field% props "fmt"
+    let fmt ← props.fmt
     let session ← useRpcSession
     jsx%{<span className="font-code">{renderTaggedText tag session {} fmt}</span>}
 

@@ -8,7 +8,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Browser.Types
+public import Vir.Browser.Objects
 
 public section
 
@@ -404,6 +404,27 @@ opaque removeAttribute
     (qualifiedName : @& Lean.Vir.Js.String) :
     DomM Unit
 
+@[vir_js "browser.element.scrollIntoViewWithoutOptions"]
+private opaque scrollIntoViewWithoutOptionsRaw
+    (element : @& Element) :
+    DomM Unit
+
+@[vir_js "browser.element.scrollIntoView"]
+private opaque scrollIntoViewRaw
+    (element : @& Element)
+    (options : @& ScrollIntoViewOptions) :
+    DomM Unit
+
+/-- Specialization policy: Scrolls the ancestors of the element to bring it into view, and does not wait for a smooth scroll to finish. `block := .nearest` scrolls only as far as needed. Takes the options object, not the older Boolean. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13856). -/
+@[inline]
+def scrollIntoView
+    (element : @& Element)
+    (options : Option ScrollIntoViewOptions := _root_.Option.none) :
+    DomM Unit := do
+  if let .some options := options then
+    scrollIntoViewRaw element options
+  else scrollIntoViewWithoutOptionsRaw element
+
 /-- Native getter `Element.scrollLeft`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13618). -/
 @[vir_js "browser.element.getScrollLeft"]
 opaque getScrollLeft
@@ -659,11 +680,26 @@ opaque blur
     (htmlElement : @& HTMLElement) :
     DomM Unit
 
-/-- Call policy: The zero-option call preserves native focus behavior. Leaves out the optional `options?: FocusOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20132). -/
 @[vir_js "browser.htmlElement.focus"]
-opaque focus
+private opaque focusRaw
     (htmlElement : @& HTMLElement) :
     DomM Unit
+
+@[vir_js "browser.htmlElement.focusWithOptions"]
+private opaque focusWithOptionsRaw
+    (htmlElement : @& HTMLElement)
+    (options : @& FocusOptions) :
+    DomM Unit
+
+/-- Call policy: Focuses the element, and scrolls it into view unless `preventScroll` is set. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20132). -/
+@[inline]
+def focus
+    (htmlElement : @& HTMLElement)
+    (options : Option FocusOptions := _root_.Option.none) :
+    DomM Unit := do
+  if let .some options := options then
+    focusWithOptionsRaw htmlElement options
+  else focusRaw htmlElement
 
 /-- Native getter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.getHidden"]
@@ -978,13 +1014,6 @@ opaque querySelectorAllInElement
     (element : @& Element)
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.NodeList (Element))
-
-/-- Specialization policy: Takes the options object. The public function builds it from named arguments. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13856). -/
-@[vir_js "browser.element.scrollIntoView"]
-opaque scrollIntoView
-    (element : @& Element)
-    (options : @& Lean.Vir.Js.Object) :
-    DomM Unit
 
 /-- Native protocol operation `browser.document.typeError`. -/
 @[vir_js "browser.document.typeError"]

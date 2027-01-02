@@ -5,7 +5,12 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { runtimeSourceCandidates } from "../../scripts/analysis/wasm-size-report/lean-object.mjs";
+import { parseLinkMap } from "../../scripts/analysis/wasm-size-report.mjs";
 
 import {
   annotateRuntimeContextTree,
@@ -16,7 +21,36 @@ import {
   connectSurfaceLinks,
   countKind,
   indexSurfaceLinks,
+  runtimeBoundaryObjects,
 } from "../../scripts/analysis/wasm-size-report/model.mjs";
+
+test("repeated Lean archive members retain their distinct sources in archive order", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "lean-archive-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cases = [
+    ["libleanrt.a", "process.cpp", ["runtime", "runtime/uv"]],
+    ["libleancpp.a", "init_module.cpp", ["util", "kernel", "library", "library/constructions"]],
+  ];
+  mkdirSync(join(root, "src/initialize"), { recursive: true });
+  for (const [, file, groups] of cases) {
+    for (const group of groups) {
+      const dir = join(root, "src", group);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, file), "");
+    }
+  }
+  const sources = await runtimeSourceCandidates(root, new Map());
+  await assert.rejects(
+    runtimeSourceCandidates(root, new Map([["src/runtime/uv/process.cpp", {}]])),
+    /ambiguous native archive member.*libleanrt\.a\/process\.cpp\.o/,
+  );
+  for (const [archive, file, groups] of cases) {
+    assert.deepEqual(
+      sources.get(`${archive}/${file}.o`).map((source) => source.path),
+      groups.map((group) => `src/${group}/${file}`),
+    );
+  }
+});
 
 test("binary and section models retain sizes and account for framing bytes", () => {
   const report = {
@@ -53,6 +87,48 @@ test("binary and section models retain sizes and account for framing bytes", () 
       },
     ],
   });
+});
+
+test("linker input paths distinguish Lean sources even when flattened names collide", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "vir-link-map-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "link.map");
+  const sources = [
+    "src/library/constructions_cache.cpp",
+    "src/library/constructions/cache.cpp",
+    "src/runtime/object.cpp",
+    "src/library/ir_interpreter.cpp",
+    "stage0/stdlib/Lean/Data/KVMap.c",
+  ];
+  const inputs = [
+    ...sources.map((source) => `build/upstream-probe/obj/lean/${source}.o`),
+    "build/upstream-probe/obj/wasm_upstream_shim_src_runtime_object.cpp.o",
+  ];
+  writeFileSync(path, [
+    "- 0 6 CODE",
+    ...inputs.map((input, i) => `- ${i} 1 ${input}:(f)`),
+  ].join("\n"));
+  const report = parseLinkMap(path, { buffer: Buffer.alloc(6) });
+  assert.equal(report.details.length, inputs.length);
+  const tree = buildOwnershipTree(report);
+  const objects = tree.children.flatMap((area) => area.children);
+  const byInput = new Map(objects.map((object) => [object.meta.input, object]));
+  assert.deepEqual(inputs.map((input) => byInput.get(input).meta.source), [...sources, undefined]);
+  assert.equal(byInput.get(inputs[0]).name, "Lean/library/constructions_cache.cpp");
+  assert.equal(byInput.get(inputs[1]).name, "Lean/library/constructions/cache.cpp");
+  assert.equal(byInput.get(inputs[4]).name, "Lean stage0/Lean/Data/KVMap.c");
+  assert.equal(tree.children.find((area) => area.name === "Lean library support").bytes, 2);
+  const native = runtimeBoundaryObjects(tree);
+  assert.equal(native.size, 4);
+  assert.equal(native.get(sources[0]), byInput.get(inputs[0]));
+});
+
+test("archive matching rejects missing or ambiguous source identity", () => {
+  const source = "src/runtime/alloc.cpp";
+  const tree = (symbols) => buildOwnershipTree({ codeDataBytes: 2, symbols });
+  assert.throws(() => runtimeBoundaryObjects(tree([symbol()])), /no Lean source paths/);
+  const duplicate = tree([symbol({ source }), symbol({ source, input: "other/alloc.cpp.o" })]);
+  assert.throws(() => runtimeBoundaryObjects(duplicate), /duplicate Lean linker input/);
 });
 
 test("ownership models aggregate symbols and connect runnable-surface declarations", () => {
@@ -217,8 +293,8 @@ test("runtime context annotation summarizes functions, boundaries, and frontier 
 function symbol(overrides = {}) {
   return {
     area: "Lean C runtime",
-    input: "build/_home_user_third_party_lean4-src_src_runtime_alloc.cpp.o",
-    object: "_home_user_third_party_lean4-src_src_runtime_alloc.cpp.o",
+    input: "build/upstream-probe/obj/lean/src/runtime/alloc.cpp.o",
+    object: "Lean/runtime/alloc.cpp",
     section: "CODE",
     name: "lean_alloc",
     displayName: "lean_alloc",

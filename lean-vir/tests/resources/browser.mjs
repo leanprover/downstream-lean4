@@ -485,7 +485,7 @@ try {
         [...program.call('Vir.Resources.Test.fetchRequests', address, url, form, headers, bytes.buffer, view, signal, slow)]);
       const post = (body, rest) => [url, { method: 'POST', body, ...rest }];
       const js = await record((signal, slow) => [
-        [address], [address, { integrity: '' }], [address, { method: 'DELETE' }],
+        [address], [address, { method: 'GET', integrity: '' }], [address, { method: 'DELETE' }],
         post('{"é":1}', { headers: pairs, signal }),
         post(new FormData(form)), post(data(), { headers }),
         [url, { method: 'PUT', body: new URLSearchParams([['q', 'a b&c'], ['q', 'é']]), headers: new Headers(pairs.slice(1)) }],
@@ -1127,21 +1127,33 @@ try {
       const start = run(0);
       const end = run(2);
       const shown = size();
+      item.tabIndex = 0;
+      const focus = [];
+      const nativeFocus = item.focus;
+      item.focus = function (...args) { focus.push(args); return nativeFocus.apply(this, args); };
+      const focused = [4, 3].map(step => {
+        item.blur();
+        box.scrollTop = 0;
+        const top = run(step);
+        return [document.activeElement === item, top > 0];
+      });
       item.style.display = 'none';
-      return { first, again, start, end, shown, hidden: size(), options };
+      return { first, again, start, end, shown, hidden: size(), options, focus, focused };
     } finally { box.remove(); program.dispose(); }
   })()`);
   // The box is 100px high and the item starts at 300px. A transform changes where
   // the item is scrolled to, but not its layout size of 20 by 50.
-  assert.deepEqual(scrolling.options, [[{ block: "nearest" }], [{ block: "nearest" }], [{}],
+  assert.deepEqual(scrolling.options, [[{ block: "nearest" }], [{ block: "nearest" }], [],
     [{ block: "end", inline: "center", behavior: "instant" }]]);
+  assert.deepEqual(scrolling.focus, [[{ preventScroll: true }], []]);
+  assert.deepEqual(scrolling.focused, [[true, false], [true, true]]);
   assert.deepEqual(scrolling.shown, [20, 50]);
   assert.deepEqual(scrolling.hidden, [0, 0]);
   assert.equal(scrolling.first, 230);
   assert.equal(scrolling.again, scrolling.first, "an element in view does not move");
   assert.equal(scrolling.start, 290);
   assert.equal(scrolling.end, 230);
-  outcomes.push("scrollIntoView options and layout sizes PASS");
+  outcomes.push("scrollIntoView and focus options, layout sizes PASS");
   const selectAndOption = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const box = document.body.appendChild(document.createElement('div'));

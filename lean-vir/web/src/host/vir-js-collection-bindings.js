@@ -11,7 +11,13 @@ import { identityBindings, methodBindings, propertyGetters } from "./vir-js-valu
 // unobservable ECMA-262 CreateDataPropertyOrThrow abstract operation: a caller
 // that replaces the function can observe or interrupt construction.
 // A null-prototype descriptor cannot inherit getter/setter descriptor fields.
+// A name that the object neither has nor inherits has no setter, so assignment
+// does the same and is much faster.
 function defineLiteralProperty(object, name, value) {
+  if (!(name in object)) {
+    object[name] = value;
+    return;
+  }
   Object.defineProperty(object, name, {
     __proto__: null, value, writable: true, enumerable: true, configurable: true,
   });
@@ -25,16 +31,33 @@ function arrayFromLiteralValues(values) {
   return values;
 }
 
-function objectFromLiteralFields(fields) {
+// Takes layout, values and present bits. `layout` is JSON for [name] or
+// [name, slot] entries, in source order. An entry with a slot is present only
+// when that bit of `present` is set, and `values` holds the present values
+// alone. Names never change, so `literalLayouts` keeps each parsed layout for as
+// long as the runtime. Do not use for...of: a replaced Array.prototype iterator
+// must not omit or reorder properties that a JavaScript literal would define.
+function objectFromLiteralLayout(literalLayouts, { fst: layout, snd: { fst: values, snd: present } }) {
+  let entries = literalLayouts.get(layout);
+  if (entries === undefined) literalLayouts.set(layout, entries = JSON.parse(layout));
   const object = {};
-  // The compiler-owned buffer is dense. Do not use for...of: a replaced
-  // Array.prototype iterator must not omit/reorder props that a JS object
-  // literal would define without consulting an array iterator.
-  for (let index = 0; index < fields.length; index++) {
-    const { fst: name, snd: value } = fields[index];
-    defineLiteralProperty(object, name, value);
+  let next = 0;
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    if (entry.length > 1 && (present >>> entry[1] & 1) === 0) continue;
+    defineLiteralProperty(object, entry[0], values[next++]);
   }
   return object;
+}
+
+function spreadProperties(object, source) {
+  const copy = { ...source };
+  const names = Reflect.ownKeys(copy);
+  // As above, without an array iterator.
+  for (let index = 0; index < names.length; index++) {
+    defineLiteralProperty(object, names[index], copy[names[index]]);
+  }
+  return undefined;
 }
 
 function typedArrayFromBytes(Constructor, bytes) {
@@ -89,7 +112,7 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
   "js.construction.field": defineLiteralProperty,
   "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
   "js.construction.arrayFromValues": arrayFromLiteralValues,
-  "js.construction.objectFromFields": objectFromLiteralFields,
+  "js.construction.spread": spreadProperties,
   "js.object.set": (object, name, value) => {
     object[name] = value;
     return undefined;
@@ -143,5 +166,9 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
 });
 
 export function createJsCollectionHostBindings() {
-  return { ...JS_COLLECTION_BINDINGS };
+  const literalLayouts = new Map();
+  return {
+    ...JS_COLLECTION_BINDINGS,
+    "js.construction.objectFromLayout": (literal) => objectFromLiteralLayout(literalLayouts, literal),
+  };
 }

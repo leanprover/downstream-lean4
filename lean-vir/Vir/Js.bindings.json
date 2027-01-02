@@ -783,6 +783,15 @@
         "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
       },
       {
+        "id": "javascript.string.literal", "group": "primitive-conversions", "target": "js.string.literal",
+        "lean": "Lean.Vir.JsValue.Internal.literal", "marker": "vir_js_explicit_conversion",
+        "reason": "Makes the JavaScript string for a constant in the program. It is pure, since JavaScript strings have no identity, so Lean evaluates a constant once and keeps the result. Write `js#\"text\"`. For text computed at run time, use `String.toJs`, which shows that it converts.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "pure", "lean": "pure" },
+        "arguments": [{ "name": "value", "type": { "lean": "String", "representation": "lean-owned" } }],
+        "result": { "type": { "lean": "Js.String", "representation": "js-resource" } }
+      },
+      {
         "id": "javascript.string.value", "group": "primitive-conversions", "target": "js.string.value",
         "lean": "Lean.Vir.JsValue.toString", "marker": "vir_js_explicit_conversion",
         "reason": "Explicitly decodes a JavaScript string resource into a Lean-owned String.",
@@ -1031,13 +1040,27 @@
         "result": { "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource" } }
       },
       {
-        "id": "javascript.construction.object-from-fields", "group": "construction", "target": "js.construction.objectFromFields",
-        "lean": "Lean.Vir.Js.Construction.objectFromFields", "marker": "vir_js_explicit_conversion",
-        "reason": "Compiler-only JSX lowering: makes fresh native props with ordered own writable enumerable configurable data properties from temporary Lean field pairs.",
+        "id": "javascript.construction.object-from-layout", "group": "construction", "target": "js.construction.objectFromLayout",
+        "lean": "Lean.Vir.Js.Construction.objectFromLayout", "marker": "vir_js_explicit_conversion",
+        "reason": "Compiler-only literal lowering: makes a fresh object with ordered own writable enumerable configurable data properties. The property names are one constant JavaScript string, which the host parses once.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "fields", "type": { "lean": "_root_.Array (_root_.String × Lean.Vir.Js.Any)", "representation": "lean-owned" } }],
+        "arguments": [
+          { "name": "literal", "type": { "lean": "Lean.Vir.Js.String × _root_.Array Lean.Vir.Js.Any × UInt32", "representation": "lean-owned" } }
+        ],
         "result": { "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
+      },
+      {
+        "id": "javascript.construction.spread", "group": "construction", "target": "js.construction.spread",
+        "lean": "Lean.Vir.Js.Construction.spread", "marker": "vir_js",
+        "reason": "Compiler-only object literal lowering: copies own enumerable properties as JavaScript object spread does, reading each property once and defining it on the fresh target without calling setters.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "runtime", "lean": "RuntimeM" },
+        "arguments": [
+          { "name": "object", "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } },
+          { "name": "source", "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
         "id": "javascript.object.set", "group": "object", "target": "js.object.set",
@@ -1649,7 +1672,7 @@
     {
       "id": "primitive-conversions",
       "title": "Primitive conversions",
-      "targets": ["js.bool", "js.bool.value", "js.float", "js.float.value", "js.nat", "js.nat.value", "js.string", "js.string.value", "js.string.fromAny", "js.string.isString"],
+      "targets": ["js.bool", "js.bool.value", "js.float", "js.float.value", "js.nat", "js.nat.value", "js.string", "js.string.literal", "js.string.value", "js.string.fromAny", "js.string.isString"],
       "lean": { "public": ["Lean.Vir.JsValue", "Lean.Vir.Js.String"] },
       "upstream": { "kind": "internal" }
     }

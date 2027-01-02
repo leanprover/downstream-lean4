@@ -24,8 +24,8 @@ def View : RuntimeM (FunctionComponent PanelWidgetProps) := do
   let Composed ← VirNativeInfoview.Composition.View
   FunctionComponent.ofLean fun panel => do
     jsx%{<div className="vir-infoview-comparison" style={(← js%{
-        "display" := (← js#"grid"), "gap" := (← js#"1rem"),
-        "gridTemplateColumns" := (← js#"repeat(auto-fit, minmax(min(100%, 22rem), 1fr))") })}>
+        "display" := js#"grid", "gap" := js#"1rem",
+        "gridTemplateColumns" := js#"repeat(auto-fit, minmax(min(100%, 22rem), 1fr))" })}>
       <section data-renderer="lean"><h3>Lean port</h3><Native @props={panel}/></section>
       <section data-renderer="upstream"><h3>Upstream component checkpoint</h3>
         <p>Lean goal panel; TypeScript interactive code.</p><Composed @props={panel}/></section>

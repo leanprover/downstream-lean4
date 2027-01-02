@@ -29,6 +29,7 @@ export async function smokeBrowserReactLifetimes(cdp, artifactDirectory) {
   await smokeBrowserInfoviewHoverLifecycle(cdp);
   await smokeBrowserReactUseId(cdp, artifactDirectory);
   await smokeBrowserNativeInfoviewUpdates(cdp, artifactDirectory);
+  await smokeBrowserJsObjects(cdp, artifactDirectory);
 }
 
 async function smokeBrowserInfoviewHoverLifecycle(cdp) {
@@ -86,6 +87,63 @@ export async function smokeBrowserNativeInfoviewUpdates(
     `runProofWidgetsNativeChildren(${JSON.stringify([...wasm])},${JSON.stringify([...pkg])})`);
   assert.equal(authoring, true);
   return result.value;
+}
+
+/** Object literals from Lean: exact fields, one object per run, and React's view of them. */
+export async function smokeBrowserJsObjects(
+  cdp,
+  artifactDirectory = fileURLToPath(new URL("../../web/public/", import.meta.url)),
+) {
+  const [wasm, pkg, source] = await Promise.all([
+    ...[wasmPublicFile, hostPackageFile].map((file) =>
+      readFile(resolve(artifactDirectory, file))),
+    bundledBrowserProbe("./js-objects-entry.js", "development"),
+  ]);
+  await evaluateBrowserProbe(cdp, source, "lean-vir-js-objects-smoke.js");
+  const result = await evaluate(cdp,
+    `runJsObjects(${JSON.stringify([...wasm])},${JSON.stringify([...pkg])})`);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.debug, { quiet: ["label", "onPress", "data-kind"], quietConversions: 0,
+    on: ["label", "onPress", "data-id", "style"], conversions: 1, opacity: 1, objects: 3 });
+  const rewritten = { on: false, size: 3, raw: 7, dark: false };
+  assert.deepEqual(result.rewritten, [{ ...rewritten, label: "x" }, { ...rewritten, limit: 8, mode: "no-cors" }]);
+  assert.deepEqual(result.requests, result.sameRequests);
+  assert.deepEqual(result.passOn, { missing: true, given: true });
+  assert.equal(result.passOnHtml[0], "<div>nonenone</div>");
+  assert.match(result.passOnHtml[1], /^<div style="display: grid;.*">childnone<\/div>$/u);
+  assert.deepEqual(result.options, [
+    { mode: "side", once: true },
+    { mode: "side", delay: 2, once: true },
+    { mode: "full", delay: 2, once: true },
+    { mode: "side" },
+    { mode: "side", delay: 2 },
+  ]);
+  assert.equal(result.plain, true);
+  // The copy happens before the call that changes `count`.
+  assert.deepEqual(result.order.js, { mode: "full", delay: 5, count: 6 });
+  assert.deepEqual(result.order.lean, result.order.js);
+  // Lean shares equal constants between functions, so the first count is not fixed.
+  assert.ok(result.constants.conversions.shift() > 0);
+  assert.deepEqual(result.constants, { conversions: [0, 0], others: [0, 0, 0],
+    value: { mode: "constant text", delay: 2 }, fresh: true });
+  const open = { flag: true, count: 1, low: -2.5, inner: { flag: false }, last: 3 };
+  assert.deepEqual(result.open, [open, { ...open, delay: 2 }]);
+  assert.deepEqual(result.style, { display: "grid", gap: "8px", opacity: 0.5, "--accent": "red" });
+  const names = Array.from({ length: 34 }, (_, index) => `p${index}`);
+  assert.deepEqual(result.many, [0, 33, 99].map(skip =>
+    ["first", ...names.filter((_, index) => index !== skip), "last"]));
+  assert.equal(result.borderAbsent, true);
+  assert.equal(result.border, "1px solid");
+  assert.equal(result.sameProps, true);
+  assert.equal(result.sameFields, true);
+  assert.deepEqual(result.copy, { fresh: true, label: "Pet", original: "Feed", keepsStyle: true,
+    keys: ["label", "style", "onPress"] });
+  assert.equal(result.getter.reads, 1);
+  assert.equal(result.gotStyle, true);
+  // Same style, callback and label: only the first of three parent renders reaches the child.
+  assert.equal(result.heldRenders, 1);
+  // A new style each time defeats memo, as in TypeScript.
+  assert.equal(result.inlineRenders, 2);
 }
 
 export async function smokeBrowserReactUseId(
@@ -230,7 +288,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     cdp = await openChromiumPage(chromium);
     await smokeBrowserReactLifetimes(cdp);
-    console.log("React browser checks passed: refs, Strict Mode, lifetimes, real-Lean/Wasm useId and native infoview updates");
+    console.log("React browser checks passed: refs, Strict Mode, lifetimes, real-Lean/Wasm useId, native infoview updates and object literals");
   } finally {
     cdp?.close();
     await chromium.close();

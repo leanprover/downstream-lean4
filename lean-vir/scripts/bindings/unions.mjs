@@ -121,7 +121,7 @@ function declaredNames(sources) {
 // The names Lean and the generator define for every view, which a literal
 // definition cannot reuse.
 const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx", "toCtorIdx",
-  "ctorElim", "ctorElimType", "noConfusion", "noConfusionType", "ofNat", "toString"];
+  "ctorElim", "ctorElimType", "noConfusion", "noConfusionType", "ofNat", "toString", "toJs"];
 
 function planLiterals(name, arms) {
   const taken = new Map([...reservedNames, name].map((lean) => [lean, "the view itself"]));
@@ -138,8 +138,8 @@ function planLiterals(name, arms) {
   });
 }
 
-// A union of string literals that a program only passes to JavaScript becomes a
-// Lean inductive type, so `.include` is checked and completed by editors.
+// A union of string literals becomes a view of a JavaScript string with a constant for each
+// choice, so `.include` is checked and completed by editors.
 export function planStringEnums(generation, sources, views) {
   const taken = new Set([...views.values()].map((view) => view.name));
   const names = generation.views.stringEnums ?? [];
@@ -165,22 +165,37 @@ export function planStringEnums(generation, sources, views) {
   });
 }
 
-// Quoted names and `_root_` types keep any alias valid, such as `Type` or `String`.
-// `optional` names the enums that an optional argument takes.
+// Each choice is the JavaScript string itself, with the type of its alias, so nothing is
+// converted or checked when a program passes or reads one. Quoted names keep any alias
+// valid, such as `Type` or `String`. `optional` names the enums that an optional argument takes.
 export function renderStringEnums(enums, optional = new Set()) {
   return enums.flatMap(({ name, literals }) => [
-    `/-- TypeScript's \`${name}\`: \`${literals.map(({ value }) => JSON.stringify(value)).join(" | ")}\`. -/
-inductive «${name}» where
-${literals.map(({ value, lean }) => `  /-- \`${JSON.stringify(value)}\` -/
-  | «${lean}»`).join("\n")}
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited`,
-    `/-- The string JavaScript uses for this value. -/
-def «${name}».toString : «${name}» → _root_.String
-${literals.map(({ value, lean }) => `  | .«${lean}» => ${JSON.stringify(value)}`).join("\n")}
+    `/-- TypeScript's \`${name}\`: \`${literals.map(({ value }) => JSON.stringify(value)).join(" | ")}\`.
+A value is the JavaScript string, and \`toJs\` gives it as a \`Js.String\`. -/
+@[vir_js_interface "${name}"]
+structure «${name}» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-instance : _root_.ToString «${name}» := ⟨«${name}».toString⟩`,
+@[inline] def «${name}».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «${name}» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView «${name}» where
+  toHandle value := value.handle
+  unsafeFromHandle := «${name}».unsafeFromHandle
+
+@[inline] instance : CoeOut «${name}» Lean.Vir.Js.String where
+  coe := «${name}».toJs
+
+instance : Lean.Vir.Js.Extends «${name}» Lean.Vir.Js.String := .unsafeIntro`,
+    literals.map(({ value, lean }) => `/-- \`${JSON.stringify(value)}\` -/
+@[inline] def «${name}».«${lean}» : «${name}» := ${literalView(value)}`).join("\n"),
     ...(optional.has(name) ? [renderOptionalEnum(name, literals)] : []),
   ]);
+}
+
+// Lean converts the constant once and keeps it.
+function literalView(value) {
+  return `Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal ${JSON.stringify(value)})`;
 }
 
 // Lean looks up `.evenodd` in the namespace of the expected type, so an optional
@@ -261,8 +276,7 @@ export function renderUnions(unions) {
     ...coercions.map((arm) => `@[inline] instance : Coe ${arm} ${name} where
   coe := Lean.Vir.JsHandleView.unsafeCast`),
     ...literals.map(({ value, lean }) => `/-- The \`"${value}"\` value of \`${name}\`. -/
-def ${name}.${lean} : Lean.Vir.RuntimeM ${name} := do
-  return Lean.Vir.JsHandleView.unsafeCast (← Lean.Vir.JsValue.ofString ${JSON.stringify(value)})`),
+@[inline] def ${name}.${lean} : ${name} := ${literalView(value)}`),
     `/-- Checks which type a \`${name}\` holds, as \`typeof\` and \`instanceof\` do. -/
 @[inline] def ${name}.as? (self : ${name}) (target : Type) [Lean.Vir.JsHandleView target]
     [Lean.Vir.Js.Cast m target] : m (Option target) :=

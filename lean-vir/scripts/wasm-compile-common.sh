@@ -2,6 +2,20 @@
 # Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 # Released under Apache 2.0 license as described in the file LICENSE.
 
+# Keep the Lean checkout out of the linker input name. The size report joins
+# this path to native archive members, so directory separators are significant.
+# The session translation unit uses the upstream interpreter path it includes.
+wasm_object_path() {
+  local dir="$1" lean_root="$2" source="$3"
+  case "$source" in
+    "$lean_root"/src/* | "$lean_root"/stage0/stdlib/*)
+      printf '%s/lean/%s.o\n' "$dir" "${source#"$lean_root"/}" ;;
+    *)
+      local stem="${source//\//_}"
+      printf '%s/%s.o\n' "$dir" "${stem//:/_}" ;;
+  esac
+}
+
 wasm_compile_helper_stamp() {
   local digest
   digest="$(sha256sum < "$1")"

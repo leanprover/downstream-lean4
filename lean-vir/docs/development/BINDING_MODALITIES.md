@@ -270,12 +270,26 @@ A `Coe` instance is not enough, because it can return another value.
 
 ### String choices
 
-A union of string literals that a program only passes to JavaScript can become
-a Lean inductive type instead. List its TypeScript alias in
-`generation.views.stringEnums`. `RequestCredentials` gives the constructors
-`.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
-strings. The empty string gives `.empty`. A hand-written wrapper such as `fetch` converts them. Generated members
-do not use these types.
+A union of string literals becomes a view of `Js.String` with a constant for each
+choice. List its TypeScript alias in `generation.views.stringEnums`.
+`RequestCredentials` gives `.include`, `.omit` and `.sameOrigin`, and the empty
+string gives `.empty`. A value is the JavaScript string itself, so passing or reading
+one converts nothing. As in TypeScript, the type is not checked at run time.
+
+### Option objects
+
+List an interface that programs fill in, such as `RequestInit`, in
+`generation.objects.interfaces`. It becomes a `js_object` type with the same property
+names, so `js%{ method := .post }` creates one and Lean checks it. List a parent before
+the interfaces that extend it. A property gets its type automatically if TypeScript
+declares a primitive, a string enum, or an object view. Any other property needs an entry
+in `generation.objects.properties` with a `reason`, and either the Lean `type` or
+`"omit": true` if it is optional. The type needs a `Js.Property` instance. In a TypeScript
+upgrade, a new property without an automatic type fails generation until it is reviewed.
+
+For a parameter that takes the object, name it in the method's `optionalParameters` and map
+the interface in `generation.resources`. `element.focus` then calls JavaScript without an
+argument, and `element.focus (← js%{ preventScroll := true })` passes the object unchanged.
 
 ## Tag names
 

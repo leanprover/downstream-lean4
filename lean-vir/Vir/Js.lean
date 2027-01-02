@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.Js.Generated
+public import Vir.Js.Literal
 public meta import Vir.Js.Deriving
 
 public section
@@ -96,97 +97,6 @@ def IndexTable.create (size : UInt32) : RuntimeM (IndexTable size.toNat) := do
   if h : index < size then some (table.get ⟨index, h⟩) else none
 
 end Number
-
-/-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
-scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
-
-/-- Native template interpolation: embedded Js values undergo JavaScript ToString
-left-to-right, once each. Literal syntax uses Lean's interpolation escapes. -/
-scoped syntax:max "js#!" interpolatedStr(term) : term
-
-macro_rules
-  | `(js#! $text:interpolatedStr) => do
-    let mut result ← `(Lean.Vir.JsValue.ofString "")
-    let mut started := false
-    for chunk in text.raw.getArgs do
-      match chunk.isInterpolatedStrLit? with
-      | some literal =>
-          if literal.isEmpty then continue
-          let literal ← `(Lean.Vir.JsValue.ofString $(Lean.quote literal))
-          if !started then
-            result := literal
-          else
-            result ← `(do
-              let text ← ($result)
-              Lean.Vir.Js.String.concat text (← ($literal)))
-          started := true
-      | none =>
-          let value : Lean.TSyntax `term := ⟨chunk⟩
-          result ← `(do
-            let text ← ($result)
-            Lean.Vir.Js.String.interpolate text $value)
-          started := true
-    return result
-
-/-- Binds the two native tuple entries, evaluating the source once and projecting
-indices 0 then 1. This is indexed projection, not JavaScript iterator destructuring. -/
-scoped macro "js#let" "(" first:ident "," second:ident ")" " ← " value:term : doElem =>
-  `(doElem| do
-    let tuple ← ($value)
-    let $first ← Lean.Vir.Js.Tuple2.first tuple
-    let $second ← Lean.Vir.Js.Tuple2.second tuple)
-
-scoped macro "js#let" "(" first:ident "," second:ident ")" " := " value:term : doElem =>
-  `(doElem| js#let ($first, $second) ← pure $value)
-
-/-- Construction-only literal lifting; other expressions retain their effect semantics. -/
-meta partial def liftConstructionString (value : Lean.TSyntax `term) :
-    Lean.MacroM (Lean.TSyntax `term) :=
-  match value with
-  | `(js# $literal:str) => `(← Lean.Vir.JsValue.ofString $literal)
-  | `(js#! $text:interpolatedStr) => `(← js#! $text)
-  | `(($inner:term)) => liftConstructionString inner
-  | _ => pure value
-
-/-- Native object construction. Field values are exact JS values; conversions are explicit. -/
-scoped syntax "js%{" (str " := " term),* "}" : term
-
-macro_rules
-  | `(js%{ $[$names:str := $values:term],* }) => do
-    let object ← Lean.Macro.addMacroScope `object
-    let object := Lean.mkIdent object
-    let writes ← names.zip values |>.mapM fun (name, value) => do
-      if (name : Lean.TSyntax `str).getString == "__proto__" then
-        Lean.Macro.throwErrorAt name.raw "native object literals do not support `__proto__`; use explicit property operations for prototype semantics"
-      let value ← liftConstructionString value
-      `(doElem| Lean.Vir.Js.Construction.field $object
-          (← Lean.Vir.JsValue.ofString $name) $value)
-    `(do
-      let $object ← Lean.Vir.Js.Object.empty
-      $[$writes:doElem]*
-      pure $object)
-
-/-- Fills a new native array. The element type comes from the expected type, so
-the elements coerce to it. -/
-@[inline] def Construction.array [Monad m] [MonadLiftT RuntimeM m]
-    (fill : Lean.Vir.Js.Array α → m Unit) : m (Lean.Vir.Js.Array α) := do
-  let array ← (Lean.Vir.Js.Array.empty : RuntimeM (Lean.Vir.Js.Array α))
-  fill array
-  return array
-
-/-- Native array construction without an intermediate Lean array. -/
-scoped syntax "js#[" term,* "]" : term
-
-macro_rules
-  | `(js#[ $values:term,* ]) => do
-    let array ← Lean.Macro.addMacroScope `array
-    let array := Lean.mkIdent array
-    let writes ← values.getElems.mapM fun value => do
-      let value ← liftConstructionString value
-      `(doElem| Lean.Vir.Js.Construction.element $array $value)
-    `(Lean.Vir.Js.Construction.array fun $array => do
-      $[$writes:doElem]*
-      pure ())
 
 /-- Expected JavaScript shape rejected by a checked cast. -/
 structure TypeConvError where

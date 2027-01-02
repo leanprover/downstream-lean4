@@ -45,6 +45,7 @@ export function identityBindings(prefix, names) {
 
 const JS_VALUE_BINDINGS = Object.freeze({
   "js.string": value => jsStringValue(value),
+  "js.string.literal": jsStringValue,
   "js.string.value": jsStringPayload,
   "js.nat": jsNatValue,
   "js.nat.value": jsNatPayload,

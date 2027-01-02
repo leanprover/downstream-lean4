@@ -60,6 +60,23 @@ try {
       assert.equal(call("charValue", value), valid ? value : 0n);
       assert.equal(call("uintValue", value), Number(value & 0xffffffffn));
     }
+    for (const [text, expected] of [
+      ["", { kind: "none" }],
+      ["0", { kind: "some", value: 0n }],
+      ["42", { kind: "some", value: 42n }],
+      ["1_000_000", { kind: "some", value: 1000000n }],
+      ["1__2_", { kind: "some", value: 12n }],
+      ["123456789012345678901234567890", { kind: "some", value: 123456789012345678901234567890n }],
+      ["0xff", { kind: "some", value: 255n }],
+      ["12a", { kind: "none" }],
+    ]) {
+      assert.deepEqual(call("decodeDecimal", text), expected);
+    }
+    assert.equal(call("parseNumericName", "Foo.42"), "Foo.42");
+    assert.equal(
+      call("parseNumericName", "Foo.123456789012345678901234567890"),
+      "Foo.123456789012345678901234567890",
+    );
     // Repeated calls catch stale shared-array writes and boxed argument lifetime errors.
     for (let i = 0; i < 128; i++) {
       const bytes = Uint8Array.of(1, 2, 3);
@@ -68,4 +85,4 @@ try {
     }
   } finally { runtime.dispose(); }
 } finally { await rm(directory, { recursive: true, force: true }); }
-console.log(`primitive smoke ok: six providers, native/Wasm oracle and ${calls} Wasm calls`);
+console.log(`primitive smoke ok: seven providers, native/Wasm oracle and ${calls} Wasm calls`);

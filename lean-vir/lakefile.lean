@@ -143,7 +143,7 @@ lean_lib VirRuntimeFixtures where
   srcDir := "fixtures/runtime"
   roots := #[`ShellLifetime, `InfoviewRpcPromise, `JsNatNumber, `ReusableProps,
     `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingImports, `BindingApi,
-    `OptionalProps, `HostErrorPropagation]
+    `OptionalProps, `HostErrorPropagation, `JsObjects]
 
 /-- Standalone descriptor-forcing fixture, not a shipped binding authority. -/
 lean_lib VirTypeAnchorFixtures where

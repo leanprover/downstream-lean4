@@ -58,7 +58,12 @@ export function buildOwnershipTree(report) {
     }
     let object = area.objects.get(symbol.input);
     if (!object) {
-      object = { input: symbol.input, name: cleanObjectName(symbol.object), symbols: new Map() };
+      object = {
+        input: symbol.input,
+        name: cleanObjectName(symbol.object),
+        source: symbol.source,
+        symbols: new Map(),
+      };
       area.objects.set(symbol.input, object);
     }
     const symbolKey = `${symbol.section}\t${symbol.name}`;
@@ -93,7 +98,7 @@ export function buildOwnershipTree(report) {
         name: object.name,
         kind: "object",
         bytes: sumChildren(symbols),
-        meta: { input: object.input },
+        meta: { input: object.input, source: object.source },
         children: symbols,
       };
     }).sort(compareBytesThenName);
@@ -306,12 +311,20 @@ export function visitTree(node, visit) {
   for (const child of node.children ?? []) visitTree(child, visit);
 }
 
+export function runtimeBoundaryObjects(root) {
+  const result = new Map();
+  visitTree(root, (node) => {
+    if (node.kind !== "object" || !node.meta.source?.startsWith("src/")) return;
+    if (result.has(node.meta.source)) throw new Error(`duplicate Lean linker input for ${node.meta.source}`);
+    result.set(node.meta.source, node);
+  });
+  if (!result.size) throw new Error("no Lean source paths in link map, rebuild the VIR Wasm probe");
+  return result;
+}
+
 function cleanObjectName(name) {
   return name
-    .replace(/^_home_.*?_third_party_lean4-src_src_/, "Lean/")
-    .replace(/^_home_.*?_third_party_lean4-src_stage0_stdlib_/, "Lean stage0/")
     .replace(/^wasm_upstream_shim_/, "VIR/")
-    .replace(/^Lean\/(runtime|kernel|util)_/, "Lean/$1/")
     .replace(/^VIR\/(abi|interpreter|package|runtime)_/, "VIR/$1/")
     .replace(/\.(?:cpp|c)\.o$/, (suffix) => suffix.slice(0, -2));
 }

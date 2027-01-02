@@ -210,7 +210,7 @@ private structure Roving where
 
 private def rovingMembers (root : Element) (items : Js.String) : DomM (Array Element) := do
   let nested ← root.closest
-    (← js#"a[href],button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=combobox]")
+    js#"a[href],button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=combobox]"
   if (Js.Nullable.toOption nested).isSome then return #[]
   let mut members := #[]
   for item in ← root.querySelectorAll items do
@@ -266,7 +266,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       Ref.set stop (← Js.Nullable.null)
       return
     Browser.Internal.attach parent fun signal dispose => do
-      let tab ← js#"tabindex"
+      let tab := js#"tabindex"
       let retained ← match previous with
         | some live => live.transferFocus? members signal tab
         | none => pure none
@@ -285,8 +285,8 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       for choice in [← Ref.get stop, ← (← Document.current).getActiveElement] do
         if let some item := Js.Nullable.toOption choice then
           if (← itemIndex? members item).isSome then current := item
-      let zero ← js#"0"
-      let skip ← js#"-1"
+      let zero := js#"0"
+      let skip := js#"-1"
       for item in members do
         item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
       root.addEventListener "keydown" (signal := signal) fun event => do
@@ -430,13 +430,13 @@ private def place (anchor popup : Element) (style : CSSStyleDeclaration)
   let below := height - bottom - gap
   -- Even an oversized popup should leave its own trigger clickable.
   let available := max 0 (max above below - gap)
-  style.setProperty (← js#"max-height") (← limit maxHeight s!"{available}px")
+  style.setProperty js#"max-height" (← limit maxHeight s!"{available}px")
   let box ← popup.getBoundingClientRect
   let w ← DOMRectReadOnly.getWidth box
   let h ← DOMRectReadOnly.getHeight box
   let y := if h + gap ≤ below || below ≥ above then bottom + gap else above - h
-  setPixels style (← js#"left") (max gap (min left (width - w - gap)))
-  setPixels style (← js#"top") (max gap (min y (height - h - gap)))
+  setPixels style js#"left" (max gap (min left (width - w - gap)))
+  setPixels style js#"top" (max gap (min y (height - h - gap)))
 
 private structure Floating where
   dispose : Js.Function0 Unit
@@ -447,12 +447,12 @@ private structure Floating where
 
 -- A drag ending outside the popup can still leave text selected for copying.
 private def hasSelection (surface : Element) : DomM Bool := do
-  let selection ← Js.Object.callMethod (← Window.current) (← js#"getSelection") (← js#[])
+  let selection ← Js.Object.callMethod (← Window.current) js#"getSelection" (← js#[])
   if ← Js.strictEqual selection (← Js.Nullable.null (α := Js.Object)) then return false
-  let some collapsed ← Js.cast? (target := Js Bool) (← Js.Object.get selection (← js#"isCollapsed"))
+  let some collapsed ← Js.cast? (target := Js Bool) (← Js.Object.get selection js#"isCollapsed")
     | return false
   if ← JsValue.toBool collapsed then return false
-  let result ← Js.Object.callMethod selection (← js#"containsNode")
+  let result ← Js.Object.callMethod selection js#"containsNode"
     (← js#[Js.erase surface, Js.erase (← JsValue.ofBool true)])
   let some hit ← Js.cast? (target := Js Bool) result | return false
   JsValue.toBool hit
@@ -461,15 +461,15 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
     (origin surface : Element) (style : CSSStyleDeclaration) (pointerOpened : Bool)
     (onLeave : DomM Unit) : DomM Floating := do
   let computed ← (← Window.current).getComputedStyle surface
-  let maxWidth ← JsValue.toString (← computed.getPropertyValue (← js#"max-width"))
-  let maxHeight ← JsValue.toString (← computed.getPropertyValue (← js#"max-height"))
+  let maxWidth ← JsValue.toString (← computed.getPropertyValue js#"max-width")
+  let maxHeight ← JsValue.toString (← computed.getPropertyValue js#"max-height")
   for name in #["position", "left", "top", "max-width", "max-height",
       "overflow-x", "overflow-y", "box-sizing"] do
     Browser.Internal.saveStyle signal style (← JsValue.ofString name)
-  style.setProperty (← js#"position") (Js.Nullable.ofJs (← js#"fixed"))
-  style.setProperty (← js#"box-sizing") (Js.Nullable.ofJs (← js#"border-box"))
-  style.setProperty (← js#"max-width") (← limit maxWidth "calc(100vw - 16px)")
-  style.setProperty (← js#"overflow") (Js.Nullable.ofJs (← js#"auto"))
+  style.setProperty js#"position" (Js.Nullable.ofJs js#"fixed")
+  style.setProperty js#"box-sizing" (Js.Nullable.ofJs js#"border-box")
+  style.setProperty js#"max-width" (← limit maxWidth "calc(100vw - 16px)")
+  style.setProperty js#"overflow" (Js.Nullable.ofJs js#"auto")
   let position := place origin surface style maxHeight
   position
   UI.observeGeometry origin surface position signal
@@ -482,8 +482,8 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
       Timer.clearTimeout timer
       pending.set none
   let occupied : DomM Bool := do
-    let keep ← js#":hover, :focus-within"
-    let trigger ← if ← pointer.get then js#":hover" else pure keep
+    let keep := js#":hover, :focus-within"
+    let trigger ← if ← pointer.get then pure js#":hover" else pure keep
     return (← origin.matchesSelector trigger) || (← surface.matchesSelector keep)
   let schedule : DomM Unit := do
     cancel

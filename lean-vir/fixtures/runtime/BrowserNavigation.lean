@@ -14,7 +14,7 @@ open scoped Lean.Vir.Js
 @[vir_export] def writeHistory (push : Bool) (state : Js.Any) (url : Js.Nullable Js.String) :
     DomM Js.Any := do
   let history ← (← Window.current).getHistory
-  let unused ← js#""
+  let unused := js#""
   if push then history.pushState state unused url.toOption
   else history.replaceState state unused url.toOption
   history.getState
@@ -129,8 +129,8 @@ inductive LocationWrite where
   let layer ← UI.addDismissLayer doc signal (fun
       | .escape event => do
         if preventDefault then event.preventDefault
-        onDismiss.callVoid (← js#"escape")
-      | .outside _ => do onDismiss.callVoid (← js#"outside"))
+        onDismiss.callVoid js#"escape"
+      | .outside _ => do onDismiss.callVoid js#"outside")
     (onEscape := fun _ => pure allowEscape)
   DomM.domAction layer.remove
 
@@ -141,8 +141,8 @@ inductive LocationWrite where
   let layer ← UI.addDismissLayer doc signal (fun
       | .escape _ => do
         if let some target := Js.Nullable.toOption focusTarget then target.focus
-        onDismiss.callVoid (← js#"escape")
-      | .outside _ => do onDismiss.callVoid (← js#"outside"))
+        onDismiss.callVoid js#"escape"
+      | .outside _ => do onDismiss.callVoid js#"outside")
     (onOutside := fun event => do
       let some target ← (← event.getTarget).as? Element | return false
       return !(← DOMNode.contains container target))
@@ -187,8 +187,8 @@ inductive LocationWrite where
         if !throwInPredicate && (← shouldThrow.get) then
           shouldThrow.set false
           throw (.new "dismiss boom")
-        onDismiss.callVoid (← js#"escape")
-      | .outside _ => do onDismiss.callVoid (← js#"outside"))
+        onDismiss.callVoid js#"escape"
+      | .outside _ => do onDismiss.callVoid js#"outside")
     (onEscape := fun _ => do
       if throwInPredicate && (← shouldThrow.get) then
         shouldThrow.set false

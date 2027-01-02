@@ -1001,7 +1001,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
     const argument = shape.args.find((candidate) => candidate.name === name);
     if (argument === undefined) throw new Error(`${member} policy offers missing parameter ${name}`);
     if (argument.optional !== true || argument.rest === true || forwarded.has(name) ||
-        Object.hasOwn(fixedArguments, name) || Object.hasOwn(parameterRenames, name)) {
+        Object.hasOwn(fixedArguments, name)) {
       throw new Error(`${member} policy must offer a plain optional parameter ${name}`);
     }
   }

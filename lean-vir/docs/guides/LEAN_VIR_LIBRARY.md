@@ -61,8 +61,9 @@ Declaring a binding with `@[vir_js]` needs no extra compiler import.
 
 Nominal views (`Js.String`, `Js.Object`, `Js.Array α`, `Js.Uint8Array`,
 `Element`, etc.) and parameterized `Js α` carry exact JavaScript values without
-copying. Use `js#"text"` for literals and `← name.toJs` for computed Lean
-strings (bind once when reused):
+copying. `js#"text"` is a plain `Js.String`, so it needs no `←`. Lean converts it
+the first time it is used and keeps it. Convert computed Lean strings with
+`← name.toJs`, which costs time each time it runs (bind once when reused):
 
 ```lean
 import Vir.Js
@@ -74,6 +75,77 @@ def labelProps (name : String) : RuntimeM Js.Object := do
   js%{ "role" := js#"note", "title" := label, "aria-label" := label }
 ```
 
+Declare the type of an object with `js_object`, like a TypeScript `interface`.
+Names, types and missing properties are then checked, and the editor completes
+names inside `js%{ }`:
+
+```lean
+import Vir.Js
+open Lean.Vir
+open scoped Lean.Vir.Js
+
+js_object LabelProps where
+  title : Js.String
+  delay? : Float
+  "data-*" : Js.String
+
+def label (title : Js.String) (delay : Option Float) : RuntimeM LabelProps :=
+  js%{ title, delay, "data-kind" := js#"label" }
+
+def renamed (props : LabelProps) (title : Js.String) : RuntimeM LabelProps :=
+  js%{ ...props, title }
+
+def slower (props : LabelProps) : RuntimeM LabelProps := do
+  let delay ← props.delay
+  js%{ ...props, delay := delay.getD 0 + 1 }
+```
+
+| Lean | TypeScript |
+| --- | --- |
+| `js%{ title, delay := 2 }` | `{ title, delay: 2 }` |
+| `js%{ delay }`, where `delay` is an `Option` | `{ ...(delay !== undefined && { delay }) }` |
+| `js%{ delay := if c then some 2 else none }` | `{ ...(c && { delay: 2 }) }` |
+| `js%{ "data-x" := value }` | `{ "data-x": value }` |
+| `js%{ ...base, title }` | `{ ...base, title }`; `base` may be an `Option` |
+| `js%{ ...(if c then some base else none) }` | `{ ...(c && base) }` |
+| `js_object Wide extends LabelProps where` | `interface Wide extends LabelProps` |
+
+Properties use `:=`, not `:`.
+
+- **One object per run:** a value of a `js_object` type is the JavaScript object
+  itself, so passing it on keeps its identity. Each time `js%{ }` runs, it
+  creates a new object: build it once and reuse it where identity matters, as
+  for a memoized React child.
+- **Open objects:** with the type `Js.Object` or `Js.Any`, names are not checked.
+  A literal needs a type where its use does not give one, as in a `let` or an argument
+  of a generic function such as `Js.JSON.stringify`.
+- **Missing values:** an optional property takes an `Option`, and `none` adds nothing. So
+  `js%{ ...base, delay := none }` keeps the `delay` of `base`, where TypeScript's
+  `{ ...base, delay: undefined }` would erase it. To erase it, declare the property with a
+  type such as `Js.UndefinedOr Float` and write `undefined`. In `deps#[ ]`, where the
+  position matters, `none` is `undefined`. `js#[ ]` takes no `Option`.
+- **Effects:** `←` inside a literal runs where it is written, after the values before it.
+  For properties that need work only sometimes, start with `let mut props ← js%{ ... }`
+  and add them under an ordinary `if`, with `props ← js%{ ...props, ... }`. A `return` inside a value ends the literal,
+  not the function around it.
+- **Copies:** `...base` copies before the values after it run, as in JavaScript. In an
+  object with a declared type, `base` needs a declared type too, and the properties that
+  both have must agree on their types. As in TypeScript, the copy includes properties that
+  the object has but its declared type does not mention. Such a property can replace one
+  that you wrote before the spread, even with a value of another type, so write your own
+  properties after it: `js%{ ...base, count := 12 }`. An optional property that you do not
+  write can also come from there.
+- **Property values:** JavaScript values, `Bool` and `Float` work directly. Write constant
+  text as `title := js#"Save"`, and convert Lean text with `← text.toJs`. An instance of `Js.Property` adds a type of your
+  own: `instance : Js.Property Seconds (Js Float) := ⟨(JsValue.ofFloat ·.value), fun n => return ⟨← JsValue.toFloat n⟩⟩`.
+  It says how to write the value and how to read it back, and must not hide an expensive
+  conversion.
+- **Reading:** `← props.title` gives the declared type, and an `Option` for an optional
+  property, so `delay := ← props.delay` passes it on. Reading does
+  not check data that came from outside, or that was written through `Js.Object.set`.
+- **Choices:** a type such as `RequestMode`, TypeScript's `"cors" | "no-cors" | ...`, has a
+  constant for each choice, as in `mode := .cors`. A value is the JavaScript string itself, so
+  compare it with `← Js.strictEqual mode RequestMode.cors`.
 - **String interpolation:** With `open scoped Lean.Vir.Js`,
   `js#!"Count: {count}"` formats native `Js` values using JS template-string
   conversion left-to-right (no Lean `ToString`; `{← action}` for effectful

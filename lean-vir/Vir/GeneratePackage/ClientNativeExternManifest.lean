@@ -84,7 +84,7 @@ def ClientNativeExternManifest.specs
   for name in manifest.externs do
     if nativeExternSpecs.any (·.name == name) then
       throw s!"client-native extern `{name}` collides with the built-in native extern catalog"
-  return manifest.externs.map fun name => { name, generateBoxedWrapper := true }
+  return manifest.externs.map NativeExternSpec.client
 
 def readClientNativeExternManifest
     (path : System.FilePath) : IO ClientNativeExternManifest := do

@@ -15,3 +15,7 @@ LEAN_EXPORT uint32_t vir_client_native_quoted_numeral(uint32_t value) {
 LEAN_EXPORT uint32_t vir_client_native_cafe(uint32_t value) {
     return value + 130;
 }
+
+LEAN_EXPORT uint32_t vir_client_native_ending(uint32_t value) {
+    return value + 140;
+}
