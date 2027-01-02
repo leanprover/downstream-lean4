@@ -33,10 +33,10 @@ async function post(path, body) {
 // all execute in the interpreted ShellLifetime Lean fixture.
 globalThis.__rpcShell = {
   session: null,
-  observe(options) {
+  observe(options, packageBytes) {
     const state = {
       label: `G${states.length + 1}`, events: [], contexts: [],
-      packageBytes: options.irPackageSet[0],
+      packageBytes,
     };
     states.push(state);
     return {

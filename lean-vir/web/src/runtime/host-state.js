@@ -52,6 +52,19 @@ export const RUNTIME_INTRINSIC_HOST_TARGETS = Object.freeze({
 // Each use is emitted for a closed type by the compiler.
 const JSON_SAFE_DECODER = "js.jsonSafeV1.decode";
 
+export const hostKeys = Object.freeze(["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"]);
+
+// Snapshot own options before acquisition. An explicit null disables the provider.
+export function snapshotHostOptions(options, defaultHostBindings) {
+  const host = Object.create(null);
+  for (const key of hostKeys) {
+    if (Object.hasOwn(options, key)) host[key] = options[key];
+  }
+  if (host.defaultHostBindings === undefined)
+    host.defaultHostBindings = defaultHostBindings;
+  return host;
+}
+
 export class VirHostState {
   constructor({
     hostBindings = null,

@@ -47,6 +47,23 @@ const PACKAGE_SET_IDENTITY_FIELDS = Object.freeze([
   "leanGithash",
 ]);
 
+// Copy caller-owned input before the first await. Verified pack views and
+// locally decoded widget bytes are already private and skip this step.
+export function snapshotPackageBytes(packages) {
+  return packages.map((value, index) =>
+    Uint8Array.from(asBytes(value, `IR package-set member ${index + 1}`)),
+  );
+}
+
+// Only an exclusively owned snapshot may carry its root into installation.
+// Member validation establishes one Lean revision across the whole set.
+export function admitOwnedPackageSet(packages, packageInfo = null) {
+  const { bytes, root } = validateIrPackageSetMembers(packages, {
+    members: packageInfo?.members ?? null,
+  });
+  return { packages: bytes, packageInfo, root };
+}
+
 /**
  * Parse and bind an ordered package-set byte array to its embedded member
  * identities. Descriptor metadata is optional, but when supplied it must name
@@ -91,19 +108,11 @@ export function validateIrPackageSetMembers(packages, { members = null } = {}) {
       );
     }
   });
-  const embeddedMembers = manifests.map(
-    (manifest) => manifest.metadata.packageSetMember ?? null,
-  );
-  const requiresMemberIdentity =
-    packages.length > 1 ||
-    members !== null ||
-    embeddedMembers.some((member) => member !== null);
-
-  if (requiresMemberIdentity) {
+  if (packages.length > 1 || members !== null || manifests[0].metadata.packageSetMember != null) {
     const modules = new Set();
-    for (let index = 0; index < embeddedMembers.length; index += 1) {
+    for (let index = 0; index < manifests.length; index += 1) {
       const label = `IR package-set member ${index + 1}`;
-      const embedded = embeddedMembers[index];
+      const embedded = manifests[index].metadata.packageSetMember ?? null;
       if (embedded === null) {
         throw new Error(`${label} has no embedded packageSetMember identity`);
       }

@@ -10,6 +10,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { observeWidgetRuntime } from "../support/observe-widget-runtime.mjs";
 import {
   evaluate,
   launchChromium,
@@ -77,26 +78,7 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
           loader: "js",
           resolveDir: root,
         }));
-        builder.onLoad(
-          { filter: /web\/src\/vir-runtime\.js$/ },
-          async ({ path }) => ({
-            contents:
-              (await readFile(path, "utf8")).replace(
-                "export async function createVirRuntime(options = {}) {",
-                "async function unobservedCreateVirRuntime(options = {}) {",
-              ) +
-              `\nexport async function createVirRuntime(options = {}) {
-        const observed = globalThis.__shellTest.runtimeOptions(options);
-        const runtime = await unobservedCreateVirRuntime(observed.options);
-        globalThis.__shellTest.created(runtime, observed.state);
-        return runtime;
-      }`,
-            loader: "js",
-            resolveDir: fileURLToPath(
-              new URL("../../web/src/", import.meta.url),
-            ),
-          }),
-        );
+        observeWidgetRuntime(builder, "__shellTest");
         // Observe ownership without exporting a production test hook or changing policy.
         builder.onLoad(
           { filter: /vir-infoview-widget\.js$/ },

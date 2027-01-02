@@ -4,11 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { createVirRuntimeFactory } from "./vir-runtime.js";
+import { createBrowserHostBindings } from "./vir-host-bindings.js";
+import { hostKeys, snapshotHostOptions } from "./runtime/host-state.js";
+import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
-  creationError, openOwnedProgram, readOwnedProgramRoot, runProgramOperation,
+  admitProgramPackages, creationError, openOwnedProgram, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
   decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
@@ -172,7 +174,7 @@ async function fetchRuntimePayloads({ descriptor }, url, { signal, perform }, re
   return new Map(entries).get(wasmPath);
 }
 
-function programMembers(pack, programUrl) {
+function admitProgramPack(pack, programUrl, leanRevision) {
   const setPath = rolePath(pack.descriptor, "programSet");
   const setUrl = new URL(setPath, programUrl);
   const prefix = setPath.slice(0, setPath.lastIndexOf("/") + 1);
@@ -190,10 +192,11 @@ function programMembers(pack, programUrl) {
       throw new Error("program member does not match verified inventory: " + path);
     return { ...member, url: new URL(member.path, setUrl), bytes };
   });
-  return {
-    packages: members.map((member) => member.bytes),
-    packageInfo: runtimePackageSetInfo({ ...descriptor, descriptorUrl: setUrl, members }),
-  };
+  return admitProgramPackages(
+    leanRevision,
+    members.map((member) => member.bytes),
+    runtimePackageSetInfo({ ...descriptor, descriptorUrl: setUrl, members }),
+  );
 }
 
 async function acquireRuntime(engine, program, runtimeUrl, operation, report) {
@@ -234,9 +237,7 @@ async function acquireProgram(runtimeUrl, programUrl, operation, report) {
     if (wasmInfo.mediaType !== "application/wasm")
       throw new Error("wasm role requires application/wasm");
 
-    const { packages, packageInfo } = programMembers(program, programUrl);
-    const root = readOwnedProgramRoot(compatibility, packages, packageInfo);
-    return { compatibility, packages, packageInfo, root, wasmBytes };
+    return { compatibility, ...admitProgramPack(program, programUrl, compatibility.leanRevision), wasmBytes };
   });
 }
 
@@ -274,7 +275,6 @@ function programUrls(options, operation) {
 
 const urlOptions = ["runtimeManifestUrl", "programPackUrl"];
 const progressOptions = ["signal", "onProgress"];
-const hostKeys = ["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"];
 
 function requireOptions(options, allowed, message) {
   if (!options || typeof options !== "object" || Array.isArray(options) ||
@@ -387,10 +387,7 @@ export async function createProgram(options) {
       throw creationError("program-validation", cause);
     }
     const urls = usePrepared ? null : programUrls(options);
-    const hostOptions = {};
-    for (const key of hostKeys) {
-      if (Object.hasOwn(options, key)) hostOptions[key] = options[key];
-    }
+    const hostOptions = snapshotHostOptions(options, createBrowserHostBindings);
     return await openOwnedProgram({
       signal,
       expected,
@@ -407,14 +404,12 @@ export async function createProgram(options) {
           assets = await acquireProgram(...urls, state, report);
         }
         return {
-          packages: assets.packages,
-          packageInfo: assets.packageInfo,
-          root: assets.root,
+          packageSet: assets,
           async instantiate() {
             const wasmModule = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
             report?.("instantiate");
             state.checkStopped();
-            return createVirRuntimeFactory({ ...hostOptions, wasmModule }).instantiate();
+            return instantiateRuntimeModule(wasmModule, hostOptions);
           },
         };
       },

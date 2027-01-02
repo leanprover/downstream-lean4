@@ -8,7 +8,7 @@ import * as React from "react";
 import { DocumentPosition, EditorContext, InteractiveCode, TaggedText_stripTags, useClientNotificationEffect, useEvent, useRpcSession, useServerNotificationEffect } from "@leanprover/infoview";
 import { createBrowserHostBindings } from "../src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../src/vir-react-host-bindings.js";
-import { createVirRuntime as createBundledVirRuntime } from "../src/vir-runtime.js";
+import { createRuntimeFromPackage } from "../src/runtime/instance.js";
 import { widgetErrorMessage as errorMessage } from "./vir-widget-errors.js";
 import { isEffectfulInterfaceEffect } from "../src/runtime/interface-effects.js";
 import { sha256Hex } from "../src/resources/descriptor.js";
@@ -490,9 +490,7 @@ export async function loadRuntimeService({ rpcSession, config, previous = null }
   ) {
     return previous;
   }
-  const runtime = await createBundledVirRuntime({
-    wasmModule,
-    irPackageSet: [packageBytes],
+  const runtime = createRuntimeFromPackage(wasmModule, packageBytes, {
     defaultHostBindings: () => createBrowserHostBindings({
       infoviewEditorContext: EditorContext,
       infoviewPositionToTdpp: DocumentPosition.toTdpp,

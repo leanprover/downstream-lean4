@@ -11,6 +11,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { observeWidgetRuntime } from "../support/observe-widget-runtime.mjs";
 import { runRpcBrowserAcceptance } from "./rpc-browser-harness.mjs";
 import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { describeError } from "./rpc-test-support.js";
@@ -27,15 +28,6 @@ function run(args) {
   if (result.error) throw result.error;
   assert.equal(result.status, 0, `lake ${args.join(" ")}`);
 }
-function replaceOnce(source, before, after) {
-  assert.equal(
-    source.split(before).length,
-    2,
-    `unique observation point: ${before}`,
-  );
-  return source.replace(before, after);
-}
-
 async function main() {
   // No copied Lean program or simulated package: the server imports these exact
   // existing fixtures and the real shell invokes buildIRPackage without polling.
@@ -73,26 +65,7 @@ async function main() {
             loader: "js",
             resolveDir: root,
           }));
-          builder.onLoad(
-            { filter: /web\/src\/vir-runtime\.js$/ },
-            async ({ path }) => ({
-              contents:
-                replaceOnce(
-                  await readFile(path, "utf8"),
-                  "export async function createVirRuntime(options = {}) {",
-                  "async function actualCreateVirRuntime(options = {}) {",
-                ) +
-                `
-            export async function createVirRuntime(options = {}) {
-              const observed = globalThis.__rpcShell.observe(options);
-              const runtime = await actualCreateVirRuntime(observed.options);
-              globalThis.__rpcShell.created(runtime, observed.state);
-              return runtime;
-            }`,
-              loader: "js",
-              resolveDir: dirname(path),
-            }),
-          );
+          observeWidgetRuntime(builder, "__rpcShell");
         },
       },
     ],

@@ -28,3 +28,35 @@ test("Node runtime excludes browser and Infoview providers", async () => {
   }
   assert.ok(result.metafile.inputs["web/src/host/vir-common-host-bindings.js"]);
 });
+
+test("owned program entry points exclude the raw runtime factory", async () => {
+  for (const entry of ["resource-program.js", "resources/prepared-runtime.js"]) {
+    const { metafile } = await build({
+      absWorkingDir: repositoryRoot,
+      entryPoints: [`web/src/${entry}`],
+      bundle: true,
+      write: false,
+      metafile: true,
+      format: "esm",
+      platform: "browser",
+    });
+    assert.ok(metafile.inputs["web/src/runtime/instance.js"], entry);
+    assert.ok(!metafile.inputs["web/src/runtime/factory.js"], entry);
+  }
+});
+
+test("the Infoview widget bundle excludes raw runtime acquisition", async () => {
+  const { metafile } = await build({
+    absWorkingDir: repositoryRoot,
+    entryPoints: ["web/app/vir-infoview-widget.js"],
+    external: ["@leanprover/infoview", "react", "react-dom", "react-dom/client"],
+    bundle: true,
+    write: false,
+    metafile: true,
+    format: "esm",
+    platform: "browser",
+  });
+  const [widget] = Object.values(metafile.outputs);
+  assert.ok(widget.inputs["web/src/runtime/instance.js"].bytesInOutput > 0);
+  assert.equal(widget.inputs["web/src/runtime/factory.js"]?.bytesInOutput ?? 0, 0);
+});

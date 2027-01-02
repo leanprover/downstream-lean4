@@ -93,12 +93,16 @@ Set `debugWasm: true` (derives `*.dev.wasm` from `wasmUrl`) or pass
 
 ## Host bindings
 
-Omit `defaultHostBindings` for platform defaults (browser: JS + DOM + Infoview;
-Node: environment-neutral JS + console only, no DOM/React); pass `null` to
-disable defaults while keeping explicit `hostBindings` (user entries override
-defaults). Preconstructed binding maps stay **application-owned**; a
-`defaultHostBindings: () => ...` builder transfers ownership and disposal of
-each fresh provider to VIR.
+Browser and Node entry points read `imports`, `hostBindings`,
+`defaultHostBindings` and `requireHostBindings` once from own properties,
+including non-enumerable ones. They ignore inherited host options and retain
+references to the supplied bindings.
+
+Omit `defaultHostBindings` or pass `undefined` for platform defaults. The
+browser supplies JS, DOM and Infoview bindings. Node supplies environment-neutral
+JS and console bindings. Pass `null` to disable defaults. Explicit `hostBindings`
+take precedence. The application owns preconstructed binding maps. VIR owns
+and disposes each fresh provider returned by a `defaultHostBindings` function.
 
 By default, a missing binding throws a `TypeError` only when Lean calls it. Pass
 `requireHostBindings: true` to find missing bindings when the program is

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { VirRuntimeFactory as RuntimeFactory } from "./runtime/factory.js";
+import { createRuntime, snapshotFactoryOptions, VirRuntimeFactory as RuntimeFactory } from "./runtime/factory.js";
 import { prepareRuntime as prepare } from "./resources/prepared-runtime.js";
 import {
   createCommonHostBindings,
@@ -39,12 +39,7 @@ function defaultNodeHostBindings() {
 
 export class VirRuntimeFactory extends RuntimeFactory {
   constructor(options = {}) {
-    super({
-      ...options,
-      defaultHostBindings: options.defaultHostBindings === undefined
-        ? defaultNodeHostBindings
-        : options.defaultHostBindings,
-    });
+    super(snapshotFactoryOptions(options, defaultNodeHostBindings));
   }
 }
 
@@ -56,8 +51,6 @@ export function prepareRuntime(options = {}) {
   return prepare(options, defaultNodeHostBindings);
 }
 
-export async function createVirRuntime(options = {}) {
-  const { irPackageSet = null, ...factoryOptions } = options;
-  const factory = createVirRuntimeFactory(factoryOptions);
-  return factory.createRuntime({ irPackageSet });
+export function createVirRuntime(options = {}) {
+  return createRuntime(options, defaultNodeHostBindings);
 }

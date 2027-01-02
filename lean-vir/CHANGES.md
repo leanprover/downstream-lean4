@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [runtime] The browser and Node SDK now read host options once from own
+   properties, including non-enumerable ones. If you inherited host options
+   from a prototype, pass them directly on the options object instead.
  - [js] Declare JavaScript object types with `js_object`, and create them with
    `js%{ title, delay := value, ...base }`. Names, types and missing properties
    are checked, and editors complete names. `js%{ }` now takes its type from its

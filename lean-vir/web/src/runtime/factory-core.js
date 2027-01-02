@@ -5,7 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import { asBytes, sha256Hex } from "./vir-codec.js";
-import { validateIrPackageSetMembers } from "./ir-package.js";
+import { admitOwnedPackageSet, snapshotPackageBytes } from "./ir-package.js";
 import { requireModuleIdentity } from "./module-name.js";
 
 export const IR_PACKAGE_SET_FORMAT = "lean-vir-ir-package-set";
@@ -57,17 +57,14 @@ export async function resolvePackageSetInput(factory, input) {
         "irPackageSet byte input must be a non-empty array ordered dependencies first, root last",
       );
     }
-    bytes = input.map((value, index) =>
-      Uint8Array.from(asBytes(value, `IR package-set member ${index + 1}`)),
-    );
+    bytes = snapshotPackageBytes(input);
   } else {
     const fromUrl = typeof input === "string" || input instanceof URL;
     const set = fromUrl ? await factory.fetchIrPackageSet(input) : input;
     bytes = await packageSetMemberBytes(set, { verify: !fromUrl });
     info = runtimePackageSetInfo(set);
   }
-  const { root } = validateIrPackageSetMembers(bytes, { members: info?.members });
-  return { bytes, info, root };
+  return admitOwnedPackageSet(bytes, info);
 }
 
 const packageSetTextDecoder = new TextDecoder();

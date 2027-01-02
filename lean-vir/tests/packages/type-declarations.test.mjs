@@ -100,7 +100,7 @@ test("declared members and options exist at runtime", async () => {
   const exports = [];
   const owned = await openOwnedProgram({
     prepare: () => ({
-      packages: [], root: { manifest: { exports } },
+      packageSet: { packages: [], root: { manifest: { exports } } },
       instantiate: () => ({
         failure: null, interfaceManifest: { exports }, installIrPackageSetBytes() {}, dispose() {},
       }),

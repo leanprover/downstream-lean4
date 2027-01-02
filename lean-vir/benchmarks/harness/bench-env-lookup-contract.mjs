@@ -48,6 +48,7 @@ const environmentLookupSharedHarnessPaths = [
   "web/src/runtime/factory-core.js",
   "web/src/runtime/factory.js",
   "web/src/runtime/host-state.js",
+  "web/src/runtime/instance.js",
   "web/src/runtime/interface-effects.js",
   "web/src/runtime/interface-manifest.js",
   "web/src/runtime/value-interfaces.js",

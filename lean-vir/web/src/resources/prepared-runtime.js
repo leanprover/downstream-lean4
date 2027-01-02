@@ -3,12 +3,14 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
-import { createVirRuntimeFactory } from "../runtime/factory.js";
+import { snapshotPackageBytes } from "../runtime/ir-package.js";
+import { hostKeys, snapshotHostOptions } from "../runtime/host-state.js";
+import { instantiateRuntimeModule } from "../runtime/instance.js";
 import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
 import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
-import { creationError, openOwnedProgram, readOwnedProgramRoot } from "./owned-program.js";
+import { admitProgramPackages, creationError, openOwnedProgram } from "./owned-program.js";
 
 function preparationError(phase, cause, name = undefined) {
   return creationError(phase, cause, {}, name, "runtime preparation");
@@ -18,7 +20,7 @@ const PREPARED_RUNTIME_PROTOCOL = "lean-vir-prepared-runtime-v1";
 
 // Capture only the verified compatibility and compiled module. Raw input copies
 // and the envelope belong to preparation, not the reusable program creator.
-function programCreator(factory, module, compatibility, runtimeContentId) {
+function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOptions) {
   return Object.freeze({
     share() {
       return Object.freeze({
@@ -49,17 +51,13 @@ function programCreator(factory, module, compatibility, runtimeContentId) {
       let expected, packages;
       try {
         expected = snapshotExpectedExports(options.expectedExports);
-        if (
-          !Array.isArray(options.irPackageSet) ||
-          options.irPackageSet.length === 0
-        )
+        const { irPackageSet } = options;
+        if (!Array.isArray(irPackageSet) || irPackageSet.length === 0)
           throw new TypeError(
             "owned programs require a non-empty package byte array, dependencies first and root last",
           );
         // No await precedes either operation-input snapshot.
-        packages = options.irPackageSet.map((bytes, index) =>
-          Uint8Array.from(asBytes(bytes, `IR package-set member ${index + 1}`)),
-        );
+        packages = snapshotPackageBytes(irPackageSet);
       } catch (cause) {
         throw creationError("program-validation", cause);
       }
@@ -67,24 +65,12 @@ function programCreator(factory, module, compatibility, runtimeContentId) {
         signal,
         expected,
         prepare: () => ({
-          root: readOwnedProgramRoot(compatibility, packages),
-          packages,
-          instantiate: () => factory.instantiateModule(module),
+          packageSet: admitProgramPackages(compatibility.leanRevision, packages),
+          instantiate: () => instantiateRuntimeModule(module, hostOptions),
         }),
       });
     },
   });
-}
-
-function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOptions, defaultHostBindings) {
-  const runtimeCompatibility = Object.freeze({ ...compatibility });
-  const factory = createVirRuntimeFactory({
-    ...hostOptions,
-    defaultHostBindings: hostOptions.defaultHostBindings === undefined
-      ? defaultHostBindings
-      : hostOptions.defaultHostBindings,
-  });
-  return programCreator(factory, module, runtimeCompatibility, runtimeContentId);
 }
 
 /** Verify selected runtime bytes and compile once, without creating an instance. */
@@ -101,10 +87,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
           "expectedRuntimeContentId",
           "preparedRuntime",
           "signal",
-          "imports",
-          "hostBindings",
-          "defaultHostBindings",
-          "requireHostBindings",
+          ...hostKeys,
         ].includes(key),
     )
   )
@@ -117,8 +100,8 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     expectedRuntimeContentId,
     preparedRuntime: sharedRuntime,
     signal,
-    ...hostOptions
   } = options;
+  const hostOptions = snapshotHostOptions(options, defaultHostBindings);
   if (typeof expectedRuntimeContentId !== "string" || !/^[0-9a-f]{64}$/.test(expectedRuntimeContentId))
     throw new TypeError(
       "prepareRuntime requires expectedRuntimeContentId",
@@ -169,7 +152,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
       assertResourceCompatibility(compatibility);
       phase = "runtime-creation";
       return preparedRuntimeCreator(
-        shared.module, compatibility, shared.runtimeContentId, hostOptions, defaultHostBindings,
+        shared.module, compatibility, shared.runtimeContentId, hostOptions,
       );
     }
 
@@ -197,7 +180,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     const module = await WebAssembly.compile(bytes);
     checkAborted();
     return preparedRuntimeCreator(
-      module, envelope.descriptor.compatibility, expectedRuntimeContentId, hostOptions, defaultHostBindings,
+      module, Object.freeze({ ...envelope.descriptor.compatibility }), expectedRuntimeContentId, hostOptions,
     );
   } catch (cause) {
     checkAborted();

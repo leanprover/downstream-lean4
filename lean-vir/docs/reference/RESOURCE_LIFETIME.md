@@ -71,7 +71,11 @@ try {
 
 - **Option placement:** Pass `imports`, `hostBindings`, `defaultHostBindings`
   and `requireHostBindings` to **`prepareRuntime(...)`** (browser and Node entry
-  points keep their usual host defaults when omitted). `runtime.createProgram(...)`
+  points keep their usual host defaults when omitted). As with URL creation,
+  preparation reads these options from own properties, including non-enumerable
+  properties, before its first await. It keeps references to the supplied
+  providers. Pass `defaultHostBindings: null` to disable the default provider.
+  `runtime.createProgram(...)`
   accepts **only** `irPackageSet` and optional `expectedExports` / `signal` and
   rejects host-configuration options with `TypeError`.
 - **Admission & isolation:** `prepareRuntime` copies bytes/envelope at entry,

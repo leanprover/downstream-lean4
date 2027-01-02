@@ -109,6 +109,70 @@ test("factory awaits one async compile and retains only the compiled module", as
 });
 
 for (const [label, api] of [["browser", browser], ["Node", node]]) {
+  for (const [route, open] of [
+    ["one-shot", api.createVirRuntime],
+    ["factory", options => api.createVirRuntimeFactory(options).createRuntime()],
+    ["constructor", options => new api.VirRuntimeFactory(options).createRuntime()],
+  ]) {
+    test(`${label} ${route} reads own host options once, including non-enumerable ones`, async () => {
+      const hostBindings = new Map();
+      const reads = [];
+      const options = { wasmBytes };
+      const host = {
+        hostBindings,
+        defaultHostBindings: null,
+        requireHostBindings: true,
+        imports(module, state) {
+          assert.equal(state.userBindings, hostBindings);
+          assert.equal(state.requireHostBindings, true);
+          assert.deepEqual(state.defaultBindings, {});
+          return api.createVirImports(module, {}, state);
+        },
+      };
+      for (const key of Object.keys(host)) {
+        Object.defineProperty(options, key, {
+          get() { reads.push(key); return host[key]; },
+        });
+      }
+      const runtime = await open(options);
+      try {
+        assert.deepEqual(reads.sort(), Object.keys(host).sort());
+      } finally {
+        runtime.dispose();
+      }
+    });
+
+    test(`${label} ${route} ignores inherited host options and defaults undefined`, async () => {
+      for (const own of [false, true]) {
+        const options = Object.create({ defaultHostBindings: null, requireHostBindings: true });
+        options.wasmBytes = wasmBytes;
+        let reads = 0;
+        if (own) Object.defineProperty(options, "defaultHostBindings", {
+          enumerable: true, get() { reads++; return undefined; },
+        });
+        const runtime = await open(options);
+        try {
+          assert.equal(reads, Number(own));
+          assert.equal(runtime.hostState.requireHostBindings, false);
+          assert.equal(typeof runtime.hostState.defaultBindings["browser.console.log"], "function");
+        } finally {
+          runtime.dispose();
+        }
+      }
+    });
+  }
+
+  test(`${label} only one-shot creation accepts a package alongside factory options`, async () => {
+    let reads = 0;
+    const options = Object.defineProperty({ wasmBytes }, "irPackageSet", {
+      get() { reads++; return []; },
+    });
+    await assert.rejects(api.createVirRuntime(options), /non-empty array/);
+    assert.equal(reads, 1);
+    assert.throws(() => api.createVirRuntimeFactory({ wasmBytes, irPackageSet: [] }), /unknown option/);
+    await assert.rejects(api.createVirRuntime({ wasmBytes, hostBinding: {} }), /unknown option/);
+  });
+
   test(`${label} factory constructor preserves explicit null instead of installing defaults`, async () => {
     for (const create of [options => new api.VirRuntimeFactory(options), api.createVirRuntimeFactory]) {
       const withDefaults = await create({ wasmBytes }).createRuntime();

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { VirRuntimeFactory as RuntimeFactory } from "./runtime/factory.js";
+import { createRuntime, snapshotFactoryOptions, VirRuntimeFactory as RuntimeFactory } from "./runtime/factory.js";
 import { prepareRuntime as prepare } from "./resources/prepared-runtime.js";
 import { createBrowserHostBindings } from "./vir-host-bindings.js";
 
@@ -27,12 +27,7 @@ export { LeanArgumentError, LeanError, ProgramCreationError } from "./runtime/er
 
 export class VirRuntimeFactory extends RuntimeFactory {
   constructor(options = {}) {
-    super({
-      ...options,
-      defaultHostBindings: options.defaultHostBindings === undefined
-        ? createBrowserHostBindings
-        : options.defaultHostBindings,
-    });
+    super(snapshotFactoryOptions(options, createBrowserHostBindings));
   }
 }
 
@@ -44,7 +39,6 @@ export function createVirRuntimeFactory(options = {}) {
   return new VirRuntimeFactory(options);
 }
 
-export async function createVirRuntime(options = {}) {
-  const { irPackageSet = null, ...factoryOptions } = options;
-  return createVirRuntimeFactory(factoryOptions).createRuntime({ irPackageSet });
+export function createVirRuntime(options = {}) {
+  return createRuntime(options, createBrowserHostBindings);
 }

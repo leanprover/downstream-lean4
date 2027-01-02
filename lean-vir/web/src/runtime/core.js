@@ -56,10 +56,8 @@ function argumentError(error, name, index) {
     error.cause === undefined ? undefined : { cause: error.cause });
 }
 
-// Runtime for one Wasm instance; applications construct it through the public
-// factory, which always supplies hostState and owns instance setup/retirement.
-// Omitted state/partial exports support focused ABI harness fixtures, not the
-// factory's complete lifecycle contract for arbitrary constructor combinations.
+// Production instances come from instantiateRuntimeModule with a host state.
+// Partial exports and omitted state support focused ABI harness fixtures.
 export class VirRuntime {
   constructor(
     exports,
@@ -123,12 +121,7 @@ export class VirRuntime {
   }
 
   loadIrPackageSetBytes(packages, packageSet = null) {
-    this.requireLiveRuntime();
-    if (this.hasPackageState()) {
-      throw new Error(
-        "VirRuntime already owns an IR package set; create a fresh runtime for another generation",
-      );
-    }
+    this.requireEmptyRuntime();
     const packageBytes = validateIrPackageSetMembers(packages, {
       members: packageSet?.members ?? null,
     }).bytes;
@@ -138,12 +131,7 @@ export class VirRuntime {
   // Only private package snapshots can carry a preflight result. Deferred
   // public loads use caller-owned bytes and read the installed manifest afresh.
   installIrPackageSetBytes(packageBytes, packageSet = null, root = null) {
-    this.requireLiveRuntime();
-    if (this.hasPackageState()) {
-      throw new Error(
-        "VirRuntime already owns an IR package set; create a fresh runtime for another generation",
-      );
-    }
+    this.requireEmptyRuntime();
     this.requireFunction("vir_begin_ir_package_set");
     this.requireFunction("vir_append_ir_package");
     this.requireFunction("vir_prepare_ir_package_set");
@@ -157,7 +145,6 @@ export class VirRuntime {
       );
     }
 
-    let transactionOpen = true;
     let initializationStarted = false;
     try {
       let byteLength = 0;
@@ -210,7 +197,6 @@ export class VirRuntime {
           `IR package-set finalization failed${detail ? `: ${detail}` : ""}`,
         );
       }
-      transactionOpen = false;
       return this.finishPackageInstall({
         count: this.packageDeclCount(),
         byteLength,
@@ -225,7 +211,7 @@ export class VirRuntime {
         ? runtimeBoundaries.get(this).fail(error)
         : error;
       const errors = [reported];
-      if (transactionOpen && !initializationStarted) {
+      if (!initializationStarted) {
         collectCleanupError(errors, () =>
           this.exports.vir_abort_ir_package_set(),
         );
@@ -264,6 +250,15 @@ export class VirRuntime {
     this.packageMetadata = null;
     this.entriesByName = Object.create(null);
     this.entryCallCache = new WeakMap();
+  }
+
+  requireEmptyRuntime() {
+    this.requireLiveRuntime();
+    if (this.hasPackageState()) {
+      throw new Error(
+        "VirRuntime already owns an IR package set; create a fresh runtime for another generation",
+      );
+    }
   }
 
   hasPackageState() {

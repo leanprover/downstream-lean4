@@ -30,16 +30,17 @@ const compiled = await build({
     {
       name: "creation-boundaries",
       setup(builder) {
-        builder.onLoad({ filter: /\/vir-runtime\.js$/ }, () => ({
+        builder.onLoad({ filter: /\/runtime\/instance\.js$/ }, () => ({
           contents:
-            "export const createVirRuntimeFactory = options => globalThis.resourceCreationTest.factory(options);",
+            "export const instantiateRuntimeModule = (module, host) => globalThis.resourceCreationTest.instantiate(module, host);",
         }));
         builder.onLoad({ filter: /\/runtime\/ir-package\.js$/ }, () => ({
           contents:
             `export const IR_PACKAGE_VERSION = ${PACKAGE_FORMAT_VERSION};
-             export function validateIrPackageSetMembers() {
+             export function snapshotPackageBytes() { throw new Error("packed bytes are already private"); }
+             export function admitOwnedPackageSet(packages, packageInfo) {
                const { manifest } = globalThis.resourceCreationTest;
-               return { manifests: [manifest], root: { manifest } };
+               return { packages, packageInfo, root: { manifest } };
              }`,
         }));
       },
@@ -121,7 +122,16 @@ test("runtime distribution notices do not require startup retrieval", async () =
     assert.equal(s.disposed, 1);
   }));
 
-test("URL loading snapshots host options and forwards their original values to the factory", async () =>
+test("URL loading rejects a package from another Lean revision before instantiation", async () =>
+  fixture(async (s) => {
+    s.manifest.metadata.leanGithash = "another-revision";
+    s.creation.resolve(s.runtime);
+    await assert.rejects(createProgram(s.options), (error) =>
+      error.phase === "program-validation" && /compiled identity/.test(error.cause.message));
+    assert.equal(s.instances, 0);
+  }));
+
+test("URL loading snapshots host options and forwards their original values to instantiation", async () =>
   fixture(async (s) => {
     const hostBindings = { "test.label": () => "user" };
     const defaultHostBindings = null;
@@ -135,11 +145,11 @@ test("URL loading snapshots host options and forwards their original values to t
     options.imports = {};
     const program = await pending;
     try {
-      assert.equal(s.factoryOptions.hostBindings, hostBindings);
-      assert.equal(s.factoryOptions.defaultHostBindings, null);
-      assert.equal(s.factoryOptions.imports, imports);
-      assert.equal(s.factoryOptions.requireHostBindings, true);
-      assert.ok(s.factoryOptions.wasmModule instanceof WebAssembly.Module);
+      assert.equal(s.hostOptions.hostBindings, hostBindings);
+      assert.equal(s.hostOptions.defaultHostBindings, null);
+      assert.equal(s.hostOptions.imports, imports);
+      assert.equal(s.hostOptions.requireHostBindings, true);
+      assert.ok(s.wasmModule instanceof WebAssembly.Module);
     } finally { program.dispose(); }
     assert.equal(s.disposed, 1);
   }));
@@ -156,21 +166,21 @@ test("URL loading forwards non-enumerable own host options", async () =>
     s.creation.resolve(s.runtime);
     const program = await createProgram(s.options);
     try {
-      assert.equal(s.factoryOptions.hostBindings, hostBindings);
-      assert.equal(s.factoryOptions.defaultHostBindings, null);
-      assert.equal(s.factoryOptions.imports, imports);
+      assert.equal(s.hostOptions.hostBindings, hostBindings);
+      assert.equal(s.hostOptions.defaultHostBindings, null);
+      assert.equal(s.hostOptions.imports, imports);
     } finally { program.dispose(); }
   }));
 
-test("URL loading leaves omitted host options absent from the factory configuration", async () =>
+test("URL loading ignores inherited options and uses the browser provider by default", async () =>
   fixture(async (s) => {
     const inherited = { hostBindings: {}, defaultHostBindings: null, requireHostBindings: true, imports: () => ({}) };
     const options = Object.assign(Object.create(inherited), s.options);
     s.creation.resolve(s.runtime);
     const program = await createProgram(options);
     try {
-      for (const key of Object.keys(inherited))
-        assert.equal(Object.hasOwn(s.factoryOptions, key), false, key);
+      assert.deepEqual(Object.keys(s.hostOptions), ["defaultHostBindings"]);
+      assert.equal(typeof s.hostOptions.defaultHostBindings, "function");
     } finally { program.dispose(); }
   }));
 
@@ -313,16 +323,14 @@ test("prepared assets reuse validation and compilation across local and cloned-p
     const numDigests = digest.mock.callCount();
     const requests = s.requests.length;
     const modules = [], disposed = [];
-    s.factory = ({ wasmModule }) => ({
-      instantiate() {
-        const i = modules.push(wasmModule) - 1;
-        return {
-          ...s.runtime,
-          dispose() { disposed.push(i); },
-          callEntry() { return BigInt(i + 1); },
-        };
-      },
-    });
+    s.instantiate = (wasmModule) => {
+      const i = modules.push(wasmModule) - 1;
+      return {
+        ...s.runtime,
+        dispose() { disposed.push(i); },
+        callEntry() { return BigInt(i + 1); },
+      };
+    };
     const handoff = assets.share();
     const cloned = structuredClone(handoff, { transfer: [handoff] });
     const first = await createProgram({ prepared: assets });
@@ -809,20 +817,20 @@ async function fixture(body) {
         { ...entry, entry: "Root.extra" },
       ],
     },
-    factory(options) {
-      state.factoryOptions = options;
-      return {
-        async instantiate() {
-          state.instances++;
-          started.resolve();
-          return creation.promise;
-        },
-      };
+    instantiate(module, host) {
+      state.wasmModule = module;
+      state.hostOptions = host;
+      state.instances++;
+      started.resolve();
+      return creation.promise;
     },
     runtime: {
       failure: null,
       installIrPackageSetBytes(_packages, _info, root) {
         this.interfaceManifest = root.manifest;
+      },
+      findManifestEntry(name) {
+        return this.interfaceManifest.exports.find(entry => entry.entry === name) ?? null;
       },
       callEntry() {
         state.calls++;
@@ -1346,13 +1354,11 @@ for (const order of [
         starts = [deferred(), deferred()];
       const disposed = [0, 0];
       let next = 0;
-      s.factory = () => ({
-        async instantiate() {
-          const i = next++;
-          starts[i].resolve();
-          return attempts[i].promise;
-        },
-      });
+      s.instantiate = () => {
+        const i = next++;
+        starts[i].resolve();
+        return attempts[i].promise;
+      };
       const controllers = [new AbortController(), new AbortController()];
       const pendingA = createProgram({
         ...s.options,

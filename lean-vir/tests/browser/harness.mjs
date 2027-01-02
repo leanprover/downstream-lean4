@@ -7,7 +7,7 @@ Author: Emilio J. Gallego Arias
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { basename, extname, resolve, sep } from "node:path";
@@ -72,19 +72,6 @@ async function assertBrowserPackagesCompatible(root, packageFiles) {
       `web/dist has incompatible browser smoke packages (${incompatible.join("; ")}); run npm run build:site first`,
     );
   }
-}
-
-export async function distAssetPathContaining(fragment) {
-  const assetsDir = resolve(distRoot, "assets");
-  const files = (await readdir(assetsDir))
-    .filter((candidate) => candidate.endsWith(".js"))
-    .sort();
-  for (const file of files) {
-    if ((await readFile(resolve(assetsDir, file), "utf8")).includes(fragment)) {
-      return `assets/${file}`;
-    }
-  }
-  assert.fail(`missing built JavaScript asset containing ${JSON.stringify(fragment)}`);
 }
 
 export async function serveDist(root = distRoot, prefix = basePath) {

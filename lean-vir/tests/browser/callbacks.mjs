@@ -10,7 +10,7 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-import { basePath, distAssetPathContaining, evaluate } from "./harness.mjs";
+import { basePath, evaluate } from "./harness.mjs";
 import {
   defaultPackageFile,
   hostPackageFile,
@@ -69,19 +69,22 @@ function inputMountedScript(inputSelector, outputSelector, expectedOutput) {
   })()`;
 }
 
-async function domBindingsProbeBundle() {
+async function browserProbeBundle(entry, globalName) {
   const bundle = await build({
-    entryPoints: [fileURLToPath(new URL(
-      "../../web/src/host/vir-dom-host-bindings.js", import.meta.url,
-    ))],
+    entryPoints: [fileURLToPath(new URL(entry, import.meta.url))],
     bundle: true,
     format: "iife",
-    globalName: "virElementCastProbe",
+    globalName,
     platform: "browser",
     write: false,
   });
   return bundle.outputFiles[0].text;
 }
+
+const domBindingsProbeBundle = () =>
+  browserProbeBundle("../../web/src/host/vir-dom-host-bindings.js", "virElementCastProbe");
+const generatedForwardsBundle = () =>
+  browserProbeBundle("../../web/src/host/generated/browser-forwards.js", "virGeneratedForwards");
 
 export async function smokeBrowserAbortController(cdp) {
   const result = await evaluate(cdp, `${await domBindingsProbeBundle()}
@@ -110,20 +113,6 @@ export async function smokeBrowserAbortController(cdp) {
       }
     })()`);
   assert.equal(result, true);
-}
-
-async function generatedForwardsBundle() {
-  const bundle = await build({
-    entryPoints: [fileURLToPath(new URL(
-      "../../web/src/host/generated/browser-forwards.js", import.meta.url,
-    ))],
-    bundle: true,
-    format: "iife",
-    globalName: "virGeneratedForwards",
-    platform: "browser",
-    write: false,
-  });
-  return bundle.outputFiles[0].text;
 }
 
 // Every generated cast, with values it must accept and values of a parent or
@@ -932,50 +921,33 @@ export async function smokeBrowserCallbackCleanup(cdp, origin) {
     text: "callback:reload-idle",
   });
 
-  const runtimeAsset = await distAssetPathContaining("irPackageSet");
-  const disposed = await evaluate(cdp, `new Promise(async (resolve, reject) => {
+  // The runtime example exercises the Vite build. This probe needs its own
+  // disposable instance, so use the named SDK exports with the same Pages assets.
+  const sdk = await browserProbeBundle("../../web/src/vir-runtime.js", "virCallbackProbe");
+  const disposed = await evaluate(cdp, `(async () => {
+    ${sdk}
+    const { createVirRuntime, fetchBytes } = virCallbackProbe;
+    const runtime = await createVirRuntime({
+      wasmUrl: ${JSON.stringify(`${origin}${basePath}${wasmPublicFile}`)},
+      irPackageSet: [await fetchBytes(${JSON.stringify(`${origin}${basePath}${hostPackageFile}`)})],
+    });
+    const target = document.createElement("button");
     try {
-      const runtimeModule = await import(${JSON.stringify(`${origin}${basePath}${runtimeAsset}`)});
-      const createVirRuntime = runtimeModule.createVirRuntime ??
-        Object.values(runtimeModule).find((value) =>
-          typeof value === "function" && String(value).includes("irPackageSet"));
-      if (typeof createVirRuntime !== "function") {
-        throw new Error("built runtime asset does not expose createVirRuntime");
-      }
-      const packageResponse = await fetch(
-        ${JSON.stringify(`${origin}${basePath}${hostPackageFile}`)},
-        { cache: "no-store" },
-      );
-      if (!packageResponse.ok) {
-        throw new Error(
-          "failed to fetch callback-disposal package: HTTP " + packageResponse.status,
-        );
-      }
-      const runtime = await createVirRuntime({
-        wasmUrl: ${JSON.stringify(`${origin}${basePath}${wasmPublicFile}`)},
-        irPackageSet: [
-          new Uint8Array(await packageResponse.arrayBuffer()),
-        ],
-      });
       document.title = "dispose:sentinel";
       document.querySelector("#callback-dispose-target")?.remove();
-      const target = document.createElement("button");
       target.id = "callback-dispose-target";
       target.textContent = "callback:dispose-idle";
       document.body.append(target);
       runtime.call("HostInterop.mountCallbackText", "#callback-dispose-target");
       runtime.call("HostInterop.delayedTimeoutTitle", "dispose-timeout");
       runtime.call("HostInterop.animationTitle", "dispose-frame");
+    } finally {
       runtime.dispose();
-      target.click();
-      setTimeout(() => resolve({
-        text: target.textContent,
-        title: document.title,
-      }), 160);
-    } catch (error) {
-      reject(error);
     }
-  })`);
+    target.click();
+    await new Promise(resolve => setTimeout(resolve, 160));
+    return { text: target.textContent, title: document.title };
+  })()`);
   assert.deepEqual(disposed, {
     text: "callback:dispose-idle",
     title: "dispose:sentinel",

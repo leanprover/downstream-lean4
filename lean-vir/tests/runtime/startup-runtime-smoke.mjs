@@ -187,4 +187,21 @@ assert.deepEqual(installCalls, [
 ]);
 assert.equal(invalidInstallRuntime.packageInfo, null);
 
+// Crossing the initializer boundary makes a failure terminal. An initializer
+// could already have published values, so no abort or second load is safe.
+invalidInstallRuntime.hostState = null;
+invalidInstallRuntime.exports.vir_validate_package_contract = () => 1;
+invalidInstallRuntime.exports.vir_finish_ir_package_set = () => {
+  installCalls.push("finish");
+  return 0;
+};
+invalidInstallRuntime.lastPackageError = () => "initializer sentinel";
+installCalls.length = 0;
+const tryInstall = () => invalidInstallRuntime.installIrPackageSetBytes([Uint8Array.of(1)]);
+assert.throws(tryInstall, /initializer sentinel/);
+assert.match(invalidInstallRuntime.failure.message, /initializer sentinel/);
+assert.throws(tryInstall, error => error.cause === invalidInstallRuntime.failure);
+assert.deepEqual(installCalls, ["append", "prepare", "finish"]);
+assert.equal(invalidInstallRuntime.packageInfo, null);
+
 console.log("vir startup hook runtime smoke ok");

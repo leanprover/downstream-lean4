@@ -209,10 +209,10 @@ const harness = (globalThis.__shellTest = {
   duringFactory: null,
   afterLoadRuntimeService: (service) => service,
   widgetPassiveCleanup: () => {},
-  runtimeOptions(options) {
+  observe(options) {
     const state = fixtureState();
     // Wrap only test host observations. The actual shell still creates a fresh
-    // runtime factory and fresh browser/React bindings for every service.
+    // runtime and fresh browser/React bindings for every service.
     return {
       state,
       options: {

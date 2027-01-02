@@ -17,12 +17,12 @@ const bundled = await build({
         TaggedText_stripTags = {}, useClientNotificationEffect = {},
         useServerNotificationEffect = () => {}, useEvent = () => {};
         export const useRpcSession = () => globalThis.virFatalCleanupTest.rpc;`,
-      "../src/vir-runtime.js": `export const createVirRuntime = () => globalThis.virFatalCleanupTest.runtime;
-        export const prepareRuntime = {}, LeanError = {}, LeanArgumentError = {}, ProgramCreationError = {};`,
+      "../src/runtime/instance.js": `export const createRuntimeFromPackage = () => globalThis.virFatalCleanupTest.runtime;`,
+      "../src/vir-runtime.js": `export const prepareRuntime = {}, LeanError = {}, LeanArgumentError = {}, ProgramCreationError = {};`,
       "../src/vir-host-bindings.js": `export function createBrowserHostBindings() {}`,
       "../src/vir-react-host-bindings.js": `export function createBrowserReactHostBindings() {}`,
     };
-    builder.onResolve({ filter: /^(react|@leanprover\/infoview|\.\.\/src\/vir-(runtime|host-bindings|react-host-bindings)\.js)$/ }, ({ path }) =>
+    builder.onResolve({ filter: /^(react|@leanprover\/infoview|\.\.\/src\/(runtime\/instance|vir-runtime|vir-host-bindings|vir-react-host-bindings)\.js)$/ }, ({ path }) =>
       ({ path, namespace: "effect-order" }));
     builder.onLoad({ filter: /.*/, namespace: "effect-order" }, ({ path }) => ({ contents: replacements[path] }));
   } }],
