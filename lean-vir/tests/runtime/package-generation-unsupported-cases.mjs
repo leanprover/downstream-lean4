@@ -157,6 +157,45 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     explicitConversionReason,
   ]);
 
+  // Only `js.string.literal` may be pure: other JavaScript values have identity or can change.
+  for (const [name, signature] of [
+    ["pureObject", "(text : String) : Lean.Vir.Js.Any"],
+    ["pureRead", "(value : @& Lean.Vir.Js.Any) : String"],
+    ["pureStringRead", "(value : @& Lean.Vir.Js.String) : String"],
+    ["pureNumber", "(value : Float) : Lean.Vir.Js.String"],
+    ["pureOtherTarget", "(text : String) : Lean.Vir.Js.String"],
+  ]) {
+    await assertInvalidAttributeSource(freshDir, `InvalidPureConversion_${name}`, [
+      "module",
+      "public import Vir.Host",
+      "public import Vir.Js",
+      "",
+      "public section",
+      "",
+      // Rule out the other error, that Lean knows no value of the result type.
+      "attribute [local instance] Lean.Vir.Js.String.nonempty",
+      "local instance : Nonempty Lean.Vir.Js.Any := Lean.Vir.Js.String.nonempty.elim fun s => ⟨Lean.Vir.Js.erase s⟩",
+      "@[vir_js_explicit_conversion \"js.value.bad.action\"]",
+      `opaque ${name} ${signature}`,
+      "",
+    ], [
+      new RegExp(`invalid \`@\\[vir_js_explicit_conversion\\]\` declaration \`${name}\``),
+      explicitConversionReason,
+    ]);
+  }
+
+  await assertInvalidAttributeSource(freshDir, "ForgottenEffect", [
+    "module",
+    "public import Vir.Host",
+    "public import Vir.Js",
+    "",
+    "public section",
+    "",
+    "@[vir_js \"test.pure\"]",
+    "opaque forgottenEffect (value : Bool) : Lean.Vir.Js.String",
+    "",
+  ], [/failed to synthesize/u, /Nonempty|Inhabited/u]);
+
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedInterfaces.lean", [
     /indexedPairIdentity/,
     /indexed inductive `IndexedPair` is not supported/,

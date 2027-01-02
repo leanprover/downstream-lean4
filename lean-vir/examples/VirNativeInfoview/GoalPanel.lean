@@ -79,7 +79,7 @@ private def Goal (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent (
     for hypothesis in visible do
       let hypProps ← Props.WithData.make (← LeanRef.toJSL
         ({ hypothesis, showValue := props.settings.showLetValue } : HypProps))
-      Js.Object.set (Props.WithData.asProps hypProps) (← js#"key")
+      Js.Object.set (Props.WithData.asProps hypProps) js#"key"
         (← JsValue.ofString (toString hypothesis.sourceIndex))
       let _ ← Js.Array.push hypotheses (← jsx%{<Hyp @props={hypProps}/>})
     let target : Html := jsx%{<div key="target" className="vir-native-infoview-target" data-is-goal={(← JsValue.ofBool true)}>
@@ -93,8 +93,8 @@ private def Goal (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent (
       (if props.removed then " b--removed" else "")
     let opacity := if props.settings.emphasizeFirstGoal && props.index != 0 && !props.term
       then "0.7" else "1"
-    let style ← js%{ "marginBottom" := (← js#"0.8em"), "whiteSpace" := (← js#"pre-wrap"),
-      "opacity" := (← JsValue.ofString opacity), "fontFamily" := (← js#"var(--vscode-editor-font-family, monospace)") }
+    let style ← js%{ "marginBottom" := js#"0.8em", "whiteSpace" := js#"pre-wrap",
+      "opacity" := (← JsValue.ofString opacity), "fontFamily" := js#"var(--vscode-editor-font-family, monospace)" }
     let hideHeader := props.settings.hideGoalNames || (!props.term && props.name.isEmpty)
     let title : Html := if props.term then Html.text "Expected type" else do
       jsx%{<span><strong className="goal-case">case </strong>{Html.text props.name}</span>}
@@ -103,7 +103,7 @@ private def Goal (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent (
           hidden={(← JsValue.ofBool hideHeader)}
           aria-expanded={(← JsValue.ofBool (!isCollapsed))} aria-controls={detailsId}
           style={(← js%{ "margin" := (← JsValue.ofString (if props.term then "0.5rem 0" else "0.25rem 0")),
-            "cursor" := (← js#"pointer"), "userSelect" := (← js#"none"),
+            "cursor" := js#"pointer", "userSelect" := js#"none",
             "fontFamily" := (← JsValue.ofString (if props.term then "var(--vscode-font-family, system-ui)" else "inherit")),
             "fontSize" := (← JsValue.ofString (if props.term then "var(--vscode-font-size, 13px)" else "inherit")),
             "lineHeight" := (← JsValue.ofString (if props.term then "normal" else "inherit")) })}
@@ -127,7 +127,7 @@ private def setting (currentValue : JSL GoalSettings)
     let update ← Js.Function.ofLean fun (previous : JSL GoalSettings) => do
       LeanRef.toJSL (change (← LeanRef.fromJSL previous))
     Js.Function.callVoid setter (SetStateAction.ofUpdater update)
-  jsx%{<label key={(← JsValue.ofString label)} style={(← js%{ "display" := (← js#"block") })}>
+  jsx%{<label key={(← JsValue.ofString label)} style={(← js%{ "display" := js#"block" })}>
     <input type="checkbox" checked={(← JsValue.ofBool (get current))} onChange={onChange}/>
     {Html.text (" " ++ label)}
   </label>}
@@ -152,7 +152,7 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
     LeanRef.toJSL ({ key := ← Js.Object.empty, active := ← RuntimeRef.new none } : CopyScope)
   let owner ← Hooks.useMemo makeScope (← deps#[editor, goals])
   let scope : CopyScope ← LeanRef.fromJSL owner
-  let empty ← js#""
+  let empty := js#""
   let feedback (label : Js.String) := LeanRef.toJSL ({ key := scope.key, label } : CopyFeedback)
   js#let (value, setter) ← Hooks.useState (← Js.Function.ofLean0 (feedback empty))
   let saved : CopyFeedback ← LeanRef.fromJSL value
@@ -179,8 +179,8 @@ private def useCopy (editor : EditorConnection) (goals : Js.Array InteractiveGoa
     let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
       (← JsValue.ofString (← goalsToString goals))
     let _ ← Browser.DomM.onSettled pending
-      (fun _ => do publish (← js#"Copied"))
-      (fun _ => do publish (← js#"Copy failed")) (signal := signal)
+      (fun _ => do publish js#"Copied")
+      (fun _ => do publish js#"Copy failed") (signal := signal)
     pure ()
   return (copy, label)
 
@@ -205,7 +205,7 @@ def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent Panel
         | some id => JsValue.toString id
         | none => pure (if name.isEmpty then s!"goal-{index}" else name)
       let prefix? ← Js.UndefinedOr.toOption (← InteractiveGoal.goalPrefix goal)
-      let goalPrefix ← match prefix? with | none => js#"⊢ " | some p => pure p
+      let goalPrefix := prefix?.getD js#"⊢ "
       let data : GoalProps := {
         hyps := ← InteractiveGoal.hyps goal
         target := ← InteractiveGoal.type goal
@@ -213,15 +213,15 @@ def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent Panel
         removed := ← nativeFlag (← InteractiveGoal.isRemoved goal)
         name, goalPrefix, key, index, settings }
       let props ← Props.WithData.make (← LeanRef.toJSL data)
-      Js.Object.set (Props.WithData.asProps props) (← js#"key") (← JsValue.ofString ("tactic:" ++ key))
+      Js.Object.set (Props.WithData.asProps props) js#"key" (← JsValue.ofString ("tactic:" ++ key))
       let _ ← Js.Array.push cards (← jsx%{<GoalCard @props={props}/>})
     if let some term := term? then
       let data : GoalProps := {
         hyps := ← InteractiveTermGoal.hyps term
         target := ← InteractiveTermGoal.type term
-        name := "", goalPrefix := ← js#"⊢ ", key := "term", index := 0, settings, term := true }
+        name := "", goalPrefix := js#"⊢ ", key := "term", index := 0, settings, term := true }
       let props ← Props.WithData.make (← LeanRef.toJSL data)
-      Js.Object.set (Props.WithData.asProps props) (← js#"key") (← js#"term")
+      Js.Object.set (Props.WithData.asProps props) js#"key" js#"term"
       let _ ← Js.Array.push cards (← jsx%{<GoalCard @props={props}/>})
     let controls ← js#[
       ← setting settingsValue settingsSetter "Display target before assumptions" (·.reverse) fun s => { s with reverse := !s.reverse },
@@ -238,12 +238,12 @@ def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent Panel
       <header><strong className="vir-native-infoview-summary">{Html.text summary}</strong>
         <button type="button" className="vir-native-infoview-copy link pointer dim"
             title="Copy goals" aria-label="Copy goals" onClick={copy}
-            style={(← js%{ "display" := (← js#"inline-flex"), "alignItems" := (← js#"center"),
-              "gap" := (← js#"4px"), "marginLeft" := (← js#"8px"), "padding" := (← js#"2px 4px"),
-              "border" := (← js#"0"), "borderRadius" := (← js#"3px"),
-              "background" := (← js#"transparent"),
-              "color" := (← js#"var(--vscode-textLink-foreground, currentColor)"),
-              "font" := (← js#"inherit"), "cursor" := (← js#"pointer") })}>
+            style={(← js%{ "display" := js#"inline-flex", "alignItems" := js#"center",
+              "gap" := js#"4px", "marginLeft" := js#"8px", "padding" := js#"2px 4px",
+              "border" := js#"0", "borderRadius" := js#"3px",
+              "background" := js#"transparent",
+              "color" := js#"var(--vscode-textLink-foreground, currentColor)",
+              "font" := js#"inherit", "cursor" := js#"pointer" })}>
           <span className="codicon codicon-copy" aria-hidden={(← JsValue.ofBool true)}/>Copy
         </button>
         <span role="status">{Node.text copyValue}</span>

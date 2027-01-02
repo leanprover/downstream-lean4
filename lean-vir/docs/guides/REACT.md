@@ -37,11 +37,11 @@ open scoped Lean.Vir.Js
 
 def greeting (name : String) : ReactM Node := do
   let props ← Lean.Vir.Js.Object.empty
-  Lean.Vir.Js.Object.set props (← js#"className") (← js#"greeting")
+  Lean.Vir.Js.Object.set props js#"className" js#"greeting"
   let text ← (s!"Hello, {name}").toJs
   let children ← Lean.Vir.Js.Array.empty
   let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
-  Node.createElement (← ElementType.tag (← js#"section")) props children
+  Node.createElement (← ElementType.tag js#"section") props children
 ```
 
 - `Node.createElement` and `Node.fragment` take exact props and a native child
@@ -74,43 +74,41 @@ def item (key text : String) : ReactM Node := do
 ```
 
 - **Evaluation & own-property semantics:** `js%{ ... }`, `js#[ ... ]`, and
-  `jsx%{ ... }` define own data properties in source order (last duplicate wins)
-  without invoking inherited setters. Literal `__proto__` keys are rejected
+  `jsx%{ ... }` define own data properties in source order without invoking
+  inherited setters. Duplicate names and literal `__proto__` keys are rejected
   (explicit `Js.Object.set` keeps ordinary JS assignment). JSX batches
   construction—evaluating all attribute actions before defining props, then all
   child actions before filling the child array—so a property-definition failure
   can occur after more actions than per-field construction
   ([semantic fidelity](../reference/HOST_BINDINGS.md#semantic-fidelity)).
-- **Explicit conversion:** `js#"..."` inserts its conversion automatically in
-  object fields, array literals, and JSX attributes, whereas `key.toJs` needs an
-  explicit `←`. Bare Lean strings are never converted implicitly (use `Html.text`
-  or `.toJs`). Events take native functions (`Js.Function.ofLeanVoid`).
-- **Components, `@props`, and typed schemas:** Pass an already-typed props
+- **Explicit conversion:** Text between tags and quoted attributes, as in
+  `title="Save"`, is JavaScript text. In braces, object fields and arrays, write
+  `js#"Save"`. Both are converted only once. Lean strings are never converted
+  implicitly: write `← key.toJs`, or use
+  `Html.text`. Events take native functions (`Js.Function.ofLeanVoid`).
+- **Components, `@props`, and typed props:** Pass an already-typed props
   object as the sole attribute with `<Component @props={props}/>` (exact-object
   passing, not copy/spread). `{...props}` and `{...items}` spreads are rejected.
-  For compile-time prop checks, declare a flat structure of JS value fields
-  (nominal views directly, e.g. `content : React.Node`) and read fields with
-  `js_field%`:
+  Declare props with [`js_object`](LEAN_VIR_LIBRARY.md#javascript-values-and-collections)
+  to have JSX check them, and read them by name:
 
 ```lean
-structure LabelProps where
+js_object LabelProps where
   title : Js.String
+  hint? : Js.String
 
-def Label : RuntimeM (FunctionComponent (Js LabelProps)) :=
+def Label : RuntimeM (FunctionComponent LabelProps) :=
   FunctionComponent.ofLean fun props => do
-    Node.text (← js_field% props "title")
+    let hint ← props.hint
+    jsx%{<span title={hint}>{← props.title}</span>}
 ```
 
-  Tag optional fields with `attribute [js_optional] LabelProps.title` (omission
-  writes no property; `js_field%` returns `Js.UndefinedOr Js.String`; a field
-  typed `Js.UndefinedOr` without `[js_optional]` remains required). Generic,
-  dependent, and inherited schemas—and schema fields named `key`, `children`, or
-  `__proto__`—are unsupported. Pass `key={id}` separately (native
-  string/number/bigint, optionally null/undefined; consumed by React as element
-  metadata and not readable via `js_field%`). **Schemas are static contracts
-  only:** `js_field%` performs one native property read and does not validate
-  untrusted external/RPC data. Lowercase tags and `FunctionComponent Props`
-  accept untyped native properties.
+  Reading an optional prop gives an `Option`. Pass it on as it is, in an attribute or as
+  a child: `none` writes no property, and renders nothing. Declare `children : Node`, or `children? : Node`, to accept children. Pass `key={id}`
+  separately (native string/number/bigint, optionally null/undefined); React
+  consumes it as element metadata. **Types are static contracts only:** reading
+  a prop does not validate untrusted external/RPC data. Lowercase tags and
+  `FunctionComponent Js.Object` accept untyped native properties.
 - **Valid child & render shapes (`Node.Shape`):** `Html` is a deferred
   `ReactM Node`. Supported shapes are `Node`, `Js.String`, `Js Float`, `Js Nat`,
   `Js Bool`, `Js.Undefined`, and recursively `Js.Array` / `Js.Nullable` /
@@ -316,7 +314,7 @@ open scoped Lean.Vir.Js
 
 def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
     (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
-  UI.React.useRovingFocus group (← js#":scope > [data-item]")
+  UI.React.useRovingFocus group js#":scope > [data-item]"
   let popupPressed ← React.Hooks.useRef (← JsValue.ofBool false)
   UI.React.useDismiss anchor popup active close (pressState := some popupPressed)
   UI.React.useFloating anchor popup active close

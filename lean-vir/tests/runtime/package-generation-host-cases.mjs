@@ -397,7 +397,7 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
   );
   assert.equal(
     reactExternalRuntime.interfaceManifest.hostImports.find(
-      (entry) => entry.target === "js.construction.field",
+      (entry) => entry.target === "js.construction.objectFromLayout",
     )?.effect,
     "runtime",
   );

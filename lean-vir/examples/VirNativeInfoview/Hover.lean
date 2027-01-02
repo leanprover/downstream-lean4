@@ -150,15 +150,15 @@ private def position (anchor popup : Browser.Element) : Browser.DomM Unit := do
     -- A collapsed goal keeps its React subtree mounted, including portals.
     -- Hide the popup until its anchor has a rendered rectangle again.
     if anchorWidth <= 0 || anchorHeight <= 0 then
-      Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"hidden"))
+      Browser.CSSStyleDeclaration.setProperty style js#"visibility" (Js.Nullable.ofJs js#"hidden")
       return
     let above := top - height - 8
     let y := if above < (10 : Float) then bottom + 8 else above
-    Browser.CSSStyleDeclaration.setProperty style (← js#"left")
+    Browser.CSSStyleDeclaration.setProperty style js#"left"
       (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {left}px, calc(100vw - {width}px - 10px))"))
-    Browser.CSSStyleDeclaration.setProperty style (← js#"top")
+    Browser.CSSStyleDeclaration.setProperty style js#"top"
       (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {y}px, calc(100vh - {height}px - 10px))"))
-    Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"visible"))
+    Browser.CSSStyleDeclaration.setProperty style js#"visibility" (Js.Nullable.ofJs js#"visible")
 
 def usePosition (visible : Bool) (anchorId popupId : Js.String) : ReactM Unit := do
   -- A reply can grow the portal over its own anchor. Reposition before

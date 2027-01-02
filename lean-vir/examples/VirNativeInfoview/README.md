@@ -58,7 +58,7 @@ instance as its contexts (failing explicitly if unavailable; deprecated
 ## Data, hover, and clipboard invariants
 
 - **Native data stays native:** `CodeProps` (`fmt : CodeWithInfos`) is a
-  compile-time JSX schema read via `js_field%` with no `WithData` box;
+  `js_object`, read with `props.fmt` and no `WithData` box;
   `Props.WithData` + `LeanRef` hold internal Lean settings/state. Stable
   component factories are built outside render, and popup child slots stay
   stable so opening a popup does not remount nested terms.

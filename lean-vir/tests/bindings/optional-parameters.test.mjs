@@ -164,3 +164,11 @@ test("a browser configuration cannot make a call that JavaScript would misread",
     protocol.hostTargets = ["browser.timer.setTimeout", "browser.timer.setInterval"];
   }), /browser\.timer\.setInterval is used by both/u);
 });
+
+test("a renamed optional parameter reports its TypeScript name", async () => {
+  const { operations } = await browser;
+  const scroll = operations.find((operation) => operation.typescript?.member === "Element.scrollIntoView");
+  assert.deepEqual(scroll.calls.map(({ target, omittedOptionalParameters }) => [target, omittedOptionalParameters]), [
+    ["browser.element.scrollIntoViewWithoutOptions", ["arg"]], ["browser.element.scrollIntoView", []],
+  ]);
+});

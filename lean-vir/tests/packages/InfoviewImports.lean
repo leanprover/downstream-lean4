@@ -20,15 +20,15 @@ meta def greeting (_ : Unit) : Lean.Server.RequestM (Lean.Server.RequestTask Str
 def View : RuntimeM (FunctionComponent PanelWidgetProps) :=
   FunctionComponent.ofLean fun _ => do
     let session ← useRpcSession
-    js#let (text, setText) ← Hooks.useState (α := Js.String) (← js#"Waiting")
+    js#let (text, setText) ← Hooks.useState (α := Js.String) js#"Waiting"
     Hooks.useEffect (deps := ← deps#[session]) fun signal => do
       let options ← ClientRequestOptions.empty
       options.setAbortSignal signal
       let reply : Js.Promise Js.String ←
-        session.callWithOptions (← js#"MyWidget.greeting") (← Js.Object.empty) options
+        session.callWithOptions js#"MyWidget.greeting" (← Js.Object.empty) options
       let update (label : Js.String) := Js.Function.callVoid setText (SetStateAction.ofValue label)
       let _ ← Browser.DomM.onSettled reply (fun label => do update label)
-        (fun _ => do update (← js#"Request failed")) (signal := signal)
+        (fun _ => do update js#"Request failed") (signal := signal)
     Node.text text
 
 vir_proof_widget View

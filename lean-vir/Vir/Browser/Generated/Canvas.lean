@@ -8,7 +8,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Browser.Types
+public import Vir.Browser.Objects
 
 public section
 
@@ -110,7 +110,7 @@ def clip
     (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
   if let .some fillRule := fillRule then
-    clipWithFillRuleRaw canvasRenderingContext2D (← Lean.Vir.JsValue.ofString fillRule.toString)
+    clipWithFillRuleRaw canvasRenderingContext2D fillRule.toJs
   else clipRaw canvasRenderingContext2D
 
 /-- Native method `CanvasRenderingContext2D.closePath`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10371). -/
@@ -244,7 +244,7 @@ def fill
     (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
   if let .some fillRule := fillRule then
-    fillWithFillRuleRaw canvasRenderingContext2D (← Lean.Vir.JsValue.ofString fillRule.toString)
+    fillWithFillRuleRaw canvasRenderingContext2D fillRule.toJs
   else fillRaw canvasRenderingContext2D
 
 /-- Native method `CanvasRenderingContext2D.fillRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10426). -/
@@ -641,7 +641,7 @@ def fillPath
     (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
   if let .some fillRule := fillRule then
-    fillPathRaw context path (← Lean.Vir.JsValue.ofString fillRule.toString)
+    fillPathRaw context path fillRule.toJs
   else fillPathWithoutFillRuleRaw context path
 
 /-- Native protocol operation `browser.canvas2d.setLineDash`. -/
@@ -679,7 +679,7 @@ def clipPath
     (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
   if let .some fillRule := fillRule then
-    clipPathRaw context path (← Lean.Vir.JsValue.ofString fillRule.toString)
+    clipPathRaw context path fillRule.toJs
   else clipPathWithoutFillRuleRaw context path
 
 end CanvasRenderingContext2D

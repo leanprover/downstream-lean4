@@ -126,14 +126,14 @@ example (α : Type) : LetRef α = JSL α := rfl
   value.goals
 @[vir_export] def insertionKind (value : Infoview.TextInsertKind) : Infoview.TextInsertKind := value
 opaque PayloadMarker : Type
-structure CardProps where
+js_object CardProps where
   content : React.Node
   wire : Js PayloadMarker
-def constructProps (Card : React.FunctionComponent (Js CardProps))
+def constructProps (Card : React.FunctionComponent CardProps)
     (content : React.Node) (wire : Js PayloadMarker) : RuntimeM React.Node :=
   jsx%{<Card content={content} wire={wire}/>}
-@[vir_export] def readContent (props : Js CardProps) : RuntimeM React.Node := js_field% props "content"
-@[vir_export] def readWire (props : Js CardProps) : RuntimeM (Js PayloadMarker) := js_field% props "wire"
+@[vir_export] def readContent (props : CardProps) : RuntimeM React.Node := props.content
+@[vir_export] def readWire (props : CardProps) : RuntimeM (Js PayloadMarker) := props.wire
 @[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise Js.String) := makePromise value
 @[vir_export] def any (value : Unit) : RuntimeM Js.Any := getAny value
 @[vir_export] def nullablePromise (value : Unit) := getNullablePromise value
@@ -234,33 +234,21 @@ run_meta do
   Vir.Interface.registerClosedLibraryAdapter (Lean.mkConst \`\`InterfaceFirst)
     (Lean.mkConst \`\`String) \`\`decodeSecond \`\`encodeSecond
 `,
-    InvalidJsxSchemas: `module
+    InvalidObjectTypes: `module
 public import Vir.ProofWidgets.Jsx
 public section
 open Lean.Vir
 
-structure LegacyAttribute where
+js_object WrappedView where
   content : Js React.Node
-def buildLegacy (Card : React.FunctionComponent (Js LegacyAttribute)) (content : Js React.Node) :
-    RuntimeM React.Node :=
-  jsx%{<Card content={content}/>}
 
 structure Carrier where
   view : Type
 @[expose] def nodeCarrier : Carrier := ⟨React.Node⟩
 abbrev ApplyView (F : Type → Type) := Js (F Unit)
 abbrev ProjectedNode := ApplyView (fun _ => let view := nodeCarrier.view; view)
-structure LegacyRead where
+js_object WrappedAlias where
   body : ProjectedNode
-def readLegacy (props : Js LegacyRead) : RuntimeM ProjectedNode :=
-  js_field% props "body"
-
-def buildWrappedProps (Card : React.FunctionComponent ProjectedNode) (handle : JsHandle) :
-    RuntimeM React.Node :=
-  jsx%{<Card handle={handle}/>}
-
-def readWrappedProps (props : Js Browser.HTMLElement) : RuntimeM JsHandle :=
-  js_field% props "handle"
 `,
     LateViews: `module
 public import Vir.Js
@@ -511,13 +499,11 @@ run_meta do
     assert.match(diagnostics, pattern);
   }
 
-  const invalidJsx = project.build(["InvalidJsxSchemas"]);
-  assert.notEqual(invalidJsx.status, 0);
-  const jsxDiagnostics = invalidJsx.stderr + invalidJsx.stdout;
-  assert.match(jsxDiagnostics, /JSX props schema `LegacyAttribute` field `content`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
-  assert.match(jsxDiagnostics, /JSX props schema `LegacyRead` field `body`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
-  assert.equal([...jsxDiagnostics.matchAll(/JavaScript view `Lean\.Vir\.React\.Node` must appear directly/g)].length, 3);
-  assert.match(jsxDiagnostics, /JavaScript view `Lean\.Vir\.Browser\.HTMLElement` must appear directly/);
+  const invalidObjects = project.build(["InvalidObjectTypes"]);
+  assert.notEqual(invalidObjects.status, 0);
+  const objectDiagnostics = invalidObjects.stderr + invalidObjects.stdout;
+  assert.match(objectDiagnostics, /property `content`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
+  assert.match(objectDiagnostics, /property `body`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
 
   const lateAdmission = project.build(["LateAdmission"]);
   assert.notEqual(lateAdmission.status, 0);

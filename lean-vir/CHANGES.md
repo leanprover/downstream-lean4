@@ -1,9 +1,38 @@
 # unreleased
 ------------------------------
 
+ - [js] Declare JavaScript object types with `js_object`, and create them with
+   `js%{ title, delay := value, ...base }`. Names, types and missing properties
+   are checked, and editors complete names. `js%{ }` now takes its type from its
+   use: annotate a `let` with `Js.Object` where that is not known. Duplicate
+   names are errors, also for JSX attributes. In JSX, component props declared
+   with `js_object` replace `Js S` schemas: change `structure S` to `js_object S`,
+   `Js S` to `S`, `js_field% props "title"` to `props.title`, and a field tagged
+   `[js_optional]` to `title?`. Reading gives `Bool` and `Float` as Lean values, and
+   an `Option` for an optional property. Object properties, JSX attributes
+   and children take an `Option`, and `none` adds nothing. Attributes without a declared
+   type also take `Bool` and `Float`. `js_field%` and `js_optional` are removed (#450).
+ - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
+   Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
+   `pure js#"text"`. Inside `js%{ }`, `js#[ ]`, `deps#[ ]` and JSX braces, `"text"` is
+   Lean text: write `js#"text"` there too.
+   Hosts with their own bindings need `js.string.literal`. Resource compatibility
+   advances to 28, so rebuild existing packages (#450).
+ - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
+   Change `fetch url (method := .post) (body := body)` to
+   `fetch url (← js%{ method := .post, body })`, and
+   `element.scrollIntoView (block := .nearest)` to
+   `element.scrollIntoView (← js%{ block := .nearest })`. An option may be an `Option` value,
+   and `none` leaves it out. JavaScript gets exactly the options you write.
+   `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
+   `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
+   options. `element.focus` takes `preventScroll` and `focusVisible` (#450).
+ - [browser] Choices such as `CanvasFillRule` and `InsertPosition` are JavaScript strings
+   with a narrower type, as in TypeScript. `.evenodd` is unchanged, but `match`, `==` and
+   `toString` are gone: compare with `← Js.strictEqual rule CanvasFillRule.evenodd`.
+   `HiddenState.untilFound` needs no `←` (#450).
  - [lean] Use Lean 4.38.0-rc2 with the matching VIR SDK and browser runtime.
-   Package format 14, runtime ABI 5, interface manifest 17 and resource
-   compatibility stay unchanged.
+   Package format 14, runtime ABI 5 and interface manifest 17 stay unchanged.
  - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
    these conversions need a Wasm runtime built with the new registrations.
  - [lean] The bindings no longer re-export the full `Lean` module or
@@ -46,7 +75,7 @@
    exceptions from either `onSettled` handler. Successful requests skip the
    recovery callback. Use `Js.Promise.catchVoid` for native void handlers (#438).
  - [browser] Scroll an element into view with `element.scrollIntoView`, or only as
-   far as needed with `(block := .nearest)`. Read an element's layout size with
+   far as needed with `block := .nearest`. Read an element's layout size with
    `getOffsetHeight` and `getOffsetWidth` (#433).
  - [js] Under `open scoped Lean.Vir.Js`, pass any JavaScript value where `Js.Any`
    is expected: `port.postMessage payload` needs no `Js.erase`. Lean values still
@@ -110,16 +139,15 @@
    (#409, #426).
  - [runtime] Programs can convert a `Float` with `toUInt16`, `toInt8`, `toInt16`,
    `toInt32`, `toUSize` and `toISize`. Before, packaging rejected them (#426).
- - [browser] Make requests with `fetch (← js#"/api") (method := .post)
-   (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
+ - [browser] Make requests with `fetch js#"/api" (← js%{ method := .post,
+   body := ← text.toJs })`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS
    (`Headers.create`, `URLSearchParams.create`, `Blob.create`), and conversions
    from Lean text and bytes are explicit (`String.toJs`,
    `Js.Uint8Array.ofBytes`, `Blob.ofString`, `Blob.ofBytes`). Invalid header
    names or values throw synchronously in `Headers.append`/`set` rather than
-   rejecting `fetch`. Use `Fetch.fetchWithInit url init` (replacing v4.37.1's
-   `Fetch.fetch url (.ofJs init)`) for custom HTTP verbs or raw option objects
-   (#399, #411).
+   rejecting `fetch`. This replaces v4.37.1's
+   `Fetch.fetch url (.ofJs init)` (#399, #411).
  - [react] Hydrate server-rendered roots with `React.Root.hydrate`, supporting
    per-root `identifierPrefix` and an optional guarded `onRecoverableError`
    callback that preserves the original JavaScript error value and skips entry
@@ -297,10 +325,11 @@
    and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool` (#385).
  - [lean] `js#[…]` converts its elements to the expected element type, so
    `let children : Js.Array NodeOrText ← js#[text, link]` type-checks (#385).
- - [packages] Resource compatibility advances from 24 to 27 for the browser
-   bindings, committed effect signature and new error layout. Wasm reads
-   the message directly from `Lean.Vir.Error.lean`. Rebuild programs and
-   deploy JavaScript and Wasm from the same VIR revision (#356, #361, #370).
+ - [packages] Resource compatibility advances from 24 to 28 for the browser
+   bindings, object literals, committed effect signature and new error layout.
+   Wasm reads the message directly from `Lean.Vir.Error.lean`. Rebuild programs
+   and deploy JavaScript and Wasm from the same VIR revision (#356, #361, #370,
+   #450).
 
 # VIR v4.37.1
 ------------------------------

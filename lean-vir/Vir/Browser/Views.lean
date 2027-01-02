@@ -2096,8 +2096,7 @@ instance : Lean.Vir.Js.Extends Worker EventTarget := .unsafeIntro
   coe := Lean.Vir.JsHandleView.unsafeCast
 
 /-- The `"until-found"` value of `HiddenState`. -/
-def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
-  return Lean.Vir.JsHandleView.unsafeCast (← Lean.Vir.JsValue.ofString "until-found")
+@[inline] def HiddenState.untilFound : HiddenState := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "until-found")
 
 /-- Checks which type a `HiddenState` holds, as `typeof` and `instanceof` do. -/
 @[inline] def HiddenState.as? (self : HiddenState) (target : Type) [Lean.Vir.JsHandleView target]
@@ -2115,20 +2114,28 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
     [Lean.Vir.Js.Cast m target] : m (Option target) :=
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
-/-- TypeScript's `CanvasFillRule`: `"evenodd" | "nonzero"`. -/
-inductive «CanvasFillRule» where
-  /-- `"evenodd"` -/
-  | «evenodd»
-  /-- `"nonzero"` -/
-  | «nonzero»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+/-- TypeScript's `CanvasFillRule`: `"evenodd" | "nonzero"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "CanvasFillRule"]
+structure «CanvasFillRule» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-/-- The string JavaScript uses for this value. -/
-def «CanvasFillRule».toString : «CanvasFillRule» → _root_.String
-  | .«evenodd» => "evenodd"
-  | .«nonzero» => "nonzero"
+@[inline] def «CanvasFillRule».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «CanvasFillRule» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
 
-instance : _root_.ToString «CanvasFillRule» := ⟨«CanvasFillRule».toString⟩
+@[inline] instance : Lean.Vir.JsHandleView «CanvasFillRule» where
+  toHandle value := value.handle
+  unsafeFromHandle := «CanvasFillRule».unsafeFromHandle
+
+@[inline] instance : CoeOut «CanvasFillRule» Lean.Vir.Js.String where
+  coe := «CanvasFillRule».toJs
+
+instance : Lean.Vir.Js.Extends «CanvasFillRule» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `"evenodd"` -/
+@[inline] def «CanvasFillRule».«evenodd» : «CanvasFillRule» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "evenodd")
+/-- `"nonzero"` -/
+@[inline] def «CanvasFillRule».«nonzero» : «CanvasFillRule» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "nonzero")
 
 /-- An optional `CanvasFillRule` argument: a choice such as `.evenodd`, or `none`. -/
 abbrev «CanvasFillRule».Arg := _root_.Option «CanvasFillRule»
@@ -2138,203 +2145,254 @@ abbrev «CanvasFillRule».Arg.«evenodd» : «CanvasFillRule».Arg := _root_.Opt
 /-- `"nonzero"` -/
 abbrev «CanvasFillRule».Arg.«nonzero» : «CanvasFillRule».Arg := _root_.Option.some .«nonzero»
 
-/-- TypeScript's `InsertPosition`: `"afterbegin" | "afterend" | "beforebegin" | "beforeend"`. -/
-inductive «InsertPosition» where
-  /-- `"afterbegin"` -/
-  | «afterbegin»
-  /-- `"afterend"` -/
-  | «afterend»
-  /-- `"beforebegin"` -/
-  | «beforebegin»
-  /-- `"beforeend"` -/
-  | «beforeend»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+/-- TypeScript's `InsertPosition`: `"afterbegin" | "afterend" | "beforebegin" | "beforeend"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "InsertPosition"]
+structure «InsertPosition» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-/-- The string JavaScript uses for this value. -/
-def «InsertPosition».toString : «InsertPosition» → _root_.String
-  | .«afterbegin» => "afterbegin"
-  | .«afterend» => "afterend"
-  | .«beforebegin» => "beforebegin"
-  | .«beforeend» => "beforeend"
+@[inline] def «InsertPosition».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «InsertPosition» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
 
-instance : _root_.ToString «InsertPosition» := ⟨«InsertPosition».toString⟩
+@[inline] instance : Lean.Vir.JsHandleView «InsertPosition» where
+  toHandle value := value.handle
+  unsafeFromHandle := «InsertPosition».unsafeFromHandle
 
-/-- TypeScript's `RequestCache`: `"default" | "force-cache" | "no-cache" | "no-store" | "only-if-cached" | "reload"`. -/
-inductive «RequestCache» where
-  /-- `"default"` -/
-  | «default»
-  /-- `"force-cache"` -/
-  | «forceCache»
-  /-- `"no-cache"` -/
-  | «noCache»
-  /-- `"no-store"` -/
-  | «noStore»
-  /-- `"only-if-cached"` -/
-  | «onlyIfCached»
-  /-- `"reload"` -/
-  | «reload»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+@[inline] instance : CoeOut «InsertPosition» Lean.Vir.Js.String where
+  coe := «InsertPosition».toJs
 
-/-- The string JavaScript uses for this value. -/
-def «RequestCache».toString : «RequestCache» → _root_.String
-  | .«default» => "default"
-  | .«forceCache» => "force-cache"
-  | .«noCache» => "no-cache"
-  | .«noStore» => "no-store"
-  | .«onlyIfCached» => "only-if-cached"
-  | .«reload» => "reload"
+instance : Lean.Vir.Js.Extends «InsertPosition» Lean.Vir.Js.String := .unsafeIntro
 
-instance : _root_.ToString «RequestCache» := ⟨«RequestCache».toString⟩
+/-- `"afterbegin"` -/
+@[inline] def «InsertPosition».«afterbegin» : «InsertPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "afterbegin")
+/-- `"afterend"` -/
+@[inline] def «InsertPosition».«afterend» : «InsertPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "afterend")
+/-- `"beforebegin"` -/
+@[inline] def «InsertPosition».«beforebegin» : «InsertPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "beforebegin")
+/-- `"beforeend"` -/
+@[inline] def «InsertPosition».«beforeend» : «InsertPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "beforeend")
 
-/-- TypeScript's `RequestCredentials`: `"include" | "omit" | "same-origin"`. -/
-inductive «RequestCredentials» where
-  /-- `"include"` -/
-  | «include»
-  /-- `"omit"` -/
-  | «omit»
-  /-- `"same-origin"` -/
-  | «sameOrigin»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+/-- TypeScript's `RequestCache`: `"default" | "force-cache" | "no-cache" | "no-store" | "only-if-cached" | "reload"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "RequestCache"]
+structure «RequestCache» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-/-- The string JavaScript uses for this value. -/
-def «RequestCredentials».toString : «RequestCredentials» → _root_.String
-  | .«include» => "include"
-  | .«omit» => "omit"
-  | .«sameOrigin» => "same-origin"
+@[inline] def «RequestCache».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «RequestCache» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
 
-instance : _root_.ToString «RequestCredentials» := ⟨«RequestCredentials».toString⟩
+@[inline] instance : Lean.Vir.JsHandleView «RequestCache» where
+  toHandle value := value.handle
+  unsafeFromHandle := «RequestCache».unsafeFromHandle
 
-/-- TypeScript's `RequestMode`: `"cors" | "navigate" | "no-cors" | "same-origin"`. -/
-inductive «RequestMode» where
-  /-- `"cors"` -/
-  | «cors»
-  /-- `"navigate"` -/
-  | «navigate»
-  /-- `"no-cors"` -/
-  | «noCors»
-  /-- `"same-origin"` -/
-  | «sameOrigin»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+@[inline] instance : CoeOut «RequestCache» Lean.Vir.Js.String where
+  coe := «RequestCache».toJs
 
-/-- The string JavaScript uses for this value. -/
-def «RequestMode».toString : «RequestMode» → _root_.String
-  | .«cors» => "cors"
-  | .«navigate» => "navigate"
-  | .«noCors» => "no-cors"
-  | .«sameOrigin» => "same-origin"
+instance : Lean.Vir.Js.Extends «RequestCache» Lean.Vir.Js.String := .unsafeIntro
 
-instance : _root_.ToString «RequestMode» := ⟨«RequestMode».toString⟩
+/-- `"default"` -/
+@[inline] def «RequestCache».«default» : «RequestCache» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "default")
+/-- `"force-cache"` -/
+@[inline] def «RequestCache».«forceCache» : «RequestCache» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "force-cache")
+/-- `"no-cache"` -/
+@[inline] def «RequestCache».«noCache» : «RequestCache» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "no-cache")
+/-- `"no-store"` -/
+@[inline] def «RequestCache».«noStore» : «RequestCache» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "no-store")
+/-- `"only-if-cached"` -/
+@[inline] def «RequestCache».«onlyIfCached» : «RequestCache» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "only-if-cached")
+/-- `"reload"` -/
+@[inline] def «RequestCache».«reload» : «RequestCache» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "reload")
 
-/-- TypeScript's `RequestPriority`: `"auto" | "high" | "low"`. -/
-inductive «RequestPriority» where
-  /-- `"auto"` -/
-  | «auto»
-  /-- `"high"` -/
-  | «high»
-  /-- `"low"` -/
-  | «low»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+/-- TypeScript's `RequestCredentials`: `"include" | "omit" | "same-origin"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "RequestCredentials"]
+structure «RequestCredentials» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-/-- The string JavaScript uses for this value. -/
-def «RequestPriority».toString : «RequestPriority» → _root_.String
-  | .«auto» => "auto"
-  | .«high» => "high"
-  | .«low» => "low"
+@[inline] def «RequestCredentials».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «RequestCredentials» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
 
-instance : _root_.ToString «RequestPriority» := ⟨«RequestPriority».toString⟩
+@[inline] instance : Lean.Vir.JsHandleView «RequestCredentials» where
+  toHandle value := value.handle
+  unsafeFromHandle := «RequestCredentials».unsafeFromHandle
 
-/-- TypeScript's `RequestRedirect`: `"error" | "follow" | "manual"`. -/
-inductive «RequestRedirect» where
-  /-- `"error"` -/
-  | «error»
-  /-- `"follow"` -/
-  | «follow»
-  /-- `"manual"` -/
-  | «manual»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+@[inline] instance : CoeOut «RequestCredentials» Lean.Vir.Js.String where
+  coe := «RequestCredentials».toJs
 
-/-- The string JavaScript uses for this value. -/
-def «RequestRedirect».toString : «RequestRedirect» → _root_.String
-  | .«error» => "error"
-  | .«follow» => "follow"
-  | .«manual» => "manual"
+instance : Lean.Vir.Js.Extends «RequestCredentials» Lean.Vir.Js.String := .unsafeIntro
 
-instance : _root_.ToString «RequestRedirect» := ⟨«RequestRedirect».toString⟩
+/-- `"include"` -/
+@[inline] def «RequestCredentials».«include» : «RequestCredentials» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "include")
+/-- `"omit"` -/
+@[inline] def «RequestCredentials».«omit» : «RequestCredentials» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "omit")
+/-- `"same-origin"` -/
+@[inline] def «RequestCredentials».«sameOrigin» : «RequestCredentials» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "same-origin")
 
-/-- TypeScript's `ReferrerPolicy`: `"" | "no-referrer" | "no-referrer-when-downgrade" | "origin" | "origin-when-cross-origin" | "same-origin" | "strict-origin" | "strict-origin-when-cross-origin" | "unsafe-url"`. -/
-inductive «ReferrerPolicy» where
-  /-- `""` -/
-  | «empty»
-  /-- `"no-referrer"` -/
-  | «noReferrer»
-  /-- `"no-referrer-when-downgrade"` -/
-  | «noReferrerWhenDowngrade»
-  /-- `"origin"` -/
-  | «origin»
-  /-- `"origin-when-cross-origin"` -/
-  | «originWhenCrossOrigin»
-  /-- `"same-origin"` -/
-  | «sameOrigin»
-  /-- `"strict-origin"` -/
-  | «strictOrigin»
-  /-- `"strict-origin-when-cross-origin"` -/
-  | «strictOriginWhenCrossOrigin»
-  /-- `"unsafe-url"` -/
-  | «unsafeUrl»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+/-- TypeScript's `RequestMode`: `"cors" | "navigate" | "no-cors" | "same-origin"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "RequestMode"]
+structure «RequestMode» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-/-- The string JavaScript uses for this value. -/
-def «ReferrerPolicy».toString : «ReferrerPolicy» → _root_.String
-  | .«empty» => ""
-  | .«noReferrer» => "no-referrer"
-  | .«noReferrerWhenDowngrade» => "no-referrer-when-downgrade"
-  | .«origin» => "origin"
-  | .«originWhenCrossOrigin» => "origin-when-cross-origin"
-  | .«sameOrigin» => "same-origin"
-  | .«strictOrigin» => "strict-origin"
-  | .«strictOriginWhenCrossOrigin» => "strict-origin-when-cross-origin"
-  | .«unsafeUrl» => "unsafe-url"
+@[inline] def «RequestMode».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «RequestMode» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
 
-instance : _root_.ToString «ReferrerPolicy» := ⟨«ReferrerPolicy».toString⟩
+@[inline] instance : Lean.Vir.JsHandleView «RequestMode» where
+  toHandle value := value.handle
+  unsafeFromHandle := «RequestMode».unsafeFromHandle
 
-/-- TypeScript's `ScrollBehavior`: `"auto" | "instant" | "smooth"`. -/
-inductive «ScrollBehavior» where
-  /-- `"auto"` -/
-  | «auto»
-  /-- `"instant"` -/
-  | «instant»
-  /-- `"smooth"` -/
-  | «smooth»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+@[inline] instance : CoeOut «RequestMode» Lean.Vir.Js.String where
+  coe := «RequestMode».toJs
 
-/-- The string JavaScript uses for this value. -/
-def «ScrollBehavior».toString : «ScrollBehavior» → _root_.String
-  | .«auto» => "auto"
-  | .«instant» => "instant"
-  | .«smooth» => "smooth"
+instance : Lean.Vir.Js.Extends «RequestMode» Lean.Vir.Js.String := .unsafeIntro
 
-instance : _root_.ToString «ScrollBehavior» := ⟨«ScrollBehavior».toString⟩
+/-- `"cors"` -/
+@[inline] def «RequestMode».«cors» : «RequestMode» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "cors")
+/-- `"navigate"` -/
+@[inline] def «RequestMode».«navigate» : «RequestMode» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "navigate")
+/-- `"no-cors"` -/
+@[inline] def «RequestMode».«noCors» : «RequestMode» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "no-cors")
+/-- `"same-origin"` -/
+@[inline] def «RequestMode».«sameOrigin» : «RequestMode» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "same-origin")
 
-/-- TypeScript's `ScrollLogicalPosition`: `"center" | "end" | "nearest" | "start"`. -/
-inductive «ScrollLogicalPosition» where
-  /-- `"center"` -/
-  | «center»
-  /-- `"end"` -/
-  | «end»
-  /-- `"nearest"` -/
-  | «nearest»
-  /-- `"start"` -/
-  | «start»
-deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
+/-- TypeScript's `RequestPriority`: `"auto" | "high" | "low"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "RequestPriority"]
+structure «RequestPriority» extends toJs : Lean.Vir.Js.String where
+  private mk ::
 
-/-- The string JavaScript uses for this value. -/
-def «ScrollLogicalPosition».toString : «ScrollLogicalPosition» → _root_.String
-  | .«center» => "center"
-  | .«end» => "end"
-  | .«nearest» => "nearest"
-  | .«start» => "start"
+@[inline] def «RequestPriority».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «RequestPriority» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
 
-instance : _root_.ToString «ScrollLogicalPosition» := ⟨«ScrollLogicalPosition».toString⟩
+@[inline] instance : Lean.Vir.JsHandleView «RequestPriority» where
+  toHandle value := value.handle
+  unsafeFromHandle := «RequestPriority».unsafeFromHandle
+
+@[inline] instance : CoeOut «RequestPriority» Lean.Vir.Js.String where
+  coe := «RequestPriority».toJs
+
+instance : Lean.Vir.Js.Extends «RequestPriority» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `"auto"` -/
+@[inline] def «RequestPriority».«auto» : «RequestPriority» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "auto")
+/-- `"high"` -/
+@[inline] def «RequestPriority».«high» : «RequestPriority» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "high")
+/-- `"low"` -/
+@[inline] def «RequestPriority».«low» : «RequestPriority» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "low")
+
+/-- TypeScript's `RequestRedirect`: `"error" | "follow" | "manual"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "RequestRedirect"]
+structure «RequestRedirect» extends toJs : Lean.Vir.Js.String where
+  private mk ::
+
+@[inline] def «RequestRedirect».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «RequestRedirect» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView «RequestRedirect» where
+  toHandle value := value.handle
+  unsafeFromHandle := «RequestRedirect».unsafeFromHandle
+
+@[inline] instance : CoeOut «RequestRedirect» Lean.Vir.Js.String where
+  coe := «RequestRedirect».toJs
+
+instance : Lean.Vir.Js.Extends «RequestRedirect» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `"error"` -/
+@[inline] def «RequestRedirect».«error» : «RequestRedirect» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "error")
+/-- `"follow"` -/
+@[inline] def «RequestRedirect».«follow» : «RequestRedirect» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "follow")
+/-- `"manual"` -/
+@[inline] def «RequestRedirect».«manual» : «RequestRedirect» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "manual")
+
+/-- TypeScript's `ReferrerPolicy`: `"" | "no-referrer" | "no-referrer-when-downgrade" | "origin" | "origin-when-cross-origin" | "same-origin" | "strict-origin" | "strict-origin-when-cross-origin" | "unsafe-url"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "ReferrerPolicy"]
+structure «ReferrerPolicy» extends toJs : Lean.Vir.Js.String where
+  private mk ::
+
+@[inline] def «ReferrerPolicy».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «ReferrerPolicy» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView «ReferrerPolicy» where
+  toHandle value := value.handle
+  unsafeFromHandle := «ReferrerPolicy».unsafeFromHandle
+
+@[inline] instance : CoeOut «ReferrerPolicy» Lean.Vir.Js.String where
+  coe := «ReferrerPolicy».toJs
+
+instance : Lean.Vir.Js.Extends «ReferrerPolicy» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `""` -/
+@[inline] def «ReferrerPolicy».«empty» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "")
+/-- `"no-referrer"` -/
+@[inline] def «ReferrerPolicy».«noReferrer» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "no-referrer")
+/-- `"no-referrer-when-downgrade"` -/
+@[inline] def «ReferrerPolicy».«noReferrerWhenDowngrade» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "no-referrer-when-downgrade")
+/-- `"origin"` -/
+@[inline] def «ReferrerPolicy».«origin» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "origin")
+/-- `"origin-when-cross-origin"` -/
+@[inline] def «ReferrerPolicy».«originWhenCrossOrigin» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "origin-when-cross-origin")
+/-- `"same-origin"` -/
+@[inline] def «ReferrerPolicy».«sameOrigin» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "same-origin")
+/-- `"strict-origin"` -/
+@[inline] def «ReferrerPolicy».«strictOrigin» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "strict-origin")
+/-- `"strict-origin-when-cross-origin"` -/
+@[inline] def «ReferrerPolicy».«strictOriginWhenCrossOrigin» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "strict-origin-when-cross-origin")
+/-- `"unsafe-url"` -/
+@[inline] def «ReferrerPolicy».«unsafeUrl» : «ReferrerPolicy» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "unsafe-url")
+
+/-- TypeScript's `ScrollBehavior`: `"auto" | "instant" | "smooth"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "ScrollBehavior"]
+structure «ScrollBehavior» extends toJs : Lean.Vir.Js.String where
+  private mk ::
+
+@[inline] def «ScrollBehavior».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «ScrollBehavior» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView «ScrollBehavior» where
+  toHandle value := value.handle
+  unsafeFromHandle := «ScrollBehavior».unsafeFromHandle
+
+@[inline] instance : CoeOut «ScrollBehavior» Lean.Vir.Js.String where
+  coe := «ScrollBehavior».toJs
+
+instance : Lean.Vir.Js.Extends «ScrollBehavior» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `"auto"` -/
+@[inline] def «ScrollBehavior».«auto» : «ScrollBehavior» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "auto")
+/-- `"instant"` -/
+@[inline] def «ScrollBehavior».«instant» : «ScrollBehavior» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "instant")
+/-- `"smooth"` -/
+@[inline] def «ScrollBehavior».«smooth» : «ScrollBehavior» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "smooth")
+
+/-- TypeScript's `ScrollLogicalPosition`: `"center" | "end" | "nearest" | "start"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "ScrollLogicalPosition"]
+structure «ScrollLogicalPosition» extends toJs : Lean.Vir.Js.String where
+  private mk ::
+
+@[inline] def «ScrollLogicalPosition».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «ScrollLogicalPosition» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView «ScrollLogicalPosition» where
+  toHandle value := value.handle
+  unsafeFromHandle := «ScrollLogicalPosition».unsafeFromHandle
+
+@[inline] instance : CoeOut «ScrollLogicalPosition» Lean.Vir.Js.String where
+  coe := «ScrollLogicalPosition».toJs
+
+instance : Lean.Vir.Js.Extends «ScrollLogicalPosition» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `"center"` -/
+@[inline] def «ScrollLogicalPosition».«center» : «ScrollLogicalPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "center")
+/-- `"end"` -/
+@[inline] def «ScrollLogicalPosition».«end» : «ScrollLogicalPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "end")
+/-- `"nearest"` -/
+@[inline] def «ScrollLogicalPosition».«nearest» : «ScrollLogicalPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "nearest")
+/-- `"start"` -/
+@[inline] def «ScrollLogicalPosition».«start» : «ScrollLogicalPosition» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "start")
 
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/

@@ -94,7 +94,7 @@ test("a union lists the arms of an alias, property or rest parameter", async () 
     assert.match(printed, /instance : Coe Lean\.Vir\.Js\.String Any3 where/u);
     assert.match(printed, /instance : Coe \(Lean\.Vir\.Js Float\) Any3 where/u);
     assert.match(printed, /instance : Coe \(Lean\.Vir\.Js Bool\) Mode where/u);
-    assert.match(printed, /def Mode\.onDemand : Lean\.Vir\.RuntimeM Mode := do\n.*ofString "on-demand"/u);
+    assert.match(printed, /def Mode\.onDemand : Mode := .*literal "on-demand"/u);
     assert.match(printed, /def Item\.as\? /u);
     // A coercion mentions the arm's view, so every view comes first.
     assert.ok(printed.indexOf("structure LeafView") < printed.indexOf("instance : Coe"));
@@ -130,7 +130,7 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
     await assert.rejects(plan({ Bad: { declaration: "Box.single", arms: ["Leaf"] } }),
       /union Bad: Box\.single is not a union/u);
     assert.match(renderNominalViews(await plan({ Empty: { declaration: "Box.empty", arms: ["''", "boolean"] } })),
-      /def Empty\.empty : Lean\.Vir\.RuntimeM Empty := do\n.*ofString ""\)/u);
+      /def Empty\.empty : Empty := .*literal ""\)/u);
     await assert.rejects(plan({ Leaf: { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /union Leaf is also listed as another view/u);
     await assert.rejects(plan({ Bad: { declaration: "Box.clash", arms: ["'on-demand'", "'onDemand'", "boolean"] } }),
@@ -279,9 +279,9 @@ type Open = "a/-b" | "other";
       generation: { namespace: generation.namespace, resources: {}, abiProfile: generation.abiProfile, views: { objects: ["Leaf"], stringEnums } },
     });
     const printed = renderNominalViews(await plan(["Mode", "Wide"]));
-    assert.match(printed, /inductive «Mode» where\n[^]*?\| «sameOrigin»\n[^]*?\| «omit»\n[^]*?\| «default»\nderiving _root_\.BEq/u);
-    assert.match(printed, /\| \.«sameOrigin» => "same-origin"\n {2}\| \.«omit» => "omit"/u);
-    assert.match(printed, /inductive «Wide» where[^]*?\| «extra»\n/u);
+    assert.match(printed, /structure «Mode» extends toJs : Lean\.Vir\.Js\.String where\n {2}private mk ::/u);
+    assert.match(printed, /def «Mode»\.«sameOrigin» : «Mode» := [^\n]*literal "same-origin"\)\n[^]*?def «Mode»\.«omit» [^]*?def «Mode»\.«default» /u);
+    assert.match(printed, /def «Wide»\.«extra» : «Wide» := /u);
     await assert.rejects(plan(["Mixed"]), /string enum Mixed must be a union of string literals: 'a', Leaf/u);
     await assert.rejects(plan(["Single"]), /string enum Single must be a union/u);
     await assert.rejects(plan(["Leaf"]), /string enum Leaf has the name of another view/u);
@@ -290,11 +290,26 @@ type Open = "a/-b" | "other";
     await assert.rejects(plan(["Clash"]), /literal "aB" needs the name aB, used by "a-b"/u);
     // Lean accepts the output, even for names that are Lean keywords or types.
     const { stringEnums } = await plan(["Repr", "BEq", "DecidableEq", "Inhabited", "Mode", "Wide", "match", "Type", "String"]);
-    const source = `namespace Test\n${renderStringEnums(stringEnums).join("\n\n")}
-example : toString Mode.sameOrigin = "same-origin" := rfl
-example : toString «Type».«then» = "then" := rfl
-example : toString Test.String.aB = "a b" := rfl
-example : (Mode.omit == .default) = false := rfl
+    const source = `structure Lean.Vir.JsHandle where
+  text : String
+structure Lean.Vir.Js.String where
+  handle : Lean.Vir.JsHandle
+namespace Lean.Vir
+class JsHandleView (α : Type) where
+  toHandle : α → JsHandle
+  unsafeFromHandle : JsHandle → α
+def JsHandleView.unsafeCast [JsHandleView α] [JsHandleView β] (value : α) : β := unsafeFromHandle (toHandle value)
+def Js.String.unsafeFromHandle (handle : JsHandle) : Js.String := ⟨handle⟩
+instance : JsHandleView Js.String := ⟨Js.String.handle, Js.String.unsafeFromHandle⟩
+def JsValue.Internal.literal (text : _root_.String) : Js.String := ⟨⟨text⟩⟩
+class Js.Extends (α β : Type) : Prop where
+  unsafeIntro ::
+end Lean.Vir
+namespace Test\n${renderStringEnums(stringEnums).join("\n\n").replaceAll(/^@\[vir_js_interface .*\n/gmu, "")}
+example : Mode.sameOrigin.toJs.handle.text = "same-origin" := rfl
+example : «Type».«then».toJs.handle.text = "then" := rfl
+example : Test.String.aB.toJs.handle.text = "a b" := rfl
+example : Mode := .omit
 end Test\n`;
     const lean = spawnSync("lean", ["--stdin"], { cwd: repositoryRoot, input: source, encoding: "utf8" });
     assert.equal(lean.status, 0, lean.stdout + lean.stderr);

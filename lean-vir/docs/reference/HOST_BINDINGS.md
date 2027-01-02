@@ -16,9 +16,13 @@ Host bindings receive and return exact JavaScript values (`Object.is` identity
 preserved; no alias or ownership-lease wrappers). VIR does not add purity,
 hook-ordering, or dependency-completeness guarantees beyond React/JS.
 
-- **`js.construction.*` & JSX batching:** Object/array literals and JSX define
-  own writable/enumerable/configurable data properties via
-  `Object.defineProperty` (avoiding inherited setters).
+- **`js.construction.*` & JSX batching:** Object/array literals and JSX define own
+  writable/enumerable/configurable data properties. The host assigns a name that the new
+  object does not have yet, and uses `Object.defineProperty` for one that it has or
+  inherits, which avoids inherited setters. An object literal runs its values in source
+  order, and uses one call for each run of properties: `...base` and every 32 properties
+  start a new one. The names are constants that the host decodes once. `...base` reads
+  each own enumerable property of `base` once, as JavaScript spread does.
   JSX batches construction—running all attribute actions before defining props,
   then all child actions before filling the child array—so a property-definition
   failure can happen after later actions have already run (`@props={props}`
@@ -245,17 +249,21 @@ Until VIR ships a binding that passes the parameter, declare a target for the
 call you need:
 
 ```lean
-@[vir_js "app.focusWithOptions"]
-opaque focusWithOptions (element : @& Lean.Vir.Browser.HTMLElement)
-    (options : @& Lean.Vir.Js.Any) : Lean.Vir.Browser.DomM Unit
+js_object ContextOptions where
+  alpha? : Bool
+
+@[vir_js "app.getContext2D"]
+opaque getContext2DWith (canvas : @& Lean.Vir.Browser.HTMLCanvasElement) (options : @& ContextOptions) :
+    Lean.Vir.Browser.DomM (Lean.Vir.Js.Nullable Lean.Vir.Browser.CanvasRenderingContext2D)
 ```
 
 ```js
-hostBindings: { "app.focusWithOptions": (element, options) => element.focus(options) },
+hostBindings: { "app.getContext2D": (canvas, options) => canvas.getContext("2d", options) },
 ```
 
-Build the options object with the `Js.Object` operations, or pass a value
-received from JavaScript.
+Call it with `getContext2DWith canvas (← js%{ alpha := false })`. Declare an
+import that returns a JavaScript value as an effect, such as `RuntimeM` or
+`DomM`. Lean may run a pure import once and share its result.
 
 Validation suites: [HARNESS.md](../HARNESS.md#runtime-browser-and-analysis-work),
 [generation GC](../HARNESS.md#generation-gc-and-mocked-shell-lifetime), and

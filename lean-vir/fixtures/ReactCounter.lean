@@ -51,10 +51,10 @@ def callbackShapeProbe
     let selectedBinary ← Hooks.useCallback binary deps
     let selectedTernary ← Hooks.useCallback ternary deps
     let nullaryResult ← Js.Function.call0 selectedNullary
-    let unaryResult ← Js.Function.call selectedUnary (← js#"one")
-    let binaryResult ← Js.Function.call2 selectedBinary (← js#"two") (← js#"three")
+    let unaryResult ← Js.Function.call selectedUnary js#"one"
+    let binaryResult ← Js.Function.call2 selectedBinary js#"two" js#"three"
     let ternaryResult ← Js.Function.call3 selectedTernary
-      (← js#"four") (← js#"five") (← js#"six")
+      js#"four" js#"five" js#"six"
     jsx%{<div id="react-callback-shapes">{nullaryResult}{unaryResult}
       {binaryResult}{ternaryResult}</div>}
 
@@ -292,8 +292,8 @@ def benchTextChildren (count : Nat) : ReactM (Array Node) :=
 
 def benchTextTree (count : Nat) : ReactM Node := do
   let children ← benchTextChildren count
-  Node.createElement (← ElementType.tag (← js#"div"))
-    (← js%{ "id" := (← js#"react-bench-text-tree"), "className" := (← js#"react-bench-tree") })
+  Node.createElement (← ElementType.tag js#"div")
+    (← js%{ "id" := js#"react-bench-text-tree", "className" := js#"react-bench-tree" })
     (← Js.Array.ofArray children)
 
 partial def renderWideTextLoopAux (root : Root) (width remaining acc : Nat) : DomM Nat := do
@@ -337,8 +337,8 @@ def benchCallbackChildren (root : Root) (count : Nat) : ReactM (Array Node) :=
 
 def benchCallbackTree (root : Root) (count : Nat) : ReactM Node := do
   let children ← benchCallbackChildren root count
-  Node.createElement (← ElementType.tag (← js#"div"))
-    (← js%{ "id" := (← js#"react-bench-callback-tree"), "className" := (← js#"react-bench-tree") })
+  Node.createElement (← ElementType.tag js#"div")
+    (← js%{ "id" := js#"react-bench-callback-tree", "className" := js#"react-bench-tree" })
     (← Js.Array.ofArray children)
 
 partial def renderCallbackTreeLoopAux (root : Root) (width remaining acc : Nat) : DomM Nat := do

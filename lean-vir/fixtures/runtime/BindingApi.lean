@@ -264,7 +264,7 @@ example (value : Js.String) : RuntimeM Js.Object :=
   js%{ "value" := value }
 
 -- A computed Lean string crosses the boundary explicitly. Native text can be reused.
-example : js#"hello" = "hello".toJs := rfl
+example : Js.String := js#"hello"
 example (text : String) : text.toJs = JsValue.ofString text := rfl
 example (key text : String) : React.ReactM React.Node := do
   let label ← text.toJs
@@ -281,18 +281,24 @@ example (_text : String) : True := by
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span>{_text}</span>}
   trivial
 
--- Only explicit string literals are lifted in construction positions.
+-- `"text"` is Lean text and `js#"text"` is JavaScript text, also in construction positions.
+example : True := by
+  fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := "native" }
+  fail_if_success have _ : RuntimeM (Js.Array Js.String) := js#["a", js#"b"]
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span title={"native"}/>}
+  trivial
+example : RuntimeM (Js.Array Js.String) := js#[js#"a", js#"b"]
 example : RuntimeM Js.Object := js%{ "value" := js#"native" }
 example : React.ReactM React.Node := jsx%{<span title={js#"native"}/>}
-example : RuntimeM Js.String := js#"still an action"
+example : Js.String := js#"a value"
 example (action : RuntimeM Js.String) : RuntimeM Js.Object :=
   js%{ "value" := (← action) }
 -- Definitional equality verifies order and multiplicity, not only the result type.
 example (action : RuntimeM Js.String) :
-    (js%{ "first" := js#"a", "middle" := (← action), "last" := js#"b" }) =
-    (js%{ "first" := (← js#"a"), "middle" := (← action), "last" := (← js#"b") }) := rfl
+    (js%{ "first" := js#"a", "middle" := (← action), "last" := js#"b" } : RuntimeM Js.Object) =
+    (js%{ "first" := js#"a", "middle" := (← action), "last" := js#"b" }) := rfl
 example : (jsx%{<span title={js#"native"}/>} : React.ReactM React.Node) =
-    jsx%{<span title={(← js#"native")}/>} := rfl
+    jsx%{<span title={js#"native"}/>} := rfl
 example (_action : RuntimeM Js.String) : True := by
   fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := _action }
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span title={_action}/>}
@@ -312,7 +318,7 @@ example (value : Js.Object) : RuntimeM Js.Object :=
   js%{ "constructor" := value, "prototype" := value }
 
 example (object value : Js.Object) : RuntimeM Unit := do
-  Js.Object.set object (← js#"__proto__") value
+  Js.Object.set object js#"__proto__" value
 
 example (first second : Js.String) : RuntimeM (Js.Array Js.String) :=
   js#[first, second]
@@ -469,11 +475,11 @@ example :
     (jsx%{<span title="a &amp; &quot;b&quot;">hello &lt;world&gt; $1</span>} :
       React.ReactM React.Node) =
     (show React.ReactM React.Node from do
-      let props ← Js.Construction.objectFromFields
-        #[("title", Js.erase (← JsValue.ofString "a & \"b\""))]
+      let title ← Js.Property.Internal.write js#"a & \"b\""
+      let props ← Js.Construction.objectFromLayout (js#"[[\"title\"]]", #[title], 0)
       let children ← Js.Construction.arrayFromValues
-        #[← React.Node.text (← JsValue.ofString "hello <world> $1")]
-      React.Node.createElement (← React.ElementType.tag (← JsValue.ofString "span"))
+        #[← React.Node.text js#"hello <world> $1"]
+      React.Node.createElement (← React.ElementType.tag js#"span")
         props children) := rfl
 
 example :
@@ -500,12 +506,13 @@ example :
     (jsx%{<input disabled/>} : React.ReactM React.Node) =
     jsx%{<input disabled={(← JsValue.ofBool true)}/>} := rfl
 
-structure FlagProps where
+js_object FlagProps where
   disabled : Js Bool
+  hidden? : Bool
 
-example (Toggle : React.FunctionComponent (Js FlagProps)) :
-    (jsx%{<Toggle disabled/>} : React.ReactM React.Node) =
-    jsx%{<Toggle disabled={(← JsValue.ofBool true)}/>} := rfl
+example (Toggle : React.FunctionComponent FlagProps) :
+    (jsx%{<Toggle disabled hidden/>} : React.ReactM React.Node) =
+    jsx%{<Toggle disabled={(← JsValue.ofBool true)} hidden={true}/>} := rfl
 
 -- Uppercase components matching HTML void tag names may still have children.
 example (Input : React.FunctionComponent React.Props) : React.ReactM React.Node :=
@@ -540,12 +547,12 @@ example (_text : Js.String) : True := by
   trivial
 
 -- A schema describes native properties, not an allocated Lean record.
-structure NativeProps where
+js_object NativeProps where
   title : Js.String
   values : Js.Array Js.String
   ref : Js.Any
 
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
     (key : Js.String) (number : Js Float) (bigint : Js Nat)
     (optional : Js.UndefinedOr Js.String) (nullable : Js.Nullable Js.String) : RuntimeM Unit := do
   let _ ← jsx%{<Component key={key} title="x" values={(← Js.Array.empty)} ref={ref}/>}
@@ -556,7 +563,7 @@ example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
   let _ ← jsx%{<Component key={js#"literal"} title="x" values={(← Js.Array.empty)} ref={ref}/>}
   pure ()
 
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
     (_key : Js Bool) (_object : Js.Object) (_any : Js.Any) : True := by
   let _ := Component
   let _ := ref
@@ -580,35 +587,35 @@ example (_text : Js.String) (_number : Js Float) : True := by
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM React.Node :=
   jsx%{<Component title="native" values={(← Js.Array.empty)} ref={ref}></Component>}
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM React.Node :=
   jsx%{<Component title="native" values={(← Js.Array.empty)} ref={ref}/>}
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM React.Node :=
   jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>}
 
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) :
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) :
     (jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>} : React.ReactM React.Node) =
-    jsx%{<Component title={(← js#"native")} values={(← Js.Array.empty)} ref={ref}/>} := rfl
+    jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>} := rfl
 
-example (Component : React.FunctionComponent (Js NativeProps)) (_ref : Js.Any) : True := by
+example (Component : React.FunctionComponent NativeProps) (_ref : Js.Any) : True := by
   let _ := Component
   fail_if_success have _ : React.ReactM React.Node :=
     jsx%{<Component title={js#"native"} values={js#"not an array"} ref={_ref}/>}
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (props : Js NativeProps) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (props : NativeProps) : React.ReactM React.Node :=
   jsx%{<Component @props={props}/>}
 
 #guard_msgs in
-example (props : Js NativeProps) : RuntimeM Js.String := js_field% props "title"
+example (props : NativeProps) : RuntimeM Js.String := props.title
 
-example (component : React.FunctionComponent (Js NativeProps)) (_title : Js.String)
+example (component : React.FunctionComponent NativeProps) (_title : Js.String)
     (_values : Js.Array Js.String) (_ref : Js.Any) (_wrong : Js Float) (_raw : Js.Object) : True := by
   let Component := component
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component title={_title} ref={_ref}/>}
@@ -616,38 +623,26 @@ example (component : React.FunctionComponent (Js NativeProps)) (_title : Js.Stri
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component title="a" title="b" values={_values} ref={_ref}/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component title={_title} values={_values} ref={_ref} extra="x"/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component @props={_raw}/>}
-  fail_if_success have _ : RuntimeM Js.String := js_field% _raw "title"
+  fail_if_success have _ : RuntimeM Js.String := _raw.title
   trivial
 
-example (_props : Js NativeProps) : True := by
-  fail_if_success have _ : RuntimeM (Js Float) := js_field% _props "title"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _props "missing"
+example (_props : NativeProps) : True := by
+  fail_if_success have _ : RuntimeM (Js Float) := _props.title
+  fail_if_success have _ : RuntimeM Js.String := _props.missing
   trivial
 
-structure NonNativeProps where
-  title : String
-structure ParameterizedProps (α : Type) where
-  value : Js α
-structure InheritedProps extends NativeProps where
+js_object ParameterizedProps (α : Type) where
+  value : α
+js_object InheritedProps extends NativeProps where
   extra : Js.String
-structure ReservedProps where
-  __proto__ : Js.Any
-structure KeyProps where
-  key : Js.String
-structure ChildrenProps where
-  children : Js.Array React.Node
 
--- Deliberately bounded schema support; these are not unchecked cast routes.
-example (_nonNative : Js NonNativeProps) (_parameterized : Js (ParameterizedProps String))
-    (_inherited : Js InheritedProps) (_reserved : Js ReservedProps)
-    (_key : Js KeyProps) (_children : Js ChildrenProps) : True := by
-  fail_if_success have _ : RuntimeM Js.String := js_field% _nonNative "title"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _parameterized "value"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _inherited "title"
-  fail_if_success have _ : RuntimeM Js.Any := js_field% _reserved "__proto__"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _key "key"
-  fail_if_success have _ : RuntimeM (Js.Array React.Node) := js_field% _children "children"
-  trivial
+example (props : ParameterizedProps Js.String) : RuntimeM Js.String := props.value
+example (props : InheritedProps) : NativeProps := props
+
+/-- error: `__proto__` cannot be a property -/
+#guard_msgs in
+js_object ReservedProps where
+  __proto__ : Js.Any
 
 example (_value : String) (_callback : DomM Unit)
     (_component : React.FunctionComponent ((React.Props.WithData String)))
@@ -707,11 +702,13 @@ example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Functio
 open scoped Lean.Vir.React in
 example (target : EventTarget) (tick : Js.Function0 Unit) (active : Bool) :
     deps#[target, tick, ← JsValue.ofBool active] =
-    js#[Js.erase target, Js.erase tick, Js.erase (← JsValue.ofBool active)] := rfl
+    js#[← React.Value.toJs target, ← React.Value.toJs tick,
+      ← React.Value.toJs (← JsValue.ofBool active)] := rfl
+example (value : Js.String) : React.Value.toJs value = pure (Js.erase value) := rfl
 
 open scoped Lean.Vir.React in
-example (_run : DomM Unit) (_f : Nat → Nat) (_s : Js.String) : True := by
-  fail_if_success have _ := deps#["text"]
+example (_run : DomM Unit) (_f : Nat → Nat) (_s : Js.String) (_text : String) : True := by
+  fail_if_success have _ := deps#[_text]
   fail_if_success have _ := deps#[true]
   fail_if_success have _ := deps#[_run]
   fail_if_success have _ := deps#[_f]
@@ -792,7 +789,7 @@ example (_setup : React.EffectCallback) (_deps : React.DependencyList)
   trivial
 
 open scoped Lean.Vir.Js in
-example : RuntimeM Js.String := js#"native string"
+example : Js.String := js#"native string"
 
 example (text : Js.String) : RuntimeM (Js.String × Float) := do
   let trimmed ← text.trim
@@ -1050,58 +1047,57 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
   fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
   trivial
 
-/-! `fetch` takes named options. Each argument accepts the JavaScript types TypeScript lists. -/
+/-! `fetch` takes an options object. Each argument accepts the JavaScript types TypeScript lists. -/
 
 example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
   let headers ← Headers.create
-  headers.append (← js#"Content-Type") (← js#"application/json")
-  headers.set (← js#"Authorization") (← s!"Bearer {token}".toJs)
+  headers.append js#"Content-Type" js#"application/json"
+  headers.set js#"Authorization" (← s!"Bearer {token}".toJs)
   let params ← URLSearchParams.create
-  params.append (← js#"q") (← js#"lean")
-  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
-    (headers := headers) (signal := signal)
-    (credentials := .include) (cache := .noStore)
+  params.append js#"q" js#"lean"
+  let response ← fetch js#"/api/items" (← js%{
+    method := .post, body := ← text.toJs, headers, signal, credentials := .include, cache := .noStore })
   response.then fun r => r.json
 example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := do
   let _ ← Blob.create (← js#[part])
   let _ ← Blob.create (← js#[bytes])
   let _ ← Blob.create (← js#[])
   let parts : Js.Array BlobPart ← js#[part, bytes, blob]
-  Blob.create parts (type := ← js#"application/octet-stream")
-example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
-  fetch url (body := body) (headers := headers)
+  Blob.create parts (type := js#"application/octet-stream")
+example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) := do
+  fetch url (← js%{ body, headers })
 example : DomM (Js.Promise Response) := do
-  let init ← js%{"method" := js#"POST"}
-  Fetch.fetchWithInit (← js#"/api/items") init
+  fetch js#"/api/items" (← js%{ method := js#"PROPFIND" })
 example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
-    DomM (Js.Promise Response) :=
-  fetch url (body := if send then some text else none) (signal := signal)
+    DomM (Js.Promise Response) := do
+  fetch url (← js%{ body := if send then some text else none, signal := signal })
 example (root : Element) : DomM Unit := do
   let some form := Js.Nullable.toOption (← root.querySelector "form") | return
-  discard <| fetch (← js#"/upload") (method := .post) (body := ← FormData.ofForm form)
+  discard <| fetch js#"/upload" (← js%{ method := .post, body := ← FormData.ofForm form })
 
 example (_url : URL) (_el : Element) (_text : Js.String) : True := by
-  have _ := fetch _url (method := .post) (body := _text)
-  fail_if_success have _ := fetch _url (metod := .post)
-  fail_if_success have _ := fetch _url (method := _text)
-  fail_if_success have _ := fetch _url (method := .pach)
-  fail_if_success have _ := fetch _url (body := _el)
-  fail_if_success have _ := fetch _url (credentials := "include")
-  fail_if_success have _ := fetch _url (cache := .noSotre)
-  fail_if_success have _ := fetch _url (referrerPolicy := .never)
+  have _ : RuntimeM RequestInit := js%{ method := .post, body := _text }
+  have _ : RuntimeM RequestInit := js%{ method := _text, referrerPolicy := .noReferrer }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ metod := .post }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ method := _el }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ method := .pach }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ body := _el }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ credentials := "include" }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ cache := .noSotre }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ referrerPolicy := .never }
   trivial
 
 -- Lean text, bytes and arrays are never copied to JavaScript implicitly, and
 -- ordinary constructors take JavaScript values rather than Lean containers.
 example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String) (_el : Element) : True := by
   fail_if_success have _ := fetch _text
-  fail_if_success have _ := fetch _url (method := _text)
-  fail_if_success have _ := fetch _url (body := _text)
-  fail_if_success have _ := fetch _url (body := _bytes)
-  fail_if_success have _ := fetch _url (headers := #[(_text, _text)])
-  fail_if_success have _ := fetch _url (headers := [(_text, _text)])
-  fail_if_success have _ := fetch _url (integrity := _text)
-  fail_if_success have _ := fetch _url (referrer := _text)
+  fail_if_success have _ : RuntimeM RequestInit := js%{ method := _text }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ body := _text }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ body := _bytes }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ headers := #[(_text, _text)] }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ headers := [(_text, _text)] }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ integrity := _text }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ referrer := _text }
   fail_if_success have _ := Headers.create #[(_jsText, _jsText)]
   fail_if_success have _ := URLSearchParams.create #[(_jsText, _jsText)]
   fail_if_success have _ := Blob.create #[_jsText]
@@ -1117,14 +1113,14 @@ example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String)
 example (form : FormData) (name text : Js.String) (blob : Blob) : DomM Unit := do
   form.append name text
   form.set name blob
-  form.appendFile name blob (← js#"report.csv")
+  form.appendFile name blob js#"report.csv"
 example (_form : FormData) (_name _text : Js.String) (_el : Element) : True := by
   fail_if_success have _ := _form.append _name _el
   fail_if_success have _ := _form.appendFile _name _text _name
   trivial
 
 example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.String)) :=
-  response.then fun r => do (← r.getHeaders).get (← js#"content-type")
+  response.then fun r => do (← r.getHeaders).get js#"content-type"
 example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
   discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
 
@@ -1157,24 +1153,25 @@ example (_doc : Document) (_el : Element) : True := by
 example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
   el.insertAdjacentHTML .beforeend html
   let classes ← el.getClassList
-  let _ ← classes.toggle (← js#"open")
-  classes.toggle (← js#"done") (force := done)
+  let _ ← classes.toggle js#"open"
+  classes.toggle js#"done" (force := done)
 example (_el : Element) (_html : Js.String) (_text : String) : True := by
   fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
-  fail_if_success have _ := _el.scrollIntoView (block := .top)
+  have _ : RuntimeM ScrollIntoViewOptions := js%{ block := .nearest }
+  fail_if_success have _ : RuntimeM ScrollIntoViewOptions := js%{ block := .top }
   fail_if_success have _ := _el.insertAdjacentHTML .beforeend _text
   trivial
 
 example (el : HTMLElement) (id : Js.String) : DomM (Option Js.String) := do
   let dataset ← el.getDataset
-  dataset.set (← js#"itemId") id
-  dataset.delete (← js#"old")
-  (← dataset.get (← js#"itemId")).toOption
+  dataset.set js#"itemId" id
+  dataset.delete js#"old"
+  (← dataset.get js#"itemId").toOption
 
 example : DomM Unit := do
   let storage ← (← Window.current).getLocalStorage
-  let some text := (← storage.getItem (← js#"todos")).toOption | return
-  storage.setItem (← js#"todos") (← Js.JSON.stringify (← Js.JSON.parse text))
+  let some text := (← storage.getItem js#"todos").toOption | return
+  storage.setItem js#"todos" (← Js.JSON.stringify (← Js.JSON.parse text))
 example (storage : Storage) (value : Js.Any) : DomM (Option Js.String) := do
   if (← storage.getLength) == 0 then storage.clear
   let some key := (← storage.key 0).toOption | return none
@@ -1190,12 +1187,12 @@ example (title : Js.String) (render : Js.String → DomM Unit) : DomM Bool := do
     let some ev ← ev.as? CustomEvent | return
     let some title ← (← ev.getDetail).as? Js.String | return
     render title
-  let _ ← target.dispatchEvent (← Event.create (← js#"change") (bubbles := true))
-  target.dispatchEvent (← CustomEvent.create (← js#"todo-added") (detail := title))
+  let _ ← target.dispatchEvent (← Event.create js#"change" (bubbles := true))
+  target.dispatchEvent (← CustomEvent.create js#"todo-added" (detail := title))
 example (name : Js.String) (any : Js.Any) (value : Js.Object) (send : Bool) : DomM CustomEvent := do
   let _ ← CustomEvent.create name
   let _ ← CustomEvent.create name (detail := any)
-  let _ ← CustomEvent.create name (detail := ← js#"text")
+  let _ ← CustomEvent.create name (detail := js#"text")
   CustomEvent.create name (detail := if send then some value else none) (cancelable := true)
 example (_name : Js.String) (_text : String) (_items : Array Js.String) : True := by
   fail_if_success have _ := CustomEvent.create _name (detail := _text)
@@ -1207,10 +1204,10 @@ example : RuntimeM Float := Js.Date.now
 and passes the same JavaScript value. `as?` narrows it back. -/
 
 example (ctx : CanvasRenderingContext2D) (gradient : CanvasGradient) : DomM Unit := ctx.setFillStyle gradient
-example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle (← js#"#0f172a")
+example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle js#"#0f172a"
 example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) : DomM Unit := ctx.drawImage canvas 0 0
 example (element : HTMLElement) (hidden : Bool) : DomM Unit := do element.setHidden (← JsValue.ofBool hidden)
-example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenState.untilFound)
+example (element : HTMLElement) : DomM Unit := do element.setHidden HiddenState.untilFound
 example (link : HTMLAnchorElement) : NodeOrText := link
 example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
 
@@ -1275,7 +1272,7 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Element ← doc.createElement "svg"
   let _ : Element ← doc.createElement tag
   let _ : Element ← doc.createElement name
-  let _ : Element ← doc.createElement (← js#"canvas")
+  let _ : Element ← doc.createElement js#"canvas"
   let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
   let _ : Js.Nullable SVGSVGElement ← root.querySelector "svg"
   let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
@@ -1313,7 +1310,7 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
 -- A loop also runs under a monad transformer.
 example (root : Element) : StateT Nat DomM Unit := do
   for input in ← root.querySelectorAll "input" do
-    if ← input.hasAttribute (← js#"checked") then modify (· + 1)
+    if ← input.hasAttribute js#"checked" then modify (· + 1)
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
@@ -1354,7 +1351,7 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListener "input" fun (ev : Event) => ev.preventDefault
   input.addEventListener "my-event" fun (ev : Event) => ev.preventDefault
   input.addEventListener name fun (ev : Event) => ev.preventDefault
-  input.addEventListener (← js#"click") fun (ev : Event) => ev.preventDefault
+  input.addEventListener js#"click" fun (ev : Event) => ev.preventDefault
   input.addEventListenerHandle "click" listener
   input.removeEventListener "click" listener
 
@@ -1553,7 +1550,7 @@ example (controller : AbortController) (error : Js.Error) (port sent : MessagePo
 -- A typed local gives a mixed argument list its element type.
 example (selection : Js.Any) (element : Element) : DomM Js.Any := do
   let args : Js.Array Js.Any ← js#[element, (← JsValue.ofBool true)]
-  Js.Object.callMethod selection (← js#"containsNode") args
+  Js.Object.callMethod selection js#"containsNode" args
 
 -- Lean values are never converted, a mutable array keeps its element type, and
 -- `Js.Any` does not narrow back by itself.

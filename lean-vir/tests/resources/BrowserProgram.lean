@@ -85,7 +85,7 @@ public def Vir.Resources.Test.startPreparedMandelbrotWorker (url : @& Js.String)
 
 @[vir_export]
 public def Vir.Resources.Test.releaseTile (worker : @& Worker) : DomM Unit := do
-  Worker.postMessage worker (← js#"release")
+  Worker.postMessage worker js#"release"
 
 @[vir_export]
 public def Vir.Resources.Test.stopWorker (worker : @& Worker) : DomM Unit :=
@@ -95,7 +95,7 @@ public def Vir.Resources.Test.stopWorker (worker : @& Worker) : DomM Unit :=
 public def Vir.Resources.Test.captureMessageData (target : @& EventTarget)
     (capture : @& Js.Object) : DomM Unit := do
   target.addEventListener "message" fun (event : MessageEvent) => do
-    capture.set (← js#"last") (← MessageEvent.getData event)
+    capture.set js#"last" (← MessageEvent.getData event)
 
 @[vir_export]
 public def Vir.Resources.Test.closePort (port : @& MessagePort) : DomM Unit :=
@@ -121,7 +121,7 @@ public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffe
   let capture ← Js.Object.empty
   captureMessageData port2 capture
   MessagePort.start port2
-  MessagePort.postMessage port1 (← js#"plain-message")
+  MessagePort.postMessage port1 js#"plain-message"
   let payload ← js%{ "pixels" := buffer }
   let transfer : TransferList ← js#[buffer]
   MessagePort.postMessage port1 payload (transfer := transfer)
@@ -176,7 +176,7 @@ public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
   let focused ← Document.getActiveElement doc
   HTMLElement.blur child
   let blurred ← Document.getActiveElement doc
-  HTMLElement.setHidden parent (← HiddenState.untilFound)
+  HTMLElement.setHidden parent HiddenState.untilFound
   let hidden ← HTMLElement.getHidden parent
   HTMLElement.setHidden parent (← JsValue.ofBool false)
   let hostHash ← Location.getHash (← Window.getLocation (← Window.current))
@@ -246,7 +246,7 @@ public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
     try discard action; return (← "no error".toJs)
     catch e => return ← e.toJs
   let images : Js.NodeList HTMLImageElement ← root.querySelectorAll "img"
-  let plain : Js.NodeList Element ← root.querySelectorAll (← js#"a")
+  let plain : Js.NodeList Element ← root.querySelectorAll js#"a"
   let every : Js.NodeList HTMLCanvasElement ← doc.querySelectorAll "canvas"
   let some last := (← images.item 1).toOption | throw (.new "no image")
   let html : HTMLElement := last
@@ -254,7 +254,7 @@ public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
   let svgOther : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "vir-other"
   let paragraph : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "p"
   let none : Element ← doc.createElementNS (← Js.Nullable.null) "plain"
-  let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" (← js#"mi")
+  let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" js#"mi"
   js#[images, plain, every, html,
     ← failure (root.querySelectorAll "a"), ← failure (root.querySelectorAll "a["),
     image, svgOther, paragraph, none, math,
@@ -267,7 +267,7 @@ public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : 
     DomM (Js.Array Js.Any) := do
   let seen : Js.Array Js.Any ← Js.Array.empty
   for image in ← root.querySelectorAll "img" do
-    if ← image.hasAttribute (← js#"skip") then continue
+    if ← image.hasAttribute js#"skip" then continue
     discard <| seen.push image
   for node in live do
     discard <| seen.push node
@@ -304,33 +304,33 @@ def thrownBy (action : DomM Unit) : DomM Js.Any := do
 public def appSelectors (root : Element) : DomM Js.Object := do
   js%{
     "field" := ← root.querySelector ".field" (as := HTMLInputElement),
-    "noField" := ← root.querySelector (← js#".none") (as := HTMLInputElement),
+    "noField" := ← root.querySelector js#".none" (as := HTMLInputElement),
     "items" := ← root.querySelectorAll "[data-item-id]" (as := HTMLElement),
     "wrongField" := ← thrownBy (do discard <| root.querySelector ".field" (as := HTMLAnchorElement)),
     "wrongList" := ← thrownBy (do discard <| root.querySelectorAll ".mixed *" (as := HTMLInputElement)),
-    "nativeField" := ← root.querySelector (← js#".field") (as := HTMLInputElement),
+    "nativeField" := ← root.querySelector js#".field" (as := HTMLInputElement),
     "plainItems" := ← root.querySelectorAll "p" (as := Element)
   }
 
 @[vir_export]
 public def appMarkup (root : Element) : DomM Js.Object := do
-  root.insertAdjacentHTML .afterbegin (← js#"<i>first</i>")
-  root.insertAdjacentHTML .beforeend (← js#"<i>last</i>")
+  root.insertAdjacentHTML .afterbegin js#"<i>first</i>"
+  root.insertAdjacentHTML .beforeend js#"<i>last</i>"
   let some item := (← root.querySelector "p").toOption | throw (.new "missing test paragraph")
   let classes ← item.getClassList
-  let opened ← classes.toggle (← js#"open")
-  let forcedOn ← classes.toggle (← js#"open") (force := true)
-  let forcedOff ← classes.toggle (← js#"open") (force := false)
-  let stillOff ← classes.toggle (← js#"done") (force := false)
+  let opened ← classes.toggle js#"open"
+  let forcedOn ← classes.toggle js#"open" (force := true)
+  let forcedOff ← classes.toggle js#"open" (force := false)
+  let stillOff ← classes.toggle js#"done" (force := false)
   let dataset ← item.getDataset
-  let itemId ← dataset.get (← js#"itemId")
-  let inherited ← dataset.get (← js#"toString")
-  dataset.set (← js#"toString") (← js#"own")
-  let ownEntry ← dataset.get (← js#"toString")
-  dataset.delete (← js#"toString")
-  dataset.set (← js#"itemId") (← js#"8")
-  dataset.set (← js#"newName") (← js#"x")
-  dataset.delete (← js#"old")
+  let itemId ← dataset.get js#"itemId"
+  let inherited ← dataset.get js#"toString"
+  dataset.set js#"toString" js#"own"
+  let ownEntry ← dataset.get js#"toString"
+  dataset.delete js#"toString"
+  dataset.set js#"itemId" js#"8"
+  dataset.set js#"newName" js#"x"
+  dataset.delete js#"old"
   js%{
     "opened" := ← JsValue.ofBool opened,
     "forcedOn" := ← JsValue.ofBool forcedOn,
@@ -339,14 +339,14 @@ public def appMarkup (root : Element) : DomM Js.Object := do
     "itemId" := itemId,
     "inherited" := inherited,
     "ownEntry" := ownEntry,
-    "badEntry" := ← thrownBy (do dataset.set (← js#"item-id") (← js#"invalid"))
+    "badEntry" := ← thrownBy (do dataset.set js#"item-id" js#"invalid")
   }
 
 @[vir_export]
 public def appStorage (key : Js.String) : DomM Js.Object := do
   let storage ← (← Window.current).getLocalStorage
   let emptyItem ← storage.getItem key
-  storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
+  storage.setItem key (← Js.JSON.stringify (α := Js.Object) (← js%{"at" := js#"é", "list" := ← js#[key]}))
   let savedItem ← storage.getItem key
   storage.removeItem key
   let session ← (← Window.current).getSessionStorage
@@ -384,12 +384,12 @@ public def customEvents (element : HTMLElement) (detail : Js.Any)
     ev.preventDefault
   let send (event : Event) : DomM Unit := do
     report.callVoid (← JsValue.ofBool (← target.dispatchEvent event))
-  send (← CustomEvent.create (← js#"todo-added") (detail := detail))
-  send (← CustomEvent.create (← js#"todo-added") (cancelable := true))
+  send (← CustomEvent.create js#"todo-added" (detail := detail))
+  send (← CustomEvent.create js#"todo-added" (cancelable := true))
   -- A plain event does not pass the cast.
-  send (← Event.create (← js#"todo-added"))
-  discard <| element.dispatchEvent (← Event.create (← js#"vir-plain") (bubbles := true))
-  let event ← CustomEvent.create (← js#"vir-custom") (bubbles := true) (composed := true)
+  send (← Event.create js#"todo-added")
+  discard <| element.dispatchEvent (← Event.create js#"vir-plain" (bubbles := true))
+  let event ← CustomEvent.create js#"vir-custom" (bubbles := true) (composed := true)
   discard <| element.dispatchEvent event
   report.callVoid event
 
@@ -528,10 +528,10 @@ public def domPromisePipeline (element : Element) (value : Js.String) (reason : 
     if ← Js.strictEqual (← error.toJs) reason then return value
     throw error
   let tag ← recovered.then fun text => do
-    element.setAttribute (← js#"data-value") text
+    element.setAttribute js#"data-value" text
     element.getTagName
   let tag ← tag.then fun name => Js.Promise.resolve name
-  tag.then fun name => do element.setAttribute (← js#"data-tag") name
+  tag.then fun name => do element.setAttribute js#"data-tag" name
 
 /-- Each kind of `then` and `catch` callback, for comparison with JavaScript. -/
 @[vir_export]
@@ -584,83 +584,83 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
     (headers : Headers) (buffer : Js.ArrayBuffer) (view : Js.Uint8Array) (signal slow : AbortSignal) :
     DomM (Js.Array (Js.Promise Js.Any)) := do
   let jsonHeaders ← Headers.create
-  jsonHeaders.append (← js#"Content-Type") (← js#"application/json")
-  jsonHeaders.append (← js#"X-A") (← js#"1")
-  jsonHeaders.append (← js#"X-A") (← js#"2")
+  jsonHeaders.append js#"Content-Type" js#"application/json"
+  jsonHeaders.append js#"X-A" js#"1"
+  jsonHeaders.append js#"X-A" js#"2"
   let pairHeaders ← Headers.create
-  pairHeaders.append (← js#"X-A") (← js#"1")
-  pairHeaders.append (← js#"X-A") (← js#"2")
+  pairHeaders.append js#"X-A" js#"1"
+  pairHeaders.append js#"X-A" js#"2"
   let params ← URLSearchParams.create
-  params.append (← js#"q") (← js#"a b&c")
-  params.append (← js#"q") (← js#"é")
+  params.append js#"q" js#"a b&c"
+  params.append js#"q" js#"é"
   let listHeaders ← Headers.create
-  listHeaders.append (← js#"X-A") (← js#"list")
+  listHeaders.append js#"X-A" js#"list"
   let data ← FormData.create
-  data.append (← js#"k") (← js#"v")
+  data.append js#"k" js#"v"
   let files ← FormData.create
-  let csv ← Blob.ofString "a,b" (type := ← js#"text/csv")
-  files.append (← js#"k") (← js#"old")
-  files.set (← js#"k") csv
-  files.append (← js#"k") csv
-  files.appendFile (← js#"k") csv (← js#"é.csv")
-  files.append (← js#"other") (← js#"old")
-  files.setFile (← js#"other") csv (← js#"b.csv")
+  let csv ← Blob.ofString "a,b" (type := js#"text/csv")
+  files.append js#"k" js#"old"
+  files.set js#"k" csv
+  files.append js#"k" csv
+  files.appendFile js#"k" csv js#"é.csv"
+  files.append js#"other" js#"old"
+  files.setFile js#"other" csv js#"b.csv"
   let empty : Option AbortSignal := none
   js#[
     ← reply <| fetch address,
-    ← reply <| fetch address (method := .get) (integrity := ← js#""),
-    ← reply <| fetch address (method := .delete) (signal := empty),
-    ← reply <| fetch url (method := .post) (body := ← js#"{\"é\":1}")
-      (headers := jsonHeaders) (signal := signal),
-    ← reply <| fetch url (method := .post) (body := ← FormData.ofForm form),
-    ← reply <| fetch url (method := .post) (body := data) (headers := headers),
-    ← reply <| fetch url (method := .put) (body := params) (headers := pairHeaders),
-    ← reply <| fetch url (method := .post) (body := ← Blob.ofString "é" (type := ← js#"text/csv")),
-    ← reply <| fetch url (method := .post) (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
-    ← reply <| fetch url (method := .post) (body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩),
-    ← reply <| fetch url (method := .post) (body := address),
-    ← reply <| fetch url (method := .post) (body := buffer),
-    ← reply <| fetch url (method := .post) (body := view)
-      (headers := listHeaders),
-    ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
-    ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
-      (redirect := .error) (keepalive := true) (priority := .high) (integrity := ← js#"sha256-AAAA"),
-    ← reply <| fetch url (method := .post) (body := files),
-    ← reply <| fetch url (referrer := ← js#""),
-    ← reply <| fetch url (referrer := ← address.concat (← js#"/from")) (referrerPolicy := .unsafeUrl),
-    ← reply <| fetch url (referrerPolicy := .noReferrer),
-    -- Failures: a body on GET, an invalid method via fetchWithInit, an HTTP error and an abort.
-    ← reply <| fetch url (body := ← js#"x"),
-    ← reply <| Fetch.fetchWithInit url (← js%{"method" := js#"not valid"}),
-    ← reply <| fetch (← address.concat (← js#"/missing")),
-    ← reply <| fetch (← address.concat (← js#"/slow")) (signal := slow)
+    ← reply <| fetch address (← js%{ method := .get, integrity := js#"" }),
+    ← reply <| fetch address (← js%{ method := .delete, signal := empty }),
+    ← reply <| fetch url (← js%{ method := .post, body := js#"{\"é\":1}", headers := jsonHeaders, signal }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← FormData.ofForm form }),
+    ← reply <| fetch url (← js%{ method := .post, body := data, headers }),
+    ← reply <| fetch url (← js%{ method := .put, body := params, headers := pairHeaders }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofString "é" (type := js#"text/csv") }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofBytes ⟨#[1, 200]⟩ }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩ }),
+    ← reply <| fetch url (← js%{ method := .post, body := address }),
+    ← reply <| fetch url (← js%{ method := .post, body := buffer }),
+    ← reply <| fetch url (← js%{ method := .post, body := view, headers := listHeaders }),
+    ← reply <| fetch url (← js%{ credentials := .omit, cache := .noStore, priority := .low }),
+    ← reply <| fetch url (← js%{
+      credentials := .include, mode := .sameOrigin, cache := .reload, redirect := .error,
+      keepalive := true, priority := .high, integrity := js#"sha256-AAAA" }),
+    ← reply <| fetch url (← js%{ method := .post, body := files }),
+    ← reply <| fetch url (← js%{ referrer := js#"" }),
+    ← reply <| fetch url (← js%{
+      referrer := ← address.concat js#"/from", referrerPolicy := .unsafeUrl }),
+    ← reply <| fetch url (← js%{ referrerPolicy := .noReferrer }),
+    -- Failures: a body on GET, an invalid method, an HTTP error and an abort.
+    ← reply <| fetch url (← js%{ body := js#"x" }),
+    ← reply <| fetch url (← js%{ method := js#"not valid" }),
+    ← reply <| fetch (← address.concat js#"/missing"),
+    ← reply <| fetch (← address.concat js#"/slow") (← js%{ signal := slow })
   ]
 
 @[vir_export]
 public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
   let headers ← Headers.create
-  headers.append (← js#"X-A") (← js#"1")
-  headers.append (← js#"x-a") (← js#"2")
-  headers.set (← js#"X-B") (← js#"b")
-  headers.append (← js#"X-B") (← js#"c")
-  headers.delete (← js#"X-C")
+  headers.append js#"X-A" js#"1"
+  headers.append js#"x-a" js#"2"
+  headers.set js#"X-B" js#"b"
+  headers.append js#"X-B" js#"c"
+  headers.delete js#"X-C"
   let emptyParams ← URLSearchParams.create
-  let params ← URLSearchParams.parse (← js#"?b=2&a=1&a=3")
-  params.append (← js#"c") (← js#"é ")
+  let params ← URLSearchParams.parse js#"?b=2&a=1&a=3"
+  params.append js#"c" js#"é "
   params.sort
   let data ← FormData.create
-  data.set (← js#"k") (← js#"v")
+  data.set js#"k" js#"v"
   let nativeBlobParts : Js.Array BlobPart ← js#[js#"!", blob]
   let nativeBlob ← Blob.create nativeBlobParts
   let failed ← try
-    headers.append (← js#"not valid") (← js#"1")
+    headers.append js#"not valid" js#"1"
     pure false
   catch _ => pure true
-  js#[(← headers.get (← js#"X-A")), (← headers.get (← js#"X-B")),
-    (← headers.get (← js#"X-C")), (← JsValue.ofBool (← headers.has (← js#"x-b"))),
-    (← params.toString), (← params.getAll (← js#"a")),
-    (← params.get (← js#"none")), (← JsValue.ofFloat (← params.getSize)),
-    (← JsValue.ofBool (← data.has (← js#"k"))), (← blob.getType),
+  js#[(← headers.get js#"X-A"), (← headers.get js#"X-B"),
+    (← headers.get js#"X-C"), (← JsValue.ofBool (← headers.has js#"x-b")),
+    (← params.toString), (← params.getAll js#"a"),
+    (← params.get js#"none"), (← JsValue.ofFloat (← params.getSize)),
+    (← JsValue.ofBool (← data.has js#"k")), (← blob.getType),
     (← JsValue.ofFloat (← blob.getSize)), (← blob.text), (← JsValue.ofBool failed),
     (← JsValue.ofFloat (← emptyParams.getSize)), (← nativeBlob.getType),
     (← nativeBlob.text)]
@@ -673,9 +673,9 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
   let used ← response.clone
   discard <| used.text
   let failed ← try discard <| used.clone; pure "done" catch e => e.message
-  let fixed ← try (← response.getHeaders).set (← js#"x-a") (← js#"1"); pure "done" catch e => e.message
-  js#[(← (← response.getHeaders).get (← js#"x-reply")),
-    (← (← response.getHeaders).get (← js#"x-none")),
+  let fixed ← try (← response.getHeaders).set js#"x-a" js#"1"; pure "done" catch e => e.message
+  js#[(← (← response.getHeaders).get js#"x-reply"),
+    (← (← response.getHeaders).get js#"x-none"),
     (← response.getUrl), (← JsValue.ofBool (← response.getRedirected)),
     (← response.getStatusText), (← response.getType),
     (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),
@@ -685,9 +685,9 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
     Js.erase (← fixed.toJs)]
 
 @[vir_export]
-public def fetchPriority (url : @& Js.String) (init : Js.Object) :
-    DomM (Js.Promise (Response)) :=
-  Fetch.fetchWithInit url init
+public def fetchPriority (url : @& Js.String) (init : RequestInit) :
+    DomM (Js.Promise Response) :=
+  fetch url init
 
 @[vir_export]
 public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := do
@@ -799,7 +799,7 @@ public def optionalArguments (ctx : @& CanvasRenderingContext2D) (canvas : @& HT
   ctx.fill
   ctx.fill .evenodd
   ctx.fill (fillRule := if rule then .nonzero else none)
-  let jpeg ← js#"image/jpeg"
+  let jpeg := js#"image/jpeg"
   discard canvas.toDataURL
   discard <| canvas.toDataURL jpeg
   discard <| canvas.toDataURL jpeg (some 0.5)
@@ -828,37 +828,39 @@ public def moreOptionalArguments (ctx : @& CanvasRenderingContext2D) (path : @& 
   ctx.fillPath path .evenodd
   ctx.clipPath path
   ctx.clipPath path .nonzero
-  let a ← js#"a"
+  let a := js#"a"
   ctx.strokeText a 0 1
   ctx.strokeText a 0 1 (maxWidth := some 9)
   let state := a
   history.pushState state a
-  history.pushState state a (← js#"#pushed")
+  history.pushState state a js#"#pushed"
   history.replaceState state a
-  history.replaceState state a (← js#"#replaced")
+  history.replaceState state a js#"#replaced"
   history.go
   history.go (some (-1))
-  let color ← js#"color"
-  style.setProperty color (.ofJs (← js#"red"))
-  style.setProperty color (.ofJs (← js#"blue")) (priority := ← js#"important")
+  let color := js#"color"
+  style.setProperty color (.ofJs js#"red")
+  style.setProperty color (.ofJs js#"blue") (priority := js#"important")
   discard <| params.has a
-  discard <| params.has a (← js#"2")
-  params.delete a (← js#"2")
+  discard <| params.has a js#"2"
+  params.delete a js#"2"
   params.delete a
   discard <| tokens.toggle a
   discard <| tokens.toggle a (force := true)
   discard <| tokens.toggle a (force := false)
   input.setSelectionRange 1 2
-  input.setSelectionRange 1 2 (direction := ← js#"backward")
+  input.setSelectionRange 1 2 (direction := js#"backward")
   discard <| window.getComputedStyle element
-  discard <| window.getComputedStyle element (← js#"::before")
+  discard <| window.getComputedStyle element js#"::before"
 
-/-- Scrolls an element into view in each way that a program can ask for. -/
+/-- Scrolls an element into view, or focuses it, in each way that a program can ask for. -/
 @[vir_export]
 public def scrollBindings (step : Float) (element : @& HTMLElement) : DomM Unit := do
   if step == 0 then element.scrollIntoView
-  else if step == 1 then element.scrollIntoView (block := .nearest)
-  else if step == 2 then element.scrollIntoView (block := .end) (inline := .center) (behavior := .instant)
+  else if step == 1 then element.scrollIntoView (← js%{ block := .nearest })
+  else if step == 2 then element.scrollIntoView (← js%{ block := .end, inline := .center, behavior := .instant })
+  else if step == 3 then element.focus
+  else if step == 4 then element.focus (← js%{ preventScroll := true })
 
 @[vir_export]
 public def offsetHeight (element : @& HTMLElement) : DomM Float := element.getOffsetHeight
@@ -878,7 +880,7 @@ public def selectAndOptionBindings (selectEl optionEl inputEl : @& Element) :
   let optionNotSelect := (← selectEl.as? HTMLOptionElement).isNone
   let optionNotInput := (← inputEl.as? HTMLOptionElement).isNone
   let before ← select.getValue
-  select.setValue (← js#"tree")
+  select.setValue js#"tree"
   let after ← select.getValue
   let optValue ← option.getValue
   let optLabel ← option.getLabel
@@ -899,9 +901,9 @@ public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.An
   ctx.setFillStyle gradient
   let same ← ctx.getFillStyle
   let gradientText ← same.as? Js.String
-  ctx.setFillStyle (← js#"#ff0000")
+  ctx.setFillStyle js#"#ff0000"
   let some color ← (← ctx.getFillStyle).as? Js.String | return ← Js.Array.empty
-  let literal ← (← HiddenState.untilFound).as? (Js Bool)
+  let literal ← HiddenState.untilFound.as? (Js Bool)
   let hidden ← (← canvas.getHidden).as? (Js Bool)
   js#[gradient, same, (← JsValue.ofBool gradientText.isNone), color,
     (← JsValue.ofBool literal.isNone), (← JsValue.ofBool hidden.isSome)]

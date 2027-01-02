@@ -64,14 +64,15 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
   hostBindings["js.construction.element"] = (array, value) => traceConstruction
     ? withInheritedSetter(array, String(array.length), value, () => appendElement(array, value))
     : appendElement(array, value);
-  const objectFromFields = hostBindings["js.construction.objectFromFields"];
+  const objectFromLayout = hostBindings["js.construction.objectFromLayout"];
   let objectCallCount = 0;
-  hostBindings["js.construction.objectFromFields"] = fields => {
+  hostBindings["js.construction.objectFromLayout"] = literal => {
     objectCallCount++;
-    const result = objectFromFields(fields);
+    const result = objectFromLayout(literal);
     if (traceConstruction) {
       loweredObjects++;
-      for (const { fst: name, snd: value } of fields) {
+      for (const [index, [name]] of JSON.parse(literal.fst).entries()) {
+        const value = literal.snd.fst[index];
         trace.push(name);
         const descriptor = Object.getOwnPropertyDescriptor(result, name);
         check(descriptor?.value === value && descriptor.writable && descriptor.enumerable &&
@@ -176,11 +177,11 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     check(callbackRegistryScans === 0,
       "native construction must not scan existing callbacks");
     check(JSON.stringify(trace) === JSON.stringify([
-      "label", "label", "payload", "onClick", "values", "title", "style", "onClick",
+      "label", "payload", "onClick", "values", "title", "style", "onClick",
       "element:span", "element:component",
     ]), "native construction evaluates fields once in order before child actions");
     check(node.type === component, "uppercase JSX must preserve native component identity");
-    check(node.props.label === label, "native object writes use the last duplicate field");
+    check(node.props.label === label, "native object writes keep the exact field");
     check(node.props.payload === payload && node.props.onClick === callback,
       "native JSX props must not box, clone or convert their nested inputs");
     check(Array.isArray(node.props.values) && node.props.values.length === 2 &&
@@ -223,6 +224,8 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     const definitionFailure = new Error("JSX property definition failed");
     const defineProperty = Object.defineProperty;
     const beforeDefinitionFailure = objectCallCount;
+    // An inherited name makes storing the property use defineProperty.
+    defineProperty(Object.prototype, "data-first", { value: undefined, writable: true, configurable: true });
     try {
       Object.defineProperty = (target, name, descriptor) => {
         if (name === "data-first") throw definitionFailure;
@@ -232,7 +235,10 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
       try {
         runtime.call(orderEntry, value => order.push(value), "first", "second", "child");
       } catch (error) { caught = error; }
-    } finally { Object.defineProperty = defineProperty; }
+    } finally {
+      Object.defineProperty = defineProperty;
+      delete Object.prototype["data-first"];
+    }
     check(caught === definitionFailure &&
       JSON.stringify(order.slice(-2)) === JSON.stringify(["first", "second"]) &&
       objectCallCount === beforeDefinitionFailure + 1,
@@ -281,7 +287,7 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
       JSON.stringify(childOrder.slice(-2)) === JSON.stringify(["first", "second"]) &&
       arrayCallCount === beforeChildDefinitionFailure,
     "array definition failure follows both child effects and prevents publication");
-    check(literalWrites > 5 && loweredObjects >= 2 && loweredArrays >= 2,
+    check(literalWrites >= 4 && loweredObjects >= 3 && loweredArrays >= 2,
       "own-property regression exercises literal and batched JSX lowering");
     let reads = 0;
     check(runtime.call("ProofWidgetsJsxSubset.nativeTypedLabel", {

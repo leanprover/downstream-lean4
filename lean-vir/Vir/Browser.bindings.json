@@ -7,7 +7,7 @@
   "lean": { "modules": ["Vir.Browser", "Vir.Browser.Generated", "Vir.Browser.Workers"] },
   "generation": {
     "output": "Vir/Browser/Generated.lean",
-    "imports": ["Vir.Browser.Types"],
+    "imports": ["Vir.Browser.Objects"],
     "namespace": "Lean.Vir.Browser",
     "views": {
       "output": "Vir/Browser/Views.lean",
@@ -39,7 +39,7 @@
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["delete", "set", "toObject"],
         "Document": ["createElement", "createElementNS", "querySelector", "querySelectorAll"],
-        "Element": ["querySelector", "querySelectorAll", "closest", "insertAdjacentHTML", "scrollIntoView"],
+        "Element": ["querySelector", "querySelectorAll", "closest", "insertAdjacentHTML"],
         "Event": ["inputElement?"],
         "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
@@ -75,6 +75,18 @@
         "ErrorEvent": { "getter": "message" }
       }
     },
+    "objects": {
+      "output": "Vir/Browser/Objects.lean",
+      "imports": ["Vir.Browser.Request"],
+      "interfaces": ["FocusOptions", "ScrollOptions", "ScrollIntoViewOptions", "RequestInit"],
+      "properties": {
+        "RequestInit.body": {"typescript": "BodyInit | null", "type": "BodyInit", "reason": "Leaving the property out does the same as null."},
+        "RequestInit.headers": {"typescript": "HeadersInit", "type": "Headers", "reason": "Record and pair forms would need their own checked type."},
+        "RequestInit.method": {"typescript": "string", "type": "RequestMethod", "reason": "Completes the common methods and still takes any string."},
+        "RequestInit.signal": {"typescript": "AbortSignal | null", "type": "AbortSignal", "reason": "Requests take a URL, so leaving the property out does the same as null."},
+        "RequestInit.window": {"typescript": "null", "omit": true, "reason": "TypeScript only allows null, which changes nothing for a web page."}
+      }
+    },
     "families": {
       "Dom": ["document", "dom-exception", "dom-parser", "element", "html-element", "html-anchor", "input-element", "dom-rect", "svg"],
       "Events": ["event", "pointer-event", "wheel-event", "resize-observer", "popstate"],
@@ -106,6 +118,7 @@
       }
     },
     "resources": {
+      "FocusOptions": {"lean": "FocusOptions", "representation": "view", "semantics": "preserving", "reason": "Passes the options object unchanged."},
       "History": {"lean": "History", "representation": "view", "semantics": "preserving", "reason": "Preserves the native History."},
       "PopStateEvent": {"lean": "PopStateEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native PopStateEvent."},
       "HTMLAnchorElement": {"lean": "HTMLAnchorElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLAnchorElement."},
@@ -199,7 +212,7 @@
       "TextMetrics": {"lean": "TextMetrics", "representation": "view", "semantics": "preserving", "reason": "Preserves the native TextMetrics value."}
     },
     "methodPolicies": {
-      "Element.scrollIntoView": {"forwardedOptionalParameters": ["arg"], "parameterRenames": {"arg": "options"}, "discardResult": true},
+      "Element.scrollIntoView": {"optionalParameters": ["arg"], "parameterRenames": {"arg": "options"}, "hostTargets": ["browser.element.scrollIntoViewWithoutOptions", "browser.element.scrollIntoView"], "discardResult": true},
       "History.pushState": {"optionalParameters": ["url"], "hostTargets": ["browser.history.pushStateWithoutUrl", "browser.history.pushState"]},
       "History.replaceState": {"optionalParameters": ["url"], "hostTargets": ["browser.history.replaceStateWithoutUrl", "browser.history.replaceState"]},
       "History.go": {"optionalParameters": ["delta"], "hostTargets": ["browser.history.goWithoutDelta", "browser.history.go"]},
@@ -232,7 +245,7 @@
       "URLSearchParams.delete": {"semantics": "preserving", "reason": "Removes every entry with the name, or only those that also have the value.", "optionalParameters": ["value"]},
       "HTMLInputElement.setSelectionRange": {"optionalParameters": ["direction"]},
       "URLSearchParams.has": {"semantics": "preserving", "reason": "Tests for an entry with the name, or with both the name and the value.", "optionalParameters": ["value"]},
-      "HTMLElement.focus": {"semantics": "preserving", "reason": "The zero-option call preserves native focus behavior."},
+      "HTMLElement.focus": {"semantics": "preserving", "reason": "Focuses the element, and scrolls it into view unless `preventScroll` is set.", "optionalParameters": ["options"]},
       "clearInterval": { "parameterRenames": { "id": "interval" } },
       "clearTimeout": { "parameterRenames": { "id": "timeout" } },
       "AbortController.abort": {"optionalParameters": ["reason"]},
@@ -278,7 +291,7 @@
     "exceptions": {
       "browser.abortController.abort": {"reason": "Aborts with any JavaScript value as the reason, by default an AbortError DOMException.", "semantics": "preserving", "arguments": {"reason": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}}},
       "browser.window.getComputedStyle": {"reason": "Gives the style of the element, or of a pseudo-element such as ::before.", "semantics": "preserving", "arguments": {"pseudoElt": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
-      "browser.element.scrollIntoView": {"reason": "Takes the options object. The public function builds it from named arguments.", "semantics": "preserving", "arguments": {"options": {"type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}}},
+      "browser.element.scrollIntoView": {"reason": "Scrolls the ancestors of the element to bring it into view, and does not wait for a smooth scroll to finish. `block := .nearest` scrolls only as far as needed. Takes the options object, not the older Boolean.", "semantics": "preserving", "arguments": {"options": {"type": {"lean": "ScrollIntoViewOptions", "representation": "js-resource"}}}},
       "browser.popStateEvent.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
       "browser.history.getState": {"reason": "Returns the exact state value produced by the browser.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}},
       "browser.location.assign": {"reason": "Selects the string URL arm and lets the browser perform navigation.", "semantics": "preserving", "arguments": {"url": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}}},
@@ -929,7 +942,7 @@
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "url", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}},
-          {"name": "init", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}
+          {"name": "init", "type": {"lean": "Lean.Vir.Js.UndefinedOr RequestInit", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Promise (Response)", "representation": "js-resource"}}
       },
@@ -1500,7 +1513,7 @@
       "id": "fetch",
       "title": "Fetch and Response",
       "targets": ["browser.fetch", "browser.response.*"],
-      "lean": {"public": ["Lean.Vir.Browser.fetch", "Lean.Vir.Browser.Fetch.fetchWithInit", "Lean.Vir.Browser.Response"]},
+      "lean": {"public": ["Lean.Vir.Browser.fetch", "Lean.Vir.Browser.Response"]},
       "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["fetch", "Response", "Body"]},
       "mappings": [
         {"typescript": "Response.headers", "accessors": {"get": {"target": "browser.response.getHeaders", "lean": "Lean.Vir.Browser.Response.getHeaders"}}},
@@ -1771,7 +1784,7 @@
         {"typescript": "Element.removeAttribute", "targets": ["browser.element.removeAttribute"], "lean": ["Lean.Vir.Browser.Element.removeAttribute"]},
         {"typescript": "Element.getAttributeNames", "targets": ["browser.element.getAttributeNames"], "lean": ["Lean.Vir.Browser.Element.getAttributeNames"]},
         {"typescript": "Element.hasAttribute", "targets": ["browser.element.hasAttribute"], "lean": ["Lean.Vir.Browser.Element.hasAttribute"]},
-        {"typescript": "Element.scrollIntoView", "targets": ["browser.element.scrollIntoView"], "lean": ["Lean.Vir.Browser.Internal.scrollIntoView"]},
+        {"typescript": "Element.scrollIntoView", "targets": ["browser.element.scrollIntoView"], "lean": ["Lean.Vir.Browser.Element.scrollIntoView"]},
         {"typescript": "Element.insertAdjacentHTML", "targets": ["browser.element.insertAdjacentHTML"], "lean": ["Lean.Vir.Browser.Internal.insertAdjacentHTML"]},
         {"typescript": "Element.matches", "targets": ["browser.element.matches"], "lean": ["Lean.Vir.Browser.Element.matchesSelector"]},
         {"typescript": "Element.closest", "targets": ["browser.element.closest"], "lean": ["Lean.Vir.Browser.Internal.closest"]},

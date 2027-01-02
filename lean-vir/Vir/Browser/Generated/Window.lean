@@ -8,7 +8,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Browser.Types
+public import Vir.Browser.Objects
 
 public section
 
@@ -376,7 +376,7 @@ opaque createBlob
 @[vir_js "browser.fetch"]
 opaque fetch
     (url : @& Lean.Vir.Js.Any)
-    (init : @& Lean.Vir.Js.Object) :
+    (init : @& Lean.Vir.Js.UndefinedOr RequestInit) :
     DomM (Lean.Vir.Js.Promise (Response))
 
 /-- Native protocol operation `browser.abortSignal.attach`. -/

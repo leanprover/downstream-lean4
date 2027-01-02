@@ -43,45 +43,53 @@ test("literal construction defines own data properties; ordinary assignment and 
   assert.throws(() => b["js.construction.element"](Object.freeze([]), "x"), TypeError);
 });
 
-test("one-call JSX constructors publish exact dense arrays and fresh own-data props", () => {
+test("JSX children keep the exact lifted array", () => {
   const bindings = createJsCollectionHostBindings();
   const array = [undefined, null, {}];
   assert.equal(bindings["js.construction.arrayFromValues"](array), array,
     "the structural lift already created the native array");
-  const value = {};
-  const first = bindings["js.construction.objectFromFields"]([
-    { fst: "__proto__", snd: value },
-    { fst: "name", snd: undefined },
-    { fst: "name", snd: value },
-  ]);
-  const second = bindings["js.construction.objectFromFields"]([]);
-  assert.notEqual(first, second);
-  assert.equal(Object.getPrototypeOf(first), Object.prototype);
-  assert.equal(Object.getPrototypeOf(second), Object.prototype);
-  assert.deepEqual(Object.getOwnPropertyDescriptor(first, "__proto__"), {
-    value, writable: true, enumerable: true, configurable: true,
-  });
-  assert.deepEqual(Object.getOwnPropertyDescriptor(first, "name"), {
-    value, writable: true, enumerable: true, configurable: true,
-  });
-  assert.deepEqual(Object.keys(first), ["__proto__", "name"]);
-  const presentUndefined = bindings["js.construction.objectFromFields"]([
-    { fst: "name", snd: undefined },
-  ]);
-  assert.equal(Object.hasOwn(presentUndefined, "name"), true);
-  assert.equal(Object.hasOwn(second, "name"), false);
 });
 
-test("batched JSX props do not consult a mutable array iterator", () => {
-  const construct = createJsCollectionHostBindings()["js.construction.objectFromFields"];
+const literal = (layout, values, present = 0) =>
+  createJsCollectionHostBindings()["js.construction.objectFromLayout"]({
+    fst: JSON.stringify(layout), snd: { fst: values, snd: present },
+  });
+
+test("object literals define own data properties in source order", () => {
+  const value = {};
+  const object = literal([["title"], ["2"], ["data-x"]], [value, undefined, null]);
+  assert.equal(Object.getPrototypeOf(object), Object.prototype);
+  assert.deepEqual(Object.entries(object), [["2", undefined], ["title", value], ["data-x", null]]);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(object, "title"), {
+    value, writable: true, enumerable: true, configurable: true,
+  });
+  assert.notEqual(literal([["title"]], [value]), literal([["title"]], [value]));
+  const own = literal([["__proto__"], ["name"]], [value, undefined]);
+  assert.equal(Object.getPrototypeOf(own), Object.prototype);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(own, "__proto__"), {
+    value, writable: true, enumerable: true, configurable: true,
+  });
+  assert.equal(Object.hasOwn(own, "name"), true);
+});
+
+test("object literals leave out absent optional properties", () => {
+  const layout = [["a", 0], ["b"], ["c", 1], ["e", 31]];
+  assert.deepEqual(literal(layout, ["b"]), { b: "b" });
+  assert.deepEqual(literal(layout, ["b", "c"], 0b10), { b: "b", c: "c" });
+  // Bit 31 is set whether the number arrives signed or unsigned.
+  assert.deepEqual(literal(layout, ["b", "e"], 2 ** 31), { b: "b", e: "e" });
+  assert.deepEqual(literal(layout, ["b", "e"], -(2 ** 31)), { b: "b", e: "e" });
+});
+
+test("object literals do not consult a mutable array iterator", () => {
   const iterate = Array.prototype[Symbol.iterator];
   let props;
   try {
     Array.prototype[Symbol.iterator] = function* () {
-      if (this[0]?.fst === "title") return;
+      if (this[0] === "expected" || this[0]?.[0] === "title") return;
       yield* iterate.call(this);
     };
-    props = construct([{ fst: "title", snd: "expected" }]);
+    props = literal([["title"]], ["expected"]);
   } finally {
     Array.prototype[Symbol.iterator] = iterate;
   }

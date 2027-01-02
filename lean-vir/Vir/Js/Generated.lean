@@ -629,20 +629,37 @@ def arrayFromValues
   return Lean.Vir.JsHandleView.unsafeCast (← arrayFromValuesRaw (values.map Lean.Vir.JsHandleView.unsafeCast))
 
 /--
-Generated binding for reviewed VIR protocol `javascript.construction.object-from-fields`.
+Generated binding for reviewed VIR protocol `javascript.construction.object-from-layout`.
 
-Compiler-only JSX lowering: makes fresh native props with ordered own writable enumerable configurable data properties from temporary Lean field pairs.
+Compiler-only literal lowering: makes a fresh object with ordered own writable enumerable configurable data properties. The property names are one constant JavaScript string, which the host parses once.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; fields lean-owned/borrowed/call; result js-resource/owned.
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; literal lean-owned/borrowed/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
-@[vir_js_explicit_conversion "js.construction.objectFromFields"]
-opaque objectFromFields
-    (fields : @& _root_.Array (_root_.String × Lean.Vir.Js.Any)) :
+@[vir_js_explicit_conversion "js.construction.objectFromLayout"]
+opaque objectFromLayout
+    (literal : @& Lean.Vir.Js.String × _root_.Array Lean.Vir.Js.Any × UInt32) :
     RuntimeM (Lean.Vir.Js.Object)
+
+/--
+Generated binding for reviewed VIR protocol `javascript.construction.spread`.
+
+Compiler-only object literal lowering: copies own enumerable properties as JavaScript object spread does, reading each property once and defining it on the fresh target without calling setters.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; object js-resource/borrowed/call; source js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.construction.spread"]
+opaque spread
+    (object : @& Lean.Vir.Js.Object)
+    (source : @& Lean.Vir.Js.Object) :
+    RuntimeM Unit
 
 end Js.Construction
 
@@ -3048,6 +3065,27 @@ opaque toFloat
     RuntimeM (Float)
 
 end JsValue
+
+namespace JsValue.Internal
+
+attribute [local instance] Js.String.nonempty in
+/--
+Generated binding for reviewed VIR protocol `javascript.string.literal`.
+
+Makes the JavaScript string for a constant in the program. It is pure, since JavaScript strings have no identity, so Lean evaluates a constant once and keeps the result. Write `js#"text"`. For text computed at run time, use `String.toJs`, which shows that it converts.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.string.literal"]
+opaque literal
+    (value : @& String) :
+    (Js.String)
+
+end JsValue.Internal
 
 namespace LeanRef
 

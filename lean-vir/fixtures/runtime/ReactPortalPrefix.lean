@@ -38,7 +38,7 @@ open scoped Lean.Vir.Js
     (group anchor popup : Ref (Js.Nullable Browser.Element))
     (pressState : Ref (Js Bool)) (active : Bool) (close : Js.Function0 Unit) : ReactM Unit := do
   let dismiss : Browser.DomM Unit := Js.Function.call0Void close
-  UI.React.useRovingFocus group (← js#":scope > [data-item]")
+  UI.React.useRovingFocus group js#":scope > [data-item]"
   UI.React.useDismiss anchor popup active dismiss (pressState := some pressState)
   UI.React.useFloating anchor popup active dismiss
 
@@ -69,12 +69,12 @@ open scoped Lean.Vir.Js
   let deps ← deps#[← JsValue.ofBool enabled, report]
   UI.React.useBrowserLayoutEffect (deps := deps) do
     unless enabled do return none
-    report.callVoid (← js#"layout")
-    return some do report.callVoid (← js#"release layout")
+    report.callVoid js#"layout"
+    return some do report.callVoid js#"release layout"
   Hooks.useEffect (deps := deps) do
     unless enabled do return none
-    report.callVoid (← js#"passive")
-    return some do report.callVoid (← js#"release passive")
+    report.callVoid js#"passive"
+    return some do report.callVoid js#"release passive"
 
 /-- Exercise the application's live interval hook through this browser fixture. -/
 @[vir_export] def useLiveTick : ReactM Unit := do

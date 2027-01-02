@@ -41,6 +41,15 @@ def fromComponent? (value : @& Lean.Vir.Js.Any) : ReactM (Option ElementType) :=
 
 end ElementType
 
+/-- What a dependency accepts: a JavaScript value, or an `Option` of one. A missing value
+is `undefined`, since the position in the list matters. -/
+class Value (α : Type) where
+  toJs : α → RuntimeM Js.Any
+
+@[inline] instance [JsHandleView α] : Value α := ⟨fun value => pure (Js.erase value)⟩
+@[inline] instance [JsHandleView α] : Value (Option α) :=
+  ⟨fun value? => return Js.erase (← Js.UndefinedOr.ofOption value?)⟩
+
 open scoped Lean.Vir.Js in
 /-- Build a native React dependency array from JS values of different types.
 Each entry keeps its identity. Convert Lean data explicitly before using it.
@@ -49,12 +58,12 @@ memo and callback hooks. Pass `(.ofJs (← deps#[x, y]))` with a native effect.
 An empty array is distinct from omitting dependencies. -/
 scoped macro "deps#[" xs:term,* "]" : term => do
   let values ← xs.getElems.mapM fun value => do
-    let value ← Lean.Vir.Js.liftConstructionString value
+    let value ← Lean.Vir.Js.liftConstruction value
     Lean.withRef value do
-      `(@Lean.Vir.Js.erase _ (by
+      `((← @Lean.Vir.React.Value.toJs _ (by
           first
           | infer_instance
-          | fail "React dependencies must be JavaScript values. Convert Lean data explicitly or depend on the inputs of a Lean action.") $value)
+          | fail "React dependencies must be JavaScript values. Convert Lean data explicitly or depend on the inputs of a Lean action.") $value))
   `(show Lean.Vir.RuntimeM Lean.Vir.React.DependencyList from js#[$[$values],*])
 
 /-- Prepare a signal-taking setup as a native React callback. Each invocation

@@ -294,25 +294,7 @@ beside an element that has no parent or is the root of a document, a SyntaxError
 in an XML document, or a TypeError when Trusted Types enforcement rejects the string. -/
 def Element.insertAdjacentHTML (element : Element) (position : InsertPosition)
     (html : Js.String) : DomM Unit := do
-  Internal.insertAdjacentHTML element (← position.toString.toJs) html
-
-/-- Starts scrolling the element's scrollable ancestors to bring it into view, and does not
-wait for a smooth scroll to finish. The defaults are the browser's, so
-`element.scrollIntoView` aligns the start of the element in the block direction, which is
-its top edge in horizontal text. `(block := .nearest)` scrolls only as far as needed, and
-not at all if the element is already in view. JavaScript receives only the options that
-differ from the defaults. -/
-def Element.scrollIntoView (element : Element) (block : ScrollLogicalPosition := .start)
-    (inline : ScrollLogicalPosition := .nearest) (behavior : ScrollBehavior := .auto) :
-    DomM Unit := do
-  let options ← Js.Object.empty
-  if block != .start then
-    options.set (← JsValue.ofString "block") (← block.toString.toJs)
-  if inline != .nearest then
-    options.set (← JsValue.ofString "inline") (← inline.toString.toJs)
-  if behavior != .auto then
-    options.set (← JsValue.ofString "behavior") (← behavior.toString.toJs)
-  Internal.scrollIntoView element options
+  Internal.insertAdjacentHTML element position html
 
 /-- Writes an entry, as `element.dataset.itemId = value` does. Throws a SyntaxError
 DOMException for a name with a hyphen before a lowercase letter, such as `item-id`, or an
@@ -324,18 +306,12 @@ def DOMStringMap.set (map : DOMStringMap) (name value : Js.String) : DomM Unit :
 def DOMStringMap.delete (map : DOMStringMap) (name : Js.String) : DomM Unit := do
   discard <| Internal.deleteDatasetEntry map name
 
-@[inline] private def eventOptions (bubbles cancelable composed : Bool) : DomM Js.Object := do
-  let options ← Js.Object.empty
-  if bubbles then options.set (← JsValue.ofString "bubbles") (← JsValue.ofBool true)
-  if cancelable then options.set (← JsValue.ofString "cancelable") (← JsValue.ofBool true)
-  if composed then options.set (← JsValue.ofString "composed") (← JsValue.ofBool true)
-  return options
-
+open scoped Lean.Vir.Js in
 /-- Creates an event to dispatch, as `new Event(name, { bubbles: true })` does:
-`Event.create (← js#"change") (bubbles := true)`. -/
+`Event.create js#"change" (bubbles := true)`. -/
 def Event.create (name : Js.String) (bubbles cancelable composed : Bool := false) :
     DomM Event := do
-  Internal.createEvent name (← eventOptions bubbles cancelable composed)
+  Internal.createEvent name (← js%{ bubbles, cancelable, composed })
 
 /-- The value of a `CustomEvent`: any JavaScript value, passed on without a copy. -/
 structure CustomEvent.Detail where
@@ -347,11 +323,12 @@ structure CustomEvent.Detail where
 
 @[inline] instance [JsHandleView α] : CoeHead α CustomEvent.Detail := ⟨CustomEvent.Detail.ofJs⟩
 
+open scoped Lean.Vir.Js in
 /-- Creates an event that carries a JavaScript value, as `new CustomEvent(name, { detail })`
 does. Without a `detail`, or with `undefined`, `getDetail` gives `null`.
 
 ```
-let event ← CustomEvent.create (← js#"todo-added") (detail := title)
+let event ← CustomEvent.create js#"todo-added" (detail := title)
 discard <| target.dispatchEvent event
 ```
 
@@ -365,9 +342,8 @@ target.addEventListener "todo-added" fun ev => do
 -/
 def CustomEvent.create (name : Js.String) (detail : Option CustomEvent.Detail := none)
     (bubbles cancelable composed : Bool := false) : DomM CustomEvent := do
-  let options ← eventOptions bubbles cancelable composed
-  if let some detail := detail then options.set (← JsValue.ofString "detail") detail.toJs
-  Internal.createCustomEvent name options
+  Internal.createCustomEvent name
+    (← js%{ bubbles, cancelable, composed, detail := detail.map (·.toJs) })
 
 /-- The event a listener receives for a name. A name in `EventMap` gives its own
 view, as TypeScript's event maps do. Any other Lean or JavaScript string gives
@@ -411,13 +387,9 @@ does not create a second registration or change its options. For `once` and
     {event : Type} [eventName : EventName name event] (listener : @& EventListener)
     (capture : Bool := false) (signal : Option AbortSignal := none) (once : Bool := false)
     (passive : Option Bool := none) : DomM Unit := do
-  let options ← Js.Object.empty
-  options.set (← JsValue.ofString "capture") (← JsValue.ofBool capture)
-  if let some signal := signal then options.set (← JsValue.ofString "signal") signal
-  if once then options.set (← JsValue.ofString "once") (← JsValue.ofBool true)
-  if let some passive := passive then
-    options.set (← JsValue.ofString "passive") (← JsValue.ofBool passive)
-  Internal.addEventListener target (← eventName.text) listener (Js.erase options)
+  let options : Js.Any ← js%{
+    capture, signal := signal, once := if once then some true else none, passive := passive }
+  Internal.addEventListener target (← eventName.text) listener options
 
 /-- Listens with a Lean function, typed by the event name: in
 `input.addEventListener "keydown" fun ev => ...`, `ev` is a `KeyboardEvent`.
