@@ -1,9 +1,13 @@
 # unreleased
 ------------------------------
 
+ - [runtime] The browser checks the HTTP type of the runtime module even
+   when the inventory uses `application/javascript`. Serve the module as
+   `text/javascript` or `application/javascript` and Wasm as
+   `application/wasm` at a separate URL (#471).
  - [runtime] The browser and Node SDK now read host options once from own
    properties, including non-enumerable ones. If you inherited host options
-   from a prototype, pass them directly on the options object instead.
+   from a prototype, pass them directly on the options object instead (#469).
  - [js] Declare JavaScript object types with `js_object`, and create them with
    `js%{ title, delay := value, ...base }`. Names, types and missing properties
    are checked, and editors complete names. `js%{ }` now takes its type from its
@@ -21,6 +25,11 @@
    Lean text: write `js#"text"` there too.
    Hosts with their own bindings need `js.string.literal`. Resource compatibility
    advances to 28, so rebuild existing packages (#450).
+ - [runtime] The browser SDK keeps the document base selected for each
+   package request and for the factory's deferred Wasm load. The SDK copies
+   `URL` inputs. Compare a returned descriptor URL by `href` instead of object
+   identity. With a custom `fetchBytes`, pass absolute URLs to keep requests
+   stable across navigation (#472).
  - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
    Change `fetch url (method := .post) (body := body)` to
    `fetch url (← js%{ method := .post, body })`, and

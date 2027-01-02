@@ -691,6 +691,33 @@ for (const type of ["text/html", "text/plain", "application/json", "application/
     }));
 }
 
+test("the JavaScript role still checks HTTP type with an application/javascript inventory entry", async () =>
+  fixture(async (s) => {
+    s.creation.resolve(s.runtime);
+    withResponseType(s, "/runtime/runtime.js", "text/plain");
+    await assert.rejects(createProgram(s.options), error =>
+      error.phase === "resource-fetch" && /Content-Type/.test(error.cause.message));
+    assert.equal(s.instances, 0);
+    for (const type of ["text/javascript", "application/javascript"]) {
+      withResponseType(s, "/runtime/runtime.js", type);
+      const program = await createProgram(s.options);
+      program.dispose();
+    }
+    assert.equal(s.disposed, 2);
+  }, { scriptType: "application/javascript" }));
+
+test("the module and Wasm cannot share a payload path", async () =>
+  fixture(async (s) => {
+    const runtime = await s.respond(s.options.runtimeManifestUrl).json();
+    runtime.descriptor.fileEntries.find(entry => entry.role === "wasm").path = "runtime.js";
+    runtime.contentId = await descriptorContentId(runtime.descriptor);
+    s.fetchOverride = url => url.pathname === "/runtime/bundle.json"
+      ? Response.json(runtime) : s.respond(url);
+    await assert.rejects(prepareProgramAssets(s.options), error =>
+      error.phase === "program-validation" && /distinct files/.test(error.cause.message));
+    assert.ok(!s.requests.some(({ path }) => /runtime\.(wasm|js)$/.test(path)));
+  }, { scriptType: "application/wasm" }));
+
 test("JavaScript alias does not admit an incorrect Wasm MIME", async () =>
   fixture(async (s) => {
     withResponseType(s, "/runtime/runtime.wasm", "application/javascript");
@@ -714,7 +741,7 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 
-async function fixture(body) {
+async function fixture(body, { scriptType = "text/javascript" } = {}) {
   const oldFetch = globalThis.fetch,
     oldState = globalThis.resourceCreationTest;
   const oldSetTimeout = globalThis.setTimeout,
@@ -736,7 +763,7 @@ async function fixture(body) {
     const files =
       kind === "runtime"
         ? [
-            ["runtime.js", "export {}", "text/javascript"],
+            ["runtime.js", "export {}", scriptType],
             ["runtime.wasm", runtimeWasm, "application/wasm"],
             ...runtimeNotices.map((path) => [path, `notice for ${path}`, "text/plain"]),
           ]
@@ -889,6 +916,7 @@ function trackedController() {
 const errorContract = [
   { fault: "envelope-id", phase: "integrity", cause: /CONTENT_ID_MISMATCH/ },
   { fault: "envelope-shape", phase: "integrity", cause: /INVALID_DESCRIPTOR/ },
+  { fault: "wasm-type", phases: { url: "program-validation", bytes: "integrity" }, cause: /Wasm|wasm/ },
   { fault: "wasm-length", phase: "integrity", cause: /inventory|integrity/ },
   { fault: "wasm-digest", phase: "integrity", cause: /inventory|integrity/ },
   { fault: "profile", phase: "compatibility", cause: /unsupported resource runtime compatibility/ },
@@ -907,6 +935,11 @@ for (const route of ["url", "bytes"]) {
       switch (contract.fault) {
         case "envelope-id": runtime.contentId = "0".repeat(64); break;
         case "envelope-shape": delete runtime.descriptor.files; break;
+        case "wasm-type":
+          runtime.descriptor.files.find(file => file.path === "runtime.wasm").mediaType = "text/plain";
+          runtime.contentId = await descriptorContentId(runtime.descriptor);
+          expectedRuntimeContentId = runtime.contentId;
+          break;
         case "wasm-length": wasm = wasm.slice(0, -1); break;
         case "wasm-digest":
           wasm[12] = 2; // Another valid module, with two initial memory pages.
@@ -952,12 +985,15 @@ for (const route of ["url", "bytes"]) {
       assert.equal(s.instances, 0, "rejected artifacts never reach instantiation");
       assert.equal(providers, 0);
       if (contract.fault === "preabort") assert.equal(s.requests.length, 0);
+      if (contract.fault === "wasm-type")
+        assert.ok(!s.requests.some(({ path }) => /runtime\.(wasm|js)$/.test(path)));
     }));
   }
 }
 
-test("wrong ABI is rejected before runtime creation", async () =>
+test("wrong ABI is rejected before compilation or runtime creation", async () =>
   fixture(async (s) => {
+    const compile = mock.method(WebAssembly, "compile");
     const exports = expected();
     exports["Root.run"].result = primitiveBoundary("string", "string");
     // The public option is recognized by own-property presence, not enumeration.
@@ -967,7 +1003,55 @@ test("wrong ABI is rejected before runtime creation", async () =>
       createProgram(s.options),
       (e) => e.phase === "program-validation",
     );
+    assert.equal(compile.mock.callCount(), 0);
     assert.equal(s.instances, 0);
+  }));
+
+for (const phase of ["compile", "instantiate"]) {
+  test(`abort from ${phase} progress stops before that work begins`, async () =>
+    fixture(async (s) => {
+      const controller = new AbortController();
+      const compile = mock.method(WebAssembly, "compile");
+      s.creation.resolve(s.runtime);
+      await assert.rejects(createProgram({
+        ...s.options,
+        signal: controller.signal,
+        onProgress(event) {
+          if (event.phase === phase) controller.abort(phase);
+        },
+      }), error => error.name === "AbortError" &&
+        error.phase === "runtime-creation" && error.cause === phase);
+      assert.equal(compile.mock.callCount(), phase === "compile" ? 0 : 1);
+      assert.equal(s.instances, 0);
+    }));
+}
+
+test("immediate cancellation of a local prepared open acquires no host", async () =>
+  fixture(async (s) => {
+    const prepared = await prepareProgramAssets(s.options);
+    const controller = new AbortController();
+    s.creation.resolve(s.runtime);
+    const pending = createProgram({ prepared, signal: controller.signal });
+    controller.abort("no longer needed");
+    await assert.rejects(pending, error =>
+      error.name === "AbortError" && error.phase === "program-validation");
+    assert.equal(s.instances, 0);
+  }));
+
+test("prepared assets check each caller's contract before creating a host", async () =>
+  fixture(async (s) => {
+    const prepared = await prepareProgramAssets(s.options);
+    const wrong = expected();
+    wrong["Root.run"].effect = "runtime";
+    s.creation.resolve(s.runtime);
+    for (const input of [prepared, prepared.share()]) {
+      await assert.rejects(createProgram({ prepared: input, expectedExports: wrong }),
+        error => error.phase === "program-validation" && /signature/.test(error.cause.message));
+    }
+    assert.equal(s.instances, 0);
+    const program = await createProgram({ prepared, expectedExports: expected() });
+    program.dispose();
+    assert.equal(s.disposed, 1);
   }));
 
 test("abort during deferred creation disposes the late instance instead of handing it off", async () =>

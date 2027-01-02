@@ -6,6 +6,19 @@ pending-creation cancellation, and overlapping component loads. For the full
 error-phase and status contract, see
 [RESOURCE_BUNDLES.md](../reference/RESOURCE_BUNDLES.md#browser-lifecycle).
 
+## What to reuse
+
+| Available input | Prepare once | Work on each open |
+| --- | --- | --- |
+| Verified runtime selection, changing IR bytes | Use `prepareRuntime` to compile the Wasm module. | Snapshot and check the supplied packages. |
+| Fixed runtime and program URLs | Use `prepareProgramAssets` to verify both resources and compile the module. | Reuse the private packages and module. |
+| One opening from URLs | Call `createProgram` directly. | Verify the resources and check the requested exports before compiling. |
+
+Every open checks its own `expectedExports` before creating a host. Each
+successful call returns a fresh Lean instance with its own lifetime. Dispose
+that program when its work ends. A failed or cancelled open leaves reusable
+preparations available to other callers. A transferred asset port is single-use.
+
 ## Independent callable contracts
 
 Require an independently reviewed callable contract at creation (keyed by full

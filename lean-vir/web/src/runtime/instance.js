@@ -7,12 +7,13 @@ Author: Emilio J. Gallego Arias
 import { VirHostState } from "./host-state.js";
 import { VirRuntime } from "./core.js";
 import { admitOwnedPackageSet } from "./ir-package.js";
-import { collectCleanupError, throwCollectedErrors, throwWithCleanup } from "./cleanup.js";
+import { throwWithCleanup } from "./cleanup.js";
 import { disposeHostBindings } from "../host-boundary.js";
 
 // The caller owns module acquisition. Each invocation owns its new host state
-// until it can hand off a fully initialized runtime.
-export function instantiateRuntimeModule(module, host) {
+// until it can hand off a fully initialized runtime. The rollback policy
+// must run cleanup once and throw. Owned programs record failure first.
+export function instantiateRuntimeModule(module, host, rollback = throwWithCleanup) {
   const ownsDefaultHostBindings =
     typeof host.defaultHostBindings === "function";
   const defaultHostBindings = ownsDefaultHostBindings
@@ -41,18 +42,10 @@ export function instantiateRuntimeModule(module, host) {
       hostState,
     });
   } catch (error) {
-    const errors = [error];
-    if (hostState !== null) {
-      collectCleanupError(errors, () => hostState.dispose());
-    } else if (ownsDefaultHostBindings) {
-      collectCleanupError(errors, () =>
-        disposeHostBindings(defaultHostBindings),
-      );
-    }
-    throwCollectedErrors(
-      errors,
-      "VirRuntime instantiation failed during cleanup",
-    );
+    rollback(error, () => {
+      if (hostState !== null) hostState.dispose();
+      else if (ownsDefaultHostBindings) disposeHostBindings(defaultHostBindings);
+    }, "VirRuntime instantiation failed during cleanup");
   }
 }
 

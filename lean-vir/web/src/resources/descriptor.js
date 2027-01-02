@@ -167,10 +167,14 @@ export function parseJson(bytes, label, limit) {
   return JSON.parse(text);
 }
 
-// A normalized runtime descriptor has exactly one Wasm role with an existing file.
+// Normalization guarantees each required role names exactly one existing file.
+export function requiredResourceFile(descriptor, role) {
+  const { path } = descriptor.fileEntries.find(entry => entry.role === role);
+  return descriptor.files.find(file => file.path === path);
+}
+
 export function runtimeWasmFile(descriptor) {
-  const role = descriptor.fileEntries.find(entry => entry.role === "wasm");
-  const file = descriptor.files.find(file => file.path === role.path);
+  const file = requiredResourceFile(descriptor, "wasm");
   if (file.mediaType !== "application/wasm") throw new Error("Expected VIR Wasm payload");
   return file;
 }

@@ -75,6 +75,7 @@ export async function createRuntime(options, defaults) {
 
 export class VirRuntimeFactory {
   #modulePromise = null;
+  #wasmBase;
 
   constructor(options = {}) {
     const {
@@ -95,6 +96,10 @@ export class VirRuntimeFactory {
     this.wasmModule = wasmModule;
     this.debugWasm = debugWasm;
     this.wasmUrl = selectWasmUrl({ wasmUrl, wasmDebugUrl, debugWasm });
+    // Capture the document base now, but resolve only if we actually fetch.
+    // A custom transport owns the interpretation of its string paths.
+    if (loadBytes === fetchBytes && typeof this.wasmUrl === "string")
+      this.#wasmBase = globalThis.document?.baseURI;
     this.fetchBytes = loadBytes;
     this.imports = imports;
     this.hostBindings = hostBindings;
@@ -112,10 +117,8 @@ export class VirRuntimeFactory {
       const pending = Promise.resolve().then(async () => {
         let bytes = this.wasmBytes;
         if (bytes === null) {
-          if (this.wasmUrl === null) {
-            throw new Error("wasmUrl, wasmBytes, or wasmModule is required");
-          }
-          bytes = await this.fetchBytes(this.wasmUrl);
+          const url = this.#wasmBase ? new URL(this.wasmUrl, this.#wasmBase) : this.wasmUrl;
+          bytes = await this.fetchBytes(url);
         }
         const module = await WebAssembly.compile(asBytes(bytes, "wasmBytes"));
         // Keep only the compiled module after success. A failed compilation
@@ -162,8 +165,7 @@ export function createVirRuntimeFactory(options = {}) {
 }
 
 function selectWasmUrl({ wasmUrl, wasmDebugUrl, debugWasm }) {
-  if (debugWasm) {
-    return wasmDebugUrl ?? debugWasmUrlFor(wasmUrl ?? VIR_WASM_RELEASE_FILE);
-  }
-  return wasmUrl ?? VIR_WASM_RELEASE_FILE;
+  const release = wasmUrl ?? VIR_WASM_RELEASE_FILE;
+  const selected = debugWasm ? wasmDebugUrl ?? debugWasmUrlFor(release) : release;
+  return selected instanceof URL ? new URL(selected.href) : selected;
 }

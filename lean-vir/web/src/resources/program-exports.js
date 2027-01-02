@@ -28,6 +28,12 @@ export function snapshotExpectedExports(value) {
   return expected;
 }
 
+// Admission already checked uniqueness. Only build an index for callers
+// that supplied an independent contract, including on repeated opens.
+export function checkProgramExports({ root }, expected) {
+  if (expected.size) resolveProgramExports(root.manifest.exports, expected);
+}
+
 // Only the root member supplies callable entries, keyed by full Lean name.
 // nameKey preserves native identity.
 export function resolveProgramExports(rootExports, expected = new Map()) {

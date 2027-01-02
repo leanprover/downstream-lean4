@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 import { admitOwnedPackageSet } from "../runtime/ir-package.js";
 import { ProgramCreationError } from "../runtime/errors.js";
-import { resolveProgramExports } from "./program-exports.js";
+import { instantiateRuntimeModule } from "../runtime/instance.js";
 
 // All members agree on the compiler identity after package admission.
 // Both resource routes must also match the selected runtime.
@@ -77,6 +77,7 @@ export async function runProgramOperation({
     pendingPhases.push(pending);
     try {
       checkStopped();
+      // Call synchronously so byte inputs are captured before the first await.
       const value = await action();
       checkStopped();
       return value;
@@ -100,55 +101,52 @@ export async function runProgramOperation({
   }
 }
 
-// prepare supplies private, verified bytes and an instantiator.
-export function openOwnedProgram({ expected, prepare, ...options }) {
-  return runProgramOperation(options, async (operation) => {
-    const { perform, checkStopped, fail, detach, setPhase } = operation;
-    let runtime = null;
+// From here both inputs are ready. Each open owns exactly one fresh instance
+// until it hands disposal to the caller. No fetch, compilation or caching here.
+export async function openOwnedProgram(operation, module, { packages, packageInfo, root }, hostOptions) {
+  const { perform, checkStopped, fail, detach, setPhase } = operation;
+  let runtime = null;
+  try {
+    // Assign before the post-await abort check so a late owned instance cannot
+    // escape cleanup. Creation itself may be non-preemptible.
+    await perform("runtime-creation", async () => {
+      runtime = await instantiateRuntimeModule(module, hostOptions, rollback);
+      // Own the instance before installation: partial initialization or an abort
+      // must still dispose it, preserving the primary creation error.
+      checkStopped();
+      runtime.installIrPackageSetBytes(packages, packageInfo, root);
+    });
+    setPhase("program-validation");
+    // Installation binds the exact admitted entries to this instance's
+    // call cache. A different export list cannot satisfy that invariant.
+    if (runtime.interfaceManifest.exports !== root.manifest.exports)
+      throw new Error("installed program exports differ from the validated root");
+    checkStopped();
+    detach(); // Final check and ownership handoff have no intervening await.
+    return programFacade(runtime);
+  } catch (error) {
+    if (runtime !== null) rollback(error, () => runtime.dispose());
+    throw fail(error);
+  }
+
+  // Record the initiating failure before a disposer can abort this operation.
+  function rollback(error, cleanup) {
+    const failure = fail(error);
     try {
-      const { packageSet, instantiate } = await prepare(operation);
-      const { packages, packageInfo, root } = packageSet;
-      checkStopped();
-      setPhase("program-validation");
-      // Admission already checked that the root export names are unique.
-      if (expected?.size) resolveProgramExports(root.manifest.exports, expected);
-      // Assign before the post-await abort check so a late owned instance cannot
-      // escape cleanup. Creation itself may be non-preemptible.
-      await perform("runtime-creation", async () => {
-        runtime = await instantiate();
-        // Own the instance before installation: partial initialization or an abort
-        // must still dispose it, preserving the primary creation error.
-        checkStopped();
-        runtime.installIrPackageSetBytes(packages, packageInfo, root);
+      cleanup();
+    } catch (cleanupError) {
+      Object.defineProperty(failure, "cleanupError", {
+        value: cleanupError,
+        enumerable: true,
       });
-      setPhase("program-validation");
-      // Installation binds the exact admitted entries to this instance's
-      // call cache. A different export list cannot satisfy that invariant.
-      if (runtime.interfaceManifest.exports !== root.manifest.exports)
-        throw new Error("installed program exports differ from the validated root");
-      checkStopped();
-      detach(); // Final check and ownership handoff have no intervening await.
-      return programFacade(runtime);
-    } catch (error) {
-      const failure = fail(error);
-      if (runtime !== null) {
-        try {
-          runtime.dispose();
-        } catch (cleanupError) {
-          Object.defineProperty(failure, "cleanupError", {
-            value: cleanupError,
-            enumerable: true,
-          });
-        }
-      }
-      throw failure;
     }
-  });
+    throw failure;
+  }
 }
 
 // Retain only the installed runtime. The preflight map, acquisition callbacks
 // and private byte snapshot have no role in the published program.
-function programFacade(runtime) {
+export function programFacade(runtime) {
   function requireEntry(declaration) {
     if (runtime === null) throw new Error("program has been disposed");
     const entry = runtime.findManifestEntry(declaration);

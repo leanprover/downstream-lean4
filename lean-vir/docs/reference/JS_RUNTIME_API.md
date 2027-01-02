@@ -75,9 +75,9 @@ the `WebAssembly` types, unless they use `skipLibCheck`.
 
 **Always deploy JS runtime modules and Wasm binaries from the same VIR revision
 and build.** Refresh your build setup, SDK/runtime, deployed assets, and
-browser caches together after updating VIR (current resource compatibility:
-**26**). Mixing revisions is unsupported and has undefined behavior even if
-instantiation succeeds or ABI numbers match; retired interfaces are removed
+browser caches together after updating VIR. See the [contract versions](GENERATE_PACKAGE.md#version-changes).
+Mixing revisions is unsupported and has undefined behavior even if
+instantiation succeeds or ABI numbers match. Retired interfaces are removed
 without compatibility adapters ([API change policy](../../CONTRIBUTING.md#api-changes)).
 
 ## Wasm artifact selection
@@ -90,6 +90,12 @@ SDK archives ship two profiles under `wasm/`:
 Set `debugWasm: true` (derives `*.dev.wasm` from `wasmUrl`) or pass
 `wasmDebugUrl` on SDK factory calls. (Resource bundles ship only release
 `runtime.wasm` and have no `debugWasm` option.)
+
+The default browser transport uses the document base at factory construction,
+even when it fetches Wasm later. Custom `fetchBytes` functions receive string
+paths as supplied. Even a wrapper such as `url => fetchBytes(url)` resolves
+a relative path when the wrapper runs. To keep the original selection across
+navigation, pass `wasmUrl: new URL("vir-upstream.wasm", document.baseURI)`.
 
 ## Host bindings
 
@@ -169,7 +175,9 @@ console.log(vir.call("ModuleSetFixture.Root.answer"));
 
 - `fetchIrPackageSet(url)` validates the descriptor, fetches members in
   parallel, and verifies byte lengths and SHA-256 digests (`fetchBytes` factory
-  option overrides transport).
+  option overrides transport). Member paths resolve against the descriptor
+  URL selected when loading starts. Later page navigation or reuse of the
+  input `URL` cannot move those requests. Compare returned URLs by `href`.
 - `createRuntime` snapshots caller-supplied member bytes and validates all
   members, dependency-first/root-last order, and toolchain/format agreement
   **before** instantiating Wasm.

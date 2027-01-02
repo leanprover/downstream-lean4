@@ -682,6 +682,82 @@ test("pre-aborted program creation does not read package or signature inputs", a
   assert.equal(h.state.initialized, 0);
 });
 
+test("a later abort cannot mask a synchronous package input error", async () => {
+  const h = await fixture();
+  const controller = new AbortController();
+  const primary = new Error("invalid package input");
+  const pending = h.runtime.createProgram({
+    signal: controller.signal,
+    get irPackageSet() { throw primary; },
+  });
+  controller.abort("too late");
+  await assert.rejects(pending, error =>
+    error.phase === "program-validation" && error.cause === primary);
+  assert.equal(h.state.initialized, 0);
+});
+
+test("cancelling a pending byte open leaves the compiled runtime reusable", async () => {
+  const h = await fixture();
+  const controller = new AbortController();
+  const pending = h.open({ signal: controller.signal });
+  controller.abort("no longer needed");
+  await assert.rejects(pending, error =>
+    error.name === "AbortError" && error.cause === "no longer needed");
+  assert.equal(h.state.initialized, 0);
+  const program = await h.open();
+  program.dispose();
+  assert.equal(h.state.initialized, 1);
+  assert.equal(h.state.disposed, 1);
+});
+
+for (const abortFirst of [false, true]) {
+  test(`provider rollback preserves the earlier ${abortFirst ? "abort" : "import failure"}`, async () => {
+    const controller = new AbortController();
+    const setup = new Error("host setup");
+    const cleanup = new Error("provider cleanup");
+    let disposed = 0;
+    const runtimeManifest = await envelope();
+    const prepared = await prepareRuntime({
+      wasmBytes: wasm, runtimeManifest, expectedRuntimeContentId: runtimeManifest.contentId,
+      imports() {
+        if (abortFirst) controller.abort("before failure");
+        throw setup;
+      },
+      defaultHostBindings: () => ({
+        [VIR_HOST_DISPOSE]() {
+          disposed++;
+          controller.abort("during cleanup");
+          throw cleanup;
+        },
+      }),
+    });
+    await assert.rejects(prepared.createProgram({
+      irPackageSet: [packageBytes()], signal: controller.signal,
+    }), error => {
+      assert.equal(error.name, abortFirst ? "AbortError" : "ProgramCreationError");
+      assert.equal(error.phase, "runtime-creation");
+      assert.equal(error.cause, abortFirst ? "before failure" : setup);
+      assert.equal(error.cleanupError, cleanup);
+      assert.equal(Object.getOwnPropertyDescriptor(error, "cleanupError").writable, false);
+      return true;
+    });
+    assert.equal(disposed, 1);
+  });
+}
+
+test("raw factory keeps both import and provider cleanup errors in order", async () => {
+  const setup = new Error("host setup");
+  const cleanup = new Error("provider cleanup");
+  const factory = createVirRuntimeFactory({
+    wasmBytes: wasm,
+    imports() { throw setup; },
+    defaultHostBindings: () => ({ [VIR_HOST_DISPOSE]() { throw cleanup; } }),
+  });
+  await assert.rejects(factory.createRuntime(), error =>
+    error instanceof AggregateError && error.errors.length === 2 &&
+    error.errors[0] === setup && error.errors[1] === cleanup);
+});
+
 test("cancellation during initialization preserves primary abort and cleanup errors", async () => {
   const h = await fixture();
   const abort = new AbortController(),

@@ -12,12 +12,19 @@ export const IR_PACKAGE_SET_FORMAT = "lean-vir-ir-package-set";
 export const IR_PACKAGE_SET_VERSION = 2;
 const fetchedPackageSetBrand = Symbol("VIR fetched package set");
 
-export async function fetchIrPackageSet(factory, descriptorUrl) {
+export async function fetchIrPackageSet(factory, input) {
+  // Capture the same base as fetch before navigation or reuse of the caller's
+  // URL can move later member requests. Custom transports still receive strings
+  // as supplied, including relative paths.
+  const descriptorUrl = input instanceof URL ? new URL(input.href) : input;
+  const base = descriptorUrl instanceof URL
+    ? descriptorUrl.href
+    : new URL(descriptorUrl, globalThis.document?.baseURI ?? globalThis.location?.href ?? "file:///").href;
   const descriptorBytes = await factory.fetchBytes(descriptorUrl);
   const descriptor = parseIrPackageSetDescriptor(descriptorBytes);
   const members = await Promise.all(
     descriptor.packages.map(async (entry) => {
-      const url = resolvePackageSetUrl(entry.path, descriptorUrl);
+      const url = new URL(entry.path, base);
       const bytes = Uint8Array.from(
         asBytes(
           await factory.fetchBytes(url),
@@ -144,14 +151,6 @@ export function validateIrPackageSetDescriptor(descriptor) {
     }
   }
   return descriptor;
-}
-
-function resolvePackageSetUrl(path, descriptorUrl) {
-  const base =
-    descriptorUrl instanceof URL
-      ? descriptorUrl
-      : new URL(String(descriptorUrl), globalThis.location?.href ?? "file:///");
-  return new URL(path, base);
 }
 
 function requireNormalizedPackageSetPath(path, label) {

@@ -1254,6 +1254,26 @@ try {
     });
     outcomes.push(`generated WebGL2 allocation: create${failure} null stops drawing and releases acquired objects PASS`);
   }
+  const packageBase = await evaluate(cdp, `(async () => {
+    const { createVirRuntimeFactory } = await import('./sdk/vir-runtime.js');
+    const base = document.createElement('base');
+    // The page is under /talk/nested/. Using location.href for members must fail.
+    base.href = '/';
+    document.head.append(base);
+    try {
+      const factory = createVirRuntimeFactory({ wasmUrl: 'runtime/runtime.wasm' });
+      const pending = factory.createRuntime({ irPackageSet: 'worker-input/set.json' });
+      base.href = '/moved/';
+      const runtime = await pending;
+      try {
+        return runtime.call('Vir.Resources.Test.prettyScore') === 6093n &&
+          runtime.packageInfo.packageSet.members.every(member =>
+            new URL(member.url).pathname.startsWith('/worker-input/'));
+      } finally { runtime.dispose(); }
+    } finally { base.remove(); }
+  })()`);
+  assert.equal(packageBase, true);
+  outcomes.push("SDK package members and lazy Wasm keep their original document base PASS");
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('worker-input/set.json', location.href);

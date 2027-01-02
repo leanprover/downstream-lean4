@@ -6,16 +6,16 @@ Author: Emilio J. Gallego Arias
 
 import { createBrowserHostBindings } from "./vir-host-bindings.js";
 import { hostKeys, snapshotHostOptions } from "./runtime/host-state.js";
-import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
   admitProgramPackages, creationError, openOwnedProgram, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
-  decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
+  decodeResourcePack, parseJson, requiredResourceFile, RESOURCE_PACK_LIMIT, runtimeWasmFile,
+  validateEnvelope, verifyResourceFile, watchPackDescriptor,
 } from "./resources/descriptor.js";
-import { snapshotExpectedExports } from "./resources/program-exports.js";
+import { checkProgramExports, snapshotExpectedExports } from "./resources/program-exports.js";
 import { assertResourceCompatibility } from "./resources/compatibility.js";
 
 export { LeanArgumentError, LeanError, ProgramCreationError } from "./runtime/errors.js";
@@ -111,10 +111,6 @@ async function fetchBounded(url, limit, signal, mediaType = null, progress, obse
   return bytes;
 }
 
-function rolePath(descriptor, role) {
-  return descriptor.fileEntries.find((entry) => entry.role === role).path;
-}
-
 async function fetchRuntimeManifest(url, { signal, perform }, report) {
   const value = await perform("runtime-manifest", async () =>
     parseJson(
@@ -146,19 +142,12 @@ async function fetchProgramPack(url, { signal, perform }, report, ready) {
   return pack;
 }
 
-async function fetchRuntimePayloads({ descriptor }, url, { signal, perform }, report) {
-  const wasmPath = rolePath(descriptor, "wasm");
-  const paths = new Set([rolePath(descriptor, "runtimeModule"), wasmPath]);
-  // Notices stay in the published inventory. Only these two roles are needed
-  // to execute the runtime.
-  const files = descriptor.files.filter((info) => paths.has(info.path));
-  const total = files.reduce((size, info) => size + info.byteLength, 0);
+async function fetchRuntimePayloads(script, wasm, url, { signal, perform }, report) {
+  const total = script.byteLength + wasm.byteLength;
   let downloaded = 0;
   report?.("runtime-payloads", 0, total);
-  const entries = await Promise.all(files.map(async (info) => {
+  async function fetchPayload(info, mime) {
     const fileUrl = new URL(info.path, url);
-    const mime = info.mediaType === "application/wasm" || info.mediaType === "text/javascript"
-      ? info.mediaType : null;
     const context = { bundle: "runtime", path: info.path.slice(0, 256) };
     let previous = 0;
     const bytes = await perform("resource-fetch", () =>
@@ -169,13 +158,19 @@ async function fetchRuntimePayloads({ descriptor }, url, { signal, perform }, re
         report("runtime-payloads", downloaded, total);
       })), context);
     await perform("integrity", () => verifyResourceFile(bytes, info), context);
-    return [info.path, bytes];
-  }));
-  return new Map(entries).get(wasmPath);
+    return bytes;
+  }
+  // HTTP types follow the execution roles. Both files must verify, but the
+  // module is already executing and only Wasm is needed for compilation.
+  const [, wasmBytes] = await Promise.all([
+    fetchPayload(script, "text/javascript"),
+    fetchPayload(wasm, "application/wasm"),
+  ]);
+  return wasmBytes;
 }
 
 function admitProgramPack(pack, programUrl, leanRevision) {
-  const setPath = rolePath(pack.descriptor, "programSet");
+  const setPath = requiredResourceFile(pack.descriptor, "programSet").path;
   const setUrl = new URL(setPath, programUrl);
   const prefix = setPath.slice(0, setPath.lastIndexOf("/") + 1);
   const descriptor = validateIrPackageSetDescriptor(
@@ -199,20 +194,25 @@ function admitProgramPack(pack, programUrl, leanRevision) {
   );
 }
 
-async function acquireRuntime(engine, program, runtimeUrl, operation, report) {
-  const compatibility = engine.descriptor.compatibility;
-  const moduleUrl = new URL(rolePath(engine.descriptor, "runtimeModule"), runtimeUrl);
+async function acquireRuntime({ descriptor }, program, runtimeUrl, operation, report) {
+  const { compatibility } = descriptor;
+  const script = requiredResourceFile(descriptor, "runtimeModule");
   await operation.perform("compatibility", () => {
     if (compatibility.virVersion !== program.compatibility.virVersion ||
         compatibility.leanRevision !== program.compatibility.leanRevision)
       throw new Error("incompatible runtime and program resource bundles");
     assertResourceCompatibility(compatibility);
-    if (engine.descriptor.logicalId === program.logicalId)
+    if (descriptor.logicalId === program.logicalId)
       throw new Error("runtime and program resource logical identities conflict");
-    if (moduleUrl.href !== import.meta.url)
+    if (new URL(script.path, runtimeUrl).href !== import.meta.url)
       throw new Error("runtimeModule role does not identify the executing resource module");
   });
-  return fetchRuntimePayloads(engine, runtimeUrl, operation, report);
+  const wasm = await operation.perform("program-validation", () => {
+    const file = runtimeWasmFile(descriptor);
+    if (file.path === script.path) throw new Error("runtimeModule and wasm require distinct files");
+    return file;
+  });
+  return fetchRuntimePayloads(script, wasm, runtimeUrl, operation, report);
 }
 
 async function acquireProgram(runtimeUrl, programUrl, operation, report) {
@@ -232,11 +232,6 @@ async function acquireProgram(runtimeUrl, programUrl, operation, report) {
   return perform("program-validation", () => {
     report?.("program-validation");
     checkStopped();
-    const wasmPath = rolePath(engine.descriptor, "wasm");
-    const wasmInfo = engine.descriptor.files.find((info) => info.path === wasmPath);
-    if (wasmInfo.mediaType !== "application/wasm")
-      throw new Error("wasm role requires application/wasm");
-
     return { compatibility, ...admitProgramPack(program, programUrl, compatibility.leanRevision), wasmBytes };
   });
 }
@@ -388,31 +383,30 @@ export async function createProgram(options) {
     }
     const urls = usePrepared ? null : programUrls(options);
     const hostOptions = snapshotHostOptions(options, createBrowserHostBindings);
-    return await openOwnedProgram({
+    return await runProgramOperation({
       signal,
-      expected,
       initialPhase: usePrepared ? "program-validation" : "runtime-manifest",
       acquisitionTimeoutMs: localAssets ? null : acquisitionTimeoutMs,
-      async prepare(state) {
-        const report = progressReporter(onProgress, state.signal);
-        let assets;
-        if (usePrepared) {
-          report?.("program-validation");
-          state.checkStopped();
-          assets = localAssets ?? await state.perform("program-validation", () => receiveAssets(port, state.signal));
-        } else {
-          assets = await acquireProgram(...urls, state, report);
-        }
-        return {
-          packageSet: assets,
-          async instantiate() {
-            const wasmModule = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
-            report?.("instantiate");
-            state.checkStopped();
-            return instantiateRuntimeModule(wasmModule, hostOptions);
-          },
-        };
-      },
+    }, async (state) => {
+      const report = progressReporter(onProgress, state.signal);
+      let assets;
+      if (usePrepared) {
+        report?.("program-validation");
+        state.checkStopped();
+        // Give the caller a cancellation point before creating a host, even
+        // when a local handle needs no asynchronous acquisition.
+        assets = await (localAssets ??
+          state.perform("program-validation", () => receiveAssets(port, state.signal)));
+      } else {
+        assets = await acquireProgram(...urls, state, report);
+      }
+      state.checkStopped();
+      state.setPhase("program-validation");
+      checkProgramExports(assets, expected);
+      state.setPhase("runtime-creation");
+      const module = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
+      report?.("instantiate");
+      return openOwnedProgram(state, module, assets, hostOptions);
     });
   } finally {
     port?.close();

@@ -57,7 +57,11 @@ const factory = createVirRuntimeFactory({
     return encoder.encode(String(url));
   },
 });
-const packageSet = await factory.fetchIrPackageSet(descriptorUrl);
+// A caller may reuse the URL to select a different generation during fetch.
+const selection = new URL(descriptorUrl);
+const pendingSet = factory.fetchIrPackageSet(selection);
+selection.pathname = "/next/Root.irpkg-set.json";
+const packageSet = await pendingSet;
 assert.deepEqual(fetchedUrls, [
   descriptorUrl.href,
   "https://example.test/packages/Root.parts/0.irpkg",
@@ -67,7 +71,7 @@ assert.deepEqual(
   packageSet.members.map(({ bytes }) => new TextDecoder().decode(bytes)),
   fetchedUrls.slice(1),
 );
-assert.equal(packageSet.descriptorUrl, descriptorUrl);
+assert.equal(packageSet.descriptorUrl.href, descriptorUrl.href);
 assert.deepEqual(
   packageSet.members.map(({ module, role }) => [module, role]),
   [

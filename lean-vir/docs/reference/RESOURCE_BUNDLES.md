@@ -224,10 +224,13 @@ waits for verification of both bundles.
 
 - Requires WebCrypto SHA-256 in a secure context (HTTPS or loopback/localhost;
   remote plain HTTP is rejected before fetching).
-- `runtimeModule` accepts `text/javascript` or `application/javascript` (with
-  optional parameters) and the manifest's `runtimeModule` role must resolve to
-  the executing module URL (`import.meta.url`); Wasm requires `application/wasm`;
-  packs may use `application/octet-stream`. Redirects are rejected
+- The browser URL loader requires distinct files for the `runtimeModule`
+  and `wasm` roles. The module URL must match the executing module
+  (`import.meta.url`). The loader checks
+  the module's HTTP response for `text/javascript` or `application/javascript`
+  (optional parameters allowed), regardless of the inventory spelling.
+  Wasm requires `application/wasm` in both the inventory and the response.
+  Packs may use `application/octet-stream`. Redirects are rejected
   (`redirect: "error"`, `credentials: "omit"`, browser default cache policy).
   Lengths and SHA-256 cover decoded payload bytes after HTTP content-encoding.
 - Verifies pack framing, exact length, duplicate keys, compatibility, runtime
@@ -273,8 +276,8 @@ waits for verification of both bundles.
   inventory mismatch → `integrity`; unsupported compatibility/profile →
   `compatibility`; missing WebCrypto SHA-256 or Wasm compilation failure →
   `runtime-creation`.
-- **`cleanupError`:** if owned-instance cleanup also fails during aborted or
-  failed creation, an own read-only `cleanupError` property preserves the raw
+- **`cleanupError`:** if provider or instance cleanup also fails during
+  creation, an own read-only `cleanupError` property preserves the raw
   thrown value (even `undefined`/`null`). Check `Object.hasOwn(err, "cleanupError")`
   even when suppressing `AbortError`.
 

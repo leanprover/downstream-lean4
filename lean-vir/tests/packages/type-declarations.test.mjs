@@ -12,7 +12,7 @@ import test, { after, before } from "node:test";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { sdkPayloads } from "../../scripts/packages/sdk-payloads.mjs";
-import { openOwnedProgram } from "../../web/src/resources/owned-program.js";
+import { programFacade } from "../../web/src/resources/owned-program.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -97,15 +97,7 @@ test("declared members and options exist at runtime", async () => {
   for (const name of members("vir-runtime", "VirRuntimeFactoryOptions"))
     assert.doesNotThrow(() => new VirRuntimeFactory({ [name]: undefined }), name);
 
-  const exports = [];
-  const owned = await openOwnedProgram({
-    prepare: () => ({
-      packageSet: { packages: [], root: { manifest: { exports } } },
-      instantiate: () => ({
-        failure: null, interfaceManifest: { exports }, installIrPackageSetBytes() {}, dispose() {},
-      }),
-    }),
-  });
+  const owned = programFacade(runtime);
   assert.deepEqual(members("vir-runtime", "Program").sort(), Object.keys(owned).sort());
   owned.dispose();
 });

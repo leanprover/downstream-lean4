@@ -5,18 +5,31 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 import { snapshotPackageBytes } from "../runtime/ir-package.js";
 import { hostKeys, snapshotHostOptions } from "../runtime/host-state.js";
-import { instantiateRuntimeModule } from "../runtime/instance.js";
 import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
 import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
-import { snapshotExpectedExports } from "./program-exports.js";
-import { admitProgramPackages, creationError, openOwnedProgram } from "./owned-program.js";
+import { checkProgramExports, snapshotExpectedExports } from "./program-exports.js";
+import { admitProgramPackages, creationError, openOwnedProgram, runProgramOperation } from "./owned-program.js";
 
 function preparationError(phase, cause, name = undefined) {
   return creationError(phase, cause, {}, name, "runtime preparation");
 }
 
 const PREPARED_RUNTIME_PROTOCOL = "lean-vir-prepared-runtime-v1";
+
+// Called synchronously after the initial abort check. Capture and validate
+// both inputs before asynchronous work can observe caller mutations.
+function admitProgramInput(leanRevision, options) {
+  const expected = snapshotExpectedExports(options.expectedExports);
+  const { irPackageSet } = options;
+  if (!Array.isArray(irPackageSet) || irPackageSet.length === 0)
+    throw new TypeError(
+      "owned programs require a non-empty package byte array, dependencies first and root last",
+    );
+  const packageSet = admitProgramPackages(leanRevision, snapshotPackageBytes(irPackageSet));
+  checkProgramExports(packageSet, expected);
+  return packageSet;
+}
 
 // Capture only the verified compatibility and compiled module. Raw input copies
 // and the envelope belong to preparation, not the reusable program creator.
@@ -46,28 +59,10 @@ function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOpt
       const { signal } = options;
       if (signal !== undefined && !(signal instanceof AbortSignal))
         throw new TypeError("signal must be an AbortSignal");
-      if (signal?.aborted)
-        throw creationError("program-validation", signal.reason, {}, "AbortError");
-      let expected, packages;
-      try {
-        expected = snapshotExpectedExports(options.expectedExports);
-        const { irPackageSet } = options;
-        if (!Array.isArray(irPackageSet) || irPackageSet.length === 0)
-          throw new TypeError(
-            "owned programs require a non-empty package byte array, dependencies first and root last",
-          );
-        // No await precedes either operation-input snapshot.
-        packages = snapshotPackageBytes(irPackageSet);
-      } catch (cause) {
-        throw creationError("program-validation", cause);
-      }
-      return openOwnedProgram({
-        signal,
-        expected,
-        prepare: () => ({
-          packageSet: admitProgramPackages(compatibility.leanRevision, packages),
-          instantiate: () => instantiateRuntimeModule(module, hostOptions),
-        }),
+      return runProgramOperation({ signal }, async (state) => {
+        const packageSet = await state.perform("program-validation", () =>
+          admitProgramInput(compatibility.leanRevision, options));
+        return openOwnedProgram(state, module, packageSet, hostOptions);
       });
     },
   });

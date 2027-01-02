@@ -22,6 +22,19 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
+test("the factory keeps its Wasm selection until the first lazy fetch", async () => {
+  const wasmUrl = new URL("https://example.test/first/runtime.wasm");
+  const factory = createVirRuntimeFactory({
+    wasmUrl,
+    fetchBytes(url) {
+      assert.equal(url.href, "https://example.test/first/runtime.wasm");
+      return wasmBytes;
+    },
+  });
+  wasmUrl.pathname = "/second/runtime.wasm";
+  await factory.module();
+});
+
 test("overlapping runtimes share acquisition and compilation, not memory", async () => {
   const bytes = deferred();
   let fetches = 0;
