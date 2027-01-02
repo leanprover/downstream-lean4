@@ -1032,7 +1032,9 @@ partial def addTranslationAttr (t : TranslateData) (src : Name) (cfg : Config)
   withOptions (fun o => if cfg.trace then o.set `trace.translate true else o) do
   let tgt ← targetName t cfg src
   let alreadyExists ← realizeGlobalConst tgt
-  if cfg.existing != alreadyExists && !(← isInductive src) && !cfg.self then
+  -- In the public scope, inductive types with private constructors are axioms.
+  let isInductive ← withoutExporting <| isInductive src
+  if cfg.existing != alreadyExists && !isInductive && !cfg.self then
     Linter.logLintIf linter.translate.existing (← getRef) <|
       if alreadyExists then
         m!"The translated declaration `{.ofConstName tgt}` already exists. \

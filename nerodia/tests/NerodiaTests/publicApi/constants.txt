@@ -86,7 +86,7 @@ Nerodia.NullableAddr.IsNull.eq_null
 Nerodia.NullableAddr.isNull_null
 Nerodia.NullableAddr.null
 Nerodia.NullableAddr.toNat
-Nerodia.NullableAddr.toUSize (proj)
+Nerodia.NullableAddr.toUSize
 Nerodia.Promotable
 Nerodia.Promotable.infer
 Nerodia.Promotable.intro
