@@ -79,8 +79,9 @@ export Null (null)
 /-! ## Non-Null Pointer Address -/
 
 /-- A pointer address. -/
-public structure Addr extends NullableAddr where
+public structure Addr where
   ofNullableAddr ::
+    toNullableAddr : NullableAddr
     not_isNull : ¬ toNullableAddr.IsNull
     deriving DecidableEq
 

@@ -33,6 +33,8 @@ instance {α : Type} : JsHandleView (Js α) where
 
 namespace Js
 
+-- Lets generated interfaces in other modules extend this structure
+set_option backward.privateInPublic true in
 /-- Common parent for nominal JavaScript object interfaces. -/
 @[vir_js_interface]
 structure ObjectRef where
@@ -57,6 +59,7 @@ for a view whose values JavaScript also accepts as `parent`. -/
 theorem Extends.unsafeIntro {α parent : Type} : Extends α parent := by
   unfold Extends; trivial
 
+set_option backward.privateInPublic true in
 /-- JavaScript-owned ordinary object. -/
 @[vir_js_interface]
 structure Object extends ObjectRef where
