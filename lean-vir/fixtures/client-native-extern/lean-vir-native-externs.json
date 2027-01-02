@@ -7,7 +7,8 @@
     "ClientNativeFixture.incrementWithProof",
     "ClientNativeFixture.«quoted.dot»",
     "ClientNativeFixture.«1»",
-    "ClientNativeFixture.café"
+    "ClientNativeFixture.café",
+    "ClientNativeFixture.ending_"
   ],
   "providerSources": ["client_native_fixture.c"]
 }

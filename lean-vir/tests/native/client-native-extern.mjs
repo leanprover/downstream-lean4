@@ -83,27 +83,29 @@ try {
   ]);
   assert.equal(generated.status, 0, generated.stderr || generated.stdout);
 
-  assert.match(
-    await readFile(wrapperPath, "utf8"),
-    /vir_client_native_increment/,
-  );
-  assert.match(
-    await readFile(registryPath, "utf8"),
-    /s436c69656e744e617469766546697874757265\/s696e6372656d656e74\/", "([^"]+)", \1___boxed\)/,
-  );
+  const wrappers = await readFile(wrapperPath, "utf8");
+  const registry = await readFile(registryPath, "utf8");
+  assert.match(wrappers, /vir_client_native_increment/);
+  assert.match(registry, /s436c69656e744e617469766546697874757265\/s696e6372656d656e74\/", "([^"]+)", \1___boxed\)/);
+  const ending = registry.match(/"(\w+_ending__)", (\1_00__boxed)\)/);
+  assert.ok(ending, "expected the escaped boxed name for ending_");
+  assert.ok(wrappers.includes(ending[2] + "("), "the compiler must emit the registered target");
   assert.equal(
     (await readFile(sourcesPath, "utf8")).trim(),
     join(fixtureRoot, "client_native_fixture.c"),
   );
+  // Manifest order. The exotic names have distinct native and fallback results for input 1.
+  const cases = [
+    { name: "increment", symbol: "vir_client_native_increment", entry: "Increment", native: 2, fallback: 2 },
+    { name: "incrementWithProof", symbol: "vir_client_native_increment", entry: "IncrementWithProof", native: 2, fallback: 2 },
+    { name: "«quoted.dot»", symbol: "vir_client_native_quoted_dot", entry: "QuotedDot", native: 111, fallback: 11 },
+    { name: "«1»", symbol: "vir_client_native_quoted_numeral", entry: "QuotedNumeral", native: 121, fallback: 21 },
+    { name: "café", symbol: "vir_client_native_cafe", entry: "Cafe", native: 131, fallback: 31 },
+    { name: "ending_", symbol: "vir_client_native_ending", entry: "Ending", native: 141, fallback: 41 },
+  ];
   assert.equal(
     (await readFile(symbolsPath, "utf8")).trim(),
-    [
-      "ClientNativeFixture.increment\tvir_client_native_increment",
-      "ClientNativeFixture.incrementWithProof\tvir_client_native_increment",
-      "ClientNativeFixture.«quoted.dot»\tvir_client_native_quoted_dot",
-      "ClientNativeFixture.«1»\tvir_client_native_quoted_numeral",
-      "ClientNativeFixture.café\tvir_client_native_cafe",
-    ].join("\n"),
+    cases.map(({ name, symbol }) => `ClientNativeFixture.${name}\t${symbol}`).join("\n"),
   );
 
   // Exercise both selections against the same compiled module, without
@@ -135,41 +137,27 @@ try {
     const { manifest } = await readIrPackageFile(packagePath);
     assert.equal(manifest.metadata.targets[0].mode, "markedModule");
     assert.equal(manifest.metadata.targets[0].module, "ClientNativeFixture");
-    assert.deepEqual(manifest.exports.map((entry) => entry.entry).sort(), [
-      "ClientNativeFixture.exportedCafe",
-      "ClientNativeFixture.exportedIncrement",
-      "ClientNativeFixture.exportedIncrementWithProof",
-      "ClientNativeFixture.exportedQuotedDot",
-      "ClientNativeFixture.exportedQuotedNumeral",
-    ]);
+    assert.deepEqual(
+      manifest.exports.map((entry) => entry.entry).sort(),
+      cases.map(({ entry }) => `ClientNativeFixture.exported${entry}`).sort(),
+    );
     // A client-enabled Wasm artifact makes native lookup an executable check.
-    // Exotic C providers deliberately differ from their Lean fallback bodies.
     if (process.env.VIR_CLIENT_NATIVE_WASM) {
       const factory = createVirRuntimeFactory({ wasmBytes: await readFile(process.env.VIR_CLIENT_NATIVE_WASM) });
       const runtime = await factory.createRuntime({ irPackageSet: [await readFile(packagePath)] });
       try {
-        for (const [name, increment] of [
-          ["Increment", 1], ["IncrementWithProof", 1], ["QuotedDot", 10], ["QuotedNumeral", 20], ["Cafe", 30],
-        ]) {
-          const label = `${native ? "native" : "fallback"} ${name}`;
-          let value;
-          assert.doesNotThrow(() => { value = runtime.call(`ClientNativeFixture.exported${name}`, 1); }, label);
-          assert.equal(value, 1 + increment + (native && increment !== 1 ? 100 : 0), label);
+        for (const test of cases) {
+          const value = runtime.call(`ClientNativeFixture.exported${test.entry}`, 1);
+          assert.equal(value, test[profile], `${profile} ${test.name}`);
         }
       } finally { runtime.dispose(); }
     }
     const report = await readFile(reportPath, "utf8");
-    for (const [name, symbol] of [
-      ["increment", "vir_client_native_increment"],
-      ["incrementWithProof", "vir_client_native_increment"],
-      ["«quoted.dot»", "vir_client_native_quoted_dot"],
-      ["«1»", "vir_client_native_quoted_numeral"],
-      ["café", "vir_client_native_cafe"],
-    ]) {
-      const nativeBoundary = new RegExp(`\`ClientNativeFixture\.${name}\` -> \`${symbol}\``);
-      const referenceBody = new RegExp(`Lean reference body for \`ClientNativeFixture\.${name}\``);
-      assert.match(report, native ? nativeBoundary : referenceBody);
-      assert.doesNotMatch(report, native ? referenceBody : nativeBoundary);
+    for (const { name, symbol } of cases) {
+      const nativeBoundary = `\`ClientNativeFixture.${name}\` -> \`${symbol}\``;
+      const referenceBody = `Lean reference body for \`ClientNativeFixture.${name}\``;
+      assert.equal(report.includes(nativeBoundary), native, nativeBoundary);
+      assert.equal(report.includes(referenceBody), !native, referenceBody);
     }
   }
 

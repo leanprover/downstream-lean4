@@ -203,8 +203,6 @@ function mapAreaFor(input) {
   if (input.includes("libc++.a(") || input.includes("libc++abi.a(")) return "WASI SDK C++ runtime";
   if (input.includes("libc.a(") || input.includes("crt1-")) return "WASI libc / startup";
   if (input.includes("libclang_rt.builtins")) return "compiler-rt builtins";
-  const lean = leanObject(mapDetailFor(input));
-  if (lean) return lean.area;
   if (input.endsWith("/native_support.o") || input === "build/upstream-probe/obj/native_support.o") {
     return "Lean compiled native support";
   }
@@ -271,12 +269,26 @@ export function parseLinkMap(path, wasmReport) {
       continue;
     }
     const input = inputMatch[1];
-    const area = mapAreaFor(input);
+    let detail = details.get(input);
+    if (!detail) {
+      const lean = leanObject(input);
+      detail = {
+        area: lean?.area ?? mapAreaFor(input),
+        name: lean?.label ?? mapDetailFor(input),
+        source: lean?.source,
+        rawBytes: 0,
+        ranges: [],
+        count: 0,
+      };
+      details.set(input, detail);
+    }
+    const { area } = detail;
     const range = [offset, size];
     previousSymbol = {
       area,
       input,
-      object: mapDetailFor(input),
+      object: detail.name,
+      source: detail.source,
       section: currentSection,
       name: inputMatch[2] || "(anonymous)",
       displayName: inputMatch[2] || "(anonymous)",
@@ -291,18 +303,9 @@ export function parseLinkMap(path, wasmReport) {
     group.count += 1;
     groups.set(area, group);
 
-    const detailKey = `${area}\t${mapDetailFor(input)}`;
-    const detail = details.get(detailKey) ?? {
-      area,
-      name: mapDetailFor(input),
-      rawBytes: 0,
-      ranges: [],
-      count: 0,
-    };
     detail.rawBytes += size;
     detail.ranges.push(range);
     detail.count += 1;
-    details.set(detailKey, detail);
   }
 
   const withGzip = (entry) => {

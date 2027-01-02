@@ -70,16 +70,18 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 (Lean IR metadata supplies parameter borrow bits, types, and C symbols unless
 overridden via `symbolOverride?`). The Lean wrapper generator emits a single
 registry for handwritten adapters, constants and compiler-generated adapters.
-`npm run check:native-wrappers` checks the emitted lookup targets against
-the catalog and the handwritten implementations.
+`npm run check:native-wrappers` checks the built-in registry against the catalog
+and the handwritten implementations. The catalog records each target exactly
+as Lean names it. A trailing underscore in the declaration, for instance,
+changes how Lean escapes the separator before the boxed suffix.
 
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,
   `Char.ofNatAux`). The interpreter looks up each adapter by Lean's
   `getSymbolStem` for the declaration. For example, `USize.ofNat32` takes
   an erased proof and `USize.ofNat` takes just a Nat. Their distinct adapters
-  both call the unary C provider `lean_usize_of_nat`. The catalog and package
-  report name the provider. The only supported native constant is
+  both call the unary C provider `lean_usize_of_nat`. The package report names
+  the provider. The only supported native constant is
   `ByteArray.empty`. Its registry entry points to the initialized object slot
   `l_ByteArray_empty`. The interpreter dereferences that slot directly.
 - The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
@@ -180,7 +182,7 @@ with a fresh factory instance; see
 | Proof-bearing natives | `Int.divExact`, `Nat.divExact`, `String.Internal.ugetUTF8Byte`, `String.get'`, `String.getUtf8Byte`, `String.next'` remain unsupported pending calling-convention verification. |
 | Stack, budget & tracing | `check_system` throws C++ `lean::throwable` (`"deep recursion was detected ..."`) when < 64 KiB (or ¼ of a smaller stack) remains on the shadow stack, recording the diagnostic and **trapping/retiring** the Wasm instance rather than producing an anonymous out-of-bounds trap; `scope_restore_num_heartbeats` restores `alloc.cpp`'s counter; heartbeat enforcement, stack-info, thread finalizers, `time_task`, and `scope_trace_env` are inert (use a worker/process for interruption). |
 | Options & environment metadata | `options::get_bool` returns its default (no option store); `lean_decl_get_sorry_dep` / `lean_ir_get_sorry_dep_at` and `lean_get_export_name_for` / `_at` return `none`; `lean_environment_imports_permanent` returns `0`; `lean_eval_check_meta` always accepts; `lean_is_reserved_name` delegates to packaged IR; `elab_environment::to_kernel_env` retains the fixed env. |
-| Lazy constants (`once.cpp`) | Eight single-threaded `*_once_cold` providers implement Lean's [`lean_once_cell_t` ABI](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/include/lean/lean.h#L3815) ([upstream `lean_obj_once_cold`](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/runtime/object.cpp#L3001)) without atomic waits or WASI clocks; same-cell recursion traps and retires the instance. |
+| Lazy constants (`once.cpp`) | Eight single-threaded `*_once_cold` providers implement Lean's [`lean_once_cell_t` ABI](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/include/lean/lean.h#L4005) ([upstream `lean_obj_once_cold`](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/runtime/object.cpp#L2597)) without atomic waits or WASI clocks; same-cell recursion traps and retires the instance. |
 | `ST.Ref` & local IO | Single-threaded `mkRef`/`get`/`swap`/`put`/`take`, plus `getField` when the compiler supplies it. Reading an empty slot through a VIR wrapper panics. `IO.initializing` is `true` only during `run_init`. `lean_io_eprintln` reports Lean panics to WASI stderr (`console.error` with the default JS imports). |
 | C++ exceptions & `ppExpr` | C++ exceptions/assertions trap and retire the instance (capturing `what()` text); `Std.Format.pretty` is supported, not `Lean.PrettyPrinter.ppExpr` ([EXAMPLES_AND_FIXTURES.md](../development/EXAMPLES_AND_FIXTURES.md#known-pretty-printer-boundary)). |
 

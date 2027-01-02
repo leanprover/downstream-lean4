@@ -5,7 +5,6 @@ Author: Emilio J. Gallego Arias
 */
 
 import { basename } from "node:path";
-import { leanObject } from "./lean-object.mjs";
 
 export function binaryPayload(report, path) {
   return {
@@ -59,11 +58,10 @@ export function buildOwnershipTree(report) {
     }
     let object = area.objects.get(symbol.input);
     if (!object) {
-      const lean = leanObject(symbol.object);
       object = {
         input: symbol.input,
-        name: lean?.label ?? cleanObjectName(symbol.object),
-        source: lean?.source,
+        name: cleanObjectName(symbol.object),
+        source: symbol.source,
         symbols: new Map(),
       };
       area.objects.set(symbol.input, object);
@@ -311,6 +309,17 @@ function emptySurfaceSummary() {
 export function visitTree(node, visit) {
   visit(node);
   for (const child of node.children ?? []) visitTree(child, visit);
+}
+
+export function runtimeBoundaryObjects(root) {
+  const result = new Map();
+  visitTree(root, (node) => {
+    if (node.kind !== "object" || !node.meta.source?.startsWith("src/")) return;
+    if (result.has(node.meta.source)) throw new Error(`duplicate Lean linker input for ${node.meta.source}`);
+    result.set(node.meta.source, node);
+  });
+  if (!result.size) throw new Error("no Lean source paths in link map, rebuild the VIR Wasm probe");
+  return result;
 }
 
 function cleanObjectName(name) {

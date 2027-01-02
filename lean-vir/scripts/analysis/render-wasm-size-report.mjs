@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 
 import { scriptSafeJson } from "../json-utils.mjs";
@@ -14,6 +14,7 @@ import { repositoryPath } from "../repository-paths.mjs";
 import { compactFrontierCostReport } from "./frontier-size-costs.mjs";
 import { stageStaticReportShell } from "./report-render-utils.mjs";
 import { validateSurfaceSizeLinks } from "./surface-report-schema.mjs";
+import { runtimeSourceCandidates } from "./wasm-size-report/lean-object.mjs";
 import { parseLinkMap, parseWasm } from "./wasm-size-report.mjs";
 import {
   annotateRuntimeContextTree,
@@ -25,8 +26,8 @@ import {
   connectSurfaceLinks,
   countKind,
   indexSurfaceLinks,
+  runtimeBoundaryObjects,
   sumChildren,
-  visitTree,
 } from "./wasm-size-report/model.mjs";
 
 const HTML_FORMAT = "lean-vir-wasm-size-html";
@@ -158,8 +159,8 @@ async function buildRuntimeContext(
   }
   const prefix = lean.stdout.trim();
   const sourceRoot = resolve(identity?.leanSource?.path ?? "third_party/lean4-src");
-  const sourceCandidates = await runtimeSourceCandidates(sourceRoot);
   const boundaryObjects = runtimeBoundaryObjects(ownershipTree);
+  const sourceCandidates = await runtimeSourceCandidates(sourceRoot, boundaryObjects);
   const archiveFiles = ["libleanrt.a", "libleancpp.a", "libLeanIR.a"];
   let nextId = 0;
   let memberCount = 0;
@@ -195,6 +196,7 @@ async function buildRuntimeContext(
         );
       }
       const boundary = boundaryObjects.get(source.path);
+      boundaryObjects.delete(source.path);
       memberCount += 1;
       sourceMemberCount += 1;
       if (source.layer === "native") nativeMemberCount += 1;
@@ -270,6 +272,10 @@ async function buildRuntimeContext(
       archiveMembers.push(node);
       membersByArchive.set(file, archiveMembers);
     }
+  }
+
+  if (boundaryObjects.size) {
+    throw new Error(`Lean linker inputs missing from the native archives: ${[...boundaryObjects.keys()].join(", ")}`);
   }
 
   const archiveNodes = archiveFiles.map((archive) => {
@@ -735,66 +741,6 @@ function runtimeMemberChildren({
     });
   }
   return children.sort(compareBytesThenName);
-}
-
-async function runtimeSourceCandidates(sourceRoot) {
-  const result = new Map();
-  const groups = [
-    ["libleanrt.a", "native", "runtime", "Runtime core (src/runtime)", "src/runtime"],
-    ["libleanrt.a", "native", "runtime/uv", "UV integration (src/runtime/uv)", "src/runtime/uv"],
-    ["libleancpp.a", "native", "util", "Utilities (src/util)", "src/util"],
-    ["libleancpp.a", "native", "kernel", "Kernel (src/kernel)", "src/kernel"],
-    ["libleancpp.a", "native", "library", "C++ library support (src/library)", "src/library"],
-    [
-      "libleancpp.a",
-      "native",
-      "library/constructions",
-      "Kernel constructions (src/library/constructions)",
-      "src/library/constructions",
-    ],
-    ["libleancpp.a", "native", "initialize", "Initialization (src/initialize)", "src/initialize"],
-  ];
-  for (const [archive, layer, subsystem, label, directory] of groups) {
-    const entries = await readdir(join(sourceRoot, directory), { withFileTypes: true });
-    for (const entry of entries.sort((lhs, rhs) => lhs.name.localeCompare(rhs.name))) {
-      if (!entry.isFile() || !/\.(?:cpp|c)$/.test(entry.name)) continue;
-      addSourceCandidate(result, archive, `${entry.name}.o`, {
-        layer,
-        subsystem,
-        label,
-        path: `${directory}/${entry.name}`,
-      });
-    }
-  }
-  addSourceCandidate(result, "libleanrt.a", "static.c.o", {
-    layer: "native",
-    subsystem: "runtime/mimalloc",
-    label: "Allocator implementation (mimalloc)",
-    path: "mimalloc/src/static.c",
-  });
-  addSourceCandidate(result, "libLeanIR.a", "LeanIR.c.o.export", {
-    layer: "program",
-    subsystem: "LeanIR",
-    label: "LeanIR program (src/LeanIR.lean)",
-    path: "src/LeanIR.lean",
-    generated: true,
-  });
-  return result;
-}
-
-function addSourceCandidate(result, archive, member, source) {
-  const key = `${archive}/${member}`;
-  const candidates = result.get(key) ?? [];
-  candidates.push(source);
-  result.set(key, candidates);
-}
-
-function runtimeBoundaryObjects(root) {
-  const result = new Map();
-  visitTree(root, (node) => {
-    if (node.kind === "object" && node.meta.source) result.set(node.meta.source, node);
-  });
-  return result;
 }
 
 function parseArArchive(buffer) {

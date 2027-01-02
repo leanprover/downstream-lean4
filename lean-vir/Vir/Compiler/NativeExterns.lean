@@ -12,6 +12,7 @@ import Vir.Compiler.InterfaceValidation
 meta import Lean.Elab.Tactic.ElabTerm
 meta import all Init.Data.Array.QSort.Basic
 meta import all Init.Data.Repr
+meta import all Init.Meta.Defs
 
 public section
 
@@ -97,6 +98,7 @@ private def compilerDependentExternNames : Array Name := by
     let candidates := #[
       -- Lean 4.38 BigRuntime decimal formatting and parsing.
       mkPrivateNameCore `Init.Data.Repr `Nat.bigToDecimal, `String.Slice.toNat?,
+      mkPrivateNameCore `Init.Meta.Defs `Lean.Syntax.decodeDecimalLit,
       -- Lean 4.39 CoalesceRC exclusive-array primitives.
       `Array.ensureExclusive, `Array.setExclusiveNoDec, `Array.usetExclusiveNoDec,
       -- Lean 4.39 quicksort swaps elements using USize indices.

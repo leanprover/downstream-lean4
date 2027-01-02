@@ -22,6 +22,10 @@ def «quoted.dot» (value : UInt32) : UInt32 := value + 10
 @[extern "vir_client_native_quoted_numeral"]
 def «1» (value : UInt32) : UInt32 := value + 20
 
+-- The compiler escapes the separator before the boxed suffix for this name.
+@[extern "vir_client_native_ending"]
+def ending_ (value : UInt32) : UInt32 := value + 40
+
 @[extern "vir_client_native_cafe"]
 def café (value : UInt32) : UInt32 := value + 30
 
@@ -47,6 +51,7 @@ vir_extern_fallback ClientNativeFixture.increment
 vir_extern_fallback ClientNativeFixture.incrementWithProof
 vir_extern_fallback ClientNativeFixture.«quoted.dot»
 vir_extern_fallback ClientNativeFixture.«1»
+vir_extern_fallback ClientNativeFixture.ending_
 vir_extern_fallback ClientNativeFixture.café
 
 @[vir_export]
@@ -63,5 +68,8 @@ def exportedQuotedNumeral (value : UInt32) : UInt32 := «1» value
 
 @[vir_export]
 def exportedCafe (value : UInt32) : UInt32 := café value
+
+@[vir_export]
+def exportedEnding (value : UInt32) : UInt32 := ending_ value
 
 end ClientNativeFixture

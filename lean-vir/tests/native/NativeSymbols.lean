@@ -37,12 +37,21 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
   reject "unsupported native constant" #[{ slot with resultType := .uint32 }]
 
   -- A consistent stem/target pair can still point at the wrong declaration.
-  let registry ← generatedRegistry externs
-  for name in #[`Nat.add, `Nat.sub, `USize.ofNat, `USize.ofNat32] do
-    let stem := getSymbolStem env name
-    let row := s!"X(\"{Vir.nameKey name}\", \"{stem}\", {mkMangledBoxedName stem})"
-    unless registry.contains row do
+  -- Ask the compiler for each boxed declaration's name independently of lookupTarget.
+  let rows := Std.HashSet.ofList (((← generatedRegistry externs).splitOn "\n").map
+    fun row => (row.trimAsciiEnd.dropSuffix "\\").trimAscii.toString)
+  for ext in wrapperExterns externs do
+    let stem := getSymbolStem env ext.name
+    let target := getSymbolStem env (Compiler.LCNF.mkBoxedName ext.name)
+    let row := s!"X(\"{Vir.nameKey ext.name}\", \"{stem}\", {target})"
+    unless rows.contains row do
       throwError "expected native registry row {row}"
+  let manifest : Vir.ClientNativeExternManifest :=
+    { modules := #[], externs := #[`Client.extra, `Client.other], providerSources := #[] }
+  let first := asClient unary
+  let second := { first with name := `Client.other }
+  let .error _ := generatedProviderSymbols manifest #[second, first]
+    | throwError "unexpectedly accepted reordered client externs"
   reject "parameter count 1 vs 2" #[unary, { proof with params := unary.params ++ unary.params }]
 
   for (a, b) in #[(`String.length, `String.Internal.length), (`UInt8.toNat, `UInt8.toBitVec),

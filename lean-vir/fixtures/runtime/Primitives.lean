@@ -34,6 +34,14 @@ namespace Primitives
 -- Exercise the other declaration sharing the raw provider in the same package.
 @[vir_export] def uintValue (value : Nat) : UInt32 := UInt32.ofNat value
 
+-- Exercise Lean 4.38's private `lean_decode_decimal_lit` BigRuntime provider
+-- through both `decodeNatLitVal?` and `String.toName`.
+@[vir_export] def decodeDecimal (text : String) : Option Nat :=
+  Lean.Syntax.decodeNatLitVal? text
+
+@[vir_export] def parseNumericName (text : String) : String :=
+  toString text.toName
+
 -- Run the same operations through Lean's native providers for a differential check.
 @[vir_export] def oracle (_ : Unit) : String := Id.run do
   let bytes := ByteArray.empty.push 1 |>.push 2 |>.push 255
@@ -47,6 +55,9 @@ namespace Primitives
   for n in [0, 65, 0xD7FF, 0xD800, 0xDFFF, 0xE000, 0x10FFFF, 0x110000,
       4294967296, 18446744073709551616] do
     values := values ++ [toString (charValue n), toString (uintValue n)]
+  for text in ["", "0", "42", "1_000_000", "1__2_", "123456789012345678901234567890",
+      "0xff", "0b1010", "0o77", "12a", "Foo.42", "Foo.123456789012345678901234567890"] do
+    values := values ++ [toString (decodeDecimal text), parseNumericName text]
   return String.intercalate "|" values
 
 end Primitives

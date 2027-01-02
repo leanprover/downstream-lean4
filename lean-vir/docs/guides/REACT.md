@@ -139,7 +139,7 @@ def labels (values : Js.Array Js.String) : ReactM Node := do
 Each `jsx%{...}` has one root element and can end a `do` block directly.
 Only literal whitespace and HTML comments may surround the root. Character
 references such as `&#32;` belong inside the element.
-JSX uses [Lean's HTML grammar](https://github.com/leanprover/lean4/blob/v4.37.1/src/Lean/Data/Html/Syntax.lean)
+JSX uses [Lean's HTML grammar](https://github.com/leanprover/lean4/blob/v4.38.0-rc2/src/Lean/Data/Html/Syntax.lean)
 and builds React nodes directly. Tag names must match exactly, including case.
 Use `<input disabled/>` for a void element. A bare attribute passes JavaScript
 `true`. A component such as `<Input>label</Input>` may take children.

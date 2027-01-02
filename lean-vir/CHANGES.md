@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [lean] Use Lean 4.38.0-rc2 with the matching VIR SDK and browser runtime.
+   Package format 14, runtime ABI 5, interface manifest 17 and resource
+   compatibility stay unchanged.
  - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
    these conversions need a Wasm runtime built with the new registrations.
  - [lean] The bindings no longer re-export the full `Lean` module or

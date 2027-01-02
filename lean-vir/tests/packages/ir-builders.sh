@@ -53,8 +53,8 @@ link_flags=(
 
 "$test_dir/package-ir-decoder-test"
 
-# Exercise the alternate float-literal decoder mode too so both pinned 4.37.1
-# rejection and nightly-2026-12-23+ decoding stay covered on every toolchain.
+# Exercise the alternate float-literal decoder mode too so both pre-4.38
+# rejection and 4.38+ Float/Float32 literal decoding stay covered on every toolchain.
 alt_dir="$test_dir/alt-float-mode"
 mkdir -p "$alt_dir"
 if grep -q '#define VIR_IR_FLOAT_LITERALS 1' "$test_dir/vir_interpreter_abi.h"; then

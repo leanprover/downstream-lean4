@@ -27,7 +27,7 @@ export async function loadNativeRegistry() {
   );
   const { stdout } = await run("--catalog");
   const catalog = JSON.parse(stdout);
-  if (catalog.format !== "lean-vir-native-extern-catalog" || catalog.version !== 2) {
+  if (catalog.format !== "lean-vir-native-extern-catalog" || catalog.version !== 3) {
     throw new Error("unsupported native extern catalog");
   }
   const temp = await mkdtemp(join(tmpdir(), "vir-registry-"));
@@ -67,13 +67,13 @@ export function checkNativeRegistry(externs, source) {
         (constant && ext.generateBoxedWrapper)) {
       throw new Error(`${ext.name}: incorrect native constant registration`);
     }
-    if (!ext.generateBoxedWrapper && stem !== ext.symbol) {
-      throw new Error(`${ext.name}: shim stem ${stem} differs from provider ${ext.symbol}`);
-    }
-    if (wrapper !== (constant ? stem : `${stem}___boxed`)) {
-      throw new Error(`${ext.name}: lookup stem ${stem} does not match target ${wrapper}`);
-    }
     if (targets.has(wrapper)) throw new Error(`duplicate native target ${wrapper}`);
+    if (stem !== ext.lookupStem) {
+      throw new Error(`${ext.name}: found lookup stem ${stem}, expected ${ext.lookupStem}`);
+    }
+    if (wrapper !== ext.lookupTarget) {
+      throw new Error(`${ext.name}: found target ${wrapper}, expected ${ext.lookupTarget}`);
+    }
     targets.add(wrapper);
     const group = constant ? result.constants : ext.generateBoxedWrapper ? result.generated : result.entries;
     group.push({ nameKey, leanName: ext.name, symbol: ext.symbol, wrapper });

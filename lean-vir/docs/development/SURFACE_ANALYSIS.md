@@ -95,6 +95,17 @@ npm run render:target-surface-index -- \
 `npm run build:analysis-site` builds the deployed surface + size explorers (also
 included in `npm run build:site`).
 
+The Wasm probe places Lean objects under `build/upstream-probe/obj/lean/`
+using paths relative to the Lean source tree. The size explorer joins these
+paths to native archive sources before comparing function symbols. Repeated
+archive member names follow Lean's build order for context. The explorer
+rejects them for Wasm comparisons because order alone cannot prove identity.
+Object sizes include code compiled into the same translation unit, including
+VIR session code in the interpreter object. Moving
+`LEAN4_SRC` leaves those paths unchanged. Rebuild the probe and its link map
+together with `npm run probe:upstream` before using the explorer with older
+build outputs.
+
 ## Measure Wasm size impact
 
 Primary-blocker counts measure pressure, not bytes. Size probes require

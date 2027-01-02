@@ -29,7 +29,7 @@ Lake's `:vir` facet supplies internal `--module-set-output` shard paths with
 
 Lake owns compilation. `loadDeclIndex` loads compiled artifacts via
 `CachedImports` (adapting Lean's `importModulesCore` at exported level with
-interpretation IR; [pinned upstream source](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/Lean/Environment.lean#L2508))
+interpretation IR; [pinned upstream source](https://github.com/leanprover/lean4/blob/f0762daa887268d43a6198ba4c4eed7f8e3ad59b/src/Lean/Environment.lean#L2527))
 and `finalizeImport` without re-running `#eval` or frontend elaboration.
 
 - Optional `--setup <setup.json>` supplies Lake's `ModuleSetup.importArts` map
@@ -108,7 +108,7 @@ entries list each input environment's resolution failure):
 | Diagnostic section | What to check |
 | --- | --- |
 | `Missing IR Declarations` | Module identity, imports, explicit roots, or missing compiled body in owning module. |
-| `Missing Native Extern Registrations` | Use `vir_extern_fallback`, a [client-native manifest](CLIENT_NATIVE_EXTERNS.md), or update `NativeExterns` + regenerate boundary registry. |
+| `Missing Native Extern Registrations` | Use `vir_extern_fallback`, a [client-native manifest](CLIENT_NATIVE_EXTERNS.md), or update `NativeExterns`, run `npm run check:native-wrappers` and rebuild the runtime. |
 | `Unsupported Init Globals` | Reached init-backed global lacks an initializer function in loaded inputs. |
 | `Package Diagnostics` | Unsupported interface types/layouts or declaration-name collisions. |
 | Boxed boundary diagnostics | Top-level `Float`, `Float32`, `UInt64`, or trivial wrappers require compiler-generated `_boxed` companions on wasm32. |

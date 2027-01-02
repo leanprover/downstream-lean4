@@ -208,9 +208,9 @@ jobs:
             build/upstream-probe/include
             build/upstream-probe/generated
             build/generated/wasm
-          key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-${{ steps.cache-keys.outputs.wasm }}
+          key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v3-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-${{ steps.cache-keys.outputs.wasm }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-
+            ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v3-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-
       - name: Prepare restored Wasm objects
         env:
           WASM_CACHE_SCOPE: ${{ steps.cache-keys.outputs.wasm-scope }}
@@ -226,7 +226,7 @@ jobs:
           paths = [Path(os.fsdecode(name)) for name in tracked.split(b"\0")[:-1]]
           regular = all(not path.is_symlink() and path.is_file() for path in paths)
           files = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths} if regular else {}
-          objects = list(archive.parent.glob("*.o"))
+          objects = list(archive.parent.rglob("*.o"))
           now = time.time_ns()
           if objects:
               previous = json.loads(archive.read_text()) if archive.exists() else {}

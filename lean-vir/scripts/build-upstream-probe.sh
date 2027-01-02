@@ -433,13 +433,6 @@ else
   rm "$compile_stamp_tmp"
 fi
 
-object_for_source() {
-  local source="$1"
-  local stem="${source//\//_}"
-  stem="${stem//:/_}"
-  printf '%s/%s.o\n' "$obj_dir" "$stem"
-}
-
 # Decide which objects are stale in source order. The link lists below keep
 # that order regardless of when the compiler processes finish.
 compile_sources=()
@@ -457,6 +450,7 @@ compile_one() {
   local source="${compile_sources[$1]}"
   local object="${compile_objects[$1]}"
   local is_client_provider="${compile_clients[$1]}"
+  mkdir -p "${object%/*}" || return
   local language_flags=(-std=c++20)
   if [[ "$source" == *.c ]]; then
     if [ "$is_client_provider" = "1" ]; then
@@ -477,12 +471,13 @@ compile_one() {
 }
 
 compile_start=$SECONDS
-upstream_obj="$obj_dir/ir_interpreter.o"
+# The session translation unit includes the pinned interpreter implementation.
+upstream_obj="$(wasm_object_path "$obj_dir" "$src" "$upstream")"
 object_files=("$upstream_obj")
 queue_compile "$upstream_session" "$upstream_obj"
 
 for source in "${runtime_sources[@]}" "${support_sources[@]}" "${shim_sources[@]}"; do
-  object="$(object_for_source "$source")"
+  object="$(wasm_object_path "$obj_dir" "$src" "$source")"
   queue_compile "$source" "$object"
   object_files+=("$object")
 done
@@ -492,7 +487,7 @@ client_native_provider_objects=()
 for source in "${local_native_support_sources[@]}" "$generated_native_wrappers" \
     "${client_native_provider_sources[@]}" "${lean_module_providers[@]}" \
     "${lean_stage0_support_sources[@]}"; do
-  object="$(object_for_source "$source")"
+  object="$(wasm_object_path "$obj_dir" "$src" "$source")"
   is_client_provider=0
   for provider_source in "${client_native_provider_sources[@]}"; do
     if [ "$source" = "$provider_source" ]; then
@@ -542,7 +537,7 @@ native_support_unexpected_duplicates="$obj_dir/native-support-unexpected-duplica
 {
   printf '%s\n' l_ByteArray_empty
   "$llvm_nm" --format=posix --defined-only --extern-only \
-    "$(object_for_source "$generated_native_wrappers")" | awk 'NF >= 2 { print $1 }'
+    "$(wasm_object_path "$obj_dir" "$src" "$generated_native_wrappers")" | awk 'NF >= 2 { print $1 }'
 } | sort -u > "$native_support_allowed_duplicates"
 {
   for object in "${native_support_objects[@]}"; do
